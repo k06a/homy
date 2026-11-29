@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  89: {
+    ru: ['Транспорт можно остановить касанием: коснитесь проезжающей машины, автобуса, трактора, велосипедиста, всадника или повозки, и они затормозят и подождут вас. Достаёт издалека, не нужно бежать наперерез',
+      'Подойдите к водительской двери и нажмите «За руль»: водитель пересядет рядом, а вы поведёте джойстиком. У пассажирской двери кнопка «Сесть», и вас просто подвезут',
+      'Если вы не подошли, через несколько секунд транспорт уедет дальше. При первой встрече с машиной игра один раз подсказывает, как это работает'],
+    en: ['Traffic can be stopped with a tap: tap a passing car, bus, tractor, cyclist, rider or wagon and it brakes and waits for you. It works from a distance, no need to run into its way',
+      'Walk up to the driver’s door and press Drive: the driver moves over and you steer with the joystick. At the passenger door the button says Get in and you simply get a lift',
+      'If you do not come, the vehicle drives on after a few seconds. The first time traffic passes you the game explains this once'],
+  },
   88: {
     ru: ['Если графика не запустилась, вместо пустого экрана игра показывает сообщение и кнопку перезагрузки', 'Перед перезагрузкой при обновлении игра освобождает графическую память вкладки'],
     en: ['If the graphics fail to start, the game shows a message and a reload button instead of an empty screen', 'Before the reload on update the game frees the graphics memory of the tab'],
