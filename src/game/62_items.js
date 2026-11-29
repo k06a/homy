@@ -186,6 +186,7 @@ World.prototype.drawFurn = function (cam, pass, all) {
   if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); this.buildFurn(k); if (now() - t > 8) break; } }
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
+    if (this.inf) { const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1); if (dx * dx + dz * dz > 640000) continue; }   // furniture further than 160 m is smaller than a pixel
     const n = pass ? b.nt : b.no;
     if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) { gl.uniformMatrix4fv(PM.u.uModel, false, b.M); b.mesh.draw(pass ? b.no : 0, n); }
   }
