@@ -1,5 +1,5 @@
 import { item } from '../dsl.mjs';
-import { wheelPair } from './70_garden.mjs';
+import { wheelPair, carDoors } from './70_garden.mjs';
 
 // Street life: cars that drive along the street (they can also be placed in the garden) and the neighbours (cat: 'town',
 // not in the catalog: the engine walks them around the street, see src/game/74_town.js).
@@ -30,6 +30,7 @@ item('car_mini', { name: 'Малолитражка', cat: 'garden', emoji: '🚙
   m.box(6, 15, 30, 20, 4, 6, 6); m.box(6, 15, 18, 20, 4, 6, 6); m.box(6, 19, 18, 20, 5, 2, 6, 5);   // seats
   for (const z of [12, 47]) for (const x0 of [0, 27]) m.del(x0, 4, z - 7, 5, 9, 14);
   for (const z of [12, 47]) wheelPair(m, z, 6, 5.9, [[0, 0], [28, 31]], 4, 2, 3);
+  carDoors(m, [[0, 0, 6, 6, 24, 28, 39, (x, y, z, s) => s !== 6]]);
 });
 // a boxy family van, two-tone
 item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [38, 42, 80], slots: [['Кузов', '#f2c14e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal']] }, m => {
@@ -52,6 +53,7 @@ item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [3
   for (const x of [1, 36]) { m.box(x, 14, 4, 1, 1, 60, 8, 5); m.box(x, 8, 30, 1, 1, 3, 3); }   // trim line and door handles
   for (const z of [14, 64]) for (const x0 of [1, 32]) m.del(x0, 4, z - 8, 5, 11, 16);
   for (const z of [14, 64]) wheelPair(m, z, 7, 6.9, [[0, 0], [33, 37]], 5, 2, 3);
+  carDoors(m, [[0, 1, 4, 6, 36, 46, 62, (x, y, z) => y > 14 || z < 56], [1, 1, 4, 6, 36, 24, 43]]);
 });
 
 // a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
@@ -69,6 +71,7 @@ item('car_fire', { name: 'Пожарная машина', cat: 'garden', emoji: 
   m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
   for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
   for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3);
+  carDoors(m, [[0, 1, 3, 16, 33, 78, 95]]);
 });
 
 // a pickup truck: a two-seat cab and an open bed to ride in
@@ -95,6 +98,7 @@ item('car_pickup', { name: 'Пикап', cat: 'garden', emoji: '🛻', size: [36
   for (const z of [16, 70]) for (const x0 of [1, 30]) m.del(x0, 4, z - 7, 5, 9, 14);
   for (const x of [3, 30]) m.box(x, 10, 8, 3, 4, 16, 8, 3);   // wheel housings inside the bed
   for (const z of [16, 70]) wheelPair(m, z, 6, 5.9, [[0, 0], [32, 35]], 4, 2, 3);
+  carDoors(m, [[0, 1, 3, 6, 26, 47, 62]]);
 });
 // a city bus: rows of seats behind big windows, two doors on the kerb side
 item('car_bus', { name: 'Автобус', cat: 'garden', emoji: '🚌', size: [40, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {

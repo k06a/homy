@@ -110,21 +110,29 @@ body.clean #news{display:none!important}
 #hint{font-size:14px;text-shadow:1px 1px 0 #000,0 0 6px #000;pointer-events:none!important}
 #tr{position:absolute;right:calc(8px + var(--sar));top:calc(8px + var(--sat));display:flex;gap:8px}
 /* minimap: the top-left corner, ☰ and the hint to the right of it; on a portrait screen it sits under ☰ and the hint moves next to it */
-#tl{--mm:124px;align-items:flex-start}
+#tl{--mmb:124px;--mm:min(calc(var(--mmb)*var(--mmk,1)),62vmin);align-items:flex-start}
 #tr{align-items:flex-start;pointer-events:none!important}
 #tr>*{pointer-events:auto}
-#mm{order:-1;padding:0;border:0;background:none;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;margin-right:2px;cursor:pointer;touch-action:manipulation}
-.mmw{position:relative;display:block;width:var(--mm);height:var(--mm)}
+#mm{order:-1;display:flex;flex-direction:column;align-items:center;margin-right:2px;pointer-events:none!important}
+#mm button{pointer-events:auto;cursor:pointer;touch-action:manipulation;font:inherit;color:var(--ink);padding:0}
+.mmw{position:relative;display:block;width:var(--mm);height:var(--mm);border:0;background:none;border-radius:50%}
+/* scale buttons on the lower corners of the map, the distance between them */
+.mmr{display:flex;align-items:flex-end;justify-content:space-between;width:calc(var(--mm) + 10px);margin-top:-16px;position:relative}
+.mmz{width:32px;height:32px;border-radius:50%;border:3px solid var(--line);background:var(--panel2);font-size:20px!important;line-height:1;box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo)}
+.mmz:active{transform:translateY(1px)}
+.mmz.dim{opacity:.45}
+.mmc .mmrt{width:512px;height:512px;image-rendering:auto}
 .mmc{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#12131f;border:3px solid var(--line);box-shadow:0 0 0 2px rgba(255,255,255,.4),0 5px 0 rgba(0,0,0,.3);transform:translateZ(0)}
-.mmc canvas{position:absolute;left:50%;top:50%;width:128px;height:128px;transform-origin:0 0;image-rendering:pixelated;will-change:transform}
+.mmc canvas{position:absolute;left:50%;top:50%;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated;will-change:transform}
 .mmh{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;font:normal 13px/18px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .mmp{position:absolute;left:50%;top:50%;width:0;height:0;margin:-8px -6px;border:6px solid transparent;border-top:0;border-bottom:14px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000)}
 .mma{position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px -8px;border:8px solid transparent;border-top:0;border-bottom:12px solid var(--acc);filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .mmd{font-size:13px;white-space:nowrap;text-shadow:1px 1px 0 #000,0 0 6px #000}
 #hint{min-height:46px;display:flex;align-items:center}
-@media (max-width:560px),(max-height:560px){#tl{--mm:100px}}
-@media (orientation:portrait){#mm{position:absolute;left:0;top:100%;margin:10px 0 0}
-  #hint{position:absolute;left:calc(var(--mm) + 10px);top:100%;margin-top:10px;width:calc(100vw - var(--mm) - 150px - var(--sal) - var(--sar));white-space:normal;line-height:1.3;min-height:0}}
+@media (max-width:560px),(max-height:560px){#tl{--mmb:100px}}
+@media (orientation:portrait){#mm{position:absolute;left:0;top:100%;margin:10px 0 0 4px}
+  #hint{position:absolute;left:calc(var(--mm) + 18px);top:100%;margin-top:10px;width:calc(100vw - var(--mm) - 158px - var(--sal) - var(--sar));white-space:normal;line-height:1.3;min-height:0}
+  #tl.big #hint{left:0;top:calc(100% + var(--mm) + 34px);width:calc(100vw - 80px)}}
 #vert{position:absolute;right:calc(8px + var(--sar));top:42%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
 #vert .btn{width:60px;height:60px;font-size:24px}
 #bottom{position:absolute;left:50%;bottom:calc(8px + var(--sab));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none!important}
