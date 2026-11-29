@@ -4,6 +4,7 @@
 // plays, works in the garden, runs errands, walks the dog on a leash, visits neighbours for tea or a film, goes on a family walk…
 // In the house and in the yard they walk on a grid of free cells (breadth-first search): through the doors and around the furniture.
 // Only the people near the player live; the rest are frozen where they are and carry on when the player comes back.
+// Between sessions everybody is kept by Ent (see the kinds at the end of Life): the clock, and for every person the place, the plan and how far it got.
 // Feed (at the end of the file) renders what one of the nearest neighbours sees and shows it on every screen in the world.
 const LIFE_R = 330;                         // a family appears when its house is this close (along the street)
 const LIFE_SUR = [['Ивановы', 'Smith'], ['Петровы', 'Brown'], ['Смирновы', 'Miller'], ['Кузнецовы', 'Wilson'], ['Соколовы', 'Taylor'], ['Поповы', 'Clark'], ['Лебедевы', 'Walker'], ['Козловы', 'Young'],
@@ -100,7 +101,7 @@ function posed(a, inst, ang, t) {
 
 const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
-  reset(w) { this.w = w; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
+  reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
   live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
   // the clock: with the automatic day 6 minutes are 7:00 → 21:00 and 3 minutes are the night; with the manual switch the day (or the night) repeats
   clock(dt) {
@@ -164,8 +165,13 @@ const Life = {
       f.ok[q] = ok;
     }
     this.findSpots(f); f.ready = true;
-    for (const a of f.mem) this.settle(a);
-    if (f.dog) { const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6]; const d = f.dog; d.x = d.hx = d.tx = c[0]; d.z = d.hz = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; this.dogs.push(d); }
+    // everybody starts where the last session left them (see resume), a family seen for the first time — in the middle of its day
+    for (const a of f.mem) { const r = this.saved.get(f.i * 16 + a.n); if (!r) { this.settle(a); continue; } this.saved.delete(f.i * 16 + a.n); a.x = r.x; a.y = r.y; a.z = r.z; a.yaw = r.yaw; a.hide = !!(r.fl & 1); a.re = r; a.reT = 0; }
+    if (f.dog) {
+      const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6], d = f.dog, r = this.saved.get(f.i * 16 + 15); d.hx = c[0]; d.hz = c[1];
+      if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; }
+      this.dogs.push(d);
+    }
   },
   cell(f, x, z) { const i = Math.floor(x) - f.gx, k = Math.floor(z) - f.gz; return i < 0 || k < 0 || i >= f.gw || k >= f.gd ? -1 : k * f.gw + i; },
   // the nearest walkable cell to a point
@@ -239,7 +245,10 @@ const Life = {
   // a free seat of one of the kinds (indoors first for the house kinds)
   seat(f, kinds, R) {
     const free = []; for (const s of f.spots) if (kinds.indexOf(s.kind) >= 0) for (const q of s.seats) if (!q.by) free.push([s, q]);
-    return free.length ? R.pick(free) : null;
+    if (!free.length) return null;
+    // replaying a saved plan: the seat where the person was (one number is still drawn, so the rest of the plan comes out the same)
+    const nr = this.near; if (nr) { R(); let b = free[0], bd = 1e9; for (const q of free) { const d = (q[1].x - nr[0]) ** 2 + (q[1].z - nr[1]) ** 2; if (d < bd) { bd = d; b = q; } } return b; }
+    return R.pick(free);
   },
   take(a, sq) { this.drop(a); sq[1].by = a; a.seat = sq[1]; },
   drop(a) { if (a.seat) { if (a.seat.by === a) a.seat.by = null; a.seat = null; } },
@@ -261,16 +270,16 @@ const Life = {
   idle(m) { return !m.hide && (!m.steps.length || m.steps.every(s => s.soft)); },
   shops(x) { const out = [], w = this.w; for (let i = Math.floor(x / SLOT) - 2; i <= Math.floor(x / SLOT) + 2; i++) if (w.T.built(i)) { const s = w.slot(i); if (s.shop) out.push(s); } return out; },
   hosts(a, kinds) { const out = []; for (const f of this.fams.values()) if (f !== a.fam && f.ready && Math.abs(f.i - a.fam.i) <= 2 && f.mem.some(m => this.home(m) && !m.hide && !this.asleep(m)) && this.seat(f, kinds, a.rng)) out.push(f); return out; },
-  can(a, x) {
+  can(a, x, anyHour) {
     const f = a.fam, h = this.h;
-    if (x.who.indexOf(a.role) < 0 || !x.h.some(r => h >= r[0] && h < r[1])) return false;
+    if (x.who.indexOf(a.role) < 0 || (!anyHour && !x.h.some(r => h >= r[0] && h < r[1]))) return false;
     if (x.dog && (!f.dog || f.dog.owner)) return false;
     if (Array.isArray(x.at)) return !!this.seat(f, x.at, a.rng);
     if (x.at === 'shop') return this.shops(f.door.x).length > 0;
     if (x.at === 'visit') return this.hosts(a, x.seat).length > 0;
     if (x.at === 'you') return !!this.w.lot && Math.abs(f.i) <= 2;
-    if (x.at === 'picnic') return !f.pic && f.mem.length > 1 && f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0;
-    if (x.fam) return f.mem.length > 1 && f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0;
+    if (x.at === 'picnic') return !f.pic && f.mem.length > 1 && (anyHour || f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0);
+    if (x.fam) return f.mem.length > 1 && (anyHour || f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0);
     return true;
   },
   choose(a) {
@@ -284,10 +293,15 @@ const Life = {
   // wait (seconds), fn (a callback)
   go(a, L, x, z, say, o) { return Object.assign({ t: 'go', L, x, z, say }, o); },
   doAt(x, sq, say, d, o) { return Object.assign({ t: 'do', x, sq, say, d, soft: true }, o); },
-  plan(a, want) {   // want — a given thing to do (for tests and screenshots), otherwise by the clock and by taste
-    const f = a.fam, R = a.rng, st = a.steps; this.drop(a);
-    if (!want && this.asleep(a)) { this.sleep(a); return; }
-    const x = want ? LIFE_BY[want] : this.choose(a);
+  // want — a given thing to do (for tests, screenshots and for replaying a saved plan), otherwise by the clock and by taste.
+  // Every plan draws its random numbers from its own seed a.ps: the same seed gives the same plan again (the same shop, host, walk and durations),
+  // so a saved person needs only the seed, the thing to do (a.act) and how many steps of the plan are behind (a.pi). a.ld — who leads (the person's own number, or 15 — nobody)
+  plan(a, want, ps) {
+    const f = a.fam, st = a.steps; this.drop(a);
+    const zz = want ? want === 'sleep' : this.asleep(a), x = zz ? null : want ? LIFE_BY[want] : this.choose(a);
+    a.ps = ps != null ? ps : (a.rng() * 4294967296) >>> 0; a.rng = RNG(a.ps); a.pi = 0; a.ld = a.n; a.act = zz ? 'sleep' : x ? x.id : '';
+    const R = a.rng;
+    if (zz) { this.sleep(a); return; }
     if (!x) { st.push({ t: 'roam', area: 'in', say: '🚶 ' + tr('ходит по дому', 'is walking around the house'), d: .3, soft: true }); return; }
     a.last = x; const d = R.range(x.d[0], x.d[1]);
     if (Array.isArray(x.at)) { const sq = this.seat(f, x.at, R); this.take(a, sq); st.push(this.go(a, f, sq[1].ax, sq[1].az, x.say, { soft: true }), this.doAt(x, sq, x.say, d)); }
@@ -299,8 +313,14 @@ const Life = {
     else if (x.at === 'walk') this.planWalk(a, x);
   },
   // other members of the family who are at home and free join in
-  invite(a, who, steps) { let n = 0; for (const m of a.fam.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m) && (!who || who(m))) { const s = steps(m, ++n); if (s) this.set(m, s); } return n; },
-  set(m, steps) { this.finish(m); m.steps = steps; },
+  // (replaying a saved plan: exactly those who were led by this person, each from the step they had reached)
+  invite(a, who, steps) {
+    let n = 0;
+    for (const m of a.fam.mem) if (m !== a && (this.re ? m.re && m.re.ld === a.n : this.home(m) && this.idle(m) && !this.asleep(m) && (!who || who(m)))) { const s = steps(m, ++n), r = m.re; if (s) { this.set(m, s); m.ld = a.n; if (r) this.skip(m, r); } }
+    return n;
+  },
+  set(m, steps) { this.finish(m); m.steps = steps; m.act = ''; m.pi = 0; m.ld = 15; m.re = null; },
+  next(a) { const s = a.steps.shift(); if (s && !s.ex) a.pi++; },   // a step of the plan is over (ex — an extra step that is not a part of the plan: a chat)
   // going to bed: a bed on the ground floor if there is one, otherwise upstairs (not seen)
   sleep(a) {
     const f = a.fam, say = '😴 ' + tr('спит', 'is asleep'), wake = (a.role === 'k' ? 7.6 : a.role === 'o' ? 6.6 : 7) + a.rng() * .5, d = ((wake - this.h + 24) % 24) || .2;
@@ -316,7 +336,7 @@ const Life = {
   },
   // a visit: the guest sits down at the neighbours' table (or on their sofa), the hosts who are free join
   planVisit(a, x, d) {
-    const R = a.rng, host = R.pick(this.hosts(a, x.seat)), sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
+    const R = a.rng, hs = this.hosts(a, x.seat), nr = this.near && this.lotAt(this.near[0], this.near[1]), h0 = R.pick(hs), host = nr && hs.indexOf(nr) >= 0 ? nr : h0, sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
     const here = (tv ? '📺 ' + tr('смотрит телевизор ', 'is watching TV ') : '🫖 ' + tr('пьёт чай ', 'is having tea ')) + host.at, with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
     this.take(a, sq);
     const arrive = () => { for (const m of host.mem) if (this.home(m) && this.idle(m) && !this.asleep(m) && m.rng.chance(.8)) { const q = this.seat(host, kinds, m.rng); if (!q) break; this.set(m, []); this.take(m, q); m.steps = [this.go(m, host, q[1].ax, q[1].az, with_, { soft: true }), { t: 'do', x, sq: q, say: with_, until: this.T + d }]; } };
@@ -353,7 +373,7 @@ const Life = {
     const f = a.fam, R = a.rng, g = f.gate, dir = R.chance(.5) ? 1 : -1, cross = !x.far && R.chance(.55), sw = TOWN_SW, pts = [];
     if (cross) { const c1 = Math.round(g[0] / SLOT) * SLOT + R.range(-2.5, 2.5), c2 = c1 + dir * SLOT + R.range(-2.5, 2.5); pts.push([c1, sw, 1], [c1, TOWN_FW, 0], [c2, TOWN_FW, 1], [c2, sw, 0]); }
     else { const far = g[0] + dir * R.range(x.far ? 150 : 70, x.far ? 230 : 150); pts.push([far, sw, 0], [far - dir * 3, sw + 1.2, 0]); }
-    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === TOWN_FW ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
+    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', fix: 1, pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === TOWN_FW ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
       this.go(m, f, f.entry[0], f.entry[1], x.say, { sp })];
     let sp = x.sp || a.sp;
     if (x.fam) { for (const m of f.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m)) sp = Math.min(sp, m.sp); this.invite(a, null, (m, n) => walk(m, n, sp)); }
@@ -365,11 +385,41 @@ const Life = {
   settle(a) {
     const f = a.fam, y = Town.ground(f.entry[0], f.entry[1], f.y0 + 1); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;
     this.plan(a); const s = a.steps[0];
-    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; a.steps.shift(); }
+    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; this.next(a); }
   },
   finish(a) { const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
   end(a, s) { const i = a.inst; i.legs = 0; i.arms = 0; a.tilt = 0; a.jump = 0; a.jy = 0; a.hide = false; if (s.t === 'do') { this.drop(a); if (s.back) { a.x = s.back[0]; a.z = s.back[1]; a.y = s.back[2]; } } },
+  // ---- carrying on after a reload: the saved row r of a person → the same plan from the same step ----
+  // false — not yet: the lot the person stands on is still being scanned, or the one who leads has not resumed yet
+  resume(a, dt) {
+    const r = a.re, f = a.fam;
+    if ((a.reT += dt) < 4) {
+      const i = Math.floor(r.x / SLOT), o = this.fams.get(i); if (r.z > -2 && i !== f.i && (o ? !o.ready : a.reT < 1.5)) return false;
+      if (r.ld !== a.n && r.ld < 15 && f.mem[r.ld] && f.mem[r.ld].re) return false;
+    }
+    a.re = null; a.hide = false;
+    const x = LIFE_BY[r.act];
+    if (r.ld !== a.n || !r.act || (r.act !== 'sleep' && (!x || !this.can(a, x, true)))) return true;   // nothing to replay: a fresh plan from where they stand
+    this.re = true; this.near = [r.x, r.z];
+    try { this.plan(a, r.act, r.ps); this.skip(a, r); } catch (e) { console.error(e); this.finish(a); } finally { this.re = false; this.near = null; }
+    return true;
+  },
+  skip(a, r) {
+    for (let i = 0; i < r.pi && a.steps.length > 1; i++) { if (a.steps[0].t === 'do') this.drop(a); this.next(a); }
+    const s = a.steps[0]; if (!s) return;
+    if (s.t === 'go' && s.fix && r.wi) { s.on = true; s.p = s.pts(); s.i = Math.min(r.wi, s.p.length - 1); s.cross = !!(r.fl & 2); s.lag = 0; }   // a walk along given points: from the same point
+    else if (s.d != null && r.rem > 0 && s.t !== 'go') s.d = r.rem;                                                                          // the rest of the time
+    if (s.t === 'do' && s.sq[0] && Math.hypot(s.sq[1].x - a.x, s.sq[1].z - a.z) < .5) s.back = [s.sq[1].ax, s.sq[1].az, a.fam.y0];             // already in the seat: this is where to get up to
+  },
+  // what Ent keeps of a person (the row is described at the 'people' kind)
+  row(a) {
+    if (a.re) return a.re;
+    const s = a.steps[0];
+    return { f: a.fam.i, n: a.n, x: a.x, y: a.y, z: a.z, yaw: _ang(a.yaw), fl: (a.hide ? 1 : 0) | (s && s.cross ? 2 : 0), act: a.act || '', ps: a.ps >>> 0, pi: a.pi | 0, ld: a.ld == null ? 15 : a.ld,
+      wi: s && s.on && s.fix ? s.i : 0, rem: s && s.on && s.until != null && s.t !== 'go' ? Math.max(0, s.until - this.T) : 0 };
+  },
   step(a, dt, p) {
+    if (a.re && !this.resume(a, dt)) return;
     a.chatT -= dt;
     if (a.pause > 0) { a.pause -= dt; a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; }
     let s = a.steps[0]; if (!s) { this.plan(a); s = a.steps[0]; if (!s) return; }
@@ -377,8 +427,8 @@ const Life = {
     if (!s.on) {
       s.on = true;
       if (s.t === 'go') { s.p = s.pts ? s.pts() : this.route(a, s.L, s.x, s.z); s.i = 0; s.cross = false; }
-      else if (s.t === 'fn') { s.fn(); a.steps.shift(); return; }
-      else { if (s.until == null && s.d != null) s.until = this.T + s.d; if (s.t === 'hide') a.hide = true; if (s.t === 'do' && s.take && s.sq[1].by !== a) { if (s.sq[1].by) { a.steps.shift(); return; } this.take(a, s.sq); } }
+      else if (s.t === 'fn') { s.fn(); this.next(a); return; }
+      else { if (s.until == null && s.d != null) s.until = this.T + s.d; if (s.t === 'hide') a.hide = true; if (s.t === 'do' && s.take && s.sq[1].by !== a) { if (s.sq[1].by) { this.next(a); return; } this.take(a, s.sq); } }
     }
     let done = false;
     if (s.t === 'go') { if (s.lag > 0) { s.lag -= dt; a.gait *= .8; } else done = !this.walk(a, s, dt, s.sp || a.sp); }
@@ -392,7 +442,7 @@ const Life = {
       done = this.T >= s.until;
     }
     else if (s.t === 'do') done = this.pose(a, s, dt) && this.T >= s.until;
-    if (done) { this.end(a, s); a.steps.shift(); }
+    if (done) { this.end(a, s); this.next(a); }
   },
   // taking the seat: the last steps go straight to the place, then the pose
   pose(a, s, dt) {
@@ -445,7 +495,7 @@ const Life = {
     for (let i = 0; i < v.length; i++) { const a = v[i], s = a.steps[0]; if (a.chatT > 0 || !s || s.t !== 'go' || !s.on || Math.abs(a.z - TOWN_SW) > 3) continue;
       for (let j = i + 1; j < v.length; j++) { const b = v[j], t = b.steps[0]; if (b.chatT > 0 || b.fam === a.fam || !t || t.t !== 'go' || !t.on || Math.abs(b.z - TOWN_SW) > 3 || Math.hypot(a.x - b.x, a.z - b.z) > 3.2) continue;
         a.chatT = b.chatT = 50; if (!a.rng.chance(.5)) continue;
-        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
+        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', ex: 1, s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
         break; }
     }
   },
@@ -479,6 +529,25 @@ const Life = {
     toast(`👋 ${c.name} (${c.fam.sur}) ${c.say} · 🕗 ${this.time()}`, 3200);
   },
 };
+
+// ---- between sessions (see Ent) ----
+// 'clock': the time of the day h, the running time T (game hours; all "until" moments of the plans are measured by it) and the phase of the automatic day
+Ent.reg('clock', { v: 1, q: { h: 1000, T: 1000, day: 10 },
+  save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0 }],
+  load(rows) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = r.day; } },
+});
+// 'people': the neighbours (and their dogs: n = 15). Who they are follows from the seed and the number of the lot f; kept is only what happened since:
+// the place, the thing they do (act), the seed of its plan (ps), how many steps of the plan are done (pi), the point of a walk (wi), the game hours left
+// of the current step (rem), who leads (ld). fl: 1 — inside and not seen (a shop, upstairs), 2 — in the middle of a zebra crossing, 4 — the dog is on the leash.
+// Families that were met but are not around now stay in Life.saved exactly as they were written.
+Ent.reg('people', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, rem: 200 },
+  save() {
+    const out = [...Life.saved.values()];
+    for (const f of Life.fams.values()) if (f.ready) { for (const a of f.mem) out.push(Life.row(a)); const d = f.dog; if (d) out.push({ f: f.i, n: 15, x: d.x, y: d.y, z: d.z, yaw: _ang(d.yaw), fl: d.leash ? 4 : 0 }); }
+    return out;
+  },
+  load(rows) { for (const r of rows) Life.saved.set(r.f * 16 + r.n, r); },
+});
 
 // ---------- the broadcast: what a neighbour sees, on every TV, computer and other screen ----------
 // A small separate render of the world from the neighbour's eyes, a few times a second and only while a screen is in view.

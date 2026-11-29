@@ -3,7 +3,8 @@
 // the drawing and the taps. Walkers cross only at zebra crossings and only when the cars can stop.
 // Cars drive in two lanes (right-hand traffic) and brake for the car ahead, for people on the road and for the player.
 // Everything that drives is solid: the player cannot walk through it, but can jump on top and ride along (see "solid vehicles" below).
-// Nothing here is saved: the street comes alive again around the player.
+// Between sessions the vehicles are kept by Ent (the 'cars' kind at the end of the file): every vehicle has its own seed that its looks and crew follow from,
+// so a saved one is the seed plus where it is and how it moves.
 // What drives along the street: [kind, weight, how much the weight follows the character of the street: −1 — a city thing, +1 — a country thing]
 // (the character itself follows from the world seed, see Town.reset)
 const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0]];
@@ -46,7 +47,7 @@ const TOWN_SAY = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0,
-  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; Drive.reset();
+  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w);
   },
@@ -73,13 +74,14 @@ const Town = {
   // A vehicle is a chain of units along the lane: the car itself, then what it tows (a horse trailer, a hay cart) or what pulls it
   // (the horse of a wagon). Every unit is a model with its own crew: the driver and passengers (the same townsfolk as on the street:
   // different ages, looks and clothes), the horses in a trailer, a dog in the bed of a pickup. The stream of traffic follows from the world seed.
-  spawnCar(p) {
-    const R = this.R, dir = R.chance(.5) ? 1 : -1, x = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), rr = this.rural * 2 - 1;
+  // sv — a row of the 'cars' kind: the same vehicle again, put back where it was
+  spawnCar(p, sv) {
+    const seed = sv ? sv.seed : (this.R() * 4294967296) >>> 0, R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1;
     let tot = 0; for (const k of TOWN_KINDS) tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
-    if (this.force) kind = this.force;   // for tests
+    if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force;   // for tests
     const edge = kind === 'bike', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const k of this.cars) if (k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
+    if (!sv) for (const k of this.cars) if (k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
     const skin = R.pick(TOWN_COL.skin), sex = () => R.chance(.5) ? 'm' : 'f';
     const unit = (id, col) => { const it = this.it(id); if (!it) return null; const sl = defSlots(it); if (col) sl[0][0] = col; return this.unit(id, sl, x, z, yaw); };
     // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
@@ -120,8 +122,15 @@ const Town = {
     }
     // how far the chain reaches beyond the main unit, ahead and behind
     c.head = 0; c.tail = 0; for (const u of c.units) { u.car = c; c.head = Math.max(c.head, u.off + u.len / 2 - c.len / 2); c.tail = Math.max(c.tail, -u.off + u.len / 2 - c.len / 2); }
-    c.v = c.vmax * .8; c.dist = 0; c.stopT = 0; c.honkT = 0;
-    this.place(c, 1); this.cars.push(c);
+    c.v = c.vmax * .8; c.dist = 0; c.stopT = 0; c.honkT = 0; c.seed = seed;
+    if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you') c.mode = c.occ[0] ? 'back' : 'park'; }
+    this.place(c, 1); this.cars.push(c); return c;
+  },
+  // a vehicle of the last session: one from the traffic (from its seed), or the player's own one that was being driven; the player goes back to their seat
+  revive(r, p) {
+    const c = r.own ? Drive.own(r.kind, r.sl ? JSON.parse(r.sl) : null, r.x, r.y, r.z, r.yaw, r.vo) : this.spawnCar(p, r); if (!c) return;
+    if (r.you) { const u = c.units[(r.you - 1) >> 6], n = (r.you - 1) & 63, yaw = p.yaw, pitch = p.pitch; if (u && u.veh.seats && u.veh.seats[n]) { Drive.enter({ u, n }); p.yaw = yaw; p.pitch = pitch; } }
+    if (c.own && Walk.ride !== c) Drive.park(c);
   },
   // a unit of a vehicle: a model on the road with seats, a crew and a solid shape
   unit(id, slots, x, z, yaw) {
@@ -194,6 +203,7 @@ const Town = {
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
+    if (this.pend) { const rows = this.pend; this.pend = null; for (const r of rows) this.revive(r, p); }
     // neighbours live their own lives (see Life); here is the list of those who can be seen
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
     this.ppl = Life.vis;
@@ -279,3 +289,19 @@ const Town = {
     Life.tap(c);
   },
 };
+
+// ---- between sessions (see Ent) ----
+// 'cars': everything that drives. seed — what the vehicle and its crew follow from (kind is kept too, in case the mix of the traffic changes), then where it is
+// and how it moves; mode — an index into TOWN_MODES; you — 0, or 1 + unit * 64 + seat if the player sits in it;
+// own — a piece of furniture the player took for a drive (kind is its item id, sl its colours, vo its height offset).
+// A new part of a vehicle's state (a route, a stop, a passenger…) is one more field of the row here.
+const TOWN_MODES = ['lane', 'you', 'back', 'park'];
+Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
+  save() {
+    const out = (Town.pend || []).slice();
+    for (const c of Town.cars) { const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
+    return out;
+  },
+  load(rows) { Town.pend = rows.length ? rows : null; },
+});
