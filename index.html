@@ -147,7 +147,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":6,"t":1795958692499};
+const BUILD={"n":7,"t":1795958735830};
 const MANIFEST=[["sofa3","Диван","living","🛋️",424],["armchair","Кресло","living","💺",376],["coffee_table","Журнальный столик","living","☕",324],["tv_stand","Телевизор на тумбе","living","📺",396],["bookshelf","Книжный шкаф","living","📚",356],["rug","Ковёр","living","🟥",288],["sofa2","Диван двухместный","living","🛋️",496],["sofa_corner","Диван угловой","living","🛋️",552],["pouf","Пуф","living","🟤",344],["floor_cushion","Напольная подушка","living","🟪",320],["piano_stool","Банкетка","living","🪑",324],["rocking_chair","Кресло-качалка","living","🪑",460],["side_table","Приставной столик","living","🪵",372],["console_table","Консоль","living","🪵",340],["tv_console","Тумба под ТВ","living","🗄️",408],["bookcase_low","Стеллаж низкий","living","📚",392],["display_cabinet","Сервант","living","🏺",592],["fireplace","Камин","living","🔥",660],["piano","Пианино","living","🎹",460],["record_player","Проигрыватель пластинок","living","💿",560],["tv_wall","Телевизор настенный","living","📺",368],["rug_round","Ковёр круглый","living","🟠",448],["rug_runner","Ковровая дорожка","living","🟫",328],["curtains","Шторы","living","🪟",436],["grandfather_clock","Напольные часы","living","🕰️",656],["aquarium","Аквариум","living","🐠",688],["bed_double","Кровать двуспальная","bed","🛏️",472],["nightstand","Тумбочка","bed","🗄️",284],["wardrobe","Шкаф","bed","🚪",372],["dining_table","Обеденный стол","kitchen","🍽️",364],["chair","Стул","kitchen","🪑",304],["counter","Кухонная тумба","kitchen","🧰",356],["fridge","Холодильник","kitchen","🧊",340],["toilet","Унитаз","bath","🚽",304],["bathtub","Ванна","bath","🛁",328],["ceiling_fan","Потолочный вентилятор","light","🌀",420],["floor_lamp","Торшер","light","💡",320],["ceiling_lamp","Люстра","light","🔆",344],["wall_clock","Часы настенные","decor","🕰️",480],["led_clock","Электронные часы","decor","⏰",548],["plant","Фикус в горшке","decor","🪴",532],["painting","Картина","decor","🖼️",348],["bench","Скамейка","garden","🪑",332],["lounger","Шезлонг","garden","🏖️",340],["door","Дверь","struct","🚪",408]];
 
 // ---- 00_util.js ----
@@ -665,6 +665,14 @@ class Camera {
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
     const f = this.f; let rx = -f[2], rz = f[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
     this.r = [rx, 0, rz]; this.u = [-rz * f[1], rz * f[0] - rx * f[2], rx * f[1]];
+    // плоскости усечённой пирамиды (для отсечения невидимых чанков и предметов)
+    const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
+    for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
+  }
+  boxVisible(x0, y0, z0, x1, y1, z1) {
+    const pl = this.pl;
+    for (let i = 0; i < 24; i += 4) { const a = pl[i], b = pl[i + 1], c = pl[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + pl[i + 3] < 0) return false; }
+    return true;
   }
   // луч из нормализованных координат вьюпорта (-1..1)
   ray(nx, ny) {
@@ -815,7 +823,7 @@ class World {
     if (!n) { if (c) { c.mesh.free(); this.chunks[ci] = null; } return 0; }
     const buf = new ArrayBuffer(n * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_qo, 4, this._fill, i16, u8, 0); quadsToVerts(_qt, 4, this._fill, i16, u8, _qo.n * 4);
-    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0 };
+    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0, x0, y0, z0, x1, y1, z1 };
     c.mesh.upload(buf, n); c.no = _qo.n; c.nt = _qt.n;
     return n;
   }
@@ -826,8 +834,8 @@ class World {
     for (const ci of this.dirty) { this.dirty.delete(ci); this.meshChunk(ci); if (now() - t > ms) break; }
     return !this.dirty.size;
   }
-  drawOpaque() { for (const c of this.chunks) if (c && c.no) c.mesh.draw(0, c.no); }
-  drawTransp() { for (const c of this.chunks) if (c && c.nt) c.mesh.draw(c.no, c.nt); }
+  drawOpaque(cam) { for (const c of this.chunks) if (c && c.no && (!cam || cam.boxVisible(c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) c.mesh.draw(0, c.no); }
+  drawTransp(cam) { for (const c of this.chunks) if (c && c.nt && (!cam || cam.boxVisible(c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) c.mesh.draw(c.no, c.nt); }
   free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null; }
   // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
@@ -1969,7 +1977,7 @@ const Walk = {
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
     m.innerHTML = row('🔭', 'Угол обзора', this.fov + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
-      `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div>`;
+      `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div><div class="mrow"><small id="fps"></small></div>`;
   },
   setMode(m) {
     const B = Build;
@@ -2109,13 +2117,14 @@ const Walk = {
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = instDims(gi.it, gi.r); grid = [gi.x + d[0] / 2, gi.y, gi.z + d[2] / 2, 9 + Math.max(d[0], d[2])]; } }
     else if (hit && B.mode !== 'look') grid = [hit.x + .5, hit.y + .5, hit.z + .5, 9];
     Render.main(cam, { grid, light: w });
-    w.drawOpaque();
-    const u = PM.u;
-    for (const inst of w.insts) if (inst) drawInst(inst, 0);
+    w.drawOpaque(cam);
+    const u = PM.u, vis = this.vis || (this.vis = []); vis.length = 0;
+    for (const inst of w.insts) if (inst) { const d = instDims(inst.it, inst.r); if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) drawInst(inst, 0);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
-    w.drawTransp();
-    for (const inst of w.insts) if (inst) drawInst(inst, 1);
+    w.drawTransp(cam);
+    for (const inst of vis) drawInst(inst, 1);
     if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
@@ -2476,11 +2485,14 @@ document.addEventListener('dblclick', e => e.preventDefault());
 addEventListener('error', e => toast('⚠️ ' + (e.message || 'ошибка') + (e.lineno ? ' @' + e.lineno : ''), 6000));
 addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
 
-let lastT = now();
+let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0;
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   Lib.pump(6);
-  if (typeof Render !== 'undefined') Render.frame(t / 1000, dt);
+  Render.frame(t / 1000, dt);
+  // счётчик кадров (виден в меню ☰)
+  fpsN++; fpsMs += now() - t;
+  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} к/с · ${(fpsMs / fpsN).toFixed(1)} мс · ${Render.rt.w}×${Render.rt.h}`; fpsT = t; fpsN = 0; fpsMs = 0; }
   requestAnimationFrame(frame);
 }
 window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs };

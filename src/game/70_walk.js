@@ -239,7 +239,7 @@ const Walk = {
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
     m.innerHTML = row('🔭', 'Угол обзора', this.fov + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
-      `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div>`;
+      `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div><div class="mrow"><small id="fps"></small></div>`;
   },
   setMode(m) {
     const B = Build;
@@ -379,13 +379,14 @@ const Walk = {
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = instDims(gi.it, gi.r); grid = [gi.x + d[0] / 2, gi.y, gi.z + d[2] / 2, 9 + Math.max(d[0], d[2])]; } }
     else if (hit && B.mode !== 'look') grid = [hit.x + .5, hit.y + .5, hit.z + .5, 9];
     Render.main(cam, { grid, light: w });
-    w.drawOpaque();
-    const u = PM.u;
-    for (const inst of w.insts) if (inst) drawInst(inst, 0);
+    w.drawOpaque(cam);
+    const u = PM.u, vis = this.vis || (this.vis = []); vis.length = 0;
+    for (const inst of w.insts) if (inst) { const d = instDims(inst.it, inst.r); if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) drawInst(inst, 0);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
-    w.drawTransp();
-    for (const inst of w.insts) if (inst) drawInst(inst, 1);
+    w.drawTransp(cam);
+    for (const inst of vis) drawInst(inst, 1);
     if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);

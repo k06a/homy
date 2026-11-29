@@ -63,7 +63,7 @@ class World {
     if (!n) { if (c) { c.mesh.free(); this.chunks[ci] = null; } return 0; }
     const buf = new ArrayBuffer(n * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_qo, 4, this._fill, i16, u8, 0); quadsToVerts(_qt, 4, this._fill, i16, u8, _qo.n * 4);
-    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0 };
+    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0, x0, y0, z0, x1, y1, z1 };
     c.mesh.upload(buf, n); c.no = _qo.n; c.nt = _qt.n;
     return n;
   }
@@ -74,8 +74,8 @@ class World {
     for (const ci of this.dirty) { this.dirty.delete(ci); this.meshChunk(ci); if (now() - t > ms) break; }
     return !this.dirty.size;
   }
-  drawOpaque() { for (const c of this.chunks) if (c && c.no) c.mesh.draw(0, c.no); }
-  drawTransp() { for (const c of this.chunks) if (c && c.nt) c.mesh.draw(c.no, c.nt); }
+  drawOpaque(cam) { for (const c of this.chunks) if (c && c.no && (!cam || cam.boxVisible(c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) c.mesh.draw(0, c.no); }
+  drawTransp(cam) { for (const c of this.chunks) if (c && c.nt && (!cam || cam.boxVisible(c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) c.mesh.draw(c.no, c.nt); }
   free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null; }
   // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {

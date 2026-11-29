@@ -42,11 +42,14 @@ document.addEventListener('dblclick', e => e.preventDefault());
 addEventListener('error', e => toast('⚠️ ' + (e.message || 'ошибка') + (e.lineno ? ' @' + e.lineno : ''), 6000));
 addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
 
-let lastT = now();
+let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0;
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   Lib.pump(6);
-  if (typeof Render !== 'undefined') Render.frame(t / 1000, dt);
+  Render.frame(t / 1000, dt);
+  // счётчик кадров (виден в меню ☰)
+  fpsN++; fpsMs += now() - t;
+  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} к/с · ${(fpsMs / fpsN).toFixed(1)} мс · ${Render.rt.w}×${Render.rt.h}`; fpsT = t; fpsN = 0; fpsMs = 0; }
   requestAnimationFrame(frame);
 }
 window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs };

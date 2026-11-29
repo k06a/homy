@@ -229,6 +229,14 @@ class Camera {
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
     const f = this.f; let rx = -f[2], rz = f[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
     this.r = [rx, 0, rz]; this.u = [-rz * f[1], rz * f[0] - rx * f[2], rx * f[1]];
+    // плоскости усечённой пирамиды (для отсечения невидимых чанков и предметов)
+    const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
+    for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
+  }
+  boxVisible(x0, y0, z0, x1, y1, z1) {
+    const pl = this.pl;
+    for (let i = 0; i < 24; i += 4) { const a = pl[i], b = pl[i + 1], c = pl[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + pl[i + 3] < 0) return false; }
+    return true;
   }
   // луч из нормализованных координат вьюпорта (-1..1)
   ray(nx, ny) {
