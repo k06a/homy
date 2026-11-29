@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  77: {
+    ru: ['Меню ☰ стало короче: убраны выключатели миникарты и вида со стороны. Миникарта видна всегда, вид со стороны переключает кнопка 🎥, а 🎲 для смены персонажа осталась в меню'],
+    en: ['The ☰ menu got shorter: the minimap and third person switches are gone. The minimap is always there, the 🎥 button switches the third person view, and 🎲 for another character stays in the menu'],
+  },
   76: {
     ru: ['Лес можно поджечь: новый инструмент 🔥 «зажигалка», тап по дереву в лесу', 'Огонь перекидывается на соседние деревья, но в пределах небольшого участка; дом, посёлки и деревья-великаны не горят', 'Если кто-то из соседей или жителей рядом заметит пожар, он позвонит пожарным: расчёт из ближайшего города приедет, остановит огонь и потушит деревья одно за другим', 'Не заметил никто: огонь выгорит сам. Передумали: тап зажигалкой по горящему дереву тушит пожар', 'Обгоревшие стволы стоят несколько игровых дней, потом лес отрастает таким же, как был', 'Пожар переживает перезагрузку страницы: всё продолжится с того же места'],
     en: ['The forest can be set on fire: a new tool, the 🔥 lighter, tap a tree in the forest', 'The fire spreads to the trees around, but only within a small patch; the house, the settlements and the giant trees do not burn', 'If a neighbour or a resident nearby notices the fire, they phone the fire brigade: the crew from the nearest town arrives, stops the fire and puts the trees out one by one', 'Nobody noticed: the fire burns out by itself. Changed your mind: a tap with the lighter on a burning tree puts the fire out', 'The charred trunks stand for a few game days, then the forest grows back just as it was', 'A fire survives a page reload: everything goes on from the same moment'],
