@@ -1,0 +1,182 @@
+// ---------- venues: shops, cafés and services inside settlements (kit K4) ----------
+// A venue is a row of VENUES: its sign, opening hours and fittings. The settlement plan only knows the kind and the door
+// (Settle.plan(L, s).shops); the interior is generated when the first column of the building is built next to the player
+// (Venue.inner) and never for far views: it is the finest level of the world generator.
+// Row: e — emoji, n — name, c — sign colour, i — 7×7 pictogram (rows top-down), h — opening hours [from, to],
+// p / q — goods on the back wall / on the side walls and in the middle, pt — shelf pitch, cen — what stands in the middle,
+// ctr — the counter, back — the back wall, ext — what stands outside, w — how common, old — fits pre-industrial styles, vil — fits a village.
+const VEN_PAL = {
+  food: ['#d8443c', '#e8a030', '#f2d24a', '#3e8948', '#3a7fa8', '#f4f1ea', '#8a5a36', '#e86a9a'], bread: ['#c98a4a', '#d9a25e', '#b8743a', '#e6c48a', '#a8642e'],
+  cold: ['#f4f1ea', '#a8d8f0', '#f2d24a', '#e86a3c', '#7ac86a', '#f4f1ea'], veg: ['#d8443c', '#e8a030', '#4f9a3c', '#f2d24a', '#7a3c8a', '#8fc84a'],
+  meds: ['#f4f1ea', '#f4f1ea', '#7ac8c0', '#e8eef2', '#d8443c', '#8fb8e0'], cloth: ['#d8443c', '#3a5fa8', '#f4f1ea', '#2a2a30', '#e8a030', '#68386c', '#3e8948', '#e86a9a'],
+  tools: ['#e8862a', '#5a6068', '#3a5fa8', '#d8c23a', '#8a8f96', '#b8372c'], toys: ['#e8443c', '#3a9ad8', '#f2d24a', '#5ac85a', '#e86ad8', '#f08a2a'],
+  tech: ['#2a2a30', '#e8eef2', '#5a6068', '#2a2a30'], sweet: ['#f7b8d0', '#f4e8c0', '#b8e0c0', '#c8a0e0', '#8a5a36', '#f2d24a'], parcel: ['#b8905a', '#c9a26e', '#a87a48', '#d8c8a8'],
+  meat: ['#b8372c', '#d86a5a', '#e8b0a0', '#f4f1ea'], fish: ['#8fb8d0', '#c8d8e0', '#e89a8a', '#f4f1ea'], drink: ['#3a7fa8', '#3e8948', '#e8a030', '#b8372c', '#f4f1ea', '#5a3a22'],
+  home: ['#f4f1ea', '#8fb8e0', '#f7b8d0', '#f2d24a', '#7ac8c0', '#c8a0e0'],
+};
+const VENUES = {
+  market: { e: '🛒', n: ['Супермаркет', 'Supermarket'], c: '#d8443c', i: 'X....../XXXXXXX/.X....X/.XXXXXX/.X...../.XXXXXX/..X..X.', h: [8, 22], w: 0 },
+  grocery: { e: '🥫', n: ['Продукты', 'Grocery'], c: '#3e8948', i: '..XXX../.X...X./XXXXXXX/X.X.X.X/X.X.X.X/.XXXXX./.......', h: [8, 21], p: 'drink', q: 'food', cen: 'gond', ctr: 'plain', back: 'fridge', w: 5, old: 1 },
+  general: { e: '🏪', n: ['Лавка', 'General store'], c: '#8a5a36', i: '...X.../..XXX../.XXXXX./XXXXXXX/.X...X./.X.X.X./.X.X.X.', h: [8, 19], p: 'food', q: 'tools', cen: 'crate', ctr: 'plain', w: 0, old: 1, vil: 6 },
+  bakery: { e: '🥖', n: ['Пекарня', 'Bakery'], c: '#b8743a', i: '......./.XXXXX./XXXXXXX/X.X.X.X/XXXXXXX/XXXXXXX/.......', h: [7, 19], p: 'bread', q: 'bread', cen: 'table', ctr: 'disp', back: 'oven', w: 4, old: 1, vil: 4 },
+  butcher: { e: '🥩', n: ['Мясная лавка', 'Butcher'], c: '#b8372c', i: '..XXX../.XXXXX./.XXXXX./..XXX../...X.../..XXX../.......', h: [8, 19], p: 'meat', q: 'meat', cen: '', ctr: 'disp', back: 'fridge', w: 2, old: 1 },
+  fish: { e: '🐟', n: ['Рыбная лавка', 'Fishmonger'], c: '#3a7fa8', i: '......./X..XXX./XXXXXXX/XXXXX.X/XXXXXXX/X..XXX./.......', h: [7, 18], p: 'fish', q: 'fish', cen: 'crate', ctr: 'disp', back: 'fridge', w: 1.5, old: 1 },
+  green: { e: '🍎', n: ['Овощи и фрукты', 'Greengrocer'], c: '#4f9a3c', i: '....X../...X.../.XX.XX./XXXXXXX/XXXXXXX/.XXXXX./..X.X..', h: [8, 20], p: 'veg', q: 'veg', cen: 'crate', ctr: 'plain', ext: 'crate', w: 3, old: 1 },
+  pharmacy: { e: '💊', n: ['Аптека', 'Pharmacy'], c: '#f4f1ea', f: '#3ec86a', i: '..XXX../..XXX../XXXXXXX/XXXXXXX/XXXXXXX/..XXX../..XXX..', h: [8, 21], p: 'meds', q: 'meds', cen: 'low', ctr: 'plain', w: 3, old: 1 },
+  clothes: { e: '👗', n: ['Одежда', 'Clothes'], c: '#68386c', i: 'XX...XX/XXXXXXX/XXXXXXX/.XXXXX./.XXXXX./.XXXXX./.XXXXX.', h: [10, 20], p: 'cloth', q: 'cloth', cen: 'rack', ctr: 'plain', w: 4, old: 1 },
+  hardware: { e: '🔧', n: ['Хозтовары', 'Hardware'], c: '#e8862a', i: '.XXXXX./.XXXXXX/.XXXXX./...X.../...X.../...X.../...X...', h: [9, 19], p: 'tools', q: 'tools', pt: 5, cen: 'gond', ctr: 'plain', w: 3, old: 1 },
+  books: { e: '📚', n: ['Книжный', 'Bookshop'], c: '#2f5a8a', i: 'XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 20], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 2.5, old: 1 },
+  toys: { e: '🧸', n: ['Игрушки', 'Toy shop'], c: '#e86ad8', i: '...X.../...X.../XXXXXXX/.XXXXX./..XXX../.XX.XX./.X...X.', h: [10, 20], p: 'toys', q: 'toys', cen: 'blocks', ctr: 'plain', w: 2 },
+  tech: { e: '📺', n: ['Электроника', 'Electronics'], c: '#2a2a30', f: '#6ad8f0', i: '.X...X./..X.X../XXXXXXX/X.....X/X.....X/X.....X/XXXXXXX', h: [10, 21], p: 'tech', q: 'tech', cen: 'desk', ctr: 'plain', w: 2.5 },
+  flowers: { e: '🌷', n: ['Цветы', 'Flower shop'], c: '#f77bba', i: '..X.X../.XXXXX./..XXX../.XXXXX./..X.X../...X.../...X...', h: [8, 20], p: 'home', q: 'home', cen: 'pots', ctr: 'plain', ext: 'pots', w: 2.5, old: 1 },
+  cafe: { e: '☕', n: ['Кафе', 'Café'], c: '#8a5a36', i: '.X.X.../..X.X../XXXXX../XXXXXXX/XXXXX.X/XXXXXX./.XXX...', h: [8, 22], p: 'drink', q: 'sweet', cen: 'table', ctr: 'bar', ext: 'table', w: 5 },
+  pizza: { e: '🍕', n: ['Пиццерия', 'Pizzeria'], c: '#d8443c', i: 'XXXXXXX/XX.XX.X/.XXXXX./.X.XXX./..XXX../..X.X../...X...', h: [11, 23], p: 'drink', q: 'food', cen: 'table', ctr: 'bar', back: 'oven', ext: 'table', w: 2.5 },
+  ice: { e: '🍦', n: ['Мороженое', 'Ice cream'], c: '#7ac8c0', i: '..XXX../.XXXXX./.XXXXX./XXXXXXX/.X.X.X./..XXX../...X...', h: [10, 21], p: 'sweet', q: 'sweet', cen: 'table', ctr: 'disp', ext: 'table', w: 2 },
+  tavern: { e: '🍺', n: ['Трактир', 'Tavern'], c: '#5a3a22', i: '.XXXX../XXXXXX./XXXXX.X/XXXXX.X/XXXXXX./XXXXX../XXXXX..', h: [11, 24], p: 'drink', q: 'drink', cen: 'table', ctr: 'bar', back: 'oven', w: 0, old: 3, vil: 4 },
+  barber: { e: '💈', n: ['Парикмахерская', 'Barbershop'], c: '#3a5fa8', i: 'X....X./.X..X../..XX.../..XX.../.X..X../XXX.XXX/XXX.XXX', h: [9, 19], p: 'home', q: 'home', cen: 'chair', ctr: 'plain', ext: 'pole', w: 2.5, old: 1 },
+  bank: { e: '🏦', n: ['Банк', 'Bank'], c: '#31506a', i: '...X.../.XXXXX./XXXXXXX/.X.X.X./.X.X.X./.X.X.X./XXXXXXX', h: [9, 17], p: 'parcel', q: 'parcel', cen: 'desk', ctr: 'teller', ext: 'atm', w: 2 },
+  post: { e: '✉️', n: ['Почта', 'Post office'], c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
+  laundry: { e: '🫧', n: ['Прачечная', 'Laundromat'], c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
+  pets: { e: '🐾', n: ['Зоомагазин', 'Pet shop'], c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'food', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
+};
+const VEN_KEYS = Object.keys(VENUES);
+const Venue = {
+  name(k) { const T = VENUES[k]; return T.e + ' ' + tr(T.n[0], T.n[1]); },
+  // is the venue open at hour h (0..24)?
+  open(k, h) { const a = VENUES[k].h; return h >= a[0] && h < a[1]; },
+  hours(k) { const a = VENUES[k].h; return a[0] + ':00–' + a[1] + ':00'; },
+  // block ids of the goods (cached per land)
+  pal(L) {
+    if (L._ven) return L._ven; const o = L._ven = {};
+    for (const k in VEN_PAL) o[k] = VEN_PAL[k].map(c => L.bid(MAT.plain, c));
+    o.books = ['#8a3c2c', '#2f5a8a', '#3e7a48', '#b8963f', '#5a3a6a', '#c8c0a8'].map(c => L.bid(MAT.books, c));
+    o.white = L.bid(MAT.plain, '#f4f4f0'); o.steel = L.bid(MAT.metal, '#b8bcc2'); o.skin = L.bid(MAT.plain, '#e8c8a8'); o.pot = L.bid(MAT.plain, '#b8643c'); o.belt = L.bid(MAT.plain, '#2a2a30');
+    o.screen = L.bid(MAT.glow, '#8fd8f0'); o.fire = L.bid(MAT.glow, '#ff9a3c'); o.tank = L.bid(MAT.glass, '#6ab8d8'); o.mirror = L.bid(MAT.glass, '#d8eef4'); o.red = L.bid(MAT.plain, '#d8443c'); o.blue = L.bid(MAT.plain, '#3a5fa8');
+    return o;
+  },
+  // which venue opens in the next shop building: common ones first, repeats get rarer
+  pick(P, s, rnd) {
+    const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', vil = s.kind === 0, cn = P.venN || (P.venN = {}); let sum = 0, best = 'grocery';
+    const wt = k => { const T = VENUES[k], w = vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
+    for (const k of VEN_KEYS) sum += wt(k);
+    let r = rnd() * sum; for (const k of VEN_KEYS) { r -= wt(k); if (r < 0) { best = k; break; } }
+    cn[best] = (cn[best] || 0) + 1; return best;
+  },
+  // the venue the point stands in (or at the door of)
+  at(P, x, z) { for (const sh of P.shops) { const v = sh.v; if (x >= v.x0 - 2 && x <= v.x1 + 3 && z >= v.z0 - 2 && z <= v.z1 + 3) return sh; } return null; },
+  // ---- the interior: boxes [x0, y0, z0, x1, y1, z1, id, pattern] above the settlement level, and spots for people ----
+  inner(P, sh) {
+    const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
+    const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2, e = dep - 2;
+    const out = [], spots = { staff: [], browse: [], queue: [], sit: [] };
+    // local frame: u along the front, w into the building (w < 0 is the street side); the door is at u = mid, w = 0
+    const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
+    const F = (u0, ya, w0, u1, yb, w1, id, pat) => { const p = pt(u0, w0), q = pt(u1, w1); out.push([Math.min(p[0], q[0]), y0 + ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y0 + yb, Math.max(p[1], q[1]), id, pat]); };
+    const spot = (k, u, w, face) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) }); };   // face: 0 — to the street, 2 — to the back, 1 / 3 — along the front
+    const au = hz ? 0 : 1, aw = 1 - au;   // world axis (0 — x, 1 — z) of the local u and w
+    const shelf = (ids, ax, p, fr, g) => ({ k: 1, ids, ax, p: p || 4, fr: fr || I.floor, g: g == null ? 1 : g, sd });
+    const heap = (ids, e) => ({ k: 2, ids, e: e || 0, sd });
+    const pq = T.q ? C[T.q] : C.food, pp = T.p ? C[T.p] : C.food, pit = T.pt || 4, bookish = T.p === 'books';
+    // --- kit ---
+    const wallShelf = (u0, u1, w0, w1, ids, h) => { if (u1 < u0 || w1 < w0) return; F(u0, 0, w0, u1, h, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, pit, 0, bookish ? 0 : 1)); };
+    const gondU = (u0, u1, w, h, ids) => { F(u0, 0, w, u1, h, w, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1)); F(u0, 0, w + 1, u1, h + 1, w + 1, C.white); F(u0, 0, w + 2, u1, h, w + 2, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1)); };
+    const gondW = (u, w0, w1, h, ids) => { F(u, 0, w0, u, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1)); F(u + 1, 0, w0, u + 1, h + 1, w1, C.white); F(u + 2, 0, w0, u + 2, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1)); };
+    const fridge = (u0, u1, w0, w1, ids) => { F(u0, 0, w0, u1, 8, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, 4, C.white, 1)); F(u0, 9, w0, u1, 9, w1, I.lit); F(u0, 10, w0, u1, 10, w1, C.white); };   // an open chiller: white shelves under a lit canopy
+    const chest = (u0, w0, u1, w1) => { F(u0, 0, w0, u1, 3, w1, C.white); F(u0 + (u1 - u0 > 2 ? 1 : 0), 3, w0 + (w1 - w0 > 2 ? 1 : 0), u1 - (u1 - u0 > 2 ? 1 : 0), 3, w1 - (w1 - w0 > 2 ? 1 : 0), 0, heap(C.cold)); };
+    const crate = (u0, w0, u1, w1, ids, h) => { F(u0, 0, w0, u1, h || 2, w1, I.floor); F(u0, (h || 2) + 1, w0, u1, (h || 2) + 1, w1, 0, heap(ids, .06)); };
+    const table = (u, w, top) => { F(u, 0, w, u, 2, w, I.dark); F(u - 1, 3, w - 1, u + 1, 3, w + 1, top || I.floor); for (const [du, dw, f] of [[-3, 0, 1], [3, 0, 3], [0, -3, 2], [0, 3, 0]]) { F(u + du, 0, w + dw, u + du, 1, w + dw, I.w2); spot('sit', u + du, w + dw, f); } };
+    const mannequin = (u, w) => { F(u, 0, w, u, 1, w, C.belt); F(u, 2, w, u, 5, w, R.pick(C.cloth)); F(u, 6, w, u, 7, w, C.skin); };
+    const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); F(u, 2, w, u, 2 + R.int(0, 1), w, L.B.stem); F(u, 4, w, u, 4, w, R.pick(L.B.flower)); };
+    const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
+    const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
+      const two = v.h > v.fh + 4 || v.rt === 'flat', yb = two ? 13 : 10, su = Math.min(b - 1, mid + v.dw + 3), fg = T.f ? L.bid(MAT.glow, T.f) : C.white;
+      F(su, yb, -1, su, yb, -9, I.dark); F(su, yb + 1, -2, su, yb + 7, -8, 0, { k: 5, rows: T.i.split('/'), bg: L.bid(MAT.plain, T.c), fg, ax: aw, o: pt(su, -2)[aw], s: dir === 0 || dir === 3 ? -1 : 1, y: y0 + yb + 7 });
+    };
+    // --- things outside, by the door ---
+    const outside = () => {
+      const ex = T.ext, ul = Math.max(a + 1, mid - v.dw - 5), ur = Math.min(b - 1, mid + v.dw + 6);
+      if (ex === 'pole') { F(ul, 0, -1, ul, 1, -1, C.white); F(ul, 2, -1, ul, 9, -1, 0, { k: 4, ids: [C.red, C.white, C.blue, C.white] }); F(ul, 10, -1, ul, 10, -1, I.lit); }
+      else if (ex === 'atm') { F(ul - 1, 0, -1, ul + 1, 8, -1, I.dark); F(ul, 5, -2, ul, 7, -2, C.screen); F(ul - 1, 4, -2, ul + 1, 4, -2, C.steel); }
+      else if (ex === 'box') { F(ul, 0, -2, ul + 1, 4, -1, C.blue); F(ul, 5, -2, ul + 1, 5, -1, C.steel); }
+      else if (ex === 'crate') { crate(a + 1, -2, Math.max(a + 2, mid - v.dw - 3), -1, C.veg); if (b - 1 - (mid + v.dw + 3) >= 2) crate(mid + v.dw + 3, -2, b - 1, -1, C.veg); }
+      else if (ex === 'pots') for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1);
+      else if (ex === 'table') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 4) { F(u, 0, -2, u, 3, -2, I.dark); F(u, 4, -2, u, 4, -2, C.white); F(u - 2, 0, -2, u - 2, 1, -2, I.w2); F(u + 2, 0, -2, u + 2, 1, -2, I.w2); }
+    };
+    sign(); outside();
+    if (sh.kind === 'market') {
+      // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
+      const cats = [C.food, C.bread, C.drink, C.home, C.sweet, C.food, C.cold, C.veg];
+      for (let u = a + 5, i = 0; u + 3 <= mid - v.dw - 6 && i < 5; u += 10, i++) { F(u, 0, 6, u + 1, 3, 13, C.steel); F(u, 4, 6, u + 1, 4, 11, C.belt); F(u, 4, 13, u + 1, 6, 13, C.belt); F(u, 7, 13, u, 7, 13, C.screen); F(u + 2, 0, 13, u + 3, 1, 13, I.w2); spot('staff', u + 3, 12, 3); for (let k = 0; k < 3; k++) spot('queue', u - 2, 12 - k * 3, 2); }
+      for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, C.veg, 2 + (w > 5 ? 1 : 0)); if (i % 2 === 0) spot('browse', u + 2, w + 3, 0); }
+      for (let u = mid - 2; u <= mid + 2; u += 4) F(u, 0, 3, u, 4, 3, C.red);   // stacks of baskets
+      const w0 = 20, w1 = e - 8;
+      if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); spot('browse', u - 2, R.int(w0, w1), 1); spot('browse', u + 4, R.int(w0, w1), 3); }
+      fridge(a + 3, b - 3, e - 1, e, C.cold); fridge(a, a + 1, 18, e - 4, C.drink); wallShelf(b - 1, b, 18, e - 4, C.bread, 12);
+      for (let u = a + 8; u + 6 <= b - 8; u += 14) { chest(u, e - 6, u + 6, e - 4); spot('browse', u + 3, e - 7, 2); }
+      for (let w = 4; w <= e - 2; w += 7) for (let u = a + 2; u <= b - 2; u += 9) F(u, H, w, Math.min(b - 2, u + 4), H, w, I.lit);
+      return { x: out, spots };
+    }
+    // --- an ordinary shop: the counter at the back, shelves along the walls, the trade's own things in the middle ---
+    const deep = e >= 18, cw = deep ? e - 6 : -1;   // the counter row (two cells deep)
+    const wall0 = 4, wall1 = deep ? e - 8 : e - 3;
+    if (T.back === 'oven') { const u0 = Math.max(a, mid - 3); F(u0, 0, e - 2, u0 + 6, 7, e, I.stone); F(u0 + 2, 2, e - 2, u0 + 4, 4, e - 2, C.fire); F(u0 + 2, 8, e - 1, u0 + 4, H, e, I.stone); wallShelf(a, u0 - 2, e - 1, e, pp, 8); wallShelf(u0 + 8, b, e - 1, e, pp, 8); }
+    else if (T.back === 'fridge') fridge(a, b, e - 1, e, pp);
+    else if (T.cen === 'mach' || T.cen === 'chair') { /* the walls are used below */ }
+    else wallShelf(a, b, e - 1, e, pp, bookish ? 12 : 8);
+    if (deep && T.ctr) {
+      const cl = clamp(b - a - 7, 6, 26), u0 = a + 1, u1 = u0 + cl;
+      if (T.ctr === 'disp') { F(u0, 0, cw, u1, 1, cw + 1, C.white); F(u0, 2, cw, u1, 3, cw + 1, 0, heap(pp, .1)); F(u0, 4, cw + 1, u1, 4, cw + 1, C.white); }
+      else if (T.ctr === 'bar') { F(u0, 0, cw, u1, 4, cw + 1, I.dark2); F(u0, 5, cw, u1, 5, cw + 1, I.floor); for (let u = u0 + 2; u < u1; u += 4) { F(u, 0, cw - 2, u, 2, cw - 2, I.dark); spot('sit', u, cw - 2, 2); } F(u1 - 2, 6, cw + 1, u1 - 1, 8, cw + 1, C.steel); }
+      else { F(u0, 0, cw, u1, 4, cw + 1, I.floor); F(u0, 5, cw, u1, 5, cw + 1, T.ctr === 'teller' ? I.stone : C.white); if (T.ctr === 'teller') for (let u = u0; u <= u1; u++) if ((u - u0) % 6 > 1) F(u, 6, cw, u, 10, cw, I.glass); }
+      if (T.ctr !== 'teller') { F(u0 + 1, 6, cw + 1, u0 + 1, 7, cw + 1, C.belt); F(u0 + 1, 8, cw + 1, u0 + 1, 8, cw + 1, C.screen); }   // the till
+      const su = u0 + Math.min(cl >> 1, 6); spot('staff', su, cw + 3, 0); for (let k = 0; k < 3; k++) spot('queue', su, cw - 2 - k * 3, 2);
+      if (T.ctr === 'teller' && cl > 14) { spot('staff', u1 - 4, cw + 3, 0); spot('queue', u1 - 4, cw - 2, 2); }
+    } else if (T.ctr) { F(a + 1, 0, e - 4, a + 5, 4, e - 3, I.floor); spot('staff', a + 3, e - 2, 0); spot('queue', a + 3, e - 6, 2); }   // a small room: a short counter in the corner
+    // side walls
+    if (T.cen === 'mach') {   // washing machines along both walls
+      for (let w = wall0; w + 2 <= wall1; w += 4) for (const u of [a, b - 2]) { F(u, 0, w, u + 2, 4, w + 2, C.white); F(u === a ? u + 2 : u, 2, w + 1, u === a ? u + 2 : u, 2, w + 1, C.tank); F(u, 5, w, u + 2, 5, w + 2, C.steel); spot('browse', u === a ? u + 4 : u - 2, w + 1, u === a ? 3 : 1); }
+      for (let w = wall0 + 2; w + 4 <= wall1; w += 12) { F(mid - 1, 0, w, mid + 1, 1, w + 4, I.floor); spot('sit', mid - 2, w + 2, 3); }
+    } else if (T.cen === 'chair') {   // the barber's chairs face the mirrors on the left wall; a waiting bench on the right
+      for (let w = wall0 + 1; w + 3 <= wall1; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3); spot('staff', a + 6, w + 2, 3); }
+      F(b - 1, 0, wall0, b, 1, Math.min(wall1, wall0 + 10), I.floor); F(b, 2, wall0, b, 4, Math.min(wall1, wall0 + 10), I.floor); for (let w = wall0 + 1; w < Math.min(wall1, wall0 + 10); w += 3) spot('sit', b - 1, w, 3);
+      wallShelf(a, b, e - 1, e, pp, 8);
+    } else if (T.cen === 'tank') {
+      for (let w = wall0; w + 4 <= wall1; w += 6) for (const u of [a, b - 1]) { F(u, 0, w, u + 1, 2, w + 4, I.dark); F(u, 3, w, u + 1, 6, w + 4, C.tank); F(u, 7, w, u + 1, 7, w + 4, I.dark); spot('browse', u === a ? u + 3 : u - 2, w + 2, u === a ? 3 : 1); }
+    } else if (wall1 - wall0 >= 4) {
+      wallShelf(a, a + 1, wall0, wall1, pq, bookish ? 12 : 8); wallShelf(b - 1, b, wall0, wall1, pq, bookish ? 12 : 8);
+      spot('browse', a + 3, R.int(wall0, wall1), 3); spot('browse', b - 3, R.int(wall0, wall1), 1);
+    }
+    // the middle: left and right of the aisle that leads from the door to the counter
+    const c0 = 6, c1 = deep ? e - 10 : e - 6, halves = [[a + 5, mid - 4], [mid + 4, b - 5]], cen = T.cen;
+    if (c1 - c0 >= 5) for (const [h0, h1] of halves) {
+      if (h1 - h0 < 2) continue;
+      if (cen === 'gond' || cen === 'low') for (let u = h0; u + 2 <= h1; u += 8) { gondW(u, c0, c1, cen === 'low' ? 4 : 8, pq); spot('browse', u + 4, R.int(c0, c1), 3); }
+      else if (cen === 'rack') for (let u = h0; u <= h1; u += 5) { F(u, 0, c0, u, 7, c0, I.dark); F(u, 0, c1, u, 7, c1, I.dark); F(u, 7, c0, u, 7, c1, I.dark); F(u, 3, c0 + 1, u, 6, c1 - 1, 0, { k: 3, ids: C.cloth, ax: aw, sd }); spot('browse', u + 2, R.int(c0, c1), 3); }
+      else if (cen === 'crate') for (let u = h0; u + 3 <= h1; u += 6) for (let w = c0; w + 2 <= c1; w += 5) { crate(u, w, u + 3, w + 2, pq, 2); if (R() < .4) spot('browse', u + 1, w + 3, 0); }
+      else if (cen === 'table') for (let u = h0 + 3; u + 3 <= h1 + 2; u += 9) for (let w = c0 + 3; w + 3 <= c1; w += 9) table(u, w, T.ctr === 'bar' ? I.floor : C.white);
+      else if (cen === 'pots') for (let u = h0; u <= h1; u += 2) for (let w = c0; w <= c1; w += 3) if (R() < .7) pots(u, w);
+      else if (cen === 'desk') for (let u = h0; u + 4 <= h1; u += 8) for (let w = c0; w + 1 <= c1; w += 6) { F(u, 0, w, u + 4, 3, w + 1, C.white); if (sh.kind === 'tech') { F(u + 1, 4, w, u + 3, 6, w, C.belt); F(u + 1, 4, w + 1, u + 3, 6, w + 1, C.screen); } else F(u + 2, 0, w + 3, u + 2, 1, w + 3, I.w2); spot('browse', u + 2, w + 3, 0); }
+      else if (cen === 'blocks') { for (let u = h0; u + 2 <= h1; u += 8) gondW(u, c0 + 6, c1, 4, pq); for (let k = 0; k < 4; k++) { const u = R.int(h0, h1 - 1), w = R.int(c0, c0 + 3), n = R.int(1, 2); F(u, 0, w, u + 1, 1, w + 1, R.pick(C.toys)); if (n > 1) F(u, 2, w, u, 3, w, R.pick(C.toys)); } spot('browse', (h0 + h1) >> 1, c0 + 4, 2); }
+    }
+    if (cen === 'rack') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 2) mannequin(u, 2);
+    if (cen === 'tank' && c1 - c0 >= 5) for (const u of [mid - 8, mid + 6]) if (u > a + 4 && u + 2 < b - 4) { F(u, 0, c0, u + 2, 3, c0 + 2, I.dark2); F(u, 4, c0, u + 2, 7, c0 + 2, I.dark); }   // cages
+    lamps(8);
+    return { x: out, spots };
+  },
+  // one cell of a patterned box (0 — nothing)
+  cell(p, x, ry, y, z) {
+    if (p.k === 1) { const m = ry % p.p; if (!m) return p.fr; if (p.p > 3 && m === p.p - 1) return 0; const h = hash2((p.ax ? z : x) >> p.g, ((ry / p.p) | 0) * 7 + (p.ax ? x : z), p.sd); return h < .07 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
+    if (p.k === 2) { const h = hash2(x, z, p.sd + ry); return h < p.e ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
+    if (p.k === 3) { const a = p.ax ? z : x; if (a % 3 === 2) return 0; const h = hash2((a / 3) | 0, p.ax ? x : z, p.sd); return ry < 1 && h < .5 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
+    if (p.k === 4) return p.ids[(ry >> 1) % p.ids.length];
+    if (p.k === 5) { const c = ((p.ax ? z : x) - p.o) * p.s, r = p.y - y, row = p.rows[r]; return row && row[c] === 'X' ? p.fg : p.bg; }
+    return 0;
+  },
+  // Settle.draw hook: the part of the interior that falls into the column
+  draw(inn, gy, X0, Z0, X1, Z1, put) {
+    for (const b of inn.x) {
+      if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; const p = b[7];
+      for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) { const id = p ? this.cell(p, x, y - b[1], y, z) : b[6]; if (id) put(x, gy + y, z, id); }
+    }
+  },
+};

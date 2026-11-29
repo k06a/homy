@@ -28,8 +28,12 @@ class EyeCam extends Camera {
 }
 
 // the final pass: an XR layer gets the picture as is (k× upscale); a phone viewer gets it bent the opposite way to its lenses
+const VS_VR = `#version 300 es
+out vec2 vUV;
+void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUV = p; gl_Position = vec4(p*2. - 1., 0., 1.); }`;
 const FS_VR = `#version 300 es
 precision highp float;
+in vec2 vUV;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
 uniform float uK, uHalf, uD, uRX;   // uRX: where the right eye starts in the low resolution picture
 uniform vec2 uKK, uCY, uCX;   // distortion coefficients; lens centre y; lens centre x of the left and the right eye
@@ -38,7 +42,9 @@ out vec4 o;
 void main(){
   gl_FragDepth = .5;
   if (uD <= 0.) {   // a headset reprojects the picture by its depth (Vision Pro shows nothing without it): hand over the scene's own depth
-    ivec2 p = ivec2(gl_FragCoord.xy/uK);
+    // one eye per draw, addressed by the interpolated position inside its viewport: a headset with foveated rendering
+    // (Vision Pro) has no uniform pixel grid, so gl_FragCoord says nothing about where a fragment is
+    ivec2 p = ivec2(uRect.xy + clamp(vUV, 0., .99999)*uRect.zw);
     o = vec4(texelFetch(uTex, p, 0).rgb, 1.); gl_FragDepth = min(texelFetch(uDep, p, 0).r, .99995); return;
   }
   bool rt = gl_FragCoord.x > uHalf;
@@ -278,6 +284,7 @@ const VR = {
         // the head moves the eyes around the player's own eye point (metres → cells)
         const P = this.P; P.set(v.projectionMatrix); P[14] *= 5;   // the projection is in metres, the world in cells: the same depth for both
         cam.set(P, e[0] + (m[12] * c + m[14] * s) * 5, e[1] + m[13] * 5, e[2] + (-m[12] * s + m[14] * c) * 5, G);
+        cam.xv = vp;
         r[0] = Math.round(vp.x / k); r[1] = Math.round(vp.y / k); r[2] = Math.max(1, Math.round(vp.width / k)); r[3] = Math.max(1, Math.round(vp.height / k));
       }
     } else {
@@ -310,7 +317,7 @@ const VR = {
     return { d, half, cx, cy, l, b: -t, w: r - l, h: 2 * t };
   },
   program() {
-    if (!this.prog) this.prog = compile(VS_FS, FS_VR);
+    if (!this.prog) this.prog = compile(VS_VR, FS_VR);
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(this.prog.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Render.rt.out); gl.uniform1i(this.prog.u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, Render.rt.dep); gl.uniform1i(this.prog.u.uDep, 1);
@@ -325,16 +332,25 @@ const VR = {
   },
   toLayer(rt) {
     const L = this.layer, D = this.dbg; if (!L || !this.session) return;
+    const log = D && D.frames++ < 3, chk = tag => { if (log) { const er = gl.getError(); if (er && !D.gl) D.gl = tag + ' 0x' + er.toString(16); } };   // the first frames leave a trace for the report shown after leaving VR
+    chk('scene');
     gl.bindFramebuffer(gl.FRAMEBUFFER, L.framebuffer); gl.viewport(0, 0, L.framebufferWidth, L.framebufferHeight);
-    const u = this.program();
-    gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const u = this.program(); chk('bind');
+    gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); chk('clear');
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE);   // colour and depth both go to the headset
     gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uD, 0);
-    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    const n = this.views ? Math.min(2, this.views.length) : 0;
+    for (let i = 0; i < n; i++) {
+      const cam = this.eyes[i], v = cam.xv, r = cam.rect; if (!v) continue;
+      gl.viewport(v.x, v.y, v.width, v.height); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    chk('draw');
     gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
-    if (D && D.frames++ < 3) {   // the first frames leave a trace for the report shown after leaving VR
-      const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER), er = gl.getError(), vs = this.views || [];
-      D.fb = st === gl.FRAMEBUFFER_COMPLETE ? 'ok' : '0x' + st.toString(16); if (er && !D.gl) D.gl = '0x' + er.toString(16);
+    if (log) {
+      const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER), vs = this.views || [];
+      D.fb = st === gl.FRAMEBUFFER_COMPLETE ? 'ok' : '0x' + st.toString(16);
       D.size = L.framebufferWidth + '×' + L.framebufferHeight + '→' + rt.w + '×' + rt.h; D.eyes = vs.length;
       D.vp = vs.map(v => { const p = L.getViewport(v); return p ? [p.x, p.y, p.width, p.height].join(',') : '-'; }).join(' | ');
       D.src = [...this.session.inputSources].map(s => s.targetRayMode + (s.gamepad ? '+pad' : '')).join(',');

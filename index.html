@@ -115,8 +115,6 @@ body.clean #news{display:none!important}
 .toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;white-space:nowrap}
 
 /* house picker */
-.lbls{position:absolute;inset:0;pointer-events:none}
-.lbl{position:absolute;left:0;top:0;font-size:20px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
 
 /* walking HUD */
 #hud{position:absolute;inset:0;pointer-events:none!important}
@@ -274,8 +272,8 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":53,"t":1795978737536};
-const NOTES=[[53,["Инструмент можно убрать из рук: тапните по выбранному 🧱 ⛏️ 🎨 ещё раз (на нём теперь крестик), нажмите 👆 или Esc, и дальше просто бегайте","Со свободными руками тапы по миру ничего не строят и не ломают: только выбор мебели и общение с жителями и животными","Размер кирки от 1 до 8 кубиков: кнопки ➖ ➕ рядом с ⛏️ (клавиши [ и ]); красный контур показывает, что будет выкопано за один удар","Размер кирки запоминается, а ↩️ возвращает весь выкопанный куб целиком"],["Put a tool away: tap the selected 🧱 ⛏️ 🎨 again (it carries a small cross now), press 👆 or Esc, and just run around","With free hands taps in the world build and break nothing: they only select furniture and talk to people and animals","Pickaxe size from 1 to 8 cubes: the ➖ ➕ buttons next to ⛏️ (the [ and ] keys); a red outline shows what one hit will dig out","The pickaxe size is remembered, and ↩️ brings the whole cube back at once"]],[52,["Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок","У дома теперь в основном соседи, магазины попадаются редко"],["Neighbours' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes","Near home there are mostly neighbours now, shops are rare"]],[51,["Кнопка 🚗 рядом с любым транспортом (клавиша G): подойдите к двери водителя, чтобы сесть за руль, или к другой двери, чтобы ехать пассажиром","Тот, кто сидел на вашем месте, пересаживается на ближайшее свободное; если пересесть некуда, сесть не получится. Когда вы выходите, все возвращаются на свои места, а водитель сам выруливает обратно на дорогу и едет по своим делам","Водитель автобуса уступает руль и садится к пассажирам; велосипедист и всадник пересаживаются назад","За рулём джойстик работает как газ, тормоз и руль. Ехать можно куда угодно: машина сама тормозит перед стенами, заборами, водой, людьми и животными, не переворачивается и не попадает в аварии","Можно ездить на своей машине из гаража и на велосипеде со двора: где выйдете, там они и останутся","Пассажиры вскрикивают и поднимают руки на резких поворотах, торможении и кочках, а прохожие возмущаются, если ехать прямо на них"],["A 🚗 button next to any vehicle (key G): walk up to the driver’s door to take the wheel, or to another door to ride as a passenger","Whoever sat in your seat moves over to the nearest free one; with no free seat there is no way in. When you get out everybody takes their seat again, and the driver steers back to the road and carries on","A bus driver gives up the wheel and joins the passengers; a cyclist and a horse rider move to the back","At the wheel the joystick is the throttle, the brake and the steering. Drive anywhere: the vehicle brakes by itself in front of walls, fences, water, people and animals, never rolls over and never crashes","Drive your own car out of the garage and ride the bicycle from the yard: they stay where you leave them","Passengers yelp and throw their hands up on sharp turns, hard braking and bumps, and passers-by complain if you drive straight at them"]],[50,["VR в шлеме: исправлен чёрный экран на Apple Vision Pro (картинка теперь уходит в шлем вместе с глубиной сцены)","После выхода из VR появляется короткая техническая строка (она же в конце меню ☰): по ней видно, что происходило в шлеме"],["VR in a headset: fixed the black screen on Apple Vision Pro (the picture now goes to the headset together with the scene depth)","After leaving VR a short technical line appears (also at the end of the ☰ menu): it shows what happened inside the headset"]],[49,["🎥 Вид со стороны: новая кнопка справа вверху (клавиша V) ставит камеру за спину персонажа; ходить, строить и выбирать мебель можно как раньше","В доме камера не проходит сквозь стены, потолок и мебель: в тесноте она сама подъезжает к голове","У вас появился персонаж: он поворачивается туда, куда вы идёте, шагает и наклоняется в полёте; в меню ☰ рядом с переключателем вида можно выбрать другого (🎲)","Соседи видят вашего персонажа на своих экранах","В VR-очках вид остаётся из глаз"],["🎥 Third person view: a new button in the top-right corner (the V key) puts the camera behind your character; walking, building and picking furniture work as before","Indoors the camera never goes through walls, ceilings or furniture: in a tight spot it slides up to the head","You have a character now: it turns the way you walk, steps along and leans forward when flying; pick another one in the ☰ menu (🎲)","The neighbours see your character on their screens","In a VR headset the view stays first person"]],[48,["Любые места сочетаются у дома: море за садом, сбоку небольшое озеро и река, впадающая в море, скала, лес и улица, всё сразу","Участок бывает прямо на берегу и вплотную к лесу с одной стороны: решает сид","Постройки на участке: садовый домик, рыболовный домик, баня, теплица и беседка, каждая включается отдельно","Пруд с кувшинками и камышом; рыболовный домик встаёт у пруда с мостками","Настройки генератора и меню собраны заново: дом, участок, окрестности, обитатели; выключатели, выбор и ползунки выглядят одинаково везде","Случайное место теперь выбирает сочетание, а не одно место"],["Any locations combine around the house: the sea behind the garden, a small lake and a river flowing into the sea at the side, a cliff, a forest and a street, all at once","The lot may stand right on the shore and right at the forest edge on one side: the seed decides","Outbuildings on the lot: a garden house, a fishing hut, a bathhouse, a greenhouse and a gazebo, each switched on its own","A pond with water lilies and reeds; the fishing hut stands by the pond with a jetty","The generator options and the menu are regrouped: house, lot, surroundings, inhabitants; switches, choices and sliders look the same everywhere","The random location now picks a combination rather than a single place"]]];
+const BUILD={"n":56,"t":1795978894854};
+const NOTES=[[56,["Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен"],["Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls"]],[55,["VR в шлеме: на Apple Vision Pro глаза больше не видят разные увеличенные куски картинки, каждый глаз получает свой кадр целиком"],["VR in a headset: on Apple Vision Pro the eyes no longer see different magnified pieces of the picture, each eye gets its whole frame"]],[54,["В городах, городках и деревнях открылись магазины: 23 вида, у каждого своя вывеска с картинкой над улицей","Супермаркеты: ряды полок с товарами, холодильники вдоль стен, морозильные лари, ящики с овощами и фруктами, кассы с лентами; перед входом стоянка с разметкой","Пекарня с печью, аптека, мясная и рыбная лавки, овощи и фрукты, одежда с манекенами, хозтовары, книжный, игрушки, электроника, цветы, кафе, пиццерия, мороженое, парикмахерская, банк с банкоматом, почта, прачечная, зоомагазин","В деревнях: лавка, пекарня и трактир","Внутри прилавки, витрины, полки вдоль стен, столики, стойки с одеждой; над местом показывается название магазина и часы работы","В городах появились общественные стоянки с синим знаком"],["Shops have opened in cities, towns and villages: 23 kinds, each with its own picture sign hanging over the street","Supermarkets: aisles of shelves with goods, chillers along the walls, freezer chests, crates of fruit and vegetables, checkouts with belts; a marked car park in front","A bakery with an oven, a pharmacy, a butcher and a fishmonger, a greengrocer, clothes with mannequins, hardware, books, toys, electronics, flowers, a café, a pizzeria, ice cream, a barbershop, a bank with a cash machine, a post office, a laundromat, a pet shop","In villages: a general store, a bakery and a tavern","Inside there are counters, displays, shelves along the walls, tables, clothes racks; the name of the shop and its opening hours are shown when you are there","Cities got public car parks with a blue sign"]],[53,["Инструмент можно убрать из рук: тапните по выбранному 🧱 ⛏️ 🎨 ещё раз (на нём теперь крестик), нажмите 👆 или Esc, и дальше просто бегайте","Со свободными руками тапы по миру ничего не строят и не ломают: только выбор мебели и общение с жителями и животными","Размер кирки от 1 до 8 кубиков: кнопки ➖ ➕ рядом с ⛏️ (клавиши [ и ]); красный контур показывает, что будет выкопано за один удар","Размер кирки запоминается, а ↩️ возвращает весь выкопанный куб целиком"],["Put a tool away: tap the selected 🧱 ⛏️ 🎨 again (it carries a small cross now), press 👆 or Esc, and just run around","With free hands taps in the world build and break nothing: they only select furniture and talk to people and animals","Pickaxe size from 1 to 8 cubes: the ➖ ➕ buttons next to ⛏️ (the [ and ] keys); a red outline shows what one hit will dig out","The pickaxe size is remembered, and ↩️ brings the whole cube back at once"]],[52,["Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок","У дома теперь в основном соседи, магазины попадаются редко"],["Neighbours' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes","Near home there are mostly neighbours now, shops are rare"]],[51,["Кнопка 🚗 рядом с любым транспортом (клавиша G): подойдите к двери водителя, чтобы сесть за руль, или к другой двери, чтобы ехать пассажиром","Тот, кто сидел на вашем месте, пересаживается на ближайшее свободное; если пересесть некуда, сесть не получится. Когда вы выходите, все возвращаются на свои места, а водитель сам выруливает обратно на дорогу и едет по своим делам","Водитель автобуса уступает руль и садится к пассажирам; велосипедист и всадник пересаживаются назад","За рулём джойстик работает как газ, тормоз и руль. Ехать можно куда угодно: машина сама тормозит перед стенами, заборами, водой, людьми и животными, не переворачивается и не попадает в аварии","Можно ездить на своей машине из гаража и на велосипеде со двора: где выйдете, там они и останутся","Пассажиры вскрикивают и поднимают руки на резких поворотах, торможении и кочках, а прохожие возмущаются, если ехать прямо на них"],["A 🚗 button next to any vehicle (key G): walk up to the driver’s door to take the wheel, or to another door to ride as a passenger","Whoever sat in your seat moves over to the nearest free one; with no free seat there is no way in. When you get out everybody takes their seat again, and the driver steers back to the road and carries on","A bus driver gives up the wheel and joins the passengers; a cyclist and a horse rider move to the back","At the wheel the joystick is the throttle, the brake and the steering. Drive anywhere: the vehicle brakes by itself in front of walls, fences, water, people and animals, never rolls over and never crashes","Drive your own car out of the garage and ride the bicycle from the yard: they stay where you leave them","Passengers yelp and throw their hands up on sharp turns, hard braking and bumps, and passers-by complain if you drive straight at them"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",616,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",516,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",628,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",516,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",504,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",336,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",372,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1384,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1352,"City car"],["car_van","Минивэн","garden","🚐",1568,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3188,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1240,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",868,"Hay cart"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1444,"Flying saucer"],["dragon","Дракон","animal","🐉",1436,"Dragon"],["unicorn","Единорог","animal","🦄",860,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",736,"Teenager"],["npc_gran","Бабушка","town","🧑",748,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",744,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
 // ---- 00_util.js ----
@@ -2525,7 +2523,7 @@ const Flora = {
 // The rest of the game only calls four hooks: Settle.pad (Terr.at), Settle.draw (Land.gen),
 // Settle.lodSurf / Settle.lodBox (Land.buildLod), plus Settle.label for the on-screen place name.
 const ST_G = 1600, ST_SK = 96;
-const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11 };
+const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12 };   // LOT: the asphalt of a car park
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
   euro: { e: '🏰', kinds: [1, 1, 1], walls: [[0, '#efe4c8'], [0, '#e8d8b0'], [0, '#f3ead8'], [0, '#e0c9a0'], [0, '#d9b98c'], [0, '#f0d9c0']], w2: [2, '#4a3324'], acc: 1, roofs: [[11, '#a8452f'], [11, '#8c3b2a'], [11, '#b5553a'], [11, '#7a4a3a']], rt: ['gable', 'gable', 'hip'], k: 1.3, o: 1,
@@ -2623,7 +2621,7 @@ const Settle = {
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
-  label(T, x, z) { const s = this.at(T, x, z); return s && Math.hypot(x - s.x, z - s.z) < s.R ? ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name : ''; },
+  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name; },
 
   // ---- the plan ----
   plan(L, s) {
@@ -2640,8 +2638,8 @@ const Settle = {
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
     };
-    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32 };   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
-    P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park;
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [] };   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [];
@@ -2759,6 +2757,7 @@ const Settle = {
       for (let k = 0; k < 4; k++) { const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
       if (dir < 0) return null;
       const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
+      if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }   // a deep forecourt: step back from the street first
       for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
       // the lot with its gap: g to the sides and the back, sb to the street in front
       const fits = (x0, z0) => { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
@@ -2771,12 +2770,18 @@ const Settle = {
       for (let z = r.z0 - yard; z <= r.z1 + yard; z++) for (let x = r.x0 - yard; x <= r.x1 + yard; x++) { if (x < 0 || z < 0 || x >= S || z >= S) continue; const q = z * S + x, ins = x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; if (ins) m[q] = BLD; else if (m[q] === 0) m[q] = YARD; }
     };
     const A = this.arch(P, s, st, I, rnd);
+    // supermarkets with head-in parking in front of them, and small public car parks
+    if (kind > 0 && !st.stilt) for (let i = 0, nm = kind === 2 ? 2 + (rnd() < .5 ? 1 : 0) : 1, np = kind === 2 ? 3 : 1; i < 500 && (nm || np); i++) {
+      const a = rnd() * TAU, rr = rnd.range(.22, .8) * Rb, px = Math.round(c + Math.cos(a) * rr), pz = Math.round(c + Math.sin(a) * rr); if (m[pz * S + px] || Math.hypot(px - plaza[0], pz - plaza[1]) < Math.abs(plaza[2]) + 90) continue;   // the middle is kept for the landmark
+      if (nm) { const sm = i > 160, bare = i > 320, r = place(px, pz, sm ? rnd.int(58, 70) : rnd.int(72, 92), sm ? rnd.int(42, 50) : rnd.int(50, 62), bare ? 2 : 27, sm ? 1 : 3); if (r) { mark(r, bare ? 1 : 3); A.market(r, !bare); nm--; continue; } }   // no room for a forecourt: the market stands right at the street
+      if (np) { const r = place(px, pz, rnd.int(4, 7) * 12 + 1, 26, 0, 1); if (r) { A.carpark(r); np--; } }
+    }
     // parks: paths crossing in the middle, a fountain or a pond there, benches around it
     if (kind > 0) for (let i = 0, n = 0; i < 80 && n < (kind === 2 ? 5 : 2); i++) {
       const a = rnd() * TAU, rr = rnd.range(.2, .85) * Rb, w = rnd.int(44, kind === 2 ? 90 : 70), d = rnd.int(44, kind === 2 ? 90 : 70), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
       if (cnt(x0, z0, x0 + w - 1, z0 + d - 1) || !free(x0, z0, x0 + w - 1, z0 + d - 1)) continue;
       const mx = x0 + (w >> 1) + rnd.int(-4, 4), mz = z0 + (d >> 1) + rnd.int(-4, 4), pond = !snow && !dry && rnd() < .4;
-      fillRect(x0, z0, x0 + w - 1, z0 + d - 1, PARK); n++;
+      fillRect(x0, z0, x0 + w - 1, z0 + d - 1, PARK); n++; P.parks.push({ x: ox + x0 + (w >> 1), z: oz + z0 + (d >> 1), w, d });
       fillRect(x0, mz - 1, x0 + w - 1, mz + 1, WALK, PARK + 1); fillRect(mx - 1, z0, mx + 1, z0 + d - 1, WALK, PARK + 1);
       if (pond) fillDisc(mx, mz, rnd.int(8, 12), WATER, true); else { fillDisc(mx, mz, 11, PLAZA, true); A.fountain(ox + mx, oz + mz, rnd.int(4, 6)); }
       for (const [dx, dz, hz, sg] of [[-7, pond ? -15 : -10, true, -1], [7, pond ? 15 : 10, true, 1], [pond ? -15 : -10, 7, false, -1], [pond ? 15 : 10, -7, false, 1]]) A.bench(ox + mx + dx, oz + mz + dz, hz, sg);
@@ -2880,11 +2885,11 @@ const Settle = {
         let F = kind === 0 ? (rnd() < .22 ? 2 : 1) : kind === 1 ? 1 + (rnd() < .65 ? 1 : 0) + (t < .4 && rnd() < .5 ? 1 : 0) : Math.round(lerp(rnd.int(st.F[0], st.F[1]), rnd.int(st.F[2], st.F[3]), sstep(.12, .75, t)));
         F = clamp(F, 1, Math.floor(LIM / fh) - 2);
         const wl = rnd.pick(I.walls), y0 = st.stilt || 0;
-        if (s.style === 'modern' && F >= 6) return this.highrise(r, F, wl);
+        if (s.style === 'modern' && F >= 6) return this.highrise(r, F, wl, t < .6 && rnd() < .7);
         let rt = F > 5 ? 'flat' : rnd.pick(st.rt); const small = Math.min(lx, lz);
         if (rt === 'dome' && (F > 2 || small > 40)) rt = 'flat';
         const rid = rt === 'flat' ? (s.style === 'adobe' || s.style === 'medit' ? wl : snow ? I.park : I.slab) : rt === 'dome' ? (rnd() < .5 ? I.white : wl) : roofId();
-        const shop = kind > 0 && t < .55 && st.awn && rnd() < .55;
+        const shop = kind > 0 ? t < .55 && rnd() < (st.awn ? .55 : .4) : t < .6 && P.shops.length < 2, sk = shop ? Venue.pick(P, s, rnd) : '';
         const v = vol(r.x0, r.z0, r.x1, r.z1, y0, F * fh, { wl, rt, rid, o: rt === 'flat' || rt === 'dome' ? 0 : dense ? Math.min(st.o, 1) : st.o, door: dir, lift: st.lift || 0, gf: shop ? 1 : 0, band: s.style === 'modern' && F >= 3 ? 1 : 0, par: s.style === 'adobe' ? 3 : 2 });
         if (rt === 'flat' && rid === wl) v.sl = wl;   // adobe and whitewashed houses: the roof terrace is of the same clay
         if (s.style === 'modern') { v.acc = rnd.pick([2, 6, 3, 0]); v.wp = 8; v.ww = 6; v.ws = 3; v.wh = 8; v.gl = L_glass(I, rnd); }
@@ -2892,7 +2897,7 @@ const Settle = {
         if (rt === 'gable' && dense) v.gx = dir & 1 ? 1 : 0;   // row houses: the ridge runs along the street
         const vols = [v];
         // an L-shaped wing on roomy lots
-        if (!dense && rt !== 'dome' && lx >= 36 && lz >= 32 && rnd() < .3) {
+        if (!dense && !shop && rt !== 'dome' && lx >= 36 && lz >= 32 && rnd() < .3) {
           const half = dir & 1 ? (lz >> 1) + rnd.int(-3, 3) : (lx >> 1) + rnd.int(-3, 3), cut = Math.round((dir & 1 ? lx : lz) * rnd.range(.3, .45)), left = rnd() < .5;
           // the main volume keeps the front part; the wing runs to the back on one half
           if (dir === 0) { v.z1 = r.z1 - cut; vols.push(vol(left ? r.x0 : r.x0 + half, r.z0 + 6, left ? r.x0 + half : r.x1, r.z1, y0, Math.max(1, F - (rnd() < .5 ? 1 : 0)) * fh, { wl, rt, rid, o: v.o, lift: v.lift, acc: v.acc })); }
@@ -2902,15 +2907,15 @@ const Settle = {
         }
         // asian houses of several floors get an eave on every floor
         if (s.style === 'asian' && F > 1 && !dense) { v.h = fh; v.cap = 3; for (let f = 1; f < F; f++) vols.push(vol(r.x0 + 2 * f, r.z0 + 2 * f, r.x1 - 2 * f, r.z1 - 2 * f, y0 + f * fh, fh, { wl, rt: 'hip', rid, o: v.o, lift: 1, cap: f === F - 1 ? 999 : 3 })); }
-        build(vols);
+        const bd = build(vols); if (shop) this.shop(bd, v, dir, sk);
         const top = y0 + v.h, len = flen(v, dir), mid = len >> 1;
         if (y0) { stilts(r, y0); stairs(v, dir, y0); }
-        if (shop && !y0) { const a = front(v, dir, 2, 1), b = front(v, dir, len - 3, 3); box(a[0], 12, a[1], b[0], 12, b[1], rnd.pick(I.awn)); }
+        if (shop && st.awn && !y0) { const a = front(v, dir, 2, 1), b = front(v, dir, len - 3, 3); box(a[0], 12, a[1], b[0], 12, b[1], rnd.pick(I.awn)); }
         if (st.chim && rt !== 'flat' && rnd() < .7) { const cx = rnd.int(v.x0 + 4, v.x1 - 5), cz = rnd.int(v.z0 + 4, v.z1 - 5), rise = Math.min(v.x1 - v.x0, v.z1 - v.z0) / 2 * v.k; box(cx, top - 2, cz, cx + 1, Math.round(top + rise + 3), cz + 1, s.style === 'nordic' || s.style === 'rustic' ? I.stone : wl); }
         if (rt === 'flat' && F >= 3 && rnd() < .6) { const cx = rnd.int(v.x0 + 3, v.x1 - 8), cz = rnd.int(v.z0 + 3, v.z1 - 8); box(cx, top, cz, cx + 5, top + 3, cz + 4, I.dark); }
         if (kind === 0 && g >= 5 && rnd() < .6) this.fence(r0.x0 - g + 1, r0.z0 - g + 1, r0.x1 + g - 1, r0.z1 + g - 1, dir);
       },
-      highrise(r, F, wl) {
+      highrise(r, F, wl, shop) {
         const fh = st.fh, gl = L_glass(I, rnd), acc = rnd.pick([3, 3, 6, 2]), dir = r.dir, vols = [];
         const pod = Math.min(F, rnd.int(1, 3)), v0 = vol(r.x0, r.z0, r.x1, r.z1, 0, pod * fh, { wl, acc: 2, gl, wp: 8, ww: 6, ws: 2, wh: 9, door: dir, dw: 3, gf: 1, par: 2, band: 1 }); vols.push(v0);
         let y = pod * fh, left = F - pod, ins = rnd.int(3, 7), x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1;
@@ -2918,9 +2923,36 @@ const Settle = {
           x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; const n = vols.length > 1 ? Math.min(left, rnd.int(2, 6)) : Math.max(1, left - (rnd() < .5 ? rnd.int(2, 6) : 0));
           vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 })); y += n * fh; left -= n; ins = rnd.int(3, 6);
         }
-        build(vols); const cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1;
+        const bd = build(vols), cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; if (shop) this.shop(bd, v0, dir, Venue.pick(P, s, rnd));
         if (rnd() < .7) box(cx, y, cz, cx, Math.min(LIM + 8, y + rnd.int(12, 34)), cz, I.dark); else box(cx - 4, y, cz - 3, cx + 4, y + 4, cz + 3, I.dark);
         box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
+      },
+      // a venue in the ground floor of building bd (see 47_venue.js); its interior is generated when the building is built near the player
+      shop(bd, v, dir, kind) {
+        const d = front(v, dir, flen(v, dir) >> 1, 1), sh = { kind, x: d[0], z: d[1], y: s.y + v.y0, dir, v, awn: st.awn ? 1 : 0, curb: null, inn: null }; bd.shop = sh; P.shops.push(sh);
+        if (dir === 0) bd.z0 -= 10; else if (dir === 1) bd.x1 += 10; else if (dir === 2) bd.z1 += 10; else bd.x0 -= 10;   // room for the sign and the things by the door
+        for (let k = 2; k < 16; k++) { const q = front(v, dir, flen(v, dir) >> 1, k), lx = q[0] - ox, lz = q[1] - oz; if (lx < 0 || lz < 0 || lx >= P.S || lz >= P.S) break; const mv = P.m[lz * P.S + lx]; if (mv === SM.ROAD || mv === SM.PATH || mv === SM.LINE) { const c = front(v, dir, flen(v, dir) >> 1, k + 4); sh.curb = { x: c[0], z: c[1], hz: !(dir & 1) }; break; } }   // where a car can pull over
+        return sh;
+      },
+      // a supermarket: one tall floor, a wide entrance and a strip of head-in parking between it and the street
+      market(r0, strip) {
+        const r = W(r0), dir = r.dir, wl = rnd.pick(I.walls), rt = s.style === 'modern' || s.style === 'brick' || !st.roofs.length ? 'flat' : st.rt.indexOf('gable') >= 0 ? 'gable' : 'hip', len = flen(r, dir), mid = len >> 1;
+        const v = vol(r.x0, r.z0, r.x1, r.z1, 0, 18, { wl, fh: 18, rt, rid: rt === 'flat' ? I.slab : roofId(), k: .35, o: rt === 'flat' ? 0 : 1, door: dir, dw: 4, gf: 1, slab: rt === 'flat' ? 1 : 0, par: 3, acc: s.style === 'modern' ? 2 : st.acc, lift: 0, fl: P.L.bid(MAT.checker, '#e6e2d6') });
+        const sh = this.shop(build([v]), v, dir, 'market'), lot = { x: 0, z: 0, dir, hz: !(dir & 1), shop: sh, stalls: [] };
+        const cv = this.canopy(r, dir, len); if (!strip) return cv;
+        for (let k = 1; k <= 27; k++) for (let u = 0; u < len; u++) { const q = front(r0, dir, u, k); if (q[0] < 0 || q[1] < 0 || q[0] >= P.S || q[1] >= P.S) continue; P.m[q[1] * P.S + q[0]] = k <= 3 || Math.abs(u - mid) <= 4 ? SM.WALK : SM.LOT; }
+        const off = ((len - 1) % 12) >> 1;
+        for (let u = off; u < len; u += 12) { if (Math.abs(u - mid) <= 5) continue; const a = front(r, dir, u, 5), b = front(r, dir, u, 27); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + 12 < len && Math.abs(u + 6 - mid) > 10) { const c = front(r, dir, u + 6, 16); lot.stalls.push({ x: c[0], z: c[1] }); } }
+        const c = front(r, dir, mid, 16); lot.x = c[0]; lot.z = c[1]; sh.curb = { x: c[0], z: c[1], hz: lot.hz }; P.parking.push(lot);
+      },
+      canopy(r, dir, len) { const a = front(r, dir, 2, 1), b = front(r, dir, len - 3, 3); box(a[0], 13, a[1], b[0], 13, b[1], rnd.pick(I.awn), 1); },   // along the whole front of a market
+      // a public car park: one row of stalls entered straight from the street
+      carpark(r0) {
+        const r = W(r0), dir = r.dir, len = flen(r, dir), lot = { x: (r.x0 + r.x1) >> 1, z: (r.z0 + r.z1) >> 1, dir, hz: !(dir & 1), shop: null, stalls: [] };
+        for (let z = r0.z0; z <= r0.z1; z++) for (let x = r0.x0; x <= r0.x1; x++) P.m[z * P.S + x] = SM.LOT;
+        for (let u = 0; u < len; u += 12) { const a = front(r, dir, u, 0), b = front(r, dir, u, -22); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + 12 < len) { const c = front(r, dir, u + 6, -12); lot.stalls.push({ x: c[0], z: c[1] }); } }
+        const p = front(r, dir, 0, -25), q = front(r, dir, 2, -25); box(p[0], 0, p[1], p[0], 14, p[1], I.dark, 1); box(p[0], 11, p[1], q[0], 14, q[1], P.L.bid(MAT.plain, '#2f6fd8'), 1);   // the blue P sign
+        P.parking.push(lot);
       },
       lmSize() { return ({ church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
       // the landmark next to the main square
@@ -3068,6 +3100,7 @@ const Settle = {
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
+    for (const b of g.b) if (b.shop && b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put);   // shop fittings: the finest level, generated here
   },
   tree(L, t, X0, Z0, X1, Z1, put) {
     if (t.x + 12 < X0 || t.x - 12 > X1 || t.z + 12 < Z0 || t.z - 12 > Z1) return;
@@ -4419,8 +4452,231 @@ function furnishShop(w) {
 }
 
 
+// ---- 47_venue.js ----
+// ---------- venues: shops, cafés and services inside settlements (kit K4) ----------
+// A venue is a row of VENUES: its sign, opening hours and fittings. The settlement plan only knows the kind and the door
+// (Settle.plan(L, s).shops); the interior is generated when the first column of the building is built next to the player
+// (Venue.inner) and never for far views: it is the finest level of the world generator.
+// Row: e — emoji, n — name, c — sign colour, i — 7×7 pictogram (rows top-down), h — opening hours [from, to],
+// p / q — goods on the back wall / on the side walls and in the middle, pt — shelf pitch, cen — what stands in the middle,
+// ctr — the counter, back — the back wall, ext — what stands outside, w — how common, old — fits pre-industrial styles, vil — fits a village.
+const VEN_PAL = {
+  food: ['#d8443c', '#e8a030', '#f2d24a', '#3e8948', '#3a7fa8', '#f4f1ea', '#8a5a36', '#e86a9a'], bread: ['#c98a4a', '#d9a25e', '#b8743a', '#e6c48a', '#a8642e'],
+  cold: ['#f4f1ea', '#a8d8f0', '#f2d24a', '#e86a3c', '#7ac86a', '#f4f1ea'], veg: ['#d8443c', '#e8a030', '#4f9a3c', '#f2d24a', '#7a3c8a', '#8fc84a'],
+  meds: ['#f4f1ea', '#f4f1ea', '#7ac8c0', '#e8eef2', '#d8443c', '#8fb8e0'], cloth: ['#d8443c', '#3a5fa8', '#f4f1ea', '#2a2a30', '#e8a030', '#68386c', '#3e8948', '#e86a9a'],
+  tools: ['#e8862a', '#5a6068', '#3a5fa8', '#d8c23a', '#8a8f96', '#b8372c'], toys: ['#e8443c', '#3a9ad8', '#f2d24a', '#5ac85a', '#e86ad8', '#f08a2a'],
+  tech: ['#2a2a30', '#e8eef2', '#5a6068', '#2a2a30'], sweet: ['#f7b8d0', '#f4e8c0', '#b8e0c0', '#c8a0e0', '#8a5a36', '#f2d24a'], parcel: ['#b8905a', '#c9a26e', '#a87a48', '#d8c8a8'],
+  meat: ['#b8372c', '#d86a5a', '#e8b0a0', '#f4f1ea'], fish: ['#8fb8d0', '#c8d8e0', '#e89a8a', '#f4f1ea'], drink: ['#3a7fa8', '#3e8948', '#e8a030', '#b8372c', '#f4f1ea', '#5a3a22'],
+  home: ['#f4f1ea', '#8fb8e0', '#f7b8d0', '#f2d24a', '#7ac8c0', '#c8a0e0'],
+};
+const VENUES = {
+  market: { e: '🛒', n: ['Супермаркет', 'Supermarket'], c: '#d8443c', i: 'X....../XXXXXXX/.X....X/.XXXXXX/.X...../.XXXXXX/..X..X.', h: [8, 22], w: 0 },
+  grocery: { e: '🥫', n: ['Продукты', 'Grocery'], c: '#3e8948', i: '..XXX../.X...X./XXXXXXX/X.X.X.X/X.X.X.X/.XXXXX./.......', h: [8, 21], p: 'drink', q: 'food', cen: 'gond', ctr: 'plain', back: 'fridge', w: 5, old: 1 },
+  general: { e: '🏪', n: ['Лавка', 'General store'], c: '#8a5a36', i: '...X.../..XXX../.XXXXX./XXXXXXX/.X...X./.X.X.X./.X.X.X.', h: [8, 19], p: 'food', q: 'tools', cen: 'crate', ctr: 'plain', w: 0, old: 1, vil: 6 },
+  bakery: { e: '🥖', n: ['Пекарня', 'Bakery'], c: '#b8743a', i: '......./.XXXXX./XXXXXXX/X.X.X.X/XXXXXXX/XXXXXXX/.......', h: [7, 19], p: 'bread', q: 'bread', cen: 'table', ctr: 'disp', back: 'oven', w: 4, old: 1, vil: 4 },
+  butcher: { e: '🥩', n: ['Мясная лавка', 'Butcher'], c: '#b8372c', i: '..XXX../.XXXXX./.XXXXX./..XXX../...X.../..XXX../.......', h: [8, 19], p: 'meat', q: 'meat', cen: '', ctr: 'disp', back: 'fridge', w: 2, old: 1 },
+  fish: { e: '🐟', n: ['Рыбная лавка', 'Fishmonger'], c: '#3a7fa8', i: '......./X..XXX./XXXXXXX/XXXXX.X/XXXXXXX/X..XXX./.......', h: [7, 18], p: 'fish', q: 'fish', cen: 'crate', ctr: 'disp', back: 'fridge', w: 1.5, old: 1 },
+  green: { e: '🍎', n: ['Овощи и фрукты', 'Greengrocer'], c: '#4f9a3c', i: '....X../...X.../.XX.XX./XXXXXXX/XXXXXXX/.XXXXX./..X.X..', h: [8, 20], p: 'veg', q: 'veg', cen: 'crate', ctr: 'plain', ext: 'crate', w: 3, old: 1 },
+  pharmacy: { e: '💊', n: ['Аптека', 'Pharmacy'], c: '#f4f1ea', f: '#3ec86a', i: '..XXX../..XXX../XXXXXXX/XXXXXXX/XXXXXXX/..XXX../..XXX..', h: [8, 21], p: 'meds', q: 'meds', cen: 'low', ctr: 'plain', w: 3, old: 1 },
+  clothes: { e: '👗', n: ['Одежда', 'Clothes'], c: '#68386c', i: 'XX...XX/XXXXXXX/XXXXXXX/.XXXXX./.XXXXX./.XXXXX./.XXXXX.', h: [10, 20], p: 'cloth', q: 'cloth', cen: 'rack', ctr: 'plain', w: 4, old: 1 },
+  hardware: { e: '🔧', n: ['Хозтовары', 'Hardware'], c: '#e8862a', i: '.XXXXX./.XXXXXX/.XXXXX./...X.../...X.../...X.../...X...', h: [9, 19], p: 'tools', q: 'tools', pt: 5, cen: 'gond', ctr: 'plain', w: 3, old: 1 },
+  books: { e: '📚', n: ['Книжный', 'Bookshop'], c: '#2f5a8a', i: 'XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 20], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 2.5, old: 1 },
+  toys: { e: '🧸', n: ['Игрушки', 'Toy shop'], c: '#e86ad8', i: '...X.../...X.../XXXXXXX/.XXXXX./..XXX../.XX.XX./.X...X.', h: [10, 20], p: 'toys', q: 'toys', cen: 'blocks', ctr: 'plain', w: 2 },
+  tech: { e: '📺', n: ['Электроника', 'Electronics'], c: '#2a2a30', f: '#6ad8f0', i: '.X...X./..X.X../XXXXXXX/X.....X/X.....X/X.....X/XXXXXXX', h: [10, 21], p: 'tech', q: 'tech', cen: 'desk', ctr: 'plain', w: 2.5 },
+  flowers: { e: '🌷', n: ['Цветы', 'Flower shop'], c: '#f77bba', i: '..X.X../.XXXXX./..XXX../.XXXXX./..X.X../...X.../...X...', h: [8, 20], p: 'home', q: 'home', cen: 'pots', ctr: 'plain', ext: 'pots', w: 2.5, old: 1 },
+  cafe: { e: '☕', n: ['Кафе', 'Café'], c: '#8a5a36', i: '.X.X.../..X.X../XXXXX../XXXXXXX/XXXXX.X/XXXXXX./.XXX...', h: [8, 22], p: 'drink', q: 'sweet', cen: 'table', ctr: 'bar', ext: 'table', w: 5 },
+  pizza: { e: '🍕', n: ['Пиццерия', 'Pizzeria'], c: '#d8443c', i: 'XXXXXXX/XX.XX.X/.XXXXX./.X.XXX./..XXX../..X.X../...X...', h: [11, 23], p: 'drink', q: 'food', cen: 'table', ctr: 'bar', back: 'oven', ext: 'table', w: 2.5 },
+  ice: { e: '🍦', n: ['Мороженое', 'Ice cream'], c: '#7ac8c0', i: '..XXX../.XXXXX./.XXXXX./XXXXXXX/.X.X.X./..XXX../...X...', h: [10, 21], p: 'sweet', q: 'sweet', cen: 'table', ctr: 'disp', ext: 'table', w: 2 },
+  tavern: { e: '🍺', n: ['Трактир', 'Tavern'], c: '#5a3a22', i: '.XXXX../XXXXXX./XXXXX.X/XXXXX.X/XXXXXX./XXXXX../XXXXX..', h: [11, 24], p: 'drink', q: 'drink', cen: 'table', ctr: 'bar', back: 'oven', w: 0, old: 3, vil: 4 },
+  barber: { e: '💈', n: ['Парикмахерская', 'Barbershop'], c: '#3a5fa8', i: 'X....X./.X..X../..XX.../..XX.../.X..X../XXX.XXX/XXX.XXX', h: [9, 19], p: 'home', q: 'home', cen: 'chair', ctr: 'plain', ext: 'pole', w: 2.5, old: 1 },
+  bank: { e: '🏦', n: ['Банк', 'Bank'], c: '#31506a', i: '...X.../.XXXXX./XXXXXXX/.X.X.X./.X.X.X./.X.X.X./XXXXXXX', h: [9, 17], p: 'parcel', q: 'parcel', cen: 'desk', ctr: 'teller', ext: 'atm', w: 2 },
+  post: { e: '✉️', n: ['Почта', 'Post office'], c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
+  laundry: { e: '🫧', n: ['Прачечная', 'Laundromat'], c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
+  pets: { e: '🐾', n: ['Зоомагазин', 'Pet shop'], c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'food', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
+};
+const VEN_KEYS = Object.keys(VENUES);
+const Venue = {
+  name(k) { const T = VENUES[k]; return T.e + ' ' + tr(T.n[0], T.n[1]); },
+  // is the venue open at hour h (0..24)?
+  open(k, h) { const a = VENUES[k].h; return h >= a[0] && h < a[1]; },
+  hours(k) { const a = VENUES[k].h; return a[0] + ':00–' + a[1] + ':00'; },
+  // block ids of the goods (cached per land)
+  pal(L) {
+    if (L._ven) return L._ven; const o = L._ven = {};
+    for (const k in VEN_PAL) o[k] = VEN_PAL[k].map(c => L.bid(MAT.plain, c));
+    o.books = ['#8a3c2c', '#2f5a8a', '#3e7a48', '#b8963f', '#5a3a6a', '#c8c0a8'].map(c => L.bid(MAT.books, c));
+    o.white = L.bid(MAT.plain, '#f4f4f0'); o.steel = L.bid(MAT.metal, '#b8bcc2'); o.skin = L.bid(MAT.plain, '#e8c8a8'); o.pot = L.bid(MAT.plain, '#b8643c'); o.belt = L.bid(MAT.plain, '#2a2a30');
+    o.screen = L.bid(MAT.glow, '#8fd8f0'); o.fire = L.bid(MAT.glow, '#ff9a3c'); o.tank = L.bid(MAT.glass, '#6ab8d8'); o.mirror = L.bid(MAT.glass, '#d8eef4'); o.red = L.bid(MAT.plain, '#d8443c'); o.blue = L.bid(MAT.plain, '#3a5fa8');
+    return o;
+  },
+  // which venue opens in the next shop building: common ones first, repeats get rarer
+  pick(P, s, rnd) {
+    const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', vil = s.kind === 0, cn = P.venN || (P.venN = {}); let sum = 0, best = 'grocery';
+    const wt = k => { const T = VENUES[k], w = vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
+    for (const k of VEN_KEYS) sum += wt(k);
+    let r = rnd() * sum; for (const k of VEN_KEYS) { r -= wt(k); if (r < 0) { best = k; break; } }
+    cn[best] = (cn[best] || 0) + 1; return best;
+  },
+  // the venue the point stands in (or at the door of)
+  at(P, x, z) { for (const sh of P.shops) { const v = sh.v; if (x >= v.x0 - 2 && x <= v.x1 + 3 && z >= v.z0 - 2 && z <= v.z1 + 3) return sh; } return null; },
+  // ---- the interior: boxes [x0, y0, z0, x1, y1, z1, id, pattern] above the settlement level, and spots for people ----
+  inner(P, sh) {
+    const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
+    const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2, e = dep - 2;
+    const out = [], spots = { staff: [], browse: [], queue: [], sit: [] };
+    // local frame: u along the front, w into the building (w < 0 is the street side); the door is at u = mid, w = 0
+    const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
+    const F = (u0, ya, w0, u1, yb, w1, id, pat) => { const p = pt(u0, w0), q = pt(u1, w1); out.push([Math.min(p[0], q[0]), y0 + ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y0 + yb, Math.max(p[1], q[1]), id, pat]); };
+    const spot = (k, u, w, face) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) }); };   // face: 0 — to the street, 2 — to the back, 1 / 3 — along the front
+    const au = hz ? 0 : 1, aw = 1 - au;   // world axis (0 — x, 1 — z) of the local u and w
+    const shelf = (ids, ax, p, fr, g) => ({ k: 1, ids, ax, p: p || 4, fr: fr || I.floor, g: g == null ? 1 : g, sd });
+    const heap = (ids, e) => ({ k: 2, ids, e: e || 0, sd });
+    const pq = T.q ? C[T.q] : C.food, pp = T.p ? C[T.p] : C.food, pit = T.pt || 4, bookish = T.p === 'books';
+    // --- kit ---
+    const wallShelf = (u0, u1, w0, w1, ids, h) => { if (u1 < u0 || w1 < w0) return; F(u0, 0, w0, u1, h, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, pit, 0, bookish ? 0 : 1)); };
+    const gondU = (u0, u1, w, h, ids) => { F(u0, 0, w, u1, h, w, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1)); F(u0, 0, w + 1, u1, h + 1, w + 1, C.white); F(u0, 0, w + 2, u1, h, w + 2, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1)); };
+    const gondW = (u, w0, w1, h, ids) => { F(u, 0, w0, u, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1)); F(u + 1, 0, w0, u + 1, h + 1, w1, C.white); F(u + 2, 0, w0, u + 2, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1)); };
+    const fridge = (u0, u1, w0, w1, ids) => { F(u0, 0, w0, u1, 8, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, 4, C.white, 1)); F(u0, 9, w0, u1, 9, w1, I.lit); F(u0, 10, w0, u1, 10, w1, C.white); };   // an open chiller: white shelves under a lit canopy
+    const chest = (u0, w0, u1, w1) => { F(u0, 0, w0, u1, 3, w1, C.white); F(u0 + (u1 - u0 > 2 ? 1 : 0), 3, w0 + (w1 - w0 > 2 ? 1 : 0), u1 - (u1 - u0 > 2 ? 1 : 0), 3, w1 - (w1 - w0 > 2 ? 1 : 0), 0, heap(C.cold)); };
+    const crate = (u0, w0, u1, w1, ids, h) => { F(u0, 0, w0, u1, h || 2, w1, I.floor); F(u0, (h || 2) + 1, w0, u1, (h || 2) + 1, w1, 0, heap(ids, .06)); };
+    const table = (u, w, top) => { F(u, 0, w, u, 2, w, I.dark); F(u - 1, 3, w - 1, u + 1, 3, w + 1, top || I.floor); for (const [du, dw, f] of [[-3, 0, 1], [3, 0, 3], [0, -3, 2], [0, 3, 0]]) { F(u + du, 0, w + dw, u + du, 1, w + dw, I.w2); spot('sit', u + du, w + dw, f); } };
+    const mannequin = (u, w) => { F(u, 0, w, u, 1, w, C.belt); F(u, 2, w, u, 5, w, R.pick(C.cloth)); F(u, 6, w, u, 7, w, C.skin); };
+    const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); F(u, 2, w, u, 2 + R.int(0, 1), w, L.B.stem); F(u, 4, w, u, 4, w, R.pick(L.B.flower)); };
+    const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
+    const sign = () => {   // a board hanging over the street on a beam: the pictogram of the trade
+      const two = v.h > v.fh + 4 || v.rt === 'flat', yb = two ? 13 : 10, su = Math.min(b - 1, mid + v.dw + 3), fg = T.f ? L.bid(MAT.glow, T.f) : C.white;
+      F(su, yb, -1, su, yb, -9, I.dark); F(su, yb + 1, -2, su, yb + 7, -8, 0, { k: 5, rows: T.i.split('/'), bg: L.bid(MAT.plain, T.c), fg, ax: aw, o: pt(su, -2)[aw], s: dir === 0 || dir === 3 ? -1 : 1, y: y0 + yb + 7 });
+    };
+    // --- things outside, by the door ---
+    const outside = () => {
+      const ex = T.ext, ul = Math.max(a + 1, mid - v.dw - 5), ur = Math.min(b - 1, mid + v.dw + 6);
+      if (ex === 'pole') { F(ul, 0, -1, ul, 1, -1, C.white); F(ul, 2, -1, ul, 9, -1, 0, { k: 4, ids: [C.red, C.white, C.blue, C.white] }); F(ul, 10, -1, ul, 10, -1, I.lit); }
+      else if (ex === 'atm') { F(ul - 1, 0, -1, ul + 1, 8, -1, I.dark); F(ul, 5, -2, ul, 7, -2, C.screen); F(ul - 1, 4, -2, ul + 1, 4, -2, C.steel); }
+      else if (ex === 'box') { F(ul, 0, -2, ul + 1, 4, -1, C.blue); F(ul, 5, -2, ul + 1, 5, -1, C.steel); }
+      else if (ex === 'crate') { crate(a + 1, -2, Math.max(a + 2, mid - v.dw - 3), -1, C.veg); if (b - 1 - (mid + v.dw + 3) >= 2) crate(mid + v.dw + 3, -2, b - 1, -1, C.veg); }
+      else if (ex === 'pots') for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1);
+      else if (ex === 'table') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 4) { F(u, 0, -2, u, 3, -2, I.dark); F(u, 4, -2, u, 4, -2, C.white); F(u - 2, 0, -2, u - 2, 1, -2, I.w2); F(u + 2, 0, -2, u + 2, 1, -2, I.w2); }
+    };
+    sign(); outside();
+    if (sh.kind === 'market') {
+      // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
+      const cats = [C.food, C.bread, C.drink, C.home, C.sweet, C.food, C.cold, C.veg];
+      for (let u = a + 5, i = 0; u + 3 <= mid - v.dw - 6 && i < 5; u += 10, i++) { F(u, 0, 6, u + 1, 3, 13, C.steel); F(u, 4, 6, u + 1, 4, 11, C.belt); F(u, 4, 13, u + 1, 6, 13, C.belt); F(u, 7, 13, u, 7, 13, C.screen); F(u + 2, 0, 13, u + 3, 1, 13, I.w2); spot('staff', u + 3, 12, 3); for (let k = 0; k < 3; k++) spot('queue', u - 2, 12 - k * 3, 2); }
+      for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, C.veg, 2 + (w > 5 ? 1 : 0)); if (i % 2 === 0) spot('browse', u + 2, w + 3, 0); }
+      for (let u = mid - 2; u <= mid + 2; u += 4) F(u, 0, 3, u, 4, 3, C.red);   // stacks of baskets
+      const w0 = 20, w1 = e - 8;
+      if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); spot('browse', u - 2, R.int(w0, w1), 1); spot('browse', u + 4, R.int(w0, w1), 3); }
+      fridge(a + 3, b - 3, e - 1, e, C.cold); fridge(a, a + 1, 18, e - 4, C.drink); wallShelf(b - 1, b, 18, e - 4, C.bread, 12);
+      for (let u = a + 8; u + 6 <= b - 8; u += 14) { chest(u, e - 6, u + 6, e - 4); spot('browse', u + 3, e - 7, 2); }
+      for (let w = 4; w <= e - 2; w += 7) for (let u = a + 2; u <= b - 2; u += 9) F(u, H, w, Math.min(b - 2, u + 4), H, w, I.lit);
+      return { x: out, spots };
+    }
+    // --- an ordinary shop: the counter at the back, shelves along the walls, the trade's own things in the middle ---
+    const deep = e >= 18, cw = deep ? e - 6 : -1;   // the counter row (two cells deep)
+    const wall0 = 4, wall1 = deep ? e - 8 : e - 3;
+    if (T.back === 'oven') { const u0 = Math.max(a, mid - 3); F(u0, 0, e - 2, u0 + 6, 7, e, I.stone); F(u0 + 2, 2, e - 2, u0 + 4, 4, e - 2, C.fire); F(u0 + 2, 8, e - 1, u0 + 4, H, e, I.stone); wallShelf(a, u0 - 2, e - 1, e, pp, 8); wallShelf(u0 + 8, b, e - 1, e, pp, 8); }
+    else if (T.back === 'fridge') fridge(a, b, e - 1, e, pp);
+    else if (T.cen === 'mach' || T.cen === 'chair') { /* the walls are used below */ }
+    else wallShelf(a, b, e - 1, e, pp, bookish ? 12 : 8);
+    if (deep && T.ctr) {
+      const cl = clamp(b - a - 7, 6, 26), u0 = a + 1, u1 = u0 + cl;
+      if (T.ctr === 'disp') { F(u0, 0, cw, u1, 1, cw + 1, C.white); F(u0, 2, cw, u1, 3, cw + 1, 0, heap(pp, .1)); F(u0, 4, cw + 1, u1, 4, cw + 1, C.white); }
+      else if (T.ctr === 'bar') { F(u0, 0, cw, u1, 4, cw + 1, I.dark2); F(u0, 5, cw, u1, 5, cw + 1, I.floor); for (let u = u0 + 2; u < u1; u += 4) { F(u, 0, cw - 2, u, 2, cw - 2, I.dark); spot('sit', u, cw - 2, 2); } F(u1 - 2, 6, cw + 1, u1 - 1, 8, cw + 1, C.steel); }
+      else { F(u0, 0, cw, u1, 4, cw + 1, I.floor); F(u0, 5, cw, u1, 5, cw + 1, T.ctr === 'teller' ? I.stone : C.white); if (T.ctr === 'teller') for (let u = u0; u <= u1; u++) if ((u - u0) % 6 > 1) F(u, 6, cw, u, 10, cw, I.glass); }
+      if (T.ctr !== 'teller') { F(u0 + 1, 6, cw + 1, u0 + 1, 7, cw + 1, C.belt); F(u0 + 1, 8, cw + 1, u0 + 1, 8, cw + 1, C.screen); }   // the till
+      const su = u0 + Math.min(cl >> 1, 6); spot('staff', su, cw + 3, 0); for (let k = 0; k < 3; k++) spot('queue', su, cw - 2 - k * 3, 2);
+      if (T.ctr === 'teller' && cl > 14) { spot('staff', u1 - 4, cw + 3, 0); spot('queue', u1 - 4, cw - 2, 2); }
+    } else if (T.ctr) { F(a + 1, 0, e - 4, a + 5, 4, e - 3, I.floor); spot('staff', a + 3, e - 2, 0); spot('queue', a + 3, e - 6, 2); }   // a small room: a short counter in the corner
+    // side walls
+    if (T.cen === 'mach') {   // washing machines along both walls
+      for (let w = wall0; w + 2 <= wall1; w += 4) for (const u of [a, b - 2]) { F(u, 0, w, u + 2, 4, w + 2, C.white); F(u === a ? u + 2 : u, 2, w + 1, u === a ? u + 2 : u, 2, w + 1, C.tank); F(u, 5, w, u + 2, 5, w + 2, C.steel); spot('browse', u === a ? u + 4 : u - 2, w + 1, u === a ? 3 : 1); }
+      for (let w = wall0 + 2; w + 4 <= wall1; w += 12) { F(mid - 1, 0, w, mid + 1, 1, w + 4, I.floor); spot('sit', mid - 2, w + 2, 3); }
+    } else if (T.cen === 'chair') {   // the barber's chairs face the mirrors on the left wall; a waiting bench on the right
+      for (let w = wall0 + 1; w + 3 <= wall1; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3); spot('staff', a + 6, w + 2, 3); }
+      F(b - 1, 0, wall0, b, 1, Math.min(wall1, wall0 + 10), I.floor); F(b, 2, wall0, b, 4, Math.min(wall1, wall0 + 10), I.floor); for (let w = wall0 + 1; w < Math.min(wall1, wall0 + 10); w += 3) spot('sit', b - 1, w, 3);
+      wallShelf(a, b, e - 1, e, pp, 8);
+    } else if (T.cen === 'tank') {
+      for (let w = wall0; w + 4 <= wall1; w += 6) for (const u of [a, b - 1]) { F(u, 0, w, u + 1, 2, w + 4, I.dark); F(u, 3, w, u + 1, 6, w + 4, C.tank); F(u, 7, w, u + 1, 7, w + 4, I.dark); spot('browse', u === a ? u + 3 : u - 2, w + 2, u === a ? 3 : 1); }
+    } else if (wall1 - wall0 >= 4) {
+      wallShelf(a, a + 1, wall0, wall1, pq, bookish ? 12 : 8); wallShelf(b - 1, b, wall0, wall1, pq, bookish ? 12 : 8);
+      spot('browse', a + 3, R.int(wall0, wall1), 3); spot('browse', b - 3, R.int(wall0, wall1), 1);
+    }
+    // the middle: left and right of the aisle that leads from the door to the counter
+    const c0 = 6, c1 = deep ? e - 10 : e - 6, halves = [[a + 5, mid - 4], [mid + 4, b - 5]], cen = T.cen;
+    if (c1 - c0 >= 5) for (const [h0, h1] of halves) {
+      if (h1 - h0 < 2) continue;
+      if (cen === 'gond' || cen === 'low') for (let u = h0; u + 2 <= h1; u += 8) { gondW(u, c0, c1, cen === 'low' ? 4 : 8, pq); spot('browse', u + 4, R.int(c0, c1), 3); }
+      else if (cen === 'rack') for (let u = h0; u <= h1; u += 5) { F(u, 0, c0, u, 7, c0, I.dark); F(u, 0, c1, u, 7, c1, I.dark); F(u, 7, c0, u, 7, c1, I.dark); F(u, 3, c0 + 1, u, 6, c1 - 1, 0, { k: 3, ids: C.cloth, ax: aw, sd }); spot('browse', u + 2, R.int(c0, c1), 3); }
+      else if (cen === 'crate') for (let u = h0; u + 3 <= h1; u += 6) for (let w = c0; w + 2 <= c1; w += 5) { crate(u, w, u + 3, w + 2, pq, 2); if (R() < .4) spot('browse', u + 1, w + 3, 0); }
+      else if (cen === 'table') for (let u = h0 + 3; u + 3 <= h1 + 2; u += 9) for (let w = c0 + 3; w + 3 <= c1; w += 9) table(u, w, T.ctr === 'bar' ? I.floor : C.white);
+      else if (cen === 'pots') for (let u = h0; u <= h1; u += 2) for (let w = c0; w <= c1; w += 3) if (R() < .7) pots(u, w);
+      else if (cen === 'desk') for (let u = h0; u + 4 <= h1; u += 8) for (let w = c0; w + 1 <= c1; w += 6) { F(u, 0, w, u + 4, 3, w + 1, C.white); if (sh.kind === 'tech') { F(u + 1, 4, w, u + 3, 6, w, C.belt); F(u + 1, 4, w + 1, u + 3, 6, w + 1, C.screen); } else F(u + 2, 0, w + 3, u + 2, 1, w + 3, I.w2); spot('browse', u + 2, w + 3, 0); }
+      else if (cen === 'blocks') { for (let u = h0; u + 2 <= h1; u += 8) gondW(u, c0 + 6, c1, 4, pq); for (let k = 0; k < 4; k++) { const u = R.int(h0, h1 - 1), w = R.int(c0, c0 + 3), n = R.int(1, 2); F(u, 0, w, u + 1, 1, w + 1, R.pick(C.toys)); if (n > 1) F(u, 2, w, u, 3, w, R.pick(C.toys)); } spot('browse', (h0 + h1) >> 1, c0 + 4, 2); }
+    }
+    if (cen === 'rack') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 2) mannequin(u, 2);
+    if (cen === 'tank' && c1 - c0 >= 5) for (const u of [mid - 8, mid + 6]) if (u > a + 4 && u + 2 < b - 4) { F(u, 0, c0, u + 2, 3, c0 + 2, I.dark2); F(u, 4, c0, u + 2, 7, c0 + 2, I.dark); }   // cages
+    lamps(8);
+    return { x: out, spots };
+  },
+  // one cell of a patterned box (0 — nothing)
+  cell(p, x, ry, y, z) {
+    if (p.k === 1) { const m = ry % p.p; if (!m) return p.fr; if (p.p > 3 && m === p.p - 1) return 0; const h = hash2((p.ax ? z : x) >> p.g, ((ry / p.p) | 0) * 7 + (p.ax ? x : z), p.sd); return h < .07 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
+    if (p.k === 2) { const h = hash2(x, z, p.sd + ry); return h < p.e ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
+    if (p.k === 3) { const a = p.ax ? z : x; if (a % 3 === 2) return 0; const h = hash2((a / 3) | 0, p.ax ? x : z, p.sd); return ry < 1 && h < .5 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
+    if (p.k === 4) return p.ids[(ry >> 1) % p.ids.length];
+    if (p.k === 5) { const c = ((p.ax ? z : x) - p.o) * p.s, r = p.y - y, row = p.rows[r]; return row && row[c] === 'X' ? p.fg : p.bg; }
+    return 0;
+  },
+  // Settle.draw hook: the part of the interior that falls into the column
+  draw(inn, gy, X0, Z0, X1, Z1, put) {
+    for (const b of inn.x) {
+      if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; const p = b[7];
+      for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) { const id = p ? this.cell(p, x, y - b[1], y, z) : b[6]; if (id) put(x, gy + y, z, id); }
+    }
+  },
+};
+
+
 // ---- 50_picker.js ----
 // ---------- 3D model of the house on the start screen: it can be rotated and zoomed with the fingers, and cut by floors ----------
+// Room icons of the cut view are part of the scene: an emoji lies flat in the plane of the cut, over the middle of its room (a quad in the
+// world, depth-tested and foreshortened like the floor plan around it), turned around the vertical so that its top points away from the camera.
+const RoomMark = {
+  prog: null, tex: null, col: new Map(), n: 0,
+  init() {
+    this.prog = compile(`#version 300 es
+uniform mat4 uVP; uniform vec3 uC, uR, uU; uniform vec2 uCell; out vec2 vUV;
+void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1))*2. - 1.; vUV = vec2((uCell.x + q.x*.5 + .5)*uCell.y, .5 - q.y*.5); gl_Position = uVP*vec4(uC + uR*q.x + uU*q.y, 1.); }`, `#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform float uLit; in vec2 vUV; out vec4 o;
+void main(){ vec4 c = texture(uTex, vUV, -.6); if (c.a < .04) discard; o = vec4(c.rgb*uLit, c.a); }`);
+    // one row of emoji, a 64 px cell each
+    const es = [...new Set(Object.values(ROOM).map(d => d.e).filter(Boolean))], S = 64, cv = document.createElement('canvas'); cv.width = S * es.length; cv.height = S; this.n = es.length;
+    const g = cv.getContext('2d'); g.font = `${S * .78}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    es.forEach((e, i) => { this.col.set(e, i); g.save(); g.beginPath(); g.rect(i * S, 0, S, S); g.clip(); g.fillText(e, i * S + S / 2, S * .54); g.restore(); });
+    this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // seen at a low angle the quad is squeezed along one axis only: anisotropic filtering keeps the other one sharp
+    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.activeTexture(gl.TEXTURE0);
+  },
+  // list: [{e, x, y, z, h}], h is half the size in cells; drawn after the opaque geometry and before the glass
+  draw(cam, list) {
+    if (!this.prog) this.init();
+    const u = this.prog.u, f = cam.f, k = Math.hypot(f[0], f[2]); if (k < 1e-4) return;
+    const ux = f[0] / k, uz = f[2] / k;   // the top of an icon points away from the camera, its right side is then (-uz, ux)
+    gl.useProgram(this.prog.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1f(u.uLit, .6 + .4 * Render.day);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u.uTex, 4); gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(null); Render.blend(true);
+    for (const l of list) {
+      gl.uniform3f(u.uC, l.x, l.y, l.z); gl.uniform3f(u.uR, -uz * l.h, 0, ux * l.h); gl.uniform3f(u.uU, ux * l.h, 0, uz * l.h); gl.uniform2f(u.uCell, this.col.get(l.e), 1 / this.n);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    Render.blend(false);
+  },
+};
 const Picker = {
   vis: [],
   close() {},
@@ -4441,14 +4697,13 @@ const Picker = {
     v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
     v.addEventListener('wheel', e => { const c = card(); if (c) { c.zoom = clamp(c.zoom * Math.exp(e.deltaY * .0015), .18, 2.2); c.auto = false; } e.preventDefault(); }, { passive: false });
   },
+  // room icons of the cut floor: decals in the plane of the cut (see RoomMark), one over the middle of each room
   labels(c) {
-    const box = $('.lbls', c.el); box.innerHTML = ''; c.lbl = [];
-    if (!c.cut || !c.world) return;
-    const f = c.plan.F - c.cut, m = c.world.meta;
+    c.lbl = []; if (!c.cut || !c.world) return;
+    const f = c.plan.F - c.cut, m = c.world.meta, y = GY + f * FH + 10.9;   // just under the clip plane, level with the tops of the cut walls
     for (const r of c.plan.floors[f].rooms) {
       const d = ROOM[r.type]; if (!d.e) continue;
-      const s = el(`<span class="lbl">${d.e}</span>`); box.appendChild(s);
-      c.lbl.push({ s, x: m.ox + (r.x0 + r.x1) / 2 + .5, y: GY + f * FH + 2, z: m.oz + (r.z0 + r.z1) / 2 + .5 });
+      c.lbl.push({ e: d.e, x: m.ox + (r.x0 + r.x1) / 2 + .5, y, z: m.oz + (r.z0 + r.z1) / 2 + .5, h: clamp(Math.min(r.x1 - r.x0, r.z1 - r.z0) * .3, 3, 6.5) });
     }
   },
   // draw one 3D house model in the rectangle of its element (c.view); budget — ms for finishing meshes/light
@@ -4487,13 +4742,13 @@ const Picker = {
     w.drawFurn(cam, 0, all);
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim) && (all || !inst.inside)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    if (c.lbl.length) { RoomMark.draw(cam, c.lbl); gl.useProgram(PM.p); }
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
     Render.blend(true); w.drawTransp(cam);
     w.drawFurn(cam, 1, all);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     if (L) { Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }, po)); L.drawTransp(cl); }
     Render.blend(false);
-    for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;
   },
 };
@@ -6211,7 +6466,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 9;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN = 10;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
 const GEN_OPT = 3;   // since this version the world options (location, nature, neighbours) are kept in the save
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
@@ -6918,8 +7173,12 @@ class EyeCam extends Camera {
 }
 
 // the final pass: an XR layer gets the picture as is (k× upscale); a phone viewer gets it bent the opposite way to its lenses
+const VS_VR = `#version 300 es
+out vec2 vUV;
+void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUV = p; gl_Position = vec4(p*2. - 1., 0., 1.); }`;
 const FS_VR = `#version 300 es
 precision highp float;
+in vec2 vUV;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
 uniform float uK, uHalf, uD, uRX;   // uRX: where the right eye starts in the low resolution picture
 uniform vec2 uKK, uCY, uCX;   // distortion coefficients; lens centre y; lens centre x of the left and the right eye
@@ -6928,7 +7187,9 @@ out vec4 o;
 void main(){
   gl_FragDepth = .5;
   if (uD <= 0.) {   // a headset reprojects the picture by its depth (Vision Pro shows nothing without it): hand over the scene's own depth
-    ivec2 p = ivec2(gl_FragCoord.xy/uK);
+    // one eye per draw, addressed by the interpolated position inside its viewport: a headset with foveated rendering
+    // (Vision Pro) has no uniform pixel grid, so gl_FragCoord says nothing about where a fragment is
+    ivec2 p = ivec2(uRect.xy + clamp(vUV, 0., .99999)*uRect.zw);
     o = vec4(texelFetch(uTex, p, 0).rgb, 1.); gl_FragDepth = min(texelFetch(uDep, p, 0).r, .99995); return;
   }
   bool rt = gl_FragCoord.x > uHalf;
@@ -7168,6 +7429,7 @@ const VR = {
         // the head moves the eyes around the player's own eye point (metres → cells)
         const P = this.P; P.set(v.projectionMatrix); P[14] *= 5;   // the projection is in metres, the world in cells: the same depth for both
         cam.set(P, e[0] + (m[12] * c + m[14] * s) * 5, e[1] + m[13] * 5, e[2] + (-m[12] * s + m[14] * c) * 5, G);
+        cam.xv = vp;
         r[0] = Math.round(vp.x / k); r[1] = Math.round(vp.y / k); r[2] = Math.max(1, Math.round(vp.width / k)); r[3] = Math.max(1, Math.round(vp.height / k));
       }
     } else {
@@ -7200,7 +7462,7 @@ const VR = {
     return { d, half, cx, cy, l, b: -t, w: r - l, h: 2 * t };
   },
   program() {
-    if (!this.prog) this.prog = compile(VS_FS, FS_VR);
+    if (!this.prog) this.prog = compile(VS_VR, FS_VR);
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(this.prog.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Render.rt.out); gl.uniform1i(this.prog.u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, Render.rt.dep); gl.uniform1i(this.prog.u.uDep, 1);
@@ -7215,16 +7477,25 @@ const VR = {
   },
   toLayer(rt) {
     const L = this.layer, D = this.dbg; if (!L || !this.session) return;
+    const log = D && D.frames++ < 3, chk = tag => { if (log) { const er = gl.getError(); if (er && !D.gl) D.gl = tag + ' 0x' + er.toString(16); } };   // the first frames leave a trace for the report shown after leaving VR
+    chk('scene');
     gl.bindFramebuffer(gl.FRAMEBUFFER, L.framebuffer); gl.viewport(0, 0, L.framebufferWidth, L.framebufferHeight);
-    const u = this.program();
-    gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const u = this.program(); chk('bind');
+    gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); chk('clear');
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE);   // colour and depth both go to the headset
     gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uD, 0);
-    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindVertexArray(null);
+    const n = this.views ? Math.min(2, this.views.length) : 0;
+    for (let i = 0; i < n; i++) {
+      const cam = this.eyes[i], v = cam.xv, r = cam.rect; if (!v) continue;
+      gl.viewport(v.x, v.y, v.width, v.height); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    chk('draw');
     gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
-    if (D && D.frames++ < 3) {   // the first frames leave a trace for the report shown after leaving VR
-      const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER), er = gl.getError(), vs = this.views || [];
-      D.fb = st === gl.FRAMEBUFFER_COMPLETE ? 'ok' : '0x' + st.toString(16); if (er && !D.gl) D.gl = '0x' + er.toString(16);
+    if (log) {
+      const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER), vs = this.views || [];
+      D.fb = st === gl.FRAMEBUFFER_COMPLETE ? 'ok' : '0x' + st.toString(16);
       D.size = L.framebufferWidth + '×' + L.framebufferHeight + '→' + rt.w + '×' + rt.h; D.eyes = vs.length;
       D.vp = vs.map(v => { const p = L.getViewport(v); return p ? [p.x, p.y, p.width, p.height].join(',') : '-'; }).join(' | ');
       D.src = [...this.session.inputSources].map(s => s.targetRayMode + (s.gamepad ? '+pad' : '')).join(',');
@@ -7722,7 +7993,7 @@ const UIStart = {
   root: null, PP: null, regenT: 0,
   show() {
     if (!this.root) {
-      this.root = el(`<div id="start"><div class="pvw"><div class="lbls"></div><div class="pvname"></div>
+      this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
         <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button><button class="btn sm" data-act="regen" title="${tr('Новые варианты', 'Regenerate')}">🔄</button></div><div class="cutbar"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
         <div class="sub">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>

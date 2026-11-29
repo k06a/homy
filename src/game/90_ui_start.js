@@ -64,7 +64,7 @@ const UIStart = {
   root: null, PP: null, regenT: 0,
   show() {
     if (!this.root) {
-      this.root = el(`<div id="start"><div class="pvw"><div class="lbls"></div><div class="pvname"></div>
+      this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
         <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button><button class="btn sm" data-act="regen" title="${tr('Новые варианты', 'Regenerate')}">🔄</button></div><div class="cutbar"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
         <div class="sub">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>
