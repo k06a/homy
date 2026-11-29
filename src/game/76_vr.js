@@ -30,13 +30,17 @@ class EyeCam extends Camera {
 // the final pass: an XR layer gets the picture as is (k× upscale); a phone viewer gets it bent the opposite way to its lenses
 const FS_VR = `#version 300 es
 precision highp float;
-uniform sampler2D uTex;
+uniform sampler2D uTex; uniform highp sampler2D uDep;
 uniform float uK, uHalf, uD, uRX;   // uRX: where the right eye starts in the low resolution picture
 uniform vec2 uKK, uCY, uCX;   // distortion coefficients; lens centre y; lens centre x of the left and the right eye
 uniform vec4 uTan, uRect;     // left eye: tangents (left, bottom, width, height); its rectangle in the low resolution picture
 out vec4 o;
 void main(){
-  if (uD <= 0.) { o = vec4(texelFetch(uTex, ivec2(gl_FragCoord.xy/uK), 0).rgb, 1.); return; }
+  gl_FragDepth = .5;
+  if (uD <= 0.) {   // a headset reprojects the picture by its depth (Vision Pro shows nothing without it): hand over the scene's own depth
+    ivec2 p = ivec2(gl_FragCoord.xy/uK);
+    o = vec4(texelFetch(uTex, p, 0).rgb, 1.); gl_FragDepth = min(texelFetch(uDep, p, 0).r, .99995); return;
+  }
   bool rt = gl_FragCoord.x > uHalf;
   vec2 q = (gl_FragCoord.xy - vec2(rt ? uCX.y : uCX.x, uCY.x))/uD;
   float r2 = dot(q, q);
@@ -148,15 +152,16 @@ const VR = {
       const s = await navigator.xr.requestSession('immersive-vr');
       this.session = s;
       s.addEventListener('end', () => {
-        this.session = null; this.xf = null; this.views = null; this.have = false; this.set('');
+        this.session = null; this.xf = null; this.views = null; this.have = false; this.set(''); this.report();
         this.raf(frame);   // the headset stops sending frames: back to the page's own loop
       });
       await gl.makeXRCompatible();
       const cam = Walk.cam;
-      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.fogR * 1.15 + 400) : 1200;
-      // positions are scaled to cells below (×5), so near and far are given in cells too
-      this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, alpha: false });
-      s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near, depthFar: this.far });
+      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.farR() * 1.15 + 400) : 1200;
+      // the default layer (with depth and antialiasing) is the path every headset is tested with; near and far go in metres
+      this.layer = new XRWebGLLayer(s, gl);
+      s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5, depthFar: this.far / 5 });
+      this.dbg = { t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: '', size: '', vp: '', aa: this.layer.antialias, src: '' };
       this.space = await s.requestReferenceSpace('local');
       // a controller with a stick: the trigger acts; bare hands or a screen tap: tap — act, hold — walk
       const stick = e => e.inputSource && e.inputSource.gamepad && e.inputSource.gamepad.axes.length >= 4;
@@ -174,7 +179,11 @@ const VR = {
   // (only the latest request counts, so the loop never doubles when a session starts or ends)
   raf(fn) {
     const s = this.session, id = this.rafId = (this.rafId || 0) + 1;
-    if (s && this.mode === 'xr') s.requestAnimationFrame((t, xf) => { if (id === this.rafId) { this.xf = xf; fn(); } });
+    if (s && this.mode === 'xr') s.requestAnimationFrame((t, xf) => {
+      if (id !== this.rafId) return;
+      this.xf = xf;
+      try { fn(); } catch (e) { if (this.dbg && !this.dbg.err) this.dbg.err = String(e && e.message || e); try { s.end(); } catch (e2) {} }   // nobody can read an error inside a headset: leave VR and show it
+    });
     else requestAnimationFrame(() => { if (id === this.rafId) fn(); });
   },
   // the low resolution picture follows the headset's framebuffer (it may change size on the fly)
@@ -182,7 +191,7 @@ const VR = {
   xrPose() {
     this.views = null; const xf = this.xf; if (!xf || !this.space) return;
     this.size();
-    const pose = xf.getViewerPose(this.space); if (!pose) return;
+    const pose = xf.getViewerPose(this.space), D = this.dbg; if (!pose) { if (D) D.noPose++; return; }
     const m = pose.transform.matrix, H = this.H;
     H[0] = m[0]; H[1] = m[1]; H[2] = m[2]; H[3] = m[4]; H[4] = m[5]; H[5] = m[6]; H[6] = m[8]; H[7] = m[9]; H[8] = m[10];
     this.views = pose.views; this.have = true;
@@ -267,7 +276,8 @@ const VR = {
         const m = v.transform.matrix, vp = this.layer.getViewport(v), cam = eyes[n++], r = cam.rect; if (!vp || !vp.width) { n--; continue; }
         for (let i = 0; i < 3; i++) { const x = m[i * 4], z = m[i * 4 + 2]; G[i * 3] = x * c + z * s; G[i * 3 + 1] = m[i * 4 + 1]; G[i * 3 + 2] = -x * s + z * c; }
         // the head moves the eyes around the player's own eye point (metres → cells)
-        cam.set(v.projectionMatrix, e[0] + (m[12] * c + m[14] * s) * 5, e[1] + m[13] * 5, e[2] + (-m[12] * s + m[14] * c) * 5, G);
+        const P = this.P; P.set(v.projectionMatrix); P[14] *= 5;   // the projection is in metres, the world in cells: the same depth for both
+        cam.set(P, e[0] + (m[12] * c + m[14] * s) * 5, e[1] + m[13] * 5, e[2] + (-m[12] * s + m[14] * c) * 5, G);
         r[0] = Math.round(vp.x / k); r[1] = Math.round(vp.y / k); r[2] = Math.max(1, Math.round(vp.width / k)); r[3] = Math.max(1, Math.round(vp.height / k));
       }
     } else {
@@ -303,6 +313,7 @@ const VR = {
     if (!this.prog) this.prog = compile(VS_FS, FS_VR);
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(this.prog.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Render.rt.out); gl.uniform1i(this.prog.u.uTex, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, Render.rt.dep); gl.uniform1i(this.prog.u.uDep, 1);
     return this.prog.u;
   },
   lens(rt) {
@@ -313,11 +324,28 @@ const VR = {
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
   },
   toLayer(rt) {
-    const L = this.layer; if (!L || !this.session) return;
+    const L = this.layer, D = this.dbg; if (!L || !this.session) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, L.framebuffer); gl.viewport(0, 0, L.framebufferWidth, L.framebufferHeight);
-    const u = this.program(); gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uD, 0);
+    const u = this.program();
+    gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.disable(gl.CULL_FACE);   // colour and depth both go to the headset
+    gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uD, 0);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE);
+    if (D && D.frames++ < 3) {   // the first frames leave a trace for the report shown after leaving VR
+      const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER), er = gl.getError(), vs = this.views || [];
+      D.fb = st === gl.FRAMEBUFFER_COMPLETE ? 'ok' : '0x' + st.toString(16); if (er && !D.gl) D.gl = '0x' + er.toString(16);
+      D.size = L.framebufferWidth + '×' + L.framebufferHeight + '→' + rt.w + '×' + rt.h; D.eyes = vs.length;
+      D.vp = vs.map(v => { const p = L.getViewport(v); return p ? [p.x, p.y, p.width, p.height].join(',') : '-'; }).join(' | ');
+      D.src = [...this.session.inputSources].map(s => s.targetRayMode + (s.gamepad ? '+pad' : '')).join(',');
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  },
+  // after leaving VR: a short technical line (it stays in the ☰ menu too), so a problem seen only inside a headset can be reported
+  report() {
+    const D = this.dbg; if (!D) return;
+    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''}${D.err ? ' · ⚠️ ' + D.err : ''}`;
+    toast(txt, D.err || D.frames < 30 ? 15000 : 6000);
   },
 };
 VR.init();
