@@ -287,6 +287,7 @@ const Walk = {
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
+    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
     // отложенная мебель из сохранения (ждём загрузки библиотеки)
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
@@ -380,7 +381,7 @@ const Save = {
     for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]);
     if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
-    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
+    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1 }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
     if (!ok) toast('⚠️ Не удалось сохранить (мало места)');
   },
   resume() {

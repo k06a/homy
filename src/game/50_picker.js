@@ -70,6 +70,7 @@ const Picker = {
   },
   draw(t, dt) {
     if (this.queue.length) this.buildNext();
+    Anim.tick(t);
     let budget = 10;
     for (const c of this.cards) {
       const v = c.view.getBoundingClientRect(); if (v.width < 4) continue;
@@ -78,6 +79,7 @@ const Picker = {
       const w = c.world, cam = c.cam;
       if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); continue; }
       if (budget > 0 && !w.remesh(budget)) budget = 0;
+      if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
       if (c.auto) c.yaw += dt * .22;
       cam.fov = .6;
       const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom, cp = Math.cos(c.pitch);
@@ -85,7 +87,12 @@ const Picker = {
       cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
       cam.update(asp); Render.sky(cam);
       Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null });
-      w.drawOpaque(); Render.blend(true); w.drawTransp(); Render.blend(false);
+      w.drawOpaque();
+      for (const inst of w.insts) if (inst) drawInst(inst, 0);
+      gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+      Render.blend(true); w.drawTransp();
+      for (const inst of w.insts) if (inst) drawInst(inst, 1);
+      Render.blend(false);
       for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     }
   },

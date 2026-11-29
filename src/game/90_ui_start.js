@@ -1,5 +1,5 @@
 // ---------- стартовый экран: параметры дома ----------
-const DEFAULTS = { floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any' };
+const DEFAULTS = { floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1 };
 const OPTS = [
   { k: 'floors', e: '🏢', n: 'Этажи', t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
   { k: 'beds', e: '🛏️', n: 'Спальни', t: 'num', min: 1, max: 6 },
@@ -7,6 +7,7 @@ const OPTS = [
   { k: 'garage', e: '🚗', n: 'Гараж', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'roof', e: '🏠', n: 'Крыша', t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
   { k: 'style', e: '🎨', n: 'Стиль', t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵']] },
+  { k: 'furnish', e: '🪑', n: 'Мебель', t: 'seg', v: [[0, '🚫 пусто'], [1, '✅ базовая']] },
   { k: 'garden', e: '🌳', n: 'Сад', t: 'seg', v: [[0, '🚫'], [1, '🌱 мал.'], [2, '🌳 большой']] },
   { k: 'pool', e: '🏊', n: 'Бассейн', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'trees', e: '🌲', n: 'Деревья', t: 'seg', v: [[0, '🚫'], [1, 'мало'], [2, 'много']] },

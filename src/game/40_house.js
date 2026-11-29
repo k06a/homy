@@ -249,7 +249,7 @@ function buildHouse(plan, P) {
       hf(r.x0 + 1, fy, r.z0 + 1, r.x1 - 1, fy, r.z1 - 1, B(d[0], d[1]));
     }
     // проём лестницы в перекрытии
-    if (s && f > 0) for (const y of [fy - 1, fy]) { hf(a0, y, D - 11, a0 + 4, y, D - 1, 0); hf(b0, y, D - 12, b0 + 4, y, D - 1, 0); hf(mid, y, D - 5, mid, y, D - 1, 0); }
+    if (s && f > 0) { hf(a0, fy - 1, D - 11, a0 + 4, fy, D - 1, 0); hf(b0, fy - 1, D - 11, b0 + 4, fy, D - 1, 0); hf(b0, fy, D - 12, b0 + 4, fy, D - 12, 0); hf(mid, fy - 1, D - 5, mid, fy, D - 1, 0); }
     // внутренние стены
     for (const r of fl.rooms) { hf(r.x0, fy + 1, r.z0, r.x1, fy + 13, r.z0, inner); hf(r.x0, fy + 1, r.z1, r.x1, fy + 13, r.z1, inner); hf(r.x0, fy + 1, r.z0, r.x0, fy + 13, r.z1, inner); hf(r.x1, fy + 1, r.z0, r.x1, fy + 13, r.z1, inner); }
     hf(1, fy + 14, 1, W - 1, fy + 14, D - 1, ceil);
@@ -324,10 +324,10 @@ function buildHouse(plan, P) {
   const px = ox + dr.x + 2;
   w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz);
   if (gar) mark(ox + W, 0, ox + W + gar, oz);
-  let backZ = oz + D;
+  let backZ = oz + D, terr = null, pool = null;
   if (P.terrace) {
     const td = [9, 14, 20][P.garden], x0 = ox + 2, x1 = ox + W - 2;
-    w.fill(x0, GY, oz + D + 1, x1, GY, oz + D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = oz + D + td;
+    w.fill(x0, GY, oz + D + 1, x1, GY, oz + D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = oz + D + td; terr = { x0, z0: oz + D + 1 };
   } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
   if (P.pool && P.garden) {
     const pd = P.garden === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
@@ -338,7 +338,7 @@ function buildHouse(plan, P) {
       w.fill(x0 - 1, GY - 8, z0 - 1, x1 + 1, GY - 1, z1 + 1, tile);
       w.fill(x0, GY - 7, z0, x1, GY - 2, z1, wat); w.fill(x0, GY - 1, z0, x1, GY - 1, z1, 0);
       for (let k = 1; k <= 6; k++) w.fill(x0 + k - 1, GY - 7, z0, x0 + k - 1, GY - 1 - k, z0 + 4, tile);
-      mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5);
+      mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5); pool = { x0, z0, x1, z1 };
     }
   }
   if (P.flowers) {
@@ -367,6 +367,10 @@ function buildHouse(plan, P) {
     for (let x = 0; x < SX; x++) for (const z of [0, 1, SZ - 2, SZ - 1]) col(x, z);
     for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
   }
-  w.meta = { ox, oz, plan, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  // двери в проёмах (предмет «door» из библиотеки, открывается при приближении)
+  const doors = [];
+  plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
+  doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
+  w.meta = { ox, oz, plan, doors, pool, terrace: terr, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

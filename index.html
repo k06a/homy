@@ -144,7 +144,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":3,"t":1795958438125};
+const BUILD={"n":4,"t":1795958553807};
 const MANIFEST=[["sofa3","Диван","living","🛋️",424],["armchair","Кресло","living","💺",376],["coffee_table","Журнальный столик","living","☕",324],["tv_stand","Телевизор на тумбе","living","📺",396],["bookshelf","Книжный шкаф","living","📚",356],["rug","Ковёр","living","🟥",288],["bed_double","Кровать двуспальная","bed","🛏️",472],["nightstand","Тумбочка","bed","🗄️",284],["wardrobe","Шкаф","bed","🚪",372],["dining_table","Обеденный стол","kitchen","🍽️",364],["chair","Стул","kitchen","🪑",304],["counter","Кухонная тумба","kitchen","🧰",356],["fridge","Холодильник","kitchen","🧊",340],["toilet","Унитаз","bath","🚽",304],["bathtub","Ванна","bath","🛁",328],["ceiling_fan","Потолочный вентилятор","light","🌀",420],["floor_lamp","Торшер","light","💡",320],["ceiling_lamp","Люстра","light","🔆",344],["wall_clock","Часы настенные","decor","🕰️",480],["led_clock","Электронные часы","decor","⏰",548],["plant","Фикус в горшке","decor","🪴",532],["painting","Картина","decor","🖼️",348],["bench","Скамейка","garden","🪑",332],["lounger","Шезлонг","garden","🏖️",340],["door","Дверь","struct","🚪",408]];
 
 // ---- 00_util.js ----
@@ -1091,7 +1091,7 @@ function buildHouse(plan, P) {
       hf(r.x0 + 1, fy, r.z0 + 1, r.x1 - 1, fy, r.z1 - 1, B(d[0], d[1]));
     }
     // проём лестницы в перекрытии
-    if (s && f > 0) for (const y of [fy - 1, fy]) { hf(a0, y, D - 11, a0 + 4, y, D - 1, 0); hf(b0, y, D - 12, b0 + 4, y, D - 1, 0); hf(mid, y, D - 5, mid, y, D - 1, 0); }
+    if (s && f > 0) { hf(a0, fy - 1, D - 11, a0 + 4, fy, D - 1, 0); hf(b0, fy - 1, D - 11, b0 + 4, fy, D - 1, 0); hf(b0, fy, D - 12, b0 + 4, fy, D - 12, 0); hf(mid, fy - 1, D - 5, mid, fy, D - 1, 0); }
     // внутренние стены
     for (const r of fl.rooms) { hf(r.x0, fy + 1, r.z0, r.x1, fy + 13, r.z0, inner); hf(r.x0, fy + 1, r.z1, r.x1, fy + 13, r.z1, inner); hf(r.x0, fy + 1, r.z0, r.x0, fy + 13, r.z1, inner); hf(r.x1, fy + 1, r.z0, r.x1, fy + 13, r.z1, inner); }
     hf(1, fy + 14, 1, W - 1, fy + 14, D - 1, ceil);
@@ -1166,10 +1166,10 @@ function buildHouse(plan, P) {
   const px = ox + dr.x + 2;
   w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz);
   if (gar) mark(ox + W, 0, ox + W + gar, oz);
-  let backZ = oz + D;
+  let backZ = oz + D, terr = null, pool = null;
   if (P.terrace) {
     const td = [9, 14, 20][P.garden], x0 = ox + 2, x1 = ox + W - 2;
-    w.fill(x0, GY, oz + D + 1, x1, GY, oz + D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = oz + D + td;
+    w.fill(x0, GY, oz + D + 1, x1, GY, oz + D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = oz + D + td; terr = { x0, z0: oz + D + 1 };
   } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
   if (P.pool && P.garden) {
     const pd = P.garden === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
@@ -1180,7 +1180,7 @@ function buildHouse(plan, P) {
       w.fill(x0 - 1, GY - 8, z0 - 1, x1 + 1, GY - 1, z1 + 1, tile);
       w.fill(x0, GY - 7, z0, x1, GY - 2, z1, wat); w.fill(x0, GY - 1, z0, x1, GY - 1, z1, 0);
       for (let k = 1; k <= 6; k++) w.fill(x0 + k - 1, GY - 7, z0, x0 + k - 1, GY - 1 - k, z0 + 4, tile);
-      mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5);
+      mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5); pool = { x0, z0, x1, z1 };
     }
   }
   if (P.flowers) {
@@ -1209,8 +1209,98 @@ function buildHouse(plan, P) {
     for (let x = 0; x < SX; x++) for (const z of [0, 1, SZ - 2, SZ - 1]) col(x, z);
     for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
   }
-  w.meta = { ox, oz, plan, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  // двери в проёмах (предмет «door» из библиотеки, открывается при приближении)
+  const doors = [];
+  plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
+  doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
+  w.meta = { ox, oz, plan, doors, pool, terrace: terr, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
+}
+
+
+// ---- 45_furnish.js ----
+// ---------- двери в проёмах и базовая меблировка комнат ----------
+function furnishWorld(w, P) {
+  const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
+  const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
+  const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
+  const add = (it, x, y, z, r) => { if (!it || !w.canPlace(it, x, y, z, r, 0)) return null; const i = makeInst(it, x, y, z, r); w.addInst(i); return i; };
+  for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);
+  if (!P.furnish) return;
+  // зоны перед дверями не занимаем: временно помечаем их в сетке занятости
+  const keep = [];
+  const zone = (x0, y, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let yy = y; yy < y + 2; yy++) if (w.inb(x, yy, z)) { const q = (yy * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } } };
+  plan.floors.forEach((fl, f) => {
+    const y = GY + f * FH + 1;
+    for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
+  });
+  zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + 4, oz + 6);
+  if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + 4, oz + D);
+  // у стены k (0: z-мин, 1: x-мин, 2: z-макс, 3: x-макс) спинкой к стене
+  const atWall = (rm, id, k, mode, yo, want) => {
+    const it = L(id); if (!it) return null;
+    const r = [0, 3, 2, 1][k], d = instDims(it, r), y = it.meta.anchor === 'ceil' ? rm.y + 13 - d[1] : rm.y + (yo || 0);
+    const horiz = k === 0 || k === 2, lo = horiz ? rm.X0 : rm.Z0, hi = (horiz ? rm.X1 - d[0] : rm.Z1 - d[2]) + 1;
+    if (hi < lo) return null;
+    const cand = []; for (let a = lo; a <= hi; a++) cand.push(a);
+    const mid = want != null ? want : (lo + hi) / 2;
+    if (mode === 'corner') cand.sort((a, b) => Math.min(a - lo, hi - a) - Math.min(b - lo, hi - b)); else cand.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    for (const a of cand) {
+      const x = horiz ? a : k === 1 ? rm.X0 : rm.X1 - d[0] + 1, z = horiz ? (k === 0 ? rm.Z0 : rm.Z1 - d[2] + 1) : a;
+      if (it.meta.anchor === 'wall') {
+        const bx = horiz ? x + (d[0] >> 1) : k === 1 ? x - 1 : x + d[0], bz = horiz ? (k === 0 ? z - 1 : z + d[2]) : z + (d[2] >> 1), b = w.get(bx, y + (d[1] >> 1), bz);
+        if (!b || w.transp[b]) continue;
+      }
+      const i = add(it, x, y, z, r); if (i) { i._k = k; i._a = a; return i; }
+    }
+    return null;
+  };
+  const wallAny = (rm, id, mode, yo, ks) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo); if (i) return i; } return null; };
+  const mid = (rm, id, r, cx, cz, y) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return add(it, Math.round((cx == null ? (rm.X0 + rm.X1 + 1) / 2 : cx) - d[0] / 2), y == null ? rm.y : y, Math.round((cz == null ? (rm.Z0 + rm.Z1 + 1) / 2 : cz) - d[2] / 2), r); };
+  const lamp = (rm, id) => { const it = L(id); if (it) mid(rm, id, 0, null, null, rm.y + 13 - it.model.ch); };
+  const FR = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // направление «лица» предмета при повороте r
+  const along = (i, k) => (k === 0 || k === 2 ? i.x : i.z);
+  const wid = (i, k) => { const d = instDims(i.it, i.r); return k === 0 || k === 2 ? d[0] : d[2]; };
+
+  plan.floors.forEach((fl, f) => {
+    for (const r of fl.rooms) {
+      const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? 1 : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? 1 : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? 1 : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? 1 : 0) };
+      const t = rm.t;
+      if (t === 'living') {
+        const s = wallAny(rm, 'sofa3', 'center');
+        if (s) {
+          const d = instDims(s.it, s.r), fr = FR[s.r], cx = s.x + d[0] / 2, cz = s.z + d[2] / 2, dep = s.r & 1 ? d[0] : d[2];
+          mid(rm, 'rug', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5));
+          mid(rm, 'coffee_table', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5));
+          const tv = L('tv_stand'); if (tv) atWall(rm, 'tv_stand', (s._k + 2) & 3, 'center', 0, (s._k & 1 ? cz : cx) - tv.model.cw / 2);
+        }
+        wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'floor_lamp', 'corner'); wallAny(rm, 'plant', 'corner');
+        wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_fan');
+      } else if (t === 'bed') {
+        const b = wallAny(rm, 'bed_double', 'center');
+        if (b) { const k = b._k, a = along(b, k), ns = L('nightstand'); if (ns) { atWall(rm, 'nightstand', k, 'center', 0, a - ns.model.cw); atWall(rm, 'nightstand', k, 'center', 0, a + wid(b, k)); } atWall(rm, 'painting', k, 'center', 8, a + wid(b, k) / 2 - 2.5); }
+        wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'plant', 'corner'); if (R.chance(.5)) wallAny(rm, 'led_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
+      } else if (t === 'kitchen') {
+        const fr = wallAny(rm, 'fridge', 'corner');
+        if (fr) { const k = fr._k; let a = along(fr, k) + wid(fr, k), lo = along(fr, k); for (let i = 0; i < 4; i++) { let c = atWall(rm, 'counter', k, 'center', 0, a); if (!c) break; if (c._a >= a) a = c._a + wid(c, k); else { lo = c._a; a = lo - wid(c, k); } } }
+        const tb = mid(rm, 'dining_table', 0), ch = L('chair');
+        if (tb && ch) { const d = instDims(tb.it, tb.r); for (const dx of [1, d[0] - 1 - ch.model.cw]) { add(ch, tb.x + dx, rm.y, tb.z - ch.model.cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); } }
+        lamp(rm, 'ceiling_lamp');
+      } else if (t === 'dining') {
+        const tb = mid(rm, 'dining_table', 0), ch = L('chair');
+        if (tb && ch) { const d = instDims(tb.it, tb.r); for (const dx of [1, d[0] - 1 - ch.model.cw]) { add(ch, tb.x + dx, rm.y, tb.z - ch.model.cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); } }
+        wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_lamp');
+      } else if (t === 'bath') { wallAny(rm, 'bathtub', 'corner'); wallAny(rm, 'toilet', 'center'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'wc') { wallAny(rm, 'toilet', 'center'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'hall') { wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 7); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'office' || t === 'play' || t === 'gym' || t === 'wardrobe') { wallAny(rm, t === 'wardrobe' ? 'wardrobe' : 'bookshelf', 'corner'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'plant', 'corner'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'corr') lamp(rm, 'ceiling_lamp');
+    }
+  });
+  // сад
+  if (m.pool) { const lg = L('lounger'); for (let i = 0; i < 2; i++) add(lg, m.pool.x0 + 3 + i * 6, GY, m.pool.z1 + 5, 0); }
+  if (m.terrace) add(L('bench'), m.terrace.x0 + 3, GY + 1, m.terrace.z0 + 1, 0);
+  for (const q of keep) w.occ[q] = 0;
 }
 
 
@@ -1287,6 +1377,7 @@ const Picker = {
   },
   draw(t, dt) {
     if (this.queue.length) this.buildNext();
+    Anim.tick(t);
     let budget = 10;
     for (const c of this.cards) {
       const v = c.view.getBoundingClientRect(); if (v.width < 4) continue;
@@ -1295,6 +1386,7 @@ const Picker = {
       const w = c.world, cam = c.cam;
       if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); continue; }
       if (budget > 0 && !w.remesh(budget)) budget = 0;
+      if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
       if (c.auto) c.yaw += dt * .22;
       cam.fov = .6;
       const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom, cp = Math.cos(c.pitch);
@@ -1302,7 +1394,12 @@ const Picker = {
       cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
       cam.update(asp); Render.sky(cam);
       Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null });
-      w.drawOpaque(); Render.blend(true); w.drawTransp(); Render.blend(false);
+      w.drawOpaque();
+      for (const inst of w.insts) if (inst) drawInst(inst, 0);
+      gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+      Render.blend(true); w.drawTransp();
+      for (const inst of w.insts) if (inst) drawInst(inst, 1);
+      Render.blend(false);
       for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     }
   },
@@ -1805,6 +1902,7 @@ const Walk = {
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
+    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
     // отложенная мебель из сохранения (ждём загрузки библиотеки)
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
@@ -1898,7 +1996,7 @@ const Save = {
     for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]);
     if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
-    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
+    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1 }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
     if (!ok) toast('⚠️ Не удалось сохранить (мало места)');
   },
   resume() {
@@ -2100,7 +2198,7 @@ const BlockPal = {
 
 // ---- 90_ui_start.js ----
 // ---------- стартовый экран: параметры дома ----------
-const DEFAULTS = { floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any' };
+const DEFAULTS = { floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1 };
 const OPTS = [
   { k: 'floors', e: '🏢', n: 'Этажи', t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
   { k: 'beds', e: '🛏️', n: 'Спальни', t: 'num', min: 1, max: 6 },
@@ -2108,6 +2206,7 @@ const OPTS = [
   { k: 'garage', e: '🚗', n: 'Гараж', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'roof', e: '🏠', n: 'Крыша', t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
   { k: 'style', e: '🎨', n: 'Стиль', t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵']] },
+  { k: 'furnish', e: '🪑', n: 'Мебель', t: 'seg', v: [[0, '🚫 пусто'], [1, '✅ базовая']] },
   { k: 'garden', e: '🌳', n: 'Сад', t: 'seg', v: [[0, '🚫'], [1, '🌱 мал.'], [2, '🌳 большой']] },
   { k: 'pool', e: '🏊', n: 'Бассейн', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'trees', e: '🌲', n: 'Деревья', t: 'seg', v: [[0, '🚫'], [1, 'мало'], [2, 'много']] },
