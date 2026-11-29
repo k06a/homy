@@ -403,15 +403,19 @@ function bigTree(w, R, x, z, kind, rad) {
 function buildHouse(plan, P) {
   const R = RNG(plan.seed * 31 + 7), { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage';
   const gar = plan.garage ? 18 : 0;
-  let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden; const mF = 32;
+  let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden, mF = 32;
   // P.lot — the target lot area in m²: the side margins grow a little with the lot, the rest goes into the depth of the garden.
   // G — garden level 0..2 (as the old "garden" option): it decides the terrace, the pool, how much is planted
   if (P.lot) {
     const fw = W + 1 + gar + (plan.wl || 0) + (plan.wr || 0), side = clamp(Math.round(10 + 20 * clamp(Math.log(P.lot / 200) / Math.log(12), 0, 1)), 8, Math.max(8, (170 - fw) >> 1));
-    mL = side; mR = side + gar; mB = clamp(Math.round(P.lot / .04 / (fw + side * 2)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
+    // the lot differs a little from seed to seed: the house stands off-centre, the front yard is deeper or shallower
+    const Rl = RNG(plan.seed * 131 + 77), tot = Math.max(16, Math.round(side * 2 * Rl.range(.8, 1.25))), sh = Rl.range(.3, .7);
+    mL = clamp(Math.round(tot * sh), 8, tot - 8); mR = tot - mL + gar; mF = Rl.int(26, 44); if (fw + tot > 170) { mL = side; mR = side + gar; }
+    mB = clamp(Math.round(P.lot / .04 / (fw + mL + mR - gar)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
   }
   const lotK = P.lot ? Math.floor(Math.max(0, mB - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
+  if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
   const ox = mL + wl, oz = mF, SX = ox + W + 1 + wr + mR, SZ = oz + D + 1 + mB;
   const flat = plan.roof === 'flat', ov = flat ? 2 : ht === 'japan' ? 5 : ht === 'chalet' ? 4 : 2, slope = ht === 'chalet' && !flat ? .75 : .5;   // roof overhang and slope
   const roofH = flat ? (ht === 'castle' ? 5 : 3) : Math.ceil((Math.min(W, D) / 2 + ov) * slope) + 2;

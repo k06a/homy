@@ -3,7 +3,8 @@
 // site — 'any' (the seed decides) or the list of location features that are on; life — the categories of living creatures that are on
 const AREA_TICKS = [60, 80, 120, 160, 240, 320, 480, 640];      // house floor area, m² (exponential ticks)
 const LOT_TICKS = [200, 300, 400, 600, 800, 1200, 1600, 2400];  // lot area, m²
-const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, garage: 0, lot: 4, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const VIEW_TICKS = [80, 120, 160, 240, 320];                    // view distance of the world around the lot on this screen, m
+const DEFAULTS = { view: 0, type: 'any', floors: 2, beds: 3, baths: 2, area: 3, garage: 0, lot: 4, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
   { k: 'type', e: '🏘️', n: tr('Тип дома', 'House type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
@@ -27,6 +28,8 @@ const OPTS = [
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
   { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
+  { h: tr('👀 Вид', '👀 View') },
+  { k: 'view', e: '🌫️', n: tr('Дальность', 'View distance'), t: 'rng', v: VIEW_TICKS, u: tr('м', 'm'), view: 1, x: () => `<button class="btn sm${Walk.planet ? ' on' : ''}" data-act="planet" title="${tr('Маленькая планета', 'Little planet')}">🌎</button>` },
 ];
 // label of the chosen option (for emoji options): house type, location, nature
 const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1], floors: v => v ? ' ' : tr('садовый домик', 'garden house'),
@@ -36,6 +39,7 @@ const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
 for (const k of ['area', 'lot']) P[k] = clamp(P[k] | 0, 0, 7);
+P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1);
 delete P.garden; delete P.size; delete P.pets;
 
 // Start screen: the options on the left, on the right a live house built from them. The slider browses the house and lot variants,
@@ -67,7 +71,7 @@ const UIStart = {
       this.root.addEventListener('click', e => this.click(e));
       // tick sliders (lot size, house area): tap or drag along the ticks
       const opts = $('.opts', this.root); let sdrag = null;
-      const slide = e => { const r = sdrag.getBoundingClientRect(), k = sdrag.dataset.rk, n = sdrag.children.length, i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1); if (i === P[k]) return; P[k] = i; Sfx.play('ui'); [...sdrag.children].forEach((c, j) => { c.className = j === i ? 'on' : j < i ? 'lo' : ''; }); store.set('params', P); this.regenT = now() + 350; };
+      const slide = e => { const r = sdrag.getBoundingClientRect(), k = sdrag.dataset.rk, n = sdrag.children.length, i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1); if (i === P[k]) return; P[k] = i; Sfx.play('ui'); [...sdrag.children].forEach((c, j) => { c.className = j === i ? 'on' : j < i ? 'lo' : ''; }); store.set('params', P); if (k === 'view') { if (this.demo.land) this.demo.land.fogR = VIEW_TICKS[i] * 5; } else this.regenT = now() + 350; };
       opts.addEventListener('pointerdown', e => { const t = e.target.closest('.ticks'); if (!t) return; sdrag = t; t.setPointerCapture(e.pointerId); slide(e); });
       opts.addEventListener('pointermove', e => { if (sdrag) slide(e); });
       for (const ev of ['pointerup', 'pointercancel']) opts.addEventListener(ev, () => { sdrag = null; });
@@ -123,7 +127,7 @@ const UIStart = {
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
-    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true }); d.land.fogR = 420;
+    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true }); d.land.fogR = VIEW_TICKS[P.view] * 5;
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
     const S = sl.length ? sl.map(k => SITE_UI[k][0] + ' ' + SITE_UI[k][1]).join(' · ') : tr('🌾 Чистое поле', '🌾 Open field');
@@ -152,7 +156,7 @@ const UIStart = {
       // independent on/off switches; with `any` the 🎲 leaves the choice to the seed
       else if (o.t === 'multi') ctl = (o.any ? `<button class="btn sm${P[o.k] === 'any' ? ' on' : ''}" data-k="${o.k}" data-v="any">🎲</button>` : '') + o.v.map(([v, l, n]) => `<button class="btn sm${Array.isArray(P[o.k]) && P[o.k].includes(v) ? ' on' : ''}" data-k="${o.k}" data-v="${v}" title="${n}">${l}</button>`).join('');
       // a discrete slider: one cell per tick, tap or drag along it (see slide())
-      else if (o.t === 'rng') ctl = `<div class="ticks" data-rk="${o.k}">${o.v.map((v, i) => `<i class="${i === P[o.k] ? 'on' : i < P[o.k] ? 'lo' : ''}">${o.f ? o.f(v) : v}</i>`).join('')}</div><span class="tu">${o.u}</span>`;
+      else if (o.t === 'rng') ctl = `<div class="ticks" data-rk="${o.k}">${o.v.map((v, i) => `<i class="${i === P[o.k] ? 'on' : i < P[o.k] ? 'lo' : ''}">${o.f ? o.f(v) : v}</i>`).join('')}</div><span class="tu">${o.u}</span>${o.x ? o.x() : ''}`;
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
       nm = nm.trim();
@@ -170,7 +174,8 @@ const UIStart = {
       else { const v = b.dataset.v; P[k] = isNaN(+v) ? v : +v; }
       store.set('params', P); this.render(); this.regenT = now() + 350; return;
     }
-    if (a === 'gen') Game.play();
+    if (a === 'planet') { Walk.planet = Walk.planet ? 0 : 1; store.set('planet', Walk.planet); Sfx.play('ui'); this.render(); }
+    else if (a === 'gen') Game.play();
     else if (a === 'cont') Game.resume();
     else if (a === 'worlds') Worlds.open();
     else if (a === 'shuffle') { Sfx.init(); Sfx.play('ok'); this.shuffle(); }
