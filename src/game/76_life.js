@@ -169,7 +169,7 @@ const Life = {
     for (const a of f.mem) { const r = this.saved.get(f.i * 16 + a.n); if (!r) { this.settle(a); continue; } this.saved.delete(f.i * 16 + a.n); a.x = r.x; a.y = r.y; a.z = r.z; a.yaw = r.yaw; a.hide = !!(r.fl & 1); a.re = r; a.reT = 0; }
     if (f.dog) {
       const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6], d = f.dog, r = this.saved.get(f.i * 16 + 15); d.hx = c[0]; d.hz = c[1];
-      if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; }
+      if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; d.own0 = r.fl & 4 ? f.mem[r.ld] || null : null; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; }
       this.dogs.push(d);
     }
   },
@@ -477,6 +477,7 @@ const Life = {
   floor(a) { const L = this.lotAt(a.x, a.z); if (L) { const h = L.hh[this.cell(L, a.x, a.z)]; if (h >= 0) return h; } return Town.loaded(a.x, a.z) ? Town.ground(a.x, a.z, a.y) : null; },
   // the dog: trots after its owner (on the leash or playing), otherwise potters around the yard
   stepDog(d, dt) {
+    if (d.own0) { if (d.own0.re) return; d.own0 = null; }   // after a reload: waits for the one who held the leash to carry on
     const o = d.owner, f = d.fam; let sp = 3, near = .5;
     if (o && o.hide) { d.owner = null; d.leash = false; }
     if (o) { const k = d.leash ? 3.4 : 4.5, sd = d.leash ? 1.5 : 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = d.leash ? .8 : 1.6; }
@@ -543,7 +544,7 @@ Ent.reg('clock', { v: 1, q: { h: 1000, T: 1000, day: 10 },
 Ent.reg('people', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, rem: 200 },
   save() {
     const out = [...Life.saved.values()];
-    for (const f of Life.fams.values()) if (f.ready) { for (const a of f.mem) out.push(Life.row(a)); const d = f.dog; if (d) out.push({ f: f.i, n: 15, x: d.x, y: d.y, z: d.z, yaw: _ang(d.yaw), fl: d.leash ? 4 : 0 }); }
+    for (const f of Life.fams.values()) if (f.ready) { for (const a of f.mem) out.push(Life.row(a)); const d = f.dog; if (d) out.push({ f: f.i, n: 15, x: d.x, y: d.y, z: d.z, yaw: _ang(d.yaw), fl: d.leash || d.own0 ? 4 : 0, ld: d.own0 ? d.own0.n : d.owner ? d.owner.n : 15 }); }
     return out;
   },
   load(rows) { for (const r of rows) Life.saved.set(r.f * 16 + r.n, r); },
