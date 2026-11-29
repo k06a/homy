@@ -33,7 +33,7 @@ Most of the backlog is content, and content is cheap once it is a table row inst
 | **K1 Vehicle kit** | `74_town.js` | Table-driven vehicles: size, seats, speed, hitch for trailers, route type, siren, solid body, a seat for the player | in progress (solid rideable cars) |
 | **K2 Settlement population** | `34_settle.js`, `76_life.js`, `74_town.js` | Walkers and cars inside cities and villages, spawned from the plan mask (`SM.WALK`, `PLAZA`, `ROAD`) under `Sim.live` | to build (batch 11) |
 | **K3 Road levels** | `31_terrain.js`, `34_settle.js` | Roads as a level of the generator: each settlement cell decides on every shared edge whether a road crosses it and where, then draws its own piece between its exits and its settlement. No global graph; vehicles follow the pieces from cell to cell | to build (batch 24) |
-| **K4 Venue kit** | `46_shop.js` | A building template with interior spots, staff roles and opening hours, used both on the home street and inside settlements | partly built in v52: `47_venue.js` (`VENUES` rows, `Venue.inner` gives the interior and the spots for staff, queues, browsing and sitting; `Settle.plan(L, s).shops`, `.parking`, `.parks`). Staff, customers and the home street are still to do |
+| **K4 Venue kit** | `46_shop.js` | A building template with interior spots, staff roles and opening hours, used both on the home street and inside settlements | partly built in v54: `47_venue.js` (`VENUES` rows, `Venue.inner` gives the interior and the spots for staff, queues, browsing and sitting; `Settle.plan(L, s).shops`, `.parking`, `.parks`). Staff, customers and the home street are still to do |
 | **K5 Public activities** | `76_life.js` | `LIFE_ACTS` at public spots (bench, park, venue), jobs, schedules by day of week | to build (batch 5) |
 | **K6 Weather** | new `23_weather.js` | Clear, cloudy, rain, storm, fog, snow from seed and time; shader uniforms; hooks for people and animals | to build (batch 12) |
 | **K7 Calendar** | new `77_calendar.js` | Day of week, season, holidays; an event scheduler that batches register into | to build (batch 27) |
@@ -276,7 +276,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 176. Rooftop water tanks, antennas, air conditioners and chimneys
 177. Roof gardens and terraces with parasols
 178. Balconies with flower boxes and drying laundry
-179. Awnings over shop windows ✅ v52
+179. Awnings over shop windows ✅ v54
 180. Billboards and painted wall adverts
 181. Street art and murals on blank walls
 182. Statues and monuments on small squares
@@ -289,7 +289,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 189. Stairs and terraces on hilly streets
 190. Fire escapes on brick buildings
 191. Tram wires and poles along main streets
-192. Shop signs hanging over the street, one per trade ✅ v52
+192. Shop signs hanging over the street, one per trade ✅ v54
 193. A clock on the town hall showing the real time
 
 ### 10. Catalog pack: outdoors and hobbies / Новые предметы каталога
@@ -361,20 +361,20 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 13. Shops and venues / Магазины и заведения
 `Delight ★★★★ · Effort M · Lane: Shop · Needs: K4 (builds it)`
 
-244. Bakery with bread on the shelves and a baker ✅ v52 (the baker comes with the people of batch 11)
-245. Pharmacy with a green cross ✅ v52
+244. Bakery with bread on the shelves and a baker ✅ v54 (the baker comes with the people of batch 11)
+245. Pharmacy with a green cross ✅ v54
 246. Toy shop with a window full of toys
 247. Pet shop where animals can be adopted
-248. Barbershop with a striped pole ✅ v52
-249. Pizzeria with an oven ✅ v52
-250. Ice cream parlour ✅ v52
-251. Bank with a cash machine ✅ v52
+248. Barbershop with a striped pole ✅ v54
+249. Pizzeria with an oven ✅ v54
+250. Ice cream parlour ✅ v54
+251. Bank with a cash machine ✅ v54
 252. Post office where parcels arrive
 253. Cinema with posters and a ticket booth
-254. Laundromat with a row of spinning machines ✅ v52 (the machines do not spin yet)
-255. Hardware and garden shop ✅ v52
-256. Clothes shop with mannequins ✅ v52
-257. Butcher, greengrocer and fishmonger ✅ v52
+254. Laundromat with a row of spinning machines ✅ v54 (the machines do not spin yet)
+255. Hardware and garden shop ✅ v54
+256. Clothes shop with mannequins ✅ v54
+257. Butcher, greengrocer and fishmonger ✅ v54
 258. Shopkeepers behind every counter who greet the customer
 259. Opening hours: shutters down at night, an "open" sign by day
 260. Customers that browse shelves, queue and leave with bags
