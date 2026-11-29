@@ -178,6 +178,44 @@ const Walk = {
   syncButtons() {
     const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙'; $('[data-act=tp]', h).classList.toggle('on', !!this.tp);
   },
+  // The HUD is laid out by measuring, not by fixed numbers: the tool rows at the bottom wrap on a narrow screen, so their height is only known at run time.
+  // 1. #acts (jump, the tool action, the vehicle button, the placing pad) rises above every bottom button that shares its columns.
+  // 2. #vert (fly up / down) moves up out of the way of #acts; with no room left under the top right row it sits to the left of #acts.
+  // 3. On a landscape screen the hint next to ☰ ends where the top right row begins.
+  layoutHud() {
+    const h = this.hud; if (!h || !h.offsetParent) return;
+    const box = e => e.getBoundingClientRect(), shown = r => r.width > 0 && r.height > 0, gap = 8, set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
+    const a = $('#acts', h), v = $('#vert', h), tl = $('#tl', h), H = box(h);
+    const trb = [...h.querySelectorAll('#tr>*')].map(box).filter(shown), bot = [...h.querySelectorAll('#bottom .btn,#bottom .digv')].map(box).filter(shown);
+    // the free span of the columns x0..x1: from under the top right row down to the top of the bottom rows
+    const span = (x0, x1) => {
+      let y0 = H.top + gap, y1 = 1e9;
+      for (const r of trb) if (r.right > x0 - gap && r.left < x1 + gap) y0 = Math.max(y0, r.bottom + gap);
+      for (const r of bot) if (r.right > x0 - gap && r.left < x1 + gap) y1 = Math.min(y1, r.top - gap);
+      return [y0, y1];
+    };
+    set(a, 'transform', ''); set(a, 'bottom', ''); set(v, 'top', ''); set(v, 'right', '');
+    let ar = box(a);
+    if (shown(ar)) {
+      const [y0, y1] = span(ar.left, ar.right);
+      if (y1 < 1e9) set(a, 'bottom', Math.round(H.bottom - y1) + 'px');
+      const room = Math.min(y1, ar.bottom) - y0;   // a screen too short for the whole column: it shrinks towards its corner
+      if (ar.height > room) set(a, 'transform', `scale(${Math.max(.5, room / ar.height).toFixed(3)})`);
+      ar = box(a);
+    }
+    if (!v.classList.contains('hidden') && shown(ar)) {
+      let vb = box(v);
+      if (vb.bottom > ar.top - gap) {
+        const y = ar.top - gap - vb.height, [y0] = span(vb.left, vb.right);
+        if (y >= y0) set(v, 'top', Math.round(y + vb.height / 2 - H.top) + 'px');
+        else {
+          const x1 = ar.left - gap, [z0, z1] = span(x1 - vb.width, x1), b = Math.min(z1, ar.bottom);
+          set(v, 'right', Math.round(H.right - x1) + 'px'); set(v, 'top', Math.round(Math.max(z0, b - vb.height) + vb.height / 2 - H.top) + 'px');
+        }
+      }
+    }
+    set(tl, 'maxWidth', innerWidth > innerHeight && trb.length ? Math.max(120, Math.round(Math.min(...trb.map(r => r.left)) - box(tl).left - gap)) + 'px' : '');
+  },
   exit() {
     if (this.ride) Drive.exit(true); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
@@ -197,6 +235,9 @@ const Walk = {
       <div id="menu" class="px hidden"></div>
     </div>`);
     $('#ui').appendChild(h);
+    // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#vert']) ro.observe($(q, h)); ro.observe(h); }
+    addEventListener('resize', () => this.layoutHud());
     // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
     look.addEventListener('pointerdown', e => {
