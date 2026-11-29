@@ -30,6 +30,16 @@ const BIOME_UI = {
 // location of the house: what lies beyond the garden
 const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest'];
 const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('У скалы', 'By a cliff')], forest: ['🌲', tr('В лесу', 'In a forest')] };
+// The location is a set of independent features: a street with next-door neighbours, water beyond the garden (a river, a lake or the sea),
+// a cliff with a waterfall, a forest around. `site` is a list of the features that are on; a single name (old saves, the "random" option) is a list of one.
+// Only one kind of water fits behind the garden: when several are on, the seed picks one of them.
+function siteSet(site, seed) {
+  const a = Array.isArray(site) ? site.filter(k => SITES.includes(k)) : [SITES.includes(site) ? site : 'town'];
+  const ws = a.filter(k => k === 'river' || k === 'lake' || k === 'sea');
+  return { town: a.includes('town'), cliff: a.includes('cliff'), forest: a.includes('forest'), wat: ws.length ? ws[Math.floor(hash2(seed | 0, 4, 5) * ws.length) % ws.length] : '' };
+}
+// the features that are really there, in the SITES order (for labels)
+function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filter(k => s[k] === true || s.wat === k); }
 // density of ordinary trees per biome (for meadows it comes from the "forestness")
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
@@ -37,10 +47,12 @@ class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
     this.s = seed | 0; this.lx = lx; this.lz = lz;
-    this.site = SITES.includes(opt.site) ? opt.site : 'town'; this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
+    // site — the water beyond the garden ('river' | 'lake' | 'sea' | ''), street / cliff / wood — the other location features
+    const ss = siteSet(opt.site, seed); this.site = ss.wat; this.street = ss.town; this.cliff = ss.cliff; this.wood = ss.forest;
+    this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
     this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // axis of the back gate: the boardwalk to the water starts there
-    const cliff = this.site === 'cliff';
-    this.mx = lx / 2 + (cliff ? 60 : 520); this.mz = lz + (cliff ? 430 : 720);   // the mountain behind the house (right next to it for the "cliff")
+    const cliff = this.cliff, cw = cliff && this.site ? 300 : 0;   // a cliff together with water: the mountain stands to the side, so that the water stays behind the garden
+    this.mx = lx / 2 + (cliff ? 60 + cw : 520); this.mz = lz + (cliff ? 430 : 720);   // the mountain behind the house (right next to it for the "cliff")
     this.fx = lx / 2 - 160; this.fz = -360;            // the forest across the road
     this.lkx = this.bx; this.lkz = lz + 190;           // the lake beyond the garden
     this.falls = new Map(); this.cn = new Map(); this._c = [0, 0, 0, 0];
@@ -99,7 +111,7 @@ class Terr {
     const fb = this.bump(x, z, this.fx, this.fz, 380);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3));
-    if (st === 'forest') f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
+    if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
     this.m = m; this.f = f; this.sand = 0;
     if (st === 'sea') {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
@@ -125,7 +137,7 @@ class Terr {
   built(i) {
     if (i === 0) return false;
     const n0 = this.town > 1 ? -6 : -3, n1 = this.town > 1 ? 8 : 5;
-    if (i >= n0 && i <= n1) return !!this.town && (this.site === 'town' || (i !== 1 && i !== -1));
+    if (i >= n0 && i <= n1) return !!this.town && (this.street || (i !== 1 && i !== -1));
     if (Math.abs(i) < 10) return false;
     const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 6);
   }
@@ -133,14 +145,14 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
-    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.site === 'town') || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
+    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
   }
   // waterfall: a rock ledge with a stream and a pool. One per 900×900 "square" in the mountains (+ the home one on the nearest mountain)
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
     let x, z;
-    if (home) { const st = this.site; x = Math.round(st === 'cliff' ? this.lx / 2 + 76 : this.mx - (st === 'sea' ? 150 : 250)); z = Math.round(st === 'cliff' ? this.lz + 150 : this.mz - (st === 'sea' ? 250 : 330)); }
+    if (home) { const st = this.site; x = Math.round(this.cliff ? this.mx + 16 : this.mx - (st === 'sea' ? 150 : 250)); z = Math.round(this.cliff ? this.lz + 150 : this.mz - (st === 'sea' ? 250 : 330)); }
     else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
     const base = Math.max(WL, Math.round(this.nat(x, z)));
     w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };

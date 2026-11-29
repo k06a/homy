@@ -42,41 +42,49 @@ const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '
 // rooms share a wall along x (in one strip; an "end" room borders both strips)
 const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col || a.z0 === b.z0);
 function tryPlan(P, seed, kind, ht) {
-  const R = RNG(seed), F = P.floors;
-  const df = R.int(17, 22), db = R.int(18, 23), cw = 6;
+  // P.cabin — a garden house: one storey, a small living room, a kitchenette, a bedroom and a toilet.
+  // P.am / P.dk / P.extra — room area and depth multipliers and extra rooms: genPlan tunes them to reach the target house area
+  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, dk = cabin ? .78 : P.dk || 1;
+  const df = Math.round(R.int(17, 22) * dk), db = Math.round(R.int(18, 23) * dk), cw = 6;
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // room programme per floor
   const prog = []; for (let f = 0; f < F; f++) prog.push([]);
-  const am = [.84, 1, 1.2][P.size == null ? 1 : P.size];   // room size: compact / normal / spacious
+  const am = P.am || [.84, 1, 1.2][P.size == null ? 1 : P.size];   // room size: compact / normal / spacious
   const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: Math.round(R.int(a0, a1) * am), minW });
-  add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13);
+  const beds = cabin ? 0 : P.beds, baths = cabin ? 0 : P.baths;
+  if (cabin) { add(0, 'living', 300, 370, 12); add(0, 'kitchen', 160, 210, 9); add(0, 'bed', 200, 250, 10); add(0, 'wc', 60, 80, 6); }
+  else { add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13); }
   const bedsOn = new Array(F).fill(0);
-  if (F === 1) bedsOn[0] = P.beds;
-  else for (let i = 0; i < P.beds; i++) {
+  if (F === 1) bedsOn[0] = beds;
+  else for (let i = 0; i < beds; i++) {
     let ok = false;
     for (let k = 0; k < F - 1 && !ok; k++) { const f = 1 + (i + k) % (F - 1); if (bedsOn[f] < 4) { bedsOn[f]++; ok = true; } }
     if (!ok) bedsOn[0]++;
   }
   const order = []; for (let f = 1; f < F; f++) if (bedsOn[f]) order.push(f); order.push(0);
   const bathsOn = new Array(F).fill(0);
-  for (let i = 0; i < P.baths; i++) bathsOn[order[i % order.length]]++;
+  for (let i = 0; i < baths; i++) bathsOn[order[i % order.length]]++;
   for (let f = 0; f < F; f++) {
     for (let i = 0; i < bedsOn[f]; i++) i === 0 ? add(f, 'bed', 380, 470, 14) : add(f, 'bed', 280, 350, 13);
     for (let i = 0; i < bathsOn[f]; i++) bedsOn[f] ? add(f, 'bath', 150, 200, 9) : add(f, 'wc', 70, 95, 6);
   }
-  if (R.chance(.35)) add(0, 'dining', 260, 340, 12);
-  if (R.chance(.3)) add(0, R.pick(['storage', 'laundry']), 90, 130, 7);
+  if (!cabin) {
+    if (R.chance(.35)) add(0, 'dining', 260, 340, 12);
+    if (R.chance(.3)) add(0, R.pick(['storage', 'laundry']), 90, 130, 7);
+  }
   const fillers = R.shuffle(['office', 'play', 'gym', 'wardrobe']);
   for (let f = 1; f < F; f++) while (prog[f].length < 2) add(f, fillers.pop() || 'storage', 240, 340, 11);
+  // extra rooms of a big house, spread over the floors from the top down
+  if (P.extra) { const more = R.shuffle(['office', 'play', 'gym', 'wardrobe', 'dining', 'laundry', 'storage', 'office', 'play']); for (let i = 0; i < P.extra; i++) { const f = F - 1 - i % F, t = more[i % more.length]; add(f, t, t === 'storage' || t === 'laundry' ? 120 : 240, t === 'storage' || t === 'laundry' ? 180 : 340, 9); } }
 
   // an "end" room spanning the full depth of the house
-  const hasCol = (kind & 1) === 1; let cx = 0; const cols = [];
+  const hasCol = (kind & 1) === 1 && !cabin; let cx = 0; const cols = [];
   if (hasCol) for (let f = 0; f < F; f++) {
     const rs = prog[f]; let bi = 0;
     if (f === 0) bi = rs.findIndex(r => r.type === 'living'); else rs.forEach((r, i) => { if (r.area > rs[bi].area) bi = i; });
     const r = rs.splice(bi, 1)[0]; cols[f] = r; cx = Math.max(cx, clamp(Math.round(r.area * 1.25 / (D - 1)), 17, 26));
   }
-  let Ws = 36;
+  let Ws = cabin ? 30 : 36;
   for (let f = 0; f < F; f++) {
     let a = 0; for (const r of prog[f]) a += r.area;
     if (F > 1) a += 12 * db; if (f === 0) a += 10 * df;
@@ -146,7 +154,7 @@ function tryPlan(P, seed, kind, ht) {
     for (const fl of floors) for (const r of fl.rooms) { const a = W - r.x1, b = W - r.x0; r.x0 = a; r.x1 = b; }
     if (sx0 >= 0) sx0 = W - sx0 - 12;
   }
-  const plan = { seed, kind, W, D, F, zf, zc, floors, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage, pen, area: Math.round((W - 1) * (D - 1) * .04 * F) };
+  const plan = { seed, kind, W, D, F, zf, zc, floors, cabin, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage && !cabin, pen, area: Math.round((W - 1) * (D - 1) * .04 * F) };
 
   // --- doors ---
   floors.forEach((fl, f) => {
@@ -227,9 +235,28 @@ function tryPlan(P, seed, kind, ht) {
 // hint — number of the house type when the type is not set
 function genPlan(P, seed, kind, hint) {
   const type = HTYPES[P.type] ? P.type : HTYPE_IDS[(hint == null ? Math.floor(hash2(seed, kind, 71) * 5) : hint) % 5], T = HTYPES[type];
+  const gen = Q => {
+    let b = null;
+    for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type); if (p && (!b || p.pen < b.pen)) b = p; }
+    for (let i = 40; !b && i < 300; i++) b = tryPlan(Q, seed + i * 7919, kind, type);
+    return b;
+  };
   let best = null;
-  for (let i = 0; i < 40; i++) { const p = tryPlan(P, seed + i * 7919, kind, type); if (p && (!best || p.pen < best.pen)) best = p; }
-  for (let i = 40; !best && i < 300; i++) best = tryPlan(P, seed + i * 7919, kind, type);
+  // P.area — the target floor area in m²: rooms grow or shrink first, then a big house gets extra rooms
+  if (P.area && !P.cabin) {
+    let am = 1, extra = 0, err = 1e9;
+    for (let it = 0; it < 8; it++) {
+      const p = gen(Object.assign({}, P, { am, dk: clamp(Math.sqrt(am), .85, 1.3), extra }));
+      if (!p) { if (!extra) break; extra--; continue; }   // too many rooms for one storey
+      const e = Math.abs(Math.log(p.area / P.area)); if (e < err) { err = e; best = p; }
+      if (e < .06) break;
+      const r = P.area / p.area;
+      if (r > 1) { if (am < 1.45) am = Math.min(1.5, am * r); else extra += Math.max(1, Math.round((P.area - p.area) / 22)); }
+      else if (extra) extra = Math.max(0, extra - Math.max(1, Math.round((p.area - P.area) / 22)));
+      else if (am > .72) am = Math.max(.7, am * r); else break;
+    }
+  }
+  if (!best) best = gen(P);
   const R = RNG(seed ^ 0x9e3779b9);
   best.type = type;
   best.style = STYLES[P.style] ? P.style : T.styles[(kind + (seed & 3)) % T.styles.length];
@@ -321,7 +348,14 @@ function bigTree(w, R, x, z, kind, rad) {
 function buildHouse(plan, P) {
   const R = RNG(plan.seed * 31 + 7), { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage';
   const gar = plan.garage ? 18 : 0;
-  const mL = 20, mR = 20 + gar, mF = 32, mB = [16, 52, 86][P.garden];
+  let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden; const mF = 32;
+  // P.lot — the target lot area in m²: the side margins grow a little with the lot, the rest goes into the depth of the garden.
+  // G — garden level 0..2 (as the old "garden" option): it decides the terrace, the pool, how much is planted
+  if (P.lot) {
+    const fw = W + 1 + gar, side = clamp(Math.round(10 + 20 * clamp(Math.log(P.lot / 200) / Math.log(12), 0, 1)), 8, Math.max(8, (170 - fw) >> 1));
+    mL = side; mR = side + gar; mB = clamp(Math.round(P.lot / .04 / (fw + side * 2)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
+  }
+  const lotK = P.lot ? Math.floor(Math.max(0, mB - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const ox = mL, oz = mF, SX = ox + W + 1 + mR, SZ = oz + D + 1 + mB;
   const flat = plan.roof === 'flat', ov = flat ? 2 : ht === 'japan' ? 5 : ht === 'chalet' ? 4 : 2, slope = ht === 'chalet' && !flat ? .75 : .5;   // roof overhang and slope
   const roofH = flat ? (ht === 'castle' ? 5 : 3) : Math.ceil((Math.min(W, D) / 2 + ov) * slope) + 2;
@@ -507,11 +541,11 @@ function buildHouse(plan, P) {
   }
   let backZ = oz + D, terr = null, pool = null;
   if (P.terrace) {
-    const td = [9, 14, 20][P.garden], x0 = ox + 2, x1 = ox + W - 2;
+    const td = [9, 14, 20][G], x0 = ox + 2, x1 = ox + W - 2;
     w.fill(x0, GY, oz + D + 1, x1, GY, oz + D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = oz + D + td; terr = { x0, z0: oz + D + 1 };
   } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
-  if (P.pool && P.garden) {
-    const pd = P.garden === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
+  if (P.pool && G) {
+    const pd = G === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
     const z0 = backZ + 7, z1 = z0 + pd - 1, x0 = clamp(ox + R.int(-6, Math.max(-6, W - pw + 6)), 10, SX - pw - 10), x1 = x0 + pw - 1;
     if (z1 < SZ - 8) {
       const tile = B(MAT.tile, '#8fd3e8'), cop = B(MAT.stone, '#d9d2c4'), wat = B(MAT.water, '#3fb6e0');
@@ -530,7 +564,7 @@ function buildHouse(plan, P) {
       mark(x0 - 1, z0 - 1, x1 + 1, z1 + 1);
     };
     if (ht !== 'japan' && ht !== 'castle') { bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8, oz - 4, ox + W - 1, oz - 2); }
-    for (let i = 0, t = 0; i < P.garden * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
+    for (let i = 0, t = 0; i < (G + lotK) * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
   }
   const trees = [];   // big trees of the lot: [x, z, height, crown radius, leaf colour], for the view from afar
   if (P.trees) {
@@ -538,7 +572,7 @@ function buildHouse(plan, P) {
     const hx0 = ox - 2, hz0 = oz - 8, hx1 = ox + W + gar + 2, hz1 = backZ + 1;
     const bigKinds = bio === 1 ? ['snowy', 'snowy', 'birch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak'] : bio === 5 ? ['sakura', 'sakura', 'willow'] : bio === 2 || bio === 6 ? ['oak'] : bio === 3 ? ['oak', 'willow'] : bio === 7 ? ['willow', 'oak'] :
       ht === 'japan' ? ['sakura', 'sakura', 'maple', 'pine', 'willow'] : ht === 'chalet' ? ['pine', 'pine', 'birch', 'oak', 'maple'] : ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
-    const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (P.garden > 0 ? 1 : 0) : 2 + P.garden * 2;
+    const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2;
     for (let i = 0; i < nBig; i++) {
       let best = null;
       for (let t = 0; t < 70; t++) {
@@ -553,7 +587,7 @@ function buildHouse(plan, P) {
       mark(best[0] - 3, best[1] - 3, best[0] + 4, best[1] + 4); trees.push([best[0] + 1, best[1] + 1, info.h, info.r, info.c]);
     }
     const kinds = bio === 1 ? ['pine'] : bio === 2 ? ['palm'] : bio === 3 ? ['palm', 'palm', 'oak'] : bio === 4 ? ['maple', 'maple', 'birch'] : bio === 5 ? ['sakura'] : bio === 6 ? ['palm', 'oak'] : ht === 'japan' ? ['sakura', 'maple', 'pine'] : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'];
-    const n = (P.trees === 1 ? 1 + P.garden : 3 + P.garden * 2) + (bio === 2 ? 2 + P.garden : 0);
+    const n = (P.trees === 1 ? 1 + G + lotK : 3 + (G + lotK) * 2) + (bio === 2 ? 2 + G : 0);
     const clear = (x, z) => trees.every(o => Math.hypot(x - o[0], z - o[1]) > o[3] + 4);
     for (let i = 0, t = 0; i < n && t < 300; t++) { const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7) && clear(x, z)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
     const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
@@ -579,6 +613,6 @@ function buildHouse(plan, P) {
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
-  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { garden: G, ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

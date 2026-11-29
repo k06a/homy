@@ -142,7 +142,7 @@ const Town = {
     // neighbours: fewer at night; only where there are houses around
     for (let i = this.ppl.length - 1; i >= 0; i--) { const c = this.ppl[i]; if (Math.abs(c.x - p.x) > 260 || !this.stepPerson(c, dt, p)) this.ppl.splice(i, 1); }
     this.spT -= dt;
-    if (this.spT <= 0) { this.spT = 1.2; if (town && this.ppl.length < (Walk.night ? 3 : 11)) this.spawnPerson(p); }
+    if (this.spT <= 0) { this.spT = 1.2; if (town && lifeOn(w.opt, 'people') && this.ppl.length < (Walk.night ? 3 : 11)) this.spawnPerson(p); }
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.abs(c.x - p.x) > 360) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);

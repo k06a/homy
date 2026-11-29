@@ -53,6 +53,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
 .opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.opt.dis{opacity:.35;pointer-events:none}
+.ticks{flex:1;display:flex;height:38px;min-width:0;touch-action:none;cursor:pointer;background:#12131f;border:3px solid var(--line)}
+.ticks i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);border-right:2px solid #2a2f4a;pointer-events:none;padding:0 3px}
+.ticks i:last-child{border-right:0}
+.ticks i.lo{background:var(--panel2)}
+.ticks i.on{background:#feae34;color:#181425;font-weight:700}
+.opt .tu{font-size:12px;color:var(--mut);white-space:nowrap}
+.opt.wide .ctl{flex:1;min-width:0}
 .opt .num{min-width:34px;text-align:center;font-size:22px}
 .oh{grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
 .opt .lab span{display:flex;flex-direction:column;line-height:1.15}
