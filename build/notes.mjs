@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  57: {
+    ru: ['Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке', 'Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом', 'Лес: поляна, деревья подходят вплотную к каждому свободному забору', 'Озеро и река: участок всегда прямо на берегу', 'Подпись под превью называет сцену словами'],
+    en: ['Locations now make one scene the house stands in: the sea alone is a house on the beach, on sand', 'Cliff: the house stands at the edge of a cliff above the sea, a lake, a river gorge or a valley, with a lookout deck over the edge', 'Forest: a clearing, the trees come right up to every free fence', 'Lake and river: the lot always stands right on the shore', 'The caption under the preview names the scene in words'],
+  },
   56: {
     ru: ['Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен'],
     en: ['Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls'],
