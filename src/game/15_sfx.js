@@ -1,9 +1,26 @@
 // ---------- sounds (WebAudio synthesis, no files) ----------
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
+  make() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
+    this.ctx = null; this.wn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
+    try { this.ctx = new AC(); } catch (e) { return; }
+    this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
+  },
+  // resume a context the system has put to sleep: 'suspended', or 'interrupted' on iOS after the app was in the background
+  wake() {
+    const c = this.ctx; if (!c || c.state === 'running' || c.state === 'closed') return;
+    try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  },
+  // called from a user gesture: create, resume or, if the context no longer comes back to life, replace it
   init() {
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) try { this.ctx = new AC(); } catch (e) {} }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (!this.ctx || this.ctx.state === 'closed' || (this.dead && performance.now() - this.born > 3000)) this.make();
+    const c = this.ctx; if (!c) return;
+    this.wake();
+    // iOS can leave a context that stays non-running or reports 'running' with a frozen clock: check that time really moves
+    const t0 = c.currentTime; clearTimeout(this.chk);
+    this.chk = setTimeout(() => { if (this.ctx === c && !document.hidden) this.dead = c.state !== 'running' || c.currentTime === t0 ? 1 : 0; }, 500);
   },
   tone(f0, f1, d, type, vol) {
     const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
@@ -60,4 +77,13 @@ const Sfx = {
     }
   },
 };
-addEventListener('pointerdown', () => Sfx.init(), true);
+// pointerdown alone does not count as a gesture for audio on every iOS version, so listen to the ones that do as well
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, () => Sfx.init(), true);
+// back from the background: iOS leaves the context 'interrupted', so try to resume right away (the next gesture retries)
+document.addEventListener('visibilitychange', () => {
+  const c = Sfx.ctx; if (!c) return;
+  if (document.hidden) { clearTimeout(Sfx.chk); if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  else Sfx.wake();
+});
+addEventListener('pageshow', () => Sfx.wake());
+addEventListener('focus', () => Sfx.wake());
