@@ -2,9 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  85: {
+  87: {
     ru: ['Соседи по вашей улице тоже открываются по нажатию: в карточке видно, чем человек занят, что он сделает дальше и чем сейчас занята вся его семья. По именам родных можно перейти к ним, 👁 ведёт камеру следом', 'Сосед несёт покупки из магазина домой в сумке цвета магазина', 'Собаки катаются в машинах на заднем сиденье, а в кузове пикапа ездят сумки с покупками', 'Соседи, которые на улице, останавливаются и оборачиваются на происшествие'],
     en: ['The neighbours of your street open on a tap too: the card shows what the person is doing, what comes next and what the whole family is busy with now. The names of relatives lead to them, 👁 makes the camera follow', 'A neighbour carries the shopping home in a bag of the colour of the shop', 'Dogs ride in cars on the back seat, and shopping bags travel in the bed of a pickup', 'Neighbours who are outdoors stop and turn to look when something happens'],
+  },
+  86: {
+    ru: ['На пожар теперь выезжает настоящая пожарная машина: красная, с лестницей, синими маячками и сиреной. Она выезжает из пожарной части ближайшего города, приезжает к горящим деревьям к обещанному времени, стоит рядом, пока расчёт тушит огонь, и возвращается обратно',
+      'Пожарная машина твёрдая, как остальной транспорт: в неё можно сесть и на ней можно прокатиться. Она появилась и в каталоге сада',
+      'Пока машина едет к пожару напрямик, через поля и воду: дорог вне улиц ещё нет'],
+    en: ['A real fire engine answers a fire call now: red, with a ladder, blue beacons and a siren. It leaves the fire station of the nearest town, reaches the burning trees by the promised time, stands by while the crew fights the fire and drives back',
+      'The fire engine is solid like the rest of the traffic: you can get in and take it for a ride. It is in the garden catalog too',
+      'For now the engine goes straight to the fire across fields and water: there are no roads off the streets yet'],
+  },
+  85: {
+    ru: ['У моря с пляжем появились серферы: лежат на досках за линией прибоя носом к горизонту, ловят высокую волну, встают и едут на её гребне наискосок к берегу, а на мели ложатся и гребут обратно', 'Волны теперь приходят сериями: две высокие из пяти, с длинным белым гребнем и пеной позади', 'У серферов разные доски, гидрокостюмы и причёски; ночью они не катаются, а выключатель «Люди» убирает и их'],
+    en: ['Surfers came to the sea with a beach: they lie on their boards beyond the surf line facing the horizon, catch a tall wave, stand up and ride its crest across towards the shore, then lie down in the shallows and paddle back', 'Waves now come in sets: two tall ones out of five, with a long white crest and foam behind', 'Surfers have different boards, wetsuits and haircuts; they do not ride at night, and the People switch hides them too'],
   },
   84: {
     ru: ['Качество теперь подстраивается само под частоту кадров на любом устройстве: в настройках одна ручка «Держать FPS», ползунки дальности и чёткости убраны',

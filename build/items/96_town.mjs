@@ -54,6 +54,23 @@ item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [3
   for (const z of [14, 64]) wheelPair(m, z, 7, 6.9, [[0, 0], [33, 37]], 5, 2, 3);
 });
 
+// a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
+item('car_fire', { name: 'Пожарная машина', cat: 'garden', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
+  m.box(1, 6, 1, 38, 30, 69, 0);   // the body
+  m.box(3, 6, 70, 34, 27, 2, 7);
+  m.box(1, 6, 72, 38, 32, 30, 0); m.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
+  m.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
+  for (const x of [1, 38]) { m.box(x, 22, 78, 1, 11, 18, 1); m.box(x, 22, 86, 1, 11, 1, 0); m.box(x, 16, 1, 1, 2, 69, 8); m.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) m.box(x, 20, z, 1, 13, 1, 0); }
+  m.box(1, 16, 72, 38, 2, 30, 8, 5); m.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
+  m.box(7, 9, 80, 26, 8, 8, 6); m.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
+  m.box(2, 20, 0, 36, 13, 1, 8); m.box(2, 12, 0, 5, 6, 1, 5); m.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
+  m.box(3, 11, 102, 7, 4, 1, 4); m.box(30, 11, 102, 7, 4, 1, 4); m.box(1, 5, 102, 38, 5, 2, 7); m.box(1, 5, 0, 38, 3, 1, 7);
+  for (const x of [11, 27]) m.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) m.box(13, 37, z, 14, 1, 1, 10);   // the ladder
+  m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
+  for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
+  for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3);
+});
+
 // a pickup truck: a two-seat cab and an open bed to ride in
 item('car_pickup', { name: 'Пикап', cat: 'garden', emoji: '🛻', size: [36, 30, 88], slots: [['Кузов', '#3a5fa8', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Настил', '#4a4e58', 'metal']] }, m => {
   m.box(1, 4, 2, 34, 12, 84, 0); m.del(1, 15, 84, 34, 1, 2);
@@ -238,4 +255,35 @@ ppl('npc_beret', 'Соседка в берете', [14, 34, 10], [SKIN, HAIR, ['
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 1, h.hz, h.hw, h.head - 3, 3, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 1, h.hz, 1, h.head - 3, h.hd - 2, 1);
     m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.set(h.cx, h.y0 + h.head + 1, h.hz + 5, 6);
   },
+});
+
+// ---------- surfers ----------
+// A chibi surfer on a board (the board looks along +z, the way it rides). Fauna moves them on the sea with waves (see Fauna.surf):
+// 'surfer' stands sideways on the board and rides, 'surfer_lie' lies on it and paddles with the arms (the same size, so the engine swaps the two poses).
+const SURF = [SKIN, ['Волосы', '#e8c46a', 'fabric'], ['Гидрокостюм', '#2a3a5a', 'fabric'], ['Доска', '#f4f0e2', 'plain'], ['Полоса', '#e8604c', 'plain'], EYES];
+const board = m => { m.box(4, 0, 0, 6, 2, 44, 3); m.box(3, 0, 1, 8, 2, 41, 3); m.box(2, 0, 3, 10, 2, 36, 3); m.box(6, 1, 2, 2, 1, 40, 4); m.box(3, 1, 8, 8, 1, 2, 4); };
+const surfHead = (m, y0, z0) => {
+  const zf = z0 + 9; m.box(1, y0, z0, 12, 12, 10, 0); m.del(1, y0, z0, 1, 1, 10); m.del(12, y0, z0, 1, 1, 10);
+  for (const x of [4, 9]) { m.box(x, y0 + 5, zf, 1, 2, 1, 5); m.set(x, y0 + 6, zf, 5, 7); }
+  m.set(2, y0 + 4, zf, 0, 2); m.set(11, y0 + 4, zf, 0, 2); m.box(6, y0 + 3, zf, 2, 1, 1, 5, 2);
+  m.box(1, y0 + 10, z0, 12, 2, 10, 1); m.box(1, y0 + 3, z0, 12, 7, 2, 1); for (const x of [1, 12]) m.box(x, y0 + 6, z0, 1, 4, 6, 1); m.box(2, y0 + 9, zf, 7, 1, 1, 1);
+};
+item('surfer', { name: 'Серфер', cat: 'town', emoji: '🏄', size: [14, 34, 44], animal: { move: 'swim', speed: 5, wild: 1, biome: ['sea'], kind: 'people', surf: 1 }, slots: SURF }, m => {
+  board(m);
+  m.box(5, 2, 14, 4, 1, 4, 0); m.box(5, 2, 27, 4, 1, 4, 0);                                   // bare feet apart
+  m.box(5, 3, 15, 4, 3, 3, 2); m.box(5, 3, 26, 4, 3, 3, 2); m.box(5, 6, 16, 4, 3, 4, 2); m.box(5, 6, 24, 4, 3, 4, 2);   // bent knees
+  m.box(5, 8, 17, 4, 2, 10, 2, 3);                                                             // hips
+  m.box(4, 10, 18, 6, 8, 8, 2); m.box(4, 13, 18, 6, 1, 8, 4);                                  // body sideways, a stripe across the chest
+  surfHead(m, 18, 17);
+  // arms out for balance: they sway a little all the time
+  m.part({ t: 'swing', axis: 'x', p: [7, 16, 18], amp: .22, period: 1.7 }, () => { m.box(6, 15, 11, 2, 2, 7, 2); m.box(6, 15, 9, 2, 2, 2, 0); });
+  m.part({ t: 'swing', axis: 'x', p: [7, 16, 26], amp: .22, period: 1.7, ph: 1 }, () => { m.box(6, 15, 26, 2, 2, 7, 2); m.box(6, 15, 33, 2, 2, 2, 0); });
+});
+item('surfer_lie', { name: 'Серфер гребёт', cat: 'town', emoji: '🏄', size: [14, 34, 44], slots: SURF }, m => {
+  board(m);
+  for (const x of [4, 8]) { m.box(x, 2, 6, 2, 3, 13, 2); m.box(x, 2, 3, 2, 2, 3, 0); }         // legs along the board
+  m.box(4, 2, 19, 6, 4, 9, 2); m.box(4, 5, 21, 6, 1, 2, 4);                                    // body
+  surfHead(m, 4, 27);
+  // the arms paddle in turn (walk: only while moving)
+  for (const [x, ph] of [[2, 0], [10, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, 4, 25], amp: .8, period: 1.1, walk: 1, ph }, () => { m.box(x, 1, 24, 2, 4, 2, 2); m.box(x, 0, 24, 2, 1, 3, 0); });
 });

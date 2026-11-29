@@ -1,7 +1,7 @@
 // English names of the catalog items and of their recolourable parts (the Russian ones are in the item descriptions in build/items/*.mjs).
 // If a translation is missing, the build warns and takes the name from the id (for an item) or the Russian label (for a slot).
 export const ITEM_EN = {
-  car_mini: 'City car', car_van: 'Minivan', car_pickup: 'Pickup truck', car_bus: 'Bus', traffic_light: 'Traffic light', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
+  car_mini: 'City car', car_van: 'Minivan', car_fire: 'Fire engine', car_pickup: 'Pickup truck', car_bus: 'Bus', traffic_light: 'Traffic light', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
   sofa3: 'Sofa', armchair: 'Armchair', coffee_table: 'Coffee table', tv_stand: 'TV on stand', bookshelf: 'Bookcase', rug: 'Rug', sofa2: 'Loveseat', sofa_corner: 'Corner sofa',
   pouf: 'Pouf', floor_cushion: 'Floor cushion', piano_stool: 'Piano bench', rocking_chair: 'Rocking chair', side_table: 'Side table', console_table: 'Console table', tv_console: 'TV console',
   bookcase_low: 'Low shelving unit', display_cabinet: 'Display cabinet', fireplace: 'Fireplace', piano: 'Piano', record_player: 'Record player', tv_wall: 'Wall TV', rug_round: 'Round rug',
@@ -31,7 +31,7 @@ export const ITEM_EN = {
   well: 'Well', bird_house: 'Birdhouse',
   door: 'Door', door_glass: 'Glass door', door_double: 'Double door', window: 'Window', window_wide: 'Wide window', window_shutters: 'Window with shutters', steps: 'Steps', stairs: 'Staircase',
   ladder: 'Ladder', column: 'Column', railing: 'Railing',
-  pet_cat: 'Pet cat', pet_dog: 'Pet dog', cow: 'Cow', chicken: 'Chicken', duck: 'Duck', deer: 'Deer', rabbit: 'Hare', sparrow: 'Sparrow', butterfly: 'Butterfly',
+  pet_cat: 'Pet cat', pet_dog: 'Pet dog', cow: 'Cow', chicken: 'Chicken', duck: 'Duck', surfer: 'Surfer', surfer_lie: 'Surfer paddling', deer: 'Deer', rabbit: 'Hare', sparrow: 'Sparrow', butterfly: 'Butterfly',
   horse: 'Horse', sheep: 'Sheep', goat: 'Goat', pig: 'Pig', swan: 'Swan', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', squirrel: 'Squirrel', hedgehog: 'Hedgehog', frog: 'Frog', fish: 'Fish',
   eagle: 'Eagle', seagull: 'Seagull', bee: 'Bee', camel: 'Camel', penguin: 'Penguin', crab: 'Crab', turtle: 'Turtle',
   alien: 'Alien', ufo: 'Flying saucer', dragon: 'Dragon', unicorn: 'Unicorn', fairy: 'Fairy',
@@ -66,7 +66,7 @@ export const SLOT_EN = {
   'Рельсы': 'Rails', 'Решётка': 'Grate', 'Ручка': 'Handle', 'Ручки': 'Handles', 'Рыбка': 'Fish', 'Рыбки': 'Fishes', 'Рычаг': 'Lever', 'Салон': 'Interior', 'Сапоги': 'Boots',
   'Саундбар': 'Soundbar', 'Свет': 'Light', 'Свеча': 'Candle', 'Свечи': 'Candles', 'Седло': 'Saddle', 'Секундная': 'Second hand', 'Серединки': 'Centers', 'Сиденье': 'Seat', 'Сиденья': 'Seats',
   'Синие': 'Blue', 'Скат': 'Chute', 'Солнце': 'Sun', 'Ставни': 'Shutters', 'Ствол': 'Trunk', 'Стебли': 'Stems', 'Стекло': 'Glass', 'Стены': 'Walls', 'Стойка': 'Stand', 'Стойки': 'Posts',
-  'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Страницы': 'Pages', 'Стрелки': 'Hands',
+  'Стол': 'Table', 'Столб': 'Post', 'Столбик': 'Post', 'Столбы': 'Posts', 'Столешница': 'Tabletop', 'Столик': 'Tray', 'Стоп-сигналы': 'Tail lights', 'Шторки': 'Shutters', 'Маячки': 'Beacons', 'Лестница': 'Ladder', 'Страницы': 'Pages', 'Стрелки': 'Hands',
   'Ступени': 'Steps', 'Стёкла': 'Glass', 'Сумка': 'Bag', 'Суша': 'Land', 'Табличка': 'Plate', 'Ткань': 'Fabric', 'Топка': 'Firebox', 'Тосты': 'Toast', 'Тумба': 'Cabinet', 'Угли': 'Coals',
   'Узор': 'Pattern', 'Уточка': 'Duck', 'Уши и хвост': 'Ears & tail', 'Фары': 'Headlights', 'Фасад': 'Front', 'Фасады': 'Fronts', 'Фильтр': 'Filter', 'Флаг': 'Flag', 'Флагшток': 'Pole',
   'Флажок': 'Flag', 'Хвоя': 'Needles', 'Холмы': 'Hills', 'Цвет 1': 'Color 1', 'Цвет 2': 'Color 2', 'Цветок': 'Flower', 'Цветы': 'Flowers', 'Цветы 2': 'Flowers 2', 'Цепи': 'Chains',
@@ -74,7 +74,7 @@ export const SLOT_EN = {
   'Шарф': 'Scarf', 'Шары': 'Baubles', 'Шерсть': 'Fur', 'Шляпа': 'Hat', 'Шнуры': 'Cords', 'Штакетник': 'Pickets', 'Экран': 'Screen', 'Эмблема': 'Emblem', 'Этикетка': 'Label',
   'Яблоки': 'Apples', 'Ягоды': 'Berries', 'Ящик': 'Box', 'Ящики': 'Drawers',
   'Брюшко': 'Belly', 'Голова': 'Head', 'Гребешок': 'Comb', 'Клюв и лапы': 'Beak & legs', 'Копыта и нос': 'Hooves & nose', 'Крылья': 'Wings', 'Нос и вымя': 'Nose & udder',
-  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
+  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Гидрокостюм': 'Wetsuit', 'Доска': 'Board', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
   'Голова и хвост': 'Head & tail', 'Грива и хвост': 'Mane & tail', 'Иголки': 'Spines', 'Клешни': 'Claws', 'Кожа': 'Skin', 'Копыта и глаза': 'Hooves & eyes', 'Лапы и нос': 'Paws & nose',
   'Морда и ноги': 'Face & legs', 'Отметины': 'Markings', 'Панцирь': 'Shell', 'Плавники': 'Fins', 'Пятачок': 'Snout', 'Спина': 'Back', 'Чешуя': 'Scales',
 };

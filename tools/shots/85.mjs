@@ -1,12 +1,12 @@
-// v85: the neighbours of the home street get the card and the follow camera, carry the shopping home
-import { game, TOWN } from './lib.mjs';
-const run = (n, until = '0') => `(()=>{const W=G.Walk; let i=0; for(;i<${n};i++){W.update(1/30); G.Who.tick(1/30,W.p); if(${until}) break} for(let k=0;k<45;k++){W.update(1/30); G.Who.tick(1/30,W.p)} const a=G.Who.ag; if(a) W.p.yaw=a.yaw+2.6; return i})()`;
+// the sea with a beach: waves in sets and surfers
+import { game, view } from './lib.mjs';
+// when somebody rides a wave: put the camera next to them and stop the animals, so the picture catches the ride
+const ride = `(()=>{ if (G._sf) return 1; const c=G.Fauna.list.find(c=>c.sf===2&&c.rt<38&&c.rt>34); if(!c) return 0; const p=G.Walk.p; p.x=c.x+9; p.z=c.z-14; p.y=66; p.yaw=-.55; p.pitch=-.28; G._sf=1; G.Fauna.update=()=>{}; return 1 })()`;
+const until = []; for (let i = 0; i < 40; i++) until.push(ride, 'wait:1000');
 export default {
-  start: game(TOWN, 20261129),
+  start: game({ site: ['sea'], biome: 'meadow' }, 7),
   shots: [
-    { name: 'neighbour-card', title: 'A neighbour of the home street: the card with what they and the family are doing, and the follow camera', steps: [
-      'wait:10000', run(150), `(()=>{const L=G.Life,a=G.Town.ppl.find(c=>c.fam&&!L.inHouse(c.fam,c.x,c.z))||G.Town.ppl.find(c=>c.fam)||[...L.fams.values()].filter(f=>f.ready).flatMap(f=>f.mem)[0]; if(!a) return 0; L.tap(a); G.Who.follow(true); G.Who.d=12; return a.name})()`, run(60), 'wait:5000'] },
-    { name: 'neighbour-bag', title: 'A neighbour walks home from the shop with a bag', steps: [
-      `(()=>{const L=G.Life,sh=L.shops; L.shops=x=>{const o=sh.call(L,x); return o.length?o:sh.call(L,x+352)}; for(const f of L.fams.values()) if(f.ready&&L.shops(f.door.x).length) for(const a of f.mem) if(!a.hide&&a.role!=='k'&&!L.asleep(a)){L.set(a,[]); L.plan(a,'shop'); G.Who.open(null,a); G.Who.on=false; G.Who.follow(true); G.Who.d=11; return a.name} return 0})()`, run(9000, 'G.Life.bags.length'), 'wait:5000'] },
+    { name: 'sea-waves-surfers', title: 'The beach from above: waves come in sets, surfers wait beyond the surf line', steps: view(`G=>{const T=G.Walk.w.T; return [T.lx/2, T.coast(T.lx/2)+10, 110, 0, -.9]}`, 0, 50000) },
+    { name: 'surfer-riding', title: 'A surfer rides the crest of a tall wave towards the shore', steps: [...view(`G=>{const T=G.Walk.w.T; return [T.lx/2, T.coast(T.lx/2)+10, 80, 0, -.35]}`, 0, 5000), ...until, 'wait:4000'] },
   ],
 };

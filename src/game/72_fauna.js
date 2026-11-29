@@ -6,10 +6,10 @@
 // Species without a home (fish, butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
 // Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
-const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
+const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, surfer: 2, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, dragon: .22, unicorn: .35, fairy: .5, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
-const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'),
+const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), surfer: tr('йу-ху! 🤙 Волна что надо', 'yew! 🤙 The swell is on'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'),
   alien: tr('бип-буп! Мы пришли с миром', 'beep boop! We come in peace'), ufo: tr('у-у-у-и-и!', 'woo-oo-eee!'), dragon: tr('р-р-рау! 🔥', 'rooaar! 🔥'), unicorn: tr('и-го-го! ✨', 'neigh! ✨'), fairy: tr('дзинь! ✨', 'ting! ✨') };
 // Categories of living creatures, each one is switched on and off on its own (the start screen and the ☰ menu):
 // pet — pets and farm animals, wild — wildlife, people — the neighbours on the street, alien — visitors from space, magic — fairy-tale creatures
@@ -23,6 +23,7 @@ const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
 const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1 };
 const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1 };   // these do not sleep at night
 const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
+const SURF_HAIR = ['#e8c46a', '#5a3a22', '#2a2018', '#d8703a', '#f4efe2'], SURF_SUIT = ['#2a3a5a', '#1b1b1f', '#c8443c', '#2f7a6a', '#6a3a8a', '#e8843a'], SURF_BOARD = ['#f4f0e2', '#f7d04a', '#7ad0e8', '#f08aa8', '#9ad86a', '#e8604c'];
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
 
 const Fauna = {
@@ -46,6 +47,7 @@ const Fauna = {
     const c = { it, inst, x, y, z, yaw: yaw || 0, own: own ? 1 : 0, hx: x, hy: y, hz: z, mv: a.move, sp: a.speed, wait: Math.random() * 2, go: false, tx: x, ty: y, tz: z, gait: 0, hop: 0, run: 1,
       rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, alt: 0, stuck: 0 };
     if (c.mv === 'fly') c.alt = it.id === 'eagle' || it.id === 'dragon' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
+    if (a.surf && !own && this.w.T.site === 'sea') { c.surfer = 1; c.sf = -1; if (Math.random() < .8) { const sl = defSlots(it), pk = l => l[Math.floor(Math.random() * l.length)]; sl[1][0] = pk(SURF_HAIR); sl[2][0] = pk(SURF_SUIT); sl[3][0] = pk(SURF_BOARD); sl[4][0] = pk(SURF_SUIT.concat(SURF_BOARD)); c.inst = makeInst(it, 0, 0, 0, 0, sl); } }
     this.list.push(c); return c;
   },
   // an "own" animal from the catalog or a pet: lives near the spot where it was settled
@@ -157,6 +159,7 @@ const Fauna = {
       c.wait -= dt; if (c.wait <= 0 && dp > 15 && !(Walk.night && !FAUNA_NIGHT[c.it.id])) { c.in = false; c.wait = .4 + Math.random(); c.go = false; }
       return;
     }
+    if (c.surfer) return this.surf(c, dt);
     // shy ones run away from the player
     if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') {
       // into the burrow if it is near and the player is not standing on it, otherwise simply away
@@ -197,6 +200,45 @@ const Fauna = {
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
   },
+  // ---- surfers (the sea with a beach) ----
+  // The swell is the same formula as in the water shader (20_gl.js), so a surfer sits exactly on a crest: lies on the board at the line-up looking out to sea,
+  // catches a tall "set" wave, stands up and rides it across towards the beach, and in the shallows lies down again and paddles back.
+  swell(x, z, t) { return z / 21 + t * .13 + .16 * Math.sin(x * .045 + t * .17) + .07 * Math.sin(x * .13 - t * .1); },
+  surf(c, dt) {
+    this.w.T.at(c.x, c.z);   // sets WL to the water level of this place
+    const t = Render.time, deep = (x, z, d) => this.loaded(x, z) && this.water(x, WL - d, z);
+    if (c.sf < 0) {   // the line-up: where the water is about 1.2 m deep, straight towards the beach (−z) or out from it
+      let z = c.z, n = 0; c.y = WL - .12;
+      if (deep(c.x, z, 8)) while (n++ < 70 && deep(c.x, z - 2, 8)) z -= 2; else while (n++ < 40 && this.loaded(c.x, z + 2) && !deep(c.x, z, 8)) z += 2;
+      c.hx = c.x; c.hz = z + 4; c.sf = 0; c.yaw = 0;
+    }
+    if (!c.lie) { const it = Lib.byId.surfer_lie; c.lie = it && it.state === 2 ? makeInst(it, 0, 0, 0, 0, c.inst.slots) : c.inst; }
+    let moving = false;
+    if (c.sf === 2) {   // riding: z follows the crest, x runs along it
+      const zc = 21 * (c.row + .07 - t * .13 - .16 * Math.sin(c.x * .045 + t * .17) - .07 * Math.sin(c.x * .13 - t * .1));
+      if (!deep(c.x + c.dir * 4, c.z, 2)) c.dir = -c.dir;
+      c.x += c.dir * c.sp * dt; c.z += clamp(zc - c.z, -dt * 9, dt * 9);
+      c.yaw = _turn(c.yaw, Math.atan2(c.dir * c.sp, -2.7), dt * 4); c.hop = .3 + .08 * Math.sin((t + c.ph) * 5);
+      if (!deep(c.x, c.z - 3, 2) || (c.rt -= dt) < 0) { c.sf = 0; c.hx += (Math.random() - .5) * 30; c.wait = 1; }   // the shallows: off the wave
+    } else {
+      c.hop = .05 * Math.sin((t + c.ph) * 2.2);
+      if (c.sf === 0) {   // paddling to the line-up
+        const dx = c.hx - c.x, dz = c.hz - c.z, d = Math.hypot(dx, dz);
+        if ((c.wait -= dt) > 0) ;
+        else if (d < 1.5) c.sf = 1;
+        else {
+          c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * 2.5);
+          const k = Math.min(d, c.sp * .55 * dt), nx = c.x + Math.sin(c.yaw) * k, nz = c.z + Math.cos(c.yaw) * k;
+          if (deep(nx, nz, 1)) { c.x = nx; c.z = nz; moving = true; } else { c.hx = c.x; c.hz = c.z; c.sf = 1; }
+        }
+      } else {   // waiting for a tall wave, the nose of the board out to sea
+        c.yaw = _turn(c.yaw, 0, dt * 1.5);
+        const u = this.swell(c.x, c.z, t), row = Math.floor(u);
+        if (((row % 5) + 5) % 5 < 1.5 && u - row < .14 && !Walk.night && deep(c.x, c.z - 6, 2)) { c.sf = 2; c.row = row; c.dir = Math.random() < .5 ? -1 : 1; c.rt = 40; }
+      }
+    }
+    c.gait += ((moving ? 1 : 0) - c.gait) * Math.min(1, dt * 6);
+  },
   // ---- wild ones: spawning around the player by biome ----
   tagAt(x, z) {
     const w = this.w, T = w.T, lot = w.lot;
@@ -222,7 +264,8 @@ const Fauna = {
     if (!list.length) return;
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
-    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= 5) return;   // no crowds of one species
+    const surf = it.meta.animal.surf; if (surf && (Walk.night || this.w.T.site !== 'sea')) return;
+    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= (surf ? 3 : 5)) return;   // no crowds of one species
     // visitors and fairy-tale creatures stay a rare sight: a few of each category around the player at most
     const kd = lifeOf(it); if ((kd === 'alien' || kd === 'magic') && this.list.reduce((k, c) => k + (!c.own && lifeOf(c.it) === kd ? 1 : 0), 0) >= 4) return;
     const mv = it.meta.animal.move, n = 1 + Math.floor(Math.random() * (FAUNA_GROUP[it.id] || 1));
@@ -272,10 +315,10 @@ const Fauna = {
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
       if (c.in || d > 70 + c.rad * 45 || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
-      const M = c.inst.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
+      const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop; M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
-      c.inst.gait = c.gait; Anim.t = t0 + c.ph; drawInst(c.inst, 0);
+      I.gait = c.gait; Anim.t = t0 + c.ph; drawInst(I, 0);
     }
     Anim.t = t0;
   },
