@@ -518,7 +518,7 @@ const Walk = {
         if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
       }
     }
-    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : reach); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : reach); if (n) hit = n; }   // animals
+    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : reach); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : reach) || (hit ? null : Town.pick(c.eye, d, 160, true)); if (n) hit = n; }   // animals
     return hit;
   },
   // the world as seen by a camera: blocks, furniture, animals, neighbours and cars (the main view and the neighbour's view on the screens);
