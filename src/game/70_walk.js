@@ -1,4 +1,4 @@
-// ---------- first-person walk + building ----------
+// ---------- walking (first or third person) + building ----------
 const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the player (in 20 cm cells)
 const REACH = 70;
 
@@ -142,12 +142,13 @@ const Build = {
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
+  tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null,   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
   fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), fspd: store.get('fspd', 1), autoDay: store.get('autoday', 0), dayT: 0,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {};
+    this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Fauna.reset(w, saved && saved.fauna); Town.reset(w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
@@ -155,7 +156,7 @@ const Walk = {
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
   },
   syncButtons() {
-    const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙';
+    const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙'; $('[data-act=tp]', h).classList.toggle('on', !!this.tp);
   },
   exit() {
     Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
@@ -167,7 +168,7 @@ const Walk = {
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
+      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="tp">🎥</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
@@ -238,7 +239,7 @@ const Walk = {
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
-      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
       if (e.code === 'Space') e.preventDefault();
     });
@@ -253,6 +254,8 @@ const Walk = {
       case 'night': this.night = !this.night; b.textContent = this.night ? '🌞' : '🌙'; break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'tp': this.tp = this.tp ? 0 : 1; store.set('tp', this.tp); this.syncButtons(); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); toast(this.tp ? (VR.two ? tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR') : tr('🎥 Вид со стороны', '🎥 Third person view')) : tr('👤 Вид из глаз', '👤 First person view'), 1500); break;
+      case 'm-me': store.set('me', (Math.random() * 0x7fffffff) | 0); this.me = null; break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
@@ -323,6 +326,7 @@ const Walk = {
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
       (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', FOG_MIN, FOG_MAX, 50, this.w.fogR) : '') +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
+      `<div class="mrow"><i>🎥</i><span>${tr('Вид со стороны', 'Third person')}</span>${this.tp ? `<button class="btn sm" data-act="m-me" title="${tr('Другой персонаж', 'Another character')}">🎲</button>` : ''}<button class="btn sm${this.tp ? ' on' : ''}" data-act="tp">${this.tp ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>` +
       (inf ? tg('🗺️', tr('Миникарта', 'Minimap'), 'm-map', Minimap.on) : '') +
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
@@ -409,7 +413,7 @@ const Walk = {
     p.mant = (p.mant || 0) + up; p.x = x; p.z = z; p.y = t; if (p.vy < 0) p.vy = 0;
   },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
-  shift(d) { const n = Math.max(1, Math.ceil(Math.abs(d) / .4)); for (let i = 0; i < n; i++) this.moveStep(d / n, 0, 0); },
+  shift(d) { const n = Math.max(1, Math.ceil(Math.abs(d) / .4)), x0 = this.p.x; for (let i = 0; i < n; i++) this.moveStep(d / n, 0, 0); if (this.tpL) this.tpL[0] += this.p.x - x0; },   // being carried is not walking: the body keeps still
   moveStep(dx, dy, dz) {
     const p = this.p;
     if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else this.mantle(nx, p.z); }
@@ -478,9 +482,10 @@ const Walk = {
   // a ray from a screen point → hit on a block / furniture / a "flat" item
   pick(sx, sy, crt) {
     const c = this.cam, w = this.w, d = c.ray(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2);
-    let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], REACH, 0);
+    const reach = REACH + this.tpD;   // the third person camera hangs behind the player: the hand reaches just as far
+    let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], reach, 0);
     if (Build.mode === 'look') { // rugs and doors have no collision: test them by their bounds
-      let best = hit ? hit.t : REACH;
+      let best = hit ? hit.t : reach;
       for (const inst of w.insts) if (inst && inst.it.meta.walk) {
         const dm = instDims(inst.it, inst.r), lo = [inst.x, inst.y, inst.z], hi = [inst.x + dm[0], inst.y + Math.max(.3, inst.it.model.size[1] / 4), inst.z + dm[2]];
         let t0 = 0, t1 = best;
@@ -488,7 +493,7 @@ const Walk = {
         if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
       }
     }
-    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : REACH); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : REACH); if (n) hit = n; }   // animals
+    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : reach); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : reach); if (n) hit = n; }   // animals
     return hit;
   },
   // the world as seen by a camera: blocks, furniture, animals, neighbours and cars (the main view and the neighbour's view on the screens);
@@ -516,8 +521,9 @@ const Walk = {
     this.update(dt); Anim.tick(t);
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const cp = Math.cos(p.pitch);
-    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
+    const pt = this.tpOn() && this.ride ? Math.max(-1.5, p.pitch - .28) : p.pitch, cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
+    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
+    this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
     cam.update(asp);
     // The near ring ends where a cell of the next, coarser level (16 cells = 3.2 m) shrinks to about 8 screen pixels:
@@ -536,6 +542,67 @@ const Walk = {
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
     Minimap.tick(w, p);
+  },
+  // ---- third person ----
+  // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way
+  // as the first person view, so aiming, building and the minimap work as before. Two-eye VR always stays first person.
+  tpOn() { return !!this.tp && !VR.two; },
+  // the player's body: one of the townsfolk; its look follows from a number kept on the device (☰ → another character)
+  mkMe() {
+    if (!Town.ready()) return null;
+    let sd = store.get('me', 0); if (!sd) { sd = (Math.random() * 0x7fffffff) | 0 || 1; store.set('me', sd); }
+    const R = RNG(sd >>> 0), me = Life.person(R, 'a', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), this.p.x, this.p.z);
+    if (me) { me.yaw = this.p.yaw; me.me = true; this.me = me; }
+    return me;
+  },
+  // the body follows the player: it turns where they walk and swings its arms and legs with the speed
+  meTick(dt) {
+    const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z]);
+    const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; L[0] = p.x; L[1] = p.z;
+    if (!me || this.ride) return;   // in a vehicle the body is seated and drawn by the vehicle code
+    me.x = p.x; me.y = p.y; me.z = p.z;
+    if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
+    const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
+    me.gait += (walk - me.gait) * Math.min(1, dt * 10);
+    const lean = p.fly ? clamp(sp / 110, 0, .55) : 0; me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);   // flying: leaning forward, arms out front
+    me.inst.arms = p.fly && sp > 20 ? 4 : 0;
+  },
+  // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
+  // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.
+  third(cam, dt) {
+    const p = this.p, w = this.w, v = this.ride, on = this.tpOn(), e = cam.eye, f = cam.f;
+    this.meTick(dt);
+    if (VR.two) this.tpD = 0;
+    this.body = false;
+    if (!on && this.tpD <= 0) return;
+    const want = !on ? 0 : v ? 12 + (v.len || 12) * .8 : 17, up = v ? 3.5 : 2.6;
+    // the pivot: over the head (over the roof of the vehicle), lowered under a ceiling
+    const P = this.tpP, k = clamp(Math.max(this.tpD, on ? 1 : 0) / 5, 0, 1);
+    if (v && on) { P[0] = v.x; P[1] = v.y + (v.ht || 8); P[2] = v.z; } else { P[0] = e[0]; P[1] = e[1]; P[2] = e[2]; }
+    P[0] = e[0] + (P[0] - e[0]) * k; P[1] = e[1] + (P[1] - e[1]) * k; P[2] = e[2] + (P[2] - e[2]) * k;
+    const top = v && on ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, 0);
+    P[1] += (top ? Math.max(0, Math.min(up, top.t - .6)) : up) * k;
+    // right and up of the view (the camera matrices are not built yet)
+    let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+    const ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1];
+    const th = Math.tan(cam.fov / 2) * cam.near * 1.6 + .25, tw = th * Math.max(1, innerWidth / innerHeight);
+    let lim = want, hitAny = false;
+    if (want > 0 || this.tpD > 0) {
+      const far = Math.max(want, this.tpD);
+      for (let i = 0; i < 5; i++) {
+        const a = i === 1 ? -tw : i === 2 ? tw : 0, b = i === 3 ? -th : i === 4 ? th : 0;
+        let x = -f[0] * far + rx * a + ux * b, y = -f[1] * far + uy * b, z = -f[2] * far + rz * a + uz * b; const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
+        const h = w.raycast(P[0], P[1], P[2], x, y, z, l, 0);
+        if (h) { hitAny = true; lim = Math.min(lim, Math.max(0, h.t * far / l - .45)); }
+      }
+    }
+    const tgt = Math.min(want, lim);
+    // a wall pulls the camera in at once (never through it); it drifts back out smoothly
+    if (hitAny && this.tpD > lim) this.tpD = lim; else this.tpD += (tgt - this.tpD) * (1 - Math.exp(-dt * (tgt < this.tpD ? 14 : 6)));
+    if (!on && this.tpD < .1) this.tpD = 0;
+    const d = this.tpD;
+    e[0] = P[0] - f[0] * d; e[1] = P[1] - f[1] * d; e[2] = P[2] - f[2] * d;
+    this.body = d > 3.4;   // closer than that the camera would sit inside the head: the body is not drawn
   },
   // the player's view with its overlays (the ghost, highlights); called once per eye in VR
   eye(cam, t, hit) {

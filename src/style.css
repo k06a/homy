@@ -240,4 +240,5 @@ body.clean #ver,body.clean #upd{display:none!important}
 #vrx{position:absolute;left:50%;bottom:calc(6px + var(--sab));transform:translateX(-50%);opacity:.55}
 #vrh{position:absolute;left:50%;top:calc(10px + var(--sat));transform:translateX(-50%);width:min(520px,86vw);padding:8px 12px;background:rgba(24,20,37,.9);border:3px solid var(--line);font-size:13px;text-align:center;pointer-events:none}
 body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none!important}
-@media (orientation:portrait) and (max-width:480px){#vrb{position:absolute;right:112px;top:100%;margin-top:10px}}
+/* a narrow portrait screen: the camera and VR buttons go under the row, next to the minimap */
+@media (orientation:portrait) and (max-width:480px){#tr [data-act=tp],#vrb{position:absolute;right:112px;top:100%;margin-top:10px}#vrb{margin-top:68px}}
