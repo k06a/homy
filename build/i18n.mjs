@@ -1,7 +1,7 @@
 // English names of the catalog items and of their recolourable parts (the Russian ones are in the item descriptions in build/items/*.mjs).
 // If a translation is missing, the build warns and takes the name from the id (for an item) or the Russian label (for a slot).
 export const ITEM_EN = {
-  car_mini: 'City car', car_van: 'Minivan', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa',
+  car_mini: 'City car', car_van: 'Minivan', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
   sofa3: 'Sofa', armchair: 'Armchair', coffee_table: 'Coffee table', tv_stand: 'TV on stand', bookshelf: 'Bookcase', rug: 'Rug', sofa2: 'Loveseat', sofa_corner: 'Corner sofa',
   pouf: 'Pouf', floor_cushion: 'Floor cushion', piano_stool: 'Piano bench', rocking_chair: 'Rocking chair', side_table: 'Side table', console_table: 'Console table', tv_console: 'TV console',
   bookcase_low: 'Low shelving unit', display_cabinet: 'Display cabinet', fireplace: 'Fireplace', piano: 'Piano', record_player: 'Record player', tv_wall: 'Wall TV', rug_round: 'Round rug',
@@ -34,11 +34,13 @@ export const ITEM_EN = {
   pet_cat: 'Pet cat', pet_dog: 'Pet dog', cow: 'Cow', chicken: 'Chicken', duck: 'Duck', deer: 'Deer', rabbit: 'Hare', sparrow: 'Sparrow', butterfly: 'Butterfly',
   horse: 'Horse', sheep: 'Sheep', goat: 'Goat', pig: 'Pig', swan: 'Swan', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', squirrel: 'Squirrel', hedgehog: 'Hedgehog', frog: 'Frog', fish: 'Fish',
   eagle: 'Eagle', seagull: 'Seagull', bee: 'Bee', camel: 'Camel', penguin: 'Penguin', crab: 'Crab', turtle: 'Turtle',
+  alien: 'Alien', ufo: 'Flying saucer', dragon: 'Dragon', unicorn: 'Unicorn', fairy: 'Fairy',
 };
 
 export const SLOT_EN = {
+  'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',
   'Верх': 'Top', 'Кожа': 'Skin', 'Волосы': 'Hair', 'Кофта': 'Sweater', 'Брюки': 'Trousers', 'Обувь': 'Shoes', 'Платье': 'Dress', 'Юбка': 'Skirt', 'Футболка': 'T-shirt', 'Шорты': 'Shorts',
-  'Кеды': 'Sneakers', 'Кепка': 'Cap', 'Седина': 'Grey hair', 'Пиджак': 'Jacket', 'Шляпа': 'Hat',
+  'Кеды': 'Sneakers', 'Кепка': 'Cap', 'Седина': 'Grey hair', 'Пиджак': 'Jacket', 'Шляпа': 'Hat', 'Туфли': 'Shoes', 'Бантики': 'Bows', 'Худи': 'Hoodie', 'Джинсы': 'Jeans', 'Наушники': 'Headphones', 'Шаль и очки': 'Shawl and glasses', 'Рубашка': 'Shirt', 'Берет': 'Beret',
   'Абажур': 'Shade', 'Акцент': 'Accent', 'Апельсины': 'Oranges', 'База и капитель': 'Base & capital', 'Балясины': 'Balusters', 'Бампер': 'Bumper', 'Бананы': 'Bananas', 'Бант': 'Bow',
   'Барабан': 'Drum', 'Белые': 'White', 'Бельё': 'Bedding', 'Бельё 2': 'Bedding 2', 'Блики': 'Highlights', 'Борода': 'Beard', 'Борт': 'Rim', 'Борт 2': 'Rim 2', 'Бортики': 'Rails',
   'Бумага': 'Paper', 'Вагон': 'Wagon', 'Ваза': 'Vase', 'Ведро': 'Bucket', 'Ведёрко': 'Pail', 'Верёвки': 'Ropes', 'Вода': 'Water', 'Вставка': 'Insert', 'Вывеска': 'Sign', 'Газлифт': 'Gas lift',

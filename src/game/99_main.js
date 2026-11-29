@@ -16,7 +16,7 @@ const Game = {
     card.world = null; UIStart.hide(); lot.free();
     // the lot is stitched into the endless world; the furniture moves along with it
     // the same seed that shaped the house grows the world around it
-    const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: PP.pets, bx: lot.meta.back });
+    const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
     Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
   },
@@ -95,7 +95,7 @@ function frame() {
   // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri`; fpsT = t; fpsN = 0; fpsMs = 0; }
-  requestAnimationFrame(frame);
+  VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
 function bench(n) {
@@ -103,7 +103,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Sim, Flora, Settle, News, NOTES, Wind, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Life, Feed, Sim, Flora, Settle, News, NOTES, Wind, VR, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

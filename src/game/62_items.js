@@ -28,12 +28,29 @@ function decodeItem(it, raw) {
   const buf = new ArrayBuffer(total * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
+  screenUV(meta, i16, u8, total * 4);
   const mesh = new Mesh(); mesh.upload(buf, total);
   if (LI) { if (meta.en) meta.name = meta.en; for (const s of meta.slots) if (s[4]) s[0] = s[4]; }
   it.meta = meta; it.name = meta.name; it.model = { mesh, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }
 
+// Screens show a picture (the live view of a neighbour, see Feed): every vertex of a screen face gets texture coordinates in the spare
+// 4th position component, 1 + u + 128·v (u, v = 0..127), measured over the whole screen of the model as seen from the front
+// (u runs to the viewer's right, v upwards). Upward-facing screens keep 0 and the old flickering noise.
+function screenUV(meta, i16, u8, nv) {
+  const sl = meta.slots.map(s => s[2] === MAT.screen), box = {};
+  for (let v = 0; v < nv; v++) {
+    const b = v * 16, d = u8[b + 12]; if (!sl[u8[b + 14]] || d === 2 || d === 3) continue;
+    const k = u8[b + 14] * 8 + d, h = d < 2 ? i16[v * 8 + 2] : i16[v * 8], y = i16[v * 8 + 1], q = box[k] || (box[k] = [1e9, -1e9, 1e9, -1e9]);
+    if (h < q[0]) q[0] = h; if (h > q[1]) q[1] = h; if (y < q[2]) q[2] = y; if (y > q[3]) q[3] = y;
+  }
+  for (let v = 0; v < nv; v++) {
+    const b = v * 16, d = u8[b + 12], q = box[u8[b + 14] * 8 + d]; if (!q || !sl[u8[b + 14]] || d === 2 || d === 3) continue;
+    const h = d < 2 ? i16[v * 8 + 2] : i16[v * 8], t = (h - q[0]) / Math.max(1, q[1] - q[0]), uu = d === 0 || d === 5 ? 1 - t : t, vv = (i16[v * 8 + 1] - q[2]) / Math.max(1, q[3] - q[2]);
+    i16[v * 8 + 3] = 1 + Math.round(uu * 127) + 128 * Math.round(vv * 127);
+  }
+}
 // size in cells including the rotation: r = 0..3 by 90° around the vertical, h = 1 — another +45° (the size is the square the rotated item fits in)
 const R45 = Math.SQRT1_2;
 function instDims(it, r, h) { const m = it.model; if (h) { const n = Math.ceil((m.cw + m.cd) * R45); return [n, m.ch, n]; } return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
@@ -109,7 +126,7 @@ function partState(a, inst) {
   switch (a.t) {
     case 'spin': ang = a.walk ? (inst.roll || 0) : t * a.speed; break;   // walk: wheels roll with the distance driven
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
-    case 'swing': ang = a.amp * (a.walk ? (inst.gait || 0) : 1) * Math.sin(TAU * t / a.period + (a.ph || 0)); break;
+    case 'swing': ang = a.amp * (a.walk ? (inst.gait || 0) : 1) * Math.sin(TAU * t / a.period + (a.ph || 0)); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
     case 'open': ang = inst.open * a.ang; break;
     case 'bob': { const k = Math.sin(TAU * t / a.period), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
     case 'seg': lit = SEG7[Anim.dig[a.d]] >> a.s & 1; break;
@@ -154,7 +171,7 @@ function bakeInst(inst, q0, nq, d16, d8, dq, ox, oz) {
     d16[p] = X0 + (r === 0 ? sx : r === 1 ? Dc - sz : r === 2 ? Wc - sx : sz);
     d16[p + 1] = Y0 + s16[a + 1];
     d16[p + 2] = Z0 + (r === 0 ? sz : r === 1 ? sx : r === 2 ? Dc - sz : Wc - sx);
-    d16[p + 3] = 0;
+    d16[p + 3] = s16[a + 3];   // screen texture coordinates
     const sl = s8[b + 14], sh = s8[b + 8] * 2; let c;
     c = cols[sl * 3] * sh; d8[o + 8] = c > 255 ? 255 : c; c = cols[sl * 3 + 1] * sh; d8[o + 9] = c > 255 ? 255 : c; c = cols[sl * 3 + 2] * sh; d8[o + 10] = c > 255 ? 255 : c;
     d8[o + 11] = s8[b + 11]; d8[o + 12] = NR[s8[b + 12]]; d8[o + 13] = mats[sl]; d8[o + 14] = 255; d8[o + 15] = rb;
@@ -186,6 +203,7 @@ World.prototype.drawFurn = function (cam, pass, all) {
   if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); this.buildFurn(k); if (now() - t > 8) break; } }
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
+    if (this.inf) { const e = cam.eye, dx = Math.max(b.x0 - e[0], 0, e[0] - b.x1), dz = Math.max(b.z0 - e[2], 0, e[2] - b.z1); if (dx * dx + dz * dz > 640000) continue; }   // furniture further than 160 m is smaller than a pixel
     const n = pass ? b.nt : b.no;
     if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) { gl.uniformMatrix4fv(PM.u.uModel, false, b.M); b.mesh.draw(pass ? b.no : 0, n); }
   }

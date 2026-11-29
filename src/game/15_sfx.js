@@ -37,7 +37,10 @@ const Sfx = {
     if (id === 'pet_cat') { this.tone(620, 880, .12, 'triangle', .08); setTimeout(() => this.on && this.tone(880, 520, .22, 'triangle', .08), 110); }
     else if (id === 'pet_dog' || id === 'wolf' || id === 'fox') { this.tone(300, 170, .09, 'square', .07); this.noise(.08, .12, 700); }
     else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); setTimeout(() => this.on && this.tone(2500, 1900, .07, 'triangle', .06), 80); }
-    else if (/cow|horse|bear|camel|deer|sheep|goat|pig/.test(id)) this.tone(190, 130, .45, 'sawtooth', .06);
+    else if (id === 'ufo' || id === 'alien') { this.tone(500, 1400, .18, 'sine', .07); setTimeout(() => this.on && this.tone(1400, 700, .22, 'sine', .07), 160); }
+    else if (id === 'dragon') { this.tone(140, 70, .6, 'sawtooth', .08); this.noise(.5, .1, 400); }
+    else if (id === 'fairy') { this.tone(1800, 2600, .1, 'sine', .06); setTimeout(() => this.on && this.tone(2600, 3200, .14, 'sine', .05), 90); }
+    else if (/cow|horse|unicorn|bear|camel|deer|sheep|goat|pig/.test(id)) this.tone(190, 130, .45, 'sawtooth', .06);
     else this.tone(1200, 1500, .06, 'triangle', .05);
   },
   play(k) {

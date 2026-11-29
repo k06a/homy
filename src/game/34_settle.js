@@ -532,7 +532,8 @@ const Settle = {
       for (let k = 0; k < N; k++) { const lz = Math.floor(Z0 + (k - 1) * step + step / 2) - P.oz; if (lz < 0 || lz >= S) continue; for (let i = 0; i < N; i++) { const lx = Math.floor(X0 + (i - 1) * step + step / 2) - P.ox; if (lx < 0 || lx >= S) continue; const id = P.lf[m[lz * S + lx]]; if (id) sf[k * N + i] = id; } }
     }
   },
-  // Land.buildLod hook: buildings as stacked boxes (walls, window bands on tall ones, stepped roofs), the town wall and the trees
+  // Land.buildLod hook: buildings as stacked boxes (walls, window bands on tall ones, stepped roofs), the town wall and the trees.
+  // big: 0 — first-level tiles (full detail), 1 — second level (one roof box), 2 — third level (one box per volume, in the roof colour)
   lodBox(L, X0, Z0, size, big, box, qb) {
     for (const s of this.over(L.T, X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
       const P = this.plan(L, s), gy = s.y, st = ++this.stamp, I = P.I;
@@ -545,11 +546,12 @@ const Settle = {
           for (const t of g.t) { if (t._t === st) continue; t._t = st; const x = t.x - X0, z = t.z - Z0; if (x < 0 || z < 0 || x >= size || z >= size) continue; const r = Math.max(3, t.H * .26); box(qb, x - 1, gy, z - 1, x + 1, gy + t.H * .5, z + 1, L.B.bark); box(qb, x - r, gy + t.H * .4, z - r, x + r, gy + t.H, z + r, L.sleaf(t)); }
         }
       }
-      if (P.wallR) { const R = P.wallR, stp = big ? 16 : 6, n = Math.ceil(TAU * R / stp), h = stp / 2 + 1; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R); if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; const v = P.m[(z - P.oz) * P.S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, I.wallC); } }
+      if (P.wallR && big < 2) { const R = P.wallR, stp = big ? 16 : 6, n = Math.ceil(TAU * R / stp), h = stp / 2 + 1; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R); if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; const v = P.m[(z - P.oz) * P.S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, I.wallC); } }
     }
   },
   lodVol(v, gy, X0, Z0, big, box, qb, I) {
     const yb = gy + v.y0, yr = yb + v.h, x0 = v.x0 - X0, z0 = v.z0 - Z0, x1 = v.x1 + 1 - X0, z1 = v.z1 + 1 - Z0, fh = v.fh;
+    if (big === 2) { const pitched = v.rt === 'gable' || v.rt === 'hip' || v.rt === 'dome'; box(qb, x0, yb, z0, x1, yr + (pitched ? Math.min(v.cap, Math.min(x1 - x0, z1 - z0) * .3 * (v.rt === 'dome' ? 1 : v.k)) : 0), z1, pitched ? v.rid : v.acc === 3 ? I.lodGlass : v.wl); return; }
     if (!big && v.band && v.gl) { const a = v.acc === 3 ? 1 : v.ws, b = v.acc === 3 ? fh - 3 : v.ws + v.wh; for (let y = 0; y < v.h; y += fh) { box(qb, x0, yb + y, z0, x1, yb + y + a, z1, v.wl); box(qb, x0, yb + y + a, z0, x1, yb + y + b, z1, I.lodGlass); box(qb, x0, yb + y + b, z0, x1, yb + Math.min(v.h, y + fh), z1, v.wl); } }
     else box(qb, x0, yb, z0, x1, yr, z1, v.acc === 3 ? I.lodGlass : v.wl);
     const rt = v.rt, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, o = v.o;

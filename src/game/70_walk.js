@@ -142,7 +142,7 @@ const Build = {
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
-  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), fspd: store.get('fspd', 1), planet: store.get('planet', 0), autoDay: store.get('autoday', 0), dayT: 0,
+  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), fspd: store.get('fspd', 1), autoDay: store.get('autoday', 0), dayT: 0,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
@@ -266,6 +266,8 @@ const Walk = {
       case 'del': B.delSel(); break;
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
+      case 'mm': Minimap.zoom(); break;
+      case 'm-map': Minimap.toggle(); this.menu(1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
@@ -273,14 +275,13 @@ const Walk = {
       case 'r-ok': B.regApply(); break;
       case 'r-x': B.reg = null; this.refreshActs(); break;
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
-      case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.menu(1); break;
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
-      case 'm-wild': { const o = this.w.opt, on = o.pets == null || o.pets > 1; o.pets = on ? 1 : 2; if (on) Fauna.list = Fauna.list.filter(c => c.own); Save.touch(); this.menu(1); break; }
+      default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); }
     }
   },
   rngLabel(k) {
@@ -317,15 +318,16 @@ const Walk = {
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
-      (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', 100, 3200, 50, this.w.fogR) +
-        `<div class="mrow"><button class="btn${this.planet ? ' on' : ''}" data-act="m-planet">${this.planet ? tr('🌎 Маленькая планета: да', '🌎 Little planet: on') : tr('🌎 Маленькая планета: нет', '🌎 Little planet: off')}</button></div>` : '') +
+      (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', FOG_MIN, FOG_MAX, 50, this.w.fogR) : '') +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
+      (inf ? `<div class="mrow"><button class="btn" data-act="m-map">${Minimap.on ? tr('🗺️ Миникарта: да', '🗺️ Minimap: on') : tr('🗺️ Миникарта: нет', '🗺️ Minimap: off')}</button></div>` : '') +
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       sec(tr('🌍 Мир', '🌍 World')) +
       sl('🍃', tr('Ветер', 'Wind'), 'wind', 0, 3, 1, Wind.lvl) +
       `<div class="mrow"><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button>` +
-      (inf ? `<button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие звери: есть', '🦌 Wildlife: on') : tr('🚫 Дикие звери: нет', '🚫 Wildlife: off')}</button>` : '') + `</div>` +
+      `</div>` +
+      (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><i>🌐</i><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
@@ -477,28 +479,15 @@ const Walk = {
     if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : REACH); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : REACH); if (n) hit = n; }   // animals
     return hit;
   },
-  draw(t, dt) {
-    const p = this.p, w = this.w, cam = this.cam, B = Build;
-    this.update(dt); Anim.tick(t);
-    const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const cp = Math.cos(p.pitch);
-    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
-    cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0;
-    cam.update(asp); Render.sky(cam);
-    if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
-    // the target under the crosshair
-    const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
-    if (B.ghost) B.updGhost(hit);
-    let grid = null;
-    const gr = this.grid;
-    if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
-    else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf && this.planet;
-    Render.main(cam, ro);
+  // the world as seen by a camera: blocks, furniture, animals, neighbours and cars (the main view and the neighbour's view on the screens);
+  // leaves blending on, so the caller can draw its translucent overlays
+  scene(cam, ro, vis) {
+    const w = this.w, u = PM.u;
+    Render.main(cam, ro); Feed.bind(u);
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);   // all static furniture in a few batches
     // only the moving parts are drawn separately (clock hands, fan blades, flames, door leaves)
-    const u = PM.u, vis = this.vis; vis.length = 0;
+    vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     Fauna.draw(cam); Town.draw(cam, 0);
@@ -507,6 +496,36 @@ const Walk = {
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Town.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    Town.drawLines(cam);
+  },
+  draw(t, dt) {
+    const p = this.p, w = this.w, cam = this.cam, B = Build;
+    VR.sync(p);   // VR: the head turns the player before they move
+    this.update(dt); Anim.tick(t);
+    Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
+    const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const cp = Math.cos(p.pitch);
+    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
+    cam.far = w.inf ? Math.max(1200, w.fogR * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
+    cam.update(asp);
+    if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
+    // the target under the crosshair
+    const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
+    if (B.ghost) B.updGhost(hit);
+    let grid = null;
+    const gr = this.grid;
+    if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
+    else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf;   // the horizon always curves away: the edge of the loaded world stays below it
+    // one view, or one per eye in VR
+    if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
+    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
+    Minimap.tick(w, p);
+  },
+  // the player's view with its overlays (the ghost, highlights); called once per eye in VR
+  eye(cam, t, hit) {
+    const B = Build, u = PM.u;
+    this.scene(cam, this.ro, this.vis);
     if (B.ghost && B.ghost.inst) { // the translucent "ghost" of an item that is not placed yet
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
@@ -525,6 +544,5 @@ const Walk = {
     if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }
     gl.enable(gl.CULL_FACE);
     Render.blend(false);
-    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
   },
 };
