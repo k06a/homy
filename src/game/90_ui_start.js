@@ -126,14 +126,14 @@ const UIStart = {
     const d = this.demo; if (!d) return; this.regenT = 0; if (d.world) d.world.free();
     const v = d.v, seed = this.seed(), PP = this.PP = Object.assign({}, P);
     // "random" location: the seed picks a combination of features (at least one)
-    if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, forest: .35 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
+    if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
     PP.wings = 1;   // the house shape (wings) comes from the seed
     // the lists of switches become the flags the generator reads
     for (const k of ['garage', 'furnish']) PP[k] = P.extras.includes(k) ? 1 : 0; for (const k of ['terrace', 'flowers']) PP[k] = P.yard.includes(k) ? 1 : 0; for (const k of ['pool', 'pond']) PP[k] = P.water.includes(k) ? 1 : 0;
     PP.outs = P.outs.slice();
     { const q = siteSet(PP.site); PP.sand = q.sea && !q.cliff && !q.forest ? 1 : 0;
       // by real water the fishing hut stands in it, at the edge of the lot (the world builds it, see Terr.hutPlan); without water it stays at the garden pond
-      PP.hutOut = PP.outs.includes('hut') && q.wat ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
+      PP.hutOut = PP.outs.includes('hut') && (q.wat || q.island) ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
@@ -153,7 +153,7 @@ const UIStart = {
   // 🎲 random house, lot and world options (furniture and creatures stay) + a new seed
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
-    const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : .3));
+    const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : k === 'island' ? .15 : .3));
     const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
     Object.assign(P, { type: r(HTYPE_IDS), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
       lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
