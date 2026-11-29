@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  87: {
+    ru: ['Соседи по вашей улице тоже открываются по нажатию: в карточке видно, чем человек занят, что он сделает дальше и чем сейчас занята вся его семья. По именам родных можно перейти к ним, 👁 ведёт камеру следом', 'Сосед несёт покупки из магазина домой в сумке цвета магазина', 'Собаки катаются в машинах на заднем сиденье, а в кузове пикапа ездят сумки с покупками', 'Соседи, которые на улице, останавливаются и оборачиваются на происшествие'],
+    en: ['The neighbours of your street open on a tap too: the card shows what the person is doing, what comes next and what the whole family is busy with now. The names of relatives lead to them, 👁 makes the camera follow', 'A neighbour carries the shopping home in a bag of the colour of the shop', 'Dogs ride in cars on the back seat, and shopping bags travel in the bed of a pickup', 'Neighbours who are outdoors stop and turn to look when something happens'],
+  },
   86: {
     ru: ['На пожар теперь выезжает настоящая пожарная машина: красная, с лестницей, синими маячками и сиреной. Она выезжает из пожарной части ближайшего города, приезжает к горящим деревьям к обещанному времени, стоит рядом, пока расчёт тушит огонь, и возвращается обратно',
       'Пожарная машина твёрдая, как остальной транспорт: в неё можно сесть и на ней можно прокатиться. Она появилась и в каталоге сада',
