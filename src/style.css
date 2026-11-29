@@ -32,12 +32,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 @media (orientation:portrait){#start{flex-direction:column}#start .card{width:auto;order:1;max-height:58%}}
 #start h1{margin:0 0 2px;font-size:30px;letter-spacing:1px;text-shadow:3px 3px 0 var(--line)}
 #start .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
-#start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
+#start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:50px}
 .opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
 .opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .opt .num{min-width:34px;text-align:center;font-size:22px}
+.oh{grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
+.opt .lab span{display:flex;flex-direction:column;line-height:1.15}
+.opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
 .libbar{position:relative;height:22px;min-width:170px;flex:1;background:#12131f;border:3px solid var(--line);font-size:12px;line-height:16px;overflow:hidden}
@@ -166,6 +169,10 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt{min-height:40px}
   .opt .lab{font-size:13px;flex-basis:112px}
   .opt .lab i{font-size:19px;width:24px}
+  .opt.wide{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0}
+  .opt.wide .lab{flex-basis:auto}
+  .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
+  .opt.wide .ctl{flex-wrap:nowrap}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
   .btn.big{font-size:16px;padding:8px 14px;min-height:42px}

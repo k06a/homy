@@ -47,13 +47,15 @@ const Picker = {
   regen() {
     for (const c of this.cards) if (c.world) c.world.free();
     const seed = (Math.random() * 1e9) | 0, views = $$('.pcard', this.root); this.rot = seed % 5;
+    const PP = this.PP = Object.assign({}, P); if (!SITES.includes(PP.site)) PP.site = SITES[(seed >>> 3) % SITES.length]; if (BIO[PP.biome] == null) PP.biome = BIOMES[(seed >>> 7) % 9 < 4 ? 0 : (seed >>> 11) % 6];
+    $('.ttl', this.root).textContent = `${SITE_UI[PP.site][0]} ${SITE_UI[PP.site][1]} · ${BIOME_UI[PP.biome][0]} ${BIOME_UI[PP.biome][1]} — ${tr('выбери дом', 'pick a house')} 👆🤏`;
     this.cards = [0, 1, 2, 3].map(i => ({ i, seed: seed + i * 1013, world: null, plan: null, yaw: .6 + i * .9, pitch: .5, zoom: 1, cut: 0, auto: true, cam: new Camera(), el: views[i], view: $('.view', views[i]), lbl: [] }));
     for (const c of this.cards) { $('.name', c.el).textContent = tr('⏳ строим…', '⏳ building…'); $('.lbls', c.el).innerHTML = ''; }
     this.queue = this.cards.slice();
   },
   buildNext() {
     const c = this.queue.shift(), t = now();
-    c.plan = genPlan(P, c.seed, c.i, this.rot + c.i); c.world = buildHouse(c.plan, P); c.world.markAll();
+    c.plan = genPlan(this.PP, c.seed, c.i, this.rot + c.i); c.world = buildHouse(c.plan, this.PP); c.world.markAll();
     const T = HTYPES[c.plan.type];
     $('.name', c.el).textContent = `${T.e} ${T.n} · ${c.plan.area} ${tr('м²', 'm²')}`;
     c.genMs = now() - t;
@@ -76,7 +78,7 @@ const Picker = {
     const w = c.world, cam = c.cam;
     if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
     if (budget > 0 && !w.remesh(budget)) budget = 0;
-    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
+    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, this.PP && c.i != null ? this.PP : P);
     if (budget > 0) w.lightTick(4);
     if (c.auto) c.yaw += dt * .22;
     cam.fov = .6;

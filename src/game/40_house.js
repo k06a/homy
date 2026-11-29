@@ -35,6 +35,8 @@ const HTYPES = {
   japan: { n: tr('Минка', 'Minka'), e: '⛩️', styles: ['paper'], roofs: ['hip'] },
 };
 const HTYPE_IDS = Object.keys(HTYPES);
+// земля участка по природным зонам (те же цвета, что у ландшафта вокруг)
+const LOT_GROUND = [[MAT.grass, '#62b046'], [MAT.plain, '#f2f5f9'], [MAT.sand, '#e0d0a0'], [MAT.grass, '#3fa83c'], [MAT.grass, '#9aa843'], [MAT.grass, '#86c765'], [MAT.grass, '#b3a94a'], [MAT.grass, '#4f7a3c'], [MAT.grass, '#8f6aa0']];
 const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '#b9a9c9'], [MAT.fabric, '#9fb8a0'], [MAT.wood, '#9a7250'], [MAT.fabric, '#d9b9a8']];
 
 function tryPlan(P, seed, kind, ht) {
@@ -43,7 +45,8 @@ function tryPlan(P, seed, kind, ht) {
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // программа помещений по этажам
   const prog = []; for (let f = 0; f < F; f++) prog.push([]);
-  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: R.int(a0, a1), minW });
+  const am = [.84, 1, 1.2][P.size == null ? 1 : P.size];   // размер комнат: компактные / обычные / просторные
+  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: Math.round(R.int(a0, a1) * am), minW });
   add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13);
   const bedsOn = new Array(F).fill(0);
   if (F === 1) bedsOn[0] = P.beds;
@@ -77,7 +80,7 @@ function tryPlan(P, seed, kind, ht) {
     if (F > 1) a += 12 * db; if (f === 0) a += 10 * df;
     Ws = Math.max(Ws, Math.round(a / (df + db)) + Math.ceil(prog[f].length / 2) + 1);
   }
-  Ws = Math.min(Ws, 80);
+  Ws = Math.min(Ws, 88);
   const xa = cx, xb = cx + Ws, W = xb;
   // лестничная клетка (12 клеток от стены до стены) — на одном месте на всех этажах
   let sx0 = -1;
@@ -310,7 +313,9 @@ function buildHouse(plan, P) {
   // --- земля ---
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966'));
   w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c'));
-  w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
+  const bio = BIO[P.biome] || 0, gnd = LOT_GROUND[bio], gid = B(gnd[0], gnd[1]), snowId = B(MAT.plain, '#f2f5f9');
+  w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, gid); w.groundId = gid;
+  if (bio === 2) w.fill(0, GY - 4, 0, SX - 1, GY - 2, SZ - 1, gid);
 
   const wall = B(st.mat, plan.wallColor), wall2 = plan.wall2 ? B(plan.wall2[0], plan.wall2[1]) : wall, trim = B(MAT.plain, st.trim);
   const inner = B(MAT.plain, '#f2ecdf'), ceil = B(MAT.plain, '#f7f4ed'), plinth = B(MAT.stone, '#8b8681'), glass = B(MAT.glass, '#c4ecfa');
@@ -395,12 +400,13 @@ function buildHouse(plan, P) {
       hf(-3, ry, -3, W + 3, ry, D + 3, trim); hf(1, ry, 1, W - 1, ry, D - 1, B(MAT.wood, '#a47b52'));
       ring(ry + 1, ry + 4, glass); for (const [x, z] of [[0, 0], [W, 0], [0, D], [W, D]]) hf(x, ry + 1, z, x, ry + 4, z, trim);
     } else { ring(ry, ry + 1, wall2); ring(ry + 2, ry + 2, trim); }
+    if (bio === 1 && ht !== 'villa') hf(1, ry + 1, 1, W - 1, ry + 1, D - 1, snowId);
   } else {
     let hmax = 0;
     for (let z = -ov; z <= D + ov; z++) for (let x = -ov; x <= W + ov; x++) {
       let h = hgt(x, z); if (h > hmax) hmax = h;
       if (ht === 'japan') { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0; if (ex && ez) h += Math.min(ex, ez) >= 3 ? 2 : 1; }   // загнутые вверх углы
-      w.put(ox + x, ry + h, oz + z, rid);
+      w.put(ox + x, ry + h, oz + z, rid); if (bio === 1) w.put(ox + x, ry + h + 1, oz + z, snowId);
       if (h > 0 && (x === 0 || x === W || z === 0 || z === D) && x >= 0 && x <= W && z >= 0 && z <= D) hf(x, ry, z, x, ry + h - 1, z, wall2);
     }
     if (ht === 'japan') for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (hgt(x, z) === hmax) hp(x, ry + hmax + 1, z, dark);   // конёк
@@ -510,8 +516,9 @@ function buildHouse(plan, P) {
   if (P.trees) {
     // величественные деревья: ищем самые просторные места, крона не задевает дом и не нависает над бассейном
     const hx0 = ox - 2, hz0 = oz - 8, hx1 = ox + W + gar + 2, hz1 = backZ + 1;
-    const bigKinds = ht === 'japan' ? ['sakura', 'sakura', 'maple', 'pine', 'willow'] : ht === 'chalet' ? ['pine', 'pine', 'birch', 'oak', 'maple'] : ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
-    const nBig = P.trees === 1 ? 1 + (P.garden > 0 ? 1 : 0) : 2 + P.garden * 2;
+    const bigKinds = bio === 1 ? ['snowy', 'snowy', 'birch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak'] : bio === 5 ? ['sakura', 'sakura', 'willow'] : bio === 2 || bio === 6 ? ['oak'] : bio === 3 ? ['oak', 'willow'] : bio === 7 ? ['willow', 'oak'] :
+      ht === 'japan' ? ['sakura', 'sakura', 'maple', 'pine', 'willow'] : ht === 'chalet' ? ['pine', 'pine', 'birch', 'oak', 'maple'] : ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
+    const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (P.garden > 0 ? 1 : 0) : 2 + P.garden * 2;
     for (let i = 0; i < nBig; i++) {
       let best = null;
       for (let t = 0; t < 70; t++) {
@@ -525,19 +532,21 @@ function buildHouse(plan, P) {
       const info = bigTree(w, R, best[0], best[1], R.pick(bigKinds), Math.min(Math.floor(best[2]), R.int(12, 17)));
       mark(best[0] - 3, best[1] - 3, best[0] + 4, best[1] + 4); trees.push([best[0] + 1, best[1] + 1, info.h, info.r, info.c]);
     }
-    const kinds = ht === 'japan' ? ['sakura', 'maple', 'pine'] : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'], n = P.trees === 1 ? 1 + P.garden : 3 + P.garden * 2;
+    const kinds = bio === 1 ? ['pine'] : bio === 2 ? ['palm'] : bio === 3 ? ['palm', 'palm', 'oak'] : bio === 4 ? ['maple', 'maple', 'birch'] : bio === 5 ? ['sakura'] : bio === 6 ? ['palm', 'oak'] : ht === 'japan' ? ['sakura', 'maple', 'pine'] : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'];
+    const n = (P.trees === 1 ? 1 + P.garden : 3 + P.garden * 2) + (bio === 2 ? 2 + P.garden : 0);
     const clear = (x, z) => trees.every(o => Math.hypot(x - o[0], z - o[1]) > o[3] + 4);
     for (let i = 0, t = 0; i < n && t < 300; t++) { const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7) && clear(x, z)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
-    const bush = B(MAT.leaves, '#4a9440');
+    const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
     for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
+  const bx = SX >> 1;   // задняя калитка: за ней — дорожка к воде или в лес
   if (P.fence === 1) {
     const fc = ht === 'castle' ? B(MAT.stone, '#8a8680') : B(MAT.wood, ht === 'japan' ? '#5a4632' : R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
-    const post = (x, z) => { if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
+    const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
     for (let x = 0; x < SX; x++) { post(x, 0); post(x, SZ - 1); } for (let z = 1; z < SZ - 1; z++) { post(0, z); post(SX - 1, z); }
   } else if (P.fence === 2) {
     const hd = B(MAT.leaves, '#3d8a3c');
-    const col = (x, z) => { if (z < 2 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + 4 + (R() < .35 ? 1 : 0), z, hd); };
+    const col = (x, z) => { if (z >= SZ - 2 && Math.abs(x - bx) <= 2) return; if (z < 2 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + 4 + (R() < .35 ? 1 : 0), z, hd); };
     for (let x = 0; x < SX; x++) for (const z of [0, 1, SZ - 2, SZ - 1]) col(x, z);
     for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
   }
@@ -545,11 +554,11 @@ function buildHouse(plan, P) {
   const doors = [];
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
   doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
-  if (P.fence) doors.push(['gate', px - 2, GY, 0, 0]);
+  if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // упрощённый вид дома издалека
-  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

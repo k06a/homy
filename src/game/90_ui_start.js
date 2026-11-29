@@ -1,21 +1,31 @@
 // ---------- стартовый экран: параметры дома ----------
-const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1 };
+const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, size: 1, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, pets: 2 };
 const OPTS = [
+  { h: tr('🏠 Дом', '🏠 House') },
   { k: 'type', e: '🏘️', n: tr('Тип дома', 'House type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
   { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
   { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
   { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
+  { k: 'size', e: '📐', n: tr('Комнаты', 'Rooms'), t: 'seg', v: [[0, tr('уютные', 'cosy')], [1, tr('средние', 'medium')], [2, tr('большие', 'large')]] },
   { k: 'garage', e: '🚗', n: tr('Гараж', 'Garage'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
   { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵'], ['stone', '🪨']] },
   { k: 'furnish', e: '🪑', n: tr('Мебель', 'Furniture'), t: 'seg', v: [[0, tr('🚫 пусто', '🚫 empty')], [1, tr('✅ базовая', '✅ basic')]] },
+  { h: tr('🌳 Участок', '🌳 Lot') },
   { k: 'garden', e: '🌳', n: tr('Сад', 'Garden'), t: 'seg', v: [[0, '🚫'], [1, tr('🌱 мал.', '🌱 small')], [2, tr('🌳 большой', '🌳 large')]] },
   { k: 'pool', e: '🏊', n: tr('Бассейн', 'Pool'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
   { k: 'flowers', e: '🌷', n: tr('Клумбы', 'Flower beds'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'terrace', e: '⛱️', n: tr('Терраса', 'Terrace'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
+  { h: tr('🌍 Мир вокруг', '🌍 The world around') },
+  { k: 'site', e: '📍', n: tr('Место', 'Location'), t: 'seg', v: [['any', '🎲']].concat(SITES.map(k => [k, SITE_UI[k][0]])) },
+  { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
+  { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
+  { k: 'pets', e: '🐾', n: tr('Животные', 'Animals'), t: 'seg', v: [[0, '🚫'], [1, tr('🐕 свои', '🐕 pets')], [2, tr('🦌 и дикие', '🦌 + wild')]] },
 ];
+// подпись выбранного варианта (для вариантов-эмодзи): тип дома, место, природа
+const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, site: v => SITE_UI[v] && SITE_UI[v][1], biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
 const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 
 const UIStart = {
@@ -50,16 +60,18 @@ const UIStart = {
     const d = this.demo; if (!d) return;
     if (this.regenT && now() >= this.regenT) {
       this.regenT = 0; if (d.world) d.world.free();
-      d.plan = genPlan(P, d.seed, 1); d.world = buildHouse(d.plan, P); d.world.markAll();
+      d.plan = genPlan(P, d.seed, 1, 0); d.world = buildHouse(d.plan, P); d.world.markAll();
     }
     Anim.tick(t); Picker.drawCard(d, dt, 10);
   },
   render() {
     $('.opts', this.root).innerHTML = OPTS.map(o => {
+      if (o.h) return `<div class="oh">${o.h}</div>`;
       let ctl = '';
       if (o.t === 'seg') ctl = o.v.map(([v, l]) => `<button class="btn sm${P[o.k] == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('');
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
-      return `<div class="opt"><div class="lab"><i>${o.e}</i>${o.n}</div><div class="ctl">${ctl}</div></div>`;
+      const nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
+      return `<div class="opt${nm ? ' wide' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {

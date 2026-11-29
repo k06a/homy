@@ -11,10 +11,11 @@ const Game = {
     if (typeof Walk === 'undefined') { toast(tr('🚧 Прогулка по дому — в следующей версии', '🚧 Walk mode is coming soon')); return; }
     if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
     const lot = card.world;
-    if (!lot.meta.furn) furnishWorld(lot, P);
+    const PP = Picker.PP || P;
+    if (!lot.meta.furn) furnishWorld(lot, PP);
     Picker.close(card); lot.free();
     // участок вшивается в бесконечный мир; мебель переезжает вместе с ним
-    const land = new Land((Math.random() * 1e9) | 0, lot);
+    const land = new Land((Math.random() * 1e9) | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: PP.pets, bx: lot.meta.back });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
     Save.create(land); Walk.enter(land);
   },

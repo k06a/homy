@@ -54,12 +54,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 @media (orientation:portrait){#start{flex-direction:column}#start .card{width:auto;order:1;max-height:58%}}
 #start h1{margin:0 0 2px;font-size:30px;letter-spacing:1px;text-shadow:3px 3px 0 var(--line)}
 #start .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
-#start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
+#start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:50px}
 .opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
 .opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .opt .num{min-width:34px;text-align:center;font-size:22px}
+.oh{grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
+.opt .lab span{display:flex;flex-direction:column;line-height:1.15}
+.opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
 .libbar{position:relative;height:22px;min-width:170px;flex:1;background:#12131f;border:3px solid var(--line);font-size:12px;line-height:16px;overflow:hidden}
@@ -188,6 +191,10 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt{min-height:40px}
   .opt .lab{font-size:13px;flex-basis:112px}
   .opt .lab i{font-size:19px;width:24px}
+  .opt.wide{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0}
+  .opt.wide .lab{flex-basis:auto}
+  .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
+  .opt.wide .ctl{flex-wrap:nowrap}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
   .btn.big{font-size:16px;padding:8px 14px;min-height:42px}
@@ -205,8 +212,8 @@ body.clean #ver,body.clean #upd{display:none!important}
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":28,"t":1795962420788};
-const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1372,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["deer","Олень","animal","🦌",784,"Deer"],["rabbit","Заяц","animal","🐇",596,"Hare"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"]];
+const BUILD={"n":29,"t":1795963108810};
+const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1372,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1196,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",612,"Pig"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["swan","Лебедь","animal","🦢",472,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",572,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",576,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"]];
 
 // ---- 00_util.js ----
 // ---------- утилиты ----------
@@ -1051,46 +1058,123 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // дорога перед участком: вдоль оси x, бесконечная. Участок дома: x ∈ [0, lx), z ∈ [0, lz); фасад смотрит на −z.
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1 };
 const SLOT = 176;   // шаг участков вдоль улицы
+// природные зоны. Первые шесть можно выбрать для окрестностей дома, остальные встречаются в путешествии.
+const BIOMES = ['meadow', 'snow', 'desert', 'tropic', 'autumn', 'sakura', 'savanna', 'swamp', 'mushroom'];
+const BIO = {}; BIOMES.forEach((k, i) => BIO[k] = i);
+const BIOME_UI = {
+  meadow: ['🌳', tr('Луга', 'Meadows')], snow: ['❄️', tr('Снега', 'Snow')], desert: ['🏜️', tr('Пустыня', 'Desert')], tropic: ['🌴', tr('Тропики', 'Tropics')], autumn: ['🍂', tr('Осень', 'Autumn')],
+  sakura: ['🌸', tr('Сакура', 'Sakura')], savanna: ['🦒', tr('Саванна', 'Savanna')], swamp: ['🐸', tr('Болото', 'Swamp')], mushroom: ['🍄', tr('Грибной лес', 'Mushroom forest')],
+};
+// место дома: что находится за садом
+const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest'];
+const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('У скалы', 'By a cliff')], forest: ['🌲', tr('В лесу', 'In a forest')] };
+// плотность обычных деревьев по зонам (для луга — от «лесистости»)
+const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
 class Terr {
-  constructor(seed, lx, lz) {
+  constructor(seed, lx, lz, opt) {
+    opt = opt || {};
     this.s = seed | 0; this.lx = lx; this.lz = lz;
-    this.mx = lx / 2 + 520; this.mz = lz + 720;        // гора за домом
+    this.site = SITES.includes(opt.site) ? opt.site : 'town'; this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
+    this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // ось задней калитки: от неё идёт настил к воде
+    const cliff = this.site === 'cliff';
+    this.mx = lx / 2 + (cliff ? 60 : 520); this.mz = lz + (cliff ? 430 : 720);   // гора за домом (у «скалы» — вплотную)
     this.fx = lx / 2 - 160; this.fz = -360;            // лес через дорогу
-    this.falls = new Map();
+    this.lkx = this.bx; this.lkz = lz + 190;           // озеро за садом
+    this.falls = new Map(); this.cn = new Map(); this._c = [0, 0, 0, 0];
     // результат последнего вызова at()
-    this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0;
+    this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0;
     this.home = this.fall(0, 0, true);                 // водопад на склоне горы за домом
+    // настил от задней калитки: мостик через реку, пирс на озере и на море
+    const z1 = this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
+    this.walk = z1 ? { x: this.bx, z0: lz, z1: Math.round(z1), head: this.site !== 'river' } : null;
   }
   bump(x, z, cx, cz, r) { const t = clamp(1 - Math.hypot(x - cx, z - cz) / r, 0, 1); return t * t * (3 - 2 * t); }
-  // «природная» высота без построек и водопадов (также заполняет this.m, this.f)
+  // климат (температура, влажность и два «особых» шума) меняется медленно — считаем по редкой сетке и интерполируем
+  cnode(gx, gz) {
+    const k = (gx + 32768) * 65536 + (gz + 32768); let n = this.cn.get(k);
+    if (!n) {
+      const x = gx * 48, z = gz * 48, s = this.s; n = [fbm(x / 2600, z / 2600, s + 50, 3), fbm(x / 2300, z / 2300, s + 51, 3), fbm(x / 1700, z / 1700, s + 52, 2), fbm(x / 1500, z / 1500, s + 53, 2)];
+      if (this.cn.size > 40000) this.cn.clear(); this.cn.set(k, n);
+    }
+    return n;
+  }
+  // природная зона в точке → this.b; заодно «болотистость» и «пустынность» (плавные, для формы рельефа)
+  biome(x, z) {
+    const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
+    const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
+    for (let i = 0; i < 4; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
+    const j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j, w = o[1] - j, v = o[2] + j, u = o[3] - j;
+    const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
+    let bi;
+    if (hd < 900) bi = this.hb;                        // вокруг дома — выбранная природа
+    else if (t < .39) bi = 1;
+    else if (t > .61) bi = w < .475 ? 2 : w < .53 ? 6 : 3;
+    else if (w > .63) bi = 7;
+    else if (u > .7) bi = 8;
+    else if (v > .65) bi = 5;
+    else if (v < .35) bi = 4;
+    else bi = 0;
+    this.b = bi;
+    this.sw = far * sstep(.615, .665, w) * sstep(.38, .42, t) * (1 - sstep(.59, .63, t));
+    this.ds = Math.max(this.hb === 2 ? 1 - far : 0, far * sstep(.595, .64, t) * (1 - sstep(.45, .5, w)));
+    return bi;
+  }
+  // 0 у дома → 1 вдали вдоль улицы: берег и река подходят к саду, а соседей обходят
+  kx(x) { return sstep(20, 170, Math.max(-20 - x, 0, x - this.lx - 20)); }
+  coast(x) { const k = this.kx(x); return lerp(this.lz + 58, SLOT + 66, k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * k; }
+  river(x) { const k = this.kx(x); return lerp(this.lz + 74, SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * k; }
+  // «природная» высота без построек и водопадов (также заполняет this.m, this.f, this.b, this.sand)
   nat(x, z) {
-    const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4);
+    const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4), st = this.site;
     let h = LG + (e - .45) * 110 + (fbm(x / 64, z / 64, s + 7, 3) - .5) * 8;
-    let m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3)); m = Math.max(m, this.bump(x, z, this.mx, this.mz, 560));
+    // случайные горы начинаются поодаль от дома; рядом — только «домашняя» гора
+    let m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3)) * sstep(500, 1100, Math.hypot(x - this.lx / 2, z - this.lz / 2)); m = Math.max(m, this.bump(x, z, this.mx, this.mz, 560));
+    this.biome(x, z);
+    if (this.sw > 0) h = lerp(h, WL + .6 + (fbm(x / 36, z / 36, s + 57, 2) - .5) * 7, this.sw * .9 * (1 - m));                 // болото: плоско, у самой воды
+    if (this.ds > 0) h += this.ds * (ridged(x / 120, z / 120, s + 56, 2) * 14 + Math.max(0, WL + 3 - h) * .8);                 // пустыня: дюны и почти нет воды
     if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4) * 290);
     const fb = this.bump(x, z, this.fx, this.fz, 380);   // лес через дорогу от дома: там всегда суша
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
-    let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3)) * (1 - sstep(.3, .7, m));
-    this.m = m; this.f = f;
+    let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3));
+    if (st === 'forest') f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
+    f *= 1 - sstep(.3, .7, m);
+    this.m = m; this.f = f; this.sand = 0;
+    if (st === 'sea') {            // море за садом: пляж, потом глубина; горы остаются островами
+      const dz = z - this.coast(x);
+      if (dz > -100) {
+        const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz));
+        if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * 2.6 : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; }
+      }
+    } else if (st === 'lake') {    // озеро с песчаным берегом
+      const d = Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24;
+      if (d < 225) { h = lerp(h, d < 150 ? Math.max(WL - 16, WL + 1 - (150 - d) * .22) : WL + 1 + (d - 150) * .06, 1 - sstep(160, 225, d)); if (d < 162) this.sand = 1; }
+    } else if (st === 'river') {   // река в широкой долине; в горах сходит на нет
+      const d = Math.abs(z - this.river(x));
+      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)); h = lerp(h, d < 20 ? WL - .5 - 7 * (1 - k * k) : WL - .5 + (d - 20) * .07, mk); if (d < 25 && mk > .5) this.sand = 1; }
+    }
     return h;
   }
   // есть ли на этом слоте улицы постройка (город из нескольких участков, потом природа)
-  built(i) { if (i === 0) return false; if (i >= -3 && i <= 5) return true; const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 5); }
+  built(i) {
+    if (i === 0 || !this.town) return false; if (this.site !== 'town' && (i === 1 || i === -1)) return false;
+    if (i >= -3 && i <= 5) return true;
+    const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < (this.town > 1 ? 6 : 3) + Math.floor(hash2(v, 7, this.s + 90) * 5);
+  }
   // выровненность: 1 — ровная площадка на уровне LG (участок, дорога, город)
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
-    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (k === 0 || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
+    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.site === 'town') || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
   }
   // водопад: скала-уступ с потоком и чашей. Один на «квадрат» 900×900 в горах (+ домашний на ближайшей горе)
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
     let x, z;
-    if (home) { x = Math.round(this.mx - 250); z = Math.round(this.mz - 330); }
+    if (home) { const st = this.site; x = Math.round(st === 'cliff' ? this.lx / 2 + 76 : this.mx - (st === 'sea' ? 150 : 250)); z = Math.round(st === 'cliff' ? this.lz + 150 : this.mz - (st === 'sea' ? 250 : 330)); }
     else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
-    const base = Math.round(this.nat(x, z));
+    const base = Math.max(WL, Math.round(this.nat(x, z)));
     w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
     this.falls.set(key, w); return w;
   }
@@ -1099,30 +1183,31 @@ class Terr {
     const gx = Math.floor(x / 900), gz = Math.floor(z / 900), w = this.fall(gx, gz, false);
     return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
   }
-  // итоговая высота поверхности (дробная) + this.m/f/flat/pool
+  // итоговая высота поверхности (дробная) + this.m/f/b/flat/pool/rk/sand
   at(x, z) {
-    const m0 = this.m, f0 = this.f; let h = this.nat(x, z);
+    let h = this.nat(x, z);
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = 0;
-    if (fl > 0) h = h + (LG - h) * fl;
+    if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97) this.sand = 0; }
     else {
       const w = this.fallNear(x, z);
-      if (w) { const m = this.m, f = this.f, dx = Math.abs(x - w.x);
+      if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, dx = Math.abs(x - w.x);
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // скала-уступ (русло наверху ниже на 3)
         const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // каменная чаша
-        this.m = m; this.f = f; }
+        this.m = m; this.f = f; this.b = b; this.sand = this.rk ? 0 : sd; }
     }
     this.h = h; return h;
   }
-  // огромные деревья в окрестности колонки: решётка 56×56, не больше одного в ячейке
+  // огромные деревья (а в грибном лесу — грибы) в окрестности колонки: решётка 56×56, не больше одного в ячейке
   giants(x0, z0, x1, z1, out) {
     const G = 56, R = 84, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
-      const h = this.at(x, z);
-      if (r > this.f * .92 || this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool) continue;
-      const H = 110 + Math.floor(hash2(gx, gz, s + 104) * 95), rad = H * .38;
+      const h = this.at(x, z), b = this.b;
+      if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand) continue;
+      if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) continue;
+      const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .38;
       if (x + rad < x0 || x - rad > x1 || z + rad < z0 || z - rad > z1) continue;
-      out.push({ x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0 });
+      out.push({ x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b });
     }
     return out;
   }
@@ -1135,14 +1220,15 @@ class Terr {
     }
     return out;
   }
-  // обычные деревья: решётка 30×30
+  // обычные деревья, кактусы, пальмы, грибы: решётка 30×30. b — зона, palm — пальма на пляже
   smalls(x0, z0, x1, z1, out) {
-    const G = 30, R = 10, s = this.s;
+    const G = 30, R = 12, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
-      const h = this.at(x, z);
-      if (r > .1 + this.f * .35 || this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool) continue;
-      out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s });
+      const h = this.at(x, z), b = this.b, beach = this.sand && (b === 0 || b === 2 || b === 3 || b === 6);
+      if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool) continue;
+      if (this.sand ? !beach || r > .16 : r > (b ? TREE_DENS[b] : .1 + this.f * .35)) continue;
+      out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, b, palm: beach || (b === 2 && h < WL + 5) ? 1 : 0 });
     }
     return out;
   }
@@ -1155,12 +1241,12 @@ class Terr {
 // ещё дальше — туман. Участок с домом (плотный World) «вшит» в начало координат.
 const TILE = 64, LOD2 = 256, LW = 160, LH = 128;
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18);
+const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
 class Land {
-  constructor(seed, lot, pal) {
-    this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
+  constructor(seed, lot, pal, opt) {
+    this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536);
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
@@ -1173,9 +1259,16 @@ class Land {
       bark: b(MAT.wood, '#5a3d28'), bark2: b(MAT.wood, '#e6e2d6'), leaf: [b(MAT.leaves, '#3f8a3a'), b(MAT.leaves, '#4f9a3c'), b(MAT.leaves, '#2f6b3a'), b(MAT.leaves, '#6bb04a'), b(MAT.leaves, '#f4a6c8')],
       flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.plain, c)), stem: b(MAT.leaves, '#3f8f3a'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
       metal: b(MAT.metal, '#3a3a40'), glow: b(MAT.glow, '#ffe9a8'), wall: b(MAT.plain, '#e9e2d2'), roof: b(MAT.roof, '#6d4038'),
+      // природные зоны
+      tgrass: b(MAT.grass, '#3fa83c'), agrass: b(MAT.grass, '#9aa843'), pgrass: b(MAT.grass, '#86c765'), sgrass: b(MAT.grass, '#b3a94a'), wgrass: b(MAT.grass, '#4f7a3c'), myc: b(MAT.grass, '#8f6aa0'),
+      sstone: b(MAT.stone, '#c9b27a'), mud: b(MAT.dirt, '#5a4a38'), ice: b(MAT.marble, '#cfe8f4'), swater: b(MAT.water, '#4f8f6a'), cactus: b(MAT.plain, '#4a8a48'), dry: b(MAT.leaves, '#8a6a3a'), dry2: b(MAT.leaves, '#a8a04a'),
+      aleaf: [b(MAT.leaves, '#d9772b'), b(MAT.leaves, '#c8502c'), b(MAT.leaves, '#e2a33a')], pleaf: b(MAT.leaves, '#f7b9d2'), tleaf: [b(MAT.leaves, '#2f8a3a'), b(MAT.leaves, '#48a040')], wleaf: [b(MAT.leaves, '#4a7a3a'), b(MAT.leaves, '#6a8f44')],
+      sleaf: b(MAT.leaves, '#7f9a3c'), snowleaf: b(MAT.leaves, '#eef3f7'), pbark: b(MAT.wood, '#8a6a44'), cap3: [b(MAT.plain, '#d83a3a'), b(MAT.plain, '#a8683a'), b(MAT.plain, '#9a5ab8')], gill: b(MAT.plain, '#e9dcc0'),
+      plank: b(MAT.wood, '#a47b52'), rail: b(MAT.wood, '#6e4a2e'),
     };
+    const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // трава по зонам
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
-    this.T = new Terr(this.seed, lot.sx, lot.sz);
+    this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     this.fogR = store.get('fog', 900);
@@ -1244,7 +1337,7 @@ class Land {
     const h = k => hash2(i, k, this.seed + 300), sd = (h(3) * 1e9) | 0;
     if (h(1) < .3) { const kind = SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: 1, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1 };
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: 1, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
       const plan = genPlan(P2, sd, i & 3), sx = 20 + plan.W + 1 + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
       s = { i, shop: null, P: P2, plan, sx, x0, box: { x0: x0 + 20, z0: 32, x1: x0 + 21 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
     }
@@ -1273,6 +1366,22 @@ class Land {
     }
   }
 
+  // блок поверхности (и this._u — подложка): зона b, горы m, лес f, высота h, уклон sl; rk — скала, sd — пляж
+  surf(x, z, h, sl, b, m, f, rk, sd, lod) {
+    const B = this.B; let s, u = B.dirt;
+    if (rk) s = u = B.rock;
+    else if (sd || h <= WL + 1) { if (b === 1 && h >= WL) s = B.snow; else s = u = b === 7 && !sd ? B.mud : B.sand; }
+    else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + (b === 1 ? 40 : 236) && sl < 3 ? B.snow : B.rock; u = B.stone; }
+    else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
+    else if (b === 2) { s = B.sand; u = B.sstone; }
+    else s = B.bg[b];
+    this._u = u; return s;
+  }
+  // цвета огромных и обычных деревьев по зонам (одни и те же вблизи и на дальних тайлах)
+  gbark(t) { return t.b === 0 && t.kind ? this.B.bark2 : this.B.bark; }
+  gleaf(t) { const B = this.B, i = (t.seed >>> 3) % 3; return t.b === 4 ? B.aleaf[i] : t.b === 5 ? (i ? B.leaf[4] : B.pleaf) : t.b === 3 ? B.tleaf[i & 1] : t.b === 8 ? B.cap3[i] : t.kind ? B.leaf[3] : B.leaf[i]; }
+  sleaf(t) { const B = this.B, b = t.b, k = t.k; return t.palm || b === 3 ? B.tleaf[k & 1] : b === 2 ? B.cactus : b === 1 ? B.leaf[2] : b === 6 ? B.dry2 : b === 7 ? B.wleaf[0] : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2]; }
+
   // ---- генерация колонки ----
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
@@ -1280,24 +1389,21 @@ class Land {
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _rk[q] = T.rk;
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand;
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) wet = true; if (T.pool > pmax) pmax = T.pool; }
     }
     const top = Math.max(hmax, wet ? WL : 0, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
     // поверхность каждой клетки колонки
     const surf = new Uint16Array(256), under = new Uint16Array(256);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-      const q = (k + 1) * 18 + i + 1, h = _hs[q], m = _mf[q * 2], f = _mf[q * 2 + 1], x = X0 + i, z = Z0 + k;
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k;
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s = B.grass, u = B.dirt;
+      let s, u;
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
         u = B.stone;
         if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
         else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? B.line : B.asph;
-      } else if (_rk[q]) { s = B.rock; u = B.rock; }
-      else if (h <= WL + 1) { s = B.sand; u = B.sand; }
-      else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + 236 && sl < 3 ? B.snow : B.rock; u = B.stone; }
-      else if (f > .45) s = hash2(x, z, 77) < .12 ? B.dirt : B.fgrass;
+      } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
     }
     for (let cy = 0; cy < LNCY; cy++) {
@@ -1306,9 +1412,9 @@ class Land {
       if (y0 >= top) { col.ch[cy] = 0; continue; }
       const a = col.ch[cy] = new Uint16Array(4096);
       for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = _pl[q] || WL, s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i;
-        const deep = u === B.rock ? B.rock : B.stone;
-        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? B.water : 0; }
+        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], WL), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
+        const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : B.water, ice = bi === 1 && !_pl[q] ? wl - 1 : -1;
+        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
       }
     }
     // запись в пределах колонки (soft — только в пустоту)
@@ -1336,9 +1442,36 @@ class Land {
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
     }
+    // --- настил от задней калитки: мостик через реку или пирс ---
+    const wk = T.walk;
+    if (wk && X1 >= wk.x - 7 && X0 <= wk.x + 7 && Z1 >= wk.z0 && Z0 <= wk.z1) {
+      const hAt = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1];
+      for (let z = Math.max(Z0, wk.z0); z <= Math.min(Z1, wk.z1); z++) {
+        const hd = wk.head && z > wk.z1 - 9, hw = hd ? 6 : 3;
+        for (let x = Math.max(X0, wk.x - hw); x <= Math.min(X1, wk.x + hw); x++) {
+          const h = hAt(x, z), edge = Math.abs(x - wk.x) === hw, over = h < LG - 3;
+          put(x, LG - 1, z, B.plank); for (let y = LG; y < LG + 10; y++) put(x, y, z, 0);
+          if (over && edge) { if (z % 4 === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.rail); put(x, LG + 3, z, B.rail); if (z % 8 === 0) for (let y = Math.max(0, h); y < LG - 1; y++) put(x, y, z, B.rail); }
+        }
+      }
+    }
     // --- огромные деревья: ствол + кроны из «макроблоков» 4×4×4 (80 см), чтобы листва была крупной и лёгкой для отрисовки ---
     for (const t of T.giants(X0, Z0, X1, Z1, [])) {
-      const bark = t.kind ? B.bark2 : B.bark, lf = B.leaf[t.kind ? 3 : (t.seed >>> 3) % 3], th = Math.floor(t.H * .8);
+      if (t.b === 8) {   // гигантский гриб: ножка и шляпка-купол
+        const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th;
+        for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
+          const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
+          for (let y = t.y - 3; y < cy0 + 4; y++) { const k = (y - t.y) / th; if (d <= t.r * (.9 - k * .25) + (k < .1 ? (.1 - k) * 20 : 0)) put(x, y, z, B.dot); }
+        }
+        for (let my = cy0 >> 2; my <= Math.floor((cy0 + hc) / 4); my++) for (let mz = Math.max(Z0 >> 2, Math.floor((t.z - rc) / 4)); mz <= Math.min(Z1 >> 2, Math.floor((t.z + rc) / 4)); mz++) for (let mx = Math.max(X0 >> 2, Math.floor((t.x - rc) / 4)); mx <= Math.min(X1 >> 2, Math.floor((t.x + rc) / 4)); mx++) {
+          const ex = (mx * 4 + 2 - t.x) / rc, ey = (my * 4 + 2 - cy0) / hc, ez = (mz * 4 + 2 - t.z) / rc, d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 > 1 || (d2 < .5 && ey > .22)) continue;
+          const id = ey < .22 ? B.gill : hash2(mx * 5 + my, mz, t.seed) < .14 ? B.dot : cap;
+          for (let y = my * 4; y < my * 4 + 4; y++) for (let z = mz * 4; z < mz * 4 + 4; z++) for (let x = mx * 4; x < mx * 4 + 4; x++) put(x, y, z, id, true);
+        }
+        continue;
+      }
+      const bark = this.gbark(t), lf = this.gleaf(t), th = Math.floor(t.H * .8);
       for (let z = Math.max(Z0, Math.floor(t.z - t.r - 3)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 3)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 3)); x <= Math.min(X1, Math.ceil(t.x + t.r + 3)); x++) {
         const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
         for (let y = t.y - 3; y < t.y + th; y++) { const k = (y - t.y) / th, r = t.r * (1 - k * .55) + (k < .08 ? (0.08 - k) * 30 : 0); if (d <= r) put(x, y, z, bark); }
@@ -1352,23 +1485,62 @@ class Land {
         }
       }
     }
-    // --- обычные деревья ---
+    // --- обычные деревья: вид зависит от природной зоны ---
+    const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
+        const k = (y - cy) / ry, rr = cone ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - cx) / rr, ez = (z + .5 - cz) / rr;
+        if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
+      }
+    };
+    const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
-      const R = RNG(t.seed), pine = t.k === 4, lf = B.leaf[t.k === 3 ? 4 : pine ? 2 : t.k % 2], bark = t.k === 2 ? B.bark2 : B.bark, tw = t.H > 24 ? 2 : 1;
-      for (let y = t.y; y < t.y + t.H * (pine ? .9 : .65); y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark);
-      const rx = Math.max(4, t.H * (pine ? .22 : .32)), ry = pine ? t.H * .42 : rx * .8, cy = t.y + t.H * (pine ? .55 : .72);
-      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(t.z - rx)); z <= Math.min(Z1, Math.ceil(t.z + rx)); z++) for (let x = Math.max(X0, Math.floor(t.x - rx)); x <= Math.min(X1, Math.ceil(t.x + rx)); x++) {
-        const k = (y - cy) / ry, rr = pine ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - t.x) / rr, ez = (z + .5 - t.z) / rr;
-        if ((pine ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf, true);
+      const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
+      if (t.palm || (b === 3 && k < 2)) {   // пальма: изогнутый ствол и веер листьев
+        const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
+        for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, B.tleaf[i & 1], true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), B.tleaf[i & 1], true); } }
+        put(X, t.y + hh + 1, Z, B.tleaf[0], true);
+      } else if (b === 2) {
+        if (k < 3) { // кактус
+          const hh = 5 + (H & 7); trunk(t, hh, B.cactus, hh > 9 ? 2 : 1);
+          if (hh > 6) { const s = k & 1 ? 1 : -1, ay = t.y + 3 + (H & 1); put(t.x + s, ay, t.z, B.cactus); put(t.x + 2 * s, ay, t.z, B.cactus); for (let y = 1; y <= 3; y++) put(t.x + 2 * s, ay + y, t.z, B.cactus); if (hh > 8) { put(t.x, ay + 2, t.z - s, B.cactus); put(t.x, ay + 2, t.z - 2 * s, B.cactus); put(t.x, ay + 3, t.z - 2 * s, B.cactus); put(t.x, ay + 4, t.z - 2 * s, B.cactus); } }
+          if (H & 2) put(t.x, t.y + hh, t.z, B.flower[3], true);
+        } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // сухой куст
+      } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // заснеженная ель
+      else if (b === 6) { const hh = 6 + (H >> 1); trunk(t, hh, B.bark, 1); blob(t, t.x + .5, t.y + hh + 1, t.z + .5, Math.max(6, H * .42), 2.4, B.dry2, B.sleaf, false); }          // акация
+      else if (b === 7) {   // болотное дерево с прядями
+        trunk(t, H * .6, B.bark, tw); const rx = Math.max(4, H * .3), cy = t.y + H * .68; blob(t, t.x + .5, cy, t.z + .5, rx, rx * .7, B.wleaf[0], B.wleaf[1], false);
+        for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, B.wleaf[1], true); }
+      } else if (b === 8) {   // гриб
+        const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
+        for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
+          const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? B.gill : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
+        }
+      } else if (b === 3) { trunk(t, H * .85, B.bark, tw); blob(t, t.x + .5, t.y + H * .85, t.z + .5, Math.max(4, H * .26), Math.max(3, H * .2), B.tleaf[0], B.tleaf[1], false); }   // высокое дерево джунглей
+      else {
+        const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
+        const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
+        trunk(t, H * (pine ? .9 : .65), birch ? B.bark2 : B.bark, tw);
+        const rx = Math.max(4, H * (pine ? .22 : .32));
+        blob(t, t.x + .5, t.y + H * (pine ? .55 : .72), t.z + .5, rx, pine ? H * .42 : rx * .8, lf, lf2, pine);
       }
     }
-    // --- мелочи: цветы, кусты, грибы, валуны ---
+    // --- мелочи: цветы, кусты, грибы, валуны, камыши ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201);
-      if (_fl[q] || h < WL + 2) continue;
-      if (s === B.grass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .02) put(x, h, z, B.stem, true); }
-      else if (s === B.fgrass) { if (r < .004) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, B.stem, true); }
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
+      if (_fl[q]) continue;
+      if (h < WL) { if (bi === 7 && !_pl[q] && r < .03) put(x, WL - 1, z, B.wleaf[1]); continue; }      // кувшинки
+      if (h < WL + 2) { if (bi === 7 && r < .12) for (let y = 0; y < 2 + (r * 100 & 1); y++) put(x, h + y, z, B.stem, true); continue; }   // камыши
+      if (s === B.grass || s === B.tgrass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < (s === B.tgrass ? .05 : .02)) put(x, h, z, B.stem, true); }
+      else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
       else if (s === B.rock && r < .0018) { const rr = 2 + Math.floor(hash2(x, z, 9) * 4); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.stone, true); }
+      else if (s === B.sand && bi === 2) { if (r < .004) put(x, h, z, B.dry, true); else if (r < .0052) { const rr = 1 + Math.floor(hash2(x, z, 9) * 3); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.sstone, true); } }
+      else if (s === B.sgrass) { if (r < .03) put(x, h, z, B.dry2, true); }
+      else if (s === B.pgrass) { if (r < .02) put(x, h, z, B.flower[3], true); else if (r < .03) put(x, h, z, B.stem, true); }
+      else if (s === B.agrass) { if (r < .012) put(x, h, z, B.aleaf[Math.floor(hash2(x, z, 5) * 3)], true); else if (r < .02) put(x, h, z, B.cap, true); }
+      else if (s === B.wgrass) { if (r < .04) put(x, h, z, B.stem, true); }
+      else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
     // --- водопад: русло наверху и падающая вода перед уступом ---
     const wf = T.fallNear(X0 + 8, Z0 + 8);
@@ -1445,16 +1617,16 @@ class Land {
 
   // ---- дальние упрощённые тайлы: высоты и «коробки» прямо из функции ландшафта ----
   buildLod(tx, tz, size, step, quant) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), big = step > 4;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), big = step > 4;
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
-      let s = B.grass;
+      let s;
       if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
-      else if (T.rk) s = B.rock; else if (h <= WL + 1) s = B.sand; else if (T.m > .22 && h > LG + 60) s = h > LG + 236 ? B.snow : B.rock; else if (T.f > .45) s = B.fgrass;
-      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; sf[k * N + i] = s;
+      else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
+      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; sf[k * N + i] = s; wsf[k * N + i] = h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water) : 0;
     }
     _lq.n = 0; _lt.n = 0;
-    const side = id => id === B.grass || id === B.fgrass ? B.dirt : id;
+    const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
       _lq.push(x, h - 1, z, 2, step, step, id, 255);
@@ -1463,7 +1635,7 @@ class Land {
       d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
       d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
       d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
-      if (h < WL) _lt.push(x, WL - 1, z, 2, step, step, B.water, 255);
+      const wid = wsf[q]; if (wid) (wid === B.ice ? _lq : _lt).push(x, WL - 1, z, 2, step, step, wid, 255);
     }
     // коробка [x0,x1)×[y0,y1)×[z0,z1) в координатах тайла, обрезанная по его границам
     const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
@@ -1474,12 +1646,13 @@ class Land {
       qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
     };
     for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
-      const x = t.x - X0, z = t.z - Z0, lf = B.leaf[t.kind ? 3 : (t.seed >>> 3) % 3];
-      if (x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * .8, z + t.r * .8, t.kind ? B.bark2 : B.bark);
-      if (big) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
+      const x = t.x - X0, z = t.z - Z0, lf = this.gleaf(t);
+      if (x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * (t.b === 8 ? .62 : .8), z + t.r * .8, t.b === 8 ? B.dot : this.gbark(t));
+      if (t.b === 8) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .62, z - r, x + r, t.y + t.H * .86, z + r, lf); }
+      else if (big) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
       else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
     }
-    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); box(_lq, x - r, t.y + t.H * .4, z - r, x + r, t.y + t.H, z + r, B.leaf[t.k === 3 ? 4 : t.k === 4 ? 2 : t.k % 2]); }
+    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
@@ -1732,6 +1905,8 @@ const HTYPES = {
   japan: { n: tr('Минка', 'Minka'), e: '⛩️', styles: ['paper'], roofs: ['hip'] },
 };
 const HTYPE_IDS = Object.keys(HTYPES);
+// земля участка по природным зонам (те же цвета, что у ландшафта вокруг)
+const LOT_GROUND = [[MAT.grass, '#62b046'], [MAT.plain, '#f2f5f9'], [MAT.sand, '#e0d0a0'], [MAT.grass, '#3fa83c'], [MAT.grass, '#9aa843'], [MAT.grass, '#86c765'], [MAT.grass, '#b3a94a'], [MAT.grass, '#4f7a3c'], [MAT.grass, '#8f6aa0']];
 const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '#b9a9c9'], [MAT.fabric, '#9fb8a0'], [MAT.wood, '#9a7250'], [MAT.fabric, '#d9b9a8']];
 
 function tryPlan(P, seed, kind, ht) {
@@ -1740,7 +1915,8 @@ function tryPlan(P, seed, kind, ht) {
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // программа помещений по этажам
   const prog = []; for (let f = 0; f < F; f++) prog.push([]);
-  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: R.int(a0, a1), minW });
+  const am = [.84, 1, 1.2][P.size == null ? 1 : P.size];   // размер комнат: компактные / обычные / просторные
+  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: Math.round(R.int(a0, a1) * am), minW });
   add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13);
   const bedsOn = new Array(F).fill(0);
   if (F === 1) bedsOn[0] = P.beds;
@@ -1774,7 +1950,7 @@ function tryPlan(P, seed, kind, ht) {
     if (F > 1) a += 12 * db; if (f === 0) a += 10 * df;
     Ws = Math.max(Ws, Math.round(a / (df + db)) + Math.ceil(prog[f].length / 2) + 1);
   }
-  Ws = Math.min(Ws, 80);
+  Ws = Math.min(Ws, 88);
   const xa = cx, xb = cx + Ws, W = xb;
   // лестничная клетка (12 клеток от стены до стены) — на одном месте на всех этажах
   let sx0 = -1;
@@ -2007,7 +2183,9 @@ function buildHouse(plan, P) {
   // --- земля ---
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966'));
   w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c'));
-  w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
+  const bio = BIO[P.biome] || 0, gnd = LOT_GROUND[bio], gid = B(gnd[0], gnd[1]), snowId = B(MAT.plain, '#f2f5f9');
+  w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, gid); w.groundId = gid;
+  if (bio === 2) w.fill(0, GY - 4, 0, SX - 1, GY - 2, SZ - 1, gid);
 
   const wall = B(st.mat, plan.wallColor), wall2 = plan.wall2 ? B(plan.wall2[0], plan.wall2[1]) : wall, trim = B(MAT.plain, st.trim);
   const inner = B(MAT.plain, '#f2ecdf'), ceil = B(MAT.plain, '#f7f4ed'), plinth = B(MAT.stone, '#8b8681'), glass = B(MAT.glass, '#c4ecfa');
@@ -2092,12 +2270,13 @@ function buildHouse(plan, P) {
       hf(-3, ry, -3, W + 3, ry, D + 3, trim); hf(1, ry, 1, W - 1, ry, D - 1, B(MAT.wood, '#a47b52'));
       ring(ry + 1, ry + 4, glass); for (const [x, z] of [[0, 0], [W, 0], [0, D], [W, D]]) hf(x, ry + 1, z, x, ry + 4, z, trim);
     } else { ring(ry, ry + 1, wall2); ring(ry + 2, ry + 2, trim); }
+    if (bio === 1 && ht !== 'villa') hf(1, ry + 1, 1, W - 1, ry + 1, D - 1, snowId);
   } else {
     let hmax = 0;
     for (let z = -ov; z <= D + ov; z++) for (let x = -ov; x <= W + ov; x++) {
       let h = hgt(x, z); if (h > hmax) hmax = h;
       if (ht === 'japan') { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0; if (ex && ez) h += Math.min(ex, ez) >= 3 ? 2 : 1; }   // загнутые вверх углы
-      w.put(ox + x, ry + h, oz + z, rid);
+      w.put(ox + x, ry + h, oz + z, rid); if (bio === 1) w.put(ox + x, ry + h + 1, oz + z, snowId);
       if (h > 0 && (x === 0 || x === W || z === 0 || z === D) && x >= 0 && x <= W && z >= 0 && z <= D) hf(x, ry, z, x, ry + h - 1, z, wall2);
     }
     if (ht === 'japan') for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (hgt(x, z) === hmax) hp(x, ry + hmax + 1, z, dark);   // конёк
@@ -2207,8 +2386,9 @@ function buildHouse(plan, P) {
   if (P.trees) {
     // величественные деревья: ищем самые просторные места, крона не задевает дом и не нависает над бассейном
     const hx0 = ox - 2, hz0 = oz - 8, hx1 = ox + W + gar + 2, hz1 = backZ + 1;
-    const bigKinds = ht === 'japan' ? ['sakura', 'sakura', 'maple', 'pine', 'willow'] : ht === 'chalet' ? ['pine', 'pine', 'birch', 'oak', 'maple'] : ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
-    const nBig = P.trees === 1 ? 1 + (P.garden > 0 ? 1 : 0) : 2 + P.garden * 2;
+    const bigKinds = bio === 1 ? ['snowy', 'snowy', 'birch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak'] : bio === 5 ? ['sakura', 'sakura', 'willow'] : bio === 2 || bio === 6 ? ['oak'] : bio === 3 ? ['oak', 'willow'] : bio === 7 ? ['willow', 'oak'] :
+      ht === 'japan' ? ['sakura', 'sakura', 'maple', 'pine', 'willow'] : ht === 'chalet' ? ['pine', 'pine', 'birch', 'oak', 'maple'] : ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
+    const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (P.garden > 0 ? 1 : 0) : 2 + P.garden * 2;
     for (let i = 0; i < nBig; i++) {
       let best = null;
       for (let t = 0; t < 70; t++) {
@@ -2222,19 +2402,21 @@ function buildHouse(plan, P) {
       const info = bigTree(w, R, best[0], best[1], R.pick(bigKinds), Math.min(Math.floor(best[2]), R.int(12, 17)));
       mark(best[0] - 3, best[1] - 3, best[0] + 4, best[1] + 4); trees.push([best[0] + 1, best[1] + 1, info.h, info.r, info.c]);
     }
-    const kinds = ht === 'japan' ? ['sakura', 'maple', 'pine'] : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'], n = P.trees === 1 ? 1 + P.garden : 3 + P.garden * 2;
+    const kinds = bio === 1 ? ['pine'] : bio === 2 ? ['palm'] : bio === 3 ? ['palm', 'palm', 'oak'] : bio === 4 ? ['maple', 'maple', 'birch'] : bio === 5 ? ['sakura'] : bio === 6 ? ['palm', 'oak'] : ht === 'japan' ? ['sakura', 'maple', 'pine'] : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'];
+    const n = (P.trees === 1 ? 1 + P.garden : 3 + P.garden * 2) + (bio === 2 ? 2 + P.garden : 0);
     const clear = (x, z) => trees.every(o => Math.hypot(x - o[0], z - o[1]) > o[3] + 4);
     for (let i = 0, t = 0; i < n && t < 300; t++) { const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7) && clear(x, z)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
-    const bush = B(MAT.leaves, '#4a9440');
+    const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
     for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
+  const bx = SX >> 1;   // задняя калитка: за ней — дорожка к воде или в лес
   if (P.fence === 1) {
     const fc = ht === 'castle' ? B(MAT.stone, '#8a8680') : B(MAT.wood, ht === 'japan' ? '#5a4632' : R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
-    const post = (x, z) => { if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
+    const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
     for (let x = 0; x < SX; x++) { post(x, 0); post(x, SZ - 1); } for (let z = 1; z < SZ - 1; z++) { post(0, z); post(SX - 1, z); }
   } else if (P.fence === 2) {
     const hd = B(MAT.leaves, '#3d8a3c');
-    const col = (x, z) => { if (z < 2 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + 4 + (R() < .35 ? 1 : 0), z, hd); };
+    const col = (x, z) => { if (z >= SZ - 2 && Math.abs(x - bx) <= 2) return; if (z < 2 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + 4 + (R() < .35 ? 1 : 0), z, hd); };
     for (let x = 0; x < SX; x++) for (const z of [0, 1, SZ - 2, SZ - 1]) col(x, z);
     for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
   }
@@ -2242,12 +2424,12 @@ function buildHouse(plan, P) {
   const doors = [];
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
   doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
-  if (P.fence) doors.push(['gate', px - 2, GY, 0, 0]);
+  if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // упрощённый вид дома издалека
-  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }
 
@@ -2415,7 +2597,7 @@ function furnishWorld(w, P) {
     g('bbq_grill', t.x0 + 30, t.z0 + 1, 0, y); g('planter_box', t.x0 + 38, t.z0 + 1, 0, y);
   }
   // по участку — что есть в каталоге, туда, где свободно (случайные места на траве)
-  const free = (x, z, cw, cd) => { for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) { if (!w.inb(xx, GY, zz) || w.get(xx, GY, zz) || w.occ[(GY * w.sz + zz) * w.sx + xx]) return false; const b = w.get(xx, GY - 1, zz); if (!b || w.pm[b] !== MAT.grass) return false; } return true; };
+  const free = (x, z, cw, cd) => { for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) { if (!w.inb(xx, GY, zz) || w.get(xx, GY, zz) || w.occ[(GY * w.sz + zz) * w.sx + xx]) return false; const b = w.get(xx, GY - 1, zz); if (!b || (w.groundId ? b !== w.groundId : w.pm[b] !== MAT.grass)) return false; } return true; };
   const scatter = (id, back) => {
     const it = L(id); if (!it) return;
     for (let t = 0; t < 40; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = back ? R.int(oz + D + 6, w.sz - d[2] - 4) : R.int(4, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && add(it, x, GY, z, r)) return; }
@@ -2547,13 +2729,15 @@ const Picker = {
   regen() {
     for (const c of this.cards) if (c.world) c.world.free();
     const seed = (Math.random() * 1e9) | 0, views = $$('.pcard', this.root); this.rot = seed % 5;
+    const PP = this.PP = Object.assign({}, P); if (!SITES.includes(PP.site)) PP.site = SITES[(seed >>> 3) % SITES.length]; if (BIO[PP.biome] == null) PP.biome = BIOMES[(seed >>> 7) % 9 < 4 ? 0 : (seed >>> 11) % 6];
+    $('.ttl', this.root).textContent = `${SITE_UI[PP.site][0]} ${SITE_UI[PP.site][1]} · ${BIOME_UI[PP.biome][0]} ${BIOME_UI[PP.biome][1]} — ${tr('выбери дом', 'pick a house')} 👆🤏`;
     this.cards = [0, 1, 2, 3].map(i => ({ i, seed: seed + i * 1013, world: null, plan: null, yaw: .6 + i * .9, pitch: .5, zoom: 1, cut: 0, auto: true, cam: new Camera(), el: views[i], view: $('.view', views[i]), lbl: [] }));
     for (const c of this.cards) { $('.name', c.el).textContent = tr('⏳ строим…', '⏳ building…'); $('.lbls', c.el).innerHTML = ''; }
     this.queue = this.cards.slice();
   },
   buildNext() {
     const c = this.queue.shift(), t = now();
-    c.plan = genPlan(P, c.seed, c.i, this.rot + c.i); c.world = buildHouse(c.plan, P); c.world.markAll();
+    c.plan = genPlan(this.PP, c.seed, c.i, this.rot + c.i); c.world = buildHouse(c.plan, this.PP); c.world.markAll();
     const T = HTYPES[c.plan.type];
     $('.name', c.el).textContent = `${T.e} ${T.n} · ${c.plan.area} ${tr('м²', 'm²')}`;
     c.genMs = now() - t;
@@ -2576,7 +2760,7 @@ const Picker = {
     const w = c.world, cam = c.cam;
     if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
     if (budget > 0 && !w.remesh(budget)) budget = 0;
-    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
+    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, this.PP && c.i != null ? this.PP : P);
     if (budget > 0) w.lightTick(4);
     if (c.auto) c.yaw += dt * .22;
     cam.fov = .6;
@@ -3242,7 +3426,7 @@ const Walk = {
     if (out) { // за пределами участка — название местности
       const T = this.w.T; T.at(p.x, p.z);
       const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? this.w.slot(si) : null;
-      txt = sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow');
+      txt = sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow');
       txt += ' · ' + Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5) + tr(' м от дома', ' m from home');
     } else if (m.rooms) {
       const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
@@ -3409,7 +3593,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 2;   // версия генератора мира: при её смене соседние участки и ландшафт старых сохранений строятся заново
+const GEN = 3;   // версия генератора мира: при её смене соседние участки и ландшафт старых сохранений строятся заново
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
   list() { return store.get('worlds', []); },
@@ -3431,13 +3615,13 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, opt: w.opt, pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
+    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN ? null : d.opt); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
     // мир из прошлой версии генератора: окрестности строятся заново, сам участок с домом и мебелью остаётся как был
     const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.regen = true; }
@@ -3750,23 +3934,33 @@ const BlockPal = {
 
 // ---- 90_ui_start.js ----
 // ---------- стартовый экран: параметры дома ----------
-const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1 };
+const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, size: 1, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, pets: 2 };
 const OPTS = [
+  { h: tr('🏠 Дом', '🏠 House') },
   { k: 'type', e: '🏘️', n: tr('Тип дома', 'House type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
   { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
   { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
   { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
+  { k: 'size', e: '📐', n: tr('Комнаты', 'Rooms'), t: 'seg', v: [[0, tr('уютные', 'cosy')], [1, tr('средние', 'medium')], [2, tr('большие', 'large')]] },
   { k: 'garage', e: '🚗', n: tr('Гараж', 'Garage'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
   { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵'], ['stone', '🪨']] },
   { k: 'furnish', e: '🪑', n: tr('Мебель', 'Furniture'), t: 'seg', v: [[0, tr('🚫 пусто', '🚫 empty')], [1, tr('✅ базовая', '✅ basic')]] },
+  { h: tr('🌳 Участок', '🌳 Lot') },
   { k: 'garden', e: '🌳', n: tr('Сад', 'Garden'), t: 'seg', v: [[0, '🚫'], [1, tr('🌱 мал.', '🌱 small')], [2, tr('🌳 большой', '🌳 large')]] },
   { k: 'pool', e: '🏊', n: tr('Бассейн', 'Pool'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
   { k: 'flowers', e: '🌷', n: tr('Клумбы', 'Flower beds'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'terrace', e: '⛱️', n: tr('Терраса', 'Terrace'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
+  { h: tr('🌍 Мир вокруг', '🌍 The world around') },
+  { k: 'site', e: '📍', n: tr('Место', 'Location'), t: 'seg', v: [['any', '🎲']].concat(SITES.map(k => [k, SITE_UI[k][0]])) },
+  { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
+  { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
+  { k: 'pets', e: '🐾', n: tr('Животные', 'Animals'), t: 'seg', v: [[0, '🚫'], [1, tr('🐕 свои', '🐕 pets')], [2, tr('🦌 и дикие', '🦌 + wild')]] },
 ];
+// подпись выбранного варианта (для вариантов-эмодзи): тип дома, место, природа
+const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, site: v => SITE_UI[v] && SITE_UI[v][1], biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
 const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 
 const UIStart = {
@@ -3801,16 +3995,18 @@ const UIStart = {
     const d = this.demo; if (!d) return;
     if (this.regenT && now() >= this.regenT) {
       this.regenT = 0; if (d.world) d.world.free();
-      d.plan = genPlan(P, d.seed, 1); d.world = buildHouse(d.plan, P); d.world.markAll();
+      d.plan = genPlan(P, d.seed, 1, 0); d.world = buildHouse(d.plan, P); d.world.markAll();
     }
     Anim.tick(t); Picker.drawCard(d, dt, 10);
   },
   render() {
     $('.opts', this.root).innerHTML = OPTS.map(o => {
+      if (o.h) return `<div class="oh">${o.h}</div>`;
       let ctl = '';
       if (o.t === 'seg') ctl = o.v.map(([v, l]) => `<button class="btn sm${P[o.k] == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('');
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
-      return `<div class="opt"><div class="lab"><i>${o.e}</i>${o.n}</div><div class="ctl">${ctl}</div></div>`;
+      const nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
+      return `<div class="opt${nm ? ' wide' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {
@@ -3849,10 +4045,11 @@ const Game = {
     if (typeof Walk === 'undefined') { toast(tr('🚧 Прогулка по дому — в следующей версии', '🚧 Walk mode is coming soon')); return; }
     if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
     const lot = card.world;
-    if (!lot.meta.furn) furnishWorld(lot, P);
+    const PP = Picker.PP || P;
+    if (!lot.meta.furn) furnishWorld(lot, PP);
     Picker.close(card); lot.free();
     // участок вшивается в бесконечный мир; мебель переезжает вместе с ним
-    const land = new Land((Math.random() * 1e9) | 0, lot);
+    const land = new Land((Math.random() * 1e9) | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: PP.pets, bx: lot.meta.back });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
     Save.create(land); Walk.enter(land);
   },
@@ -4106,15 +4303,34 @@ requestAnimationFrame(frame);
 <script>L(174,"UmMEUDkVVxEEQXRD4RXXdd9NAeeI97jj7u4QAH7lgrvEUJ0JIfAbZ7SrvsZikxSJ0KQq8ZGc43s5Lxf4nC/5hc/lbg0/8Y1aYbyXK3xOcTIjkOuFYZgDmHQxhHFwaGBYH1Jg2Ou5WLwdne5jHHQnYN2eSceLeDrjJCLd6R0AwQp6e5V+VAQ+VdMKcUMRUDUaDgIIg96hQSjbiU+Q/soP/Mj34NeKSqmSNyiejWfi1Nw7CFpnHLQjvkH/G9Ce0P+a7/lFbiqBXhHZovklaB2ObAjQpE8MfCRMUi++6ThubI3/bT/rTHdOx95HMmCFM0aIXl4ooKW9oyE0BPSOhtWwD6HR1DQaVqMhNNT8OxpWoyE0mpqGnV76h9BoagIA")</script>
 <script>L(175,"NE7FVQNAEA2NIMN7nOKeHKEFTvjEZSWuN674EYcKcLcWJpVACfxF1nfm28SYxzMkwzpPaZIDeZcX7DfMS/JS3qA6Z1VbG/yy3MK32Wq0sy3X1LZSRuHrdOfw83EHlWZ5AJnFpDcW9iaXvcQmW7INQArK4vZSl1WV0kHXKWtWlDZtpcBTttUEcZHkfLQu1y4F0NP5ZD6ci5E3FPeGvDTfaJsqLXuB2pNLeZDLSXmclGe8P+QRvDt5GW06Xi6ZC2ej/7xZbuYnZyazXCu34LmMYDVu/BgOyeIMejFR/VYKitshjquNrQW0WwcaFAYhEIUPCtC8/+NeirAA4eKfAw3rA2DrzwESgLq9enrf17FlzMmMPjOiBzOgB5u9vb29vb29vb39p/z1/13HdKyO/QA=")</script>
 <script>L(176,"EmZkYABwONVYFcVAdC+XdnBPSUVNiee8/zyCu7tLiZeUuMsakp2wBCY/nplr8zBSxxBwN+7Fr7h39+XuQYgN13pkrnKTghDJCQiMT4xNRhOhq22Rc+Hv5vwWhPF8Loboa2qgxg5qGiBIE2V2DAKJsnwTpqUqIRpCJ9dSQZhJpQjjyk6MM7Mv2P/6Fb/ut92L+/EHINS0xS2yKQY1USOhW5rKGOfBADH61N27L3/sV907o/cDOmmMo7gJ1BDQXVJNjk/EY+MYGCCMyLGqzTwsnw3Ek6uV/6E6GeKm2thaFioDBl5eBmLxKB7FrFQGAA==")</script>
-<script>L(177,"2snMwABghayR3QiCMHwVV790SrVMoSkzxGbByFocMZqZMTKnzswMZ5i9iY/gf9FKzE/cf3/Vn7pXlDRjTh7J+/Jrekl+lM+JEU+Q7OXjLe3mGCU+UTcTP25GWTcWgY/g25Nbl1CO/CUG7NeZw1TtIAPX7okh+t1I4JvRrBmF5CmsmuCtKBbTTJp3MKHPeYc8C6gfdXK05Ys4m0o9fAMZi1lCB4+DjcR4hMZ+kk/lm/RUejo9k14DscEd19CbxFSFqYx2ToZ0kIG6C+asfF1uttE1eJdrFbWtx0fjkpOf5HP5rqCMptPMZuXQjgUfFcwj3Oh06VLcqr9bjDgdxOb95jD/bysS+FSYzjSknfw4JowomuQlkyg6zipGqRkVvFogK8oOPpr5yVFCMPdHKOcEAzilYTIdb61hZnSMDBF6fOiLTlbo1c1VpD0kx9d99j/67D/26Q3VUE1Xs0zddFzb1Wu/9g/7atW+m+S3/9Fv/8O9VWYyZc2n/cK3LH0qhpt4qz9s+ppOa2jfV1sbW8uKCnh5eRmQAEICU5ksSJaFhQVGIoAoqyjcBKymMeAALEAIBrwsLHDEygoSBgA=")</script>
+<script>L(177,"2snMwABghayR3QiCMHwVV790SrVMoSkzxGbByFocMZqZMTKnzswMZ5i9iY/gf9FKzE/cf3/Vn7pXlDRjTh7J+/Jrekl+lM+JEU+Q7OXjLe3mGCU+UTcTP25GWTcWgY/g25Nbl1CO/CUG7NeZw1TtIAPX7okh+t1I4JvRrBmF5CmsmuCtKBbTTJp3MKHPeYc8C6gfdXK05Ys4m0o9fAMZi1lCB4+DjcR4hMZ+kk/lm/RUejo9k14DscEd19CbxFSFqYx2ToZ0kIG6C+asfF1uttE1eJdrFbWtx0fjkpOf5HP5rqCMptPMZuXQjgUfFcwj3Oh06VLcqr9bjDgdxOb95jD/bysS+FSYzjSknfw4JowomuQlkyg6zipGqRkVvFogK8oOPpr5yVFCMPdHKOcEAzilYTIdb61hZnSMDBF6fOiLTlbo1c1VpD0kx9d99j/67D/26Q3VUE1Xs0zddFzb1Wu/9g/7atW+m+S3/9Fv/8O9VWYyZc2n/cK3LH0qhpt4qz9s+ppOa2jf64hLA4ChKIaiETcy8suO1lHe7GWGE6jqy3dJdOF/6TI9cPyhuemLd/rBlEXgqI3QCA==")</script>
 <script>L(178,"uszMAKCJLNKYCIIozFHyFbLquGeJ7ZA13skkmYaWuOLuzg73He5yhpqbcATeWDL2qv/yDWuy0nSpRfyM//IHfs8/+T0J6lrY9nYnGc/1ITtyAi2tMlKHp8YdVTD8e3L7AeRYrRBif0MUy6JUOCgAdnw3AtDTDm9Bc6mPUasg0hCtNRk3g1N8ghCDbtejVgOo0l6EtpUzYVjy8QYycXNLB0+A1W4yxsF+4rf8JTgdnAnOBtdBbOw0ZakGtlgQRUE7pyM6KEC9CC7z9wyu4AJ/5L8hH9INWSuVGym9Q47GmS2ZiVQ69noMry/8g//wd/4Z8l6jUil3SET4Nqe1TOI/CmOG8fkT/8IIv2GE4Itt/HsJv9uNuwjfXXbHdBAjGshR1MSaHJ4FURVlWL1ojBhkHUJSy061PiFipohAKVMCX4qRNYWrGc+VDRclF2oMucDnIOJqohJyBqqQq8LaHSnn/W+OrA0YiGEoqmB3ZUpPEDTIMEz6rBDw7jlm5neM70vyLjhGc6Hu7Zd7y6ZVlPVwUd5Wxm9UUDRMIkdtlOGxHHvUKZM6h6op6+GmvHuT+cVcHrFLXHiN6xO6xMXc3FSJTGRsytqnhYMPwOHoMsbRB7qS5Bj1uHyOk896cjT26+gC4XG6HE5w7UTHxhzT0CUHIYvkIAd3help24+EaDr7HEPuOSHgkt7/AQ==")</script>
-<script>L(179,"esUMYI2ssd2IoTDspfjcQKXjM9IYpww34S48IMeDMtuPsQq34ZTpwkxbkHaSJeQ35jXhGC98978wudwSZW4qySF9R3826/qzfq6fEiOZIbZfDWD6bhe2m4Wpm4wyqYpCBL4+vLUNtxMuovwsLzPbYsXieQbSb6g2iHqiVBvIwE1iciw203CWKFV9VE0y0GhKGZBjAw0TGEC9UKUjXUqlG2CM8yvAEtXtIHaW9GP9yqybDbNprqF+V70o61IQ4xbjjA712nSegXpobppN/QkLgRGuKIs5c7oJrQl1H4tv5PXbvH5uruqP5uaIllW36lrExvAx1ZH5vfleEMip8iMc6oV+Oq56D/uLuYpO4z6e5VrVWeUR1c46KG0oLIx+OE/TbY+3WCKFX844PggHI6fIeI0VbbguOVkvSVbYBBOQs6eUzXDsKbNEo2fTGYTZZUJgGHbgDgldRmChNEKLhdIIThGyEKGmbIcKQrzAZ8+GI9pAemVnP1H9y4ai9tsd7QIv8lJNlEt2qVqr1Oz5BJz/zcpcTHf+XxOI6t+OIGp/cfcK4zazpi0F41D6ScvFacsqxmTWznZcfO8nCuWVlfMruW/tmgGHw1AQhOEWMFBXOJD//yvvLg/Zyd1ex9on92JHaT+Jepl83TbSWXnfH+K2OJ3Oc0+aOp02S0nHXFajpgXEWjOd+5jVAQhUMqDNSrYdFwyZzNN/tAeeIJNhknWpk50n/VdzzizBHuRJsK4+GXugkWBd3jPdievNUlwSDEEJWUhWmrxL5Z4Z7m8WwARY2iXIpHpmjuZNKcQEmSwmfYItYtbj+XwIZsHmu1TiWUasepcqPXN8s5mVmFKYSPoEu9YsMIEJ8a6LmKVHN0vsTad1zRJaIIRQSiDa7c1KlqgXXG3W64tV4OQHoTCbUy6ByGS1Cszyh8H0yiUMQIlZXGlGJcQE3TOLyQAc3QsGBORYOOcB1w0tczQCXGoWkZ7wGvjQoWRk6WZpLvE7xfboC9R14M26S6LARjB4yW/D4APDfo3YyZCsZ0K9TvhA57xLec9ipjXo4y92qX5mnbJt/FwWwayDfJv6VRCT2jW36/bmlaouwecv0kdWIFpYJWHmPteU+4Ybv6iPP2JPgCPsdJi108ggMIEJv5Ax2SBf2eHyN3mXvghHzoQSsph4LbzO8zEAMpmn9f9F8/Ejb5em17PWerAn2voJ")</script>
-<script>L(180,"nFGFsdwwEP2TSjwbGNoPpqPBYBFhg3yWSRdmZsaBcAlhphakTlJCngwFJEbt2weC8+uWlk5RE9WCZqSfmkvmvP5iruo3xCQaYFtzmZQYMSXRYdRRI+uost1aFRLAn1f3H6M8JE/CYlfIU57sYdCSXB1EO6sU/kzHoqqk2RoPBrNTVKujkHQdGCyESGkWgCqrtKXGUtXWlGoRpeoY7TkDWqUOHwK2i/Qr/dGcN7fNPajXZ4HIhEe8xi7TDhEdzsXBQ7SHwXuqv5u7+p2jvzj6u36jf5tbViEm0cSPesUWEZXOJqcS8170CBvxUb9FxHX9S3+zgnQSBH7SC7aqOu6Zreln/cZy3Bh31nO2nxBw28O0iA62kz5FCt819ngNaNru17jbL5o1R6rqDHcUFwZ+T3FB9zrKKbJHcOiYbOYE4Lg8hPI4IcDyVkL28PoroWXXwNZQ0kIclCq1hR8O5+ACzgGdGQL9/wj0/z3QX3EDN5x6o9APJ9Px1D9zZs/fRuUAA2AgBqJokAQYwAL2qL17ZUeVD+1jBvwrXpnJgxo5w9Vw092/Ox+cwtl6OmCnIHa7dnxZPpN0dgM=")</script>
-<script>L(181,"ZJBFthQxFIYL28hlmtOn5GnPcNaA3+pK0ylLux5cJjiMcGeKu2wAS+2EJfCXjV48+b9c+7XJshaUciKpSeZpdtZ8Ma9IkExx3z1qRTi3eIgLpyrhOJcSHSo8/Hv44iKuAzXH34PLYkWsHRbAWh3dh9yOte5Dn3AcUdMWtYHmghI9liAGE5XkBrpSBtT0gKo4KFBf6SQ3SjFHkg6fABTr4QAvB8k8NO+z09nl7Br+bvfXeG2NSdjCEbRX8rAj+wM6LMDdMj/MV8w3SAik217lpZrcLzkoqTvma3bVvMkJuebbXk3slBzVdr6aV+ZjacXx0dsVs2cm4QtJd7lfRLcgjdXOVbwGVVlWcWZqpqM4PiFKxBGusCvEwznHOS/NsKxLehzOeKoGuM5w7IJzG8sCs2QTvNgND4rsKw0zTsM9ceLwCWvbtm2YG5v1f8zMzAxgQIwSFhYWdAIkCyFwAw4ODgiBG/Dy8kIJUVFRPEpkeWUhPHZ2dgZ2BgA=")</script>
-<script>L(182,"OsvMwABgjSxwpQiCMHyVTSGxymbcYjicAe8308sbGFl97hHc4jgRJIq7XaHnJhyBv1dxX5366ytfpELkkiJSN9Ub9Uy9q84Rkyyg7JKyjedYdGGIIs1Fpl15eTyF8PHWXU120gVEHzAtdmy2vUMMMp4u2yAaWYl/plmRnaDI4FGOaJHycgZRAw9yNKVMKDINsGmmn5im0jLXialRtmWnCyqXIiln6dAyArKy24HzAKn76lm1Vq1XG/2+N4nAN2xBjFxIsqfXpkMM6jKYC9Up9Vq915SMkzg2RtQOmWXzA+62eq+eqIeaSYI4EGD6yPaim8l2ZwBdBfShOlttqIc19bKm3qn31boOMafwbgxD9pWYsVPbWivKjqRDWExTtPtdL1KpN8amxybkRBsGWz7bLkxBUdHLsmUeYDbDNaQsNn1taGaR9FU6s2lxjCDMpR2Yc3hsAnQ0aGswh2nUXciynZaJNvzRRUyo01CWv6j1d8Ws361m103HdEPLc203CP3QHlf3/2bSoD/p/6n9d8WtP9+zy5bJxrgaFviTYgvDYh5bLqPEpJo9qWbWneXlQ5/aqwMNhIIgCsOL2YALGMA8au9erXHAhabtarf/V+0Ris+me+tZa/0Y7b6ydkn6tn9Ye+miq98Muuiiiy66OYXQl9JF95cN0EWXJFlYhC66iFfsb8/a2VoxdNGNeFcX8XiNqOmSWR+Z8Z+3sC75eHwlch9POSM+FVev0+8zuY7pkbtOOVfEyTXOFvd5lu7pe3SBeKXI7IN2+owjewA=")</script>
-<script>L(183,"jJFFulQxEIWRjfRXyChPYm0znBELwFvSdLiSdsXdZcQEmTLDXdaQ7IQlcII773pV/WXn3l27atWc8lpmqEr+ln8YrodzxMjksHfWegbfjdoARi23WS2NocwdtnB8uHfjPMy+nSF3j2JlVt7HgDXarodwK3V4MxrX0oSqy+xrgeqcMjeK7dquE/M7xjSpWgZpU3xwRnXrsliTMlNrujGgluuZ/oD2HQWfukEfwT3k7/tn4UQ4GU6FK2DW1cuVWkkQ48sMRbYPe7SPgboJ5lq44F/795FqKdMy36jNJk2nn7k7/n04WfAvC/6Jf+Mf+hf+YeRFTRQF+E/4Ltc3hY0FMzV92odtO7Xep2Hm5PCMyDK8zU96qM96UDUfpulR9hXRTH9DJOOfkTlFiftjmx8iOCYWRWmCzw44EXMWdSQz2MuLXCNgetahijz6vTT6fynNMYlcQenlRc0Ebv5j+eK36jDU1z/I4W3D81M//a2fYHyl/X5eRv+rm1zkiuuKKGqpy5VS5fu28uPI8K0xBb41JsO3xpT7NraWAQhY0QADLy8DDIDYrHgAXnlRUVaYMTAhGFsUhICAhYGBBYYRAAA=")</script>
-<script>L(184,"imBiYADwQNZocgNBFL5LOW3PJxjOjBdwZhb0eFrUw2h2aLYjc+Z0meEMpZvsEfaJVlxVv/7u760pcWJJXeJvfJ6+5nPe4j0+IkEyQffewBmN9Byl50xQO4mKnSibxjpQaFz8+/If5VitIHlg2qIumo8EOK+vR5j3Io23oLkThdQ1RGXorinWM5kTy0wwkNKnrlkHqqLsS5CrdJxZaaLnCZhYOn6+l54eyfGEHr3Af5GejME8IP7He+nr9EP6GcS1ttO07DYJQ0B0VzqTvhyN6ZEA9x3UO97lY97MSL/ttV2jJG/1IS6wn3ySfuLtDLEd27Aq2U3phKWIT3iTDwqN6eLslcydpcRiyAHx5dtbk8azgamBro/vq6Som0yj6IUoEENYwiyRBlR2gawpS388V8kzQmOhIKUVYYGcs2q4MzJGfd2odTCQI6VhMWpWo4r/Uoa1MGssyLDGAtUafLbE1gKKkAMMgAEYiqGhKWCAAXr/a45PuyB4wLOR1N4OT6aHl/Q7UKWSYYoUkQ8=")</script>
-<script>L(185,"MmcC8EDWCHLEQBSds5RTudHY4ZzAkZnkaZItGGZKzBwu86bLDGdQ32SPsKWhRunXU8HP5TogqYggAP1f7+o9fZ191ed6FwhEEtV8rVqNyjFvoVCgVVSoZIJyExfqI0PhZmX7J24rrI1pXj0kLvHfEMQKqSpjOOYK/wQalH+CwCHTBEEHhKqbyuPslWIUhRD4SDKOC5fAB6aEyQkioqFqIBSrclSp4qKqGhLe9PAYV9UKMq9Az2fD7Ke+yH5lf5G4EzuPqEeBONgRPGMyqcAbgtiGPsEphwbxqPfA8ybIE2pGlWNoXR+NMn3RRwb0qVeYgXkVtuANzlik5VHtDij8+hh1UA1x7U5dgEDWOO+RMeLMEIPPkA4YYysN7BFQaDJMCm3AAuO01n3iWvcNK1C561ouhqIyU5jHsfypt25vWud2JmTYY4JuDx5rYmtFRUUZ2Fl5WUGIlZ0BTPMCAA==")</script>
+<script>L(179,"esUMYI2sseSIgTC8R5knQ1RvXksaDs2JOTM3aDyNmmXmjcyp2aEzM9MVpJv4CP4bFhLzNhZ8hRoZmWeZmyrWY+ae+WpXzFfz0jxnxFQG20E9DdF3JyC7WZi6Se5JdRTC8P3xnQ2o4+Ecws/zFkmHGo2LBNIf6DEQ/UTjT2zaTWLWc2gzR2+epXoKUaUHOYZKBawngYYJBKBeqNM8L0uVG6CNi4vAEj0xDtt5Zp6aN3bFrto1ewPxe/oN1VeCEXeIEzsyOcYuEqjH9rZdM18wEBjhipbYYs4OkaukHmLw1Zp5XzMv7XXz2d7OadVxO67DqIBP6HFV21+bDAJVZX6CRb0yz4uoj5C/2euoVNTxHNfpbEYe02PZOEIHGgOjHtYzdMeKKeaZxpcTxwNzkCsN4l1qSKgu62WTSbJIJSaQTlaUJCy7YuZZfjbj02F2lcEwE45DnYE4zMF6M0cb9WYOpzA5dQmXGgs1EnEo1dlwWAdwL+6sJzr/WFB0/7iirPMGb3ZFqymbnW67K7c64PxfRuaimnm3OhCdf21BdP9h723ikpyqpCCOTL8oOVeV7KBNcnaW42K7nqi3FhcvLv5ozww4IwhiKFw0gAenBwX3/39l2z0kmXbfxbPR25OntJ9dTDLfZLv2rSsf2w+/NpkUct0i02QyZhUyscmpM2bxTMasCZCAU8IxS+o2azDKZJGe0R5EQpkMTdZJm61T/b9mzayCPdCJW9cUxR4wEqxTPNMN6TdLdwmMcAhZoj7PNJdaPDO8vllAJsBkl8BI8swC9U0p7BMYyZ7RCXYCsy7X66VgFqzBpQbPBLUOcKnXM+cXm1nClEIzEbPwLGYhEzJh/9aTmFWPYBbvW53ObxbvgiN4U4hor2+W0EROjj1mPX5ZXYuxhHw26y4hkclqCWbFMjI9cgl3wDFmpfoUlcCp6JkRswB47wsGMAKssOeEDxpaznErms3qmlmxDifXQR9ZklkllzwbmaN+EMo6+GXRJS6wV+58yqfhzoFZ/fKdVY8qUG9vFJ7rrLske+ZMKuDlgbvUMbPW3G7+W49mlhOiZ/W3IOVRs3Q33J1XWnUJMYwKB4GLttfKjMp3rpbvhjf/oyex4khAIGwUzPLTcCdkQib8QZbJ7hRb5i7/UHTpm+BZCYeQMXJc17nWAJRprd3JCD1tPn/l/V9zrvXMerDFOecL")</script>
+<script>L(180,"rFFFthsxEAxcxK8Dq35+Iw1Y4304uUBY/1vOH5PM+MLMtApvswszXUE6SXiflnkT/sNVqurqHn1fvWLFACqyrCAL5pZ5b8+Yh+apvQAIqkLcZl1vKAKLsklIVpKyLLm1si4kRHy6d+USwUbSpwK7GMfAw0DsQVIuLuk6KfIlTW+EjiwVIevhpEZ2AGXdJtdohWpUlcpBNiZpUsoNpQuJLru6UFYypzuw5yDJSrrZIG4XmPvmmT1ij9pjw3bXCBlKPwJkHjKEja067EFSXbdHzEvz2DxMmZcpe5K+3juPc3DJPSYmjh2yolLrU02ZlEbOu/aYeUsZx8j/zp53jnyg8orPHPViUjnQGMlvmvfmgz1P8mGUeWLemIfmhXnojGyBzjzg0LdZ0+QNylI9ReY9CFVZH041AE1PhixCTnTOAQ95gEFEUEK20iqVDuJIxqlaMFb5yAT6I80A3F41OtQaENFNGgS7QClOmA6dNEyHTlwmyiMGqqqe6JwDYrJXjNglYg7O53Hxj4E8/uNEP80CFsY8Cv1QxJnYn3aQ+ZeJxXTiZcnn4h8b4PE//PMQBXrjQI4sRv6LwP44MEKeQTbLYnNhPM0PHtzzo5060GAYisEoHCSACwggj7p332pmiBLp1qVzDupXQD/NzQ5FMigjLAlLLLEshyVhieXbtK6LJZZYYklYYpkXllg2MVmtNcCSCq0lkmW6q5w9aiw6wTKtCZao9n0bqy4YZiFUb5hlXoTlCXF3xdxNCgvLUf9qbCOe79yhuf7dxXKeal5Y/lO6qeq+OV0nfT2+VqR8P/1FkdJh8Q2Ptz7YHQ==")</script>
+<script>L(181,"rJA13hRBEMWRi+yvkKg+qfGZHC5Ahjc7CiOfu8smOER4Soa7nKHnJhyBt74Jzvir/le96Xf/8IEDq1SqIqKA9GP9sm7p58QUldCn0iiagmiqOShVZoXK22tFdTlD4duTW7chZ7MVNJ8Rg8VjwzrHIJtpNQMiziu8mRZVfoWCSe7PCFapqBbQ1V3BjKkoCimwgGZ52EEvZVXRnktFpMJqkRgt8+Wcyko6t46OvJqbxfIZ0k/1m3qr3q536mugjsRWFEcGsUyyMJ2cn6FzDOqh/lpv6df6eUO/b+gv+qt+pd+3eVOZk4Yi7uKqGTWON/Iome223dWf9HP9Tj8fGd1FTyxHYLDdKTXT+ZVVqvAUdllQDdvfAIUNE1JRUM7n+Tp3KQMzzB5lMHLrIqvUTnp2MSsTQmEpm4VcIniAM8F14i2gJsdtVKOZrArbwuuHLKimqKyPOonzF1bi/qaXOS6W2L7h2Kbt+a5vDry9v9ilD876L87i/IW1uH+csM2CkAdeJstPvFZ6Xg6LzbAYuhkjdjJuf19tbWwt65AGDESCUV8OFjDqS14wYGDAxxr1JT3BqC9HfcmLBSD7UhTEEB2Ny+HjS6yVyqBnYToalYUJeAcYsIABAA==")</script>
+<script>L(182,"WsPMwABghSqypQiC4FXmJbLKN6+r2nuPrDgAXvweqZGqP274Et/iLNnhbleovglHIMbZ4LSmRGRUxoyMalcoI3fHfXZv3FNiqhjkh6zqI95RfSTK6LZqzVtt29AofH146xbSnp6Ceyxh6bEMTjCAO3XbBaDasvgzjVSrSZnH6xHZjNp2CNKygxG7lUpOWQiobiEA9Iy27flYaldUbkfEoAxMX2lDJ86B0bL9HtrHyD12r4qLxaXicnENqD2VKK/mHrHwWDAdHHTpBAP1CJu9cE9L7m3JvUf8pbhaXMamYCQqVlFCvCActl3TK+0v1S1O2Fty77vPxaU5ExM+uKcrh/ZIJSMpV7wjtlcBrTKZk2DCruouDjgji6/gmCWqOeKIhc9SIFOUmUGrdY7XII/9FUiuCGpu1tz93kibGqEw1j2kY4LEApfwwvM2Mq8colrpapvPk2jtvEC1jsq575VE+BdSIvpNLb8sAhGmMgr9MEnj1N9oh3+xZTTf8r8oi/AvpEX0xw77LCSLjRbSn2hNV1oBSBAQ5XCr52/1xLf25kADQCiGwvDl7lwEgT1ej7J372jBpEBbUZ85MPxmi8ENunldu4Rkf/2x+jZR71+qhx20b4LQemtdNb8uIPFtCmgrBYpbb+bVF+MdTCQnMn5uBQ==")</script>
+<script>L(183,"pJBFEtwwEEUDN+lsu6YEA7L3WYd2YbNl0oSZmZn5BGGGM8g3yRHSGt6Ezf561a++Li9fsuQANEGdgA/2mX1lP9iv7cX2CiAkDWWrdQYIUbCTvoNG10HlVmpTaAq+P7l6GxB26P0J+Bu4QN5FoTYhkVFuthORVobeCHuCqgSf4XSGfwBqs9tJ3YqbMUySGPwuobqKR2ioTe3mQp0EsdkDmw4RVpmdOyjbAPa+/Wbf2ReAsCJlgQoUIEOOsK7UDWxCIp60V9rj9kV7hshPjovVQKkZ15hdO8fgDfvZvrDvx8N4SGc6gVbuS3bApk0Iw2D7SHwAjKuKVJTS2H0TyFD0XW3wm11VdQjHlKAZckJJ7KEcIwfAbeaOPbrJgIK9mubCXiCH4zo9IrudnmNrShgFMEy2axNPfsZ7ySnNKTm0aOPqn3Tc+2Of7PAu73mi35M95Q08OfMP/qGtmrf9f/vft1d/236+2z30kE10AiWKX+j2T3R9JBPyRZtctHk/VlsbW8s6TAADnIGfhQ2MwDDgBQIgBWWN9DDg4uXlGllhMJoORssDUQhDFFcYjKaD0TBAyA51FgKwsEDJEQYoCgNuGGAhAtBRMWEA8SYA")</script>
+<script>L(184,"nFGFsdwwEP2TSjwbGNoPpqPBYBFhg3yWSRdmZsaBcAlhphakTlJCngwFJEbt2weC8+uWlk5RE9WCZqSfmkvmvP5iruo3xCQaYFtzmZQYMSXRYdRRI+uost1aFRLAn1f3H6M8JE/CYlfIU57sYdCSXB1EO6sU/kzHoqqk2RoPBrNTVKujkHQdGCyESGkWgCqrtKXGUtXWlGoRpeoY7TkDWqUOHwK2i/Qr/dGcN7fNPajXZ4HIhEe8xi7TDhEdzsXBQ7SHwXuqv5u7+p2jvzj6u36jf5tbViEm0cSPesUWEZXOJqcS8170CBvxUb9FxHX9S3+zgnQSBH7SC7aqOu6Zreln/cZy3Bh31nO2nxBw28O0iA62kz5FCt819ngNaNru17jbL5o1R6rqDHcUFwZ+T3FB9zrKKbJHcOiYbOYE4Lg8hPI4IcDyVkL28PoroWXXwNZQ0kIclCq1hRcO5+ACzgGdGQL9/wj0/z3QX3EDN5x6o9APJ9Px1D9zZs/fRuUAA2AgBqJokAQYwAL2qL17ZUeVD+1jBvwrXpnJgxo5w9Vw092/Ox+cwtl6OmCnIHa7dnxZPpN0dgM=")</script>
+<script>L(185,"ZJBFthQxFIYL28hlmtOn5GnPcNaA3+pK0ylLux5cJjiMcGeKu2wAS+2EJfCXjV48+b9c+7XJshaUciKpSeZpdtZ8Ma9IkExx3z1qRTi3eIgLpyrhOJcSHSo8/Hv44iKuAzXH34PLYkWsHRbAWh3dh9yOte5Dn3AcUdMWtYHmghI9liAGE5XkBrpSBtT0gKo4KFBf6SQ3SjFHkg6fABTr4QAvB8k8NO+z09nl7Br+bvfXeG2NSdjCEbRX8rAj+wM6LMDdMj/MV8w3SAik217lpZrcLzkoqTvma3bVvMkJuebbXk3slBzVdr6aV+ZjacXx0dsVs2cm4QtJd7lfRLcgjdXOVbwGVVlWcWZqpqM4PiFKxBGusCvEwznHOS/NsKxLehzOeKoGuM5w7IJzG8sCs2QTvNgND4rsKw0zTsM9ceLwCWvbtm2YG5v1f8zMzAxgQIwSFhYWdAIkCyFwAw4ODgiBG/Dy8kIJUVFRPEpkeWUhPHZ2dgZ2BgA=")</script>
+<script>L(186,"WssIoIGsERuJoTDss7xtZWZ3ixfYbnlAXmvYzNCHkyrMacN8Cc1NcoT8Mgz+8OkNRCJ98jSXU4nkrryX1zjvwmVixD1k39uaB21oDRjNE67mqMr1LYHg7fDiBLYuelj/M8uKLJn6zcAZFb+Gvuz4uDNqa45NpQRbTCj1yfVbHES9LVw1IeDcpFIaqHAgkox04btqKjmazen3EJDjN+pIfpI8lPfhJFwO17D2Q7mAPUMswbDsG9caFV6r028Gbke+hqvyRlG8UMiktTn1iWv2jNiSr/JKPsorxSR17OU587XLMQWfE2i16XP75OOaUC1Sc/HFymhU8pqOM2QzJslSLDFn0tBzpE+N2Sd7/wlBR9Rhu5ABuFQsy3DOWBdJIpbKouI14as/EssNh7+H79XLpwGAABQD0TNJFJL9R6X3Do73izskoUu0t/E1s43P0B6IQ27v6NETn/wnm1/xOivpJSHU")</script>
+<script>L(187,"OsvMwABgjSxwpQiCMHyVTSGxymbcYjicAe8308sbGFl97hHc4jgRJIq7XaHnJhyBv1dxX5366ytfpELkkiJSN9Ub9Uy9q84Rkyyg7JKyjedYdGGIIs1Fpl15eTyF8PHWXU120gVEHzAtdmy2vUMMMp4u2yAaWYl/plmRnaDI4FGOaJHycgZRAw9yNKVMKDINsGmmn5im0jLXialRtmWnCyqXIiln6dAyArKy24HzAKn76lm1Vq1XG/2+N4nAN2xBjFxIsqfXpkMM6jKYC9Up9Vq915SMkzg2RtQOmWXzA+62eq+eqIeaSYI4EGD6yPaim8l2ZwBdBfShOlttqIc19bKm3qn31boOMafwbgxD9pWYsVPbWivKjqRDWExTtPtdL1KpN8amxybkRBsGWz7bLkxBUdHLsmUeYDbDNaQsNn1taGaR9FU6s2lxjCDMpR2Yc3hsAnQ0aGswh2nUXciynZaJNvzRRUyo01CWv6j1d8Ws361m103HdEPLc203CP3QHlf3/2bSoD/p/6n9d8WtP9+zy5bJxrgaFviTYgvDYh5bLqPEpJo9qWbWneXlQ5/aqwMNhIIgCsOL2YALGMA8au9erXHAhabtarf/V+0Ris+me+tZa/0Y7b6ydkn6tn9Ye+miq98Muuiiiy66OYXQl9JF95cN0EWXJFlYhC66iFfsb8/a2VoxdNGNeFcX8XiNqOmSWR+Z8Z+3sC75eHwlch9POSM+FVev0+8zuY7pkbtOOVfEyTXOFvd5lu7pe3SBeKXI7IN2+owjewA=")</script>
+<script>L(188,"WsvMwABghayx7QZiMLyVexSodHwss12G6tThyfPcXONcxvO4CnTpglWgCzNtYbyTLCGax034mSV9lvT/C6hFJSEBfVe/b9b1c0CQNcdn1JQ/l8SQv0WdVaI0lUrlGSe+P3x8g8NBNudfz/tIhI53ERlc6qg+A+1S8RthIsoCEht3WyQLqNTYzDMV06IrZQpJzGhW8gchXM1UZdpCW/XlYMhQJUWqJnBxmflSDQdcPA/6qX7TrDXrzUZzi5kjaRTajgAkGwnhzKgPF5Gp28xs6tf6o35uqLYn29LZpU52eMA2d1c/19+amy39vqW/6K/NuqEd4dgUAW7BZ8Vk0DreqtVAwkUW2xX9rVUWoPhpo4cRZ9MtQ0KkwPgBST0qy2XcZogbxTsMMU/byAKMyYNJVl8DTkyzAYfG/a7hLB89vmPLN3TFOdsKuCb7mUpN4Pi7PhOnO5xaPjiQgn+cSMGfj3Qt8siPncB3/SgOY3dvBfcfNLu7mg9rAQr+cQMK/s12H+2diS66GP1i4mxnosPTAib3hjn+/jSyouXliz9am2sDgKEQiqI38ugoGTezx93tfBegQBK4+/3pnKRnk5a8GVO1j/l6mBlY2Pd80Qw+0A6+Uj/+Ev3YiMjz+QC8pSX84P7gfwU=")</script>
+<script>L(189,"rJA1uhRREEaRnRRpPWmXEAsJcWu5wzS0vHH7noc4pEiIu+sabu+EJfDf8QRntORUnZl6tHvHjgHlQSbIJ3lDfpWf5EdiEjnyI0VaQRwFTSRBnmRBqlpZcT5B4dvda4psJH3MnnBZc1h3TzHAqFrUAVTSAt9MnSC9QP4yT1b4A8qKthKqjlqxIkRMvgc0SRFoTGFSZGotVYq6aDSJMdLKm0GSKz4vOnRqFUFaNBugTpC8L9+UG+VmuVVeArHHDfAUxNoyY9vBVp1OMaibYLbla/lRPldU7MZmFE2ofVWYxhzO8Fy+G1HCDV0jIB5CB3qiMWJuy6/lpuprIZ6Vcf9Q0RB0CmdYCerD3zagAp8aO2yjGiO2lU/XkQXk5600XeUJtMzOGNIxMEYGpO7f6CT5OUKhmzSQdgmKIeeyq7gM2fKihaqoJ0WsEnNyew3VKiqr8ybtb1Ta77qMRc3ULE+3LcNyPcczpm7rL/6lDfX/MWt/o9b+/MIGxpanKpPtn6h6Y5XJmtpvz2T6TKavrp5a/d7uXBoAEMRAFJ2FkZEn03+Zx8zMbyGRnxmJ7fZjIe7qb5gPEkPtf2SDn4GjkH7Fr0ocgUOC5OIUHIUTeZ+9Oa5v8CdzMeSS3efqe70rAg==")</script>
+<script>L(190,"imFmYACwQtZYUwRBHL/KvkKifvta1jM0gwPgIysNLeuKu0OOpWS4yxl6bsIR+M98mqHtXfUrXZGLbJtaFB6Hd+FteJ2f2V1i1HaQ7m1HQ7yTaIxP5LSNTK6y/rSG4Mezh1/wHeklPBwVNSZrrMKPM5BJzw9BdIz3uYNZZM5Qi7MNH60VWT+F1ZoGPvrtdkqtKlBt8BCMYu1t7pc6ftgejQFZP3HjSDs6fg4Wxo9HUB+l8Dy8yy5ml7LLReI7alElUpyY4AxuDk6GdJyBehy+ZxfDW5w3wufwMidj3oiq0QZ5aLJcmvYa/ATYpVL4WApvwpfwMnxYMxAxZodYwR/2o3Zpd6m9aI/oOKruR8MioxV5nECwIE7XeoOlGvhG1HITY86xNUzAl1qnqkxIVltjVpS3fDTTrksQzDU80xzPPkBVLtBquZrDFiIOCfXbQ+3XmrfWcAFZD8pz26PJvw0nfzeeKouKqDZlraqqjWa9qbbi878pV8i1BP5TfPnXCcg/6Pjxcz/bqwMMBmIgDKOhCaCA3P+qlWpplxE6xYT3YP0CjI9tF4OjteIGMX3pS19f4+97uT+9134v+tKXvtAX+pqzVF/oC33ljSv0NdeYmb5615e+Nltf+D+ir1MR/Zvib0I+MPuwXa0vxod6O4a+9HVL6JG2eH1xZ3f+6dWdvT4A")</script>
+<script>L(191,"pJE1vhsxEMYDF/FvApUeSOvFLpwqBwgb5HizIDOGmaFKEyrThRnOoL1JjvA+PWayvTQzf31Db3fv2DGktJBICki/0B+yp9kdYiRT2McLDYnvUqEFo5CGSSE2oURdDOH4/+bZXZjNcICzpyzmMe8MA1aqqgbClVjhzahbiCMKJtmcQDCkRHVMuqqqmfM1KcsUeCDDGB+cUTFUidGkRBbKqguoohqy2aIzl8HHqtVE8BTpd/prdi27nt3IHoHZU/T8giuI8UkGkaPtBp1hoJ6DeZLd07/0P0NV8rIi56mDMo77M9wr/S+7ntM/cvqz/q0/6O/6g+FFQTgC/DR+QjVlbn9O9mWTzqDbWqExXcyQFJ4GmYS3PD2P/Mw8KEjbcXyZzSE2s+cRi/EZZEhmxM1umF4gOHphE2aPkAAcH7fNqXHbsAk8k+PcRkg2QgUd6/KCOCqYFeeoxdqE+CTExcy9IO/Mq8PIz+2Qw1uFZ0k+ez6fYHyz+ZY2Y6+XzRrneW77wrEt2/Ndf6FbsY1uxQjdim10K0bvdmqxtQwMDKxIgIGXAQKADFZsALu4KCtEE5gDYoPFRIEkCwMLBCEAAA==")</script>
+<script>L(192,"ms/MAGCVrBGtBqIwzFoO7TyJS4dugA6PZ2DkuuIN7gugpcPdtjBZCSyBf5536NXkP1/ON7ZvSSqTFaVkHpo35pP5aJ4To0ohOdYf88GgErgvshGCTHGZCVuW+hxH8OPJg2/f399HMuQLNDnhsYjFpxjIotUDELXQ+Gc0zcR5StfZdo90SVJPrNdWbINeVZWURkC5wIXDKOda2qZU60E1HAEa6amiUxdBCz0aonSCzFPzprvSXe2udXdA7C/i0HczYs46Q4uj4wGdYqAegrnX3cD0vlqq9quwXN+mDlZCzDe5x1iC5+adeW4pJ8e7JrYBHZlXQzqFufWywYZ7SRq/tuYiLTdmH7DQzp5SNRbiIttG1ncQB7iziSzJrulwylVDCGYcTWlGENhnVgPm4OuuBpaWyNZXQ9SqAdelvXG3F9VB2iK5uNfn/6XP/22ft+r4TpC4YeAFcRIl3o7f/Yv5ujvz/T9+/y/9/l+tN4x7joD3Gz7r2nLu+pxgV4jCz9XWxtaysrLyggEDDLAiA15WBl4UEVFWUZhChGJkERYghDCAAESDZdnAACsDzgYA")</script>
+<script>L(193,"nZA1vhRBEMYHjdjw5fsrJOonoysXwD3Dx6dhZnrWDY04AO4ZKe5yhuYmHIGv13B77V31Lz20TtNGlLtZSHWSl+RLYhTmeO8IgzhMRIy/77YhcHOeualSZ+I0h+Dzg4dX8W3xIWyP2sxi1eMMmJ+IJtRRKnAz6rnpGaqvsJmD+ogy0YXJRAMHRRgGVDeA8hQPnZHHRaacUiSaYasNKAvdQPTo+DnwqWi3oDxK8qZ8Jj/Kd/KtfA1ms+ParlUltsLg43DB87BFxxm4u/Ljp4vyOc7LYB8rNqh61drKlN3bGQ7TcMLeA3WpLF+X4fudfCxfTXjdw4ym/D7RCsvbyuFABUDRhdscpzQigVMhK5AG47aYk7ZQPe+k6Tk2QXTlZ4LgjTlBRqQ63erxXPXd7fMWvn08C8Ut2Wy6FZ1BtrLkQBc2uQjUx7Bn7dYhTiA6921Aa5UBrX8PaC7plm7XDMc27WqtUjPnCZirqNj8fcWrS8BaZQLWf7X8+Dlt47qN2L+ZWqlU0jRtARtf7N9MbaEEZjqmsPL67ev7sQnjCw==")</script>
+<script>L(194,"0mBmYADwQBUHEUQxtJdwXRlF5oY2wA3/7Nhnv+DufsFPeAm4Sw1/OqEEkrXxvDyZZAkUkxEEYC6zI/OUbWX75tPcQw4ihWjPpE7wu8SmsWCKSyaoJfUYR+Dv9vgdyym+iA79Xg7PwRzSSqmexHYsNL5zMMdEGQIrVzcIlkDqWQpN9Tjpx6MohMBFJhf4YedglGtJniBYOYLBFSQJPT2FSD+YC/NrXiv/2OQz1uoyyFk5FPWWuYLBHDJOsvXssDLJL7HC1shiVo3VEQmxUKWdmS9zb96qVrEVWl6d1L0QTcEgDjPOJiuxS6DxST0L0bAyrlsdFwI1I8RKrk6xGhQb6U6VsgS0wak5rmifbJ5PYTkPGECagp+z6SauRMQqtGAnmuQ6pMKv79BGNEXkf7XIthkj2WZIgm3GeqYI+0zx2WesZ2hiaGppZGZqbGphaW5pDLffmAzfGpPtW2MyfGtMDd/G1rIiAV4gADNYWOBiDFAgCkJAwAIGAA==")</script>
+<script>L(195,"usnIAKCBLBIajKEgzFke27q3O/QC7PBfUhoawd3d9QBlxxJ3OUNyE47ApPLrm5kv9tqWSXmSUYnMjT02D+aeIsQUdC+frqAOvBkIT3HpCRdJPc5h/NUuapDTfAljB9KRbKQwFAEWVPQU4rLQ+Edo3hNVKiUirQlKyyT1HAMxPc+lm2CCsZBKGaBcoEhGyOdauklJeFXmEObR0Cr+Qs9Mwx8gc2te7IHdtueI21mhkEl7FElEMLgv8ASbpqEIqEu7Yc/sgfk0v44rZ1giSDS5TibEYgOrmS9zbx7Nj3kH+u7QsJBNpFpT9nLVnPC6Tr6Ze8ckfdzlJtOzyMCgAxPeVH2Ty6TxTSBNwQ2bPcqh9qikZoVYjTSQJIYnGgjqtMMdskwzjSapMYKxwKchF1FOOC6WjaTc61gJJwFBE2yK69CJ/5nV1sbWMkCAKAMK4IUhViAHRLKCgSyrLJANE0QgmCFghOCJiooyAAA=")</script>
+<script>L(196,"imBiYADwQBZpUgRBFL5LsE36K2/ZoRdgh5dk01mW7YqzxGGF79jiOnKGqJvMEeaVTXlE/PVnfm9HuZ9JGhC/4sPiPh/yN/7F/0iQzNG9NPanU71CGfpz1H6uMj8tp5mOFRpHn158RjlTW0iumLZwhHdNgAtHeor5MNV4C1r5aUIDQ7SGwY4yvZQVsSkFYykjGpgOUJWWX4ICpbPSSnO9ysFk0o+qvQz1VM7mdO0O/kv1fAbmCvEn/lXcL54Uz0Gc6vmeZfdIGAKii9Kfj+R0RtcEuNegHvFP/s9fSzLqhb3AaMhzI4hr7C3vFc/4e434htPKzko/aUS8x1/5T60xA5zDhrmwkVgMOSC+ans70ni6mBroRvg+SYoG+SJN74gaMYQlzAZxobJrZEdl+rOVym8RGmsFKW0JC1Sc1cFdkhnq00anj4GcKg2L0bHcNn7zTrtM71hkWGOBag0+W2JrAUXIAQbAAAzF0NAUMMAAvf81x6ddEDzg2Uhqb4cn08NL+h2oUskwRYrIBw==")</script>
+<script>L(197,"PJFFlhVBFET7sJJ/HjJK/ilrneGsAS951Z10ynfFZYTDCJ8xxV3WkLUTlkCUUR4vbkQZ71lZWZKJNdMWuVfFteKR+0mC2EAfi7cVQ6TxCCo2Useq9LS9KDH4+/rNbcihXCB8OgzEqvCjswJgumMHAHJlcRY0jdUubXmirdhakrYTroh52dBjzmjLXwMqVXklKJFWl7Ugx2YUSwMutwMejujsZUSUHQ1hnyb32n3GY98tHoDYG8VhFEQkPIGO4xyPdngwpLMC3BP3x/3E/sG967hvneI2rv4U14sbZS6POOegyZ3kOOsc6OCuqo4+cz+L++5DCfJG4oVxAx7meLct/+neua/uXcn4Cda8YY7NGQ9wVlAvHlSPvCSLox/C9jDOINb+fzraMmOlLosa8kQowobxI7St1cySyh8ynEqzTRjM5BBygcteDYbd1RrVGBz0uutweCAterzuWvtD/H+rhdljaEGWRRaoFuGxJ7aWARdgAQIsJJmAFQgIkPgBLxiAKQiHKDNh6hEkDIiKYrGEdDNleXllIaZBSPIApjuxRwkYMDOzIAGYKClyCIBqMqXmAwA=")</script>
+<script>L(198,"PNA1uhsxFAVgf1nKTav4GwxMFyzDzAOyrSGZmdowM5Upw7wJeSV5S3hn6BnnXv2ic2JXrTaj1E04OaQ+qs/qj/qrPhMjnqJzhrvNQRyj9N0+ajcViZuVPJGhQGPrw7Pb/38/QKcnpljjiqEzi+nGNQbrt2QXphFL/DMauXFEjsaqVZwZJXLIczHJVmhzHpCjW6Aizp4YeUIm2bLU4y5I7Eacri1gY9nvoX+F1Af1Y7Pe3N1kh9jdsPDWiGkMk49xt9/i3R5dY3Cvoe6of5V093uat7+UF0TarBjIffU1IxzEdEtyiLtRIZ6of8jpF1KC0T28G6U5OuFYBXdvu938eDOS+D2AUQ3dAM/mTjzkpIh2wQqjMYNZhYFHiAWZURZ7b4TzERpj0UM5xWM7d0bdZnYmE9R7tPp+DPCukFhFq1t2lbm+qLbRje2Rag9YE6pF+OyJrWWAAVZUwIAE2GCAFRtgQAW8qACoQJZVlkGUAYhwAQxzQBo5OaEmMMAYKIbD1KEo5WSASwIA")</script>
+<script>L(199,"MmcC8EDWCHLEQBSds5RTudHY4ZzAkZnkaZItGGZKzBwu86bLDGdQ32SPsKWhRunXU8HP5TogqYggAP1f7+o9fZ191ed6FwhEEtV8rVqNyjFvoVCgVVSoZIJyExfqI0PhZmX7J24rrI1pXj0kLvHfEMQKqSpjOOYK/wQalH+CwCHTBEEHhKqbyuPslWIUhRD4SDKOC5fAB6aEyQkioqFqIBSrclSp4qKqGhLe9PAYV9UKMq9Az2fD7Ke+yH5lf5G4EzuPqEeBONgRPGMyqcAbgtiGPsEphwbxqPfA8ybIE2pGlWNoXR+NMn3RRwb0qVeYgXkVtuANzlik5VHtDij8+hh1UA1x7U5dgEDWOO+RMeLMEIPPkA4YYysN7BFQaDJMCm3AAuO01n3iWvcNK1C561ouhqIyU5jHsfypt25vWud2JmTYY4JuDx5rYmtFRUUZ2Fl5WUGIlZ0BTPMCAA==")</script>
+<script>L(200,"UmFiANBAVmlQw1AUZi2X1zBfm/F5nCXgDqGaWjpuuDu84rIB3GUN6U5YAid1ufKfk+Tu2VEmUo9GpF8Vt/QX/Uu/J0ZehsrY8xA6Yo5YZDIViemkKpIo/Hv1+AXSmdxCfKLHOOucYsCcUE3R9hOFP6OVSGIaWawxGO0oVUtIQGyMPvc8l0YdkDJBYDM6J5XZ0AlKPeGqFSBfTb3ZnE5dAJ+o+QzNE6Tfmt0W94ub+guYvb7lWNwiZjF4jJW7oVMM1Cv9F2f6W1zRP/V3w3HBe5zX3IH5VOberEKfFpeLe6XlIwO6A8/xOzV4RGYBMBwxF9NyBztS+HK0LVRdEzdDoFG2SJILrEKM3m4QxLxCdmTmOlvBmFBYS5jSFmFeca1uRabI99koe1Op4GG1eDNW+0KzRuf/yLDDBNUOnFbE1rKy8vIiYzFRMVEgEgMA")</script>
+<script>L(201,"pFA1mltBDA5cxJ8ClQyjeVyGzxA2++Gs2YHFMpx04TLQhJmuMHOTHCGa5SZsP5L0j364unvHjgtQ1PM2RKBv6TdmSb/Qn8w1/RoQ2gV3D/Iw46JZH3FVL+K8bst2rpKYG98f3njK5TA+zytOCEJHohOcQkY2e2rAiE6m+I0wrWcpRDXc2BFdgFxNLPHqhHfMtdstiFyGxhl/CIRGrHK7F1rtYXswglPzDMvUaMi9E6AfW8Fm2ayYK3x+TzOo17waoKghnz0yHsApZNQd/VV/M5fNin5e0u9L+ov+apYtXtapSYxfhR9TLGZY2l8q1LANp9jBXH2wSnQBlLWGVEPidssW/Mk+XesTomKcZfO4BiPeJtdREolWi7o1a+MbTuOiC9yYxUMuZ8AsFlhxLdSprC7MuVWrSB61B7GyQVRoIz7B3R6P57fzkf+PhBT8MaOsCEe4IXmudIPQD+WmAv9fHAfbHf8/P/n/KICCf8jcReGjWGckFHz9gvH8OqOHFKLYTidoi48qzvz8qfkf7daBBkMxDEbh2pICef/XXSFgoTNpb8T5sP0A3dm9qvjZKEnRpCAoWB8FKejfu3WTgoLVUBAUpKCPaFGQgnFC1n5VKdj9f/AQb0RBClKQgrlZz667KEjBBuby74r1L3j+d0FcK+9NQ8GOBW1OG+AZRPZtznSxCvc19LpxQ/wjmTnJ9v4ix3AKTpHrtUjgAw==")</script>
+<script>L(202,"rJA11lRBEIUH28ecQqI6c56OZVhOjDejzbT87jIZ7hEOESHutoV6O2EJ3FHcef5ufV1fn1Kbcrllcso2qEpyW17IW3ksj3pvYmo4pPsarjWrHTHV1Az+ldNWmV7V+uMawYfbF+8R07ReQpMDJQ4jLh5icLW2n0K9aTzeTPPKdKga8KhDdZmsn8OaQQUdJhqNOlVjoNrgI2Q6pr3tdaVp5+fp0Cog42emkRwguSvv+xt+QExbIxXV4oQ4YCzbpWodOsRgLmXd7Hx2Ul7Jux7VTHAGI6phzOIAuyavs/PyKC8v8vJaHsj77EwPb5QrSazGuOrkd+RNozU9WHSljz6XB9903rvYAHOIaUJN9Xe7TB7PELUAaR3fKYfhYE5UdbPGrPKICTgeMhH4eIAsU2/20/PatQjBgkZXWiAY+lxUSDkppD3WIgkKCSqNKe3r/Z/R8EOkbSSrI1vyF7b0D21xIUzCtBIV0zgtV0qVeGyHm6OhPWT0/Q17AHeZo/9gL/6FvfiHdkz60Gpu8+bNuS0fhwZ4eXlZGWBgOMsiAB5ZWSBkYBBFkkYnwEAUCbBgAQA=")</script>
+<script>L(203,"0mQGtELW6FrEUBgetLslGzi05/mfyO8lsgI6fHwCI9fdGpyOCu9ocYc9ZHbCEvhyg7vceL7zJkeCYIXqsEppTPZGu2kf2IfElNa4H5wOI5zjcBaXsDZVWDpT1ZwxEN7dvbeJ64xZxttjQ+5y/wQDi4tmGuasbLAzLYTlWRoL/vjBeIWqZh5PvAUfTKZpQmMF1JQ4SKbINJX7lGbSkE6sgSmb2RkIx8jeRYRv2/P2RbvZXsXz/cmwJ1RILBgvjxRpWdIJBnjDvrZP24v2rX3hsHQ4EPojdrAMF2Y8dg3YA/vcPnCQjNCzD9DhpRQMcpoMp7e8r1CDVcImoCY491n7rGlcz5XlGntEsPiEKFYsPbJCrpAzC6bOCcKimcF1ieBgi5OdHotOz7EVFNFRPZjSadMk7qY/1lJCLaCsfelO/ZM79efudEd2ZW+k+j3dG44GI/3Jff8fsu37bLfLvfon9+qvin1iLdiDFny/TkwEmH79qO/d69dvmAANy3dtnxtftt3B7t2YH7fd7wE=")</script>
+<script>L(204,"NJBFutRAFIWRnVym9fUXRTJnBTDC4ym6pF1xm+Awwh2G+HPZQmUnbwnv5FV3/J7z55p/9NChOalY5hSR+WH+17fMf7NrftX3zS9ilCvoZ4e9gcgRpfEAYay4jEVjSn2VQ9j78Owzwj6fIcv5EyxgrneRgUsr3YNfCK17AMaxaFPksGWGaE5Sj/CPdZChk+cZRS5QLuxHwrVsslI/j0GIuJ3TxetAhR70oZ8n88H8Mtv1A7NW36ofgTkWxidiH7TDkOBMlQtBFxnA12bHrGAsIKfixDl+com0ubLES7OJZKuWcROcxYI5Pc37dBFTdeLeQeE5aTxdeA7UDN8h8xeDU6SGQlxnlnGQwbMMeI+5FplTs8z+mKuSIEx4H+EEnx1wTitkLm6vFTa0hOa0Anh5j2u7GbtNF1oF8/p+J2SAwWAMg9GPLAEC6DVG2zVrD7Oj7O5TnaoxTf9HolDPy2qriy0d2KrTlu/xEUtLVnKp7dnytNuFVnO0eu3n7Tbb3Zd+vQEFQESgPegDVR1rwMzgPegzvgUNWBARQG7y//WDdr77Aw==")</script>
 <script>L(-1)</script>
 </body>
 </html>

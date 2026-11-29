@@ -3,12 +3,12 @@
 // ещё дальше — туман. Участок с домом (плотный World) «вшит» в начало координат.
 const TILE = 64, LOD2 = 256, LW = 160, LH = 128;
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18);
+const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
 class Land {
-  constructor(seed, lot, pal) {
-    this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
+  constructor(seed, lot, pal, opt) {
+    this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536);
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
@@ -21,9 +21,16 @@ class Land {
       bark: b(MAT.wood, '#5a3d28'), bark2: b(MAT.wood, '#e6e2d6'), leaf: [b(MAT.leaves, '#3f8a3a'), b(MAT.leaves, '#4f9a3c'), b(MAT.leaves, '#2f6b3a'), b(MAT.leaves, '#6bb04a'), b(MAT.leaves, '#f4a6c8')],
       flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.plain, c)), stem: b(MAT.leaves, '#3f8f3a'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
       metal: b(MAT.metal, '#3a3a40'), glow: b(MAT.glow, '#ffe9a8'), wall: b(MAT.plain, '#e9e2d2'), roof: b(MAT.roof, '#6d4038'),
+      // природные зоны
+      tgrass: b(MAT.grass, '#3fa83c'), agrass: b(MAT.grass, '#9aa843'), pgrass: b(MAT.grass, '#86c765'), sgrass: b(MAT.grass, '#b3a94a'), wgrass: b(MAT.grass, '#4f7a3c'), myc: b(MAT.grass, '#8f6aa0'),
+      sstone: b(MAT.stone, '#c9b27a'), mud: b(MAT.dirt, '#5a4a38'), ice: b(MAT.marble, '#cfe8f4'), swater: b(MAT.water, '#4f8f6a'), cactus: b(MAT.plain, '#4a8a48'), dry: b(MAT.leaves, '#8a6a3a'), dry2: b(MAT.leaves, '#a8a04a'),
+      aleaf: [b(MAT.leaves, '#d9772b'), b(MAT.leaves, '#c8502c'), b(MAT.leaves, '#e2a33a')], pleaf: b(MAT.leaves, '#f7b9d2'), tleaf: [b(MAT.leaves, '#2f8a3a'), b(MAT.leaves, '#48a040')], wleaf: [b(MAT.leaves, '#4a7a3a'), b(MAT.leaves, '#6a8f44')],
+      sleaf: b(MAT.leaves, '#7f9a3c'), snowleaf: b(MAT.leaves, '#eef3f7'), pbark: b(MAT.wood, '#8a6a44'), cap3: [b(MAT.plain, '#d83a3a'), b(MAT.plain, '#a8683a'), b(MAT.plain, '#9a5ab8')], gill: b(MAT.plain, '#e9dcc0'),
+      plank: b(MAT.wood, '#a47b52'), rail: b(MAT.wood, '#6e4a2e'),
     };
+    const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // трава по зонам
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
-    this.T = new Terr(this.seed, lot.sx, lot.sz);
+    this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     this.fogR = store.get('fog', 900);
@@ -92,7 +99,7 @@ class Land {
     const h = k => hash2(i, k, this.seed + 300), sd = (h(3) * 1e9) | 0;
     if (h(1) < .3) { const kind = SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: 1, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1 };
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: 1, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
       const plan = genPlan(P2, sd, i & 3), sx = 20 + plan.W + 1 + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
       s = { i, shop: null, P: P2, plan, sx, x0, box: { x0: x0 + 20, z0: 32, x1: x0 + 21 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
     }
@@ -121,6 +128,22 @@ class Land {
     }
   }
 
+  // блок поверхности (и this._u — подложка): зона b, горы m, лес f, высота h, уклон sl; rk — скала, sd — пляж
+  surf(x, z, h, sl, b, m, f, rk, sd, lod) {
+    const B = this.B; let s, u = B.dirt;
+    if (rk) s = u = B.rock;
+    else if (sd || h <= WL + 1) { if (b === 1 && h >= WL) s = B.snow; else s = u = b === 7 && !sd ? B.mud : B.sand; }
+    else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + (b === 1 ? 40 : 236) && sl < 3 ? B.snow : B.rock; u = B.stone; }
+    else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
+    else if (b === 2) { s = B.sand; u = B.sstone; }
+    else s = B.bg[b];
+    this._u = u; return s;
+  }
+  // цвета огромных и обычных деревьев по зонам (одни и те же вблизи и на дальних тайлах)
+  gbark(t) { return t.b === 0 && t.kind ? this.B.bark2 : this.B.bark; }
+  gleaf(t) { const B = this.B, i = (t.seed >>> 3) % 3; return t.b === 4 ? B.aleaf[i] : t.b === 5 ? (i ? B.leaf[4] : B.pleaf) : t.b === 3 ? B.tleaf[i & 1] : t.b === 8 ? B.cap3[i] : t.kind ? B.leaf[3] : B.leaf[i]; }
+  sleaf(t) { const B = this.B, b = t.b, k = t.k; return t.palm || b === 3 ? B.tleaf[k & 1] : b === 2 ? B.cactus : b === 1 ? B.leaf[2] : b === 6 ? B.dry2 : b === 7 ? B.wleaf[0] : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2]; }
+
   // ---- генерация колонки ----
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
@@ -128,24 +151,21 @@ class Land {
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _rk[q] = T.rk;
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand;
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) wet = true; if (T.pool > pmax) pmax = T.pool; }
     }
     const top = Math.max(hmax, wet ? WL : 0, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
     // поверхность каждой клетки колонки
     const surf = new Uint16Array(256), under = new Uint16Array(256);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-      const q = (k + 1) * 18 + i + 1, h = _hs[q], m = _mf[q * 2], f = _mf[q * 2 + 1], x = X0 + i, z = Z0 + k;
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k;
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s = B.grass, u = B.dirt;
+      let s, u;
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
         u = B.stone;
         if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
         else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? B.line : B.asph;
-      } else if (_rk[q]) { s = B.rock; u = B.rock; }
-      else if (h <= WL + 1) { s = B.sand; u = B.sand; }
-      else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + 236 && sl < 3 ? B.snow : B.rock; u = B.stone; }
-      else if (f > .45) s = hash2(x, z, 77) < .12 ? B.dirt : B.fgrass;
+      } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
     }
     for (let cy = 0; cy < LNCY; cy++) {
@@ -154,9 +174,9 @@ class Land {
       if (y0 >= top) { col.ch[cy] = 0; continue; }
       const a = col.ch[cy] = new Uint16Array(4096);
       for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = _pl[q] || WL, s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i;
-        const deep = u === B.rock ? B.rock : B.stone;
-        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? B.water : 0; }
+        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], WL), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
+        const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : B.water, ice = bi === 1 && !_pl[q] ? wl - 1 : -1;
+        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
       }
     }
     // запись в пределах колонки (soft — только в пустоту)
@@ -184,9 +204,36 @@ class Land {
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
     }
+    // --- настил от задней калитки: мостик через реку или пирс ---
+    const wk = T.walk;
+    if (wk && X1 >= wk.x - 7 && X0 <= wk.x + 7 && Z1 >= wk.z0 && Z0 <= wk.z1) {
+      const hAt = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1];
+      for (let z = Math.max(Z0, wk.z0); z <= Math.min(Z1, wk.z1); z++) {
+        const hd = wk.head && z > wk.z1 - 9, hw = hd ? 6 : 3;
+        for (let x = Math.max(X0, wk.x - hw); x <= Math.min(X1, wk.x + hw); x++) {
+          const h = hAt(x, z), edge = Math.abs(x - wk.x) === hw, over = h < LG - 3;
+          put(x, LG - 1, z, B.plank); for (let y = LG; y < LG + 10; y++) put(x, y, z, 0);
+          if (over && edge) { if (z % 4 === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.rail); put(x, LG + 3, z, B.rail); if (z % 8 === 0) for (let y = Math.max(0, h); y < LG - 1; y++) put(x, y, z, B.rail); }
+        }
+      }
+    }
     // --- огромные деревья: ствол + кроны из «макроблоков» 4×4×4 (80 см), чтобы листва была крупной и лёгкой для отрисовки ---
     for (const t of T.giants(X0, Z0, X1, Z1, [])) {
-      const bark = t.kind ? B.bark2 : B.bark, lf = B.leaf[t.kind ? 3 : (t.seed >>> 3) % 3], th = Math.floor(t.H * .8);
+      if (t.b === 8) {   // гигантский гриб: ножка и шляпка-купол
+        const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th;
+        for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
+          const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
+          for (let y = t.y - 3; y < cy0 + 4; y++) { const k = (y - t.y) / th; if (d <= t.r * (.9 - k * .25) + (k < .1 ? (.1 - k) * 20 : 0)) put(x, y, z, B.dot); }
+        }
+        for (let my = cy0 >> 2; my <= Math.floor((cy0 + hc) / 4); my++) for (let mz = Math.max(Z0 >> 2, Math.floor((t.z - rc) / 4)); mz <= Math.min(Z1 >> 2, Math.floor((t.z + rc) / 4)); mz++) for (let mx = Math.max(X0 >> 2, Math.floor((t.x - rc) / 4)); mx <= Math.min(X1 >> 2, Math.floor((t.x + rc) / 4)); mx++) {
+          const ex = (mx * 4 + 2 - t.x) / rc, ey = (my * 4 + 2 - cy0) / hc, ez = (mz * 4 + 2 - t.z) / rc, d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 > 1 || (d2 < .5 && ey > .22)) continue;
+          const id = ey < .22 ? B.gill : hash2(mx * 5 + my, mz, t.seed) < .14 ? B.dot : cap;
+          for (let y = my * 4; y < my * 4 + 4; y++) for (let z = mz * 4; z < mz * 4 + 4; z++) for (let x = mx * 4; x < mx * 4 + 4; x++) put(x, y, z, id, true);
+        }
+        continue;
+      }
+      const bark = this.gbark(t), lf = this.gleaf(t), th = Math.floor(t.H * .8);
       for (let z = Math.max(Z0, Math.floor(t.z - t.r - 3)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 3)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 3)); x <= Math.min(X1, Math.ceil(t.x + t.r + 3)); x++) {
         const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
         for (let y = t.y - 3; y < t.y + th; y++) { const k = (y - t.y) / th, r = t.r * (1 - k * .55) + (k < .08 ? (0.08 - k) * 30 : 0); if (d <= r) put(x, y, z, bark); }
@@ -200,23 +247,62 @@ class Land {
         }
       }
     }
-    // --- обычные деревья ---
+    // --- обычные деревья: вид зависит от природной зоны ---
+    const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
+        const k = (y - cy) / ry, rr = cone ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - cx) / rr, ez = (z + .5 - cz) / rr;
+        if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
+      }
+    };
+    const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
-      const R = RNG(t.seed), pine = t.k === 4, lf = B.leaf[t.k === 3 ? 4 : pine ? 2 : t.k % 2], bark = t.k === 2 ? B.bark2 : B.bark, tw = t.H > 24 ? 2 : 1;
-      for (let y = t.y; y < t.y + t.H * (pine ? .9 : .65); y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark);
-      const rx = Math.max(4, t.H * (pine ? .22 : .32)), ry = pine ? t.H * .42 : rx * .8, cy = t.y + t.H * (pine ? .55 : .72);
-      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(t.z - rx)); z <= Math.min(Z1, Math.ceil(t.z + rx)); z++) for (let x = Math.max(X0, Math.floor(t.x - rx)); x <= Math.min(X1, Math.ceil(t.x + rx)); x++) {
-        const k = (y - cy) / ry, rr = pine ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - t.x) / rr, ez = (z + .5 - t.z) / rr;
-        if ((pine ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf, true);
+      const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
+      if (t.palm || (b === 3 && k < 2)) {   // пальма: изогнутый ствол и веер листьев
+        const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
+        for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, B.tleaf[i & 1], true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), B.tleaf[i & 1], true); } }
+        put(X, t.y + hh + 1, Z, B.tleaf[0], true);
+      } else if (b === 2) {
+        if (k < 3) { // кактус
+          const hh = 5 + (H & 7); trunk(t, hh, B.cactus, hh > 9 ? 2 : 1);
+          if (hh > 6) { const s = k & 1 ? 1 : -1, ay = t.y + 3 + (H & 1); put(t.x + s, ay, t.z, B.cactus); put(t.x + 2 * s, ay, t.z, B.cactus); for (let y = 1; y <= 3; y++) put(t.x + 2 * s, ay + y, t.z, B.cactus); if (hh > 8) { put(t.x, ay + 2, t.z - s, B.cactus); put(t.x, ay + 2, t.z - 2 * s, B.cactus); put(t.x, ay + 3, t.z - 2 * s, B.cactus); put(t.x, ay + 4, t.z - 2 * s, B.cactus); } }
+          if (H & 2) put(t.x, t.y + hh, t.z, B.flower[3], true);
+        } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // сухой куст
+      } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // заснеженная ель
+      else if (b === 6) { const hh = 6 + (H >> 1); trunk(t, hh, B.bark, 1); blob(t, t.x + .5, t.y + hh + 1, t.z + .5, Math.max(6, H * .42), 2.4, B.dry2, B.sleaf, false); }          // акация
+      else if (b === 7) {   // болотное дерево с прядями
+        trunk(t, H * .6, B.bark, tw); const rx = Math.max(4, H * .3), cy = t.y + H * .68; blob(t, t.x + .5, cy, t.z + .5, rx, rx * .7, B.wleaf[0], B.wleaf[1], false);
+        for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, B.wleaf[1], true); }
+      } else if (b === 8) {   // гриб
+        const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
+        for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
+          const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? B.gill : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
+        }
+      } else if (b === 3) { trunk(t, H * .85, B.bark, tw); blob(t, t.x + .5, t.y + H * .85, t.z + .5, Math.max(4, H * .26), Math.max(3, H * .2), B.tleaf[0], B.tleaf[1], false); }   // высокое дерево джунглей
+      else {
+        const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
+        const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
+        trunk(t, H * (pine ? .9 : .65), birch ? B.bark2 : B.bark, tw);
+        const rx = Math.max(4, H * (pine ? .22 : .32));
+        blob(t, t.x + .5, t.y + H * (pine ? .55 : .72), t.z + .5, rx, pine ? H * .42 : rx * .8, lf, lf2, pine);
       }
     }
-    // --- мелочи: цветы, кусты, грибы, валуны ---
+    // --- мелочи: цветы, кусты, грибы, валуны, камыши ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201);
-      if (_fl[q] || h < WL + 2) continue;
-      if (s === B.grass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .02) put(x, h, z, B.stem, true); }
-      else if (s === B.fgrass) { if (r < .004) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, B.stem, true); }
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
+      if (_fl[q]) continue;
+      if (h < WL) { if (bi === 7 && !_pl[q] && r < .03) put(x, WL - 1, z, B.wleaf[1]); continue; }      // кувшинки
+      if (h < WL + 2) { if (bi === 7 && r < .12) for (let y = 0; y < 2 + (r * 100 & 1); y++) put(x, h + y, z, B.stem, true); continue; }   // камыши
+      if (s === B.grass || s === B.tgrass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < (s === B.tgrass ? .05 : .02)) put(x, h, z, B.stem, true); }
+      else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
       else if (s === B.rock && r < .0018) { const rr = 2 + Math.floor(hash2(x, z, 9) * 4); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.stone, true); }
+      else if (s === B.sand && bi === 2) { if (r < .004) put(x, h, z, B.dry, true); else if (r < .0052) { const rr = 1 + Math.floor(hash2(x, z, 9) * 3); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.sstone, true); } }
+      else if (s === B.sgrass) { if (r < .03) put(x, h, z, B.dry2, true); }
+      else if (s === B.pgrass) { if (r < .02) put(x, h, z, B.flower[3], true); else if (r < .03) put(x, h, z, B.stem, true); }
+      else if (s === B.agrass) { if (r < .012) put(x, h, z, B.aleaf[Math.floor(hash2(x, z, 5) * 3)], true); else if (r < .02) put(x, h, z, B.cap, true); }
+      else if (s === B.wgrass) { if (r < .04) put(x, h, z, B.stem, true); }
+      else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
     // --- водопад: русло наверху и падающая вода перед уступом ---
     const wf = T.fallNear(X0 + 8, Z0 + 8);
@@ -293,16 +379,16 @@ class Land {
 
   // ---- дальние упрощённые тайлы: высоты и «коробки» прямо из функции ландшафта ----
   buildLod(tx, tz, size, step, quant) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), big = step > 4;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), big = step > 4;
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
-      let s = B.grass;
+      let s;
       if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
-      else if (T.rk) s = B.rock; else if (h <= WL + 1) s = B.sand; else if (T.m > .22 && h > LG + 60) s = h > LG + 236 ? B.snow : B.rock; else if (T.f > .45) s = B.fgrass;
-      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; sf[k * N + i] = s;
+      else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
+      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; sf[k * N + i] = s; wsf[k * N + i] = h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water) : 0;
     }
     _lq.n = 0; _lt.n = 0;
-    const side = id => id === B.grass || id === B.fgrass ? B.dirt : id;
+    const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
       _lq.push(x, h - 1, z, 2, step, step, id, 255);
@@ -311,7 +397,7 @@ class Land {
       d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
       d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
       d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
-      if (h < WL) _lt.push(x, WL - 1, z, 2, step, step, B.water, 255);
+      const wid = wsf[q]; if (wid) (wid === B.ice ? _lq : _lt).push(x, WL - 1, z, 2, step, step, wid, 255);
     }
     // коробка [x0,x1)×[y0,y1)×[z0,z1) в координатах тайла, обрезанная по его границам
     const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
@@ -322,12 +408,13 @@ class Land {
       qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
     };
     for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
-      const x = t.x - X0, z = t.z - Z0, lf = B.leaf[t.kind ? 3 : (t.seed >>> 3) % 3];
-      if (x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * .8, z + t.r * .8, t.kind ? B.bark2 : B.bark);
-      if (big) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
+      const x = t.x - X0, z = t.z - Z0, lf = this.gleaf(t);
+      if (x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * (t.b === 8 ? .62 : .8), z + t.r * .8, t.b === 8 ? B.dot : this.gbark(t));
+      if (t.b === 8) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .62, z - r, x + r, t.y + t.H * .86, z + r, lf); }
+      else if (big) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
       else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
     }
-    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); box(_lq, x - r, t.y + t.H * .4, z - r, x + r, t.y + t.H, z + r, B.leaf[t.k === 3 ? 4 : t.k === 4 ? 2 : t.k % 2]); }
+    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
