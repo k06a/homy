@@ -79,7 +79,7 @@ const VR = {
   IPD: .064 * 5,     // between the eyes, in cells (a cell is 20 cm)
   // a headset: the player's size (1 — an adult, .5 — a child, 2 — a giant): eye height and the distance between the eyes grow together
   scale: clamp(+store.get('vrs', 1) || 1, .5, 2), hands: { left: null, right: null }, s0: 1, floor: false, hy: 0, yCal: null, yoff: 0,
-  gest: null, q: clamp(store.get('vrq', 1) | 0, 0, 2), qa: 0, fw: null,   // gesture recognizers; picture quality 0..2, steps taken down for the frame rate, the frame rate window
+  gest: null, q: 0, fw: null,   // gesture recognizers; how fine the pixels are now (an index into QPX), the frame rate window
   boxes: [], ctl: { left: null, right: null }, fl: null, hp: null, jp: { left: null, right: null }, selSeen: false, M4a: new Float32Array(16), M4b: { vp: new Float32Array(16) },
 
   init() {
@@ -174,7 +174,7 @@ const VR = {
       s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5 / this.scale, depthFar: this.far / 5 / this.scale });
       this.dbg = { t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: '', size: '', vp: '', aa: this.layer.antialias, src: '', grabs: 0, hin: '' };
       // the floor as the origin gives the player's real height; without it the head starts at the origin
-      this.floor = true; this.yCal = null; this.hands.left = this.hands.right = null; this.gestures().reset(); this.qa = 0; this.fw = null;
+      this.floor = true; this.yCal = null; this.hands.left = this.hands.right = null; this.gestures().reset(); this.q = 0; this.fw = null;
       try { this.space = await s.requestReferenceSpace('local-floor'); } catch (e) { this.floor = false; this.space = await s.requestReferenceSpace('local'); }
       // a controller with a stick: its buttons are read every frame, see pads. Bare hands (pinches): the left hand walks, the right one turns, see handsTick.
       // A source without a hand (a tap on a phone screen): tap — act, hold — walk
@@ -202,24 +202,28 @@ const VR = {
     else requestAnimationFrame(() => { if (id === this.rafId) fn(); });
   },
   // the low resolution picture follows the headset's framebuffer
-  // (it may change size on the fly); how fine its pixels are is the player's choice, as long as the headset keeps its frame rate
+  // (it may change size on the fly); how fine its pixels are follows the frame rate
   size() {
-    const L = this.layer, t = Render.tgt, F = this.fw, px = Render.pixel * this.QPX[F && F.max ? Math.max(0, this.q - this.qa) : 0];
+    const L = this.layer, t = Render.tgt, px = Render.pixel * this.QPX[this.q];
     if (!t || t.w !== L.framebufferWidth || t.h !== L.framebufferHeight || t.px !== px) Render.tgt = { w: L.framebufferWidth, h: L.framebufferHeight, px };
   },
-  QPX: [1.6, 2.6, 4],   // game pixels across the short side of the headset's picture, in units of the flat screen's setting
-  setQ(q) { this.q = clamp(q | 0, 0, 2); store.set('vrq', this.q); this.qa = 0; },
-  // The frame rate comes first. The first second of a session only settles, the next one runs with the coarsest pixels and shows
-  // what the headset can do; after that two seconds in a row below 85% of it make the pixels one step coarser (never finer again in the same session)
+  QPX: [1.6, 2, 2.6, 3.3, 4.2],   // game pixels across the short side of the headset's picture, in units of the flat screen's setting
+  // The frame rate comes first, the pixels get as fine as it allows. Every second is one measurement. The first one only settles, the second
+  // (with the coarsest pixels) shows what the headset can do. Then: two seconds in a row at 93% of the best rate or more — one step finer;
+  // two in a row below 85% — one step coarser, and that finer level stays closed for a while (30 s, twice as long after every new failure).
+  // The second right after a change is not counted: a new render target makes a hitch of its own
   pace() {
-    const t = now(), F = this.fw || (this.fw = { t, n: 0, w: 0, max: 0, bad: 0, fps: 0 }), D = this.dbg; F.n++;
+    const t = now(), F = this.fw || (this.fw = { t, n: 0, w: 0, max: 0, good: 0, bad: 0, fps: 0, cap: this.QPX.length - 1, capT: 0, wait: 30000, skip: false }), D = this.dbg; F.n++;
     if (t - F.t < 1000) return;
     const fps = F.fps = F.n * 1000 / (t - F.t); F.t = t; F.n = 0; F.w++;
+    if (D) { D.fps = Math.round(fps); D.q = this.q; D.qmax = Math.max(D.qmax || 0, this.q); }
     if (F.w < 2) return;
-    if (!F.max) { F.max = fps; return; }
-    F.max = Math.max(F.max, fps); F.bad = fps < F.max * .85 ? F.bad + 1 : 0;
-    if (F.bad >= 2 && this.qa < this.q) { this.qa++; F.bad = 0; }
-    if (D) { D.fps = Math.round(fps); D.fmax = Math.round(F.max); }
+    if (F.skip) { F.skip = false; return; }
+    F.max = Math.max(F.max, fps); if (D) D.fmax = Math.round(F.max);
+    if (fps < F.max * .85) { F.good = 0; F.bad++; } else { F.bad = 0; F.good = fps >= F.max * .93 ? F.good + 1 : 0; }
+    if (F.cap < this.QPX.length - 1 && t > F.capT) F.cap++;   // time to try the closed level again
+    if (F.bad >= 2 && this.q > 0) { F.cap = this.q - 1; F.capT = t + F.wait; F.wait *= 2; this.q--; F.bad = 0; F.skip = true; if (D) D.downs = (D.downs || 0) + 1; }
+    else if (F.good >= 2 && this.q < F.cap) { this.q++; F.good = 0; F.skip = true; }
   },
   xrPose() {
     this.views = null; const xf = this.xf; if (!xf || !this.space) return;
@@ -610,7 +614,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
   // after leaving VR: a short technical line (it stays in the ☰ menu too), so a problem seen only inside a headset can be reported
   report() {
     const D = this.dbg; if (!D) return;
-    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${tr(' · качество ', ' · quality ')}${this.q}${this.qa ? '−' + this.qa : ''} · fps ${D.fps || '?'}/${D.fmax || '?'}${D.err ? ' · ⚠️ ' + D.err : ''}`;
+    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${tr(' · качество ', ' · quality ')}${D.q || 0}/${this.QPX.length - 1} (max ${D.qmax || 0}, ↓${D.downs || 0}) · fps ${D.fps || '?'}/${D.fmax || '?'}${D.err ? ' · ⚠️ ' + D.err : ''}`;
     toast(txt, D.err || D.frames < 30 ? 15000 : 6000);
   },
 };
