@@ -112,4 +112,4 @@ const Minimap = {
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };
-store.del('mm');   // the on/off switch is gone (v75): a stored "off" must not linger
+store.del('mm');   // the on/off switch is gone (v77): a stored "off" must not linger
