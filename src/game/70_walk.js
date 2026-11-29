@@ -505,8 +505,11 @@ const Walk = {
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
-    cam.far = w.inf ? Math.max(1200, w.fogR * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
+    cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
     cam.update(asp); Render.sky(cam);
+    // The near ring ends where a cell of the next, coarser level (16 cells = 3.2 m) shrinks to about 8 screen pixels:
+    // r = cell / (8 · angle of one pixel). So it follows the field of view, the sharpness setting and the screen.
+    if (w.inf) w.nearR = clamp(16 / (8 * 2 * Math.tan(cam.fov / 2) / Render.rt.h), 256, 512);
     if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
@@ -515,7 +518,7 @@ const Walk = {
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf;   // the horizon always curves away: the edge of the loaded world stays below it
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf;   // the horizon always curves away: the edge of the loaded world stays below it
     this.scene(cam, ro, this.vis);
     const u = PM.u;
     if (B.ghost && B.ghost.inst) { // the translucent "ghost" of an item that is not placed yet

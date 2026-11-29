@@ -38,10 +38,11 @@ out vec3 vPos, vWorld, vCol;
 out vec2 vUV;
 out float vAO;
 flat out vec3 vN, vWN;
-flat out float vMat, vRot;
+flat out float vMat, vRot, vSm;
 const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
 void main(){
-  vec3 n = NRM[int(aMisc.x + .5)];
+  int ni = int(aMisc.x + .5); vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
+  vec3 n = NRM[ni > 5 ? 2 : ni];
   int slot = int(aMisc.z + .5);
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
@@ -71,7 +72,7 @@ in vec3 vPos, vWorld, vCol;
 in vec2 vUV;
 in float vAO;
 flat in vec3 vN, vWN;
-flat in float vMat, vRot;
+flat in float vMat, vRot, vSm;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
@@ -173,7 +174,9 @@ void main(){
       vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
       lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
-    float sun = vWN.y < -.5 ? .9 : .72 + .32*dot(vWN, uSun), ind = .87 + .09*vWN.y + .05*vWN.x;
+    vec3 wn = vWN;
+    if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
+    float sun = wn.y < -.5 ? .9 : .72 + .32*dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x;
     c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);

@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  41: {
+    ru: ['Три кольца детализации: ползунок дальности задаёт средний радиус, дальнее кольцо тянется в полтора раза дальше, а ближнее само подстраивается под размер пикселя (угол обзора, чёткость, экран)', 'Даль стала гладкой: дальний рельеф рисуется плавными склонами вместо ступенек, без полос и ряби', 'Почти ровные дальние участки сливаются в крупные полигоны', 'Всё, что ушло за закруглённый горизонт, не рисуется вовсе', 'Дальний мир появляется в несколько раз быстрее: плитки строятся по бюджету времени кадра, а не по три штуки'],
+    en: ['Three rings of detail: the view distance slider sets the middle radius, the far ring reaches one and a half times further, and the near ring adapts to the pixel size (field of view, sharpness, screen)', 'The distance is smooth now: far terrain is drawn as gentle slopes instead of steps, without stripes and shimmer', 'Nearly flat far areas merge into large polygons', 'Everything beyond the curved horizon is not drawn at all', 'The far world appears several times faster: tiles are built within a per-frame time budget instead of three at a time'],
+  },
   40: {
     ru: ['Дальность видимости от 100 м до 1 км', 'Чем дальше, тем грубее детализация: новый дальний уровень рельефа с шагом 6,4 м, ровные участки и вода сливаются в большие плитки', 'Горизонт всегда закругляется, как на маленькой планете: переключатель убран', 'Далёкие объекты больше не пропадают у края экрана: отсечение учитывает кривизну мира'],
     en: ['View distance from 100 m to 1 km', 'The farther away, the coarser the detail: a new far terrain level with 6.4 m steps, flat ground and water merge into large tiles', 'The horizon always curves like on a little planet: the toggle is gone', 'Far objects no longer vanish near the screen edge: culling follows the curve of the world'],
