@@ -275,8 +275,8 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":72,"t":1795983163127};
-const NOTES=[[72,["Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ","Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие","Слои видны и на скальных уступах водопадов"],["Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down","Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry","The layers show on the rock ledges of waterfalls too"]],[71,["Миникарта со стрелкой к дому переехала в левый верхний угол: кнопка ☰ и подпись места теперь справа от неё, а на вертикальном экране карта стоит под ☰, подпись рядом с ней"],["The minimap with the home arrow moved to the top-left corner: the ☰ button and the place label now sit to the right of it, and on a portrait screen the map is under ☰ with the label next to it"]],[70,["В городах и городках появились школы, детские сады, больницы, полиция, пожарные части, ратуши и библиотеки: у каждого здания свой облик, вывеска и часы работы","Внутри всё настоящее: классы с партами и доской, игровая с кроватками для тихого часа, регистратура, палаты и кабинеты врачей, дежурная часть с камерой, гараж пожарных с воротами и комнатой расчёта","Перед школой двор с флагом, перед садиком огороженная площадка с песочницей, качелями и горкой, перед больницей и полицией стоянка, перед пожарной частью выезд","Детские площадки появились и в парках; в деревнях встречаются маленькая школа и пожарный сарай","Учителя, врачи, полицейские и пожарные стоят на своих местах в рабочие часы; больница, полиция и пожарные работают круглосуточно"],["Cities and towns got schools, kindergartens, hospitals, police stations, fire stations, town halls and libraries: every building has its own look, sign and opening hours","The insides are real: classrooms with desks and a blackboard, a play room with cots for the nap, a reception, wards and doctors' rooms, a duty desk with a holding cell, a fire garage with gates and a crew room","A yard with a flag in front of the school, a fenced playground with a sandbox, a swing and a slide in front of the kindergarten, parking in front of the hospital and the police, a drive in front of the fire station","Parks got playgrounds too; villages sometimes have a small school and a fire shed","Teachers, doctors, police officers and firefighters are at their places during working hours; the hospital, the police and the fire brigade are open around the clock"]],[69,["VR: настройка «Пиксели в VR» убрана, качество подстраивается само. Пиксели становятся мельче, пока шлем держит свою частоту кадров, и крупнее, как только она проседает"],["VR: the \"Pixels in VR\" setting is gone, the quality adapts by itself. The pixels get finer while the headset holds its frame rate and coarser as soon as it drops"]],[68,["VR: пиксели мельче. В меню ☰ появился выбор «Пиксели в VR»: крупные, средние (по умолчанию) или мелкие","Частота кадров важнее чёткости: если шлем не держит свою частоту на выбранном качестве, пиксели сами становятся на шаг крупнее","Картинка в шлеме увеличивается без размытия, пиксель в пиксель","Жесты рук в VR переписаны как распознаватели жестов: двойной щипок во время ходьбы больше не сбивает шаг и не меняет размер мира, масштаб двумя руками останавливает ходьбу и поворот"],["VR: finer pixels. The ☰ menu has a new choice, \"Pixels in VR\": coarse, medium (the default) or fine","Frame rate comes before sharpness: when the headset cannot hold its rate at the chosen quality, the pixels become one step coarser by themselves","The picture in the headset is scaled up without any blur, pixel for pixel","Hand gestures in VR are rebuilt as gesture recognizers: two quick pinches while walking no longer break the step or change the size of the world, scaling with two hands stops walking and turning"]],[67,["Туман войны стал облаками: белые кучевые клубы на границе видимого медленно шевелятся и перетекают, ночью они тёмные","Косой сглаженный рельеф вдали убран совсем: всё, что видно до тумана, сложено из кубиков, просто вдали кубики крупнее","Туман больше не обводит контуром горы, которые он прячет"],["The fog of war became clouds: white cumulus puffs at the edge of the view slowly churn and flow, at night they are dark","The slanted smoothed terrain in the distance is gone for good: everything you see before the fog is made of cubes, the cubes just get bigger far away","The fog no longer traces an outline around the mountains it hides"]]];
+const BUILD={"n":73,"t":1795983364343};
+const NOTES=[[73,["Дракона можно приручить: встретьте дикого дракона и коснитесь его. Он скажет, что теперь он ваш, и станет регулярно прилетать в гости: садится рядом с вами, ждёт и улетает по своим делам","На приручённом драконе можно летать верхом, как на коне или велосипеде: подойдите к нему сбоку и нажмите 🐉 Верхом. Джойстик ведёт и поворачивает, кнопки 🔼 и 🔽 набирают и сбрасывают высоту, на земле дракон идёт пешком","Если слезть в воздухе, вы полетите сами, а дракон останется рядом и сядет, когда вы приземлитесь. Он садится на траву, тротуар или крышу, но не на проезжую часть","Дракон запоминается вместе с миром: после перезагрузки он там же, где был, а если вы летели на нём, вы снова в седле"],["A dragon can be tamed: meet a wild dragon and touch it. It says it is yours now and comes to visit regularly: it lands next to you, waits and flies off on its own business","The tamed dragon can be ridden like a horse or a bicycle: walk up to its side and press 🐉 Mount. The joystick flies and turns it, the 🔼 and 🔽 buttons climb and descend, on the ground the dragon walks","Get off in the air and you fly on your own while the dragon stays near and lands when you do. It lands on grass, a sidewalk or a roof, never on the roadway","The dragon is saved with the world: after a reload it is where it was, and if you were flying it you are back in the saddle"]],[72,["Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ","Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие","Слои видны и на скальных уступах водопадов"],["Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down","Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry","The layers show on the rock ledges of waterfalls too"]],[71,["Миникарта со стрелкой к дому переехала в левый верхний угол: кнопка ☰ и подпись места теперь справа от неё, а на вертикальном экране карта стоит под ☰, подпись рядом с ней"],["The minimap with the home arrow moved to the top-left corner: the ☰ button and the place label now sit to the right of it, and on a portrait screen the map is under ☰ with the label next to it"]],[70,["В городах и городках появились школы, детские сады, больницы, полиция, пожарные части, ратуши и библиотеки: у каждого здания свой облик, вывеска и часы работы","Внутри всё настоящее: классы с партами и доской, игровая с кроватками для тихого часа, регистратура, палаты и кабинеты врачей, дежурная часть с камерой, гараж пожарных с воротами и комнатой расчёта","Перед школой двор с флагом, перед садиком огороженная площадка с песочницей, качелями и горкой, перед больницей и полицией стоянка, перед пожарной частью выезд","Детские площадки появились и в парках; в деревнях встречаются маленькая школа и пожарный сарай","Учителя, врачи, полицейские и пожарные стоят на своих местах в рабочие часы; больница, полиция и пожарные работают круглосуточно"],["Cities and towns got schools, kindergartens, hospitals, police stations, fire stations, town halls and libraries: every building has its own look, sign and opening hours","The insides are real: classrooms with desks and a blackboard, a play room with cots for the nap, a reception, wards and doctors' rooms, a duty desk with a holding cell, a fire garage with gates and a crew room","A yard with a flag in front of the school, a fenced playground with a sandbox, a swing and a slide in front of the kindergarten, parking in front of the hospital and the police, a drive in front of the fire station","Parks got playgrounds too; villages sometimes have a small school and a fire shed","Teachers, doctors, police officers and firefighters are at their places during working hours; the hospital, the police and the fire brigade are open around the clock"]],[69,["VR: настройка «Пиксели в VR» убрана, качество подстраивается само. Пиксели становятся мельче, пока шлем держит свою частоту кадров, и крупнее, как только она проседает"],["VR: the \"Pixels in VR\" setting is gone, the quality adapts by itself. The pixels get finer while the headset holds its frame rate and coarser as soon as it drops"]],[68,["VR: пиксели мельче. В меню ☰ появился выбор «Пиксели в VR»: крупные, средние (по умолчанию) или мелкие","Частота кадров важнее чёткости: если шлем не держит свою частоту на выбранном качестве, пиксели сами становятся на шаг крупнее","Картинка в шлеме увеличивается без размытия, пиксель в пиксель","Жесты рук в VR переписаны как распознаватели жестов: двойной щипок во время ходьбы больше не сбивает шаг и не меняет размер мира, масштаб двумя руками останавливает ходьбу и поворот"],["VR: finer pixels. The ☰ menu has a new choice, \"Pixels in VR\": coarse, medium (the default) or fine","Frame rate comes before sharpness: when the headset cannot hold its rate at the chosen quality, the pixels become one step coarser by themselves","The picture in the headset is scaled up without any blur, pixel for pixel","Hand gestures in VR are rebuilt as gesture recognizers: two quick pinches while walking no longer break the step or change the size of the world, scaling with two hands stops walking and turning"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1380,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1348,"City car"],["car_van","Минивэн","garden","🚐",1564,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3184,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1236,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",864,"Hay cart"],["traffic_light","Светофор","garden","🚦",456,"Traffic light"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1196,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",612,"Pig"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["swan","Лебедь","animal","🦢",472,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",572,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",576,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1432,"Flying saucer"],["dragon","Дракон","animal","🐉",1428,"Dragon"],["unicorn","Единорог","animal","🦄",856,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
 // ---- 00_util.js ----
@@ -6450,6 +6450,7 @@ const Fauna = {
       else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(nm + tr(' — кыш!', ' — shoo!')); }
       return;
     }
+    if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs
     Sfx.animal(c.it.id); c.go = false; c.wait = 1.5; c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
   },
@@ -6615,10 +6616,10 @@ const TOWN_VEH = {
   car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
   car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
   car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-11, 13]] },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
 };
 (() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
-const TOWN_EMO = { car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
+const TOWN_EMO = { car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
@@ -6778,7 +6779,7 @@ const Town = {
       if (k === c) continue;
       if (k.mode === 'lane') { if (k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5, null); }
       // a vehicle that left its lane (the player drives it, or its driver is on the way back) and stands across this one
-      else for (const u of k.units) if (Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
+      else for (const u of k.units) if (Math.abs(u.y - c.y) < 8 && Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
     }
     // people on the road: everybody stops in front of a walker, in both lanes
     for (const n of this.ppl) if (n.z < ROAD.z1 + 1 && n.z > ROAD.z0 - 1) obst((n.x - front) * c.dir, 7, null);
@@ -6945,7 +6946,7 @@ const Town = {
       if (Math.abs(x - c.x) > 110 || Math.abs(z - c.z) > 110) return; const q = (hw + r) * (hw + r);
       for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), dx = P.x[j] - x, dz = P.z[j] - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
     };
-    for (const k of this.cars) if (k !== c && !k.edge) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
+    for (const k of this.cars) if (k !== c && !k.edge) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
     for (const list of [this.ppl, Life.dogs, Folk.list]) for (const q of list) if (!q.hide && Math.abs(q.y - c.y) < 6) probe(q.x, q.z, .5, null);
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     if (gap - 3 < lim) lim = Math.max(0, gap - 3); else why = null;
@@ -6999,7 +7000,7 @@ const Town = {
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
     this.ppl = Life.vis;
     Folk.update(dt, p, w, lifeOn(w.opt, 'people'));   // the people of cities and villages (77_folk.js)
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && !c.own && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && !c.own && c.kind !== 'dragon' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
@@ -7076,6 +7077,7 @@ const Town = {
   },
   tap(c) {
     if (c.car && c.car.empty) { const q = Math.abs(Math.round(c.car.route.trip.z / 28)) % 3; return toast(q === 0 ? tr('🛒 Хозяева ушли в магазин', '🛒 The owners went shopping') : q === 1 ? tr('💼 Хозяева на работе', '💼 The owners are at work') : tr('🌳 Хозяева гуляют в парке', '🌳 The owners are out for a walk in the park'), 1800); }
+    if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
     if (c.dir) {
       if (c.id === 'horse') { Sfx.animal('horse'); toast(tr('🐎 Иго-го!', '🐎 Neigh!'), 1400); }
       else if (c.id === 'bicycle') { Sfx.play('bell'); toast(tr('🚲 Дзынь-дзынь!', '🚲 Ring ring!'), 1400); }
@@ -7097,7 +7099,7 @@ const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice();
-    for (const c of Town.cars) { const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+    for (const c of Town.cars) { if (c.kind === 'dragon') continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
       you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: c.route && c.route.trip ? Town._net.a.spots.indexOf(c.route.trip) + 1 : 0, own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
     return out;
   },
@@ -8777,18 +8779,18 @@ const Folk = {
 // Driving is forgiving: the vehicle brakes by itself in front of walls, steep ground, water, other vehicles, people and animals,
 // and never rolls over. The people inside still let you know what they think about sharp turns, hard braking and bumps.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26 };
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26, dragon: 70 };
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
-  in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null,
+  dr: { tame: 0, t: 0 }, in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null,
   reset() { this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; Walk.ride = null; Walk.seat = 0; this.label = ''; },
   // a world point in the frame of a unit: [along from its middle (+ ahead), sideways (the same side as the seats' x)]
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
-  solo(u) { return u.id === 'bicycle' || u.id === 'horse'; },
+  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'dragon'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -8796,9 +8798,11 @@ const Drive = {
       if (Math.abs(c.x - p.x) > 60 || Math.abs(c.z - p.z) > 60) continue;
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
-        const [pa, pb] = this.local(u, p.x, p.z), hw = u.wid / 2 + .8;
+        const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
         // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
         if (u.id === 'car_bus' && bd > 1 && pa < u.len / 2 - 7 && pa > -u.len / 2 - 1 && Math.abs(pb) < hw + 5) { let fj = -1, fd = 1e9; for (let j = 1; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj > 0) { bd = 1; best = { u, n: fj }; } }
+        // a dragon is mounted from anywhere beside its body
+        if (u.id === 'dragon') { const d = Math.hypot(Math.max(0, Math.abs(pa) - u.len * .35), Math.max(0, Math.abs(pb) - hw)) + .5; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
         for (let n = 0; n < S.length; n++) {
           const [a, b] = this.seatAB(u, n), both = !S[n][0] || (n === 0 && u.id === 'car_bus');   // a bus is entered through the front door
           for (const sb of both ? [hw, -hw] : [Math.sign(b) * hw]) { const d = Math.hypot(pa - a, pb - sb); if (d < bd) { bd = d; best = { u, n: this.solo(u) ? 0 : n }; } }
@@ -8819,7 +8823,7 @@ const Drive = {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
     const id = n.inst ? n.inst.id : n.u.id, e = TOWN_EMO[id] || '🚗';
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   toggle() { if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
   // ---- getting in ----
@@ -8835,7 +8839,8 @@ const Drive = {
     c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     p.yaw = u.yaw; p.pitch = Math.max(p.pitch, -.3); Sfx.play('door');
-    if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
+    if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; $('#vert', Walk.hud).classList.remove('hidden'); toast(tr('🐉 Джойстик: вперёд и повороты, 🔼 🔽 — высота', '🐉 Joystick: forward and turns, 🔼 🔽 for height'), 3200); }
+    else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
@@ -8845,12 +8850,13 @@ const Drive = {
     if (c.own && !this.park(c) && !force) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0];
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
-    const [a, b] = this.seatAB(u, seat), hw = u.wid / 2 + 1.2, s = b < 0 ? -1 : 1; let done = false;
+    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = b < 0 ? -1 : 1; let done = false;
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
       if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { p.x = x; p.y = y; p.z = z; done = true; break; }
     }
-    if (!done) { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; }
+    if (!done) { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon') p.fly = true; }   // off a dragon in the air: the player flies on
+    if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; Walk.syncButtons(); }
     p.vy = 0; Sfx.play('door'); if (Walk.me) Walk.me.inst.legs = 0;
     // everybody takes their own seat again; the driver drives back to the lane and goes on
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { Town.seat(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
@@ -8925,6 +8931,7 @@ const Drive = {
   },
   // ---- one step of a vehicle that is not just following its lane: driven by the player, driving back, or parked ----
   step(c, dt, p) {
+    if (c.kind === 'dragon') return this.fly(c, dt, p);
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
     const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
@@ -8996,8 +9003,93 @@ const Drive = {
     return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
   },
   // ---- every frame, after the vehicles have moved ----
+  // ---- the tamed dragon ----
+  // The first wild dragon the player touches becomes theirs for good (Fauna.tap → tame). From then on it is a vehicle of its own kind: every
+  // few minutes it flies in for a visit, lands next to the player, can be mounted like a horse and flown (the joystick and the up and down
+  // buttons), and leaves again after a while. dr: { tame, t — seconds until the next visit, sl — its colours, row — where the save left it }.
+  tame(c) {
+    this.dr = { tame: 1, t: 0, sl: c.inst.slots ? JSON.stringify(c.inst.slots) : '' };
+    const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1);
+    const d = this.dragon(c.x, c.y, c.z, c.yaw); if (d) d.met = 1;
+    Sfx.animal('dragon'); Save.touch();
+    toast(tr('🐉 Дракон: «Р-р-рау! Ты коснулся меня и приручил. Теперь я твой: буду прилетать в гости. Садись верхом, полетаем!» 🔥', '🐉 Dragon: “Rooaar! You touched me, so you tamed me. I am yours now: I will come to visit. Climb on my back and we will fly!” 🔥'), 6500);
+  },
+  dragon(x, y, z, yaw) {
+    const u = Town.unit('dragon', this.dr.sl ? JSON.parse(this.dr.sl) : null, x, z, yaw); if (!u) return null;
+    Object.assign(u, { y, units: [u], car: u, kind: 'dragon', edge: false, vmax: 40, v: 0, vy: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'pet', pet: 'come', petT: 80 + Math.random() * 50, tilt: 0, gait: 1, dir: 1, seed: 1 });
+    Town.cars.push(u); return u;
+  },
+  // what a flyer may land on at (x, z): the ground, a roof, water (the generator answers where the world is not built yet)
+  floor(x, z, y) {
+    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) if (w.get(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return y - 70; }
+    return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
+  },
+  // an open spot near the player, level with them: [x, y, z]
+  landing(p) {
+    const w = Walk.w;
+    for (let n = 0; n < 14; n++) {
+      const a = p.yaw + (Math.random() - .5) * (n < 6 ? 1.6 : 6.3), r = 9 + Math.random() * (n < 6 ? 11 : 17), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, g = Town.ground(x, z, p.y);
+      if (g == null || Math.abs(g - p.y) > 4 || [0, 3, -3].some(o => { const k = w.T.road(x + o, z + o); return k === 1 || k === 4; })) continue;   // not on the roadway
+      let ok = true; for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) { const X = Math.floor(x + ox), Z = Math.floor(z + oz), id = w.get(X, g - 1, Z); if (!id || w.transp[id] === 2) ok = false; for (let k = 0; k < 8 && ok; k++) if (w.solid(X, g + k, Z)) ok = false; }
+      if (ok) return [x, g, z];
+    }
+    return null;
+  },
+  // the dragon on its own: [throttle, steering, up or down]
+  petAI(c, dt, p) {
+    const dp = Math.hypot(p.x - c.x, p.z - c.z);
+    const go = (tx, ty, tz, vmax) => { const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), a = _wrap(Math.atan2(dx, dz) - c.yaw), want = d < 1.5 ? 0 : Math.min(vmax, 3 + d * .9) * (Math.abs(a) > 1 ? .3 : 1); return [c.v < want ? 1 : c.v > want + 2 ? -1 : 0, d < 1.5 ? 0 : clamp(-a * 2.2, -1, 1), clamp((ty - c.y) * .3, -1, 1)]; };
+    if (c.pet === 'leave') {
+      if (dp > 300) { Town.cars.splice(Town.cars.indexOf(c), 1); this.dr.t = 100 + Math.random() * 140; return [0, 0, 0]; }
+      const a = Math.atan2(c.x - p.x, c.z - p.z); return go(c.x + Math.sin(a) * 90, Math.min(LG + 220, c.y + 40), c.z + Math.cos(a) * 90, 44);
+    }
+    if (c.pet === 'visit') {   // sits and watches the player; follows if they walk away; leaves when the visit is over
+      c.petT -= dt; if (dp > 55 || Math.abs(p.y - c.y) > 14) { c.pet = 'come'; c.spot = null; } else if (c.petT <= 0 && dp > 7) { c.pet = 'leave'; Sfx.animal('dragon'); toast(tr('🐉 Дракон улетел по своим делам. Он ещё вернётся', '🐉 The dragon is off on its own business. It will be back'), 2400); }
+      const a = _wrap(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw); return [c.v > 0 ? -1 : 0, Math.abs(a) > .3 ? clamp(-a * 2, -1, 1) : 0, -1];
+    }
+    // on the way: high at first, down at the end; with nowhere to land (indoors, a forest, the player is flying) it stays in the air nearby
+    c.petT -= dt * .5; if (c.petT <= 0) { c.pet = 'leave'; return [0, 0, 0]; }
+    if ((c.spotT = (c.spotT || 0) - dt) <= 0) { c.spotT = 1.5; if (!c.spot || Math.hypot(c.spot[0] - p.x, c.spot[2] - p.z) > 34 || Math.abs(c.spot[1] - p.y) > 6) c.spot = p.fly ? null : this.landing(p); }
+    const s = c.spot;
+    if (!s) return p.fly ? go(p.x + Math.cos(p.yaw) * 13, p.y - 3, p.z - Math.sin(p.yaw) * 13, 60) : go(p.x, p.y + 26, p.z, 46);
+    const d = Math.hypot(s[0] - c.x, s[2] - c.z);
+    if (d < 2 && c.y - s[1] < .6) { c.pet = 'visit'; if (!c.met) { c.met = 1; Sfx.animal('dragon'); toast(tr('🐉 Твой дракон прилетел в гости. Подойди и садись верхом!', '🐉 Your dragon has come to visit. Walk up and climb on!'), 3200); } }
+    return go(s[0], s[1] + clamp((d - 5) * .5, 0, 70), s[2], 48);
+  },
+  // one step of the dragon: in the air it flies where it is steered, on the ground it walks and follows the land
+  fly(c, dt, p) {
+    const you = c.mode === 'you', w = Walk.w; let thr = 0, st = 0, up = 0;
+    if (you) { const k = Walk.keys; st = this.in[0]; thr = this.in[1]; up = (k.hold_up || k.Space ? 1 : 0) - (k.hold_down || k.ShiftLeft ? 1 : 0); c.ghost = false; }
+    else { [thr, st, up] = this.petAI(c, dt, p); c.ghost = true; if (Town.cars.indexOf(c) < 0) return; }   // on its own it never gets stuck in the scenery
+    const g = this.floor(c.x, c.z, c.y), air = c.y > g + .3, top = air ? DRIVE_TOP.dragon : 12;
+    if (thr > .05) c.v += 26 * thr * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 50 : 10) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (air ? 6 : 20) * dt);
+    c.v = clamp(c.v, -6, top); c.yaw += -st * (air ? 1.5 : 2.2) * dt;
+    c.vy += (up * 24 - c.vy) * Math.min(1, dt * 4);
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .42, sg = c.v < 0 ? -1 : 1;
+    let nx = c.x + fx * c.v * dt, nz = c.z + fz * c.v * dt, ny = Math.min(LG + 260, c.y + c.vy * dt);
+    if (!c.ghost) {   // a wall in front of the nose, a ceiling over the back
+      const hx = Math.floor(nx + fx * hl * sg), hz = Math.floor(nz + fz * hl * sg);
+      if (Math.abs(c.v) > .5 && (w.solid(hx, Math.floor(c.y + 3), hz) || w.solid(hx, Math.floor(c.y + 5), hz))) { nx = c.x; nz = c.z; c.v = 0; }
+      if (c.vy > 0 && w.solid(Math.floor(nx), Math.floor(ny + c.ht + 2), Math.floor(nz))) { ny = c.y; c.vy = 0; }
+    }
+    const g2 = this.floor(nx, nz, Math.max(ny, c.y)); if (ny <= g2) { ny = Math.min(g2, c.y + 30 * dt); c.vy = Math.max(0, c.vy); }
+    c.x = nx; c.y = ny; c.z = nz; c.dist += c.v * dt;
+    const up2 = c.y > g2 + .3;
+    c.gait += ((up2 ? 1 : Math.abs(c.v) > 1 ? .6 : 0) - c.gait) * Math.min(1, dt * 5);
+    c.tilt += ((up2 ? -Math.atan2(c.vy, Math.max(16, Math.abs(c.v))) * .7 : 0) - c.tilt) * Math.min(1, dt * 4);
+    c.jy = up2 ? Math.sin(Anim.t * 4.5) * .22 : 0; c.dir = fx < 0 ? -1 : 1;
+  },
+  // every frame: the dragon of the last session comes back where it was; an absent one comes for a visit when its time is up
+  dragonTick(dt, p) {
+    const D = this.dr; if (!D.tame || !Town.ready()) return;
+    if (D.row) { const r = D.row; D.row = null; const c = this.dragon(r.x, r.y, r.z, r.yaw); if (c) { c.met = 1; c.pet = r.st === 2 ? 'visit' : 'come'; if (r.st === 3) { const yaw = p.yaw, pitch = p.pitch; this.enter({ u: c, n: 0 }); p.yaw = yaw; p.pitch = pitch; } } return; }
+    if (Town.cars.some(c => c.kind === 'dragon')) return;
+    if ((D.t -= dt) > 0) return;
+    const a = Math.random() * TAU, x = p.x + Math.cos(a) * 230, z = p.z + Math.sin(a) * 230, c = this.dragon(x, Math.max(this.floor(x, z, p.y + 40), p.y) + 70, z, Math.atan2(p.x - x, p.z - z));
+    if (c) c.v = 30; else D.t = 5;
+  },
   tick(dt, p) {
-    this.cool -= dt;
+    this.cool -= dt; this.dragonTick(dt, p);
     for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
     const u = Walk.ride;
     if (u) {
@@ -9011,6 +9103,18 @@ const Drive = {
     }
   },
 };
+
+// 'dragon': the tamed dragon of this world (one row, none before the taming). t — seconds until its next visit, sl — its colours,
+// st — 0 away, 1 on the way to the player, 2 sitting next to them, 3 the player rides it; then where it is.
+Ent.reg('dragon', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
+  save() {
+    const D = Drive.dr; if (!D.tame) return []; if (D.row) return [D.row];
+    const c = Town.cars.find(k => k.kind === 'dragon'), r = { t: Math.round(Math.max(0, D.t || 0)), sl: D.sl || '', st: 0 };
+    if (c && c.pet !== 'leave') Object.assign(r, { st: Walk.ride === c ? 3 : c.pet === 'visit' ? 2 : 1, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw) });
+    return [r];
+  },
+  load(rows) { const r = rows[0]; Drive.dr = r ? { tame: 1, t: r.t || 0, sl: r.sl || '', row: r.st ? r : null } : { tame: 0, t: 0 }; },
+});
 
 
 // ---- 80_catalog.js ----
@@ -9704,7 +9808,7 @@ requestAnimationFrame(frame);
 <script>L(170,"nJFFktxAFEQ7fJKO7205RM07s7dmhooSusVgZmbemO0TmHHoCqWbzBEmBQPraRD8epmRkf/ihk7nIoU8sGhC8o2cl3Pyl/yO+x/5X34lRlaIk11RmlndPOWeb6UYCp5j6vDUxDGYIDrtYbD48dlPvGbeBdgdNQasP2BD/TgjHgo3SkHYfoQ7o7Pcn9JErU68gPs0CQvfh9KP8gzSo8hS3kSGefkd9EZrbAnLJjZkGqMtkXmejrOauVY+LO8hJxiD920+apk9UWS3DDxmyufl9YbShCZ0lZhaUQddy/Kzhnsl/4L5L/9WlBgLYeqt1zYvEy30ubwBu4VNIP/KH+jqK7wfVgrbNrjOiWn9SrIPRXV9z3HzVvhefi2vQ/xXzlT0iA94D1n12t8S04b6BL/ZJqcON0NtE+xIqwUdR5ExT+uCLlKEq8p6TMXUbNvW2rabOi+zZUpFrFVMU/FrsItU7TGLvWqL/JwHazqHx7iW9ZkOrt2Vdnmtnz5cl5+hr/U7frmzxL4daCgQhWEYDn+ALiNgAb69/0vbGbSlv84uMrPteV4xGY8A+TjOxkmSJGXpFUaSJEn24b5JkiTJPpQkSZJ9qI9BDMMwDMO8o1lr++rR22RIxmaMkt/9ckcDMjADdEcaaqShRsZmjDppKNlqYycT7EOGYRiGYd47fS7tbWop1UotXczx8LQjwzAMwzAbm0GHFyX7sNLn4d/bh0yWRiZrDMP8C+P/cE9jH0r1aCCm7EOGYRhmUmMfSnU+n+8HYqrW1/YhwzAMM6+xD2Uf3g7ElH3IMAzDTG/sQ9mHlZt5aB8yDMMwjH0o+7ByediHDMMwzMTGPpTqWm7mofspDMMwDGMfyj6srB/7kGEYhmHsQ9mHl5KyDxmGYRjGPtRP2Yenw9NODMMwDLONYfbah3K+bB8yDMMwjH0o+9D9FIZhGKbHOF+WfZjrwz5kGIZhGPtQ9mGuX+xDhmEYhrEPZR+mvsu8+5BhGIZh7EOpzcOlTLsPGYZhGMY+lNo8XMus+5BhGIZh7EOpz8O1TLwPGYZhGMY+lH2YasU+XGMYhmEY+/CrvTvQWCAKogAMBFQg2LXv/5oFRNRcrHE79/sAOvgNs3Mu+NfDpfypyAB2uRXYZf0QNwWwyxBJP8RNAewyoB/ipgB2GdAPcVMAuww09MP7B/2QxJsC2GVAP8RNAewyoB/ipgB2GdAPcVMAuwzoh7gpgF0G9EPcFMAuA/ohbgpglwH98Hy4KYBdBvRD3BTALgP6IW4KYJcB/18PNwWwy4B+OA43BbDLgH6ImwLYZUA/xE0B7DKgH+KmAHYZ0A9xUwC7DOiHuCmAXQb0Q0Jcf5KRkZGRkZFJzYB+KCMjIyMj8yYDHW5fnZmRkZGRkZGRgRCPl+r3zowZzpNZeYZbndk6/57ZZnjUmaMzk7eD43Pe68w+kjFnc/6X78bI93m2OQd3CZ3EDL1TApiz74Zvr/eg96B3ijmbs/eg96BOotfNwzvlCQ==")</script>
 <script>L(171,"SmFiYKhWykvMTVUCMEbW2G7FQADdi9JOITJ24bRhBp3HiWwZw8zMTRj7MMMaRjvJEjJ6cL7Lbz8azZ07gj7D1/4svsef/jz+9WcZsGRIo1smJpq5CYWRmVGcmUlMCcoO3MGCBv69ePyUwmlxnCS7lQTdhVZ7LzAzjHI3ISK1rhQcMfYQ6/OQKQbGsv5wbi1VWjebUuluho/9BfyGf/Ej0StU0u3pLoMOCGCrXHyM7YXAUP6Xv+fP4ftAiUhEkjPggdqeJ4mdVtxD/E7MT/weqDQxidK1a00xjWrosT/rb/irlSrVqUhMDW1yLq2YV/gdP+MX/ONv4pfASSONopaiBDcnZlaBb/F90JWqNJVRQFoB2ZCY2BZZPqu7vqRt/o3vF12lat0knMRe2ruRmZR7coI5enLoAqfRuN5gDi1Joal28BQ0FAe1REm6auoECyc3HRXh3MzRgszsKKMuZZUQIPTe5njEqcYnyaebtrILQtK1HGEbdHvRt/fU//btWCduIAqjsAugo7HlkhI6V5bf/9VAW4zYHTwIrS++DN8pc5Qizrn7k408JOHhBp7neb5fX7N9MBRivP3heZ7n7c+5nud5ng/B9288z/O8/eF5nuftj/3heZ7nc61PoX/P8z5/eN7+8Lz94flzfHK2+hcO57XQvUe6fh+vGAae79/bH/uDaOwPz68F+3PB/uDee7M/PG9/7I/9sT8neZ63P2+FSlUesD88b3/sz+HA/vC8/Tnoz1Pf77Wv9+XnXi+8/eH5CL8sa2FZhsOwP7x9sT98vLc/vn8D7A/Pe//H/sD+8Lz9sT/AtoW9P/D0CZ7P7TvA/sD+QES1R2/vnwLrhQCvX9gf+wPoF/YH7hf6BeyP+wX0C/sD99sA+oX9gfsF9Av7434B/cL+wP0C+m0A++N+Af3C/sD9Qr/AusZ6uF/oF4D7BfQLwP1CvwDcL5CmXwDuF9Av4H4B/QJwv4B+AfcL6BfAy5fwPB/oAbh//hbe/gB4vrBvsvsB+uvM619/vP71yeuT17d+z/Jj24/6vQd9zm0/Z/f6ztuvPvWtT77Hvu0/r1/9Tm0/fef/Z7+8fvWrX15f+tWv7yf0rU/f/+bre2z70f77/zlen/rl/1K/+ub1qW99Qv/6g/c340HzbyPAeS45nGf2ey7T85z33dxy474bW78v/nkmeWYJXKbmI57ntO+mlvM8Pc+Y5xn/+emz9VjX5b77ecnP8ynw7813")</script>
 <script>L(172,"vJC1WURBFIX3ow/skk7wbDVFK8Bt1n1WcY1xSXBpAHepYbYTSuDMeoqOy3/tNDXYbLOU5IkAeUieyzv5gnkjL1sKyxg4v8l3+UqMAkkQPXy6xcczOdx9PIeHEM/48YPvhIhG8PBxsvqOazYyA49DpsFMjTmNEUY86QuLDIhgXIgMkEkej5FHUz+RBI+TJ5mPx2EZF7ksTIdI7sq7whJSuJbKZRt3Oy0zSMxgOqM+Ifw0wkDty3f5UthCspeKMrnB9UCFCgcC8azilLdHMM/yUVEubuemo0x1RLK+MnRWqlghAcPrsjgxXQOjKi8Rp/JSvpZCGQhlasScCujKKBFHUGkKAqkKZkkoCfCt4dWPs+FguqssR6neeVaiNKYxR5mCaDpGmZolpXM2FVEq86lIFrcpHFMgYaO4ipb6fL070/Utf5ZV729k3vZv7bM9O9ZRGIbhMI4EjF1AbCQb7/+Kp65HLhkqZPv4ferEJzw4kv+Nez6PfmMYhilujgPIU4ZhmBBer2yGuQIASnBCaq4AAHmKw1zWAvgSnq0Pnt30odpNG6rdqKaaqVwNeQrIU9XkKeRpPIA8VU2eQp4C8lQ1eRoPLn9y+jyAPFVNnprK7qeAPJUyqrmfwskB8lQ1eQp5CshT1eQpviBPATx7+/UwNYypDF++gUy0t4FdwzCmcibcTwH0t4FdwzCmMpwcYN/L2PfCyQHx2PcypjJs6o8D2PcyNacysG3bVH7a619tn7u/fPb+P+b+sfK3ub+t/h/d//j+xvvI88ne//vc31e+QP/1X//D5r98+N/z3fun+4H+5kX/9L8y5o/+2v/Y/3i/t/+xf9B//bf/kQ/2P7z7gfuz/cOKHw==")</script>
-<script>L(173,"VE9FVgNBEA034RXbuCc7fI27dJLxFtwddmxwd9viblfovglHoAZnfH7Vt7Y8j2cYOGEapEHuywt5rabki5rBewK8oHHEq7uIrlvZfGoZZg+CWdKDqEG6cjjGHSZsC4G33Y0T/O22hlCsKelN4NXiBcKzpujCuU4Fvr3QT6gD6aA7sRihkOa9lCKPip5uJDaB3FAT8kxNymc1K++RUaDrkUwkCN5QzBvyQqWWgxYv7q2oefmopr63oiSSDf1sNWiUiv7PxVV5jYvzv4KhcDQYyn6vlndpGv/c3HCLy1c1rSbdvTAJE9c44a4VidwgtGClDtL1EXUYBD6DXjwRzf1r/VlrtGXU894OHWgACMBAGA4CBAjY3v81m4lJDkWL+X848MHdskhv9dLp3Gt1OBzuf4fD4XA4HA7nmd52t0eDnWW1n/+5RYNd+59rNNi1/3nNHracHQ==")</script>
+<script>L(173,"VE9FVgNBEA034RXbuCc7fI27dJLxFtwddmxwd9viblfovglHoAZnfH7Vt7Y8j2cYOGEapEHuywt5rabki5rBewK8oHHEq7uIrlvZfGoZZg+CWdKDqEG6cjjGHSZsC4G33Y0T/O22hlCsKelN4NXiBcKzpujCuU4Fvr3QT6gD6aA7sRihkOa9lCKPip5uJDaB3FAT8kxNymc1K++RUaDrkUwkCN5QzBvyQqWWgxYv7q2oefmopr63oiSSDf1sNWiUiv7PxVV5jYvzv4KhcDQYyn6vlndpGv/c3HCLy1c1rSbdvTAJE9c44a4VidwgtGClDtL1EXUYBD6DXjwRzf1r/VlrtGXU894OHWgACAVBFA0CBAjY/f/fbDwlTxaFkXUvDDgwj0LVe/fR1WXOq37pcDgcDofD4XA4XI7qtbtdNXYxutbw56YaO/ufq2rs7H/OxcuWswM=")</script>
 <script>L(174,"qmVkYADwQNZYEQRBAL0Kr0hr3TdFz4CPrrXh7i4hCU5MgrucoecmHIFqdty6/y9bBGFxD6qgj/WDfg7WgiNA8AStdEs5Qd+ONUU/k1MT086U2eKy2aCF36vTG0CYbCyQPZhNYz6P+WEESzh18qrgs7Y/a7EWVDNmp8EtBlUxzRiJTE5NkjkI+kr/6E/9E2zob/1DRmfZKli5ImAWSTNldChLeAyGkehTItfIuNcf+s7Qnu8VXaLThu6doHba4HWwGexGkFOx00UbsGSgfku4jCgqV1kT/2UsgqRn2gShVTduKWtaate8jG0og4SFUKaM+Rzm29AimElJ5Qmg/7kGxYV5+lRtqR1L1KCaSeYLy8vDy3/t1oEGwDAMRdHABgSQ///VAZhgj0FxHuDSo6DatdbHNk3TNE0LV2tXsPoY537tt8PhcDgzkbNORffxPnM4HI5/7wM=")</script>
 <script>L(175,"PJBFWgNBEIXDTfIV24p7tugZ8P5m4j0Sw93dNzhs2eBuV+i+CUeghnGrmv+9kp8Wn28CdKblIAviUNyLJzkrN/1yTs6LJ/EuPuSO+KLzVu4AQk4nrIuzet2vGkaNMgprUKreqDWVhgVoRrlEid+L42sK66VxMu6NhjEex3g/AtOVolEjIM9t/QjjFchGrD8ljXHI6k3OSciNRp2UvSAuxLf4EN/Uz5f4BoTWfCSn5KKAUSRZO9n4TabnOPQj0cdEzpLijnq/tehcPpdUk4Bhi+6s0aQ2eOUOaJsq+RzLJwDThNkT2tilXJArrleMxVg8DJiyoG6mq5zMaCqT1f67nQCDnmGrFmVVb/IoRcwebQptKIKEOVAkjfEYxm1oAqyFGiatmuLRUp2iMfo0bZHtpRdoZ8F4Ymqqf+qv3TLAAACEAeBggAEC7P/fTBAaTKiqO4jDSRozCRgOh8PhTnW4LBLQBBLZ16FTGv3QwbzUoUNn6Xz51H080aFzyT9kLnhnOnS+2jMr")</script>
 <script>L(176,"kmRiYADwQBZnEQRREE5lv8e1132vaAz46FqP4O7uesHhygV3iaE7E0Kgen205q96MkWu5liUI3EsHsWLnJfbAfEsHuWSXJCLkH4hrYl7uYhzjxhZLuAWb0TnVsD0vEFIhjYMbWh4cMQYVoTjlYoQ/q5Ob/E6VJxEflciwhIJluhhpLlGAb4c2bzqH9N4mXJR9aXoaJxy7gjnMHJveAjOLhJX4ld8iV808SN+4WjKaEktniIWY7C1ICbga67FqYeBPlVNw/EgPsW9oi3bSpmgI4puG8TAVfAGgS+Avqqhhm1pdpJYRmHtXBsaqmLXWMYasPcKlNUjKZ1YWkEdmmtyCxjG8rXBSrtT5OEaUcWgmo3RY2r06mwzrApFGbAaFM2yRJwlqtAUqY16PpaN9/EicmkCj37VVM1y81haKJGcqcfFIv8ixzxjS2QDdSEmxtYC2q8DDYZhKAyjFzIggAHu+7/mGGMESaMu0vPDmM/BVJb2WFrX6XQ6nU6n0+l0Ot3F7ubFuLa0mIw1WK//sVisY6zKMyd3rayw3t/9Plobviq3YteKsy3WfH4v1nnPKovlLsdisarOnNy1stqa/28XWO5MLO8wLM/qI6wP")</script>
