@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  96: {
+    ru: ['На телефоне кнопка прыжка больше не закрывает нижний ряд: она сама поднимается над ним. Вместе с ней поднимаются кнопка действия, «За руль» и панель расстановки мебели',
+      'Нижний ряд на узком экране переносится на вторую строку и больше не уходит за края',
+      'Кнопки полёта 🔼 🔽 сами уступают место соседним кнопкам, а подсказка у ☰ не заезжает под кнопки справа'],
+    en: ['On a phone the jump button no longer covers the bottom row: it rises above it by itself. The action button, Drive and the furniture placing pad rise with it',
+      'On a narrow screen the bottom row wraps to a second line and no longer runs off the edges',
+      'The fly buttons 🔼 🔽 make way for their neighbours, and the hint next to ☰ no longer slips under the buttons on the right'],
+  },
   95: {
     ru: ['Посадка в транспорт и выход теперь без рывка: дверь открывается, вы залезаете внутрь с того места, где стояли, и дверь закрывается. Вид плавно переходит от ходьбы к вождению, а всё вокруг остаётся на своих местах',
       'У легковой, малолитражки, минивэна, пикапа и пожарной машины открываются двери: своя у каждого места',
