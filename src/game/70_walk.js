@@ -285,7 +285,6 @@ const Walk = {
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
       case 'mm': Minimap.zoom(); break;
-      case 'm-map': Minimap.toggle(); this.menu(1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
@@ -341,8 +340,7 @@ const Walk = {
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
       (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', FOG_MIN, FOG_MAX, 50, this.w.fogR) : '') +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
-      `<div class="mrow"><i>🎥</i><span>${tr('Вид со стороны', 'Third person')}</span>${this.tp ? `<button class="btn sm" data-act="m-me" title="${tr('Другой персонаж', 'Another character')}">🎲</button>` : ''}<button class="btn sm${this.tp ? ' on' : ''}" data-act="tp">${this.tp ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>` +
-      (inf ? tg('🗺️', tr('Миникарта', 'Minimap'), 'm-map', Minimap.on) : '') +
+      (this.tp ? `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me" title="${tr('Другой персонаж', 'Another character')}">🎲</button></div>` : '') +   // third person itself is the 🎥 button of the HUD
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       sec(tr('🌍 Мир', '🌍 World')) +
