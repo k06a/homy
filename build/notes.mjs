@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  60: {
+    ru: ['Мир на стартовом экране рисуется так же, как в игре: тот же пиксельный туман войны вокруг участка и те же два уровня детализации'],
+    en: ['The world on the start screen is drawn the same way as in the game: the same pixel fog of war around the lot and the same two levels of detail'],
+  },
   59: {
     ru: ['Пиксельный туман войны закрывает даль: белый днём, чёрный ночью, ступенчатый с дизерингом; небо у горизонта растворяется в нём же', 'Третий, самый дальний уровень отрисовки убран: мир кончается на радиусе ползунка дальности, треугольников меньше'],
     en: ['A pixel fog of war hides the distance: white by day, black at night, banded and dithered; the sky near the horizon dissolves into it too', 'The third, farthest rendering level is gone: the world ends at the view distance radius, fewer triangles'],
