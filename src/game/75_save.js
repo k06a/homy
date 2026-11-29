@@ -148,7 +148,7 @@ const Worlds = {
     $('.wcard', this.root).innerHTML = `<div class="dhd"><div class="dn">${tr('💾 Мои миры', '💾 My worlds')}<small>${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</small></div><button class="btn sm" data-act="x">✖</button></div>
       <div class="wlist scroll">${l.length ? l.map(e => `<div class="wrow"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
         <button class="btn sm go" data-act="play" data-id="${e.id}">▶️</button><button class="btn sm" data-act="ren" data-id="${e.id}">✏️</button><button class="btn sm" data-act="exp" data-id="${e.id}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>`).join('') : `<div class="empty">${tr('Пока нет сохранённых миров — сгенерируй дом ✨', 'No saved worlds yet — generate a house ✨')}</div>`}</div>
-      <div class="dact"><label class="btn">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" accept=".hsh,.json,.gz,application/json,application/gzip" hidden></label></div>`;
+      <div class="dact"><label class="btn">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label></div>`;
   },
   async act(a, id) {
     const e = Save.list().find(x => x.id === id);
