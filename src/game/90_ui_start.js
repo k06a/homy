@@ -63,7 +63,6 @@ const UIStart = {
         <div class="seedrow"><span>🌱 ${tr('Сид мира', 'World seed')}</span><input class="seedin" type="text" inputmode="numeric" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn sm" data-act="seed">🎲</button></div>
         <div class="opts"></div>
         <div class="foot">
-          <div class="libbar" id="libbar"><b></b><span></span></div>
           <button class="btn hidden" data-act="worlds">💾</button><button class="btn hidden" data-act="cont">${tr('▶️ Продолжить', '▶️ Continue')}</button>
           <button class="btn big go" data-act="gen">${tr('🏡 Создать', '🏡 Create')}</button>
         </div></div></div>`);
@@ -75,7 +74,6 @@ const UIStart = {
       opts.addEventListener('pointerdown', e => { const t = e.target.closest('.ticks'); if (!t) return; sdrag = t; t.setPointerCapture(e.pointerId); slide(e); });
       opts.addEventListener('pointermove', e => { if (sdrag) slide(e); });
       for (const ev of ['pointerup', 'pointercancel']) opts.addEventListener(ev, () => { sdrag = null; });
-      Lib.onChange(() => this.lib());
       // live preview: the house for the current options, it can be rotated and zoomed
       const v = $('.pvw', this.root), pv = store.get('pv', null);
       this.demo = { seed: pv ? pv.seed | 0 : (Math.random() * 1e9) | 0, v: pv ? clamp(pv.v | 0, 0, NVAR - 1) : 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, el: v, lbl: [] };
@@ -101,7 +99,7 @@ const UIStart = {
     }
     this.regenT = now();
     this.root.classList.remove('hidden');
-    this.render(); this.lib();
+    this.render();
     this.refresh();
   },
   refresh() { if (!this.root) return; const has = Save.has(); $('[data-act=cont]', this.root).classList.toggle('hidden', !has); $('[data-act=worlds]', this.root).classList.remove('hidden'); },
@@ -181,10 +179,5 @@ const UIStart = {
     else if (a === 'seed') { Sfx.play('ui'); this.setSeed((Math.random() * 4294967296) >>> 0); }
     else if (a === 'var-' || a === 'var+') this.setVar((d.v + (a === 'var+' ? 1 : NVAR - 1)) % NVAR);
     else if (a === 'regen') { Sfx.play('ok'); d.seed = (Math.random() * 4294967296) >>> 0; d.auto = true; this.build(); }   // 🔄 new seeds for all the variants, the options stay
-  },
-  lib() {
-    const bar = $('#libbar', this.root); if (!bar) return;
-    $('b', bar).style.width = (Lib.frac() * 100).toFixed(1) + '%';
-    $('span', bar).textContent = Lib.loaded >= Lib.total && Lib.done ? `${tr('📦 Библиотека', '📦 Library')}: ${Lib.total} ${tr('предметов', 'items')} ✓` : `${tr('📦 Библиотека', '📦 Library')}: ${Lib.loaded}/${Lib.total}…`;
   },
 };
