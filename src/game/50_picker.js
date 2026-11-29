@@ -80,13 +80,14 @@ const Picker = {
       if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); continue; }
       if (budget > 0 && !w.remesh(budget)) budget = 0;
       if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
+      if (budget > 0) w.lightTick(4);
       if (c.auto) c.yaw += dt * .22;
       cam.fov = .6;
       const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom, cp = Math.cos(c.pitch);
       const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
       cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
       cam.update(asp); Render.sky(cam);
-      Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null });
+      Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
       w.drawOpaque();
       for (const inst of w.insts) if (inst) drawInst(inst, 0);
       gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);

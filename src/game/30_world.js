@@ -12,6 +12,7 @@ class World {
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
     this.occ = null; this.insts = [];
+    this.ltDirty = true; this.ltJob = null; this.ltTex = null;
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
   }
@@ -38,7 +39,7 @@ class World {
   // изменение блока в игре: помечает затронутые чанки
   set(x, y, z, id) {
     if (!this.inb(x, y, z)) return false;
-    this.blk[(y * this.sz + z) * this.sx + x] = id;
+    this.blk[(y * this.sz + z) * this.sx + x] = id; this.ltDirty = true;
     for (let cy = (y - 1) >> 4; cy <= (y + 1) >> 4; cy++) for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++)
       if (cx >= 0 && cy >= 0 && cz >= 0 && cx < this.ncx && cy < this.ncy && cz < this.ncz) this.dirty.add((cy * this.ncz + cz) * this.ncx + cx);
     return true;
@@ -75,7 +76,7 @@ class World {
   }
   drawOpaque() { for (const c of this.chunks) if (c && c.no) c.mesh.draw(0, c.no); }
   drawTransp() { for (const c of this.chunks) if (c && c.nt) c.mesh.draw(c.no, c.nt); }
-  free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); }
+  free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null; }
   // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);

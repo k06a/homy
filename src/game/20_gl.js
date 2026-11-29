@@ -47,7 +47,9 @@ flat in vec3 vN, vWN;
 flat in float vMat;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK;
 uniform vec4 uTint, uGrid;
-uniform vec3 uEye, uFogCol, uSun;
+uniform vec3 uEye, uFogCol, uSun, uLSize;
+uniform mediump sampler3D uLight;
+uniform float uLMix;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
@@ -109,7 +111,12 @@ void main(){
   } else if (m == 22) { // шашечки
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
   }
-  if (em < .5) c *= (vWN.y < -.5 ? .9 : .72 + .32*dot(vWN, uSun))*vAO;
+  if (em < .5) {
+    vec2 lg = vec2(1., 0.);
+    if (uLMix > .5) { vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5; lg = texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg; }
+    float sun = vWN.y < -.5 ? .9 : .72 + .32*dot(vWN, uSun), ind = .87 + .09*vWN.y + .05*vWN.x;
+    c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+  }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
   if (uGrid.w > 0.) { // строительная сетка: линии по границам клеток на любых поверхностях (пол, стены, потолок)
     vec3 fw = fwidth(vWorld), g = abs(fract(vWorld + .5) - .5);
@@ -292,6 +299,7 @@ const Render = {
     gl.uniform3fv(u.uFogCol, SKYFOG); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     gl.uniform4fv(u.uGrid, o.grid || [0, 0, 0, 0]); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+    LightTex.bind(o.light, o.light ? 1 : 0);
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
   },
   blend(on) { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); } },

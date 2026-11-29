@@ -35,7 +35,7 @@ const Build = {
     else if (u.t === 'add') { w.removeInst(u.inst); if (this.sel === u.inst) this.select(null); }
     else if (u.t === 'del') w.addInst(u.inst);
     else if (u.t === 'mov') { w.removeInst(u.inst); w.addInst(u.old); if (this.sel === u.inst) this.select(null); }
-    else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); }
+    else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); w.ltDirty = true; }
     Save.touch(); toast('↩️ Отменено');
   },
   // заливка поверхности: связные блоки того же вида в плоскости грани, у которых грань открыта
@@ -371,14 +371,14 @@ const Walk = {
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye = [p.x, this.eyeY, p.z]; cam.f = [cp * Math.sin(p.yaw), Math.sin(p.pitch), cp * Math.cos(p.yaw)];
     cam.update(asp); Render.sky(cam);
-    w.remesh(7);
+    if (w.remesh(7)) w.lightTick(5);
     // цель под прицелом
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
     let grid = null;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = instDims(gi.it, gi.r); grid = [gi.x + d[0] / 2, gi.y, gi.z + d[2] / 2, 9 + Math.max(d[0], d[2])]; } }
     else if (hit && B.mode !== 'look') grid = [hit.x + .5, hit.y + .5, hit.z + .5, 9];
-    Render.main(cam, { grid });
+    Render.main(cam, { grid, light: w });
     w.drawOpaque();
     const u = PM.u;
     for (const inst of w.insts) if (inst) drawInst(inst, 0);

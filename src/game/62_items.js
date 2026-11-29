@@ -7,7 +7,7 @@ function decodeItem(it, raw) {
   _mt.fill(0);
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
   const cw = Math.ceil(meta.size[0] / 4), ch = Math.ceil(meta.size[1] / 4), cd = Math.ceil(meta.size[2] / 4);
-  const mask = new Uint8Array(cw * ch * cd), parts = [];
+  const mask = new Uint8Array(cw * ch * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
   let any = false;
   for (const p of meta.parts) {
     const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = raw.subarray(off, off + n); off += n;
@@ -15,8 +15,10 @@ function decodeItem(it, raw) {
     if (n) greedyQuads(data, w, h, d, 0, 0, 0, w, h, d, _mt, qo, qt);
     for (const q of [qo, qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
     parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt }); total += qo.n + qt.n;
-    if (!p.a) for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (data[(y * d + z) * w + x]) {
-      mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true;
+    for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+      const v = data[(y * d + z) * w + x]; if (!v) continue;
+      const sm = sums[(v - 1) >> 3]; sm[0] += x + p.o[0] + .5; sm[1] += y + p.o[1] + .5; sm[2] += z + p.o[2] + .5; sm[3]++;
+      if (!p.a) { mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true; }
     }
   }
   if (!any) mask.fill(1);
@@ -24,7 +26,7 @@ function decodeItem(it, raw) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   const mesh = new Mesh(); mesh.upload(buf, total);
-  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, size: meta.size, anim: parts.some(p => p.a) };
+  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }
 
@@ -152,10 +154,12 @@ World.prototype.canPlace = function (it, x, y, z, r, ignore) {
 World.prototype.addInst = function (inst) {
   let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
   if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }); }
+  if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
   return idx;
 };
 World.prototype.removeInst = function (inst) {
   const idx = this.insts.indexOf(inst); if (idx < 0) return;
   if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }); }
   this.insts[idx] = null;
+  if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
 };

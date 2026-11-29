@@ -114,7 +114,7 @@ const Catalog = {
         ${d.inst ? `<button class="btn go big" data-act="done">✔️ Готово</button>` : `<button class="btn go big" data-act="place">✅ Поставить</button>`}</div>
       ${this.favPick ? `<div class="lists">${Favs.lists.map((l, i) => `<button class="btn sm${inFav[i] ? ' on' : ''}" data-favto="${i}">${esc(l.n)}</button>`).join('')}<button class="btn sm" data-act="newlist">➕ Список</button></div>` : ''}`;
   },
-  apply() { const d = this.det; d.pinst.slots = d.slots; instColors(d.pinst); if (d.inst) { d.inst.slots = d.slots.map(x => x.slice()); instColors(d.inst); } },
+  apply() { const d = this.det; d.pinst.slots = d.slots; instColors(d.pinst); if (d.inst) { d.inst.slots = d.slots.map(x => x.slice()); instColors(d.inst); if (Walk.w) Walk.w.ltDirty = true; } },
   setColor(hex) { const d = this.det; if (!d) return; d.slots[d.slot][0] = hex; this.apply(); this.renderDetail(); },
   click(e) {
     const t = e.target, b = t.closest('button,[data-rm]'); if (!b) return;
