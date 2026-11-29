@@ -37,3 +37,15 @@ window.L = (i, b64) => {
   const it = Lib.items[i]; if (!it) return;
   it.state = 1; Lib.queue.push([i, b64]); Lib.emit(it);
 };
+// temporary loading strip on the top edge of the screen: follows the stream, then fades out and removes itself
+{
+  const bar = el('<div id="libload"><b></b><span></span></div>');
+  $('#ui').appendChild(bar);
+  const upd = () => {
+    const done = Lib.done && Lib.loaded >= Lib.total;
+    $('b', bar).style.width = (done || !Lib.bytesTotal ? 100 : Lib.bytes / Lib.bytesTotal * 100).toFixed(1) + '%';
+    $('span', bar).textContent = `${tr('📦 Библиотека', '📦 Library')} ${Lib.loaded}/${Lib.total}`;
+    if (done && !bar.classList.contains('done')) { bar.classList.add('done'); setTimeout(() => bar.remove(), 1500); }
+  };
+  Lib.onChange(upd); upd();
+}
