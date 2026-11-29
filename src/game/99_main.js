@@ -52,8 +52,22 @@ const News = {
       <div class="nf">${upd ? `<button class="btn" data-act="later">${T('Позже', 'Later')}</button><button class="btn go" data-act="upd">${T('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${T('👍 Понятно', '👍 Got it')}</button>`}</div>`;
   },
   click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.nl) { this.lang = b.dataset.nl; this.render(); } else if (b.dataset.act === 'upd') this.update(); else this.close(); },
-  // update: save the world and reload the page with the new version (after the reload the game returns to the same spot)
-  update() { if (Game.state === 'walk') Save.now(); toast(tr('⏳ Обновляемся…', '⏳ Updating…'), 5000); const n = this.n; setTimeout(() => { location.href = location.pathname + '?v=' + n; }, 400); },
+  // update: save the world and reload the page at the same address (after the reload the game returns to the same spot).
+  // The page is fetched past the HTTP cache first: that refreshes the cached copy the reload will use and tells whether
+  // the server already serves the new build. If it does not yet (the deploy is still on its way), nothing reloads.
+  busy: false,
+  async update() {
+    if (this.busy) return; this.busy = true;
+    if (Game.state === 'walk') Save.now();
+    toast(tr('⏳ Обновляемся…', '⏳ Updating…'), 5000);
+    const n = this.n, url = location.href.split('#')[0];
+    let got = -1;
+    try { const m = /const BUILD=\{"n":(\d+)/.exec(await (await fetch(url, { cache: 'reload' })).text()); got = m ? +m[1] : 0; } catch (e) {}
+    if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr(`⏳ v${n} ещё выкладывается, попробуйте через минуту`, `⏳ v${n} is still being published, try again in a minute`), 5000); return; }
+    if (got < 0 && !navigator.onLine) { this.busy = false; toast(tr('📡 Нет сети', '📡 No connection'), 4000); return; }
+    try { sessionStorage.setItem('hsh.upd', String(BUILD.n)); } catch (e) {}
+    setTimeout(() => location.reload(), 300);
+  },
 };
 (function version() {
   const d = new Date(BUILD.t), p = n => String(n).padStart(2, '0');
@@ -62,6 +76,10 @@ const News = {
   const seen = store.get('seen', store.get('params') || Save.has() ? BUILD.n - 1 : 0);
   if (BUILD.n && seen && seen < BUILD.n) { const l = NOTES.filter(v => v[0] > seen && v[0] <= BUILD.n); if (l.length) setTimeout(() => News.open('new', l, BUILD.n), 1500); }
   if (BUILD.n) store.set('seen', BUILD.n);
+  // older builds updated through an address with ?v=N: put the plain address back, so a bookmark or a home screen icon keeps it
+  if (/[?&]v=\d+/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  // the reload after "Update" brought the same build again: say so instead of silently offering the button once more
+  try { const u = sessionStorage.getItem('hsh.upd'); sessionStorage.removeItem('hsh.upd'); if (u && +u >= BUILD.n) setTimeout(() => toast(tr(`⚠️ Страница перезагрузилась, но браузер отдал старую версию v${BUILD.n}`, `⚠️ The page reloaded, but the browser served the old v${BUILD.n} again`), 6000), 2000); } catch (e) {}
   if (!/^https?:/.test(location.protocol)) return;
   const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => News.found(v)).catch(() => {});
   setInterval(check, 45000); setTimeout(check, 4000);
