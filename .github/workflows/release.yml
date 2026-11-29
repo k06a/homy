@@ -1,0 +1,38 @@
+# A GitHub release per build: release notes plus feature screenshots as release assets (screenshots never go into git).
+# Runs when a new build lands on main; can be started by hand for an older build (and its pull request).
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [version.json]
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build number (empty = the one in version.json)
+        required: false
+      pr:
+        description: Pull request to comment on (empty = the one this commit came from)
+        required: false
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/release.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+          PR: ${{ inputs.pr }}
+          CHROME: /usr/bin/google-chrome
+          SLOW: 2

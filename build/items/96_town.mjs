@@ -136,6 +136,12 @@ item('cart_hay', { name: 'Телега с сеном', cat: 'garden', emoji: '�
 // ---------- neighbours ----------
 // Chibi townsfolk: big head, small body. Legs and arms swing while walking (walk: 1), in opposite phases.
 // size [w, h, d]; s — scale of the body parts (1 for adults, smaller for kids); hair(m) draws the hairstyle; extra(m) — clothes details
+// a traffic light on a post: the lamps look towards +z (the engine swaps the lamp colours, see Town.lights)
+item('traffic_light', { name: 'Светофор', cat: 'garden', emoji: '🚦', size: [8, 78, 7], slots: [['Красный', '#ff3b30', 'glow'], ['Жёлтый', '#4a3c10', 'glow'], ['Зелёный', '#12401c', 'glow'], ['Корпус', '#2a2a30', 'metal']] }, m => {
+  m.box(2, 0, 2, 4, 2, 4, 3, 3); m.box(3, 2, 3, 2, 54, 2, 3); m.box(1, 56, 1, 6, 21, 4, 3); m.box(0, 77, 0, 8, 1, 6, 3, 3);
+  for (const [i, y] of [[0, 70], [1, 64], [2, 58]]) { m.box(2, y, 5, 4, 4, 1, i); m.box(1, y + 4, 5, 6, 1, 2, 3, 3); }
+});
+
 const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '🧑', size, slots }, m => {
   const W = size[0], cx = W / 2, leg = o.leg, body = o.body, head = o.head, hw = o.hw, hd = o.hd, bz = Math.floor((size[2] - 5) / 2), hz = 0, period = .55;
   // legs (pants + shoes)

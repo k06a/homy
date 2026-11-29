@@ -1,7 +1,7 @@
 // English names of the catalog items and of their recolourable parts (the Russian ones are in the item descriptions in build/items/*.mjs).
 // If a translation is missing, the build warns and takes the name from the id (for an item) or the Russian label (for a slot).
 export const ITEM_EN = {
-  car_mini: 'City car', car_van: 'Minivan', car_pickup: 'Pickup truck', car_bus: 'Bus', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
+  car_mini: 'City car', car_van: 'Minivan', car_pickup: 'Pickup truck', car_bus: 'Bus', traffic_light: 'Traffic light', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
   sofa3: 'Sofa', armchair: 'Armchair', coffee_table: 'Coffee table', tv_stand: 'TV on stand', bookshelf: 'Bookcase', rug: 'Rug', sofa2: 'Loveseat', sofa_corner: 'Corner sofa',
   pouf: 'Pouf', floor_cushion: 'Floor cushion', piano_stool: 'Piano bench', rocking_chair: 'Rocking chair', side_table: 'Side table', console_table: 'Console table', tv_console: 'TV console',
   bookcase_low: 'Low shelving unit', display_cabinet: 'Display cabinet', fireplace: 'Fireplace', piano: 'Piano', record_player: 'Record player', tv_wall: 'Wall TV', rug_round: 'Round rug',
@@ -51,7 +51,7 @@ export const SLOT_EN = {
   'Камни': 'Stones', 'Кант': 'Piping', 'Каркас': 'Frame', 'Карниз': 'Rod', 'Кастрюля': 'Pot', 'Кафтан': 'Coat', 'Кашпо': 'Planter', 'Керамика': 'Ceramic', 'Клавиатура': 'Keyboard',
   'Клавиши': 'Keys', 'Клюв': 'Beak', 'Книга 1': 'Book 1', 'Книга 2': 'Book 2', 'Книга 3': 'Book 3', 'Книги': 'Books', 'Кнопки': 'Buttons', 'Коврик': 'Mat', 'Колба': 'Flask', 'Колесо': 'Wheel',
   'Колки': 'Tuning pegs', 'Колпак': 'Hat', 'Колёса': 'Wheels', 'Конверты': 'Envelopes', 'Конфорки': 'Burners', 'Корзина': 'Basket', 'Коробка': 'Frame', 'Коробка 1': 'Box 1',
-  'Коробка 2': 'Box 2', 'Коробка 3': 'Box 3', 'Корпус': 'Body', 'Косоуры': 'Stringers', 'Кран': 'Faucet', 'Красные': 'Red', 'Крепление': 'Mount', 'Крепёж': 'Brackets',
+  'Коробка 2': 'Box 2', 'Коробка 3': 'Box 3', 'Корпус': 'Body', 'Косоуры': 'Stringers', 'Кран': 'Faucet', 'Красные': 'Red', 'Красный': 'Red', 'Жёлтый': 'Yellow', 'Зелёный': 'Green', 'Крепление': 'Mount', 'Крепёж': 'Brackets',
   'Кронштейны': 'Brackets', 'Круг': 'Ring', 'Крыша': 'Roof', 'Крышка': 'Lid', 'Крючки': 'Hooks', 'Кубок': 'Cup', 'Кузов': 'Body', 'Купол': 'Canopy', 'Куртка': 'Jacket', 'Лава': 'Lava',
   'Лента': 'Belt', 'Ленты': 'Ribbons', 'Листва': 'Foliage', 'Листья': 'Leaves', 'Лицо': 'Face', 'Лопасти': 'Blades', 'Лопасти 2': 'Blades 2', 'Лопатка': 'Shovel', 'Лошадка': 'Horse',
   'Люк': 'Hatch', 'Мат': 'Mat', 'Матрас': 'Mattress', 'Маховик': 'Flywheel', 'Маятник': 'Pendulum', 'Мех': 'Fur', 'Мешок': 'Bag', 'Миска': 'Bowl', 'Мойка': 'Sink', 'Мордочка': 'Muzzle',
