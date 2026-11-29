@@ -239,3 +239,34 @@ ppl('npc_beret', 'Соседка в берете', [14, 34, 10], [SKIN, HAIR, ['
     m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.set(h.cx, h.y0 + h.head + 1, h.hz + 5, 6);
   },
 });
+
+// ---------- surfers ----------
+// A chibi surfer on a board (the board looks along +z, the way it rides). Fauna moves them on the sea with waves (see Fauna.surf):
+// 'surfer' stands sideways on the board and rides, 'surfer_lie' lies on it and paddles with the arms (the same size, so the engine swaps the two poses).
+const SURF = [SKIN, ['Волосы', '#e8c46a', 'fabric'], ['Гидрокостюм', '#2a3a5a', 'fabric'], ['Доска', '#f4f0e2', 'plain'], ['Полоса', '#e8604c', 'plain'], EYES];
+const board = m => { m.box(4, 0, 0, 6, 2, 44, 3); m.box(3, 0, 1, 8, 2, 41, 3); m.box(2, 0, 3, 10, 2, 36, 3); m.box(6, 1, 2, 2, 1, 40, 4); m.box(3, 1, 8, 8, 1, 2, 4); };
+const surfHead = (m, y0, z0) => {
+  const zf = z0 + 9; m.box(1, y0, z0, 12, 12, 10, 0); m.del(1, y0, z0, 1, 1, 10); m.del(12, y0, z0, 1, 1, 10);
+  for (const x of [4, 9]) { m.box(x, y0 + 5, zf, 1, 2, 1, 5); m.set(x, y0 + 6, zf, 5, 7); }
+  m.set(2, y0 + 4, zf, 0, 2); m.set(11, y0 + 4, zf, 0, 2); m.box(6, y0 + 3, zf, 2, 1, 1, 5, 2);
+  m.box(1, y0 + 10, z0, 12, 2, 10, 1); m.box(1, y0 + 3, z0, 12, 7, 2, 1); for (const x of [1, 12]) m.box(x, y0 + 6, z0, 1, 4, 6, 1); m.box(2, y0 + 9, zf, 7, 1, 1, 1);
+};
+item('surfer', { name: 'Серфер', cat: 'town', emoji: '🏄', size: [14, 34, 44], animal: { move: 'swim', speed: 5, wild: 1, biome: ['sea'], kind: 'people', surf: 1 }, slots: SURF }, m => {
+  board(m);
+  m.box(5, 2, 14, 4, 1, 4, 0); m.box(5, 2, 27, 4, 1, 4, 0);                                   // bare feet apart
+  m.box(5, 3, 15, 4, 3, 3, 2); m.box(5, 3, 26, 4, 3, 3, 2); m.box(5, 6, 16, 4, 3, 4, 2); m.box(5, 6, 24, 4, 3, 4, 2);   // bent knees
+  m.box(5, 8, 17, 4, 2, 10, 2, 3);                                                             // hips
+  m.box(4, 10, 18, 6, 8, 8, 2); m.box(4, 13, 18, 6, 1, 8, 4);                                  // body sideways, a stripe across the chest
+  surfHead(m, 18, 17);
+  // arms out for balance: they sway a little all the time
+  m.part({ t: 'swing', axis: 'x', p: [7, 16, 18], amp: .22, period: 1.7 }, () => { m.box(6, 15, 11, 2, 2, 7, 2); m.box(6, 15, 9, 2, 2, 2, 0); });
+  m.part({ t: 'swing', axis: 'x', p: [7, 16, 26], amp: .22, period: 1.7, ph: 1 }, () => { m.box(6, 15, 26, 2, 2, 7, 2); m.box(6, 15, 33, 2, 2, 2, 0); });
+});
+item('surfer_lie', { name: 'Серфер гребёт', cat: 'town', emoji: '🏄', size: [14, 34, 44], slots: SURF }, m => {
+  board(m);
+  for (const x of [4, 8]) { m.box(x, 2, 6, 2, 3, 13, 2); m.box(x, 2, 3, 2, 2, 3, 0); }         // legs along the board
+  m.box(4, 2, 19, 6, 4, 9, 2); m.box(4, 5, 21, 6, 1, 2, 4);                                    // body
+  surfHead(m, 4, 27);
+  // the arms paddle in turn (walk: only while moving)
+  for (const [x, ph] of [[2, 0], [10, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, 4, 25], amp: .8, period: 1.1, walk: 1, ph }, () => { m.box(x, 1, 24, 2, 4, 2, 2); m.box(x, 0, 24, 2, 1, 3, 0); });
+});

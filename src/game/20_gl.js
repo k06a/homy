@@ -142,10 +142,12 @@ void main(){
         // swell lines roll towards the shore (−z); in the shallows they grow, turn white and break into foam
         float u = q.y/21. + uTime*.13 + .16*sin(q.x*.045 + uTime*.17) + .07*sin(q.x*.13 - uTime*.1);
         float f = fract(u), row = floor(u);
-        float wd = k < .5 ? .36 : k < 1.5 ? .18 : k < 2.5 ? .1 : .06;
-        float seg = step(k < 1.5 ? .1 : .38, h3(vec3(floor(q.x/(3. + k*2.)), row, 3.)));   // crests are broken into dashes
-        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .5 : .28; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
-        else if (f < wd*2.3 && k < 2.5) c *= .92;   // the darker back of the wave
+        float big = step(mod(row, 5.), 1.5);   // waves come in sets: two tall ones out of five (surfers ride exactly these, see Fauna.surf)
+        float wd = (k < .5 ? .36 : k < 1.5 ? .18 : k < 2.5 ? .1 : .06)*(1. + big*.9);
+        float seg = step((k < 1.5 ? .1 : .38)*(1. - big*.75), h3(vec3(floor(q.x/(3. + k*2.)), row, 3.)));   // crests are broken into dashes
+        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .5 + big*.3 : .28 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
+        else if (f < wd*2.3 && k < 2.5 + big) c *= .92 - big*.06;   // the darker back of the wave
+        else if (big > .5 && k < 2.5 && f < wd*4. && h3(vec3(q, row + floor(uTime*3.))) > .8) { c = mix(c, vec3(1.), .5); al = .8; }   // foam left behind a tall wave
       } else if (k < .5) {
         float lap = sin(uTime*1.2 + h3(vec3(floor(q/2.), 1.))*6.28 + q.x*.2);
         if (lap > .5) { c = mix(c, vec3(1.), .32); al = .75; }   // lakes: a quietly lapping edge
