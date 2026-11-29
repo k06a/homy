@@ -157,7 +157,7 @@ const VR = {
       });
       await gl.makeXRCompatible();
       const cam = Walk.cam;
-      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.fogR * 1.15 + 400) : 1200;
+      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.farR() * 1.15 + 400) : 1200;
       // the default layer (with depth and antialiasing) is the path every headset is tested with; near and far go in metres
       this.layer = new XRWebGLLayer(s, gl);
       s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5, depthFar: this.far / 5 });
