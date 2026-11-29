@@ -1,4 +1,4 @@
-// v72: residents with lives of their own: the card, the follow camera, bags, dogs, bicycles, zebra crossings
+// v74: residents with lives of their own: the card, the follow camera, bags, dogs, bicycles, zebra crossings
 import { game, TOWN } from './lib.mjs';
 // fly into the town next to the home street and let it fill with people
 const town = [`(()=>{const w=G.Walk.w,p=G.Walk.p,s=G.Settle.cell(w.T,-2,1).s; G.Walk.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; for(let i=0;i<9&&((G.Folk.dayN()%7)+7)%7!==1;i++) G.Life.T+=14; return s.name})()`, 'wait:16000'];   // a Tuesday
