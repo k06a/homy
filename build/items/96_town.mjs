@@ -307,3 +307,16 @@ item('ferry', { name: 'Паром', cat: 'town', emoji: '⛴️', size: [88, 60,
   m.part({ t: 'swing', axis: 'z', p: [73, 36, 102], amp: .5, period: 3.2 }, () => { m.box(69, 35, 101, 9, 2, 1, 1, 2); m.box(72, 32, 101, 2, 9, 1, 1, 2); });     // the wheel
   for (const z of [30, 160]) { m.box(84, 22, z, 1, 8, 8, 2); m.box(84, 24, z + 2, 1, 4, 4, 0); }                                                                  // life rings on the inside
 });
+
+// ---------- the rowing boat ----------
+// Moored at the jetty behind the garden; the player sits down at the oars and rows (see Boat in 77_ferry.js). The bow looks along +z,
+// the oars swing while the boat moves. The hull is 28 voxels wide in the middle of the model, the rest of the width is for the oars.
+item('rowboat', { name: 'Лодка', cat: 'town', emoji: '🚣', size: [68, 14, 64], slots: [['Борта', '#8a5a36', 'wood'], ['Полоса', '#f4f1ea', 'plain'], ['Скамьи', '#c9a273', 'wood'], ['Вёсла', '#e2c79a', 'wood']] }, m => {
+  const hw = k => k < 3 ? 10 : k < 38 ? 14 : Math.max(2, Math.round(14 - (k - 38) * 12 / 25));
+  m.fn(20, 0, 0, 28, 11, 64, (i, j, k) => { const a = Math.abs(i - 13.5), h = hw(k), e = j < 2 ? 2 : 0; if (a > h - e) return null; return j < 2 || a > h - 2.5 || k < 2 || k > 61 ? [j >= 9 ? 1 : 0, j >= 9 ? 4 : 3 + (j >> 2) % 2] : null; });
+  for (const z of [18, 38]) m.box(22, 6, z, 24, 2, 5, 2);
+  m.box(31, 2, 2, 6, 5, 4, 2, 3);                                                                       // the stern seat
+  for (const [x0, sg] of [[48, 1], [2, -1]]) m.part({ t: 'swing', axis: 'y', p: [sg > 0 ? 47 : 21, 10, 30], amp: .55 * sg, period: 1.7, walk: 1 }, () => {
+    m.box(x0 - (sg > 0 ? 8 : 0), 10, 29, 26, 2, 2, 3); m.box(sg > 0 ? 62 : 2, 8, 28, 5, 5, 3, 3, 3);
+  });
+});
