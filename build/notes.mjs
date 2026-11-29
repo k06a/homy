@@ -2,9 +2,11 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  49: {
+  50: {
     ru: ['Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок', 'У дома теперь в основном соседи, магазины попадаются редко'],
     en: ['Neighbours\' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes', 'Near home there are mostly neighbours now, shops are rare'],
+  },
+  49: {
     ru: ['🎥 Вид со стороны: новая кнопка справа вверху (клавиша V) ставит камеру за спину персонажа; ходить, строить и выбирать мебель можно как раньше', 'В доме камера не проходит сквозь стены, потолок и мебель: в тесноте она сама подъезжает к голове', 'У вас появился персонаж: он поворачивается туда, куда вы идёте, шагает и наклоняется в полёте; в меню ☰ рядом с переключателем вида можно выбрать другого (🎲)', 'Соседи видят вашего персонажа на своих экранах', 'В VR-очках вид остаётся из глаз'],
     en: ['🎥 Third person view: a new button in the top-right corner (the V key) puts the camera behind your character; walking, building and picking furniture work as before', 'Indoors the camera never goes through walls, ceilings or furniture: in a tight spot it slides up to the head', 'You have a character now: it turns the way you walk, steps along and leans forward when flying; pick another one in the ☰ menu (🎲)', 'The neighbours see your character on their screens', 'In a VR headset the view stays first person'],
   },
