@@ -66,6 +66,16 @@ void main(){
   gl_Position = uVP * w;
 }`;
 
+// The fog of war is a bank of clouds: blocky value noise on the view direction, two octaves drifting against each other.
+// It depends on the direction only, so the ground fog and the sky fog match and both eyes of a VR view see the same puffs.
+const FOG_GLSL = `
+float fgh(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
+float fgn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
+  return mix(mix(mix(fgh(i), fgh(i + vec3(1,0,0)), f.x), mix(fgh(i + vec3(0,1,0)), fgh(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(fgh(i + vec3(0,0,1)), fgh(i + vec3(1,0,1)), f.x), mix(fgh(i + vec3(0,1,1)), fgh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fogN(vec3 d, float t){ vec3 q = floor(d*70.)/70.; return fgn(q*4.5 + vec3(t*.05, -t*.03, t*.04))*.62 + fgn(q*11. - vec3(t*.08, t*.03, -t*.06))*.38; }
+vec3 fogC(vec3 base, float n){ return mix(base, mix(vec3(.06,.07,.14), vec3(.76,.84,.94), base.r), floor(smoothstep(.36, .6, 1. - n)*3. + .5)/3.); }
+`;
 const FS_MAIN = `#version 300 es
 precision highp float;
 in vec3 vPos, vWorld, vCol;
@@ -82,6 +92,7 @@ uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
 out vec4 o;
+${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
@@ -190,9 +201,10 @@ void main(){
   }
   float fd = distance(vWorld, uEye);
   // regular haze + the pixel "fog of war" at the edge of the view: a few flat bands that dissolve into each other through a 2×2-pixel dither
-  float fw2 = smoothstep(uFogR*.5, uFogR*.94, distance(vWorld, uFogO));   // measured from the player; on the start screen from the lot
+  float fN = uFogR < 1e8 ? fogN(normalize(vWorld - uEye), uTime) : .5;   // the edge of the fog billows: puffs reach in and out
+  float fw2 = smoothstep(uFogR*.45, uFogR*.8, distance(vWorld, uFogO)*(1. + .3*(fN - .5)));   // measured from the player; on the start screen from the lot
   if (fw2 > 0. && fw2 < 1.) { ivec2 fp = ivec2(gl_FragCoord.xy) >> 1; fw2 = clamp(floor(fw2*6. + (FOGB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.); }
-  c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), fw2));
+  c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(1. - exp(-fd*uFogK), fw2));
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, al*uAlpha);
 }`;
@@ -206,6 +218,7 @@ uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, u
 out vec4 o;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
+${FOG_GLSL}
 void main(){
   vec2 p = (gl_FragCoord.xy - uRect.xy)/uRect.zw*2. - 1.;
   vec3 d = normalize(uF + p.x*uR + p.y*uU);
@@ -221,9 +234,9 @@ void main(){
   if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
   c = mix(nc + c*.06, c, uDay);
   if (uFogA > 0.) {   // the fog of war rises from the horizon in the same dithered bands
-    float fa = 1. - smoothstep(0., .34, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
+    float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
     const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-    c = mix(c, uFogC, uFogA*clamp(floor(fa*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+    c = mix(c, fogC(uFogC, fN), uFogA*clamp(floor(fa*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
   }
   float sd = dot(d, uSun); if (sd > .995) c = mix(vec3(.92,.94,1.), vec3(1.,.97,.8), uDay);
   o = vec4(c, 1.);
