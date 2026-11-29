@@ -224,7 +224,7 @@ function tryPlan(P, seed, kind, ht) {
   return plan;
 }
 
-// hint — номер типа дома, когда тип не задан (на экране выбора четыре карточки получают разные типы)
+// hint — номер типа дома, когда тип не задан (соседние варианты на стартовом экране получают разные типы)
 function genPlan(P, seed, kind, hint) {
   const type = HTYPES[P.type] ? P.type : HTYPE_IDS[(hint == null ? Math.floor(hash2(seed, kind, 71) * 5) : hint) % 5], T = HTYPES[type];
   let best = null;

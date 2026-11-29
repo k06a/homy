@@ -1,32 +1,7 @@
-// ---------- выбор дома: несколько 3D-моделей, каждую можно крутить и зумить пальцами ----------
+// ---------- 3D-модель дома на стартовом экране: её можно крутить и зумить пальцами, смотреть срез по этажам ----------
 const Picker = {
-  root: null, cards: [], queue: [], vis: [],
-  open() {
-    Game.state = 'pick';
-    if (!this.root) {
-      this.root = el(`<div id="pick"><div class="top"><button class="btn" data-act="back">⬅️</button>
-        <div class="ttl">${tr('🏘️ Выбери дом — крути 👆 и зумь 🤏', '🏘️ Pick a house — drag 👆 to rotate, pinch 🤏 to zoom')}</div><button class="btn" data-act="more">${tr('🎲 Ещё', '🎲 More')}</button></div><div class="grid"></div></div>`);
-      const grid = $('.grid', this.root);
-      for (let i = 0; i < 4; i++) grid.appendChild(el(`<div class="pcard"><div class="view" data-i="${i}"><div class="lbls"></div></div>
-        <div class="bar"><span class="name">⏳</span><button class="btn sm" data-act="cut" data-i="${i}">${tr('🔪 Срез', '🔪 Cutaway')}</button><button class="btn sm go" data-act="pick" data-i="${i}">${tr('✅ Выбрать', '✅ Choose')}</button></div></div>`));
-      $('#ui').appendChild(this.root);
-      this.root.addEventListener('click', e => {
-        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act, c = this.cards[+b.dataset.i];
-        if (a === 'back') { this.close(); Game.toStart(); }
-        else if (a === 'more') this.regen();
-        else if (a === 'cut' && c && c.plan) { c.cut = (c.cut + 1) % (c.plan.F + 1); c.auto = false; this.labels(c); }
-        else if (a === 'pick' && c && c.world) Game.enter(c);
-      });
-      $$('.view', this.root).forEach(v => this.bind(v, () => this.cards[+v.dataset.i]));
-    }
-    this.root.classList.remove('hidden');
-    this.regen();
-  },
-  close(keep) {
-    for (const c of this.cards) if (c.world && c !== keep) c.world.free();
-    this.cards = []; this.queue = [];
-    if (this.root) this.root.classList.add('hidden');
-  },
+  vis: [],
+  close() {},
   bind(v, card) {
     const ptrs = new Map();
     v.addEventListener('pointerdown', e => { const c = card(); if (!c) return; v.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); c.auto = false; });
@@ -44,25 +19,9 @@ const Picker = {
     v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
     v.addEventListener('wheel', e => { const c = card(); if (c) { c.zoom = clamp(c.zoom * Math.exp(e.deltaY * .0015), .18, 2.2); c.auto = false; } e.preventDefault(); }, { passive: false });
   },
-  regen() {
-    for (const c of this.cards) if (c.world) c.world.free();
-    const seed = (Math.random() * 1e9) | 0, views = $$('.pcard', this.root); this.rot = seed % 5;
-    const PP = this.PP = Object.assign({}, P); if (!SITES.includes(PP.site)) PP.site = SITES[(seed >>> 3) % SITES.length]; if (BIO[PP.biome] == null) PP.biome = BIOMES[(seed >>> 7) % 9 < 4 ? 0 : (seed >>> 11) % 6];
-    $('.ttl', this.root).textContent = `${SITE_UI[PP.site][0]} ${SITE_UI[PP.site][1]} · ${BIOME_UI[PP.biome][0]} ${BIOME_UI[PP.biome][1]} — ${tr('выбери дом', 'pick a house')} 👆🤏`;
-    this.cards = [0, 1, 2, 3].map(i => ({ i, seed: seed + i * 1013, world: null, plan: null, yaw: .6 + i * .9, pitch: .5, zoom: 1, cut: 0, auto: true, cam: new Camera(), el: views[i], view: $('.view', views[i]), lbl: [] }));
-    for (const c of this.cards) { $('.name', c.el).textContent = tr('⏳ строим…', '⏳ building…'); $('.lbls', c.el).innerHTML = ''; }
-    this.queue = this.cards.slice();
-  },
-  buildNext() {
-    const c = this.queue.shift(), t = now();
-    c.plan = genPlan(this.PP, c.seed, c.i, this.rot + c.i); c.world = buildHouse(c.plan, this.PP); c.world.markAll();
-    const T = HTYPES[c.plan.type];
-    $('.name', c.el).textContent = `${T.e} ${T.n} · ${c.plan.area} ${tr('м²', 'm²')}`;
-    c.genMs = now() - t;
-  },
   labels(c) {
     const box = $('.lbls', c.el); box.innerHTML = ''; c.lbl = [];
-    if (!c.cut) return;
+    if (!c.cut || !c.world) return;
     const f = c.plan.F - c.cut, m = c.world.meta;
     for (const r of c.plan.floors[f].rooms) {
       const d = ROOM[r.type]; if (!d.e) continue;
@@ -78,7 +37,7 @@ const Picker = {
     const w = c.world, cam = c.cam;
     if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
     if (budget > 0 && !w.remesh(budget)) budget = 0;
-    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, this.PP && c.i != null ? this.PP : P);
+    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, UIStart.PP || P);
     if (budget > 0) w.lightTick(4);
     if (c.auto) c.yaw += dt * .22;
     cam.fov = .6;
@@ -99,11 +58,5 @@ const Picker = {
     Render.blend(false);
     for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;
-  },
-  draw(t, dt) {
-    if (this.queue.length) this.buildNext();
-    Anim.tick(t);
-    let budget = 10;
-    for (const c of this.cards) budget = this.drawCard(c, dt, budget);
   },
 };

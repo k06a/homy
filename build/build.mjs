@@ -12,6 +12,10 @@ const CACHE = path.join(ROOT, '.cache');
 fs.mkdirSync(CACHE, { recursive: true });
 
 const buildN = +(process.env.BUILD_N || 0);
+// заметки о версиях: последние шесть — в бандл (для «Что нового») и в version.json (для карточки обновления)
+const { NOTES } = await import('./notes.mjs');
+const notes = Object.keys(NOTES).map(Number).filter(n => !buildN || n <= buildN).sort((a, b) => b - a).slice(0, 6).map(n => [n, NOTES[n].ru, NOTES[n].en]);
+if (buildN && !NOTES[buildN]) console.warn(`⚠️ нет заметок о версии ${buildN} — добавь запись в build/notes.mjs`);
 const t0 = Date.now();
 
 // ---------- ресурсы ----------
@@ -55,7 +59,7 @@ resTags.push('<script>L(-1)</script>');
 // ---------- игра ----------
 const gameDir = path.join(SRC, 'game');
 const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
-let js = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst MANIFEST=${JSON.stringify(manifest)};\n`;
+let js = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst MANIFEST=${JSON.stringify(manifest)};\n`;
 for (const f of files) js += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
 js += '\n})();';
 if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag');
@@ -70,7 +74,7 @@ const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('ba
 html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*GAME*/').join(js).split('<!--RES-->').join(resTags.join('\n'));
 
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
-fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), items: resources.length }));
+fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), items: resources.length, notes }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';

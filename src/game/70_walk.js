@@ -139,7 +139,7 @@ const Build = {
 
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
-  fov: store.get('fov', 84), sens: store.get('sens', 1),
+  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), autoDay: store.get('autoday', 0), dayT: 0,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
@@ -273,6 +273,9 @@ const Walk = {
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
       case 'm-px-': case 'm-px+': Render.pixel = clamp(Render.pixel + (a.endsWith('+') ? 60 : -60), 180, 720); store.set('pixel', Render.pixel); this.menu(1); break;
+      case 'm-sp-': case 'm-sp+': this.spd = clamp(+(this.spd + (a.endsWith('+') ? .25 : -.25)).toFixed(2), .5, 3); store.set('spd', this.spd); this.menu(1); break;
+      case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
+      case 'm-wild': { const o = this.w.opt, on = o.pets == null || o.pets > 1; o.pets = on ? 1 : 2; if (on) Fauna.list = Fauna.list.filter(c => c.own); Save.touch(); this.menu(1); break; }
       case 'm-s-': case 'm-s+': this.sens = clamp(+(this.sens + (a.endsWith('+') ? .2 : -.2)).toFixed(1), .4, 2.4); store.set('sens', this.sens); this.menu(1); break;
     }
   },
@@ -282,7 +285,9 @@ const Walk = {
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
     m.innerHTML = (this.w.inf ? row('🌫️', tr('Туман войны', 'Fog of war'), Math.round(this.w.fogR / 5) + tr(' м', ' m'), 'm-fog') : '') + row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
-      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button></div>` +
+      row('🏃', tr('Скорость', 'Speed'), '×' + this.spd, 'm-sp') +
+      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button></div>` +
+      (this.w.inf ? `<div class="mrow"><button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие животные: есть', '🦌 Wildlife: on') : tr('🚫 Дикие животные: нет', '🚫 Wildlife: off')}</button></div>` : '') +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
@@ -366,7 +371,7 @@ const Walk = {
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
-    const sp = (p.fly ? 26 : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const sp = (p.fly ? 26 : 17) * (inWater ? .55 : 1) * this.spd, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
     const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft;
     if (p.fly) p.vy = (upK ? 20 : 0) - (dnK ? 20 : 0);
@@ -394,7 +399,8 @@ const Walk = {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
-    Render.day += ((this.night ? 0 : 1) - Render.day) * Math.min(1, dt * 2.5);
+    if (this.autoDay) { this.dayT = ((this.dayT || 0) + dt) % 540; const n = this.dayT > 360; if (n !== this.night) { this.night = n; this.syncButtons(); } }   // 6 минут день, 3 минуты ночь
+    Render.day += ((this.night ? 0 : 1) - Render.day) * Math.min(1, dt * (this.autoDay ? .25 : 2.5));
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);

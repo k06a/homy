@@ -1,19 +1,19 @@
 // ---------- главный цикл и состояния ----------
 const Game = {
   state: 'start',
-  generate() {
-    if (typeof Picker === 'undefined') { toast(tr('🚧 Генератор домов — в следующей версии', '🚧 House generator is coming soon')); return; }
-    UIStart.hide(); Picker.open(P);
+  // «Заселиться»: входим в дом, который показан на стартовом экране
+  play() {
+    const d = UIStart.demo; if (!d) return;
+    if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
+    if (UIStart.regenT || !d.world) UIStart.build();
+    this.enter(d);
   },
   resume() { const l = Save.list(); if (l.length) Save.resume(l[0].id); },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
-    if (typeof Walk === 'undefined') { toast(tr('🚧 Прогулка по дому — в следующей версии', '🚧 Walk mode is coming soon')); return; }
-    if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
-    const lot = card.world;
-    const PP = Picker.PP || P;
+    const lot = card.world, PP = UIStart.PP || P;
     if (!lot.meta.furn) furnishWorld(lot, PP);
-    Picker.close(card); lot.free();
+    card.world = null; UIStart.hide(); lot.free();
     // участок вшивается в бесконечный мир; мебель переезжает вместе с ним
     const land = new Land((Math.random() * 1e9) | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: PP.pets, bx: lot.meta.back });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
@@ -21,24 +21,50 @@ const Game = {
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
-    else if (this.state === 'pick') Picker.draw(t, dt);
-    else if (this.state === 'walk' && typeof Walk !== 'undefined') Walk.draw(t, dt);
+    else if (this.state === 'walk') Walk.draw(t, dt);
   },
 };
 
-// версия + проверка обновлений (для теста на лету)
+// версия, проверка обновлений и краткие заметки о версиях (с собственным переключателем языка — без перезагрузки)
+const News = {
+  root: null, lang: LANG, mode: '', notes: [], n: 0, known: 0,
+  open(mode, notes, n) {
+    this.mode = mode; this.notes = notes; this.n = n;
+    if (!this.root) { this.root = el('<div id="news" class="px hidden"></div>'); $('#ui').appendChild(this.root); this.root.addEventListener('click', e => this.click(e)); }
+    this.render(); this.root.classList.remove('hidden');
+  },
+  close() { if (this.root) this.root.classList.add('hidden'); },
+  // пришёл version.json: если на сервере версия новее — появляется кнопка обновления с заметками
+  found(v) {
+    if (!v || !(v.n > (this.known || BUILD.n))) return; this.known = v.n;
+    const notes = (v.notes || []).filter(x => x[0] > BUILD.n);
+    let b = $('#upd'); if (!b) { b = el('<button id="upd" class="btn go"></button>'); $('#ui').appendChild(b); }
+    b.textContent = `${tr('🔄 Обновить до', '🔄 Update to')} v${v.n}`;
+    b.onclick = () => News.open('upd', notes, v.n);
+    // на стартовом экране сразу показываем заметки; во время игры не отвлекаем — кнопка сверху, заметки по нажатию
+    if (Game.state !== 'walk') News.open('upd', notes, v.n); else toast(`${tr('🔄 Вышло обновление', '🔄 Update available')} v${v.n}`, 3000);
+  },
+  render() {
+    const L = this.lang === 'en' ? 1 : 0, T = (ru, en) => L ? en : ru, upd = this.mode === 'upd';
+    this.root.innerHTML = `<div class="nh"><b>${upd ? T('🔄 Вышло обновление', '🔄 Update available') : T('✨ Что нового', '✨ What’s new')} · v${this.n}</b><div class="lang"><button class="btn sm${L ? '' : ' on'}" data-nl="ru">RU</button><button class="btn sm${L ? ' on' : ''}" data-nl="en">EN</button></div></div>
+      <div class="nl scroll">${this.notes.map(v => `<div class="nv">v${v[0]}</div><ul>${(v[L + 1] && v[L + 1].length ? v[L + 1] : v[1] || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`).join('') || `<div class="nv">${T('Исправления и улучшения', 'Fixes and improvements')}</div>`}</div>
+      <div class="nf">${upd ? `<button class="btn" data-act="later">${T('Позже', 'Later')}</button><button class="btn go" data-act="upd">${T('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${T('👍 Понятно', '👍 Got it')}</button>`}</div>`;
+  },
+  click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.nl) { this.lang = b.dataset.nl; this.render(); } else if (b.dataset.act === 'upd') this.update(); else this.close(); },
+  // обновление: сохраняем мир и перезагружаем страницу с новой версией (после перезагрузки игра вернётся в то же место)
+  update() { if (Game.state === 'walk') Save.now(); toast(tr('⏳ Обновляемся…', '⏳ Updating…'), 5000); const n = this.n; setTimeout(() => { location.href = location.pathname + '?v=' + n; }, 400); },
+};
 (function version() {
   const d = new Date(BUILD.t), p = n => String(n).padStart(2, '0');
   $('#ui').appendChild(el(`<div id="ver">v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}</div>`));
+  // после обновления один раз показываем, что нового (тем, кто уже играл)
+  const seen = store.get('seen', store.get('params') || Save.has() ? BUILD.n - 1 : 0);
+  if (BUILD.n && seen && seen < BUILD.n) { const l = NOTES.filter(v => v[0] > seen && v[0] <= BUILD.n); if (l.length) setTimeout(() => News.open('new', l, BUILD.n), 1500); }
+  if (BUILD.n) store.set('seen', BUILD.n);
   if (!/^https?:/.test(location.protocol)) return;
-  const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
-    if (v.n > BUILD.n && !$('#upd')) {
-      const b = el(`<button id="upd" class="btn go">${tr('🔄 Обновить до', '🔄 Update to')} v${v.n}</button>`);
-      b.onclick = () => { location.href = location.pathname + '?v=' + v.n; };
-      $('#ui').appendChild(b);
-    }
-  }).catch(() => {});
+  const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => News.found(v)).catch(() => {});
   setInterval(check, 45000); setTimeout(check, 4000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
 
 // запрет жестов страницы (зум/скролл) на iPad
@@ -75,7 +101,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, News, NOTES, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
