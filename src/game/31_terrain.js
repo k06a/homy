@@ -94,6 +94,20 @@ class Terr {
     this.fs = this.fl || this.fr || this.fb ? 1 : 0;
     // the sea alone is a beach: sand all around the lot
     this.beach = this.wS && !cliff && !this.wood ? 1 : 0;
+    // The street near home differs from seed to seed (rdk): 'through' — it passes by; 'dead' — it ends at a turning circle next to the home;
+    // 'loop' — it ends in a ring around a green; 'grid' — cross streets and a back street cut the row of lots into blocks;
+    // 'track' — a dirt track through the trees instead of asphalt. rdx0..rdx1 — where the street exists along x, rdc — the circle or the ring
+    // { x, z, R, ring }, rdi0..rdi1 — the lots that can be built up. Everything reads the street through road() / built() / flatAt().
+    const rv = v(30), rsd = v(31) < .5 ? -1 : 1, re = Math.floor(v(32) * 3);
+    let rdk = opt.road || (rv < .24 ? 'through' : rv < .46 ? 'dead' : rv < .64 ? 'loop' : rv < .84 ? 'grid' : 'track');
+    if (rdk === 'grid' && (this.shore || cliff || this.fb || !this.town)) rdk = 'through';   // the back street needs free land behind the gardens
+    this.rdk = rdk; this.rdx0 = -1e9; this.rdx1 = 1e9; this.rdi0 = -1e9; this.rdi1 = 1e9; this.rdc = null;
+    if (rdk === 'dead' || rdk === 'loop') {
+      const Rr = rdk === 'dead' ? 24 : 64, E = rsd > 0 ? (re + 1) * SLOT : -re * SLOT, cx = E - rsd * (Rr + 2);
+      this.rdc = { x: cx, z: ROAD.z1 - Rr, R: Rr, ring: rdk === 'loop' ? 1 : 0, side: rsd };
+      if (rsd > 0) { this.rdx1 = cx; this.rdi1 = re; } else { this.rdx0 = cx; this.rdi0 = -re; }
+    }
+    this.rz0 = this.rdc ? this.rdc.z - this.rdc.R - 8 : ROAD.side0; this.gz = Math.max(SLOT, lz); this.rz1 = rdk === 'grid' ? this.gz + 51 : ROAD.side1;   // gz: the back street runs behind the deepest lot
     this.ed = 0;
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
@@ -164,6 +178,7 @@ class Terr {
     const fb = this.bump(x, z, this.fx, this.fz, this.fr);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3, this.oc(800, 3, 2.03))); f = Math.max(f, Math.min(1, fb * 3));
+    if (this.rdk === 'track') f = Math.max(f, (1 - sstep(50, 220, Math.abs(z + 20))) * (1 - sstep(1300, 1500, Math.abs(x - this.lx / 2))));   // the track runs through the trees
     if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
     const ed = this.fs ? this.edge(x, z) : 0;   // the forest at the fence: level ground with dense trees
@@ -210,8 +225,40 @@ class Terr {
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }
   // is there a building on this street slot? The home neighbourhood follows the "Neighbours" option,
   // further away towns come and go along the street depending on the seed only
+  // is the street a dirt track at x (the 'track' kind, around home only: far away it is the usual asphalt)
+  trk(x) { return this.rdk === 'track' && Math.abs(x - this.lx / 2) < 1500; }
+  // does a cross street of the 'grid' kind run through lot i instead of a house
+  gridX(i) { return this.rdk === 'grid' && i >= -12 && i <= 13 && ((i - 3) % 5 + 5) % 5 === 0; }
+  // the street surface at a cell: 0 — none (the usual ground), 1 asphalt, 2 sidewalk, 3 curb, 4 marking, 5 bare earth of the track
+  road(x, z) {
+    if (z < this.rz0 || z > this.rz1) return 0;
+    let s = 0;
+    if (z >= ROAD.side0 && z <= ROAD.side1 && x >= this.rdx0 && x <= this.rdx1) {
+      if (this.trk(x)) s = z >= -27 && z <= -14 && (z >= -18 && z <= -16 || z >= -25 && z <= -23 || hash2(x, z, 5) < .3) ? 5 : 0;   // two ruts with grass between
+      else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
+      else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
+      else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
+    }
+    const c = this.rdc;
+    if (c) {
+      const d = Math.hypot(x - c.x, z - c.z);
+      if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
+      else if (d <= c.R + 7 && !s) s = 2;
+    }
+    if (this.rdk === 'grid') {
+      const gx0 = -12 * SLOT + 68, gx1 = 13 * SLOT + 108, zb = z - this.gz;
+      if (zb >= 10 && zb <= 51 && x >= gx0 && x <= gx1) s = zb < 17 || zb > 44 ? (zb === 16 || zb === 45 ? 3 : 2) : (zb === 30 || zb === 31) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // the back street
+      const i = Math.floor(x / SLOT);
+      if (this.gridX(i) && z > ROAD.z1 && zb < 17) {   // a cross street in the middle of its lot
+        const dx = Math.abs(x - i * SLOT - 88);
+        if (dx <= 13) s = 1; else if (dx <= 20 && z >= 0 && !s) s = dx === 14 ? 3 : 2;
+      }
+    }
+    return s;
+  }
   built(i) {
     if (i === 0) return false;
+    if (i < this.rdi0 || i > this.rdi1 || this.gridX(i)) return false;   // the street does not reach there, or a cross street runs through
     // near home: how far the row of houses reaches and how many gaps it has depends on the seed; the grocery two lots down is always there
     const n0 = this.n0, n1 = this.n1;
     if (i === this.ls) return false;   // the forest at the fence or the lake lies instead of that neighbour
@@ -223,7 +270,13 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
-    fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
+    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, -30, this.rdx1, -11)));   // a track is narrow: the trees stand right at it
+    else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
+    const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
+    if (this.rdk === 'grid' && z > -50 && z < this.gz + 100) {
+      fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -12 * SLOT + 66, this.gz + 8, 13 * SLOT + 110, this.gz + 53)));
+      const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.gridX(k)) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, k * SLOT + 66, -1, k * SLOT + 110, this.gz + 53)));
+    }
     if (this.fs) fl *= 1 - this.edge(x, z);   // no clearing between the lot and the forest at its fence
     if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
