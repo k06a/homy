@@ -138,7 +138,7 @@ const Settle = {
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
-    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [];
+    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [];
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
@@ -155,6 +155,7 @@ const Settle = {
       const len = Math.hypot(bx - ax, bz - az); if (len < .5) return;
       const straight = Math.abs(bx - ax) < .01 || Math.abs(bz - az) < .01, n = straight ? 1 : Math.ceil(len / 40);
       for (let i = 0; i < n; i++) piece(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), w, sw, sf, straight && st.lines && w >= 6 && sf === ROAD);
+      if (sw && sf === ROAD && len > 8) streets.push([ax, az, bx, bz, w, len]);
       if (kind > 0 && sw) {   // benches at the outer edge of the sidewalk, backs to the houses; a bus stop in the middle of a long avenue
         const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + Math.max(1, sw - 1.5), hz = Math.abs(bx - ax) >= Math.abs(bz - az), at = (t, sd) => [Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd), hz, (hz ? nz * sd : nx * sd) < 0 ? -1 : 1];
         for (let t = 50 + rnd() * 30, i = 0; t < len - 16; t += rnd.int(70, 120), i++) benches.push(at(t, i & 1 ? -1 : 1));
@@ -349,6 +350,21 @@ const Settle = {
       const x = rnd.int(12, S - 13), z = rnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
       if (v === PARK ? rnd() < .5 : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
         P.trees.push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
+    }
+    // --- zebra crossings: where a street with sidewalks runs into another one, a few steps before the junction; one more in the middle of a long block ---
+    // (painted with the centre line colour over the road; P.zeb = [x, z, ux, uz, half width] is what the walkers' routes look for, see 77_folk.js)
+    P.zeb = []; let bit = 0;
+    for (const [ax, az, bx, bz, w, len] of streets) {
+      const ux = (bx - ax) / len, uz = (bz - az) / len, at = (t, d) => { const x = Math.round(ax + ux * t - uz * d), z = Math.round(az + uz * t + ux * d); return x < 0 || z < 0 || x >= S || z >= S ? 0 : m[z * S + x]; };
+      const isRd = v => v === ROAD || v === LINE, jn = t => isRd(at(t, w + 2)) || isRd(at(t, -w - 2));   // the sidewalk is cut by a road: a junction
+      let last = -99, was = jn(0), free = 0;
+      const put = t => {
+        if (t < 6 || t > len - 6 || t - last < 26 || at(t, w + 1) !== WALK || at(t, -w - 1) !== WALK) return; last = t; free = t;
+        for (let d = -w; d <= w; d += .5) for (let a = -2; a <= 2; a += .5) { const x = Math.round(ax + ux * (t + a) - uz * d), z = Math.round(az + uz * (t + a) + ux * d), q = z * S + x; if (x >= 0 && z >= 0 && x < S && z < S && isRd(m[q])) m[q] = Math.floor((d + w) / 2) & 1 ? ROAD : LINE; }
+        P.zeb.push([ox + ax + ux * t, oz + az + uz * t, ux, uz, w + 1]);
+      };
+      if (len <= 24) { if (++bit % 6 === 3 && !jn(len / 2)) put(len / 2); continue; }   // a winding street is drawn in short pieces: a crossing on every sixth one
+      for (let t = 2; t <= len; t += 2) { const j = jn(t); if (j && !was) put(t - 7); else if (!j && was) put(t + 5); else if (!j && t - free > 150) put(t - 60); if (j) free = t; was = j; }
     }
     // --- street lamps ---
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if (v === WALK || v === PLAZA || (!SW && v === 0)) A.lamp(ox + x, oz + z); }

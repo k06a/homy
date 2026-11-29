@@ -2,9 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  75: {
+  76: {
     ru: ['Рыбачий домик теперь стоит в настоящей воде у границы участка: на сваях рядом с пирсом или мостиком, с крыльцом над водой и удочками', 'На утёсе от смотровой площадки вниз идёт деревянная лестница к мосткам у подножия, и домик стоит там, где они доходят до воды', 'Если рядом с участком нет моря, озера или реки, домик остаётся у садового пруда'],
     en: ['The fishing hut now stands in real water at the edge of the lot: on stilts beside the pier or the footbridge, with a porch over the water and fishing rods', 'On a cliff a wooden stair runs from the lookout deck down to a walkway at the foot, and the hut stands where it reaches the water', 'With no sea, lake or river next to the lot the hut stays at the garden pond'],
+  },
+  75: {
+    ru: ['VR: потолок чёткости поднят. Пока шлем держит частоту кадров, пиксели мельчают дальше прежнего предела и быстрее, по шагу в две секунды', 'Строка отчёта после выхода из VR показывает разрешение, до которого дошла картинка, а не стартовое'],
+    en: ['VR: the sharpness ceiling is higher. While the headset holds its frame rate the pixels keep getting finer beyond the old limit, and faster, a step every two seconds', 'The report line after leaving VR shows the resolution the picture reached, not the one it started with'],
   },
   74: {
     ru: ['У каждого жителя города, городка и деревни теперь своя жизнь: имя, возраст, семья, дом с номером, работа или школа в настоящем здании, друзья и увлечения', 'Нажмите на жителя: карточка покажет, кто это, чем он занят сейчас и план всего его дня. По именам родных и друзей можно перейти к их карточкам', '👁 Следовать: камера летит за человеком, можно осматриваться; ⏩ ускоряет время в восемь раз, чтобы увидеть целый день за минуту', 'День складывается из правил разных сторон жизни: работа по сменам с обедом, уроки и детский сад, покупки для дома, врач и парикмахер, кафе и паб, встречи с друзьями и походы в гости, семейные прогулки, пробежки и хобби. Будни и выходные различаются', 'Покупки несут домой в сумке цвета магазина, собак выгуливают на поводке, на работу и по делам ездят на велосипеде', 'Люди ходят по тротуарам и дорожкам, обходят лавочки, фонари и деревья и переходят улицу по зебре: на улицах появились пешеходные переходы', 'Почтальон обходит дома, дворник метёт площадь, садовник ухаживает за парком, фермеры работают в полях, продавцы в форме стоят за прилавком в свою смену', 'Всё вычисляется из сида и времени: одни и те же люди живут в тех же домах в любой игре с этим сидом, и ничего не хранится'],
