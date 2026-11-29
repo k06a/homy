@@ -60,7 +60,7 @@ const VR = {
   two: false,        // two eyes are drawn (xr, stereo)
   H: [1, 0, 0, 0, 1, 0, 0, 0, 1], have: false, cal: false,   // head basis in tracking space (right, up, back: y up, looking down −z, like WebXR)
   yaw0: 0, pit0: 0, ly: 0, lp: 0,                            // tracking space → world turn; what the head set last frame
-  eyes: [new EyeCam(), new EyeCam()], G: new Array(9), P: new Float32Array(16),
+  eyes: [new EyeCam(), new EyeCam()], G: new Array(9), P: new Float32Array(16), pc: [0, 0],
   session: null, space: null, xf: null, views: null, far: 1200,
   held: false, pt: 0, tapT: 0, padJoy: false, padV: false, btn0: 0, snap: 0, padT: 0,
   prog: null, b: null, ov: null, wl: null,
@@ -153,7 +153,7 @@ const VR = {
       });
       await gl.makeXRCompatible();
       const cam = Walk.cam;
-      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.fogR + 400) : 1200;
+      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.fogR * 1.15 + 400) : 1200;
       // positions are scaled to cells below (×5), so near and far are given in cells too
       this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, alpha: false });
       s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near, depthFar: this.far });
@@ -282,12 +282,14 @@ const VR = {
     }
     // the dot in the middle of the view sits on whatever the player looks at
     const hit = Walk.pick(innerWidth / 2, innerHeight / 2), d = clamp(hit && hit.t ? hit.t - .3 : 30, 3, 30), f = cyc.f, ds = d * .008;
+    const ro = Walk.ro, pc = this.pc; pc[0] = e[0]; pc[1] = e[2]; ro.pc = pc;   // both eyes bend the horizon around the same point
     for (let i = 0; i < n; i++) {
       const cam = eyes[i], r = cam.rect, c = Render.cur; c[0] = r[0]; c[1] = r[1]; c[2] = r[2]; c[3] = r[3];
       gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
       Render.sky(cam); scene(cam);
       gl.disable(gl.DEPTH_TEST); Render.box(cam, e[0] + f[0] * d - ds, e[1] + f[1] * d - ds, e[2] + f[2] * d - ds, ds * 2, ds * 2, ds * 2, [1, 1, 1, .9]); gl.enable(gl.DEPTH_TEST);
     }
+    ro.pc = null;
   },
   // phone viewer geometry in screen pixels and the tangents of the left eye's frustum
   geom() {

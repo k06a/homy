@@ -287,7 +287,7 @@ const Cube = (() => {
 })();
 
 class Camera {
-  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; }
+  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; }
   update(aspect) {
     this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
@@ -299,6 +299,12 @@ class Camera {
   }
   boxVisible(x0, y0, z0, x1, y1, z1) {
     const pl = this.pl;
+    // on the curved world far things are drawn lower than they really are: test the box where it ends up on screen
+    const bk = this.bk;
+    if (bk > 0) {
+      const dx = Math.max(x0 - this.bx, 0, this.bx - x1), dz = Math.max(z0 - this.bz, 0, this.bz - z1), d0 = Math.max(0, Math.hypot(dx, dz) - this.bw), d1 = d0 + Math.hypot(x1 - x0, z1 - z0);
+      y1 -= d0 * d0 * bk; y0 -= d1 * d1 * bk;
+    }
     for (let i = 0; i < 24; i += 4) { const a = pl[i], b = pl[i + 1], c = pl[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + pl[i + 3] < 0) return false; }
     return true;
   }
@@ -388,7 +394,7 @@ const Render = {
     const dy = this.day; gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
     // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
-    if (o.planet && o.fogR) gl.uniform4f(u.uPlanet, o.pc ? o.pc[0] : cam.eye[0], o.pc ? o.pc[1] : cam.eye[2], 1.6 / o.fogR, o.pw || o.fogR * .4); else gl.uniform4f(u.uPlanet, 0, 0, 0, 0);
+    if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog != null ? o.fog : .6 / o.fogR); }
     else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);

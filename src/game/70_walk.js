@@ -142,7 +142,7 @@ const Build = {
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
-  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), fspd: store.get('fspd', 1), planet: store.get('planet', 0), autoDay: store.get('autoday', 0), dayT: 0,
+  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), fspd: store.get('fspd', 1), autoDay: store.get('autoday', 0), dayT: 0,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
@@ -275,7 +275,6 @@ const Walk = {
       case 'r-ok': B.regApply(); break;
       case 'r-x': B.reg = null; this.refreshActs(); break;
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
-      case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.menu(1); break;
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
@@ -319,8 +318,7 @@ const Walk = {
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
-      (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', 100, 3200, 50, this.w.fogR) +
-        `<div class="mrow"><button class="btn${this.planet ? ' on' : ''}" data-act="m-planet">${this.planet ? tr('🌎 Маленькая планета: да', '🌎 Little planet: on') : tr('🌎 Маленькая планета: нет', '🌎 Little planet: off')}</button></div>` : '') +
+      (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', FOG_MIN, FOG_MAX, 50, this.w.fogR) : '') +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
       (inf ? `<div class="mrow"><button class="btn" data-act="m-map">${Minimap.on ? tr('🗺️ Миникарта: да', '🗺️ Minimap: on') : tr('🗺️ Миникарта: нет', '🗺️ Minimap: off')}</button></div>` : '') +
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
@@ -508,7 +506,7 @@ const Walk = {
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
-    cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0;
+    cam.far = w.inf ? Math.max(1200, w.fogR * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
     cam.update(asp);
     if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
@@ -518,7 +516,7 @@ const Walk = {
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf && this.planet;
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf;   // the horizon always curves away: the edge of the loaded world stays below it
     // one view, or one per eye in VR
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
