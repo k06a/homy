@@ -396,12 +396,21 @@ const Walk = {
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
-    return false;
+    return Town.hit(x, y, z);   // cars and everything else that drives along the street
   },
+  // jumping onto a vehicle: in the air the player climbs up to 4 cells (80 cm) of a bonnet, a truck bed or a roof per jump
+  mantle(x, z) {
+    const p = this.p; if (p.fly || p.ground) return;
+    const t = Town.top(x, z), up = t == null ? 0 : t - p.y;
+    if (up <= 0 || up > 4 - (p.mant || 0) || this.hitTest(x, t, z)) return;
+    p.mant = (p.mant || 0) + up; p.x = x; p.z = z; p.y = t; if (p.vy < 0) p.vy = 0;
+  },
+  // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
+  shift(d) { const n = Math.max(1, Math.ceil(Math.abs(d) / .4)); for (let i = 0; i < n; i++) this.moveStep(d / n, 0, 0); },
   moveStep(dx, dy, dz) {
     const p = this.p;
-    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } }
-    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (p.ground && !this.hitTest(p.x, p.y + 1, nz)) { p.z = nz; p.y += 1; } }
+    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else this.mantle(nx, p.z); }
+    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (p.ground && !this.hitTest(p.x, p.y + 1, nz)) { p.z = nz; p.y += 1; } else this.mantle(p.x, nz); }
     if (dy) {
       const ny = p.y + dy;
       if (!this.hitTest(p.x, ny, p.z)) { p.y = ny; if (dy < 0) p.ground = false; }
@@ -422,7 +431,7 @@ const Walk = {
     else {
       p.vy -= (inWater ? 20 : 62) * dt;
       // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
-      p.air = p.ground ? 0 : (p.air || 0) + dt;
+      p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;

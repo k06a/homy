@@ -2,9 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  46: {
+  47: {
     ru: ['Звук больше не пропадает после сворачивания игры: аудио само просыпается при возврате, а если система его не отдаёт, пересоздаётся при первом касании'],
     en: ['Sound no longer disappears after the game was in the background: audio wakes up on return, and if the system does not give it back, it is recreated on the first touch'],
+  },
+  46: {
+    ru: ['Машины стали твёрдыми: сквозь них больше не пройти, а если встать на дороге, бампер мягко подвинет', 'На машину можно запрыгнуть (прыжок рядом с ней: сначала на капот или в кузов, потом на крышу) и кататься: всё, на чём стоишь, везёт тебя с собой', 'Новый транспорт: пикап с открытым кузовом (иногда в нём едет собака), автобус с пассажирами у окон, трактор, телега с сеном, коневозка с одной или двумя лошадьми', 'По дороге скачут всадники и едут повозки с лошадью, вдоль обочины катят велосипедисты', 'От сида зависит, какая у вас улица: городская (больше автобусов и малолитражек) или деревенская (тракторы, лошади, пикапы)', 'Тап по лошади или велосипедисту: иго-го и звонок; новый транспорт есть и в каталоге сада'],
+    en: ['Cars are solid now: you cannot walk through them, and a bumper gently pushes you along if you stand in the way', 'Jump onto a car (jump next to it: first onto the bonnet or into the bed, then onto the roof) and ride: whatever you stand on carries you along', 'New vehicles: a pickup truck with an open bed (sometimes a dog rides in it), a bus with passengers at the windows, a tractor, a hay cart, a horse trailer with one or two horses', 'Riders trot down the road, horses pull wagons, cyclists roll along the kerb', 'The seed decides what kind of street you get: a city one (more buses and small cars) or a country one (tractors, horses, pickups)', 'Tap a horse or a cyclist for a neigh and a bell; the new vehicles are in the garden catalog too'],
   },
   45: {
     ru: ['Генератор мира стал иерархическим по масштабу: дальние уровни рельефа считают только те октавы шума, которые видны на их масштабе, поэтому даль строится быстрее и без ряби; вблизи мир прежний'],
