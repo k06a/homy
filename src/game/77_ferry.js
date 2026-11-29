@@ -56,7 +56,7 @@ const Ferry = {
     this.walk.length = 0; const F = this.plan(); if (!F || !Town.ready()) return;
     const h = this.hour(), q = this.at(h), x = this.xAt(F, q.k);
     if (this.c && Town.cars.indexOf(this.c) < 0) this.c = null;
-    if (!this.c) { if (Math.hypot(p.x - x, p.z - F.z) > 330) return; this.c = this.make(F); if (!this.c) return; this.st = q.st; }
+    if (!this.c) { if (Math.hypot(p.x - x, p.z - F.z) > 520) return; this.c = this.make(F); if (!this.c) return; this.st = q.st; }
     if (!this.men && !(this.men = this.crew(F))) return;
     const c = this.c, P = this.path; c.crew.length = 0;
     for (const o of this.men) {
