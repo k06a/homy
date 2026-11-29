@@ -2,11 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-<<<<<<< HEAD
   93: {
     ru: ['Соседи по вашей улице тоже пугаются: увидев чудовище, пожар или аварию, дети и осторожные бросают дела, бегут домой и пережидают там, а потом возвращаются к тому, чем занимались. Остальные останавливаются посмотреть, ближайший звонит в службу'],
     en: ['The neighbours of your street get frightened too: seeing a monster, a fire or a crash, children and the careful drop what they are doing, run home and wait there, then go back to what they were busy with. The others stop to look, the nearest one phones the service'],
-=======
+  },
   92: {
     ru: ['Меню ☰ стало ещё короче: убраны ползунки ветра и скорости ходьбы. У каждого мира теперь свой ветер от сида: где-то тише, где-то ветренее, а порывы и затишья меняются сами',
       'Экран создания мира: убрана «Дальность», окрестности в предпросмотре подстраиваются под автоматическое качество'],
@@ -22,7 +21,6 @@ export const NOTES = {
       'People, dogs and animals do not stop it either: they jump aside and tell you what they think',
       'At houses, fences and trees the vehicle slides along the obstacle and turns its nose that way, steps around posts and corners, and meets a wall head-on softly: back up and drive on',
       'When every seat is taken the driver still lets you take the wheel and gets back behind it when you leave'],
->>>>>>> origin/main
   },
   90: {
     ru: ['Машина у тротуара на проспекте больше не пустеет сама собой: люди выходят, идут по тротуару до двери магазина или конторы, проводят там время и возвращаются к отъезду', 'Кто ездил за покупками, несёт сумку цвета магазина и кладёт её в багажник; в пикапе сумка едет в кузове. Собака ждёт хозяев в машине', 'У каждой машины своя цель поездки: покупки, работа или прогулка', 'Семья с вашей улицы, у которой рядом нет магазина, теперь ходит в магазин подальше'],
