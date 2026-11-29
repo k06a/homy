@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  49: {
+    ru: ['Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок', 'У дома теперь в основном соседи, магазины попадаются редко'],
+    en: ['Neighbours\' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes', 'Near home there are mostly neighbours now, shops are rare'],
+  },
   47: {
     ru: ['Звук больше не пропадает после сворачивания игры: аудио само просыпается при возврате, а если система его не отдаёт, пересоздаётся при первом касании'],
     en: ['Sound no longer disappears after the game was in the background: audio wakes up on return, and if the system does not give it back, it is recreated on the first touch'],
