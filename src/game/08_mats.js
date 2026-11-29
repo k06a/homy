@@ -1,14 +1,14 @@
-// ---------- материалы (общие для блоков дома и слотов мебели; id используются в шейдере и в сборке ресурсов) ----------
+// ---------- materials (shared by house blocks and furniture slots; the ids are used in the shader and in the resource build) ----------
 const MAT = {
   plain: 0, brick: 1, wood: 2, tile: 3, grass: 4, stone: 5, concrete: 6, metal: 7, glass: 8, water: 9, fabric: 10, roof: 11,
   dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22, petal: 23,
 };
-// материалы, доступные игроку в редакторе: [id, эмодзи, подпись ru, подпись en]
+// materials the player can pick in the editor: [id, emoji, ru label, en label]
 const MAT_UI = [
   [0, '⬜', 'Краска', 'Paint'], [2, '🪵', 'Дерево', 'Wood'], [19, '🏚️', 'Вагонка', 'Siding'], [1, '🧱', 'Кирпич', 'Brick'], [3, '🔲', 'Плитка', 'Tile'], [22, '🏁', 'Шашечки', 'Checker'],
   [5, '🪨', 'Камень', 'Stone'], [6, '🌫️', 'Бетон', 'Concrete'], [16, '🏛️', 'Мрамор', 'Marble'], [7, '🔩', 'Металл', 'Metal'], [10, '🧵', 'Ткань', 'Fabric'], [17, '🛋️', 'Кожа', 'Leather'],
   [8, '🪟', 'Стекло', 'Glass'], [15, '💡', 'Свет', 'Light'], [11, '🏠', 'Черепица', 'Roof tiles'], [4, '🌱', 'Трава', 'Grass'], [14, '🍃', 'Листва', 'Leaves'], [12, '🟫', 'Земля', 'Dirt'],
   [13, '🏖️', 'Песок', 'Sand'], [9, '💧', 'Вода', 'Water'], [20, '📚', 'Книги', 'Books'], [23, '🌸', 'Лепестки', 'Petals'],
 ];
-// в игре оставляем подпись на выбранном языке (сборка ресурсов тоже читает этот файл — там LI не определён)
+// in the game keep the label in the chosen language (the resource build reads this file too, and LI is not defined there)
 if (typeof LI !== 'undefined' && LI) for (const u of MAT_UI) u[2] = u[3];

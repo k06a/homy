@@ -1,6 +1,6 @@
-// ---------- генератор домов: планировка → блоки 20 см ----------
-const FH = 15;   // высота этажа в клетках (3 м: 13 клеток в свету + потолок + пол)
-const GY = 10;   // уровень земли (верх травы)
+// ---------- house generator: layout → 20 cm blocks ----------
+const FH = 15;   // storey height in cells (3 m: 13 clear cells + ceiling + floor)
+const GY = 10;   // ground level (top of the grass)
 const ROOM = {
   living: { n: tr('Гостиная', 'Living room'), e: '🛋️', fl: [MAT.wood, '#b07a48'] },
   kitchen: { n: tr('Кухня', 'Kitchen'), e: '🍳', fl: [MAT.checker, '#e9e2d0'] },
@@ -26,7 +26,7 @@ const STYLES = {
   log: { mat: MAT.siding, walls: ['#7a5234', '#8b5f3d', '#6a4a30', '#9a6e44'], trim: '#f1e8d4', roofs: ['#3f3a38', '#4a403c', '#5a3a2c'] },
   paper: { mat: MAT.plain, walls: ['#f3eee0', '#efe8d6', '#e9e2cf'], trim: '#3a2a20', roofs: ['#3a4048', '#2f3a40', '#4a4a52', '#40484a'] },
 };
-// типы домов: от типа зависят окна, крыша и «фирменные» детали фасада
+// house types: the type decides the windows, the roof and the "signature" facade details
 const HTYPES = {
   cottage: { n: tr('Коттедж', 'Cottage'), e: '🏡', styles: ['brick', 'wood', 'brick', 'wood'], roofs: ['gable', 'hip', 'gable', 'hip'] },
   villa: { n: tr('Вилла', 'Villa'), e: '🏙️', styles: ['modern'], roofs: ['flat'] },
@@ -35,19 +35,19 @@ const HTYPES = {
   japan: { n: tr('Минка', 'Minka'), e: '⛩️', styles: ['paper'], roofs: ['hip'] },
 };
 const HTYPE_IDS = Object.keys(HTYPES);
-// земля участка по природным зонам (те же цвета, что у ландшафта вокруг)
+// lot ground per biome (the same colours as the landscape around)
 const LOT_GROUND = [[MAT.grass, '#62b046'], [MAT.plain, '#f2f5f9'], [MAT.sand, '#e0d0a0'], [MAT.grass, '#3fa83c'], [MAT.grass, '#9aa843'], [MAT.grass, '#86c765'], [MAT.grass, '#b3a94a'], [MAT.grass, '#4f7a3c'], [MAT.grass, '#8f6aa0']];
 const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '#b9a9c9'], [MAT.fabric, '#9fb8a0'], [MAT.wood, '#9a7250'], [MAT.fabric, '#d9b9a8']];
 
-// комнаты граничат общей стеной по x (в одной полосе; «торцевая» комната граничит с обеими полосами)
+// rooms share a wall along x (in one strip; an "end" room borders both strips)
 const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col || a.z0 === b.z0);
 function tryPlan(P, seed, kind, ht) {
   const R = RNG(seed), F = P.floors;
   const df = R.int(17, 22), db = R.int(18, 23), cw = 6;
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
-  // программа помещений по этажам
+  // room programme per floor
   const prog = []; for (let f = 0; f < F; f++) prog.push([]);
-  const am = [.84, 1, 1.2][P.size == null ? 1 : P.size];   // размер комнат: компактные / обычные / просторные
+  const am = [.84, 1, 1.2][P.size == null ? 1 : P.size];   // room size: compact / normal / spacious
   const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: Math.round(R.int(a0, a1) * am), minW });
   add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13);
   const bedsOn = new Array(F).fill(0);
@@ -69,7 +69,7 @@ function tryPlan(P, seed, kind, ht) {
   const fillers = R.shuffle(['office', 'play', 'gym', 'wardrobe']);
   for (let f = 1; f < F; f++) while (prog[f].length < 2) add(f, fillers.pop() || 'storage', 240, 340, 11);
 
-  // «торцевая» комната на всю глубину дома
+  // an "end" room spanning the full depth of the house
   const hasCol = (kind & 1) === 1; let cx = 0; const cols = [];
   if (hasCol) for (let f = 0; f < F; f++) {
     const rs = prog[f]; let bi = 0;
@@ -84,14 +84,14 @@ function tryPlan(P, seed, kind, ht) {
   }
   Ws = Math.min(Ws, 88);
   const xa = cx, xb = cx + Ws, W = xb;
-  // лестничная клетка (12 клеток от стены до стены) — на одном месте на всех этажах
+  // stairwell (12 cells wall to wall): in the same place on all floors
   let sx0 = -1;
   if (F > 1) {
     const mode = R.pick(['mid', 'mid', 'far', 'near']);
     sx0 = mode === 'near' ? xa : mode === 'far' ? xb - 12 : xa + Math.round((Ws - 12) * R.range(.3, .7));
     if (sx0 - xa < 10) sx0 = xa; else if (xb - sx0 - 12 < 10) sx0 = xb - 12;
   }
-  // прихожая (10 клеток) — по возможности напротив лестницы
+  // entrance hall (10 cells): opposite the stairs where possible
   let hx0 = sx0 >= 0 && R.chance(.7) ? clamp(sx0 + 1, xa, xb - 10) : xa + Math.round((Ws - 10) * R.range(.15, .85));
   if (hx0 - xa < 10) hx0 = xa; else if (xb - hx0 - 10 < 10) hx0 = xb - 10;
 
@@ -130,7 +130,7 @@ function tryPlan(P, seed, kind, ht) {
     rooms.push({ type: 'corr', x0: xa, x1: xb, z0: zf, z1: zc });
     if (f === 0) rooms.push({ type: 'hall', x0: hx0, x1: hx0 + 10, z0: 0, z1: zf });
     if (F > 1) rooms.push({ type: 'stairs', x0: sx0, x1: sx0 + 12, z0: zc, z1: D });
-    // продуманность: кухня — рядом со столовой или гостиной, ванная — рядом со спальней, комнаты — не «пеналы», общие комнаты — к саду
+    // thoughtfulness: the kitchen next to the dining or living room, a bathroom next to a bedroom, no "pencil case" rooms, shared rooms facing the garden
     const by = t => rooms.filter(r => r.type === t), near = (a, b) => planAdj(a, b) || (!a.col && !b.col && a.z0 !== b.z0 && a.x0 < b.x1 - 4 && b.x0 < a.x1 - 4);
     const some = (as, bs) => as.some(a => bs.some(b => near(a, b)));
     const kit = by('kitchen'), din = by('dining'), liv = by('living'), beds = by('bed'), baths = by('bath');
@@ -141,14 +141,14 @@ function tryPlan(P, seed, kind, ht) {
     for (const r of rooms) if (!['corr', 'hall', 'stairs'].includes(r.type)) { const a = r.x1 - r.x0 - 1, b = r.z1 - r.z0 - 1, ar = Math.max(a / b, b / a); if (ar > 2.1) pen += (ar - 2.1) * .8; }
     floors.push({ rooms, doors: [], wins: [] });
   }
-  // зеркалим по X для разнообразия
+  // mirror along X for variety
   if (R.chance(.5)) {
     for (const fl of floors) for (const r of fl.rooms) { const a = W - r.x1, b = W - r.x0; r.x0 = a; r.x1 = b; }
     if (sx0 >= 0) sx0 = W - sx0 - 12;
   }
   const plan = { seed, kind, W, D, F, zf, zc, floors, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage, pen, area: Math.round((W - 1) * (D - 1) * .04 * F) };
 
-  // --- двери ---
+  // --- doors ---
   floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const iw = r.x1 - r.x0 - 1;
@@ -165,9 +165,9 @@ function tryPlan(P, seed, kind, ht) {
     const pub = t => t === 'living' || t === 'dining' || t === 'kitchen'; let suite = false;
     for (const a of fl.rooms) for (const b of fl.rooms) {
       if (a === b || a.x1 !== b.x0 || !planAdj(a, b)) continue;
-      const s = a.col ? b : b.col ? a : a;   // по глубине проём — в пределах меньшей из комнат
-      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && R.chance(.8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: 13 }); a.open = b.open = 1; }   // свободная планировка
-      else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: 5, h: 11 }); suite = true; }   // ванная при спальне
+      const s = a.col ? b : b.col ? a : a;   // in depth the opening stays within the smaller of the two rooms
+      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && R.chance(.8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: 13 }); a.open = b.open = 1; }   // open plan
+      else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: 5, h: 11 }); suite = true; }   // ensuite bathroom
     }
   });
   const hall = floors[0].rooms.find(r => r.type === 'hall');
@@ -176,7 +176,7 @@ function tryPlan(P, seed, kind, ht) {
   const cand = floors[0].rooms.filter(r => r.z1 === D && !['stairs', 'wc', 'bath', 'storage', 'laundry'].includes(r.type)).sort((a, b) => (prio[a.type] ?? 3) - (prio[b.type] ?? 3));
   if (cand.length) { const r = cand[0], iw = r.x1 - r.x0 - 1; plan.gdoor = { x: r.x0 + 1 + Math.max(1, (iw >> 2) - 2), w: 5, h: 11 }; }
 
-  // --- окна: [подоконник, высота, макс. ширина] — зависят от типа дома ---
+  // --- windows: [sill, height, max width], depending on the house type ---
   const pubT = t => t === 'living' || t === 'dining', roomT = t => ['bed', 'office', 'play', 'gym'].includes(t);
   const spec = t => ht === 'villa' ? (pubT(t) ? [1, 11, 24] : t === 'kitchen' ? [5, 7, 16] : roomT(t) ? [2, 10, 16] : [8, 3, 3])
     : ht === 'castle' ? (pubT(t) || roomT(t) || t === 'kitchen' ? [3, 9, 3] : [8, 3, 3])
@@ -184,7 +184,7 @@ function tryPlan(P, seed, kind, ht) {
     : pubT(t) ? [2, 10, 16] : t === 'kitchen' ? [5, 6, 12] : roomT(t) ? [4, 7, 12] : [8, 3, 3];
   const blockers = (f, ax, fixed) => {
     const b = [];
-    if (ht === 'castle') { const L = ax === 'x' ? W : D; b.push([-9, 5], [L - 5, L + 9]); }   // углы закрыты башнями
+    if (ht === 'castle') { const L = ax === 'x' ? W : D; b.push([-9, 5], [L - 5, L + 9]); }   // corners are taken by towers
     if (f) return b;
     if (ax === 'x' && fixed === 0) b.push([plan.door.x, plan.door.x + 4]);
     if (ax === 'x' && fixed === D && plan.gdoor) b.push([plan.gdoor.x, plan.gdoor.x + 4]);
@@ -197,7 +197,7 @@ function tryPlan(P, seed, kind, ht) {
     const [sill, h, maxW] = spec(type);
     for (const [s, e] of parts) {
       const L = e - s + 1; if (L < 5) continue;
-      const slit = ht === 'castle' && h > 3;   // замок: много узких стрельчатых окон
+      const slit = ht === 'castle' && h > 3;   // castle: many narrow lancet windows
       const n = slit ? Math.max(1, Math.floor(L / 9)) : maxW > 3 && L >= 28 ? 2 : 1, each = Math.floor(L / n);
       for (let i = 0; i < n; i++) {
         const w = maxW <= 3 ? 3 : clamp(each - 4, 3, maxW), a = s + i * each + ((each - w) >> 1);
@@ -219,12 +219,12 @@ function tryPlan(P, seed, kind, ht) {
       if (r.x1 === W) seg(fl, f, 'z', W, r.z0 + 1, r.z1 - 1, r.type);
     }
   });
-  // шале: на верхних этажах фасадные окна — до пола (выход на балкон)
+  // chalet: on the upper floors the facade windows reach the floor (balcony doors)
   if (ht === 'chalet') floors.forEach((fl, f) => { if (f) for (const wn of fl.wins) if (wn.ax === 'x' && wn.z === 0 && wn.h >= 6) { wn.sill = 0; wn.h = 11; } });
   return plan;
 }
 
-// hint — номер типа дома, когда тип не задан (соседние варианты на стартовом экране получают разные типы)
+// hint — number of the house type when the type is not set
 function genPlan(P, seed, kind, hint) {
   const type = HTYPES[P.type] ? P.type : HTYPE_IDS[(hint == null ? Math.floor(hash2(seed, kind, 71) * 5) : hint) % 5], T = HTYPES[type];
   let best = null;
@@ -274,8 +274,8 @@ function growTree(w, R, x, z, kind) {
   }
 }
 
-// величественное дерево: толстый ствол с корнями, ветви и крона из нескольких «облаков». rad — радиус кроны в клетках.
-// Возвращает { h — высота над землёй, c — цвет листвы, r — радиус } для упрощённого вида издалека.
+// a majestic tree: a thick trunk with roots, branches and a crown of several "clouds". rad — crown radius in cells.
+// Returns { h — height above the ground, c — leaf colour, r — radius } for the simplified view from afar.
 const BIG_TREES = {
   oak: ['#5b3d27', ['#3f8a3a', '#4f9a3c', '#357a36']], maple: ['#4f3524', ['#d9772b', '#c8502c', '#e2a33a']], birch: ['#e8e4d8', ['#8fc75a', '#a4d468', '#7ab650']],
   sakura: ['#5a3a30', ['#f4a6c8', '#f7b9d2', '#ee8fb8']], willow: ['#5e4a2e', ['#7fae4a', '#93bd58', '#6f9e40']], pine: ['#4e3524', ['#2f6b3a', '#2a5f3f', '#3a7a44']],
@@ -300,7 +300,7 @@ function bigTree(w, R, x, z, kind, rad) {
   for (let i = 0; i < n; i++) {
     const a = (i + R() * .6) / n * TAU, rc = rad * R.range(.42, .52), rho = rad - rc - .5 - R() * rad * .08, cy = top + rad * R.range(.06, .32);
     cl.push([cx + Math.cos(a) * rho, cy, cz + Math.sin(a) * rho, rc, rc * R.range(.68, .82)]);
-    const st = Math.ceil(rho * 1.3), y0 = top - 4;   // ветка от ствола к облаку
+    const st = Math.ceil(rho * 1.3), y0 = top - 4;   // a branch from the trunk to a cloud
     for (let s = 0; s <= st; s++) { const k = s / st, X = Math.floor(cx + Math.cos(a) * rho * k), Y = Math.round(y0 + (cy - y0) * k * (.4 + .6 * k)), Z = Math.floor(cz + Math.sin(a) * rho * k); put(X, Y, Z, bark); if (rad > 11 && k < .6) put(X, Y - 1, Z, bark); }
   }
   cl.forEach((c, ci) => {
@@ -310,7 +310,7 @@ function bigTree(w, R, x, z, kind, rad) {
       if (ex * ex + ey * ey + ez * ez < 1 - nz * .34) put(X, Y, Z, lf[ey > .15 && nz > .45 ? 1 : ci % 2 ? 2 : 0], true);
     }
   });
-  if (kind === 'willow') for (let i = 0; i < rad * rad * 1.2; i++) {   // плакучие пряди
+  if (kind === 'willow') for (let i = 0; i < rad * rad * 1.2; i++) {   // weeping strands
     const a = R() * TAU, rr = Math.sqrt(R()) * (rad - 1), X = Math.floor(cx + Math.cos(a) * rr), Z = Math.floor(cz + Math.sin(a) * rr);
     let y = top + rad; while (y > GY + 9 && !w.get(X, y, Z)) y--;
     if (y > GY + 9 && w.get(X, y, Z) !== bark) for (let k = 1, L = R.int(4, 11); k <= L && y - k > GY + 8; k++) put(X, y - k, Z, lf[k % 3 === 0 ? 1 : 0], true);
@@ -323,14 +323,14 @@ function buildHouse(plan, P) {
   const gar = plan.garage ? 18 : 0;
   const mL = 20, mR = 20 + gar, mF = 32, mB = [16, 52, 86][P.garden];
   const ox = mL, oz = mF, SX = ox + W + 1 + mR, SZ = oz + D + 1 + mB;
-  const flat = plan.roof === 'flat', ov = flat ? 2 : ht === 'japan' ? 5 : ht === 'chalet' ? 4 : 2, slope = ht === 'chalet' && !flat ? .75 : .5;   // свес и уклон крыши
+  const flat = plan.roof === 'flat', ov = flat ? 2 : ht === 'japan' ? 5 : ht === 'chalet' ? 4 : 2, slope = ht === 'chalet' && !flat ? .75 : .5;   // roof overhang and slope
   const roofH = flat ? (ht === 'castle' ? 5 : 3) : Math.ceil((Math.min(W, D) / 2 + ov) * slope) + 2;
   const SY = Math.max(GY + F * FH + roofH + (ht === 'castle' ? 26 : 8), P.trees ? GY + 52 : 0);
   const w = new World(SX, SY, SZ);
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
   const hp = (x, y, z, id) => w.put(ox + x, y, oz + z, id), hg = (x, y, z) => w.get(ox + x, y, oz + z);
-  // --- земля ---
+  // --- ground ---
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966'));
   w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c'));
   const bio = BIO[P.biome] || 0, gnd = LOT_GROUND[bio], gid = B(gnd[0], gnd[1]), snowId = B(MAT.plain, '#f2f5f9');
@@ -349,74 +349,74 @@ function buildHouse(plan, P) {
   for (let f = 0; f < F; f++) {
     const fy = GY + f * FH, fl = plan.floors[f], s = plan.stairs, wf = wallOf(f);
     const a0 = s ? (s.flip ? s.x0 + 7 : s.x0 + 1) : 0, b0 = s ? (s.flip ? s.x0 + 1 : s.x0 + 7) : 0, mid = s ? s.x0 + 6 : 0;
-    // пол
+    // floor
     hf(0, fy, 0, W, fy, D, corrFl);
     for (const r of fl.rooms) {
       let d = ROOM[r.type].fl; if (r.type === 'bed') d = plan.bedFloors[bedN++ % plan.bedFloors.length];
       hf(r.x0 + 1, fy, r.z0 + 1, r.x1 - 1, fy, r.z1 - 1, B(d[0], d[1]));
     }
-    // проём лестницы в перекрытии
+    // stair opening in the slab
     if (s && f > 0) { hf(a0, fy - 1, D - 11, a0 + 4, fy, D - 1, 0); hf(b0, fy - 1, D - 11, b0 + 4, fy, D - 1, 0); hf(b0, fy, D - 12, b0 + 4, fy, D - 12, 0); hf(mid, fy - 1, D - 5, mid, fy, D - 1, 0); }
-    // внутренние стены
+    // interior walls
     for (const r of fl.rooms) { hf(r.x0, fy + 1, r.z0, r.x1, fy + 13, r.z0, inner); hf(r.x0, fy + 1, r.z1, r.x1, fy + 13, r.z1, inner); hf(r.x0, fy + 1, r.z0, r.x0, fy + 13, r.z1, inner); hf(r.x1, fy + 1, r.z0, r.x1, fy + 13, r.z1, inner); }
     hf(1, fy + 14, 1, W - 1, fy + 14, D - 1, ceil);
-    // наружные стены
+    // exterior walls
     ring(fy, fy + 14, wf);
     if (f === 0) ring(fy, ht === 'chalet' && F === 1 ? fy + 4 : fy, ht === 'chalet' ? rough : plinth);
-    if (ht === 'japan') {   // тёмный каркас: балки по низу и верху этажа, стойки по углам и вдоль стен
+    if (ht === 'japan') {   // dark timber frame: beams along the bottom and top of a storey, posts at the corners and along the walls
       ring(fy + 14, fy + 14, dark); if (f) ring(fy, fy, dark);
       const nx = Math.max(1, Math.round(W / 8)), nz = Math.max(1, Math.round(D / 8));
       for (let i = 0; i <= nx; i++) { const x = Math.round(i * W / nx); hf(x, fy + 1, 0, x, fy + 13, 0, dark); hf(x, fy + 1, D, x, fy + 13, D, dark); }
       for (let i = 0; i <= nz; i++) { const z = Math.round(i * D / nz); hf(0, fy + 1, z, 0, fy + 13, z, dark); hf(W, fy + 1, z, W, fy + 13, z, dark); }
     }
-    // внутренний слой наружных стен (стена 40 см: фасад + отделка)
+    // inner layer of the exterior walls (40 cm wall: facade + finish)
     hf(1, fy + 1, 1, W - 1, fy + 13, 1, inner); hf(1, fy + 1, D - 1, W - 1, fy + 13, D - 1, inner); hf(1, fy + 1, 1, 1, fy + 13, D - 1, inner); hf(W - 1, fy + 1, 1, W - 1, fy + 13, D - 1, inner);
-    // двери и проёмы
+    // doors and openings
     for (const d of fl.doors) d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + d.w - 1, fy + d.h, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + d.h, d.z + d.w - 1, 0);
     if (f === 0) {
       hf(plan.door.x, fy + 1, 0, plan.door.x + 4, fy + plan.door.h, 1, 0);
       if (plan.gdoor) hf(plan.gdoor.x, fy + 1, D - 1, plan.gdoor.x + 4, fy + plan.gdoor.h, D, 0);
     }
-    // окна (стекло + подоконник и перемычка; у каждого типа дома — свои детали)
+    // windows (glass + sill and lintel; every house type has its own details)
     for (const wn of fl.wins) {
       const y0 = fy + 1 + wn.sill, y1 = y0 + wn.h - 1, onX = wn.ax === 'x', x1 = onX ? wn.x + wn.w - 1 : wn.x, z1 = onX ? wn.z : wn.z + wn.w - 1;
       const out = onX ? (wn.z === 0 ? -1 : 1) : (wn.x === 0 ? -1 : 1);
-      const at = (a, y, o, id) => onX ? hp(wn.x + a, y, wn.z + o, id) : hp(wn.x + o, y, wn.z + a, id);       // a — вдоль окна, o — наружу от стены
+      const at = (a, y, o, id) => onX ? hp(wn.x + a, y, wn.z + o, id) : hp(wn.x + o, y, wn.z + a, id);       // a — along the window, o — outwards from the wall
       const cell = (a, y) => onX ? hg(wn.x + a, y, wn.z) : hg(wn.x, y, wn.z + a);
       hf(wn.x, y0 - 1, wn.z, x1, y1 + 1, z1, ht === 'japan' ? dark : trim); hf(wn.x, y0, wn.z, x1, y1, z1, glass);
       if (onX) { const zi = wn.z === 0 ? 1 : D - 1; hf(wn.x, y0, zi, x1, y1, zi, 0); } else { const xi = wn.x === 0 ? 1 : W - 1; hf(xi, y0, wn.z, xi, y1, z1, 0); }
-      if (wn.arch) { at(0, y1, 0, wf); at(wn.w - 1, y1, 0, wf); }                                             // стрельчатый верх
-      if (ht === 'japan' && wn.w >= 5) { for (let a = 2; a < wn.w - 1; a += 3) for (let y = y0; y <= y1; y++) at(a, y, 0, dark); if (wn.h >= 7) for (let a = 0; a < wn.w; a++) at(a, y0 + (wn.h >> 1), 0, dark); }   // сёдзи
+      if (wn.arch) { at(0, y1, 0, wf); at(wn.w - 1, y1, 0, wf); }                                             // pointed top
+      if (ht === 'japan' && wn.w >= 5) { for (let a = 2; a < wn.w - 1; a += 3) for (let y = y0; y <= y1; y++) at(a, y, 0, dark); if (wn.h >= 7) for (let a = 0; a < wn.w; a++) at(a, y0 + (wn.h >> 1), 0, dark); }   // shoji
       if (ht === 'villa' && wn.w >= 10) for (let y = y0; y <= y1; y++) at(wn.w >> 1, y, 0, trim);
-      if (shut && wn.w <= 12 && wn.h <= 8 && wn.h > 3) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // ставни
-      if ((ht === 'cottage' || ht === 'chalet') && P.flowers && onX && wn.sill >= 3 && wn.h > 3 && (f === 0 || ht === 'chalet')) {   // ящики с цветами под окнами
+      if (shut && wn.w <= 12 && wn.h <= 8 && wn.h > 3) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // shutters
+      if ((ht === 'cottage' || ht === 'chalet') && P.flowers && onX && wn.sill >= 3 && wn.h > 3 && (f === 0 || ht === 'chalet')) {   // flower boxes under the windows
         for (let a = 0; a < wn.w; a++) { at(a, y0 - 1, out, boxId); const r = R(); if (r < .8) at(a, y0, out, r < .5 ? B(MAT.petal, R.pick(fcols)) : stemId); }
       }
     }
-    // лестница (два марша с площадкой)
+    // stairs (two flights with a landing)
     if (s && f < F - 1) {
       for (let k = 1; k <= 6; k++) hf(a0, fy + Math.max(1, k - 1), D - 12 + k, a0 + 4, fy + k, D - 12 + k, stepId);
       hf(s.x0 + 1, fy + 6, D - 5, s.x0 + 11, fy + 7, D - 1, stepId);
       for (let k = 8; k <= 14; k++) hf(b0, fy + k - 1, D + 2 - k, b0 + 4, fy + k, D + 2 - k, stepId);
       hf(mid, fy + 1, D - 11, mid, fy + 19, D - 6, inner);
     }
-    if (s && f === F - 1 && f > 0) { // перила на верхнем этаже
+    if (s && f === F - 1 && f > 0) { // railing on the upper floor
       for (let x = a0; x <= a0 + 4; x += 2) hf(x, fy + 1, D - 12, x, fy + 4, D - 12, rail);
       hf(a0, fy + 4, D - 12, a0 + 4, fy + 4, D - 12, rail);
     }
   }
-  // --- крыша ---
+  // --- roof ---
   const ry = GY + F * FH, rid = B(MAT.roof, plan.roofColor), dr = plan.door, stone = B(MAT.stone, '#a39c92');
   const hip = plan.roof === 'hip', alongX = W >= D;
   const rd = (x, z) => hip ? Math.min(x + ov, W + ov - x, z + ov, D + ov - z) : alongX ? Math.min(z + ov, D + ov - z) : Math.min(x + ov, W + ov - x);
   const hgt = (x, z) => Math.floor(rd(x, z) * slope);
   if (flat) {
     hf(0, ry, 0, W, ry, D, B(MAT.concrete, '#8d8f92'));
-    if (ht === 'castle') {   // зубцы
+    if (ht === 'castle') {   // battlements
       ring(ry, ry + 2, wall2);
       for (let x = 0; x <= W; x++) if ((x >> 1) % 2 === 0) { hf(x, ry + 3, 0, x, ry + 4, 0, wall2); hf(x, ry + 3, D, x, ry + 4, D, wall2); }
       for (let z = 0; z <= D; z++) if ((z >> 1) % 2 === 0) { hf(0, ry + 3, z, 0, ry + 4, z, wall2); hf(W, ry + 3, z, W, ry + 4, z, wall2); }
-    } else if (ht === 'villa') {   // тонкая плита со свесом, терраса на крыше со стеклянным ограждением
+    } else if (ht === 'villa') {   // a thin slab with an overhang, a roof terrace with a glass railing
       hf(-3, ry, -3, W + 3, ry, D + 3, trim); hf(1, ry, 1, W - 1, ry, D - 1, B(MAT.wood, '#a47b52'));
       ring(ry + 1, ry + 4, glass); for (const [x, z] of [[0, 0], [W, 0], [0, D], [W, D]]) hf(x, ry + 1, z, x, ry + 4, z, trim);
     } else { ring(ry, ry + 1, wall2); ring(ry + 2, ry + 2, trim); }
@@ -425,29 +425,29 @@ function buildHouse(plan, P) {
     let hmax = 0;
     for (let z = -ov; z <= D + ov; z++) for (let x = -ov; x <= W + ov; x++) {
       let h = hgt(x, z); if (h > hmax) hmax = h;
-      if (ht === 'japan') { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0; if (ex && ez) h += Math.min(ex, ez) >= 3 ? 2 : 1; }   // загнутые вверх углы
+      if (ht === 'japan') { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0; if (ex && ez) h += Math.min(ex, ez) >= 3 ? 2 : 1; }   // upturned corners
       w.put(ox + x, ry + h, oz + z, rid); if (bio === 1) w.put(ox + x, ry + h + 1, oz + z, snowId);
       if (h > 0 && (x === 0 || x === W || z === 0 || z === D) && x >= 0 && x <= W && z >= 0 && z <= D) hf(x, ry, z, x, ry + h - 1, z, wall2);
     }
-    if (ht === 'japan') for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (hgt(x, z) === hmax) hp(x, ry + hmax + 1, z, dark);   // конёк
-    if (ht === 'cottage' || ht === 'chalet') { // труба
+    if (ht === 'japan') for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (hgt(x, z) === hmax) hp(x, ry + hmax + 1, z, dark);   // ridge
+    if (ht === 'cottage' || ht === 'chalet') { // chimney
       const cx = R.int(5, W - 8), cz = R.int(5, D - 8), top = ry + hgt(cx + 1, cz + 1) + 5, br = ht === 'chalet' ? rough : B(MAT.brick, '#8a4a3a');
       hf(cx, ry, cz, cx + 2, top, cz + 2, br); hf(cx + 1, top, cz + 1, cx + 1, top, cz + 1, 0);
     }
   }
-  // --- детали по типу дома ---
+  // --- details by house type ---
   if (ht === 'japan') {
     const deck = B(MAT.wood, '#8a6a48'), xr = gar ? W : W + 3;
-    // энгава — деревянная галерея вокруг дома
+    // engawa: a wooden gallery around the house
     hf(-3, GY, -3, xr, GY, -1, deck); hf(-3, GY, D + 1, xr, GY, D + 3, deck); hf(-3, GY, -3, -1, GY, D + 3, deck); if (!gar) hf(W + 1, GY, -3, W + 3, GY, D + 3, deck);
-    // пояс-навес между этажами
+    // a canopy band between the floors
     for (let f = 1; f < F; f++) { const yb = GY + f * FH + 1; for (let z = -4; z <= D + 4; z++) for (let x = -4; x <= W + 4; x++) { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0, d = Math.max(ex, ez); if (d) hp(x, yb - (d >> 1) + (ex >= 3 && ez >= 3 ? 1 : 0), z, rid); } }
-    // стойки галереи
+    // gallery posts
     const ptop = F > 1 ? GY + FH - 1 : ry, post = (x, z) => hf(x, GY + 1, z, x, ptop, z, dark);
     for (let x = -3; x <= xr; x += 6) { if (x < dr.x - 2 || x > dr.x + 6) post(x, -3); if (!plan.gdoor || x < plan.gdoor.x - 1 || x > plan.gdoor.x + 5) post(x, D + 3); }
     for (let z = 3; z <= D; z += 6) { post(-3, z); if (!gar) post(W + 3, z); }
   }
-  if (ht === 'chalet' && F > 1) {   // балкон вдоль фасада на втором этаже
+  if (ht === 'chalet' && F > 1) {   // a balcony along the facade on the first floor
     const by = GY + FH, deck = B(MAT.wood, '#8a5a36');
     hf(1, by, -4, W - 1, by, -1, deck);
     for (let x = 1; x <= W - 1; x += 2) hf(x, by + 1, -4, x, by + 3, -4, rail);
@@ -461,24 +461,24 @@ function buildHouse(plan, P) {
       for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
         const d = Math.hypot(dx, dz), X = cx + dx, Z = cz + dz, ins = X > 0 && X < W && Z > 0 && Z < D;
         if (d <= TR) for (let y = GY; y <= th; y++) if (!ins || y > ry) hp(X, y, Z, wall);
-        for (let k = 0; k <= 9; k++) if (d <= 6.8 * (1 - k / 10)) hp(X, th + 1 + k, Z, rid);     // конус
+        for (let k = 0; k <= 9; k++) if (d <= 6.8 * (1 - k / 10)) hp(X, th + 1 + k, Z, rid);     // cone
       }
-      for (let y = th + 3; y <= th + 9; y += 3) { hp(cx - 5, y, cz, 0); hp(cx + 5, y, cz, 0); hp(cx, y, cz - 5, 0); hp(cx, y, cz + 5, 0); }   // бойницы
+      for (let y = th + 3; y <= th + 9; y += 3) { hp(cx - 5, y, cz, 0); hp(cx + 5, y, cz, 0); hp(cx, y, cz - 5, 0); hp(cx, y, cz + 5, 0); }   // arrow slits
       hf(cx, th + 11, cz, cx, th + 16, cz, B(MAT.metal, '#3a3a40')); hf(cx + 1, th + 14, cz, cx + 3, th + 16, cz, flagC);
     }
-    // портал входа и знамёна
+    // entrance portal and banners
     hf(dr.x - 2, GY + 1, -1, dr.x - 1, GY + 13, -1, plinth); hf(dr.x + 5, GY + 1, -1, dr.x + 6, GY + 13, -1, plinth); hf(dr.x - 2, GY + 12, -1, dr.x + 6, GY + 14, -1, plinth);
     for (const x of [dr.x - 2, dr.x + 2, dr.x + 6]) hf(x, GY + 15, -1, x, GY + 16, -1, plinth);
     for (const x of [dr.x - 5, dr.x + 8]) { let ok = true; for (let y = GY + 5; y <= GY + 12; y++) for (let a = 0; a < 2; a++) if (hg(x + a, y, 0) !== wall) ok = false; if (ok) hf(x, GY + 5, -1, x + 1, GY + 12, -1, flagC); }
   }
-  // --- крыльцо с козырьком ---
+  // --- porch with a canopy ---
   hf(dr.x - 2, GY, -5, dr.x + 6, GY, -1, stone);
   if (ht !== 'castle' && !(ht === 'chalet' && F > 1)) {
     if (ht !== 'japan') hf(dr.x - 3, GY + 13, -6, dr.x + 7, GY + 13, -1, flat ? trim : rid);
     const pc = ht === 'japan' ? dark : trim, pt = ht === 'japan' ? (F > 1 ? GY + FH - 2 : ry) : GY + 12;
     hf(dr.x - 2, GY + 1, -5, dr.x - 2, pt, -5, pc); hf(dr.x + 6, GY + 1, -5, dr.x + 6, pt, -5, pc);
   }
-  // --- гараж ---
+  // --- garage ---
   if (gar) {
     const g0 = W, g1 = W + gar, gz = 30, gh = 12;
     hf(g0, GY, 0, g1, GY, gz, B(MAT.concrete, '#a5a5a0'));
@@ -490,7 +490,7 @@ function buildHouse(plan, P) {
     hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
   }
-  // --- участок ---
+  // --- lot ---
   const res = new Uint8Array(SX * SZ);
   const mark = (x0, z0, x1, z1) => { for (let z = Math.max(0, z0); z <= Math.min(SZ - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(SX - 1, x1); x++) res[z * SX + x] = 1; };
   const isFree = (x0, z0, x1, z1) => { if (x0 < 4 || z0 < 4 || x1 > SX - 5 || z1 > SZ - 5) return false; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (res[z * SX + x]) return false; return true; };
@@ -499,7 +499,7 @@ function buildHouse(plan, P) {
   const px = ox + dr.x + 2;
   w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz);
   if (gar) mark(ox + W, 0, ox + W + gar, oz);
-  if (ht === 'japan') {   // тории над дорожкой
+  if (ht === 'japan') {   // a torii over the path
     const red = B(MAT.plain, '#c8372d'), blk = B(MAT.plain, '#2a2624');
     for (const x of [px - 5, px + 4]) w.fill(x, GY, 10, x + 1, GY + 13, 11, red);
     w.fill(px - 6, GY + 10, 10, px + 6, GY + 11, 11, red); w.fill(px - 8, GY + 14, 10, px + 8, GY + 15, 11, red); w.fill(px - 9, GY + 16, 10, px + 9, GY + 16, 11, blk);
@@ -532,9 +532,9 @@ function buildHouse(plan, P) {
     if (ht !== 'japan' && ht !== 'castle') { bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8, oz - 4, ox + W - 1, oz - 2); }
     for (let i = 0, t = 0; i < P.garden * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
   }
-  const trees = [];   // большие деревья участка: [x, z, высота, радиус кроны, цвет листвы] — для вида издалека
+  const trees = [];   // big trees of the lot: [x, z, height, crown radius, leaf colour], for the view from afar
   if (P.trees) {
-    // величественные деревья: ищем самые просторные места, крона не задевает дом и не нависает над бассейном
+    // majestic trees: look for the most spacious spots; the crown does not touch the house and does not hang over the pool
     const hx0 = ox - 2, hz0 = oz - 8, hx1 = ox + W + gar + 2, hz1 = backZ + 1;
     const bigKinds = bio === 1 ? ['snowy', 'snowy', 'birch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak'] : bio === 5 ? ['sakura', 'sakura', 'willow'] : bio === 2 || bio === 6 ? ['oak'] : bio === 3 ? ['oak', 'willow'] : bio === 7 ? ['willow', 'oak'] :
       ht === 'japan' ? ['sakura', 'sakura', 'maple', 'pine', 'willow'] : ht === 'chalet' ? ['pine', 'pine', 'birch', 'oak', 'maple'] : ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
@@ -559,7 +559,7 @@ function buildHouse(plan, P) {
     const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
     for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
-  const bx = SX >> 1;   // задняя калитка: за ней — дорожка к воде или в лес
+  const bx = SX >> 1;   // back gate: beyond it, a path to the water or into the forest
   if (P.fence === 1) {
     const fc = ht === 'castle' ? B(MAT.stone, '#8a8680') : B(MAT.wood, ht === 'japan' ? '#5a4632' : R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
     const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
@@ -570,7 +570,7 @@ function buildHouse(plan, P) {
     for (let x = 0; x < SX; x++) for (const z of [0, 1, SZ - 2, SZ - 1]) col(x, z);
     for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
   }
-  // двери в проёмах (предмет «door» из библиотеки, открывается при приближении)
+  // doors in the openings (the "door" item from the library, opens when approached)
   const doors = [];
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
   doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
@@ -578,7 +578,7 @@ function buildHouse(plan, P) {
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
-  const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // упрощённый вид дома издалека
+  const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
   w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

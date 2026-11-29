@@ -1,6 +1,6 @@
 import { item } from '../dsl.mjs';
 
-// ---------- двери (створки открываются при приближении игрока) ----------
+// ---------- doors (the leaves open when the player comes near) ----------
 item('door_glass', { name: 'Дверь стеклянная', cat: 'struct', emoji: '🚪', size: [20, 44, 4], walk: true, slots: [['Полотно', '#f1ece2', 'wood'], ['Коробка', '#efe6d6', 'plain'], ['Стекло', '#cfeaf5', 'glass'], ['Ручка', '#3a3a40', 'metal']] }, m => {
   m.box(0, 0, 1, 1, 44, 2, 1); m.box(19, 0, 1, 1, 44, 2, 1); m.box(0, 43, 1, 20, 1, 2, 1);
   m.part({ t: 'open', axis: 'y', p: [1, 0, 2], ang: 1.45 }, () => {
@@ -20,7 +20,7 @@ item('door_double', { name: 'Дверь двустворчатая', cat: 'struc
   m.part({ t: 'open', axis: 'y', p: [39, 0, 2], ang: -1.45 }, () => leaf(20, 22));
 });
 
-// ---------- окна (ставятся в проём стены; глубина 4 = толщина стены) ----------
+// ---------- windows (go into a wall opening; depth 4 = wall thickness) ----------
 const win = (m, w) => { m.box(0, 0, 1, w, 28, 2, 0); m.del(2, 2, 1, w - 4, 24, 2); m.box(2, 2, 2, w - 4, 24, 1, 1); m.box(0, 0, 0, w, 1, 4, 0, 5); };
 item('window', { name: 'Окно', cat: 'struct', emoji: '🪟', size: [20, 28, 4], slots: [['Рама', '#f4f1ea', 'plain'], ['Стекло', '#c4ecfa', 'glass'], ['Ручка', '#b9bcc4', 'metal']] }, m => {
   win(m, 20); m.box(9, 2, 1, 2, 24, 2, 0); m.box(2, 18, 1, 16, 1, 2, 0); m.box(10, 9, 3, 1, 3, 1, 2);
@@ -35,7 +35,7 @@ item('window_shutters', { name: 'Окно со ставнями', cat: 'struct',
   m.part({ t: 'open', axis: 'y', p: [19, 0, 4], ang: 3.1 }, () => leaf(10));
 });
 
-// ---------- лестницы, колонны, перила ----------
+// ---------- stairs, columns, railings ----------
 item('steps', { name: 'Ступеньки', cat: 'struct', emoji: '🪜', size: [20, 12, 12], slots: [['Основание', '#a8a39a', 'concrete'], ['Проступи', '#8a5a36', 'wood']] }, m => {
   for (let i = 0; i < 3; i++) { m.box(0, 0, 8 - i * 4, 20, 4 * i + 3, 4, 0, 4 - (i % 2)); m.box(0, 4 * i + 3, 8 - i * 4, 20, 1, 4, 1); }
 });

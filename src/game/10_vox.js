@@ -1,5 +1,5 @@
-// ---------- воксельный мешер (greedy + ambient occlusion) ----------
-// Раскладка объёма: idx = (y*sz + z)*sx + x. Грани: 0:+x 1:-x 2:+y 3:-y 4:+z 5:-z
+// ---------- voxel mesher (greedy + ambient occlusion) ----------
+// Volume layout: idx = (y*sz + z)*sx + x. Faces: 0:+x 1:-x 2:+y 3:-y 4:+z 5:-z
 class QuadBuf {
   constructor() { this.a = new Int32Array(8 * 2048); this.n = 0; }
   push(x, y, z, d, w, h, id, ao) {
@@ -9,9 +9,9 @@ class QuadBuf {
   }
 }
 let _mask = new Int32Array(64 * 64);
-// soft[id] ≠ 0 — листва и лепестки: их качает ветер, поэтому соседние блоки не прячут грани за ними (иначе при качании видны дыры).
-// Для таких блоков считаем уровень 0..3: сколько мягких блоков между этим и твёрдой опорой под ним (3 — висит в воздухе, как крона):
-// стебель качается верхушкой, а не скользит по земле.
+// soft[id] ≠ 0 — leaves and petals: the wind sways them, so neighbouring blocks do not hide their faces behind them (otherwise holes show while swaying).
+// For such blocks we compute a level 0..3: how many soft blocks lie between this one and the solid support below it (3 — hangs in the air, like a crown):
+// a stem sways with its tip instead of sliding along the ground.
 function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft) {
   const sY = sx * sz, dims = [sx, sy, sz], lo = [x0, y0, z0], hi = [x1, y1, z1], strides = [1, sx * sz, sx], p = [0, 0, 0];
   for (let a = 0; a < 3; a++) {
@@ -72,7 +72,7 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
           for (let b = 0; b < h; b++) for (let k = 0; k < w; k++) mask[i + k + (j + b) * nu] = 0;
           p[a] = l; p[u] = lo[u] + i; p[v] = lo[v] + j;
           const id = m & 0xffff;
-          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, (m >>> 16) & 0x7ff);   // ao + признак «из мешера» + уровень
+          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, (m >>> 16) & 0x7ff);   // ao + "from the mesher" flag + level
           i += w;
         }
       }
@@ -80,15 +80,15 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
   }
 }
 
-// Квады → вершины (16 байт: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,wind). fill(id, u8, o) пишет байты o+8..o+10 (цвет), o+13 (мат), o+14 (слот)
-// и для «мягких» блоков o+15 = 2; здесь это превращается в 2..5 — вес качания вершины (2 — закреплена, 5 — свободна). 0 и 1 в этом байте — мебель.
+// Quads → vertices (16 bytes: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,wind). fill(id, u8, o) writes bytes o+8..o+10 (colour), o+13 (material), o+14 (slot)
+// and for "soft" blocks o+15 = 2; here it turns into 2..5 — the sway weight of the vertex (2 — anchored, 5 — free). 0 and 1 in this byte are furniture.
 const AO_LIGHT = [150, 190, 225, 255];
 function quadsToVerts(q, scale, fill, i16, u8, vbase) {
   const a = q.a, c = [0, 0, 0], ord = [0, 0, 0, 0];
   for (let k = 0; k < q.n; k++) {
     const o = k * 8, dir = a[o + 3], ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3, w = a[o + 4], h = a[o + 5], id = a[o + 6], aoi = a[o + 7], ao4 = aoi & 255, lv = aoi & 256 ? aoi >> 9 & 3 : 3;
     const a00 = ao4 & 3, a10 = ao4 >> 2 & 3, a01 = ao4 >> 4 & 3, a11 = ao4 >> 6 & 3;
-    // порядок углов: c0(0,0) c1(w,0) c2(w,h) c3(0,h); для отрицательной грани — обратный обход
+    // corner order: c0(0,0) c1(w,0) c2(w,h) c3(0,h); reversed winding for a negative face
     if (side) { ord[0] = 0; ord[1] = 3; ord[2] = 2; ord[3] = 1; } else { ord[0] = 0; ord[1] = 1; ord[2] = 2; ord[3] = 3; }
     if (a00 + a11 < a10 + a01) { const t = ord[0]; ord[0] = ord[1]; ord[1] = ord[2]; ord[2] = ord[3]; ord[3] = t; }
     for (let i = 0; i < 4; i++) {

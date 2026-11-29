@@ -1,6 +1,6 @@
-// ---------- освещение: дневной свет через окна и проёмы + лампы. Считается по сетке порциями, хранится в 3D-текстуре (R — небо, G — лампы) ----------
-// LightVol — плотный объём sx×sy×sz клеток с началом (ox, oy, oz) в мире. Для участка в выборе домов это весь мир,
-// для бесконечного мира — окно вокруг игрока, которое пересчитывается при перемещении.
+// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps) ----------
+// LightVol is a dense volume of sx×sy×sz cells starting at (ox, oy, oz) in the world. For the lot on the house picker it is the whole world,
+// for the endless world it is a window around the player that is recomputed as the player moves.
 const SKY_STEP = 8, LAMP_STEP = 12;
 const LightTex = {
   def: null,
@@ -11,7 +11,7 @@ const LightTex = {
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
     return t;
   },
-  // привязать свет мира к основному шейдеру (или «всё светло», если света ещё нет)
+  // bind the world light to the main shader (or "everything lit" if there is no light yet)
   bind(w, mix) {
     const u = PM.u, lv = w && w.lv, ok = lv && lv.tex && mix !== 0;
     if (!this.def) this.def = this.make(1, 1, 1, new Uint8Array([255, 0]));
@@ -22,11 +22,11 @@ const LightTex = {
 };
 class LightVol {
   constructor(sx, sy, sz) {
-    this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — начало считаемого объёма, t* — начало того, что уже в текстуре
+    this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — origin of the volume being computed, t* — origin of what is already in the texture
     this.blk = null; this.L = new Uint8Array(sx * sy * sz * 2); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
   }
   free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; }
-  // начать пересчёт: прямой свет неба по столбцам сверху вниз + затравка для растекания
+  // start recomputing: direct sky light down the columns + seeds for spreading
   begin(w) {
     const L = this.L, sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, H = this.H, bk = [];
     L.fill(0); for (let i = 0; i < 256; i++) bk.push([]);
@@ -42,7 +42,7 @@ class LightVol {
     }
     this.job = { ch: 0, step: SKY_STEP, lv: 255, i: 0, bk };
   }
-  // источники: светящиеся блоки и предметы со слотами из материала «свет»
+  // sources: glowing blocks and items with slots made of the "light" material
   lamps(w) {
     const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L, ox = this.ox, oy = this.oy, oz = this.oz, bk = [];
     for (let i = 0; i < 256; i++) bk.push([]);
@@ -61,7 +61,7 @@ class LightVol {
     }
     this.job = { ch: 1, step: LAMP_STEP, lv: 255, i: 0, bk };
   }
-  // шаг расчёта в пределах бюджета времени; true — когда пересчёт закончен и текстура обновлена
+  // one computation step within the time budget; true when the recompute is finished and the texture is updated
   tick(ms, w) {
     if (!this.job) return true;
     const t0 = now(), sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L;
@@ -95,7 +95,7 @@ class LightVol {
     return true;
   }
 }
-// плотный мир участка: световой объём совпадает с самим миром
+// dense lot world: the light volume matches the world itself
 World.prototype.lightTick = function (ms) {
   if (!this.lv) { this.lv = new LightVol(this.sx, this.sy, this.sz); this.lv.blk = this.blk; }
   if (this.ltDirty && !this.lv.job) { this.ltDirty = false; this.lv.begin(this); }

@@ -1,6 +1,6 @@
-// Проверка описаний предметов без сборки бандла:
-//   node build/check.mjs [файлы-кандидаты.mjs ...] [--show id ...]
-// Импортирует build/items/*.mjs + указанные файлы, валидирует и (для --show) печатает ASCII-проекции: вид спереди (x→, y↑) и сверху (x→, z↓ к зрителю).
+// Checks the item descriptions without building the bundle:
+//   node build/check.mjs [candidate-files.mjs ...] [--show id ...]
+// Imports build/items/*.mjs + the given files, validates them and (for --show) prints ASCII projections: front view (x→, y↑) and top view (x→, z↓ towards the viewer).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -14,14 +14,14 @@ for (const f of files) await import(pathToFileURL(path.resolve(f)));
 const res = dsl.finalize();
 const CH = '0123456789abcdef';
 for (const id of show) {
-  const r = res.find(r => r.id === id); if (!r) { console.log('нет предмета', id); continue; }
+  const r = res.find(r => r.id === id); if (!r) { console.log('no such item', id); continue; }
   const [w, h, d] = r.meta.size, get = new Map();
   r.model.parts.forEach((p, pi) => { for (const [k, v] of p.v) get.set(k, [v, pi]); });
   const at = (x, y, z) => get.get(x | y << 8 | z << 16);
-  console.log(`\n== ${id} «${r.meta.name}» ${w}x${h}x${d} вокс. (${Math.ceil(w / 4)}x${Math.ceil(h / 4)}x${Math.ceil(d / 4)} клеток), частей: ${r.model.parts.length}, вокселей: ${get.size}, ${r.bytes.length} байт`);
-  console.log('спереди (символ = номер слота, ЗАГЛАВНЫЕ/* = подвижная часть):');
+  console.log(`\n== ${id} «${r.meta.name}» ${w}x${h}x${d} voxels (${Math.ceil(w / 4)}x${Math.ceil(h / 4)}x${Math.ceil(d / 4)} cells), parts: ${r.model.parts.length}, voxels: ${get.size}, ${r.bytes.length} bytes`);
+  console.log('front (symbol = slot number, CAPITALS/* = moving part):');
   for (let y = h - 1; y >= 0; y--) { let s = ''; for (let x = 0; x < w; x++) { let c = '.'; for (let z = d - 1; z >= 0; z--) { const v = at(x, y, z); if (v) { c = CH[(v[0] - 1) >> 3]; if (v[1]) c = c >= 'a' ? c.toUpperCase() : '*'; break; } } s += c; } console.log(s); }
-  console.log('сверху (z=0 — задняя сторона — в верхней строке):');
+  console.log('top (z=0, the back side, is the top row):');
   for (let z = 0; z < d; z++) { let s = ''; for (let x = 0; x < w; x++) { let c = '.'; for (let y = h - 1; y >= 0; y--) { const v = at(x, y, z); if (v) { c = CH[(v[0] - 1) >> 3]; break; } } s += c; } console.log(s); }
 }
-console.log(`OK: ${res.length} предметов, ${res.reduce((s, r) => s + r.bytes.length, 0)} байт`);
+console.log(`OK: ${res.length} items, ${res.reduce((s, r) => s + r.bytes.length, 0)} bytes`);

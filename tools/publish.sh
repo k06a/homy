@@ -1,5 +1,5 @@
 #!/bin/bash
-# Сборка + коммит + пуш (GitHub Pages раздаёт main:/)
+# Build + commit + push (GitHub Pages serves main:/)
 set -e
 cd "$(dirname "$0")/.."
 N=$(( $(git rev-list --count HEAD 2>/dev/null || echo 0) + 1 ))

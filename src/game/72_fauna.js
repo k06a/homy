@@ -1,6 +1,6 @@
-// ---------- живность: питомцы, домашние и дикие животные, птицы, рыбы ----------
-// Существа — не мебель: клеток они не занимают, а сами ходят, прыгают, летают и плавают. «Свои» (питомцы и поставленные из каталога 🐾)
-// сохраняются вместе с миром; дикие появляются вокруг игрока по природным зонам и исчезают вдали.
+// ---------- wildlife: pets, farm and wild animals, birds, fish ----------
+// Creatures are not furniture: they do not occupy cells, they walk, hop, fly and swim on their own. "Own" ones (pets and those placed from the 🐾 catalog)
+// are saved with the world; wild ones appear around the player by biome and vanish in the distance.
 const FAUNA_MAX = 26;
 const FAUNA_GROUP = { sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
@@ -12,7 +12,7 @@ const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0,
   reset(w, saved) { this.list = []; this.w = w; this.pending = saved && saved.length ? saved.slice() : null; this.spT = 3; this.kinds = null; },
   wild() { return this.w && this.w.inf && (this.w.opt.pets == null || this.w.opt.pets > 1); },
-  // ---- создание ----
+  // ---- creation ----
   make(it, x, y, z, yaw, slots, own) {
     const a = it.meta.animal, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
     const c = { it, inst, x, y, z, yaw: yaw || 0, own: own ? 1 : 0, hx: x, hy: y, hz: z, mv: a.move, sp: a.speed, wait: Math.random() * 2, go: false, tx: x, ty: y, tz: z, gait: 0, hop: 0, run: 1,
@@ -20,20 +20,20 @@ const Fauna = {
     if (c.mv === 'fly') c.alt = it.id === 'eagle' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
     this.list.push(c); return c;
   },
-  // «свой» зверь из каталога или питомец: живёт возле точки, где его поселили
+  // an "own" animal from the catalog or a pet: lives near the spot where it was settled
   adopt(it, x, y, z, yaw, slots) {
     const c = this.make(it, x, y, z, yaw, slots, true);
     if (c.mv === 'fly') c.y = y + Math.min(c.alt, 12);
-    else if (c.mv === 'swim' && this.water(x, y, z)) { while (this.water(x, c.y + 1, z)) c.y++; c.y = Math.floor(c.y) + (it.id === 'fish' ? -.5 : .88); c.hy = c.y; }   // на поверхность воды
+    else if (c.mv === 'swim' && this.water(x, y, z)) { while (this.water(x, c.y + 1, z)) c.y++; c.y = Math.floor(c.y) + (it.id === 'fish' ? -.5 : .88); c.hy = c.y; }   // onto the water surface
     Save.touch(); return c;
   },
   pack() { const out = []; for (const c of this.list) if (c.own) out.push([c.it.id, +c.hx.toFixed(1), +c.hy.toFixed(1), +c.hz.toFixed(1), +c.yaw.toFixed(2), c.inst.slots]); return out; },
-  // питомцы нового мира: кошка в гостиной, собака у крыльца, куры в саду
+  // pets of a new world: a cat in the living room, a dog at the porch, chickens in the garden
   starter(m, P) {
     if (!P.pets) return;
     const L = id => { const it = Lib.byId[id]; return it && it.state === 2 && it.meta.animal ? it : null; }, ly = this.w.ly;
     const room = t => (m.rooms || []).find(r => r[0] === 0 && r[1] === t);
-    // свободная клетка пола в прямоугольнике (несколько попыток: место может быть занято мебелью)
+    // a free floor cell in a rectangle (a few attempts: the spot may be taken by furniture)
     const put = (id, x0, z0, x1, z1) => {
       const it = L(id); if (!it) return;
       for (let t = 0; t < 30; t++) { const x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), z = z0 + Math.floor(Math.random() * (z1 - z0 + 1)), y = this.drop(x, GY + ly + 2, z); if (y != null && y >= GY + ly && !this.w.solid(x, y + 1, z)) { this.adopt(it, x + .5, y, z + .5, Math.random() * TAU); return; } }
@@ -42,12 +42,12 @@ const Fauna = {
     const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
     if (P.garden && this.w.lot) for (let i = 0; i < 2; i++) put('chicken', 6, this.w.lot.sz - 16, 16, this.w.lot.sz - 6);
   },
-  // ---- опора и вода ----
+  // ---- support and water ----
   loaded(x, z) { const c = this.w.cols.get(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4)); return !!c && c.ready; },
   water(x, y, z) { const id = this.w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id !== 0 && this.w.transp[id] === 2; },
-  // первая опора сверху вниз от y (для расстановки); null — нет
+  // the first support going down from y (for placement); null — none
   drop(x, y, z) { const w = this.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 14; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
-  // куда встанут ноги, если шагнуть в (x, z) с высоты y: число или null (стена, обрыв, глубокая вода, незагруженная колонка)
+  // where the feet land when stepping to (x, z) from height y: a number or null (a wall, a drop, deep water, a column that is not loaded)
   foot(c, x, z) {
     const w = this.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(c.y + .01), hh = Math.min(3, Math.ceil(c.ht));
     if (!this.loaded(x, z)) return null;
@@ -56,10 +56,10 @@ const Fauna = {
     else for (let d = 1; d <= 4; d++) if (w.solid(X, Y - d, Z)) { y = Y - d + 1; break; }
     if (y === null) return null;
     for (let k = 1; k < hh; k++) if (w.solid(X, y + k, Z)) return null;
-    if (this.water(X, y + 1, Z)) return null;                   // глубже одной клетки не заходим
+    if (this.water(X, y + 1, Z)) return null;                   // never go deeper than one cell
     return y;
   },
-  // ---- поведение ----
+  // ---- behaviour ----
   pickTarget(c, p) {
     const R = c.mv === 'fly' ? (c.alt > 12 ? 110 : 14) : c.own ? 26 : 34;
     let ax = c.hx, az = c.hz;
@@ -72,7 +72,7 @@ const Fauna = {
   },
   step(c, dt, p) {
     const dpx = c.x - p.x, dpz = c.z - p.z, dp = Math.hypot(dpx, dpz);
-    // пугливые убегают от игрока
+    // shy ones run away from the player
     if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') { const k = 34 / Math.max(1, dp); c.tx = c.x + dpx * k; c.tz = c.z + dpz * k; if (c.mv === 'fly') c.ty = c.y + 14; c.go = true; c.run = 1.8; c.stuck = 0; }
     if (!c.go) { c.wait -= dt; if (c.wait <= 0) this.pickTarget(c, p); }
     let moving = false;
@@ -103,15 +103,15 @@ const Fauna = {
         }
       }
     }
-    if (!moving && c.mv !== 'fly' && c.mv !== 'swim') { const fy = this.foot(c, c.x, c.z); if (fy !== null && fy < c.y) c.y = Math.max(fy, c.y - dt * 22); }   // пол убрали — падаем
+    if (!moving && c.mv !== 'fly' && c.mv !== 'swim') { const fy = this.foot(c, c.x, c.z); if (fy !== null && fy < c.y) c.y = Math.max(fy, c.y - dt * 22); }   // the floor was removed: fall
     c.gait += ((moving || (c.mv === 'fly' && c.alt > 0) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
     if (c.mv === 'fly' && c.alt < 12) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
   },
-  // ---- дикие: появление вокруг игрока по зонам ----
+  // ---- wild ones: spawning around the player by biome ----
   tagAt(x, z) {
     const w = this.w, T = w.T, lot = w.lot;
-    if (x > -6 && z > -6 && x < lot.sx + 6 && z < lot.sz + 6) return null;                                  // на своём участке — только свои
+    if (x > -6 && z > -6 && x < lot.sx + 6 && z < lot.sz + 6) return null;                                  // on the home lot: only own animals
     const h = T.at(x, z);
     if (T.pool) return null;
     if (h < WL - 1) return T.site === 'sea' && z > T.coast(x) - 4 ? 'sea' : 'lake';
@@ -124,7 +124,7 @@ const Fauna = {
   },
   spawn(p) {
     if (!this.kinds) { this.kinds = {}; for (const it of Lib.items) { const a = it.meta && it.meta.animal; if (a && it.state === 2) for (const b of a.biome) if (b !== 'home') (this.kinds[b] || (this.kinds[b] = [])).push(it); } }
-    // точка в 50–115 клетках, лучше не прямо перед глазами
+    // a point 50–115 cells away, preferably not right in front of the eyes
     let x = 0, z = 0, ok = false;
     for (let t = 0; t < 5 && !ok; t++) { const a = Math.random() * TAU, r = 50 + Math.random() * 65; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const fwd = Math.sin(p.yaw) * Math.cos(a) + Math.cos(p.yaw) * Math.sin(a); ok = this.loaded(x, z) && (fwd < .35 || r > 95); }
     if (!ok) return;
@@ -159,7 +159,7 @@ const Fauna = {
     this.spT -= dt;
     if (this.spT <= 0 && ready) { this.spT = .6; if (this.wild() && n < FAUNA_MAX) this.spawn(p); }
   },
-  // ---- отрисовка ----
+  // ---- drawing ----
   draw(cam) {
     if (!this.list.length) return;
     const t0 = Anim.t, e = cam.eye;
@@ -173,7 +173,7 @@ const Fauna = {
     }
     Anim.t = t0;
   },
-  // ---- касание: луч против «шаров» существ ----
+  // ---- tapping: a ray against the "balls" of the creatures ----
   pick(o, d, maxT) {
     let best = null, bt = maxT;
     for (const c of this.list) {

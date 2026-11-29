@@ -1,7 +1,7 @@
-// ---------- главный цикл и состояния ----------
+// ---------- main loop and states ----------
 const Game = {
   state: 'start',
-  // «Заселиться»: входим в дом, который показан на стартовом экране
+  // "Create": enter the house shown on the start screen
   play() {
     const d = UIStart.demo; if (!d) return;
     if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
@@ -14,8 +14,9 @@ const Game = {
     const lot = card.world, PP = UIStart.PP || P;
     if (!lot.meta.furn) furnishWorld(lot, PP);
     card.world = null; UIStart.hide(); lot.free();
-    // участок вшивается в бесконечный мир; мебель переезжает вместе с ним
-    const land = new Land((Math.random() * 1e9) | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: PP.pets, bx: lot.meta.back });
+    // the lot is stitched into the endless world; the furniture moves along with it
+    // the same seed that shaped the house grows the world around it
+    const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: PP.pets, bx: lot.meta.back });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
     Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
   },
@@ -25,7 +26,7 @@ const Game = {
   },
 };
 
-// версия, проверка обновлений и краткие заметки о версиях (с собственным переключателем языка — без перезагрузки)
+// version, update check and short release notes (with their own language switch, no reload)
 const News = {
   root: null, lang: LANG, mode: '', notes: [], n: 0, known: 0,
   open(mode, notes, n) {
@@ -34,14 +35,14 @@ const News = {
     this.render(); this.root.classList.remove('hidden');
   },
   close() { if (this.root) this.root.classList.add('hidden'); },
-  // пришёл version.json: если на сервере версия новее — появляется кнопка обновления с заметками
+  // version.json arrived: if the server has a newer version, an update button with the notes appears
   found(v) {
     if (!v || !(v.n > (this.known || BUILD.n))) return; this.known = v.n;
     const notes = (v.notes || []).filter(x => x[0] > BUILD.n);
     let b = $('#upd'); if (!b) { b = el('<button id="upd" class="btn go"></button>'); $('#ui').appendChild(b); }
     b.textContent = `${tr('🔄 Обновить до', '🔄 Update to')} v${v.n}`;
     b.onclick = () => News.open('upd', notes, v.n);
-    // на стартовом экране сразу показываем заметки; во время игры не отвлекаем — кнопка сверху, заметки по нажатию
+    // on the start screen the notes show right away; during the game we do not distract: a button on top, notes on tap
     if (Game.state !== 'walk') News.open('upd', notes, v.n); else toast(`${tr('🔄 Вышло обновление', '🔄 Update available')} v${v.n}`, 3000);
   },
   render() {
@@ -51,13 +52,13 @@ const News = {
       <div class="nf">${upd ? `<button class="btn" data-act="later">${T('Позже', 'Later')}</button><button class="btn go" data-act="upd">${T('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${T('👍 Понятно', '👍 Got it')}</button>`}</div>`;
   },
   click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.nl) { this.lang = b.dataset.nl; this.render(); } else if (b.dataset.act === 'upd') this.update(); else this.close(); },
-  // обновление: сохраняем мир и перезагружаем страницу с новой версией (после перезагрузки игра вернётся в то же место)
+  // update: save the world and reload the page with the new version (after the reload the game returns to the same spot)
   update() { if (Game.state === 'walk') Save.now(); toast(tr('⏳ Обновляемся…', '⏳ Updating…'), 5000); const n = this.n; setTimeout(() => { location.href = location.pathname + '?v=' + n; }, 400); },
 };
 (function version() {
   const d = new Date(BUILD.t), p = n => String(n).padStart(2, '0');
   $('#ui').appendChild(el(`<div id="ver">v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}</div>`));
-  // после обновления один раз показываем, что нового (тем, кто уже играл)
+  // after an update, show once what is new (to those who have played before)
   const seen = store.get('seen', store.get('params') || Save.has() ? BUILD.n - 1 : 0);
   if (BUILD.n && seen && seen < BUILD.n) { const l = NOTES.filter(v => v[0] > seen && v[0] <= BUILD.n); if (l.length) setTimeout(() => News.open('new', l, BUILD.n), 1500); }
   if (BUILD.n) store.set('seen', BUILD.n);
@@ -67,20 +68,20 @@ const News = {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
 
-// запрет жестов страницы (зум/скролл) на iPad
+// block page gestures (zoom/scroll) on iPad
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.opts,input')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
-// смена языка: настройка запоминается, страница перезагружается (в прогулке — с сохранением и автопродолжением)
+// language switch: the setting is remembered, the page reloads (while walking: with a save and auto-resume)
 function setLang(l) {
   store.set('lang', l);
   if (Game.state === 'walk') Save.now();
   setTimeout(() => location.reload(), 150);
 }
 
-// ошибки — на экран, чтобы их было видно при тесте на планшете
+// errors go on screen, so they are visible when testing on a tablet
 addEventListener('error', e => toast('⚠️ ' + (e.message || tr('ошибка', 'error')) + (e.lineno ? ' @' + e.lineno : ''), 6000));
 addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
 
@@ -91,24 +92,24 @@ function frame() {
   Wind.tick(dt);
   Render.frame(t / 1000, dt);
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
-  // счётчик кадров (виден в меню ☰)
+  // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri`; fpsT = t; fpsN = 0; fpsMs = 0; }
   requestAnimationFrame(frame);
 }
-// бенчмарк: n кадров подряд с ожиданием GPU (readPixels) → среднее время полного кадра в мс
+// benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
 function bench(n) {
   const px = new Uint8Array(4), t0 = now();
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, News, NOTES, Wind, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
-// сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, News, NOTES, Wind, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+// save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
 addEventListener('beforeunload', () => { if (Game.state === 'walk') Save.pos(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
-// старт: если игрок был в мире — сразу возвращаем его туда же (перезагрузка страницы ничего не теряет)
+// start: if the player was in a world, return them right there (a page reload loses nothing)
 (async () => {
   await Save.legacy();
   const cur = store.get('cur');

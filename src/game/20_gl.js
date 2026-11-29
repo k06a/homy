@@ -1,9 +1,9 @@
-// ---------- WebGL2-рендер: воксели → низкое разрешение → пиксель-арт постобработка ----------
+// ---------- WebGL2 renderer: voxels → low resolution → pixel-art post-processing ----------
 const canvas = $('#c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
 if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">' + tr('😿 Нужен браузер с WebGL2', '😿 A browser with WebGL2 is required') + '</div>');
 
-// счётчики вызовов отрисовки и треугольников за кадр (видны в меню ☰ — удобно мерить на планшете)
+// draw call and triangle counters per frame (shown in the ☰ menu: handy for measuring on a tablet)
 const Stats = { draws: 0, tris: 0, lastDraws: 0, lastTris: 0 };
 if (gl) {
   const de = gl.drawElements.bind(gl), da = gl.drawArrays.bind(gl);
@@ -31,6 +31,7 @@ layout(location=2) in vec4 aMisc;
 uniform mat4 uVP, uModel;
 uniform vec4 uWind;
 uniform vec2 uWindP;
+uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
 out vec3 vPos, vWorld, vCol;
@@ -45,17 +46,20 @@ void main(){
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vAO = aCol.a;
   vec4 w = uModel * vec4(aPos.xyz, 1.0);
-  // блоки и запечённая мебель — узор в мировых координатах (непрерывен между группами)
+  // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
   vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
-  // ветер: листва, стебли и цветы (байт wind = 2..5) клонятся по ветру; свет и узор считаются по исходному положению
+  // wind: leaves, stems and flowers (wind byte = 2..5) lean with the wind; light and pattern use the original position
   if (aMisc.w > 2.5 && uWind.z > 0.) {
     float wf = (aMisc.w - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
-    float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // длинная волна качает дерево целиком, короткая бежит рябью
-    float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // высокие кроны качает сильнее
+    float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
+    float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
     w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
     w.y -= lean*lean*.35;
   }
+  // "little planet": beyond uPlanet.w cells from the camera the world bends down like the surface of a small globe
+  // (only the picture: light, pattern and fog use the real position)
+  if (uPlanet.z > 0.) { float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w); w.y -= pd*pd*uPlanet.z; }
   gl_Position = uVP * w;
 }`;
 
@@ -66,7 +70,7 @@ in float vAO;
 flat in vec3 vN, vWN;
 flat in float vMat, vRot;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
-uniform vec4 uTint, uGrid;
+uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay;
@@ -76,31 +80,32 @@ out vec4 o;
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
   if (vWorld.y > uClipY) discard;
+  if (uCut.w > 0. && vWorld.y > uCut.z && distance(vWorld.xz, uCut.xy) < uCut.w) discard;   // preview: tall things between the camera and the lot are cut away
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
-  if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // мебель в батче, повёрнутая на 90°: узор материала считаем в осях самой модели
+  if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
   vec3 c = vCol; float al = 1., em = 0.;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
-  else if (m == 1) { // кирпич
+  else if (m == 1) { // brick
     float row = floor(ab.y/2.), xx = ab.x + mod(row,2.)*2.;
     c *= .8 + .3*h3(vec3(floor(xx/4.), row, 3.));
     if (mod(ab.y,2.) < .5) c *= .9; if (mod(xx,4.) < .5) c *= .93;
-  } else if (m == 2) { // доски
+  } else if (m == 2) { // planks
     float pl = floor(ab.y/4.), ph = h3(vec3(pl, 1., an.x*7. + an.y*3.));
     c *= .88 + .2*ph; c *= .96 + .08*h3(vec3(floor(ab.x/3. + ph*5.), ab.y, 2.));
     if (mod(ab.y,4.) < .5) c *= .87; if (mod(ab.x + floor(ph*24.), 24.) < .5) c *= .87;
-  } else if (m == 3) { // плитка
+  } else if (m == 3) { // tiles
     vec2 q = mod(ab, 8.);
     if (q.x < .5 || q.y < .5) c *= .76; else { c *= .95 + .08*h3(vec3(floor(ab/8.), 5.)); if (q.x < 1.5 && q.y > 6.5) c *= 1.07; }
-  } else if (m == 4) { // трава (сбоку — земля с зелёной кромкой)
+  } else if (m == 4) { // grass (from the side: soil with a green edge)
     float ty = mod(t.y,4.);
     if (an.y < .5 && ty < 3. - step(.6, h3(vec3(ab.x, 7., floor(t.y/4.))))) c = vec3(.43,.31,.2)*(.85 + .3*n1);
     else {
       c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16;
-      if (an.y > .5) { // по траве бегут волны ветра: светлые и тёмные полосы
+      if (an.y > .5) { // wind waves run over the grass: light and dark bands
         vec2 q = floor(vWorld.xz*2.)*.5; float d = dot(q, uWind.xy), s = dot(q, vec2(-uWind.y, uWind.x));
         float g = .6*sin(d*.13 - uWindP.y + s*.05) + .4*sin(d*.31 - uWindP.y*1.7 + 2.*sin(s*.09));
         c *= 1. + .1*min(uWind.z, 1.4)*floor(g*2. + .5)*.5;
@@ -110,42 +115,42 @@ void main(){
   else if (m == 6) c *= .92 + .12*n1;
   else if (m == 7) { c *= .94 + .05*n1; if (mod(ab.x + ab.y, 7.) < 1.) c *= 1.14; }
   else if (m == 8) { al = .26; if (mod(ab.x - ab.y, 13.) < 2.) { c = mix(c, vec3(1.), .5); al = .42; } }
-  else if (m == 9) { // вода
+  else if (m == 9) { // water
     float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7);
     c *= .92 + .07*floor(wv + .5); al = .66;
     if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
-    if (an.y < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // падающая вода: бегущие вниз струи
+    if (an.y < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
-  else if (m == 11) { // черепица
+  else if (m == 11) { // roof tiles
     float row = floor(ab.y/3.), xx = ab.x + mod(row,2.)*2.;
     c *= .8 + .3*h3(vec3(floor(xx/4.), row, 4.));
     if (mod(xx,4.) < .5) c *= .82; if (mod(ab.y,3.) < .5) c *= .85;
   } else if (m == 12) { c *= .82 + .3*n1; c *= .92 + .16*h3(floor(t/3.)); }
   else if (m == 13) { c *= .94 + .1*n1; if (h3(t + 11.) > .95) c *= .8; }
-  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; if (vRot > 1.5) c *= 1. + .09*min(uWind.z, 1.4)*sin(uWind.w*(4. + 3.*n1) + n1*40.); }   // листва мерцает на ветру
+  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; if (vRot > 1.5) c *= 1. + .09*min(uWind.z, 1.4)*sin(uWind.w*(4. + 3.*n1) + n1*40.); }   // leaves flicker in the wind
   else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
   else if (m == 16) { c *= .96 + .05*n1; float vv = abs(fract((ab.x + ab.y*.6 + h3(floor(t/4.))*3.)/9.) - .5); if (vv < .06) c *= .82; }
   else if (m == 17) c *= .93 + .08*h3(floor(t/2.));
-  else if (m == 18) { // экран
+  else if (m == 18) { // screen
     em = 1.; float fr = floor(uTime*1.5); vec3 q = vec3(floor(ab/2.), fr);
     vec3 s = vec3(h3(q), h3(q + 7.), h3(q + 13.));
     c = mix(c*.2, mix(c, s, .7), uLit);
-  } else if (m == 19) { // вагонка
+  } else if (m == 19) { // clapboard
     c *= .9 + .14*h3(vec3(floor(ab.y/4.), 2., 2.)); if (mod(ab.y,4.) < .5) c *= .8; c *= .97 + .05*n1;
-  } else if (m == 20) { // корешки книг
+  } else if (m == 20) { // book spines
     float sh = floor(ab.y/8.), bi = floor((ab.x + sh*3.)/1.5);
     vec3 bc = .5 + .5*cos(6.2832*(h3(vec3(bi, sh, 1.)) + vec3(0.,.33,.67)));
     c = mix(c, bc, .75)*(.82 + .18*n1);
-  } else if (m == 21) { // пламя
+  } else if (m == 21) { // flame
     em = 1.; float fl = h3(vec3(ab.x, ab.y, floor(uTime*9.)));
     c = mix(vec3(1.,.32,.05), vec3(1.,.9,.35), fl);
-  } else if (m == 22) { // шашечки
+  } else if (m == 22) { // checkers
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
   }
   if (em < .5) {
-    vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // вдали узор материала сливается в ровный цвет (без ряби)
+    vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
     vec2 lg = vec2(1., 0.);
-    if (uLMix > .5) { // свет из объёма вокруг игрока; у границ объёма плавно переходим к «открытому небу»
+    if (uLMix > .5) { // light from the volume around the player; near its borders blend smoothly into "open sky"
       vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
       lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
@@ -153,7 +158,7 @@ void main(){
     c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
-  if (uGrid.w > 0.) { // строительная сетка: линии по границам клеток на любых поверхностях (пол, стены, потолок)
+  if (uGrid.w > 0.) { // build grid: lines along cell borders on any surface (floor, walls, ceiling)
     vec3 fw = fwidth(vWorld), g = abs(fract(vWorld + .5) - .5);
     vec3 ln = step(g, max(fw*.5, vec3(.03)))*(1. - step(.5, abs(vWN)));
     float fade = 1. - smoothstep(uGrid.w*.3, uGrid.w, distance(vWorld, uGrid.xyz));
@@ -161,7 +166,7 @@ void main(){
     c = mix(c, lum > .6 ? vec3(.25,.3,.45) : vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.5);
   }
   float fd = distance(vWorld, uEye);
-  c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), smoothstep(uFogR*.5, uFogR, fd)));   // обычная дымка + «туман войны» на границе обзора
+  c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), smoothstep(uFogR*.5, uFogR, fd)));   // regular haze + "fog of war" at the edge of the view
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, al*uAlpha);
 }`;
@@ -189,7 +194,7 @@ void main(){
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
   if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
   c = mix(nc + c*.06, c, uDay);
-  c = mix(c, uFogC, uFogA*(1. - smoothstep(0., .42, d.y)));   // туман войны сливается с горизонтом
+  c = mix(c, uFogC, uFogA*(1. - smoothstep(0., .42, d.y)));   // the fog of war blends into the horizon
   float sd = dot(d, uSun); if (sd > .995) c = mix(vec3(.92,.94,1.), vec3(1.,.97,.8), uDay);
   o = vec4(c, 1.);
 }`;
@@ -222,7 +227,7 @@ void main(){ gl_Position = uVP*vec4(uOff + aPos*uSize, 1.); }`;
 
 const PM = compile(VS_MAIN, FS_MAIN), PSKY = compile(VS_FS, FS_SKY), PPOST = compile(VS_FS, FS_POST), PFLAT = compile(VS_FLAT, FS_FLAT);
 
-// общий индексный буфер для квадов
+// shared index buffer for quads
 const QuadIdx = {
   buf: gl.createBuffer(), cap: 0,
   ensure(n) {
@@ -247,7 +252,7 @@ class Mesh {
   free() { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); }
 }
 
-// единичный куб (рёбра линиями и грани) для подсветок и призраков блоков
+// unit cube (edges as lines and faces) for block highlights and ghosts
 const Cube = (() => {
   const v = new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1]);
   const lines = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]);
@@ -269,7 +274,7 @@ class Camera {
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
     const f = this.f; let rx = -f[2], rz = f[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
     const r = this.r, u = this.u; r[0] = rx; r[1] = 0; r[2] = rz; u[0] = -rz * f[1]; u[1] = rz * f[0] - rx * f[2]; u[2] = rx * f[1];
-    // плоскости усечённой пирамиды (для отсечения невидимых чанков и предметов)
+    // frustum planes (for culling invisible chunks and items)
     const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
     for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
   }
@@ -278,7 +283,7 @@ class Camera {
     for (let i = 0; i < 24; i += 4) { const a = pl[i], b = pl[i + 1], c = pl[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + pl[i + 3] < 0) return false; }
     return true;
   }
-  // луч из нормализованных координат вьюпорта (-1..1)
+  // a ray from normalized viewport coordinates (-1..1)
   ray(nx, ny) {
     const t = Math.tan(this.fov / 2), a = nx * t * this.aspect, b = ny * t, f = this.f, r = this.r, u = this.u;
     const d = [f[0] + r[0] * a + u[0] * b, f[1] + r[1] * a + u[1] * b, f[2] + r[2] * a + u[2] * b], l = Math.hypot(d[0], d[1], d[2]);
@@ -294,8 +299,8 @@ const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
   far: 1200, fogA: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   resize() {
-    // Сцена и постобработка считаются в низком разрешении (~100 тыс. пикселей), а на экран результат копируется аппаратным blit
-    // без шейдера: один «пиксель» игры = k×k пикселей экрана.
+    // The scene and the post-processing run at a low resolution (~100k pixels), and the result is copied to the screen with a hardware blit
+    // without a shader: one game "pixel" = k×k screen pixels.
     const dpr = Math.min(window.devicePixelRatio || 1, 3), cw = Math.max(2, Math.round(innerWidth * dpr)), ch = Math.max(2, Math.round(innerHeight * dpr));
     const k = Math.max(1, Math.round(Math.min(cw, ch) / this.pixel)), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
     if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
@@ -323,19 +328,19 @@ const Render = {
     gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
     Game.draw(t, dt);
-    // постобработка (контуры + дизеринг) — тоже в низком разрешении
+    // post-processing (outlines + dithering), also at the low resolution
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
     gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    // на экран — увеличение в k раз без сглаживания
+    // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
-  // область вывода в CSS-пикселях → прямоугольник в низком разрешении; возвращает аспект
+  // output area in CSS pixels → rectangle at the low resolution; returns the aspect ratio
   view(x, y, w, h) {
     const rt = this.rt, s = this.dpr / rt.k;
     const x0 = Math.max(0, Math.floor(x * s)), x1 = Math.min(rt.w, Math.ceil((x + w) * s));
@@ -352,14 +357,18 @@ const Render = {
     gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
-  // подготовка основного шейдера
+  // set up the main shader
   main(cam, o) {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
-    if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // туман войны: днём белый, ночью чёрный
+    // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
+    if (o.planet && o.fogR) gl.uniform4f(u.uPlanet, cam.eye[0], cam.eye[2], 1.6 / o.fogR, o.fogR * .4); else gl.uniform4f(u.uPlanet, 0, 0, 0, 0);
+    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, .6 / o.fogR); }
+    else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
@@ -367,7 +376,7 @@ const Render = {
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
   },
   blend(on) { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); } },
-  // параллелепипед: рёбра (wire) или полупрозрачные грани
+  // a box: edges (wire) or translucent faces
   box(cam, x, y, z, w, h, d, rgba, wire) {
     gl.useProgram(PFLAT.p); const u = PFLAT.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3f(u.uOff, x, y, z); gl.uniform3f(u.uSize, w, h, d); gl.uniform4fv(u.uColor, rgba);

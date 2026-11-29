@@ -1,4 +1,4 @@
-// ---------- 3D-модель дома на стартовом экране: её можно крутить и зумить пальцами, смотреть срез по этажам ----------
+// ---------- 3D model of the house on the start screen: it can be rotated and zoomed with the fingers, and cut by floors ----------
 const Picker = {
   vis: [],
   close() {},
@@ -29,7 +29,7 @@ const Picker = {
       c.lbl.push({ s, x: m.ox + (r.x0 + r.x1) / 2 + .5, y: GY + f * FH + 2, z: m.oz + (r.z0 + r.z1) / 2 + .5 });
     }
   },
-  // отрисовка одной 3D-модели дома в прямоугольнике её элемента (c.view); budget — мс на достройку мешей/света
+  // draw one 3D house model in the rectangle of its element (c.view); budget — ms for finishing meshes/light
   drawCard(c, dt, budget) {
     const v = c.view.getBoundingClientRect(); if (v.width < 4 || v.height < 4) return budget;
     const asp = Render.view(v.left, v.top, v.width, v.height);
@@ -45,7 +45,17 @@ const Picker = {
     const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
     cam.update(asp); Render.sky(cam);
-    Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
+    const clipY = c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, L = c.land;
+    // the world around the lot (the same seed as in the game): drawn by a camera raised by L.ly, because the lot sits that much higher in the world
+    let cl = null;
+    if (L) {
+      cl = c.camL || (c.camL = new Camera()); cl.fov = cam.fov; cl.eye = [cam.eye[0], cam.eye[1] + L.ly, cam.eye[2]]; cl.f = cam.f; cl.update(asp);
+      L.update(tx, ty + L.ly, tz, Math.max(3, budget));
+      // everything taller than the ground between the camera and the lot is cut away (giant trees across the street would hide the house)
+      c.lcut = [cl.eye[0], cl.eye[2], LG + 3, Math.max(0, R0 * cp - .5 * Math.hypot(w.sx, w.sz) - 6)];
+      Render.main(cl, { fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }); L.drawOpaque(cl);
+    }
+    Render.main(cam, { fog: 0, clipY, light: c.cut ? null : w });
     w.drawOpaque(cam);
     const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
     w.drawFurn(cam, 0, all);
@@ -55,6 +65,7 @@ const Picker = {
     Render.blend(true); w.drawTransp(cam);
     w.drawFurn(cam, 1, all);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+    if (L) { Render.main(cl, { fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }); L.drawTransp(cl); }
     Render.blend(false);
     for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;

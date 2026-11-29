@@ -1,118 +1,116 @@
-# 🏡 Home Sweet Home
+# 🏡 Homy
 
-[![Играть онлайн](https://img.shields.io/badge/%E2%96%B6%20%D0%98%D0%B3%D1%80%D0%B0%D1%82%D1%8C-%D0%BE%D0%BD%D0%BB%D0%B0%D0%B9%D0%BD-63c74d?style=for-the-badge)](https://k06a.github.io/home-sweet-home/)
-[![Play online](https://img.shields.io/badge/%E2%96%B6%20Play-online-3e8948?style=for-the-badge)](https://k06a.github.io/home-sweet-home/)
+[![Play online](https://img.shields.io/badge/%E2%96%B6%20Play-online-3e8948?style=for-the-badge)](https://k06a.github.io/homy/)
 
-[![GitHub Pages](https://img.shields.io/github/deployments/k06a/home-sweet-home/github-pages?label=GitHub%20Pages)](https://k06a.github.io/home-sweet-home/)
-[![build](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fk06a.github.io%2Fhome-sweet-home%2Fversion.json&query=%24.n&prefix=v&label=build&color=feae34)](https://k06a.github.io/home-sweet-home/version.json)
-[![bundle](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fk06a.github.io%2Fhome-sweet-home%2Fversion.json&query=%24.kb&suffix=%20KB&label=bundle%20(gzip)&color=2ce8f5)](https://k06a.github.io/home-sweet-home/index.html)
-[![catalog](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fk06a.github.io%2Fhome-sweet-home%2Fversion.json&query=%24.items&label=catalog%20items&color=f77bba)](build/items)
-[![last commit](https://img.shields.io/github/last-commit/k06a/home-sweet-home)](https://github.com/k06a/home-sweet-home/commits/main)
-[![commit activity](https://img.shields.io/github/commit-activity/w/k06a/home-sweet-home)](https://github.com/k06a/home-sweet-home/commits/main)
-[![repo size](https://img.shields.io/github/repo-size/k06a/home-sweet-home)](https://github.com/k06a/home-sweet-home)
-[![code size](https://img.shields.io/github/languages/code-size/k06a/home-sweet-home)](https://github.com/k06a/home-sweet-home)
-[![top language](https://img.shields.io/github/languages/top/k06a/home-sweet-home)](https://github.com/k06a/home-sweet-home)
-[![issues](https://img.shields.io/github/issues/k06a/home-sweet-home)](https://github.com/k06a/home-sweet-home/issues)
-[![stars](https://img.shields.io/github/stars/k06a/home-sweet-home?style=social)](https://github.com/k06a/home-sweet-home/stargazers)
-[![forks](https://img.shields.io/github/forks/k06a/home-sweet-home?style=social)](https://github.com/k06a/home-sweet-home/forks)
+[![GitHub Pages](https://img.shields.io/github/deployments/k06a/homy/github-pages?label=GitHub%20Pages)](https://k06a.github.io/homy/)
+[![build](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fk06a.github.io%2Fhomy%2Fversion.json&query=%24.n&prefix=v&label=build&color=feae34)](https://k06a.github.io/homy/version.json)
+[![bundle](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fk06a.github.io%2Fhomy%2Fversion.json&query=%24.kb&suffix=%20KB&label=bundle%20(gzip)&color=2ce8f5)](https://k06a.github.io/homy/index.html)
+[![catalog](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fk06a.github.io%2Fhomy%2Fversion.json&query=%24.items&label=catalog%20items&color=f77bba)](build/items)
+[![last commit](https://img.shields.io/github/last-commit/k06a/homy)](https://github.com/k06a/homy/commits/main)
+[![commit activity](https://img.shields.io/github/commit-activity/w/k06a/homy)](https://github.com/k06a/homy/commits/main)
+[![repo size](https://img.shields.io/github/repo-size/k06a/homy)](https://github.com/k06a/homy)
+[![code size](https://img.shields.io/github/languages/code-size/k06a/homy)](https://github.com/k06a/homy)
+[![top language](https://img.shields.io/github/languages/top/k06a/homy)](https://github.com/k06a/homy)
+[![issues](https://img.shields.io/github/issues/k06a/homy)](https://github.com/k06a/homy/issues)
+[![stars](https://img.shields.io/github/stars/k06a/homy?style=social)](https://github.com/k06a/homy/stargazers)
+[![forks](https://img.shields.io/github/forks/k06a/homy?style=social)](https://github.com/k06a/homy/forks)
 
 ![WebGL2](https://img.shields.io/badge/WebGL2-GPU%20rendering-990000)
 ![single file](https://img.shields.io/badge/bundle-one%20HTML%20file-1a1c2c)
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![Zopfli](https://img.shields.io/badge/resources-Zopfli-blue)
 ![touch](https://img.shields.io/badge/iPad%20%7C%20iPhone%20%7C%20desktop-touch%20%2B%20keyboard-8b9bb4)
-![languages](https://img.shields.io/badge/UI-RU%20%7C%20EN-feae34)
+![languages](https://img.shields.io/badge/UI-EN%20%7C%20RU-feae34)
 
-**Воксельный конструктор дома в стиле пиксель-арт — прямо в браузере, одним HTML-файлом.**
-Выбери тип дома, место (улица, река, озеро, море, скала, лес) и природу вокруг, перебери ползунком варианты дома и участка, заселись и ходи по дому от первого лица, перестраивай из кубиков по 20 см, расставляй мебель из каталога, заводи животных и гуляй по бесконечному миру.
+**A voxel, pixel-art house builder that runs in the browser as a single HTML file.**
+Pick a house type, a location (street, river, lake, sea, cliff or forest) and the nature around it, browse house variants with a slider or type a world seed, hit Create, move in and walk through the house in first person, rebuild it from 20 cm blocks, furnish it from the catalog, adopt animals, chat with the neighbours and explore an endless world.
 
-### ▶️ Играть: **https://k06a.github.io/home-sweet-home/**
+### ▶️ Play: **https://k06a.github.io/homy/**
 
-![Home Sweet Home](preview.png)
+![Homy](preview.png)
 
-## 📸 Скриншоты
+## 📸 Screenshots
 
 ### iPad (2360×1640)
 
 | | |
 |---|---|
-| ![Настройки дома и живое превью](docs/screens/ipad-1-start.png) | ![Перебор вариантов](docs/screens/ipad-2-picker.png) |
-| Настройки с эмодзи, 🎲 перемешивание и живой дом | Ползунок вариантов; дом можно крутить, зумить и резать по этажам |
-| ![Гостиная от первого лица](docs/screens/ipad-3-living.png) | ![Каталог и редактор цветов](docs/screens/ipad-4-catalog.png) |
-| Прогулка по дому от первого лица | Каталог: цвета и материалы каждой части предмета |
-| ![Установка предмета по сетке](docs/screens/ipad-5-place.png) | ![Бесконечный мир](docs/screens/ipad-6-world.png) |
-| Неустановленный предмет полупрозрачный, сетка — на полу и стенах | Дом у озера: улица, соседи, магазины, лес и горы |
-| ![Ночь](docs/screens/ipad-7-night.png) | ![Водопад](docs/screens/ipad-8-waterfall.png) |
-| Ночью лампы и фонари действительно светят | Водопад на склоне горы за домом |
-| ![Животные](docs/screens/ipad-9-animals.png) | ![Вилла у моря](docs/screens/ipad-10-sea.png) |
-| Питомцы, домашние и дикие животные, птицы | Вилла в тропиках у моря: пляж, пальмы и пирс |
-| ![Шале в снегах](docs/screens/ipad-11-snow.png) | ![Минка под сакурами](docs/screens/ipad-12-sakura.png) |
-| Шале у замёрзшего озера | Минка у скалы с водопадом, вокруг — сакуры |
+| ![House options and a live preview](docs/screens/ipad-1-start.png) | ![Browsing the variants](docs/screens/ipad-2-picker.png) |
+| Options with emoji, 🎲 shuffle, a world seed 🌱 and a live house in its world | 🔄 regenerates the variants; the house can be rotated, zoomed and cut floor by floor |
+| ![First-person living room](docs/screens/ipad-3-living.png) | ![Catalog and colour editor](docs/screens/ipad-4-catalog.png) |
+| Walking through the house in first person | The catalog: colours and materials of every part of an item |
+| ![Placing an item on the grid](docs/screens/ipad-5-place.png) | ![The endless world](docs/screens/ipad-6-world.png) |
+| An item being placed is translucent, the grid is shown on floors and walls | A lakeside house: the street, neighbours, shops, forest and mountains far into the distance |
+| ![Night](docs/screens/ipad-7-night.png) | ![Waterfall](docs/screens/ipad-8-waterfall.png) |
+| At night lamps and street lights really shine | A waterfall on the mountainside behind the house |
+| ![Animals](docs/screens/ipad-9-animals.png) | ![Seaside villa](docs/screens/ipad-10-sea.png) |
+| Pets, farm and wild animals, birds | A tropical villa by the sea: a beach, palms and a pier |
+| ![Snowy chalet](docs/screens/ipad-11-snow.png) | ![Minka under sakura](docs/screens/ipad-12-sakura.png) |
+| A chalet by a frozen lake | A minka by a cliff with a waterfall, among sakura trees |
+| ![Street life](docs/screens/ipad-13-street.png) | |
+| Neighbours on their errands, and a minivan waiting for them to cross | |
 
 ### iPhone (2556×1179)
 
 | | |
 |---|---|
-| ![Старт](docs/screens/iphone-1-start.png) | ![Гостиная](docs/screens/iphone-3-living.png) |
-| ![Мир](docs/screens/iphone-6-world.png) | ![Ночь](docs/screens/iphone-7-night.png) |
+| ![Start](docs/screens/iphone-1-start.png) | ![Living room](docs/screens/iphone-3-living.png) |
+| ![World](docs/screens/iphone-6-world.png) | ![Night](docs/screens/iphone-7-night.png) |
 
-## ✨ Что умеет
+## ✨ Features
 
-- **Генератор домов.** Пять типов — 🏡 коттедж, 🏙️ вилла, 🏔️ шале, 🏰 замок, ⛩️ минка — со своими окнами, крышами и деталями фасада (башни и зубцы, балкон, галерея-энгава, терраса на крыше). Этажи, спальни, ванные, размер комнат, гараж, крыша, стены, сад, бассейн, деревья, клумбы, терраса, забор, мебель — всё выбирается на старте, а кнопка 🎲 перемешивает настройки. Дом строится сразу на стартовом экране: ползунок перебирает 12 вариантов планировки и участка, каждый можно покрутить, приблизить и разрезать по этажам.
-- **Продуманные интерьеры.** Кухня соседствует со столовой или гостиной (часто — свободная планировка с арками), при спальне бывает своя ванная. Мебель учитывает окна и двери: шкафы не закрывают окна, письменный стол и мойка стоят у окна, изголовье кровати — у глухой стены, диван смотрит на телевизор, кресла развёрнуты под 45°. Дерево и ткани подобраны в одну гамму на весь дом.
-- **Место и природа.** Дом может стоять на улице, у реки с мостиком, у озера или моря с пирсом, у скалы с водопадом или в лесу великанов. Вокруг — луга, снега, пустыня, тропики, осенний лес или сакуры; на участке растут большие раскидистые деревья.
-- **Всё из кубиков 20 см.** Дом и участок состоят из блоков, которые можно ставить, убирать и перекрашивать (материал + цвет): по одному, заливкой поверхности или областью по двум углам. Есть отмена.
-- **Каталог из 205 предметов**, 70 из них движутся: часы показывают настоящее время, вращаются вентиляторы, горит камин, открываются двери. Предметы ставятся по сетке на пол, стены и потолок, поворачиваются на 45° и садятся на столы и тумбы без зазора. Цвета и материалы меняются до и после установки; любимые варианты сохраняются в списки избранного.
-- **Животные.** 28 видов: кошка и собака живут дома, в лугах пасутся коровы, овцы и лошади, в лесу встречаются олени, лисы, зайцы и медведи, в небе — птицы, в воде — утки, лебеди и рыбы, в пустыне — верблюды, в снегах — пингвины. Они ходят, прыгают, летают и плавают; любого зверя можно поселить у себя из каталога 🐾 и погладить тапом.
-- **Бесконечный мир.** Улица с соседскими домами и магазинами, горы, озёра, водопады и девять природных зон: луга, лес с огромными деревьями, снега, пустыня, саванна, тропики, болота, осенний лес, сакуровые рощи и грибной лес с грибами-великанами. Ландшафт детерминированно генерируется вокруг игрока; вдали — «туман войны» (днём белый, ночью чёрный), радиус которого меняется прямо в игре.
-- **Свет.** Дневной свет попадает внутрь через окна и проёмы, лампы из каталога освещают комнаты; день и ночь переключаются кнопкой или сменяются сами.
-- **Ветер.** Переменный, с порывами и затишьями: качает кроны, траву и цветы, гонит волны по лугам и облака по небу; его слышно, а силу можно выбрать в меню.
-- **Сохранения.** Несколько миров хранятся в браузере; перезагрузка страницы возвращает в то же место. Мир можно экспортировать в файл и импортировать обратно.
-- **Два языка интерфейса:** русский и английский.
-- **Обновления.** Когда выходит новая версия, в игре появляется кнопка обновления с кратким списком изменений (на русском или английском).
+- **House generator.** Five types (🏡 cottage, 🏙️ villa, 🏔️ chalet, 🏰 castle, ⛩️ minka), each with its own windows, roofs and facade details: towers and battlements, a balcony, an engawa gallery, a roof terrace. Floors, bedrooms, bathrooms, room size, garage, roof, walls, garden, pool, trees, flower beds, terrace, fence and furniture are all chosen on the start screen, and 🎲 shuffles them. The house is built right on the start screen, already standing in its world: a slider browses 12 layout and lot variants, 🔄 regenerates them all, and each one can be rotated, zoomed and cut floor by floor with the vertical bar. **Create** moves you in.
+- **World seeds 🌱.** Every world has a seed. Type any number or word on the start screen to get the same house and the same world again. The seed shapes the house together with your options, and the whole world around the lot from the seed alone: your options never leak into the neighbourhood, so two players with the same seed share the same street, forests and mountains. The seed of the current world is shown in the ☰ menu with a copy button.
+- **Thoughtful interiors.** The kitchen sits next to the dining or living room (often open-plan with arches), and a bedroom may have its own bathroom. Furniture respects windows and doors: wardrobes never block windows, the desk and the sink stand by a window, the bed head is against a solid wall, the sofa faces the TV and armchairs are turned at 45°. Wood and fabrics follow one colour scheme for the whole house.
+- **Neighbours.** Cute chibi townsfolk leave their houses on errands: shopping for groceries, flowers, books or a new sofa, going for a coffee at the café, visiting each other (and you), or strolling across the road at the zebra crossings. Tap one to say hi.
+- **Cars.** Cars, city cars and minivans drive along the street in both directions, keep their distance, stop and wait until the road is clear for people crossing, and beep if you stand in their lane. There is always a grocery store two lots down the street.
+- **Location and nature.** The house can stand on a street, by a river with a footbridge, by a lake or the sea with a pier, by a cliff with a waterfall, or in a forest of giants. Around it lie meadows, snow, desert, tropics, an autumn forest or sakura groves, and big spreading trees grow on the lot.
+- **Everything is made of 20 cm blocks.** The house and the lot are built of blocks that can be placed, removed and repainted (material + colour): one at a time, by flood-filling a surface, or as a box between two corners. Undo is supported.
+- **A catalog of 200+ items**, 70+ of them animated: clocks show the real time, fans spin, the fireplace burns, doors open, car wheels roll. Items snap to a grid on floors, walls and ceilings, rotate by 45° and sit on tables and nightstands with no gap. Colours and materials can be changed before and after placing, and favourite variants are kept in favourites lists.
+- **Animals.** 28 species: a cat and a dog live at home, cows, sheep and horses graze in meadows, deer, foxes, hares and bears roam the forest, birds fly, ducks, swans and fish swim, camels live in the desert and penguins in the snow. They walk, hop, fly and swim; any animal can be adopted from the 🐾 catalog tab and petted with a tap.
+- **An endless world.** A street with neighbours' houses and shops, mountains, lakes, waterfalls and nine biomes: meadows, a forest of huge trees, snow, desert, savanna, tropics, swamps, an autumn forest, sakura groves and a forest of giant mushrooms. The landscape is generated deterministically from the seed around the player; the distance hides behind a "fog of war" (white by day, black by night) whose radius goes up to 640 m and is set with a slider in the ☰ menu. Or turn on 🌎 **Little planet**: the world bends down beyond the view distance like the surface of a tiny globe, and the horizon becomes a curve.
+- **Flying.** Fly over the world with 🪽; the flying speed has its own setting in the ☰ menu, up to ×16.
+- **Light.** Daylight comes in through windows and openings, lamps from the catalog light up the rooms, and day and night switch with a button or cycle on their own.
+- **Wind.** Variable, with gusts and lulls: it sways tree crowns, grass and flowers, sends waves across meadows and drives clouds across the sky. You can hear it, and its strength is set in the menu.
+- **Saves.** Several worlds are kept in the browser, and reloading the page brings you back to the same spot. A world can be exported to a file and imported back.
+- **Two interface languages:** English and Russian.
+- **Updates.** When a new version is out, an update button appears in the game with short release notes.
 
-## 🎮 Управление
+## 🎮 Controls
 
-| | Сенсорный экран | Клавиатура и мышь |
+| | Touch screen | Keyboard and mouse |
 |---|---|---|
-| Ходить | джойстик в левой нижней части экрана | `W` `A` `S` `D` |
-| Смотреть | вести пальцем по остальному экрану | вести мышью с зажатой кнопкой |
-| Угол обзора | щипок двумя пальцами рядом | колесо мыши |
-| Выбрать предмет / действие | короткий тап | клик |
-| Каталог | 🛋️ | `E` |
-| Поставить / повернуть / 45° | ✅ / 🔄 / ↗️ | `Enter` / `R` / `T` |
-| Блоки: поставить, убрать, покрасить | 🧱 ⛏️ 🎨 | `2` `3` `4` |
-| Полёт, прыжок | 🪽, ⤴️ | `F`, `Space` |
-| Скрыть интерфейс | 👁️ | `H` |
-| Погладить зверя / отпустить своего | тап / ⛏️ и тап | клик |
-| Отмена | ↩️ | `Z` |
+| Walk | joystick in the lower left of the screen | `W` `A` `S` `D` |
+| Look | drag a finger over the rest of the screen | drag with the mouse button held |
+| Field of view | pinch with two fingers (landscape), or the ☰ menu slider | mouse wheel |
+| Pick an item / action | short tap | click |
+| Catalog | 🛋️ | `E` |
+| Place / rotate / 45° | ✅ / 🔄 / ↗️ | `Enter` / `R` / `T` |
+| Blocks: place, remove, paint | 🧱 ⛏️ 🎨 | `2` `3` `4` |
+| Fly, jump | 🪽, ⤴️ | `F`, `Space` |
+| Hide the interface | 👁️ | `H` |
+| Pet an animal, greet a neighbour / release your own animal | tap / ⛏️ and tap | click |
+| Undo | ↩️ | `Z` |
 
-## 🧩 Как устроено
+## 🧩 How it works
 
-- **Один файл.** `index.html` содержит код игры в начале и ресурсы каталога после него. Ресурсы сжаты Zopfli и подключаются потоком по мере скачивания файла, поэтому игра стартует сразу, а каталог показывает ход загрузки.
-- **Рендер на GPU (WebGL2), без библиотек.** Блоки объединяются жадным мешером с ambient occlusion и рисуются крупными батчами; статичная мебель запекается в общие буферы. Сцена считается в низком разрешении и увеличивается без сглаживания — отсюда пиксель-арт с контурами и дизерингом.
-- **Мир.** Рядом с игроком — настоящие блоки в разреженных чанках, дальше — упрощённые тайлы двух уровней детализации из той же функции ландшафта, ещё дальше — туман.
-- **Свет** считается по сетке вокруг игрока порциями и хранится в 3D-текстуре.
+- **One file.** `index.html` holds the game code first and the catalog resources after it. The resources are Zopfli-compressed and streamed in as the file downloads, so the game starts right away and the catalog shows its loading progress.
+- **GPU rendering (WebGL2), no libraries.** Blocks are merged by a greedy mesher with ambient occlusion and drawn in large batches; static furniture is baked into shared buffers. The scene is rendered at a low resolution and upscaled without smoothing, which gives the pixel-art look with outlines and dithering.
+- **The world.** Real blocks in sparse chunks near the player, simplified tiles at two levels of detail further away (from the same terrain function), and fog beyond that. Everything outside your lot comes from the world seed only.
+- **Street life.** Neighbours and cars are lightweight instances of catalog models with animated parts (swinging legs and arms, rolling wheels). Cars brake for whatever is ahead of them in their lane, and people wait at the curb until every approaching car can still stop.
+- **Light** is computed on a grid around the player in small portions and stored in a 3D texture.
 
-## 🛠️ Разработка
+## 🛠️ Development
 
 ```bash
-node build/build.mjs          # собрать index.html (нужен zopfli в PATH)
-./tools/publish.sh "message"  # сборка + коммит + пуш (GitHub Pages раздаёт main)
-node tools/shot.mjs ...       # прогон в headless Chrome: шаги, тач-жесты, скриншоты
-./tools/screens.sh            # обновить скриншоты для README и preview.png
-node tools/icons.mjs          # перегенерировать иконки
+node build/build.mjs          # build index.html (needs zopfli in PATH)
+./tools/publish.sh "message"  # build + commit + push (GitHub Pages serves main)
+node tools/shot.mjs ...       # run in headless Chrome: steps, touch gestures, screenshots
+./tools/screens.sh            # refresh the README screenshots and preview.png
+node tools/icons.mjs          # regenerate the icons
 ```
 
-- Исходники игры — `src/game/*.js` (склеиваются по порядку имён), стили — `src/style.css`.
-- Предметы каталога описываются воксельным DSL: `build/dsl.mjs` (справка в заголовке файла), сами предметы — `build/items/*.mjs`, английские названия — `build/i18n.mjs`. Проверка с ASCII-превью: `node build/check.mjs --show <id>`.
-- Строки интерфейса пишутся как `tr('по-русски', 'in English')`.
-
----
-
-## English
-
-**A voxel, pixel-art house builder that runs in the browser as a single HTML file.**
-Pick a house type (cottage, villa, chalet, castle or minka), a location (street, river, lake, sea, cliff or forest) and the nature around it, shuffle the options or browse the house variants with a slider, move in and walk through the house in first person, rebuild it from 20 cm blocks and furnish it from a catalog of 205 items (70 of them animated — clocks show the real time). Interiors are laid out with care: furniture respects windows and doors, sofas face the TV, armchairs sit at 45°. 28 animal species walk, hop, fly and swim — pets live at home, wildlife depends on the biome, and any animal can be adopted from the catalog. Around the house lies an endless, deterministically generated world with a street, neighbours, shops, mountains, waterfalls and nine biomes — from snow and desert to sakura groves and a giant-mushroom forest. A variable, gusty wind sways trees, grass and flowers.
-
-Play: **https://k06a.github.io/home-sweet-home/** — made for iPad touch controls, also works on iPhone and desktop. The interface is available in English and Russian.
+- Game sources live in `src/game/*.js` (concatenated in name order), styles in `src/style.css`.
+- Catalog items are described in a voxel DSL: `build/dsl.mjs` (reference in the file header), the items themselves in `build/items/*.mjs`, English names in `build/i18n.mjs`. Check an item with an ASCII preview: `node build/check.mjs --show <id>`.
+- Interface strings are written as `tr('по-русски', 'in English')`.
+- Saves still use the `hsh.` localStorage prefix and the `hsh` IndexedDB database from the game's former name, so existing worlds keep working.

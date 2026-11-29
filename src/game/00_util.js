@@ -1,4 +1,4 @@
-// ---------- утилиты ----------
+// ---------- utilities ----------
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -15,7 +15,7 @@ function mulberry(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// удобная обёртка над ГСЧ
+// a handy wrapper around the PRNG
 function RNG(seed) {
   const r = mulberry(seed);
   r.int = (a, b) => a + Math.floor(r() * (b - a + 1));
@@ -45,7 +45,7 @@ function toast(msg, ms) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms || 1800);
 }
 
-// ---------- матрицы 4x4 (column-major) ----------
+// ---------- 4x4 matrices (column-major) ----------
 const M4T = new Float32Array(16);
 const M4 = {
   create() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; },
@@ -63,7 +63,7 @@ const M4 = {
     }
     o.set(M4T); return o;
   },
-  // видовая матрица: глаз + единичный вектор взгляда, up = +Y
+  // view matrix: eye + unit look vector, up = +Y
   view(o, ex, ey, ez, fx, fy, fz) {
     let sx = -fz, sz = fx; const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
     const ux = -sz * fy, uy = sz * fx - sx * fz, uz = sx * fy;
@@ -72,14 +72,14 @@ const M4 = {
     o[2] = -fx; o[6] = -fy; o[10] = -fz; o[14] = fx * ex + fy * ey + fz * ez;
     o[3] = 0; o[7] = 0; o[11] = 0; o[15] = 1; return o;
   },
-  // трансформация точки (w=1)
+  // transform a point (w=1)
   tp(m, x, y, z) {
     const w = m[3] * x + m[7] * y + m[11] * z + m[15];
     return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, (m[2] * x + m[6] * y + m[10] * z + m[14]) / w, w];
   },
 };
 
-// ---------- язык интерфейса: ru / en (по умолчанию — по языку браузера, выбор запоминается) ----------
+// ---------- UI language: ru / en (defaults to the browser language, the choice is remembered) ----------
 const LANG = (() => { const s = store.get('lang'); return s === 'ru' || s === 'en' ? s : /^(ru|uk|be|kk)/i.test(navigator.language || '') ? 'ru' : 'en'; })();
 const LI = LANG === 'ru' ? 0 : 1;
 const tr = (ru, en) => LI ? en : ru;

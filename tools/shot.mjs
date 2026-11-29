@@ -1,5 +1,5 @@
-// Тестовый прогон в headless Chrome: node tools/shot.mjs <step>...
-// шаги: wait:ms | shot:/path.png | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | любой JS (выполняется в странице)
+// Test run in headless Chrome: node tools/shot.mjs <step>...
+// steps: wait:ms | shot:/path.png | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,8 +7,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const steps = process.argv.slice(2);
 const W = +(process.env.W || 1180), H = +(process.env.H || 820), DPR = +(process.env.DPR || 1);
 const browser = await puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new',
-  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=metal', '--enable-unsafe-swiftshader', `--window-size=${W},${H}`],
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new',
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', `--window-size=${W},${H}`],
 });
 const page = await browser.newPage();
 await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, hasTouch: !process.env.MOUSE, isMobile: false });
@@ -30,19 +30,19 @@ for (const s of steps) {
     for (let i = 1; i <= n; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n]]); await sleep(ms / n); }
     await touch('touchEnd', []); await sleep(60);
   }
-  else if ((m = /^hold:([\d.]+),([\d.]+),([\d.]+),([\d.]+),(\d+)$/.exec(s))) { // джойстик: нажать в x1,y1, увести в x2,y2 и держать ms
+  else if ((m = /^hold:([\d.]+),([\d.]+),([\d.]+),([\d.]+),(\d+)$/.exec(s))) { // joystick: press at x1,y1, move to x2,y2 and hold for ms
     const [x1, y1, x2, y2, ms] = m.slice(1).map(Number);
     await touch('touchStart', [[x1, y1]]); await sleep(30);
     for (let i = 1; i <= 5; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5]]); await sleep(16); }
     await sleep(ms); await touch('touchEnd', []); await sleep(60);
   }
-  else if ((m = /^pinch:([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/.exec(s))) { // два пальца: из (x1,y1),(x2,y2) расходятся/сходятся в scale раз
+  else if ((m = /^pinch:([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/.exec(s))) { // two fingers: from (x1,y1),(x2,y2) spread/pinch by a factor of scale
     const [x1, y1, x2, y2, sc] = m.slice(1).map(Number), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
     await touch('touchStart', [[x1, y1, 0]]); await sleep(30); await touch('touchStart', [[x1, y1, 0], [x2, y2, 1]]); await sleep(30);
     for (let i = 1; i <= 10; i++) { const k = 1 + (sc - 1) * i / 10; await touch('touchMove', [[cx + (x1 - cx) * k, cy + (y1 - cy) * k, 0], [cx + (x2 - cx) * k, cy + (y2 - cy) * k, 1]]); await sleep(20); }
     await touch('touchEnd', []); await sleep(60);
   }
-  else if ((m = /^duo:([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+),(\d+)$/.exec(s))) { // палец 1 держит джойстик (x1,y1 → x1b,y1b), палец 2 коротко тапает (x2,y2), всё длится ms
+  else if ((m = /^duo:([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+),(\d+)$/.exec(s))) { // finger 1 holds the joystick (x1,y1 → x1b,y1b), finger 2 taps briefly (x2,y2), all of it lasts ms
     const [x1, y1, xb, yb, x2, y2, ms] = m.slice(1).map(Number);
     await touch('touchStart', [[x1, y1, 0]]); await sleep(30); await touch('touchMove', [[xb, yb, 0]]); await sleep(ms / 2);
     await touch('touchStart', [[xb, yb, 0], [x2, y2, 1]]); await sleep(60); await touch('touchEnd', [[xb, yb, 0]]); await sleep(ms / 2);
