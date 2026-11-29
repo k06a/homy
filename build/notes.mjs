@@ -2,9 +2,25 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  66: {
+    ru: ['Улица у дома теперь разная от сида к сиду: проходит мимо, кончается тупиком с разворотным кругом, кончается кольцом вокруг зелёного островка, делится на кварталы поперечными улицами и улицей за садами или идёт лесной колеёй среди деревьев', 'Тупик и кольцо лежат сразу за перекрёстком с дорогой в город, когда он недалеко от дома: дальше улицы и соседей нет, там начинается природа', 'На колее нет тротуаров и фонарей, лес подходит к самой дороге'],
+    en: ['The street by the house differs from seed to seed now: it passes by, ends at a turning circle, ends in a ring road around a green, is cut into blocks by cross streets and a street behind the gardens, or is a dirt track among the trees', 'A dead end or a ring lies right after the junction with the road to town when that is not far from home: beyond it there is no street and no neighbours, nature starts there', 'A track has no sidewalks and no lamps, the forest comes right up to the road'],
+  },
   65: {
-    ru: ['Улица у дома теперь разная от сида к сиду: проходит мимо, кончается тупиком с разворотным кругом, кончается кольцом вокруг зелёного островка, делится на кварталы поперечными улицами и улицей за садами или идёт лесной колеёй среди деревьев', 'За тупиком и кольцом улицы и соседей нет: там начинается природа', 'На колее нет тротуаров и фонарей, лес подходит к самой дороге', 'Машины пока исчезают в конце тупика: разворот появится следующим обновлением'],
-    en: ['The street by the house differs from seed to seed now: it passes by, ends at a turning circle, ends in a ring road around a green, is cut into blocks by cross streets and a street behind the gardens, or is a dirt track among the trees', 'Beyond a dead end or a ring there is no street and no neighbours: nature starts there', 'A track has no sidewalks and no lamps, the forest comes right up to the road', 'Cars vanish at the end of a dead end for now: turning around comes with the next update'],
+    ru: ['От домашней улицы до ближайшего города теперь идёт настоящая дорога: перекрёсток, шоссе через поля и холмы, широкий проспект и кольцо вокруг центральной площади',
+      'Автобус ходит по маршруту: остановка у дома (павильон через дорогу и столбик у тротуара), городские ворота, центральная площадь и обратно. Подойдите к борту автобуса на остановке и нажмите 🚌 Сесть: если не выходить, он привезёт вас обратно к дому',
+      'В автобусе объявляют остановки, на них входят и выходят пассажиры; автобус подождёт, если вы идёте к нему',
+      'На перекрёстке работает светофор: машины, автобусы, велосипедисты и всадники ждут зелёного у стоп-линии',
+      'Машины ездят в город по делам: паркуются у тротуара на проспекте, хозяева уходят в магазин, на работу или в парк, а потом возвращаются и едут обратно мимо вашего дома',
+      'Автобусы и машины на маршруте держат дистанцию, пропускают пешеходов и притормаживают в поворотах; если сесть за руль автобуса и бросить его, водитель сам вернётся на маршрут',
+      'В каталоге сада появился светофор'],
+    en: ['A real road now leads from the home street to the nearest town: a junction, a highway across fields and hills, a wide avenue and a roundabout around the central square',
+      'The bus runs on a route: the stop by your house (a shelter across the road and a post at the kerb), the town gate, the central square and back. Walk up to the side of the bus at a stop and press 🚌 Get in: stay on board and it brings you back home',
+      'Stops are announced on the bus, passengers get on and off; the bus waits if you are walking up to it',
+      'A traffic light works at the junction: cars, buses, cyclists and riders wait for green at the stop line',
+      'Cars go to town on errands: they park at the kerb of the avenue, the owners go shopping, to work or to the park, then come back and drive home past your house',
+      'Buses and cars on a route keep their distance, let people cross and slow down in the bends; take the wheel of a bus and leave it anywhere, and the driver finds the way back to the route',
+      'A traffic light is in the garden catalog'],
   },
   64: {
     ru: ['VR на Vision Pro и Quest без контроллеров: вместо настоящих рук видны пиксельные, они повторяют пальцы и носят цвета вашего персонажа', 'Голыми руками: левая (щипок и тянуть) идёт, правая (щипок и тянуть в сторону) поворачивает, два быстрых щипка делают одно предложенное действие: сесть в машину, на велосипед или коня, выйти, а если рядом ничего нет, прыгнуть. Значок действия висит перед вами', 'Щипок обеими руками и развести или свести: мир растёт или уменьшается, вы от ребёнка до великана вдвое выше взрослого', 'Рост в VR настоящий: глаза на вашей высоте над полом; сидя вы смотрите с высоты стоящего взрослого', 'С контроллерами функций больше: левый стик идёт или рулит, правый поворачивает; правый курок действует туда, куда показывает контроллер, левый курок: предложенное действие; правый хват меняет инструмент (руки, 🧱, ⛏️, 🎨), левый хват: размер кирки; A прыжок, B полёт, X отмена, Y день и ночь; оба хвата и развести руки: размер мира'],
