@@ -2,12 +2,14 @@
 // The strength is the sum of a slow "weather" (minutes), gusts (seconds) and rare squalls; the direction wanders by tens of degrees.
 // The shader gets the direction, the strength and two phases — the distance travelled by a long and a short wave: crowns, stems and flowers sway with them,
 // light and dark stripes run across the grass, clouds drift faster. The phases grow faster the stronger the wind.
-const WIND_NAMES = [tr('нет', 'off'), tr('слабый', 'light'), tr('обычный', 'normal'), tr('сильный', 'strong')];
 const Wind = {
-  lvl: store.get('wind', 2), t: Math.random() * 600, dir0: Math.random() * TAU, dir: 0, s: 0, gust: 0, gustT: 8,
+  k: 1, t: Math.random() * 600, dir0: Math.random() * TAU, dir: 0, s: 0, gust: 0, gustT: 8,
   u: new Float32Array(4), ph: new Float32Array(2), cl: new Float32Array(2),
+  // every world has its own climate: how windy it is on the whole and where the wind mostly blows from come from the seed;
+  // the weather of the moment (calm spells, gusts, squalls) is added in tick(). There is no setting for it.
+  world(seed) { this.k = .6 + .8 * hash2(seed | 0, 71, 9); this.dir0 = hash2(seed | 0, 72, 9) * TAU; },
   tick(dt) {
-    this.t += dt; const t = this.t, k = [0, .5, 1, 1.7][this.lvl];
+    this.t += dt; const t = this.t, k = this.k;
     const base = .4 + .26 * Math.sin(t * .021 + 1.3) + .17 * Math.sin(t * .057 + 4.1);                                              // "weather": now calmer, now windier
     const gusts = .2 * Math.sin(t * .31 + 2 * Math.sin(t * .13)) + .12 * Math.sin(t * .83 + 1.7) + .06 * Math.sin(t * 2.3 + .5);     // gusts
     this.gustT -= dt; if (this.gustT <= 0) { this.gustT = 14 + Math.random() * 45; this.gust = .5 + Math.random() * .8; }             // a squall: comes in sharply and dies down
