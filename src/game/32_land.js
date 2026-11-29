@@ -261,16 +261,20 @@ class Land {
     }
     const top = Math.max(hmax, wmax, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
     // the surface of every cell of the column
-    const surf = new Uint16Array(256), under = new Uint16Array(256);
+    const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
       let s, u;
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
         u = B.stone;
-        if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
+        if (lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) s = B.asph;   // the junction with the road to town
+        else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
+        else if (lkx && (z > -20 ? x === lk.x - 15 || x === lk.x - 16 : z < -21 && (x === lk.x + 15 || x === lk.x + 16))) s = B.line;   // stop lines at the traffic lights
         else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? B.line : B.asph;   // zebra crossing
         else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? B.line : B.asph;
+      } else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
+        const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
     }
@@ -312,6 +316,15 @@ class Land {
       for (let y = LG; y < LG + 24; y++) put(x, y, z, B.metal);
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
+    }
+    // --- the home bus stop (see Town): a glass shelter with a bench behind the far sidewalk, a sign post at the near kerb ---
+    if (lk && X1 >= lk.hs - 8 && X0 <= lk.hs + 9 && Z0 <= ROAD.side1 && Z1 >= ROAD.side0 - 4) {
+      const x = lk.hs, z = ROAD.side0 - 1, k = B.metal, g = this.bid(MAT.glass, '#bfe3f2'), sign = this.bid(MAT.fabric, '#3a7fa8'), wood = this.bid(MAT.wood, '#a47b52');
+      const box = (x0, y0, z0, x1, y1, z1, id) => { for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) put(X, LG + Y, Z, id); };
+      box(x - 6, -2, z - 2, x + 6, -1, z, B.walk); box(x - 6, 0, z - 2, x + 6, 13, z, 0);
+      box(x - 5, 0, z - 1, x - 5, 11, z - 1, k); box(x + 5, 0, z - 1, x + 5, 11, z - 1, k); box(x - 4, 2, z - 1, x + 4, 10, z - 1, g); box(x - 5, 12, z - 1, x + 5, 12, z + 2, k);
+      box(x - 3, 1, z, x + 3, 1, z, wood); box(x - 3, 0, z, x - 3, 0, z, k); box(x + 3, 0, z, x + 3, 0, z, k);
+      for (const zz of [z + 1, ROAD.z1 + 2]) { box(x + 8, 0, zz, x + 8, 13, zz, k); box(x + 8, 11, zz, x + 9, 13, zz, sign); }
     }
     // --- boardwalk from the back gate: a footbridge over the river or a pier ---
     const wk = T.walk;
@@ -500,6 +513,7 @@ class Land {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
       let s;
       if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
+      else if (T.lk) s = B.asph;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
       hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = WL; wsf[k * N + i] = h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }

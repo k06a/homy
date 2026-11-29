@@ -221,6 +221,25 @@ const Settle = {
     else { const a0 = rnd() * TAU; for (let i = 0; i < 4; i++) grow(walk(c, c, a0 + i * Math.PI / 2 + (rnd() - .5) * .3, 2 * R, RW[0], SW, SF, Re, .2), 2, kind + 1, Re); plaza = [c, c, 0]; }
     if (plaza[2] === 0) { const rp = kind === 0 ? rnd.int(10, 16) : rnd.int(18, 30); fillDisc(c, c, rp, kind === 0 ? PATH : PLAZA, true); plaza[2] = rp; }
 
+    // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
+    //     also a strip for parking along both kerbs. The avenue ends in a one-way roundabout around the central square. Four bus stops
+    //     (at the gate and before the square, on both sides) and the parking places along the kerbs are used by the traffic (see Town) ---
+    let aveStops = [];
+    { const lk = L.T.link; if (lk && lk.s === s) {
+      const big = kind > 0, w = big ? 21 : 12, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14));
+      for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; piece(c + Math.cos(a) * rr, c + Math.sin(a) * rr, c + Math.cos(b) * rr, c + Math.sin(b) * rr, 7, sw, SF, false); }
+      for (let z = zo; z < c + R; z += 40) piece(c, z, c, Math.min(c + R, z + 40), w, sw, SF, false);
+      if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 12] = LINE; m[q - 12] = LINE; } }
+      const zc = zo + 70, zs = zg - 60, off = w + 2, spots = [];
+      for (const z of zs - zc > 120 ? [zc, zs] : [zc]) aveStops.push([c + off, z, false, 1], [c - off, z, false, -1]);
+      if (big) for (const sd of [1, -1]) for (let z = zo + 34, last = -1e9; z < zg - 24; z += 4) {
+        if (z - last < 40 || aveStops.some(b => Math.abs(b[1] - z) < 80)) continue;
+        let ok = true; for (let d = -13; d <= 13 && ok; d++) { const v = m[(z + d) * S + c + sd * (w + 1)]; ok = v !== ROAD && v !== LINE && v !== PATH; }   // no side street here
+        if (ok) { spots.push({ x: ox + c + sd * (w - 4.5), z: oz + z, sd }); last = z; }
+      }
+      P.ave = { x: ox + c, w, rr, lane: 6.5, bay: big ? w - 5.2 : 6.5, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
+    } }
+
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
     const W1 = S + 1, sat = new Int32Array(W1 * W1);
     const resat = () => { for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } } };
@@ -310,6 +329,7 @@ const Settle = {
     // --- street lamps ---
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if (v === WALK || v === PLAZA || (!SW && v === 0)) A.lamp(ox + x, oz + z); }
     P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
+    for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
     for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
     for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
     // --- spatial index: 32-cell buckets ---
