@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  61: {
+  62: {
     ru: ['Утёс стал местным: обрыв за домом это своя котловина со своей водой внизу, а уровень моря и рельеф остального мира остаются такими, какими их задал сид', 'Холм больше не нависает стеной прямо за забором дома на утёсе'],
     en: ['The cliff is local now: the drop behind the house is a basin of its own with its own water below, while the sea level and the land of the rest of the world stay as the seed made them', 'A hill no longer towers like a wall right behind the fence of a house on a cliff'],
   },
