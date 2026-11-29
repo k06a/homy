@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  66: {
+    ru: ['VR: пиксели мельче. В меню ☰ появился выбор «Пиксели в VR»: крупные, средние (по умолчанию) или мелкие', 'Частота кадров важнее чёткости: если шлем не держит свою частоту на выбранном качестве, пиксели сами становятся на шаг крупнее', 'Картинка в шлеме увеличивается без размытия, пиксель в пиксель', 'Жесты рук в VR переписаны как распознаватели жестов: двойной щипок во время ходьбы больше не сбивает шаг и не меняет размер мира, масштаб двумя руками останавливает ходьбу и поворот'],
+    en: ['VR: finer pixels. The ☰ menu has a new choice, "Pixels in VR": coarse, medium (the default) or fine', 'Frame rate comes before sharpness: when the headset cannot hold its rate at the chosen quality, the pixels become one step coarser by themselves', 'The picture in the headset is scaled up without any blur, pixel for pixel', 'Hand gestures in VR are rebuilt as gesture recognizers: two quick pinches while walking no longer break the step or change the size of the world, scaling with two hands stops walking and turning'],
+  },
   65: {
     ru: ['От домашней улицы до ближайшего города теперь идёт настоящая дорога: перекрёсток, шоссе через поля и холмы, широкий проспект и кольцо вокруг центральной площади',
       'Автобус ходит по маршруту: остановка у дома (павильон через дорогу и столбик у тротуара), городские ворота, центральная площадь и обратно. Подойдите к борту автобуса на остановке и нажмите 🚌 Сесть: если не выходить, он привезёт вас обратно к дому',
