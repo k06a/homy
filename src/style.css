@@ -143,7 +143,7 @@ body.clean #news{display:none!important}
 #acts .big{width:72px;height:72px;font-size:28px;align-self:flex-end}
 .selname{font-size:14px;text-align:center;text-shadow:1px 1px 0 #000,0 0 6px #000}
 .sw{display:inline-block;width:18px;height:18px;border:2px solid var(--line);flex:none}
-#menu{position:absolute;left:calc(8px + var(--sal));top:calc(64px + var(--sat));padding:12px;display:flex;flex-direction:column;gap:8px;z-index:30}
+#menu{position:absolute;left:calc(8px + var(--sal));top:calc(64px + var(--sat));padding:12px;display:flex;flex-direction:column;gap:8px;z-index:30;max-height:calc(100% - 72px - var(--sat));overflow-y:auto}
 .mrow{display:flex;gap:8px;align-items:center}
 .mrow i{font-style:normal;font-size:20px}
 .mrow span{flex:1;font-size:14px;min-width:100px}
@@ -189,7 +189,7 @@ body.clean #news{display:none!important}
 .row2{display:flex;gap:6px}
 .row2 .btn{flex:1}
 
-.help{font-size:12px;line-height:1.5;color:var(--mut);max-width:420px;font-weight:600}
+.help{font-size:12px;line-height:1.5;color:var(--mut);width:0;min-width:100%;font-weight:600}
 
 /* language switch */
 .hrow{display:flex;align-items:center;gap:8px}

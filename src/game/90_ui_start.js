@@ -1,6 +1,7 @@
 // ---------- start screen: the generator options ----------
 // One rule per kind of choice: "one of several" is a row of buttons (🎲 leaves it to the seed), "how much" is a slider or a counter,
-// "is it there" is a row of independent on/off switches. Sections go from the inside out: the house, the lot, the surroundings, who lives there.
+// "is it there" is a row of independent on/off switches. Sections go from the inside out: the house, the lot, the world around it; then how it is shown.
+// The world and view sections carry the same names and controls as the ☰ menu of the game (70_walk.js).
 // area / lot — indices into AREA_TICKS / LOT_TICKS; extras, yard, water, outs, life — lists of what is on;
 // site — 'any' (the seed picks a combination) or the list of location features that are on
 const AREA_TICKS = [60, 80, 120, 160, 240, 320, 480, 640];      // house floor area, m² (exponential ticks)
@@ -29,13 +30,12 @@ const OPTS = [
   multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
   multi('water', '💧', tr('Вода', 'Water'), WATER),
   multi('outs', '🛖', tr('Постройки', 'Outbuildings'), OUTS),
-  { h: tr('🗺️ Окрестности', '🗺️ Surroundings') },
+  { h: tr('🌍 Мир', '🌍 World') },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
   { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
-  { h: tr('🐾 Обитатели', '🐾 Inhabitants') },
   { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
-  { h: tr('👀 Предпросмотр', '👀 Preview') },
+  { h: tr('👀 Вид', '👀 View') },
   { k: 'view', e: '🌫️', n: tr('Дальность', 'View distance'), t: 'rng', v: VIEW_TICKS, u: tr('м', 'm'), view: 1 },
 ];
 // label of the chosen option (for emoji options): house type, nature
@@ -51,7 +51,7 @@ P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1); P.floors = clamp(P.floors 
 for (const k of ['garden', 'size', 'pets', 'pool', 'terrace', 'flowers', 'garage', 'furnish']) delete P[k];
 
 // Start screen: the options on the left, on the right a live house built from them. The slider browses the house and lot variants,
-// 🎲 shuffles the options, 🔄 regenerates all the variants, the vertical bar cuts the house floor by floor, "Create" takes you right into the house on the screen.
+// 🎲 shuffles the options, 🎲 next to the seed gives new variants, the vertical bar cuts the house floor by floor, "Create" takes you right into the house on the screen.
 // Around the lot the preview also grows the world from the same seed.
 const NVAR = 12;
 // seed from user input: digits are used as is (mod 2^32), any other text is hashed (FNV-1a); empty → null
@@ -65,7 +65,7 @@ const UIStart = {
   show() {
     if (!this.root) {
       this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
-        <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button><button class="btn sm" data-act="regen" title="${tr('Новые варианты', 'Regenerate')}">🔄</button></div><div class="cutbar"></div></div><div class="card px">
+        <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button></div><div class="cutbar"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
         <div class="sub">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>
         <div class="seedrow"><span>🌱 ${tr('Сид мира', 'World seed')}</span><input class="seedin" type="text" inputmode="numeric" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn sm" data-act="seed">🎲</button></div>
@@ -196,6 +196,5 @@ const UIStart = {
     else if (a === 'shuffle') { Sfx.init(); Sfx.play('ok'); this.shuffle(); }
     else if (a === 'seed') { Sfx.play('ui'); this.setSeed((Math.random() * 4294967296) >>> 0); }
     else if (a === 'var-' || a === 'var+') this.setVar((d.v + (a === 'var+' ? 1 : NVAR - 1)) % NVAR);
-    else if (a === 'regen') { Sfx.play('ok'); d.seed = (Math.random() * 4294967296) >>> 0; d.auto = true; this.build(); }   // 🔄 new seeds for all the variants, the options stay
   },
 };

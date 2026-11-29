@@ -104,13 +104,9 @@ const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
   reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
   live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
-  // the clock: with the automatic day 6 minutes are 7:00 → 21:00 and 3 minutes are the night; with the manual switch the day (or the night) repeats
-  clock(dt) {
-    const night = Walk.night, rate = night ? 10 / 180 : 14 / 360;
-    if (Walk.autoDay) { const d = Walk.dayT || 0; this.h = d < 360 ? 7 + d / 360 * 14 : (21 + (d - 360) / 180 * 10) % 24; }
-    else { this.h += dt * rate; if (this.h >= 24) this.h -= 24; if (!night && (this.h >= 21 || this.h < 7)) this.h = 7; else if (night && this.h >= 7 && this.h < 21) this.h = 21; }
-    this.T += dt * rate;
-  },
+  // the clock follows the day and night cycle: 6 minutes are 7:00 → 21:00 and 3 minutes are the night
+  hourOf(d) { return d < 360 ? 7 + d / 360 * 14 : (21 + (d - 360) / 180 * 10) % 24; },
+  clock(dt) { const d = Walk.dayT || 0; this.h = this.hourOf(d); this.T += dt * (d > 360 ? 10 / 180 : 14 / 360); },
   time() { const m = Math.floor(this.h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); },
   // ---- a person: age (a — adult, k — kid or teenager, o — grandparent), one of the looks for it, and clothes of random colours ----
   person(R, role, sex, skin, x, z) {
