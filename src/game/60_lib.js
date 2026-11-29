@@ -1,7 +1,7 @@
 // ---------- item library: streamed from the tail of the bundle ----------
 // The resources sit in the HTML after the game code as separate tags calling L(i,"base64") and arrive as the file downloads.
 const Lib = {
-  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: LI && m[5] ? m[5] : m[1], cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
+  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: trk(m[1], m[5] || m[1]), cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
   byId: {},
   total: MANIFEST.length,
   loaded: 0,

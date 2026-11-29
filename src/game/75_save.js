@@ -83,7 +83,7 @@ const Save = {
   // a new world from the chosen house
   create(w) {
     const n = this.list().length + 1;
-    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом ', '🏡 Home ') + n;
+    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом {0}', '🏡 Home {0}', n);
     store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0 }); this.thumbT = 0; this.touch(); this.t = 0;
   },
   async resume(id) {
@@ -115,7 +115,7 @@ const Save = {
       const e = this.list().find(x => x.id === id) || { name: 'world' };
       let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
       if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
-      const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';
+      const a = document.createElement('a'), safe = loc(e.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'world';
       a.href = URL.createObjectURL(blob); a.download = 'homy-' + safe + '.homy'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       toast(tr('📤 Мир сохранён в файл', '📤 World exported to a file'));
@@ -174,7 +174,7 @@ const Worlds = {
     if (a === 'x') this.close();
     else if (a === 'play') Save.resume(id);
     else if (a === 'exp') Save.export(id);
-    else if (a === 'ren' && e) { const n = prompt(tr('Название мира', 'World name'), e.name); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
-    else if (a === 'del' && e && confirm(tr('Удалить мир «', 'Delete the world “') + e.name + tr('»? Это нельзя отменить.', '”? This cannot be undone.'))) { await Save.remove(id); this.render(); UIStart.refresh(); }
+    else if (a === 'ren' && e) { const n = prompt(loc(tr('Название мира', 'World name')), loc(e.name)); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
+    else if (a === 'del' && e && confirm(loc(tr('Удалить мир «{0}»? Это нельзя отменить.', 'Delete the world “{0}”? This cannot be undone.', e.name)))) { await Save.remove(id); this.render(); UIStart.refresh(); }
   },
 };

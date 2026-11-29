@@ -82,7 +82,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 @keyframes updp{50%{filter:brightness(1.25)}}
 #news{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%);z-index:60;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 80px - var(--sat) - var(--sab));display:flex;flex-direction:column;gap:8px;padding:12px 14px}
 #news .nh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px}
-#news .nh .lang{display:flex;gap:4px;flex:none}
 #news .nl{overflow:auto;-webkit-overflow-scrolling:touch;font-size:14px;line-height:1.35;min-height:40px}
 #news .nv{color:#feae34;font-weight:700;margin-top:6px}
 #news .nv:first-child{margin-top:0}
@@ -204,7 +203,15 @@ body.clean #news{display:none!important}
 /* language switch */
 .hrow{display:flex;align-items:center;gap:8px}
 .hrow h1{flex:1;min-width:0}
-.lang{display:flex;gap:4px}
+.langsel{font:inherit;font-size:14px;color:var(--ink);background:var(--panel2);border:3px solid var(--line);border-radius:0;padding:6px 8px;min-height:38px;max-width:160px;
+  box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo);-webkit-appearance:none;appearance:none;cursor:pointer;flex:none}
+.langsel option{color:#111;background:#fff}
+/* names listed inside a sentence are shown in lower case (German nouns keep their capitals) */
+.lc{text-transform:lowercase}
+html:lang(de) .lc{text-transform:none}
+/* right-to-left languages: the text panels mirror, the controls of the game stay where the hands expect them */
+html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
+html.rtl #news ul{padding-left:0;padding-right:20px}
 
 /* no-UI mode: only a translucent 👁️ button stays (the joystick and looking still work) */
 #hud.clean>:not(#look):not(#tr){display:none!important}

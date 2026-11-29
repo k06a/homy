@@ -10,5 +10,5 @@ const MAT_UI = [
   [8, '🪟', 'Стекло', 'Glass'], [15, '💡', 'Свет', 'Light'], [11, '🏠', 'Черепица', 'Roof tiles'], [4, '🌱', 'Трава', 'Grass'], [14, '🍃', 'Листва', 'Leaves'], [12, '🟫', 'Земля', 'Dirt'],
   [13, '🏖️', 'Песок', 'Sand'], [9, '💧', 'Вода', 'Water'], [20, '📚', 'Книги', 'Books'], [23, '🌸', 'Лепестки', 'Petals'],
 ];
-// in the game keep the label in the chosen language (the resource build reads this file too, and LI is not defined there)
-if (typeof LI !== 'undefined' && LI) for (const u of MAT_UI) u[2] = u[3];
+// in the game the label follows the language (the resource build reads this file too, and trk is not defined there)
+if (typeof trk !== 'undefined') for (const u of MAT_UI) u[2] = trk(u[2], u[3]);

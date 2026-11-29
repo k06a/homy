@@ -75,8 +75,8 @@ const Ferry = {
   },
   when(h, side) {
     const q = this.at(h), here = side ? 'isle' : 'main', t = this.hhmm(this.next(h, side));
-    if (q.st === 'off') return tr('⛴️ Ночью паром не ходит. Первый рейс в ' + t, '⛴️ No ferry at night. The first one leaves at ' + t);
-    return q.st === here ? tr('⛴️ Паром у причала, заходите на палубу. Отходим в ' + t, '⛴️ The ferry is in, step aboard. We leave at ' + t) : tr('⛴️ Паром на том берегу. Отсюда отходит в ' + t, '⛴️ The ferry is across the water. It leaves from here at ' + t);
+    if (q.st === 'off') return tr('⛴️ Ночью паром не ходит. Первый рейс в {0}', '⛴️ No ferry at night. The first one leaves at {0}', t);
+    return q.st === here ? tr('⛴️ Паром у причала, заходите на палубу. Отходим в {0}', '⛴️ The ferry is in, step aboard. We leave at {0}', t) : tr('⛴️ Паром на том берегу. Отсюда отходит в {0}', '⛴️ The ferry is across the water. It leaves from here at {0}', t);
   },
   // one step of the ferry itself (from Town.update, so that whoever stands on the deck is carried along)
   step(c, dt, p) {
@@ -89,7 +89,7 @@ const Ferry = {
       if (was && Math.hypot(p.x - c.x, p.z - c.z) < 70) {
         const o = this.onDuty(), nm = o ? o.name + ': ' : '';
         if (q.st === 'to' || q.st === 'back') { Sfx.play('honk'); toast('⛴️ ' + nm + (q.st === 'to' ? tr('отходим, курс на остров!', 'casting off, heading for the island!') : tr('отходим, курс на берег!', 'casting off, heading for the shore!')), 2600); }
-        else if (q.st === 'isle' || q.st === 'main') toast('⛴️ ' + nm + (q.st === 'isle' ? tr('остров, приехали. Обратно в ', 'the island, here we are. Back at ') : tr('берег, приехали. На остров в ', 'the shore, here we are. To the island at ')) + this.hhmm(this.next(h, q.st === 'isle' ? 1 : 0)), 3200);
+        else if (q.st === 'isle' || q.st === 'main') toast('⛴️ ' + nm + (q.st === 'isle' ? tr('остров, приехали. Обратно в {0}', 'the island, here we are. Back at {0}', this.hhmm(this.next(h, 1))) : tr('берег, приехали. На остров в {0}', 'the shore, here we are. To the island at {0}', this.hhmm(this.next(h, 0)))), 3200);
         else if (q.st === 'off') toast(tr('⛴️ Последний рейс, паром стоит до утра', '⛴️ That was the last trip, the ferry is moored until morning'), 3000);
       }
     }
@@ -98,7 +98,7 @@ const Ferry = {
     if (c && c.kind === 'boat') return toast(tr('🚣 Лодка. Подойди к борту и садись на вёсла', '🚣 A rowing boat. Step up to its side and take the oars'), 2600);
     const o = this.onDuty(), f = s => this.times(s).map(t => this.hhmm(t)).join(', ');
     Sfx.play('honk');
-    toast('⛴️ ' + (o ? tr('Паромщик ' + o.name + '. ', 'Ferryman ' + o.name + '. ') : tr('Паромщики дома, смена с 6:00. ', 'The ferrymen are at home, the shift starts at 6:00. ')) + tr('С берега: ' + f(0) + '. С острова: ' + f(1), 'From the shore: ' + f(0) + '. From the island: ' + f(1)), 5200);
+    toast('⛴️ ' + (o ? tr('Паромщик {0}.', 'Ferryman {0}.', o.name) : tr('Паромщики дома, смена с 6:00.', 'The ferrymen are at home, the shift starts at 6:00.')) + ' ' + tr('С берега: {0}. С острова: {1}', 'From the shore: {0}. From the island: {1}', f(0), f(1)), 5200);
   },
 };
 

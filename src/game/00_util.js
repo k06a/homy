@@ -41,7 +41,7 @@ let toastT = 0;
 function toast(msg, ms) {
   let t = $('#toast');
   if (!t) { t = el('<div id="toast" class="toast"></div>'); $('#ui').appendChild(t); }
-  t.textContent = msg; t.classList.remove('hidden');
+  t.textContent = msg; t.classList.remove('hidden'); // (a marked string: the observer shows it in the current language)
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms || 1800);
 }
 
@@ -79,8 +79,123 @@ const M4 = {
   },
 };
 
-// ---------- UI language: ru / en (defaults to the browser language, the choice is remembered) ----------
-const LANG = (() => { const s = store.get('lang'); return s === 'ru' || s === 'en' ? s : /^(ru|uk|be|kk)/i.test(navigator.language || '') ? 'ru' : 'en'; })();
-const LI = LANG === 'ru' ? 0 : 1;
-const tr = (ru, en) => LI ? en : ru;
-document.documentElement.lang = LANG;
+// ---------- UI language ----------
+// 27 languages (the same set as in k06a/pickit). Russian and English live in the code as tr('ру', 'en') pairs; the other 25 are
+// i18n/<id>.json files keyed by the English text, fetched when the language is chosen (a missing key shows English).
+// tr() does not return the final text: it returns a *marked* string that carries both source texts and the arguments.
+// The marked string is turned into the current language as late as possible: loc() does it, and everything that lands
+// in the DOM is passed through loc() by an observer (see I18N.watch). So a text kept in a constant, in a person's plan
+// or in a save follows the language switch by itself, and the world never depends on the language.
+// A template may hold: {0} an argument · {0|-1|х} the argument without its last letter plus an ending ·
+// {0#one|few|many|other} a plural form picked by the number in the argument (the forms the language has, in CLDR order;
+// # inside a form is the number) · {g:he|she} a form by the gender set with sexed().
+const LANGS = [['en', 'English'], ['zh', '中文'], ['hi', 'हिन्दी'], ['es', 'Español'], ['ar', 'العربية'], ['fr', 'Français'], ['bn', 'বাংলা'], ['pt', 'Português'], ['ru', 'Русский'],
+  ['uk', 'Українська'], ['be', 'Беларуская'], ['id', 'Bahasa Indonesia'], ['ur', 'اردو'], ['de', 'Deutsch'], ['ja', '日本語'], ['mr', 'मराठी'], ['te', 'తెలుగు'], ['tr', 'Türkçe'], ['ta', 'தமிழ்'],
+  ['vi', 'Tiếng Việt'], ['ko', '한국어'], ['fa', 'فارسی'], ['it', 'Italiano'], ['sw', 'Kiswahili'], ['pa', 'ਪੰਜਾਬੀ'], ['th', 'ไทย'], ['fil', 'Filipino']];
+const LANG_RTL = { ar: 1, ur: 1, fa: 1 };
+const TS = '⁣', TA = '⁢', TE = '⁡', TR = '⁤'; // invisible: message start, argument, end, the Russian text
+const tr = (ru, en, ...a) => { let s = TS + en + TR + ru; for (const x of a) s += TA + x; return s + TE; };
+const trk = tr; // the same for texts that are not literals: their keys come from data the build knows (items, materials)
+const sexed = (sex, s) => TS + (sex === 'f' ? '♀' : '♂') + TA + s + TE; // sets the gender for {g:…} forms inside s
+const I18N = {
+  lang: 'en', pack: null, subs: [], src: new WeakMap(), asrc: new WeakMap(), pr: null,
+  pick() {
+    const s = store.get('lang'); if (LANGS.some(l => l[0] === s)) return s;
+    for (const tag of navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']) {
+      let b = String(tag || '').toLowerCase().split(/[-_]/)[0]; if (b === 'tl') b = 'fil'; if (b === 'kk') b = 'ru';
+      if (LANGS.some(l => l[0] === b)) return b;
+    }
+    return 'en';
+  },
+  // plural form of the current language for n: the index among the categories the language has
+  form(n, forms) {
+    let k = forms.length - 1;
+    try {
+      if (!this.pr) { const r = new Intl.PluralRules(this.lang), c = r.resolvedOptions().pluralCategories; this.pr = [r, ['zero', 'one', 'two', 'few', 'many', 'other'].filter(x => c.includes(x))]; }
+      k = this.pr[1].indexOf(this.pr[0].select(Math.abs(+n) || 0));
+    } catch (e) {}
+    return forms[Math.min(k < 0 ? forms.length - 1 : k, forms.length - 1)];
+  },
+  // one message: the template of the current language with the arguments put in
+  msg(en, ru, args, g) {
+    if (en === '♂' || en === '♀') return loc(args[0] || '', en === '♀' ? 'f' : 'm');
+    let t = this.lang === 'ru' ? ru : en;
+    if (this.pack && this.lang !== 'en' && this.lang !== 'ru') { const p = this.pack[en]; if (p != null) t = p; }
+    if (t.indexOf('{') < 0) return t;
+    return t.replace(/\{(\d|g)(?:([|#:])([^{}]*))?\}/g, (m, k, op, rest) => {
+      if (k === 'g') { const f = (rest || '').split('|'); return (g === 'f' ? f[1] : f[0]) || ''; }
+      const v = loc(args[+k] == null ? '' : args[+k], g);
+      if (op === '#') return this.form(v, rest.split('|')).replace(/#/g, v);
+      if (op === '|') { const f = rest.split('|'); return v.slice(0, v.length + (+f[0] || 0)) + (f[1] || ''); }
+      return v;
+    });
+  },
+  // watches a part of the page: every text and tooltip that carries marked strings is shown in the current language
+  node(n) {
+    const v = n.nodeValue; if (v.indexOf(TS) >= 0) { this.src.set(n, v); n.nodeValue = loc(v); } else if (this.src.has(n) && v !== loc(this.src.get(n))) this.src.delete(n);
+  },
+  attrs(e) {
+    for (const a of ['title', 'placeholder', 'aria-label']) {
+      const v = e.getAttribute(a); if (v == null) continue; let m = this.asrc.get(e);
+      if (v.indexOf(TS) >= 0) { if (!m) this.asrc.set(e, m = {}); m[a] = v; e.setAttribute(a, loc(v)); }
+    }
+  },
+  tree(root) {
+    if (root.nodeType === 3) return this.node(root); if (root.nodeType !== 1) return;
+    const w = document.createTreeWalker(root, 5); let n = root;
+    do { if (n.nodeType === 3) this.node(n); else if (n.attributes.length) this.attrs(n); } while ((n = w.nextNode()));
+  },
+  watch(root) {
+    this.tree(root);
+    new MutationObserver(recs => { for (const r of recs) { if (r.type === 'characterData') this.node(r.target); else if (r.type === 'attributes') this.attrs(r.target); else for (const n of r.addedNodes) this.tree(n); } })
+      .observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
+  },
+  // the whole page again, after the language has changed
+  refresh() {
+    const w = document.createTreeWalker(document.body, 5); let n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 3) { const s = this.src.get(n); if (s != null) n.nodeValue = loc(s); }
+      else { const m = this.asrc.get(n); if (m) for (const a in m) n.setAttribute(a, loc(m[a])); }
+    }
+  },
+  apply() {
+    const d = document.documentElement; d.lang = this.lang; d.classList.toggle('rtl', !!LANG_RTL[this.lang]);
+    this.pr = null; this.refresh(); for (const f of this.subs) { try { f(this.lang); } catch (e) { console.error(e); } }
+  },
+  // a language pack: the copy kept in the browser shows at once, a fresh one is fetched when the build has changed
+  load(l) {
+    if (l === 'en' || l === 'ru') return Promise.resolve(null);
+    const c = store.get('i18n'); let have = null;
+    if (c && c.l === l && c.d) { have = c.d; if (c.n === BUILD.n) return Promise.resolve(have); }
+    return fetch('i18n/' + l + '.json?' + BUILD.n).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { store.set('i18n', { l, n: BUILD.n, d }); return d; }).catch(() => have);
+  },
+  set(l, keep) {
+    if (!LANGS.some(x => x[0] === l)) l = 'en';
+    if (!keep) store.set('lang', l);
+    const c = store.get('i18n');
+    this.lang = l; this.pack = c && c.l === l ? c.d : null; this.apply();
+    return this.load(l).then(d => { if (this.lang === l && d && d !== this.pack) { this.pack = d; this.apply(); } });
+  },
+  // the language control: one native list (the same in the game menu and on the creation screen)
+  select() { return `<select class="langsel" data-lang="1">${LANGS.map(l => `<option value="${l[0]}"${l[0] === this.lang ? ' selected' : ''}>${l[1]}</option>`).join('')}</select>`; },
+};
+// marked string → text in the current language (g — the gender for {g:…} forms)
+function loc(s, g) {
+  if (typeof s !== 'string' || s.indexOf(TS) < 0) return s;
+  let o = '', i = 0; const n = s.length;
+  while (i < n) {
+    const a = s.indexOf(TS, i); if (a < 0) { o += s.slice(i); break; }
+    o += s.slice(i, a);
+    // the message runs up to its own end mark; nested messages sit inside the arguments
+    let d = 1, j = a + 1, p = j; const parts = [];
+    for (; j < n && d; j++) { const c = s[j]; if (c === TS) d++; else if (c === TE) { if (!--d) parts.push(s.slice(p, j)); } else if (c === TA && d === 1) { parts.push(s.slice(p, j)); p = j + 1; } }
+    if (d) parts.push(s.slice(p));
+    const h = parts[0].split(TR);
+    o += I18N.msg(h[0], h[1] == null ? h[0] : h[1], parts.slice(1), g); i = j;
+  }
+  return o;
+}
+I18N.lang = I18N.pick(); { const c = store.get('i18n'); if (c && c.l === I18N.lang) I18N.pack = c.d; }
+document.documentElement.lang = I18N.lang; document.documentElement.classList.toggle('rtl', !!LANG_RTL[I18N.lang]);
+I18N.watch(document.body);
+addEventListener('change', e => { const t = e.target; if (t && t.dataset && t.dataset.lang && t.tagName === 'SELECT') setLang(t.value); });

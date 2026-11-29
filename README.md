@@ -81,7 +81,7 @@ Pick a house type, a location (street, river, lake, sea, cliff, forest or island
 - **Light.** Daylight comes in through windows and openings, lamps from the catalog light up the rooms, and day and night cycle on their own, and the 🌙 button skips to the next nightfall or morning.
 - **Wind.** Variable, with gusts and lulls: it sways tree crowns, grass and flowers, sends waves across meadows and drives clouds across the sky. You can hear it, and its strength is set in the menu.
 - **Saves.** Several worlds are kept in the browser, and reloading the page brings you back to the same spot. A world can be exported to a file and imported back.
-- **Two interface languages:** English and Russian.
+- **27 interface languages**, switched at any moment in the ☰ menu with no reload: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Ukrainian, Belarusian, Indonesian, Urdu, German, Japanese, Marathi, Telugu, Turkish, Tamil, Vietnamese, Korean, Persian, Italian, Swahili, Punjabi, Thai and Filipino. The world never depends on the language.
 - **Updates.** When a new version is out, an update button appears in the game with short release notes.
 
 ## 🗺️ Roadmap
@@ -124,5 +124,5 @@ node tools/icons.mjs          # regenerate the icons
 
 - Game sources live in `src/game/*.js` (concatenated in name order), styles in `src/style.css`.
 - Catalog items are described in a voxel DSL: `build/dsl.mjs` (reference in the file header), the items themselves in `build/items/*.mjs`, English names in `build/i18n.mjs`. Check an item with an ASCII preview: `node build/check.mjs --show <id>`.
-- Interface strings are written as `tr('по-русски', 'in English')`.
+- Interface strings are written as `tr('по-русски', 'in English', ...args)` with two plain string literals; `{0}` puts an argument in, `{0#one|other}` picks a plural form, `{g:he|she}` a form by the gender set with `sexed(sex, text)`. Russian and English live in the code, the other 25 languages in `i18n/<id>.json` keyed by the English text and loaded when the language is chosen. The build fails when a text has no translation in some language: `node build/lang.mjs --missing` lists them as JSON to translate, `node build/lang.mjs --merge file.json` puts translations in, `--prune` drops unused keys (`LANG_WARN=1` turns the failure into a warning while you work). `node tools/i18n.test.mjs` checks the same plus the templates.
 - Saves still use the `hsh.` localStorage prefix and the `hsh` IndexedDB database from the game's former name, so existing worlds keep working.
