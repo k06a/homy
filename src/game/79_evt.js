@@ -14,6 +14,7 @@ const EVT = {
   hurt: { e: '🤕', r: 40, t: 25, call: 'ambulance', far: 6, w: [0, 2], n: ['человеку плохо', 'somebody is hurt'] },
   theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: ['кража', 'a theft'] },
   monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: ['чудовище', 'a monster'] },
+  wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: ['чудо', 'a wonder'] },
   noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: ['шум', 'a noise'] },
 };
 // service → the venue its people work at, the sign, whom the caller asks for
@@ -22,7 +23,7 @@ const EVT_SVC = {
   police: ['police', '🚓', 'полицию', 'the police', 'Алло, полиция? Скорее сюда', 'Hello, police? Come quickly'],
   ambulance: ['hospital', '🚑', 'скорую', 'an ambulance', 'Алло, скорая? Нужна помощь', 'Hello, ambulance? We need help'],
 };
-const EVT_BEAST = { dragon: 1, bear: 1, wolf: 1, alien: 1, ufo: 1 };
+const EVT_BEAST = { dragon: 'monster', bear: 'monster', wolf: 'monster', alien: 'wonder', ufo: 'wonder', unicorn: 'wonder' };   // an animal in the street that is an event by itself
 const Evt = {
   list: [], on: {}, rules: 1, n: 0, scan: 0, cool: {},   // rules: the characters' own rules do the noticing and the calling
   reset() { this.list.length = 0; this.cool = {}; },
@@ -59,7 +60,7 @@ const Evt = {
     // beasts in a settlement are an event that moves with them
     if ((this.scan -= dt) <= 0 && Folk.P) {
       this.scan = .5; const P = Folk.P, near = c => Math.hypot(c.x - P.s.x, c.z - P.s.z) < P.s.R * .8 && c.y - P.y < 34;
-      for (const c of Fauna.list) if (EVT_BEAST[c.it.id] && !c.own && near(c)) this.emit({ k: 'monster', x: c.x, z: c.z, src: c });
+      for (const c of Fauna.list) if (EVT_BEAST[c.it.id] && !c.own && near(c)) this.emit({ k: EVT_BEAST[c.it.id], x: c.x, z: c.z, src: c });
       for (const c of Town.cars) if (c.kind === 'dragon' && near(c)) this.emit({ k: 'monster', x: c.x, z: c.z, src: c });
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
