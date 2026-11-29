@@ -66,7 +66,8 @@ const News = {
     if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr(`⏳ v${n} ещё выкладывается, попробуйте через минуту`, `⏳ v${n} is still being published, try again in a minute`), 5000); return; }
     if (got < 0 && !navigator.onLine) { this.busy = false; toast(tr('📡 Нет сети', '📡 No connection'), 4000); return; }
     try { sessionStorage.setItem('hsh.upd', String(BUILD.n)); } catch (e) {}
-    setTimeout(() => location.reload(), 300);
+    // give the graphics memory back before leaving, so the next page in this tab gets a context for sure
+    setTimeout(() => { this.leaving = true; try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} location.reload(); }, 300);
   },
 };
 (function version() {
@@ -126,7 +127,7 @@ window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, D
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
 addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); } });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 (async () => {
   await Save.legacy();

@@ -1,11 +1,11 @@
-// an island with a ferry instead of the bridge: quays, the timetable, two ferrymen in shifts
-import { game, view } from './lib.mjs';
-const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 360; return 1 })()`;
+// v93: the neighbours of the home street run home from something frightening
+import { game, TOWN } from './lib.mjs';
+const run = (n, until = '0') => `(()=>{const W=G.Walk,L=G.Life,p=W.p,x=p.x,y=p.y,z=p.z; let i=0; for(;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; if(${until}) break} return i})()`;
+const out = `G.Town.ppl.filter(c=>c.fam&&!L.inHouse(c.fam,c.x,c.z)&&!L.asleep(c))`;
 export default {
-  start: game({ site: ['island'], biome: 'meadow', ferry: 1 }, 3),
+  start: [...game(TOWN, 20261129), 'wait:10000', `(()=>{const L=G.Life,p=G.Walk.p,f=[...L.fams.values()][0]; if(!f) return 0; G.Walk.night=false; p.fly=true; p.x=f.door.x+18; p.z=6; p.y+=14; p.yaw=Math.atan2(-18,20); p.pitch=-.5; return 1})()`, 'wait:8000'],
   shots: [
-    { name: 'ferry-at-the-quay', title: 'The ferry at the mainland quay, the ferryman at the wheel', steps: [hour(9.1), ...view(`G=>{const F=G.Walk.w.T.fer; return [F.xm+F.e*30, -20, 67, -F.e*Math.PI/2, -.1]}`, 0, 40000)] },
-    { name: 'ferry-crossing', title: 'The ferry on its way to the island', steps: [hour(9.85), ...view(`G=>{const F=G.Walk.w.T.fer; return [(F.xi+F.xm)/2, -150, 130, 0, -.6]}`, 0, 25000)] },
-    { name: 'ferry-shift-change', title: 'The change of shifts at the quay with the turning place', steps: [hour(12.2), ...view(`G=>{const F=G.Walk.w.T.fer; return [F.xm+F.e*60, -40, 80, -F.e*2.2, -.45]}`, 0, 25000)] },
+    { name: 'neighbours-flee', title: 'Something frightening in the street: the neighbours drop everything and run home', steps: [
+      run(12000, out + '.length>=2'), `(()=>{const L=G.Life,O=${out},a=O[0]; if(!a) return 0; G.Evt.emit({k:'monster',x:a.x+7,z:a.z+3,life:25}); G.Who.open(null,a); return a.name})()`, run(45), 'wait:3000'] },
   ],
 };

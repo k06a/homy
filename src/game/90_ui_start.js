@@ -1,17 +1,16 @@
 // ---------- start screen: the generator options ----------
 // One rule per kind of choice: "one of several" is a row of buttons (🎲 leaves it to the seed), "how much" is a slider or a counter,
-// "is it there" is a row of independent on/off switches. Sections go from the inside out: the house, the lot, the world around it; then how it is shown.
-// The world and view sections carry the same names and controls as the ☰ menu of the game (70_walk.js).
+// "is it there" is a row of independent on/off switches. Sections go from the inside out: the house, the lot, the world around it.
+// The world section carries the same names and controls as the ☰ menu of the game (70_walk.js).
 // area / lot — indices into AREA_TICKS / LOT_TICKS; extras, yard, water, outs, life — lists of what is on;
 // site — 'any' (the seed picks a combination) or the list of location features that are on
 const AREA_TICKS = [60, 80, 120, 160, 240, 320, 480, 640];      // house floor area, m² (exponential ticks)
 const LOT_TICKS = [200, 300, 400, 600, 800, 1200, 1600, 2400];  // lot area, m²
-const VIEW_TICKS = [100, 150, 250, 400, 650, 1000];                   // view distance of the world around the lot on this screen, m
 const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑', tr('мебель', 'furniture')] };
 const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
 const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
 const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')] };
-const DEFAULTS = { view: 0, type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
@@ -35,8 +34,6 @@ const OPTS = [
   { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
   { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
-  { h: tr('👀 Вид', '👀 View') },
-  { k: 'view', e: '🌫️', n: tr('Дальность', 'View distance'), t: 'rng', v: VIEW_TICKS, u: tr('м', 'm'), view: 1 },
 ];
 // label of the chosen option (for emoji options): house type, nature
 const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
@@ -47,8 +44,8 @@ if (!Array.isArray(P.life)) P.life = LIFE.slice();
 if ('pool' in P || 'furnish' in P) { const pick = ks => ks.filter(k => P[k]); P.water = pick(['pool']); P.yard = pick(['terrace', 'flowers']); P.extras = pick(['garage', 'furnish']); }
 for (const k of ['extras', 'yard', 'water', 'outs']) if (!Array.isArray(P[k])) P[k] = DEFAULTS[k].slice();
 for (const k of ['area', 'lot']) P[k] = clamp(P[k] | 0, 0, 7);
-P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1); P.floors = clamp(P.floors | 0, 1, 3);
-for (const k of ['garden', 'size', 'pets', 'pool', 'terrace', 'flowers', 'garage', 'furnish']) delete P[k];
+P.floors = clamp(P.floors | 0, 1, 3);
+for (const k of ['view', 'garden', 'size', 'pets', 'pool', 'terrace', 'flowers', 'garage', 'furnish']) delete P[k];
 
 // Start screen: the options on the left, on the right a live house built from them. The slider browses the house and lot variants,
 // 🎲 shuffles the options, 🎲 next to the seed gives new variants, the vertical bar cuts the house floor by floor, "Create" takes you right into the house on the screen.
@@ -78,7 +75,7 @@ const UIStart = {
       this.root.addEventListener('click', e => this.click(e));
       // tick sliders (lot size, house area): tap or drag along the ticks
       const opts = $('.opts', this.root); let sdrag = null;
-      const slide = e => { const r = sdrag.getBoundingClientRect(), k = sdrag.dataset.rk, n = sdrag.children.length, i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1); if (i === P[k]) return; P[k] = i; Sfx.play('ui'); [...sdrag.children].forEach((c, j) => { c.className = j === i ? 'on' : j < i ? 'lo' : ''; }); store.set('params', P); if (k === 'view') { if (this.demo.land) this.demo.land.fogR = VIEW_TICKS[i] * 5; } else this.regenT = now() + 350; };
+      const slide = e => { const r = sdrag.getBoundingClientRect(), k = sdrag.dataset.rk, n = sdrag.children.length, i = clamp(Math.floor((e.clientX - r.left) / r.width * n), 0, n - 1); if (i === P[k]) return; P[k] = i; Sfx.play('ui'); [...sdrag.children].forEach((c, j) => { c.className = j === i ? 'on' : j < i ? 'lo' : ''; }); store.set('params', P); this.regenT = now() + 350; };
       opts.addEventListener('pointerdown', e => { const t = e.target.closest('.ticks'); if (!t) return; sdrag = t; t.setPointerCapture(e.pointerId); slide(e); });
       opts.addEventListener('pointermove', e => { if (sdrag) slide(e); });
       for (const ev of ['pointerup', 'pointercancel']) opts.addEventListener(ev, () => { sdrag = null; });
@@ -139,7 +136,7 @@ const UIStart = {
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
-    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = VIEW_TICKS[P.view] * 5;
+    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = Math.min(Quality.cur()[4], 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
     // the scene in words, then what else is around

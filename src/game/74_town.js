@@ -12,12 +12,12 @@ const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], 
 // seats — [sideways from the middle, z] (the driver first; the passenger seats of the bus are generated below), sh — solid up to this height (cells)
 const TOWN_VEH = {
   car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
-  car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
+  car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
   car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-11, 13]] },
   trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
 };
 (() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
-const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
+const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
@@ -46,8 +46,8 @@ const TOWN_SAY = {
 };
 
 const Town = {
-  w: null, ppl: [], cars: [], carT: 0,
-  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
+  w: null, ppl: [], cars: [], carT: 0, calls: new Map(),
+  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Ferry.reset(w);
   },
@@ -122,7 +122,7 @@ const Town = {
     switch (kind) {
       case 'car_pickup': {
         sit(c, 0, grown(), 1, 4); if (R.chance(.5)) sit(c, 1, R.chance(.2) ? 'k' : grown(), 1, 0);
-        const q = solo ? .5 + R() * .5 : R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, 30, 11);
+        const q = solo ? .5 + R() * .5 : R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, 30, 11); else { const col = R.pick(TOWN_COL.car); beast(c, 'bag', -5, 30, 11, col); beast(c, 'bag', 5, 24, 11, col); }   // or the shopping in the bed
         break;
       }
       case 'car_bus': {   // a driver and 3 to 14 passengers in random seats
@@ -131,6 +131,7 @@ const Town = {
         for (let n = 3 + Math.floor(R() * 12); n > 0 && free.length; n--) sit(c, free.splice(Math.floor(R() * free.length), 1)[0], R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0);
         break;
       }
+      case 'car_fire': sit(c, 0, 'a', 1, 4); sit(c, 1, 'a', 1, 0); break;
       case 'tractor': sit(c, 0, grown(), 1, 4); c.vmax = 13 + R() * 4; if (R.chance(.65)) hook(unit('cart_hay'), false, .5); break;
       case 'rider': sit(c, 0, R.chance(.25) ? 'k' : 'a', 0, 4); c.vmax = 14 + R() * 5; break;
       case 'wagon': { if (!hook(unit('horse', R.pick(TOWN_HORSE)), true, 3.5)) return null; sit(c, 0, grown(), 1, 4); if (R.chance(.4)) sit(c, 1, 'k', 1, 0); c.vmax = 11 + R() * 4; break; }
@@ -140,6 +141,7 @@ const Town = {
         if (R.chance(.55)) sit(c, 1, R.chance(.2) ? 'o' : R.chance(.15) ? 'k' : 'a', 1, 0);
         if (R.chance(.45)) { const n = R.chance(.5) ? 2 : 3; sit(c, n, R.chance(.7) ? 'k' : 'o', 1, 0); if (R.chance(.5)) sit(c, 5 - n, 'k', 1, 0); }
         if (kind === 'car_van' && !solo && R.chance(.15)) horsebox();
+        if (R.chance(.22)) { const n = c.occ[3] ? (c.occ[2] ? -1 : 2) : 3, st = n < 0 ? null : c.veh.seats[n]; if (st) beast(c, 'pet_dog', st[0], st[1], c.veh.hip - 2, R.pick(LIFE_FUR)[0]); }   // the dog rides on the back seat, nose at the window
     }
     // how far the chain reaches beyond the main unit, ahead and behind
     c.head = 0; c.tail = 0; for (const u of c.units) { u.car = c; c.head = Math.max(c.head, u.off + u.len / 2 - c.len / 2); c.tail = Math.max(c.tail, -u.off + u.len / 2 - c.len / 2); }
@@ -169,6 +171,8 @@ const Town = {
     }
   },
   stepCar(c, dt, p) {
+    // once: how to get a lift (the tip is remembered between sessions)
+    if (!this.tip && !Walk.ride && Math.abs(c.x - p.x) < 60 && Math.abs(c.z - p.z) < 34 && p.y < LG + 12) { this.tip = 1; let seen = 0; try { seen = localStorage.getItem('hsh.tipHail'); localStorage.setItem('hsh.tipHail', '1'); } catch (e) {} if (!seen) toast(tr('🚗 Коснитесь проезжающей машины: она остановится, и можно сесть рядом с водителем или за руль', '🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel'), 5200); }
     // the street ends here (a turning circle or a ring, Terr.rdc): turn around and drive back in the other lane, the way a driver returns to the lane (Drive.pilot)
     const rc = this.w.T.rdc; if (rc && c.dir === rc.side && (c.x - rc.x) * rc.side > -10) { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return; }
     const front = c.x + c.dir * (c.len / 2 + c.head), lane = c.z;
@@ -188,10 +192,44 @@ const Town = {
     // the traffic light at the junction with the road to town
     const N = this._net; if (N) { const d = (N.kx - c.dir * 17.5 - front) * c.dir, g = this.sigState(0); if (d > -2 && d < 90 && (g === 0 || g === 1 && d > c.v * c.v / 50)) obst(Math.max(d, 0), .3, null); }
     let vt = gap <= 0 ? 0 : Math.min(c.vmax, Math.sqrt(2 * 30 * gap));
+    if (this.hailed(c, dt, p)) vt = 0;
     if (rc && c.dir === rc.side) vt = Math.min(vt, 8 + Math.sqrt(60 * Math.max(0, -(c.x - rc.x) * rc.side - 10)));   // slowly into the turning circle
     c.v = c.v > vt ? Math.max(vt, c.v - 90 * dt) : Math.min(vt, c.v + 12 * dt);
     c.x += c.dir * c.v * dt; c.dist += c.v * dt; this.place(c, dt);
     this.beep(c, dt, p, c.v < .5 && why === 'you');
+  },
+  // ---- emergency calls ----
+  // Town.dispatch(call) takes over the vehicle of a call made elsewhere (Fire.callOf): { id, kind, from, to, curb: { x, z, ux, uz }, t0, tArrive, tDone, tBack }
+  // in hours of the world clock. The engine leaves `from`, stands at `curb` from tArrive to tDone and drives back; calls: id → its vehicle.
+  // Returns true when a vehicle of ours serves the call (the caller then draws none of its own).
+  dispatch(q) {
+    if (this.calls.has(q.id)) return true;
+    if (q.kind !== 'fire' || !this.it('car_fire')) return false;
+    const seed = (hash2(q.to.x | 0, q.to.z | 0, 71) * 4294967296) >>> 0, c = this.build('car_fire', q.from.x, q.from.z, 0, { R: RNG(seed), seed, solo: true, col: '#c8281e' }); if (!c) return false;
+    const T = Life.T, sec = h => (h - T) * 25.7;   // the clock of the call in seconds from now
+    Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, ghost: true, v: 0, edge: false, dir: 1 });
+    const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
+    this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c); return true;
+  },
+  stepCall(c, dt, p) {
+    const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), V = 70; c.ct += dt;
+    const back = c.ct > c.cD, s0 = back ? (c.ct - c.cD) * V : Math.max(0, (c.cA - c.ct) * V);
+    if (back && s0 > D) { this.calls.delete(q.id); const i = this.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); else { c.mode = 'park'; c.ghost = false; } return; }   // home again
+    // it goes straight to the spot across the country (and over the water, like a hovercraft: there are no roads to follow out there yet)
+    const s = Math.min(s0, D), x = k.x + k.ux * s, z = k.z + k.uz * s, mv = s > 0 && s < D, yaw = Math.atan2(k.ux, k.uz) + (back ? 0 : Math.PI), fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
+    const gy = (x, z) => { const h = Math.ceil(Math.max(this.w.T.at(x, z), WL)); return this.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
+    c.x = x; c.z = z; c.yaw = yaw; c.v = mv ? V : 0; c.dist += c.v * dt; c.y += (y - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1);
+    // the beacons flash all the way and on the spot; the siren howls while it drives near the player
+    c.inst = Math.floor(Anim.t * 5) % 2 ? c.instB : c.instA;
+    if (mv && p && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(x - p.x, z - p.z) < 260) { c.sirT = 1.3; Sfx.play('siren'); }
+    this.place(c, dt);
+  },
+  // the player waved at this vehicle (a tap, see tap): it pulls up and waits for them, longer while they are walking up to it
+  hailed(c, dt, p) {
+    if (!(c.hail > 0)) return false;
+    if (Walk.ride && Walk.ride.car === c) { c.hail = 0; return false; }
+    const near = Math.hypot(c.x - p.x, c.z - p.z) < 26; c.hail -= dt; c.hailT += dt; if (near && c.hail < 4 && c.hailT < 40) c.hail = 4;
+    return c.hail > 0;
   },
   // waiting for the player for a while → a friendly beep (a bell, a neigh)
   beep(c, dt, p, blocked) {
@@ -342,8 +380,42 @@ const Town = {
     for (let n = Math.floor(R() * 4); n > 0; n--) { const free = []; c.veh.seats.forEach((q, j) => { if (j && !c.occ[j]) free.push(j); }); if (free.length < 4) break; this.sit(c, R.pick(free), R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0); }
     if (Walk.ride && Walk.ride.car === c) toast(tr('🚏 Остановка «' + this.stopName(st.name) + '»', '🚏 Stop: ' + this.stopName(st.name)), 2600);
   },
+  // ---- the people of a parked car on foot ----
+  // The car stands at the kerb for st.t seconds, and where each of its people is follows from how long it has stood (route.wait): out of the door,
+  // onto the sidewalk, along it to the door of a shop or an office (or just for a stroll), inside for a while, and back in time. Whoever went shopping
+  // comes back with a bag in the colour of the shop and puts it in the boot before getting in.
+  why(v) { return [0, 0, 1, 2][(v.seed >>> 5) % 4]; },   // what they came for: 0 — shopping, 1 — work, 2 — a walk
+  errand(v) {
+    if (v.goal) return v.goal;
+    const N = this._net, sp = v.route.trip, a = N.a, P = N.P || (N.P = Settle.plan(this.w, N.k.s)), q = this.why(v), sx = a.x + sp.sd * (a.w + 2.5);
+    let best = null, bd = 95; if (q < 2) for (const sh of P.shops) { if ((sh.x - a.x) * sp.sd <= 0 || (q === 0 && (sh.kind !== 'market' && (FOLK_WEEK[sh.kind] || FOLK_ALWAYS[sh.kind]) || !VENUES[sh.kind].c))) continue; const d = Math.abs(sh.z - sp.z) + Math.abs(sh.x - sx); if (d < bd) { bd = d; best = sh; } }
+    const pts = [[sp.x + sp.sd * 2.6, sp.z], [sx, sp.z]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, sp.z + (Math.round(sp.z / 7) % 2 ? 30 : -30)]);
+    const L = [0]; let len = 0; for (let i = 1; i < pts.length; i++) L.push(len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return v.goal = { pts, L, len, sh: best, bag: best && q === 0 ? VENUES[best.kind].c : 0 };
+  },
+  afoot(v, c, one) {
+    const R = v.route, st = R.stops[R.i]; if (!st || !st.park || !this._net) return;
+    const g = this.errand(v), W = st.t, w = R.wait, SP = 6.5, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); let k = 0;
+    for (const o of c.crew) {
+      if (!o.inst.hip) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + o.sy; o.yaw = c.yaw; one(o); continue; }   // the dog waits in the car
+      if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; }
+      const lag = k * .9, far = Math.min(g.len, Math.max(0, (W - 4 - lag) / 2) * SP), dOut = (w - lag) * SP, dBack = (W - 3 - w) * SP, back = dBack < dOut, d = Math.max(0, Math.min(dOut, far, dBack)), carry = back && g.bag && !k; k++;
+      if (g.sh && d >= g.len - .05) continue;   // inside
+      let i = 1; while (i < g.L.length - 1 && g.L[i] < d) i++;
+      const A = g.pts[i - 1], B = g.pts[i], f = (d - g.L[i - 1]) / (g.L[i] - g.L[i - 1] || 1); let x = A[0] + (B[0] - A[0]) * f, z = A[1] + (B[1] - A[1]) * f + (d < .05 ? (k - 1) * 1.6 - .8 : 0), yaw = Math.atan2((B[0] - A[0]) * (back ? -1 : 1), (B[1] - A[1]) * (back ? -1 : 1)), move = d > .05 && d < far - .05 || d > .05 && back;
+      if (carry && dBack <= 0) { x = c.x - sn * (c.len / 2 + 1.3); z = c.z - cs * (c.len / 2 + 1.3); yaw = c.yaw; move = 0; }   // at the boot
+      else if (d < .05) yaw = Math.atan2(c.x - x, c.z - z);
+      o.x = x; o.z = z; o.y = this.hAt(x, z); o.yaw = yaw; o.gait = move ? 1 : 0; o.inst.legs = 0; o.inst.arms = carry ? (dBack <= 0 ? 4 : 7) : 0; one(o);
+      if (carry) { const b = v.bagO || (v.bagO = Folk.prop('bag', o, g.bag)); if (b) { if (b.col !== g.bag) { b.col = b.inst.slots[0][0] = g.bag; instColors(b.inst); } const bc = Math.cos(yaw), bs = Math.sin(yaw); if (dBack <= 0) { b.x = x + bs * .9; b.z = z + bc * .9; b.y = o.y + 1.3; } else { b.x = x + bc * 1.45; b.z = z - bs * 1.45; b.y = o.y + Math.max(0, o.inst.hip - 7) / 4; } b.yaw = yaw; one(b); } }
+    }
+  },
   depart(c, st, p) {
-    if (st.park) { c.empty = false; st.park.car = null; return; }
+    if (st.park) {
+      c.empty = false; st.park.car = null;
+      for (const o of c.crew) if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; }   // back in their seats
+      const g = c.goal; c.goal = null; if (g && g.bag && c.kind === 'car_pickup' && c.crew.every(o => o.inst.hip)) { const b = Folk.prop('bag', c, g.bag); if (b) { b.sx = 0; b.sz = (26 - c.it.model.size[2] / 2) / 4; b.sy = 11 / 4; c.crew.push(b); } }   // the shopping rides in the bed
+      return;
+    }
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
   },
   // one step along the path; false — the end of the path is reached
@@ -363,7 +435,7 @@ const Town = {
     for (const list of [this.ppl, Life.dogs, Folk.list]) for (const q of list) if (!q.hide && Math.abs(q.y - c.y) < 6) probe(q.x, q.z, .5, null);
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     if (gap - 3 < lim) lim = Math.max(0, gap - 3); else why = null;
-    const vt = lim <= .05 ? 0 : Math.min(c.vmax, P.vm[Math.min(P.n - 1, R.s | 0)], Math.sqrt(24 * lim));
+    const vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(c.vmax, P.vm[Math.min(P.n - 1, R.s | 0)], Math.sqrt(24 * lim));
     c.v = c.v > vt ? Math.max(vt, c.v - (gap < 2 ? 120 : 60) * dt) : Math.min(vt, c.v + 9 * dt);
     if (st && st.s - R.s < .6 && c.v < 4) {   // standing at the stop
       c.v = 0; if (!R.at) { R.at = 1; R.wait = 0; this.arrive(c, st, p); }
@@ -415,14 +487,14 @@ const Town = {
     this.ppl = Life.vis;
     Evt.tick(dt, p);   // events and the reactions of people to them (79_evt.js)
     Folk.update(dt, p, w, lifeOn(w.opt, 'people'));   // the people of cities and villages (77_folk.js)
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && !c.own && c.kind !== 'dragon' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && !c.own && c.kind !== 'dragon' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
     const seated = !!Walk.ride, ride = this.ride = seated ? null : this.rideOf(p), ry = ride ? ride.yaw : 0, rl = ride ? Drive.local(ride, p.x, p.z) : null;
     const N = this.net(); if (N) this.sigT += dt;
     Ferry.update(dt, p);   // the ferry of an island (77_ferry.js)
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode !== 'route') Drive.step(c, dt, p); else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode !== 'route') Drive.step(c, dt, p); else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     if (ride) {
       const [nx, nz] = Drive.world(ride, rl[0], rl[1]), moved = Math.hypot(nx - p.x, nz - p.z);
       Walk.shift(nx - p.x, nz - p.z); p.yaw += ride.yaw - ry; this.offT = 0;
@@ -451,14 +523,15 @@ const Town = {
       M[12] = c.x - (M[0] * hx + M[8] * hz); M[13] = y - M[9] * hz; M[14] = c.z - (M[2] * hx + M[10] * hz); M[15] = 1;
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); }
     // the player's own body: in the third person view and on the neighbours' screens (seated in a vehicle it is drawn with the crew)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
-      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + (c.jy || 0) + o.sy; o.yaw = c.yaw; one(o); } }
+      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + (c.jy || 0) + o.sy; o.yaw = c.yaw; one(o); } }
+      if (!pass && v.empty && c === v && v.route && v.route.trip && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
       // the player's own body in the seat, when the camera looks from outside (see the third-person view)
       if (!pass && Walk.ride === c && Walk.me && Walk.tpOn && Walk.tpOn()) { const o = Walk.me, q = Drive.seatAB(c, Walk.seat), xz = Drive.world(c, q[0], q[1]); o.x = xz[0]; o.z = xz[1]; o.y = c.y + (c.jy || 0) + (c.veh.hip - o.inst.hip) / 4; o.yaw = c.yaw; o.inst.legs = 1; o.gait = 0; one(o); }
     }
@@ -481,9 +554,10 @@ const Town = {
     if (on) { gl.depthMask(false); gl.useProgram(PM.p); }
   },
   // ---- tapping: a ray against the "balls" of walkers and cars ----
-  pick(o, d, maxT) {
+  // far — only passing traffic, from further away than the hand reaches: a wave that makes it stop (see tap)
+  pick(o, d, maxT, far) {
     let best = null, bt = maxT;
-    for (const c of this.ppl.concat(Life.dogs, Folk.list, ...this.cars.map(c => c.units))) {
+    for (const c of far ? [].concat(...this.cars.filter(c => c.mode === 'lane' || c.mode === 'route').map(c => c.units)) : this.ppl.concat(Life.dogs, Folk.list, ...this.cars.map(c => c.units))) {
       const r = Math.max(c.rad, c.ht / 2) * .9 + .5, cx = c.x - o[0], cy = c.y + c.ht / 2 - o[1], cz = c.z - o[2], tc = cx * d[0] + cy * d[1] + cz * d[2];
       if (tc < 0 || tc - r > bt) continue;
       const q = cx * cx + cy * cy + cz * cz - tc * tc; if (q > r * r) continue;
@@ -493,8 +567,13 @@ const Town = {
   },
   tap(c) {
     if (c.kind === 'ferry') return Ferry.tap();
-    if (c.car && c.car.empty) { const q = Math.abs(Math.round(c.car.route.trip.z / 28)) % 3; return toast(q === 0 ? tr('🛒 Хозяева ушли в магазин', '🛒 The owners went shopping') : q === 1 ? tr('💼 Хозяева на работе', '💼 The owners are at work') : tr('🌳 Хозяева гуляют в парке', '🌳 The owners are out for a walk in the park'), 1800); }
+    if (c.car && c.car.empty) { const q = this.why(c.car); return toast(q === 0 ? tr('🛒 Хозяева ушли в магазин', '🛒 The owners went shopping') : q === 1 ? tr('💼 Хозяева на работе', '💼 The owners are at work') : tr('🌳 Хозяева гуляют в парке', '🌳 The owners are out for a walk in the park'), 1800); }
     if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
+    // a wave at passing traffic: it stops and waits, so that the player can walk up and get in or take the wheel
+    if (c.car && (c.car.mode === 'lane' || c.car.mode === 'route') && !(c.car.hail > 0) && !c.car.call) {
+      const k = c.car; k.hail = 12; k.hailT = 0; Sfx.play(k.kind === 'bike' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk'); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse');
+      return toast((TOWN_EMO[k.id] || '🚗') + (k.kind === 'car_bus' ? tr(' Водитель: «Останавливаюсь, заходите!»', ' Driver: “Pulling up, hop in!”') : k.kind === 'rider' || k.kind === 'wagon' ? tr(' «Тпру! Подходите, подвезу»', ' “Whoa! Come over, I will give you a lift”') : k.kind === 'bike' ? tr(' «Торможу! Хотите прокатиться?»', ' “Stopping! Fancy a ride?”') : tr(' Водитель: «Останавливаюсь! Садитесь рядом или за руль»', ' Driver: “Pulling up! Sit next to me or take the wheel”')), 2600);
+    }
     if (c.dir) {
       if (c.id === 'horse') { Sfx.animal('horse'); toast(tr('🐎 Иго-го!', '🐎 Neigh!'), 1400); }
       else if (c.id === 'bicycle') { Sfx.play('bell'); toast(tr('🚲 Дзынь-дзынь!', '🚲 Ring ring!'), 1400); }
@@ -516,7 +595,7 @@ const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice();
-    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'ferry') continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'ferry' || c.mode === 'call') continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
       you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: c.route && c.route.trip ? Town._net.a.spots.indexOf(c.route.trip) + 1 : 0, own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
     return out;
   },

@@ -6,7 +6,7 @@
 // Driving is forgiving: the vehicle brakes by itself in front of walls, steep ground, water, other vehicles, people and animals,
 // and never rolls over. The people inside still let you know what they think about sharp turns, hard braking and bumps.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26, dragon: 70 };
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26, dragon: 70 };
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
@@ -60,8 +60,11 @@ const Drive = {
     if (o) {   // somebody sits here: they move over to the nearest free seat
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
       for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
-      if (free < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
-      if (o.back == null) o.back = seat; Town.seat(u, o, free); if (seat === 0) o.inst.arms = 0;
+      if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
+        const i = u.crew.indexOf(o); if (i < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
+        u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
+        toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
+      } else { if (o.back == null) o.back = seat; Town.seat(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
     c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
@@ -86,6 +89,7 @@ const Drive = {
     if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; Walk.syncButtons(); }
     p.vy = 0; Sfx.play('door'); if (Walk.me) Walk.me.inst.legs = 0;
     // everybody takes their own seat again; the driver drives back to the lane and goes on
+    if (u.out) { for (const o of u.out) u.crew.push(o); u.out = null; }
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { Town.seat(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
     if (c.mode === 'you') { c.mode = c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; }
     this.label = ''; this.nearT = 0;
@@ -156,6 +160,53 @@ const Drive = {
     }
     return true;
   },
+  // ---- forgiving driving (the player at the wheel) ----
+  // Nothing stops the player's vehicle dead. Against houses, fences and trees it slides: it keeps the part of its motion that runs along
+  // the obstacle and turns its nose that way. Vehicles, people and animals do not block it at all: they are shoved aside (shove).
+  glide(c, ny, d, dt) {
+    const tol = 1.6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || stuck || this.worldFree(c, x, z, yaw, tol);
+    const fx = Math.sin(ny), fz = Math.cos(ny);
+    if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
+    if (!d) return;
+    // along the wall: first the same heading with one axis taken away, then a little turned away from the obstacle
+    const sg = d < 0 ? Math.PI : 0, tries = [[fx * d, 0], [0, fz * d]]; for (const a of [.25, -.25, .6, -.6, 1, -1]) tries.push([Math.sin(ny + a) * d * Math.cos(a), Math.cos(ny + a) * d * Math.cos(a)]);
+    tries.sort((p, q) => (q[0] * fx + q[1] * fz) * Math.sign(d) - (p[0] * fx + p[1] * fz) * Math.sign(d));   // the one that keeps most of the way first
+    const ad = Math.max(Math.abs(d), 3 * dt); tries.push([fz * ad, -fx * ad], [-fz * ad, fx * ad]);   // a post right in front: step around it sideways
+    for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) if ((ex * fx + ez * fz) * Math.sign(d) > -.8) tries.push([ex * ad, ez * ad, 1]);   // wedged between two things: any way out but straight back
+    for (const [mx, mz, esc] of tries) {
+      if (Math.hypot(mx, mz) < Math.abs(d) * .08) continue;
+      const side = esc || Math.abs(mx * fx + mz * fz) < 1e-6;
+      // a sidestep only gets around something narrow (a post, a corner): along a wall there is nothing to gain, so the vehicle just stops
+      if (side) { const l = Math.hypot(mx, mz), ux = mx / l, uz = mz / l, g = Math.sign(d) * 2.5; if (![1.5, 3, 5].some(k => ok(c.x + ux * k + fx * g, c.z + uz * k + fz * g, c.yaw))) continue; }
+      const want = side ? c.yaw : Math.atan2(mx, mz) + sg, yaw = c.yaw + clamp(_wrap(want - c.yaw), -2.4 * dt, 2.4 * dt);
+      if (ok(c.x + mx, c.z + mz, yaw)) { c.x += mx; c.z += mz; c.yaw = yaw; }
+      else if (ok(c.x + mx, c.z + mz, c.yaw)) { c.x += mx; c.z += mz; }
+      else continue;
+      c.v *= 1 - Math.min(.9, dt * (side || (mx * fx + mz * fz) / d < .3 ? 5 : .8));   // scraping costs a little speed, squeezing sideways a lot if ((c.scrape = (c.scrape || 0) + dt) > .5 && Math.abs(c.v) > 8) { c.scrape = 0; Sfx.play('step'); }
+      return;
+    }
+    if (ok(c.x, c.z, ny)) c.yaw = ny;   // head-on: it can still turn on the spot and back away
+    c.v *= 1 - Math.min(1, dt * 6);
+  },
+  // everything the vehicle touches moves out of its way, sideways from its path and a little along with it. Traffic that was pushed off
+  // its lane or route drives back by itself (pilot); people and animals jump aside and say what they think of it.
+  shove(c, dt, v0) {
+    const sp = Math.abs(c.v), s = Math.sin(c.yaw), cs = Math.cos(c.yaw), lat = Math.max(6, sp * .8) * dt, fwd = c.v * dt * .7, done = new Set();
+    for (const u of c.units) {
+      for (const k of Town.cars) if (k !== c && !done.has(k) && k.mode !== 'call' && k.kind !== 'dragon') for (const o of k.units) {
+        if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
+        const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
+        if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }
+        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk'); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
+        k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); done.add(k); break;
+      }
+      for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
+        if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - u.x) > u.len || Math.abs(q.z - u.z) > u.len || !this.inside(u, u.x, u.z, u.yaw, q.x, q.z, 1.2)) continue;
+        const side = (q.x - u.x) * cs - (q.z - u.z) * s >= 0 ? 1 : -1; q.x += cs * side * lat * 1.4 + s * fwd; q.z += -s * side * lat * 1.4 + cs * fwd;
+        if (Math.abs(v0) > 6) this.startle(q);
+      }
+    }
+  },
   // ---- one step of a vehicle that is not just following its lane: driven by the player, driving back, or parked ----
   step(c, dt, p) {
     if (c.kind === 'dragon') return this.fly(c, dt, p);
@@ -167,9 +218,10 @@ const Drive = {
     let fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     // the automatic brake: look as far ahead as it takes to stop
     const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / 120 + 1.5;
-    if (Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
+    if (!you && Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
     const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45), ny = c.yaw + rate * dt, d = c.v * dt;
-    if (d || rate) {
+    if (you) { this.glide(c, ny, d, dt); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }
+    else if (d || rate) {
       if (this.free(c, c.x + Math.sin(ny) * d, c.z + Math.cos(ny) * d, ny)) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x += fx * d; c.z += fz * d; }
       else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw)) { c.x += fx * d; c.z += fz * d; }
       else { if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); c.v = 0; }

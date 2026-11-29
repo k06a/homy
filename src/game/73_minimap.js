@@ -112,4 +112,4 @@ const Minimap = {
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };
-store.del('mm'); store.del('autoday');   // switches that are gone: the minimap is always shown (v77), the day and night cycle always runs
+for (const k of ['mm', 'autoday', 'wind', 'spd']) store.del(k);   // settings that are gone: the minimap is always shown, day and night always cycle, the wind comes from the world, walking has one speed
