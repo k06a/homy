@@ -108,6 +108,19 @@ class Terr {
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = cliff ? lz + 32 : this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;   // on a cliff: a lookout deck over the edge
     this.walk = z1 ? { x: this.bx, z0: lz, z1: Math.round(z1), head: cliff || this.site !== 'river' } : null;
+    this.hutOn = opt.hut ? 1 : 0;
+  }
+  // The fishing hut stands in the real water at the edge of the lot, on stilts beside the boardwalk. On a cliff a wooden stair runs
+  // down from the lookout deck to a low walkway at the foot, and the hut stands where that reaches the water.
+  // { x — the axis of the boardwalk, hx, hz — the corner of the hut (13 × 11), fy — its floor, s0..s1 — the stair, w1 — the end of the walkway }
+  hutPlan() {
+    if (this._hut !== undefined) return this._hut;
+    this._hut = null; const wk = this.walk; if (!this.hutOn || !wk) return null;
+    const x = wk.x, cl = this.cliff; let fy = LG - 1, s0 = 0, s1 = 0, zs = wk.z0 + 5, zm = wk.z1 - 24;
+    if (cl) { fy = WLB + 3; s0 = wk.z1 + 1; s1 = s0 + (LG - 1 - fy); zs = s1 + 2; zm = s1 + 200; }
+    let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.at(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }
+    if (zw < 0) zw = cl ? s1 + 4 : Math.max(zs, zm);
+    return this._hut = { x, hx: x + 4, hz: zw + 1, fy, s0, s1, w1: zw + 13, cliff: cl };
   }
   // Hierarchical generation: the same function of the seed serves every scale. q is the sampling step of the caller (0 — full detail);
   // an octave whose wavelength is shorter than two steps cannot be represented at that scale, so coarse levels skip it

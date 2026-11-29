@@ -58,6 +58,13 @@ class Land {
     return this.lastCol = c;
   }
   inb(x, y, z) { return y >= 0 && y < LSY; }
+  // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
+  // Columns the player has edited are left as they are
+  regen(cx, cz) {
+    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; const n = this.gen(cx, cz).ch; let ch = 0;
+    for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
+    return ch > 0;
+  }
   get(x, y, z) { if (y < 0 || y >= LSY) return 0; const c = this.col(x >> 4, z >> 4).ch[y >> 4]; return typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
   arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
@@ -342,6 +349,40 @@ class Land {
         }
       }
     }
+    // --- the fishing hut in the water (Terr.hutPlan): on a cliff a stair down from the lookout deck and a low walkway, then the hut on stilts ---
+    const hp = T.hutPlan();
+    if (hp && X1 >= hp.x - 3 && X0 <= hp.hx + 13 && Z1 >= (hp.s0 || hp.hz - 1) && Z0 <= hp.w1 + 4) {
+      const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz;
+      for (let z = Math.max(Z0, hp.s0 || hp.hz - 1); z <= Math.min(Z1, hp.w1 + 4); z++) for (let x = Math.max(X0, hp.x - 3); x <= Math.min(X1, hx + 13); x++) {
+        const h = _hs[(z - Z0 + 1) * 18 + x - X0 + 1], ax = Math.abs(x - hp.x), dx = x - hx, dz = z - hz;
+        if (hp.cliff && ax <= 3 && z >= hp.s0 && z <= hp.w1) {   // the stair, then the walkway at the foot of the cliff
+          const y = Math.max(fy, LG - 1 - (z - hp.s0)), door = x === hp.x + 3 && dz >= 4 && dz <= 6;
+          put(x, y, z, B.plank); for (let Y = y + 1; Y < y + 11; Y++) put(x, Y, z, 0);
+          if (ax === 3 && !door) { if (z % 4 === 0) for (let Y = y + 1; Y < y + 4; Y++) put(x, Y, z, B.rail); put(x, y + 4, z, B.rail); if (z % 8 === 0) for (let Y = Math.max(0, h); Y < y; Y++) put(x, Y, z, B.rail); }
+        }
+        if (!hp.cliff && x === hp.x + 3 && dz >= 4 && dz <= 6) for (let Y = LG; Y < LG + 8; Y++) put(x, Y, z, 0);   // a gap in the rail of the pier at the door
+        if (dx >= 0 && dx <= 12 && dz >= 0 && dz <= 10) {   // the hut: plank floor, log walls, a gable roof, a door to the boardwalk, windows to the water
+          const wall = dx === 0 || dx === 12 || dz === 0 || dz === 10, corner = (dx === 0 || dx === 12) && (dz === 0 || dz === 10);
+          put(x, fy, z, B.plank); if (corner || (dx === 6 && (dz === 0 || dz === 10))) for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail);
+          for (let Y = fy + 1; Y <= fy + 8; Y++) {
+            let id = 0;
+            if (wall) { id = corner ? wood : (Y - fy) & 1 ? wood : wood2;
+              if (dx === 0 && dz >= 4 && dz <= 6 && Y <= fy + 7) id = 0;                                   // the door
+              else if (dz === 10 && dx >= 2 && dx <= 4 && Y <= fy + 7) id = 0;                              // the door to the porch
+              else if (Y >= fy + 4 && Y <= fy + 6 && ((dz === 10 && dx >= 7 && dx <= 10) || (dx === 12 && dz >= 3 && dz <= 7))) id = gl; }   // windows
+            put(x, Y, z, id);
+          }
+          if (!wall) { if (dx >= 9 && dz <= 2) { put(x, fy + 1, z, wood2); put(x, fy + 2, z, wood2); if (dx === 10 && dz === 1) put(x, fy + 3, z, wood); }   // a barrel in the corner
+            else if (dz === 9 && dx >= 6 && dx <= 11) put(x, fy + 2, z, B.plank); }                                                                     // a bench under the window
+        }
+        if (dx >= -1 && dx <= 13 && dz >= -1 && dz <= 11) { const r = Math.min(dx + 1, 13 - dx), y = fy + 9 + Math.min(r, 7) * .7 | 0; put(x, y, z, rf); if (dz === 0 || dz === 10) for (let Y = fy + 9; Y < y; Y++) put(x, Y, z, wood2); }
+        if (dx >= 0 && dx <= 12 && dz >= 11 && dz <= 14) {   // the porch over the water with fishing rods
+          put(x, fy, z, B.plank); const e = dz === 14 || dx === 0 || dx === 12;
+          if (e) { put(x, fy + 3, z, B.rail); if ((dx & 3) === 0 || dz === 14 && dx === 12) { for (let Y = fy + 1; Y < fy + 3; Y++) put(x, Y, z, B.rail); for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail); } }
+          if (dz === 14 && (dx === 3 || dx === 9)) for (let Y = fy + 4; Y < fy + 9; Y++) put(x, Y, z, B.twig);
+        }
+      }
+    }
     // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
     for (const t of T.giants(X0, Z0, X1, Z1, [])) {
       if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
@@ -372,6 +413,7 @@ class Land {
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
       const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
+      if (Fire.list.length) { const fs = Fire.of(Math.floor(t.x / 30), Math.floor(t.z / 30)); if (fs) { Fire.draw(this, t, fs, X0, Z0, X1, Z1, put); continue; } }   // a burning or a charred tree (79_fire.js)
       if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
         const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
         for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
