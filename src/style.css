@@ -65,6 +65,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .oh{grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
 .opt .lab span{display:flex;flex-direction:column;line-height:1.15}
 .opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
+.opt.full{grid-column:1/-1}
+.opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
 .libbar{position:relative;height:22px;min-width:170px;flex:1;background:#12131f;border:3px solid var(--line);font-size:12px;line-height:16px;overflow:hidden}
@@ -238,4 +240,5 @@ body.clean #ver,body.clean #upd{display:none!important}
 #vrx{position:absolute;left:50%;bottom:calc(6px + var(--sab));transform:translateX(-50%);opacity:.55}
 #vrh{position:absolute;left:50%;top:calc(10px + var(--sat));transform:translateX(-50%);width:min(520px,86vw);padding:8px 12px;background:rgba(24,20,37,.9);border:3px solid var(--line);font-size:13px;text-align:center;pointer-events:none}
 body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none!important}
-@media (orientation:portrait) and (max-width:480px){#vrb{position:absolute;right:112px;top:100%;margin-top:10px}}
+/* a narrow portrait screen: the camera and VR buttons go under the row, next to the minimap */
+@media (orientation:portrait) and (max-width:480px){#tr [data-act=tp],#vrb{position:absolute;right:112px;top:100%;margin-top:10px}#vrb{margin-top:68px}}

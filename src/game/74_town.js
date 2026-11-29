@@ -231,6 +231,8 @@ const Town = {
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); }
+    // the player's own body: in the third person view and on the neighbours' screens (seated in a vehicle it is drawn with the crew)
+    { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam)) one(me); }
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
