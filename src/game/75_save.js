@@ -20,7 +20,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 9;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN = 10;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
 const GEN_OPT = 3;   // since this version the world options (location, nature, neighbours) are kept in the save
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,

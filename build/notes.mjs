@@ -2,6 +2,58 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  59: {
+    ru: ['Мир больше не начинается заново после перезагрузки страницы: соседи, их собаки, животные и машины остаются там, где были, и продолжают то, чем занимались', 'Сосед, который пил чай в саду, допивает его на том же стуле; семья на прогулке идёт дальше; автобус едет с теми же пассажирами', 'Если вы сидели в машине или за рулём, вы окажетесь на том же месте', 'Сохраняются и часы мира: время суток не сбрасывается на утро', 'Старые сохранения открываются как раньше, экспорт и импорт мира переносят всё это вместе с миром'],
+    en: ['The world no longer starts over after a page reload: the neighbours, their dogs, the animals and the vehicles stay where they were and carry on with what they were doing', 'A neighbour who was having tea in the garden finishes it on the same chair; a family on a walk walks on; the bus drives on with the same passengers', 'If you were sitting in a vehicle or driving it, you are back in the same seat', 'The world clock is kept too: the time of the day does not reset to the morning', 'Old saves open as before, world export and import carry all of this along with the world'],
+  },
+  58: {
+    ru: ['В городах, городках и деревнях появились жители: выходят из своих домов, идут по улицам в магазин, на лавочку или на остановку и возвращаются домой',
+      'В магазинах работают продавцы, кассиры, пекари, аптекари и бариста: стоят на своих местах в часы работы и здороваются, когда вы входите',
+      'Покупатели выбирают товары у полок, стоят в очереди к кассе, сидят за столиками в кафе и пиццериях',
+      'Ночью магазины закрыты, а трактир работает до полуночи',
+      '👋 тап по жителю: кто это, куда идёт и чем занят',
+      'Где сейчас каждый житель, зависит только от сида мира и времени: после перезагрузки все на своих местах'],
+    en: ['Cities, towns and villages got residents: they leave their homes, walk the streets to a shop, a bench or a bus stop and come back home',
+      'Shops have staff: shopkeepers, cashiers, bakers, pharmacists and baristas stand at their places during opening hours and say hello when you come in',
+      'Customers look at the shelves, queue at the till, sit at the tables of cafés and pizzerias',
+      'At night the shops are closed, and the tavern is open until midnight',
+      '👋 tap a resident: who it is, where they are going and what they are doing',
+      'Where every resident is now depends only on the world seed and the time: after a reload everybody is where they were'],
+  },
+  57: {
+    ru: ['Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке', 'Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом', 'Лес: поляна, деревья подходят вплотную к каждому свободному забору', 'Озеро и река: участок всегда прямо на берегу', 'Подпись под превью называет сцену словами'],
+    en: ['Locations now make one scene the house stands in: the sea alone is a house on the beach, on sand', 'Cliff: the house stands at the edge of a cliff above the sea, a lake, a river gorge or a valley, with a lookout deck over the edge', 'Forest: a clearing, the trees come right up to every free fence', 'Lake and river: the lot always stands right on the shore', 'The caption under the preview names the scene in words'],
+  },
+  56: {
+    ru: ['Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен'],
+    en: ['Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls'],
+  },
+  55: {
+    ru: ['VR в шлеме: на Apple Vision Pro глаза больше не видят разные увеличенные куски картинки, каждый глаз получает свой кадр целиком'],
+    en: ['VR in a headset: on Apple Vision Pro the eyes no longer see different magnified pieces of the picture, each eye gets its whole frame'],
+  },
+  54: {
+    ru: ['В городах, городках и деревнях открылись магазины: 23 вида, у каждого своя вывеска с картинкой над улицей',
+      'Супермаркеты: ряды полок с товарами, холодильники вдоль стен, морозильные лари, ящики с овощами и фруктами, кассы с лентами; перед входом стоянка с разметкой',
+      'Пекарня с печью, аптека, мясная и рыбная лавки, овощи и фрукты, одежда с манекенами, хозтовары, книжный, игрушки, электроника, цветы, кафе, пиццерия, мороженое, парикмахерская, банк с банкоматом, почта, прачечная, зоомагазин',
+      'В деревнях: лавка, пекарня и трактир',
+      'Внутри прилавки, витрины, полки вдоль стен, столики, стойки с одеждой; над местом показывается название магазина и часы работы',
+      'В городах появились общественные стоянки с синим знаком'],
+    en: ['Shops have opened in cities, towns and villages: 23 kinds, each with its own picture sign hanging over the street',
+      'Supermarkets: aisles of shelves with goods, chillers along the walls, freezer chests, crates of fruit and vegetables, checkouts with belts; a marked car park in front',
+      'A bakery with an oven, a pharmacy, a butcher and a fishmonger, a greengrocer, clothes with mannequins, hardware, books, toys, electronics, flowers, a café, a pizzeria, ice cream, a barbershop, a bank with a cash machine, a post office, a laundromat, a pet shop',
+      'In villages: a general store, a bakery and a tavern',
+      'Inside there are counters, displays, shelves along the walls, tables, clothes racks; the name of the shop and its opening hours are shown when you are there',
+      'Cities got public car parks with a blue sign'],
+  },
+  53: {
+    ru: ['Инструмент можно убрать из рук: тапните по выбранному 🧱 ⛏️ 🎨 ещё раз (на нём теперь крестик), нажмите 👆 или Esc, и дальше просто бегайте', 'Со свободными руками тапы по миру ничего не строят и не ломают: только выбор мебели и общение с жителями и животными', 'Размер кирки от 1 до 8 кубиков: кнопки ➖ ➕ рядом с ⛏️ (клавиши [ и ]); красный контур показывает, что будет выкопано за один удар', 'Размер кирки запоминается, а ↩️ возвращает весь выкопанный куб целиком'],
+    en: ['Put a tool away: tap the selected 🧱 ⛏️ 🎨 again (it carries a small cross now), press 👆 or Esc, and just run around', 'With free hands taps in the world build and break nothing: they only select furniture and talk to people and animals', 'Pickaxe size from 1 to 8 cubes: the ➖ ➕ buttons next to ⛏️ (the [ and ] keys); a red outline shows what one hit will dig out', 'The pickaxe size is remembered, and ↩️ brings the whole cube back at once'],
+  },
+  52: {
+    ru: ['Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок', 'У дома теперь в основном соседи, магазины попадаются редко'],
+    en: ['Neighbours\' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes', 'Near home there are mostly neighbours now, shops are rare'],
+  },
   51: {
     ru: ['Кнопка 🚗 рядом с любым транспортом (клавиша G): подойдите к двери водителя, чтобы сесть за руль, или к другой двери, чтобы ехать пассажиром', 'Тот, кто сидел на вашем месте, пересаживается на ближайшее свободное; если пересесть некуда, сесть не получится. Когда вы выходите, все возвращаются на свои места, а водитель сам выруливает обратно на дорогу и едет по своим делам', 'Водитель автобуса уступает руль и садится к пассажирам; велосипедист и всадник пересаживаются назад', 'За рулём джойстик работает как газ, тормоз и руль. Ехать можно куда угодно: машина сама тормозит перед стенами, заборами, водой, людьми и животными, не переворачивается и не попадает в аварии', 'Можно ездить на своей машине из гаража и на велосипеде со двора: где выйдете, там они и останутся', 'Пассажиры вскрикивают и поднимают руки на резких поворотах, торможении и кочках, а прохожие возмущаются, если ехать прямо на них'],
     en: ['A 🚗 button next to any vehicle (key G): walk up to the driver’s door to take the wheel, or to another door to ride as a passenger', 'Whoever sat in your seat moves over to the nearest free one; with no free seat there is no way in. When you get out everybody takes their seat again, and the driver steers back to the road and carries on', 'A bus driver gives up the wheel and joins the passengers; a cyclist and a horse rider move to the back', 'At the wheel the joystick is the throttle, the brake and the steering. Drive anywhere: the vehicle brakes by itself in front of walls, fences, water, people and animals, never rolls over and never crashes', 'Drive your own car out of the garage and ride the bicycle from the yard: they stay where you leave them', 'Passengers yelp and throw their hands up on sharp turns, hard braking and bumps, and passers-by complain if you drive straight at them'],

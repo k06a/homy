@@ -430,7 +430,7 @@ function buildHouse(plan, P) {
   // --- ground ---
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966'));
   w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c'));
-  const bio = BIO[P.biome] || 0, gnd = LOT_GROUND[bio], gid = B(gnd[0], gnd[1]), snowId = B(MAT.plain, '#f2f5f9');
+  const bio = BIO[P.biome] || 0, gnd = P.sand ? LOT_GROUND[2] : LOT_GROUND[bio], gid = B(gnd[0], gnd[1]), snowId = B(MAT.plain, '#f2f5f9');
   w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, gid); w.groundId = gid;
   if (bio === 2) w.fill(0, GY - 4, 0, SX - 1, GY - 2, SZ - 1, gid);
 

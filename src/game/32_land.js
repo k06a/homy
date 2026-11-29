@@ -133,6 +133,24 @@ class Land {
     }
     return s.w;
   }
+  // The look of a neighbour's lot from a little way off (the near ring of far tiles and the start-screen preview): its real shape
+  // at 40 cm steps instead of one box. Per 2×2 column the topmost run of blocks, split by colour: roofs with their slopes, walls, wings,
+  // trees and fences come out right, rooms stay hollow. Computed once per lot from its dense world: [x, z, w, y0, y1, id] × n
+  slotSky(s) {
+    if (s.sky) return s.sky;
+    const w = this.slotWorld(s), m = s.map, out = [], sx = w.sx, sz = w.sz, sy = w.sy, b = w.blk;
+    const at = (x, y, z) => { let v = b[(y * sz + z) * sx + x]; if (!v && x + 1 < sx) v = b[(y * sz + z) * sx + x + 1]; if (!v && z + 1 < sz) { v = b[(y * sz + z + 1) * sx + x]; if (!v && x + 1 < sx) v = b[(y * sz + z + 1) * sx + x + 1]; } return v; };
+    for (let z = 0; z < sz; z += 2) { let run = null;
+      for (let x = 0; x < sx; x += 2) {
+        let y = sy - 1; while (y >= GY && !at(x, y, z)) y--;
+        if (y < GY) { run = null; continue; }
+        const y1 = y + 1, id = m[at(x, y, z)]; let y0 = y, id2 = 0; while (y0 > GY && (id2 = m[at(x, y0 - 1, z)]) === id) y0--;
+        if (run && run[3] === y0 && run[4] === y1 && run[5] === id && run[0] + run[2] === x) run[2] += 2; else out.push(run = [x, z, 2, y0, y1, id]);
+        // one more run below the top one (a wall under the eaves, a trunk under the crown)
+        if (y0 > GY && id2) { let y2 = y0 - 1; while (y2 > GY && m[at(x, y2 - 1, z)] === id2) y2--; out.push([x, z, 2, y2, y0, id2]); run = null; }
+      } }
+    return s.sky = out;
+  }
   // the lot's furniture moves into the world once: first its columns are loaded (a couple per frame), then everything is placed at once
   populate() {
     for (const s of this.slru) {
@@ -562,7 +580,10 @@ class Land {
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
-    if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) hbox(this.slot(i).box);   // neighbours' houses and shops
+    if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) {
+      const sl = this.slot(i); if (big) { hbox(sl.box); continue; }
+      const ax = sl.x0 - X0, dy = LG - GY + 1; for (const q of this.slotSky(sl)) if (ax + q[0] < size && ax + q[0] + q[2] > 0 && q[1] - Z0 < size && q[1] + 2 - Z0 > 0) box(_lq, ax + q[0], q[3] + dy - 1, q[1] - Z0, ax + q[0] + q[2], q[4] + dy - 1, q[1] + 2 - Z0, q[5]);
+    }   // neighbours' houses and shops
     const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }

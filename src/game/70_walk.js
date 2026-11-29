@@ -4,6 +4,7 @@ const REACH = 70;
 
 const Build = {
   mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, undo: [], hit: null, area: false, reg: null,
+  dig: clamp(store.get('dig', 1) | 0, 1, 8),   // pickaxe size: it digs dig×dig×dig cells per action
   reset() { this.mode = 'look'; this.ghost = null; this.sel = null; this.undo = []; this.pick = false; this.reg = null; },
   // area between two corners (stretched in height) → [x0,y0,z0,x1,y1,z1]
   regBox() {
@@ -11,6 +12,13 @@ const Build = {
     let y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); if (r.ext > 0) y1 += r.ext; else y0 += r.ext;
     return [Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2])];
   },
+  // the volume the pickaxe removes: a cube that starts at the face that was hit and goes into the surface, centred on the other two axes
+  digBox(hit) {
+    const n = this.dig, h = (n - 1) >> 1, lo = (c, d) => d > 0 ? c - n + 1 : d < 0 ? c : c - h;
+    const x = lo(hit.x, hit.nx), y = lo(hit.y, hit.ny), z = lo(hit.z, hit.nz);
+    return [x, y, z, x + n - 1, y + n - 1, z + n - 1];
+  },
+  setDig(n) { n = clamp(n | 0, 1, 8); if (n === this.dig) return; this.dig = n; store.set('dig', n); Walk.refreshSub(); },
   regApply() {
     const bx = this.regBox(), w = Walk.w; if (!bx) return;
     const n = (bx[3] - bx[0] + 1) * (bx[4] - bx[1] + 1) * (bx[5] - bx[2] + 1); if (n > 60000) return toast(tr('😅 Слишком большая область', '😅 The area is too large'));
@@ -71,7 +79,11 @@ const Build = {
       if (Walk.overlaps(x, y, z, 1, 1, 1)) return toast(tr('🙃 Тут стоишь ты', '🙃 You are standing here'));
       this.setBlocks([[x, y, z, w.bid(this.blk.m, this.blk.c)]]);
     } else if (this.mode === 'del') {
-      if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast(tr('Мебель убирается в режиме 👆', 'Remove furniture in 👆 mode'));
+      if (hit.id && this.dig > 1) {
+        const bx = this.digBox(hit), cells = [];
+        for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) if (w.get(x, y, z)) cells.push([x, y, z, 0]);
+        this.setBlocks(cells);
+      } else if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast(tr('Мебель убирается в режиме 👆', 'Remove furniture in 👆 mode'));
     } else if (this.mode === 'paint') {
       if (!hit.id) { if (hit.inst && typeof Catalog !== 'undefined') Catalog.editInst(w.insts[hit.inst - 1]); return; }
       const id = w.bid(this.blk.m, this.blk.c);
@@ -221,7 +233,7 @@ const Walk = {
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
     // --- buttons ---
-    const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.setMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
+    const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.toggleMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
     const press = new Map(); let firedT = 0;
     h.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.dataset.hold) press.set(e.pointerId, b); });
     h.addEventListener('pointerup', e => {
@@ -240,7 +252,8 @@ const Walk = {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
       const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyG: 'ride' }[e.code]; if (m) this.act(m);
-      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
+      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md);
+      if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; });
@@ -262,7 +275,8 @@ const Walk = {
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
       case 'clean': { const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
-      case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else B.select(null); break;
+      case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
+      case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
       case 'move': B.moveSel(); break;
@@ -340,7 +354,11 @@ const Walk = {
       tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small></div>${VR.last ? `<div class="mrow"><small>${esc(VR.last)}</small></div>` : ''}
-      <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
+      <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
+  },
+  // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
+  toggleMode(m) {
+    if (m !== 'look' && Build.mode === m) { this.setMode('look'); toast(tr('👆 Руки свободны', '👆 Hands free'), 1200); } else this.setMode(m);
   },
   setMode(m) {
     const B = Build;
@@ -356,7 +374,7 @@ const Walk = {
       const mu = MAT_UI.find(x => x[0] === B.blk.m) || MAT_UI[0];
       s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
         (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
-    } else if (m === 'del') s.innerHTML = `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
+    } else if (m === 'del') s.innerHTML = `<button class="btn sm" data-act="dig-">➖</button><b class="digv">⛏️ ${B.dig}×${B.dig}×${B.dig}</b><button class="btn sm" data-act="dig+">➕</button><button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     else s.innerHTML = '';
     $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m];
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
@@ -622,6 +640,7 @@ const Walk = {
     if (hit && !hit.winst && (B.mode === 'add' || B.mode === 'del' || B.mode === 'paint')) {
       const c = hex2rgb(B.blk.c).map(v => v / 255);
       if (B.mode === 'add' && !B.pick) { const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz; Render.box(cam, x, y, z, 1, 1, 1, [c[0], c[1], c[2], .5]); Render.box(cam, x, y, z, 1, 1, 1, [1, 1, 1, 1], 1); }
+      else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1 && hit.id) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
     const rb = B.regBox();
