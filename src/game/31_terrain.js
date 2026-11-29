@@ -244,7 +244,35 @@ class Terr {
     return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
   }
   // final surface height (fractional) + this.m/f/b/flat/pool/rk/sand
+  // ---- the road to town ----
+  // From the far side of the home street a road runs straight across the country (along z, at the x of the town) to the nearest
+  // settlement on that side and enters it as its main avenue (see Settle.plan). Its height follows the land with a limited slope:
+  // it cuts through hills, crosses water on a causeway, and meets the street at LG and the town at its level.
+  mkLink() {
+    this.link = null; if (!Settle.on) return;
+    const q = this.q, hx = this.lx / 2, g0 = Math.floor(hx / ST_G); this.q = 0;
+    let best = null, bd = 3600;
+    for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
+      const s = Settle.cell(this, gx, gz).s; if (!s) continue;
+      const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d < bd) { bd = d; best = s; }   // a town or a city rather than a village
+    }
+    if (best) {
+      const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1), pin = i => i < 6 ? LG : i > n - 14 ? s.y : null;
+      for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
+      // at most one cell up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
+      for (let i = 1; i <= n; i++) pr[i] = Math.min(pr[i], pr[i - 1] + 1);
+      for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + 1);
+      for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - 5), s.y - Math.max(0, n - 13 - i), WL + 3 - Math.max(0, 5 - i) * 9);
+      for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
+      for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < 3 || i > n - 10)) pr[i] = p; }
+      const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
+      this.link = { s, x, z0, z1, n, pr, w: 12, sg, hs };
+    }
+    this.q = q;
+  }
+  linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
+    if (this.link === undefined) this.mkLink();
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; }
@@ -255,6 +283,12 @@ class Terr {
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
+    }
+    // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells
+    const k = this.link; this.lk = 0;
+    if (k && z <= k.z0 + 1 && z >= k.z1 && x > k.x - 56 && x < k.x + 56) {
+      const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
+      if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
     this.wl = wl; WL = wl; this.h = h; return h;
   }

@@ -26,6 +26,8 @@ const Drive = {
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
         const [pa, pb] = this.local(u, p.x, p.z), hw = u.wid / 2 + .8;
+        // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
+        if (u.id === 'car_bus' && bd > 1 && pa < u.len / 2 - 7 && pa > -u.len / 2 - 1 && Math.abs(pb) < hw + 5) { let fj = -1, fd = 1e9; for (let j = 1; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj > 0) { bd = 1; best = { u, n: fj }; } }
         for (let n = 0; n < S.length; n++) {
           const [a, b] = this.seatAB(u, n), both = !S[n][0] || (n === 0 && u.id === 'car_bus');   // a bus is entered through the front door
           for (const sb of both ? [hw, -hw] : [Math.sign(b) * hw]) { const d = Math.hypot(pa - a, pb - sb); if (d < bd) { bd = d; best = { u, n: this.solo(u) ? 0 : n }; } }
@@ -59,7 +61,7 @@ const Drive = {
       if (free < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
       if (o.back == null) o.back = seat; Town.seat(u, o, free); if (seat === 0) o.inst.arms = 0;
     }
-    u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
+    c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     p.yaw = u.yaw; p.pitch = Math.max(p.pitch, -.3); Sfx.play('door');
     if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
@@ -198,11 +200,26 @@ const Drive = {
   },
   // the driver alone again: steer back to the lane, back up if stuck, and merge into the traffic
   pilot(c, dt) {
+    if (c.route) return this.pilotRoute(c, dt);
     const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], y0 = c.dir * Math.PI / 2;
     if (Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.v = Math.max(0, c.v); return [0, 0]; }
     // boxed in for a long time (a yard behind a fence): the way out is found off-screen, so to speak
     if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9) c.ghost = true; }
     const off = lz - c.z, d = _wrap(Math.atan2(c.dir * (8 + Math.min(30, Math.abs(off))), off) - c.yaw), st = clamp(-d * 2.5, -1, 1);
+    if (c.rev > 0) { c.rev -= dt; return [-.8, -st]; }
+    c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
+    return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
+  },
+  // the same for a vehicle with a route (a bus, a car on a trip): back to the nearest point of its path that leads the way it faces
+  pilotRoute(c, dt) {
+    const R = c.route, P = R.path; let bi = 0, bd = 1e9;
+    const scan = (i0, i1, st) => { for (let i = Math.max(0, i0); i < Math.min(P.n - 1, i1); i += st) { const d = Math.hypot(P.x[i] - c.x, P.z[i] - c.z) + (Math.abs(_wrap(Math.atan2(P.x[i + 1] - P.x[i], P.z[i + 1] - P.z[i]) - c.yaw)) > 1.6 ? 30 : 0); if (d < bd) { bd = d; bi = i; } } };
+    scan((R.s | 0) - 60, (R.s | 0) + 300, 2); if (bd > 40) { scan(0, P.n, 8); scan(bi - 8, bi + 8, 1); }
+    R.s = bi;
+    const j = Math.min(P.n - 2, bi + 12);
+    if (bd < 1.2 && Math.abs(_wrap(Math.atan2(P.x[bi + 1] - P.x[bi], P.z[bi + 1] - P.z[bi]) - c.yaw)) < .22) { c.mode = 'route'; c.ghost = false; c.lost = 0; c.v = Math.max(0, c.v); R.i = 0; R.at = 0; return [0, 0]; }
+    if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9) c.ghost = true; }
+    const d = _wrap(Math.atan2(P.x[j] - c.x, P.z[j] - c.z) - c.yaw), st = clamp(-d * 2.5, -1, 1);
     if (c.rev > 0) { c.rev -= dt; return [-.8, -st]; }
     c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
     return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
