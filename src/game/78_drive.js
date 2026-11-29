@@ -19,7 +19,7 @@ const Drive = {
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
-  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'dragon'; },
+  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'dragon' || u.id === 'rowboat'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -52,7 +52,7 @@ const Drive = {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
     const id = n.inst ? n.inst.id : n.u.id, e = TOWN_EMO[id] || '🚗';
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -245,6 +245,7 @@ const Drive = {
   // ---- one step of a vehicle that is not just following its lane: driven by the player, driving back, or parked ----
   step(c, dt, p) {
     if (c.kind === 'dragon') return this.fly(c, dt, p);
+    if (c.kind === 'boat') return Boat.step(c, dt, p);   // the rowing boat (77_ferry.js)
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
     const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
