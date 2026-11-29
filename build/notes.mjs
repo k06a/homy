@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  54: {
+  55: {
     ru: ['Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен'],
     en: ['Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls'],
+  },
+  54: {
+    ru: ['В городах, городках и деревнях открылись магазины: 23 вида, у каждого своя вывеска с картинкой над улицей',
+      'Супермаркеты: ряды полок с товарами, холодильники вдоль стен, морозильные лари, ящики с овощами и фруктами, кассы с лентами; перед входом стоянка с разметкой',
+      'Пекарня с печью, аптека, мясная и рыбная лавки, овощи и фрукты, одежда с манекенами, хозтовары, книжный, игрушки, электроника, цветы, кафе, пиццерия, мороженое, парикмахерская, банк с банкоматом, почта, прачечная, зоомагазин',
+      'В деревнях: лавка, пекарня и трактир',
+      'Внутри прилавки, витрины, полки вдоль стен, столики, стойки с одеждой; над местом показывается название магазина и часы работы',
+      'В городах появились общественные стоянки с синим знаком'],
+    en: ['Shops have opened in cities, towns and villages: 23 kinds, each with its own picture sign hanging over the street',
+      'Supermarkets: aisles of shelves with goods, chillers along the walls, freezer chests, crates of fruit and vegetables, checkouts with belts; a marked car park in front',
+      'A bakery with an oven, a pharmacy, a butcher and a fishmonger, a greengrocer, clothes with mannequins, hardware, books, toys, electronics, flowers, a café, a pizzeria, ice cream, a barbershop, a bank with a cash machine, a post office, a laundromat, a pet shop',
+      'In villages: a general store, a bakery and a tavern',
+      'Inside there are counters, displays, shelves along the walls, tables, clothes racks; the name of the shop and its opening hours are shown when you are there',
+      'Cities got public car parks with a blue sign'],
   },
   53: {
     ru: ['Инструмент можно убрать из рук: тапните по выбранному 🧱 ⛏️ 🎨 ещё раз (на нём теперь крестик), нажмите 👆 или Esc, и дальше просто бегайте', 'Со свободными руками тапы по миру ничего не строят и не ломают: только выбор мебели и общение с жителями и животными', 'Размер кирки от 1 до 8 кубиков: кнопки ➖ ➕ рядом с ⛏️ (клавиши [ и ]); красный контур показывает, что будет выкопано за один удар', 'Размер кирки запоминается, а ↩️ возвращает весь выкопанный куб целиком'],
