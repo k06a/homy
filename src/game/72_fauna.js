@@ -1,23 +1,46 @@
 // ---------- wildlife: pets, farm and wild animals, birds, fish ----------
 // Creatures are not furniture: they do not occupy cells, they walk, hop, fly and swim on their own. "Own" ones (pets and those placed from the 🐾 catalog)
-// are saved with the world; wild ones appear around the player by biome and vanish in the distance.
-const FAUNA_MAX = 26;
-const FAUNA_GROUP = { sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
-const FAUNA_RARE = { bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
+// are saved with the world. Wild ones live in homes that the landscape generator builds (Terr.lairs: burrows, dens, caves, nests, hives, sheds):
+// they wander around the home, hide in it from the player and for the night, and come back to it. Only those within Sim.R of the player
+// are simulated; the others are frozen, and far away they are put aside with their state until the player returns.
+// Species without a home (fish, butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
+const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
+const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
+const FAUNA_RARE = { ufo: .22, alien: .3, dragon: .22, unicorn: .35, fairy: .5, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
 const FAUNA_SHY = { deer: 1, rabbit: 1, fox: 1, squirrel: 1, hedgehog: 1, frog: 1, crab: 1, sparrow: 1, chicken: 1 };
-const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!') };
+const FAUNA_SAY = { pet_cat: tr('мяу!', 'meow!'), pet_dog: tr('гав!', 'woof!'), cow: tr('му-у!', 'moo!'), sheep: tr('бе-е!', 'baa!'), goat: tr('ме-е!', 'meh!'), pig: tr('хрю!', 'oink!'), chicken: tr('ко-ко!', 'cluck!'), horse: tr('и-го-го!', 'neigh!'), duck: tr('кря!', 'quack!'), frog: tr('ква!', 'ribbit!'), wolf: tr('у-у-у!', 'awoo!'), bear: tr('р-р-р!', 'grrr!'), sparrow: tr('чик-чирик!', 'chirp!'), bee: tr('ж-ж-ж!', 'bzzz!'),
+  alien: tr('бип-буп! Мы пришли с миром', 'beep boop! We come in peace'), ufo: tr('у-у-у-и-и!', 'woo-oo-eee!'), dragon: tr('р-р-рау! 🔥', 'rooaar! 🔥'), unicorn: tr('и-го-го! ✨', 'neigh! ✨'), fairy: tr('дзинь! ✨', 'ting! ✨') };
+// Categories of living creatures, each one is switched on and off on its own (the start screen and the ☰ menu):
+// pet — pets and farm animals, wild — wildlife, people — the neighbours on the street, alien — visitors from space, magic — fairy-tale creatures
+const LIFE = ['pet', 'wild', 'people', 'alien', 'magic'];
+const LIFE_UI = { pet: ['🐕', tr('Питомцы', 'Pets')], wild: ['🦌', tr('Дикие', 'Wildlife')], people: ['🧑', tr('Люди', 'People')], alien: ['👽', tr('Инопланетяне', 'Aliens')], magic: ['🐉', tr('Волшебные', 'Magical')] };
+// is a category on in the world options? Worlds made before the categories only knew "pets" (0 — none, 1 — pets, 2 — pets and wildlife)
+const lifeOn = (opt, k) => Array.isArray(opt && opt.life) ? opt.life.includes(k) : k === 'people' ? true : k === 'pet' ? !opt || opt.pets == null || opt.pets > 0 : k === 'wild' ? !opt || opt.pets == null || opt.pets > 1 : false;
+const lifeOf = it => { const a = it.meta.animal; return a.kind || (a.wild ? 'wild' : 'pet'); };
+// homes an animal can disappear into, and how far in front of the home its "door" is
+const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
+const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1 };
+const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1 };   // these do not sleep at night
+const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
 
 const Fauna = {
-  list: [], w: null, pending: null, spT: 0, kinds: null, n: 0,
-  reset(w, saved) { this.list = []; this.w = w; this.pending = saved && saved.length ? saved.slice() : null; this.spT = 3; this.kinds = null; },
-  wild() { return this.w && this.w.inf && (this.w.opt.pets == null || this.w.opt.pets > 1); },
+  list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
+  reset(w, saved) { this.list = []; this.w = w; this.pending = saved && saved.length ? saved.slice() : null; this.spT = 3; this.kinds = null; this.homes = new Map(); this.hT = 1; },
+  on(k) { return lifeOn(this.w && this.w.opt, k); },
+  wild() { return this.w && this.w.inf && (this.on('pet') || this.on('wild') || this.on('alien') || this.on('magic')); },
+  // switch a category in a running world: creatures of a category that went off leave (own ones stay)
+  toggle(k) {
+    const o = this.w.opt; if (!Array.isArray(o.life)) o.life = LIFE.filter(c => lifeOn(o, c));
+    const i = o.life.indexOf(k); if (i < 0) o.life.push(k); else { o.life.splice(i, 1); this.list = this.list.filter(c => { if (c.own || lifeOf(c.it) !== k) return true; if (c.home) this.stow(c); return false; }); if (k === 'people') Town.ppl = []; }
+    Save.touch();
+  },
   // ---- creation ----
   make(it, x, y, z, yaw, slots, own) {
     const a = it.meta.animal, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
     const c = { it, inst, x, y, z, yaw: yaw || 0, own: own ? 1 : 0, hx: x, hy: y, hz: z, mv: a.move, sp: a.speed, wait: Math.random() * 2, go: false, tx: x, ty: y, tz: z, gait: 0, hop: 0, run: 1,
       rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, alt: 0, stuck: 0 };
-    if (c.mv === 'fly') c.alt = it.id === 'eagle' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
+    if (c.mv === 'fly') c.alt = it.id === 'eagle' || it.id === 'dragon' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
     this.list.push(c); return c;
   },
   // an "own" animal from the catalog or a pet: lives near the spot where it was settled
@@ -30,7 +53,7 @@ const Fauna = {
   pack() { const out = []; for (const c of this.list) if (c.own) out.push([c.it.id, +c.hx.toFixed(1), +c.hy.toFixed(1), +c.hz.toFixed(1), +c.yaw.toFixed(2), c.inst.slots]); return out; },
   // pets of a new world: a cat in the living room, a dog at the porch, chickens in the garden
   starter(m, P) {
-    if (!P.pets) return;
+    if (!lifeOn(P, 'pet')) return;
     const L = id => { const it = Lib.byId[id]; return it && it.state === 2 && it.meta.animal ? it : null; }, ly = this.w.ly;
     const room = t => (m.rooms || []).find(r => r[0] === 0 && r[1] === t);
     // a free floor cell in a rectangle (a few attempts: the spot may be taken by furniture)
@@ -40,6 +63,12 @@ const Fauna = {
     };
     const lv = room('living') || room('hall'); if (lv) put('pet_cat', m.ox + lv[2] + 3, m.oz + lv[3] + 3, m.ox + lv[4] - 3, m.oz + lv[5] - 3);
     const sx = Math.floor(m.spawn.x); put('pet_dog', sx + 5, 8, sx + 12, 20);
+    // the dog gets a kennel next to the porch: it sleeps there at night
+    const dog = this.list.find(c => c.it.id === 'pet_dog'), kn = Lib.byId.dog_house, w = this.w;
+    if (dog && kn && kn.state === 2) for (let t = 0; t < 40; t++) {
+      const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = this.drop(x, GY + ly + 2, z);
+      if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); dog.hx = x + 2.5; dog.hz = z - 2; dog.den = 1; Save.touch(); break; }
+    }
     if (P.garden && this.w.lot) for (let i = 0; i < 2; i++) put('chicken', 6, this.w.lot.sz - 16, 16, this.w.lot.sz - 6);
   },
   // ---- support and water ----
@@ -63,24 +92,76 @@ const Fauna = {
   pickTarget(c, p) {
     const R = c.mv === 'fly' ? (c.alt > 12 ? 110 : 14) : c.own ? 26 : 34;
     let ax = c.hx, az = c.hz;
-    const dp = Math.hypot(p.x - c.x, p.z - c.z);
+    const dp = Math.hypot(p.x - c.x, p.z - c.z), l = c.home;
+    if (l || c.den) {   // home time: for the night (except the nocturnal ones) and now and then during the day
+      if (Walk.night && !FAUNA_NIGHT[c.it.id]) { if (Math.hypot(c.x - c.hx, c.z - c.hz) > 1.5 || (l && (FAUNA_HIDE[l.kind] || c.mv === 'fly') && !c.perch)) return this.goHome(c, 1); c.wait = 8; return; }
+      if (l && Math.random() < .14) return this.goHome(c, 1);
+    }
+    c.perch = false; c.goHome = false;
     if (c.own && c.mv !== 'fly' && c.mv !== 'swim' && dp < 60 && dp > 6 && Math.abs(p.y - c.y) < 6 && Math.random() < (c.it.id === 'pet_dog' ? .7 : .3)) { ax = p.x; az = p.z; c.tx = ax + (Math.random() - .5) * 8; c.tz = az + (Math.random() - .5) * 8; }
     else { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * R; c.tx = ax + Math.cos(a) * r; c.tz = az + Math.sin(a) * r; }
     if (c.mv === 'fly') { const T = this.w.T; c.ty = Math.max(T.at(c.tx, c.tz), WL) + c.alt * (.6 + Math.random() * .8); if (c.own) c.ty = Math.min(c.ty, c.hy + 30); }
     else if (c.it.id === 'fish') c.ty = c.y + (Math.random() - .5) * 4;
     c.go = true; c.run = 1; c.stuck = 0;
   },
+  // head for the home: the door of a burrow, the nest of a bird, the kennel
+  goHome(c, run) {
+    const l = c.home; c.tx = c.hx; c.tz = c.hz; c.go = true; c.goHome = true; c.run = run; c.stuck = 0; c.perch = false;
+    if (c.mv === 'fly') c.ty = c.hy + (l && FAUNA_HIDE[l.kind] ? 0 : 1.5);
+  },
+  // came home: hide inside (burrow, den, cave, hive...), sit on the nest or lie down next to it
+  arrive(c) {
+    const l = c.home, night = Walk.night && !FAUNA_NIGHT[c.it.id]; c.goHome = false;
+    if (l && FAUNA_HIDE[l.kind]) { c.in = true; c.wait = c.run > 1 ? 5 + Math.random() * 6 : 4 + Math.random() * 10; }
+    else if (c.mv === 'fly') { c.perch = true; c.x = c.hx; c.z = c.hz; c.y = c.hy; c.hop = 0; c.wait = night ? 15 : 5 + Math.random() * 12; }
+    else c.wait = night ? 12 : 4 + Math.random() * 8;
+    c.run = 1;
+  },
+  // ---- homes: settle the residents of the lairs around the player (new ones at the door, known ones where they were frozen) ----
+  door(l) { const k = FAUNA_DOOR[l.kind] || 0; return { x: l.x + .5 + [1, 0, -1, 0][l.d] * k, y: l.y, z: l.z + .5 + [0, 1, 0, -1][l.d] * k }; },
+  settle(p) {
+    const R = Sim.R + 30;
+    for (const l of this.w.T.lairs(p.x - R, p.z - R, p.x + R, p.z + R, [])) {
+      if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
+      const it = Lib.byId[l.sp]; if (!it || it.state !== 2 || !it.meta.animal || !this.on(lifeOf(it))) continue;
+      let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: [] }; this.homes.set(l.key, h); }
+      const mv = it.meta.animal.move, e = this.door(l), nest = l.top > l.y;
+      for (let i = 0; i < l.n; i++) {
+        if (h.c[i]) continue;
+        let c; const s = h.st[i];
+        if (s) { if (!this.loaded(s[0], s[2])) continue; c = this.make(it, s[0], s[1], s[2], s[3], null, false); c.in = !!s[4]; c.perch = !!s[5]; if (c.in) c.wait = 2; }
+        else if (mv === 'swim') { if (!this.loaded(l.wx, l.wz) || !this.water(l.wx, WL - 1, l.wz)) continue; c = this.make(it, l.wx + (Math.random() - .5) * 5, WL - .12, l.wz + (Math.random() - .5) * 5, Math.random() * TAU, null, false); }
+        else if (mv === 'fly') { c = this.make(it, l.x + .5 + (Math.random() - .5) * 6, (nest ? l.top : l.y) + 4 + Math.random() * 4, l.z + .5 + (Math.random() - .5) * 6, Math.random() * TAU, null, false); }
+        else { const x = e.x + (Math.random() - .5) * 6, z = e.z + (Math.random() - .5) * 6, y = this.loaded(x, z) ? this.drop(x, l.y + 9, z) : null; if (y == null || this.water(x, y + 1, z)) continue; c = this.make(it, x, y, z, Math.random() * TAU, null, false); }
+        c.home = l; c.hi = i; h.c[i] = c; h.st[i] = null;
+        if (mv === 'swim') { c.hx = l.wx; c.hz = l.wz; }
+        else if (mv === 'fly') { c.hx = nest ? l.x + .5 : e.x; c.hz = nest ? l.z + .5 : e.z; c.hy = nest ? l.top + 2 : l.y + 4.5; }
+        else { c.hx = e.x; c.hy = e.y; c.hz = e.z; }
+      }
+    }
+    if (this.homes.size > 700) for (const [k, h] of this.homes) { if (!h.c.some(Boolean)) this.homes.delete(k); if (this.homes.size <= 500) break; }
+  },
+  // too far away: the animal is put aside, its home remembers where it stood
+  stow(c) { const h = this.homes.get(c.home.key); if (h) { h.c[c.hi] = null; h.st[c.hi] = [c.x, c.y, c.z, c.yaw, c.in ? 1 : 0, c.perch ? 1 : 0]; } },
   step(c, dt, p) {
-    const dpx = c.x - p.x, dpz = c.z - p.z, dp = Math.hypot(dpx, dpz);
+    const dpx = c.x - p.x, dpz = c.z - p.z, dp = Math.hypot(dpx, dpz), l = c.home;
+    if (c.in) {   // inside the burrow: comes out when it is quiet (and it is not time to sleep)
+      c.wait -= dt; if (c.wait <= 0 && dp > 15 && !(Walk.night && !FAUNA_NIGHT[c.it.id])) { c.in = false; c.wait = .4 + Math.random(); c.go = false; }
+      return;
+    }
     // shy ones run away from the player
-    if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') { const k = 34 / Math.max(1, dp); c.tx = c.x + dpx * k; c.tz = c.z + dpz * k; if (c.mv === 'fly') c.ty = c.y + 14; c.go = true; c.run = 1.8; c.stuck = 0; }
+    if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') {
+      // into the burrow if it is near and the player is not standing on it, otherwise simply away
+      if (l && FAUNA_HIDE[l.kind] && c.mv !== 'fly' && Math.hypot(c.x - c.hx, c.z - c.hz) < 45 && Math.hypot(p.x - c.hx, p.z - c.hz) > 9) this.goHome(c, 1.8);
+      else { const k = 34 / Math.max(1, dp); c.tx = c.x + dpx * k; c.tz = c.z + dpz * k; if (c.mv === 'fly') c.ty = c.y + 14; c.go = true; c.run = 1.8; c.stuck = 0; c.goHome = false; c.perch = false; }
+    }
     if (!c.go) { c.wait -= dt; if (c.wait <= 0) this.pickTarget(c, p); }
     let moving = false;
     if (c.go) {
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), v = c.sp * c.run;
       if (c.mv === 'fly') {
         const dy = c.ty - c.y, d3 = Math.hypot(d, dy);
-        if (d3 < 2) { c.go = false; c.wait = c.alt > 12 ? 0 : Math.random() * 1.2; }
+        if (d3 < 2) { c.go = false; c.wait = c.alt > 12 ? 0 : Math.random() * 1.2; if (c.goHome) this.arrive(c); }
         else {
           c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * (c.alt > 12 ? 2.2 : 6));
           const k = Math.min(d3, v * dt), hk = d / d3, nx = c.x + Math.sin(c.yaw) * k * hk, nz = c.z + Math.cos(c.yaw) * k * hk, ny = c.y + dy / d3 * k;
@@ -88,7 +169,7 @@ const Fauna = {
           else if (this.w.solid(Math.floor(nx), Math.floor(ny), Math.floor(nz)) || this.water(nx, ny, nz)) { c.ty = c.y + 10; c.y += dt * 8; if (++c.stuck > 40) { c.go = false; c.wait = .1; } }
           else { c.x = nx; c.y = ny; c.z = nz; moving = true; }
         }
-      } else if (d < .7) { c.go = false; c.wait = c.run > 1 ? .3 : 1.5 + Math.random() * 5; }
+      } else if (d < .7) { c.go = false; c.wait = c.run > 1 ? .3 : 1.5 + Math.random() * 5; if (c.goHome) this.arrive(c); }
       else {
         c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * 7);
         const k = Math.min(d, v * dt), nx = c.x + Math.sin(c.yaw) * k, nz = c.z + Math.cos(c.yaw) * k;
@@ -104,9 +185,9 @@ const Fauna = {
       }
     }
     if (!moving && c.mv !== 'fly' && c.mv !== 'swim') { const fy = this.foot(c, c.x, c.z); if (fy !== null && fy < c.y) c.y = Math.max(fy, c.y - dt * 22); }   // the floor was removed: fall
-    c.gait += ((moving || (c.mv === 'fly' && c.alt > 0) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
+    c.gait += ((moving || (c.mv === 'fly' && c.alt > 0 && !c.perch) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
-    if (c.mv === 'fly' && c.alt < 12) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
+    if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
   },
   // ---- wild ones: spawning around the player by biome ----
   tagAt(x, z) {
@@ -129,10 +210,13 @@ const Fauna = {
     for (let t = 0; t < 5 && !ok; t++) { const a = Math.random() * TAU, r = 50 + Math.random() * 65; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const fwd = Math.sin(p.yaw) * Math.cos(a) + Math.cos(p.yaw) * Math.sin(a); ok = this.loaded(x, z) && (fwd < .35 || r > 95); }
     if (!ok) return;
     const tag = this.tagAt(x, z); if (!tag) return;
-    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return m === 'fly' || (wet ? m === 'swim' : m !== 'swim'); });
+    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && (tag === 'town' || tag === 'desert' || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
     if (!list.length) return;
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
+    let same = 0; for (const c of this.list) if (c.it === it && !c.own) same++; if (same >= 5) return;   // no crowds of one species
+    // visitors and fairy-tale creatures stay a rare sight: a few of each category around the player at most
+    const kd = lifeOf(it); if ((kd === 'alien' || kd === 'magic') && this.list.reduce((k, c) => k + (!c.own && lifeOf(c.it) === kd ? 1 : 0), 0) >= 4) return;
     const mv = it.meta.animal.move, n = 1 + Math.floor(Math.random() * (FAUNA_GROUP[it.id] || 1));
     for (let i = 0; i < n && this.n < FAUNA_MAX; i++) {
       const sx = x + (i ? (Math.random() - .5) * 12 : 0), sz = z + (i ? (Math.random() - .5) * 12 : 0); if (!this.loaded(sx, sz)) continue;
@@ -148,12 +232,16 @@ const Fauna = {
     const w = this.w; if (!w || !w.inf) return;
     const ready = Lib.done && Lib.loaded >= Lib.total;
     if (this.pending && ready) { for (const s of this.pending) { const it = Lib.byId[s[0]]; if (it && it.state === 2 && it.meta.animal) this.make(it, s[1], s[2], s[3], s[4], s[5], true); } this.pending = null; }
-    let n = 0;
+    let n = 0; const wild = this.wild();
+    if (!wild && this.homes.size) this.homes.clear();
+    this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = 1; this.settle(p); }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const c = this.list[i], d = Math.hypot(c.x - p.x, c.z - p.z);
-      if (!c.own) { if (d > 185 || !this.loaded(c.x, c.z)) { this.list.splice(i, 1); continue; } n++; }
+      if (c.home) { if (d > Sim.R + 150 || !this.loaded(c.x, c.z)) { this.stow(c); this.list.splice(i, 1); continue; } }
+      else if (!c.own) { if (d > 185 || !this.loaded(c.x, c.z)) { this.list.splice(i, 1); continue; } n++; }
       else if (!this.loaded(c.x, c.z)) continue;
-      this.step(c, dt, p);
+      if (!Sim.live(c.x, c.z)) { c.frozen = true; continue; }   // outside the simulation radius: frozen until the player comes closer
+      c.frozen = false; this.step(c, dt, p);
     }
     this.n = n;
     this.spT -= dt;
@@ -165,7 +253,7 @@ const Fauna = {
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (d > 70 + c.rad * 45 || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
+      if (c.in || d > 70 + c.rad * 45 || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const M = c.inst.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop; M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
@@ -177,6 +265,7 @@ const Fauna = {
   pick(o, d, maxT) {
     let best = null, bt = maxT;
     for (const c of this.list) {
+      if (c.in) continue;
       const r = Math.max(c.rad, c.ht / 2) * .9 + .5, cx = c.x - o[0], cy = c.y + c.ht / 2 - o[1], cz = c.z - o[2], tc = cx * d[0] + cy * d[1] + cz * d[2];
       if (tc < 0 || tc - r > bt) continue;
       const q = cx * cx + cy * cy + cz * cz - tc * tc; if (q > r * r) continue;

@@ -101,7 +101,7 @@ function posed(a, inst, ang, t) {
 const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
   reset(w) { this.w = w; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
-  live(x, z) { const p = Walk.p; return typeof Sim !== 'undefined' && Sim.live ? Sim.live(x, z, 140) : Math.abs(x - p.x) < 220 && Math.abs(z - p.z) < 220; },
+  live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
   // the clock: with the automatic day 6 minutes are 7:00 → 21:00 and 3 minutes are the night; with the manual switch the day (or the night) repeats
   clock(dt) {
     const night = Walk.night, rate = night ? 10 / 180 : 14 / 360;

@@ -11,7 +11,7 @@ AERIAL="(()=>{const w=G.Walk.w; w.fogR=3200; S.at(w.lot.sx/2+46,128,-96,-0.22,-0
 STREET="(()=>{const w=G.Walk.w; S.at(w.meta.spawn.x-10,64,-18,0.18,0.14,0); G.Walk.night=true; return 1})()"
 # neighbours on errands and cars waiting at the zebra crossing (seed 20261129: shops at slots 1 and 2)
 STREETDAY="(()=>{G.Walk.night=false; G.Walk.w.fogR=3200; S.at(-44,76,-34,-0.62,-0.16,1); return 1})()"
-SPAWN="(()=>{const T=G.Town,p=G.Walk.p; for(const k of ['shop','stroll','visit','shop']) T.spawnPerson(p,k); return T.ppl.length})()"
+SPAWN="(()=>{const L=G.Life,T=G.Town; let i=0; for(const f of L.fams.values()) if(f.ready) for(const a of f.mem){ L.finish(a); L.plan(a, ['dogwalk','stroll','famwalk','shop'][i++%4]); } for(let k=0;k<400;k++) T.update(.05,G.Walk.p); return T.ppl.length})()"
 FALLS="(()=>{const w=G.Walk.w,f=w.T.home; G.Walk.night=false; S.at(f.x-46,f.base+34,f.z-74,0.55,0.12,1); return 1})()"
 
 # start screen: the first variant, then the seventh (another house type), the ground floor cut with room labels

@@ -91,13 +91,14 @@ const Town = {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
     // neighbours live their own lives (see Life); here is the list of those who can be seen
-    Life.update(dt, p); this.ppl = Life.vis;
+    if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
+    this.ppl = Life.vis;
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.abs(c.x - p.x) > 360) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     for (const c of this.cars) this.stepCar(c, dt, p);
     this.carT -= dt;
-    if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < (Walk.night ? 4 : 9)) this.spawnCar(p); }
+    if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(p); }
   },
   // a door opens when a neighbour walks through it
   near(x, z, y) { for (const c of this.ppl) if (Math.abs(c.x - x) < 6 && Math.abs(c.z - z) < 6 && Math.abs(c.y - y) < 6) return true; return false; },

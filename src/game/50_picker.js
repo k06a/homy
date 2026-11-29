@@ -44,18 +44,22 @@ const Picker = {
     const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
     const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
+    // the view distance of the world around is a setting of the start screen; both cameras share one far plane (one depth buffer)
+    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far;
     cam.update(asp); Render.sky(cam);
+    // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
+    const po = c.land ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
     const clipY = c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, L = c.land;
     // the world around the lot (the same seed as in the game): drawn by a camera raised by L.ly, because the lot sits that much higher in the world
     let cl = null;
     if (L) {
-      cl = c.camL || (c.camL = new Camera()); cl.fov = cam.fov; cl.eye = [cam.eye[0], cam.eye[1] + L.ly, cam.eye[2]]; cl.f = cam.f; cl.update(asp);
+      cl = c.camL || (c.camL = new Camera()); cl.fov = cam.fov; cl.far = far; cl.eye = [cam.eye[0], cam.eye[1] + L.ly, cam.eye[2]]; cl.f = cam.f; cl.update(asp);
       L.update(tx, ty + L.ly, tz, Math.max(3, budget));
       // everything taller than the ground between the camera and the lot is cut away (giant trees across the street would hide the house)
       c.lcut = [cl.eye[0], cl.eye[2], LG + 3, Math.max(0, R0 * cp - .5 * Math.hypot(w.sx, w.sz) - 6)];
-      Render.main(cl, { fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }); L.drawOpaque(cl);
+      Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }, po)); L.drawOpaque(cl);
     }
-    Render.main(cam, { fog: 0, clipY, light: c.cut ? null : w });
+    Render.main(cam, Object.assign({ fog: 0, clipY, light: c.cut ? null : w }, po));
     w.drawOpaque(cam);
     const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
     w.drawFurn(cam, 0, all);
@@ -65,7 +69,7 @@ const Picker = {
     Render.blend(true); w.drawTransp(cam);
     w.drawFurn(cam, 1, all);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
-    if (L) { Render.main(cl, { fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }); L.drawTransp(cl); }
+    if (L) { Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }, po)); L.drawTransp(cl); }
     Render.blend(false);
     for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;
