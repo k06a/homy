@@ -42,9 +42,9 @@ class Land {
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.lod3 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
-    // Three rings of detail. fogR (the "view distance" slider) is where the middle ring ends; the far ring reaches farK times further
-    // (the start-screen preview has no far ring). nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = this.opt.hole ? 1 : 1.5; this.nearR = 384;
+    // Two rings of detail. fogR (the "view distance" slider) is where the middle ring ends, in the fog of war. A far ring of
+    // third-level tiles would reach farK times further; it is switched off (farK = 1): the fog hides the distance instead. nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = 1; this.nearR = 384;
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
@@ -602,7 +602,7 @@ class Land {
   }
 
   farR() { return this.fogR * this.farK; }
-  midR() { return this.farK > 1 ? this.fogR : Math.min(R2, this.fogR + 400); }
+  midR() { return this.opt.hole ? Math.min(R2, this.fogR + 400) : this.fogR; }   // the start-screen preview keeps the coarse third level beyond R2
   // ---- loading around the player ----
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms) {
@@ -651,7 +651,7 @@ class Land {
     }
     if (!best || bd > 200) for (let k = -n3; k <= n3; k++) for (let i = -n3; i <= n3; i++) {
       const tx = L3x + i, tz = L3z + k, d = Math.hypot(tx * LOD3 + 256 - px, tz * LOD3 + 256 - pz);
-      if (d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
+      if ((this.farK > 1 || this.opt.hole) && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
     }
     if (best) {
       const k = ckey(best[0], best[1]);
