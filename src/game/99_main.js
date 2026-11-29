@@ -38,6 +38,10 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.op
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
+// ошибки — на экран, чтобы их было видно при тесте на планшете
+addEventListener('error', e => toast('⚠️ ' + (e.message || 'ошибка') + (e.lineno ? ' @' + e.lineno : ''), 6000));
+addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
+
 let lastT = now();
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;

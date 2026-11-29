@@ -165,7 +165,7 @@ const BlockPal = {
   close() { if (this.root) this.root.classList.add('hidden'); },
   open() {
     if (!this.root) {
-      this.root = el('<div id="bpal" class="px hidden"></div>'); Walk.hud.appendChild(this.root);
+      this.root = el('<div id="bpal" class="px scroll hidden"></div>'); Walk.hud.appendChild(this.root);
       this.root.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.mat != null) Build.blk.m = +b.dataset.mat; else if (b.dataset.col) Build.blk.c = b.dataset.col; else if (b.dataset.act === 'x') return this.close();

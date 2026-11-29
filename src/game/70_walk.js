@@ -3,8 +3,25 @@ const PW = .8, PH = 8.6, EYE = 8;   // полуширина, рост и выс�
 const REACH = 70;
 
 const Build = {
-  mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, undo: [], hit: null,
-  reset() { this.mode = 'look'; this.ghost = null; this.sel = null; this.undo = []; this.pick = false; },
+  mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, undo: [], hit: null, area: false, reg: null,
+  reset() { this.mode = 'look'; this.ghost = null; this.sel = null; this.undo = []; this.pick = false; this.reg = null; },
+  // область между двумя углами (с вытягиванием по высоте) → [x0,y0,z0,x1,y1,z1]
+  regBox() {
+    const r = this.reg; if (!r || !r.a) return null; const a = r.a, b = r.b || r.a;
+    let y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); if (r.ext > 0) y1 += r.ext; else y0 += r.ext;
+    return [Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2])];
+  },
+  regApply() {
+    const bx = this.regBox(), w = Walk.w; if (!bx) return;
+    const n = (bx[3] - bx[0] + 1) * (bx[4] - bx[1] + 1) * (bx[5] - bx[2] + 1); if (n > 60000) return toast('😅 Слишком большая область');
+    const id = this.mode === 'del' ? 0 : w.bid(this.blk.m, this.blk.c), cells = [];
+    for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) {
+      const cur = w.get(x, y, z);
+      if (this.mode === 'add') { if (!cur && !w.solid(x, y, z) && !Walk.overlaps(x, y, z, 1, 1, 1)) cells.push([x, y, z, id]); }
+      else if (cur) cells.push([x, y, z, id]);
+    }
+    const k = this.setBlocks(cells); this.reg = null; Walk.refreshActs(); toast(k ? '✅ Блоков: ' + k : 'Ничего не изменилось');
+  },
   push(u) { this.undo.push(u); if (this.undo.length > 300) this.undo.shift(); },
   setBlocks(cells) {
     const w = Walk.w, rec = [];
@@ -41,6 +58,11 @@ const Build = {
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
     if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast('💉 Блок взят'); } return; }
+    if (this.area) { // выбор области двумя тапами
+      const c = this.mode === 'add' ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : [hit.x, hit.y, hit.z];
+      if (!this.reg || this.reg.b) this.reg = { a: c, b: null, ext: 0 }; else this.reg.b = c;
+      Walk.refreshActs(); return;
+    }
     if (this.mode === 'add') {
       const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
       if (!w.inb(x, y, z) || w.solid(x, y, z)) return;
@@ -103,7 +125,7 @@ const Build = {
 };
 
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null,
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0,
   fov: store.get('fov', 84), sens: store.get('sens', 1),
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
@@ -200,6 +222,10 @@ const Walk = {
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast('💉 Тапни по блоку-образцу'); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
+      case 'area': B.area = !B.area; B.reg = null; this.refreshSub(); this.refreshActs(); if (B.area) toast('📐 Тапни два угла области'); break;
+      case 'r-ok': B.regApply(); break;
+      case 'r-x': B.reg = null; this.refreshActs(); break;
+      case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
@@ -218,7 +244,7 @@ const Walk = {
   setMode(m) {
     const B = Build;
     if (B.ghost && m !== 'place') { const g = B.ghost; B.ghost = null; if (g.moving) this.w.addInst(g.moving); }
-    B.mode = m; B.pick = false; if (m !== 'look') B.sel = null;
+    B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
     $$('#tools [data-mode]', this.hud).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     $('#cross', this.hud).className = m === 'look' ? '' : 'on';
     this.refreshSub(); this.refreshActs();
@@ -228,8 +254,9 @@ const Walk = {
     if (m === 'add' || m === 'paint') {
       const mu = MAT_UI.find(x => x[0] === B.blk.m) || MAT_UI[0];
       s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
-        (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣 Заливка</button>` : '');
-    } else s.innerHTML = '';
+        (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 Область</button>`;
+    } else if (m === 'del') s.innerHTML = `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 Область</button>`;
+    else s.innerHTML = '';
     $('#hint', this.hud).textContent = { look: '', add: '🧱 Тап — поставить блок', del: '⛏️ Тап — убрать блок', paint: '🎨 Тап — перекрасить', place: '🎯 Наведи и жми ✅ (тап — закрепить место)' }[m];
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
@@ -244,7 +271,24 @@ const Walk = {
     } else if (B.mode === 'look' && B.sel) {
       a.className = 'col';
       a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div><button class="btn" data-act="move">✋ Переставить</button><button class="btn" data-act="color">🎨 Цвета</button><button class="btn" data-act="copy">📋 Ещё такой</button><button class="btn red" data-act="del">🗑️ Убрать</button>`;
+    } else if (B.mode !== 'look' && B.area && B.reg) {
+      const bx = B.regBox(); a.className = 'col';
+      a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : ' · второй угол?'}</div><div class="row2"><button class="btn" data-act="r-u">🔼 выше</button><button class="btn" data-act="r-d">🔽 ниже</button></div>
+        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: 'Построить', del: 'Снести', paint: 'Покрасить' }[B.mode]}</button></div>`;
+    } else if (B.mode !== 'look') {
+      a.className = 'col';
+      a.innerHTML = `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-act="jump">⤴️</button>`;
     } else { a.className = 'col'; a.innerHTML = `<button class="btn big" data-act="jump">⤴️</button>`; }
+  },
+  roomHint() {
+    if (Build.mode !== 'look') return;
+    const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';
+    if (m.rooms) {
+      const f = Math.floor((p.y - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+      txt = '🌳 Сад';
+      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? ' · ' + (f + 1) + ' эт.' : ''); break; }
+    }
+    if (h.textContent !== txt) h.textContent = txt;
   },
   // пересечение игрока с областью клеток
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
@@ -280,6 +324,10 @@ const Walk = {
       if (p.vy < -90) p.vy = -90;
     }
     this.jumpQ = false;
+    // действие по прицелу: удержание кнопки повторяет его
+    if (k.act && Build.mode !== 'look' && Build.mode !== 'place') { this.actT -= dt; if (this.actT <= 0) { Build.tap(Build.hit); this.actT = .17; } } else this.actT = 0;
+    // подпись комнаты
+    this.roomT -= dt; if (this.roomT <= 0) { this.roomT = .3; this.roomHint(); }
     if (this.hitTest(p.x, p.y, p.z)) { // застряли (например, в только что поставленном блоке) — выталкиваем вверх
       for (let i = 1; i < 40; i++) if (!this.hitTest(p.x, Math.floor(p.y) + i, p.z)) { p.y = Math.floor(p.y) + i; break; }
     }
@@ -351,6 +399,8 @@ const Walk = {
       if (B.mode === 'add' && !B.pick) { const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz; Render.box(cam, x, y, z, 1, 1, 1, [c[0], c[1], c[2], .5]); Render.box(cam, x, y, z, 1, 1, 1, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
+    const rb = B.regBox();
+    if (rb) { const e = .03, c = B.mode === 'del' ? [1, .25, .2, .3] : B.mode === 'paint' ? [.3, .6, 1, .3] : [.3, 1, .4, .3]; Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, c); Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, [1, 1, 1, 1], 1); }
     if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }
     gl.enable(gl.CULL_FACE);
     Render.blend(false);
@@ -381,7 +431,7 @@ const Save = {
     for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]);
     if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
-    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1 }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
+    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
     if (!ok) toast('⚠️ Не удалось сохранить (мало места)');
   },
   resume() {
