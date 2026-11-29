@@ -197,7 +197,7 @@ const Walk = {
     const up = e => {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
-      else if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < 400) Build.tap(this.pick(e.clientX, e.clientY));
+      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY)); // короткий тап работает и в зоне джойстика
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });

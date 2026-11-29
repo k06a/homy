@@ -131,12 +131,12 @@ function furnishWorld(w, P) {
         const sk = wallAny(rm, 'sink_vanity', 'corner'); if (sk) atWall(rm, 'mirror_round', sk._k, 'exact', 7, sk._a); lamp(rm, 'ceiling_lamp');
       } else if (t === 'hall') {
         const cs = wallAny(rm, 'console_table', 'center'); if (cs) { atWall(rm, 'mirror_round', cs._k, 'center', 7, cs._a + 1); onTop(cs, 'vase_flowers', .2); }
-        wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
+        wallAny(rm, 'coat_rack', 'corner'); wallAny(rm, 'shoe_rack', 'center'); wallAny(rm, 'coat_hooks', 'center', 7); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
       } else if (t === 'office') {
         deskSet(rm); wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'globe', 'corner'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_lamp');
       } else if (t === 'play') {
-        wallAny(rm, 'tv_stand', 'center'); mid(rm, 'rug_round', 0); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, 'rocking_horse', 'corner'); wallAny(rm, 'teddy_bear', 'corner'); wallAny(rm, 'chess_table', 'center'); wallAny(rm, 'neon_sign', 'center', 8); lamp(rm, 'disco_ball');
-      } else if (t === 'gym') { wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'table_fan', 'corner'); wallAny(rm, 'plant', 'corner'); lamp(rm, 'spot_track'); }
+        wallAny(rm, 'tv_stand', 'center'); mid(rm, 'rug_round', 0); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, 'rocking_horse', 'corner'); wallAny(rm, 'teddy_bear', 'corner'); wallAny(rm, 'arcade_machine', 'corner'); wallAny(rm, 'toy_train', 'center'); wallAny(rm, 'chess_table', 'center'); wallAny(rm, 'neon_sign', 'center', 8); lamp(rm, 'disco_ball');
+      } else if (t === 'gym') { wallAny(rm, 'treadmill', 'center'); wallAny(rm, 'exercise_bike', 'center'); wallAny(rm, 'dumbbell_rack', 'center'); wallAny(rm, 'punching_bag', 'corner'); mid(rm, 'yoga_mat', 0); wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'table_fan', 'corner'); wallAny(rm, 'air_conditioner', 'center', 9); lamp(rm, 'spot_track'); }
       else if (t === 'wardrobe') { wallAny(rm, 'wardrobe_wide', 'center'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); wallAny(rm, 'pouf', 'center'); lamp(rm, 'ceiling_lamp'); }
       else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); lamp(rm, 'ceiling_lamp'); }
       else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
@@ -165,7 +165,7 @@ function furnishWorld(w, P) {
     const it = L(id); if (!it) return;
     for (let t = 0; t < 40; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = back ? R.int(oz + D + 6, w.sz - d[2] - 4) : R.int(4, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && add(it, x, GY, z, r)) return; }
   };
-  if (P.garden) for (const id of R.shuffle(['swing_set', 'fire_pit', 'sandbox', 'fountain', 'trampoline', 'picnic_table', 'slide', 'dog_house', 'pinwheel', 'garden_gnome', 'wheelbarrow', 'flag_pole', m.pool ? 'garden_gnome' : 'kiddie_pool']).slice(0, P.garden === 2 ? 9 : 4)) scatter(id, true);
+  if (P.garden) for (const id of R.shuffle(['swing_set', 'fire_pit', 'sandbox', 'fountain', 'trampoline', 'picnic_table', 'slide', 'dog_house', 'pinwheel', 'garden_gnome', 'wheelbarrow', 'flag_pole', 'hammock', 'well', 'bird_house', m.pool ? 'garden_gnome' : 'kiddie_pool']).slice(0, P.garden === 2 ? 11 : 5)) scatter(id, true);
   // у входа: фонари вдоль дорожки, вазоны у крыльца, почтовый ящик, велосипед
   const px = ox + plan.door.x + 2;
   g('garden_lantern', px - 6, oz - 9, 0); g('garden_lantern', px + 5, oz - 9, 0); g('street_lamp', px + 5, 5, 0); g('mailbox', px - 6, 3, 0);
