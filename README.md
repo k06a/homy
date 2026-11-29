@@ -36,7 +36,7 @@ Pick a house type, a location (street, river, lake, sea, cliff, forest or island
 | | |
 |---|---|
 | ![House options and a live preview](docs/screens/ipad-1-start.png) | ![Browsing the variants](docs/screens/ipad-2-picker.png) |
-| Options with emoji, 🎲 shuffle, a world seed 🌱 and a live house in its world | 🔄 regenerates the variants; the house can be rotated, zoomed and cut floor by floor |
+| Options with emoji, 🎲 shuffle, a world seed 🌱 and a live house in its world | 🎲 next to the seed gives new variants; the house can be rotated, zoomed and cut floor by floor |
 | ![First-person living room](docs/screens/ipad-3-living.png) | ![Catalog and colour editor](docs/screens/ipad-4-catalog.png) |
 | Walking through the house in first person | The catalog: colours and materials of every part of an item |
 | ![Placing an item on the grid](docs/screens/ipad-5-place.png) | ![The endless world](docs/screens/ipad-6-world.png) |
@@ -78,7 +78,7 @@ Pick a house type, a location (street, river, lake, sea, cliff, forest or island
 - **Minimap.** A round top-down map in the corner turns with you and shows the house, the lot, the street, water and everything you have built; an arrow on its rim always points home and the distance is shown below. Tap it to change the scale (21 / 42 / 83 m). It costs almost nothing: no extra render pass, just a 128×128 bitmap sampled a few hundred texels per frame from blocks already in memory and moved with a CSS transform.
 - **VR mode.** The 🥽 button shows up wherever some VR path works. With WebXR (Quest, Vision Pro, Android Chrome) it opens an `immersive-vr` session: left stick walks, right stick turns in 30° steps, the trigger acts, A / X toggles flying. iPhone and iPad have no WebXR, so there the gyroscope turns the view (a window into the world), and on a phone a second tap splits the screen into two lens-corrected eyes for a Cardboard-style viewer: tap to act, hold to walk where you look, double tap to fly. The scene is simply drawn once per eye into the same low resolution target (`src/game/76_vr.js`).
 - **Flying.** Fly over the world with 🪽; the flying speed has its own setting in the ☰ menu, up to ×16.
-- **Light.** Daylight comes in through windows and openings, lamps from the catalog light up the rooms, and day and night switch with a button or cycle on their own.
+- **Light.** Daylight comes in through windows and openings, lamps from the catalog light up the rooms, and day and night cycle on their own, and the 🌙 button skips to the next nightfall or morning.
 - **Wind.** Variable, with gusts and lulls: it sways tree crowns, grass and flowers, sends waves across meadows and drives clouds across the sky. You can hear it, and its strength is set in the menu.
 - **Saves.** Several worlds are kept in the browser, and reloading the page brings you back to the same spot. A world can be exported to a file and imported back.
 - **Two interface languages:** English and Russian.

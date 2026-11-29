@@ -299,7 +299,7 @@ const VR = {
     const B = Build, C = this.ctl;
     if (hit & 1) this.ctx();
     if (hit & 4) { B.undoLast(); this.flash('↩️'); }
-    if (hit & 8) { Walk.night = !Walk.night; Walk.syncButtons(); this.flash(Walk.night ? '🌙' : '🌞'); }
+    if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
     if (hit & (4 << 8)) Walk.jumpQ = true;
     if (hit & (8 << 8)) { Walk.act('fly'); this.flash(p.fly ? '🪽' : '🚶'); }
