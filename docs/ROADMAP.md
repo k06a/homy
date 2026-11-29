@@ -461,7 +461,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 `Delight ★★★★ · Effort M · Lane: Settle + Land · Needs: K9, K8`
 
 323. Fountains with real water jets and several designs
-324. A playground: slide, swings, seesaw, climbing frame, carousel
+324. A playground: slide, swings, seesaw, climbing frame, carousel ✅ v70 (sandbox, swing, slide in parks and kindergartens)
 325. A bandstand
 326. A pond with ducks and a small island
 327. Flower beds laid out in patterns
@@ -519,9 +519,9 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 21. Kids' world / Детский мир
 `Delight ★★★★ · Effort M · Lane: Life + Shop · Needs: K4, K5`
 
-370. A school building with a yard and a bell
+370. A school building with a yard and a bell ✅ v70 (building, yard, classrooms)
 371. Kids walk or ride to school in the morning and come home in the afternoon
-372. A kindergarten with a sandbox and tiny chairs
+372. A kindergarten with a sandbox and tiny chairs ✅ v70 (sandbox, play room, cots)
 373. Break time: the school yard fills with running kids
 374. Ball games in the yard: football, dodgeball
 375. Kids on scooters, bikes and roller skates
@@ -727,14 +727,14 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 32. Public buildings / Общественные здания
 `Delight ★★★★ · Effort L · Lane: Settle + Shop · Needs: K4`
 
-530. Hospital with an ambulance bay
-531. Fire station with engines behind big doors
-532. Police station
-533. Library with reading rooms
+530. Hospital with an ambulance bay ✅ v70 (building, wards, parking; ambulance pending)
+531. Fire station with engines behind big doors ✅ v70 (gates and bays; engines pending)
+532. Police station ✅ v70 (duty desk, office, cell)
+533. Library with reading rooms ✅ v70
 534. Museum with exhibits (dinosaur skeleton, paintings)
 535. Theatre and concert hall
 536. Stadium with stands
-537. Town hall with a balcony and flags
+537. Town hall with a balcony and flags ✅ v70 (clock tower and columns)
 538. Hotel with a doorman
 539. Covered market hall
 540. Zoo with enclosures for the existing species
