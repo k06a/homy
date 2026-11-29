@@ -232,3 +232,9 @@ body.clean #ver,body.clean #upd{display:none!important}
 .msec:first-child{margin-top:0}
 .mrng{flex:1.4;min-width:110px;accent-color:#feae34;height:28px}
 .mrow b[data-rv]{min-width:64px;font-size:13px}
+
+/* VR: the stereo overlay takes every touch (tap — act, hold — walk); the HUD is hidden while two eyes are drawn */
+#vro{position:absolute;inset:0;z-index:80;touch-action:none}
+#vrx{position:absolute;left:50%;bottom:calc(6px + var(--sab));transform:translateX(-50%);opacity:.55}
+#vrh{position:absolute;left:50%;top:calc(10px + var(--sat));transform:translateX(-50%);width:min(520px,86vw);padding:8px 12px;background:rgba(24,20,37,.9);border:3px solid var(--line);font-size:13px;text-align:center;pointer-events:none}
+body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none!important}

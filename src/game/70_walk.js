@@ -483,12 +483,13 @@ const Walk = {
   },
   draw(t, dt) {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
+    VR.sync(p);   // VR: the head turns the player before they move
     this.update(dt); Anim.tick(t);
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
     cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0;
-    cam.update(asp); Render.sky(cam);
+    cam.update(asp);
     if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
@@ -498,6 +499,14 @@ const Walk = {
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
     const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf && this.planet;
+    // one view, or one per eye in VR
+    if (VR.two) VR.draw(cam, c => this.scene(c, t, hit)); else { Render.sky(cam); this.scene(cam, t, hit); }
+    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
+    Minimap.tick(w, p);
+  },
+  // the world as seen by one camera (called once per eye in VR)
+  scene(cam, t, hit) {
+    const w = this.w, B = Build, ro = this.ro;
     Render.main(cam, ro);
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);   // all static furniture in a few batches
@@ -529,7 +538,5 @@ const Walk = {
     if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }
     gl.enable(gl.CULL_FACE);
     Render.blend(false);
-    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
-    Minimap.tick(w, p);
   },
 };
