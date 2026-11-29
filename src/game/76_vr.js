@@ -204,12 +204,14 @@ const VR = {
   // the low resolution picture follows the headset's framebuffer
   // (it may change size on the fly); how fine its pixels are follows the frame rate
   size() {
-    const L = this.layer, t = Render.tgt, px = Render.pixel * this.QPX[this.q];
+    // the finest levels may ask for more pixels than a render target should have (a Vision Pro layer is 10174×4081): 12 million at most
+    const L = this.layer, t = Render.tgt, kMin = Math.ceil(Math.sqrt(L.framebufferWidth * L.framebufferHeight / 12e6));
+    const px = Math.min(Render.pixel * this.QPX[this.q], Math.min(L.framebufferWidth, L.framebufferHeight) / kMin);
     if (!t || t.w !== L.framebufferWidth || t.h !== L.framebufferHeight || t.px !== px) Render.tgt = { w: L.framebufferWidth, h: L.framebufferHeight, px };
   },
-  QPX: [1.6, 2, 2.6, 3.3, 4.2],   // game pixels across the short side of the headset's picture, in units of the flat screen's setting
+  QPX: [1.6, 2, 2.6, 3.3, 4.2, 6.8, 13.6],   // game pixels across the short side of the headset's picture, in units of the flat screen's setting
   // The frame rate comes first, the pixels get as fine as it allows. Every second is one measurement. The first one only settles, the second
-  // (with the coarsest pixels) shows what the headset can do. Then: two seconds in a row at 93% of the best rate or more — one step finer;
+  // (with the coarsest pixels) shows what the headset can do. Then: a second at 93% of the best rate or more — one step finer;
   // two in a row below 85% — one step coarser, and that finer level stays closed for a while (30 s, twice as long after every new failure).
   // The second right after a change is not counted: a new render target makes a hitch of its own
   pace() {
@@ -223,7 +225,7 @@ const VR = {
     if (fps < F.max * .85) { F.good = 0; F.bad++; } else { F.bad = 0; F.good = fps >= F.max * .93 ? F.good + 1 : 0; }
     if (F.cap < this.QPX.length - 1 && t > F.capT) F.cap++;   // time to try the closed level again
     if (F.bad >= 2 && this.q > 0) { F.cap = this.q - 1; F.capT = t + F.wait; F.wait *= 2; this.q--; F.bad = 0; F.skip = true; if (D) D.downs = (D.downs || 0) + 1; }
-    else if (F.good >= 2 && this.q < F.cap) { this.q++; F.good = 0; F.skip = true; }
+    else if (F.good >= 1 && this.q < F.cap) { this.q++; F.good = 0; F.skip = true; }
   },
   xrPose() {
     this.views = null; const xf = this.xf; if (!xf || !this.space) return;
@@ -587,7 +589,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
   toLayer(rt) {
     const L = this.layer, D = this.dbg; if (!L || !this.session) return;
     const log = D && D.frames++ < 3, chk = tag => { if (log) { const er = gl.getError(); if (er && !D.gl) D.gl = tag + ' 0x' + er.toString(16); } };   // the first frames leave a trace for the report shown after leaving VR
-    chk('scene');
+    chk('scene'); if (D) { D.rw = rt.w; D.rh = rt.h; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, L.framebuffer); gl.viewport(0, 0, L.framebufferWidth, L.framebufferHeight);
     const u = this.program(); chk('bind');
     gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); chk('clear');
@@ -614,7 +616,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
   // after leaving VR: a short technical line (it stays in the ☰ menu too), so a problem seen only inside a headset can be reported
   report() {
     const D = this.dbg; if (!D) return;
-    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${tr(' · качество ', ' · quality ')}${D.q || 0}/${this.QPX.length - 1} (max ${D.qmax || 0}, ↓${D.downs || 0}) · fps ${D.fps || '?'}/${D.fmax || '?'}${D.err ? ' · ⚠️ ' + D.err : ''}`;
+    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'}${D.rw ? ' … ' + D.rw + '×' + D.rh : ''} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${tr(' · качество ', ' · quality ')}${D.q || 0}/${this.QPX.length - 1} (max ${D.qmax || 0}, ↓${D.downs || 0}) · fps ${D.fps || '?'}/${D.fmax || '?'}${D.err ? ' · ⚠️ ' + D.err : ''}`;
     toast(txt, D.err || D.frames < 30 ? 15000 : 6000);
   },
 };
