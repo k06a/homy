@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  87: {
+    ru: ['Если графика не запустилась, вместо пустого экрана игра показывает сообщение и кнопку перезагрузки', 'Перед перезагрузкой при обновлении игра освобождает графическую память вкладки'],
+    en: ['If the graphics fail to start, the game shows a message and a reload button instead of an empty screen', 'Before the reload on update the game frees the graphics memory of the tab'],
+  },
   86: {
     ru: ['На пожар теперь выезжает настоящая пожарная машина: красная, с лестницей, синими маячками и сиреной. Она выезжает из пожарной части ближайшего города, приезжает к горящим деревьям к обещанному времени, стоит рядом, пока расчёт тушит огонь, и возвращается обратно',
       'Пожарная машина твёрдая, как остальной транспорт: в неё можно сесть и на ней можно прокатиться. Она появилась и в каталоге сада',
