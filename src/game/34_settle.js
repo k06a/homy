@@ -52,7 +52,7 @@ const Settle = {
   cell(T, gx, gz) {
     const M = T._stm || (T._stm = new Map()), k = (gx + 32768) * 65536 + (gz + 32768);
     let c = M.get(k);
-    if (!c) { c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T._std = 1; M.set(k, c); }
+    if (!c) { const q = T.q; T.q = 0; c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T.q = q; T._std = 1; M.set(k, c); }   // cached: always computed at full detail, whatever scale asked first
     return c;
   },
   at(T, x, z) { const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._stl; if (!c || c.gx !== gx || c.gz !== gz) c = T._stl = this.cell(T, gx, gz); return c.s; },

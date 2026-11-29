@@ -11,8 +11,9 @@ function vnoise(x, z, s) {
   const a = hash2(xi, zi, s), b = hash2(xi + 1, zi, s), c = hash2(xi, zi + 1, s), d = hash2(xi + 1, zi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
-function fbm(x, z, s, oct) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { sum += a * vnoise(x, z, s + i * 17); n += a; a *= .5; x *= 2.03; z *= 2.03; } return sum / n; }
-function ridged(x, z, s, oct) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { const v = 1 - Math.abs(2 * vnoise(x, z, s + i * 17) - 1); sum += a * v * v; n += a; a *= .5; x *= 2.1; z *= 2.1; } return sum / n; }
+// keep — how many octaves are really computed (see Terr.oc); the rest contribute their mean, so the level of the relief does not shift
+function fbm(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { sum += a * (i >= keep ? .5 : vnoise(x, z, s + i * 17)); n += a; a *= .5; x *= 2.03; z *= 2.03; } return sum / n; }
+function ridged(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { if (i >= keep) { sum += a / 3; n += a; a *= .5; continue; } const v = 1 - Math.abs(2 * vnoise(x, z, s + i * 17) - 1); sum += a * v * v; n += a; a *= .5; x *= 2.1; z *= 2.1; } return sum / n; }
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
 // the road in front of the lot: along the x axis, endless. The home lot: x ∈ [0, lx), z ∈ [0, lz); the facade faces −z.
@@ -63,7 +64,7 @@ class Terr {
     this.pop = (.45 + v(12) * 1.1) * (this.town > 1 ? 1.3 : 1);   // how lively the street is (see Town)
     this.n0 = -(this.town > 1 ? 4 : 1) - Math.floor(v(14) * 4); this.n1 = (this.town > 1 ? 6 : 3) + Math.floor(v(15) * 4);   // the row of houses near home: from lot n0 to lot n1
     this.dens = this.town > 1 ? .8 + v(13) * .2 : .5 + v(13) * .5;   // share of the lots near home that are built up
-    this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
+    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
@@ -71,6 +72,10 @@ class Terr {
     const z1 = this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     this.walk = z1 ? { x: this.bx, z0: lz, z1: Math.round(z1), head: this.site !== 'river' } : null;
   }
+  // Hierarchical generation: the same function of the seed serves every scale. q is the sampling step of the caller (0 — full detail);
+  // an octave whose wavelength is shorter than two steps cannot be represented at that scale, so coarse levels skip it
+  // (cheaper and no aliasing), and finer levels add it back. With q = 0 nothing changes.
+  oc(scale, oct, mul) { if (!this.q) return oct; let k = 0; for (let w = scale; k < oct && w >= 2 * this.q; w /= mul) k++; return k; }
   bump(x, z, cx, cz, r) { const t = clamp(1 - Math.hypot(x - cx, z - cz) / r, 0, 1); return t * t * (3 - 2 * t); }
   // the climate (temperature, humidity and two "special" noises) changes slowly: computed on a sparse grid and interpolated
   cnode(gx, gz) {
@@ -108,17 +113,17 @@ class Terr {
   river(x) { const k = this.kx(x); return lerp(this.lz + 74, SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
   // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
-    const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4), st = this.site;
-    let h = LG + (e - this.wet) * this.amp + (fbm(x / 64, z / 64, s + 7, 3) - .5) * 8;
+    const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4, this.oc(700, 4, 2.03)), st = this.site;
+    let h = LG + (e - this.wet) * this.amp + (fbm(x / 64, z / 64, s + 7, 3, this.oc(64, 3, 2.03)) - .5) * 8;
     // random mountains start some distance away from the house; nearby there is only the "home" mountain
     let m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3)) * sstep(500, 1100, Math.hypot(x - this.lx / 2, z - this.lz / 2)); m = Math.max(m, this.bump(x, z, this.mx, this.mz, 560));
     this.biome(x, z);
-    if (this.sw > 0) h = lerp(h, WL + .6 + (fbm(x / 36, z / 36, s + 57, 2) - .5) * 7, this.sw * .9 * (1 - m));                 // swamp: flat, right at the water
-    if (this.ds > 0) h += this.ds * (ridged(x / 120, z / 120, s + 56, 2) * 14 + Math.max(0, WL + 3 - h) * .8);                 // desert: dunes and almost no water
-    if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4) * 290);
+    if (this.sw > 0) h = lerp(h, WL + .6 + (fbm(x / 36, z / 36, s + 57, 2, this.oc(36, 2, 2.03)) - .5) * 7, this.sw * .9 * (1 - m));                 // swamp: flat, right at the water
+    if (this.ds > 0) h += this.ds * (ridged(x / 120, z / 120, s + 56, 2, this.oc(120, 2, 2.1)) * 14 + Math.max(0, WL + 3 - h) * .8);                 // desert: dunes and almost no water
+    if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4, this.oc(420, 4, 2.1)) * 290);
     const fb = this.bump(x, z, this.fx, this.fz, this.fr);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
-    let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3));
+    let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3, this.oc(800, 3, 2.03))); f = Math.max(f, Math.min(1, fb * 3));
     if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
     this.m = m; this.f = f; this.sand = 0; this.sea = 0;
@@ -163,7 +168,7 @@ class Terr {
     let x, z;
     if (home) { const st = this.site; x = Math.round(this.cliff ? this.mx + 16 : this.mx - this.ms * (st === 'sea' ? 150 : 250)); z = Math.round(this.cliff ? this.lz + 150 : this.mz - (st === 'sea' ? 250 : 330)); }
     else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
-    const base = Math.max(WL, Math.round(this.nat(x, z)));
+    const q = this.q; this.q = 0; const base = Math.max(WL, Math.round(this.nat(x, z))); this.q = q;   // cached: always at full detail
     w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
     this.falls.set(key, w); return w;
   }
