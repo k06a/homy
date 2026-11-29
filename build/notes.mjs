@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  55: {
+    ru: ['VR в шлеме: на Apple Vision Pro глаза больше не видят разные увеличенные куски картинки, каждый глаз получает свой кадр целиком'],
+    en: ['VR in a headset: on Apple Vision Pro the eyes no longer see different magnified pieces of the picture, each eye gets its whole frame'],
+  },
   54: {
     ru: ['В городах, городках и деревнях открылись магазины: 23 вида, у каждого своя вывеска с картинкой над улицей',
       'Супермаркеты: ряды полок с товарами, холодильники вдоль стен, морозильные лари, ящики с овощами и фруктами, кассы с лентами; перед входом стоянка с разметкой',
