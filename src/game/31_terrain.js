@@ -181,10 +181,16 @@ class Terr {
     let ck = 1, wl = WL0; this.crk = 0;
     if (this.cliff) {
       const d = z - this.cedge(x); if (d < 7 && h > LG + 1) h = lerp(LG + 1, h, sstep(8, 60, -d));   // a hill never towers over the edge
-      ck = d > 0 ? sstep(0, 7, d) * this.near(x) * (1 - sstep(1500, 2300, d)) : 0;
+      // the face is sheer, its edge is ragged, and in places a ledge runs part of the way down
+      let cf = 0;
+      if (d > -3) {
+        const dj = d + (vnoise(x / 13, z / 13, s + 82) - .5) * 4, a = 3 + 6 * vnoise(x / 31, 7.7, s + 84);
+        cf = dj <= 0 ? 0 : vnoise(x / 70, 3.3, s + 83) < .45 ? sstep(0, 4, dj) : dj < 2 ? dj * .2 : dj < 2 + a ? .4 : dj < 4 + a ? .4 + (dj - 2 - a) * .3 : 1;
+      }
+      ck = cf * this.near(x) * (1 - sstep(1500, 2300, d));
       if (ck > 0) {
         let lo = WLB + 8 + (h - LG) * .4; if (st === 'river') lo = lerp(lo, Math.max(h, WL0 + 3), sstep(190, 330, d));
-        h = lerp(h, lo, ck); if (d < 13) this.crk = 1;
+        h = lerp(h, lo, ck); if (d < 17) this.crk = 1;
         if (ck > .5) wl = WLB;
         const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim;
       }
@@ -210,6 +216,8 @@ class Terr {
       if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x) * (this.rs ? 1 : ck) * (this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1);
         const t = lerp(h, d < 20 ? wl - .5 - 7 * (1 - k * k) : wl - .5 + (d - 20) * .07, mk); if (st === 'river') h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > wl - 9) this.sand = 1; }
     }
+    // the water of the world never reaches the cliff edge (it would hang there as a wall): the last metres before the edge stay dry
+    if (this.cliff && wl === WL0 && h < WL0 + 3) { const d = z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * this.near(x)); }
     return h;
   }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
