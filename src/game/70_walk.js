@@ -159,7 +159,7 @@ const Walk = {
     const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙'; $('[data-act=tp]', h).classList.toggle('on', !!this.tp);
   },
   exit() {
-    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
+    if (this.ride) Drive.exit(true); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -239,7 +239,7 @@ const Walk = {
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
-      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp' }[e.code]; if (m) this.act(m);
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyG: 'ride' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
       if (e.code === 'Space') e.preventDefault();
     });
@@ -253,7 +253,8 @@ const Walk = {
       case 'undo': B.undoLast(); break;
       case 'night': this.night = !this.night; b.textContent = this.night ? '🌞' : '🌙'; break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
-      case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'ride': Drive.toggle(); break;
+      case 'fly': if (this.ride) Drive.exit(true); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'tp': this.tp = this.tp ? 0 : 1; store.set('tp', this.tp); this.syncButtons(); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); toast(this.tp ? (VR.two ? tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR') : tr('🎥 Вид со стороны', '🎥 Third person view')) : tr('👤 Вид из глаз', '👤 First person view'), 1500); break;
       case 'm-me': store.set('me', (Math.random() * 0x7fffffff) | 0); this.me = null; break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
@@ -281,7 +282,7 @@ const Walk = {
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
-      case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
+      case 'm-home': { if (this.ride) Drive.exit(true); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
       default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); }
@@ -378,8 +379,8 @@ const Walk = {
         <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Paint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
-      a.innerHTML = `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
-    } else { a.className = 'col'; a.innerHTML = `<button class="btn big" data-hold="jump">⤴️</button>`; }
+      a.innerHTML = Drive.btn() + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
+    } else { a.className = 'col'; a.innerHTML = Drive.btn() + `<button class="btn big" data-hold="jump">⤴️</button>`; }
   },
   roomHint() {
     if (Build.mode !== 'look') return;
@@ -400,6 +401,7 @@ const Walk = {
   // does the player intersect a box of cells
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
   hitTest(x, y, z) {
+    if (this.ride) return false;   // seated in a vehicle: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
@@ -413,7 +415,7 @@ const Walk = {
     p.mant = (p.mant || 0) + up; p.x = x; p.z = z; p.y = t; if (p.vy < 0) p.vy = 0;
   },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
-  shift(d) { const n = Math.max(1, Math.ceil(Math.abs(d) / .4)), x0 = this.p.x; for (let i = 0; i < n; i++) this.moveStep(d / n, 0, 0); if (this.tpL) this.tpL[0] += this.p.x - x0; },   // being carried is not walking: the body keeps still
+  shift(dx, dz) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz || 0)) / .4)), p = this.p, x0 = p.x, z0 = p.z; for (let i = 0; i < n; i++) this.moveStep(dx / n, 0, (dz || 0) / n); if (this.tpL) { this.tpL[0] += p.x - x0; this.tpL[1] += p.z - z0; } },   // being carried is not walking: the body keeps still
   moveStep(dx, dy, dz) {
     const p = this.p;
     if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else this.mantle(nx, p.z); }
@@ -428,7 +430,8 @@ const Walk = {
     const p = this.p, k = this.keys, w = this.w;
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
-    const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
     // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace
     const sp = (p.fly ? 26 * this.fspd : 17 * this.spd) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
