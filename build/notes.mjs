@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  83: {
+    ru: ['Качество теперь подстраивается само под частоту кадров на любом устройстве: в настройках одна ручка «Держать FPS», ползунки дальности и чёткости убраны',
+      'Пока fps держится, игра сама увеличивает дальность точных вокселей (до 45 м вместо 13–25), дальность вида (до 1 км) и чёткость; если кадры проседают, отступает на шаг и какое-то время не пробует снова',
+      'Детали догружаются вглубь плитка за плиткой, сначала туда, куда вы смотрите',
+      'Вдали деревья сложены из нескольких кубов, а не из одного, у маленьких деревьев есть стволы',
+      'Пропали светлые щели под ступенями рельефа на среднем расстоянии'],
+    en: ['Quality now adapts to the frame rate by itself on any device: one setting, "Hold FPS", replaces the view distance and sharpness sliders',
+      'While the frame rate holds, the game extends exact voxels (up to 45 m instead of 13–25), the view distance (up to 1 km) and the sharpness; when frames drop it steps back and does not try again for a while',
+      'Detail loads outwards tile by tile, first where you look',
+      'Far trees are made of several cubes instead of one, small trees have trunks',
+      'The light slits under terrain steps at medium distance are gone'],
+  },
   82: {
     ru: ['Жители реагируют на происшествия: заметив пожар, аварию или кражу, одни убегают, другие останавливаются посмотреть с безопасного расстояния, а ближайший взрослый достаёт телефон и вызывает пожарных, полицию или скорую', 'Реакция зависит от человека: дети и осторожные убегают, любопытные подходят ближе, пожарные, полицейские и врачи спешат на помощь. Один и тот же человек всегда ведёт себя одинаково', 'Лесной пожар виден издалека: его замечают и жители городка, и соседи по вашей улице, и кто-то из них вызывает пожарную бригаду', 'На диковины (пришельца, НЛО, единорога) собираются поглазеть, от медведя, волка и дракона на улице разбегаются и зовут полицию; на гудок машины оборачиваются', 'Когда всё закончилось, каждый возвращается к своему дню; в карточке жителя видно, чем он занят прямо сейчас'],
     en: ['Residents react to trouble: seeing a fire, a crash or a theft, some run away, others stop to watch from a safe distance, and the nearest grown-up takes out a phone and calls the fire brigade, the police or an ambulance', 'The reaction depends on the person: children and the careful run, the curious come closer, firefighters, police officers and doctors hurry to help. The same person always behaves the same way', 'A forest fire is seen from afar: both the townsfolk and the neighbours of your street notice it, and one of them calls the fire brigade', 'People gather to stare at wonders (an alien, a UFO, a unicorn), scatter from a bear, a wolf or a dragon in the street and call the police; they turn their heads at a car horn', 'When it is over, everybody goes back to their day; the card of a resident shows what they are busy with right now'],

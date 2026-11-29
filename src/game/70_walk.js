@@ -313,7 +313,7 @@ const Walk = {
     switch (k) {
       case 'fog': return Math.round(this.w.fogR / 5) + tr(' м', ' m');
       case 'fov': return Math.round(this.fov) + '°';
-      case 'px': return Render.pixel;
+      case 'fps': return Quality.min ? Quality.min + '' : tr('авто', 'auto') + ' ' + Math.round(Quality.target());
       case 'sens': return this.sens.toFixed(1);
       case 'spd': return '×' + this.spd;
       case 'fsp': return '×' + this.fspd;
@@ -326,7 +326,7 @@ const Walk = {
     switch (k) {
       case 'fog': this.w.fogR = v; if (fin) { store.set('fog', v); Save.touch(); } break;
       case 'fov': this.fov = v; if (fin) store.set('fov', v); break;
-      case 'px': Render.pixel = v; if (fin) store.set('pixel', v); break;
+      case 'fps': Quality.min = Quality.stops()[v] || 0; Quality.cap = 9; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fpsmin', Quality.min); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'spd': this.spd = v; if (fin) store.set('spd', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
@@ -346,8 +346,7 @@ const Walk = {
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
     // four sections: what I see, how I move, the world itself, the app. In each: sliders first, then switches, then actions
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
-      (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', FOG_MIN, FOG_MAX, 50, this.w.fogR) : '') +
-      sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
+      sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       (this.tp ? `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me" title="${tr('Другой персонаж', 'Another character')}">🎲</button></div>` : '') +   // third person itself is the 🎥 button of the HUD
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
@@ -555,8 +554,8 @@ const Walk = {
     cam.update(asp);
     // The near ring ends where a cell of the next, coarser level (16 cells = 3.2 m) shrinks to about 8 screen pixels:
     // r = cell / (8 · angle of one pixel). So it follows the field of view, the sharpness setting and the screen.
-    if (w.inf) w.nearR = clamp(16 / (8 * 2 * Math.tan(cam.fov / 2) / Render.rt.h), 256, 512);
-    if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) w.nearR = clamp(16 / (8 * 2 * Math.tan(cam.fov / 2) / Render.rt.h), 256, 512) + Quality.cur()[3];   // a fast device pushes the 3.2 m cubes further away
+    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
