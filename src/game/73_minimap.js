@@ -12,7 +12,7 @@ const Minimap = {
   lx: NaN, lz: NaN, lyaw: NaN, lday: -1, ltxt: '', lhome: -1,
   build() {
     const r = this.root = el(`<button id="mm" data-act="mm"><span class="mmw"><span class="mmc"><canvas width="${MM_S}" height="${MM_S}"></canvas><i class="mmh">🏠</i></span><i class="mma"></i><i class="mmp"></i></span><b class="mmd"></b></button>`);
-    $('#tr', Walk.hud).prepend(r);
+    $('#tl', Walk.hud).prepend(r);
     this.cv = $('canvas', r); this.ctx = this.cv.getContext('2d'); this.img = this.ctx.createImageData(MM_S, MM_S); this.out = new Uint32Array(this.img.data.buffer);
     this.arrow = $('.mma', r); this.mark = $('.mmh', r); this.dist = $('.mmd', r);
     // texels in the order of their distance from the centre: the map fills from the player outwards
