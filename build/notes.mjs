@@ -3,13 +3,12 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   52: {
-<<<<<<< HEAD
-    ru: ['Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен'],
-    en: ['Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls'],
-=======
     ru: ['Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок', 'У дома теперь в основном соседи, магазины попадаются редко'],
     en: ['Neighbours\' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes', 'Near home there are mostly neighbours now, shops are rare'],
->>>>>>> origin/main
+  },
+  OURS: {
+    ru: ['Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен'],
+    en: ['Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls'],
   },
   51: {
     ru: ['Кнопка 🚗 рядом с любым транспортом (клавиша G): подойдите к двери водителя, чтобы сесть за руль, или к другой двери, чтобы ехать пассажиром', 'Тот, кто сидел на вашем месте, пересаживается на ближайшее свободное; если пересесть некуда, сесть не получится. Когда вы выходите, все возвращаются на свои места, а водитель сам выруливает обратно на дорогу и едет по своим делам', 'Водитель автобуса уступает руль и садится к пассажирам; велосипедист и всадник пересаживаются назад', 'За рулём джойстик работает как газ, тормоз и руль. Ехать можно куда угодно: машина сама тормозит перед стенами, заборами, водой, людьми и животными, не переворачивается и не попадает в аварии', 'Можно ездить на своей машине из гаража и на велосипеде со двора: где выйдете, там они и останутся', 'Пассажиры вскрикивают и поднимают руки на резких поворотах, торможении и кочках, а прохожие возмущаются, если ехать прямо на них'],
