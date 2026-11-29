@@ -101,6 +101,19 @@ body.clean #news{display:none!important}
 #tl>*{pointer-events:auto}
 #hint{font-size:14px;text-shadow:1px 1px 0 #000,0 0 6px #000;pointer-events:none!important}
 #tr{position:absolute;right:calc(8px + var(--sar));top:calc(8px + var(--sat));display:flex;gap:8px}
+/* minimap: sits in the top-right row to the left of the buttons, on a portrait screen under them */
+#tr{align-items:flex-start;pointer-events:none!important}
+#tr>*{pointer-events:auto}
+#mm{--mm:124px;order:-1;padding:0;border:0;background:none;font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;margin-right:6px;cursor:pointer;touch-action:manipulation}
+.mmw{position:relative;display:block;width:var(--mm);height:var(--mm)}
+.mmc{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:#12131f;border:3px solid var(--line);box-shadow:0 0 0 2px rgba(255,255,255,.4),0 5px 0 rgba(0,0,0,.3);transform:translateZ(0)}
+.mmc canvas{position:absolute;left:50%;top:50%;width:128px;height:128px;transform-origin:0 0;image-rendering:pixelated;will-change:transform}
+.mmh{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;font:normal 13px/18px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+.mmp{position:absolute;left:50%;top:50%;width:0;height:0;margin:-8px -6px;border:6px solid transparent;border-top:0;border-bottom:14px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000)}
+.mma{position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px -8px;border:8px solid transparent;border-top:0;border-bottom:12px solid var(--acc);filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+.mmd{font-size:13px;white-space:nowrap;text-shadow:1px 1px 0 #000,0 0 6px #000}
+@media (max-width:560px),(max-height:560px){#mm{--mm:100px}}
+@media (orientation:portrait){#mm{position:absolute;right:0;top:100%;margin:10px 0 0}}
 #vert{position:absolute;right:calc(8px + var(--sar));top:42%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
 #vert .btn{width:60px;height:60px;font-size:24px}
 #bottom{position:absolute;left:50%;bottom:calc(8px + var(--sab));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none!important}
