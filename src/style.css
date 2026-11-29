@@ -200,7 +200,7 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt.wide{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0}
   .opt.wide .lab{flex-basis:auto}
   .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
-  .opt.wide .ctl{flex-wrap:nowrap}
+  .opt.wide .ctl{flex-wrap:nowrap;align-self:stretch}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
   .btn.big{font-size:16px;padding:8px 14px;min-height:42px}
