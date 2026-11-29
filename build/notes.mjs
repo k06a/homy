@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  98: {
+    ru: ['На телефоне кнопка прыжка больше не закрывает нижний ряд: она сама поднимается над ним. Вместе с ней поднимаются кнопка действия, «За руль» и панель расстановки мебели',
+      'Нижний ряд на узком экране переносится на вторую строку и больше не уходит за края',
+      'Кнопки полёта 🔼 🔽 сами уступают место соседним кнопкам, а подсказка у ☰ не заезжает под кнопки справа'],
+    en: ['On a phone the jump button no longer covers the bottom row: it rises above it by itself. The action button, Drive and the furniture placing pad rise with it',
+      'On a narrow screen the bottom row wraps to a second line and no longer runs off the edges',
+      'The fly buttons 🔼 🔽 make way for their neighbours, and the hint next to ☰ no longer slips under the buttons on the right'],
+  },
   97: {
     ru: ['У причала за садом теперь стоит настоящая вёсельная лодка: подойдите к борту, сядьте на вёсла и гребите джойстиком куда хватит воды', 'Лодка остаётся там, где вы её оставили, и после перезагрузки тоже; камыши ей не мешают, а берег, сваи, камни и паром останавливают', 'Лодка есть везде, где мостки выходят на воду: на острове, у озера, реки и моря. С острова с паромом на ней можно уплыть и ночью'],
     en: ['A real rowing boat is now moored at the jetty behind the garden: step up to its side, take the oars and row with the joystick wherever the water reaches', 'The boat stays where you leave it, after a reload too; reeds do not stop it, the shore, piles, rocks and the ferry do', 'There is a boat wherever the boardwalk reaches the water: on an island, by a lake, a river and the sea. From a ferry island it takes you across at night as well'],
