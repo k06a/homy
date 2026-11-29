@@ -42,7 +42,7 @@ function furnishWorld(w, P) {
   };
   const add = (it, x, y, z, r, vo, h) => {
     if (!it || !w.canPlace(it, x, y, z, r, 0, h)) return null;
-    const ins = x > ox && x < ox + W && z > oz && z < oz + D, i = makeInst(it, x, y, z, r, ins ? themed(it) : null, vo, h);
+    const ins = (x > ox && x < ox + W && z > oz && z < oz + D) || (plan.wings || []).some(g => x > ox + g.x0 && x < ox + g.x1 && z > oz + g.z0 && z < oz + g.z1), i = makeInst(it, x, y, z, r, ins ? themed(it) : null, vo, h);
     i.inside = it.id.slice(0, 4) !== 'door' && ins; w.addInst(i); return i;
   };
   for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);

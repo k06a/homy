@@ -116,6 +116,7 @@ const UIStart = {
     const d = this.demo; if (!d) return; this.regenT = 0; if (d.world) d.world.free();
     const v = d.v, seed = this.seed(), PP = this.PP = Object.assign({}, P);
     if (!Array.isArray(PP.site)) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]];   // "random": the seed picks one location
+    PP.wings = 1;   // the house shape (wings) comes from the seed
     PP.cabin = PP.floors ? 0 : 1; if (PP.cabin) { PP.floors = 1; PP.garage = 0; }
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
