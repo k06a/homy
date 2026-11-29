@@ -3,7 +3,7 @@ function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
   const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
-  const add = (it, x, y, z, r, vo) => { if (!it || !w.canPlace(it, x, y, z, r, 0)) return null; const i = makeInst(it, x, y, z, r, null, vo); w.addInst(i); return i; };
+  const add = (it, x, y, z, r, vo) => { if (!it || !w.canPlace(it, x, y, z, r, 0)) return null; const i = makeInst(it, x, y, z, r, null, vo); i.inside = it.id !== 'door' && x > ox && x < ox + W && z > oz && z < oz + D; w.addInst(i); return i; };
   for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);
   if (!P.furnish) return;
   // зоны перед дверями не занимаем: временно помечаем их в сетке занятости

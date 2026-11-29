@@ -1,6 +1,6 @@
 // ---------- выбор дома: несколько 3D-моделей, каждую можно крутить и зумить пальцами ----------
 const Picker = {
-  root: null, cards: [], queue: [],
+  root: null, cards: [], queue: [], vis: [],
   open() {
     Game.state = 'pick';
     if (!this.root) {
@@ -85,11 +85,13 @@ const Picker = {
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
     cam.update(asp); Render.sky(cam);
     Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
-    w.drawOpaque();
-    for (const inst of w.insts) if (inst) drawInst(inst, 0);
+    w.drawOpaque(cam);
+    const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
+    for (const inst of w.insts) if (inst && (all || !inst.inside)) { const d = instDims(inst.it, inst.r); if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) drawInst(inst, 0);
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
-    Render.blend(true); w.drawTransp();
-    for (const inst of w.insts) if (inst) drawInst(inst, 1);
+    Render.blend(true); w.drawTransp(cam);
+    for (const inst of vis) drawInst(inst, 1);
     Render.blend(false);
     for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;
