@@ -1,5 +1,5 @@
 import { item } from '../dsl.mjs';
-import { wheelPair } from './70_garden.mjs';
+import { wheelPair, carDoors } from './70_garden.mjs';
 
 // Street life: cars that drive along the street (they can also be placed in the garden) and the neighbours (cat: 'town',
 // not in the catalog: the engine walks them around the street, see src/game/74_town.js).
@@ -30,6 +30,7 @@ item('car_mini', { name: 'Малолитражка', cat: 'garden', emoji: '🚙
   m.box(6, 15, 30, 20, 4, 6, 6); m.box(6, 15, 18, 20, 4, 6, 6); m.box(6, 19, 18, 20, 5, 2, 6, 5);   // seats
   for (const z of [12, 47]) for (const x0 of [0, 27]) m.del(x0, 4, z - 7, 5, 9, 14);
   for (const z of [12, 47]) wheelPair(m, z, 6, 5.9, [[0, 0], [28, 31]], 4, 2, 3);
+  carDoors(m, [[0, 0, 6, 6, 24, 28, 39, (x, y, z, s) => s !== 6]]);
 });
 // a boxy family van, two-tone
 item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [38, 42, 80], slots: [['Кузов', '#f2c14e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal']] }, m => {
@@ -52,6 +53,7 @@ item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [3
   for (const x of [1, 36]) { m.box(x, 14, 4, 1, 1, 60, 8, 5); m.box(x, 8, 30, 1, 1, 3, 3); }   // trim line and door handles
   for (const z of [14, 64]) for (const x0 of [1, 32]) m.del(x0, 4, z - 8, 5, 11, 16);
   for (const z of [14, 64]) wheelPair(m, z, 7, 6.9, [[0, 0], [33, 37]], 5, 2, 3);
+  carDoors(m, [[0, 1, 4, 6, 36, 46, 62, (x, y, z) => y > 14 || z < 56], [1, 1, 4, 6, 36, 24, 43]]);
 });
 
 // a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
@@ -69,6 +71,7 @@ item('car_fire', { name: 'Пожарная машина', cat: 'garden', emoji: 
   m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
   for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
   for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3);
+  carDoors(m, [[0, 1, 3, 16, 33, 78, 95]]);
 });
 
 // a pickup truck: a two-seat cab and an open bed to ride in
@@ -95,6 +98,7 @@ item('car_pickup', { name: 'Пикап', cat: 'garden', emoji: '🛻', size: [36
   for (const z of [16, 70]) for (const x0 of [1, 30]) m.del(x0, 4, z - 7, 5, 9, 14);
   for (const x of [3, 30]) m.box(x, 10, 8, 3, 4, 16, 8, 3);   // wheel housings inside the bed
   for (const z of [16, 70]) wheelPair(m, z, 6, 5.9, [[0, 0], [32, 35]], 4, 2, 3);
+  carDoors(m, [[0, 1, 3, 6, 26, 47, 62]]);
 });
 // a city bus: rows of seats behind big windows, two doors on the kerb side
 item('car_bus', { name: 'Автобус', cat: 'garden', emoji: '🚌', size: [40, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
@@ -286,4 +290,20 @@ item('surfer_lie', { name: 'Серфер гребёт', cat: 'town', emoji: '�
   surfHead(m, 4, 27);
   // the arms paddle in turn (walk: only while moving)
   for (const [x, ph] of [[2, 0], [10, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, 4, 25], amp: .8, period: 1.1, walk: 1, ph }, () => { m.box(x, 1, 24, 2, 4, 2, 2); m.box(x, 0, 24, 2, 1, 3, 0); });
+});
+
+// ---------- the ferry ----------
+// A flat cable ferry (see 77_ferry.js): a deck 20 voxels above the keel (exactly the level of the quays), bulwarks along the sides, both ends open,
+// a canopy with the wheel at the starboard side where the ferryman stands, a bench along the port side. It looks along +z and never turns around.
+item('ferry', { name: 'Паром', cat: 'town', emoji: '⛴️', size: [88, 60, 192], slots: [['Корпус', '#f4f1ea', 'metal'], ['Палуба', '#a9743f', 'wood'], ['Полоса', '#d8443c', 'plain'], ['Навес', '#3a5fa8', 'metal'], ['Фонарь', '#ffe9a8', 'glow'], ['Железо', '#2a2a30', 'metal']] }, m => {
+  m.shell(0, 0, 0, 88, 20, 192, 0, 4, 2); m.box(0, 4, 0, 88, 4, 192, 2); m.box(2, 4, 2, 84, 4, 188, 0); m.box(0, 4, 0, 88, 4, 2, 2); m.box(0, 4, 190, 88, 4, 2, 2);   // hull with a red waterline
+  m.fn(0, 19, 0, 88, 1, 192, (i, j, k) => [1, i % 8 === 0 ? 2 : 3 + ((i >> 3) + (k >> 5)) % 2]);                                                                // deck planks
+  m.box(0, 19, 0, 88, 1, 4, 5); m.box(0, 19, 188, 88, 1, 4, 5);                                                                                                   // iron lips of the ramps
+  for (const x of [0, 84]) { m.box(x, 20, 12, 4, 12, 168, 0); m.box(x, 32, 12, 4, 2, 168, 2); for (const z of [12, 176]) m.box(x, 20, z, 4, 16, 4, 5); }         // bulwarks with posts at the ends
+  m.box(4, 20, 50, 7, 7, 92, 1, 3); m.box(4, 27, 50, 2, 6, 92, 1, 2);                                                                                             // the bench
+  for (const [x, z] of [[62, 78], [80, 78], [62, 110], [80, 110]]) m.box(x, 20, z, 4, 36, 4, 5);                                                                  // the canopy on four posts
+  m.box(58, 56, 74, 30, 3, 44, 3); m.box(60, 59, 76, 26, 1, 40, 3, 5); m.box(70, 52, 92, 6, 4, 6, 4);
+  m.box(68, 20, 104, 10, 12, 4, 0, 3); m.box(66, 30, 103, 14, 2, 6, 5);                                                                                           // the console
+  m.part({ t: 'swing', axis: 'z', p: [73, 36, 102], amp: .5, period: 3.2 }, () => { m.box(69, 35, 101, 9, 2, 1, 1, 2); m.box(72, 32, 101, 2, 9, 1, 1, 2); });     // the wheel
+  for (const z of [30, 160]) { m.box(84, 22, z, 1, 8, 8, 2); m.box(84, 24, z + 2, 1, 4, 4, 0); }                                                                  // life rings on the inside
 });

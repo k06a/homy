@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  95: {
+    ru: ['Посадка в транспорт и выход теперь без рывка: дверь открывается, вы залезаете внутрь с того места, где стояли, и дверь закрывается. Вид плавно переходит от ходьбы к вождению, а всё вокруг остаётся на своих местах',
+      'У легковой, малолитражки, минивэна, пикапа и пожарной машины открываются двери: своя у каждого места',
+      'Водитель, который уступает вам руль, пересаживается на соседнее сиденье на ваших глазах, а из полной машины выходит и ждёт рядом',
+      'Если нажать «Выйти» на ходу, машина сначала затормозит, а потом откроется дверь'],
+    en: ['Getting into a vehicle and out of it is seamless now: the door swings open, you climb in from where you stood, and the door shuts. The view glides from walking to driving and everything around stays where it was',
+      'The car, the mini, the van, the pickup and the fire engine have doors that open, one for every seat',
+      'The driver who lets you take the wheel slides over to the next seat in front of you, and from a full car steps out and waits beside it',
+      'Press “Get out” while rolling and the vehicle brakes first, then the door opens'],
+  },
+  94: {
+    ru: ['На части островов вместо моста теперь ходит паром: у острова и на берегу каменные причалы, палуба вровень с ними, так что на паром просто заходят пешком и едут стоя', 'Паром ходит по расписанию с 6:00 до 21:00: с берега в 6:45, 9:45, 12:45, 15:45 и 18:45, с острова в 8:15, 11:15, 14:15, 17:15 и 20:15; ночью стоит у берега. У причала подсказка говорит, когда ближайший рейс, а тап по парому показывает всё расписание', 'Паромщиков двое, они работают посменно и живут в доме у причала: один стоит у штурвала, другой дома, перед сменой и после неё каждый идёт пешком между домом и паромом', 'Улица на берегу кончается у причала разворотной площадкой: автобус из города делает на ней круг и уезжает обратно, машины разворачиваются'],
+    en: ['On some islands a ferry now sails instead of the bridge: stone quays at the island and on the shore, the deck level with them, so you simply walk aboard and ride standing', 'The ferry runs on a timetable from 6:00 to 21:00: from the shore at 6:45, 9:45, 12:45, 15:45 and 18:45, from the island at 8:15, 11:15, 14:15, 17:15 and 20:15; at night it is moored at the shore. A hint at the quay tells when the next one leaves, and a tap on the ferry shows the whole timetable', 'There are two ferrymen, they work in shifts and live in the house by the quay: one stands at the wheel, the other is at home, and before and after a shift each walks between the house and the ferry', 'The street on the shore ends at the quay in a turning place: the bus from town makes a loop there and drives back, cars turn around'],
+  },
   93: {
     ru: ['Соседи по вашей улице тоже пугаются: увидев чудовище, пожар или аварию, дети и осторожные бросают дела, бегут домой и пережидают там, а потом возвращаются к тому, чем занимались. Остальные останавливаются посмотреть, ближайший звонит в службу'],
     en: ['The neighbours of your street get frightened too: seeing a monster, a fire or a crash, children and the careful drop what they are doing, run home and wait there, then go back to what they were busy with. The others stop to look, the nearest one phones the service'],

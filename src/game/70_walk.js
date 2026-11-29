@@ -581,7 +581,7 @@ const Walk = {
     Who.tick(dt, p);   // the card of a resident and the camera that follows them (79_who.js)
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const pt = this.tpOn() && this.ride ? Math.max(-1.5, p.pitch - .28) : p.pitch, cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
+    const pt = this.tpOn() && this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch, cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0; Render.fogD = w.inf ? w.farR() : 0;
@@ -635,12 +635,12 @@ const Walk = {
     if (VR.two) this.tpD = 0;
     this.body = false;
     if (!on && this.tpD <= 0) return;
-    const want = !on ? 0 : v ? 12 + (v.len || 12) * .8 : 17, up = v ? 3.5 : 2.6;
+    const sit = v ? Drive.sit : 0, want = !on ? 0 : 17 + (12 + (v ? v.len || 12 : 12) * .8 - 17) * sit, up = 2.6 + .9 * sit;   // getting in and out the camera glides between the two views
     // the pivot: over the head (over the roof of the vehicle), lowered under a ceiling
     const P = this.tpP, k = clamp(Math.max(this.tpD, on ? 1 : 0) / 5, 0, 1);
-    if (v && on) { P[0] = v.x; P[1] = v.y + (v.ht || 8); P[2] = v.z; } else { P[0] = e[0]; P[1] = e[1]; P[2] = e[2]; }
+    if (v && on) { P[0] = e[0] + (v.x - e[0]) * sit; P[1] = e[1] + (v.y + (v.ht || 8) - e[1]) * sit; P[2] = e[2] + (v.z - e[2]) * sit; } else { P[0] = e[0]; P[1] = e[1]; P[2] = e[2]; }
     P[0] = e[0] + (P[0] - e[0]) * k; P[1] = e[1] + (P[1] - e[1]) * k; P[2] = e[2] + (P[2] - e[2]) * k;
-    const top = v && on ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, 0);
+    const top = v && on && sit > .5 ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, 0);
     P[1] += (top ? Math.max(0, Math.min(up, top.t - .6)) : up) * k;
     // right and up of the view (the camera matrices are not built yet)
     let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
