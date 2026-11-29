@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  80: {
+  81: {
     ru: ['Настройки причёсаны. Смена дня и ночи теперь идёт всегда, выключателя в меню больше нет: кнопка 🌙 перематывает время к ближайшему вечеру, 🌞 к утру',
       'Меню ☰ стало короче: подсказка по управлению сложена под кнопку ❓ Справка',
       'Экран создания мира: разделы «🌍 Мир» и «👀 Вид» называются и устроены так же, как в меню игры, существа переехали в «Мир»',
@@ -11,6 +11,10 @@ export const NOTES = {
       'The ☰ menu got shorter: the controls reminder is folded under the ❓ Help button',
       'World creation screen: the "🌍 World" and "👀 View" sections are named and built like the ones in the game menu, creatures moved to "World"',
       'The 🔄 button under the house is gone: 🎲 next to the seed gives new variants'],
+  },
+  80: {
+    ru: ['Улица, которая кончается тупиком или кольцом, больше не обрывает движение: машины, велосипедисты, всадники и повозки сбавляют скорость у конца улицы, разворачиваются и едут обратно по встречной полосе'],
+    en: ['A street that ends in a turning circle or a ring no longer cuts the traffic off: cars, cyclists, riders and wagons slow down at the end of the street, turn around and drive back in the other lane'],
   },
   79: {
     ru: ['Обновление больше не уводит на адрес с номером версии: страница просто перезагружается на том же адресе', 'Перед перезагрузкой игра проверяет, что новая версия уже выложена; если ещё нет, она скажет об этом и ничего не перезагрузит'],

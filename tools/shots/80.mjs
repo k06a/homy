@@ -1,16 +1,13 @@
-// the tidied settings: the ☰ menu of the game and the world creation screen
-import { TOWN } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// lane traffic turns around where the street ends (a turning circle or a ring)
+import { game, TOWN } from './lib.mjs';
+const CAM = `const W=G.Walk,p=W.p,T=G.Town,rc=W.w.T.rdc,put=()=>{p.x=rc.x-rc.side*26; p.z=-58; p.y=88; p.vy=0;};`;
+const turn = (kind, secs) => `(()=>{${CAM} for(const c of T.cars.slice()) if(c.mode==='lane'||c.mode==='park') T.cars.splice(T.cars.indexOf(c),1);
+  const c=T.spawnCar(p,{seed:7,kind:'${kind}',x:rc.x-rc.side*60,z:-13.5,y:64,yaw:0,v:10,mode:0}); c.dir=rc.side; c.z=c.dir>0?-13.5:-27.5; c.yaw=c.dir*Math.PI/2; c.mode='lane';
+  for(let i=0;i<1800&&c.mode!=='back';i++){W.update(1/60);put();} for(let i=0;i<60*${secs};i++){W.update(1/60);put();} c.mode='park'; c.v=0; return c.mode})()`;
 export default {
-  start: ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(TOWN)}); G.UIStart.setSeed(20261129); 1`, HIDE, 'wait:25000'],
+  start: [...game({ ...TOWN, road: 'dead' }, 20261129), `(()=>{${CAM} W.night=false; p.fly=true; put(); p.yaw=0; p.pitch=-.62; return W.w.T.rdk})()`, 'wait:25000'],
   shots: [
-    { name: 'create-top', title: 'World creation: the seed has the only 🎲 for new variants, the 🔄 button under the house is gone', steps: [] },
-    { name: 'create-world-view', title: 'World creation: the 🌍 World and 👀 View sections are named and built like the ones in the ☰ menu of the game', steps: [
-      `document.querySelector('.opts').scrollTop = 99999; 1`, 'wait:1500'] },
-    { name: 'menu', title: 'The ☰ menu: no minimap, third person and day and night switches; the help text is folded under ❓', steps: [
-      'G.Game.play(); 1', 'wait:12000', `G.Walk.act('menu'); 1`, 'wait:4000'] },
-    { name: 'menu-help', title: '❓ Help unfolds the controls reminder', steps: [`G.Walk.act('m-help'); 1`, 'wait:2000'] },
-    { name: 'night-button', title: 'Day and night always cycle; 🌙 skips to the next nightfall (and 🌞 to the morning)', steps: [
-      `G.Walk.act('menu'); G.Walk.act('night'); 1`, 'wait:9000'] },
+    { name: 'dead-end-u-turn', title: 'A car turns around where the street ends in a turning circle', steps: [turn('car', 1.5), 'wait:2500'] },
+    { name: 'dead-end-wagon', title: 'A horse wagon does the same', steps: [turn('wagon', 1.6), 'wait:2500'] },
   ],
 };
