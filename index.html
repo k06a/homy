@@ -151,13 +151,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .hrow{display:flex;align-items:center;gap:8px}
 .hrow h1{flex:1;min-width:0}
 .lang{display:flex;gap:4px}
+
+/* режим без интерфейса: остаётся только полупрозрачная кнопка 👁️ (джойстик и обзор работают) */
+#hud.clean>:not(#look):not(#tr){display:none!important}
+#hud.clean #tr>:not([data-act=clean]){display:none}
+#hud.clean #tr [data-act=clean]{opacity:.28}
+body.clean #ver,body.clean #upd{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":21,"t":1795960224123};
+const BUILD={"n":22,"t":1795960336596};
 const MANIFEST=[["sofa3","Диван","living","🛋️",468,"Sofa"],["armchair","Кресло","living","💺",428,"Armchair"],["coffee_table","Журнальный столик","living","☕",360,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",440,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",372,"Bookcase"],["rug","Ковёр","living","🟥",320,"Rug"],["sofa2","Диван двухместный","living","🛋️",560,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",604,"Corner sofa"],["pouf","Пуф","living","🟤",388,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",360,"Floor cushion"],["piano_stool","Банкетка","living","🪑",356,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",504,"Rocking chair"],["side_table","Приставной столик","living","🪵",400,"Side table"],["console_table","Консоль","living","🪵",392,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",456,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",440,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",648,"Display cabinet"],["fireplace","Камин","living","🔥",712,"Fireplace"],["piano","Пианино","living","🎹",512,"Piano"],["record_player","Проигрыватель пластинок","living","💿",632,"Record player"],["tv_wall","Телевизор настенный","living","📺",408,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",480,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",364,"Runner rug"],["curtains","Шторы","living","🪟",484,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",716,"Grandfather clock"],["aquarium","Аквариум","living","🐠",760,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",504,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",444,"Coat hooks"],["shoe_rack","Обувница","living","👟",412,"Shoe rack"],["doormat","Придверный коврик","living","🟫",328,"Doormat"],["radiator","Батарея","living","♨️",320,"Radiator"],["air_conditioner","Кондиционер","living","❄️",464,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",552,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",616,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",472,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",500,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",600,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",520,"Double bed"],["nightstand","Тумбочка","bed","🗄️",320,"Nightstand"],["wardrobe","Шкаф","bed","🚪",412,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",504,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",756,"Bunk bed"],["crib","Детская кроватка","bed","🍼",656,"Crib"],["dresser","Комод","bed","🗄️",400,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",636,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",316,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",492,"Toy box"],["desk","Письменный стол","bed","📝",432,"Desk"],["office_chair","Офисное кресло","bed","💺",476,"Office chair"],["computer","Компьютер","bed","🖥️",388,"Computer"],["vanity","Туалетный столик","bed","💄",548,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",420,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",484,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",556,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",404,"Dining table"],["chair","Стул","kitchen","🪑",328,"Chair"],["counter","Кухонная тумба","kitchen","🧰",404,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",364,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",416,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",496,"Sink cabinet"],["stove","Плита","kitchen","🍳",476,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",448,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",476,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",340,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",496,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",408,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",300,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",512,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",352,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",376,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",424,"High chair"],["microwave","Микроволновка","kitchen","📦",384,"Microwave"],["kettle","Чайник","kitchen","🫖",332,"Kettle"],["toaster","Тостер","kitchen","🍞",332,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",416,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",332,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",436,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",396,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",360,"Trash bin"],["toilet","Унитаз","bath","🚽",336,"Toilet"],["bathtub","Ванна","bath","🛁",372,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",464,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",540,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",632,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",384,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",436,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",328,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",452,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",324,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",408,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",460,"Ceiling fan"],["floor_lamp","Торшер","light","💡",348,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",372,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",456,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",400,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",540,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",396,"Lava lamp"],["candle","Свеча","light","🕯️",412,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",364,"Garden lantern"],["wall_sconce","Бра","light","🕯️",316,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",376,"Neon sign"],["garland","Гирлянда","light","🎊",576,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",432,"Pendant light"],["spot_track","Трековые споты","light","🔦",352,"Track spotlights"],["chandelier","Люстра большая","light","✨",640,"Chandelier"],["disco_ball","Диско-шар","light","🔮",572,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",528,"Wall clock"],["led_clock","Электронные часы","decor","⏰",576,"Digital clock"],["plant","Фикус в горшке","decor","🪴",580,"Potted ficus"],["painting","Картина","decor","🖼️",392,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",472,"Vase of flowers"],["cactus","Кактус","decor","🌵",396,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",532,"Hanging planter"],["books_stack","Стопка книг","decor","📚",384,"Stack of books"],["globe","Глобус","decor","🌍",528,"Globe"],["trophy","Кубок","decor","🏆",328,"Trophy"],["gift_boxes","Подарки","decor","🎁",416,"Gifts"],["chess_table","Шахматный столик","decor","♟️",456,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",500,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",496,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",364,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",464,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",692,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",508,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",540,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",472,"Teddy bear"],["cat","Кот","decor","🐈",444,"Cat"],["dog","Пёс","decor","🐕",532,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1224,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",704,"Toy train set"],["bench","Скамейка","garden","🪑",360,"Bench"],["lounger","Шезлонг","garden","🏖️",376,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",468,"Garden table"],["garden_chair","Садовый стул","garden","🪑",360,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",452,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1340,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",744,"BBQ grill"],["fire_pit","Костровище","garden","🔥",684,"Fire pit"],["swing_set","Качели","garden","🎠",728,"Swing set"],["slide","Горка","garden","🎢",576,"Slide"],["sandbox","Песочница","garden","🏖️",608,"Sandbox"],["trampoline","Батут","garden","🤸",812,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",800,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",552,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",452,"Garden gnome"],["fountain","Фонтан","garden","⛲",812,"Fountain"],["mailbox","Почтовый ящик","garden","📬",392,"Mailbox"],["dog_house","Собачья будка","garden","🐶",580,"Dog house"],["wheelbarrow","Тачка","garden","🛒",464,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",440,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",416,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",628,"Bush"],["hedge","Живая изгородь","garden","🌲",416,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",320,"Fence"],["gate","Калитка","garden","🚪",424,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",416,"Street lamp"],["bicycle","Велосипед","garden","🚲",552,"Bicycle"],["car","Автомобиль","garden","🚗",1360,"Car"],["pool_float","Надувной круг","garden","🍩",420,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",880,"Kiddie pool"],["hammock","Гамак","garden","🌴",652,"Hammock"],["well","Колодец","garden","🪣",880,"Well"],["bird_house","Скворечник","garden","🐦",480,"Birdhouse"],["door","Дверь","struct","🚪",448,"Door"],["door_glass","Дверь стеклянная","struct","🚪",512,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",604,"Double door"],["window","Окно","struct","🪟",356,"Window"],["window_wide","Окно широкое","struct","🪟",408,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",472,"Window with shutters"],["steps","Ступеньки","struct","🪜",344,"Steps"],["stairs","Лестница на этаж","struct","🪜",576,"Staircase"],["ladder","Приставная лестница","struct","🪜",376,"Ladder"],["column","Колонна","struct","🏛️",392,"Column"],["railing","Перила","struct","🚧",312,"Railing"]];
 
 // ---- 00_util.js ----
@@ -1720,12 +1726,12 @@ const Picker = {
     w.drawOpaque(cam);
     const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
     w.drawFurn(cam, 0, all);
-    for (const inst of w.insts) if (inst && inst.it.model.anim && (all || !inst.inside)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) drawInstAnim(inst, 0);
+    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim) && (all || !inst.inside)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
     Render.blend(true); w.drawTransp(cam);
     w.drawFurn(cam, 1, all);
-    for (const inst of vis) if (inst.it.model.animT) drawInstAnim(inst, 1);
+    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     Render.blend(false);
     for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;
@@ -1818,11 +1824,18 @@ function decodeItem(it, raw) {
   it.thumb = Thumb.render(it, null, 72);
 }
 
-// габариты в клетках с учётом поворота (r = 0..3 по 90° вокруг вертикали)
-function instDims(it, r) { const m = it.model; return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
+// габариты в клетках с учётом поворота: r = 0..3 по 90° вокруг вертикали, h = 1 — ещё +45° (габарит — квадрат, в который вписан повёрнутый предмет)
+const R45 = Math.SQRT1_2;
+function instDims(it, r, h) { const m = it.model; if (h) { const n = Math.ceil((m.cw + m.cd) * R45); return [n, m.ch, n]; } return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
 // матрица: воксели модели → мир (клетки)
-function instMatrix(M, it, x, y, z, r, vo) {
+function instMatrix(M, it, x, y, z, r, vo, h) {
   const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;
+  if (h) { // r·90° + 45° вокруг центра габарита
+    const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((m.cw + m.cd) * R45);
+    M[0] = c / 4; M[2] = s / 4; M[8] = -s / 4; M[10] = c / 4;
+    M[12] = x + n / 2 - (c * m.cw - s * m.cd) / 2; M[14] = z + n / 2 - (s * m.cw + c * m.cd) / 2;
+    return M;
+  }
   if (r === 0) { M[0] = .25; M[10] = .25; M[12] = x; M[14] = z; }
   else if (r === 1) { M[2] = .25; M[8] = -.25; M[12] = x + m.cd; M[14] = z; }
   else if (r === 2) { M[0] = -.25; M[10] = -.25; M[12] = x + m.cw; M[14] = z + m.cd; }
@@ -1830,22 +1843,33 @@ function instMatrix(M, it, x, y, z, r, vo) {
   return M;
 }
 // обход занятых клеток с учётом поворота
-function maskCells(it, r, fn) {
+function maskCells(it, r, fn, h) {
   const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = m.mask;
+  if (h) { // для 45°: обратным поворотом находим, какая клетка модели попадает в центр каждой клетки габарита
+    const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((cw + cd) * R45);
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+      const px = i + .5 - n / 2, pz = k + .5 - n / 2, si = Math.floor(c * px + s * pz + cw / 2), sk = Math.floor(-s * px + c * pz + cd / 2);
+      if (si < 0 || sk < 0 || si >= cw || sk >= cd) continue;
+      for (let j = 0; j < ch; j++) if (mk[(j * cd + sk) * cw + si]) fn(i, j, k);
+    }
+    return;
+  }
   for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
     if (!mk[(j * cd + k) * cw + i]) continue;
     if (r === 0) fn(i, j, k); else if (r === 1) fn(cd - 1 - k, j, i); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k); else fn(k, j, cw - 1 - i);
   }
 }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
-function makeInst(it, x, y, z, r, slots, vo) {
-  const inst = { it, id: it.id, x, y, z, r, d: instDims(it, r), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
-  instMatrix(inst.M, it, x, y, z, r, inst.vo); instColors(inst); return inst;
+function makeInst(it, x, y, z, r, slots, vo, h) {
+  const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r, inst.vo, inst.h); instColors(inst); return inst;
 }
 // высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
 function topVoxel(inst, X, Z) {
   const m = inst.it.model, dx = X - inst.x, dz = Z - inst.z, r = inst.r;
-  const i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz, k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx;
+  let i, k;
+  if (inst.h) { const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = inst.d[0], px = dx + .5 - n / 2, pz = dz + .5 - n / 2; i = Math.floor(c * px + s * pz + m.cw / 2); k = Math.floor(-s * px + c * pz + m.cd / 2); }
+  else { i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz; k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx; }
   if (i < 0 || k < 0 || i >= m.cw || k >= m.cd) return -1;
   return inst.y * 4 + m.hmap[k * m.cw + i] + inst.vo;
 }
@@ -1934,7 +1958,7 @@ World.prototype.markInst = function (inst) { if (inst.fk != null) this.fdirty.ad
 World.prototype.buildFurn = function (key) {
   const list = []; let no = 0, nt = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
   for (const inst of this.insts) if (inst && inst.fk === key) {
-    const st = inst.it.model.parts[0]; if (st.a || !(st.no + st.nt)) continue;
+    const st = inst.it.model.parts[0]; if (inst.h || st.a || !(st.no + st.nt)) continue;   // повёрнутые на 45° рисуются отдельно
     list.push(inst); no += st.no; nt += st.nt; const d = inst.d;
     if (inst.x < x0) x0 = inst.x; if (inst.y - 1 < y0) y0 = inst.y - 1; if (inst.z < z0) z0 = inst.z;
     if (inst.x + d[0] > x1) x1 = inst.x + d[0]; if (inst.y + d[1] > y1) y1 = inst.y + d[1]; if (inst.z + d[2] > z1) z1 = inst.z + d[2];
@@ -1994,7 +2018,7 @@ const Thumb = {
 
 // --- экземпляры в мире ---
 World.prototype.initOcc = function () { if (!this.occ) this.occ = new Uint16Array(this.blk.length); };
-World.prototype.canPlace = function (it, x, y, z, r, ignore) {
+World.prototype.canPlace = function (it, x, y, z, r, ignore, h) {
   let ok = true; const self = this, walk = it.meta.walk;
   maskCells(it, r, (i, j, k) => {
     const X = x + i, Y = y + j, Z = z + k;
@@ -2002,19 +2026,19 @@ World.prototype.canPlace = function (it, x, y, z, r, ignore) {
     const q = (Y * self.sz + Z) * self.sx + X, id = self.blk[q];
     if (id && self.transp[id] !== 2) ok = false;
     else if (!walk && self.occ[q] && self.occ[q] !== ignore) ok = false;
-  });
+  }, h);
   return ok;
 };
 World.prototype.addInst = function (inst) {
   let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
-  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }); }
+  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }, inst.h); }
   if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
   inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
   return idx;
 };
 World.prototype.removeInst = function (inst) {
   const idx = this.insts.indexOf(inst); if (idx < 0) return;
-  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }); }
+  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }, inst.h); }
   this.insts[idx] = null; this.fdirty.add(inst.fk);
   if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
 };
@@ -2101,9 +2125,9 @@ const Build = {
   },
   select(inst) { this.sel = inst || null; Walk.refreshActs(); },
   // --- мебель ---
-  startPlace(it, slots, moving) {
+  startPlace(it, slots, moving, h) {
     const f = Walk.cam.f, base = moving ? moving.r : Math.abs(f[0]) > Math.abs(f[2]) ? (f[0] > 0 ? 1 : 3) : (f[2] > 0 ? 2 : 0);
-    this.ghost = { it, slots: slots ? slots.map(s => s.slice()) : defSlots(it), base, rot: 0, pin: null, off: [0, 0, 0], moving: moving || null, inst: null, ok: false };
+    this.ghost = { it, slots: slots ? slots.map(s => s.slice()) : defSlots(it), base, rot: 0, h: moving ? moving.h : h ? 1 : 0, pin: null, off: [0, 0, 0], moving: moving || null, inst: null, ok: false };
     this.sel = null; Walk.setMode('place');
   },
   updGhost(hit) {
@@ -2112,13 +2136,13 @@ const Build = {
     const it = g.it, anc = it.meta.anchor;
     let r = (g.base + g.rot) & 3;
     if (anc === 'wall' && h.ny === 0) r = ((h.nz > 0 ? 0 : h.nx < 0 ? 1 : h.nz < 0 ? 2 : 3) + g.rot) & 3;
-    const d = instDims(it, r), cw = d[0], ch = d[1], cd = d[2], cx = h.x + h.nx, cy = h.y + h.ny, cz = h.z + h.nz;
+    const d = instDims(it, r, g.h), cw = d[0], ch = d[1], cd = d[2], cx = h.x + h.nx, cy = h.y + h.ny, cz = h.z + h.nz;
     let x = h.nx > 0 ? cx : h.nx < 0 ? cx - cw + 1 : cx - (cw >> 1), z = h.nz > 0 ? cz : h.nz < 0 ? cz - cd + 1 : cz - (cd >> 1), y = cy;
     if (h.ny < 0) y = cy - ch + 1;
     else if (anc === 'ceil') { let yy = cy; while (yy < w.sy && !w.solid(cx, yy, cz)) yy++; if (yy < w.sy) y = yy - ch; }
     else if (h.ny === 0) { if (anc === 'wall') y = cy - (ch >> 1); else while (y > 0 && !w.solid(cx, y - 1, cz)) y--; }
     x += g.off[0]; y += g.off[1]; z += g.off[2];
-    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
+    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0, g.h) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
     if (!g.off[0] && !g.off[1] && !g.off[2] && !fits(x, z)) { // «примагничивание»: ищем ближайшее свободное место рядом (у стены, в углу)
       search: for (let n = 1; n <= 5; n++) for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
@@ -2128,15 +2152,15 @@ const Build = {
     // ставим на мебель — опускаем до её реальной поверхности (стол 75 см, а клетка 20 см)
     let vo = 0;
     if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
-    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo);
-    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.d = d; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo); }
+    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo, g.h);
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo || g.inst.h !== g.h) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.h = g.h; g.inst.d = d; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo, g.h); }
     g.ok = fits(x, z);
   },
   confirm() {
     const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
     if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
-    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo); Walk.w.addInst(inst);
+    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
     Save.touch();
@@ -2154,7 +2178,7 @@ const Build = {
   },
   unpin() { if (this.ghost) { this.ghost.pin = null; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } },
   moveSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.startPlace(i.it, i.slots, i); },
-  copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots); },
+  copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots, null, i.h); },
   delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
 };
 
@@ -2181,7 +2205,7 @@ const Walk = {
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
+      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
@@ -2194,32 +2218,40 @@ const Walk = {
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
     look.addEventListener('pointerdown', e => {
       look.setPointerCapture(e.pointerId);
-      const joy = e.pointerType !== 'mouse' && this.joyId == null && e.clientX < innerWidth * .36 && e.clientY > innerHeight * .36;
-      ptr.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy, moved: 0 });
+      const np = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy: false, pinch: false, moved: 0 };
+      // второй палец рядом с первым (ближе ~6 см) — это щипок: меняем угол обзора; джойстик и обзор при этом не трогаем
+      let near = null, nearId = null;
+      if (e.pointerType !== 'mouse') for (const [id, q] of ptr) if (Math.hypot(q.x - e.clientX, q.y - e.clientY) < 300) { near = q; nearId = id; }
+      if (near) {
+        if (near.joy) { near.joy = false; this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+        near.pinch = np.pinch = true; near.moved += 99; np.moved = 99;
+      }
+      const joy = np.joy = !near && e.pointerType !== 'mouse' && this.joyId == null && e.clientX < innerWidth * .36 && e.clientY > innerHeight * .36;
+      ptr.set(e.pointerId, np);
       if (joy) { this.joyId = e.pointerId; jb.classList.remove('hidden'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = 'translate(-50%,-50%)'; }
       $('#menu', h).classList.add('hidden');
     });
     look.addEventListener('pointermove', e => {
       const p = ptr.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
-      if (p.joy) {
+      if (p.pinch) {
+        let other = null; for (const [id, q] of ptr) if (id !== e.pointerId && q.pinch) other = q;
+        if (other) {
+          const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
+          if (d0 > 8 && d1 > 8) { this.fov = clamp(this.fov * d0 / d1, 36, 114); this.fovT = now(); }
+        }
+      } else if (p.joy) {
         let jx = (p.x - p.x0) / 56, jy = (p.y - p.y0) / 56; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
         this.joy[0] = jx; this.joy[1] = jy; jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jy * 44}px)`;
       } else {
-        let other = null; for (const [id, q] of ptr) if (id !== e.pointerId && !q.joy) other = q;
-        if (other) { // щипок двумя пальцами — зум (угол обзора)
-          const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
-          if (d0 > 8 && d1 > 8) { this.fov = clamp(this.fov * d0 / d1, 36, 114); store.set('fov', Math.round(this.fov)); }
-          p.moved += 99; other.moved += 99;
-        } else {
-          const k = .0042 * this.sens * (this.fov / 84);
-          this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
-        }
+        const k = .0042 * this.sens * (this.fov / 84);
+        this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
       }
     });
     const up = e => {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+      if (p.pinch) { store.set('fov', Math.round(this.fov)); toast('🔭 ' + Math.round(this.fov) + '°', 900); }
       if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY)); // короткий тап работает и в зоне джойстика
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
@@ -2237,7 +2269,7 @@ const Walk = {
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
-      const m = { KeyE: 'cat', KeyR: 'rot', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
       if (e.code === 'Space') e.preventDefault();
     });
@@ -2255,6 +2287,8 @@ const Walk = {
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
+      case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
+      case 'clean': { const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
       case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else B.select(null); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
@@ -2314,6 +2348,7 @@ const Walk = {
       a.innerHTML = `<button class="btn" data-act="rot">🔄</button><button class="btn" data-act="n-f">⬆️</button><button class="btn" data-act="n-u">🔼</button>
         <button class="btn" data-act="n-l">⬅️</button><button class="btn go" data-act="ok">✅</button><button class="btn" data-act="n-r">➡️</button>
         <button class="btn red" data-act="esc">❌</button><button class="btn" data-act="n-b">⬇️</button><button class="btn" data-act="n-d">🔽</button>` +
+        `<button class="btn sm wide${B.ghost && B.ghost.h ? ' on' : ''}" data-act="r45">${tr('↗️ Поворот 45°', '↗️ Rotate 45°')}</button>` +
         (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">${tr('🎯 За прицелом', '🎯 Follow crosshair')}</button>` : '');
     } else if (B.mode === 'look' && B.sel) {
       a.className = 'col';
@@ -2393,7 +2428,7 @@ const Walk = {
     // отложенная мебель из сохранения (ждём загрузки библиотеки)
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6])); return false;
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7])); return false;
       });
     }
     // двери открываются при приближении
@@ -2439,12 +2474,12 @@ const Walk = {
     w.drawFurn(cam, 0, true);   // вся статичная мебель — несколькими батчами
     // отдельно рисуются только подвижные части (стрелки часов, лопасти, пламя, створки дверей)
     const u = PM.u, vis = this.vis; vis.length = 0;
-    for (const inst of w.insts) if (inst && inst.it.model.anim) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) drawInstAnim(inst, 0);
+    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
     w.drawTransp(cam); w.drawFurn(cam, 1, true);
-    for (const inst of vis) if (inst.it.model.animT) drawInstAnim(inst, 1);
+    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
       const g = B.ghost; gl.depthMask(true);
@@ -2488,8 +2523,8 @@ const Save = {
   now() {
     const w = Walk.w; if (!w || Game.state !== 'walk') return; this.dirty = false;
     const g = Build.ghost, p = Walk.p, insts = [];
-    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]);
-    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]); }
+    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]);
+    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
     if (!ok) toast(tr('⚠️ Не удалось сохранить (мало места)', '⚠️ Could not save (storage is full)'));

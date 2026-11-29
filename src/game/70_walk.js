@@ -78,9 +78,9 @@ const Build = {
   },
   select(inst) { this.sel = inst || null; Walk.refreshActs(); },
   // --- мебель ---
-  startPlace(it, slots, moving) {
+  startPlace(it, slots, moving, h) {
     const f = Walk.cam.f, base = moving ? moving.r : Math.abs(f[0]) > Math.abs(f[2]) ? (f[0] > 0 ? 1 : 3) : (f[2] > 0 ? 2 : 0);
-    this.ghost = { it, slots: slots ? slots.map(s => s.slice()) : defSlots(it), base, rot: 0, pin: null, off: [0, 0, 0], moving: moving || null, inst: null, ok: false };
+    this.ghost = { it, slots: slots ? slots.map(s => s.slice()) : defSlots(it), base, rot: 0, h: moving ? moving.h : h ? 1 : 0, pin: null, off: [0, 0, 0], moving: moving || null, inst: null, ok: false };
     this.sel = null; Walk.setMode('place');
   },
   updGhost(hit) {
@@ -89,13 +89,13 @@ const Build = {
     const it = g.it, anc = it.meta.anchor;
     let r = (g.base + g.rot) & 3;
     if (anc === 'wall' && h.ny === 0) r = ((h.nz > 0 ? 0 : h.nx < 0 ? 1 : h.nz < 0 ? 2 : 3) + g.rot) & 3;
-    const d = instDims(it, r), cw = d[0], ch = d[1], cd = d[2], cx = h.x + h.nx, cy = h.y + h.ny, cz = h.z + h.nz;
+    const d = instDims(it, r, g.h), cw = d[0], ch = d[1], cd = d[2], cx = h.x + h.nx, cy = h.y + h.ny, cz = h.z + h.nz;
     let x = h.nx > 0 ? cx : h.nx < 0 ? cx - cw + 1 : cx - (cw >> 1), z = h.nz > 0 ? cz : h.nz < 0 ? cz - cd + 1 : cz - (cd >> 1), y = cy;
     if (h.ny < 0) y = cy - ch + 1;
     else if (anc === 'ceil') { let yy = cy; while (yy < w.sy && !w.solid(cx, yy, cz)) yy++; if (yy < w.sy) y = yy - ch; }
     else if (h.ny === 0) { if (anc === 'wall') y = cy - (ch >> 1); else while (y > 0 && !w.solid(cx, y - 1, cz)) y--; }
     x += g.off[0]; y += g.off[1]; z += g.off[2];
-    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
+    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0, g.h) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
     if (!g.off[0] && !g.off[1] && !g.off[2] && !fits(x, z)) { // «примагничивание»: ищем ближайшее свободное место рядом (у стены, в углу)
       search: for (let n = 1; n <= 5; n++) for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
@@ -105,15 +105,15 @@ const Build = {
     // ставим на мебель — опускаем до её реальной поверхности (стол 75 см, а клетка 20 см)
     let vo = 0;
     if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
-    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo);
-    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.d = d; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo); }
+    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo, g.h);
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo || g.inst.h !== g.h) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.h = g.h; g.inst.d = d; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo, g.h); }
     g.ok = fits(x, z);
   },
   confirm() {
     const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
     if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
-    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo); Walk.w.addInst(inst);
+    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
     Save.touch();
@@ -131,7 +131,7 @@ const Build = {
   },
   unpin() { if (this.ghost) { this.ghost.pin = null; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } },
   moveSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.startPlace(i.it, i.slots, i); },
-  copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots); },
+  copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots, null, i.h); },
   delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
 };
 
@@ -158,7 +158,7 @@ const Walk = {
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
+      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
@@ -171,32 +171,40 @@ const Walk = {
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
     look.addEventListener('pointerdown', e => {
       look.setPointerCapture(e.pointerId);
-      const joy = e.pointerType !== 'mouse' && this.joyId == null && e.clientX < innerWidth * .36 && e.clientY > innerHeight * .36;
-      ptr.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy, moved: 0 });
+      const np = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy: false, pinch: false, moved: 0 };
+      // второй палец рядом с первым (ближе ~6 см) — это щипок: меняем угол обзора; джойстик и обзор при этом не трогаем
+      let near = null, nearId = null;
+      if (e.pointerType !== 'mouse') for (const [id, q] of ptr) if (Math.hypot(q.x - e.clientX, q.y - e.clientY) < 300) { near = q; nearId = id; }
+      if (near) {
+        if (near.joy) { near.joy = false; this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+        near.pinch = np.pinch = true; near.moved += 99; np.moved = 99;
+      }
+      const joy = np.joy = !near && e.pointerType !== 'mouse' && this.joyId == null && e.clientX < innerWidth * .36 && e.clientY > innerHeight * .36;
+      ptr.set(e.pointerId, np);
       if (joy) { this.joyId = e.pointerId; jb.classList.remove('hidden'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = 'translate(-50%,-50%)'; }
       $('#menu', h).classList.add('hidden');
     });
     look.addEventListener('pointermove', e => {
       const p = ptr.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
-      if (p.joy) {
+      if (p.pinch) {
+        let other = null; for (const [id, q] of ptr) if (id !== e.pointerId && q.pinch) other = q;
+        if (other) {
+          const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
+          if (d0 > 8 && d1 > 8) { this.fov = clamp(this.fov * d0 / d1, 36, 114); this.fovT = now(); }
+        }
+      } else if (p.joy) {
         let jx = (p.x - p.x0) / 56, jy = (p.y - p.y0) / 56; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
         this.joy[0] = jx; this.joy[1] = jy; jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jy * 44}px)`;
       } else {
-        let other = null; for (const [id, q] of ptr) if (id !== e.pointerId && !q.joy) other = q;
-        if (other) { // щипок двумя пальцами — зум (угол обзора)
-          const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
-          if (d0 > 8 && d1 > 8) { this.fov = clamp(this.fov * d0 / d1, 36, 114); store.set('fov', Math.round(this.fov)); }
-          p.moved += 99; other.moved += 99;
-        } else {
-          const k = .0042 * this.sens * (this.fov / 84);
-          this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
-        }
+        const k = .0042 * this.sens * (this.fov / 84);
+        this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
       }
     });
     const up = e => {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+      if (p.pinch) { store.set('fov', Math.round(this.fov)); toast('🔭 ' + Math.round(this.fov) + '°', 900); }
       if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY)); // короткий тап работает и в зоне джойстика
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
@@ -214,7 +222,7 @@ const Walk = {
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
-      const m = { KeyE: 'cat', KeyR: 'rot', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
       if (e.code === 'Space') e.preventDefault();
     });
@@ -232,6 +240,8 @@ const Walk = {
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
+      case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
+      case 'clean': { const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
       case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else B.select(null); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
@@ -291,6 +301,7 @@ const Walk = {
       a.innerHTML = `<button class="btn" data-act="rot">🔄</button><button class="btn" data-act="n-f">⬆️</button><button class="btn" data-act="n-u">🔼</button>
         <button class="btn" data-act="n-l">⬅️</button><button class="btn go" data-act="ok">✅</button><button class="btn" data-act="n-r">➡️</button>
         <button class="btn red" data-act="esc">❌</button><button class="btn" data-act="n-b">⬇️</button><button class="btn" data-act="n-d">🔽</button>` +
+        `<button class="btn sm wide${B.ghost && B.ghost.h ? ' on' : ''}" data-act="r45">${tr('↗️ Поворот 45°', '↗️ Rotate 45°')}</button>` +
         (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">${tr('🎯 За прицелом', '🎯 Follow crosshair')}</button>` : '');
     } else if (B.mode === 'look' && B.sel) {
       a.className = 'col';
@@ -370,7 +381,7 @@ const Walk = {
     // отложенная мебель из сохранения (ждём загрузки библиотеки)
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6])); return false;
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7])); return false;
       });
     }
     // двери открываются при приближении
@@ -416,12 +427,12 @@ const Walk = {
     w.drawFurn(cam, 0, true);   // вся статичная мебель — несколькими батчами
     // отдельно рисуются только подвижные части (стрелки часов, лопасти, пламя, створки дверей)
     const u = PM.u, vis = this.vis; vis.length = 0;
-    for (const inst of w.insts) if (inst && inst.it.model.anim) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) drawInstAnim(inst, 0);
+    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
     w.drawTransp(cam); w.drawFurn(cam, 1, true);
-    for (const inst of vis) if (inst.it.model.animT) drawInstAnim(inst, 1);
+    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
       const g = B.ghost; gl.depthMask(true);
@@ -465,8 +476,8 @@ const Save = {
   now() {
     const w = Walk.w; if (!w || Game.state !== 'walk') return; this.dirty = false;
     const g = Build.ghost, p = Walk.p, insts = [];
-    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]);
-    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]); }
+    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]);
+    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
     if (!ok) toast(tr('⚠️ Не удалось сохранить (мало места)', '⚠️ Could not save (storage is full)'));

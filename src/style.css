@@ -140,3 +140,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .hrow{display:flex;align-items:center;gap:8px}
 .hrow h1{flex:1;min-width:0}
 .lang{display:flex;gap:4px}
+
+/* режим без интерфейса: остаётся только полупрозрачная кнопка 👁️ (джойстик и обзор работают) */
+#hud.clean>:not(#look):not(#tr){display:none!important}
+#hud.clean #tr>:not([data-act=clean]){display:none}
+#hud.clean #tr [data-act=clean]{opacity:.28}
+body.clean #ver,body.clean #upd{display:none!important}

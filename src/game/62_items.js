@@ -34,11 +34,18 @@ function decodeItem(it, raw) {
   it.thumb = Thumb.render(it, null, 72);
 }
 
-// габариты в клетках с учётом поворота (r = 0..3 по 90° вокруг вертикали)
-function instDims(it, r) { const m = it.model; return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
+// габариты в клетках с учётом поворота: r = 0..3 по 90° вокруг вертикали, h = 1 — ещё +45° (габарит — квадрат, в который вписан повёрнутый предмет)
+const R45 = Math.SQRT1_2;
+function instDims(it, r, h) { const m = it.model; if (h) { const n = Math.ceil((m.cw + m.cd) * R45); return [n, m.ch, n]; } return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
 // матрица: воксели модели → мир (клетки)
-function instMatrix(M, it, x, y, z, r, vo) {
+function instMatrix(M, it, x, y, z, r, vo, h) {
   const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;
+  if (h) { // r·90° + 45° вокруг центра габарита
+    const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((m.cw + m.cd) * R45);
+    M[0] = c / 4; M[2] = s / 4; M[8] = -s / 4; M[10] = c / 4;
+    M[12] = x + n / 2 - (c * m.cw - s * m.cd) / 2; M[14] = z + n / 2 - (s * m.cw + c * m.cd) / 2;
+    return M;
+  }
   if (r === 0) { M[0] = .25; M[10] = .25; M[12] = x; M[14] = z; }
   else if (r === 1) { M[2] = .25; M[8] = -.25; M[12] = x + m.cd; M[14] = z; }
   else if (r === 2) { M[0] = -.25; M[10] = -.25; M[12] = x + m.cw; M[14] = z + m.cd; }
@@ -46,22 +53,33 @@ function instMatrix(M, it, x, y, z, r, vo) {
   return M;
 }
 // обход занятых клеток с учётом поворота
-function maskCells(it, r, fn) {
+function maskCells(it, r, fn, h) {
   const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = m.mask;
+  if (h) { // для 45°: обратным поворотом находим, какая клетка модели попадает в центр каждой клетки габарита
+    const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((cw + cd) * R45);
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+      const px = i + .5 - n / 2, pz = k + .5 - n / 2, si = Math.floor(c * px + s * pz + cw / 2), sk = Math.floor(-s * px + c * pz + cd / 2);
+      if (si < 0 || sk < 0 || si >= cw || sk >= cd) continue;
+      for (let j = 0; j < ch; j++) if (mk[(j * cd + sk) * cw + si]) fn(i, j, k);
+    }
+    return;
+  }
   for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
     if (!mk[(j * cd + k) * cw + i]) continue;
     if (r === 0) fn(i, j, k); else if (r === 1) fn(cd - 1 - k, j, i); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k); else fn(k, j, cw - 1 - i);
   }
 }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
-function makeInst(it, x, y, z, r, slots, vo) {
-  const inst = { it, id: it.id, x, y, z, r, d: instDims(it, r), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
-  instMatrix(inst.M, it, x, y, z, r, inst.vo); instColors(inst); return inst;
+function makeInst(it, x, y, z, r, slots, vo, h) {
+  const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r, inst.vo, inst.h); instColors(inst); return inst;
 }
 // высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
 function topVoxel(inst, X, Z) {
   const m = inst.it.model, dx = X - inst.x, dz = Z - inst.z, r = inst.r;
-  const i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz, k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx;
+  let i, k;
+  if (inst.h) { const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = inst.d[0], px = dx + .5 - n / 2, pz = dz + .5 - n / 2; i = Math.floor(c * px + s * pz + m.cw / 2); k = Math.floor(-s * px + c * pz + m.cd / 2); }
+  else { i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz; k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx; }
   if (i < 0 || k < 0 || i >= m.cw || k >= m.cd) return -1;
   return inst.y * 4 + m.hmap[k * m.cw + i] + inst.vo;
 }
@@ -150,7 +168,7 @@ World.prototype.markInst = function (inst) { if (inst.fk != null) this.fdirty.ad
 World.prototype.buildFurn = function (key) {
   const list = []; let no = 0, nt = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
   for (const inst of this.insts) if (inst && inst.fk === key) {
-    const st = inst.it.model.parts[0]; if (st.a || !(st.no + st.nt)) continue;
+    const st = inst.it.model.parts[0]; if (inst.h || st.a || !(st.no + st.nt)) continue;   // повёрнутые на 45° рисуются отдельно
     list.push(inst); no += st.no; nt += st.nt; const d = inst.d;
     if (inst.x < x0) x0 = inst.x; if (inst.y - 1 < y0) y0 = inst.y - 1; if (inst.z < z0) z0 = inst.z;
     if (inst.x + d[0] > x1) x1 = inst.x + d[0]; if (inst.y + d[1] > y1) y1 = inst.y + d[1]; if (inst.z + d[2] > z1) z1 = inst.z + d[2];
@@ -210,7 +228,7 @@ const Thumb = {
 
 // --- экземпляры в мире ---
 World.prototype.initOcc = function () { if (!this.occ) this.occ = new Uint16Array(this.blk.length); };
-World.prototype.canPlace = function (it, x, y, z, r, ignore) {
+World.prototype.canPlace = function (it, x, y, z, r, ignore, h) {
   let ok = true; const self = this, walk = it.meta.walk;
   maskCells(it, r, (i, j, k) => {
     const X = x + i, Y = y + j, Z = z + k;
@@ -218,19 +236,19 @@ World.prototype.canPlace = function (it, x, y, z, r, ignore) {
     const q = (Y * self.sz + Z) * self.sx + X, id = self.blk[q];
     if (id && self.transp[id] !== 2) ok = false;
     else if (!walk && self.occ[q] && self.occ[q] !== ignore) ok = false;
-  });
+  }, h);
   return ok;
 };
 World.prototype.addInst = function (inst) {
   let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
-  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }); }
+  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }, inst.h); }
   if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
   inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
   return idx;
 };
 World.prototype.removeInst = function (inst) {
   const idx = this.insts.indexOf(inst); if (idx < 0) return;
-  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }); }
+  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }, inst.h); }
   this.insts[idx] = null; this.fdirty.add(inst.fk);
   if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
 };
