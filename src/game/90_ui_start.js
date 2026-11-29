@@ -1,46 +1,54 @@
-// ---------- start screen: house options ----------
-// floors: 0 — a garden house (always one storey); area / lot — indices into AREA_TICKS / LOT_TICKS;
-// site — 'any' (the seed decides) or the list of location features that are on; life — the categories of living creatures that are on
+// ---------- start screen: the generator options ----------
+// One rule per kind of choice: "one of several" is a row of buttons (🎲 leaves it to the seed), "how much" is a slider or a counter,
+// "is it there" is a row of independent on/off switches. Sections go from the inside out: the house, the lot, the surroundings, who lives there.
+// area / lot — indices into AREA_TICKS / LOT_TICKS; extras, yard, water, outs, life — lists of what is on;
+// site — 'any' (the seed picks a combination) or the list of location features that are on
 const AREA_TICKS = [60, 80, 120, 160, 240, 320, 480, 640];      // house floor area, m² (exponential ticks)
 const LOT_TICKS = [200, 300, 400, 600, 800, 1200, 1600, 2400];  // lot area, m²
 const VIEW_TICKS = [100, 150, 250, 400, 650, 1000];                   // view distance of the world around the lot on this screen, m
-const DEFAULTS = { view: 0, type: 'any', floors: 2, beds: 3, baths: 2, area: 3, garage: 0, lot: 4, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑', tr('мебель', 'furniture')] };
+const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
+const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
+const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')] };
+const DEFAULTS = { view: 0, type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
-  { k: 'type', e: '🏘️', n: tr('Тип дома', 'House type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
-  { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3'], [0, '🛖']] },
-  { k: 'area', e: '📐', n: tr('Площадь', 'Floor area'), t: 'rng', v: AREA_TICKS, u: tr('м²', 'm²'), house: 1 },
-  { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6, house: 1 },
-  { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3, house: 1 },
-  { k: 'garage', e: '🚗', n: tr('Гараж', 'Garage'), t: 'seg', v: [[0, '🚫'], [1, '✅']], house: 1 },
-  { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
+  { k: 'type', e: '🏘️', n: tr('Тип', 'Type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
   { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵'], ['stone', '🪨']] },
-  { k: 'furnish', e: '🪑', n: tr('Мебель', 'Furniture'), t: 'seg', v: [[0, tr('🚫 пусто', '🚫 empty')], [1, tr('✅ базовая', '✅ basic')]] },
+  { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
+  { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
+  { k: 'area', e: '📐', n: tr('Площадь', 'Floor area'), t: 'rng', v: AREA_TICKS, u: tr('м²', 'm²') },
+  { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
+  { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
+  multi('extras', '➕', tr('В доме', 'Extras'), EXTRAS),
   { h: tr('🌳 Участок', '🌳 Lot') },
-  { k: 'lot', e: '🌳', n: tr('Участок', 'Lot size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => LI ? v : v / 100 },
-  { k: 'pool', e: '🏊', n: tr('Бассейн', 'Pool'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
-  { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
-  { k: 'flowers', e: '🌷', n: tr('Клумбы', 'Flower beds'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
-  { k: 'terrace', e: '⛱️', n: tr('Терраса', 'Terrace'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
+  { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => LI ? v : v / 100 },
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
-  { h: tr('🌍 Мир вокруг', '🌍 The world around') },
-  { k: 'site', e: '📍', n: tr('Место', 'Location'), t: 'multi', any: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
+  { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
+  multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
+  multi('water', '💧', tr('Вода', 'Water'), WATER),
+  multi('outs', '🛖', tr('Постройки', 'Outbuildings'), OUTS),
+  { h: tr('🗺️ Окрестности', '🗺️ Surroundings') },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
+  { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
-  { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
-  { h: tr('👀 Вид', '👀 View') },
+  { h: tr('🐾 Обитатели', '🐾 Inhabitants') },
+  { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
+  { h: tr('👀 Предпросмотр', '👀 Preview') },
   { k: 'view', e: '🌫️', n: tr('Дальность', 'View distance'), t: 'rng', v: VIEW_TICKS, u: tr('м', 'm'), view: 1 },
 ];
-// label of the chosen option (for emoji options): house type, location, nature
-const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1], floors: v => v ? ' ' : tr('садовый домик', 'garden house'),
-  site: v => v === 'any' ? '' : v.length ? ' ' : tr('чистое поле', 'open field'), life: v => v.length ? ' ' : tr('никого', 'nobody') };
+// label of the chosen option (for emoji options): house type, nature
+const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
 const P = Object.assign({}, DEFAULTS, store.get('params', {}));
-// options saved by older versions: one location instead of a list, "garden" and "room size" levels instead of the sliders, "animals" 0..2 instead of the categories
+// options saved by older versions: one location instead of a list, separate yes/no options instead of the lists, a garden house as "0 floors"
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
+if ('pool' in P || 'furnish' in P) { const pick = ks => ks.filter(k => P[k]); P.water = pick(['pool']); P.yard = pick(['terrace', 'flowers']); P.extras = pick(['garage', 'furnish']); }
+for (const k of ['extras', 'yard', 'water', 'outs']) if (!Array.isArray(P[k])) P[k] = DEFAULTS[k].slice();
 for (const k of ['area', 'lot']) P[k] = clamp(P[k] | 0, 0, 7);
-P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1);
-delete P.garden; delete P.size; delete P.pets;
+P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1); P.floors = clamp(P.floors | 0, 1, 3);
+for (const k of ['garden', 'size', 'pets', 'pool', 'terrace', 'flowers', 'garage', 'furnish']) delete P[k];
 
 // Start screen: the options on the left, on the right a live house built from them. The slider browses the house and lot variants,
 // 🎲 shuffles the options, 🔄 regenerates all the variants, the vertical bar cuts the house floor by floor, "Create" takes you right into the house on the screen.
@@ -117,9 +125,12 @@ const UIStart = {
   build() {
     const d = this.demo; if (!d) return; this.regenT = 0; if (d.world) d.world.free();
     const v = d.v, seed = this.seed(), PP = this.PP = Object.assign({}, P);
-    if (!Array.isArray(PP.site)) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]];   // "random": the seed picks one location
+    // "random" location: the seed picks a combination of features (at least one)
+    if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, forest: .35 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
     PP.wings = 1;   // the house shape (wings) comes from the seed
-    PP.cabin = PP.floors ? 0 : 1; if (PP.cabin) { PP.floors = 1; PP.garage = 0; }
+    // the lists of switches become the flags the generator reads
+    for (const k of ['garage', 'furnish']) PP[k] = P.extras.includes(k) ? 1 : 0; for (const k of ['terrace', 'flowers']) PP[k] = P.yard.includes(k) ? 1 : 0; for (const k of ['pool', 'pond']) PP[k] = P.water.includes(k) ? 1 : 0;
+    PP.outs = P.outs.slice();
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
@@ -128,8 +139,8 @@ const UIStart = {
     d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true }); d.land.fogR = VIEW_TICKS[P.view] * 5;
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
-    const S = sl.length ? sl.map(k => SITE_UI[k][0] + ' ' + SITE_UI[k][1]).join(' · ') : tr('🌾 Чистое поле', '🌾 Open field');
-    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${d.plan.cabin ? '🛖 ' + tr('Садовый домик', 'Garden house') + ' · ' : ''}${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
+    const LT = d.land.T, S = (sl.length ? sl.map(k => SITE_UI[k][0] + ' ' + SITE_UI[k][1]).join(' · ') : tr('🌾 Чистое поле', '🌾 Open field')) + (LT.shore ? tr(' · прямо на берегу', ' · right on the shore') : '') + (LT.fs ? tr(' · лес у забора', ' · forest at the fence') : '');
+    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
     $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
   },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; }); },
@@ -137,8 +148,9 @@ const UIStart = {
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
     const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : .3));
-    Object.assign(P, { type: r(HTYPE_IDS), floors: r([0, 1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), garage: r([0, 0, 1]), roof: 'any', style: 'any',
-      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), pool: r([0, 1, 1]), trees: r([1, 1, 2]), flowers: r([0, 1, 1]), terrace: r([0, 1, 1]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
+    const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
+    Object.assign(P, { type: r(HTYPE_IDS), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
+      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
     d.seed = (Math.random() * 1e9) | 0; d.v = 0; d.auto = true; store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {
@@ -157,8 +169,10 @@ const UIStart = {
       else if (o.t === 'rng') ctl = `<div class="ticks" data-rk="${o.k}">${o.v.map((v, i) => `<i class="${i === P[o.k] ? 'on' : i < P[o.k] ? 'lo' : ''}">${o.f ? o.f(v) : v}</i>`).join('')}</div><span class="tu">${o.u}</span>`;
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
+      // switches: the names of what is on (emoji alone do not say enough)
+      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2].toLowerCase()).join(', ') || tr('нет', 'none');
       nm = nm.trim();
-      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.house && !P.floors ? ' dis' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
+      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {
