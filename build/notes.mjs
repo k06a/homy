@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  84: {
+    ru: ['Качество теперь подстраивается само под частоту кадров на любом устройстве: в настройках одна ручка «Держать FPS», ползунки дальности и чёткости убраны',
+      'Пока fps держится, игра сама увеличивает дальность точных вокселей (до 45 м вместо 13–25), дальность вида (до 1 км) и чёткость; если кадры проседают, отступает на шаг и какое-то время не пробует снова',
+      'Детали догружаются вглубь плитка за плиткой, сначала туда, куда вы смотрите',
+      'Вдали деревья сложены из нескольких кубов, а не из одного, у маленьких деревьев есть стволы',
+      'Пропали светлые щели под ступенями рельефа на среднем расстоянии'],
+    en: ['Quality now adapts to the frame rate by itself on any device: one setting, "Hold FPS", replaces the view distance and sharpness sliders',
+      'While the frame rate holds, the game extends exact voxels (up to 45 m instead of 13–25), the view distance (up to 1 km) and the sharpness; when frames drop it steps back and does not try again for a while',
+      'Detail loads outwards tile by tile, first where you look',
+      'Far trees are made of several cubes instead of one, small trees have trunks',
+      'The light slits under terrain steps at medium distance are gone'],
+  },
   83: {
     ru: ['Новое место «На острове»: участок стоит на острове, вокруг вода, а улица приходит по мосту на сваях с перилами', 'Остров сочетается с остальным: в море, посреди озера, на реке, лесистый; с утёсом это скала с отвесными берегами и высоким мостом', 'За садом причал с вёсельной лодкой; рыбачий домик на острове тоже стоит в воде', 'На острове нет соседей, автобус и машины ездят через мост'],
     en: ['A new location, On an island: the lot stands on an island with water all around, and the street arrives over a bridge on piles with railings', 'The island combines with the rest: in the sea, in the middle of a lake, on a river, wooded; with a cliff it is a rock with sheer shores and a high bridge', 'Behind the garden there is a jetty with a rowing boat; the fishing hut stands in the water on an island too', 'There are no neighbours on the island, the bus and the cars cross the bridge'],
