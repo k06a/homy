@@ -43,3 +43,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #ver{position:absolute;right:calc(8px + var(--sar));bottom:calc(6px + var(--sab));font-size:11px;color:var(--mut);opacity:.85;pointer-events:none;text-shadow:1px 1px 0 #000}
 #upd{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:50}
 .toast{position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;white-space:nowrap}
+
+/* выбор дома */
+#pick{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));pointer-events:none!important}
+#pick .top{display:flex;gap:10px;align-items:center;pointer-events:auto}
+#pick .ttl{flex:1;text-align:center;font-size:18px;text-shadow:2px 2px 0 var(--line)}
+#pick .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;min-height:0}
+.pcard{position:relative;border:3px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;pointer-events:auto;box-shadow:0 0 0 3px var(--panel2)}
+.pcard .view{flex:1;min-height:0;touch-action:none;position:relative;overflow:hidden;cursor:grab}
+.pcard .bar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--panel);border-top:3px solid var(--line)}
+.pcard .name{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbls{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;font-size:20px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}

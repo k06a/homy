@@ -1,0 +1,42 @@
+// Тестовый прогон в headless Chrome: node tools/shot.mjs <step>...
+// шаги: wait:ms | shot:/path.png | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | любой JS (выполняется в странице)
+import puppeteer from 'puppeteer-core';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const steps = process.argv.slice(2);
+const W = +(process.env.W || 1180), H = +(process.env.H || 820), DPR = +(process.env.DPR || 1);
+const browser = await puppeteer.launch({
+  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new',
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', '--use-angle=metal', '--enable-unsafe-swiftshader', `--window-size=${W},${H}`],
+});
+const page = await browser.newPage();
+await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, hasTouch: !process.env.MOUSE, isMobile: false });
+page.on('console', m => { const t = m.text(); if (!/Automatic fallback to software WebGL|GroupMarkerNotSet|GPU stall/.test(t)) console.log('[' + m.type() + ']', t.slice(0, 2000)); });
+page.on('pageerror', e => console.log('[pageerror]', e.stack || e.message));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+await page.goto(process.env.URL || 'file://' + path.join(ROOT, 'index.html'));
+await sleep(300);
+const cdp = await page.createCDPSession();
+const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: p[2] ?? i })) });
+for (const s of steps) {
+  let m;
+  if ((m = /^wait:(\d+)$/.exec(s))) await sleep(+m[1]);
+  else if ((m = /^shot:(.+)$/.exec(s))) await page.screenshot({ path: m[1] });
+  else if ((m = /^tap:([\d.]+),([\d.]+)$/.exec(s))) { await touch('touchStart', [[+m[1], +m[2]]]); await sleep(40); await touch('touchEnd', []); await sleep(60); }
+  else if ((m = /^drag:([\d.]+),([\d.]+),([\d.]+),([\d.]+)(?:,(\d+))?$/.exec(s))) {
+    const [x1, y1, x2, y2] = m.slice(1, 5).map(Number), ms = +(m[5] || 300), n = Math.max(4, Math.round(ms / 16));
+    await touch('touchStart', [[x1, y1]]);
+    for (let i = 1; i <= n; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n]]); await sleep(ms / n); }
+    await touch('touchEnd', []); await sleep(60);
+  }
+  else if ((m = /^hold:([\d.]+),([\d.]+),([\d.]+),([\d.]+),(\d+)$/.exec(s))) { // джойстик: нажать в x1,y1, увести в x2,y2 и держать ms
+    const [x1, y1, x2, y2, ms] = m.slice(1).map(Number);
+    await touch('touchStart', [[x1, y1]]); await sleep(30);
+    for (let i = 1; i <= 5; i++) { await touch('touchMove', [[x1 + (x2 - x1) * i / 5, y1 + (y2 - y1) * i / 5]]); await sleep(16); }
+    await sleep(ms); await touch('touchEnd', []); await sleep(60);
+  }
+  else if ((m = /^key:(\w+),(\d+)$/.exec(s))) { await page.keyboard.down(m[1]); await sleep(+m[2]); await page.keyboard.up(m[1]); }
+  else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message); } }
+}
+await browser.close();

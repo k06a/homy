@@ -7,6 +7,14 @@ const Game = {
   },
   resume() { if (typeof Save !== 'undefined') Save.resume(); },
   toStart() { this.state = 'start'; UIStart.show(); },
+  enter(card) {
+    if (typeof Walk === 'undefined') { toast('🚧 Прогулка по дому — в следующей версии'); return; }
+    Picker.close(card); Walk.enter(card.world);
+  },
+  draw(t, dt) {
+    if (this.state === 'pick') Picker.draw(t, dt);
+    else if (this.state === 'walk' && typeof Walk !== 'undefined') Walk.draw(t, dt);
+  },
 };
 
 // версия + проверка обновлений (для теста на лету)
@@ -37,6 +45,6 @@ function frame() {
   if (typeof Render !== 'undefined') Render.frame(t / 1000, dt);
   requestAnimationFrame(frame);
 }
-window.G = { Game, Lib, P };
+window.G = { Game, Lib, P, Picker, Render };
 Game.toStart();
 requestAnimationFrame(frame);

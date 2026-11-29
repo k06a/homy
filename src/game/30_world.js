@@ -1,0 +1,98 @@
+// ---------- мир из 20-см блоков: сетка, палитра (материал+цвет), чанки ----------
+const CH = 16;
+const _qo = new QuadBuf(), _qt = new QuadBuf();
+class World {
+  constructor(sx, sy, sz) {
+    this.sx = sx; this.sy = sy; this.sz = sz;
+    this.blk = new Uint16Array(sx * sy * sz);
+    this.pal = [null]; this.palKey = new Map();
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
+    this.transp = new Uint8Array(65536); // 1 — стекло, 2 — вода (не твёрдая)
+    this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
+    this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
+    this.dirty = new Set();
+    this.occ = null; this.insts = [];
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+  }
+  // id блока по материалу и цвету (палитра растёт по мере надобности)
+  bid(mat, hex) {
+    const k = mat + hex; let id = this.palKey.get(k);
+    if (!id) {
+      id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
+      const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0;
+    }
+    return id;
+  }
+  inb(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz; }
+  get(x, y, z) { return this.inb(x, y, z) ? this.blk[(y * this.sz + z) * this.sx + x] : 0; }
+  put(x, y, z, id) { if (this.inb(x, y, z)) this.blk[(y * this.sz + z) * this.sx + x] = id; }
+  // заливка (включительно), без отметки чанков — для генерации
+  fill(x0, y0, z0, x1, y1, z1, id) {
+    if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); z0 = Math.max(0, z0); x1 = Math.min(this.sx - 1, x1); y1 = Math.min(this.sy - 1, y1); z1 = Math.min(this.sz - 1, z1);
+    const b = this.blk, sx = this.sx, sz = this.sz;
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const o = (y * sz + z) * sx; b.fill(id, o + x0, o + x1 + 1); }
+  }
+  // изменение блока в игре: помечает затронутые чанки
+  set(x, y, z, id) {
+    if (!this.inb(x, y, z)) return false;
+    this.blk[(y * this.sz + z) * this.sx + x] = id;
+    for (let cy = (y - 1) >> 4; cy <= (y + 1) >> 4; cy++) for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++)
+      if (cx >= 0 && cy >= 0 && cz >= 0 && cx < this.ncx && cy < this.ncy && cz < this.ncz) this.dirty.add((cy * this.ncz + cz) * this.ncx + cx);
+    return true;
+  }
+  markAll() { for (let i = 0; i < this.chunks.length; i++) this.dirty.add(i); }
+  solid(x, y, z) {
+    if (!this.inb(x, y, z)) return y < 0;
+    const i = (y * this.sz + z) * this.sx + x, id = this.blk[i];
+    if (id && this.transp[id] !== 2) return true;
+    return this.occ ? this.occ[i] !== 0 : false;
+  }
+  meshChunk(ci) {
+    const cx = ci % this.ncx, cz = Math.floor(ci / this.ncx) % this.ncz, cy = Math.floor(ci / (this.ncx * this.ncz));
+    const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, x1 = Math.min(this.sx, x0 + CH), y1 = Math.min(this.sy, y0 + CH), z1 = Math.min(this.sz, z0 + CH);
+    _qo.n = 0; _qt.n = 0;
+    // быстрый пропуск пустых чанков
+    let any = false; const b = this.blk, sx = this.sx, sz = this.sz;
+    scan: for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const o = (y * sz + z) * sx; for (let x = x0; x < x1; x++) if (b[o + x]) { any = true; break scan; } }
+    if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt);
+    const n = _qo.n + _qt.n; let c = this.chunks[ci];
+    if (!n) { if (c) { c.mesh.free(); this.chunks[ci] = null; } return 0; }
+    const buf = new ArrayBuffer(n * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
+    quadsToVerts(_qo, 4, this._fill, i16, u8, 0); quadsToVerts(_qt, 4, this._fill, i16, u8, _qo.n * 4);
+    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0 };
+    c.mesh.upload(buf, n); c.no = _qo.n; c.nt = _qt.n;
+    return n;
+  }
+  // перестроить помеченные чанки в пределах бюджета времени; true — если всё готово
+  remesh(ms) {
+    if (!this.dirty.size) return true;
+    const t = now();
+    for (const ci of this.dirty) { this.dirty.delete(ci); this.meshChunk(ci); if (now() - t > ms) break; }
+    return !this.dirty.size;
+  }
+  drawOpaque() { for (const c of this.chunks) if (c && c.no) c.mesh.draw(0, c.no); }
+  drawTransp() { for (const c of this.chunks) if (c && c.nt) c.mesh.draw(c.no, c.nt); }
+  free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); }
+  // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
+  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
+    let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+    const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+    const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity, tdz = dz ? Math.abs(1 / dz) : Infinity;
+    let tx = dx ? (dx > 0 ? x + 1 - ox : ox - x) * tdx : Infinity, ty = dy ? (dy > 0 ? y + 1 - oy : oy - y) * tdy : Infinity, tz = dz ? (dz > 0 ? z + 1 - oz : oz - z) * tdz : Infinity;
+    let nx = 0, ny = 0, nz = 0, t = 0;
+    for (let i = 0; i < 2000 && t <= maxT; i++) {
+      if (this.inb(x, y, z)) {
+        const k = (y * this.sz + z) * this.sx + x, id = this.blk[k];
+        if (id && this.transp[id] !== 2) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
+        if (this.occ && this.occ[k] && this.occ[k] !== skipInst) return { x, y, z, nx, ny, nz, t, id: 0, inst: this.occ[k] };
+      }
+      if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; nx = -sx; ny = 0; nz = 0; }
+      else if (ty < tz) { y += sy; t = ty; ty += tdy; nx = 0; ny = -sy; nz = 0; }
+      else { z += sz; t = tz; tz += tdz; nx = 0; ny = 0; nz = -sz; }
+    }
+    return null;
+  }
+}

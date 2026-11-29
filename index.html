@@ -54,13 +54,25 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #ver{position:absolute;right:calc(8px + var(--sar));bottom:calc(6px + var(--sab));font-size:11px;color:var(--mut);opacity:.85;pointer-events:none;text-shadow:1px 1px 0 #000}
 #upd{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:50}
 .toast{position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;white-space:nowrap}
+
+/* выбор дома */
+#pick{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));pointer-events:none!important}
+#pick .top{display:flex;gap:10px;align-items:center;pointer-events:auto}
+#pick .ttl{flex:1;text-align:center;font-size:18px;text-shadow:2px 2px 0 var(--line)}
+#pick .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;min-height:0}
+.pcard{position:relative;border:3px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;pointer-events:auto;box-shadow:0 0 0 3px var(--panel2)}
+.pcard .view{flex:1;min-height:0;touch-action:none;position:relative;overflow:hidden;cursor:grab}
+.pcard .bar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--panel);border-top:3px solid var(--line)}
+.pcard .name{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbls{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;font-size:20px;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.8))}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":0,"t":1795957691351};
+const BUILD={"n":2,"t":1795958069226};
 const MANIFEST=[];
 
 // ---- 00_util.js ----
@@ -227,6 +239,1000 @@ const inflateRaw = (() => {
 function b64bytes(s) { const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u; }
 
 
+// ---- 08_mats.js ----
+// ---------- материалы (общие для блоков дома и слотов мебели; id используются в шейдере и в сборке ресурсов) ----------
+const MAT = {
+  plain: 0, brick: 1, wood: 2, tile: 3, grass: 4, stone: 5, concrete: 6, metal: 7, glass: 8, water: 9, fabric: 10, roof: 11,
+  dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22,
+};
+// материалы, доступные игроку в редакторе (эмодзи + подпись)
+const MAT_UI = [
+  [0, '⬜', 'Краска'], [2, '🪵', 'Дерево'], [19, '🏚️', 'Вагонка'], [1, '🧱', 'Кирпич'], [3, '🔲', 'Плитка'], [22, '🏁', 'Шашечки'],
+  [5, '🪨', 'Камень'], [6, '🌫️', 'Бетон'], [16, '🏛️', 'Мрамор'], [7, '🔩', 'Металл'], [10, '🧵', 'Ткань'], [17, '🛋️', 'Кожа'],
+  [8, '🪟', 'Стекло'], [15, '💡', 'Свет'], [11, '🏠', 'Черепица'], [4, '🌱', 'Трава'], [14, '🍃', 'Листва'], [12, '🟫', 'Земля'],
+  [13, '🏖️', 'Песок'], [9, '💧', 'Вода'], [20, '📚', 'Книги'],
+];
+
+
+// ---- 10_vox.js ----
+// ---------- воксельный мешер (greedy + ambient occlusion) ----------
+// Раскладка объёма: idx = (y*sz + z)*sx + x. Грани: 0:+x 1:-x 2:+y 3:-y 4:+z 5:-z
+class QuadBuf {
+  constructor() { this.a = new Int32Array(8 * 2048); this.n = 0; }
+  push(x, y, z, d, w, h, id, ao) {
+    let a = this.a; const o = this.n * 8;
+    if (o + 8 > a.length) { const b = new Int32Array(a.length * 2); b.set(a); this.a = a = b; }
+    a[o] = x; a[o + 1] = y; a[o + 2] = z; a[o + 3] = d; a[o + 4] = w; a[o + 5] = h; a[o + 6] = id; a[o + 7] = ao; this.n++;
+  }
+}
+let _mask = new Int32Array(64 * 64);
+function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt) {
+  const dims = [sx, sy, sz], lo = [x0, y0, z0], hi = [x1, y1, z1], strides = [1, sx * sz, sx], p = [0, 0, 0];
+  for (let a = 0; a < 3; a++) {
+    const u = (a + 1) % 3, v = (a + 2) % 3, nu = hi[u] - lo[u], nv = hi[v] - lo[v];
+    const sa = strides[a], su = strides[u], sv = strides[v], du = dims[u], dv = dims[v];
+    if (_mask.length < nu * nv) _mask = new Int32Array(nu * nv);
+    const mask = _mask;
+    for (let side = 0; side < 2; side++) {
+      const dir = a * 2 + side, nrm = side ? -1 : 1;
+      for (let l = lo[a]; l < hi[a]; l++) {
+        const ln = l + nrm, lnIn = ln >= 0 && ln < dims[a];
+        let any = false;
+        for (let j = 0; j < nv; j++) {
+          const cv = lo[v] + j;
+          for (let i = 0; i < nu; i++) {
+            const cu = lo[u] + i, idx = l * sa + cu * su + cv * sv, id = data[idx];
+            let m = 0;
+            if (id) {
+              const nb = lnIn ? data[idx + nrm * sa] : 0, tA = transp[id];
+              if (!nb || (!tA && transp[nb])) {
+                let ao4 = 255;
+                if (!tA && lnIn) {
+                  const b = idx + nrm * sa;
+                  const um = cu > 0, up = cu < du - 1, vm = cv > 0, vp = cv < dv - 1;
+                  let o;
+                  const n_m0 = um && (o = data[b - su]) && !transp[o] ? 1 : 0;
+                  const n_p0 = up && (o = data[b + su]) && !transp[o] ? 1 : 0;
+                  const n_0m = vm && (o = data[b - sv]) && !transp[o] ? 1 : 0;
+                  const n_0p = vp && (o = data[b + sv]) && !transp[o] ? 1 : 0;
+                  const n_mm = um && vm && (o = data[b - su - sv]) && !transp[o] ? 1 : 0;
+                  const n_pm = up && vm && (o = data[b + su - sv]) && !transp[o] ? 1 : 0;
+                  const n_mp = um && vp && (o = data[b - su + sv]) && !transp[o] ? 1 : 0;
+                  const n_pp = up && vp && (o = data[b + su + sv]) && !transp[o] ? 1 : 0;
+                  const a00 = n_m0 && n_0m ? 0 : 3 - n_m0 - n_0m - n_mm;
+                  const a10 = n_p0 && n_0m ? 0 : 3 - n_p0 - n_0m - n_pm;
+                  const a01 = n_m0 && n_0p ? 0 : 3 - n_m0 - n_0p - n_mp;
+                  const a11 = n_p0 && n_0p ? 0 : 3 - n_p0 - n_0p - n_pp;
+                  ao4 = a00 | a10 << 2 | a01 << 4 | a11 << 6;
+                }
+                m = id | ao4 << 16 | 1 << 24; any = true;
+              }
+            }
+            mask[i + j * nu] = m;
+          }
+        }
+        if (!any) continue;
+        for (let j = 0; j < nv; j++) for (let i = 0; i < nu;) {
+          const m = mask[i + j * nu];
+          if (!m) { i++; continue; }
+          const ao4 = (m >>> 16) & 255;
+          let w = 1, h = 1;
+          if (ao4 === 0 || ao4 === 0x55 || ao4 === 0xAA || ao4 === 0xFF) {
+            while (i + w < nu && mask[i + w + j * nu] === m) w++;
+            outer: for (; j + h < nv; h++) for (let k = 0; k < w; k++) if (mask[i + k + (j + h) * nu] !== m) break outer;
+          }
+          for (let b = 0; b < h; b++) for (let k = 0; k < w; k++) mask[i + k + (j + b) * nu] = 0;
+          p[a] = l; p[u] = lo[u] + i; p[v] = lo[v] + j;
+          const id = m & 0xffff;
+          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, ao4);
+          i += w;
+        }
+      }
+    }
+  }
+}
+
+// Квады → вершины (16 байт: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,_). fill(id, u8, o) пишет байты o+8..o+10 (цвет), o+13 (мат), o+14 (слот)
+const AO_LIGHT = [150, 190, 225, 255];
+function quadsToVerts(q, scale, fill, i16, u8, vbase) {
+  const a = q.a, c = [0, 0, 0], ord = [0, 0, 0, 0];
+  for (let k = 0; k < q.n; k++) {
+    const o = k * 8, dir = a[o + 3], ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3, w = a[o + 4], h = a[o + 5], id = a[o + 6], ao4 = a[o + 7];
+    const a00 = ao4 & 3, a10 = ao4 >> 2 & 3, a01 = ao4 >> 4 & 3, a11 = ao4 >> 6 & 3;
+    // порядок углов: c0(0,0) c1(w,0) c2(w,h) c3(0,h); для отрицательной грани — обратный обход
+    if (side) { ord[0] = 0; ord[1] = 3; ord[2] = 2; ord[3] = 1; } else { ord[0] = 0; ord[1] = 1; ord[2] = 2; ord[3] = 3; }
+    if (a00 + a11 < a10 + a01) { const t = ord[0]; ord[0] = ord[1]; ord[1] = ord[2]; ord[2] = ord[3]; ord[3] = t; }
+    for (let i = 0; i < 4; i++) {
+      const cn = ord[i], vo = (vbase + k * 4 + i);
+      c[0] = a[o]; c[1] = a[o + 1]; c[2] = a[o + 2];
+      if (!side) c[ax]++;
+      if (cn === 1 || cn === 2) c[u] += w;
+      if (cn >= 2) c[v] += h;
+      const s = vo * 8, b = vo * 16;
+      i16[s] = c[0] * scale; i16[s + 1] = c[1] * scale; i16[s + 2] = c[2] * scale; i16[s + 3] = 0;
+      fill(id, u8, b);
+      u8[b + 11] = AO_LIGHT[cn === 0 ? a00 : cn === 1 ? a10 : cn === 2 ? a11 : a01];
+      u8[b + 12] = dir; u8[b + 15] = 0;
+    }
+  }
+}
+
+
+// ---- 20_gl.js ----
+// ---------- WebGL2-рендер: воксели → низкое разрешение → пиксель-арт постобработка ----------
+const canvas = $('#c');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">😿 Нужен браузер с WebGL2</div>');
+
+function compile(vs, fs) {
+  const mk = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n'));
+    return s;
+  };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+  return { p, u };
+}
+
+const VS_MAIN = `#version 300 es
+layout(location=0) in vec4 aPos;
+layout(location=1) in vec4 aCol;
+layout(location=2) in vec4 aMisc;
+uniform mat4 uVP, uModel;
+uniform vec3 uSlotCol[16];
+uniform float uSlotMat[16];
+out vec3 vPos, vWorld, vCol;
+out float vAO;
+flat out vec3 vN, vWN;
+flat out float vMat;
+const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
+void main(){
+  vec3 n = NRM[int(aMisc.x + .5)];
+  int slot = int(aMisc.z + .5);
+  if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
+  else { vCol = aCol.rgb; vMat = aMisc.y; }
+  vAO = aCol.a;
+  vec4 w = uModel * vec4(aPos.xyz, 1.0);
+  vWorld = w.xyz; vPos = aPos.xyz; vN = n; vWN = normalize(mat3(uModel) * n);
+  gl_Position = uVP * w;
+}`;
+
+const FS_MAIN = `#version 300 es
+precision highp float;
+in vec3 vPos, vWorld, vCol;
+in float vAO;
+flat in vec3 vN, vWN;
+flat in float vMat;
+uniform float uTime, uAlpha, uClipY, uLit, uFogK;
+uniform vec4 uTint, uGrid;
+uniform vec3 uEye, uFogCol, uSun;
+out vec4 o;
+float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
+void main(){
+  if (vWorld.y > uClipY) discard;
+  vec3 t = floor(vPos - vN*.5);
+  vec3 an = abs(vN);
+  vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
+  int m = int(vMat + .5);
+  vec3 c = vCol; float al = 1., em = 0.;
+  float n1 = h3(t);
+  if (m == 0) c *= .97 + .06*n1;
+  else if (m == 1) { // кирпич
+    float row = floor(ab.y/2.), xx = ab.x + mod(row,2.)*2.;
+    c *= .8 + .3*h3(vec3(floor(xx/4.), row, 3.));
+    if (mod(ab.y,2.) < .5) c *= .9; if (mod(xx,4.) < .5) c *= .93;
+  } else if (m == 2) { // доски
+    float pl = floor(ab.y/4.), ph = h3(vec3(pl, 1., an.x*7. + an.y*3.));
+    c *= .88 + .2*ph; c *= .96 + .08*h3(vec3(floor(ab.x/3. + ph*5.), ab.y, 2.));
+    if (mod(ab.y,4.) < .5) c *= .87; if (mod(ab.x + floor(ph*24.), 24.) < .5) c *= .87;
+  } else if (m == 3) { // плитка
+    vec2 q = mod(ab, 8.);
+    if (q.x < .5 || q.y < .5) c *= .76; else { c *= .95 + .08*h3(vec3(floor(ab/8.), 5.)); if (q.x < 1.5 && q.y > 6.5) c *= 1.07; }
+  } else if (m == 4) { // трава (сбоку — земля с зелёной кромкой)
+    float ty = mod(t.y,4.);
+    if (an.y < .5 && ty < 3. - step(.6, h3(vec3(ab.x, 7., floor(t.y/4.))))) c = vec3(.43,.31,.2)*(.85 + .3*n1);
+    else { c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16; }
+  } else if (m == 5) { c *= .78 + .3*h3(floor(t/2.)); c *= .95 + .1*n1; }
+  else if (m == 6) c *= .92 + .12*n1;
+  else if (m == 7) { c *= .94 + .05*n1; if (mod(ab.x + ab.y, 7.) < 1.) c *= 1.14; }
+  else if (m == 8) { al = .26; if (mod(ab.x - ab.y, 13.) < 2.) { c = mix(c, vec3(1.), .5); al = .42; } }
+  else if (m == 9) { // вода
+    float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7);
+    c *= .92 + .07*floor(wv + .5); al = .66;
+    if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
+  } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
+  else if (m == 11) { // черепица
+    float row = floor(ab.y/3.), xx = ab.x + mod(row,2.)*2.;
+    c *= .8 + .3*h3(vec3(floor(xx/4.), row, 4.));
+    if (mod(xx,4.) < .5) c *= .82; if (mod(ab.y,3.) < .5) c *= .85;
+  } else if (m == 12) { c *= .82 + .3*n1; c *= .92 + .16*h3(floor(t/3.)); }
+  else if (m == 13) { c *= .94 + .1*n1; if (h3(t + 11.) > .95) c *= .8; }
+  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; }
+  else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
+  else if (m == 16) { c *= .96 + .05*n1; float vv = abs(fract((ab.x + ab.y*.6 + h3(floor(t/4.))*3.)/9.) - .5); if (vv < .06) c *= .82; }
+  else if (m == 17) c *= .93 + .08*h3(floor(t/2.));
+  else if (m == 18) { // экран
+    em = 1.; float fr = floor(uTime*1.5); vec3 q = vec3(floor(ab/2.), fr);
+    vec3 s = vec3(h3(q), h3(q + 7.), h3(q + 13.));
+    c = mix(c*.2, mix(c, s, .7), uLit);
+  } else if (m == 19) { // вагонка
+    c *= .9 + .14*h3(vec3(floor(ab.y/4.), 2., 2.)); if (mod(ab.y,4.) < .5) c *= .8; c *= .97 + .05*n1;
+  } else if (m == 20) { // корешки книг
+    float sh = floor(ab.y/8.), bi = floor((ab.x + sh*3.)/1.5);
+    vec3 bc = .5 + .5*cos(6.2832*(h3(vec3(bi, sh, 1.)) + vec3(0.,.33,.67)));
+    c = mix(c, bc, .75)*(.82 + .18*n1);
+  } else if (m == 21) { // пламя
+    em = 1.; float fl = h3(vec3(ab.x, ab.y, floor(uTime*9.)));
+    c = mix(vec3(1.,.32,.05), vec3(1.,.9,.35), fl);
+  } else if (m == 22) { // шашечки
+    c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
+  }
+  if (em < .5) c *= (.72 + .32*dot(vWN, uSun))*vAO;
+  if (!gl_FrontFacing) c = vec3(.1,.09,.16);
+  if (uGrid.w > 0.) { // строительная сетка: линии по границам клеток на любых поверхностях (пол, стены, потолок)
+    vec3 fw = fwidth(vWorld), g = abs(fract(vWorld + .5) - .5);
+    vec3 ln = step(g, max(fw*.75, vec3(.04)))*(1. - step(.5, abs(vWN)));
+    float fade = 1. - smoothstep(uGrid.w*.45, uGrid.w, distance(vWorld, uGrid.xyz));
+    c = mix(c, vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.6);
+  }
+  c = mix(c, uFogCol, 1. - exp(-distance(vWorld, uEye)*uFogK));
+  c = mix(c, uTint.rgb, uTint.a);
+  o = vec4(c, al*uAlpha);
+}`;
+
+const VS_FS = `#version 300 es
+void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p*2. - 1., 0., 1.); }`;
+
+const FS_SKY = `#version 300 es
+precision highp float;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun; uniform float uTime;
+out vec4 o;
+float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
+void main(){
+  vec2 p = (gl_FragCoord.xy - uRect.xy)/uRect.zw*2. - 1.;
+  vec3 d = normalize(uF + p.x*uR + p.y*uU);
+  vec3 hor = vec3(.78,.9,1.), top = vec3(.3,.58,.96);
+  vec3 c = mix(hor, top, pow(clamp(d.y, 0., 1.), .55));
+  if (d.y < 0.) c = mix(hor, vec3(.56,.74,.9), clamp(-d.y*2.5, 0., 1.));
+  if (d.y > .02) {
+    vec2 cp = floor(d.xz/(d.y + .1)*14. + vec2(uTime*.25, 0.));
+    float n = vn(cp/7.)*.65 + vn(cp/2.5)*.35;
+    if (n > .6) c = mix(c, vec3(1.), .9*smoothstep(.02, .2, d.y));
+  }
+  float sd = dot(d, uSun); if (sd > .995) c = vec3(1.,.97,.8);
+  o = vec4(c, 1.);
+}`;
+
+const FS_POST = `#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform highp sampler2D uDep;
+uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels;
+out vec4 o;
+float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return (uFar - d*(uFar - uNear))/(uNear*uFar); }
+const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy/uK);
+  vec3 c = texelFetch(uTex, p, 0).rgb;
+  float w = W(p);
+  float lx = W(p + ivec2(1,0)) + W(p - ivec2(1,0)) - 2.*w, ly = W(p + ivec2(0,1)) + W(p - ivec2(0,1)) - 2.*w;
+  float e = max(lx, ly)/w;
+  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline;
+  float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
+  c = floor(c*uLevels + th)/uLevels;
+  o = vec4(c, 1.);
+}`;
+
+const FS_FLAT = `#version 300 es
+precision highp float;
+uniform vec4 uColor; out vec4 o; void main(){ o = uColor; }`;
+const VS_FLAT = `#version 300 es
+layout(location=0) in vec3 aPos; uniform mat4 uVP; uniform vec3 uOff, uSize;
+void main(){ gl_Position = uVP*vec4(uOff + aPos*uSize, 1.); }`;
+
+const PM = compile(VS_MAIN, FS_MAIN), PSKY = compile(VS_FS, FS_SKY), PPOST = compile(VS_FS, FS_POST), PFLAT = compile(VS_FLAT, FS_FLAT);
+
+// общий индексный буфер для квадов
+const QuadIdx = {
+  buf: gl.createBuffer(), cap: 0,
+  ensure(n) {
+    if (n <= this.cap) return;
+    let c = Math.max(8192, this.cap); while (c < n) c *= 2;
+    const a = new Uint32Array(c * 6);
+    for (let i = 0; i < c; i++) { const o = i * 6, v = i * 4; a[o] = v; a[o + 1] = v + 1; a[o + 2] = v + 2; a[o + 3] = v; a[o + 4] = v + 2; a[o + 5] = v + 3; }
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.buf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); this.cap = c;
+  },
+};
+class Mesh {
+  constructor() {
+    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.nq = 0;
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, QuadIdx.buf); gl.bindVertexArray(null);
+  }
+  upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; }
+  draw(q0, n) { if (n > 0) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
+  free() { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); }
+}
+
+// единичный куб (рёбра линиями и грани) для подсветок и призраков блоков
+const Cube = (() => {
+  const v = new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1]);
+  const lines = new Uint16Array([0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]);
+  const tris = new Uint16Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 6, 2, 3, 7, 6, 0, 7, 3, 0, 4, 7, 1, 2, 6, 1, 6, 5]);
+  const mk = idx => {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null); return vao;
+  };
+  return { lines: mk(lines), tris: mk(tris) };
+})();
+
+class Camera {
+  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; }
+  update(aspect) {
+    this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
+    M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
+    const f = this.f; let rx = -f[2], rz = f[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
+    this.r = [rx, 0, rz]; this.u = [-rz * f[1], rz * f[0] - rx * f[2], rx * f[1]];
+  }
+  // луч из нормализованных координат вьюпорта (-1..1)
+  ray(nx, ny) {
+    const t = Math.tan(this.fov / 2), a = nx * t * this.aspect, b = ny * t, f = this.f, r = this.r, u = this.u;
+    const d = [f[0] + r[0] * a + u[0] * b, f[1] + r[1] * a + u[1] * b, f[2] + r[2] * a + u[2] * b], l = Math.hypot(d[0], d[1], d[2]);
+    return [d[0] / l, d[1] / l, d[2] / l];
+  }
+}
+
+const SUN = (() => { const v = [.5, .8, .33], l = Math.hypot(...v); return v.map(x => x / l); })();
+const SKYFOG = [.78, .9, 1];
+const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);
+
+const Render = {
+  rt: { fbo: null, col: null, dep: null, w: 0, h: 0, k: 1 },
+  dpr: 1, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: null,
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), cw = Math.max(2, Math.round(canvas.clientWidth * dpr)), ch = Math.max(2, Math.round(canvas.clientHeight * dpr));
+    const k = Math.max(1, Math.round(Math.min(cw, ch) / this.pixel)), rt = this.rt;
+    if (canvas.width === cw && canvas.height === ch && rt.k === k && rt.fbo) return;
+    canvas.width = cw; canvas.height = ch; this.dpr = dpr;
+    rt.k = k; rt.w = Math.ceil(cw / k); rt.h = Math.ceil(ch / k);
+    if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); }
+    const tex = (ifmt, fmt, type) => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
+    };
+    rt.col = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); rt.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+    rt.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.col, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, rt.dep, 0);
+  },
+  frame(t, dt) {
+    this.time = t; this.resize();
+    const rt = this.rt;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
+    gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    Game.draw(t, dt);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(PPOST.p); const u = PPOST.u;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
+    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, 1200); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 40);
+    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  },
+  // область вывода в CSS-пикселях → прямоугольник в низком разрешении; возвращает аспект
+  view(x, y, w, h) {
+    const rt = this.rt, s = this.dpr / rt.k;
+    const x0 = Math.max(0, Math.floor(x * s)), x1 = Math.min(rt.w, Math.ceil((x + w) * s));
+    const yb = canvas.height / rt.k - (y + h) * s, y0 = Math.max(0, Math.floor(yb)), y1 = Math.min(rt.h, Math.ceil(yb + h * s));
+    const r = this.cur = [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
+    gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
+    return r[2] / r[3];
+  },
+  sky(cam) {
+    gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
+    gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.f);
+    gl.uniform3f(u.uR, cam.r[0] * t * cam.aspect, 0, cam.r[2] * t * cam.aspect); gl.uniform3f(u.uU, cam.u[0] * t, cam.u[1] * t, cam.u[2] * t);
+    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+  },
+  // подготовка основного шейдера
+  main(cam, o) {
+    o = o || {}; gl.useProgram(PM.p); const u = PM.u;
+    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
+    gl.uniform3fv(u.uFogCol, SKYFOG); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    gl.uniform4fv(u.uGrid, o.grid || [0, 0, 0, 0]); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+    if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
+  },
+  blend(on) { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); } },
+  // параллелепипед: рёбра (wire) или полупрозрачные грани
+  box(cam, x, y, z, w, h, d, rgba, wire) {
+    gl.useProgram(PFLAT.p); const u = PFLAT.u;
+    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3f(u.uOff, x, y, z); gl.uniform3f(u.uSize, w, h, d); gl.uniform4fv(u.uColor, rgba);
+    if (wire) { gl.bindVertexArray(Cube.lines); gl.drawElements(gl.LINES, 24, gl.UNSIGNED_SHORT, 0); }
+    else { gl.bindVertexArray(Cube.tris); gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0); }
+  },
+};
+
+
+// ---- 30_world.js ----
+// ---------- мир из 20-см блоков: сетка, палитра (материал+цвет), чанки ----------
+const CH = 16;
+const _qo = new QuadBuf(), _qt = new QuadBuf();
+class World {
+  constructor(sx, sy, sz) {
+    this.sx = sx; this.sy = sy; this.sz = sz;
+    this.blk = new Uint16Array(sx * sy * sz);
+    this.pal = [null]; this.palKey = new Map();
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
+    this.transp = new Uint8Array(65536); // 1 — стекло, 2 — вода (не твёрдая)
+    this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
+    this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
+    this.dirty = new Set();
+    this.occ = null; this.insts = [];
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+  }
+  // id блока по материалу и цвету (палитра растёт по мере надобности)
+  bid(mat, hex) {
+    const k = mat + hex; let id = this.palKey.get(k);
+    if (!id) {
+      id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
+      const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0;
+    }
+    return id;
+  }
+  inb(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz; }
+  get(x, y, z) { return this.inb(x, y, z) ? this.blk[(y * this.sz + z) * this.sx + x] : 0; }
+  put(x, y, z, id) { if (this.inb(x, y, z)) this.blk[(y * this.sz + z) * this.sx + x] = id; }
+  // заливка (включительно), без отметки чанков — для генерации
+  fill(x0, y0, z0, x1, y1, z1, id) {
+    if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); z0 = Math.max(0, z0); x1 = Math.min(this.sx - 1, x1); y1 = Math.min(this.sy - 1, y1); z1 = Math.min(this.sz - 1, z1);
+    const b = this.blk, sx = this.sx, sz = this.sz;
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const o = (y * sz + z) * sx; b.fill(id, o + x0, o + x1 + 1); }
+  }
+  // изменение блока в игре: помечает затронутые чанки
+  set(x, y, z, id) {
+    if (!this.inb(x, y, z)) return false;
+    this.blk[(y * this.sz + z) * this.sx + x] = id;
+    for (let cy = (y - 1) >> 4; cy <= (y + 1) >> 4; cy++) for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++)
+      if (cx >= 0 && cy >= 0 && cz >= 0 && cx < this.ncx && cy < this.ncy && cz < this.ncz) this.dirty.add((cy * this.ncz + cz) * this.ncx + cx);
+    return true;
+  }
+  markAll() { for (let i = 0; i < this.chunks.length; i++) this.dirty.add(i); }
+  solid(x, y, z) {
+    if (!this.inb(x, y, z)) return y < 0;
+    const i = (y * this.sz + z) * this.sx + x, id = this.blk[i];
+    if (id && this.transp[id] !== 2) return true;
+    return this.occ ? this.occ[i] !== 0 : false;
+  }
+  meshChunk(ci) {
+    const cx = ci % this.ncx, cz = Math.floor(ci / this.ncx) % this.ncz, cy = Math.floor(ci / (this.ncx * this.ncz));
+    const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, x1 = Math.min(this.sx, x0 + CH), y1 = Math.min(this.sy, y0 + CH), z1 = Math.min(this.sz, z0 + CH);
+    _qo.n = 0; _qt.n = 0;
+    // быстрый пропуск пустых чанков
+    let any = false; const b = this.blk, sx = this.sx, sz = this.sz;
+    scan: for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const o = (y * sz + z) * sx; for (let x = x0; x < x1; x++) if (b[o + x]) { any = true; break scan; } }
+    if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt);
+    const n = _qo.n + _qt.n; let c = this.chunks[ci];
+    if (!n) { if (c) { c.mesh.free(); this.chunks[ci] = null; } return 0; }
+    const buf = new ArrayBuffer(n * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
+    quadsToVerts(_qo, 4, this._fill, i16, u8, 0); quadsToVerts(_qt, 4, this._fill, i16, u8, _qo.n * 4);
+    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0 };
+    c.mesh.upload(buf, n); c.no = _qo.n; c.nt = _qt.n;
+    return n;
+  }
+  // перестроить помеченные чанки в пределах бюджета времени; true — если всё готово
+  remesh(ms) {
+    if (!this.dirty.size) return true;
+    const t = now();
+    for (const ci of this.dirty) { this.dirty.delete(ci); this.meshChunk(ci); if (now() - t > ms) break; }
+    return !this.dirty.size;
+  }
+  drawOpaque() { for (const c of this.chunks) if (c && c.no) c.mesh.draw(0, c.no); }
+  drawTransp() { for (const c of this.chunks) if (c && c.nt) c.mesh.draw(c.no, c.nt); }
+  free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); }
+  // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
+  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
+    let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+    const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+    const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity, tdz = dz ? Math.abs(1 / dz) : Infinity;
+    let tx = dx ? (dx > 0 ? x + 1 - ox : ox - x) * tdx : Infinity, ty = dy ? (dy > 0 ? y + 1 - oy : oy - y) * tdy : Infinity, tz = dz ? (dz > 0 ? z + 1 - oz : oz - z) * tdz : Infinity;
+    let nx = 0, ny = 0, nz = 0, t = 0;
+    for (let i = 0; i < 2000 && t <= maxT; i++) {
+      if (this.inb(x, y, z)) {
+        const k = (y * this.sz + z) * this.sx + x, id = this.blk[k];
+        if (id && this.transp[id] !== 2) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
+        if (this.occ && this.occ[k] && this.occ[k] !== skipInst) return { x, y, z, nx, ny, nz, t, id: 0, inst: this.occ[k] };
+      }
+      if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; nx = -sx; ny = 0; nz = 0; }
+      else if (ty < tz) { y += sy; t = ty; ty += tdy; nx = 0; ny = -sy; nz = 0; }
+      else { z += sz; t = tz; tz += tdz; nx = 0; ny = 0; nz = -sz; }
+    }
+    return null;
+  }
+}
+
+
+// ---- 40_house.js ----
+// ---------- генератор домов: планировка → блоки 20 см ----------
+const FH = 15;   // высота этажа в клетках (3 м: 13 клеток в свету + потолок + пол)
+const GY = 10;   // уровень земли (верх травы)
+const ROOM = {
+  living: { n: 'Гостиная', e: '🛋️', fl: [MAT.wood, '#b07a48'] },
+  kitchen: { n: 'Кухня', e: '🍳', fl: [MAT.checker, '#e9e2d0'] },
+  dining: { n: 'Столовая', e: '🍽️', fl: [MAT.wood, '#b88a58'] },
+  bed: { n: 'Спальня', e: '🛏️', fl: [MAT.wood, '#c9a273'] },
+  bath: { n: 'Ванная', e: '🛁', fl: [MAT.tile, '#bfe3ee'] },
+  wc: { n: 'Туалет', e: '🚽', fl: [MAT.tile, '#d5e4e8'] },
+  hall: { n: 'Прихожая', e: '🚪', fl: [MAT.tile, '#cdbb9c'] },
+  corr: { n: 'Коридор', e: '', fl: [MAT.wood, '#a8794a'] },
+  stairs: { n: 'Лестница', e: '🪜', fl: [MAT.wood, '#a8794a'] },
+  office: { n: 'Кабинет', e: '💻', fl: [MAT.wood, '#8f6a48'] },
+  play: { n: 'Игровая', e: '🎮', fl: [MAT.fabric, '#7fb0d8'] },
+  gym: { n: 'Спортзал', e: '🏋️', fl: [MAT.fabric, '#5a6470'] },
+  storage: { n: 'Кладовая', e: '📦', fl: [MAT.concrete, '#b9b4aa'] },
+  laundry: { n: 'Постирочная', e: '🧺', fl: [MAT.tile, '#e6e6e0'] },
+  wardrobe: { n: 'Гардероб', e: '👗', fl: [MAT.wood, '#c9a273'] },
+};
+const STYLES = {
+  brick: { mat: MAT.brick, walls: ['#b4553d', '#a25a44', '#c47a52', '#8c4b3b', '#caa27a'], trim: '#efe6d6', roofs: ['#5b4a47', '#7c3d33', '#414b5a'] },
+  modern: { mat: MAT.plain, walls: ['#f1eee6', '#e4e0d6', '#dfe7ea', '#d2d8d9', '#f6f4ee'], trim: '#3d4450', roofs: ['#3c4350', '#575e68', '#2f3640'] },
+  wood: { mat: MAT.siding, walls: ['#b98b5b', '#8b5f3d', '#caa470', '#74845c', '#7b90a2', '#a54b40', '#e8dcc0'], trim: '#f4efe2', roofs: ['#4a403c', '#6d3a30', '#3f5247'] },
+};
+const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '#b9a9c9'], [MAT.fabric, '#9fb8a0'], [MAT.wood, '#9a7250'], [MAT.fabric, '#d9b9a8']];
+
+function tryPlan(P, seed, kind) {
+  const R = RNG(seed), F = P.floors;
+  const df = R.int(17, 22), db = R.int(18, 23), cw = 6;
+  const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
+  // программа помещений по этажам
+  const prog = []; for (let f = 0; f < F; f++) prog.push([]);
+  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: R.int(a0, a1), minW });
+  add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13);
+  const bedsOn = new Array(F).fill(0);
+  if (F === 1) bedsOn[0] = P.beds;
+  else for (let i = 0; i < P.beds; i++) {
+    let ok = false;
+    for (let k = 0; k < F - 1 && !ok; k++) { const f = 1 + (i + k) % (F - 1); if (bedsOn[f] < 4) { bedsOn[f]++; ok = true; } }
+    if (!ok) bedsOn[0]++;
+  }
+  const order = []; for (let f = 1; f < F; f++) if (bedsOn[f]) order.push(f); order.push(0);
+  const bathsOn = new Array(F).fill(0);
+  for (let i = 0; i < P.baths; i++) bathsOn[order[i % order.length]]++;
+  for (let f = 0; f < F; f++) {
+    for (let i = 0; i < bedsOn[f]; i++) i === 0 ? add(f, 'bed', 380, 470, 14) : add(f, 'bed', 280, 350, 13);
+    for (let i = 0; i < bathsOn[f]; i++) bedsOn[f] ? add(f, 'bath', 150, 200, 9) : add(f, 'wc', 70, 95, 6);
+  }
+  if (R.chance(.35)) add(0, 'dining', 260, 340, 12);
+  if (R.chance(.3)) add(0, R.pick(['storage', 'laundry']), 90, 130, 7);
+  const fillers = R.shuffle(['office', 'play', 'gym', 'wardrobe']);
+  for (let f = 1; f < F; f++) while (prog[f].length < 2) add(f, fillers.pop() || 'storage', 240, 340, 11);
+
+  // «торцевая» комната на всю глубину дома
+  const hasCol = (kind & 1) === 1; let cx = 0; const cols = [];
+  if (hasCol) for (let f = 0; f < F; f++) {
+    const rs = prog[f]; let bi = 0;
+    if (f === 0) bi = rs.findIndex(r => r.type === 'living'); else rs.forEach((r, i) => { if (r.area > rs[bi].area) bi = i; });
+    const r = rs.splice(bi, 1)[0]; cols[f] = r; cx = Math.max(cx, clamp(Math.round(r.area * 1.25 / (D - 1)), 17, 26));
+  }
+  let Ws = 36;
+  for (let f = 0; f < F; f++) {
+    let a = 0; for (const r of prog[f]) a += r.area;
+    if (F > 1) a += 12 * db; if (f === 0) a += 10 * df;
+    Ws = Math.max(Ws, Math.round(a / (df + db)) + Math.ceil(prog[f].length / 2) + 1);
+  }
+  Ws = Math.min(Ws, 80);
+  const xa = cx, xb = cx + Ws, W = xb;
+  // лестничная клетка (12 клеток от стены до стены) — на одном месте на всех этажах
+  let sx0 = -1;
+  if (F > 1) {
+    const mode = R.pick(['mid', 'mid', 'far', 'near']);
+    sx0 = mode === 'near' ? xa : mode === 'far' ? xb - 12 : xa + Math.round((Ws - 12) * R.range(.3, .7));
+    if (sx0 - xa < 10) sx0 = xa; else if (xb - sx0 - 12 < 10) sx0 = xb - 12;
+  }
+  // прихожая (10 клеток) — по возможности напротив лестницы
+  let hx0 = sx0 >= 0 && R.chance(.7) ? clamp(sx0 + 1, xa, xb - 10) : xa + Math.round((Ws - 10) * R.range(.15, .85));
+  if (hx0 - xa < 10) hx0 = xa; else if (xb - hx0 - 10 < 10) hx0 = xb - 10;
+
+  const floors = []; let pen = 0;
+  for (let f = 0; f < F; f++) {
+    const bins = [], rooms = [];
+    const addBin = (x0, x1, s) => { if (x1 - x0 >= 7) bins.push({ x0, x1, s, rooms: [], dep: s === 'f' ? df : db }); };
+    if (f === 0) { addBin(xa, hx0, 'f'); addBin(hx0 + 10, xb, 'f'); } else addBin(xa, xb, 'f');
+    if (F > 1) { addBin(xa, sx0, 'b'); addBin(sx0 + 12, xb, 'b'); } else addBin(xa, xb, 'b');
+    const rs = prog[f].slice().sort((a, b) => b.area - a.area);
+    const fl = f === 0 ? ['storage', 'laundry', 'office', 'dining'] : ['office', 'play', 'gym', 'wardrobe'];
+    const used = new Set(rs.map(r => r.type));
+    while (rs.length < bins.length) { const t = fl.find(t => !used.has(t)) || 'storage'; used.add(t); rs.push({ type: t, area: 260, minW: 9 }); pen += .5; }
+    bins.sort((a, b) => (b.x1 - b.x0) * b.dep - (a.x1 - a.x0) * a.dep);
+    bins.forEach((bn, i) => bn.rooms.push(rs[i]));
+    for (let i = bins.length; i < rs.length; i++) {
+      let best = null, bs = -1e9;
+      for (const bn of bins) { let u = 0; for (const r of bn.rooms) u += r.area / bn.dep + 1; const s = (bn.x1 - bn.x0) - u - rs[i].area / bn.dep; if (s > bs) { bs = s; best = bn; } }
+      best.rooms.push(rs[i]);
+    }
+    for (const bn of bins) {
+      const n = bn.rooms.length, tot = bn.x1 - bn.x0 - n; let need = 0, wsum = 0;
+      for (const r of bn.rooms) { need += r.minW; wsum += r.area; }
+      if (need > tot) return null;
+      R.shuffle(bn.rooms);
+      const extra = tot - need, tgt = bn.rooms.map(r => Math.max(0, tot * r.area / wsum - r.minW)), ts = tgt.reduce((a, b) => a + b, 0) || 1;
+      let given = 0, cum = 0, x = bn.x0;
+      bn.rooms.forEach((r, i) => {
+        cum += tgt[i] / ts * extra; const g = i === n - 1 ? extra - given : Math.round(cum) - given; given += g;
+        const w = r.minW + g;
+        rooms.push({ type: r.type, x0: x, x1: x + w + 1, z0: bn.s === 'f' ? 0 : zc, z1: bn.s === 'f' ? zf : D });
+        x += w + 1; pen += Math.abs(w * bn.dep - r.area) / r.area;
+      });
+    }
+    if (hasCol) rooms.push({ type: cols[f].type, x0: 0, x1: cx, z0: 0, z1: D, col: true });
+    rooms.push({ type: 'corr', x0: xa, x1: xb, z0: zf, z1: zc });
+    if (f === 0) rooms.push({ type: 'hall', x0: hx0, x1: hx0 + 10, z0: 0, z1: zf });
+    if (F > 1) rooms.push({ type: 'stairs', x0: sx0, x1: sx0 + 12, z0: zc, z1: D });
+    floors.push({ rooms, doors: [], wins: [] });
+  }
+  // зеркалим по X для разнообразия
+  if (R.chance(.5)) {
+    for (const fl of floors) for (const r of fl.rooms) { const a = W - r.x1, b = W - r.x0; r.x0 = a; r.x1 = b; }
+    if (sx0 >= 0) sx0 = W - sx0 - 12;
+  }
+  const plan = { seed, kind, W, D, F, zf, zc, floors, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage, pen, area: Math.round((W - 1) * (D - 1) * .04 * F) };
+
+  // --- двери ---
+  floors.forEach((fl, f) => {
+    for (const r of fl.rooms) {
+      const iw = r.x1 - r.x0 - 1;
+      if (r.type === 'corr') continue;
+      if (r.col) { const open = f === 0; fl.doors.push({ ax: 'z', x: r.x0 === 0 ? r.x1 : r.x0, z: zf + 1, w: open ? 6 : 5, h: open ? 13 : 11 }); continue; }
+      const z = r.z0 === 0 ? zf : zc;
+      if (r.type === 'hall' || r.type === 'stairs') { fl.doors.push({ ax: 'x', x: r.x0 + 1, z, w: iw, h: 13 }); continue; }
+      const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && R.chance(.6)));
+      if (pub && iw >= 9) fl.doors.push({ ax: 'x', x: r.x0 + 2, z, w: iw - 2, h: 13 });
+      else { const w = Math.min(5, iw), x = iw >= 9 ? (R.chance(.5) ? r.x0 + 2 : r.x1 - 1 - w) : r.x0 + 1 + ((iw - w) >> 1); fl.doors.push({ ax: 'x', x, z, w, h: 11 }); }
+    }
+  });
+  const hall = floors[0].rooms.find(r => r.type === 'hall');
+  plan.door = { x: hall.x0 + 3, w: 5, h: 11 };
+  const prio = { kitchen: 0, dining: 1, living: 2 };
+  const cand = floors[0].rooms.filter(r => r.z1 === D && !['stairs', 'wc', 'bath', 'storage', 'laundry'].includes(r.type)).sort((a, b) => (prio[a.type] ?? 3) - (prio[b.type] ?? 3));
+  if (cand.length) { const r = cand[0], iw = r.x1 - r.x0 - 1; plan.gdoor = { x: r.x0 + 1 + Math.max(1, (iw >> 2) - 2), w: 5, h: 11 }; }
+
+  // --- окна ---
+  const spec = t => t === 'living' || t === 'dining' ? [2, 10, 16] : t === 'kitchen' ? [5, 6, 12] : ['bed', 'office', 'play', 'gym'].includes(t) ? [4, 7, 12] : [8, 3, 3];
+  const blockers = (f, ax, fixed) => {
+    const b = []; if (f) return b;
+    if (ax === 'x' && fixed === 0) b.push([plan.door.x, plan.door.x + 4]);
+    if (ax === 'x' && fixed === D && plan.gdoor) b.push([plan.gdoor.x, plan.gdoor.x + 4]);
+    if (ax === 'z' && fixed === W && plan.garage) b.push([0, 31]);
+    return b;
+  };
+  const seg = (fl, f, ax, fixed, a0, a1, type) => {
+    let parts = [[a0, a1]];
+    for (const d of blockers(f, ax, fixed)) parts = parts.flatMap(([s, e]) => d[1] < s || d[0] > e ? [[s, e]] : [[s, d[0] - 2], [d[1] + 2, e]]);
+    const [sill, h, maxW] = spec(type);
+    for (const [s, e] of parts) {
+      const L = e - s + 1; if (L < 5) continue;
+      const n = maxW > 3 && L >= 28 ? 2 : 1, each = Math.floor(L / n);
+      for (let i = 0; i < n; i++) {
+        const w = maxW <= 3 ? 3 : clamp(each - 4, 3, maxW), a = s + i * each + ((each - w) >> 1);
+        fl.wins.push(ax === 'x' ? { ax, x: a, z: fixed, w, sill, h } : { ax, x: fixed, z: a, w, sill, h });
+      }
+    }
+  };
+  floors.forEach((fl, f) => {
+    for (const r of fl.rooms) {
+      if (r.type === 'stairs') { fl.wins.push({ ax: 'x', x: r.x0 + 4, z: D, w: 5, sill: f < F - 1 ? 10 : 5, h: 6 }); continue; }
+      if (r.type === 'corr') {
+        if (r.x0 === 0) fl.wins.push({ ax: 'z', x: 0, z: zf + 2, w: 4, sill: 5, h: 6 });
+        if (r.x1 === W && !(f === 0 && plan.garage)) fl.wins.push({ ax: 'z', x: W, z: zf + 2, w: 4, sill: 5, h: 6 });
+        continue;
+      }
+      if (r.z0 === 0) seg(fl, f, 'x', 0, r.x0 + 1, r.x1 - 1, r.type);
+      if (r.z1 === D) seg(fl, f, 'x', D, r.x0 + 1, r.x1 - 1, r.type);
+      if (r.x0 === 0) seg(fl, f, 'z', 0, r.z0 + 1, r.z1 - 1, r.type);
+      if (r.x1 === W) seg(fl, f, 'z', W, r.z0 + 1, r.z1 - 1, r.type);
+    }
+  });
+  return plan;
+}
+
+function genPlan(P, seed, kind) {
+  let best = null;
+  for (let i = 0; i < 24; i++) { const p = tryPlan(P, seed + i * 7919, kind); if (p && (!best || p.pen < best.pen)) best = p; }
+  for (let i = 24; !best && i < 300; i++) best = tryPlan(P, seed + i * 7919, kind);
+  const R = RNG(seed ^ 0x9e3779b9);
+  const styles = ['brick', 'modern', 'wood', 'brick'], roofs = ['gable', 'hip', 'flat', 'gable'];
+  best.style = P.style === 'any' ? styles[(kind + (seed & 3)) % 4] : P.style;
+  best.roof = P.roof === 'any' ? (best.style === 'modern' && R.chance(.6) ? 'flat' : roofs[(kind + (seed >> 2 & 3)) % 4]) : P.roof;
+  const st = STYLES[best.style];
+  best.wallColor = R.pick(st.walls); best.roofColor = R.pick(st.roofs);
+  best.wall2 = best.F > 1 && R.chance(.4) ? (best.style === 'modern' ? [MAT.siding, R.pick(['#7a5236', '#5e666e', '#a67c52'])] : [MAT.plain, R.pick(['#f1ece0', '#e6dcc6', '#dfe3e0'])]) : null;
+  best.bedFloors = R.shuffle(BED_FLOORS.slice());
+  return best;
+}
+
+function growTree(w, R, x, z, kind) {
+  const B = (m, c) => w.bid(m, c);
+  const leaf = (X, Y, Z, id) => { if (w.inb(X, Y, Z) && !w.get(X, Y, Z)) w.put(X, Y, Z, id); };
+  if (kind === 'pine') {
+    const h = R.int(20, 28), tr = B(MAT.wood, '#5b3d27'), lf = B(MAT.leaves, R.pick(['#2f6b3a', '#2a5f3f', '#3a7a44'])), r0 = R.int(5, 7);
+    w.fill(x, GY, z, x + 1, GY + h - 4, z + 1, tr);
+    for (let y = 5; y <= h; y++) {
+      const r = r0 * (1 - (y - 5) / (h - 4)) + ((y % 4) < 2 ? 1.2 : 0), r2 = r * r;
+      for (let dz = -8; dz <= 9; dz++) for (let dx = -8; dx <= 9; dx++) if ((dx - .5) * (dx - .5) + (dz - .5) * (dz - .5) <= r2) leaf(x + dx, GY + y, z + dz, lf);
+    }
+    return;
+  }
+  const h = R.int(9, 14);
+  const tr = B(MAT.wood, kind === 'birch' ? '#e8e4d8' : '#6b4a2e');
+  const lf = B(MAT.leaves, kind === 'sakura' ? R.pick(['#f4a6c8', '#f7b9d2']) : kind === 'birch' ? '#8fc75a' : R.pick(['#4f9a3c', '#5aa844', '#3f8a3a', '#6bb04a']));
+  const fruit = B(MAT.plain, '#e43b44');
+  w.fill(x, GY, z, x + 1, GY + h, z + 1, tr);
+  const rx = R.int(5, 8), ry = R.int(4, 6), cy = GY + h + ry - 2;
+  for (let dy = -ry; dy <= ry; dy++) for (let dz = -rx; dz <= rx + 1; dz++) for (let dx = -rx; dx <= rx + 1; dx++) {
+    const d = (dx - .5) * (dx - .5) / (rx * rx) + dy * dy / (ry * ry) + (dz - .5) * (dz - .5) / (rx * rx);
+    if (d < 1 - R() * .3) leaf(x + dx, cy + dy, z + dz, kind === 'apple' && d > .55 && R.chance(.05) ? fruit : lf);
+  }
+}
+
+function buildHouse(plan, P) {
+  const R = RNG(plan.seed * 31 + 7), { W, D, F, zf, zc } = plan, st = STYLES[plan.style];
+  const gar = plan.garage ? 18 : 0;
+  const mL = 20, mR = 20 + gar, mF = 32, mB = [16, 52, 86][P.garden];
+  const ox = mL, oz = mF, SX = ox + W + 1 + mR, SZ = oz + D + 1 + mB;
+  const roofH = plan.roof === 'flat' ? 3 : Math.ceil((Math.min(W, D) + 4) / 4) + 1;
+  const SY = GY + F * FH + roofH + 8;
+  const w = new World(SX, SY, SZ);
+  const B = (m, c) => w.bid(m, c);
+  const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
+  // --- земля ---
+  w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966'));
+  w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c'));
+  w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
+
+  const wall = B(st.mat, plan.wallColor), wall2 = plan.wall2 ? B(plan.wall2[0], plan.wall2[1]) : wall, trim = B(MAT.plain, st.trim);
+  const inner = B(MAT.plain, '#f2ecdf'), ceil = B(MAT.plain, '#f7f4ed'), plinth = B(MAT.stone, '#8b8681'), glass = B(MAT.glass, '#c4ecfa');
+  const stepId = B(MAT.wood, '#8a5a36'), corrFl = B(ROOM.corr.fl[0], ROOM.corr.fl[1]), rail = B(MAT.wood, '#6e4a2e');
+  const ring = (y0, y1, id) => { hf(0, y0, 0, W, y1, 0, id); hf(0, y0, D, W, y1, D, id); hf(0, y0, 0, 0, y1, D, id); hf(W, y0, 0, W, y1, D, id); };
+  let bedN = 0;
+  for (let f = 0; f < F; f++) {
+    const fy = GY + f * FH, fl = plan.floors[f], s = plan.stairs;
+    const a0 = s ? (s.flip ? s.x0 + 7 : s.x0 + 1) : 0, b0 = s ? (s.flip ? s.x0 + 1 : s.x0 + 7) : 0, mid = s ? s.x0 + 6 : 0;
+    // пол
+    hf(0, fy, 0, W, fy, D, corrFl);
+    for (const r of fl.rooms) {
+      let d = ROOM[r.type].fl; if (r.type === 'bed') d = plan.bedFloors[bedN++ % plan.bedFloors.length];
+      hf(r.x0 + 1, fy, r.z0 + 1, r.x1 - 1, fy, r.z1 - 1, B(d[0], d[1]));
+    }
+    // проём лестницы в перекрытии
+    if (s && f > 0) for (const y of [fy - 1, fy]) { hf(a0, y, D - 11, a0 + 4, y, D - 1, 0); hf(b0, y, D - 12, b0 + 4, y, D - 1, 0); hf(mid, y, D - 5, mid, y, D - 1, 0); }
+    // внутренние стены
+    for (const r of fl.rooms) { hf(r.x0, fy + 1, r.z0, r.x1, fy + 13, r.z0, inner); hf(r.x0, fy + 1, r.z1, r.x1, fy + 13, r.z1, inner); hf(r.x0, fy + 1, r.z0, r.x0, fy + 13, r.z1, inner); hf(r.x1, fy + 1, r.z0, r.x1, fy + 13, r.z1, inner); }
+    hf(1, fy + 14, 1, W - 1, fy + 14, D - 1, ceil);
+    // наружные стены
+    ring(fy, fy + 14, f === 0 ? wall : wall2);
+    if (f === 0) ring(fy, fy, plinth);
+    // двери и проёмы
+    for (const d of fl.doors) d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + d.w - 1, fy + d.h, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + d.h, d.z + d.w - 1, 0);
+    if (f === 0) {
+      hf(plan.door.x, fy + 1, 0, plan.door.x + 4, fy + plan.door.h, 0, 0);
+      if (plan.gdoor) hf(plan.gdoor.x, fy + 1, D, plan.gdoor.x + 4, fy + plan.gdoor.h, D, 0);
+    }
+    // окна (стекло + подоконник и перемычка)
+    for (const wn of fl.wins) {
+      const y0 = fy + 1 + wn.sill, y1 = y0 + wn.h - 1, x1 = wn.ax === 'x' ? wn.x + wn.w - 1 : wn.x, z1 = wn.ax === 'x' ? wn.z : wn.z + wn.w - 1;
+      hf(wn.x, y0 - 1, wn.z, x1, y1 + 1, z1, trim); hf(wn.x, y0, wn.z, x1, y1, z1, glass);
+    }
+    // лестница (два марша с площадкой)
+    if (s && f < F - 1) {
+      for (let k = 1; k <= 6; k++) hf(a0, fy + Math.max(1, k - 1), D - 12 + k, a0 + 4, fy + k, D - 12 + k, stepId);
+      hf(s.x0 + 1, fy + 6, D - 5, s.x0 + 11, fy + 7, D - 1, stepId);
+      for (let k = 8; k <= 14; k++) hf(b0, fy + k - 1, D + 2 - k, b0 + 4, fy + k, D + 2 - k, stepId);
+      hf(mid, fy + 1, D - 11, mid, fy + 19, D - 6, inner);
+    }
+    if (s && f === F - 1 && f > 0) { // перила на верхнем этаже
+      for (let x = a0; x <= a0 + 4; x += 2) hf(x, fy + 1, D - 12, x, fy + 4, D - 12, rail);
+      hf(a0, fy + 4, D - 12, a0 + 4, fy + 4, D - 12, rail);
+    }
+  }
+  // --- крыша ---
+  const ry = GY + F * FH;
+  if (plan.roof === 'flat') {
+    hf(0, ry, 0, W, ry, D, B(MAT.concrete, '#8d8f92')); ring(ry, ry + 1, wall2); ring(ry + 2, ry + 2, trim);
+  } else {
+    const ov = 2, rid = B(MAT.roof, plan.roofColor), alongX = W >= D;
+    const hgt = plan.roof === 'hip' ? (x, z) => Math.min(x + ov, W + ov - x, z + ov, D + ov - z) >> 1
+      : alongX ? (x, z) => Math.min(z + ov, D + ov - z) >> 1 : (x, z) => Math.min(x + ov, W + ov - x) >> 1;
+    for (let z = -ov; z <= D + ov; z++) for (let x = -ov; x <= W + ov; x++) {
+      const h = hgt(x, z); w.put(ox + x, ry + h, oz + z, rid);
+      if (h > 0 && (x === 0 || x === W || z === 0 || z === D) && x >= 0 && x <= W && z >= 0 && z <= D) hf(x, ry, z, x, ry + h - 1, z, wall2);
+    }
+    if (plan.style !== 'modern') { // труба
+      const cx = R.int(5, W - 8), cz = R.int(5, D - 8), top = ry + hgt(cx + 1, cz + 1) + 5, br = B(MAT.brick, '#8a4a3a');
+      hf(cx, ry, cz, cx + 2, top, cz + 2, br); hf(cx + 1, top, cz + 1, cx + 1, top, cz + 1, 0);
+    }
+  }
+  // --- крыльцо с козырьком ---
+  const dr = plan.door, stone = B(MAT.stone, '#a39c92');
+  hf(dr.x - 2, GY, -5, dr.x + 6, GY, -1, stone);
+  hf(dr.x - 3, GY + 13, -6, dr.x + 7, GY + 13, -1, plan.roof === 'flat' ? trim : B(MAT.roof, plan.roofColor));
+  hf(dr.x - 2, GY + 1, -5, dr.x - 2, GY + 12, -5, trim); hf(dr.x + 6, GY + 1, -5, dr.x + 6, GY + 12, -5, trim);
+  // --- гараж ---
+  if (gar) {
+    const g0 = W, g1 = W + gar, gz = 30, gh = 12;
+    hf(g0, GY, 0, g1, GY, gz, B(MAT.concrete, '#a5a5a0'));
+    hf(g0, GY + 1, 0, g1, GY + gh, 0, wall); hf(g0, GY + 1, gz, g1, GY + gh, gz, wall); hf(g1, GY + 1, 0, g1, GY + gh, gz, wall);
+    hf(g0, GY, 0, g1, GY, 0, plinth); hf(g1, GY, 0, g1, GY, gz, plinth); hf(g0, GY, gz, g1, GY, gz, plinth);
+    hf(g0, GY + gh + 1, 0, g1, GY + gh + 1, gz, B(MAT.concrete, '#8d8f92')); hf(g0, GY + gh + 2, 0, g1, GY + gh + 2, 0, trim); hf(g1, GY + gh + 2, 0, g1, GY + gh + 2, gz, trim); hf(g0, GY + gh + 2, gz, g1, GY + gh + 2, gz, trim);
+    hf(g0 + 3, GY + 1, 0, g1 - 3, GY + 10, 0, 0);
+    hf(g0 + 4, GY + 1, gz, g0 + 8, GY + 11, gz, 0);
+    hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
+    w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
+  }
+  // --- участок ---
+  const res = new Uint8Array(SX * SZ);
+  const mark = (x0, z0, x1, z1) => { for (let z = Math.max(0, z0); z <= Math.min(SZ - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(SX - 1, x1); x++) res[z * SX + x] = 1; };
+  const isFree = (x0, z0, x1, z1) => { if (x0 < 4 || z0 < 4 || x1 > SX - 5 || z1 > SZ - 5) return false; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (res[z * SX + x]) return false; return true; };
+  mark(ox - 3, oz - 7, ox + W + gar + 3, oz + D + 3);
+  const px = ox + dr.x + 2;
+  w.fill(px - 3, GY - 1, 0, px + 3, GY - 1, oz - 6, B(MAT.stone, '#bdb5a6')); mark(px - 4, 0, px + 4, oz);
+  if (gar) mark(ox + W, 0, ox + W + gar, oz);
+  let backZ = oz + D;
+  if (P.terrace) {
+    const td = [9, 14, 20][P.garden], x0 = ox + 2, x1 = ox + W - 2;
+    w.fill(x0, GY, oz + D + 1, x1, GY, oz + D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = oz + D + td;
+  } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
+  if (P.pool && P.garden) {
+    const pd = P.garden === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
+    const z0 = backZ + 7, z1 = z0 + pd - 1, x0 = clamp(ox + R.int(-6, Math.max(-6, W - pw + 6)), 10, SX - pw - 10), x1 = x0 + pw - 1;
+    if (z1 < SZ - 8) {
+      const tile = B(MAT.tile, '#8fd3e8'), cop = B(MAT.stone, '#d9d2c4'), wat = B(MAT.water, '#3fb6e0');
+      w.fill(x0 - 3, GY - 1, z0 - 3, x1 + 3, GY - 1, z1 + 3, cop);
+      w.fill(x0 - 1, GY - 8, z0 - 1, x1 + 1, GY - 1, z1 + 1, tile);
+      w.fill(x0, GY - 7, z0, x1, GY - 2, z1, wat); w.fill(x0, GY - 1, z0, x1, GY - 1, z1, 0);
+      for (let k = 1; k <= 6; k++) w.fill(x0 + k - 1, GY - 7, z0, x0 + k - 1, GY - 1 - k, z0 + 4, tile);
+      mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5);
+    }
+  }
+  if (P.flowers) {
+    const soil = B(MAT.dirt, '#5a4030'), stem = B(MAT.leaves, '#3f8f3a'), cols = ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088', '#ff8f3f'];
+    const bed = (x0, z0, x1, z1) => {
+      if (x1 - x0 < 2) return; w.fill(x0, GY - 1, z0, x1, GY - 1, z1, soil);
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = R(); if (r < .5) { w.put(x, GY, z, stem); if (r < .32) w.put(x, GY + 1, z, B(MAT.plain, R.pick(cols))); } }
+      mark(x0 - 1, z0 - 1, x1 + 1, z1 + 1);
+    };
+    bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8, oz - 4, ox + W - 1, oz - 2);
+    for (let i = 0, t = 0; i < P.garden * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
+  }
+  if (P.trees) {
+    const kinds = ['oak', 'oak', 'apple', 'birch', 'pine', 'sakura'], n = P.trees === 1 ? 2 + P.garden * 2 : 4 + P.garden * 4;
+    for (let i = 0, t = 0; i < n && t < 300; t++) { const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
+    const bush = B(MAT.leaves, '#4a9440');
+    for (let i = 0, t = 0; i < n && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
+  }
+  if (P.fence === 1) {
+    const fc = B(MAT.wood, R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
+    const post = (x, z) => { if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
+    for (let x = 0; x < SX; x++) { post(x, 0); post(x, SZ - 1); } for (let z = 1; z < SZ - 1; z++) { post(0, z); post(SX - 1, z); }
+  } else if (P.fence === 2) {
+    const hd = B(MAT.leaves, '#3d8a3c');
+    const col = (x, z) => { if (z < 2 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + 4 + (R() < .35 ? 1 : 0), z, hd); };
+    for (let x = 0; x < SX; x++) for (const z of [0, 1, SZ - 2, SZ - 1]) col(x, z);
+    for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
+  }
+  w.meta = { ox, oz, plan, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  return w;
+}
+
+
+// ---- 50_picker.js ----
+// ---------- выбор дома: несколько 3D-моделей, каждую можно крутить и зумить пальцами ----------
+const Picker = {
+  root: null, cards: [], queue: [],
+  open() {
+    Game.state = 'pick';
+    if (!this.root) {
+      this.root = el(`<div id="pick"><div class="top"><button class="btn" data-act="back">⬅️</button>
+        <div class="ttl">🏘️ Выбери дом — крути 👆 и зумь 🤏</div><button class="btn" data-act="more">🎲 Ещё</button></div><div class="grid"></div></div>`);
+      const grid = $('.grid', this.root);
+      for (let i = 0; i < 4; i++) grid.appendChild(el(`<div class="pcard"><div class="view" data-i="${i}"><div class="lbls"></div></div>
+        <div class="bar"><span class="name">⏳</span><button class="btn sm" data-act="cut" data-i="${i}">🔪 Срез</button><button class="btn sm go" data-act="pick" data-i="${i}">✅ Выбрать</button></div></div>`));
+      $('#ui').appendChild(this.root);
+      this.root.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act, c = this.cards[+b.dataset.i];
+        if (a === 'back') { this.close(); Game.toStart(); }
+        else if (a === 'more') this.regen();
+        else if (a === 'cut' && c && c.plan) { c.cut = (c.cut + 1) % (c.plan.F + 1); c.auto = false; this.labels(c); }
+        else if (a === 'pick' && c && c.world) Game.enter(c);
+      });
+      $$('.view', this.root).forEach(v => this.bind(v));
+    }
+    this.root.classList.remove('hidden');
+    this.regen();
+  },
+  close(keep) {
+    for (const c of this.cards) if (c.world && c !== keep) c.world.free();
+    this.cards = []; this.queue = [];
+    if (this.root) this.root.classList.add('hidden');
+  },
+  bind(v) {
+    const card = () => this.cards[+v.dataset.i], ptrs = new Map();
+    v.addEventListener('pointerdown', e => { const c = card(); if (!c) return; v.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); c.auto = false; });
+    v.addEventListener('pointermove', e => {
+      const c = card(), p = ptrs.get(e.pointerId); if (!c || !p) return;
+      if (ptrs.size === 1) { c.yaw -= (e.clientX - p[0]) * .008; c.pitch = clamp(c.pitch + (e.clientY - p[1]) * .006, .06, 1.5); }
+      else if (ptrs.size === 2) {
+        let o; for (const [id, q] of ptrs) if (id !== e.pointerId) o = q;
+        const d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
+        if (d0 > 4 && d1 > 4) c.zoom = clamp(c.zoom * d0 / d1, .18, 2.2);
+      }
+      p[0] = e.clientX; p[1] = e.clientY;
+    });
+    const up = e => ptrs.delete(e.pointerId);
+    v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+    v.addEventListener('wheel', e => { const c = card(); if (c) { c.zoom = clamp(c.zoom * Math.exp(e.deltaY * .0015), .18, 2.2); c.auto = false; } e.preventDefault(); }, { passive: false });
+  },
+  regen() {
+    for (const c of this.cards) if (c.world) c.world.free();
+    const seed = (Math.random() * 1e9) | 0, views = $$('.pcard', this.root);
+    this.cards = [0, 1, 2, 3].map(i => ({ i, seed: seed + i * 1013, world: null, plan: null, yaw: .6 + i * .9, pitch: .5, zoom: 1, cut: 0, auto: true, cam: new Camera(), el: views[i], view: $('.view', views[i]), lbl: [] }));
+    for (const c of this.cards) { $('.name', c.el).textContent = '⏳ строим…'; $('.lbls', c.el).innerHTML = ''; }
+    this.queue = this.cards.slice();
+  },
+  buildNext() {
+    const c = this.queue.shift(), t = now();
+    c.plan = genPlan(P, c.seed, c.i); c.world = buildHouse(c.plan, P); c.world.markAll();
+    const se = { brick: '🧱', modern: '⬜', wood: '🪵' }[c.plan.style], re = { flat: '▬', gable: '⛺', hip: '🔺' }[c.plan.roof];
+    $('.name', c.el).textContent = `${'ABCD'[c.i]} · ${se}${re} · ${c.plan.area} м²`;
+    c.genMs = now() - t;
+  },
+  labels(c) {
+    const box = $('.lbls', c.el); box.innerHTML = ''; c.lbl = [];
+    if (!c.cut) return;
+    const f = c.plan.F - c.cut, m = c.world.meta;
+    for (const r of c.plan.floors[f].rooms) {
+      const d = ROOM[r.type]; if (!d.e) continue;
+      const s = el(`<span class="lbl">${d.e}</span>`); box.appendChild(s);
+      c.lbl.push({ s, x: m.ox + (r.x0 + r.x1) / 2 + .5, y: GY + f * FH + 2, z: m.oz + (r.z0 + r.z1) / 2 + .5 });
+    }
+  },
+  draw(t, dt) {
+    if (this.queue.length) this.buildNext();
+    let budget = 10;
+    for (const c of this.cards) {
+      const v = c.view.getBoundingClientRect(); if (v.width < 4) continue;
+      const asp = Render.view(v.left, v.top, v.width, v.height);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      const w = c.world, cam = c.cam;
+      if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); continue; }
+      if (budget > 0 && !w.remesh(budget)) budget = 0;
+      if (c.auto) c.yaw += dt * .22;
+      cam.fov = .6;
+      const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom, cp = Math.cos(c.pitch);
+      const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
+      cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
+      cam.update(asp); Render.sky(cam);
+      Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null });
+      w.drawOpaque(); Render.blend(true); w.drawTransp(); Render.blend(false);
+      for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
+    }
+  },
+};
+
+
 // ---- 60_lib.js ----
 // ---------- библиотека предметов: потоковая загрузка из хвоста бандла ----------
 // Ресурсы лежат в HTML после кода игры отдельными тегами с вызовом L(i,"base64") и приходят по мере скачивания файла.
@@ -347,6 +1353,14 @@ const Game = {
   },
   resume() { if (typeof Save !== 'undefined') Save.resume(); },
   toStart() { this.state = 'start'; UIStart.show(); },
+  enter(card) {
+    if (typeof Walk === 'undefined') { toast('🚧 Прогулка по дому — в следующей версии'); return; }
+    Picker.close(card); Walk.enter(card.world);
+  },
+  draw(t, dt) {
+    if (this.state === 'pick') Picker.draw(t, dt);
+    else if (this.state === 'walk' && typeof Walk !== 'undefined') Walk.draw(t, dt);
+  },
 };
 
 // версия + проверка обновлений (для теста на лету)
@@ -377,7 +1391,7 @@ function frame() {
   if (typeof Render !== 'undefined') Render.frame(t / 1000, dt);
   requestAnimationFrame(frame);
 }
-window.G = { Game, Lib, P };
+window.G = { Game, Lib, P, Picker, Render };
 Game.toStart();
 requestAnimationFrame(frame);
 
