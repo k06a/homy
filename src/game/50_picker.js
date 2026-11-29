@@ -47,8 +47,8 @@ const Picker = {
     // the view distance of the world around is a setting of the start screen; both cameras share one far plane (one depth buffer)
     const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far;
     cam.update(asp); Render.sky(cam);
-    // "little planet": the world bends down around the lot
-    const po = c.land && Walk.planet ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
+    // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
+    const po = c.land ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
     const clipY = c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, L = c.land;
     // the world around the lot (the same seed as in the game): drawn by a camera raised by L.ly, because the lot sits that much higher in the world
     let cl = null;
