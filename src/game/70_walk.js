@@ -213,12 +213,15 @@ const Walk = {
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
     // --- кнопки ---
-    h.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      Sfx.play('ui');
-      if (b.dataset.mode) return this.setMode(b.dataset.mode);
-      const a = b.dataset.act; if (a) this.act(a, b);
+    const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.setMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
+    const press = new Map(); let firedT = 0;
+    h.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.dataset.hold) press.set(e.pointerId, b); });
+    h.addEventListener('pointerup', e => {
+      const b = press.get(e.pointerId); press.delete(e.pointerId); if (!b) return;
+      const t = document.elementFromPoint(e.clientX, e.clientY); if (t && (b === t || b.contains(t))) { firedT = now(); fire(b); }
     });
+    h.addEventListener('pointercancel', e => press.delete(e.pointerId));
+    h.addEventListener('click', e => { if (now() - firedT < 700) return; const b = e.target.closest('button'); if (b && !b.dataset.hold) fire(b); });
     for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) h.addEventListener(ev, e => {
       const b = e.target.closest('[data-hold]'); if (b) { this.keys[b.dataset.hold] = ev === 'pointerdown'; b.classList.toggle('down', ev === 'pointerdown'); }
     });
@@ -317,8 +320,8 @@ const Walk = {
         <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Paint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
-      a.innerHTML = `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-act="jump">⤴️</button>`;
-    } else { a.className = 'col'; a.innerHTML = `<button class="btn big" data-act="jump">⤴️</button>`; }
+      a.innerHTML = `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
+    } else { a.className = 'col'; a.innerHTML = `<button class="btn big" data-hold="jump">⤴️</button>`; }
   },
   roomHint() {
     if (Build.mode !== 'look') return;
@@ -366,7 +369,10 @@ const Walk = {
     if (p.fly) p.vy = (upK ? 20 : 0) - (dnK ? 20 : 0);
     else {
       p.vy -= (inWater ? 20 : 62) * dt;
-      if ((this.jumpQ || upK) && (p.ground || inWater)) { p.vy = inWater ? 9 : 17; p.ground = false; }
+      // прыжок: кнопку можно нажать чуть раньше приземления или сразу после схода с уступа — на бегу он не «теряется»
+      p.air = p.ground ? 0 : (p.air || 0) + dt;
+      if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
     }
     this.jumpQ = false;

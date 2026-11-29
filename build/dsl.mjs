@@ -4,7 +4,8 @@
 // item(id, meta, m => { ...рисуем... })
 //   meta = {
 //     name: 'Диван',              // подпись в каталоге (рус.)
-//     cat: 'living',              // living | bed | kitchen | bath | light | decor | garden | struct
+//     cat: 'living',              // living | bed | kitchen | bath | light | decor | garden | struct | animal
+//     animal: { move: 'walk' | 'fly' | 'swim' | 'hop', speed: 6, wild: 1, biome: ['forest'] },   // только для cat: 'animal' — живое существо (см. build/items/95_animals.mjs)
 //     emoji: '🛋️',
 //     size: [w, h, d],            // габарит в вокселях; x и z лучше кратны 4 (занимает ceil(size/4) клеток)
 //     anchor: 'floor',            // floor (по умолчанию) | wall (задняя грань z=0 крепится к стене) | ceil (верх крепится к потолку)
@@ -27,7 +28,7 @@
 //   m.part(anim, () => { ... })                   — подвижная часть; внутри рисуем как обычно. anim:
 //       { t: 'spin',  axis: 'y', p: [x, y, z], speed: 3 }              — вращение вокруг оси через точку p (рад/с)
 //       { t: 'clock', hand: 'h' | 'm' | 's', axis: 'z', p: [x, y, z] } — стрелка часов (реальное время); рисовать стрелку направленной ВВЕРХ (на 12), лицом к +z
-//       { t: 'swing', axis: 'z', p: [x, y, z], amp: 0.4, period: 2 }   — качание (маятник, качели)
+//       { t: 'swing', axis: 'z', p: [x, y, z], amp: 0.4, period: 2 }   — качание (маятник, качели); доп.: ph — фаза (рад), walk: 1 — размах зависит от движения (ноги/крылья животных)
 //       { t: 'bob',   d: [dx, dy, dz], period: 3 }                     — плавное смещение туда-обратно (в вокселях)
 //       { t: 'seg',   d: 0..3, s: 0..6 }                               — сегмент цифры электронных часов ЧЧММ (s: a,b,c,d,e,f,g); горит/не горит (материал glow)
 //       { t: 'blink', period: 1, duty: 0.5 }                           — мигание (материал glow/screen)
@@ -40,7 +41,7 @@ import { ITEM_EN, SLOT_EN } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAT = new Function(fs.readFileSync(path.join(ROOT, 'src/game/08_mats.js'), 'utf8') + '; return MAT;')();
-const CATS = ['living', 'bed', 'kitchen', 'bath', 'light', 'decor', 'garden', 'struct'];
+const CATS = ['living', 'bed', 'kitchen', 'bath', 'light', 'decor', 'garden', 'struct', 'animal'];
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
 
@@ -100,7 +101,7 @@ export function finalize() {
       parts.push({ o: [x0, y0, z0], d: [w, h, d], a: p.anim }); chunks.push(buf);
     }
     const head = Buffer.from(JSON.stringify({
-      name: meta.name, en: meta.en, cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0,
+      name: meta.name, en: meta.en, cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
       slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, slotEn(id, s[0])]), parts,
     }), 'utf8');
     const len = Buffer.alloc(4); len.writeUInt32LE(head.length);

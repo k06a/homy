@@ -109,7 +109,7 @@ function partState(a, inst) {
   switch (a.t) {
     case 'spin': ang = t * a.speed; break;
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
-    case 'swing': ang = a.amp * Math.sin(TAU * t / a.period); break;
+    case 'swing': ang = a.amp * (a.walk ? (inst.gait || 0) : 1) * Math.sin(TAU * t / a.period + (a.ph || 0)); break;
     case 'open': ang = inst.open * a.ang; break;
     case 'bob': { const k = Math.sin(TAU * t / a.period), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
     case 'seg': lit = SEG7[Anim.dig[a.d]] >> a.s & 1; break;

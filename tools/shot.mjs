@@ -42,6 +42,12 @@ for (const s of steps) {
     for (let i = 1; i <= 10; i++) { const k = 1 + (sc - 1) * i / 10; await touch('touchMove', [[cx + (x1 - cx) * k, cy + (y1 - cy) * k, 0], [cx + (x2 - cx) * k, cy + (y2 - cy) * k, 1]]); await sleep(20); }
     await touch('touchEnd', []); await sleep(60);
   }
+  else if ((m = /^duo:([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+),([\d.]+),(\d+)$/.exec(s))) { // палец 1 держит джойстик (x1,y1 → x1b,y1b), палец 2 коротко тапает (x2,y2), всё длится ms
+    const [x1, y1, xb, yb, x2, y2, ms] = m.slice(1).map(Number);
+    await touch('touchStart', [[x1, y1, 0]]); await sleep(30); await touch('touchMove', [[xb, yb, 0]]); await sleep(ms / 2);
+    await touch('touchStart', [[xb, yb, 0], [x2, y2, 1]]); await sleep(60); await touch('touchEnd', [[xb, yb, 0]]); await sleep(ms / 2);
+    await touch('touchEnd', []); await sleep(60);
+  }
   else if ((m = /^key:(\w+),(\d+)$/.exec(s))) { await page.keyboard.down(m[1]); await sleep(+m[2]); await page.keyboard.up(m[1]); }
   else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message); } }
 }

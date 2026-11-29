@@ -1,6 +1,6 @@
 // ---------- каталог мебели, избранное, редактор цветов и материалов ----------
 const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
-  ['light', '💡', tr('Свет', 'Lighting')], ['decor', '🖼️', tr('Декор', 'Decor')], ['garden', '🌳', tr('Сад', 'Garden')], ['struct', '🚪', tr('Конструкции', 'Structures')]];
+  ['light', '💡', tr('Свет', 'Lighting')], ['decor', '🖼️', tr('Декор', 'Decor')], ['garden', '🌳', tr('Сад', 'Garden')], ['struct', '🚪', tr('Конструкции', 'Structures')], ['animal', '🐾', tr('Животные', 'Animals')]];
 const PALETTE = ['#ffffff', '#f1ece2', '#d9d2c4', '#b9b4aa', '#8b8681', '#5a5a60', '#3a3a40', '#1b1b1f',
   '#f7d9c4', '#e8c9a0', '#caa470', '#a9794d', '#8a5a36', '#6b4a2e', '#4a3324', '#2e2018',
   '#e43b44', '#b8443c', '#f77622', '#feae34', '#fee761', '#f4a6c8', '#f77bba', '#b55088',
