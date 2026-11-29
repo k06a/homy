@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>🏡 Home Sweet Home</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a1c2c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏡</text></svg>">
+<style>:root{
+  --bg:#1a1c2c;--panel:#262b44;--panel2:#3a4466;--line:#181425;--ink:#f4f4f4;--mut:#9aa7c7;
+  --acc:#feae34;--acc2:#63c74d;--red:#e43b44;--blue:#2ce8f5;--hi:rgba(255,255,255,.16);--lo:rgba(0,0,0,.34);
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);overscroll-behavior:none;
+  font:700 16px/1.25 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;image-rendering:pixelated}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+.hidden{display:none!important}
+
+/* пиксельные панели и кнопки */
+.px{background:var(--panel);border:3px solid var(--line);box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo),0 6px 0 rgba(0,0,0,.35)}
+.btn{font:inherit;color:var(--ink);background:var(--panel2);border:3px solid var(--line);padding:10px 14px;min-height:46px;min-width:46px;
+  box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo);cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:active,.btn.down{transform:translateY(2px);box-shadow:inset 3px 3px 0 var(--lo),inset -3px -3px 0 var(--hi)}
+.btn.on{background:var(--acc);color:#2b1d0e}
+.btn.go{background:var(--acc2);color:#10301a}
+.btn.red{background:var(--red)}
+.btn.big{font-size:20px;padding:14px 22px;min-height:58px}
+.btn.sm{padding:6px 10px;min-height:38px;min-width:38px;font-size:14px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* стартовый экран */
+#start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
+  background:radial-gradient(ellipse at 50% 20%,rgba(58,68,102,.55),rgba(26,28,44,.86) 70%)}
+#start .card{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;padding:16px 18px}
+#start h1{margin:0 0 2px;font-size:30px;letter-spacing:1px;text-shadow:3px 3px 0 var(--line)}
+#start .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
+#start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 18px;padding:4px 2px 8px}
+.opt{display:flex;align-items:center;gap:8px;min-height:50px}
+.opt .lab{flex:0 0 118px;display:flex;align-items:center;gap:8px;font-size:15px}
+.opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
+.opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.opt .num{min-width:34px;text-align:center;font-size:22px}
+#start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#start .foot .sp{flex:1}
+.libbar{position:relative;height:22px;min-width:170px;flex:1;background:#12131f;border:3px solid var(--line);font-size:12px;line-height:16px;overflow:hidden}
+.libbar b{position:absolute;left:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(90deg,#3e8948 0 6px,#63c74d 6px 12px);transition:width .15s steps(6)}
+.libbar span{position:absolute;inset:0;text-align:center;text-shadow:1px 1px 0 #000}
+#ver{position:absolute;right:calc(8px + var(--sar));bottom:calc(6px + var(--sab));font-size:11px;color:var(--mut);opacity:.85;pointer-events:none;text-shadow:1px 1px 0 #000}
+#upd{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:50}
+.toast{position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<script>(()=>{'use strict';
+const BUILD={"n":0,"t":1795957691351};
+const MANIFEST=[];
+
+// ---- 00_util.js ----
+// ---------- утилиты ----------
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+const now = () => performance.now();
+
+function mulberry(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// удобная обёртка над ГСЧ
+function RNG(seed) {
+  const r = mulberry(seed);
+  r.int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  r.pick = arr => arr[Math.floor(r() * arr.length)];
+  r.chance = p => r() < p;
+  r.range = (a, b) => a + r() * (b - a);
+  r.shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; };
+  return r;
+}
+const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgb2hex = (r, g, b) => '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('hsh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('hsh.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem('hsh.' + k); } catch (e) {} },
+};
+
+let toastT = 0;
+function toast(msg, ms) {
+  let t = $('#toast');
+  if (!t) { t = el('<div id="toast" class="toast"></div>'); $('#ui').appendChild(t); }
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms || 1800);
+}
+
+// ---------- матрицы 4x4 (column-major) ----------
+const M4T = new Float32Array(16);
+const M4 = {
+  create() { const m = new Float32Array(16); m[0] = m[5] = m[10] = m[15] = 1; return m; },
+  persp(o, fovy, asp, n, f) {
+    const t = 1 / Math.tan(fovy / 2); o.fill(0);
+    o[0] = t / asp; o[5] = t; o[10] = (f + n) / (n - f); o[11] = -1; o[14] = 2 * f * n / (n - f); return o;
+  },
+  mul(o, a, b) {
+    for (let c = 0; c < 4; c++) {
+      const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+      M4T[c * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+      M4T[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+      M4T[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+      M4T[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+    }
+    o.set(M4T); return o;
+  },
+  // видовая матрица: глаз + единичный вектор взгляда, up = +Y
+  view(o, ex, ey, ez, fx, fy, fz) {
+    let sx = -fz, sz = fx; const sl = Math.hypot(sx, sz) || 1; sx /= sl; sz /= sl;
+    const ux = -sz * fy, uy = sz * fx - sx * fz, uz = sx * fy;
+    o[0] = sx; o[4] = 0; o[8] = sz; o[12] = -(sx * ex + sz * ez);
+    o[1] = ux; o[5] = uy; o[9] = uz; o[13] = -(ux * ex + uy * ey + uz * ez);
+    o[2] = -fx; o[6] = -fy; o[10] = -fz; o[14] = fx * ex + fy * ey + fz * ez;
+    o[3] = 0; o[7] = 0; o[11] = 0; o[15] = 1; return o;
+  },
+  // трансформация точки (w=1)
+  tp(m, x, y, z) {
+    const w = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, (m[2] * x + m[6] * y + m[10] * z + m[14]) / w, w];
+  },
+};
+
+
+// ---- 05_inflate.js ----
+// ---------- компактный inflate (raw deflate) для ресурсов, сжатых Zopfli ----------
+const inflateRaw = (() => {
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+  const LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  const ORD = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+  const build = (lens, off, n) => {
+    const count = new Uint16Array(16), symbol = new Uint16Array(n), offs = new Uint16Array(16);
+    for (let i = 0; i < n; i++) count[lens[off + i]]++;
+    count[0] = 0;
+    for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+    for (let i = 0; i < n; i++) if (lens[off + i]) symbol[offs[lens[off + i]]++] = i;
+    return { count, symbol };
+  };
+  let FL = null, FD = null;
+  return function (src) {
+    let sp = 0, bb = 0, bc = 0, dp = 0;
+    let dst = new Uint8Array(Math.max(1024, src.length * 6));
+    const grow = n => { if (dp + n > dst.length) { const nd = new Uint8Array(Math.max(dst.length * 2, dp + n)); nd.set(dst); dst = nd; } };
+    const bits = n => { while (bc < n) { bb |= src[sp++] << bc; bc += 8; } const v = bb & ((1 << n) - 1); bb >>>= n; bc -= n; return v; };
+    const dec = t => {
+      let code = 0, first = 0, index = 0;
+      for (let len = 1; len < 16; len++) {
+        code |= bits(1);
+        const c = t.count[len];
+        if (code - c < first) return t.symbol[index + (code - first)];
+        index += c; first += c; first <<= 1; code <<= 1;
+      }
+      throw new Error('inflate: bad code');
+    };
+    let fin;
+    do {
+      fin = bits(1);
+      const type = bits(2);
+      if (type === 0) {
+        bb = 0; bc = 0;
+        const len = src[sp] | (src[sp + 1] << 8); sp += 4;
+        grow(len); dst.set(src.subarray(sp, sp + len), dp); dp += len; sp += len;
+      } else if (type === 3) throw new Error('inflate: bad block');
+      else {
+        let lt, dt;
+        if (type === 1) {
+          if (!FL) { const l = new Uint8Array(320); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288); l.fill(5, 288, 320); FL = build(l, 0, 288); FD = build(l, 288, 30); }
+          lt = FL; dt = FD;
+        } else {
+          const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+          const cl = new Uint8Array(19);
+          for (let i = 0; i < hclen; i++) cl[ORD[i]] = bits(3);
+          const ct = build(cl, 0, 19), lens = new Uint8Array(hlit + hdist);
+          for (let i = 0; i < hlit + hdist;) {
+            const sym = dec(ct);
+            if (sym < 16) lens[i++] = sym;
+            else {
+              let prev = 0, rep;
+              if (sym === 16) { prev = lens[i - 1]; rep = 3 + bits(2); } else if (sym === 17) rep = 3 + bits(3); else rep = 11 + bits(7);
+              while (rep--) lens[i++] = prev;
+            }
+          }
+          lt = build(lens, 0, hlit); dt = build(lens, hlit, hdist);
+        }
+        for (;;) {
+          const sym = dec(lt);
+          if (sym < 256) { grow(1); dst[dp++] = sym; }
+          else if (sym === 256) break;
+          else {
+            const s = sym - 257, len = LB[s] + bits(LE[s]);
+            const ds = dec(dt), dist = DB[ds] + bits(DE[ds]);
+            grow(len);
+            for (let i = 0; i < len; i++, dp++) dst[dp] = dst[dp - dist];
+          }
+        }
+      }
+    } while (!fin);
+    return dst.subarray(0, dp);
+  };
+})();
+function b64bytes(s) { const b = atob(s), n = b.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = b.charCodeAt(i); return u; }
+
+
+// ---- 60_lib.js ----
+// ---------- библиотека предметов: потоковая загрузка из хвоста бандла ----------
+// Ресурсы лежат в HTML после кода игры отдельными тегами с вызовом L(i,"base64") и приходят по мере скачивания файла.
+const Lib = {
+  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: m[1], cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
+  byId: {},
+  total: MANIFEST.length,
+  loaded: 0,
+  bytesTotal: MANIFEST.reduce((s, m) => s + m[4], 0),
+  bytes: 0,
+  done: false,
+  queue: [],
+  listeners: [],
+  onChange(fn) { this.listeners.push(fn); },
+  emit(it) { for (const f of this.listeners) f(it); },
+  // обработка очереди — по кусочку за кадр, чтобы было видно, как грузится, и не было фризов
+  pump(budgetMs) {
+    const t = now();
+    while (this.queue.length && now() - t < budgetMs) {
+      const [i, b64] = this.queue.shift();
+      const it = this.items[i];
+      try {
+        const raw = inflateRaw(b64bytes(b64));
+        if (typeof decodeItem === 'function') decodeItem(it, raw);
+        it.state = 2;
+      } catch (e) { it.state = 3; console.error('item', it.id, e); }
+      this.loaded++; this.bytes += it.zsize;
+      this.emit(it);
+    }
+  },
+  text() { return this.total ? `📦 ${this.loaded}/${this.total}` : '📦 —'; },
+  frac() { return this.total ? this.loaded / this.total : 1; },
+};
+for (const it of Lib.items) Lib.byId[it.id] = it;
+window.L = (i, b64) => {
+  if (i < 0) { Lib.done = true; Lib.emit(null); return; }
+  const it = Lib.items[i]; if (!it) return;
+  it.state = 1; Lib.queue.push([i, b64]); Lib.emit(it);
+};
+
+
+// ---- 90_ui_start.js ----
+// ---------- стартовый экран: параметры дома ----------
+const DEFAULTS = { floors: 2, beds: 3, baths: 2, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any' };
+const OPTS = [
+  { k: 'floors', e: '🏢', n: 'Этажи', t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
+  { k: 'beds', e: '🛏️', n: 'Спальни', t: 'num', min: 1, max: 6 },
+  { k: 'baths', e: '🛁', n: 'Ванные', t: 'num', min: 1, max: 3 },
+  { k: 'garage', e: '🚗', n: 'Гараж', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
+  { k: 'roof', e: '🏠', n: 'Крыша', t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
+  { k: 'style', e: '🎨', n: 'Стиль', t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵']] },
+  { k: 'garden', e: '🌳', n: 'Сад', t: 'seg', v: [[0, '🚫'], [1, '🌱 мал.'], [2, '🌳 большой']] },
+  { k: 'pool', e: '🏊', n: 'Бассейн', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
+  { k: 'trees', e: '🌲', n: 'Деревья', t: 'seg', v: [[0, '🚫'], [1, 'мало'], [2, 'много']] },
+  { k: 'flowers', e: '🌷', n: 'Клумбы', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
+  { k: 'terrace', e: '⛱️', n: 'Терраса', t: 'seg', v: [[0, '🚫'], [1, '✅']] },
+  { k: 'fence', e: '🚧', n: 'Забор', t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
+];
+const P = Object.assign({}, DEFAULTS, store.get('params', {}));
+
+const UIStart = {
+  root: null,
+  show() {
+    if (!this.root) {
+      this.root = el(`<div id="start"><div class="card px">
+        <h1>🏡 Home Sweet Home</h1>
+        <div class="sub">Собери параметры — сгенерируем несколько домов на выбор 👇</div>
+        <div class="opts"></div>
+        <div class="foot">
+          <div class="libbar" id="libbar"><b></b><span></span></div>
+          <button class="btn hidden" data-act="cont">▶️ Продолжить</button>
+          <button class="btn big go" data-act="gen">✨ Сгенерировать</button>
+        </div></div></div>`);
+      $('#ui').appendChild(this.root);
+      this.root.addEventListener('click', e => this.click(e));
+      Lib.onChange(() => this.lib());
+    }
+    this.root.classList.remove('hidden');
+    this.render(); this.lib();
+    $('[data-act=cont]', this.root).classList.toggle('hidden', !(typeof Save !== 'undefined' && Save.has()));
+  },
+  hide() { if (this.root) this.root.classList.add('hidden'); },
+  render() {
+    $('.opts', this.root).innerHTML = OPTS.map(o => {
+      let ctl = '';
+      if (o.t === 'seg') ctl = o.v.map(([v, l]) => `<button class="btn sm${P[o.k] == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('');
+      else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
+      return `<div class="opt"><div class="lab"><i>${o.e}</i>${o.n}</div><div class="ctl">${ctl}</div></div>`;
+    }).join('');
+  },
+  click(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.dataset.k;
+    if (k) {
+      const o = OPTS.find(o => o.k === k);
+      if (o.t === 'num') P[k] = clamp(P[k] + +b.dataset.d, o.min, o.max);
+      else { const v = b.dataset.v; P[k] = isNaN(+v) ? v : +v; }
+      store.set('params', P); this.render(); return;
+    }
+    if (b.dataset.act === 'gen') Game.generate();
+    if (b.dataset.act === 'cont') Game.resume();
+  },
+  lib() {
+    const bar = $('#libbar', this.root); if (!bar) return;
+    $('b', bar).style.width = (Lib.frac() * 100).toFixed(1) + '%';
+    $('span', bar).textContent = Lib.loaded >= Lib.total && Lib.done ? `📦 Библиотека: ${Lib.total} предметов ✓` : `📦 Библиотека: ${Lib.loaded}/${Lib.total}…`;
+  },
+};
+
+
+// ---- 99_main.js ----
+// ---------- главный цикл и состояния ----------
+const Game = {
+  state: 'start',
+  generate() {
+    if (typeof Picker === 'undefined') { toast('🚧 Генератор домов — в следующей версии'); return; }
+    UIStart.hide(); Picker.open(P);
+  },
+  resume() { if (typeof Save !== 'undefined') Save.resume(); },
+  toStart() { this.state = 'start'; UIStart.show(); },
+};
+
+// версия + проверка обновлений (для теста на лету)
+(function version() {
+  const d = new Date(BUILD.t), p = n => String(n).padStart(2, '0');
+  $('#ui').appendChild(el(`<div id="ver">v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}</div>`));
+  if (!/^https?:/.test(location.protocol)) return;
+  const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
+    if (v.n > BUILD.n && !$('#upd')) {
+      const b = el(`<button id="upd" class="btn go">🔄 Обновить до v${v.n}</button>`);
+      b.onclick = () => { location.href = location.pathname + '?v=' + v.n; };
+      $('#ui').appendChild(b);
+    }
+  }).catch(() => {});
+  setInterval(check, 45000); setTimeout(check, 4000);
+})();
+
+// запрет жестов страницы (зум/скролл) на iPad
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.opts')) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+
+let lastT = now();
+function frame() {
+  const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  Lib.pump(6);
+  if (typeof Render !== 'undefined') Render.frame(t / 1000, dt);
+  requestAnimationFrame(frame);
+}
+window.G = { Game, Lib, P };
+Game.toStart();
+requestAnimationFrame(frame);
+
+
+})();</script>
+<script>L(-1)</script>
+</body>
+</html>
