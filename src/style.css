@@ -129,7 +129,11 @@ body.clean #news{display:none!important}
 #bottom{position:absolute;left:50%;bottom:calc(8px + var(--sab));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none!important}
 #bottom>*{pointer-events:auto}
 #tools,#sub{display:flex;gap:6px}
+#sub .digv{align-self:center;min-width:74px;text-align:center;font-size:14px;color:#fff;text-shadow:0 1px 2px #000}
 #tools .btn{font-size:20px}
+/* the tool in hand carries a small cross: tapping it again puts the tool away */
+#tools [data-mode]{position:relative}
+#tools [data-mode].on:not([data-mode=look])::after{content:'✕';position:absolute;top:-7px;right:-7px;width:18px;height:18px;border-radius:50%;background:#181425;color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center;border:1px solid #fff;pointer-events:none}
 #acts{position:absolute;right:calc(8px + var(--sar));bottom:calc(8px + var(--sab))}
 #acts.pad{display:grid;grid-template-columns:repeat(3,58px);gap:6px}
 #acts.pad .btn{min-width:0;padding:0;height:58px;font-size:24px}
