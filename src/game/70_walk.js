@@ -540,6 +540,7 @@ const Walk = {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
     VR.sync(p);   // VR: the head turns the player before they move
     this.update(dt); Anim.tick(t);
+    Who.tick(dt, p);   // the card of a resident and the camera that follows them (79_who.js)
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const pt = this.tpOn() && this.ride ? Math.max(-1.5, p.pitch - .28) : p.pitch, cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it

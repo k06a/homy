@@ -49,7 +49,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0,
   reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset();
+    Life.reset(w); Folk.reset(); Who.close();
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   it(id) { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
@@ -451,7 +451,7 @@ const Town = {
   // leashes: a thin sagging line from the owner's hand to the dog's collar
   drawLines(cam) {
     let on = false; const e = cam.eye;
-    for (const d of Life.dogs) {
+    for (const d of Life.dogs.concat(Folk.dogs)) {
       const o = d.owner; if (!o || !d.leash || o.hide || Math.hypot(d.x - e[0], d.z - e[2]) > 110) continue;
       if (!this.lvao) { this.lvao = gl.createVertexArray(); gl.bindVertexArray(this.lvao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); }
       if (!on) { on = true; gl.useProgram(PFLAT.p); gl.uniformMatrix4fv(PFLAT.u.uVP, false, cam.vp); gl.uniform4f(PFLAT.u.uColor, .78, .16, .14, 1); gl.bindVertexArray(this.lvao); gl.depthMask(true); }
