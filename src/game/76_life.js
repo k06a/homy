@@ -261,6 +261,13 @@ const Life = {
     else { pts.push([x, sw, 0]); if (Math.abs(z - sw) > 1) pts.push([x, z, 0]); }
     return pts;
   },
+  // something frightening happened (79_evt.js): drop what you are doing, run home and wait there; then the plan goes on from the step it was at
+  flee(a, say) {
+    const f = a.fam, s = a.steps[0]; if (a.re || a.hide || this.asleep(a)) return;
+    if (s && s.on) { if (s.t === 'do') this.end(a, s); s.on = false; s.sub = null; }
+    a.steps.unshift({ t: 'go', L: f, x: f.entry[0], z: f.entry[1], say, ex: 1, arms: 5, sp: a.sp * 1.9 }, { t: 'wait', s: 8, say: '😨 ' + tr('пережидает дома', 'is waiting it out at home'), ex: 1 });
+    a.cur = null; a.pause = 0;
+  },
   // ---- choosing what to do ----
   asleep(a) { const h = this.h; return h < (a.role === 'k' ? 7.6 : a.role === 'o' ? 6.6 : 7) || h >= (a.role === 'k' ? 21 : a.role === 'o' ? 21.8 : 22.6); },
   home(a) { return this.lotAt(a.x, a.z) === a.fam; },
