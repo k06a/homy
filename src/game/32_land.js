@@ -376,17 +376,6 @@ class Land {
         }
       }
     }
-    // --- a rowing boat moored at the jetty of an island ---
-    if (T.isl && !T.cliff && wk && X1 >= wk.x - 13 && X0 <= wk.x - 7 && Z1 >= wk.z1 - 16 && Z0 <= wk.z1 - 4) {
-      const bx = wk.x - 10, bz = wk.z1 - 10, y = WL0 - 1;
-      for (let z = Math.max(Z0, bz - 6); z <= Math.min(Z1, bz + 6); z++) for (let x = Math.max(X0, bx - 2); x <= Math.min(X1, bx + 2); x++) {
-        const dz = z - bz, ax = Math.abs(x - bx), hw = dz > 3 ? 5 - dz : dz < -5 ? 1 : 2;   // a pointed bow towards the open water, a flat stern
-        if (ax > hw) continue;
-        put(x, y, z, B.rail); if (ax === hw || dz === -6) put(x, y + 1, z, B.plank); else { put(x, y + 1, z, 0); if (dz === -2 || dz === 2) put(x, y + 1, z, B.plank); }
-        put(x, y + 2, z, 0);
-      }
-      if (bz >= Z0 && bz <= Z1) for (const x of [bx - 4, bx - 3, bx + 3]) if (x >= X0 && x <= X1) put(x, y + 2, bz, B.twig);   // the oars across the boat, one tied to the jetty
-    }
     // --- the fishing hut in the water (Terr.hutPlan): on a cliff a stair down from the lookout deck and a low walkway, then the hut on stilts ---
     const hp = T.hutPlan();
     if (hp && X1 >= hp.x - 3 && X0 <= hp.hx + 13 && Z1 >= (hp.s0 || hp.hz - 1) && Z0 <= hp.w1 + 4) {
@@ -514,6 +503,11 @@ class Land {
       else if (s === B.wgrass) { if (r < .04) put(x, h, z, B.stem, true); }
       else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
+    // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
+    if (wk && !T.cliff && X1 >= wk.x - 15 && X0 <= wk.x - 7 && Z1 >= wk.z1 - 22 && Z0 <= wk.z1 + 6)
+      for (let z = Math.max(Z0, wk.z1 - 22); z <= Math.min(Z1, wk.z1 + 6); z++) for (let x = Math.max(X0, wk.x - 15); x <= Math.min(X1, wk.x - 7); x++) {
+        const q = (z - Z0 + 1) * 18 + x - X0 + 1, wl = _wl[q]; if (_hs[q] < wl - 1) for (let y = wl - 1; y <= wl + 2; y++) put(x, y, z, y < wl ? this.wid(_se[q], wl - _hs[q]) : 0);
+      }
     // --- waterfall: the channel at the top and the falling water in front of the ledge ---
     const wf = T.fallNear(X0 + 8, Z0 + 8);
     if (wf && X1 >= wf.x - 5 && X0 <= wf.x + 5) {
