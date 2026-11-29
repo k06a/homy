@@ -1,4 +1,42 @@
 // ---------- 3D model of the house on the start screen: it can be rotated and zoomed with the fingers, and cut by floors ----------
+// Room icons of the cut view are part of the scene: an emoji lies flat in the plane of the cut, over the middle of its room (a quad in the
+// world, depth-tested and foreshortened like the floor plan around it), turned around the vertical so that its top points away from the camera.
+const RoomMark = {
+  prog: null, tex: null, col: new Map(), n: 0,
+  init() {
+    this.prog = compile(`#version 300 es
+uniform mat4 uVP; uniform vec3 uC, uR, uU; uniform vec2 uCell; out vec2 vUV;
+void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1))*2. - 1.; vUV = vec2((uCell.x + q.x*.5 + .5)*uCell.y, .5 - q.y*.5); gl_Position = uVP*vec4(uC + uR*q.x + uU*q.y, 1.); }`, `#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform float uLit; in vec2 vUV; out vec4 o;
+void main(){ vec4 c = texture(uTex, vUV, -.6); if (c.a < .04) discard; o = vec4(c.rgb*uLit, c.a); }`);
+    // one row of emoji, a 64 px cell each
+    const es = [...new Set(Object.values(ROOM).map(d => d.e).filter(Boolean))], S = 64, cv = document.createElement('canvas'); cv.width = S * es.length; cv.height = S; this.n = es.length;
+    const g = cv.getContext('2d'); g.font = `${S * .78}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    es.forEach((e, i) => { this.col.set(e, i); g.save(); g.beginPath(); g.rect(i * S, 0, S, S); g.clip(); g.fillText(e, i * S + S / 2, S * .54); g.restore(); });
+    this.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // seen at a low angle the quad is squeezed along one axis only: anisotropic filtering keeps the other one sharp
+    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.activeTexture(gl.TEXTURE0);
+  },
+  // list: [{e, x, y, z, h}], h is half the size in cells; drawn after the opaque geometry and before the glass
+  draw(cam, list) {
+    if (!this.prog) this.init();
+    const u = this.prog.u, f = cam.f, k = Math.hypot(f[0], f[2]); if (k < 1e-4) return;
+    const ux = f[0] / k, uz = f[2] / k;   // the top of an icon points away from the camera, its right side is then (-uz, ux)
+    gl.useProgram(this.prog.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1f(u.uLit, .6 + .4 * Render.day);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u.uTex, 4); gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(null); Render.blend(true);
+    for (const l of list) {
+      gl.uniform3f(u.uC, l.x, l.y, l.z); gl.uniform3f(u.uR, -uz * l.h, 0, ux * l.h); gl.uniform3f(u.uU, ux * l.h, 0, uz * l.h); gl.uniform2f(u.uCell, this.col.get(l.e), 1 / this.n);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    Render.blend(false);
+  },
+};
 const Picker = {
   vis: [],
   close() {},
@@ -19,14 +57,13 @@ const Picker = {
     v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
     v.addEventListener('wheel', e => { const c = card(); if (c) { c.zoom = clamp(c.zoom * Math.exp(e.deltaY * .0015), .18, 2.2); c.auto = false; } e.preventDefault(); }, { passive: false });
   },
+  // room icons of the cut floor: decals in the plane of the cut (see RoomMark), one over the middle of each room
   labels(c) {
-    const box = $('.lbls', c.el); box.innerHTML = ''; c.lbl = [];
-    if (!c.cut || !c.world) return;
-    const f = c.plan.F - c.cut, m = c.world.meta;
+    c.lbl = []; if (!c.cut || !c.world) return;
+    const f = c.plan.F - c.cut, m = c.world.meta, y = GY + f * FH + 10.9;   // just under the clip plane, level with the tops of the cut walls
     for (const r of c.plan.floors[f].rooms) {
       const d = ROOM[r.type]; if (!d.e) continue;
-      const s = el(`<span class="lbl">${d.e}</span>`); box.appendChild(s);
-      c.lbl.push({ s, x: m.ox + (r.x0 + r.x1) / 2 + .5, y: GY + f * FH + 2, z: m.oz + (r.z0 + r.z1) / 2 + .5 });
+      c.lbl.push({ e: d.e, x: m.ox + (r.x0 + r.x1) / 2 + .5, y, z: m.oz + (r.z0 + r.z1) / 2 + .5, h: clamp(Math.min(r.x1 - r.x0, r.z1 - r.z0) * .3, 3, 6.5) });
     }
   },
   // draw one 3D house model in the rectangle of its element (c.view); budget — ms for finishing meshes/light
@@ -65,13 +102,13 @@ const Picker = {
     w.drawFurn(cam, 0, all);
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim) && (all || !inst.inside)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    if (c.lbl.length) { RoomMark.draw(cam, c.lbl); gl.useProgram(PM.p); }
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
     Render.blend(true); w.drawTransp(cam);
     w.drawFurn(cam, 1, all);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     if (L) { Render.main(cl, Object.assign({ fog: .0007, cut: c.lcut, clipY: clipY == null ? null : clipY + L.ly }, po)); L.drawTransp(cl); }
     Render.blend(false);
-    for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;
   },
 };
