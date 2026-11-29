@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  53: {
+    ru: ['VR в шлеме: на Apple Vision Pro глаза больше не видят разные увеличенные куски картинки, каждый глаз получает свой кадр целиком'],
+    en: ['VR in a headset: on Apple Vision Pro the eyes no longer see different magnified pieces of the picture, each eye gets its whole frame'],
+  },
   52: {
     ru: ['Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок', 'У дома теперь в основном соседи, магазины попадаются редко'],
     en: ['Neighbours\' houses look real from afar and in the preview: roof slopes, wings, fences and trees instead of grey boxes', 'Near home there are mostly neighbours now, shops are rare'],
