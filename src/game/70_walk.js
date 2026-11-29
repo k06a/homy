@@ -43,7 +43,7 @@ const Build = {
     const w = Walk.w, src = hit.id, out = [], seen = new Set(), st = [[hit.x, hit.y, hit.z]];
     const dirs = hit.nx ? [[0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] : hit.ny ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] : [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
     while (st.length && out.length < 30000) {
-      const [x, y, z] = st.pop(), k = (y * w.sz + z) * w.sx + x;
+      const [x, y, z] = st.pop(), k = x + ',' + y + ',' + z;
       if (seen.has(k)) continue; seen.add(k);
       if (w.get(x, y, z) !== src) continue;
       const f = w.get(x + hit.nx, y + hit.ny, z + hit.nz); if (f && w.transp[f] === 0) continue;
@@ -136,7 +136,7 @@ const Build = {
 };
 
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null },
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   fov: store.get('fov', 84), sens: store.get('sens', 1),
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
@@ -145,11 +145,14 @@ const Walk = {
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {};
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
-    $('[data-act=fly]', this.hud).classList.remove('on'); $('#vert', this.hud).classList.add('hidden');
-    if (!saved) { Save.touch(); toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500); }
+    this.night = false; this.syncButtons();
+    if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
+  },
+  syncButtons() {
+    const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙';
   },
   exit() {
-    Save.now(); if (Build.ghost) Build.cancel();
+    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel();
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -258,6 +261,8 @@ const Walk = {
       case 'r-x': B.reg = null; this.refreshActs(); break;
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
+      case 'm-exp': Save.export(Save.id); break;
+      case 'm-fog-': case 'm-fog+': { const w = this.w, st = [100, 150, 250, 400, 600, 900, 1300, 1800, 2400]; let i = st.findIndex(v => v >= w.fogR); if (i < 0) i = st.length - 1; i = clamp(i + (a.endsWith('+') ? 1 : -1), 0, st.length - 1); w.fogR = st[i]; store.set('fog', w.fogR); Save.touch(); this.menu(1); break; }
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
@@ -270,9 +275,9 @@ const Walk = {
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
-    m.innerHTML = row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
+    m.innerHTML = (this.w.inf ? row('🌫️', tr('Туман войны', 'Fog of war'), Math.round(this.w.fogR / 5) + tr(' м', ' m'), 'm-fog') : '') + row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button></div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   setMode(m) {
@@ -318,8 +323,13 @@ const Walk = {
   roomHint() {
     if (Build.mode !== 'look') return;
     const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';
-    if (m.rooms) {
-      const f = Math.floor((p.y - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+    const lot = this.w.lot, out = lot && (p.x < 0 || p.z < 0 || p.x >= lot.sx || p.z >= lot.sz);
+    if (out) { // за пределами участка — название местности
+      const T = this.w.T; T.at(p.x, p.z);
+      txt = p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow');
+      txt += ' · ' + Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5) + tr(' м от дома', ' m from home');
+    } else if (m.rooms) {
+      const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
       txt = tr('🌳 Сад', '🌳 Garden');
       for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? tr(' · ' + (f + 1) + ' эт.', ' · floor ' + (f + 1)) : ''); break; }
     }
@@ -329,7 +339,7 @@ const Walk = {
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
   hitTest(x, y, z) {
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
-    if (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz) return true;
+    if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
     return false;
   },
@@ -412,8 +422,9 @@ const Walk = {
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
+    cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0;
     cam.update(asp); Render.sky(cam);
-    if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // цель под прицелом
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
@@ -421,7 +432,7 @@ const Walk = {
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w;
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0;
     Render.main(cam, ro);
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);   // вся статичная мебель — несколькими батчами
@@ -453,40 +464,5 @@ const Walk = {
     gl.enable(gl.CULL_FACE);
     Render.blend(false);
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
-  },
-};
-
-// ---------- сохранение в localStorage ----------
-function rleEnc(a) {
-  const out = []; let i = 0; const n = a.length;
-  while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; }
-  const u8 = new Uint8Array(new Uint16Array(out).buffer); let s = '';
-  for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
-  return btoa(s);
-}
-function rleDec(s, a) {
-  const b = b64bytes(s), u = new Uint16Array(b.buffer, 0, b.length >> 1); let o = 0;
-  for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; }
-}
-const Save = {
-  dirty: false, t: 0,
-  has() { try { return !!localStorage.getItem('hsh.save'); } catch (e) { return false; } },
-  touch() { this.dirty = true; this.t = now(); },
-  tick() { if (this.dirty && now() - this.t > 2500) this.now(); },
-  now() {
-    const w = Walk.w; if (!w || Game.state !== 'walk') return; this.dirty = false;
-    const g = Build.ghost, p = Walk.p, insts = [];
-    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]);
-    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]); }
-    if (Walk.pending) for (const s of Walk.pending) insts.push(s);
-    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
-    if (!ok) toast(tr('⚠️ Не удалось сохранить (мало места)', '⚠️ Could not save (storage is full)'));
-  },
-  resume() {
-    const s = store.get('save'); if (!s) return toast(tr('Нет сохранения', 'No saved game'));
-    const w = new World(s.sx, s.sy, s.sz);
-    for (const pc of s.pal) w.bid(pc[0], pc[1]);
-    rleDec(s.blk, w.blk); w.markAll(); w.meta = s.meta;
-    UIStart.hide(); Walk.enter(w, s);
   },
 };

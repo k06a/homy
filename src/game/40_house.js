@@ -375,6 +375,7 @@ function buildHouse(plan, P) {
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
-  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: plan.roof === 'flat' ? MAT.concrete : MAT.roof, rc: plan.roof === 'flat' ? '#8d8f92' : plan.roofColor };   // упрощённый вид дома издалека
+  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

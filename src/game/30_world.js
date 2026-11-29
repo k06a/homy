@@ -16,7 +16,7 @@ class World {
     this.groups = new Array(this.ngx * this.ngz).fill(null); this.gdirty = new Set();
     this.fb = new Map(); this.fdirty = new Set();   // батчи статичной мебели по тем же группам
     this.occ = null; this.insts = [];
-    this.ltDirty = true; this.ltJob = null; this.ltTex = null;
+    this.ltDirty = true; this.lv = null;
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
   }
@@ -109,7 +109,7 @@ class World {
   free() {
     for (const g of this.groups) if (g) g.mesh.free(); this.groups.fill(null); this.chunks.fill(null);
     for (const b of this.fb.values()) b.mesh.free(); this.fb.clear();
-    if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null;
+    if (this.lv) { this.lv.free(); this.lv = null; }
   }
   // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {

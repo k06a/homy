@@ -146,8 +146,8 @@ function drawInstAnim(inst, pass) {
 
 // --- батчи статичной мебели: вершины всех предметов группы запекаются в мировые координаты с готовыми цветами → 1 вызов отрисовки на группу ---
 const NROT = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 1, 0], [1, 0, 2, 3, 5, 4], [5, 4, 2, 3, 0, 1]];   // куда смотрит грань после поворота r
-function bakeInst(inst, q0, nq, d16, d8, dq) {
-  const m = inst.it.model, s16 = m.i16, s8 = m.u8, r = inst.r, X0 = inst.x * 4, Y0 = inst.y * 4 + inst.vo, Z0 = inst.z * 4, Wc = m.cw * 4, Dc = m.cd * 4;
+function bakeInst(inst, q0, nq, d16, d8, dq, ox, oz) {
+  const m = inst.it.model, s16 = m.i16, s8 = m.u8, r = inst.r, X0 = (inst.x - ox) * 4, Y0 = inst.y * 4 + inst.vo, Z0 = (inst.z - oz) * 4, Wc = m.cw * 4, Dc = m.cd * 4;
   const NR = NROT[r], cols = inst.cols, mats = inst.mats, rb = r & 1;
   for (let v = q0 * 4, e = (q0 + nq) * 4, d = dq * 4; v < e; v++, d++) {
     const a = v * 8, b = v * 16, p = d * 8, o = d * 16, sx = s16[a], sz = s16[a + 2];
@@ -176,8 +176,9 @@ World.prototype.buildFurn = function (key) {
   let b = this.fb.get(key);
   if (!list.length) { if (b) { b.mesh.free(); this.fb.delete(key); } return; }
   const buf = new ArrayBuffer((no + nt) * 64), d16 = new Int16Array(buf), d8 = new Uint8Array(buf); let qo = 0, qt = no;
-  for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt); qt += st.nt; }
-  if (!b) { b = { mesh: new Mesh(), inside: key & 1 }; this.fb.set(key, b); }
+  const og = this.forg ? this.forg(key) : [0, 0];   // начало координат батча (в бесконечном мире — угол группы)
+  for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo, og[0], og[1]); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt, og[0], og[1]); qt += st.nt; }
+  if (!b) { b = { mesh: new Mesh(), inside: this.inf ? 0 : key & 1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, og[0], 0, og[1], 1]) }; this.fb.set(key, b); }
   b.mesh.upload(buf, no + nt); b.no = no; b.nt = nt; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1;
 };
 // отрисовка батчей мебели (pass: 0 — непрозрачное, 1 — стекло/вода); all=false — без мебели внутри дома (общий вид в выборе домов)
@@ -186,9 +187,11 @@ World.prototype.drawFurn = function (cam, pass, all) {
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
     const n = pass ? b.nt : b.no;
-    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) b.mesh.draw(pass ? b.no : 0, n);
+    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) { gl.uniformMatrix4fv(PM.u.uModel, false, b.M); b.mesh.draw(pass ? b.no : 0, n); }
   }
+  gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
 };
+Land.prototype.markInst = World.prototype.markInst; Land.prototype.buildFurn = World.prototype.buildFurn; Land.prototype.drawFurn = World.prototype.drawFurn;
 
 // --- миниатюры для каталога (рендер в текстуру → PNG data URL) ---
 const Thumb = {

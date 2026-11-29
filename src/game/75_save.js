@@ -1,0 +1,161 @@
+// ---------- сохранения: несколько миров (IndexedDB), автосохранение, экспорт и импорт ----------
+// Мир = зерно ландшафта + исходный участок с домом + изменённые чанки + предметы. Положение игрока пишется отдельно и часто (localStorage).
+const DB = {
+  p: null,
+  open() {
+    return this.p || (this.p = new Promise((res, rej) => {
+      const r = indexedDB.open('hsh', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }));
+  },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('worlds', mode), q = fn(t.objectStore('worlds')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  put(id, v) { return this.tx('readwrite', s => s.put(v, id)); },
+  get(id) { return this.tx('readonly', s => s.get(id)); },
+  del(id) { return this.tx('readwrite', s => s.delete(id)); },
+};
+// RLE для Uint16Array: пары (длина, значение)
+function rle16(a) { const out = []; let i = 0; const n = a.length; while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; } return new Uint16Array(out); }
+function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; } }
+function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
+function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
+
+const Save = {
+  id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
+  list() { return store.get('worlds', []); },
+  has() { return this.list().length > 0; },
+  touch() { this.dirty = true; this.t = now(); },
+  tick() {
+    const t = now();
+    if (this.dirty && t - this.t > 2500) this.now();
+    if (t - this.posT > 1500) { this.posT = t; this.pos(); }
+  },
+  // положение игрока — синхронно и часто, чтобы перезагрузка страницы возвращала ровно туда же
+  pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; store.set('pl.' + this.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
+  pack(w) {
+    const g = Build.ghost, insts = [], row = i => [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h];
+    for (const i of w.insts) if (i) insts.push(row(i));
+    if (g && g.moving) insts.push(row(g.moving));
+    if (Walk.pending) for (const s of Walk.pending) insts.push(s);
+    const lot = w.lot, chunks = [];
+    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
+    if (!w.lotRle) w.lotRle = rle16(lot.blk);
+    const m = lot.meta;
+    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, furn: 1 } }, chunks, insts };
+  },
+  unpack(d) {
+    const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
+    for (const p of l.pal) lot.bid(p[0], p[1]);
+    unrle16(l.blk, lot.blk); lot.meta = l.meta;
+    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
+    for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); col.mod |= 1 << c[2]; }
+    return w;
+  },
+  index(patch, id) {
+    id = id || this.id; if (!id) return;
+    const l = this.list(), i = l.findIndex(e => e.id === id), e = Object.assign(i >= 0 ? l[i] : { id, name: this.name }, patch, { t: Date.now() });
+    if (i >= 0) l.splice(i, 1); l.unshift(e); store.set('worlds', l);
+  },
+  now() {
+    const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
+    this.dirty = false; this.pos();
+    let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
+    const id = this.id; DB.put(id, data).then(() => this.index({}, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
+    if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
+  },
+  // миниатюра мира для списка: кадр с экрана
+  grab() {
+    this.wantThumb = false; if (!this.id) return;
+    try { const c = document.createElement('canvas'); c.width = 192; c.height = 120; c.getContext('2d').drawImage(canvas, 0, 0, 192, 120); this.index({ thumb: c.toDataURL('image/jpeg', .7) }); } catch (e) {}
+  },
+  // новый мир из выбранного дома
+  create(w) {
+    const n = this.list().length + 1;
+    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом ', '🏡 Home ') + n;
+    store.set('cur', this.id); this.index({ name: this.name }); this.thumbT = 0; this.touch(); this.t = 0;
+  },
+  async resume(id) {
+    if (this.busy) return; this.busy = true;
+    try {
+      const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
+      const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
+      this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now();
+      UIStart.hide(); Worlds.close(); Picker.close();
+      Walk.enter(w, { player: pl || null, insts: d.insts });
+      if (pl) { Walk.night = !!pl.night; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
+      return true;
+    } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
+  },
+  forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
+  async remove(id) { this.forget(id); try { await DB.del(id); } catch (e) {} },
+  // ---- экспорт / импорт ----
+  enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : v); },
+  dec(s) { return JSON.parse(s, (k, v) => v && typeof v === 'object' && typeof v.$u16 === 'string' ? b64u16(v.$u16) : v); },
+  async export(id) {
+    try {
+      if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
+      const d = await DB.get(id), e = this.list().find(x => x.id === id) || { name: 'world' };
+      let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
+      if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+      const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';
+      a.href = URL.createObjectURL(blob); a.download = 'home-sweet-home-' + safe + '.hsh'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      toast(tr('📤 Мир сохранён в файл', '📤 World exported to a file'));
+    } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); }
+  },
+  async import(file) {
+    try {
+      let buf = new Uint8Array(await file.arrayBuffer()), text;
+      if (buf[0] === 0x1f && buf[1] === 0x8b) {
+        if (typeof DecompressionStream === 'undefined') throw new Error(tr('браузер не умеет распаковывать gzip', 'this browser cannot unpack gzip'));
+        text = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      } else text = new TextDecoder().decode(buf);
+      const o = this.dec(text); if (!o || !o.data || !o.data.lot) throw new Error(tr('это не файл мира', 'not a world file'));
+      const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+      await DB.put(id, o.data); if (o.pl) store.set('pl.' + id, o.pl);
+      const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now() }); store.set('worlds', l);
+      toast(tr('📥 Мир импортирован', '📥 World imported')); return id;
+    } catch (e) { console.error(e); toast(tr('⚠️ Не получилось импортировать: ', '⚠️ Import failed: ') + (e && e.message || e), 5000); return null; }
+  },
+  // сохранение старого формата (один плотный мир в localStorage) → новый мир: старый мир становится участком
+  async legacy() {
+    const s = store.get('save'); if (!s || !s.blk) return;
+    try {
+      const lot = new World(s.sx, s.sy, s.sz); for (const p of s.pal) lot.bid(p[0], p[1]);
+      const b = b64bytes(s.blk); unrle16(new Uint16Array(b.buffer, 0, b.length >> 1), lot.blk);
+      lot.meta = Object.assign({ box: null }, s.meta); const ly = LG - GY, w = new Land((Math.random() * 1e9) | 0, lot);
+      const d = { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lot: { sx: s.sx, sy: s.sy, sz: s.sz, pal: s.pal, blk: rle16(lot.blk), meta: lot.meta }, chunks: [], insts: (s.insts || []).map(i => [i[0], i[1], i[2] + ly, i[3], i[4], i[5], i[6], i[7]]) };
+      const id = 'old' + Date.now().toString(36); await DB.put(id, d);
+      if (s.player) store.set('pl.' + id, { x: s.player.x, y: s.player.y + ly, z: s.player.z, yaw: s.player.yaw, pitch: s.player.pitch });
+      const l = this.list(); l.unshift({ id, name: tr('🏡 Мой дом', '🏡 My home'), t: Date.now() }); store.set('worlds', l); store.del('save'); w.free();
+    } catch (e) { console.error('legacy save', e); }
+  },
+};
+
+// ---------- список миров ----------
+const Worlds = {
+  root: null,
+  close() { if (this.root) this.root.classList.add('hidden'); },
+  open() {
+    if (!this.root) {
+      this.root = el('<div id="worlds" class="hidden"><div class="wcard px"></div></div>'); $('#ui').appendChild(this.root);
+      this.root.addEventListener('click', e => { if (e.target === this.root) return this.close(); const b = e.target.closest('button'); if (b) this.act(b.dataset.act, b.dataset.id); });
+      this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { await Save.import(e.target.files[0]); e.target.value = ''; this.render(); UIStart.refresh(); } });
+    }
+    this.root.classList.remove('hidden'); this.render();
+  },
+  render() {
+    const l = Save.list(), d = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
+    $('.wcard', this.root).innerHTML = `<div class="dhd"><div class="dn">${tr('💾 Мои миры', '💾 My worlds')}<small>${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</small></div><button class="btn sm" data-act="x">✖</button></div>
+      <div class="wlist scroll">${l.length ? l.map(e => `<div class="wrow"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
+        <button class="btn sm go" data-act="play" data-id="${e.id}">▶️</button><button class="btn sm" data-act="ren" data-id="${e.id}">✏️</button><button class="btn sm" data-act="exp" data-id="${e.id}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>`).join('') : `<div class="empty">${tr('Пока нет сохранённых миров — сгенерируй дом ✨', 'No saved worlds yet — generate a house ✨')}</div>`}</div>
+      <div class="dact"><label class="btn">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" accept=".hsh,.json,.gz,application/json,application/gzip" hidden></label></div>`;
+  },
+  async act(a, id) {
+    const e = Save.list().find(x => x.id === id);
+    if (a === 'x') this.close();
+    else if (a === 'play') Save.resume(id);
+    else if (a === 'exp') Save.export(id);
+    else if (a === 'ren' && e) { const n = prompt(tr('Название мира', 'World name'), e.name); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
+    else if (a === 'del' && e && confirm(tr('Удалить мир «', 'Delete the world “') + e.name + tr('»? Это нельзя отменить.', '”? This cannot be undone.'))) { await Save.remove(id); this.render(); UIStart.refresh(); }
+  },
+};

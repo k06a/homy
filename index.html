@@ -157,13 +157,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #hud.clean #tr>:not([data-act=clean]){display:none}
 #hud.clean #tr [data-act=clean]{opacity:.28}
 body.clean #ver,body.clean #upd{display:none!important}
+
+/* список миров */
+#worlds{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,11,20,.6);z-index:40;padding:12px}
+.wcard{width:min(620px,100%);max-height:100%;display:flex;flex-direction:column;padding:14px}
+.wlist{overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;min-height:60px}
+.wrow{display:flex;gap:8px;align-items:center;background:var(--panel2);border:3px solid var(--line);padding:6px}
+.wth{width:96px;height:60px;flex:none;background:#12131f center/cover;border:2px solid var(--line);image-rendering:pixelated}
+.wn{flex:1;min-width:0}
+.wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wn small{color:var(--mut);font-size:11px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":22,"t":1795960336596};
+const BUILD={"n":23,"t":1795961055862};
 const MANIFEST=[["sofa3","Диван","living","🛋️",468,"Sofa"],["armchair","Кресло","living","💺",428,"Armchair"],["coffee_table","Журнальный столик","living","☕",360,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",440,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",372,"Bookcase"],["rug","Ковёр","living","🟥",320,"Rug"],["sofa2","Диван двухместный","living","🛋️",560,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",604,"Corner sofa"],["pouf","Пуф","living","🟤",388,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",360,"Floor cushion"],["piano_stool","Банкетка","living","🪑",356,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",504,"Rocking chair"],["side_table","Приставной столик","living","🪵",400,"Side table"],["console_table","Консоль","living","🪵",392,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",456,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",440,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",648,"Display cabinet"],["fireplace","Камин","living","🔥",712,"Fireplace"],["piano","Пианино","living","🎹",512,"Piano"],["record_player","Проигрыватель пластинок","living","💿",632,"Record player"],["tv_wall","Телевизор настенный","living","📺",408,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",480,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",364,"Runner rug"],["curtains","Шторы","living","🪟",484,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",716,"Grandfather clock"],["aquarium","Аквариум","living","🐠",760,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",504,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",444,"Coat hooks"],["shoe_rack","Обувница","living","👟",412,"Shoe rack"],["doormat","Придверный коврик","living","🟫",328,"Doormat"],["radiator","Батарея","living","♨️",320,"Radiator"],["air_conditioner","Кондиционер","living","❄️",464,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",552,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",616,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",472,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",500,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",600,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",520,"Double bed"],["nightstand","Тумбочка","bed","🗄️",320,"Nightstand"],["wardrobe","Шкаф","bed","🚪",412,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",504,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",756,"Bunk bed"],["crib","Детская кроватка","bed","🍼",656,"Crib"],["dresser","Комод","bed","🗄️",400,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",636,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",316,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",492,"Toy box"],["desk","Письменный стол","bed","📝",432,"Desk"],["office_chair","Офисное кресло","bed","💺",476,"Office chair"],["computer","Компьютер","bed","🖥️",388,"Computer"],["vanity","Туалетный столик","bed","💄",548,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",420,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",484,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",556,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",404,"Dining table"],["chair","Стул","kitchen","🪑",328,"Chair"],["counter","Кухонная тумба","kitchen","🧰",404,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",364,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",416,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",496,"Sink cabinet"],["stove","Плита","kitchen","🍳",476,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",448,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",476,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",340,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",496,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",408,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",300,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",512,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",352,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",376,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",424,"High chair"],["microwave","Микроволновка","kitchen","📦",384,"Microwave"],["kettle","Чайник","kitchen","🫖",332,"Kettle"],["toaster","Тостер","kitchen","🍞",332,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",416,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",332,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",436,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",396,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",360,"Trash bin"],["toilet","Унитаз","bath","🚽",336,"Toilet"],["bathtub","Ванна","bath","🛁",372,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",464,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",540,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",632,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",384,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",436,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",328,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",452,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",324,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",408,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",460,"Ceiling fan"],["floor_lamp","Торшер","light","💡",348,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",372,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",456,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",400,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",540,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",396,"Lava lamp"],["candle","Свеча","light","🕯️",412,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",364,"Garden lantern"],["wall_sconce","Бра","light","🕯️",316,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",376,"Neon sign"],["garland","Гирлянда","light","🎊",576,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",432,"Pendant light"],["spot_track","Трековые споты","light","🔦",352,"Track spotlights"],["chandelier","Люстра большая","light","✨",640,"Chandelier"],["disco_ball","Диско-шар","light","🔮",572,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",528,"Wall clock"],["led_clock","Электронные часы","decor","⏰",576,"Digital clock"],["plant","Фикус в горшке","decor","🪴",580,"Potted ficus"],["painting","Картина","decor","🖼️",392,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",472,"Vase of flowers"],["cactus","Кактус","decor","🌵",396,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",532,"Hanging planter"],["books_stack","Стопка книг","decor","📚",384,"Stack of books"],["globe","Глобус","decor","🌍",528,"Globe"],["trophy","Кубок","decor","🏆",328,"Trophy"],["gift_boxes","Подарки","decor","🎁",416,"Gifts"],["chess_table","Шахматный столик","decor","♟️",456,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",500,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",496,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",364,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",464,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",692,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",508,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",540,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",472,"Teddy bear"],["cat","Кот","decor","🐈",444,"Cat"],["dog","Пёс","decor","🐕",532,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1224,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",704,"Toy train set"],["bench","Скамейка","garden","🪑",360,"Bench"],["lounger","Шезлонг","garden","🏖️",376,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",468,"Garden table"],["garden_chair","Садовый стул","garden","🪑",360,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",452,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1340,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",744,"BBQ grill"],["fire_pit","Костровище","garden","🔥",684,"Fire pit"],["swing_set","Качели","garden","🎠",728,"Swing set"],["slide","Горка","garden","🎢",576,"Slide"],["sandbox","Песочница","garden","🏖️",608,"Sandbox"],["trampoline","Батут","garden","🤸",812,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",800,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",552,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",452,"Garden gnome"],["fountain","Фонтан","garden","⛲",812,"Fountain"],["mailbox","Почтовый ящик","garden","📬",392,"Mailbox"],["dog_house","Собачья будка","garden","🐶",580,"Dog house"],["wheelbarrow","Тачка","garden","🛒",464,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",440,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",416,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",628,"Bush"],["hedge","Живая изгородь","garden","🌲",416,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",320,"Fence"],["gate","Калитка","garden","🚪",424,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",416,"Street lamp"],["bicycle","Велосипед","garden","🚲",552,"Bicycle"],["car","Автомобиль","garden","🚗",1360,"Car"],["pool_float","Надувной круг","garden","🍩",420,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",880,"Kiddie pool"],["hammock","Гамак","garden","🌴",652,"Hammock"],["well","Колодец","garden","🪣",880,"Well"],["bird_house","Скворечник","garden","🐦",480,"Birdhouse"],["door","Дверь","struct","🚪",448,"Door"],["door_glass","Дверь стеклянная","struct","🚪",512,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",604,"Double door"],["window","Окно","struct","🪟",356,"Window"],["window_wide","Окно широкое","struct","🪟",408,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",472,"Window with shutters"],["steps","Ступеньки","struct","🪜",344,"Steps"],["stairs","Лестница на этаж","struct","🪜",576,"Staircase"],["ladder","Приставная лестница","struct","🪜",376,"Ladder"],["column","Колонна","struct","🏛️",392,"Column"],["railing","Перила","struct","🚧",312,"Railing"]];
 
 // ---- 00_util.js ----
@@ -540,7 +550,7 @@ void main(){
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vAO = aCol.a;
   vec4 w = uModel * vec4(aPos.xyz, 1.0);
-  vWorld = w.xyz; vPos = aPos.xyz; vN = n; vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
+  vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;   // блоки и запечённая мебель — узор в мировых координатах (непрерывен между группами) vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
   gl_Position = uVP * w;
 }`;
 
@@ -550,9 +560,9 @@ in vec3 vPos, vWorld, vCol;
 in float vAO;
 flat in vec3 vN, vWN;
 flat in float vMat, vRot;
-uniform float uTime, uAlpha, uClipY, uLit, uFogK;
+uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid;
-uniform vec3 uEye, uFogCol, uSun, uLSize;
+uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay;
 out vec4 o;
@@ -590,6 +600,7 @@ void main(){
     float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7);
     c *= .92 + .07*floor(wv + .5); al = .66;
     if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
+    if (an.y < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // падающая вода: бегущие вниз струи
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
   else if (m == 11) { // черепица
     float row = floor(ab.y/3.), xx = ab.x + mod(row,2.)*2.;
@@ -618,8 +629,12 @@ void main(){
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
   }
   if (em < .5) {
+    vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // вдали узор материала сливается в ровный цвет (без ряби)
     vec2 lg = vec2(1., 0.);
-    if (uLMix > .5) { vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5; lg = texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg; }
+    if (uLMix > .5) { // свет из объёма вокруг игрока; у границ объёма плавно переходим к «открытому небу»
+      vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
+      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
+    }
     float sun = vWN.y < -.5 ? .9 : .72 + .32*dot(vWN, uSun), ind = .87 + .09*vWN.y + .05*vWN.x;
     c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
   }
@@ -631,7 +646,8 @@ void main(){
     float lum = dot(c, vec3(.3,.6,.1));
     c = mix(c, lum > .6 ? vec3(.25,.3,.45) : vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.5);
   }
-  c = mix(c, uFogCol, 1. - exp(-distance(vWorld, uEye)*uFogK));
+  float fd = distance(vWorld, uEye);
+  c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), smoothstep(uFogR*.5, uFogR, fd)));   // обычная дымка + «туман войны» на границе обзора
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, al*uAlpha);
 }`;
@@ -641,7 +657,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun; uniform float uTime, uDay;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, uDay, uFogA;
 out vec4 o;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
@@ -659,6 +675,7 @@ void main(){
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
   if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
   c = mix(nc + c*.06, c, uDay);
+  c = mix(c, uFogC, uFogA*(1. - smoothstep(0., .42, d.y)));   // туман войны сливается с горизонтом
   float sd = dot(d, uSun); if (sd > .995) c = mix(vec3(.92,.94,1.), vec3(1.,.97,.8), uDay);
   o = vec4(c, 1.);
 }`;
@@ -761,7 +778,7 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
-  dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
+  far: 1200, fogA: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   resize() {
     // Сцена и постобработка считаются в низком разрешении (~100 тыс. пикселей), а на экран результат копируется аппаратным blit
     // без шейдера: один «пиксель» игры = k×k пикселей экрана.
@@ -785,7 +802,7 @@ const Render = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize();
+    this.time = t; this.resize(); this.far = 1200; this.fogA = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
@@ -797,7 +814,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, 1200); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
+    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // на экран — увеличение в k раз без сглаживания
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
@@ -818,6 +835,7 @@ const Render = {
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.f);
     gl.uniform3f(u.uR, cam.r[0] * t * cam.aspect, 0, cam.r[2] * t * cam.aspect); gl.uniform3f(u.uU, cam.u[0] * t, cam.u[1] * t, cam.u[2] * t);
     gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day);
+    gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
   // подготовка основного шейдера
@@ -825,7 +843,8 @@ const Render = {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
-    gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // туман войны: днём белый, ночью чёрный
+    else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
@@ -862,7 +881,7 @@ class World {
     this.groups = new Array(this.ngx * this.ngz).fill(null); this.gdirty = new Set();
     this.fb = new Map(); this.fdirty = new Set();   // батчи статичной мебели по тем же группам
     this.occ = null; this.insts = [];
-    this.ltDirty = true; this.ltJob = null; this.ltTex = null;
+    this.ltDirty = true; this.lv = null;
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
   }
@@ -955,7 +974,7 @@ class World {
   free() {
     for (const g of this.groups) if (g) g.mesh.free(); this.groups.fill(null); this.chunks.fill(null);
     for (const b of this.fb.values()) b.mesh.free(); this.fb.clear();
-    if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null;
+    if (this.lv) { this.lv.free(); this.lv = null; }
   }
   // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
@@ -979,8 +998,521 @@ class World {
 }
 
 
+// ---- 31_terrain.js ----
+// ---------- бесконечный ландшафт: детерминированная функция от координат и зерна мира ----------
+// Всё считается целочисленными хэшами — один и тот же мир на любом устройстве. Единица — клетка 20 см.
+const LSY = 384, LNCY = 24;     // высота бесконечного мира (76.8 м) и число чанков по вертикали
+const LG = 64, WL = LG - 4;     // уровень земли у дома и уровень воды в озёрах
+function hash2(x, z, s) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, z, s) {
+  const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = hash2(xi, zi, s), b = hash2(xi + 1, zi, s), c = hash2(xi, zi + 1, s), d = hash2(xi + 1, zi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, z, s, oct) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { sum += a * vnoise(x, z, s + i * 17); n += a; a *= .5; x *= 2.03; z *= 2.03; } return sum / n; }
+function ridged(x, z, s, oct) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { const v = 1 - Math.abs(2 * vnoise(x, z, s + i * 17) - 1); sum += a * v * v; n += a; a *= .5; x *= 2.1; z *= 2.1; } return sum / n; }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
+// дорога перед участком: вдоль оси x, бесконечная. Участок дома: x ∈ [0, lx), z ∈ [0, lz); фасад смотрит на −z.
+const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1 };
+const SLOT = 176;   // шаг участков вдоль улицы
+
+class Terr {
+  constructor(seed, lx, lz) {
+    this.s = seed | 0; this.lx = lx; this.lz = lz;
+    this.mx = lx / 2 + 520; this.mz = lz + 720;        // гора за домом
+    this.fx = lx / 2 - 160; this.fz = -360;            // лес через дорогу
+    this.falls = new Map();
+    // результат последнего вызова at()
+    this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0;
+    this.home = this.fall(0, 0, true);                 // водопад на склоне горы за домом
+  }
+  bump(x, z, cx, cz, r) { const t = clamp(1 - Math.hypot(x - cx, z - cz) / r, 0, 1); return t * t * (3 - 2 * t); }
+  // «природная» высота без построек и водопадов (также заполняет this.m, this.f)
+  nat(x, z) {
+    const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4);
+    let h = LG + (e - .45) * 110 + (fbm(x / 64, z / 64, s + 7, 3) - .5) * 8;
+    let m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3)); m = Math.max(m, this.bump(x, z, this.mx, this.mz, 560));
+    if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4) * 290);
+    const fb = this.bump(x, z, this.fx, this.fz, 380);   // лес через дорогу от дома: там всегда суша
+    if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
+    let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3)) * (1 - sstep(.3, .7, m));
+    this.m = m; this.f = f;
+    return h;
+  }
+  // есть ли на этом слоте улицы постройка (город из нескольких участков, потом природа)
+  built(i) { if (i === 0) return false; if (i >= -3 && i <= 5) return true; const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 5); }
+  // выровненность: 1 — ровная площадка на уровне LG (участок, дорога, город)
+  flatAt(x, z) {
+    let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
+    fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
+    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
+    return fl;
+  }
+  // водопад: скала-уступ с потоком и чашей. Один на «квадрат» 900×900 в горах (+ домашний на ближайшей горе)
+  fall(gx, gz, home) {
+    const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
+    let x, z;
+    if (home) { x = Math.round(this.mx - 250); z = Math.round(this.mz - 330); }
+    else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
+    const base = Math.round(this.nat(x, z));
+    w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
+    this.falls.set(key, w); return w;
+  }
+  fallNear(x, z) {
+    const h = this.home; if (h && Math.abs(x - h.x) < 80 && z > h.z - 60 && z < h.z + 90) return h;
+    const gx = Math.floor(x / 900), gz = Math.floor(z / 900), w = this.fall(gx, gz, false);
+    return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
+  }
+  // итоговая высота поверхности (дробная) + this.m/f/flat/pool
+  at(x, z) {
+    const m0 = this.m, f0 = this.f; let h = this.nat(x, z);
+    const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = 0;
+    if (fl > 0) h = h + (LG - h) * fl;
+    else {
+      const w = this.fallNear(x, z);
+      if (w) { const m = this.m, f = this.f, dx = Math.abs(x - w.x);
+        if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // скала-уступ (русло наверху ниже на 3)
+        const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // каменная чаша
+        this.m = m; this.f = f; }
+    }
+    this.h = h; return h;
+  }
+  // огромные деревья в окрестности колонки: решётка 56×56, не больше одного в ячейке
+  giants(x0, z0, x1, z1, out) {
+    const G = 56, R = 84, s = this.s;
+    for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
+      const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
+      const h = this.at(x, z);
+      if (r > this.f * .92 || this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool) continue;
+      const H = 110 + Math.floor(hash2(gx, gz, s + 104) * 95), rad = H * .38;
+      if (x + rad < x0 || x - rad > x1 || z + rad < z0 || z - rad > z1) continue;
+      out.push({ x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0 });
+    }
+    return out;
+  }
+  // кроны-«облака» огромного дерева: [cx, cy, cz, rx, ry] (эллипсоиды, rz = rx)
+  clumps(t) {
+    const R = RNG(t.seed), n = 6 + R.int(0, 3), out = [];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + R() * .8, rho = i === 0 ? 0 : t.H * (.07 + R() * .12), rx = t.H * (.13 + R() * .07);
+      out.push([t.x + Math.cos(a) * rho, t.y + t.H * (.72 + (i === 0 ? .14 : R() * .2 - .06)), t.z + Math.sin(a) * rho, rx, rx * (.62 + R() * .2)]);
+    }
+    return out;
+  }
+  // обычные деревья: решётка 30×30
+  smalls(x0, z0, x1, z1, out) {
+    const G = 30, R = 10, s = this.s;
+    for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
+      const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
+      const h = this.at(x, z);
+      if (r > .1 + this.f * .35 || this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool) continue;
+      out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s });
+    }
+    return out;
+  }
+}
+
+
+// ---- 32_land.js ----
+// ---------- бесконечный мир: разреженные колонки чанков (16×16 в плане, 24 чанка по высоте) ----------
+// Рядом с игроком — настоящие блоки 20 см (их можно менять), дальше — упрощённые тайлы из той же функции ландшафта,
+// ещё дальше — туман. Участок с домом (плотный World) «вшит» в начало координат.
+const TILE = 64, LOD2 = 256, LW = 160, LH = 128;
+const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18);
+const _lq = new QuadBuf(), _lt = new QuadBuf();
+
+class Land {
+  constructor(seed, lot, pal) {
+    this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
+    this.pal = [null]; this.palKey = new Map();
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536);
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+    if (pal) for (const p of pal) this.bid(p[0], p[1]);     // палитра из сохранения — в том же порядке
+    const b = (m, c) => this.bid(m, c);
+    this.B = {
+      stone: b(MAT.stone, '#7d7a76'), dirt: b(MAT.dirt, '#7a5a3c'), grass: b(MAT.grass, '#62b046'), fgrass: b(MAT.grass, '#4b9238'), rock: b(MAT.stone, '#8f8b85'), snow: b(MAT.plain, '#f2f5f9'),
+      sand: b(MAT.sand, '#e0d0a0'), water: b(MAT.water, '#3fa9d8'), asph: b(MAT.concrete, '#4b4d52'), walk: b(MAT.tile, '#c9c4b8'), line: b(MAT.plain, '#f1eee2'), curb: b(MAT.concrete, '#8c8c88'),
+      bark: b(MAT.wood, '#5a3d28'), bark2: b(MAT.wood, '#e6e2d6'), leaf: [b(MAT.leaves, '#3f8a3a'), b(MAT.leaves, '#4f9a3c'), b(MAT.leaves, '#2f6b3a'), b(MAT.leaves, '#6bb04a'), b(MAT.leaves, '#f4a6c8')],
+      flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.plain, c)), stem: b(MAT.leaves, '#3f8f3a'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
+      metal: b(MAT.metal, '#3a3a40'), glow: b(MAT.glow, '#ffe9a8'), wall: b(MAT.plain, '#e9e2d2'), roof: b(MAT.roof, '#6d4038'),
+    };
+    this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
+    this.T = new Terr(this.seed, lot.sx, lot.sz);
+    this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
+    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.fogR = store.get('fog', 900);
+    const m = lot.meta, sp = m.spawn;
+    this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
+  }
+  // ---- доступ к блокам ----
+  col(cx, cz) {
+    const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
+    const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { c = this.gen(cx, cz); this.cols.set(k, c); }
+    return this.lastCol = c;
+  }
+  inb(x, y, z) { return y >= 0 && y < LSY; }
+  get(x, y, z) { if (y < 0 || y >= LSY) return 0; const c = this.col(x >> 4, z >> 4).ch[y >> 4]; return typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
+  arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
+  put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
+  set(x, y, z, id) {
+    if (y < 0 || y >= LSY) return false;
+    const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; col.mod |= 1 << cy; this.ltDirty = true;
+    for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
+    return true;
+  }
+  occAt(x, y, z) { if (y < 0 || y >= LSY) return 0; const col = this.col(x >> 4, z >> 4), o = col.occ && col.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
+  occPut(x, y, z, v) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); if (!col.occ) col.occ = new Array(LNCY).fill(null); const cy = y >> 4; (col.occ[cy] || (col.occ[cy] = new Uint16Array(4096)))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = v; }
+  solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return true; return this.occAt(x, y, z) !== 0; }
+  initOcc() {}
+  markAll() {}
+  canPlace(it, x, y, z, r, ignore, h) {
+    let ok = true; const walk = it.meta.walk;
+    maskCells(it, r, (i, j, k) => { const X = x + i, Y = y + j, Z = z + k; if (Y < 0 || Y >= LSY) { ok = false; return; } const id = this.get(X, Y, Z); if (id && this.transp[id] !== 2) ok = false; else if (!walk) { const o = this.occAt(X, Y, Z); if (o && o !== ignore) ok = false; } }, h);
+    return ok;
+  }
+  addInst(inst) {
+    let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1), inst.h);
+    if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+    inst.fk = this.fkey(inst); this.fdirty.add(inst.fk); return idx;
+  }
+  removeInst(inst) {
+    const idx = this.insts.indexOf(inst); if (idx < 0) return;
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); }, inst.h);
+    this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+  }
+  fkey(inst) { return ckey(inst.x >> 5, inst.z >> 5); }
+  forg(key) { return [(Math.floor(key / 65536) - 32768) * 32, (key % 65536 - 32768) * 32]; }
+  raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
+    let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+    const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+    const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity, tdz = dz ? Math.abs(1 / dz) : Infinity;
+    let tx = dx ? (dx > 0 ? x + 1 - ox : ox - x) * tdx : Infinity, ty = dy ? (dy > 0 ? y + 1 - oy : oy - y) * tdy : Infinity, tz = dz ? (dz > 0 ? z + 1 - oz : oz - z) * tdz : Infinity;
+    let nx = 0, ny = 0, nz = 0, t = 0;
+    for (let i = 0; i < 2000 && t <= maxT; i++) {
+      if (y >= 0 && y < LSY) {
+        const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return { x, y, z, nx, ny, nz, t, id, inst: 0 };
+        const o = this.occAt(x, y, z); if (o && o !== skipInst) return { x, y, z, nx, ny, nz, t, id: 0, inst: o };
+      }
+      if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; nx = -sx; ny = 0; nz = 0; } else if (ty < tz) { y += sy; t = ty; ty += tdy; nx = 0; ny = -sy; nz = 0; } else { z += sz; t = tz; tz += tdz; nx = 0; ny = 0; nz = -sz; }
+    }
+    return null;
+  }
+
+  // ---- генерация колонки ----
+  gen(cx, cz) {
+    const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
+    const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false };
+    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0;
+    for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
+      const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _rk[q] = T.rk;
+      if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) wet = true; if (T.pool > pmax) pmax = T.pool; }
+    }
+    const top = Math.max(hmax, wet ? WL : 0, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
+    // поверхность каждой клетки колонки
+    const surf = new Uint16Array(256), under = new Uint16Array(256);
+    for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], m = _mf[q * 2], f = _mf[q * 2 + 1], x = X0 + i, z = Z0 + k;
+      const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
+      let s = B.grass, u = B.dirt;
+      if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
+        u = B.stone;
+        if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
+        else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? B.line : B.asph;
+      } else if (_rk[q]) { s = B.rock; u = B.rock; }
+      else if (h <= WL + 1) { s = B.sand; u = B.sand; }
+      else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + 236 && sl < 3 ? B.snow : B.rock; u = B.stone; }
+      else if (f > .45) s = hash2(x, z, 77) < .12 ? B.dirt : B.fgrass;
+      surf[k * 16 + i] = s; under[k * 16 + i] = u;
+    }
+    for (let cy = 0; cy < LNCY; cy++) {
+      const y0 = cy * 16;
+      if (y0 + 16 <= hmin - 6 && !rocky) { col.ch[cy] = B.stone; continue; }
+      if (y0 >= top) { col.ch[cy] = 0; continue; }
+      const a = col.ch[cy] = new Uint16Array(4096);
+      for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
+        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = _pl[q] || WL, s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i;
+        const deep = u === B.rock ? B.rock : B.stone;
+        for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? B.water : 0; }
+      }
+    }
+    // запись в пределах колонки (soft — только в пустоту)
+    const put = (x, y, z, id, soft) => {
+      const lx = x - X0, lz = z - Z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 0 || y >= LSY) return;
+      const a = this.arr(col, y >> 4), q = (y & 15) << 8 | lz << 4 | lx; if (soft && a[q]) return; a[q] = id;
+    };
+    const X1 = X0 + 15, Z1 = Z0 + 15;
+    // --- участок с домом ---
+    if (X1 >= 0 && X0 < lot.sx && Z1 >= 0 && Z0 < lot.sz) {
+      const lb = lot.blk, lm = this.lotMap, ly0 = this.ly;
+      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lot.sz - 1); z++) for (let x = Math.max(X0, 0); x <= Math.min(X1, lot.sx - 1); x++)
+        for (let y = 0; y < lot.sy; y++) put(x, y + ly0, z, lm[lb[(y * lot.sz + z) * lot.sx + x]]);
+    }
+    // --- улица: фонари через каждые 64 клетки ---
+    if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
+      const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999)) continue;
+      for (let y = LG; y < LG + 24; y++) put(x, y, z, B.metal);
+      for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
+      put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
+    }
+    // --- огромные деревья: ствол + кроны из «макроблоков» 4×4×4 (80 см), чтобы листва была крупной и лёгкой для отрисовки ---
+    for (const t of T.giants(X0, Z0, X1, Z1, [])) {
+      const bark = t.kind ? B.bark2 : B.bark, lf = B.leaf[t.kind ? 3 : (t.seed >>> 3) % 3], th = Math.floor(t.H * .8);
+      for (let z = Math.max(Z0, Math.floor(t.z - t.r - 3)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 3)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 3)); x <= Math.min(X1, Math.ceil(t.x + t.r + 3)); x++) {
+        const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
+        for (let y = t.y - 3; y < t.y + th; y++) { const k = (y - t.y) / th, r = t.r * (1 - k * .55) + (k < .08 ? (0.08 - k) * 30 : 0); if (d <= r) put(x, y, z, bark); }
+      }
+      for (const c of T.clumps(t)) {
+        const rx = c[3], ry = c[4];
+        for (let my = Math.floor((c[1] - ry) / 4); my <= Math.floor((c[1] + ry) / 4); my++) for (let mz = Math.max(Z0 >> 2, Math.floor((c[2] - rx) / 4)); mz <= Math.min(Z1 >> 2, Math.floor((c[2] + rx) / 4)); mz++) for (let mx = Math.max(X0 >> 2, Math.floor((c[0] - rx) / 4)); mx <= Math.min(X1 >> 2, Math.floor((c[0] + rx) / 4)); mx++) {
+          const ex = (mx * 4 + 2 - c[0]) / rx, ey = (my * 4 + 2 - c[1]) / ry, ez = (mz * 4 + 2 - c[2]) / rx;
+          if (ex * ex + ey * ey + ez * ez > 1 - hash2(mx * 7 + my, mz, t.seed) * .22) continue;
+          for (let y = my * 4; y < my * 4 + 4; y++) for (let z = mz * 4; z < mz * 4 + 4; z++) for (let x = mx * 4; x < mx * 4 + 4; x++) put(x, y, z, lf, true);
+        }
+      }
+    }
+    // --- обычные деревья ---
+    for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
+      const R = RNG(t.seed), pine = t.k === 4, lf = B.leaf[t.k === 3 ? 4 : pine ? 2 : t.k % 2], bark = t.k === 2 ? B.bark2 : B.bark, tw = t.H > 24 ? 2 : 1;
+      for (let y = t.y; y < t.y + t.H * (pine ? .9 : .65); y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark);
+      const rx = Math.max(4, t.H * (pine ? .22 : .32)), ry = pine ? t.H * .42 : rx * .8, cy = t.y + t.H * (pine ? .55 : .72);
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(t.z - rx)); z <= Math.min(Z1, Math.ceil(t.z + rx)); z++) for (let x = Math.max(X0, Math.floor(t.x - rx)); x <= Math.min(X1, Math.ceil(t.x + rx)); x++) {
+        const k = (y - cy) / ry, rr = pine ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - t.x) / rr, ez = (z + .5 - t.z) / rr;
+        if ((pine ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf, true);
+      }
+    }
+    // --- мелочи: цветы, кусты, грибы, валуны ---
+    for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201);
+      if (_fl[q] || h < WL + 2) continue;
+      if (s === B.grass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .02) put(x, h, z, B.stem, true); }
+      else if (s === B.fgrass) { if (r < .004) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, B.stem, true); }
+      else if (s === B.rock && r < .0018) { const rr = 2 + Math.floor(hash2(x, z, 9) * 4); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.stone, true); }
+    }
+    // --- водопад: русло наверху и падающая вода перед уступом ---
+    const wf = T.fallNear(X0 + 8, Z0 + 8);
+    if (wf && X1 >= wf.x - 5 && X0 <= wf.x + 5) {
+      for (let x = Math.max(X0, wf.x - 4); x <= Math.min(X1, wf.x + 4); x++) {
+        for (let z = Math.max(Z0, wf.z); z <= Math.min(Z1, wf.z + 55); z++) for (let y = wf.top - 3; y < wf.top; y++) put(x, y, z, B.water, true);
+        for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = wf.base - 2; y < wf.top; y++) put(x, y, z, B.water, true);
+      }
+    }
+    // однородные чанки храним одним числом
+    for (let cy = 0; cy < LNCY; cy++) { const a = col.ch[cy]; if (typeof a === 'number') continue; const v = a[0]; let u = true; for (let i = 1; i < 4096; i++) if (a[i] !== v) { u = false; break; } if (u) col.ch[cy] = v; }
+    return col;
+  }
+
+  // ---- меши ----
+  meshChunk(col, cy) {
+    if (col.todo > 0 && --col.todo === 0) col.ready = true;
+    if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
+    const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp;
+    this.gdirty.add(ckey(cx >> 1, cz >> 1));
+    col.mesh[cy] = null;
+    if (c === 0) return;
+    if (typeof c === 'number' && !tr[c]) { // сплошной чанк в окружении сплошных — граней нет
+      const s = v => typeof v === 'number' && v !== 0 && !tr[v];
+      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) return;
+    }
+    // копия чанка с каймой в 1 клетку из соседей → обычный жадный мешер
+    const P = _pad, y0 = cy * 16, bed = this.B.stone;
+    for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
+      const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
+      for (let py = 0; py < 18; py++) {
+        const wy = y0 - 1 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
+        if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
+        else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
+      }
+    }
+    _qo.n = 0; _qt.n = 0;
+    greedyQuads(P, 18, 18, 18, 1, 1, 1, 17, 17, 17, tr, _qo, _qt);
+    if (!_qo.n && !_qt.n) return;
+    const ax = (cx & 1) * 16 - 1, ay = y0 - 1, az = (cz & 1) * 16 - 1;
+    for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
+    const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
+    quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
+    col.mesh[cy] = { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
+  }
+  buildGroup(gk) {
+    const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = []; let no = 0, nt = 0, y0 = 1e9, y1 = -1;
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) {
+      const col = this.cols.get(ckey(gx * 2 + i, gz * 2 + k)); if (!col || !col.mesh) continue;
+      for (let cy = 0; cy < LNCY; cy++) { const m = col.mesh[cy]; if (!m) continue; list.push(m); no += m.no; nt += m.nt; if (cy * 16 < y0) y0 = cy * 16; if (cy * 16 + 16 > y1) y1 = cy * 16 + 16; }
+    }
+    let g = this.groups.get(gk);
+    if (!no && !nt) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
+    const buf = new Uint8Array((no + nt) * 64); let o = 0;
+    for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
+    for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
+    if (!g) { g = { mesh: new Mesh(), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
+    g.mesh.upload(buf, no + nt); g.no = no; g.nt = nt; g.y0 = y0; g.y1 = y1;
+  }
+  remesh(ms) {
+    if (!this.dirty.size && !this.gdirty.size) return true;
+    const t = now(); let over = false;
+    while (this.dirty.size && !over) {
+      const first = this.dirty.values().next().value, ck = Math.floor(first / 32), gx = (Math.floor(ck / 65536) - 32768) >> 1, gz = (ck % 65536 - 32768) >> 1;
+      for (let k = 0; k < 2 && !over; k++) for (let i = 0; i < 2 && !over; i++) {
+        const key = ckey(gx * 2 + i, gz * 2 + k), col = this.cols.get(key);
+        for (let cy = 0; cy < LNCY; cy++) if (this.dirty.delete(key * 32 + cy)) { if (col) this.meshChunk(col, cy); if (now() - t > ms) { over = true; break; } }
+      }
+    }
+    for (const gk of this.gdirty) this.buildGroup(gk);
+    this.gdirty.clear();
+    return !this.dirty.size;
+  }
+
+  // ---- дальние упрощённые тайлы: высоты и «коробки» прямо из функции ландшафта ----
+  buildLod(tx, tz, size, step, quant) {
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), big = step > 4;
+    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
+      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
+      let s = B.grass;
+      if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
+      else if (T.rk) s = B.rock; else if (h <= WL + 1) s = B.sand; else if (T.m > .22 && h > LG + 60) s = h > LG + 236 ? B.snow : B.rock; else if (T.f > .45) s = B.fgrass;
+      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; sf[k * N + i] = s;
+    }
+    _lq.n = 0; _lt.n = 0;
+    const side = id => id === B.grass || id === B.fgrass ? B.dirt : id;
+    for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
+      _lq.push(x, h - 1, z, 2, step, step, id, 255);
+      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, sd, 255);
+      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, sd, 255);
+      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, sd, 255);
+      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, sd, 255);
+      if (h < WL) _lt.push(x, WL - 1, z, 2, step, step, B.water, 255);
+    }
+    // коробка [x0,x1)×[y0,y1)×[z0,z1) в координатах тайла, обрезанная по его границам
+    const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
+      x0 = Math.max(0, Math.round(x0)); z0 = Math.max(0, Math.round(z0)); x1 = Math.min(size, Math.round(x1)); z1 = Math.min(size, Math.round(z1)); y0 = Math.round(y0); y1 = Math.min(LSY, Math.round(y1));
+      if (x1 <= x0 || z1 <= z0 || y1 <= y0) return;
+      qb.push(x0, y1 - 1, z0, 2, z1 - z0, x1 - x0, id, 255);
+      qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
+      qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
+    };
+    for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
+      const x = t.x - X0, z = t.z - Z0, lf = B.leaf[t.kind ? 3 : (t.seed >>> 3) % 3];
+      if (x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * .8, z + t.r * .8, t.kind ? B.bark2 : B.bark);
+      if (big) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
+      else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
+    }
+    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); box(_lq, x - r, t.y + t.H * .4, z - r, x + r, t.y + t.H, z + r, B.leaf[t.k === 3 ? 4 : t.k === 4 ? 2 : t.k % 2]); }
+    const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
+    if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
+    const hb = this.meta.box; // дом виден и издалека
+    if (hb) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
+    const no = _lq.n, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
+    quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
+    let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
+    const mesh = new Mesh(); mesh.upload(buf, no + nt);
+    return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, WL) - 2, y1: LSY, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
+  }
+
+  // ---- подгрузка вокруг игрока ----
+  fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
+  update(px, py, pz, ms) {
+    this.px = px; this.py = py; this.pz = pz;
+    const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
+    if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz) {
+      this.ft = [tx, tz]; const want = [];
+      for (let cz = (tz - 1) * 4; cz < (tz + 2) * 4; cz++) for (let cx = (tx - 1) * 4; cx < (tx + 2) * 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) want.push([cx, cz, Math.hypot(cx * 16 + 8 - px, cz * 16 + 8 - pz)]); }
+      want.sort((a, b) => a[2] - b[2]); this.queue = want;
+      // выгрузка далёких колонок и групп (с запасом, чтобы не дёргалось на границе тайлов)
+      for (const [k, c] of this.cols) if (Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) {
+        if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
+        if (!c.mod && !c.occ) this.cols.delete(k);
+      }
+      this.lastCol = null;
+      const L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2);
+      for (const [k, l] of this.lod1) if (Math.abs(Math.floor(l.x0 / LOD2) - L2x) > 1 || Math.abs(Math.floor(l.z0 / LOD2) - L2z) > 1) { l.mesh.free(); this.lod1.delete(k); }
+    }
+    // сначала генерируем и ставим в очередь ближайшие колонки
+    while (this.queue.length && now() - t0 < ms && this.dirty.size < 400) {
+      const q = this.queue.shift(), col = this.col(q[0], q[1]);
+      if (col.ready || col.todo) continue;
+      col.todo = LNCY; for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
+    }
+    const done = this.remesh(Math.max(2, ms - (now() - t0)));
+    // дальние тайлы — когда рядом всё готово (или по одному за кадр)
+    if (now() - t0 < ms + 2) this.lodStep(px, pz, done && !this.queue.length ? 3 : 1);
+    return done && !this.queue.length;
+  }
+  lodStep(px, pz, max) {
+    const R = this.fogR, L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2), n2 = Math.ceil(R / LOD2) + 1;
+    let best = null, bd = 1e9, kind = 0;
+    for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
+      const tx = (L2x + i) * 4 + a, tz = (L2z + k) * 4 + b, d = Math.hypot(tx * TILE + 32 - px, tz * TILE + 32 - pz);
+      if (d < bd && d < R + 96 && !this.lod1.has(ckey(tx, tz))) { best = [tx, tz]; bd = d; kind = 1; }
+    }
+    if (!best || bd > 200) for (let k = -n2; k <= n2; k++) for (let i = -n2; i <= n2; i++) {
+      const tx = L2x + i, tz = L2z + k, d = Math.hypot(tx * LOD2 + 128 - px, tz * LOD2 + 128 - pz);
+      if (d < R + 200 && d < bd * (kind === 1 ? .5 : 1) && !this.lod2.has(ckey(tx, tz))) { best = [tx, tz]; bd = d; kind = 2; }
+    }
+    if (best) { if (kind === 1) this.lod1.set(ckey(best[0], best[1]), this.buildLod(best[0], best[1], TILE, 4, 2)); else this.lod2.set(ckey(best[0], best[1]), this.buildLod(best[0], best[1], LOD2, 16, 8)); if (max > 1) this.lodStep(px, pz, max - 1); }
+    else for (const [k, l] of this.lod2) if (Math.hypot(l.x0 + 128 - px, l.z0 + 128 - pz) > R + 600) { l.mesh.free(); this.lod2.delete(k); }
+  }
+  // тайл второго уровня заменяется шестнадцатью тайлами первого, когда все они построены
+  refined(l) { const tx = l.x0 / TILE, tz = l.z0 / TILE; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (!this.lod1.has(ckey(tx + i, tz + k))) return false; return true; }
+  drawPass(cam, pass) {
+    const u = PM.u, R = this.fogR + 40, px = this.px, pz = this.pz;
+    for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
+    const far = l => { const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1); return dx * dx + dz * dz > R * R; };
+    for (const l of this.lod1.values()) {
+      const n = pass ? l.nt : l.no; if (!n || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
+      const p2 = this.lod2.get(ckey(Math.floor(l.x0 / LOD2), Math.floor(l.z0 / LOD2)));
+      if ((p2 && !this.refined(p2)) || this.fineReady(l.x0 / TILE, l.z0 / TILE)) continue;
+      gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+    }
+    for (const l of this.lod2.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined(l)) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
+  }
+  drawOpaque(cam) { this.drawPass(cam, 0); }
+  drawTransp(cam) { this.drawPass(cam, 1); }
+
+  // ---- свет: плотное окно вокруг игрока ----
+  lightTick(ms) {
+    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); this.lv.blk = new Uint16Array(LW * LH * LW); }
+    const lv = this.lv;
+    if (!lv.job) {
+      const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4, oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
+      const moved = !lv.tex || Math.abs(ox - lv.ox) >= 32 || Math.abs(oz - lv.oz) >= 32 || Math.abs(oy - lv.oy) >= 32;
+      if (!this.ltDirty && !moved) return true;
+      if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
+      this.ltDirty = false;
+      // копируем блоки окна в плотный массив
+      const D = lv.blk, X = lv.ox, Y = lv.oy, Z = lv.oz;
+      for (let cz = Z >> 4; cz < (Z + LW) >> 4; cz++) for (let cx = X >> 4; cx < (X + LW) >> 4; cx++) {
+        const col = this.col(cx, cz), bx = cx * 16 - X, bz = cz * 16 - Z;
+        for (let cy = Y >> 4; cy < (Y + LH) >> 4; cy++) {
+          const src = col.ch[cy], by = cy * 16 - Y;
+          for (let ly = 0; ly < 16; ly++) for (let lz = 0; lz < 16; lz++) { const o = ((by + ly) * LW + bz + lz) * LW + bx; if (typeof src === 'number') D.fill(src, o, o + 16); else D.set(src.subarray(ly << 8 | lz << 4, (ly << 8 | lz << 4) + 16), o); }
+        }
+      }
+      lv.begin(this);
+    }
+    return lv.tick(ms, this);
+  }
+  free() {
+    for (const g of this.groups.values()) g.mesh.free(); for (const l of this.lod1.values()) l.mesh.free(); for (const l of this.lod2.values()) l.mesh.free(); for (const b of this.fb.values()) b.mesh.free();
+    this.groups.clear(); this.lod1.clear(); this.lod2.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; }
+  }
+}
+Land.prototype.bid = World.prototype.bid;
+
+
 // ---- 35_light.js ----
 // ---------- освещение: дневной свет через окна и проёмы + лампы. Считается по сетке порциями, хранится в 3D-текстуре (R — небо, G — лампы) ----------
+// LightVol — плотный объём sx×sy×sz клеток с началом (ox, oy, oz) в мире. Для участка в выборе домов это весь мир,
+// для бесконечного мира — окно вокруг игрока, которое пересчитывается при перемещении.
+const SKY_STEP = 8, LAMP_STEP = 12;
 const LightTex = {
   def: null,
   make(w, h, d, data) {
@@ -992,85 +1524,93 @@ const LightTex = {
   },
   // привязать свет мира к основному шейдеру (или «всё светло», если света ещё нет)
   bind(w, mix) {
-    const u = PM.u, ok = w && w.ltTex && mix !== 0;
+    const u = PM.u, lv = w && w.lv, ok = lv && lv.tex && mix !== 0;
     if (!this.def) this.def = this.make(1, 1, 1, new Uint8Array([255, 0]));
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, ok ? w.ltTex : this.def); gl.uniform1i(u.uLight, 2);
-    if (ok) gl.uniform3f(u.uLSize, w.sx, w.sy, w.sz); else gl.uniform3f(u.uLSize, 1, 1, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, ok ? lv.tex : this.def); gl.uniform1i(u.uLight, 2);
+    if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); } else { gl.uniform3f(u.uLSize, 1, 1, 1); gl.uniform3f(u.uLOrg, 0, 0, 0); }
     gl.uniform1f(u.uLMix, ok ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
   },
 };
-const SKY_STEP = 8, LAMP_STEP = 12;
-World.prototype.lightStart = function () {
-  const n = this.blk.length, L = this.ltW || (this.ltW = new Uint8Array(n * 2)); L.fill(0);
-  const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = this.transp;
-  const H = this.ltH || (this.ltH = new Int16Array(sxz)), bk = []; for (let i = 0; i < 256; i++) bk.push([]);
-  // прямой свет неба по столбцам сверху вниз
-  for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
-    let v = 255, y = sy - 1; const c = z * sx + x;
-    for (; y >= 0 && v > 0; y--) { const i = y * sxz + c, id = blk[i]; if (id) { const t = tr[id]; if (!t) break; if (t === 2) v = Math.max(0, v - 30); } L[i * 2] = v; }
-    H[c] = y;
+class LightVol {
+  constructor(sx, sy, sz) {
+    this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — начало считаемого объёма, t* — начало того, что уже в текстуре
+    this.blk = null; this.L = new Uint8Array(sx * sy * sz * 2); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
   }
-  // затравка: освещённые клетки рядом с затенёнными столбцами
-  for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
-    const c = z * sx + x, h = H[c];
-    let top = h; if (x > 0 && H[c - 1] > top) top = H[c - 1]; if (x < sx - 1 && H[c + 1] > top) top = H[c + 1]; if (z > 0 && H[c - sx] > top) top = H[c - sx]; if (z < sz - 1 && H[c + sx] > top) top = H[c + sx];
-    for (let y = h + 1; y <= top + 1 && y < sy; y++) { const i = y * sxz + c, v = L[i * 2]; if (v > SKY_STEP) bk[v].push(i); }
-  }
-  this.ltJob = { ch: 0, step: SKY_STEP, lv: 255, i: 0, bk };
-  this.ltDirty = false;
-};
-World.prototype.lightLamps = function () {
-  const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = this.transp, L = this.ltW;
-  const bk = []; for (let i = 0; i < 256; i++) bk.push([]);
-  const seed = (x, y, z) => { if (!this.inb(x, y, z)) return; const i = y * sxz + z * sx + x, id = blk[i]; if (id && !tr[id]) return; if (L[i * 2 + 1] < 255) { L[i * 2 + 1] = 255; bk[255].push(i); } };
-  // светящиеся блоки
-  const glow = []; for (let id = 1; id < this.pal.length; id++) if (this.pm[id] === MAT.glow) glow[id] = 1;
-  if (glow.length) for (let i = 0, n = blk.length; i < n; i++) if (glow[blk[i]]) {
-    const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
-    seed(x - 1, y, z); seed(x + 1, y, z); seed(x, y - 1, z); seed(x, y + 1, z); seed(x, y, z - 1); seed(x, y, z + 1);
-  }
-  // лампы-предметы: слоты с материалом «свет»
-  for (const inst of this.insts) if (inst) {
-    const sc = inst.it.model.slotC, M = inst.M;
-    for (let s = 0; s < inst.slots.length; s++) if (inst.mats[s] === MAT.glow && sc[s]) {
-      const c = sc[s], x = Math.floor(M[0] * c[0] + M[4] * c[1] + M[8] * c[2] + M[12]), y = Math.floor(M[1] * c[0] + M[5] * c[1] + M[9] * c[2] + M[13]), z = Math.floor(M[2] * c[0] + M[6] * c[1] + M[10] * c[2] + M[14]);
-      seed(x, y, z); seed(x, y - 1, z);
+  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; }
+  // начать пересчёт: прямой свет неба по столбцам сверху вниз + затравка для растекания
+  begin(w) {
+    const L = this.L, sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, H = this.H, bk = [];
+    L.fill(0); for (let i = 0; i < 256; i++) bk.push([]);
+    for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
+      let v = 255, y = sy - 1; const c = z * sx + x;
+      for (; y >= 0 && v > 0; y--) { const i = y * sxz + c, id = blk[i]; if (id) { const t = tr[id]; if (!t) break; if (t === 2) v = Math.max(0, v - 30); } L[i * 2] = v; }
+      H[c] = y;
     }
+    for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
+      const c = z * sx + x, h = H[c];
+      let top = h; if (x > 0 && H[c - 1] > top) top = H[c - 1]; if (x < sx - 1 && H[c + 1] > top) top = H[c + 1]; if (z > 0 && H[c - sx] > top) top = H[c - sx]; if (z < sz - 1 && H[c + sx] > top) top = H[c + sx];
+      for (let y = h + 1; y <= top + 1 && y < sy; y++) { const i = y * sxz + c, v = L[i * 2]; if (v > SKY_STEP) bk[v].push(i); }
+    }
+    this.job = { ch: 0, step: SKY_STEP, lv: 255, i: 0, bk };
   }
-  this.ltJob = { ch: 1, step: LAMP_STEP, lv: 255, i: 0, bk };
-};
-// шаг расчёта в пределах бюджета времени; возвращает true, когда свет полностью обновлён
-World.prototype.lightTick = function (ms) {
-  if (!this.ltJob) { if (!this.ltDirty) return true; this.lightStart(); }
-  const t0 = now(), sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = this.transp, L = this.ltW;
-  for (;;) {
-    const job = this.ltJob, ch = job.ch, step = job.step, bk = job.bk; let cnt = 0;
-    while (job.lv > step) {
-      const b = bk[job.lv], lv = job.lv, nv = lv - step;
-      while (job.i < b.length) {
-        const i = b[job.i++]; if (L[i * 2 + ch] !== lv) continue;
-        const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
-        for (let k = 0; k < 6; k++) {
-          let j;
-          if (k === 0) { if (x === 0) continue; j = i - 1; } else if (k === 1) { if (x === sx - 1) continue; j = i + 1; }
-          else if (k === 2) { if (z === 0) continue; j = i - sx; } else if (k === 3) { if (z === sz - 1) continue; j = i + sx; }
-          else if (k === 4) { if (y === 0) continue; j = i - sxz; } else { if (y === sy - 1) continue; j = i + sxz; }
-          const id = blk[j]; let v = nv;
-          if (id) { const t = tr[id]; if (!t) continue; if (t === 2) v -= 20; }
-          if (v > 0 && L[j * 2 + ch] < v) { L[j * 2 + ch] = v; bk[v].push(j); }
-        }
-        if ((++cnt & 2047) === 0 && now() - t0 > ms) return false;
+  // источники: светящиеся блоки и предметы со слотами из материала «свет»
+  lamps(w) {
+    const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L, ox = this.ox, oy = this.oy, oz = this.oz, bk = [];
+    for (let i = 0; i < 256; i++) bk.push([]);
+    const seed = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return; const i = y * sxz + z * sx + x, id = blk[i]; if (id && !tr[id]) return; if (L[i * 2 + 1] < 255) { L[i * 2 + 1] = 255; bk[255].push(i); } };
+    const glow = []; for (let id = 1; id < w.pal.length; id++) if (w.pm[id] === MAT.glow) glow[id] = 1;
+    if (glow.length) for (let i = 0, n = blk.length; i < n; i++) if (glow[blk[i]]) {
+      const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
+      seed(x - 1, y, z); seed(x + 1, y, z); seed(x, y - 1, z); seed(x, y + 1, z); seed(x, y, z - 1); seed(x, y, z + 1);
+    }
+    for (const inst of w.insts) if (inst) {
+      const sc = inst.it.model.slotC, M = inst.M;
+      for (let s = 0; s < inst.slots.length; s++) if (inst.mats[s] === MAT.glow && sc[s]) {
+        const c = sc[s], x = Math.floor(M[0] * c[0] + M[4] * c[1] + M[8] * c[2] + M[12]) - ox, y = Math.floor(M[1] * c[0] + M[5] * c[1] + M[9] * c[2] + M[13]) - oy, z = Math.floor(M[2] * c[0] + M[6] * c[1] + M[10] * c[2] + M[14]) - oz;
+        seed(x, y, z); seed(x, y - 1, z);
       }
-      bk[lv] = null; job.lv--; job.i = 0;
     }
-    if (ch === 0) { this.lightLamps(); continue; }
-    break;
+    this.job = { ch: 1, step: LAMP_STEP, lv: 255, i: 0, bk };
   }
-  // готово — в текстуру
-  this.ltJob = null;
-  if (!this.ltTex) this.ltTex = LightTex.make(sx, sz, sy, L);
-  else { gl.bindTexture(gl.TEXTURE_3D, this.ltTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RG, gl.UNSIGNED_BYTE, L); }
-  return !this.ltDirty;
+  // шаг расчёта в пределах бюджета времени; true — когда пересчёт закончен и текстура обновлена
+  tick(ms, w) {
+    if (!this.job) return true;
+    const t0 = now(), sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L;
+    for (;;) {
+      const job = this.job, ch = job.ch, step = job.step, bk = job.bk; let cnt = 0;
+      while (job.lv > step) {
+        const b = bk[job.lv], lv = job.lv, nv = lv - step;
+        while (job.i < b.length) {
+          const i = b[job.i++]; if (L[i * 2 + ch] !== lv) continue;
+          const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
+          for (let k = 0; k < 6; k++) {
+            let j;
+            if (k === 0) { if (x === 0) continue; j = i - 1; } else if (k === 1) { if (x === sx - 1) continue; j = i + 1; }
+            else if (k === 2) { if (z === 0) continue; j = i - sx; } else if (k === 3) { if (z === sz - 1) continue; j = i + sx; }
+            else if (k === 4) { if (y === 0) continue; j = i - sxz; } else { if (y === sy - 1) continue; j = i + sxz; }
+            const id = blk[j]; let v = nv;
+            if (id) { const t = tr[id]; if (!t) continue; if (t === 2) v -= 20; }
+            if (v > 0 && L[j * 2 + ch] < v) { L[j * 2 + ch] = v; bk[v].push(j); }
+          }
+          if ((++cnt & 2047) === 0 && now() - t0 > ms) return false;
+        }
+        bk[lv] = null; job.lv--; job.i = 0;
+      }
+      if (ch === 0) { this.lamps(w); continue; }
+      break;
+    }
+    this.job = null;
+    if (!this.tex) this.tex = LightTex.make(sx, sz, sy, L);
+    else { gl.bindTexture(gl.TEXTURE_3D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RG, gl.UNSIGNED_BYTE, L); }
+    this.tx = this.ox; this.ty = this.oy; this.tz = this.oz;
+    return true;
+  }
+}
+// плотный мир участка: световой объём совпадает с самим миром
+World.prototype.lightTick = function (ms) {
+  if (!this.lv) { this.lv = new LightVol(this.sx, this.sy, this.sz); this.lv.blk = this.blk; }
+  if (this.ltDirty && !this.lv.job) { this.ltDirty = false; this.lv.begin(this); }
+  return this.lv.tick(ms, this) && !this.ltDirty;
 };
 
 
@@ -1452,7 +1992,8 @@ function buildHouse(plan, P) {
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
-  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: plan.roof === 'flat' ? MAT.concrete : MAT.roof, rc: plan.roof === 'flat' ? '#8d8f92' : plan.roofColor };   // упрощённый вид дома издалека
+  w.meta = { ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }
 
@@ -1936,8 +2477,8 @@ function drawInstAnim(inst, pass) {
 
 // --- батчи статичной мебели: вершины всех предметов группы запекаются в мировые координаты с готовыми цветами → 1 вызов отрисовки на группу ---
 const NROT = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 1, 0], [1, 0, 2, 3, 5, 4], [5, 4, 2, 3, 0, 1]];   // куда смотрит грань после поворота r
-function bakeInst(inst, q0, nq, d16, d8, dq) {
-  const m = inst.it.model, s16 = m.i16, s8 = m.u8, r = inst.r, X0 = inst.x * 4, Y0 = inst.y * 4 + inst.vo, Z0 = inst.z * 4, Wc = m.cw * 4, Dc = m.cd * 4;
+function bakeInst(inst, q0, nq, d16, d8, dq, ox, oz) {
+  const m = inst.it.model, s16 = m.i16, s8 = m.u8, r = inst.r, X0 = (inst.x - ox) * 4, Y0 = inst.y * 4 + inst.vo, Z0 = (inst.z - oz) * 4, Wc = m.cw * 4, Dc = m.cd * 4;
   const NR = NROT[r], cols = inst.cols, mats = inst.mats, rb = r & 1;
   for (let v = q0 * 4, e = (q0 + nq) * 4, d = dq * 4; v < e; v++, d++) {
     const a = v * 8, b = v * 16, p = d * 8, o = d * 16, sx = s16[a], sz = s16[a + 2];
@@ -1966,8 +2507,9 @@ World.prototype.buildFurn = function (key) {
   let b = this.fb.get(key);
   if (!list.length) { if (b) { b.mesh.free(); this.fb.delete(key); } return; }
   const buf = new ArrayBuffer((no + nt) * 64), d16 = new Int16Array(buf), d8 = new Uint8Array(buf); let qo = 0, qt = no;
-  for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt); qt += st.nt; }
-  if (!b) { b = { mesh: new Mesh(), inside: key & 1 }; this.fb.set(key, b); }
+  const og = this.forg ? this.forg(key) : [0, 0];   // начало координат батча (в бесконечном мире — угол группы)
+  for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo, og[0], og[1]); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt, og[0], og[1]); qt += st.nt; }
+  if (!b) { b = { mesh: new Mesh(), inside: this.inf ? 0 : key & 1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, og[0], 0, og[1], 1]) }; this.fb.set(key, b); }
   b.mesh.upload(buf, no + nt); b.no = no; b.nt = nt; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1;
 };
 // отрисовка батчей мебели (pass: 0 — непрозрачное, 1 — стекло/вода); all=false — без мебели внутри дома (общий вид в выборе домов)
@@ -1976,9 +2518,11 @@ World.prototype.drawFurn = function (cam, pass, all) {
   for (const b of this.fb.values()) {
     if (!all && b.inside) continue;
     const n = pass ? b.nt : b.no;
-    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) b.mesh.draw(pass ? b.no : 0, n);
+    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) { gl.uniformMatrix4fv(PM.u.uModel, false, b.M); b.mesh.draw(pass ? b.no : 0, n); }
   }
+  gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK);
 };
+Land.prototype.markInst = World.prototype.markInst; Land.prototype.buildFurn = World.prototype.buildFurn; Land.prototype.drawFurn = World.prototype.drawFurn;
 
 // --- миниатюры для каталога (рендер в текстуру → PNG data URL) ---
 const Thumb = {
@@ -2090,7 +2634,7 @@ const Build = {
     const w = Walk.w, src = hit.id, out = [], seen = new Set(), st = [[hit.x, hit.y, hit.z]];
     const dirs = hit.nx ? [[0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] : hit.ny ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] : [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
     while (st.length && out.length < 30000) {
-      const [x, y, z] = st.pop(), k = (y * w.sz + z) * w.sx + x;
+      const [x, y, z] = st.pop(), k = x + ',' + y + ',' + z;
       if (seen.has(k)) continue; seen.add(k);
       if (w.get(x, y, z) !== src) continue;
       const f = w.get(x + hit.nx, y + hit.ny, z + hit.nz); if (f && w.transp[f] === 0) continue;
@@ -2183,7 +2727,7 @@ const Build = {
 };
 
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null },
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   fov: store.get('fov', 84), sens: store.get('sens', 1),
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
@@ -2192,11 +2736,14 @@ const Walk = {
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {};
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
-    $('[data-act=fly]', this.hud).classList.remove('on'); $('#vert', this.hud).classList.add('hidden');
-    if (!saved) { Save.touch(); toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500); }
+    this.night = false; this.syncButtons();
+    if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
+  },
+  syncButtons() {
+    const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙';
   },
   exit() {
-    Save.now(); if (Build.ghost) Build.cancel();
+    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel();
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -2305,6 +2852,8 @@ const Walk = {
       case 'r-x': B.reg = null; this.refreshActs(); break;
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
+      case 'm-exp': Save.export(Save.id); break;
+      case 'm-fog-': case 'm-fog+': { const w = this.w, st = [100, 150, 250, 400, 600, 900, 1300, 1800, 2400]; let i = st.findIndex(v => v >= w.fogR); if (i < 0) i = st.length - 1; i = clamp(i + (a.endsWith('+') ? 1 : -1), 0, st.length - 1); w.fogR = st[i]; store.set('fog', w.fogR); Save.touch(); this.menu(1); break; }
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
@@ -2317,9 +2866,9 @@ const Walk = {
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
-    m.innerHTML = row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
+    m.innerHTML = (this.w.inf ? row('🌫️', tr('Туман войны', 'Fog of war'), Math.round(this.w.fogR / 5) + tr(' м', ' m'), 'm-fog') : '') + row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button></div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   setMode(m) {
@@ -2365,8 +2914,13 @@ const Walk = {
   roomHint() {
     if (Build.mode !== 'look') return;
     const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';
-    if (m.rooms) {
-      const f = Math.floor((p.y - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+    const lot = this.w.lot, out = lot && (p.x < 0 || p.z < 0 || p.x >= lot.sx || p.z >= lot.sz);
+    if (out) { // за пределами участка — название местности
+      const T = this.w.T; T.at(p.x, p.z);
+      txt = p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow');
+      txt += ' · ' + Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5) + tr(' м от дома', ' m from home');
+    } else if (m.rooms) {
+      const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
       txt = tr('🌳 Сад', '🌳 Garden');
       for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? tr(' · ' + (f + 1) + ' эт.', ' · floor ' + (f + 1)) : ''); break; }
     }
@@ -2376,7 +2930,7 @@ const Walk = {
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
   hitTest(x, y, z) {
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
-    if (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz) return true;
+    if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
     return false;
   },
@@ -2459,8 +3013,9 @@ const Walk = {
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
+    cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0;
     cam.update(asp); Render.sky(cam);
-    if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // цель под прицелом
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
@@ -2468,7 +3023,7 @@ const Walk = {
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w;
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0;
     Render.main(cam, ro);
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);   // вся статичная мебель — несколькими батчами
@@ -2503,38 +3058,167 @@ const Walk = {
   },
 };
 
-// ---------- сохранение в localStorage ----------
-function rleEnc(a) {
-  const out = []; let i = 0; const n = a.length;
-  while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; }
-  const u8 = new Uint8Array(new Uint16Array(out).buffer); let s = '';
-  for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
-  return btoa(s);
-}
-function rleDec(s, a) {
-  const b = b64bytes(s), u = new Uint16Array(b.buffer, 0, b.length >> 1); let o = 0;
-  for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; }
-}
-const Save = {
-  dirty: false, t: 0,
-  has() { try { return !!localStorage.getItem('hsh.save'); } catch (e) { return false; } },
-  touch() { this.dirty = true; this.t = now(); },
-  tick() { if (this.dirty && now() - this.t > 2500) this.now(); },
-  now() {
-    const w = Walk.w; if (!w || Game.state !== 'walk') return; this.dirty = false;
-    const g = Build.ghost, p = Walk.p, insts = [];
-    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]);
-    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]); }
-    if (Walk.pending) for (const s of Walk.pending) insts.push(s);
-    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
-    if (!ok) toast(tr('⚠️ Не удалось сохранить (мало места)', '⚠️ Could not save (storage is full)'));
+
+// ---- 75_save.js ----
+// ---------- сохранения: несколько миров (IndexedDB), автосохранение, экспорт и импорт ----------
+// Мир = зерно ландшафта + исходный участок с домом + изменённые чанки + предметы. Положение игрока пишется отдельно и часто (localStorage).
+const DB = {
+  p: null,
+  open() {
+    return this.p || (this.p = new Promise((res, rej) => {
+      const r = indexedDB.open('hsh', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    }));
   },
-  resume() {
-    const s = store.get('save'); if (!s) return toast(tr('Нет сохранения', 'No saved game'));
-    const w = new World(s.sx, s.sy, s.sz);
-    for (const pc of s.pal) w.bid(pc[0], pc[1]);
-    rleDec(s.blk, w.blk); w.markAll(); w.meta = s.meta;
-    UIStart.hide(); Walk.enter(w, s);
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('worlds', mode), q = fn(t.objectStore('worlds')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  put(id, v) { return this.tx('readwrite', s => s.put(v, id)); },
+  get(id) { return this.tx('readonly', s => s.get(id)); },
+  del(id) { return this.tx('readwrite', s => s.delete(id)); },
+};
+// RLE для Uint16Array: пары (длина, значение)
+function rle16(a) { const out = []; let i = 0; const n = a.length; while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; } return new Uint16Array(out); }
+function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; } }
+function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
+function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
+
+const Save = {
+  id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
+  list() { return store.get('worlds', []); },
+  has() { return this.list().length > 0; },
+  touch() { this.dirty = true; this.t = now(); },
+  tick() {
+    const t = now();
+    if (this.dirty && t - this.t > 2500) this.now();
+    if (t - this.posT > 1500) { this.posT = t; this.pos(); }
+  },
+  // положение игрока — синхронно и часто, чтобы перезагрузка страницы возвращала ровно туда же
+  pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; store.set('pl.' + this.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
+  pack(w) {
+    const g = Build.ghost, insts = [], row = i => [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h];
+    for (const i of w.insts) if (i) insts.push(row(i));
+    if (g && g.moving) insts.push(row(g.moving));
+    if (Walk.pending) for (const s of Walk.pending) insts.push(s);
+    const lot = w.lot, chunks = [];
+    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
+    if (!w.lotRle) w.lotRle = rle16(lot.blk);
+    const m = lot.meta;
+    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, furn: 1 } }, chunks, insts };
+  },
+  unpack(d) {
+    const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
+    for (const p of l.pal) lot.bid(p[0], p[1]);
+    unrle16(l.blk, lot.blk); lot.meta = l.meta;
+    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
+    for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); col.mod |= 1 << c[2]; }
+    return w;
+  },
+  index(patch, id) {
+    id = id || this.id; if (!id) return;
+    const l = this.list(), i = l.findIndex(e => e.id === id), e = Object.assign(i >= 0 ? l[i] : { id, name: this.name }, patch, { t: Date.now() });
+    if (i >= 0) l.splice(i, 1); l.unshift(e); store.set('worlds', l);
+  },
+  now() {
+    const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
+    this.dirty = false; this.pos();
+    let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
+    const id = this.id; DB.put(id, data).then(() => this.index({}, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
+    if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
+  },
+  // миниатюра мира для списка: кадр с экрана
+  grab() {
+    this.wantThumb = false; if (!this.id) return;
+    try { const c = document.createElement('canvas'); c.width = 192; c.height = 120; c.getContext('2d').drawImage(canvas, 0, 0, 192, 120); this.index({ thumb: c.toDataURL('image/jpeg', .7) }); } catch (e) {}
+  },
+  // новый мир из выбранного дома
+  create(w) {
+    const n = this.list().length + 1;
+    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом ', '🏡 Home ') + n;
+    store.set('cur', this.id); this.index({ name: this.name }); this.thumbT = 0; this.touch(); this.t = 0;
+  },
+  async resume(id) {
+    if (this.busy) return; this.busy = true;
+    try {
+      const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
+      const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
+      this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now();
+      UIStart.hide(); Worlds.close(); Picker.close();
+      Walk.enter(w, { player: pl || null, insts: d.insts });
+      if (pl) { Walk.night = !!pl.night; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
+      return true;
+    } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
+  },
+  forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
+  async remove(id) { this.forget(id); try { await DB.del(id); } catch (e) {} },
+  // ---- экспорт / импорт ----
+  enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : v); },
+  dec(s) { return JSON.parse(s, (k, v) => v && typeof v === 'object' && typeof v.$u16 === 'string' ? b64u16(v.$u16) : v); },
+  async export(id) {
+    try {
+      if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
+      const d = await DB.get(id), e = this.list().find(x => x.id === id) || { name: 'world' };
+      let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
+      if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+      const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';
+      a.href = URL.createObjectURL(blob); a.download = 'home-sweet-home-' + safe + '.hsh'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      toast(tr('📤 Мир сохранён в файл', '📤 World exported to a file'));
+    } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); }
+  },
+  async import(file) {
+    try {
+      let buf = new Uint8Array(await file.arrayBuffer()), text;
+      if (buf[0] === 0x1f && buf[1] === 0x8b) {
+        if (typeof DecompressionStream === 'undefined') throw new Error(tr('браузер не умеет распаковывать gzip', 'this browser cannot unpack gzip'));
+        text = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      } else text = new TextDecoder().decode(buf);
+      const o = this.dec(text); if (!o || !o.data || !o.data.lot) throw new Error(tr('это не файл мира', 'not a world file'));
+      const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+      await DB.put(id, o.data); if (o.pl) store.set('pl.' + id, o.pl);
+      const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now() }); store.set('worlds', l);
+      toast(tr('📥 Мир импортирован', '📥 World imported')); return id;
+    } catch (e) { console.error(e); toast(tr('⚠️ Не получилось импортировать: ', '⚠️ Import failed: ') + (e && e.message || e), 5000); return null; }
+  },
+  // сохранение старого формата (один плотный мир в localStorage) → новый мир: старый мир становится участком
+  async legacy() {
+    const s = store.get('save'); if (!s || !s.blk) return;
+    try {
+      const lot = new World(s.sx, s.sy, s.sz); for (const p of s.pal) lot.bid(p[0], p[1]);
+      const b = b64bytes(s.blk); unrle16(new Uint16Array(b.buffer, 0, b.length >> 1), lot.blk);
+      lot.meta = Object.assign({ box: null }, s.meta); const ly = LG - GY, w = new Land((Math.random() * 1e9) | 0, lot);
+      const d = { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lot: { sx: s.sx, sy: s.sy, sz: s.sz, pal: s.pal, blk: rle16(lot.blk), meta: lot.meta }, chunks: [], insts: (s.insts || []).map(i => [i[0], i[1], i[2] + ly, i[3], i[4], i[5], i[6], i[7]]) };
+      const id = 'old' + Date.now().toString(36); await DB.put(id, d);
+      if (s.player) store.set('pl.' + id, { x: s.player.x, y: s.player.y + ly, z: s.player.z, yaw: s.player.yaw, pitch: s.player.pitch });
+      const l = this.list(); l.unshift({ id, name: tr('🏡 Мой дом', '🏡 My home'), t: Date.now() }); store.set('worlds', l); store.del('save'); w.free();
+    } catch (e) { console.error('legacy save', e); }
+  },
+};
+
+// ---------- список миров ----------
+const Worlds = {
+  root: null,
+  close() { if (this.root) this.root.classList.add('hidden'); },
+  open() {
+    if (!this.root) {
+      this.root = el('<div id="worlds" class="hidden"><div class="wcard px"></div></div>'); $('#ui').appendChild(this.root);
+      this.root.addEventListener('click', e => { if (e.target === this.root) return this.close(); const b = e.target.closest('button'); if (b) this.act(b.dataset.act, b.dataset.id); });
+      this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { await Save.import(e.target.files[0]); e.target.value = ''; this.render(); UIStart.refresh(); } });
+    }
+    this.root.classList.remove('hidden'); this.render();
+  },
+  render() {
+    const l = Save.list(), d = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
+    $('.wcard', this.root).innerHTML = `<div class="dhd"><div class="dn">${tr('💾 Мои миры', '💾 My worlds')}<small>${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</small></div><button class="btn sm" data-act="x">✖</button></div>
+      <div class="wlist scroll">${l.length ? l.map(e => `<div class="wrow"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
+        <button class="btn sm go" data-act="play" data-id="${e.id}">▶️</button><button class="btn sm" data-act="ren" data-id="${e.id}">✏️</button><button class="btn sm" data-act="exp" data-id="${e.id}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>`).join('') : `<div class="empty">${tr('Пока нет сохранённых миров — сгенерируй дом ✨', 'No saved worlds yet — generate a house ✨')}</div>`}</div>
+      <div class="dact"><label class="btn">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" accept=".hsh,.json,.gz,application/json,application/gzip" hidden></label></div>`;
+  },
+  async act(a, id) {
+    const e = Save.list().find(x => x.id === id);
+    if (a === 'x') this.close();
+    else if (a === 'play') Save.resume(id);
+    else if (a === 'exp') Save.export(id);
+    else if (a === 'ren' && e) { const n = prompt(tr('Название мира', 'World name'), e.name); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
+    else if (a === 'del' && e && confirm(tr('Удалить мир «', 'Delete the world “') + e.name + tr('»? Это нельзя отменить.', '”? This cannot be undone.'))) { await Save.remove(id); this.render(); UIStart.refresh(); }
   },
 };
 
@@ -2760,7 +3444,7 @@ const UIStart = {
         <div class="opts"></div>
         <div class="foot">
           <div class="libbar" id="libbar"><b></b><span></span></div>
-          <button class="btn hidden" data-act="cont">${tr('▶️ Продолжить', '▶️ Continue')}</button>
+          <button class="btn hidden" data-act="worlds">💾</button><button class="btn hidden" data-act="cont">${tr('▶️ Продолжить', '▶️ Continue')}</button>
           <button class="btn big go" data-act="gen">${tr('✨ Сгенерировать', '✨ Generate')}</button>
         </div></div></div>`);
       $('#ui').appendChild(this.root);
@@ -2774,8 +3458,9 @@ const UIStart = {
     this.regenT = now();
     this.root.classList.remove('hidden');
     this.render(); this.lib();
-    $('[data-act=cont]', this.root).classList.toggle('hidden', !(typeof Save !== 'undefined' && Save.has()));
+    this.refresh();
   },
+  refresh() { if (!this.root) return; const has = Save.has(); $('[data-act=cont]', this.root).classList.toggle('hidden', !has); $('[data-act=worlds]', this.root).classList.remove('hidden'); },
   hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } },
   draw(t, dt) {
     const d = this.demo; if (!d) return;
@@ -2805,6 +3490,7 @@ const UIStart = {
     }
     if (b.dataset.act === 'gen') Game.generate();
     if (b.dataset.act === 'cont') Game.resume();
+    if (b.dataset.act === 'worlds') Worlds.open();
   },
   lib() {
     const bar = $('#libbar', this.root); if (!bar) return;
@@ -2822,11 +3508,18 @@ const Game = {
     if (typeof Picker === 'undefined') { toast(tr('🚧 Генератор домов — в следующей версии', '🚧 House generator is coming soon')); return; }
     UIStart.hide(); Picker.open(P);
   },
-  resume() { if (typeof Save !== 'undefined') Save.resume(); },
+  resume() { const l = Save.list(); if (l.length) Save.resume(l[0].id); },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
     if (typeof Walk === 'undefined') { toast(tr('🚧 Прогулка по дому — в следующей версии', '🚧 Walk mode is coming soon')); return; }
-    Picker.close(card); Walk.enter(card.world);
+    if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
+    const lot = card.world;
+    if (!lot.meta.furn) furnishWorld(lot, P);
+    Picker.close(card); lot.free();
+    // участок вшивается в бесконечный мир; мебель переезжает вместе с ним
+    const land = new Land((Math.random() * 1e9) | 0, lot);
+    for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
+    Save.create(land); Walk.enter(land);
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -2859,8 +3552,8 @@ document.addEventListener('dblclick', e => e.preventDefault());
 // смена языка: настройка запоминается, страница перезагружается (в прогулке — с сохранением и автопродолжением)
 function setLang(l) {
   store.set('lang', l);
-  if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (e) {} }
-  location.reload();
+  if (Game.state === 'walk') Save.now();
+  setTimeout(() => location.reload(), 150);
 }
 
 // ошибки — на экран, чтобы их было видно при тесте на планшете
@@ -2872,6 +3565,7 @@ function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   Lib.pump(6);
   Render.frame(t / 1000, dt);
+  if (Save.wantThumb && Game.state === 'walk') Save.grab();
   // счётчик кадров (виден в меню ☰)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri`; fpsT = t; fpsN = 0; fpsMs = 0; }
@@ -2883,13 +3577,19 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs, Stats, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (er) {} } setTimeout(() => location.reload(), 300); });
-let auto = false; try { auto = sessionStorage.getItem('hsh.auto') === '1'; sessionStorage.removeItem('hsh.auto'); } catch (e) {}
-if (auto && Save.has()) Save.resume(); else Game.toStart();
+addEventListener('beforeunload', () => { if (Game.state === 'walk') Save.pos(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+// старт: если игрок был в мире — сразу возвращаем его туда же (перезагрузка страницы ничего не теряет)
+(async () => {
+  await Save.legacy();
+  const cur = store.get('cur');
+  if (cur && Save.list().some(e => e.id === cur)) { toast(tr('⏳ Загружаем мир…', '⏳ Loading the world…'), 4000); if (await Save.resume(cur)) return; }
+  Game.toStart();
+})();
 requestAnimationFrame(frame);
 
 

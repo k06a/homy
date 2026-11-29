@@ -5,11 +5,18 @@ const Game = {
     if (typeof Picker === 'undefined') { toast(tr('🚧 Генератор домов — в следующей версии', '🚧 House generator is coming soon')); return; }
     UIStart.hide(); Picker.open(P);
   },
-  resume() { if (typeof Save !== 'undefined') Save.resume(); },
+  resume() { const l = Save.list(); if (l.length) Save.resume(l[0].id); },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
     if (typeof Walk === 'undefined') { toast(tr('🚧 Прогулка по дому — в следующей версии', '🚧 Walk mode is coming soon')); return; }
-    Picker.close(card); Walk.enter(card.world);
+    if (!(Lib.done && Lib.loaded >= Lib.total)) { toast(tr('📦 Библиотека ещё загружается…', '📦 The library is still loading…')); return; }
+    const lot = card.world;
+    if (!lot.meta.furn) furnishWorld(lot, P);
+    Picker.close(card); lot.free();
+    // участок вшивается в бесконечный мир; мебель переезжает вместе с ним
+    const land = new Land((Math.random() * 1e9) | 0, lot);
+    for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
+    Save.create(land); Walk.enter(land);
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -42,8 +49,8 @@ document.addEventListener('dblclick', e => e.preventDefault());
 // смена языка: настройка запоминается, страница перезагружается (в прогулке — с сохранением и автопродолжением)
 function setLang(l) {
   store.set('lang', l);
-  if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (e) {} }
-  location.reload();
+  if (Game.state === 'walk') Save.now();
+  setTimeout(() => location.reload(), 150);
 }
 
 // ошибки — на экран, чтобы их было видно при тесте на планшете
@@ -55,6 +62,7 @@ function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   Lib.pump(6);
   Render.frame(t / 1000, dt);
+  if (Save.wantThumb && Game.state === 'walk') Save.grab();
   // счётчик кадров (виден в меню ☰)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri`; fpsT = t; fpsN = 0; fpsMs = 0; }
@@ -66,11 +74,17 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs, Stats, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (er) {} } setTimeout(() => location.reload(), 300); });
-let auto = false; try { auto = sessionStorage.getItem('hsh.auto') === '1'; sessionStorage.removeItem('hsh.auto'); } catch (e) {}
-if (auto && Save.has()) Save.resume(); else Game.toStart();
+addEventListener('beforeunload', () => { if (Game.state === 'walk') Save.pos(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+// старт: если игрок был в мире — сразу возвращаем его туда же (перезагрузка страницы ничего не теряет)
+(async () => {
+  await Save.legacy();
+  const cur = store.get('cur');
+  if (cur && Save.list().some(e => e.id === cur)) { toast(tr('⏳ Загружаем мир…', '⏳ Loading the world…'), 4000); if (await Save.resume(cur)) return; }
+  Game.toStart();
+})();
 requestAnimationFrame(frame);

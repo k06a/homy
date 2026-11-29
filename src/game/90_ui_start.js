@@ -27,7 +27,7 @@ const UIStart = {
         <div class="opts"></div>
         <div class="foot">
           <div class="libbar" id="libbar"><b></b><span></span></div>
-          <button class="btn hidden" data-act="cont">${tr('▶️ Продолжить', '▶️ Continue')}</button>
+          <button class="btn hidden" data-act="worlds">💾</button><button class="btn hidden" data-act="cont">${tr('▶️ Продолжить', '▶️ Continue')}</button>
           <button class="btn big go" data-act="gen">${tr('✨ Сгенерировать', '✨ Generate')}</button>
         </div></div></div>`);
       $('#ui').appendChild(this.root);
@@ -41,8 +41,9 @@ const UIStart = {
     this.regenT = now();
     this.root.classList.remove('hidden');
     this.render(); this.lib();
-    $('[data-act=cont]', this.root).classList.toggle('hidden', !(typeof Save !== 'undefined' && Save.has()));
+    this.refresh();
   },
+  refresh() { if (!this.root) return; const has = Save.has(); $('[data-act=cont]', this.root).classList.toggle('hidden', !has); $('[data-act=worlds]', this.root).classList.remove('hidden'); },
   hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } },
   draw(t, dt) {
     const d = this.demo; if (!d) return;
@@ -72,6 +73,7 @@ const UIStart = {
     }
     if (b.dataset.act === 'gen') Game.generate();
     if (b.dataset.act === 'cont') Game.resume();
+    if (b.dataset.act === 'worlds') Worlds.open();
   },
   lib() {
     const bar = $('#libbar', this.root); if (!bar) return;
