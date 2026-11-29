@@ -82,10 +82,10 @@ const Picker = {
     const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
     // the view distance of the world around is a setting of the start screen; both cameras share one far plane (one depth buffer)
-    const far = c.land ? Math.max(1200, c.land.farR() * 1.4 + R0) : 1200; cam.far = far; Render.far = far;
+    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogA = c.land ? 1 : 0;   // the same fog of war as in the game
     cam.update(asp); Render.sky(cam);
     // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
-    const po = c.land ? { planet: 1, fogR: c.land.farR(), pc: [tx, tz], pw: Math.max(c.land.farR() * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
+    const po = c.land ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
     const clipY = c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, L = c.land;
     // the world around the lot (the same seed as in the game): drawn by a camera raised by L.ly, because the lot sits that much higher in the world
     let cl = null;

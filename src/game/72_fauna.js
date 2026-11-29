@@ -4,6 +4,7 @@
 // they wander around the home, hide in it from the player and for the night, and come back to it. Only those within Sim.R of the player
 // are simulated; the others are frozen, and far away they are put aside with their state until the player returns.
 // Species without a home (fish, butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
+// Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, dragon: .22, unicorn: .35, fairy: .5, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
@@ -26,7 +27,11 @@ const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; e
 
 const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
-  reset(w, saved) { this.list = []; this.w = w; this.pending = saved && saved.length ? saved.slice() : null; this.spT = 3; this.kinds = null; this.homes = new Map(); this.hT = 1; },
+  // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
+  reset(w, saved) {
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1;
+    this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
+  },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
   wild() { return this.w && this.w.inf && (this.on('pet') || this.on('wild') || this.on('alien') || this.on('magic')); },
   // switch a category in a running world: creatures of a category that went off leave (own ones stay)
@@ -125,7 +130,7 @@ const Fauna = {
     for (const l of this.w.T.lairs(p.x - R, p.z - R, p.x + R, p.z + R, [])) {
       if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
       const it = Lib.byId[l.sp]; if (!it || it.state !== 2 || !it.meta.animal || !this.on(lifeOf(it))) continue;
-      let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: [] }; this.homes.set(l.key, h); }
+      let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: this.stash.get(l.key) || [] }; this.stash.delete(l.key); this.homes.set(l.key, h); }   // stash: where the residents were in the last session
       const mv = it.meta.animal.move, e = this.door(l), nest = l.top > l.y;
       for (let i = 0; i < l.n; i++) {
         if (h.c[i]) continue;
@@ -232,7 +237,17 @@ const Fauna = {
   update(dt, p) {
     const w = this.w; if (!w || !w.inf) return;
     const ready = Lib.done && Lib.loaded >= Lib.total;
-    if (this.pending && ready) { for (const s of this.pending) { const it = Lib.byId[s[0]]; if (it && it.state === 2 && it.meta.animal) this.make(it, s[1], s[2], s[3], s[4], s[5], true); } this.pending = null; }
+    // those who were here in the last session: own ones at once, the others as soon as the ground under them is loaded
+    if (this.pending && ready) {
+      this.pending = this.pending.filter(s => {
+        const it = Lib.byId[s.sp], own = s.fl & 1; if (!it || it.state !== 2 || !it.meta.animal || !(own || this.on(lifeOf(it)))) return false;
+        if (!own && !this.loaded(s.x, s.z)) return Math.hypot(s.x - p.x, s.z - p.z) < 185;
+        const c = this.make(it, s.x, s.y, s.z, s.yaw, s.sl ? JSON.parse(s.sl) : null, own);
+        if (s.hx != null) { c.hx = s.hx; c.hy = s.hy; c.hz = s.hz; } if (s.fl & 2) c.den = 1;
+        return false;
+      });
+      if (!this.pending.length) this.pending = null;
+    }
     let n = 0; const wild = this.wild();
     if (!wild && this.homes.size) this.homes.clear();
     this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = 1; this.settle(p); }
@@ -285,3 +300,27 @@ const Fauna = {
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
   },
 };
+
+// ---- between sessions (see Ent) ----
+// 'fauna': own animals and the ambient ones around the player. fl: 1 — own, 2 — has a kennel; hx, hy, hz — the spot it lives around; sl — custom colours of own ones
+Ent.reg('fauna', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2 },
+  save() {
+    const out = (Fauna.pending || []).slice();
+    for (const c of Fauna.list) if (!c.home) out.push({ sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0), hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+    return out;
+  },
+  load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list
+});
+// 'lairs': the residents of the animal homes. The home is a cell of the lair grid of the generator (gx, gz) and follows from the seed together with the species,
+// i — the number of the resident, fl: 1 — inside the home, 2 — sitting on the nest. Homes that were not visited yet are simply not here.
+Ent.reg('lairs', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
+  save() {
+    const out = [], row = (key, i, x, y, z, yaw, fl) => out.push({ gx: Math.floor(key / 65536) - 32768, gz: key % 65536 - 32768, i, x, y, z, yaw: _ang(yaw), fl });
+    for (const [key, h] of Fauna.homes) for (let i = 0; i < h.l.n; i++) { const c = h.c[i], s = h.st[i]; if (c) row(key, i, c.x, c.y, c.z, c.yaw, (c.in ? 1 : 0) | (c.perch ? 2 : 0)); else if (s) row(key, i, s[0], s[1], s[2], s[3], (s[4] ? 1 : 0) | (s[5] ? 2 : 0)); }
+    for (const [key, st] of Fauna.stash) st.forEach((s, i) => { if (s) row(key, i, s[0], s[1], s[2], s[3], (s[4] ? 1 : 0) | (s[5] ? 2 : 0)); });
+    return out;
+  },
+  load(rows) {
+    for (const r of rows) { const key = (r.gx + 32768) * 65536 + r.gz + 32768; let st = Fauna.stash.get(key); if (!st) Fauna.stash.set(key, st = []); st[r.i] = [r.x, r.y, r.z, r.yaw, r.fl & 1, r.fl & 2]; }
+  },
+});

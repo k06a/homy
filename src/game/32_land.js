@@ -604,7 +604,7 @@ class Land {
   }
 
   farR() { return this.fogR * this.farK; }
-  midR() { return this.opt.hole ? Math.min(R2, this.fogR + 400) : this.fogR; }   // the start-screen preview keeps the coarse third level beyond R2
+  midR() { return this.fogR; }
   // ---- loading around the player ----
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms) {
@@ -653,7 +653,7 @@ class Land {
     }
     if (!best || bd > 200) for (let k = -n3; k <= n3; k++) for (let i = -n3; i <= n3; i++) {
       const tx = L3x + i, tz = L3z + k, d = Math.hypot(tx * LOD3 + 256 - px, tz * LOD3 + 256 - pz);
-      if ((this.farK > 1 || this.opt.hole) && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
+      if (this.farK > 1 && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
     }
     if (best) {
       const k = ckey(best[0], best[1]);
