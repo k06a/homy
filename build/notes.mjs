@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  91: {
+    ru: ['Водить стало проще: ваш транспорт больше не встаёт как вкопанный. Другие машины, автобусы и повозки он сдвигает вбок со своего пути, и их водители потом сами возвращаются на полосу',
+      'Пешеходы, собаки и животные тоже не останавливают машину: они отскакивают в сторону и говорят, что о вас думают',
+      'У домов, заборов и деревьев машина скользит вдоль препятствия и сама доворачивает нос, столбы и углы объезжает, а в лоб упирается мягко: можно сдать назад и ехать дальше',
+      'Если в машине нет свободных мест, водитель всё равно уступит вам руль и вернётся за него, когда вы выйдете'],
+    en: ['Driving got easier: your vehicle no longer stops dead. It shoves other cars, buses and wagons sideways out of its way, and their drivers find the way back to their lane afterwards',
+      'People, dogs and animals do not stop it either: they jump aside and tell you what they think',
+      'At houses, fences and trees the vehicle slides along the obstacle and turns its nose that way, steps around posts and corners, and meets a wall head-on softly: back up and drive on',
+      'When every seat is taken the driver still lets you take the wheel and gets back behind it when you leave'],
+  },
   90: {
     ru: ['Машина у тротуара на проспекте больше не пустеет сама собой: люди выходят, идут по тротуару до двери магазина или конторы, проводят там время и возвращаются к отъезду', 'Кто ездил за покупками, несёт сумку цвета магазина и кладёт её в багажник; в пикапе сумка едет в кузове. Собака ждёт хозяев в машине', 'У каждой машины своя цель поездки: покупки, работа или прогулка', 'Семья с вашей улицы, у которой рядом нет магазина, теперь ходит в магазин подальше'],
     en: ['A car at the kerb of the avenue no longer just empties: its people get out, walk along the sidewalk to the door of a shop or an office, spend some time there and come back in time to leave', 'Whoever went shopping carries a bag in the colour of the shop and puts it in the boot; in a pickup the bag rides in the bed. The dog waits for its people in the car', 'Every car has its own reason for the trip: shopping, work or a walk', 'A family of your street with no shop next door now walks to one further away'],
