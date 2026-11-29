@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  97: {
+    ru: ['У причала за садом теперь стоит настоящая вёсельная лодка: подойдите к борту, сядьте на вёсла и гребите джойстиком куда хватит воды', 'Лодка остаётся там, где вы её оставили, и после перезагрузки тоже; камыши ей не мешают, а берег, сваи, камни и паром останавливают', 'Лодка есть везде, где мостки выходят на воду: на острове, у озера, реки и моря. С острова с паромом на ней можно уплыть и ночью'],
+    en: ['A real rowing boat is now moored at the jetty behind the garden: step up to its side, take the oars and row with the joystick wherever the water reaches', 'The boat stays where you leave it, after a reload too; reeds do not stop it, the shore, piles, rocks and the ferry do', 'There is a boat wherever the boardwalk reaches the water: on an island, by a lake, a river and the sea. From a ferry island it takes you across at night as well'],
+  },
   96: {
     ru: ['Маршрут домой на миникарте: яркая линия ведёт по дорогам от вас до калитки: по своей улице, переулкам, дороге в город и городским улицам. Под картой теперь расстояние по дороге',
       'Вдали от дорог остаётся стрелка на дом, а как только рядом появится дорога, маршрут строится снова',
