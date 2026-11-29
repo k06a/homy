@@ -82,6 +82,7 @@ const Town = {
     let kind = 'car', t = R() * tot; for (const k of ks) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
     if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force;   // for tests
     const edge = kind === 'bike', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    if (!sv && (x < this.w.T.rdx0 + 30 || x > this.w.T.rdx1 - 30)) return;   // the street does not reach there (a dead end, see Terr.rdk)
     if (!sv) { for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return; if (N && Math.abs(x - N.kx) < 40) return; }   // not on top of somebody, not in the middle of the junction
     const c = this.build(kind, x, z, yaw, { R, seed }); if (!c) return;
     c.edge = edge; c.mode = 'lane'; c.dir = dir;
@@ -397,7 +398,7 @@ const Town = {
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
     this.ppl = Life.vis;
     Folk.update(dt, p, w, lifeOn(w.opt, 'people'));   // the people of cities and villages (77_folk.js)
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : 360) && c.mode !== 'you' && !c.own && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && !c.own && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
