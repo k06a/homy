@@ -3,8 +3,8 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   71: {
-    ru: ['Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ', 'Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие', 'Слои видны и на скальных уступах водопадов'],
-    en: ['Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down', 'Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry', 'The layers show on the rock ledges of waterfalls too'],
+    ru: ['Миникарта со стрелкой к дому переехала в левый верхний угол: кнопка ☰ и подпись места теперь справа от неё, а на вертикальном экране карта стоит под ☰, подпись рядом с ней'],
+    en: ['The minimap with the home arrow moved to the top-left corner: the ☰ button and the place label now sit to the right of it, and on a portrait screen the map is under ☰ with the label next to it'],
   },
   70: {
     ru: ['В городах и городках появились школы, детские сады, больницы, полиция, пожарные части, ратуши и библиотеки: у каждого здания свой облик, вывеска и часы работы', 'Внутри всё настоящее: классы с партами и доской, игровая с кроватками для тихого часа, регистратура, палаты и кабинеты врачей, дежурная часть с камерой, гараж пожарных с воротами и комнатой расчёта', 'Перед школой двор с флагом, перед садиком огороженная площадка с песочницей, качелями и горкой, перед больницей и полицией стоянка, перед пожарной частью выезд', 'Детские площадки появились и в парках; в деревнях встречаются маленькая школа и пожарный сарай', 'Учителя, врачи, полицейские и пожарные стоят на своих местах в рабочие часы; больница, полиция и пожарные работают круглосуточно'],
