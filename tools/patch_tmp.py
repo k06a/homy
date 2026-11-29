@@ -5,25 +5,25 @@ def patch(path, pairs):
         s = s.replace(old, new)
     open(path, 'w', encoding='utf-8').write(s)
 
-# в общем виде (без среза) мебель внутри дома не рисуем — её всё равно не видно, а на планшете это экономит сотни вызовов отрисовки
-patch('src/game/45_furnish.js', [
-    ("""const i = makeInst(it, x, y, z, r, null, vo); w.addInst(i); return i; };""",
-     """const i = makeInst(it, x, y, z, r, null, vo); i.inside = it.id !== 'door' && x > ox && x < ox + W && z > oz && z < oz + D; w.addInst(i); return i; };"""),
+patch('src/game/99_main.js', [
+    ("""Game.toStart();
+requestAnimationFrame(frame);""",
+     """// сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
+document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
+addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (er) {} } setTimeout(() => location.reload(), 300); });
+let auto = false; try { auto = sessionStorage.getItem('hsh.auto') === '1'; sessionStorage.removeItem('hsh.auto'); } catch (e) {}
+if (auto && Save.has()) Save.resume(); else Game.toStart();
+requestAnimationFrame(frame);"""),
 ])
-patch('src/game/50_picker.js', [
-    ("""    for (const inst of w.insts) if (inst) drawInst(inst, 0);""",
-     """    const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
-    for (const inst of w.insts) if (inst && (all || !inst.inside)) { const d = instDims(inst.it, inst.r); if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) drawInst(inst, 0);"""),
-    ("""    for (const inst of w.insts) if (inst) drawInst(inst, 1);""",
-     """    for (const inst of vis) drawInst(inst, 1);"""),
-    ("""  root: null, cards: [], queue: [],""",
-     """  root: null, cards: [], queue: [], vis: [],"""),
-    ("""    w.drawOpaque();
-    const all""",
-     """    w.drawOpaque(cam);
-    const all"""),
-    ("""    Render.blend(true); w.drawTransp();""",
-     """    Render.blend(true); w.drawTransp(cam);"""),
+patch('src/game/70_walk.js', [
+    ("""<div class="mrow"><small id="fps"></small></div>`;""",
+     """<div class="mrow"><small id="fps"></small></div>
+      <div class="help">🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена</div>`;"""),
 ])
+s = open('src/style.css', encoding='utf-8').read()
+s += """
+.help{font-size:12px;line-height:1.5;color:var(--mut);max-width:420px;font-weight:600}
+"""
+open('src/style.css', 'w', encoding='utf-8').write(s)
 print('patched')

@@ -54,5 +54,10 @@ function frame() {
   requestAnimationFrame(frame);
 }
 window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs, dbg: { genPlan, buildHouse, furnishWorld } };
-Game.toStart();
+// сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
+document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
+addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (er) {} } setTimeout(() => location.reload(), 300); });
+let auto = false; try { auto = sessionStorage.getItem('hsh.auto') === '1'; sessionStorage.removeItem('hsh.auto'); } catch (e) {}
+if (auto && Save.has()) Save.resume(); else Game.toStart();
 requestAnimationFrame(frame);

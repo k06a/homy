@@ -133,3 +133,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 
 .row2{display:flex;gap:6px}
 .row2 .btn{flex:1}
+
+.help{font-size:12px;line-height:1.5;color:var(--mut);max-width:420px;font-weight:600}
