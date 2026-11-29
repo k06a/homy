@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  78: {
+    ru: ['Рыбачий домик теперь стоит в настоящей воде у границы участка: на сваях рядом с пирсом или мостиком, с крыльцом над водой и удочками', 'На утёсе от смотровой площадки вниз идёт деревянная лестница к мосткам у подножия, и домик стоит там, где они доходят до воды', 'Если рядом с участком нет моря, озера или реки, домик остаётся у садового пруда'],
+    en: ['The fishing hut now stands in real water at the edge of the lot: on stilts beside the pier or the footbridge, with a porch over the water and fishing rods', 'On a cliff a wooden stair runs from the lookout deck down to a walkway at the foot, and the hut stands where it reaches the water', 'With no sea, lake or river next to the lot the hut stays at the garden pond'],
+  },
   77: {
     ru: ['Меню ☰ стало короче: убраны выключатели миникарты и вида со стороны. Миникарта видна всегда, вид со стороны переключает кнопка 🎥, а 🎲 для смены персонажа осталась в меню'],
     en: ['The ☰ menu got shorter: the minimap and third person switches are gone. The minimap is always there, the 🎥 button switches the third person view, and 🎲 for another character stays in the menu'],
