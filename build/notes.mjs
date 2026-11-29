@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  52: {
+    ru: ['В городах, городках и деревнях открылись магазины: 23 вида, у каждого своя вывеска с картинкой над улицей',
+      'Супермаркеты: ряды полок с товарами, холодильники вдоль стен, морозильные лари, ящики с овощами и фруктами, кассы с лентами; перед входом стоянка с разметкой',
+      'Пекарня с печью, аптека, мясная и рыбная лавки, овощи и фрукты, одежда с манекенами, хозтовары, книжный, игрушки, электроника, цветы, кафе, пиццерия, мороженое, парикмахерская, банк с банкоматом, почта, прачечная, зоомагазин',
+      'В деревнях: лавка, пекарня и трактир',
+      'Внутри прилавки, витрины, полки вдоль стен, столики, стойки с одеждой; над местом показывается название магазина и часы работы',
+      'В городах появились общественные стоянки с синим знаком'],
+    en: ['Shops have opened in cities, towns and villages: 23 kinds, each with its own picture sign hanging over the street',
+      'Supermarkets: aisles of shelves with goods, chillers along the walls, freezer chests, crates of fruit and vegetables, checkouts with belts; a marked car park in front',
+      'A bakery with an oven, a pharmacy, a butcher and a fishmonger, a greengrocer, clothes with mannequins, hardware, books, toys, electronics, flowers, a café, a pizzeria, ice cream, a barbershop, a bank with a cash machine, a post office, a laundromat, a pet shop',
+      'In villages: a general store, a bakery and a tavern',
+      'Inside there are counters, displays, shelves along the walls, tables, clothes racks; the name of the shop and its opening hours are shown when you are there',
+      'Cities got public car parks with a blue sign'],
+  },
   51: {
     ru: ['Кнопка 🚗 рядом с любым транспортом (клавиша G): подойдите к двери водителя, чтобы сесть за руль, или к другой двери, чтобы ехать пассажиром', 'Тот, кто сидел на вашем месте, пересаживается на ближайшее свободное; если пересесть некуда, сесть не получится. Когда вы выходите, все возвращаются на свои места, а водитель сам выруливает обратно на дорогу и едет по своим делам', 'Водитель автобуса уступает руль и садится к пассажирам; велосипедист и всадник пересаживаются назад', 'За рулём джойстик работает как газ, тормоз и руль. Ехать можно куда угодно: машина сама тормозит перед стенами, заборами, водой, людьми и животными, не переворачивается и не попадает в аварии', 'Можно ездить на своей машине из гаража и на велосипеде со двора: где выйдете, там они и останутся', 'Пассажиры вскрикивают и поднимают руки на резких поворотах, торможении и кочках, а прохожие возмущаются, если ехать прямо на них'],
     en: ['A 🚗 button next to any vehicle (key G): walk up to the driver’s door to take the wheel, or to another door to ride as a passenger', 'Whoever sat in your seat moves over to the nearest free one; with no free seat there is no way in. When you get out everybody takes their seat again, and the driver steers back to the road and carries on', 'A bus driver gives up the wheel and joins the passengers; a cyclist and a horse rider move to the back', 'At the wheel the joystick is the throttle, the brake and the steering. Drive anywhere: the vehicle brakes by itself in front of walls, fences, water, people and animals, never rolls over and never crashes', 'Drive your own car out of the garage and ride the bicycle from the yard: they stay where you leave them', 'Passengers yelp and throw their hands up on sharp turns, hard braking and bumps, and passers-by complain if you drive straight at them'],
