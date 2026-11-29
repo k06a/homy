@@ -1,9 +1,50 @@
 // ---------- двери в проёмах и базовая меблировка комнат ----------
+// Мебель «знает» про окна и двери: высокие шкафы не закрывают окна, стол и мойка тянутся к окну, изголовье кровати — к глухой стене,
+// диван смотрит на телевизор, кресла стоят под 45°. Цвета дерева и тканей подбираются под одну гамму на весь дом.
+const THEMES = [
+  { wood: '#b98a5a', wood2: '#6b4a32', a: '#4f7a8c', b: '#d9a441', rug: '#3f6a8a', k: '#e8e2d5' },   // светлый дуб, бирюза и горчица
+  { wood: '#7a5638', wood2: '#4a3324', a: '#b8554a', b: '#e8d5a8', rug: '#8a3a3a', k: '#f1ece2' },   // орех и терракота
+  { wood: '#d9c3a0', wood2: '#b08a5a', a: '#6f8f6a', b: '#e9dcc0', rug: '#6a8f7a', k: '#dfe7df' },   // берёза и шалфей
+  { wood: '#4a403a', wood2: '#2a2624', a: '#7a7f8a', b: '#c9785a', rug: '#4a4a52', k: '#3f4650' },   // тёмный модерн, серый и ржавчина
+  { wood: '#a9794d', wood2: '#5a3a22', a: '#5a6fa8', b: '#e2b84a', rug: '#3a4a7a', k: '#34506b' },   // классика, синий и золото
+  { wood: '#c9a273', wood2: '#8a6a4a', a: '#a8708a', b: '#e8d5c8', rug: '#8a5a7a', k: '#efe6da' },   // тёплое дерево и пыльная роза
+];
+const BED_ACCENTS = ['#5a7fb5', '#b5705a', '#6f9a7a', '#a87fb5', '#d9a441', '#5a9aa8', '#c96a7a'];
+const THEMED_WOOD = new Set(['sofa2', 'sofa3', 'sofa_corner', 'armchair', 'bed_double', 'bed_single', 'bunk_bed', 'chair', 'dining_table', 'round_table', 'coffee_table', 'wardrobe', 'wardrobe_wide', 'nightstand', 'desk', 'bookshelf', 'side_table',
+  'dresser', 'tv_stand', 'tv_console', 'console_table', 'bookcase_low', 'display_cabinet', 'vanity', 'bench_seat', 'shoe_rack', 'wall_shelf', 'pouf', 'rocking_chair', 'toy_box', 'crib', 'high_chair']);
+const THEMED_SOFT = new Set(['sofa2', 'sofa3', 'sofa_corner', 'armchair', 'pouf', 'bean_bag', 'floor_cushion', 'rocking_chair', 'bed_double', 'bed_single', 'bunk_bed', 'office_chair', 'bench_seat']);
+const THEMED_KITCHEN = new Set(['counter', 'counter_sink', 'counter_drawers', 'wall_cabinet', 'wall_cabinet_glass', 'kitchen_island', 'dishwasher']);
+function mixHex(a, b, t) { const x = hex2rgb(a), y = hex2rgb(b); return rgb2hex(Math.round(lerp(x[0], y[0], t)), Math.round(lerp(x[1], y[1], t)), Math.round(lerp(x[2], y[2], t))); }
+
 function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
   const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
-  const add = (it, x, y, z, r, vo) => { if (!it || !w.canPlace(it, x, y, z, r, 0)) return null; const i = makeInst(it, x, y, z, r, null, vo); i.inside = it.id.slice(0, 4) !== 'door' && x > ox && x < ox + W && z > oz && z < oz + D; w.addInst(i); return i; };
+  const TH = THEMES[plan.type === 'villa' ? [3, 2, 0][plan.seed % 3] : plan.type === 'castle' ? [1, 4][plan.seed % 2] : plan.type === 'japan' ? [2, 0][plan.seed % 2] : plan.seed % THEMES.length];
+  let accent = TH.a;   // цвет тканей текущей комнаты
+  // цвета предмета в гамме дома: дерево, обивка, ковры, кухонные фасады
+  const themed = it => {
+    const id = it.id, wood = THEMED_WOOD.has(id), soft = THEMED_SOFT.has(id), rug = id.slice(0, 3) === 'rug', kit = THEMED_KITCHEN.has(id);
+    if (!wood && !soft && !rug && !kit && id !== 'chair') return null;
+    const sl = defSlots(it); let nw = 0, nf = 0;
+    it.meta.slots.forEach((s, i) => {
+      const mt = s[2];
+      if (mt === MAT.wood && wood) sl[i][0] = nw++ ? TH.wood2 : TH.wood;
+      else if ((mt === MAT.fabric || mt === MAT.leather) && (soft || rug || id === 'chair')) {
+        if (rug) { if (!nf) sl[i][0] = mixHex(accent, TH.rug, .5); }
+        else if (id === 'chair') sl[i][0] = TH.b;
+        else if (id.slice(0, 3) === 'bed' || id === 'bunk_bed') { if (!nf) sl[i][0] = accent; }
+        else sl[i][0] = nf === 0 ? accent : nf === 1 ? mixHex(accent, '#ffffff', .35) : TH.b;
+        nf++;
+      } else if (kit && mt === MAT.plain && i === 0) sl[i][0] = TH.k;
+    });
+    return sl;
+  };
+  const add = (it, x, y, z, r, vo, h) => {
+    if (!it || !w.canPlace(it, x, y, z, r, 0, h)) return null;
+    const ins = x > ox && x < ox + W && z > oz && z < oz + D, i = makeInst(it, x, y, z, r, ins ? themed(it) : null, vo, h);
+    i.inside = it.id.slice(0, 4) !== 'door' && ins; w.addInst(i); return i;
+  };
   for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);
   if (!P.furnish) return;
   // зоны перед дверями не занимаем: временно помечаем их в сетке занятости
@@ -16,27 +57,43 @@ function furnishWorld(w, P) {
   });
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + 4, oz + 6);
   if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + 4, oz + D);
-  // у стены k (0: z-мин, 1: x-мин, 2: z-макс, 3: x-макс) спинкой к стене; want — желаемая координата вдоль стены
-  const atWall = (rm, id, k, mode, yo, want) => {
+
+  // --- стены комнаты: k = 0: z-мин, 1: x-мин, 2: z-макс, 3: x-макс ---
+  const lo = (rm, k) => k & 1 ? rm.Z0 : rm.X0, hi = (rm, k) => k & 1 ? rm.Z1 : rm.X1;
+  // есть ли проём (окно, дверь, арка) в стене k за отрезком [a, a + n) на высотах y0..y1
+  const gap = (rm, k, a, n, y0, y1) => {
+    for (let i = 0; i < n; i++) {
+      const x = k === 1 ? rm.X0 - 1 : k === 3 ? rm.X1 + 1 : a + i, z = k === 0 ? rm.Z0 - 1 : k === 2 ? rm.Z1 + 1 : a + i;
+      for (let y = y0; y <= y1; y++) { const b = w.get(x, y, z); if (!b || w.transp[b]) return true; }
+    }
+    return false;
+  };
+  const wallInfo = (rm, k) => { const a = lo(rm, k), n = hi(rm, k) - a + 1; return { k, n, door: gap(rm, k, a, n, rm.y, rm.y + 1), win: gap(rm, k, a, n, rm.y + 6, rm.y + 7) }; };
+  // стены по убыванию «пригодности»: fn(info) → оценка
+  const rank = (rm, fn) => [0, 1, 2, 3].map(k => { const i = wallInfo(rm, k); i.s = fn(i) + R() * .4; return i; }).sort((a, b) => b.s - a.s).map(i => i.k);
+  // у стены k спинкой к стене; want — желаемая координата вдоль стены; pref: 'win' — под окно, 'solid' — к глухому участку
+  const atWall = (rm, id, k, mode, yo, want, pref) => {
     const it = L(id); if (!it) return null;
-    const r = [0, 3, 2, 1][k], d = instDims(it, r), y = it.meta.anchor === 'ceil' ? rm.y + 13 - d[1] : rm.y + (yo || 0);
-    const horiz = k === 0 || k === 2, lo = horiz ? rm.X0 : rm.Z0, hi = (horiz ? rm.X1 - d[0] : rm.Z1 - d[2]) + 1;
-    if (hi < lo) return null;
-    const cand = []; for (let a = lo; a <= hi; a++) cand.push(a);
-    const mid = want != null ? want : (lo + hi) / 2;
-    if (mode === 'corner') cand.sort((a, b) => Math.min(a - lo, hi - a) - Math.min(b - lo, hi - b)); else cand.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    const r = [0, 3, 2, 1][k], d = instDims(it, r), wallIt = it.meta.anchor === 'wall', y = it.meta.anchor === 'ceil' ? rm.y + 13 - d[1] : rm.y + (yo || 0);
+    const horiz = k === 0 || k === 2, n = horiz ? d[0] : d[2], a0 = lo(rm, k), a1 = hi(rm, k) - n + 1;
+    if (a1 < a0) return null;
+    let cand = []; for (let a = a0; a <= a1; a++) cand.push(a);
+    const mid = want != null ? want : (a0 + a1) / 2;
+    if (mode === 'corner') cand.sort((a, b) => Math.min(a - a0, a1 - a) - Math.min(b - a0, a1 - b)); else cand.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
     if (mode === 'exact' && cand.length) cand.length = 1;
+    if (pref) { const top = y + d[1], ok = a => pref === 'win' ? gap(rm, k, a + (n >> 1), 1, top + 1, top + 2) && !gap(rm, k, a, n, y, top - 1) : !gap(rm, k, a, n, y, y + 9); cand = cand.filter(ok).concat(cand.filter(a => !ok(a))); }
     for (const a of cand) {
       const x = horiz ? a : k === 1 ? rm.X0 : rm.X1 - d[0] + 1, z = horiz ? (k === 0 ? rm.Z0 : rm.Z1 - d[2] + 1) : a;
-      if (it.meta.anchor === 'wall') {
-        const bx = horiz ? x + (d[0] >> 1) : k === 1 ? x - 1 : x + d[0], bz = horiz ? (k === 0 ? z - 1 : z + d[2]) : z + (d[2] >> 1), b = w.get(bx, y + (d[1] >> 1), bz);
-        if (!b || w.transp[b]) continue;
+      if (wallIt) { if (gap(rm, k, a, n, y, y + d[1] - 1)) continue; }                       // картины и полки — только на глухой стене
+      else if (!yo) {
+        if (gap(rm, k, a, n, rm.y, rm.y + 1)) continue;                                         // не загораживаем проходы
+        if (d[1] >= 6 && gap(rm, k, a, n, rm.y + 4, rm.y + d[1] - 1)) continue;                 // высокое — не перед окном
       }
       const i = add(it, x, y, z, r); if (i) { i._k = k; i._a = a; return i; }
     }
     return null;
   };
-  const wallAny = (rm, id, mode, yo, ks) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo); if (i) return i; } return null; };
+  const wallAny = (rm, id, mode, yo, ks, pref) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo, null, pref); if (i) return i; } return null; };
   const mid = (rm, id, r, cx, cz, y) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return add(it, Math.round((cx == null ? (rm.X0 + rm.X1 + 1) / 2 : cx) - d[0] / 2), y == null ? rm.y : y, Math.round((cz == null ? (rm.Z0 + rm.Z1 + 1) / 2 : cz) - d[2] / 2), r); };
   const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + 13 - it.model.ch); };
   // поставить на предмет sup (стол, тумба) с посадкой на реальную высоту поверхности
@@ -50,97 +107,156 @@ function furnishWorld(w, P) {
   const FR = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // направление «лица» предмета при повороте r
   const along = (i, k) => (k === 0 || k === 2 ? i.x : i.z);
   const wid = (i, k) => { const d = instDims(i.it, i.r); return k === 0 || k === 2 ? d[0] : d[2]; };
+  const cen = i => { const d = instDims(i.it, i.r, i.h); return [i.x + d[0] / 2, i.z + d[2] / 2]; };
   // предмет перед «лицом» другого (стул у стола, столик у дивана); face — куда смотрит новый: 'to' — на опору
-  const inFront = (sup, id, gap, face) => {
+  const inFront = (sup, id, gapN, face) => {
     const it = L(id); if (!it || !sup) return null;
     const ds = instDims(sup.it, sup.r), fr = FR[sup.r], r = face === 'to' ? (sup.r + 2) & 3 : sup.r, d = instDims(it, r);
-    const cx = sup.x + ds[0] / 2 + fr[0] * (ds[0] / 2 + gap + d[0] / 2), cz = sup.z + ds[2] / 2 + fr[1] * (ds[2] / 2 + gap + d[2] / 2);
+    const cx = sup.x + ds[0] / 2 + fr[0] * (ds[0] / 2 + gapN + d[0] / 2), cz = sup.z + ds[2] / 2 + fr[1] * (ds[2] / 2 + gapN + d[2] / 2);
     return add(it, Math.round(cx - d[0] / 2), sup.y, Math.round(cz - d[2] / 2), r);
   };
-  const table4 = (rm, id) => { // стол со стульями
-    const tb = mid(rm, id, 0), ch = L('chair'); if (!tb || !ch) return tb;
+  // предмет под 45°, «лицом» к точке (tx, tz) — кресла у столика, в углу комнаты
+  const diag = (rm, id, cx, cz, tx, tz) => {
+    const it = L(id); if (!it) return null; let best = 0, bd = -2;
+    for (let r = 0; r < 4; r++) { const a = (r * 2 + 1) * Math.PI / 4, dx = tx - cx, dz = tz - cz, l = Math.hypot(dx, dz) || 1, dot = (-Math.sin(a) * dx + Math.cos(a) * dz) / l; if (dot > bd) { bd = dot; best = r; } }
+    const d = instDims(it, best, 1), x = Math.round(cx - d[0] / 2), z = Math.round(cz - d[2] / 2);
+    if (x < rm.X0 || z < rm.Z0 || x + d[0] - 1 > rm.X1 || z + d[2] - 1 > rm.Z1) return null;
+    return add(it, x, rm.y, z, best, 0, 1);
+  };
+  // кресло в свободном углу, развёрнутое к середине комнаты
+  const corner = (rm, id) => {
+    const it = L(id); if (!it) return null; const n = Math.ceil((it.model.cw + it.model.cd) * R45), mx = (rm.X0 + rm.X1 + 1) / 2, mz = (rm.Z0 + rm.Z1 + 1) / 2;
+    for (const c of R.shuffle([[rm.X0, rm.Z0], [rm.X1 + 1 - n, rm.Z0], [rm.X0, rm.Z1 + 1 - n], [rm.X1 + 1 - n, rm.Z1 + 1 - n]])) { const i = diag(rm, id, c[0] + n / 2, c[1] + n / 2, mx, mz); if (i) return i; }
+    return null;
+  };
+  // стол со стульями: вдоль длинной стороны комнаты, стулья по бокам и (если помещаются) в торцах
+  const table4 = (rm, id, cx, cz, ends) => {
+    const wide = rm.X1 - rm.X0 >= rm.Z1 - rm.Z0, tb = mid(rm, id, wide ? 0 : 1, cx, cz) || mid(rm, id, wide ? 0 : 1), ch = L('chair'); if (!tb || !ch) return tb;
     const d = instDims(tb.it, tb.r), cw = ch.model.cw, cd = ch.model.cd;
     if (id === 'round_table') { const o = (d[0] - cw) >> 1; add(ch, tb.x + o, rm.y, tb.z - cd, 0); add(ch, tb.x + o, rm.y, tb.z + d[2], 2); add(ch, tb.x - cd, rm.y, tb.z + o, 3); add(ch, tb.x + d[0], rm.y, tb.z + o, 1); }
-    else for (const dx of [1, d[0] - 1 - cw]) { add(ch, tb.x + dx, rm.y, tb.z - cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); }
+    else if (d[0] >= d[2]) {
+      for (const dx of [1, d[0] - 1 - cw]) { add(ch, tb.x + dx, rm.y, tb.z - cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); }
+      if (ends) { const o = (d[2] - cw) >> 1; add(ch, tb.x - cd, rm.y, tb.z + o, 3); add(ch, tb.x + d[0], rm.y, tb.z + o, 1); }
+    } else {
+      for (const dz of [1, d[2] - 1 - cw]) { add(ch, tb.x - cd, rm.y, tb.z + dz, 3); add(ch, tb.x + d[0], rm.y, tb.z + dz, 1); }
+      if (ends) { const o = (d[0] - cw) >> 1; add(ch, tb.x + o, rm.y, tb.z - cd, 0); add(ch, tb.x + o, rm.y, tb.z + d[2], 2); }
+    }
     onTop(tb, R.pick(['fruit_bowl', 'vase_flowers', 'candle']));
     return tb;
   };
-  const deskSet = rm => { const dk = wallAny(rm, 'desk', 'center'); if (dk) { inFront(dk, 'office_chair', 0, 'to'); onTop(dk, 'computer', .3); onTop(dk, 'desk_lamp', .9); } return dk; };
+  // письменный стол — к окну (свет падает на стол)
+  const deskSet = rm => { const dk = wallAny(rm, 'desk', 'center', 0, null, 'win'); if (dk) { inFront(dk, 'office_chair', 0, 'to'); onTop(dk, 'computer', .3); onTop(dk, 'desk_lamp', .9); } return dk; };
+  const noDoor = i => (i.door ? -5 : 0) + i.n * .04, blind = i => (i.door ? -5 : 0) + (i.win ? -2.5 : 0) + i.n * .04, sunny = i => i.win ? 2 : 0;
 
   let bedN = 0;
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? 1 : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? 1 : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? 1 : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? 1 : 0) };
-      const t = rm.t, big = (rm.X1 - rm.X0) * (rm.Z1 - rm.Z0) > 500;
+      const t = rm.t, sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1, big = sx * sz > 500, mx = (rm.X0 + rm.X1 + 1) / 2, mz = (rm.Z0 + rm.Z1 + 1) / 2;
+      accent = TH.a;
       if (t === 'living') {
-        const s = wallAny(rm, R.chance(.35) ? 'sofa_corner' : 'sofa3', 'center') || wallAny(rm, 'sofa2', 'center');
-        if (s) {
-          const d = instDims(s.it, s.r), fr = FR[s.r], cx = s.x + d[0] / 2, cz = s.z + d[2] / 2, dep = s.r & 1 ? d[0] : d[2];
-          mid(rm, R.chance(.5) ? 'rug' : 'rug_round', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5));
-          const ct = mid(rm, 'coffee_table', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5)); onTop(ct, R.pick(['books_stack', 'vase_flowers', 'candle']));
-          const tv = L('tv_stand'); if (tv) atWall(rm, 'tv_stand', (s._k + 2) & 3, 'center', 0, (s._k & 1 ? cz : cx) - tv.model.cw / 2);
+        // телевизор — на глухой стене, диван — напротив (в большой комнате — ближе к телевизору, а не у дальней стены)
+        const ks = rank(rm, blind); let tv = null, s = null;
+        for (const k of ks) { if ((tv = atWall(rm, 'tv_stand', k, 'center'))) break; }
+        const sofa = R.chance(.35) ? 'sofa_corner' : 'sofa3';
+        if (tv) {
+          const k = tv._k, dep = k & 1 ? sx : sz, c = cen(tv);
+          if (dep > 25) s = inFront(tv, sofa, 12, 'to') || inFront(tv, 'sofa3', 12, 'to');
+          if (!s) { const it = L(sofa); if (it) s = atWall(rm, sofa, (k + 2) & 3, 'center', 0, (k & 1 ? c[1] : c[0]) - it.model.cw / 2); }
+          if (!s) s = atWall(rm, 'sofa2', (k + 2) & 3, 'center', 0, (k & 1 ? c[1] : c[0]) - 4);
         }
-        if (R.chance(.6)) wallAny(rm, 'fireplace', 'center');
-        wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, R.chance(.5) ? 'floor_lamp' : 'arc_lamp', 'corner'); wallAny(rm, 'plant', 'corner');
+        if (!s) s = wallAny(rm, sofa, 'center', 0, ks.slice().reverse()) || wallAny(rm, 'sofa2', 'center');
+        if (s) {
+          const d = instDims(s.it, s.r), fr = FR[s.r], c = cen(s), dep = s.r & 1 ? d[0] : d[2], len = s.r & 1 ? d[2] : d[0], tx = c[0] + fr[0] * (dep / 2 + 5), tz = c[1] + fr[1] * (dep / 2 + 5), px = -fr[1], pz = fr[0];
+          mid(rm, R.chance(.5) ? 'rug' : 'rug_round', s.r & 1, tx, tz);
+          const ct = mid(rm, 'coffee_table', s.r & 1, tx, tz); onTop(ct, R.pick(['books_stack', 'vase_flowers', 'candle']));
+          // кресла под 45° по обе стороны столика, лицом к нему
+          const off = len / 2 + 1;
+          diag(rm, 'armchair', tx + px * off + fr[0] * 2, tz + pz * off + fr[1] * 2, tx, tz); if (big) diag(rm, R.chance(.5) ? 'armchair' : 'rocking_chair', tx - px * off + fr[0] * 2, tz - pz * off + fr[1] * 2, tx, tz);
+          // приставной столик с лампой у подлокотника
+          const st = L('side_table'); if (st) { const sd = add(st, Math.round(c[0] - px * (len / 2 + 1.5) - 1.5), rm.y, Math.round(c[1] - pz * (len / 2 + 1.5) - 1.5), s.r); onTop(sd, 'table_lamp'); }
+          if (s._k != null) atWall(rm, R.chance(.5) ? 'painting' : 'picture_set', s._k, 'center', 7, along(s, s._k) + wid(s, s._k) / 2 - 3);
+        }
+        if (R.chance(.6)) wallAny(rm, 'fireplace', 'center', 0, rank(rm, blind));
+        wallAny(rm, 'bookshelf', 'corner'); if (big) wallAny(rm, 'bookshelf', 'corner');
+        wallAny(rm, R.chance(.5) ? 'floor_lamp' : 'arc_lamp', 'corner'); wallAny(rm, 'plant', 'corner', 0, rank(rm, sunny));
         if (big && R.chance(.6)) { const p = wallAny(rm, 'piano', 'center'); inFront(p, 'piano_stool', 0); }
         if (big && R.chance(.5)) wallAny(rm, 'aquarium', 'center');
         wallAny(rm, R.chance(.5) ? 'grandfather_clock' : 'display_cabinet', 'corner');
-        wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, R.chance(.5) ? 'painting' : 'picture_set', 'center', 7); wallAny(rm, 'cat', 'corner');
+        wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, 'cat', 'corner');
         lamp(rm, R.chance(.5) ? 'ceiling_fan' : 'chandelier');
       } else if (t === 'bed') {
-        const kind = bedN++ === 0 ? 0 : R.int(1, 2);
-        const b = wallAny(rm, kind === 0 ? 'bed_double' : kind === 1 ? 'bed_single' : 'bunk_bed', 'center') || wallAny(rm, 'bed_single', 'center');
+        const kind = bedN === 0 ? 0 : R.int(1, 2); accent = BED_ACCENTS[(plan.seed + bedN) % BED_ACCENTS.length]; bedN++;
+        // изголовье — к глухой стене без двери, по возможности не под окно
+        const ks = rank(rm, blind), bid = kind === 0 ? 'bed_double' : kind === 1 ? 'bed_single' : 'bunk_bed';
+        const b = wallAny(rm, bid, 'center', 0, ks, 'solid') || wallAny(rm, 'bed_single', 'center', 0, ks);
         if (b) {
-          const k = b._k, a = along(b, k), ns = L('nightstand');
+          const k = b._k, a = along(b, k), ns = L('nightstand'), c = cen(b), fr = FR[b.r];
           if (ns) { const n1 = atWall(rm, 'nightstand', k, 'exact', 0, a - ns.model.cw); onTop(n1, 'table_lamp'); if (kind === 0) { const n2 = atWall(rm, 'nightstand', k, 'exact', 0, a + wid(b, k)); onTop(n2, R.pick(['alarm_clock', 'books_stack', 'table_lamp'])); } }
           if (kind !== 2) atWall(rm, 'painting', k, 'center', 8, a + wid(b, k) / 2 - 2.5);
+          if (kind === 0) { mid(rm, 'rug', b.r & 1, c[0] + fr[0] * 5, c[1] + fr[1] * 5); inFront(b, R.chance(.5) ? 'bench_seat' : 'pouf', 1); }
         }
-        if (kind === 0) { wallAny(rm, big ? 'wardrobe_wide' : 'wardrobe', 'corner'); wallAny(rm, R.chance(.5) ? 'dresser' : 'vanity', 'center'); wallAny(rm, 'mirror_floor', 'corner'); }
-        else { wallAny(rm, 'wardrobe', 'corner'); deskSet(rm); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, R.pick(['bean_bag', 'teddy_bear', 'rocking_horse', 'guitar_stand']), 'corner'); wallAny(rm, 'wall_shelf', 'center', 8); mid(rm, 'rug_round', 0); }
-        wallAny(rm, 'plant', 'corner'); lamp(rm, 'ceiling_lamp');
+        if (kind === 0) {
+          wallAny(rm, big ? 'wardrobe_wide' : 'wardrobe', 'corner');
+          const v = wallAny(rm, 'vanity', 'center', 0, null, 'win'); if (v) inFront(v, 'pouf', 0);
+          wallAny(rm, 'dresser', 'center'); wallAny(rm, 'mirror_floor', 'corner'); if (big) corner(rm, 'armchair');
+        } else { wallAny(rm, 'wardrobe', 'corner'); deskSet(rm); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, R.pick(['bean_bag', 'teddy_bear', 'rocking_horse', 'guitar_stand']), 'corner'); wallAny(rm, 'wall_shelf', 'center', 8); mid(rm, 'rug_round', 0); }
+        wallAny(rm, 'plant', 'corner', 0, rank(rm, sunny)); lamp(rm, 'ceiling_lamp');
       } else if (t === 'kitchen') {
-        const fr = wallAny(rm, 'fridge', 'corner');
-        if (fr) {
-          const k = fr._k, row = [];
-          let a = along(fr, k) + wid(fr, k), dir = 1;
-          for (const id of ['counter_sink', 'counter', 'stove', 'counter_drawers', 'dishwasher', 'counter']) {
-            let it = L(id); if (!it) continue;
-            let c = atWall(rm, id, k, 'exact', 0, dir > 0 ? a : a - it.model.cw);
-            if (!c && dir > 0 && !row.length) { dir = -1; a = along(fr, k); c = atWall(rm, id, k, 'exact', 0, a - it.model.cw); }
-            if (!c) break;
-            row.push(c); a = dir > 0 ? c._a + wid(c, k) : c._a;
-          }
+        // рабочая стенка — вдоль самой длинной стены без дверей; мойка под окном, холодильник с краю
+        const kk = rank(rm, noDoor)[0], rr = [0, 3, 2, 1][kk], row = [], sink = atWall(rm, 'counter_sink', kk, 'center', 0, null, 'win');
+        if (sink) {
+          row.push(sink); let a0 = sink._a, a1 = sink._a + wid(sink, kk);
+          const grow = (ids, dir) => { for (const id of ids) { const it = L(id); if (!it) continue; const dd = instDims(it, rr), n = kk & 1 ? dd[2] : dd[0], c = atWall(rm, id, kk, 'exact', 0, dir > 0 ? a1 : a0 - n); if (!c) return false; row.push(c); if (dir > 0) a1 += n; else a0 -= n; } return true; };
+          grow(['counter', 'stove', 'counter_drawers'], 1); grow(['counter_drawers', 'dishwasher', 'counter'], -1);
+          if (!grow(['fridge'], 1) && !grow(['fridge'], -1)) wallAny(rm, 'fridge', 'corner');
           for (const c of row) {
-            if (c.id === 'stove') atWall(rm, 'range_hood', k, 'exact', 9, c._a); else if (c.id !== 'counter_sink') atWall(rm, R.chance(.3) ? 'wall_cabinet_glass' : 'wall_cabinet', k, 'exact', 9, c._a);
+            if (c.id === 'stove') atWall(rm, 'range_hood', kk, 'exact', 9, c._a); else if (c.id !== 'fridge') atWall(rm, R.chance(.3) ? 'wall_cabinet_glass' : 'wall_cabinet', kk, 'exact', 9, c._a);
             if (c.id === 'counter') onTop(c, R.pick(['microwave', 'kettle', 'toaster', 'coffee_machine']));
           }
-        }
-        const tb = table4(rm, R.chance(.4) ? 'round_table' : 'dining_table');
-        if (tb) { const d = instDims(tb.it, tb.r); lamp(rm, 'pendant_lamp', tb.x + d[0] / 2, tb.z + d[2] / 2); } else lamp(rm, 'ceiling_lamp');
+        } else wallAny(rm, 'fridge', 'corner');
+        // остров с барными стульями (в просторной кухне) или обеденный стол — в свободной части комнаты
+        const fr = FR[rr], fx = mx + fr[0] * 3, fz = mz + fr[1] * 3; let tb = null, il = null;
+        if (sink && Math.min(sx, sz) >= 20 && (r.open || R.chance(.6))) il = inFront(sink, 'kitchen_island', 5);
+        if (il) { const bs = L('bar_stool'), d = instDims(il.it, il.r), c = cen(il), len = il.r & 1 ? d[2] : d[0], dep = il.r & 1 ? d[0] : d[2]; if (bs) for (let i = -1; i <= 1; i++) add(bs, Math.round(c[0] + fr[0] * (dep / 2 + 1) - fr[1] * i * (len / 3) - 1), rm.y, Math.round(c[1] + fr[1] * (dep / 2 + 1) + fr[0] * i * (len / 3) - 1), (rr + 2) & 3); onTop(il, 'fruit_bowl'); }
+        else tb = table4(rm, R.chance(.4) ? 'round_table' : 'dining_table', fx, fz);
+        if (tb) { const d = instDims(tb.it, tb.r); lamp(rm, 'pendant_lamp', tb.x + d[0] / 2, tb.z + d[2] / 2); } else if (il) { const c = cen(il); lamp(rm, 'pendant_lamp', c[0], c[1]); } else lamp(rm, 'ceiling_lamp');
         wallAny(rm, 'trash_bin', 'corner');
       } else if (t === 'dining') {
-        const tb = table4(rm, R.chance(.5) ? 'round_table' : 'dining_table');
-        wallAny(rm, 'display_cabinet', 'center'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7);
-        if (tb) { const d = instDims(tb.it, tb.r); lamp(rm, 'pendant_lamp', tb.x + d[0] / 2, tb.z + d[2] / 2); } else lamp(rm, 'ceiling_lamp');
+        mid(rm, 'rug', sx >= sz ? 0 : 1);
+        const tb = table4(rm, R.chance(.35) ? 'round_table' : 'dining_table', null, null, true);
+        wallAny(rm, 'display_cabinet', 'center'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'plant', 'corner', 0, rank(rm, sunny)); wallAny(rm, 'painting', 'center', 7);
+        if (tb) { const d = instDims(tb.it, tb.r); lamp(rm, R.chance(.5) ? 'pendant_lamp' : 'chandelier', tb.x + d[0] / 2, tb.z + d[2] / 2); } else lamp(rm, 'ceiling_lamp');
       } else if (t === 'bath') {
-        wallAny(rm, R.chance(.6) ? 'bathtub' : 'shower_cabin', 'corner'); wallAny(rm, 'toilet', 'center');
-        const sk = wallAny(rm, 'sink_vanity', 'center'); if (sk) atWall(rm, 'mirror_cabinet', sk._k, 'exact', 7, sk._a);
+        const ks = rank(rm, noDoor);
+        wallAny(rm, R.chance(.6) ? 'bathtub' : 'shower_cabin', 'corner', 0, ks); wallAny(rm, 'toilet', 'center', 0, ks);
+        const sk = wallAny(rm, 'sink_vanity', 'center', 0, ks, 'solid'); if (sk) atWall(rm, 'mirror_cabinet', sk._k, 'exact', 7, sk._a);
         wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'towel_rail', 'center', 6); mid(rm, 'bath_mat', 0); lamp(rm, 'ceiling_lamp');
       } else if (t === 'wc') {
-        const tl = wallAny(rm, 'toilet', 'center'); if (tl) atWall(rm, 'tp_holder', (tl._k + 1) & 3, 'center', 3);
-        const sk = wallAny(rm, 'sink_vanity', 'corner'); if (sk) atWall(rm, 'mirror_round', sk._k, 'exact', 7, sk._a); lamp(rm, 'ceiling_lamp');
+        const tl = wallAny(rm, 'toilet', 'center', 0, rank(rm, noDoor)); if (tl) atWall(rm, 'tp_holder', (tl._k + 1) & 3, 'center', 3);
+        const sk = wallAny(rm, 'sink_vanity', 'corner', 0, null, 'solid'); if (sk) atWall(rm, 'mirror_round', sk._k, 'exact', 7, sk._a); lamp(rm, 'ceiling_lamp');
       } else if (t === 'hall') {
+        const dm = L('doormat'); if (dm && f === 0) add(dm, ox + plan.door.x + ((5 - dm.model.cw) >> 1), rm.y, rm.Z0, 0);
         const cs = wallAny(rm, 'console_table', 'center'); if (cs) { atWall(rm, 'mirror_round', cs._k, 'center', 7, cs._a + 1); onTop(cs, 'vase_flowers', .2); }
-        wallAny(rm, 'coat_rack', 'corner'); wallAny(rm, 'shoe_rack', 'center'); wallAny(rm, 'coat_hooks', 'center', 7); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
+        wallAny(rm, 'coat_rack', 'corner'); wallAny(rm, 'shoe_rack', 'center'); wallAny(rm, 'coat_hooks', 'center', 7); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
       } else if (t === 'office') {
-        deskSet(rm); wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'globe', 'corner'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_lamp');
+        deskSet(rm); wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'bookcase_low', 'center'); corner(rm, 'armchair') || wallAny(rm, 'armchair', 'corner');
+        wallAny(rm, 'globe', 'corner'); wallAny(rm, 'plant', 'corner', 0, rank(rm, sunny)); wallAny(rm, 'painting', 'center', 7); mid(rm, 'rug_round', 0); lamp(rm, 'ceiling_lamp');
       } else if (t === 'play') {
-        wallAny(rm, 'tv_stand', 'center'); mid(rm, 'rug_round', 0); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, 'rocking_horse', 'corner'); wallAny(rm, 'teddy_bear', 'corner'); wallAny(rm, 'arcade_machine', 'corner'); wallAny(rm, 'toy_train', 'center'); wallAny(rm, 'chess_table', 'center'); wallAny(rm, 'neon_sign', 'center', 8); lamp(rm, 'disco_ball');
-      } else if (t === 'gym') { wallAny(rm, 'treadmill', 'center'); wallAny(rm, 'exercise_bike', 'center'); wallAny(rm, 'dumbbell_rack', 'center'); wallAny(rm, 'punching_bag', 'corner'); mid(rm, 'yoga_mat', 0); wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'table_fan', 'corner'); wallAny(rm, 'air_conditioner', 'center', 9); lamp(rm, 'spot_track'); }
-      else if (t === 'wardrobe') { wallAny(rm, 'wardrobe_wide', 'center'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); wallAny(rm, 'pouf', 'center'); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'corr') { lamp(rm, 'ceiling_lamp'); if (rm.X1 - rm.X0 > 36) { lamp(rm, 'ceiling_lamp', rm.X0 + 8); lamp(rm, 'ceiling_lamp', rm.X1 - 8); } }
+        const tv = wallAny(rm, 'tv_stand', 'center', 0, rank(rm, blind)); mid(rm, 'rug_round', 0);
+        if (tv) { const c = cen(tv), fr = FR[tv.r]; diag(rm, 'bean_bag', c[0] + fr[0] * 11 - fr[1] * 4, c[1] + fr[1] * 11 + fr[0] * 4, c[0], c[1]); diag(rm, 'bean_bag', c[0] + fr[0] * 11 + fr[1] * 4, c[1] + fr[1] * 11 - fr[0] * 4, c[0], c[1]); } else { wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'bean_bag', 'corner'); }
+        wallAny(rm, 'toy_box', 'corner'); wallAny(rm, 'rocking_horse', 'corner'); wallAny(rm, 'teddy_bear', 'corner'); wallAny(rm, 'arcade_machine', 'corner'); wallAny(rm, 'toy_train', 'center'); wallAny(rm, 'chess_table', 'center'); wallAny(rm, 'neon_sign', 'center', 8); lamp(rm, 'disco_ball');
+      } else if (t === 'gym') { wallAny(rm, 'treadmill', 'center', 0, rank(rm, sunny)); wallAny(rm, 'exercise_bike', 'center'); wallAny(rm, 'dumbbell_rack', 'center'); wallAny(rm, 'punching_bag', 'corner'); mid(rm, 'yoga_mat', 0); wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'table_fan', 'corner'); wallAny(rm, 'air_conditioner', 'center', 9); lamp(rm, 'spot_track'); }
+      else if (t === 'wardrobe') { wallAny(rm, 'wardrobe_wide', 'center'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); mid(rm, 'pouf', 0); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'bookcase_low', 'center'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'corr') {
+        // коридор: дорожки по центру, бра и картины на глухих участках стен
+        lamp(rm, 'ceiling_lamp'); if (sx > 36) { lamp(rm, 'ceiling_lamp', rm.X0 + 8); lamp(rm, 'ceiling_lamp', rm.X1 - 8); }
+        for (let x = rm.X0 + 3; x + 12 <= rm.X1 - 2; x += 16) mid(rm, 'rug_runner', 1, x + 6, mz);
+        for (let x = rm.X0 + 6, i = 0; x < rm.X1 - 6; x += 11, i++) atWall(rm, i % 2 ? 'wall_sconce' : R.pick(['painting', 'picture_set', 'wall_sconce']), i % 2 ? 0 : 2, 'exact', 7, x);
+        wallAny(rm, 'plant', 'corner', 0, [1, 3]);
+      }
       else if (t === 'stairs') lamp(rm, 'ceiling_lamp', null, rm.Z0 + 3);
     }
   });

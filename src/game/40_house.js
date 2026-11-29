@@ -39,6 +39,8 @@ const HTYPE_IDS = Object.keys(HTYPES);
 const LOT_GROUND = [[MAT.grass, '#62b046'], [MAT.plain, '#f2f5f9'], [MAT.sand, '#e0d0a0'], [MAT.grass, '#3fa83c'], [MAT.grass, '#9aa843'], [MAT.grass, '#86c765'], [MAT.grass, '#b3a94a'], [MAT.grass, '#4f7a3c'], [MAT.grass, '#8f6aa0']];
 const BED_FLOORS = [[MAT.wood, '#c9a273'], [MAT.wood, '#dcc09a'], [MAT.fabric, '#b9a9c9'], [MAT.fabric, '#9fb8a0'], [MAT.wood, '#9a7250'], [MAT.fabric, '#d9b9a8']];
 
+// комнаты граничат общей стеной по x (в одной полосе; «торцевая» комната граничит с обеими полосами)
+const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col || a.z0 === b.z0);
 function tryPlan(P, seed, kind, ht) {
   const R = RNG(seed), F = P.floors;
   const df = R.int(17, 22), db = R.int(18, 23), cw = 6;
@@ -128,6 +130,15 @@ function tryPlan(P, seed, kind, ht) {
     rooms.push({ type: 'corr', x0: xa, x1: xb, z0: zf, z1: zc });
     if (f === 0) rooms.push({ type: 'hall', x0: hx0, x1: hx0 + 10, z0: 0, z1: zf });
     if (F > 1) rooms.push({ type: 'stairs', x0: sx0, x1: sx0 + 12, z0: zc, z1: D });
+    // продуманность: кухня — рядом со столовой или гостиной, ванная — рядом со спальней, комнаты — не «пеналы», общие комнаты — к саду
+    const by = t => rooms.filter(r => r.type === t), near = (a, b) => planAdj(a, b) || (!a.col && !b.col && a.z0 !== b.z0 && a.x0 < b.x1 - 4 && b.x0 < a.x1 - 4);
+    const some = (as, bs) => as.some(a => bs.some(b => near(a, b)));
+    const kit = by('kitchen'), din = by('dining'), liv = by('living'), beds = by('bed'), baths = by('bath');
+    if (kit.length && !some(kit, din.concat(liv))) pen += 1.2;
+    if (din.length && !some(din, kit)) pen += .8;
+    if (beds.length && baths.length && !some(beds, baths)) pen += .4;
+    if (f === 0 && liv.concat(kit, din).some(r => r.z1 === D)) pen -= .3;
+    for (const r of rooms) if (!['corr', 'hall', 'stairs'].includes(r.type)) { const a = r.x1 - r.x0 - 1, b = r.z1 - r.z0 - 1, ar = Math.max(a / b, b / a); if (ar > 2.1) pen += (ar - 2.1) * .8; }
     floors.push({ rooms, doors: [], wins: [] });
   }
   // зеркалим по X для разнообразия
@@ -148,6 +159,15 @@ function tryPlan(P, seed, kind, ht) {
       const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && R.chance(.6)));
       if (pub && iw >= 9) fl.doors.push({ ax: 'x', x: r.x0 + 2, z, w: iw - 2, h: 13 });
       else { const w = Math.min(5, iw), x = iw >= 9 ? (R.chance(.5) ? r.x0 + 2 : r.x1 - 1 - w) : r.x0 + 1 + ((iw - w) >> 1); fl.doors.push({ ax: 'x', x, z, w, h: 11 }); }
+    }
+  });
+  floors.forEach((fl, f) => {
+    const pub = t => t === 'living' || t === 'dining' || t === 'kitchen'; let suite = false;
+    for (const a of fl.rooms) for (const b of fl.rooms) {
+      if (a === b || a.x1 !== b.x0 || !planAdj(a, b)) continue;
+      const s = a.col ? b : b.col ? a : a;   // по глубине проём — в пределах меньшей из комнат
+      if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && R.chance(.8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: 13 }); a.open = b.open = 1; }   // свободная планировка
+      else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: 5, h: 11 }); suite = true; }   // ванная при спальне
     }
   });
   const hall = floors[0].rooms.find(r => r.type === 'hall');
@@ -208,8 +228,8 @@ function tryPlan(P, seed, kind, ht) {
 function genPlan(P, seed, kind, hint) {
   const type = HTYPES[P.type] ? P.type : HTYPE_IDS[(hint == null ? Math.floor(hash2(seed, kind, 71) * 5) : hint) % 5], T = HTYPES[type];
   let best = null;
-  for (let i = 0; i < 24; i++) { const p = tryPlan(P, seed + i * 7919, kind, type); if (p && (!best || p.pen < best.pen)) best = p; }
-  for (let i = 24; !best && i < 300; i++) best = tryPlan(P, seed + i * 7919, kind, type);
+  for (let i = 0; i < 40; i++) { const p = tryPlan(P, seed + i * 7919, kind, type); if (p && (!best || p.pen < best.pen)) best = p; }
+  for (let i = 40; !best && i < 300; i++) best = tryPlan(P, seed + i * 7919, kind, type);
   const R = RNG(seed ^ 0x9e3779b9);
   best.type = type;
   best.style = STYLES[P.style] ? P.style : T.styles[(kind + (seed & 3)) % T.styles.length];
