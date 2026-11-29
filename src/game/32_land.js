@@ -3,23 +3,23 @@
 // ещё дальше — туман. Участок с домом (плотный World) «вшит» в начало координат.
 const TILE = 64, LOD2 = 256, LW = 160, LH = 128;
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
     this.pal = [null]; this.palKey = new Map();
-    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536);
-    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
-    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536);
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id]; };
     if (pal) for (const p of pal) this.bid(p[0], p[1]);     // палитра из сохранения — в том же порядке
     const b = (m, c) => this.bid(m, c);
     this.B = {
       stone: b(MAT.stone, '#7d7a76'), dirt: b(MAT.dirt, '#7a5a3c'), grass: b(MAT.grass, '#62b046'), fgrass: b(MAT.grass, '#4b9238'), rock: b(MAT.stone, '#8f8b85'), snow: b(MAT.plain, '#f2f5f9'),
       sand: b(MAT.sand, '#e0d0a0'), water: b(MAT.water, '#3fa9d8'), asph: b(MAT.concrete, '#4b4d52'), walk: b(MAT.tile, '#c9c4b8'), line: b(MAT.plain, '#f1eee2'), curb: b(MAT.concrete, '#8c8c88'),
       bark: b(MAT.wood, '#5a3d28'), bark2: b(MAT.wood, '#e6e2d6'), leaf: [b(MAT.leaves, '#3f8a3a'), b(MAT.leaves, '#4f9a3c'), b(MAT.leaves, '#2f6b3a'), b(MAT.leaves, '#6bb04a'), b(MAT.leaves, '#f4a6c8')],
-      flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.plain, c)), stem: b(MAT.leaves, '#3f8f3a'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
+      flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.petal, c)), stem: b(MAT.leaves, '#3f8f3a'), tuft: b(MAT.leaves, '#57a03e'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
       metal: b(MAT.metal, '#3a3a40'), glow: b(MAT.glow, '#ffe9a8'), wall: b(MAT.plain, '#e9e2d2'), roof: b(MAT.roof, '#6d4038'),
       // природные зоны
       tgrass: b(MAT.grass, '#3fa83c'), agrass: b(MAT.grass, '#9aa843'), pgrass: b(MAT.grass, '#86c765'), sgrass: b(MAT.grass, '#b3a94a'), wgrass: b(MAT.grass, '#4f7a3c'), myc: b(MAT.grass, '#8f6aa0'),
@@ -294,8 +294,8 @@ class Land {
       if (_fl[q]) continue;
       if (h < WL) { if (bi === 7 && !_pl[q] && r < .03) put(x, WL - 1, z, B.wleaf[1]); continue; }      // кувшинки
       if (h < WL + 2) { if (bi === 7 && r < .12) for (let y = 0; y < 2 + (r * 100 & 1); y++) put(x, h + y, z, B.stem, true); continue; }   // камыши
-      if (s === B.grass || s === B.tgrass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < (s === B.tgrass ? .05 : .02)) put(x, h, z, B.stem, true); }
-      else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
+      if (s === B.grass || s === B.tgrass) { if (r < .014) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .075) { const tf = r < .045 ? B.tuft : B.stem; put(x, h, z, tf, true); if (r < .026) put(x, h + 1, z, tf, true); } }
+      else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < (s === B.myc ? .012 : .04)) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
       else if (s === B.rock && r < .0018) { const rr = 2 + Math.floor(hash2(x, z, 9) * 4); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.stone, true); }
       else if (s === B.sand && bi === 2) { if (r < .004) put(x, h, z, B.dry, true); else if (r < .0052) { const rr = 1 + Math.floor(hash2(x, z, 9) * 3); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.sstone, true); } }
       else if (s === B.sgrass) { if (r < .03) put(x, h, z, B.dry2, true); }
@@ -329,20 +329,20 @@ class Land {
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
       if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) return;
     }
-    // копия чанка с каймой в 1 клетку из соседей → обычный жадный мешер
+    // копия чанка с каймой из соседей (1 клетка по бокам и сверху, 3 снизу — чтобы видеть опору под стеблями) → обычный жадный мешер
     const P = _pad, y0 = cy * 16, bed = this.B.stone;
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
-      for (let py = 0; py < 18; py++) {
-        const wy = y0 - 1 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
+      for (let py = 0; py < 20; py++) {
+        const wy = y0 - 3 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
         if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
     }
     _qo.n = 0; _qt.n = 0;
-    greedyQuads(P, 18, 18, 18, 1, 1, 1, 17, 17, 17, tr, _qo, _qt);
+    greedyQuads(P, 18, 20, 18, 1, 3, 1, 17, 19, 17, tr, _qo, _qt, this.soft);
     if (!_qo.n && !_qt.n) return;
-    const ax = (cx & 1) * 16 - 1, ay = y0 - 1, az = (cz & 1) * 16 - 1;
+    const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
     for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
     const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);

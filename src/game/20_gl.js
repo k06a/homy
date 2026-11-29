@@ -29,6 +29,8 @@ layout(location=0) in vec4 aPos;
 layout(location=1) in vec4 aCol;
 layout(location=2) in vec4 aMisc;
 uniform mat4 uVP, uModel;
+uniform vec4 uWind;
+uniform vec2 uWindP;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
 out vec3 vPos, vWorld, vCol;
@@ -43,7 +45,17 @@ void main(){
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vAO = aCol.a;
   vec4 w = uModel * vec4(aPos.xyz, 1.0);
-  vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;   // блоки и запечённая мебель — узор в мировых координатах (непрерывен между группами) vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
+  // блоки и запечённая мебель — узор в мировых координатах (непрерывен между группами)
+  vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
+  vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
+  // ветер: листва, стебли и цветы (байт wind = 2..5) клонятся по ветру; свет и узор считаются по исходному положению
+  if (aMisc.w > 2.5 && uWind.z > 0.) {
+    float wf = (aMisc.w - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
+    float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // длинная волна качает дерево целиком, короткая бежит рябью
+    float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // высокие кроны качает сильнее
+    w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
+    w.y -= lean*lean*.35;
+  }
   gl_Position = uVP * w;
 }`;
 
@@ -58,18 +70,20 @@ uniform vec4 uTint, uGrid;
 uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay;
+uniform vec4 uWind;
+uniform vec2 uWindP;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
   if (vWorld.y > uClipY) discard;
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
-  if (vRot > .5) { t = t.zyx; an = an.zyx; } // мебель в батче, повёрнутая на 90°: узор материала считаем в осях самой модели
+  if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // мебель в батче, повёрнутая на 90°: узор материала считаем в осях самой модели
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
   vec3 c = vCol; float al = 1., em = 0.;
   float n1 = h3(t);
-  if (m == 0) c *= .97 + .06*n1;
+  if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // кирпич
     float row = floor(ab.y/2.), xx = ab.x + mod(row,2.)*2.;
     c *= .8 + .3*h3(vec3(floor(xx/4.), row, 3.));
@@ -84,7 +98,14 @@ void main(){
   } else if (m == 4) { // трава (сбоку — земля с зелёной кромкой)
     float ty = mod(t.y,4.);
     if (an.y < .5 && ty < 3. - step(.6, h3(vec3(ab.x, 7., floor(t.y/4.))))) c = vec3(.43,.31,.2)*(.85 + .3*n1);
-    else { c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16; }
+    else {
+      c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16;
+      if (an.y > .5) { // по траве бегут волны ветра: светлые и тёмные полосы
+        vec2 q = floor(vWorld.xz*2.)*.5; float d = dot(q, uWind.xy), s = dot(q, vec2(-uWind.y, uWind.x));
+        float g = .6*sin(d*.13 - uWindP.y + s*.05) + .4*sin(d*.31 - uWindP.y*1.7 + 2.*sin(s*.09));
+        c *= 1. + .1*min(uWind.z, 1.4)*floor(g*2. + .5)*.5;
+      }
+    }
   } else if (m == 5) { c *= .78 + .3*h3(floor(t/2.)); c *= .95 + .1*n1; }
   else if (m == 6) c *= .92 + .12*n1;
   else if (m == 7) { c *= .94 + .05*n1; if (mod(ab.x + ab.y, 7.) < 1.) c *= 1.14; }
@@ -101,7 +122,7 @@ void main(){
     if (mod(xx,4.) < .5) c *= .82; if (mod(ab.y,3.) < .5) c *= .85;
   } else if (m == 12) { c *= .82 + .3*n1; c *= .92 + .16*h3(floor(t/3.)); }
   else if (m == 13) { c *= .94 + .1*n1; if (h3(t + 11.) > .95) c *= .8; }
-  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; }
+  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; if (vRot > 1.5) c *= 1. + .09*min(uWind.z, 1.4)*sin(uWind.w*(4. + 3.*n1) + n1*40.); }   // листва мерцает на ветру
   else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
   else if (m == 16) { c *= .96 + .05*n1; float vv = abs(fract((ab.x + ab.y*.6 + h3(floor(t/4.))*3.)/9.) - .5); if (vv < .06) c *= .82; }
   else if (m == 17) c *= .93 + .08*h3(floor(t/2.));
@@ -150,7 +171,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, uDay, uFogA;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, uDay, uFogA; uniform vec2 uCl;
 out vec4 o;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
@@ -161,7 +182,7 @@ void main(){
   vec3 c = mix(hor, top, pow(clamp(d.y, 0., 1.), .55));
   if (d.y < 0.) c = mix(hor, vec3(.56,.74,.9), clamp(-d.y*2.5, 0., 1.));
   if (d.y > .02) {
-    vec2 cp = floor(d.xz/(d.y + .1)*14. + vec2(uTime*.25, 0.));
+    vec2 cp = floor(d.xz/(d.y + .1)*14. + uCl);
     float n = vn(cp/7.)*.65 + vn(cp/2.5)*.35;
     if (n > .6) c = mix(c, vec3(1.), .9*smoothstep(.02, .2, d.y));
   }
@@ -327,7 +348,7 @@ const Render = {
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.f);
     gl.uniform3f(u.uR, cam.r[0] * t * cam.aspect, 0, cam.r[2] * t * cam.aspect); gl.uniform3f(u.uU, cam.u[0] * t, cam.u[1] * t, cam.u[2] * t);
-    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day);
+    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
     gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
@@ -335,6 +356,7 @@ const Render = {
   main(cam, o) {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
+    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
     if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // туман войны: днём белый, ночью чёрный
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);

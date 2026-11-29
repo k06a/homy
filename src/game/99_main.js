@@ -88,6 +88,7 @@ let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0;
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   Lib.pump(6);
+  Wind.tick(dt);
   Render.frame(t / 1000, dt);
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
   // счётчик кадров (виден в меню ☰)
@@ -101,7 +102,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, News, NOTES, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, News, NOTES, Wind, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

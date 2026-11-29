@@ -155,7 +155,7 @@ const Walk = {
     const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙';
   },
   exit() {
-    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel();
+    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -273,6 +273,7 @@ const Walk = {
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
       case 'm-px-': case 'm-px+': Render.pixel = clamp(Render.pixel + (a.endsWith('+') ? 60 : -60), 180, 720); store.set('pixel', Render.pixel); this.menu(1); break;
+      case 'm-wind-': case 'm-wind+': Wind.lvl = clamp(Wind.lvl + (a.endsWith('+') ? 1 : -1), 0, 3); store.set('wind', Wind.lvl); this.menu(1); break;
       case 'm-sp-': case 'm-sp+': this.spd = clamp(+(this.spd + (a.endsWith('+') ? .25 : -.25)).toFixed(2), .5, 3); store.set('spd', this.spd); this.menu(1); break;
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
       case 'm-wild': { const o = this.w.opt, on = o.pets == null || o.pets > 1; o.pets = on ? 1 : 2; if (on) Fauna.list = Fauna.list.filter(c => c.own); Save.touch(); this.menu(1); break; }
@@ -285,7 +286,7 @@ const Walk = {
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
     m.innerHTML = (this.w.inf ? row('🌫️', tr('Туман войны', 'Fog of war'), Math.round(this.w.fogR / 5) + tr(' м', ' m'), 'm-fog') : '') + row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
-      row('🏃', tr('Скорость', 'Speed'), '×' + this.spd, 'm-sp') +
+      row('🏃', tr('Скорость', 'Speed'), '×' + this.spd, 'm-sp') + row('🍃', tr('Ветер', 'Wind'), WIND_NAMES[Wind.lvl], 'm-wind') +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button></div>` +
       (this.w.inf ? `<div class="mrow"><button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие животные: есть', '🦌 Wildlife: on') : tr('🚫 Дикие животные: нет', '🚫 Wildlife: off')}</button></div>` : '') +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
@@ -416,6 +417,7 @@ const Walk = {
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
     Fauna.update(dt, p);
+    { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // в доме ветер слышен глуше
     Save.tick();
   },
   // луч из точки экрана → попадание в блок / мебель / «плоский» предмет

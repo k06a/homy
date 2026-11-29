@@ -390,7 +390,7 @@ function buildHouse(plan, P) {
       if (ht === 'villa' && wn.w >= 10) for (let y = y0; y <= y1; y++) at(wn.w >> 1, y, 0, trim);
       if (shut && wn.w <= 12 && wn.h <= 8 && wn.h > 3) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // ставни
       if ((ht === 'cottage' || ht === 'chalet') && P.flowers && onX && wn.sill >= 3 && wn.h > 3 && (f === 0 || ht === 'chalet')) {   // ящики с цветами под окнами
-        for (let a = 0; a < wn.w; a++) { at(a, y0 - 1, out, boxId); const r = R(); if (r < .8) at(a, y0, out, r < .5 ? B(MAT.plain, R.pick(fcols)) : stemId); }
+        for (let a = 0; a < wn.w; a++) { at(a, y0 - 1, out, boxId); const r = R(); if (r < .8) at(a, y0, out, r < .5 ? B(MAT.petal, R.pick(fcols)) : stemId); }
       }
     }
     // лестница (два марша с площадкой)
@@ -526,7 +526,7 @@ function buildHouse(plan, P) {
     const soil = B(MAT.dirt, '#5a4030');
     const bed = (x0, z0, x1, z1) => {
       if (x1 - x0 < 2) return; w.fill(x0, GY - 1, z0, x1, GY - 1, z1, soil);
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = R(); if (r < .5) { w.put(x, GY, z, stemId); if (r < .32) w.put(x, GY + 1, z, B(MAT.plain, R.pick(fcols))); } }
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = R(); if (r < .5) { w.put(x, GY, z, stemId); if (r < .32) w.put(x, GY + 1, z, B(MAT.petal, R.pick(fcols))); } }
       mark(x0 - 1, z0 - 1, x1 + 1, z1 + 1);
     };
     if (ht !== 'japan' && ht !== 'castle') { bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8, oz - 4, ox + W - 1, oz - 2); }

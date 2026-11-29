@@ -8,6 +8,7 @@ class World {
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
     this.transp = new Uint8Array(65536); // 1 — стекло, 2 — вода (не твёрдая)
+    this.soft = new Uint8Array(65536);   // 2 — листва и лепестки (качаются на ветру)
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
@@ -17,8 +18,8 @@ class World {
     this.fb = new Map(); this.fdirty = new Set();   // батчи статичной мебели по тем же группам
     this.occ = null; this.insts = [];
     this.ltDirty = true; this.lv = null;
-    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
-    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id]; };
   }
   // id блока по материалу и цвету (палитра растёт по мере надобности)
   bid(mat, hex) {
@@ -26,7 +27,7 @@ class World {
     if (!id) {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
-      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal ? 2 : 0;
     }
     return id;
   }
@@ -62,7 +63,7 @@ class World {
     // быстрый пропуск пустых чанков
     let any = false; const b = this.blk, sx = this.sx, sz = this.sz;
     scan: for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const o = (y * sz + z) * sx; for (let x = x0; x < x1; x++) if (b[o + x]) { any = true; break scan; } }
-    if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt);
+    if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt, this.soft);
     const n = _qo.n + _qt.n;
     this.gdirty.add(Math.floor(cz / GS) * this.ngx + Math.floor(cx / GS));
     if (!n) { this.chunks[ci] = null; return 0; }

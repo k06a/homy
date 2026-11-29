@@ -223,8 +223,8 @@ body.clean #ver,body.clean #upd{display:none!important}
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":32,"t":1795964351367};
-const NOTES=[[32,["Стартовый экран: ползунок перебирает 12 вариантов дома и участка, 🎲 перемешивает настройки, «Заселиться» ведёт прямо в дом (экран с четырьмя домами убран)","Кнопка обновления с кратким списком изменений (RU/EN) и «Что нового» после обновления","Меню ☰: скорость ходьбы, авто-смена дня и ночи, дикие животные вкл/выкл"],["Start screen: a slider browses 12 variants of the house and lot, 🎲 shuffles the options, “Move in” goes straight into the house (the four-house screen is gone)","Update button with short release notes (RU/EN) and a “What’s new” card after updating","☰ menu: walking speed, automatic day/night cycle, wildlife on/off"]],[31,["Продуманные планировки: кухня рядом со столовой и гостиной, арки, ванная при спальне","Мебель учитывает окна и двери: шкафы не закрывают окна, стол и мойка — у окна, диван смотрит на ТВ, кресла под 45°","Единая цветовая гамма мебели на весь дом, дорожки и бра в коридорах"],["Smarter layouts: kitchen next to dining and living rooms, open-plan arches, ensuite bathrooms","Furniture respects windows and doors: wardrobes off windows, desk and sink at windows, sofa faces the TV, armchairs at 45°","One colour scheme per house, runners and sconces in hallways"]],[30,["Живые животные — 28 видов: питомцы, домашние, дикие, птицы и рыбы; ходят, прыгают, летают и плавают","Кошка и собака живут дома, дикие звери появляются по природным зонам","Зверя можно поселить из каталога 🐾, погладить тапом, отпустить в режиме ⛏️"],["Living animals — 28 species: pets, farm and wild animals, birds and fish that walk, hop, fly and swim","A cat and a dog live at home, wildlife depends on the biome","Adopt animals from the 🐾 catalog tab, tap to pet, release in ⛏️ mode"]],[29,["Место дома: улица, у реки с мостиком, у озера или моря с пирсом, у скалы с водопадом, в лесу","9 природных зон: луга, снега, пустыня, тропики, осень, сакура, саванна, болото, грибной лес","Новые настройки: размер комнат, соседи, природа; задняя калитка"],["House location: street, river with a bridge, lake or sea with a pier, cliff with a waterfall, forest","9 biomes: meadows, snow, desert, tropics, autumn, sakura, savanna, swamp, mushroom forest","New options: room size, neighbours, nature; a back gate"]],[28,["5 типов домов: коттедж, вилла, шале, замок, минка — со своими окнами, крышами и деталями","Величественные деревья на участке"],["5 house types: cottage, villa, chalet, castle, minka — each with its own windows, roofs and details","Majestic trees on the lot"]],[27,["Прыжок работает на бегу: кнопки панели реагируют на второй палец"],["Jumping works while running: toolbar buttons respond to a second finger"]]];
+const BUILD={"n":33,"t":1795964842131};
+const NOTES=[[33,["Ветер: переменный, с порывами и затишьями — качает кроны, траву и цветы, по лугам бегут волны, быстрее плывут облака, слышен шум","Меню ☰: сила ветра","Больше высокой травы на лугах; грани снова освещаются солнцем с нужной стороны"],["Wind: variable, with gusts and lulls — it sways tree crowns, grass and flowers, sends waves across meadows, drives the clouds and can be heard","☰ menu: wind strength","More tall grass in meadows; faces are lit by the sun from the right side again"]],[32,["Стартовый экран: ползунок перебирает 12 вариантов дома и участка, 🎲 перемешивает настройки, «Заселиться» ведёт прямо в дом (экран с четырьмя домами убран)","Кнопка обновления с кратким списком изменений (RU/EN) и «Что нового» после обновления","Меню ☰: скорость ходьбы, авто-смена дня и ночи, дикие животные вкл/выкл"],["Start screen: a slider browses 12 variants of the house and lot, 🎲 shuffles the options, “Move in” goes straight into the house (the four-house screen is gone)","Update button with short release notes (RU/EN) and a “What’s new” card after updating","☰ menu: walking speed, automatic day/night cycle, wildlife on/off"]],[31,["Продуманные планировки: кухня рядом со столовой и гостиной, арки, ванная при спальне","Мебель учитывает окна и двери: шкафы не закрывают окна, стол и мойка — у окна, диван смотрит на ТВ, кресла под 45°","Единая цветовая гамма мебели на весь дом, дорожки и бра в коридорах"],["Smarter layouts: kitchen next to dining and living rooms, open-plan arches, ensuite bathrooms","Furniture respects windows and doors: wardrobes off windows, desk and sink at windows, sofa faces the TV, armchairs at 45°","One colour scheme per house, runners and sconces in hallways"]],[30,["Живые животные — 28 видов: питомцы, домашние, дикие, птицы и рыбы; ходят, прыгают, летают и плавают","Кошка и собака живут дома, дикие звери появляются по природным зонам","Зверя можно поселить из каталога 🐾, погладить тапом, отпустить в режиме ⛏️"],["Living animals — 28 species: pets, farm and wild animals, birds and fish that walk, hop, fly and swim","A cat and a dog live at home, wildlife depends on the biome","Adopt animals from the 🐾 catalog tab, tap to pet, release in ⛏️ mode"]],[29,["Место дома: улица, у реки с мостиком, у озера или моря с пирсом, у скалы с водопадом, в лесу","9 природных зон: луга, снега, пустыня, тропики, осень, сакура, саванна, болото, грибной лес","Новые настройки: размер комнат, соседи, природа; задняя калитка"],["House location: street, river with a bridge, lake or sea with a pier, cliff with a waterfall, forest","9 biomes: meadows, snow, desert, tropics, autumn, sakura, savanna, swamp, mushroom forest","New options: room size, neighbours, nature; a back gate"]],[28,["5 типов домов: коттедж, вилла, шале, замок, минка — со своими окнами, крышами и деталями","Величественные деревья на участке"],["5 house types: cottage, villa, chalet, castle, minka — each with its own windows, roofs and details","Majestic trees on the lot"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1372,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1196,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",612,"Pig"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["swan","Лебедь","animal","🦢",472,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",572,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",576,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"]];
 
 // ---- 00_util.js ----
@@ -401,14 +401,14 @@ function b64bytes(s) { const b = atob(s), n = b.length, u = new Uint8Array(n); f
 // ---------- материалы (общие для блоков дома и слотов мебели; id используются в шейдере и в сборке ресурсов) ----------
 const MAT = {
   plain: 0, brick: 1, wood: 2, tile: 3, grass: 4, stone: 5, concrete: 6, metal: 7, glass: 8, water: 9, fabric: 10, roof: 11,
-  dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22,
+  dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22, petal: 23,
 };
 // материалы, доступные игроку в редакторе: [id, эмодзи, подпись ru, подпись en]
 const MAT_UI = [
   [0, '⬜', 'Краска', 'Paint'], [2, '🪵', 'Дерево', 'Wood'], [19, '🏚️', 'Вагонка', 'Siding'], [1, '🧱', 'Кирпич', 'Brick'], [3, '🔲', 'Плитка', 'Tile'], [22, '🏁', 'Шашечки', 'Checker'],
   [5, '🪨', 'Камень', 'Stone'], [6, '🌫️', 'Бетон', 'Concrete'], [16, '🏛️', 'Мрамор', 'Marble'], [7, '🔩', 'Металл', 'Metal'], [10, '🧵', 'Ткань', 'Fabric'], [17, '🛋️', 'Кожа', 'Leather'],
   [8, '🪟', 'Стекло', 'Glass'], [15, '💡', 'Свет', 'Light'], [11, '🏠', 'Черепица', 'Roof tiles'], [4, '🌱', 'Трава', 'Grass'], [14, '🍃', 'Листва', 'Leaves'], [12, '🟫', 'Земля', 'Dirt'],
-  [13, '🏖️', 'Песок', 'Sand'], [9, '💧', 'Вода', 'Water'], [20, '📚', 'Книги', 'Books'],
+  [13, '🏖️', 'Песок', 'Sand'], [9, '💧', 'Вода', 'Water'], [20, '📚', 'Книги', 'Books'], [23, '🌸', 'Лепестки', 'Petals'],
 ];
 // в игре оставляем подпись на выбранном языке (сборка ресурсов тоже читает этот файл — там LI не определён)
 if (typeof LI !== 'undefined' && LI) for (const u of MAT_UI) u[2] = u[3];
@@ -426,8 +426,11 @@ class QuadBuf {
   }
 }
 let _mask = new Int32Array(64 * 64);
-function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt) {
-  const dims = [sx, sy, sz], lo = [x0, y0, z0], hi = [x1, y1, z1], strides = [1, sx * sz, sx], p = [0, 0, 0];
+// soft[id] ≠ 0 — листва и лепестки: их качает ветер, поэтому соседние блоки не прячут грани за ними (иначе при качании видны дыры).
+// Для таких блоков считаем уровень 0..3: сколько мягких блоков между этим и твёрдой опорой под ним (3 — висит в воздухе, как крона):
+// стебель качается верхушкой, а не скользит по земле.
+function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, soft) {
+  const sY = sx * sz, dims = [sx, sy, sz], lo = [x0, y0, z0], hi = [x1, y1, z1], strides = [1, sx * sz, sx], p = [0, 0, 0];
   for (let a = 0; a < 3; a++) {
     const u = (a + 1) % 3, v = (a + 2) % 3, nu = hi[u] - lo[u], nv = hi[v] - lo[v];
     const sa = strides[a], su = strides[u], sv = strides[v], du = dims[u], dv = dims[v];
@@ -445,7 +448,7 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt) {
             let m = 0;
             if (id) {
               const nb = lnIn ? data[idx + nrm * sa] : 0, tA = transp[id];
-              if (!nb || (!tA && transp[nb])) {
+              if (!nb || (!tA && transp[nb]) || (soft && soft[nb] && !soft[id])) {
                 let ao4 = 255;
                 if (!tA && lnIn) {
                   const b = idx + nrm * sa;
@@ -465,7 +468,9 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt) {
                   const a11 = n_p0 && n_0p ? 0 : 3 - n_p0 - n_0p - n_pp;
                   ao4 = a00 | a10 << 2 | a01 << 4 | a11 << 6;
                 }
-                m = id | ao4 << 16 | 1 << 24; any = true;
+                let lv = 0;
+                if (soft && soft[id]) { const yy = a === 1 ? l : u === 1 ? cu : cv; lv = 3; for (let k = 1; k <= 3 && yy - k >= 0; k++) { const bb = data[idx - k * sY]; if (!bb || transp[bb] === 2) break; if (!soft[bb]) { lv = k - 1; break; } } }
+                m = id | ao4 << 16 | 1 << 24 | lv << 25; any = true;
               }
             }
             mask[i + j * nu] = m;
@@ -484,7 +489,7 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt) {
           for (let b = 0; b < h; b++) for (let k = 0; k < w; k++) mask[i + k + (j + b) * nu] = 0;
           p[a] = l; p[u] = lo[u] + i; p[v] = lo[v] + j;
           const id = m & 0xffff;
-          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, ao4);
+          (transp[id] ? qt : qo).push(p[0], p[1], p[2], dir, w, h, id, (m >>> 16) & 0x7ff);   // ao + признак «из мешера» + уровень
           i += w;
         }
       }
@@ -492,12 +497,13 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt) {
   }
 }
 
-// Квады → вершины (16 байт: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,_). fill(id, u8, o) пишет байты o+8..o+10 (цвет), o+13 (мат), o+14 (слот)
+// Квады → вершины (16 байт: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,wind). fill(id, u8, o) пишет байты o+8..o+10 (цвет), o+13 (мат), o+14 (слот)
+// и для «мягких» блоков o+15 = 2; здесь это превращается в 2..5 — вес качания вершины (2 — закреплена, 5 — свободна). 0 и 1 в этом байте — мебель.
 const AO_LIGHT = [150, 190, 225, 255];
 function quadsToVerts(q, scale, fill, i16, u8, vbase) {
   const a = q.a, c = [0, 0, 0], ord = [0, 0, 0, 0];
   for (let k = 0; k < q.n; k++) {
-    const o = k * 8, dir = a[o + 3], ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3, w = a[o + 4], h = a[o + 5], id = a[o + 6], ao4 = a[o + 7];
+    const o = k * 8, dir = a[o + 3], ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3, w = a[o + 4], h = a[o + 5], id = a[o + 6], aoi = a[o + 7], ao4 = aoi & 255, lv = aoi & 256 ? aoi >> 9 & 3 : 3;
     const a00 = ao4 & 3, a10 = ao4 >> 2 & 3, a01 = ao4 >> 4 & 3, a11 = ao4 >> 6 & 3;
     // порядок углов: c0(0,0) c1(w,0) c2(w,h) c3(0,h); для отрицательной грани — обратный обход
     if (side) { ord[0] = 0; ord[1] = 3; ord[2] = 2; ord[3] = 1; } else { ord[0] = 0; ord[1] = 1; ord[2] = 2; ord[3] = 3; }
@@ -510,9 +516,9 @@ function quadsToVerts(q, scale, fill, i16, u8, vbase) {
       if (cn >= 2) c[v] += h;
       const s = vo * 8, b = vo * 16;
       i16[s] = c[0] * scale; i16[s + 1] = c[1] * scale; i16[s + 2] = c[2] * scale; i16[s + 3] = 0;
-      fill(id, u8, b);
+      u8[b + 15] = 0; fill(id, u8, b);
       u8[b + 11] = AO_LIGHT[cn === 0 ? a00 : cn === 1 ? a10 : cn === 2 ? a11 : a01];
-      u8[b + 12] = dir; u8[b + 15] = 0;
+      u8[b + 12] = dir; if (u8[b + 15] === 2) { const e = lv + c[1] - a[o + 1]; u8[b + 15] = 2 + (e > 3 ? 3 : e); }
     }
   }
 }
@@ -537,6 +543,20 @@ const Sfx = {
     for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
     s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  },
+  // шум ветра: зацикленный шум через полосовой фильтр; громкость и тон следуют за силой ветра (в доме — тише)
+  wind(s, indoor) {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    if (!this.wn) {
+      const n = c.sampleRate * 3, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0); let v = 0;
+      for (let i = 0; i < n; i++) { v = v * .97 + (Math.random() * 2 - 1) * .2; a[i] = v; }
+      for (let i = 0; i < 2048; i++) { const k = i / 2048; a[i] = a[i] * k + a[n - 2048 + i] * (1 - k); }   // стык без щелчка
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; src.loopEnd = (n - 2048) / c.sampleRate;
+      f.type = 'bandpass'; f.Q.value = .6; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+      this.wn = { f, g };
+    }
+    const t = c.currentTime, k = this.on ? Math.min(1.5, s) : 0;
+    this.wn.g.gain.setTargetAtTime(k * k * (indoor ? .05 : .2), t, .25); this.wn.f.frequency.setTargetAtTime(260 + 420 * k, t, .3);
   },
   // голоса зверей — короткие синтезированные звуки
   animal(id) {
@@ -596,6 +616,8 @@ layout(location=0) in vec4 aPos;
 layout(location=1) in vec4 aCol;
 layout(location=2) in vec4 aMisc;
 uniform mat4 uVP, uModel;
+uniform vec4 uWind;
+uniform vec2 uWindP;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
 out vec3 vPos, vWorld, vCol;
@@ -610,7 +632,17 @@ void main(){
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vAO = aCol.a;
   vec4 w = uModel * vec4(aPos.xyz, 1.0);
-  vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;   // блоки и запечённая мебель — узор в мировых координатах (непрерывен между группами) vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
+  // блоки и запечённая мебель — узор в мировых координатах (непрерывен между группами)
+  vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
+  vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
+  // ветер: листва, стебли и цветы (байт wind = 2..5) клонятся по ветру; свет и узор считаются по исходному положению
+  if (aMisc.w > 2.5 && uWind.z > 0.) {
+    float wf = (aMisc.w - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
+    float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // длинная волна качает дерево целиком, короткая бежит рябью
+    float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // высокие кроны качает сильнее
+    w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
+    w.y -= lean*lean*.35;
+  }
   gl_Position = uVP * w;
 }`;
 
@@ -625,18 +657,20 @@ uniform vec4 uTint, uGrid;
 uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay;
+uniform vec4 uWind;
+uniform vec2 uWindP;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
   if (vWorld.y > uClipY) discard;
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
-  if (vRot > .5) { t = t.zyx; an = an.zyx; } // мебель в батче, повёрнутая на 90°: узор материала считаем в осях самой модели
+  if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // мебель в батче, повёрнутая на 90°: узор материала считаем в осях самой модели
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
   vec3 c = vCol; float al = 1., em = 0.;
   float n1 = h3(t);
-  if (m == 0) c *= .97 + .06*n1;
+  if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // кирпич
     float row = floor(ab.y/2.), xx = ab.x + mod(row,2.)*2.;
     c *= .8 + .3*h3(vec3(floor(xx/4.), row, 3.));
@@ -651,7 +685,14 @@ void main(){
   } else if (m == 4) { // трава (сбоку — земля с зелёной кромкой)
     float ty = mod(t.y,4.);
     if (an.y < .5 && ty < 3. - step(.6, h3(vec3(ab.x, 7., floor(t.y/4.))))) c = vec3(.43,.31,.2)*(.85 + .3*n1);
-    else { c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16; }
+    else {
+      c *= .84 + .32*n1; if (h3(t*1.7 + 3.) > .88) c *= 1.16;
+      if (an.y > .5) { // по траве бегут волны ветра: светлые и тёмные полосы
+        vec2 q = floor(vWorld.xz*2.)*.5; float d = dot(q, uWind.xy), s = dot(q, vec2(-uWind.y, uWind.x));
+        float g = .6*sin(d*.13 - uWindP.y + s*.05) + .4*sin(d*.31 - uWindP.y*1.7 + 2.*sin(s*.09));
+        c *= 1. + .1*min(uWind.z, 1.4)*floor(g*2. + .5)*.5;
+      }
+    }
   } else if (m == 5) { c *= .78 + .3*h3(floor(t/2.)); c *= .95 + .1*n1; }
   else if (m == 6) c *= .92 + .12*n1;
   else if (m == 7) { c *= .94 + .05*n1; if (mod(ab.x + ab.y, 7.) < 1.) c *= 1.14; }
@@ -668,7 +709,7 @@ void main(){
     if (mod(xx,4.) < .5) c *= .82; if (mod(ab.y,3.) < .5) c *= .85;
   } else if (m == 12) { c *= .82 + .3*n1; c *= .92 + .16*h3(floor(t/3.)); }
   else if (m == 13) { c *= .94 + .1*n1; if (h3(t + 11.) > .95) c *= .8; }
-  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; }
+  else if (m == 14) { c *= .72 + .5*n1; if (h3(t + 5.) > .86) c *= .62; if (h3(t + 9.) > .93) c *= 1.3; if (vRot > 1.5) c *= 1. + .09*min(uWind.z, 1.4)*sin(uWind.w*(4. + 3.*n1) + n1*40.); }   // листва мерцает на ветру
   else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
   else if (m == 16) { c *= .96 + .05*n1; float vv = abs(fract((ab.x + ab.y*.6 + h3(floor(t/4.))*3.)/9.) - .5); if (vv < .06) c *= .82; }
   else if (m == 17) c *= .93 + .08*h3(floor(t/2.));
@@ -717,7 +758,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, uDay, uFogA;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, uDay, uFogA; uniform vec2 uCl;
 out vec4 o;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
@@ -728,7 +769,7 @@ void main(){
   vec3 c = mix(hor, top, pow(clamp(d.y, 0., 1.), .55));
   if (d.y < 0.) c = mix(hor, vec3(.56,.74,.9), clamp(-d.y*2.5, 0., 1.));
   if (d.y > .02) {
-    vec2 cp = floor(d.xz/(d.y + .1)*14. + vec2(uTime*.25, 0.));
+    vec2 cp = floor(d.xz/(d.y + .1)*14. + uCl);
     float n = vn(cp/7.)*.65 + vn(cp/2.5)*.35;
     if (n > .6) c = mix(c, vec3(1.), .9*smoothstep(.02, .2, d.y));
   }
@@ -894,7 +935,7 @@ const Render = {
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.f);
     gl.uniform3f(u.uR, cam.r[0] * t * cam.aspect, 0, cam.r[2] * t * cam.aspect); gl.uniform3f(u.uU, cam.u[0] * t, cam.u[1] * t, cam.u[2] * t);
-    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day);
+    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
     gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
@@ -902,6 +943,7 @@ const Render = {
   main(cam, o) {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
+    gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
     if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // туман войны: днём белый, ночью чёрный
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
@@ -922,6 +964,32 @@ const Render = {
 };
 
 
+// ---- 22_wind.js ----
+// ---------- ветер: переменный, с порывами, затишьями и плавной сменой направления ----------
+// Сила складывается из медленной «погоды» (минуты), порывов (секунды) и редких шквалов; направление гуляет на десятки градусов.
+// В шейдер уходят направление, сила и две фазы — путь, пройденный длинной и короткой волнами: по ним качаются кроны, стебли и цветы,
+// по траве бегут светлые и тёмные полосы, быстрее плывут облака. Фазы растут тем быстрее, чем сильнее ветер.
+const WIND_NAMES = [tr('нет', 'off'), tr('слабый', 'light'), tr('обычный', 'normal'), tr('сильный', 'strong')];
+const Wind = {
+  lvl: store.get('wind', 2), t: Math.random() * 600, dir0: Math.random() * TAU, dir: 0, s: 0, gust: 0, gustT: 8,
+  u: new Float32Array(4), ph: new Float32Array(2), cl: new Float32Array(2),
+  tick(dt) {
+    this.t += dt; const t = this.t, k = [0, .5, 1, 1.7][this.lvl];
+    const base = .4 + .26 * Math.sin(t * .021 + 1.3) + .17 * Math.sin(t * .057 + 4.1);                                              // «погода»: то тише, то ветренее
+    const gusts = .2 * Math.sin(t * .31 + 2 * Math.sin(t * .13)) + .12 * Math.sin(t * .83 + 1.7) + .06 * Math.sin(t * 2.3 + .5);     // порывы
+    this.gustT -= dt; if (this.gustT <= 0) { this.gustT = 14 + Math.random() * 45; this.gust = .5 + Math.random() * .8; }             // шквал: резко налетает и стихает
+    this.gust *= Math.exp(-dt * .3);
+    const target = clamp((base + gusts) * (1 + this.gust), .04, 1.9) * k;
+    this.s += (target - this.s) * Math.min(1, dt * (target > this.s ? 2.2 : .9));                                                     // налетает быстрее, чем стихает
+    this.dir = this.dir0 + .9 * Math.sin(t * .008 + 2.1) + .35 * Math.sin(t * .031) + .12 * Math.sin(t * .19 + 1);
+    const s = this.s, dx = Math.cos(this.dir), dz = Math.sin(this.dir), W = TAU * 4096;
+    this.ph[0] = (this.ph[0] + dt * (.45 + s * 1.5)) % W; this.ph[1] = (this.ph[1] + dt * (1.1 + s * 3.4)) % W;
+    this.cl[0] += dx * dt * (.1 + s * .45); this.cl[1] += dz * dt * (.1 + s * .45);
+    this.u[0] = dx; this.u[1] = dz; this.u[2] = s; this.u[3] = t % 4096;
+  },
+};
+
+
 // ---- 30_world.js ----
 // ---------- мир из 20-см блоков: сетка, палитра (материал+цвет), чанки ----------
 const CH = 16, GS = 2;   // размер чанка в клетках; чанков в группе отрисовки по x и z
@@ -933,6 +1001,7 @@ class World {
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
     this.transp = new Uint8Array(65536); // 1 — стекло, 2 — вода (не твёрдая)
+    this.soft = new Uint8Array(65536);   // 2 — листва и лепестки (качаются на ветру)
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
@@ -942,8 +1011,8 @@ class World {
     this.fb = new Map(); this.fdirty = new Set();   // батчи статичной мебели по тем же группам
     this.occ = null; this.insts = [];
     this.ltDirty = true; this.lv = null;
-    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
-    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id]; };
   }
   // id блока по материалу и цвету (палитра растёт по мере надобности)
   bid(mat, hex) {
@@ -951,7 +1020,7 @@ class World {
     if (!id) {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
-      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal ? 2 : 0;
     }
     return id;
   }
@@ -987,7 +1056,7 @@ class World {
     // быстрый пропуск пустых чанков
     let any = false; const b = this.blk, sx = this.sx, sz = this.sz;
     scan: for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const o = (y * sz + z) * sx; for (let x = x0; x < x1; x++) if (b[o + x]) { any = true; break scan; } }
-    if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt);
+    if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt, this.soft);
     const n = _qo.n + _qt.n;
     this.gdirty.add(Math.floor(cz / GS) * this.ngx + Math.floor(cx / GS));
     if (!n) { this.chunks[ci] = null; return 0; }
@@ -1262,23 +1331,23 @@ class Terr {
 // ещё дальше — туман. Участок с домом (плотный World) «вшит» в начало координат.
 const TILE = 64, LOD2 = 256, LW = 160, LH = 128;
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 18 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
     this.pal = [null]; this.palKey = new Map();
-    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536);
-    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
-    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; };
+    this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536);
+    const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft;
+    this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id]; };
     if (pal) for (const p of pal) this.bid(p[0], p[1]);     // палитра из сохранения — в том же порядке
     const b = (m, c) => this.bid(m, c);
     this.B = {
       stone: b(MAT.stone, '#7d7a76'), dirt: b(MAT.dirt, '#7a5a3c'), grass: b(MAT.grass, '#62b046'), fgrass: b(MAT.grass, '#4b9238'), rock: b(MAT.stone, '#8f8b85'), snow: b(MAT.plain, '#f2f5f9'),
       sand: b(MAT.sand, '#e0d0a0'), water: b(MAT.water, '#3fa9d8'), asph: b(MAT.concrete, '#4b4d52'), walk: b(MAT.tile, '#c9c4b8'), line: b(MAT.plain, '#f1eee2'), curb: b(MAT.concrete, '#8c8c88'),
       bark: b(MAT.wood, '#5a3d28'), bark2: b(MAT.wood, '#e6e2d6'), leaf: [b(MAT.leaves, '#3f8a3a'), b(MAT.leaves, '#4f9a3c'), b(MAT.leaves, '#2f6b3a'), b(MAT.leaves, '#6bb04a'), b(MAT.leaves, '#f4a6c8')],
-      flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.plain, c)), stem: b(MAT.leaves, '#3f8f3a'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
+      flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.petal, c)), stem: b(MAT.leaves, '#3f8f3a'), tuft: b(MAT.leaves, '#57a03e'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
       metal: b(MAT.metal, '#3a3a40'), glow: b(MAT.glow, '#ffe9a8'), wall: b(MAT.plain, '#e9e2d2'), roof: b(MAT.roof, '#6d4038'),
       // природные зоны
       tgrass: b(MAT.grass, '#3fa83c'), agrass: b(MAT.grass, '#9aa843'), pgrass: b(MAT.grass, '#86c765'), sgrass: b(MAT.grass, '#b3a94a'), wgrass: b(MAT.grass, '#4f7a3c'), myc: b(MAT.grass, '#8f6aa0'),
@@ -1553,8 +1622,8 @@ class Land {
       if (_fl[q]) continue;
       if (h < WL) { if (bi === 7 && !_pl[q] && r < .03) put(x, WL - 1, z, B.wleaf[1]); continue; }      // кувшинки
       if (h < WL + 2) { if (bi === 7 && r < .12) for (let y = 0; y < 2 + (r * 100 & 1); y++) put(x, h + y, z, B.stem, true); continue; }   // камыши
-      if (s === B.grass || s === B.tgrass) { if (r < .012) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < (s === B.tgrass ? .05 : .02)) put(x, h, z, B.stem, true); }
-      else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < .012) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
+      if (s === B.grass || s === B.tgrass) { if (r < .014) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .075) { const tf = r < .045 ? B.tuft : B.stem; put(x, h, z, tf, true); if (r < .026) put(x, h + 1, z, tf, true); } }
+      else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < (s === B.myc ? .012 : .04)) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
       else if (s === B.rock && r < .0018) { const rr = 2 + Math.floor(hash2(x, z, 9) * 4); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.stone, true); }
       else if (s === B.sand && bi === 2) { if (r < .004) put(x, h, z, B.dry, true); else if (r < .0052) { const rr = 1 + Math.floor(hash2(x, z, 9) * 3); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.sstone, true); } }
       else if (s === B.sgrass) { if (r < .03) put(x, h, z, B.dry2, true); }
@@ -1588,20 +1657,20 @@ class Land {
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
       if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) return;
     }
-    // копия чанка с каймой в 1 клетку из соседей → обычный жадный мешер
+    // копия чанка с каймой из соседей (1 клетка по бокам и сверху, 3 снизу — чтобы видеть опору под стеблями) → обычный жадный мешер
     const P = _pad, y0 = cy * 16, bed = this.B.stone;
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
-      for (let py = 0; py < 18; py++) {
-        const wy = y0 - 1 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
+      for (let py = 0; py < 20; py++) {
+        const wy = y0 - 3 + py, src = wy < 0 ? bed : wy >= LSY ? 0 : nc.ch[wy >> 4], ly = (wy & 15) << 8;
         if (typeof src === 'number') { for (let pz = pz0; pz <= pz1; pz++) for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src; }
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
     }
     _qo.n = 0; _qt.n = 0;
-    greedyQuads(P, 18, 18, 18, 1, 1, 1, 17, 17, 17, tr, _qo, _qt);
+    greedyQuads(P, 18, 20, 18, 1, 3, 1, 17, 19, 17, tr, _qo, _qt, this.soft);
     if (!_qo.n && !_qt.n) return;
-    const ax = (cx & 1) * 16 - 1, ay = y0 - 1, az = (cz & 1) * 16 - 1;
+    const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
     for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
     const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
@@ -2281,7 +2350,7 @@ function buildHouse(plan, P) {
       if (ht === 'villa' && wn.w >= 10) for (let y = y0; y <= y1; y++) at(wn.w >> 1, y, 0, trim);
       if (shut && wn.w <= 12 && wn.h <= 8 && wn.h > 3) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // ставни
       if ((ht === 'cottage' || ht === 'chalet') && P.flowers && onX && wn.sill >= 3 && wn.h > 3 && (f === 0 || ht === 'chalet')) {   // ящики с цветами под окнами
-        for (let a = 0; a < wn.w; a++) { at(a, y0 - 1, out, boxId); const r = R(); if (r < .8) at(a, y0, out, r < .5 ? B(MAT.plain, R.pick(fcols)) : stemId); }
+        for (let a = 0; a < wn.w; a++) { at(a, y0 - 1, out, boxId); const r = R(); if (r < .8) at(a, y0, out, r < .5 ? B(MAT.petal, R.pick(fcols)) : stemId); }
       }
     }
     // лестница (два марша с площадкой)
@@ -2417,7 +2486,7 @@ function buildHouse(plan, P) {
     const soil = B(MAT.dirt, '#5a4030');
     const bed = (x0, z0, x1, z1) => {
       if (x1 - x0 < 2) return; w.fill(x0, GY - 1, z0, x1, GY - 1, z1, soil);
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = R(); if (r < .5) { w.put(x, GY, z, stemId); if (r < .32) w.put(x, GY + 1, z, B(MAT.plain, R.pick(fcols))); } }
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = R(); if (r < .5) { w.put(x, GY, z, stemId); if (r < .32) w.put(x, GY + 1, z, B(MAT.petal, R.pick(fcols))); } }
       mark(x0 - 1, z0 - 1, x1 + 1, z1 + 1);
     };
     if (ht !== 'japan' && ht !== 'castle') { bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8, oz - 4, ox + W - 1, oz - 2); }
@@ -3361,7 +3430,7 @@ const Walk = {
     const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙';
   },
   exit() {
-    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel();
+    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -3479,6 +3548,7 @@ const Walk = {
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
       case 'm-px-': case 'm-px+': Render.pixel = clamp(Render.pixel + (a.endsWith('+') ? 60 : -60), 180, 720); store.set('pixel', Render.pixel); this.menu(1); break;
+      case 'm-wind-': case 'm-wind+': Wind.lvl = clamp(Wind.lvl + (a.endsWith('+') ? 1 : -1), 0, 3); store.set('wind', Wind.lvl); this.menu(1); break;
       case 'm-sp-': case 'm-sp+': this.spd = clamp(+(this.spd + (a.endsWith('+') ? .25 : -.25)).toFixed(2), .5, 3); store.set('spd', this.spd); this.menu(1); break;
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
       case 'm-wild': { const o = this.w.opt, on = o.pets == null || o.pets > 1; o.pets = on ? 1 : 2; if (on) Fauna.list = Fauna.list.filter(c => c.own); Save.touch(); this.menu(1); break; }
@@ -3491,7 +3561,7 @@ const Walk = {
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
     m.innerHTML = (this.w.inf ? row('🌫️', tr('Туман войны', 'Fog of war'), Math.round(this.w.fogR / 5) + tr(' м', ' m'), 'm-fog') : '') + row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
-      row('🏃', tr('Скорость', 'Speed'), '×' + this.spd, 'm-sp') +
+      row('🏃', tr('Скорость', 'Speed'), '×' + this.spd, 'm-sp') + row('🍃', tr('Ветер', 'Wind'), WIND_NAMES[Wind.lvl], 'm-wind') +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button></div>` +
       (this.w.inf ? `<div class="mrow"><button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие животные: есть', '🦌 Wildlife: on') : tr('🚫 Дикие животные: нет', '🚫 Wildlife: off')}</button></div>` : '') +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
@@ -3622,6 +3692,7 @@ const Walk = {
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
     Fauna.update(dt, p);
+    { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // в доме ветер слышен глуше
     Save.tick();
   },
   // луч из точки экрана → попадание в блок / мебель / «плоский» предмет
@@ -4475,6 +4546,7 @@ let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0;
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
   Lib.pump(6);
+  Wind.tick(dt);
   Render.frame(t / 1000, dt);
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
   // счётчик кадров (виден в меню ☰)
@@ -4488,7 +4560,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, News, NOTES, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, News, NOTES, Wind, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // сохраняемся, когда вкладку сворачивают; при потере WebGL-контекста (бывает на планшетах) — перезагрузка с автопродолжением
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

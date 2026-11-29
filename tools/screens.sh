@@ -33,7 +33,7 @@ other() {
 }
 W=1180 H=820 DPR=2 shots ipad
 W=1180 H=820 DPR=2 node tools/shot.mjs wait:6000 "$LANGSET" wait:7500 "$HIDE" "S.gen()" wait:2500 "G.Game.play(); 1" wait:6000 "G.Walk.act('clean'); 1" "$ZOO" wait:6000 "shot:$OUT/ipad-9-animals.png"
-W=1180 H=820 DPR=2 other ipad-10-sea villa sea tropic "(()=>{const w=G.Walk.w; S.at(w.lot.sx/2-70,96,w.lot.sz+150,2.55,-0.3,1); return 1})()"
+W=1180 H=820 DPR=2 other ipad-10-sea villa sea tropic "(()=>{const w=G.Walk.w; S.at(w.lot.sx/2-34,82,w.lot.sz+84,2.78,-0.24,1); return 1})()"
 W=1180 H=820 DPR=2 other ipad-11-snow chalet lake snow "(()=>{const w=G.Walk.w; S.at(w.lot.sx/2+60,92,-58,-0.5,-0.3,1); return 1})()"
 W=1180 H=820 DPR=2 other ipad-12-sakura japan cliff sakura "(()=>{const w=G.Walk.w; S.at(w.lot.sx/2-52,88,-52,0.55,-0.22,1); return 1})()"
 W=852 H=393 DPR=3 shots iphone

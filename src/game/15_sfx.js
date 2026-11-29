@@ -17,6 +17,20 @@ const Sfx = {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
     s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
   },
+  // шум ветра: зацикленный шум через полосовой фильтр; громкость и тон следуют за силой ветра (в доме — тише)
+  wind(s, indoor) {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    if (!this.wn) {
+      const n = c.sampleRate * 3, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0); let v = 0;
+      for (let i = 0; i < n; i++) { v = v * .97 + (Math.random() * 2 - 1) * .2; a[i] = v; }
+      for (let i = 0; i < 2048; i++) { const k = i / 2048; a[i] = a[i] * k + a[n - 2048 + i] * (1 - k); }   // стык без щелчка
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; src.loopEnd = (n - 2048) / c.sampleRate;
+      f.type = 'bandpass'; f.Q.value = .6; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+      this.wn = { f, g };
+    }
+    const t = c.currentTime, k = this.on ? Math.min(1.5, s) : 0;
+    this.wn.g.gain.setTargetAtTime(k * k * (indoor ? .05 : .2), t, .25); this.wn.f.frequency.setTargetAtTime(260 + 420 * k, t, .3);
+  },
   // голоса зверей — короткие синтезированные звуки
   animal(id) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
