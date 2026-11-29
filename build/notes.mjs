@@ -2,9 +2,27 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+<<<<<<< HEAD
   71: {
     ru: ['Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ', 'Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие', 'Слои видны и на скальных уступах водопадов'],
     en: ['Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down', 'Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry', 'The layers show on the rock ledges of waterfalls too'],
+=======
+  70: {
+    ru: ['В городах и городках появились школы, детские сады, больницы, полиция, пожарные части, ратуши и библиотеки: у каждого здания свой облик, вывеска и часы работы', 'Внутри всё настоящее: классы с партами и доской, игровая с кроватками для тихого часа, регистратура, палаты и кабинеты врачей, дежурная часть с камерой, гараж пожарных с воротами и комнатой расчёта', 'Перед школой двор с флагом, перед садиком огороженная площадка с песочницей, качелями и горкой, перед больницей и полицией стоянка, перед пожарной частью выезд', 'Детские площадки появились и в парках; в деревнях встречаются маленькая школа и пожарный сарай', 'Учителя, врачи, полицейские и пожарные стоят на своих местах в рабочие часы; больница, полиция и пожарные работают круглосуточно'],
+    en: ['Cities and towns got schools, kindergartens, hospitals, police stations, fire stations, town halls and libraries: every building has its own look, sign and opening hours', 'The insides are real: classrooms with desks and a blackboard, a play room with cots for the nap, a reception, wards and doctors\' rooms, a duty desk with a holding cell, a fire garage with gates and a crew room', 'A yard with a flag in front of the school, a fenced playground with a sandbox, a swing and a slide in front of the kindergarten, parking in front of the hospital and the police, a drive in front of the fire station', 'Parks got playgrounds too; villages sometimes have a small school and a fire shed', 'Teachers, doctors, police officers and firefighters are at their places during working hours; the hospital, the police and the fire brigade are open around the clock'],
+  },
+  69: {
+    ru: ['VR: настройка «Пиксели в VR» убрана, качество подстраивается само. Пиксели становятся мельче, пока шлем держит свою частоту кадров, и крупнее, как только она проседает'],
+    en: ['VR: the "Pixels in VR" setting is gone, the quality adapts by itself. The pixels get finer while the headset holds its frame rate and coarser as soon as it drops'],
+  },
+  68: {
+    ru: ['VR: пиксели мельче. В меню ☰ появился выбор «Пиксели в VR»: крупные, средние (по умолчанию) или мелкие', 'Частота кадров важнее чёткости: если шлем не держит свою частоту на выбранном качестве, пиксели сами становятся на шаг крупнее', 'Картинка в шлеме увеличивается без размытия, пиксель в пиксель', 'Жесты рук в VR переписаны как распознаватели жестов: двойной щипок во время ходьбы больше не сбивает шаг и не меняет размер мира, масштаб двумя руками останавливает ходьбу и поворот'],
+    en: ['VR: finer pixels. The ☰ menu has a new choice, "Pixels in VR": coarse, medium (the default) or fine', 'Frame rate comes before sharpness: when the headset cannot hold its rate at the chosen quality, the pixels become one step coarser by themselves', 'The picture in the headset is scaled up without any blur, pixel for pixel', 'Hand gestures in VR are rebuilt as gesture recognizers: two quick pinches while walking no longer break the step or change the size of the world, scaling with two hands stops walking and turning'],
+  },
+  67: {
+    ru: ['Туман войны стал облаками: белые кучевые клубы на границе видимого медленно шевелятся и перетекают, ночью они тёмные', 'Косой сглаженный рельеф вдали убран совсем: всё, что видно до тумана, сложено из кубиков, просто вдали кубики крупнее', 'Туман больше не обводит контуром горы, которые он прячет'],
+    en: ['The fog of war became clouds: white cumulus puffs at the edge of the view slowly churn and flow, at night they are dark', 'The slanted smoothed terrain in the distance is gone for good: everything you see before the fog is made of cubes, the cubes just get bigger far away', 'The fog no longer traces an outline around the mountains it hides'],
+>>>>>>> b42d35d53fe5fc98894cdd4c09d1047709733b21
   },
   66: {
     ru: ['Улица у дома теперь разная от сида к сиду: проходит мимо, кончается тупиком с разворотным кругом, кончается кольцом вокруг зелёного островка, делится на кварталы поперечными улицами и улицей за садами или идёт лесной колеёй среди деревьев', 'Тупик и кольцо лежат сразу за перекрёстком с дорогой в город, когда он недалеко от дома: дальше улицы и соседей нет, там начинается природа', 'На колее нет тротуаров и фонарей, лес подходит к самой дороге'],

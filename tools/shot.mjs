@@ -1,5 +1,5 @@
 // Test run in headless Chrome: node tools/shot.mjs <step>...
-// steps: wait:ms | shot:/path.png | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
+// steps: wait:ms (times SLOW, default 1) | shot:/path.png | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,13 +15,14 @@ await page.setViewport({ width: W, height: H, deviceScaleFactor: DPR, hasTouch: 
 page.on('console', m => { const t = m.text(); if (!/Automatic fallback to software WebGL|GroupMarkerNotSet|GPU stall/.test(t)) console.log('[' + m.type() + ']', t.slice(0, 2000)); });
 page.on('pageerror', e => console.log('[pageerror]', e.stack || e.message));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SLOW = +(process.env.SLOW || 1); // slower machines (CI) stretch the wait: steps
 await page.goto(process.env.URL || 'file://' + path.join(ROOT, 'index.html'));
 await sleep(300);
 const cdp = await page.createCDPSession();
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: p[2] ?? i })) });
 for (const s of steps) {
   let m;
-  if ((m = /^wait:(\d+)$/.exec(s))) await sleep(+m[1]);
+  if ((m = /^wait:(\d+)$/.exec(s))) await sleep(+m[1] * SLOW);
   else if ((m = /^shot:(.+)$/.exec(s))) await page.screenshot({ path: m[1] });
   else if ((m = /^tap:([\d.]+),([\d.]+)$/.exec(s))) { await touch('touchStart', [[+m[1], +m[2]]]); await sleep(40); await touch('touchEnd', []); await sleep(60); }
   else if ((m = /^drag:([\d.]+),([\d.]+),([\d.]+),([\d.]+)(?:,(\d+))?$/.exec(s))) {

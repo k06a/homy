@@ -38,20 +38,28 @@ const VENUES = {
   post: { e: '✉️', n: ['Почта', 'Post office'], c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
   laundry: { e: '🫧', n: ['Прачечная', 'Laundromat'], c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
   pets: { e: '🐾', n: ['Зоомагазин', 'Pet shop'], c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'food', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
+  // public institutions: never picked for a shop building, the settlement plan places them itself (CIVIC in 34_settle.js); j — the job of the staff
+  school: { e: '🏫', n: ['Школа', 'School'], c: '#e8a030', i: '...X.../..XXX../.XXXXX./XXXXXXX/X.X.X.X/X.X.X.X/XXX.XXX', h: [8, 15], w: 0, civ: 1, j: ['Учитель', 'Teacher'] },
+  kinder: { e: '🧒', n: ['Детский сад', 'Kindergarten'], c: '#3a9ad8', f: '#f2d24a', i: '.XXXXX./X.....X/X.X.X.X/X.....X/X.XXX.X/X.....X/.XXXXX.', h: [7, 18], w: 0, civ: 1, j: ['Воспитатель', 'Nursery teacher'] },
+  hospital: { e: '🏥', n: ['Больница', 'Hospital'], c: '#d8443c', i: 'XX...XX/XX...XX/XXXXXXX/XXXXXXX/XX...XX/XX...XX/XX...XX', h: [0, 24], w: 0, civ: 1, j: ['Врач', 'Doctor'] },
+  police: { e: '🚓', n: ['Полиция', 'Police'], c: '#2a3f6a', i: 'XXXXXXX/X..X..X/X.XXX.X/XXXXXXX/.XXXXX./..XXX../...X...', h: [0, 24], w: 0, civ: 1, j: ['Полицейский', 'Police officer'] },
+  fire: { e: '🚒', n: ['Пожарная часть', 'Fire station'], c: '#b8372c', f: '#ffd24a', i: '...X.../..XX.../..XXX../.XXXXX./XXX.XXX/XX...XX/.XXXXX.', h: [0, 24], w: 0, civ: 1, j: ['Пожарный', 'Firefighter'] },
+  townhall: { e: '🏛️', n: ['Ратуша', 'Town hall'], c: '#31506a', i: '.X...../.XXXXX./.XXXXX./.XXXXX./.X...../.X...../XXX....', h: [9, 17], p: 'parcel', q: 'books', pt: 3, cen: 'desk', ctr: 'teller', w: 0, civ: 1, j: ['Служащий', 'Clerk'] },
+  library: { e: '📖', n: ['Библиотека', 'Library'], c: '#7a4a2a', i: '......./XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 19], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 0, civ: 1, j: ['Библиотекарь', 'Librarian'] },
 };
 const VEN_KEYS = Object.keys(VENUES);
 const Venue = {
   name(k) { const T = VENUES[k]; return T.e + ' ' + tr(T.n[0], T.n[1]); },
   // is the venue open at hour h (0..24)?
   open(k, h) { const a = VENUES[k].h; return h >= a[0] && h < a[1]; },
-  hours(k) { const a = VENUES[k].h; return a[0] + ':00–' + a[1] + ':00'; },
+  hours(k) { const a = VENUES[k].h; return a[1] - a[0] >= 24 ? tr('круглосуточно', 'open 24 h') : a[0] + ':00–' + a[1] + ':00'; },
   // block ids of the goods (cached per land)
   pal(L) {
     if (L._ven) return L._ven; const o = L._ven = {};
     for (const k in VEN_PAL) o[k] = VEN_PAL[k].map(c => L.bid(MAT.plain, c));
     o.books = ['#8a3c2c', '#2f5a8a', '#3e7a48', '#b8963f', '#5a3a6a', '#c8c0a8'].map(c => L.bid(MAT.books, c));
     o.white = L.bid(MAT.plain, '#f4f4f0'); o.steel = L.bid(MAT.metal, '#b8bcc2'); o.skin = L.bid(MAT.plain, '#e8c8a8'); o.pot = L.bid(MAT.plain, '#b8643c'); o.belt = L.bid(MAT.plain, '#2a2a30');
-    o.screen = L.bid(MAT.glow, '#8fd8f0'); o.fire = L.bid(MAT.glow, '#ff9a3c'); o.tank = L.bid(MAT.glass, '#6ab8d8'); o.mirror = L.bid(MAT.glass, '#d8eef4'); o.red = L.bid(MAT.plain, '#d8443c'); o.blue = L.bid(MAT.plain, '#3a5fa8');
+    o.screen = L.bid(MAT.glow, '#8fd8f0'); o.fire = L.bid(MAT.glow, '#ff9a3c'); o.tank = L.bid(MAT.glass, '#6ab8d8'); o.mirror = L.bid(MAT.glass, '#d8eef4'); o.red = L.bid(MAT.plain, '#d8443c'); o.blue = L.bid(MAT.plain, '#3a5fa8'); o.board = L.bid(MAT.plain, '#2f4a3a'); o.teal = L.bid(MAT.fabric, '#7ac8c0'); o.soft = ['#f7b8d0', '#a8d8f0', '#f2e08a', '#b8e0c0'].map(c => L.bid(MAT.fabric, c));
     return o;
   },
   // which venue opens in the next shop building: common ones first, repeats get rarer
@@ -68,14 +76,14 @@ const Venue = {
   inner(P, sh) {
     const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
     const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2, e = dep - 2;
-    const out = [], spots = { staff: [], browse: [], queue: [], sit: [] };
+    const out = [], spots = { staff: [], browse: [], queue: [], sit: [], lie: [], cell: [] };
     // local frame: u along the front, w into the building (w < 0 is the street side); the door is at u = mid, w = 0
     const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
     const F = (u0, ya, w0, u1, yb, w1, id, pat) => { const p = pt(u0, w0), q = pt(u1, w1); out.push([Math.min(p[0], q[0]), y0 + ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y0 + yb, Math.max(p[1], q[1]), id, pat]); };
     // a place for a person. face: 0 — to the street, 2 — to the back, 1 / 3 — along the front; via — the way there from the door in local cells
     // (by default along the front aisle and then down the column; lane 1 — down the middle aisle and then along the row)
     const P2 = (u, w) => { const p = pt(u, w); return [p[0] + .5, p[1] + .5]; };
-    const spot = (k, u, w, face, via) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), via: (via === 1 ? [[mid, 3], [mid, w]] : via || [[mid, 3], [u, 3]]).map(c => P2(c[0], c[1])) }); };
+    const spot = (k, u, w, face, via, up) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0 + (up || 0), yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), via: (via === 1 ? [[mid, 3], [mid, w]] : via || [[mid, 3], [u, 3]]).map(c => P2(c[0], c[1])) }); };
     const au = hz ? 0 : 1, aw = 1 - au;   // world axis (0 — x, 1 — z) of the local u and w
     const shelf = (ids, ax, p, fr, g) => ({ k: 1, ids, ax, p: p || 4, fr: fr || I.floor, g: g == null ? 1 : g, sd });
     const heap = (ids, e) => ({ k: 2, ids, e: e || 0, sd });
@@ -118,6 +126,82 @@ const Venue = {
       for (let u = a + 8; u + 6 <= b - 8; u += 14) { chest(u, e - 6, u + 6, e - 4); const col = a + 6 + 9 * Math.round((u + 3 - a - 10) / 9) + 4; spot('browse', u + 3, e - 7, 2, [[mid, 16], [col, 16], [col, e - 7]]); }
       for (let w = 4; w <= e - 2; w += 7) for (let u = a + 2; u <= b - 2; u += 9) F(u, H, w, Math.min(b - 2, u + 4), H, w, I.lit);
       return { x: out, spots, door: P2(mid, 1) };
+    }
+    // --- public institutions: rooms behind partitions; every spot gets a clear way from the door ---
+    if (T.civ && !T.cen) {
+      const wl = C.white, res = { x: out, spots, door: P2(mid, 1) };
+      // a partition at c from p0 to p1 with doorways at the given places (hz: it runs along the front)
+      const part = (hz, c, p0, p1, gaps) => { let s = p0; for (const g of [...gaps, 1e9]) { const t = Math.min(p1, g - 3); if (t >= s) hz ? F(s, 0, c, t, H, c, wl) : F(c, 0, s, c, H, t, wl); if (g < 1e9) hz ? F(g - 2, 11, c, g + 2, H, c, wl) : F(c, 11, g - 2, c, H, g + 2, wl); s = g + 3; } };
+      // a bed n cells long (al: along the front), the head at its low end; via — the way to it for the one who lies down
+      const bed = (u, w, al, n, col, via) => { const du = al ? n - 1 : 3, dw = al ? 3 : n - 1; F(u, 0, w, u + du, 1, w + dw, C.steel); F(u, 2, w, u + du, 2, w + dw, col); al ? F(u, 3, w + 1, u + 1, 3, w + 2, C.white) : F(u + 1, 3, w, u + 2, 3, w + 1, C.white); if (via) spot('lie', u + du / 2, w + dw / 2, al ? 1 : 2, via, 3); };
+      const desk = (u0, w0, u1, w1, scr) => { F(u0, 0, w0, u1, 3, w1, I.floor); if (scr) { F(u0 + 1, 4, w1, u0 + 2, 6, w1, C.belt); F(u0 + 1, 5, w1, u0 + 2, 6, w1, C.screen); } };
+      if (sh.kind === 'school') {
+        // a lobby along the front, classrooms behind it: the blackboard and the teacher at one end, the door at the other, an aisle behind every row of desks
+        const cw = 9, n = Math.max(1, Math.floor((b - a + 1) / 26)), rw = (b - a + 1) / n, gaps = [];
+        for (let i = 0; i < n; i++) {
+          const u0 = a + Math.round(i * rw), u1 = i === n - 1 ? b : a + Math.round((i + 1) * rw) - 1, gu = u1 - 3, ub = i ? u0 + 1 : a, mw = (cw + e) >> 1; gaps.push(gu);
+          if (i) F(u0, 0, cw + 1, u0, H, e, wl);
+          F(ub, 4, cw + 4, ub, 9, e - 3, C.board); F(ub + 4, 0, mw - 2, ub + 5, 3, mw + 2, I.floor); spot('staff', ub + 2, mw, 1, [[mid, 4], [gu, 4], [gu, cw + 2], [ub + 2, cw + 2]]);
+          for (let u = ub + 9; u + 3 <= gu - 4; u += 5) for (let w = cw + 3; w + 3 <= e; w += 5) { F(u, 0, w, u + 1, 2, w + 1, I.floor); F(u + 3, 0, w, u + 3, 1, w, I.w2); spot('sit', u + 3, w, 3, [[mid, 4], [gu, 4], [gu, w + 3], [u + 3, w + 3]]); }
+          F(u1 - (i === n - 1 ? 0 : 1), 0, e - 8, u1 - (i === n - 1 ? 0 : 1), 9, e - 1, 0, shelf(C.books, aw, 3, 0, 0));
+        }
+        part(1, cw, a, b, gaps);
+        for (const [u0, u1] of [[a + 2, mid - 6], [mid + 6, b - 2]]) if (u1 - u0 > 4) { F(u0, 0, 1, u1, 1, 1, I.floor); F(u0, 4, 1, u1, 4, 1, I.dark); F(u0, 5, 1, u1, 8, 1, 0, { k: 3, ids: C.cloth, ax: au, sd }); }   // benches and coats under the windows
+        lamps(8); return res;
+      }
+      if (sh.kind === 'kinder') {
+        // one big play room: carpets, low tables, toys along the wall, cots for the nap at the back
+        const cots = e - 8;
+        for (const [u0, u1, k] of [[a + 4, mid - 5, 0], [mid + 5, b - 4, 1]]) if (u1 - u0 >= 6) {
+          F(u0, -1, 5, u1, -1, cots - 6, C.soft[k]);
+          for (let u = u0 + 3; u + 2 <= u1 - 2; u += 9) { F(u, 0, 8, u + 2, 1, 10, R.pick(C.toys)); spot('sit', u - 2, 9, 1, 1); spot('sit', u + 4, 9, 3, 1); spot('sit', u + 1, 12, 0, 1); }
+          for (let k2 = 0; k2 < 5; k2++) { const u = R.int(u0, u1 - 1), w = R.int(14, Math.max(14, cots - 7)); F(u, 0, w, u + R.int(0, 1), R.int(0, 2), w, R.pick(C.toys)); }
+        }
+        wallShelf(a, a, 4, cots - 3, C.toys, 5); wallShelf(b, b, 4, cots - 3, C.toys, 5);
+        for (let u = a + 2, i = 0; u + 3 <= b - 2; u += 6, i++) if (Math.abs(u + 1.5 - mid) > 3) bed(u, e - 6, 0, 7, C.soft[i & 3], [[mid, 3], [mid, cots - 2], [u + 1.5, cots - 2]]);
+        spot('staff', mid + 4, 6, 0); spot('staff', b - 4, cots - 3, 3, [[mid, 3], [mid, cots - 3]]);
+        lamps(8); return res;
+      }
+      if (sh.kind === 'hospital') {
+        // the reception and the waiting chairs in front; behind them a corridor with wards on the left and doctors' rooms on the right
+        const lw = 16, gl = [], cl = mid - 4, cr = mid + 4;
+        F(a + 3, 0, 8, a + 14, 4, 9, C.white); F(a + 3, 5, 8, a + 14, 5, 9, C.teal); F(a + 5, 6, 9, a + 6, 7, 9, C.screen); spot('staff', a + 8, 11, 0, [[mid, 3], [mid, 12], [a + 16, 12], [a + 16, 11]]);
+        for (let k = 0; k < 3; k++) spot('queue', a + 6 + k * 3, 6, 2);
+        for (let u = mid + 7; u <= b - 3; u += 3) for (const w of [9, 13]) { F(u, 0, w, u, 1, w, C.blue); F(u, 2, w + 1, u, 3, w + 1, C.blue); spot('sit', u, w, 0, [[mid, 3], [u - 1, 3], [u - 1, w]]); }
+        pots(mid + 5, 2); pots(a + 1, 2); part(1, lw, a, b, [mid]);
+        for (let w0 = lw + 1; w0 + 11 <= e; w0 += 13) {
+          const dw = w0 + 5, last = w0 + 24 > e; gl.push(dw);
+          if (!last) { F(a, 0, w0 + 12, cl, H, w0 + 12, wl); F(cr, 0, w0 + 12, b, H, w0 + 12, wl); }
+          for (const w of [w0 + 1, w0 + 7]) { bed(a + 1, w, 1, 10, C.teal, [[mid, 3], [mid, dw], [a + 13, dw], [a + 13, w + 1.5]]); F(a, 0, w + 4, a, 7, w + 4, C.steel); F(a, 8, w + 4, a, 9, w + 4, C.white); }
+          desk(b - 7, w0 + 2, b - 3, w0 + 3, 1); spot('staff', b - 5, w0 + 5, 0, [[mid, 3], [mid, dw], [b - 5, dw]]); F(b - 9, 0, w0 + 5, b - 9, 1, w0 + 5, I.w2); spot('sit', b - 9, w0 + 5, 1, [[mid, 3], [mid, dw]]);
+          bed(b - 10, w0 + 8, 1, 10, C.white); F(b, 0, w0 + 4, b, 8, w0 + 6, 0, shelf(C.meds, aw, 4, C.white, 0));
+        }
+        if (gl.length) { part(0, cl, lw + 1, e, gl); part(0, cr, lw + 1, e, gl); }
+        lamps(7); return res;
+      }
+      if (sh.kind === 'police') {
+        // the duty desk and a bench for visitors in front; the office and a holding cell behind the partition
+        const lw = Math.min(16, e - 16), cu = b - 11, cw = e - 9;
+        F(a + 2, 0, 8, mid - 5, 4, 9, I.dark2); F(a + 2, 5, 8, mid - 5, 5, 9, C.steel); F(a + 4, 6, 9, a + 5, 7, 9, C.screen); spot('staff', a + 6, 11, 0, [[mid, 3], [mid, 12], [a + 6, 12]]); spot('queue', a + 6, 6, 2); spot('queue', a + 10, 6, 2);
+        F(b, 0, 4, b, 1, lw - 3, I.floor); for (let w = 5; w < lw - 3; w += 3) spot('sit', b, w, 3);
+        F(a, 5, 3, a, 9, 6, 0, heap(C.parcel)); part(1, lw, a, b, [mid]);
+        for (let u = a + 4; u + 5 <= mid - 4; u += 9) { desk(u, lw + 4, u + 4, lw + 5, 1); F(u + 2, 0, lw + 7, u + 2, 1, lw + 7, I.w2); spot('staff', u + 2, lw + 7, 0, [[mid, 3], [mid, lw + 9], [u + 2, lw + 9]]); }
+        wallShelf(a, a, lw + 2, e - 1, C.parcel, 8);
+        const bars = ax => ({ k: 6, id: C.steel, ax });
+        F(cu, 0, cw, cu + 3, H, cw, 0, bars(au)); F(cu + 7, 0, cw, b, H, cw, 0, bars(au)); F(cu + 4, 11, cw, cu + 6, H, cw, 0, bars(au)); F(cu - 1, 0, cw, cu - 1, H, e, 0, bars(aw));
+        F(cu + 1, 0, e, b - 1, 1, e, I.floor); spot('cell', cu + 5, e - 1, 0, [[mid, 3], [mid, cw - 2], [cu + 5, cw - 2]]);
+        lamps(8); return res;
+      }
+      // the fire station: bays behind the gates, hoses on the wall, the crew room with lockers and a pole at the back
+      const G = v.gt || [0], cw = e - 11; res.bays = [];
+      for (const g of G) { for (const d of [-6, 6]) F(mid + g + d, -1, 2, mid + g + d, -1, cw - 2, I.line); if (g || G.length < 2) { const p = P2(mid + g, 13), q = P2(mid + g, 0); res.bays.push({ x: p[0], z: p[1], yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) }); } }
+      part(1, cw, a, b, [mid]);
+      for (const u of [a, b]) F(u, 5, 5, u, 9, cw - 4, 0, { k: 4, ids: [C.red, C.steel, C.red, C.belt] });
+      table(mid - 10, e - 5); for (let u = mid + 5; u + 1 <= b - 4; u += 3) { F(u, 0, e, u + 1, 8, e, (u - mid) % 2 ? C.red : C.steel); F(u, 9, e, u + 1, 9, e, C.fire); }
+      spot('staff', mid + 7, e - 3, 0, [[mid, 3], [mid, e - 3]]); spot('staff', mid + 13, e - 5, 0, [[mid, 3], [mid, e - 5]]); spot('staff', mid - 3, cw - 3, 0, 1);
+      F(b - 2, 0, cw + 3, b - 2, H, cw + 3, C.steel);
+      for (let w = 5; w <= e - 2; w += 7) for (let u = a + 3; u <= b - 3; u += 9) F(u, H, w, u, H, w, I.lit);
+      return res;
     }
     // --- an ordinary shop: the counter at the back, shelves along the walls, the trade's own things in the middle ---
     const deep = e >= 18, cw = deep ? e - 6 : -1;   // the counter row (two cells deep)
@@ -172,6 +256,7 @@ const Venue = {
     if (p.k === 2) { const h = hash2(x, z, p.sd + ry); return h < p.e ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
     if (p.k === 3) { const a = p.ax ? z : x; if (a % 3 === 2) return 0; const h = hash2((a / 3) | 0, p.ax ? x : z, p.sd); return ry < 1 && h < .5 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
     if (p.k === 4) return p.ids[(ry >> 1) % p.ids.length];
+    if (p.k === 6) return ((p.ax ? z : x) & 1) ? p.id : 0;   // bars
     if (p.k === 5) { const c = ((p.ax ? z : x) - p.o) * p.s, r = p.y - y, row = p.rows[r]; return row && row[c] === 'X' ? p.fg : p.bg; }
     return 0;
   },

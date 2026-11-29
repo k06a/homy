@@ -1,0 +1,10 @@
+// Helpers for the per-build screenshot lists (tools/shots/<build>.mjs, used by tools/release.mjs).
+// A list is { start: [...steps], shots: [{ name, title, steps: [...] }] }; steps are tools/shot.mjs steps,
+// a picture is taken after the steps of each shot.
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// a new game with the given start-screen parameters and seed, standing in the house
+export const game = (P, seed) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); 1`, 'wait:25000', 'G.Game.play(); 1', 'wait:12000', HIDE];
+// the house in a town used for street and traffic pictures
+export const TOWN = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: 'town', biome: 'meadow', town: 2, pets: 1 };
+// fly the camera to [x, z, y, yaw, pitch] = view(G) (a JS arrow function as text), run the world for secs of game time, then let the picture settle
+export const view = (fn, secs = 0, settle = 30000) => [`(()=>{ const W=G.Walk,p=W.p; W.night=false; p.fly=true; const [x,z,y,yaw,pitch]=(${fn})(G); const put=()=>{p.x=x; p.z=z; p.y=y; p.vy=0}; put(); p.yaw=yaw; p.pitch=pitch; for(let i=0;i<60*${secs};i++){ W.update(1/60); put(); } return 1 })()`, 'wait:' + settle];
