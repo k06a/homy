@@ -306,10 +306,11 @@ class Land {
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
       _lq.push(x, h - 1, z, 2, step, step, id, 255);
-      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, sd, 255);
-      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, sd, 255);
-      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, sd, 255);
-      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, sd, 255);
+      const lim = quant * 5;   // пологие ступени красим цветом поверхности (как вблизи), обрывы — землёй/камнем
+      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
       if (h < WL) _lt.push(x, WL - 1, z, 2, step, step, B.water, 255);
     }
     // коробка [x0,x1)×[y0,y1)×[z0,z1) в координатах тайла, обрезанная по его границам

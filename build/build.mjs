@@ -66,10 +66,11 @@ execFileSync(process.execPath, ['--check', path.join(CACHE, 'game.js')], { stdio
 
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
-html = html.split('/*CSS*/').join(css).split('/*GAME*/').join(js).split('<!--RES-->').join(resTags.join('\n'));
+const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('base64');
+html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*GAME*/').join(js).split('<!--RES-->').join(resTags.join('\n'));
 
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
-fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0 }));
+fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), items: resources.length }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';

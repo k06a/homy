@@ -8,7 +8,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1a1c2c">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏡</text></svg>">
+<meta name="description" content="Voxel pixel-art house builder: generate a house, walk through it in first person, furnish it from a catalog of 170+ items and explore an endless world. One HTML file, made for iPad.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="🏡 Home Sweet Home — voxel house builder">
+<meta property="og:description" content="Generate a house, walk through it in first person, build with 20 cm blocks, furnish it from a catalog of 170+ items and explore an endless world. One HTML file, made for iPad.">
+<meta property="og:url" content="https://k06a.github.io/home-sweet-home/">
+<meta property="og:image" content="https://k06a.github.io/home-sweet-home/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://k06a.github.io/home-sweet-home/preview.png">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAnklEQVR42mPov/yCpohhyFjw73kiHA1WC04E2J8IsB+aFkCMRkYQ8WwvPTiiKJJpaAGm0chocFuA32hMawaTBcQbjRntA20BeUbjt4ZeFnTpa1ERDYQFEPTl/SMKEYE4oJMF9tsewBF+4zBVDlYLuqLM4GgoWICJcFlAtVRENQtuXjqCFSFbgEsNBA2EBcnHfWmKaG+BXacHTRHNLQAAHNzOliqSINYAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>:root{
   --bg:#1a1c2c;--panel:#262b44;--panel2:#3a4466;--line:#181425;--ink:#f4f4f4;--mut:#9aa7c7;
   --acc:#feae34;--acc2:#63c74d;--red:#e43b44;--blue:#2ce8f5;--hi:rgba(255,255,255,.16);--lo:rgba(0,0,0,.34);
@@ -167,13 +178,34 @@ body.clean #ver,body.clean #upd{display:none!important}
 .wn{flex:1;min-width:0}
 .wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn small{color:var(--mut);font-size:11px}
+
+/* низкие экраны (телефон в альбомной ориентации) */
+@media (max-height:520px){
+  #start .card{padding:8px 12px}
+  #start h1{font-size:19px}
+  #start .sub{display:none}
+  #start .opts{gap:0 14px}
+  .opt{min-height:40px}
+  .opt .lab{font-size:13px;flex-basis:112px}
+  .opt .lab i{font-size:19px;width:24px}
+  .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
+  #start .foot{margin-top:6px;gap:6px}
+  .btn.big{font-size:16px;padding:8px 14px;min-height:42px}
+  .libbar{min-width:110px}
+  #tools .btn{font-size:17px;padding:6px 10px;min-height:40px;min-width:40px}
+  #acts.pad{grid-template-columns:repeat(3,46px)}
+  #acts.pad .btn{height:46px;font-size:19px}
+  #acts .big{width:58px;height:58px;font-size:22px}
+  .pv{height:min(150px,34vh)}
+  #menu{top:calc(56px + var(--sat));padding:8px;gap:5px;max-height:calc(100% - 64px);overflow-y:auto}
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":24,"t":1795961292432};
+const BUILD={"n":25,"t":1795961609588};
 const MANIFEST=[["sofa3","Диван","living","🛋️",468,"Sofa"],["armchair","Кресло","living","💺",428,"Armchair"],["coffee_table","Журнальный столик","living","☕",360,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",440,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",372,"Bookcase"],["rug","Ковёр","living","🟥",320,"Rug"],["sofa2","Диван двухместный","living","🛋️",560,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",604,"Corner sofa"],["pouf","Пуф","living","🟤",388,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",360,"Floor cushion"],["piano_stool","Банкетка","living","🪑",356,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",504,"Rocking chair"],["side_table","Приставной столик","living","🪵",400,"Side table"],["console_table","Консоль","living","🪵",392,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",456,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",440,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",648,"Display cabinet"],["fireplace","Камин","living","🔥",712,"Fireplace"],["piano","Пианино","living","🎹",512,"Piano"],["record_player","Проигрыватель пластинок","living","💿",632,"Record player"],["tv_wall","Телевизор настенный","living","📺",408,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",480,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",364,"Runner rug"],["curtains","Шторы","living","🪟",484,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",716,"Grandfather clock"],["aquarium","Аквариум","living","🐠",760,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",504,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",444,"Coat hooks"],["shoe_rack","Обувница","living","👟",412,"Shoe rack"],["doormat","Придверный коврик","living","🟫",328,"Doormat"],["radiator","Батарея","living","♨️",320,"Radiator"],["air_conditioner","Кондиционер","living","❄️",464,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",552,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",616,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",472,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",500,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",600,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",520,"Double bed"],["nightstand","Тумбочка","bed","🗄️",320,"Nightstand"],["wardrobe","Шкаф","bed","🚪",412,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",504,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",756,"Bunk bed"],["crib","Детская кроватка","bed","🍼",656,"Crib"],["dresser","Комод","bed","🗄️",400,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",636,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",316,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",492,"Toy box"],["desk","Письменный стол","bed","📝",432,"Desk"],["office_chair","Офисное кресло","bed","💺",476,"Office chair"],["computer","Компьютер","bed","🖥️",388,"Computer"],["vanity","Туалетный столик","bed","💄",548,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",420,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",484,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",556,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",404,"Dining table"],["chair","Стул","kitchen","🪑",328,"Chair"],["counter","Кухонная тумба","kitchen","🧰",404,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",364,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",416,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",496,"Sink cabinet"],["stove","Плита","kitchen","🍳",476,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",448,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",476,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",340,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",496,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",408,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",300,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",512,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",352,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",376,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",424,"High chair"],["microwave","Микроволновка","kitchen","📦",384,"Microwave"],["kettle","Чайник","kitchen","🫖",332,"Kettle"],["toaster","Тостер","kitchen","🍞",332,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",416,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",332,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",436,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",396,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",360,"Trash bin"],["toilet","Унитаз","bath","🚽",336,"Toilet"],["bathtub","Ванна","bath","🛁",372,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",464,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",540,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",632,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",384,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",436,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",328,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",452,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",324,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",408,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",460,"Ceiling fan"],["floor_lamp","Торшер","light","💡",348,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",372,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",456,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",400,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",540,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",396,"Lava lamp"],["candle","Свеча","light","🕯️",412,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",364,"Garden lantern"],["wall_sconce","Бра","light","🕯️",316,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",376,"Neon sign"],["garland","Гирлянда","light","🎊",576,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",432,"Pendant light"],["spot_track","Трековые споты","light","🔦",352,"Track spotlights"],["chandelier","Люстра большая","light","✨",640,"Chandelier"],["disco_ball","Диско-шар","light","🔮",572,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",528,"Wall clock"],["led_clock","Электронные часы","decor","⏰",576,"Digital clock"],["plant","Фикус в горшке","decor","🪴",580,"Potted ficus"],["painting","Картина","decor","🖼️",392,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",472,"Vase of flowers"],["cactus","Кактус","decor","🌵",396,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",532,"Hanging planter"],["books_stack","Стопка книг","decor","📚",384,"Stack of books"],["globe","Глобус","decor","🌍",528,"Globe"],["trophy","Кубок","decor","🏆",328,"Trophy"],["gift_boxes","Подарки","decor","🎁",416,"Gifts"],["chess_table","Шахматный столик","decor","♟️",456,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",500,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",496,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",364,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",464,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",692,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",508,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",540,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",472,"Teddy bear"],["cat","Кот","decor","🐈",444,"Cat"],["dog","Пёс","decor","🐕",532,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1224,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",704,"Toy train set"],["bench","Скамейка","garden","🪑",360,"Bench"],["lounger","Шезлонг","garden","🏖️",376,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",468,"Garden table"],["garden_chair","Садовый стул","garden","🪑",360,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",452,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1340,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",744,"BBQ grill"],["fire_pit","Костровище","garden","🔥",684,"Fire pit"],["swing_set","Качели","garden","🎠",728,"Swing set"],["slide","Горка","garden","🎢",576,"Slide"],["sandbox","Песочница","garden","🏖️",608,"Sandbox"],["trampoline","Батут","garden","🤸",812,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",800,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",552,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",452,"Garden gnome"],["fountain","Фонтан","garden","⛲",812,"Fountain"],["mailbox","Почтовый ящик","garden","📬",392,"Mailbox"],["dog_house","Собачья будка","garden","🐶",580,"Dog house"],["wheelbarrow","Тачка","garden","🛒",464,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",440,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",416,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",628,"Bush"],["hedge","Живая изгородь","garden","🌲",416,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",320,"Fence"],["gate","Калитка","garden","🚪",424,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",416,"Street lamp"],["bicycle","Велосипед","garden","🚲",552,"Bicycle"],["car","Автомобиль","garden","🚗",1360,"Car"],["pool_float","Надувной круг","garden","🍩",420,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",880,"Kiddie pool"],["hammock","Гамак","garden","🌴",652,"Hammock"],["well","Колодец","garden","🪣",880,"Well"],["bird_house","Скворечник","garden","🐦",480,"Birdhouse"],["door","Дверь","struct","🚪",448,"Door"],["door_glass","Дверь стеклянная","struct","🚪",512,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",604,"Double door"],["window","Окно","struct","🪟",356,"Window"],["window_wide","Окно широкое","struct","🪟",408,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",472,"Window with shutters"],["steps","Ступеньки","struct","🪜",344,"Steps"],["stairs","Лестница на этаж","struct","🪜",576,"Staircase"],["ladder","Приставная лестница","struct","🪜",376,"Ladder"],["column","Колонна","struct","🏛️",392,"Column"],["railing","Перила","struct","🚧",312,"Railing"]];
 
 // ---- 00_util.js ----
@@ -1049,7 +1081,7 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
-    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
+    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (k === 0 || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
   }
   // водопад: скала-уступ с потоком и чашей. Один на «квадрат» 900×900 в горах (+ домашний на ближайшей горе)
@@ -1426,10 +1458,11 @@ class Land {
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
       _lq.push(x, h - 1, z, 2, step, step, id, 255);
-      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, sd, 255);
-      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, sd, 255);
-      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, sd, 255);
-      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, sd, 255);
+      const lim = quant * 5;   // пологие ступени красим цветом поверхности (как вблизи), обрывы — землёй/камнем
+      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
       if (h < WL) _lt.push(x, WL - 1, z, 2, step, step, B.water, 255);
     }
     // коробка [x0,x1)×[y0,y1)×[z0,z1) в координатах тайла, обрезанная по его границам

@@ -156,3 +156,24 @@ body.clean #ver,body.clean #upd{display:none!important}
 .wn{flex:1;min-width:0}
 .wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn small{color:var(--mut);font-size:11px}
+
+/* низкие экраны (телефон в альбомной ориентации) */
+@media (max-height:520px){
+  #start .card{padding:8px 12px}
+  #start h1{font-size:19px}
+  #start .sub{display:none}
+  #start .opts{gap:0 14px}
+  .opt{min-height:40px}
+  .opt .lab{font-size:13px;flex-basis:112px}
+  .opt .lab i{font-size:19px;width:24px}
+  .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
+  #start .foot{margin-top:6px;gap:6px}
+  .btn.big{font-size:16px;padding:8px 14px;min-height:42px}
+  .libbar{min-width:110px}
+  #tools .btn{font-size:17px;padding:6px 10px;min-height:40px;min-width:40px}
+  #acts.pad{grid-template-columns:repeat(3,46px)}
+  #acts.pad .btn{height:46px;font-size:19px}
+  #acts .big{width:58px;height:58px;font-size:22px}
+  .pv{height:min(150px,34vh)}
+  #menu{top:calc(56px + var(--sat));padding:8px;gap:5px;max-height:calc(100% - 64px);overflow-y:auto}
+}
