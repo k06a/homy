@@ -75,7 +75,7 @@ flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
-uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay, uFeedOn;
 uniform sampler2D uFeed;
@@ -190,7 +190,7 @@ void main(){
   }
   float fd = distance(vWorld, uEye);
   // regular haze + the pixel "fog of war" at the edge of the view: a few flat bands that dissolve into each other through a 2×2-pixel dither
-  float fw2 = smoothstep(uFogR*.5, uFogR*.94, fd);
+  float fw2 = smoothstep(uFogR*.5, uFogR*.94, distance(vWorld, uFogO));   // measured from the player; on the start screen from the lot
   if (fw2 > 0. && fw2 < 1.) { ivec2 fp = ivec2(gl_FragCoord.xy) >> 1; fw2 = clamp(floor(fw2*6. + (FOGB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.); }
   c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), fw2));
   c = mix(c, uTint.rgb, uTint.a);
@@ -406,8 +406,8 @@ const Render = {
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
     // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
-    if (o.planet && o.fogR && !o.pc) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // the game: fog of war at the edge of the view, white by day, black at night
-    else if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog != null ? o.fog : .6 / o.fogR); }
+    if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
+    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war at the edge of the view, white by day, black at night (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
