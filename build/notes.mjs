@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  72: {
+    ru: ['Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ', 'Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие', 'Слои видны и на скальных уступах водопадов'],
+    en: ['Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down', 'Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry', 'The layers show on the rock ledges of waterfalls too'],
+  },
   71: {
     ru: ['Миникарта со стрелкой к дому переехала в левый верхний угол: кнопка ☰ и подпись места теперь справа от неё, а на вертикальном экране карта стоит под ☰, подпись рядом с ней'],
     en: ['The minimap with the home arrow moved to the top-left corner: the ☰ button and the place label now sit to the right of it, and on a portrait screen the map is under ☰ with the label next to it'],
