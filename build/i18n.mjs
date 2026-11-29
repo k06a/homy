@@ -1,7 +1,7 @@
 // English names of the catalog items and of their recolourable parts (the Russian ones are in the item descriptions in build/items/*.mjs).
 // If a translation is missing, the build warns and takes the name from the id (for an item) or the Russian label (for a slot).
 export const ITEM_EN = {
-  car_mini: 'City car', car_van: 'Minivan', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
+  car_mini: 'City car', car_van: 'Minivan', car_pickup: 'Pickup truck', car_bus: 'Bus', trailer_horse: 'Horse trailer', tractor: 'Tractor', cart_hay: 'Hay cart', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa', npc_girl: 'Girl', npc_teen: 'Teenager', npc_gran: 'Grandma', npc_beard: 'Neighbour in a cap', npc_beret: 'Neighbour in a beret',
   sofa3: 'Sofa', armchair: 'Armchair', coffee_table: 'Coffee table', tv_stand: 'TV on stand', bookshelf: 'Bookcase', rug: 'Rug', sofa2: 'Loveseat', sofa_corner: 'Corner sofa',
   pouf: 'Pouf', floor_cushion: 'Floor cushion', piano_stool: 'Piano bench', rocking_chair: 'Rocking chair', side_table: 'Side table', console_table: 'Console table', tv_console: 'TV console',
   bookcase_low: 'Low shelving unit', display_cabinet: 'Display cabinet', fireplace: 'Fireplace', piano: 'Piano', record_player: 'Record player', tv_wall: 'Wall TV', rug_round: 'Round rug',
@@ -45,7 +45,7 @@ export const SLOT_EN = {
   'Барабан': 'Drum', 'Белые': 'White', 'Бельё': 'Bedding', 'Бельё 2': 'Bedding 2', 'Блики': 'Highlights', 'Борода': 'Beard', 'Борт': 'Rim', 'Борт 2': 'Rim 2', 'Бортики': 'Rails',
   'Бумага': 'Paper', 'Вагон': 'Wagon', 'Ваза': 'Vase', 'Ведро': 'Bucket', 'Ведёрко': 'Pail', 'Верёвки': 'Ropes', 'Вода': 'Water', 'Вставка': 'Insert', 'Вывеска': 'Sign', 'Газлифт': 'Gas lift',
   'Гантели': 'Dumbbells', 'Гантели 2': 'Dumbbells 2', 'Глаза': 'Eyes', 'Горшок': 'Pot', 'Грива': 'Mane', 'Гриф': 'Neck', 'Грифы': 'Bars', 'Грудка': 'Chest', 'Двери': 'Doors', 'Дверца': 'Door',
-  'Декор': 'Decor', 'Дерево': 'Wood', 'Держатель': 'Holder', 'Детали': 'Details', 'Диски': 'Discs', 'Дисплей': 'Display', 'Домик': 'House', 'Доска': 'Board', 'Доски': 'Planks',
+  'Декор': 'Decor', 'Настил': 'Deck', 'Сено': 'Hay', 'Дерево': 'Wood', 'Держатель': 'Holder', 'Детали': 'Details', 'Диски': 'Discs', 'Дисплей': 'Display', 'Домик': 'House', 'Доска': 'Board', 'Доски': 'Planks',
   'Дрова': 'Firewood', 'Дуга': 'Arc', 'Думка': 'Throw pillow', 'Жар': 'Embers', 'Жёлтые': 'Yellow', 'Звезда': 'Star', 'Звонки': 'Bells', 'Зелень': 'Greens', 'Зелёные': 'Green', 'Земля': 'Soil',
   'Зеркало': 'Mirror', 'Зола': 'Ash', 'Игрушки': 'Toys', 'Игрушки 1': 'Toys 1', 'Игрушки 2': 'Toys 2', 'Игрушки 3': 'Toys 3', 'Индикатор': 'Indicator', 'Кактус': 'Cactus', 'Камень': 'Stone',
   'Камни': 'Stones', 'Кант': 'Piping', 'Каркас': 'Frame', 'Карниз': 'Rod', 'Кастрюля': 'Pot', 'Кафтан': 'Coat', 'Кашпо': 'Planter', 'Керамика': 'Ceramic', 'Клавиатура': 'Keyboard',

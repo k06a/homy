@@ -2,12 +2,26 @@
 // The neighbours themselves live in 76_life.js (families, daily routine); here are the street helpers they use, the cars,
 // the drawing and the taps. Walkers cross only at zebra crossings and only when the cars can stop.
 // Cars drive in two lanes (right-hand traffic) and brake for the car ahead, for people on the road and for the player.
+// Everything that drives is solid: the player cannot walk through it, but can jump on top and ride along (see "solid vehicles" below).
 // Nothing here is saved: the street comes alive again around the player.
-const TOWN_CARS = ['car', 'car', 'car_mini', 'car_mini', 'car_van'];
-// where people sit in a car, in model voxels: [height of the hips, front seats z, back seat z, sideways from the middle]
-const TOWN_SEATS = { car: [5, 44, 30, 7], car_mini: [6.5, 34, 22, 6.5], car_van: [15, 54, 34, 8] };
+// What drives along the street: [kind, weight, how much the weight follows the character of the street: −1 — a city thing, +1 — a country thing]
+// (the character itself follows from the world seed, see Town.reset)
+const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0]];
+// vehicle bodies, in model voxels: wr — wheel radius, hip — height of the hips of those sitting there,
+// seats — [sideways from the middle, z] (the driver first; the passenger seats of the bus are generated below), sh — solid up to this height (cells)
+const TOWN_VEH = {
+  car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
+  car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
+  car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12]] },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45]] }, horse: { hip: 28, seats: [[0, 17]] }, bicycle: { hip: 16, seats: [[0, 11]], sh: 9 },
+};
+(() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
+const TOWN_EMO = { car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
+const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
+const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
 const TOWN_LANE = { 1: -13.5, '-1': -27.5 };    // lane centre by driving direction: +x next to the houses, −x on the far side
+const TOWN_EDGE = { 1: -6.9, '-1': -33.1 };     // cyclists keep to the very edge of the road, the cars pass them
 const TOWN_COL = {
   car: ['#d8443c', '#3a5fa8', '#f4f1ea', '#2a2a30', '#3e8948', '#feae34', '#8a8f98', '#68386c', '#2ce8f5'],
   skin: ['#f6d5b4', '#f2c9a0', '#e0ac7e', '#c68a5c', '#9a6440', '#6e4630'],
@@ -32,7 +46,10 @@ const TOWN_SAY = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0,
-  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); Life.reset(w); },
+  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0;
+    this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
+    Life.reset(w);
+  },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   it(id) { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
   // a neighbour or a car: a model instance with random colours, drawn like the animals (see Fauna.draw)
@@ -46,47 +63,122 @@ const Town = {
   // may a walker start crossing at x? Only if every car coming towards the crossing can still stop in front of it
   safe(x) {
     for (const k of this.cars) {
-      const d = (x - k.x) * k.dir - k.len / 2;   // distance from the car's front to the crossing
+      const d = (x - k.x) * k.dir - k.len / 2 - k.head;   // distance from the car's front to the crossing
       if (d < -2 || d > 90) continue;
       if (d < 3 || d < k.v * k.v / (2 * 30) + 6) return false;
     }
     return true;
   },
-  // ---- cars ----
-  // every car has a driver; often a passenger next to them and kids or grandparents in the back
-  // (the same townsfolk as on the street: different ages, looks and clothes; the stream of cars follows from the world seed)
+  // ---- vehicles ----
+  // A vehicle is a chain of units along the lane: the car itself, then what it tows (a horse trailer, a hay cart) or what pulls it
+  // (the horse of a wagon). Every unit is a model with its own crew: the driver and passengers (the same townsfolk as on the street:
+  // different ages, looks and clothes), the horses in a trailer, a dog in the bed of a pickup. The stream of traffic follows from the world seed.
   spawnCar(p) {
-    const R = this.R, dir = R.chance(.5) ? 1 : -1, x = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), z = TOWN_LANE[dir];
-    for (const k of this.cars) if (k.dir === dir && Math.abs(k.x - x) < 40) return;
-    const id = R.pick(TOWN_CARS), it = this.it(id); if (!it) return;
-    const sl = defSlots(it); sl[0][0] = R.pick(TOWN_COL.car);
-    const c = this.make(it, sl, x, LG, z, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-    c.dir = dir; c.len = it.model.size[2] / 4; c.vmax = 26 + R() * 14; c.v = c.vmax * .8; c.roll = 0; c.stopT = 0; c.honkT = 0; c.wr = (id === 'car_van' ? 7 : 6) / 4;
-    const S = TOWN_SEATS[id], skin = R.pick(TOWN_COL.skin), sex = () => R.chance(.5) ? 'm' : 'f'; c.crew = [];
-    const sit = (role, sx, sz, arms) => { const o = Life.person(R, role, sex(), skin, x, z); if (!o) return; o.sx = sx * S[3] / 4; o.sz = (sz - it.model.size[2] / 2) / 4; o.sy = (S[0] - o.inst.hip + (o.inst.hip < 8 ? 2 : 0)) / 4; o.inst.legs = 1; o.inst.arms = arms; c.crew.push(o); };
-    sit(R.chance(.15) ? 'o' : 'a', 1, S[1], 4);
-    if (R.chance(.55)) sit(R.chance(.2) ? 'o' : R.chance(.15) ? 'k' : 'a', -1, S[1], 0);
-    if (R.chance(.45)) { sit(R.chance(.7) ? 'k' : 'o', R.chance(.5) ? 1 : -1, S[2], 0); if (R.chance(.5)) sit('k', -Math.sign(c.crew[c.crew.length - 1].sx), S[2], 0); }
-    this.cars.push(c);
+    const R = this.R, dir = R.chance(.5) ? 1 : -1, x = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), rr = this.rural * 2 - 1;
+    let tot = 0; for (const k of TOWN_KINDS) tot += k[1] * (1 + k[2] * rr);
+    let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
+    if (this.force) kind = this.force;   // for tests
+    const edge = kind === 'bike', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    for (const k of this.cars) if (k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
+    const skin = R.pick(TOWN_COL.skin), sex = () => R.chance(.5) ? 'm' : 'f';
+    const unit = (id, col) => {
+      const it = this.it(id); if (!it) return null;
+      const sl = defSlots(it); if (col) sl[0][0] = col;
+      const u = this.make(it, sl, x, LG, z, yaw), s = it.model.size;
+      u.id = id; u.dir = dir; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.veh = TOWN_VEH[id] || {};
+      // the solid shape: the top of every 20 cm column of the model (moving parts left out), in whole cells
+      u.hc = it.model.hc || (it.model.hc = Uint8Array.from(it.model.hmap, v => v ? Math.max(1, Math.round(v / 4)) : 0));
+      return u;
+    };
+    // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
+    const put = (u, o, sx, sz, hy) => { o.sx = sx / 4; o.sz = (sz - u.it.model.size[2] / 2) / 4; o.sy = hy / 4; u.crew.push(o); };
+    const sit = (u, n, role, legs, arms) => {
+      const st = u.veh.seats[n], o = Life.person(R, role, sex(), skin, x, z); if (!o) return;
+      o.inst.legs = legs; o.inst.arms = arms; put(u, o, st[0], st[1], u.veh.hip - o.inst.hip + (legs === 1 && o.inst.hip < 8 ? 2 : 0));
+    };
+    const beast = (u, id, sx, sz, hy, col) => { const it = this.it(id); if (!it) return; const sl = defSlots(it); if (col) sl[0][0] = col; put(u, this.make(it, sl, x, LG, z, yaw), sx, sz, hy); };
+    const grown = () => R.chance(.15) ? 'o' : 'a';
+    const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind;
+    const c = unit(main, kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' ? null : R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car)); if (!c) return;
+    c.units = [c]; c.kind = kind; c.edge = edge; c.vmax = 26 + R() * 14;
+    // behind: tucked a little under the bumper; in front: between the shafts
+    const hook = (u, front, lap) => { if (!u) return null; u.off = (front ? 1 : -1) * (c.len / 2 + u.len / 2 - lap); c.units.push(u); return u; };
+    const horsebox = () => {
+      const t = hook(unit('trailer_horse', R.pick(['#e9ecef', '#c9ccd2', '#f4f1ea', '#8a8f98', '#e2b84a'])), false, .5); if (!t) return;
+      if (R.chance(.4)) { beast(t, 'horse', -6.5, 28, 10, R.pick(TOWN_HORSE)); beast(t, 'horse', 6.5, 28, 10, R.pick(TOWN_HORSE)); } else beast(t, 'horse', R.chance(.5) ? 5 : -5, 28, 10, R.pick(TOWN_HORSE));
+    };
+    switch (kind) {
+      case 'car_pickup': {
+        sit(c, 0, grown(), 1, 4); if (R.chance(.5)) sit(c, 1, R.chance(.2) ? 'k' : grown(), 1, 0);
+        const q = R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, 30, 11);
+        break;
+      }
+      case 'car_bus': {   // a driver and 3 to 14 passengers in random seats
+        sit(c, 0, 'a', 1, 4); c.vmax = 22 + R() * 8;
+        const free = c.veh.seats.map((s, i) => i).slice(1);
+        for (let n = 3 + Math.floor(R() * 12); n > 0 && free.length; n--) sit(c, free.splice(Math.floor(R() * free.length), 1)[0], R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0);
+        break;
+      }
+      case 'tractor': sit(c, 0, grown(), 1, 4); c.vmax = 13 + R() * 4; if (R.chance(.65)) hook(unit('cart_hay'), false, .5); break;
+      case 'rider': sit(c, 0, R.chance(.25) ? 'k' : 'a', 0, 4); c.vmax = 14 + R() * 5; break;
+      case 'wagon': { if (!hook(unit('horse', R.pick(TOWN_HORSE)), true, 3.5)) return; sit(c, 0, grown(), 1, 4); if (R.chance(.4)) sit(c, 1, 'k', 1, 0); c.vmax = 11 + R() * 4; break; }
+      case 'bike': sit(c, 0, R.chance(.3) ? 'k' : 'a', 2, 4); c.vmax = 11 + R() * 6; break;
+      default:   // a car: often a passenger next to the driver and kids or grandparents in the back
+        sit(c, 0, grown(), 1, 4);
+        if (R.chance(.55)) sit(c, 1, R.chance(.2) ? 'o' : R.chance(.15) ? 'k' : 'a', 1, 0);
+        if (R.chance(.45)) { const n = R.chance(.5) ? 2 : 3; sit(c, n, R.chance(.7) ? 'k' : 'o', 1, 0); if (R.chance(.5)) sit(c, 5 - n, 'k', 1, 0); }
+        if (kind === 'car_van' && R.chance(.15)) horsebox();
+    }
+    // how far the chain reaches beyond the main unit, ahead and behind
+    c.head = 0; c.tail = 0; for (const u of c.units) { u.car = c; c.head = Math.max(c.head, u.off + u.len / 2 - c.len / 2); c.tail = Math.max(c.tail, -u.off + u.len / 2 - c.len / 2); }
+    c.v = c.vmax * .8; c.dist = 0; c.stopT = 0; c.honkT = 0;
+    this.place(c, 1); this.cars.push(c);
+  },
+  // the units follow the main one; wheels roll with the distance driven, hooves trot while moving
+  place(c, dt) {
+    for (const u of c.units) { u.x = c.x + c.dir * u.off; if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((c.v > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6); }
   },
   stepCar(c, dt, p) {
-    const front = c.x + c.dir * c.len / 2, lane = c.z;
+    const front = c.x + c.dir * (c.len / 2 + c.head), lane = c.z;
     // the nearest obstacle ahead: r — distance from the front bumper, b — how far before it to stop
     let gap = 1e9, why = null;
     const obst = (r, b, w) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; } };
-    for (const k of this.cars) if (k !== c && k.dir === c.dir) obst(((k.x - k.dir * k.len / 2) - front) * c.dir, 5, null);
+    for (const k of this.cars) if (k !== c && k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5, null);
     // people on the road: everybody stops in front of a walker, in both lanes
     for (const n of this.ppl) if (n.z < ROAD.z1 + 1 && n.z > ROAD.z0 - 1) obst((n.x - front) * c.dir, 7, null);
-    // the player on the road in this lane (on foot or flying low)
-    if (p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < 9 && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
+    // the player on the road in this lane (on foot or flying low); a player who rides on a roof is not in the way
+    if (!this.ride && p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < (c.edge ? 3 : 9) && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
     const vt = gap <= 0 ? 0 : Math.min(c.vmax, Math.sqrt(2 * 30 * gap));
     c.v = c.v > vt ? Math.max(vt, c.v - 90 * dt) : Math.min(vt, c.v + 12 * dt);
-    c.x += c.dir * c.v * dt; c.roll += c.v * dt / c.wr;
-    // waiting for the player for a while → a friendly beep
-    if (c.v < .5 && why === 'you') { c.stopT += dt; c.honkT -= dt; if (c.stopT > 2.5 && c.honkT <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 90) { c.honkT = 5; Sfx.play('honk'); toast(tr('🚗 Бип-бип! Дайте проехать', '🚗 Beep beep! Let me through'), 1500); } }
-    else c.stopT = 0;
-    c.gait = c.v > .5 ? 1 : 0;
+    c.x += c.dir * c.v * dt; c.dist += c.v * dt; this.place(c, dt);
+    // waiting for the player for a while → a friendly beep (a bell, a neigh)
+    if (c.v < .5 && why === 'you') {
+      c.stopT += dt; c.honkT -= dt;
+      if (c.stopT > 2.5 && c.honkT <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 90) {
+        c.honkT = 5;
+        if (c.kind === 'rider' || c.kind === 'wagon') { Sfx.animal('horse'); toast(tr('🐎 Тпру! Дайте проехать', '🐎 Whoa! Let us through'), 1500); }
+        else if (c.edge) { Sfx.play('bell'); toast(tr('🚲 Дзынь-дзынь! Дайте проехать', '🚲 Ring ring! Let me through'), 1500); }
+        else { Sfx.play('honk'); toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Дайте проехать', ' Beep beep! Let me through'), 1500); }
+      }
+    } else c.stopT = 0;
   },
+  // ---- solid vehicles ----
+  // Every unit is a height field in its own cells (vehicles only drive along x, so it stays axis-aligned): the player's box hits it like blocks,
+  // lands on top exactly at a cell height, and is carried along while standing there (see update and Walk.mantle / Walk.shift).
+  // the highest column of the unit under the player's footprint, in cells above its wheels (0 — the footprint misses it)
+  topU(u, x, z) {
+    const a = (x - u.x) * u.dir + u.len / 2, b = (u.z - z) * u.dir + u.wid / 2, m = u.it.model, e = 1e-6;
+    const k0 = Math.max(0, Math.floor(a - PW + e)), k1 = Math.min(m.cd - 1, Math.floor(a + PW - e)), i0 = Math.max(0, Math.floor(b - PW + e)), i1 = Math.min(m.cw - 1, Math.floor(b + PW - e));
+    let t = 0; for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const h = u.hc[k * m.cw + i]; if (h > t) t = h; }
+    return t && u.veh.sh ? u.veh.sh : t;   // sh: a cyclist is solid together with the bicycle
+  },
+  hitU(u, x, y, z) { if (y + PH <= u.y || Math.abs(u.x - x) > u.len) return false; const t = this.topU(u, x, z); return t > 0 && y < u.y + t - 1e-6; },
+  // does the player's box at (x, y, z) run into a vehicle
+  hit(x, y, z) { for (const c of this.cars) if (Math.abs(c.x - x) < 70) for (const u of c.units) if (this.hitU(u, x, y, z)) return true; return false; },
+  // the height of the vehicle surface under the footprint (null — nothing there)
+  top(x, z) { let t = null; for (const c of this.cars) if (Math.abs(c.x - x) < 70) for (const u of c.units) { const h = this.topU(u, x, z); if (h && (t == null || u.y + h > t)) t = u.y + h; } return t; },
+  // the unit the player stands on
+  rideOf(p) { for (const c of this.cars) if (Math.abs(c.x - p.x) < 70) for (const u of c.units) { const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
@@ -96,7 +188,14 @@ const Town = {
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.abs(c.x - p.x) > 360) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
+    // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
+    const ride = this.ride = this.rideOf(p), rx = ride ? ride.x : 0;
     for (const c of this.cars) this.stepCar(c, dt, p);
+    if (ride) {
+      Walk.shift(ride.x - rx); this.offT = 0;
+      if (this.rideC !== ride.car && Math.abs(ride.x - rx) > 5 * dt) { this.rideC = ride.car; toast((TOWN_EMO[ride.id] || '🚗') + tr(' Поехали! Держись крепче', ' Off we go! Hold on tight'), 1800); }
+    } else if ((this.offT += dt) > 1.5) this.rideC = null;
+    for (const c of this.cars) for (const u of c.units) if (this.hitU(u, p.x, p.y, p.z)) { const need = (u.x - p.x) * u.dir + u.len / 2 + PW + .02; if (need > 0 && need < 3) Walk.shift(u.dir * need); }
     this.carT -= dt;
     if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(p); }
   },
@@ -115,10 +214,10 @@ const Town = {
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); }
-    for (const c of this.cars) {
+    for (const v of this.cars) for (const c of v.units) {
       one(c);
-      // the people inside sit in their seats and ride along (only heads and shoulders show in the windows)
-      if (!pass && c.crew && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + o.sy; o.yaw = c.yaw; one(o); } }
+      // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
+      if (!pass && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + o.sy; o.yaw = c.yaw; one(o); } }
     }
     Anim.t = t0;
     // the picnic blankets with what is on them
@@ -141,7 +240,7 @@ const Town = {
   // ---- tapping: a ray against the "balls" of walkers and cars ----
   pick(o, d, maxT) {
     let best = null, bt = maxT;
-    for (const c of this.ppl.concat(Life.dogs, this.cars)) {
+    for (const c of this.ppl.concat(Life.dogs, ...this.cars.map(c => c.units))) {
       const r = Math.max(c.rad, c.ht / 2) * .9 + .5, cx = c.x - o[0], cy = c.y + c.ht / 2 - o[1], cz = c.z - o[2], tc = cx * d[0] + cy * d[1] + cz * d[2];
       if (tc < 0 || tc - r > bt) continue;
       const q = cx * cx + cy * cy + cz * cz - tc * tc; if (q > r * r) continue;
@@ -150,7 +249,12 @@ const Town = {
     return best ? { npc: best, t: bt } : null;
   },
   tap(c) {
-    if (c.dir) { Sfx.play('honk'); toast(tr('🚗 Бип-бип!', '🚗 Beep beep!'), 1400); return; }
+    if (c.dir) {
+      if (c.id === 'horse') { Sfx.animal('horse'); toast(tr('🐎 Иго-го!', '🐎 Neigh!'), 1400); }
+      else if (c.id === 'bicycle') { Sfx.play('bell'); toast(tr('🚲 Дзынь-дзынь!', '🚲 Ring ring!'), 1400); }
+      else { Sfx.play('honk'); toast((TOWN_EMO[c.car.id] || '🚗') + tr(' Бип-бип!', ' Beep beep!'), 1400); }
+      return;
+    }
     Life.tap(c);
   },
 };
