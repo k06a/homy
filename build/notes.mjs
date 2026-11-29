@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  58: {
+    ru: ['Утёс стал местным: обрыв за домом это своя котловина со своей водой внизу, а уровень моря и рельеф остального мира остаются такими, какими их задал сид', 'Холм больше не нависает стеной прямо за забором дома на утёсе', 'В превью на стартовом экране теперь видно и дальнее кольцо мира, как в игре'],
+    en: ['The cliff is local now: the drop behind the house is a basin of its own with its own water below, while the sea level and the land of the rest of the world stay as the seed made them', 'A hill no longer towers like a wall right behind the fence of a house on a cliff', 'The start-screen preview now shows the far ring of the world too, as in the game'],
+  },
   57: {
     ru: ['Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке', 'Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом', 'Лес: поляна, деревья подходят вплотную к каждому свободному забору', 'Озеро и река: участок всегда прямо на берегу', 'Подпись под превью называет сцену словами'],
     en: ['Locations now make one scene the house stands in: the sea alone is a house on the beach, on sand', 'Cliff: the house stands at the edge of a cliff above the sea, a lake, a river gorge or a valley, with a lookout deck over the edge', 'Forest: a clearing, the trees come right up to every free fence', 'Lake and river: the lot always stands right on the shore', 'The caption under the preview names the scene in words'],

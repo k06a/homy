@@ -1,7 +1,11 @@
 // ---------- endless landscape: a deterministic function of the coordinates and the world seed ----------
 // Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
 const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
-const LG = 64, WL0 = LG - 4; let WL = WL0;     // ground level at the house and water level in lakes
+const LG = 64, WL0 = LG - 4, WLB = LG - 44;
+// WL0 is the water level of the world. Under the cliff a house may stand on there is a local basin whose water lies lower (WLB): that gives
+// the cliff its height without touching the world outside. WL is the water level of the column Terr looked at last (Terr.at / Terr.nat set it,
+// Land sets it per column inside its own loops), so code that asks for a height and then compares it with WL gets the right level everywhere.
+let WL = WL0;     // ground level at the house and water level in lakes
 function hash2(x, z, s) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -65,8 +69,7 @@ class Terr {
     this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
     this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // axis of the back gate: the boardwalk to the water starts there
     const cliff = this.cliff;
-    // a house on a cliff needs depth below it: in such a world the water level lies 12 m under the street instead of 0.8 m
-    WL = cliff ? LG - 60 : WL0;
+    WL = WL0; this.wl = WL0;
     // the neighbourhood differs from seed to seed: which side the mountain is on and how far, where the forest across the road lies and how big it is,
     // the size of the lake, how hilly and how wet the land is, how much the river and the shore wind, how many people live around
     const v = k => hash2(this.s, k, 977), ms = v(1) < .5 ? -1 : 1;
@@ -165,31 +168,40 @@ class Terr {
     f *= 1 - sstep(.3, .7, m);
     const ed = this.fs ? this.edge(x, z) : 0;   // the forest at the fence: level ground with dense trees
     if (ed > 0) { h = lerp(h, LG + .2 + fbm(x / 22, z / 22, s + 58, 2) * 1.4, ed); m *= 1 - ed; f = Math.max(f, ed); }
-    // the cliff: behind its edge the land drops in a rock face to a valley 10 m below (a gorge when a river runs there: the far side rises again)
-    let ck = 1; this.crk = 0;
+    // The cliff: behind its edge the land drops in a rock face into a local basin about 8 m deep (a gorge when a river runs there: the far side
+    // rises again). The basin has its own, lower water level; a rim of dry land where it meets the rest of the world keeps the two waters apart,
+    // and beyond the rim the world is the same as without the cliff.
+    let ck = 1, wl = WL0; this.crk = 0;
     if (this.cliff) {
-      const d = z - this.cedge(x); ck = d > 0 ? sstep(0, 7, d) * this.near(x) * (1 - sstep(1500, 2300, d)) : 0;
-      if (ck > 0) { let lo = LG - 48 + (h - LG) * .5; if (st === 'river') lo = lerp(lo, h, sstep(190, 330, d)); h = lerp(h, lo, ck); if (d < 13) this.crk = 1; }
+      const d = z - this.cedge(x); if (d < 7 && h > LG + 1) h = lerp(LG + 1, h, sstep(8, 60, -d));   // a hill never towers over the edge
+      ck = d > 0 ? sstep(0, 7, d) * this.near(x) * (1 - sstep(1500, 2300, d)) : 0;
+      if (ck > 0) {
+        let lo = WLB + 8 + (h - LG) * .4; if (st === 'river') lo = lerp(lo, Math.max(h, WL0 + 3), sstep(190, 330, d));
+        h = lerp(h, lo, ck); if (d < 13) this.crk = 1;
+        if (ck > .5) wl = WLB;
+        const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim;
+      }
     }
+    this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
     if (this.beach && z > 2 && dRect(x, z, -70, 2, this.lx + 70, this.lz + 20) < 30) this.sand = 1;
     if (this.wS) {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
       const dz = z - this.coast(x);
       // where the coast steps back for the lake and the river the land between the street and the sea stays dry
-      if (this.ws && dz < 0 && h < WL + 3) h += (WL + 3 - h) * (this.ws < 0 ? 1 - sstep(-80, -10, x) : sstep(this.lx + 10, this.lx + 80, x)) * this.near(x);
+      if (this.ws && dz < 0 && h < wl + 3) h += (wl + 3 - h) * (this.ws < 0 ? 1 - sstep(-80, -10, x) : sstep(this.lx + 10, this.lx + 80, x)) * this.near(x);
       if (dz > -100) {
         const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz)) * this.near(x) * ck;
-        if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * (this.cliff ? 12 : 2.6) : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
+        if (mk > 0) { h = lerp(h, dz < 0 ? wl + 1.5 - dz / 60 * (this.cliff ? 12 : 2.6) : Math.max(wl - (wl < WL0 ? 16 : 42), wl + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
       }
     }
     if (this.wL) {    // a lake with a sandy shore
       const d = (Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24) / this.lkr;
-      if (d < 225) { const t = lerp(h, d < 150 ? Math.max(WL - 16, WL + 1 - (150 - d) * .22) : WL + 1 + (d - 150) * .06, (1 - sstep(160, 225, d)) * (this.ls ? 1 : ck)); h = this.sea ? Math.min(h, t) : t; if (d < 162) { this.sand = 1; this.sea = 0; } }
+      if (d < 225) { const t = lerp(h, d < 150 ? Math.max(wl - 16, wl + 1 - (150 - d) * .22) : wl + 1 + (d - 150) * .06, (1 - sstep(160, 225, d)) * (this.ls ? 1 : ck)); h = this.sea ? Math.min(h, t) : t; if (d < 162) { this.sand = 1; this.sea = 0; } }
     }
     if (this.wR) {   // a river in a wide valley; it fades out in the mountains. Next to the sea it runs on one side only
       const d = Math.abs(z - this.river(x));
       if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x) * (this.rs ? 1 : ck) * (this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1);
-        const t = lerp(h, d < 20 ? WL - .5 - 7 * (1 - k * k) : WL - .5 + (d - 20) * .07, mk); if (st === 'river') h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > WL - 9) this.sand = 1; }
+        const t = lerp(h, d < 20 ? wl - .5 - 7 * (1 - k * k) : wl - .5 + (d - 20) * .07, mk); if (st === 'river') h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > wl - 9) this.sand = 1; }
     }
     return h;
   }
@@ -222,7 +234,7 @@ class Terr {
     let x, z;
     if (home) { const st = this.site; x = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
     else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
-    const q = this.q; this.q = 0; const base = Math.max(WL, Math.round(this.nat(x, z))); this.q = q;   // cached: always at full detail
+    const q = this.q; this.q = 0; const base = Math.max(WL0, Math.round(this.nat(x, z))); this.q = q;   // cached: always at full detail
     w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
     this.falls.set(key, w); return w;
   }
@@ -233,7 +245,7 @@ class Terr {
   }
   // final surface height (fractional) + this.m/f/b/flat/pool/rk/sand
   at(x, z) {
-    let h = this.nat(x, z);
+    let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; }
     else if (Settle.pad(this, x, z, h)) h = this.h;   // a levelled town or village
@@ -244,7 +256,7 @@ class Terr {
         const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
     }
-    this.h = h; return h;
+    this.wl = wl; WL = wl; this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
