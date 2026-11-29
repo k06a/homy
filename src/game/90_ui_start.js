@@ -131,6 +131,7 @@ const UIStart = {
     // the lists of switches become the flags the generator reads
     for (const k of ['garage', 'furnish']) PP[k] = P.extras.includes(k) ? 1 : 0; for (const k of ['terrace', 'flowers']) PP[k] = P.yard.includes(k) ? 1 : 0; for (const k of ['pool', 'pond']) PP[k] = P.water.includes(k) ? 1 : 0;
     PP.outs = P.outs.slice();
+    { const q = siteSet(PP.site); PP.sand = q.sea && !q.cliff && !q.forest ? 1 : 0; }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
@@ -139,7 +140,10 @@ const UIStart = {
     d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true }); d.land.fogR = VIEW_TICKS[P.view] * 5;
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
-    const LT = d.land.T, S = (sl.length ? sl.map(k => SITE_UI[k][0] + ' ' + SITE_UI[k][1]).join(' · ') : tr('🌾 Чистое поле', '🌾 Open field')) + (LT.shore ? tr(' · прямо на берегу', ' · right on the shore') : '') + (LT.fs ? tr(' · лес у забора', ' · forest at the fence') : '');
+    // the scene in words, then what else is around
+    const sc = siteScene(PP.site), ss = siteSet(PP.site), more = [];
+    if (ss.town) more.push(tr('улица с соседями', 'a street with neighbours')); if (ss.sea && ss.lake) more.push(tr('озеро сбоку', 'a lake at the side')); if (ss.river && (ss.sea || ss.lake)) more.push(ss.sea ? tr('река впадает в море', 'a river falls into the sea') : tr('река течёт через озеро', 'a river runs through the lake'));
+    const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
     $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
     $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
   },
