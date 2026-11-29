@@ -1,14 +1,20 @@
-// a forest fire: the lighter, the spread, the neighbour's call, the brigade, the charred trees
+// v74: residents with lives of their own: the card, the follow camera, bags, dogs, bicycles, zebra crossings
 import { game, TOWN } from './lib.mjs';
-const RUN = `const W=G.Walk,p=W.p,F=G.Fire,run=s=>{for(let i=0;i<s*30;i++)W.update(1/30)},f=()=>F.list[0],cam=(x,z,y,tx,tz,pitch)=>{p.fly=true;p.vy=0;p.x=x;p.z=z;p.y=y;p.yaw=Math.atan2(tx-x,tz-z);p.pitch=pitch};`;
+// fly into the town next to the home street and let it fill with people
+const town = [`(()=>{const w=G.Walk.w,p=G.Walk.p,s=G.Settle.cell(w.T,-2,1).s; G.Walk.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; for(let i=0;i<9&&((G.Folk.dayN()%7)+7)%7!==1;i++) G.Life.T+=14; return s.name})()`, 'wait:16000'];   // a Tuesday
+// the first resident and the hour for which pick(v, k, V, ag, day) gives a time: set the clock, open the card, follow, look from the side
+const who = (pick, d = 13, yaw = 2.5) => [
+  `(()=>{const F=G.Folk,P=F.P,D=F.dayN(); for(const ag of P.folk){const day=F.day(P,ag,D),V=day.V; for(let k=0;k<V.length;k++){const t=(${pick})(V[k],k,V,ag,day); if(t!=null){G.Life.T+=t-G.Life.h; G.Life.h=t; G.Who.open(P,ag); G.Who.on=false; G.Who.follow(true); G.Who.d=${d}; G.__a=ag; return ag.full}}} return 'nobody'})()`,
+  'wait:9000', `(()=>{const c=G.Folk.act.get(G.__a.i); if(c){G.Walk.p.yaw=c.yaw+${yaw}; G.Walk.p.pitch=-.25} return !!c})()`, 'wait:2500'];
 export default {
-  start: game(TOWN, 20261129, true),
+  start: [...game(TOWN, 20261129), ...town],
   shots: [
-    { name: 'forest-fire', title: 'A tree set on fire with the lighter: the fire spreads to the trees around it', steps: [
-      `(()=>{${RUN} W.night=false; const w=W.w; let b=null,bd=1e9; for(const t of w.T.smalls(p.x-500,p.z-500,p.x+500,p.z+500,[])){const d=Math.hypot(t.x-p.x,t.z-p.z),n=w.T.smalls(t.x-60,t.z-60,t.x+60,t.z+60,[]).length; if(n>=6&&d>120&&d<bd){bd=d;b=t;}} window.TT=b; cam(b.x-45,b.z-45,b.y+30,b.x,b.z,-.35); run(1); F.tap({x:b.x,y:b.y,z:b.z}); for(let i=0;i<60&&!(f().cA&&f().live>3);i++){run(1);cam(b.x-45,b.z-45,b.y+30,b.x,b.z,-.35);} return [f().a|0,f().live,f().who]})()`, 'wait:25000'] },
-    { name: 'fire-brigade', title: 'A neighbour saw it and phoned: the brigade from the nearest town is on the spot', steps: [
-      `(()=>{${RUN} const q=f(); for(let i=0;i<90&&q.a<q.cA+3;i++)run(1); const k=F.park(q); cam(k.x+k.ux*34+k.uz*30,k.z+k.uz*34-k.ux*30,q.y+16,(k.x+q.x)/2,(k.z+q.z)/2,-.3); run(.2); return [q.a|0,q.live,F.units.length]})()`, 'wait:20000'] },
-    { name: 'burnt-forest', title: 'The fire is out: charred trunks stand until the forest grows back', steps: [
-      `(()=>{${RUN} const q=f(),b=TT; for(let i=0;i<90&&q.live;i++)run(1); cam(b.x-45,b.z-45,b.y+30,b.x,b.z,-.35); run(2); return [q.a|0,q.live]})()`, 'wait:25000'] },
+    { name: 'card-bag', title: 'A resident carries the shopping home: the card with the family, the job and the plan of the day', steps: who('(v,k,V)=>v.c&&v.s-v.dep>.15?(v.dep+v.s)/2:null') },
+    { name: 'dog-walk', title: 'Walking the dog on a leash', steps: who('v=>v.w&&v.w.dog?v.s+.1:null') },
+    { name: 'friends', title: 'Two friends meet on a bench', steps: who('v=>v.si!=null&&!v.p.home&&!v.p.sh?v.s+.2:null', 11) },
+    { name: 'cyclist', title: 'Cycling to work', steps: who('(v,k,V,ag,day)=>day.bk&&v.job&&v.s-v.dep>.2?(v.dep+v.s)/2:null') },
+    { name: 'at-work', title: 'Shop staff in uniform during the shift', steps: who('(v,k,V,ag)=>v.job&&ag.job.k==="staff"&&ag.job.sh.kind==="market"?v.s+.6:null', 9) },
+    { name: 'school', title: 'Pupils at their desks', steps: who('(v,k,V,ag)=>v.job&&ag.job.k==="pupil"?v.s+1:null', 9) },
+    { name: 'zebra', title: 'Zebra crossings and people on the sidewalks', steps: [`(()=>{const P=G.Folk.P,z=P.zeb[P.zeb.length>>1],p=G.Walk.p; G.Who.close(); G.Life.T+=12.5-G.Life.h; G.Life.h=12.5; p.fly=true; p.x=z[0]+22; p.z=z[1]+22; p.y=P.y+62; p.yaw=Math.atan2(-22,-22); p.pitch=-1.1; return 1})()`, 'wait:14000'] },
   ],
 };

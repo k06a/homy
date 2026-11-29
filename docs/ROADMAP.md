@@ -31,10 +31,10 @@ Most of the backlog is content, and content is cheap once it is a table row inst
 |---|---|---|---|
 | **K0 Generator levels** | `31_terrain.js`, `34_settle.js` | One addressing scheme for the hierarchy: `cell(level, x, z)` with a seed hash per cell and per shared edge, and a coarse summary of each cell for far views. Today the levels exist separately (settlement grid of 1600 cells, lairs of 64, props of 26, three far LOD levels) | partly exists, unify in batch 24 |
 | **K1 Vehicle kit** | `74_town.js` | Table-driven vehicles: size, seats, speed, hitch for trailers, route type, siren, solid body, a seat for the player | in progress (solid rideable cars) |
-| **K2 Settlement population** | `34_settle.js`, `76_life.js`, `74_town.js` | Walkers and cars inside cities and villages, spawned from the plan mask (`SM.WALK`, `PLAZA`, `ROAD`) under `Sim.live` | partly built in v58: `77_folk.js` (residents as a pure function of the seed and the clock, routes over the plan mask, staff and customers at `Venue` spots). Cars in settlements, children's games and crowds are still to do |
+| **K2 Settlement population** | `34_settle.js`, `76_life.js`, `74_town.js` | Walkers and cars inside cities and villages, spawned from the plan mask (`SM.WALK`, `PLAZA`, `ROAD`) under `Sim.live` | partly built in v58: `77_folk.js` (residents as a pure function of the seed and the clock, routes over the plan mask, staff and customers at `Venue` spots). v74 rebuilt it as a stack of generators: a census of households (names, ages, jobs at real venues, friends, hobbies), rule tables per aspect of life (`FOLK_DO`), an arbiter that lays them into a day, routes with zebra crossings, bags, dogs and bicycles, the card and the follow camera (`79_who.js`). Cars in settlements, children's games and crowds are still to do |
 | **K3 Road levels** | `31_terrain.js`, `34_settle.js` | Roads as a level of the generator: each settlement cell decides on every shared edge whether a road crosses it and where, then draws its own piece between its exits and its settlement. No global graph; vehicles follow the pieces from cell to cell | to build (batch 24) |
 | **K4 Venue kit** | `46_shop.js` | A building template with interior spots, staff roles and opening hours, used both on the home street and inside settlements | partly built in v54: `47_venue.js` (`VENUES` rows, `Venue.inner` gives the interior and the spots for staff, queues, browsing and sitting; `Settle.plan(L, s).shops`, `.parking`, `.parks`). Staff and customers came in v58 (`77_folk.js`); the home street still uses `46_shop.js` |
-| **K5 Public activities** | `76_life.js` | `LIFE_ACTS` at public spots (bench, park, venue), jobs, schedules by day of week | to build (batch 5) |
+| **K5 Public activities** | `76_life.js` | `LIFE_ACTS` at public spots (bench, park, venue), jobs, schedules by day of week | built for settlement residents in v74 (`FOLK_DO` rows in `77_folk.js`: a new activity is one row; the day of the week comes from `Folk.dayN()`); the neighbours of the home street still use `LIFE_ACTS` (to move over) |
 | **K6 Weather** | new `23_weather.js` | Clear, cloudy, rain, storm, fog, snow from seed and time; shader uniforms; hooks for people and animals | to build (batch 12) |
 | **K7 Calendar** | new `77_calendar.js` | Day of week, season, holidays; an event scheduler that batches register into | to build (batch 27) |
 | **K8 Particles** | new `21_fx.js` | Cheap GPU particles: smoke, spray, sparks, leaves, rain, snow, fireflies. Drawn from `Walk.scene`, so they work in VR | to build (batch 2) |
@@ -334,7 +334,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 222. Old men playing chess or dominoes on the square
 223. A crowd that gathers on the main square at noon
 224. Farmers working the fields around villages
-225. Named residents: tap one to learn the name, the home and the plan ✅ v58 (the name, the destination and what they are doing)
+225. Named residents: tap one to learn the name, the home and the plan ✅ v74 (a card: name, age, family, house, job, friends, hobbies, what they are doing and the plan of the whole day; 👁 follows them)
 226. Stray cats and dogs that belong to the settlement
 227. Queues at popular stalls
 
@@ -600,17 +600,17 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 25. Jobs and commute / Работа и поездки
 `Delight ★★★★ · Effort M · Lane: Life · Needs: K5, K4, K1`
 
-431. Every adult gets a profession from the seed
-432. In the morning they leave for work by car, by bus or on foot
-433. They work at real venues: the baker in the bakery, the teacher at school
+431. Every adult gets a profession from the seed ✅ v74 for settlement residents (the neighbours of the home street are still to do)
+432. In the morning they leave for work by car, by bus or on foot ✅ v74 on foot and by bicycle (cars and buses wait for vehicles in settlements)
+433. They work at real venues: the baker in the bakery, the teacher at school ✅ v74 (staff are residents who walk to work and home; shifts follow the opening hours)
 434. They come back in the evening and the family eats together
-435. Weekends are different: no work, more yard and park time
-436. Retired neighbours keep a slow daily routine
-437. A work uniform for each profession
+435. Weekends are different: no work, more yard and park time ✅ v74 (days of the week, a day off per shop, family walks at weekends)
+436. Retired neighbours keep a slow daily routine ✅ v74 in settlements
+437. A work uniform for each profession ✅ v74 (the colour of the top; shapes are still to do)
 438. People working from home at the computer
 439. Night shift workers who sleep by day
-440. Lunch break: workers eat on a bench or in the café
-441. The profession shows when a neighbour is tapped
+440. Lunch break: workers eat on a bench or in the café ✅ v74
+441. The profession shows when a neighbour is tapped ✅ v74 for settlement residents
 
 ### 26. Street professions / Профессии на улице
 `Delight ★★★★ · Effort M · Lane: Town + Life · Needs: K5`
@@ -765,8 +765,8 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 34. Emergency services / Экстренные службы
 `Delight ★★★★ · Effort M · Lane: Town + Life · Needs: K1, K8, batch 32`
 
-560. A chimney or a barbecue fire with smoke, and a fire engine that arrives with a siren ✅ v74 (forest fire lit by the player, witness call, brigade; siren and real engine pending)
-561. Firefighters unroll a hose and spray water ✅ v74 (crew on the spot, trees go out one by one; no hose yet)
+560. A chimney or a barbecue fire with smoke, and a fire engine that arrives with a siren ✅ v75 (forest fire lit by the player, witness call, brigade; siren and real engine pending)
+561. Firefighters unroll a hose and spray water ✅ v75 (crew on the spot, trees go out one by one; no hose yet)
 562. A cat stuck in a tree, rescued with a ladder
 563. An ambulance that picks up someone with a sprained ankle
 564. A police car that stops a speeding driver

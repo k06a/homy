@@ -94,6 +94,7 @@ function posed(a, inst, ang, t) {
     case 3: return right ? -2.8 + .35 * Math.sin(TAU * t * 2.6) : 0;                                        // waving / reaching up
     case 4: return -.95;                                                                                    // holding something in front
     case 5: return -2.7 + .3 * Math.sin(TAU * t * 2);                                                       // hands up
+    case 7: return right ? 0 : ang;                                                                         // a bag in the hand
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
   }
   return ang;
