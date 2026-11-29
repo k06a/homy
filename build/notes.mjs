@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  50: {
+    ru: ['VR в шлеме: исправлен чёрный экран на Apple Vision Pro (картинка теперь уходит в шлем вместе с глубиной сцены)', 'После выхода из VR появляется короткая техническая строка (она же в конце меню ☰): по ней видно, что происходило в шлеме'],
+    en: ['VR in a headset: fixed the black screen on Apple Vision Pro (the picture now goes to the headset together with the scene depth)', 'After leaving VR a short technical line appears (also at the end of the ☰ menu): it shows what happened inside the headset'],
+  },
   49: {
     ru: ['🎥 Вид со стороны: новая кнопка справа вверху (клавиша V) ставит камеру за спину персонажа; ходить, строить и выбирать мебель можно как раньше', 'В доме камера не проходит сквозь стены, потолок и мебель: в тесноте она сама подъезжает к голове', 'У вас появился персонаж: он поворачивается туда, куда вы идёте, шагает и наклоняется в полёте; в меню ☰ рядом с переключателем вида можно выбрать другого (🎲)', 'Соседи видят вашего персонажа на своих экранах', 'В VR-очках вид остаётся из глаз'],
     en: ['🎥 Third person view: a new button in the top-right corner (the V key) puts the camera behind your character; walking, building and picking furniture work as before', 'Indoors the camera never goes through walls, ceilings or furniture: in a tight spot it slides up to the head', 'You have a character now: it turns the way you walk, steps along and leans forward when flying; pick another one in the ☰ menu (🎲)', 'The neighbours see your character on their screens', 'In a VR headset the view stays first person'],
