@@ -54,6 +54,23 @@ item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [3
   for (const z of [14, 64]) wheelPair(m, z, 7, 6.9, [[0, 0], [33, 37]], 5, 2, 3);
 });
 
+// a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
+item('car_fire', { name: 'Пожарная машина', cat: 'garden', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
+  m.box(1, 6, 1, 38, 30, 69, 0);   // the body
+  m.box(3, 6, 70, 34, 27, 2, 7);
+  m.box(1, 6, 72, 38, 32, 30, 0); m.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
+  m.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
+  for (const x of [1, 38]) { m.box(x, 22, 78, 1, 11, 18, 1); m.box(x, 22, 86, 1, 11, 1, 0); m.box(x, 16, 1, 1, 2, 69, 8); m.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) m.box(x, 20, z, 1, 13, 1, 0); }
+  m.box(1, 16, 72, 38, 2, 30, 8, 5); m.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
+  m.box(7, 9, 80, 26, 8, 8, 6); m.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
+  m.box(2, 20, 0, 36, 13, 1, 8); m.box(2, 12, 0, 5, 6, 1, 5); m.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
+  m.box(3, 11, 102, 7, 4, 1, 4); m.box(30, 11, 102, 7, 4, 1, 4); m.box(1, 5, 102, 38, 5, 2, 7); m.box(1, 5, 0, 38, 3, 1, 7);
+  for (const x of [11, 27]) m.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) m.box(13, 37, z, 14, 1, 1, 10);   // the ladder
+  m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
+  for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
+  for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3);
+});
+
 // a pickup truck: a two-seat cab and an open bed to ride in
 item('car_pickup', { name: 'Пикап', cat: 'garden', emoji: '🛻', size: [36, 30, 88], slots: [['Кузов', '#3a5fa8', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Настил', '#4a4e58', 'metal']] }, m => {
   m.box(1, 4, 2, 34, 12, 84, 0); m.del(1, 15, 84, 34, 1, 2);
