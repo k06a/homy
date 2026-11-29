@@ -1,14 +1,11 @@
-// the route home on the minimap and the map scale buttons
-import { game, TOWN } from './lib.mjs';
-const GO = `const W=G.Walk,p=W.p,T=W.w.T,k=T.link,M=G.Minimap,zoom=z=>{while(M.zi<z)W.act('mm+');while(M.zi>z)W.act('mm-')},at=(x,z,yaw,up)=>{W.night=false;p.fly=true;p.x=x;p.z=z;p.y=T.at(x,z)+up;p.vy=0;p.yaw=yaw;p.pitch=-.25};`;
+// an island with a ferry instead of the bridge: quays, the timetable, two ferrymen in shifts
+import { game, view } from './lib.mjs';
+const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 360; return 1 })()`;
 export default {
-  start: game(TOWN, 20261129),
+  start: game({ site: ['island'], biome: 'meadow', ferry: 1 }, 3),
   shots: [
-    { name: 'route-street', title: 'On the home street the line on the minimap leads along the road to the gate', steps: [
-      `(()=>{${GO} zoom(0); at(p.x+520,-20,1.2,9); return 1})()`, 'wait:20000'] },
-    { name: 'route-town-road', title: 'The + button makes the map larger and wider: the route runs up the road from town and turns into the home street', steps: [
-      `(()=>{${GO} if(!k) return 'no road to town'; zoom(3); at(k.x+6,(k.z1-20)/2,0,14); return 1})()`, 'wait:30000'] },
-    { name: 'route-town', title: 'In town the route follows the streets to the town gate', steps: [
-      `(()=>{${GO} if(!k) return 'no road to town'; zoom(2); at(k.s.x+60,k.s.z-80,0,16); return 1})()`, 'wait:40000'] },
+    { name: 'ferry-at-the-quay', title: 'The ferry at the mainland quay, the ferryman at the wheel', steps: [hour(9.1), ...view(`G=>{const F=G.Walk.w.T.fer; return [F.xm+F.e*30, -20, 67, -F.e*Math.PI/2, -.1]}`, 0, 40000)] },
+    { name: 'ferry-crossing', title: 'The ferry on its way to the island', steps: [hour(9.85), ...view(`G=>{const F=G.Walk.w.T.fer; return [(F.xi+F.xm)/2, -150, 130, 0, -.6]}`, 0, 25000)] },
+    { name: 'ferry-shift-change', title: 'The change of shifts at the quay with the turning place', steps: [hour(12.2), ...view(`G=>{const F=G.Walk.w.T.fer; return [F.xm+F.e*60, -40, 80, -F.e*2.2, -.45]}`, 0, 25000)] },
   ],
 };

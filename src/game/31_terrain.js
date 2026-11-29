@@ -107,7 +107,7 @@ class Terr {
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
-    this.roadPlan(opt.road);
+    this.fer = null; this.roadPlan(opt.road, opt.ferry);
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = cliff ? lz + 32 : this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
@@ -175,7 +175,7 @@ class Terr {
   // distance to the shore of the island: negative on the island, positive out in the water
   idist(x, z) { return dRect(x, z, 12, -28, this.lx - 12, this.lz - 12) - 57 - (vnoise(x / 60, z / 60, this.s + 85) - .5) * 26; }
   // is the street a bridge at x (over the water around the island)
-  brg(x) { if (!this.isl) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
+  brg(x) { if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) { if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x); return lerp(this.lz + (this.shore ? 20 : 58), SLOT + (this.ws && (x < this.lx / 2 ? -1 : 1) === this.ws ? 300 : 66), k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k; }
   river(x) { if (this.cliff && !this.rs) return this.cedge(x) + 62; const k = this.kx(x); return lerp(this.lz + (this.shore ? 42 : 74), SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
@@ -247,6 +247,8 @@ class Terr {
     }
     // the water of the world never reaches the cliff edge (it would hang there as a wall): the last metres before the edge stay dry
     if (this.cliff && wl === WL0 && h < WL0 + 3) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * (isl ? 1 : this.near(x))); }
+    const F = this.fer;   // the fairway of the ferry between its two quays: deep enough everywhere
+    if (F && (x - F.xi) * F.e > 0 && (x - F.xm) * F.e < 0) { const k = 1 - sstep(15, 22, Math.abs(z - F.z)); if (k > 0 && h > WL0 - 6) h = lerp(h, WL0 - 6, k); }
     return h;
   }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
@@ -256,11 +258,29 @@ class Terr {
   // further away towns come and go along the street depending on the seed only
   // The road to town (mkLink) needs the street from the far side of the home up to its junction, so a dead end or a ring lies just
   // beyond that junction, and only when the junction is close to home; without a road to town the street ends a lot or two from the home.
-  roadPlan(force) {
+  roadPlan(force, ferry) {
     const v = k => hash2(this.s, k, 977), rv = v(30), re = Math.floor(v(32) * 3), lz = this.lz;
     if (this.link === undefined) this.mkLink();
     const k = this.link, hx = this.lx / 2;
     let rdk = force || (rv < .24 ? 'through' : rv < .46 ? 'dead' : rv < .64 ? 'loop' : rv < .84 ? 'grid' : 'track');
+    // An island with a ferry instead of the bridge (about half of the islands that have a road to town far enough from the water; ferry: 1 / 0 forces it
+    // in tests): the street comes from the junction with that road and ends on the shore in a quay with a turning place, where the bus has its last stop.
+    // The island keeps a short lane from its own quay past the house. e — the direction from the home to the mainland quay, xi / xm — the faces of the
+    // two quays, z — the line the ferry sails along, i0 — where the lane of the island ends, cx — the middle of the turning place, slot — the lot of
+    // the ferrymen's house (always built).
+    if (this.isl && !this.cliff && k && Math.abs(k.x - hx) > this.lx / 2 + this.iw + 260 && (ferry == null ? v(34) < .5 : ferry)) {
+      const e = -k.sg, fz = -20; let xi = hx, xm, i0 = hx, n = 0;
+      while (this.idist(xi, fz) < -3 && n++ < 400) xi += e; xm = xi; n = 0;
+      while (this.idist(xm, fz) < this.iw + 15 && n++ < 600) xm += e; n = 0;
+      while (this.idist(i0, fz) < -16 && n++ < 400) i0 -= e;
+      const cx = xm + e * 38; let slot = Math.floor((cx + e * 44) / SLOT) + (e > 0 ? 1 : -1);
+      this.fer = { e, xi, xm, z: fz - .5, i0, cx, slot };
+      rdk = rdk === 'track' ? 'track' : 'through';
+      this.rdc = { x: cx, z: -42, R: 36, ring: 0, side: -e, term: 1 }; this.rz0 = this.rdc.z - 36 - 8;
+      if (e > 0) { this.rdx0 = xm; this.rdi0 = Math.ceil(xm / SLOT); } else { this.rdx1 = xm; this.rdi1 = Math.floor(xm / SLOT) - 1; }
+      let hs = Math.round(cx + e * 62); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
+      k.hs = hs;
+    }
     if (rdk === 'grid' && (this.shore || this.cliff || this.fb || !this.town || this.isl)) rdk = 'through';   // the back street needs free land behind the gardens
     if ((rdk === 'dead' || rdk === 'loop') && k && Math.abs(k.x - hx) > 900) rdk = 'through';
     this.rdk = rdk;
@@ -280,7 +300,8 @@ class Terr {
   road(x, z) {
     if (z < this.rz0 || z > this.rz1) return 0;
     let s = 0;
-    if (z >= ROAD.side0 && z <= ROAD.side1 && x >= this.rdx0 && x <= this.rdx1) {
+    const F = this.fer;
+    if (z >= ROAD.side0 && z <= ROAD.side1 && (x >= this.rdx0 && x <= this.rdx1 || F && (x - F.i0) * F.e >= 0 && (x - F.xi) * F.e <= 0)) {
       if (this.trk(x) && !this.brg(x)) s = z >= -27 && z <= -14 && (z >= -18 && z <= -16 || z >= -25 && z <= -23 || hash2(x, z, 5) < .3) ? 5 : 0;   // two ruts with grass between
       else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
       else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
@@ -292,6 +313,7 @@ class Terr {
       if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
       else if (d <= c.R + 7 && !s) s = 2;
     }
+    if (F && (x - F.xi) * F.e > 0 && (x - F.xm) * F.e < 0) return 0;   // the water between the two quays of the ferry
     if (this.rdk === 'grid') {
       const gx0 = -12 * SLOT + 68, gx1 = 13 * SLOT + 108, zb = z - this.gz;
       if (zb >= 10 && zb <= 51 && x >= gx0 && x <= gx1) s = zb < 17 || zb > 44 ? (zb === 16 || zb === 45 ? 3 : 2) : (zb === 30 || zb === 31) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // the back street
@@ -305,6 +327,7 @@ class Terr {
   }
   built(i) {
     if (i === 0) return false;
+    if (this.fer && i === this.fer.slot) return true;   // the house of the ferrymen by the quay
     if (i < this.rdi0 || i > this.rdi1 || this.gridX(i)) return false;
     if (this.isl && (i + 1) * SLOT > -this.iw - 190 && i * SLOT < this.lx + this.iw + 190) return false;   // the island and the water around it   // the street does not reach there, or a cross street runs through
     // near home: how far the row of houses reaches and how many gaps it has depends on the seed; the grocery two lots down is always there
@@ -320,6 +343,7 @@ class Terr {
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
     if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, -30, this.rdx1, -11)));   // a track is narrow: the trees stand right at it
     else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
+    const F = this.fer; if (F) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, Math.min(F.i0, F.xi), ROAD.side0 - 2, Math.max(F.i0, F.xi), 2)));   // the lane of a ferry island
     const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
     if (this.rdk === 'grid' && z > -50 && z < this.gz + 100) {
       fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -12 * SLOT + 66, this.gz + 8, 13 * SLOT + 110, this.gz + 53)));
@@ -327,7 +351,13 @@ class Terr {
     }
     if (this.fs) fl *= 1 - this.edge(x, z);   // no clearing between the lot and the forest at its fence
     if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
+    const fl0 = fl;
     if (this.isl) { const d = this.idist(x, z), w = this.iw; fl = d < 0 ? fl * (1 - sstep(-7, -1, d)) : d < w + 30 ? 0 : fl * sstep(w + 30, w + 70, d); }   // level ground ends at the shore of the island
+    if (F) {   // the quays of the ferry: level ground right up to their faces, on the island a pad as wide as the lane, on the mainland the street with its turning place
+      const a = (x - F.xi) * F.e, b = (x - F.xm) * F.e;
+      if (b >= 0) fl = Math.max(fl, fl0);
+      else if (a <= 0 && a > -30) fl = Math.max(fl, 1 - sstep(0, 5, Math.max(ROAD.side0 - 2 - z, z - 2)));
+    }
     return fl;
   }
   // waterfall: a rock ledge with a stream and a pool. One per 900×900 "square" in the mountains (+ the home one on the nearest mountain)
@@ -503,6 +533,7 @@ class Terr {
     if (H(0) > .6) return null;
     const x = Math.floor((gx + .15 + H(1) * .7) * G), z = Math.floor((gz + .15 + H(2) * .7) * G);
     if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
+    const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;   // the fairway of the ferry stays clear
     const h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
     const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
     const pick = list => list[Math.floor(r * list.length) % list.length];

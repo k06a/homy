@@ -208,6 +208,13 @@ export const wheelPair = (m, z, cy, r, xs, w, tyre, hub) => m.part({ t: 'spin', 
     m.set(xh, Math.floor(cy + r * .5 - 1), Math.floor(z), hub, 1); m.set(xh, Math.floor(cy - r * .5), Math.floor(z), hub, 1);   // marks on the rim, so the rolling is visible
   }
 });
+// side doors, cut out of the finished body and hinged at their front edge. Each entry: [row (0 front, 1 back), x from, x to (of the low-x side,
+// the other side is its mirror), y from, y to, z from, z to, keep]. Door numbers: 0 the driver's (high x), 1 next to it, 2 and 3 behind them (see Drive.door).
+export const carDoors = (m, list) => {
+  const W = m.meta.size[0];
+  for (const [row, xa, xb, y0, y1, z0, z1, keep] of list) for (const s of [0, 1])
+    m.cut({ t: 'open', axis: 'y', p: [s ? xa : W - xa, 0, z1 + 1], ang: s ? 1.15 : -1.15, d: s + row * 2 }, s ? xa : W - 1 - xb, s ? xb : W - 1 - xa, y0, y1, z0, z1, keep);
+};
 item('car', { name: 'Автомобиль', cat: 'garden', emoji: '🚗', size: [36, 28, 80], slots: [['Кузов', '#d8443c', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain']] }, m => {
   // lower part of the body (hollow inside), bumpers
   m.box(1, 4, 2, 34, 11, 76, 0); m.del(8, 6, 4, 20, 7, 72);
@@ -233,6 +240,7 @@ item('car', { name: 'Автомобиль', cat: 'garden', emoji: '🚗', size: 
   m.box(2, 10, 2, 6, 3, 1, 5); m.box(28, 10, 2, 6, 3, 1, 5); m.box(14, 9, 2, 8, 2, 1, 3, 6);
   for (const x of [1, 34]) { for (const z of [24, 37, 55]) m.box(x, 5, z, 1, 10, 1, 0, 2); m.box(x, 12, 27, 1, 1, 3, 3); m.box(x, 12, 40, 1, 1, 3, 3); }
   m.box(1, 15, 55, 2, 2, 2, 0, 3); m.box(33, 15, 55, 2, 2, 2, 0, 3);
+  carDoors(m, [[0, 1, 3, 5, 25, 39, 54, (x, y, z) => y < 15 || z < 58 - Math.round((y - 15) * .7)], [1, 1, 3, 5, 25, 24, 36]]);
 });
 
 // ---------- pool ----------
