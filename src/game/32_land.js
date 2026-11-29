@@ -27,6 +27,7 @@ class Land {
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     this.fogR = store.get('fog', 900);
+    this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // участки соседей и магазинов вдоль улицы
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
   }
@@ -85,6 +86,41 @@ class Land {
     return null;
   }
 
+  // ---- город: участки вдоль улицы (дома соседей и магазины), каждый — детерминированно по номеру слота ----
+  slot(i) {
+    let s = this.slots.get(i); if (s) return s;
+    const h = k => hash2(i, k, this.seed + 300), sd = (h(3) * 1e9) | 0;
+    if (h(1) < .3) { const kind = SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
+    else {
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: 1, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1 };
+      const plan = genPlan(P2, sd, i & 3), sx = 20 + plan.W + 1 + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
+      s = { i, shop: null, P: P2, plan, sx, x0, box: { x0: x0 + 20, z0: 32, x1: x0 + 21 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
+    }
+    s.w = null; s.pop = this.popped.has(i); this.slots.set(i, s); return s;
+  }
+  // плотный мир участка (строится при первом обращении, держим несколько последних)
+  slotWorld(s) {
+    if (!s.w) {
+      const w = s.w = s.shop ? buildShop(s.seed, s.shop) : buildHouse(s.plan, s.P);
+      if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
+      s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
+      this.slru.push(s); if (this.slru.length > 6) { const o = this.slru.shift(); o.w = null; o.map = null; }
+    }
+    return s.w;
+  }
+  // мебель участка переезжает в мир один раз: сначала (по паре колонок за кадр) догружаем его колонки, затем ставим всё разом
+  populate() {
+    for (const s of this.slru) {
+      if (s.pop || !s.w) continue;
+      let gen = 0;
+      for (let cz = 0; cz <= (s.w.sz - 1) >> 4; cz++) for (let cx = s.x0 >> 4; cx <= (s.x0 + s.sx - 1) >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) { if (gen >= 2) return; this.col(cx, cz); gen++; }
+      if (gen) return;
+      for (const i of s.w.insts) if (i) this.addInst(makeInst(i.it, i.x + s.x0, i.y + this.ly, i.z, i.r, i.slots, i.vo, i.h));
+      s.pop = true; this.popped.add(s.i); if (typeof Save !== 'undefined') Save.touch();
+      return;
+    }
+  }
+
   // ---- генерация колонки ----
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
@@ -134,6 +170,12 @@ class Land {
       const lb = lot.blk, lm = this.lotMap, ly0 = this.ly;
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lot.sz - 1); z++) for (let x = Math.max(X0, 0); x <= Math.min(X1, lot.sx - 1); x++)
         for (let y = 0; y < lot.sy; y++) put(x, y + ly0, z, lm[lb[(y * lot.sz + z) * lot.sx + x]]);
+    }
+    // --- соседний участок или магазин ---
+    if (Z1 >= 0 && Z0 < SLOT && T.built(Math.floor(X0 / SLOT))) {
+      const sl = this.slot(Math.floor(X0 / SLOT)), lw = this.slotWorld(sl), lb = lw.blk, lm = sl.map, ly0 = this.ly, ax = sl.x0;
+      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
+        for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
     // --- улица: фонари через каждые 64 клетки ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
@@ -287,8 +329,11 @@ class Land {
     if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); box(_lq, x - r, t.y + t.H * .4, z - r, x + r, t.y + t.H, z + r, B.leaf[t.k === 3 ? 4 : t.k === 4 ? 2 : t.k % 2]); }
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
+    const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
+    if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) hbox(this.slot(i).box);   // соседские дома и магазины
     const hb = this.meta.box; // дом виден и издалека
-    if (hb) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
+    if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
+    if (hb) hbox(hb);
     const no = _lq.n, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
@@ -323,6 +368,7 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // дальние тайлы — когда рядом всё готово (или по одному за кадр)
     if (now() - t0 < ms + 2) this.lodStep(px, pz, done && !this.queue.length ? 3 : 1);
+    if (done) this.populate();
     return done && !this.queue.length;
   }
   lodStep(px, pz, max) {

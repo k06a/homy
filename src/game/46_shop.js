@@ -1,0 +1,64 @@
+// ---------- магазины в городе: небольшое здание с витриной, вывеской и товаром внутри ----------
+const SHOPS = {
+  grocery: { e: '🛒', n: tr('Продукты', 'Grocery'), wall: '#e9e4d6', acc: '#3e8948', floor: [MAT.checker, '#e6e2d6'] },
+  cafe: { e: '☕', n: tr('Кафе', 'Café'), wall: '#f1e3cf', acc: '#b8443c', floor: [MAT.wood, '#b07a48'] },
+  furniture: { e: '🛋️', n: tr('Мебельный', 'Furniture store'), wall: '#dfe3e6', acc: '#3a5fa8', floor: [MAT.wood, '#c9a273'] },
+  books: { e: '📚', n: tr('Книжный', 'Bookshop'), wall: '#e8dcc0', acc: '#68386c', floor: [MAT.wood, '#8f6a48'] },
+  flowers: { e: '🌷', n: tr('Цветы', 'Flower shop'), wall: '#f4efe6', acc: '#f77bba', floor: [MAT.tile, '#d9e6dc'] },
+};
+const SHOP_KINDS = Object.keys(SHOPS);
+function buildShop(seed, kind) {
+  const R = RNG(seed), T = SHOPS[kind], SX = 120, SZ = 124, w = new World(SX, GY + 40, SZ), B = (m, c) => w.bid(m, c);
+  w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966')); w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c')); w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
+  const x0 = 20, x1 = 100, z0 = 30, z1 = 90, top = GY + 18;
+  const wall = B(MAT.plain, T.wall), acc = B(MAT.plain, T.acc), white = B(MAT.plain, '#f6f3ec'), glass = B(MAT.glass, '#c4ecfa'), roof = B(MAT.concrete, '#8d8f92'), plinth = B(MAT.stone, '#8b8681');
+  w.fill(8, GY - 1, 0, SX - 9, GY - 1, z0 - 1, B(MAT.tile, '#cfc8b8'));                                  // площадка перед входом
+  w.fill(x0, GY, z0, x1, GY, z1, B(T.floor[0], T.floor[1]));
+  for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { w.fill(a, GY + 1, b, c, top - 1, d, wall); w.fill(a, GY, b, c, GY, d, plinth); }
+  w.fill(x0 - 1, top, z0 - 1, x1 + 1, top, z1 + 1, roof);
+  for (const [a, b, c, d] of [[x0 - 1, z0 - 1, x1 + 1, z0 - 1], [x0 - 1, z1 + 1, x1 + 1, z1 + 1], [x0 - 1, z0 - 1, x0 - 1, z1 + 1], [x1 + 1, z0 - 1, x1 + 1, z1 + 1]]) w.fill(a, top + 1, b, c, top + 1, d, acc);
+  w.fill(x0 + 3, GY + 2, z0, x1 - 3, GY + 12, z0, glass);                                                 // витрина
+  w.fill(55, GY + 1, z0, 64, GY + 11, z0, 0);                                                             // вход (двустворчатая дверь)
+  for (const x of [x0, x1]) w.fill(x, GY + 6, z0 + 14, x, GY + 11, z1 - 14, glass);
+  for (let x = x0 - 1; x <= x1 + 1; x++) w.fill(x, GY + 13, z0 - 6, x, GY + 13, z0 - 1, ((x - x0 + 1) >> 2) & 1 ? acc : white);   // полосатый козырёк
+  const glow = B(MAT.glow, T.acc); w.fill(38, GY + 15, z0 - 1, 82, GY + 16, z0 - 1, glow); w.fill(37, GY + 14, z0 - 1, 83, GY + 14, z0 - 1, white); w.fill(37, GY + 17, z0 - 1, 83, GY + 17, z0 - 1, white);   // светящаяся вывеска
+  const hd = B(MAT.leaves, '#3d8a3c'); for (let x = 10; x < SX - 10; x++) if (x < x0 - 4 || x > x1 + 4) w.fill(x, GY, z0 + 2, x, GY + 3 + (R() < .3 ? 1 : 0), z0 + 3, hd);
+  for (let i = 0; i < 3; i++) growTree(w, R, R.int(8, SX - 10), R.int(z1 + 10, SZ - 10), R.pick(['oak', 'birch', 'sakura', 'apple']));
+  w.meta = { ox: x0, oz: z0, plan: null, shop: kind, doors: [['door_double', 55, GY + 1, z0, 0]], rooms: [], nf: 1, furn: 0, spawn: { x: 60.5, y: GY, z: 3.5, yaw: 0 },
+    box: { x0, z0, x1: x1 + 1, z1: z1 + 1, h: 19, rh: 1, wm: MAT.plain, wc: T.wall, rm: MAT.concrete, rc: '#8d8f92' } };
+  return w;
+}
+// товар и обстановка магазина
+function furnishShop(w) {
+  const m = w.meta; if (m.furn) return; m.furn = 1; w.initOcc();
+  const kind = m.shop, y = GY + 1, x0 = 21, x1 = 99, z0 = 31, z1 = 89, R = RNG(kind.length * 977 + w.sx);
+  const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
+  const put = (id, x, z, r, yy) => { const it = L(id); if (!it) return null; if (!w.canPlace(it, x, yy == null ? y : yy, z, r || 0, 0)) return null; const i = makeInst(it, x, yy == null ? y : yy, z, r || 0); i.inside = true; w.addInst(i); return i; };
+  for (const d of m.doors) { const it = L(d[0]); if (it) w.addInst(makeInst(it, d[1], d[2], d[3], d[4])); }
+  // ряд предметов вдоль задней стены (спиной к стене) и вдоль боковых
+  const back = (ids, gap) => { let x = x0 + 1; for (let k = 0; x < x1 - 4; k++) { const it = L(ids[k % ids.length]); if (!it) break; put(it.id, x, z1 - it.model.cd + 1, 2); x += it.model.cw + (gap || 0); } };
+  const side = (ids, gap) => { let z = z0 + 14; for (let k = 0; z < z1 - 8; k++) { const it = L(ids[k % ids.length]); if (!it) break; put(it.id, x0, z, 3); put(it.id, x1 - it.model.cd + 1, z, 1); z += it.model.cw + (gap || 0); } };
+  const lamps = id => { const it = L(id); if (it) for (const x of [36, 60, 84]) for (const z of [45, 72]) put(id, x - (it.model.cw >> 1), z - (it.model.cd >> 1), 0, GY + 18 - it.model.ch); };
+  if (kind === 'grocery') {
+    back(['fridge'], 1); side(['bookcase_low', 'display_cabinet'], 1);
+    for (const z of [46, 62]) for (let x = 32; x < 86; x += 12) { put('bookcase_low', x, z, 0); put('bookcase_low', x, z + 2, 2); }
+    for (let i = 0; i < 3; i++) put('counter', 26 + i * 3, 36, 2); put('trash_bin', 36, 36, 0); lamps('ceiling_lamp');
+  } else if (kind === 'cafe') {
+    for (const [tx, tz] of [[30, 42], [48, 42], [72, 42], [30, 62], [72, 62]]) { const t = put('round_table', tx, tz, 0), c = L('chair'); if (t && c) { put('chair', tx + 2, tz - 2, 0); put('chair', tx + 2, tz + 6, 2); put('chair', tx - 2, tz + 2, 3); put('chair', tx + 6, tz + 2, 1); } }
+    back(['counter', 'counter_sink', 'counter', 'fridge', 'counter_drawers'], 0);
+    for (let i = 0; i < 5; i++) put('bar_stool', 40 + i * 5, z1 - 6, 2); put('plant', x0 + 1, z0 + 2, 0); put('plant', x1 - 3, z0 + 2, 0); put('record_player', x0 + 1, 76, 3); lamps('pendant_lamp');
+  } else if (kind === 'furniture') {
+    put('sofa3', 26, 40, 0); put('coffee_table', 29, 47, 0); put('rug', 25, 44, 0); put('sofa_corner', 46, 40, 0); put('armchair', 66, 40, 0); put('armchair', 74, 40, 0); put('floor_lamp', 82, 40, 0);
+    put('bed_double', 26, 62, 0); put('nightstand', 36, 62, 0); put('bed_single', 44, 62, 0); put('wardrobe', 56, 86, 2); put('wardrobe_wide', 66, 86, 2); put('dresser', 80, 86, 2);
+    put('dining_table', 62, 60, 0); put('chair', 63, 58, 0); put('chair', 67, 58, 0); put('chair', 63, 64, 2); put('chair', 67, 64, 2); put('arc_lamp', 84, 62, 3); lamps('chandelier');
+  } else if (kind === 'books') {
+    back(['bookshelf'], 0); side(['bookshelf'], 0);
+    for (const z of [48, 64]) for (let x = 34; x < 84; x += 6) { put('bookshelf', x, z, 0); put('bookshelf', x, z + 2, 2); }
+    put('armchair', 30, 36, 0); put('armchair', 84, 36, 0); put('globe', 44, 36, 0); put('floor_lamp', 38, 36, 0); put('counter', 70, 36, 2); put('counter', 73, 36, 2); lamps('ceiling_lamp');
+  } else {
+    back(['planter_box', 'flower_pot_big'], 1); side(['flower_pot_big', 'plant', 'cactus'], 2);
+    for (const z of [46, 60]) for (let x = 32; x < 86; x += 9) put(R.pick(['planter_box', 'flower_pot_big', 'plant', 'vase_flowers', 'cactus']), x, z, 0);
+    put('counter', 28, 36, 2); put('counter', 31, 36, 2); const hp = L('hanging_plant'); if (hp) for (const x of [34, 50, 66, 82]) put('hanging_plant', x, 40, 0, GY + 18 - hp.model.ch); lamps('ceiling_lamp');
+  }
+  for (const x of [30, 86]) { const b = L('bench'); if (b) { const i = makeInst(b, x, GY, 18, 0); if (w.canPlace(b, x, GY, 18, 0, 0)) w.addInst(i); } }
+}

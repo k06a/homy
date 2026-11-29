@@ -40,13 +40,13 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, furn: 1 } }, chunks, insts };
+    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, furn: 1 } }, chunks, insts };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
+    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog; if (d.lots) w.popped = new Set(d.lots);
     for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); col.mod |= 1 << c[2]; }
     return w;
   },
