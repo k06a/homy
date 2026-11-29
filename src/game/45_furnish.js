@@ -165,7 +165,11 @@ function furnishWorld(w, P) {
     const it = L(id); if (!it) return;
     for (let t = 0; t < 40; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = back ? R.int(oz + D + 6, w.sz - d[2] - 4) : R.int(4, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && add(it, x, GY, z, r)) return; }
   };
-  if (P.garden) for (const id of ['swing_set', 'fire_pit', 'sandbox', 'garden_gnome', 'bird_bath', 'pinwheel', 'dog_house', 'trampoline', 'picnic_table', 'slide', 'wheelbarrow'].slice(0, P.garden === 2 ? 11 : 5)) scatter(id, true);
-  for (const id of ['mailbox', 'garden_lantern', 'garden_lantern', 'bicycle']) scatter(id, false);
+  if (P.garden) for (const id of R.shuffle(['swing_set', 'fire_pit', 'sandbox', 'fountain', 'trampoline', 'picnic_table', 'slide', 'dog_house', 'pinwheel', 'garden_gnome', 'wheelbarrow', 'flag_pole', m.pool ? 'garden_gnome' : 'kiddie_pool']).slice(0, P.garden === 2 ? 9 : 4)) scatter(id, true);
+  // у входа: фонари вдоль дорожки, вазоны у крыльца, почтовый ящик, велосипед
+  const px = ox + plan.door.x + 2;
+  g('garden_lantern', px - 6, oz - 9, 0); g('garden_lantern', px + 5, oz - 9, 0); g('street_lamp', px + 5, 5, 0); g('mailbox', px - 6, 3, 0);
+  g('flower_pot_big', px - 8, oz - 5, 0); g('flower_pot_big', px + 5, oz - 5, 0);
+  scatter('bicycle', false); scatter('garden_gnome', false);
   if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
 }

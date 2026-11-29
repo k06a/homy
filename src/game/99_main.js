@@ -53,6 +53,6 @@ function frame() {
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} к/с · ${(fpsMs / fpsN).toFixed(1)} мс · ${Render.rt.w}×${Render.rt.h}`; fpsT = t; fpsN = 0; fpsMs = 0; }
   requestAnimationFrame(frame);
 }
-window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs };
+window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs, dbg: { genPlan, buildHouse, furnishWorld } };
 Game.toStart();
 requestAnimationFrame(frame);
