@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  71: {
+    ru: ['Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ', 'Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие', 'Слои видны и на скальных уступах водопадов'],
+    en: ['Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down', 'Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry', 'The layers show on the rock ledges of waterfalls too'],
+  },
   66: {
     ru: ['Улица у дома теперь разная от сида к сиду: проходит мимо, кончается тупиком с разворотным кругом, кончается кольцом вокруг зелёного островка, делится на кварталы поперечными улицами и улицей за садами или идёт лесной колеёй среди деревьев', 'Тупик и кольцо лежат сразу за перекрёстком с дорогой в город, когда он недалеко от дома: дальше улицы и соседей нет, там начинается природа', 'На колее нет тротуаров и фонарей, лес подходит к самой дороге'],
     en: ['The street by the house differs from seed to seed now: it passes by, ends at a turning circle, ends in a ring road around a green, is cut into blocks by cross streets and a street behind the gardens, or is a dirt track among the trees', 'A dead end or a ring lies right after the junction with the road to town when that is not far from home: beyond it there is no street and no neighbours, nature starts there', 'A track has no sidewalks and no lamps, the forest comes right up to the road'],
