@@ -1,4 +1,4 @@
-// v88: the people of a parked car walk to the shop and back, the shopping goes into the boot
+// v90: the people of a parked car walk to the shop and back, the shopping goes into the boot
 import { game, TOWN } from './lib.mjs';
 const at = t => `(()=>{const c=G.__c,R=c.route,W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; R.wait=${t}; for(let i=0;i<2;i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return R.wait|0})()`;
 export default {

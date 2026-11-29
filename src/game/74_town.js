@@ -171,6 +171,8 @@ const Town = {
     }
   },
   stepCar(c, dt, p) {
+    // once: how to get a lift (the tip is remembered between sessions)
+    if (!this.tip && !Walk.ride && Math.abs(c.x - p.x) < 60 && Math.abs(c.z - p.z) < 34 && p.y < LG + 12) { this.tip = 1; let seen = 0; try { seen = localStorage.getItem('hsh.tipHail'); localStorage.setItem('hsh.tipHail', '1'); } catch (e) {} if (!seen) toast(tr('🚗 Коснитесь проезжающей машины: она остановится, и можно сесть рядом с водителем или за руль', '🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel'), 5200); }
     // the street ends here (a turning circle or a ring, Terr.rdc): turn around and drive back in the other lane, the way a driver returns to the lane (Drive.pilot)
     const rc = this.w.T.rdc; if (rc && c.dir === rc.side && (c.x - rc.x) * rc.side > -10) { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; return; }
     const front = c.x + c.dir * (c.len / 2 + c.head), lane = c.z;
@@ -190,6 +192,7 @@ const Town = {
     // the traffic light at the junction with the road to town
     const N = this._net; if (N) { const d = (N.kx - c.dir * 17.5 - front) * c.dir, g = this.sigState(0); if (d > -2 && d < 90 && (g === 0 || g === 1 && d > c.v * c.v / 50)) obst(Math.max(d, 0), .3, null); }
     let vt = gap <= 0 ? 0 : Math.min(c.vmax, Math.sqrt(2 * 30 * gap));
+    if (this.hailed(c, dt, p)) vt = 0;
     if (rc && c.dir === rc.side) vt = Math.min(vt, 8 + Math.sqrt(60 * Math.max(0, -(c.x - rc.x) * rc.side - 10)));   // slowly into the turning circle
     c.v = c.v > vt ? Math.max(vt, c.v - 90 * dt) : Math.min(vt, c.v + 12 * dt);
     c.x += c.dir * c.v * dt; c.dist += c.v * dt; this.place(c, dt);
@@ -220,6 +223,13 @@ const Town = {
     c.inst = Math.floor(Anim.t * 5) % 2 ? c.instB : c.instA;
     if (mv && p && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(x - p.x, z - p.z) < 260) { c.sirT = 1.3; Sfx.play('siren'); }
     this.place(c, dt);
+  },
+  // the player waved at this vehicle (a tap, see tap): it pulls up and waits for them, longer while they are walking up to it
+  hailed(c, dt, p) {
+    if (!(c.hail > 0)) return false;
+    if (Walk.ride && Walk.ride.car === c) { c.hail = 0; return false; }
+    const near = Math.hypot(c.x - p.x, c.z - p.z) < 26; c.hail -= dt; c.hailT += dt; if (near && c.hail < 4 && c.hailT < 40) c.hail = 4;
+    return c.hail > 0;
   },
   // waiting for the player for a while → a friendly beep (a bell, a neigh)
   beep(c, dt, p, blocked) {
@@ -413,7 +423,7 @@ const Town = {
     for (const list of [this.ppl, Life.dogs, Folk.list]) for (const q of list) if (!q.hide && Math.abs(q.y - c.y) < 6) probe(q.x, q.z, .5, null);
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     if (gap - 3 < lim) lim = Math.max(0, gap - 3); else why = null;
-    const vt = lim <= .05 ? 0 : Math.min(c.vmax, P.vm[Math.min(P.n - 1, R.s | 0)], Math.sqrt(24 * lim));
+    const vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(c.vmax, P.vm[Math.min(P.n - 1, R.s | 0)], Math.sqrt(24 * lim));
     c.v = c.v > vt ? Math.max(vt, c.v - (gap < 2 ? 120 : 60) * dt) : Math.min(vt, c.v + 9 * dt);
     if (st && st.s - R.s < .6 && c.v < 4) {   // standing at the stop
       c.v = 0; if (!R.at) { R.at = 1; R.wait = 0; this.arrive(c, st, p); }
@@ -530,9 +540,10 @@ const Town = {
     if (on) { gl.depthMask(false); gl.useProgram(PM.p); }
   },
   // ---- tapping: a ray against the "balls" of walkers and cars ----
-  pick(o, d, maxT) {
+  // far — only passing traffic, from further away than the hand reaches: a wave that makes it stop (see tap)
+  pick(o, d, maxT, far) {
     let best = null, bt = maxT;
-    for (const c of this.ppl.concat(Life.dogs, Folk.list, ...this.cars.map(c => c.units))) {
+    for (const c of far ? [].concat(...this.cars.filter(c => c.mode === 'lane' || c.mode === 'route').map(c => c.units)) : this.ppl.concat(Life.dogs, Folk.list, ...this.cars.map(c => c.units))) {
       const r = Math.max(c.rad, c.ht / 2) * .9 + .5, cx = c.x - o[0], cy = c.y + c.ht / 2 - o[1], cz = c.z - o[2], tc = cx * d[0] + cy * d[1] + cz * d[2];
       if (tc < 0 || tc - r > bt) continue;
       const q = cx * cx + cy * cy + cz * cz - tc * tc; if (q > r * r) continue;
@@ -543,6 +554,11 @@ const Town = {
   tap(c) {
     if (c.car && c.car.empty) { const q = this.why(c.car); return toast(q === 0 ? tr('🛒 Хозяева ушли в магазин', '🛒 The owners went shopping') : q === 1 ? tr('💼 Хозяева на работе', '💼 The owners are at work') : tr('🌳 Хозяева гуляют в парке', '🌳 The owners are out for a walk in the park'), 1800); }
     if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
+    // a wave at passing traffic: it stops and waits, so that the player can walk up and get in or take the wheel
+    if (c.car && (c.car.mode === 'lane' || c.car.mode === 'route') && !(c.car.hail > 0) && !c.car.call) {
+      const k = c.car; k.hail = 12; k.hailT = 0; Sfx.play(k.kind === 'bike' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk'); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse');
+      return toast((TOWN_EMO[k.id] || '🚗') + (k.kind === 'car_bus' ? tr(' Водитель: «Останавливаюсь, заходите!»', ' Driver: “Pulling up, hop in!”') : k.kind === 'rider' || k.kind === 'wagon' ? tr(' «Тпру! Подходите, подвезу»', ' “Whoa! Come over, I will give you a lift”') : k.kind === 'bike' ? tr(' «Торможу! Хотите прокатиться?»', ' “Stopping! Fancy a ride?”') : tr(' Водитель: «Останавливаюсь! Садитесь рядом или за руль»', ' Driver: “Pulling up! Sit next to me or take the wheel”')), 2600);
+    }
     if (c.dir) {
       if (c.id === 'horse') { Sfx.animal('horse'); toast(tr('🐎 Иго-го!', '🐎 Neigh!'), 1400); }
       else if (c.id === 'bicycle') { Sfx.play('bell'); toast(tr('🚲 Дзынь-дзынь!', '🚲 Ring ring!'), 1400); }

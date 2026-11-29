@@ -1,7 +1,9 @@
 // ---------- WebGL2 renderer: voxels → low resolution → pixel-art post-processing ----------
 const canvas = $('#c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">' + tr('😿 Нужен браузер с WebGL2', '😿 A browser with WebGL2 is required') + '</div>');
+// no context: an old browser, or the tab has run out of graphics memory (happens on iOS after several reloads in one tab);
+// say so and offer a reload instead of leaving an empty screen
+if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:30px;text-align:center;background:#1a1c2c;color:#f4f4f4;font:16px sans-serif"><div>' + tr('😿 Не удалось запустить графику (WebGL2)', '😿 Could not start the graphics (WebGL2)') + '</div><button onclick="location.reload()" style="font:inherit;padding:10px 18px">' + tr('🔄 Перезагрузить', '🔄 Reload') + '</button><div style="opacity:.7;font-size:13px">' + tr('Не помогло: откройте игру в новой вкладке', 'Did not help: open the game in a new tab') + '</div></div>');
 
 // draw call and triangle counters per frame (shown in the ☰ menu: handy for measuring on a tablet)
 const Stats = { draws: 0, tris: 0, lastDraws: 0, lastTris: 0 };

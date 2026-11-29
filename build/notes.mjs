@@ -2,9 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  88: {
+  90: {
     ru: ['Машина у тротуара на проспекте больше не пустеет сама собой: люди выходят, идут по тротуару до двери магазина или конторы, проводят там время и возвращаются к отъезду', 'Кто ездил за покупками, несёт сумку цвета магазина и кладёт её в багажник; в пикапе сумка едет в кузове. Собака ждёт хозяев в машине', 'У каждой машины своя цель поездки: покупки, работа или прогулка', 'Семья с вашей улицы, у которой рядом нет магазина, теперь ходит в магазин подальше'],
     en: ['A car at the kerb of the avenue no longer just empties: its people get out, walk along the sidewalk to the door of a shop or an office, spend some time there and come back in time to leave', 'Whoever went shopping carries a bag in the colour of the shop and puts it in the boot; in a pickup the bag rides in the bed. The dog waits for its people in the car', 'Every car has its own reason for the trip: shopping, work or a walk', 'A family of your street with no shop next door now walks to one further away'],
+  },
+  89: {
+    ru: ['Транспорт можно остановить касанием: коснитесь проезжающей машины, автобуса, трактора, велосипедиста, всадника или повозки, и они затормозят и подождут вас. Достаёт издалека, не нужно бежать наперерез',
+      'Подойдите к водительской двери и нажмите «За руль»: водитель пересядет рядом, а вы поведёте джойстиком. У пассажирской двери кнопка «Сесть», и вас просто подвезут',
+      'Если вы не подошли, через несколько секунд транспорт уедет дальше. При первой встрече с машиной игра один раз подсказывает, как это работает'],
+    en: ['Traffic can be stopped with a tap: tap a passing car, bus, tractor, cyclist, rider or wagon and it brakes and waits for you. It works from a distance, no need to run into its way',
+      'Walk up to the driver’s door and press Drive: the driver moves over and you steer with the joystick. At the passenger door the button says Get in and you simply get a lift',
+      'If you do not come, the vehicle drives on after a few seconds. The first time traffic passes you the game explains this once'],
+  },
+  88: {
+    ru: ['Если графика не запустилась, вместо пустого экрана игра показывает сообщение и кнопку перезагрузки', 'Перед перезагрузкой при обновлении игра освобождает графическую память вкладки'],
+    en: ['If the graphics fail to start, the game shows a message and a reload button instead of an empty screen', 'Before the reload on update the game frees the graphics memory of the tab'],
   },
   87: {
     ru: ['Соседи по вашей улице тоже открываются по нажатию: в карточке видно, чем человек занят, что он сделает дальше и чем сейчас занята вся его семья. По именам родных можно перейти к ним, 👁 ведёт камеру следом', 'Сосед несёт покупки из магазина домой в сумке цвета магазина', 'Собаки катаются в машинах на заднем сиденье, а в кузове пикапа ездят сумки с покупками', 'Соседи, которые на улице, останавливаются и оборачиваются на происшествие'],
