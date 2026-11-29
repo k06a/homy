@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  90: {
+    ru: ['Машина у тротуара на проспекте больше не пустеет сама собой: люди выходят, идут по тротуару до двери магазина или конторы, проводят там время и возвращаются к отъезду', 'Кто ездил за покупками, несёт сумку цвета магазина и кладёт её в багажник; в пикапе сумка едет в кузове. Собака ждёт хозяев в машине', 'У каждой машины своя цель поездки: покупки, работа или прогулка', 'Семья с вашей улицы, у которой рядом нет магазина, теперь ходит в магазин подальше'],
+    en: ['A car at the kerb of the avenue no longer just empties: its people get out, walk along the sidewalk to the door of a shop or an office, spend some time there and come back in time to leave', 'Whoever went shopping carries a bag in the colour of the shop and puts it in the boot; in a pickup the bag rides in the bed. The dog waits for its people in the car', 'Every car has its own reason for the trip: shopping, work or a walk', 'A family of your street with no shop next door now walks to one further away'],
+  },
   89: {
     ru: ['Транспорт можно остановить касанием: коснитесь проезжающей машины, автобуса, трактора, велосипедиста, всадника или повозки, и они затормозят и подождут вас. Достаёт издалека, не нужно бежать наперерез',
       'Подойдите к водительской двери и нажмите «За руль»: водитель пересядет рядом, а вы поведёте джойстиком. У пассажирской двери кнопка «Сесть», и вас просто подвезут',

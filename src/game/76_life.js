@@ -265,7 +265,8 @@ const Life = {
   asleep(a) { const h = this.h; return h < (a.role === 'k' ? 7.6 : a.role === 'o' ? 6.6 : 7) || h >= (a.role === 'k' ? 21 : a.role === 'o' ? 21.8 : 22.6); },
   home(a) { return this.lotAt(a.x, a.z) === a.fam; },
   idle(m) { return !m.hide && (!m.steps.length || m.steps.every(s => s.soft)); },
-  shops(x) { const out = [], w = this.w; for (let i = Math.floor(x / SLOT) - 2; i <= Math.floor(x / SLOT) + 2; i++) if (w.T.built(i)) { const s = w.slot(i); if (s.shop) out.push(s); } return out; },
+  // the shops within two lots; a family with none that close walks as far as four lots
+  shops(x) { const out = [], w = this.w, c = Math.floor(x / SLOT); for (const r of [2, 4]) { for (let i = c - r; i <= c + r; i++) if (w.T.built(i)) { const s = w.slot(i); if (s.shop) out.push(s); } if (out.length) break; } return out; },
   hosts(a, kinds) { const out = []; for (const f of this.fams.values()) if (f !== a.fam && f.ready && Math.abs(f.i - a.fam.i) <= 2 && f.mem.some(m => this.home(m) && !m.hide && !this.asleep(m)) && this.seat(f, kinds, a.rng)) out.push(f); return out; },
   can(a, x, anyHour) {
     const f = a.fam, h = this.h;
