@@ -290,8 +290,8 @@ const Town = {
   },
   // a bus or a car on a trip from the last session (a row of the 'cars' kind): back on its path where it was
   reroute(r) {
-    const N = this.net(); if (!N) return null; const sp = r.rt ? N.a.spots[r.rt - 1] : null; if (r.rt && (!sp || sp.car)) return null;
-    const P = sp ? this.tripPath(sp) : N.bus, s = clamp(r.rs - 1, 0, P.n - 40);
+    const N = this.net(); if (!N) return null; const sp = r.rt ? N.a.spots[r.rt - 1] : null; if (r.rt && !sp) return null;
+    const P = sp ? this.tripPath(sp) : N.bus, s = clamp(r.rs - 1, 0, P.n - 40); if (sp && sp.car && s < sp.s + 2) return null;   // its parking place is taken
     const c = sp ? this.trip(sp, Math.abs(s - sp.s) < 2 ? null : s, r) : this.addRoute('car_bus', P, s, N.busStops, { col: N.col, seed: r.seed }); if (!c) return null;
     if (TOWN_MODES[r.mode] !== 'route') { for (const u of c.units) { u.x = r.x; u.z = r.z; u.y = r.y; u.yaw = r.yaw; } c.v = 0; c.empty = false; c.mode = 'back'; this.place(c, 1); }   // the player had taken it for a drive
     return c;

@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  /*ROUTES*/64: {
+  65: {
     ru: ['От домашней улицы до ближайшего города теперь идёт настоящая дорога: перекрёсток, шоссе через поля и холмы, широкий проспект и кольцо вокруг центральной площади',
       'Автобус ходит по маршруту: остановка у дома (павильон через дорогу и столбик у тротуара), городские ворота, центральная площадь и обратно. Подойдите к борту автобуса на остановке и нажмите 🚌 Сесть: если не выходить, он привезёт вас обратно к дому',
       'В автобусе объявляют остановки, на них входят и выходят пассажиры; автобус подождёт, если вы идёте к нему',
@@ -17,7 +17,11 @@ export const NOTES = {
       'Cars go to town on errands: they park at the kerb of the avenue, the owners go shopping, to work or to the park, then come back and drive home past your house',
       'Buses and cars on a route keep their distance, let people cross and slow down in the bends; take the wheel of a bus and leave it anywhere, and the driver finds the way back to the route',
       'A traffic light is in the garden catalog'],
-  },/*END*/
+  },
+  64: {
+    ru: ['VR на Vision Pro и Quest без контроллеров: вместо настоящих рук видны пиксельные, они повторяют пальцы и носят цвета вашего персонажа', 'Голыми руками: левая (щипок и тянуть) идёт, правая (щипок и тянуть в сторону) поворачивает, два быстрых щипка делают одно предложенное действие: сесть в машину, на велосипед или коня, выйти, а если рядом ничего нет, прыгнуть. Значок действия висит перед вами', 'Щипок обеими руками и развести или свести: мир растёт или уменьшается, вы от ребёнка до великана вдвое выше взрослого', 'Рост в VR настоящий: глаза на вашей высоте над полом; сидя вы смотрите с высоты стоящего взрослого', 'С контроллерами функций больше: левый стик идёт или рулит, правый поворачивает; правый курок действует туда, куда показывает контроллер, левый курок: предложенное действие; правый хват меняет инструмент (руки, 🧱, ⛏️, 🎨), левый хват: размер кирки; A прыжок, B полёт, X отмена, Y день и ночь; оба хвата и развести руки: размер мира'],
+    en: ['VR on Vision Pro and Quest without controllers: pixel hands replace your real ones, follow your fingers and wear the colours of your character', 'Bare hands: the left one (pinch and drag) walks, the right one (pinch and drag sideways) turns, two quick pinches do the one suggested action: get into a car, onto a bicycle or a horse, get out, or jump when nothing is near. The sign of the action floats in front of you', 'Pinch with both hands and move them apart or together: the world grows or shrinks, you go from a child to a giant twice as tall as an adult', 'Your height in VR is real: the eyes are at your own height above the floor; seated you look from the height of a standing adult', 'Controllers do more: the left stick walks or steers, the right one turns; the right trigger acts where the controller points, the left trigger does the suggested action; the right grip changes the tool (hands, 🧱, ⛏️, 🎨), the left grip the pickaxe size; A jump, B fly, X undo, Y day and night; both grips and move the hands apart: the size of the world'],
+  },
   63: {
     ru: ['После перезагрузки страницы животные продолжают идти, плыть и лететь туда же, куда направлялись, а птицы, феи и драконы держат прежнюю высоту: вокруг вас ничего не дёргается и не меняет курс'],
     en: ['After a page reload the animals keep walking, swimming and flying to where they were heading, and birds, fairies and dragons keep their height: nothing around you twitches or changes course'],
