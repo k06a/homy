@@ -101,8 +101,8 @@ function posed(a, inst, ang, t) {
 }
 
 const Life = {
-  w: null, fams: new Map(), vis: [], dogs: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
-  reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
+  w: null, fams: new Map(), vis: [], dogs: [], bags: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
+  reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.bags = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
   live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
   // the clock follows the day and night cycle: 6 minutes are 7:00 → 21:00 and 3 minutes are the night
   hourOf(d) { return d < 360 ? 7 + d / 360 * 14 : (21 + (d - 360) / 180 * 10) % 24; },
@@ -328,7 +328,7 @@ const Life = {
   planShop(a, x, d) {
     const f = a.fam, s = a.rng.pick(this.shops(f.door.x)), say = TOWN_SAY[s.shop] || x.say, fr = this.seat(f, ['fridge'], a.rng);
     a.steps.push({ t: 'go', pts: () => { const p = this.route(a, null, s.door.x, TOWN_SW + a.off); p.push([s.door.x, s.door.z, 0]); return p; }, say }, { t: 'hide', say: SHOPS[s.shop].e + ' ' + tr('в магазине', 'is in the shop'), d },
-      this.go(a, f, fr ? fr[1].ax : f.entry[0], fr ? fr[1].az : f.entry[1], TOWN_SAY.home));
+      this.go(a, f, fr ? fr[1].ax : f.entry[0], fr ? fr[1].az : f.entry[1], TOWN_SAY.home, { arms: 7, bag: SHOPS[s.shop].acc }));   // home with a bag in the colour of the shop
     if (fr && s.shop === 'grocery') a.steps.push({ t: 'do', x: LIFE_BY.fridge, sq: fr, take: true, say: '🧺 ' + tr('раскладывает покупки', 'is putting the shopping away'), d: .15 });
   },
   // a visit: the guest sits down at the neighbours' table (or on their sofa), the hosts who are free join
@@ -503,10 +503,14 @@ const Life = {
     this.scanT -= dt;
     if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(p.z) < 500) for (let i = Math.floor((p.x - LIFE_R) / SLOT); i <= Math.floor((p.x + LIFE_R) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
     for (const f of this.fams.values()) if (!f.ready && Math.abs(f.door.x - p.x) < LIFE_R + 40) { this.buildGrid(f, 3); break; }
-    const v = this.vis; v.length = 0;
+    const v = this.vis, bags = this.bags; v.length = 0; bags.length = 0;
     for (const f of this.fams.values()) {
       if (!f.ready) continue;
-      for (const a of f.mem) { if (this.live(a.x, a.z)) this.step(a, dt, p); if (!a.hide) v.push(a); }
+      for (const a of f.mem) {
+        if (this.live(a.x, a.z)) this.step(a, dt, p); if (a.hide) continue; v.push(a);
+        const col = a.cur === a.steps[0] && a.cur && a.cur.bag;   // the shopping hangs in the right hand
+        if (col) { const b = a.bagO || (a.bagO = Folk.prop('bag', a, col)); if (b) { if (b.col !== col) { b.col = b.inst.slots[0][0] = col; instColors(b.inst); } const cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); b.x = a.x + cs * 1.45; b.z = a.z - sn * 1.45; b.y = a.y + Math.max(0, a.inst.hip - 7) / 4; b.yaw = a.yaw; bags.push(b); } }
+      }
       if (f.dog && this.live(f.dog.x, f.dog.z)) this.stepDog(f.dog, dt);
       if (f.pic && this.T > f.pic.until) { this.props = this.props.filter(q => f.pic.props.indexOf(q) < 0); f.pic = null; }
     }
@@ -524,7 +528,7 @@ const Life = {
     if (c.dog) { Sfx.play('hi'); toast(`🐕 ${c.name} (${c.fam.sur}): ${tr('гав!', 'woof!')}`, 2000); return; }
     Sfx.play('hi'); const s = c.steps[0];
     if (s && (s.t === 'go' || s.t === 'roam' || s.t === 'wait')) { c.pause = 2; c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z); }
-    toast(`👋 ${c.name} (${c.fam.sur}) ${c.say} · 🕗 ${this.time()}`, 3200);
+    Who.open(null, c);   // the card: who it is, the family, what everybody is doing (79_who.js)
   },
 };
 

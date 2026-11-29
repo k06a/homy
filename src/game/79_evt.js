@@ -67,6 +67,8 @@ const Evt = {
       const ev = this.list[i], E = ev.E; ev.age += dt;
       if (ev.f ? ev.age > 2 && !ev.f.live : (ev.left -= dt) <= 0) { ev.dead = 1; if (ev.nb) ev.nb.inst.arms = ev.nb0; this.list.splice(i, 1); continue; }
       if (ev.f) { ev.x = ev.f.x; ev.z = ev.f.z; }
+      // the neighbours of the home street who are outdoors stop and look for a few seconds
+      if (E.far) for (const c of Town.ppl) if (c.fam && !c.hide && c !== ev.nb && Math.hypot(c.x - ev.x, c.z - ev.z) < E.r && !Life.inHouse(c.fam, c.x, c.z)) { if (c.evId !== ev.id) { c.evId = ev.id; c.evW = 5 + c.n * 1.5; } if (c.evW > 0) { c.evW -= dt; c.pause = Math.max(c.pause, .3); c.yaw = _turn(c.yaw, Math.atan2(ev.x - c.x, ev.z - c.z), dt * 8); } }
       // on the home street the nearest neighbour who sees it stops and phones (the residents of settlements: see body())
       if (E.call && !ev.who && !ev.called && ev.age > 1) {
         let best = null, bd = ev.r; for (const c of Town.ppl) if (!c.hide && c.inst && c.inst.hip) { const d = Math.hypot(c.x - ev.x, c.z - ev.z); if (d < bd) { bd = d; best = c; } }
