@@ -76,7 +76,7 @@ item('swing_set', { name: 'Качели', cat: 'garden', emoji: '🎠', size: [4
     m.box(x, 10, 11, 1, 32, 1, 2); m.box(x + 7, 10, 11, 1, 32, 1, 2); m.box(x, 8, 9, 8, 2, 5, 1); m.box(x + 1, 9, 9, 6, 1, 5, 1, 5);
   }));
 });
-item('slide', { name: 'Горка', cat: 'garden', emoji: '🛝', size: [12, 30, 48], slots: [['Скат', '#f6c84a', 'plain'], ['Каркас', '#d8443c', 'metal'], ['Ступени', '#4a8fe8', 'plain']] }, m => {
+item('slide', { name: 'Горка', cat: 'garden', emoji: '🎢', size: [12, 30, 48], slots: [['Скат', '#f6c84a', 'plain'], ['Каркас', '#d8443c', 'metal'], ['Ступени', '#4a8fe8', 'plain']] }, m => {
   for (const x of [0, 11]) for (const z of [6, 13]) m.box(x, 0, z, 1, 30, 1, 1);
   m.box(0, 22, 6, 12, 1, 8, 2); for (const x of [0, 11]) { m.box(x, 28, 6, 1, 1, 8, 1); m.box(x, 25, 6, 1, 1, 8, 1, 3); }
   for (const x of [1, 10]) line(m, x, 1, 0, 0, 22, 5, 1, 3);
@@ -229,7 +229,7 @@ item('car', { name: 'Автомобиль', cat: 'garden', emoji: '🚗', size: 
 });
 
 // ---------- бассейн ----------
-item('pool_float', { name: 'Надувной круг', cat: 'garden', emoji: '🛟', size: [14, 3, 14], slots: [['Круг', '#f27ba0', 'plain'], ['Полосы', '#ffffff', 'plain']] }, m => {
+item('pool_float', { name: 'Надувной круг', cat: 'garden', emoji: '🍩', size: [14, 3, 14], slots: [['Круг', '#f27ba0', 'plain'], ['Полосы', '#ffffff', 'plain']] }, m => {
   m.part({ t: 'bob', d: [0, .5, 0], period: 2 }, () => {
     const sec = (a, b, d, an) => [Math.floor((an + Math.PI) * 4 / Math.PI) % 2, 4];
     ring(m, 7, 7, 4.2, 6.1, 0, 3, sec); ring(m, 7, 7, 3.4, 6.9, 1, 1, sec);

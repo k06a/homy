@@ -73,7 +73,7 @@ item('chandelier', { name: 'Люстра большая', cat: 'light', emoji: '
     m.box(ex - 1, ey + 1, ez - 1, 3, 1, 3, 1, 5); m.box(ex, ey + 2, ez, 1, 3, 1, 0); m.box(ex, ey - 2, ez, 1, 2, 1, 2);
   }
 });
-item('disco_ball', { name: 'Диско-шар', cat: 'light', emoji: '🪩', size: [9, 14, 9], anchor: 'ceil', slots: [['Шар', '#dfe6ee', 'metal'], ['Блики', '#ffffff', 'glow'], ['Подвес', '#2a2a30', 'metal']] }, m => {
+item('disco_ball', { name: 'Диско-шар', cat: 'light', emoji: '🔮', size: [9, 14, 9], anchor: 'ceil', slots: [['Шар', '#dfe6ee', 'metal'], ['Блики', '#ffffff', 'glow'], ['Подвес', '#2a2a30', 'metal']] }, m => {
   m.box(3, 13, 3, 3, 1, 3, 2); m.box(4, 9, 4, 1, 4, 1, 2);
   m.part({ t: 'spin', axis: 'y', p: [4.5, 0, 4.5], speed: 1.5 }, () => m.fn(0, 0, 0, 9, 9, 9, (i, j, k) => {
     if ((i - 4) ** 2 + (j - 4) ** 2 + (k - 4) ** 2 > 19) return null;
