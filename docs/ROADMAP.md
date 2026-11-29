@@ -31,9 +31,9 @@ Most of the backlog is content, and content is cheap once it is a table row inst
 |---|---|---|---|
 | **K0 Generator levels** | `31_terrain.js`, `34_settle.js` | One addressing scheme for the hierarchy: `cell(level, x, z)` with a seed hash per cell and per shared edge, and a coarse summary of each cell for far views. Today the levels exist separately (settlement grid of 1600 cells, lairs of 64, props of 26, three far LOD levels) | partly exists, unify in batch 24 |
 | **K1 Vehicle kit** | `74_town.js` | Table-driven vehicles: size, seats, speed, hitch for trailers, route type, siren, solid body, a seat for the player | in progress (solid rideable cars) |
-| **K2 Settlement population** | `34_settle.js`, `76_life.js`, `74_town.js` | Walkers and cars inside cities and villages, spawned from the plan mask (`SM.WALK`, `PLAZA`, `ROAD`) under `Sim.live` | to build (batch 11) |
+| **K2 Settlement population** | `34_settle.js`, `76_life.js`, `74_town.js` | Walkers and cars inside cities and villages, spawned from the plan mask (`SM.WALK`, `PLAZA`, `ROAD`) under `Sim.live` | partly built in v58: `77_folk.js` (residents as a pure function of the seed and the clock, routes over the plan mask, staff and customers at `Venue` spots). Cars in settlements, children's games and crowds are still to do |
 | **K3 Road levels** | `31_terrain.js`, `34_settle.js` | Roads as a level of the generator: each settlement cell decides on every shared edge whether a road crosses it and where, then draws its own piece between its exits and its settlement. No global graph; vehicles follow the pieces from cell to cell | to build (batch 24) |
-| **K4 Venue kit** | `46_shop.js` | A building template with interior spots, staff roles and opening hours, used both on the home street and inside settlements | partly built in v54: `47_venue.js` (`VENUES` rows, `Venue.inner` gives the interior and the spots for staff, queues, browsing and sitting; `Settle.plan(L, s).shops`, `.parking`, `.parks`). Staff, customers and the home street are still to do |
+| **K4 Venue kit** | `46_shop.js` | A building template with interior spots, staff roles and opening hours, used both on the home street and inside settlements | partly built in v54: `47_venue.js` (`VENUES` rows, `Venue.inner` gives the interior and the spots for staff, queues, browsing and sitting; `Settle.plan(L, s).shops`, `.parking`, `.parks`). Staff and customers came in v58 (`77_folk.js`); the home street still uses `46_shop.js` |
 | **K5 Public activities** | `76_life.js` | `LIFE_ACTS` at public spots (bench, park, venue), jobs, schedules by day of week | to build (batch 5) |
 | **K6 Weather** | new `23_weather.js` | Clear, cloudy, rain, storm, fog, snow from seed and time; shader uniforms; hooks for people and animals | to build (batch 12) |
 | **K7 Calendar** | new `77_calendar.js` | Day of week, season, holidays; an event scheduler that batches register into | to build (batch 27) |
@@ -323,18 +323,18 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 11. People in settlements / Жители городов и деревень
 `Delight ★★★★★ · Effort L · Lane: Settle + Life · Needs: K2 (builds it)`
 
-214. Walkers on the sidewalks of every settlement, density by its size
+214. Walkers on the sidewalks of every settlement, density by its size ✅ v58
 215. Cars driving the settlement streets and stopping at crossings
 216. Clothes that follow the architectural style and the climate
 217. Market sellers behind the stalls on the market square
-218. People sitting on the rims of fountains and on plaza benches
+218. People sitting on the rims of fountains and on plaza benches ✅ v58 (on benches; fountain rims are still to do)
 219. Lights in windows at night according to who lives there
-220. Residents that enter and leave real doors
+220. Residents that enter and leave real doors ✅ v58
 221. Children playing in courtyards and on village greens
 222. Old men playing chess or dominoes on the square
 223. A crowd that gathers on the main square at noon
 224. Farmers working the fields around villages
-225. Named residents: tap one to learn the name, the home and the plan
+225. Named residents: tap one to learn the name, the home and the plan ✅ v58 (the name, the destination and what they are doing)
 226. Stray cats and dogs that belong to the settlement
 227. Queues at popular stalls
 
@@ -375,9 +375,9 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 255. Hardware and garden shop ✅ v54
 256. Clothes shop with mannequins ✅ v54
 257. Butcher, greengrocer and fishmonger ✅ v54
-258. Shopkeepers behind every counter who greet the customer
-259. Opening hours: shutters down at night, an "open" sign by day
-260. Customers that browse shelves, queue and leave with bags
+258. Shopkeepers behind every counter who greet the customer ✅ v58
+259. Opening hours: shutters down at night, an "open" sign by day ✅ v58 (staff and customers follow the hours; shutters and an open sign are still to do)
+260. Customers that browse shelves, queue and leave with bags ✅ v58 (bags are still to do)
 261. Delivery vans unloading crates in the morning
 
 ### 14. Vehicle fleet / Автопарк

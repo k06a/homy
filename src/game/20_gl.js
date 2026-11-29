@@ -82,6 +82,7 @@ uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
 out vec4 o;
+const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
   if (vWorld.y > uClipY) discard;
@@ -188,7 +189,10 @@ void main(){
     c = mix(c, lum > .6 ? vec3(.25,.3,.45) : vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.5);
   }
   float fd = distance(vWorld, uEye);
-  c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), smoothstep(uFogR*.5, uFogR, fd)));   // regular haze + "fog of war" at the edge of the view
+  // regular haze + the pixel "fog of war" at the edge of the view: a few flat bands that dissolve into each other through a 2×2-pixel dither
+  float fw2 = smoothstep(uFogR*.5, uFogR*.94, fd);
+  if (fw2 > 0. && fw2 < 1.) { ivec2 fp = ivec2(gl_FragCoord.xy) >> 1; fw2 = clamp(floor(fw2*6. + (FOGB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.); }
+  c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), fw2));
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, al*uAlpha);
 }`;
@@ -216,7 +220,11 @@ void main(){
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
   if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
   c = mix(nc + c*.06, c, uDay);
-  c = mix(c, uFogC, uFogA*(1. - smoothstep(0., .42, d.y)));   // the fog of war blends into the horizon
+  if (uFogA > 0.) {   // the fog of war rises from the horizon in the same dithered bands
+    float fa = 1. - smoothstep(0., .34, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
+    const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+    c = mix(c, uFogC, uFogA*clamp(floor(fa*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+  }
   float sd = dot(d, uSun); if (sd > .995) c = mix(vec3(.92,.94,1.), vec3(1.,.97,.8), uDay);
   o = vec4(c, 1.);
 }`;
@@ -398,7 +406,8 @@ const Render = {
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
     // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
-    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog != null ? o.fog : .6 / o.fogR); }
+    if (o.planet && o.fogR && !o.pc) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // the game: fog of war at the edge of the view, white by day, black at night
+    else if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog != null ? o.fog : .6 / o.fogR); }
     else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
