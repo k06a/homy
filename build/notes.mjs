@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  48: {
+    ru: ['🎥 Вид со стороны: новая кнопка справа вверху (клавиша V) ставит камеру за спину персонажа; ходить, строить и выбирать мебель можно как раньше', 'В доме камера не проходит сквозь стены, потолок и мебель: в тесноте она сама подъезжает к голове', 'У вас появился персонаж: он поворачивается туда, куда вы идёте, шагает и наклоняется в полёте; в меню ☰ можно выбрать другого (🎲)', 'Соседи видят вашего персонажа на своих экранах', 'В VR-очках вид остаётся из глаз'],
+    en: ['🎥 Third person view: a new button in the top-right corner (the V key) puts the camera behind your character; walking, building and picking furniture work as before', 'Indoors the camera never goes through walls, ceilings or furniture: in a tight spot it slides up to the head', 'You have a character now: it turns the way you walk, steps along and leans forward when flying; pick another one in the ☰ menu (🎲)', 'The neighbours see your character on their screens', 'In a VR headset the view stays first person'],
+  },
   47: {
     ru: ['Звук больше не пропадает после сворачивания игры: аудио само просыпается при возврате, а если система его не отдаёт, пересоздаётся при первом касании'],
     en: ['Sound no longer disappears after the game was in the background: audio wakes up on return, and if the system does not give it back, it is recreated on the first touch'],
