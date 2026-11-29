@@ -19,6 +19,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
+const GEN = 2;   // версия генератора мира: при её смене соседние участки и ландшафт старых сохранений строятся заново
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
   list() { return store.get('worlds', []); },
@@ -40,13 +41,17 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, furn: 1 } }, chunks, insts };
+    return { v: 2, seed: w.seed, pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog; if (d.lots) w.popped = new Set(d.lots);
+    const w = new Land(d.seed, lot, d.pal); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
+    // мир из прошлой версии генератора: окрестности строятся заново, сам участок с домом и мебелью остаётся как был
+    const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
+    if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.regen = true; }
+    else if (d.lots) w.popped = new Set(d.lots);
     for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); col.mod |= 1 << c[2]; }
     return w;
   },
@@ -82,6 +87,7 @@ const Save = {
       UIStart.hide(); Worlds.close(); Picker.close();
       Walk.enter(w, { player: pl || null, insts: d.insts });
       if (pl) { Walk.night = !!pl.night; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
+      if (w.regen) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
   },

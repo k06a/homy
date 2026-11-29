@@ -30,6 +30,7 @@ export const ITEM_EN = {
   well: 'Well', bird_house: 'Birdhouse',
   door: 'Door', door_glass: 'Glass door', door_double: 'Double door', window: 'Window', window_wide: 'Wide window', window_shutters: 'Window with shutters', steps: 'Steps', stairs: 'Staircase',
   ladder: 'Ladder', column: 'Column', railing: 'Railing',
+  pet_cat: 'Pet cat', pet_dog: 'Pet dog', cow: 'Cow', chicken: 'Chicken', duck: 'Duck', deer: 'Deer', rabbit: 'Hare', sparrow: 'Sparrow', butterfly: 'Butterfly',
 };
 
 export const SLOT_EN = {
@@ -65,4 +66,6 @@ export const SLOT_EN = {
   'Цепь': 'Chain', 'Циферблат': 'Dial', 'Цифры': 'Digits', 'Чаша': 'Bowl', 'Чашка': 'Cup', 'Чёрные': 'Black', 'Чёрные клавиши': 'Black keys', 'Шар': 'Ball', 'Шарниры': 'Joints',
   'Шарф': 'Scarf', 'Шары': 'Baubles', 'Шерсть': 'Fur', 'Шляпа': 'Hat', 'Шнуры': 'Cords', 'Штакетник': 'Pickets', 'Экран': 'Screen', 'Эмблема': 'Emblem', 'Этикетка': 'Label',
   'Яблоки': 'Apples', 'Ягоды': 'Berries', 'Ящик': 'Box', 'Ящики': 'Drawers',
+  'Брюшко': 'Belly', 'Голова': 'Head', 'Гребешок': 'Comb', 'Клюв и лапы': 'Beak & legs', 'Копыта и нос': 'Hooves & nose', 'Крылья': 'Wings', 'Нос и вымя': 'Nose & udder',
+  'Нос и глаза': 'Nose & eyes', 'Перья': 'Feathers', 'Пятна': 'Spots', 'Рога': 'Antlers', 'Рога и копыта': 'Horns & hooves', 'Тельце': 'Body',
 };
