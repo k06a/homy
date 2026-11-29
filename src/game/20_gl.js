@@ -3,6 +3,14 @@ const canvas = $('#c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
 if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">' + tr('😿 Нужен браузер с WebGL2', '😿 A browser with WebGL2 is required') + '</div>');
 
+// счётчики вызовов отрисовки и треугольников за кадр (видны в меню ☰ — удобно мерить на планшете)
+const Stats = { draws: 0, tris: 0, lastDraws: 0, lastTris: 0 };
+if (gl) {
+  const de = gl.drawElements.bind(gl), da = gl.drawArrays.bind(gl);
+  gl.drawElements = (m, n, t, o) => { Stats.draws++; Stats.tris += n / 3; de(m, n, t, o); };
+  gl.drawArrays = (m, f, n) => { Stats.draws++; Stats.tris += n / 3; da(m, f, n); };
+}
+
 function compile(vs, fs) {
   const mk = (type, src) => {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -26,7 +34,7 @@ uniform float uSlotMat[16];
 out vec3 vPos, vWorld, vCol;
 out float vAO;
 flat out vec3 vN, vWN;
-flat out float vMat;
+flat out float vMat, vRot;
 const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
 void main(){
   vec3 n = NRM[int(aMisc.x + .5)];
@@ -35,7 +43,7 @@ void main(){
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vAO = aCol.a;
   vec4 w = uModel * vec4(aPos.xyz, 1.0);
-  vWorld = w.xyz; vPos = aPos.xyz; vN = n; vWN = normalize(mat3(uModel) * n);
+  vWorld = w.xyz; vPos = aPos.xyz; vN = n; vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
   gl_Position = uVP * w;
 }`;
 
@@ -44,7 +52,7 @@ precision highp float;
 in vec3 vPos, vWorld, vCol;
 in float vAO;
 flat in vec3 vN, vWN;
-flat in float vMat;
+flat in float vMat, vRot;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK;
 uniform vec4 uTint, uGrid;
 uniform vec3 uEye, uFogCol, uSun, uLSize;
@@ -56,6 +64,7 @@ void main(){
   if (vWorld.y > uClipY) discard;
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
+  if (vRot > .5) { t = t.zyx; an = an.zyx; } // мебель в батче, повёрнутая на 90°: узор материала считаем в осях самой модели
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
   vec3 c = vCol; float al = 1., em = 0.;
@@ -226,12 +235,12 @@ const Cube = (() => {
 })();
 
 class Camera {
-  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; }
+  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; }
   update(aspect) {
     this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
     M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
     const f = this.f; let rx = -f[2], rz = f[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
-    this.r = [rx, 0, rz]; this.u = [-rz * f[1], rz * f[0] - rx * f[2], rx * f[1]];
+    const r = this.r, u = this.u; r[0] = rx; r[1] = 0; r[2] = rz; u[0] = -rz * f[1]; u[1] = rz * f[0] - rx * f[2]; u[2] = rx * f[1];
     // плоскости усечённой пирамиды (для отсечения невидимых чанков и предметов)
     const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
     for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
@@ -254,15 +263,17 @@ const SKYFOG = [.78, .9, 1];
 const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0, 0, 1]);
 
 const Render = {
-  rt: { fbo: null, col: null, dep: null, w: 0, h: 0, k: 1 },
-  dpr: 1, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: null, day: 1,
+  rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
+  dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 3), cw = Math.max(2, Math.round(canvas.clientWidth * dpr)), ch = Math.max(2, Math.round(canvas.clientHeight * dpr));
-    const k = Math.max(1, Math.round(Math.min(cw, ch) / this.pixel)), rt = this.rt;
-    if (canvas.width === cw && canvas.height === ch && rt.k === k && rt.fbo) return;
-    canvas.width = cw; canvas.height = ch; this.dpr = dpr;
-    rt.k = k; rt.w = Math.ceil(cw / k); rt.h = Math.ceil(ch / k);
-    if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); }
+    // Сцена и постобработка считаются в низком разрешении (~100 тыс. пикселей), а на экран результат копируется аппаратным blit
+    // без шейдера: один «пиксель» игры = k×k пикселей экрана.
+    const dpr = Math.min(window.devicePixelRatio || 1, 3), cw = Math.max(2, Math.round(innerWidth * dpr)), ch = Math.max(2, Math.round(innerHeight * dpr));
+    const k = Math.max(1, Math.round(Math.min(cw, ch) / this.pixel)), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
+    if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
+    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h;
+    canvas.width = cw; canvas.height = ch;
+    if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); }
     const tex = (ifmt, fmt, type) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -272,27 +283,36 @@ const Render = {
     rt.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.col, 0);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, rt.dep, 0);
+    rt.out = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE);
+    rt.fbo2 = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
     this.time = t; this.resize();
+    Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true); gl.clearColor(.102, .11, .173, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
     Game.draw(t, dt);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    // постобработка (контуры + дизеринг) — тоже в низком разрешении
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo2); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, 1200); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
+    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, 1200); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // на экран — увеличение в k раз без сглаживания
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   },
   // область вывода в CSS-пикселях → прямоугольник в низком разрешении; возвращает аспект
   view(x, y, w, h) {
     const rt = this.rt, s = this.dpr / rt.k;
     const x0 = Math.max(0, Math.floor(x * s)), x1 = Math.min(rt.w, Math.ceil((x + w) * s));
-    const yb = canvas.height / rt.k - (y + h) * s, y0 = Math.max(0, Math.floor(yb)), y1 = Math.min(rt.h, Math.ceil(yb + h * s));
-    const r = this.cur = [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)];
+    const yb = this.vh / rt.k - (y + h) * s, y0 = Math.max(0, Math.floor(yb)), y1 = Math.min(rt.h, Math.ceil(yb + h * s));
+    const r = this.cur; r[0] = x0; r[1] = y0; r[2] = Math.max(1, x1 - x0); r[3] = Math.max(1, y1 - y0);
     gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
     return r[2] / r[3];
   },
@@ -309,7 +329,8 @@ const Render = {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
     gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
-    gl.uniform4fv(u.uGrid, o.grid || [0, 0, 0, 0]); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
+    if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
+    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
     LightTex.bind(o.light, o.light ? 1 : 0);
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);

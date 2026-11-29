@@ -35,7 +35,7 @@ const Build = {
     else if (u.t === 'add') { w.removeInst(u.inst); if (this.sel === u.inst) this.select(null); }
     else if (u.t === 'del') w.addInst(u.inst);
     else if (u.t === 'mov') { w.removeInst(u.inst); w.addInst(u.old); if (this.sel === u.inst) this.select(null); }
-    else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); w.ltDirty = true; }
+    else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); w.markInst(u.inst); }
     Save.touch(); toast(tr('↩️ Отменено', '↩️ Undone'));
   },
   // заливка поверхности: связные блоки того же вида в плоскости грани, у которых грань открыта
@@ -106,7 +106,7 @@ const Build = {
     let vo = 0;
     if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
     if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo);
-    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo); }
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.d = d; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo); }
     g.ok = fits(x, z);
   },
   confirm() {
@@ -136,7 +136,7 @@ const Build = {
 };
 
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false,
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null },
   fov: store.get('fov', 84), sens: store.get('sens', 1),
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
@@ -375,7 +375,7 @@ const Walk = {
     }
     // двери открываются при приближении
     for (const inst of w.insts) if (inst && inst.it.model.anim) {
-      const d = instDims(inst.it, inst.r), near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8;
+      const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8;
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
     Save.tick();
@@ -400,24 +400,29 @@ const Walk = {
     this.update(dt); Anim.tick(t);
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
-    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye = [p.x, this.eyeY, p.z]; cam.f = [cp * Math.sin(p.yaw), Math.sin(p.pitch), cp * Math.cos(p.yaw)];
+    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
     cam.update(asp); Render.sky(cam);
     if (w.remesh(7)) w.lightTick(5);
     // цель под прицелом
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
     let grid = null;
-    if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = instDims(gi.it, gi.r); grid = [gi.x + d[0] / 2, gi.y, gi.z + d[2] / 2, 9 + Math.max(d[0], d[2])]; } }
-    else if (hit && B.mode !== 'look') grid = [hit.x + .5, hit.y + .5, hit.z + .5, 9];
-    Render.main(cam, { grid, light: w });
+    const gr = this.grid;
+    if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
+    else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
+    const ro = this.ro; ro.grid = grid; ro.light = w;
+    Render.main(cam, ro);
     w.drawOpaque(cam);
-    const u = PM.u, vis = this.vis || (this.vis = []); vis.length = 0;
-    for (const inst of w.insts) if (inst) { const d = instDims(inst.it, inst.r); if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) drawInst(inst, 0);
+    w.drawFurn(cam, 0, true);   // вся статичная мебель — несколькими батчами
+    // отдельно рисуются только подвижные части (стрелки часов, лопасти, пламя, створки дверей)
+    const u = PM.u, vis = this.vis; vis.length = 0;
+    for (const inst of w.insts) if (inst && inst.it.model.anim) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
-    w.drawTransp(cam);
-    for (const inst of vis) drawInst(inst, 1);
+    w.drawTransp(cam); w.drawFurn(cam, 1, true);
+    for (const inst of vis) if (inst.it.model.animT) drawInstAnim(inst, 1);
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);

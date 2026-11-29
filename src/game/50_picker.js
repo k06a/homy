@@ -87,11 +87,13 @@ const Picker = {
     Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
     w.drawOpaque(cam);
     const all = c.cut > 0 || c.zoom < .45, vis = this.vis; vis.length = 0;
-    for (const inst of w.insts) if (inst && (all || !inst.inside)) { const d = instDims(inst.it, inst.r); if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) drawInst(inst, 0);
+    w.drawFurn(cam, 0, all);
+    for (const inst of w.insts) if (inst && inst.it.model.anim && (all || !inst.inside)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) drawInstAnim(inst, 0);
     gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
     Render.blend(true); w.drawTransp(cam);
-    for (const inst of vis) drawInst(inst, 1);
+    w.drawFurn(cam, 1, all);
+    for (const inst of vis) if (inst.it.model.animT) drawInstAnim(inst, 1);
     Render.blend(false);
     for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
     return budget;

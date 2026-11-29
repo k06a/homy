@@ -1,5 +1,5 @@
 // ---------- мир из 20-см блоков: сетка, палитра (материал+цвет), чанки ----------
-const CH = 16;
+const CH = 16, GS = 2;   // размер чанка в клетках; чанков в группе отрисовки по x и z
 const _qo = new QuadBuf(), _qt = new QuadBuf();
 class World {
   constructor(sx, sy, sz) {
@@ -11,6 +11,10 @@ class World {
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
+    // чанки 16³ пересчитываются по отдельности, а рисуются группами (2×2 чанка в плане на всю высоту): один буфер и один вызов отрисовки на группу
+    this.ngx = Math.ceil(this.ncx / GS); this.ngz = Math.ceil(this.ncz / GS);
+    this.groups = new Array(this.ngx * this.ngz).fill(null); this.gdirty = new Set();
+    this.fb = new Map(); this.fdirty = new Set();   // батчи статичной мебели по тем же группам
     this.occ = null; this.insts = [];
     this.ltDirty = true; this.ltJob = null; this.ltTex = null;
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm;
@@ -59,24 +63,54 @@ class World {
     let any = false; const b = this.blk, sx = this.sx, sz = this.sz;
     scan: for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const o = (y * sz + z) * sx; for (let x = x0; x < x1; x++) if (b[o + x]) { any = true; break scan; } }
     if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt);
-    const n = _qo.n + _qt.n; let c = this.chunks[ci];
-    if (!n) { if (c) { c.mesh.free(); this.chunks[ci] = null; } return 0; }
-    const buf = new ArrayBuffer(n * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
-    quadsToVerts(_qo, 4, this._fill, i16, u8, 0); quadsToVerts(_qt, 4, this._fill, i16, u8, _qo.n * 4);
-    if (!c) c = this.chunks[ci] = { mesh: new Mesh(), no: 0, nt: 0, x0, y0, z0, x1, y1, z1 };
-    c.mesh.upload(buf, n); c.no = _qo.n; c.nt = _qt.n;
+    const n = _qo.n + _qt.n;
+    this.gdirty.add(Math.floor(cz / GS) * this.ngx + Math.floor(cx / GS));
+    if (!n) { this.chunks[ci] = null; return 0; }
+    // вершины чанка храним на CPU (непрозрачные и прозрачные отдельно) — из них собирается общий буфер группы
+    const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
+    quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
+    this.chunks[ci] = { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n, y0, y1 };
     return n;
+  }
+  // собрать буфер группы из её чанков и залить в GPU
+  buildGroup(gi) {
+    const gx = gi % this.ngx, gz = Math.floor(gi / this.ngx), list = [];
+    let no = 0, nt = 0, y0 = 1e9, y1 = -1;
+    for (let cy = 0; cy < this.ncy; cy++) for (let cz = gz * GS; cz < Math.min(this.ncz, gz * GS + GS); cz++) for (let cx = gx * GS; cx < Math.min(this.ncx, gx * GS + GS); cx++) {
+      const c = this.chunks[(cy * this.ncz + cz) * this.ncx + cx]; if (!c) continue;
+      list.push(c); no += c.no; nt += c.nt; if (c.y0 < y0) y0 = c.y0; if (c.y1 > y1) y1 = c.y1;
+    }
+    let g = this.groups[gi];
+    if (!no && !nt) { if (g) { g.mesh.free(); this.groups[gi] = null; } return; }
+    const buf = new Uint8Array((no + nt) * 64); let o = 0;
+    for (const c of list) { buf.set(c.vo, o); o += c.vo.length; }
+    for (const c of list) { buf.set(c.vt, o); o += c.vt.length; }
+    if (!g) g = this.groups[gi] = { mesh: new Mesh(), no: 0, nt: 0, x0: gx * GS * CH, z0: gz * GS * CH, x1: Math.min(this.sx, (gx + 1) * GS * CH), z1: Math.min(this.sz, (gz + 1) * GS * CH), y0: 0, y1: 0 };
+    g.mesh.upload(buf, no + nt); g.no = no; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
   // перестроить помеченные чанки в пределах бюджета времени; true — если всё готово
   remesh(ms) {
-    if (!this.dirty.size) return true;
-    const t = now();
-    for (const ci of this.dirty) { this.dirty.delete(ci); this.meshChunk(ci); if (now() - t > ms) break; }
+    if (!this.dirty.size && !this.gdirty.size) return true;
+    const t = now(), ncx = this.ncx, ncz = this.ncz;
+    while (this.dirty.size) {
+      // все помеченные чанки одной группы — подряд, чтобы её буфер пересобирался один раз
+      const first = this.dirty.values().next().value, gx = Math.floor((first % ncx) / GS), gz = Math.floor((Math.floor(first / ncx) % ncz) / GS);
+      for (let cy = 0; cy < this.ncy; cy++) for (let cz = gz * GS; cz < Math.min(ncz, gz * GS + GS); cz++) for (let cx = gx * GS; cx < Math.min(ncx, gx * GS + GS); cx++) {
+        const ci = (cy * ncz + cz) * ncx + cx; if (this.dirty.delete(ci)) this.meshChunk(ci);
+      }
+      if (now() - t > ms) break;
+    }
+    for (const gi of this.gdirty) this.buildGroup(gi);
+    this.gdirty.clear();
     return !this.dirty.size;
   }
-  drawOpaque(cam) { for (const c of this.chunks) if (c && c.no && (!cam || cam.boxVisible(c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) c.mesh.draw(0, c.no); }
-  drawTransp(cam) { for (const c of this.chunks) if (c && c.nt && (!cam || cam.boxVisible(c.x0, c.y0, c.z0, c.x1, c.y1, c.z1))) c.mesh.draw(c.no, c.nt); }
-  free() { for (const c of this.chunks) if (c) c.mesh.free(); this.chunks.fill(null); if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null; }
+  drawOpaque(cam) { for (const g of this.groups) if (g && g.no && (!cam || cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1))) g.mesh.draw(0, g.no); }
+  drawTransp(cam) { for (const g of this.groups) if (g && g.nt && (!cam || cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1))) g.mesh.draw(g.no, g.nt); }
+  free() {
+    for (const g of this.groups) if (g) g.mesh.free(); this.groups.fill(null); this.chunks.fill(null);
+    for (const b of this.fb.values()) b.mesh.free(); this.fb.clear();
+    if (this.ltTex) { gl.deleteTexture(this.ltTex); this.ltTex = null; } this.ltW = null; this.ltJob = null;
+  }
   // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);

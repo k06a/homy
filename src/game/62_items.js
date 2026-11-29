@@ -30,7 +30,7 @@ function decodeItem(it, raw) {
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   const mesh = new Mesh(); mesh.upload(buf, total);
   if (LI) { if (meta.en) meta.name = meta.en; for (const s of meta.slots) if (s[4]) s[0] = s[4]; }
-  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
+  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }
 
@@ -55,7 +55,7 @@ function maskCells(it, r, fn) {
 }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo) {
-  const inst = { it, id: it.id, x, y, z, r, vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  const inst = { it, id: it.id, x, y, z, r, d: instDims(it, r), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
   instMatrix(inst.M, it, x, y, z, r, inst.vo); instColors(inst); return inst;
 }
 // высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
@@ -113,6 +113,65 @@ function drawInst(inst, pass) {
   }
 }
 
+// только подвижные части экземпляра (статичная часть рисуется общим батчем, см. World.drawFurn)
+function drawInstAnim(inst, pass) {
+  const mdl = inst.it.model, u = PM.u; let set = false;
+  for (const p of mdl.parts) {
+    if (!p.a) continue;
+    const n = pass ? p.nt : p.no; if (!n) continue;
+    const lit = partState(p.a, inst); if (lit < 0) continue;
+    if (!set) { gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats); set = true; }
+    gl.uniformMatrix4fv(u.uModel, false, _PM); gl.uniform1f(u.uLit, lit);
+    mdl.mesh.draw(p.q0 + (pass ? p.no : 0), n);
+  }
+}
+
+// --- батчи статичной мебели: вершины всех предметов группы запекаются в мировые координаты с готовыми цветами → 1 вызов отрисовки на группу ---
+const NROT = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 1, 0], [1, 0, 2, 3, 5, 4], [5, 4, 2, 3, 0, 1]];   // куда смотрит грань после поворота r
+function bakeInst(inst, q0, nq, d16, d8, dq) {
+  const m = inst.it.model, s16 = m.i16, s8 = m.u8, r = inst.r, X0 = inst.x * 4, Y0 = inst.y * 4 + inst.vo, Z0 = inst.z * 4, Wc = m.cw * 4, Dc = m.cd * 4;
+  const NR = NROT[r], cols = inst.cols, mats = inst.mats, rb = r & 1;
+  for (let v = q0 * 4, e = (q0 + nq) * 4, d = dq * 4; v < e; v++, d++) {
+    const a = v * 8, b = v * 16, p = d * 8, o = d * 16, sx = s16[a], sz = s16[a + 2];
+    d16[p] = X0 + (r === 0 ? sx : r === 1 ? Dc - sz : r === 2 ? Wc - sx : sz);
+    d16[p + 1] = Y0 + s16[a + 1];
+    d16[p + 2] = Z0 + (r === 0 ? sz : r === 1 ? sx : r === 2 ? Dc - sz : Wc - sx);
+    d16[p + 3] = 0;
+    const sl = s8[b + 14], sh = s8[b + 8] * 2; let c;
+    c = cols[sl * 3] * sh; d8[o + 8] = c > 255 ? 255 : c; c = cols[sl * 3 + 1] * sh; d8[o + 9] = c > 255 ? 255 : c; c = cols[sl * 3 + 2] * sh; d8[o + 10] = c > 255 ? 255 : c;
+    d8[o + 11] = s8[b + 11]; d8[o + 12] = NR[s8[b + 12]]; d8[o + 13] = mats[sl]; d8[o + 14] = 255; d8[o + 15] = rb;
+  }
+}
+World.prototype.fkey = function (inst) {
+  const g = GS * CH, gx = clamp(Math.floor(inst.x / g), 0, this.ngx - 1), gz = clamp(Math.floor(inst.z / g), 0, this.ngz - 1);
+  return ((gz * this.ngx + gx) << 1) | (inst.inside ? 1 : 0);
+};
+World.prototype.markInst = function (inst) { if (inst.fk != null) this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true; };
+World.prototype.buildFurn = function (key) {
+  const list = []; let no = 0, nt = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (const inst of this.insts) if (inst && inst.fk === key) {
+    const st = inst.it.model.parts[0]; if (st.a || !(st.no + st.nt)) continue;
+    list.push(inst); no += st.no; nt += st.nt; const d = inst.d;
+    if (inst.x < x0) x0 = inst.x; if (inst.y - 1 < y0) y0 = inst.y - 1; if (inst.z < z0) z0 = inst.z;
+    if (inst.x + d[0] > x1) x1 = inst.x + d[0]; if (inst.y + d[1] > y1) y1 = inst.y + d[1]; if (inst.z + d[2] > z1) z1 = inst.z + d[2];
+  }
+  let b = this.fb.get(key);
+  if (!list.length) { if (b) { b.mesh.free(); this.fb.delete(key); } return; }
+  const buf = new ArrayBuffer((no + nt) * 64), d16 = new Int16Array(buf), d8 = new Uint8Array(buf); let qo = 0, qt = no;
+  for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt); qt += st.nt; }
+  if (!b) { b = { mesh: new Mesh(), inside: key & 1 }; this.fb.set(key, b); }
+  b.mesh.upload(buf, no + nt); b.no = no; b.nt = nt; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1;
+};
+// отрисовка батчей мебели (pass: 0 — непрозрачное, 1 — стекло/вода); all=false — без мебели внутри дома (общий вид в выборе домов)
+World.prototype.drawFurn = function (cam, pass, all) {
+  if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); this.buildFurn(k); if (now() - t > 8) break; } }
+  for (const b of this.fb.values()) {
+    if (!all && b.inside) continue;
+    const n = pass ? b.nt : b.no;
+    if (n && cam.boxVisible(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1)) b.mesh.draw(pass ? b.no : 0, n);
+  }
+};
+
 // --- миниатюры для каталога (рендер в текстуру → PNG data URL) ---
 const Thumb = {
   fbo: null, tex: null, rb: null, size: 0, cam: new Camera(), cv: document.createElement('canvas'), inst: null,
@@ -166,11 +225,12 @@ World.prototype.addInst = function (inst) {
   let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
   if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }); }
   if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+  inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
   return idx;
 };
 World.prototype.removeInst = function (inst) {
   const idx = this.insts.indexOf(inst); if (idx < 0) return;
   if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }); }
-  this.insts[idx] = null;
+  this.insts[idx] = null; this.fdirty.add(inst.fk);
   if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
 };
