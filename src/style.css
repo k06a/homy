@@ -244,3 +244,20 @@ body.clean #ver,body.clean #upd{display:none!important}
 body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none!important}
 /* a narrow portrait screen: the camera and VR buttons go under the row, next to the minimap */
 @media (orientation:portrait) and (max-width:480px){#tr [data-act=tp],#vrb{position:absolute;right:112px;top:100%;margin-top:10px}#vrb{margin-top:68px}}
+/* the card of a resident (79_who.js) */
+#who{position:absolute;left:calc(8px + var(--sal,0px));top:calc(64px + var(--sat));width:min(310px,74vw);max-height:min(62vh,440px);overflow:auto;padding:8px 10px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:12.5px;line-height:1.35;z-index:55;-webkit-overflow-scrolling:touch}
+#who .wh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+#who .wh button{padding:2px 8px}
+#who .wj{opacity:.85;margin-top:2px}
+#who a{text-decoration:underline;cursor:pointer}
+#who .wn{margin:6px 0 4px;padding:5px 7px;background:rgba(255,255,255,.1);font-size:13.5px}
+#who .wd{opacity:.7;font-size:11.5px;margin-bottom:2px}
+#who .wl{max-height:9.5em;overflow:auto;position:relative}
+#who .wl div{padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#who .wl i{display:inline-block;width:3.1em;font-style:normal;opacity:.7}
+#who .wl .wp{opacity:.45}
+#who .wl .wc{background:rgba(254,174,52,.25)}
+#who .wb{display:flex;gap:6px;margin-top:7px}
+#who .wb button{flex:1;padding:6px 4px}
+#who .wb button.on{background:var(--acc,#feae34);color:#181425}
+body.vr #who,body.clean #who{display:none!important}
