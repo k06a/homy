@@ -282,7 +282,7 @@ const Walk = {
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
-      case 'm-wild': { const o = this.w.opt, on = o.pets == null || o.pets > 1; o.pets = on ? 1 : 2; if (on) Fauna.list = Fauna.list.filter(c => c.own); Save.touch(); this.menu(1); break; }
+      default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); }
     }
   },
   rngLabel(k) {
@@ -328,7 +328,8 @@ const Walk = {
       sec(tr('🌍 Мир', '🌍 World')) +
       sl('🍃', tr('Ветер', 'Wind'), 'wind', 0, 3, 1, Wind.lvl) +
       `<div class="mrow"><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button>` +
-      (inf ? `<button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие звери: есть', '🦌 Wildlife: on') : tr('🚫 Дикие звери: нет', '🚫 Wildlife: off')}</button>` : '') + `</div>` +
+      `</div>` +
+      (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><i>🌐</i><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +

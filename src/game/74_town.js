@@ -142,13 +142,13 @@ const Town = {
     // neighbours: fewer at night; only where there are houses around
     for (let i = this.ppl.length - 1; i >= 0; i--) { const c = this.ppl[i]; if (Math.abs(c.x - p.x) > 260 || !this.stepPerson(c, dt, p)) this.ppl.splice(i, 1); }
     this.spT -= dt;
-    if (this.spT <= 0) { this.spT = 1.2; if (town && this.ppl.length < (Walk.night ? 3 : 11)) this.spawnPerson(p); }
+    if (this.spT <= 0) { this.spT = 1.2; if (town && lifeOn(w.opt, 'people') && this.ppl.length < Math.round((Walk.night ? 3 : 11) * (w.T.pop || 1))) this.spawnPerson(p); }
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.abs(c.x - p.x) > 360) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     for (const c of this.cars) this.stepCar(c, dt, p);
     this.carT -= dt;
-    if (this.carT <= 0) { this.carT = 1.6 + Math.random() * 2; if (town && this.cars.length < (Walk.night ? 4 : 9)) this.spawnCar(p); }
+    if (this.carT <= 0) { this.carT = 1.6 + Math.random() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(p); }
     for (const c of this.ppl) c.inst.gait = c.gait;
   },
   // a door opens when a neighbour walks through it

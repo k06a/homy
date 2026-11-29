@@ -30,6 +30,16 @@ const BIOME_UI = {
 // location of the house: what lies beyond the garden
 const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest'];
 const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('У скалы', 'By a cliff')], forest: ['🌲', tr('В лесу', 'In a forest')] };
+// The location is a set of independent features: a street with next-door neighbours, water beyond the garden (a river, a lake or the sea),
+// a cliff with a waterfall, a forest around. `site` is a list of the features that are on; a single name (old saves, the "random" option) is a list of one.
+// Only one kind of water fits behind the garden: when several are on, the seed picks one of them.
+function siteSet(site, seed) {
+  const a = Array.isArray(site) ? site.filter(k => SITES.includes(k)) : [SITES.includes(site) ? site : 'town'];
+  const ws = a.filter(k => k === 'river' || k === 'lake' || k === 'sea');
+  return { town: a.includes('town'), cliff: a.includes('cliff'), forest: a.includes('forest'), wat: ws.length ? ws[Math.floor(hash2(seed | 0, 4, 5) * ws.length) % ws.length] : '' };
+}
+// the features that are really there, in the SITES order (for labels)
+function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filter(k => s[k] === true || s.wat === k); }
 // density of ordinary trees per biome (for meadows it comes from the "forestness")
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
@@ -37,12 +47,22 @@ class Terr {
   constructor(seed, lx, lz, opt) {
     opt = opt || {};
     this.s = seed | 0; this.lx = lx; this.lz = lz;
-    this.site = SITES.includes(opt.site) ? opt.site : 'town'; this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
+    // site — the water beyond the garden ('river' | 'lake' | 'sea' | ''), street / cliff / wood — the other location features
+    const ss = siteSet(opt.site, seed); this.site = ss.wat; this.street = ss.town; this.cliff = ss.cliff; this.wood = ss.forest;
+    this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
     this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // axis of the back gate: the boardwalk to the water starts there
-    const cliff = this.site === 'cliff';
-    this.mx = lx / 2 + (cliff ? 60 : 520); this.mz = lz + (cliff ? 430 : 720);   // the mountain behind the house (right next to it for the "cliff")
-    this.fx = lx / 2 - 160; this.fz = -360;            // the forest across the road
-    this.lkx = this.bx; this.lkz = lz + 190;           // the lake beyond the garden
+    const cliff = this.cliff, cw = cliff && this.site ? 300 : 0;   // a cliff together with water: the mountain stands to the side, so that the water stays behind the garden
+    // the neighbourhood differs from seed to seed: which side the mountain is on and how far, where the forest across the road lies and how big it is,
+    // the size of the lake, how hilly and how wet the land is, how much the river and the shore wind, how many people live around
+    const v = k => hash2(this.s, k, 977), ms = v(1) < .5 ? -1 : 1;
+    this.ms = cliff ? 1 : ms;
+    this.mx = lx / 2 + (cliff ? 60 + cw : ms * (400 + v(2) * 260)); this.mz = lz + (cliff ? 430 : 620 + v(3) * 260);   // the mountain behind the house (right next to it for the "cliff")
+    this.fx = lx / 2 - 340 + v(4) * 520; this.fz = -300 - v(5) * 160; this.fr = 280 + v(6) * 200;   // the forest across the road
+    this.lkr = .8 + v(7) * .5; this.lkx = this.bx + (v(8) - .5) * 70; this.lkz = lz + 40 + 150 * this.lkr;   // the lake beyond the garden (its near shore stays at the garden)
+    this.amp = 80 + v(9) * 70; this.wet = .41 + v(10) * .08; this.wind = .6 + v(11) * .9;
+    this.pop = (.45 + v(12) * 1.1) * (this.town > 1 ? 1.3 : 1);   // how lively the street is (see Town)
+    this.n0 = -(this.town > 1 ? 4 : 1) - Math.floor(v(14) * 4); this.n1 = (this.town > 1 ? 6 : 3) + Math.floor(v(15) * 4);   // the row of houses near home: from lot n0 to lot n1
+    this.dens = this.town > 1 ? .8 + v(13) * .2 : .5 + v(13) * .5;   // share of the lots near home that are built up
     this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
@@ -84,22 +104,22 @@ class Terr {
   }
   // 0 at the house → 1 far along the street: the shore and the river come up to the garden but go around the neighbours
   kx(x) { return sstep(20, 170, Math.max(-20 - x, 0, x - this.lx - 20)); }
-  coast(x) { const k = this.kx(x); return lerp(this.lz + 58, SLOT + 66, k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * k; }
-  river(x) { const k = this.kx(x); return lerp(this.lz + 74, SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * k; }
+  coast(x) { const k = this.kx(x); return lerp(this.lz + 58, SLOT + 66, k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k; }
+  river(x) { const k = this.kx(x); return lerp(this.lz + 74, SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
   // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
     const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4), st = this.site;
-    let h = LG + (e - .45) * 110 + (fbm(x / 64, z / 64, s + 7, 3) - .5) * 8;
+    let h = LG + (e - this.wet) * this.amp + (fbm(x / 64, z / 64, s + 7, 3) - .5) * 8;
     // random mountains start some distance away from the house; nearby there is only the "home" mountain
     let m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3)) * sstep(500, 1100, Math.hypot(x - this.lx / 2, z - this.lz / 2)); m = Math.max(m, this.bump(x, z, this.mx, this.mz, 560));
     this.biome(x, z);
     if (this.sw > 0) h = lerp(h, WL + .6 + (fbm(x / 36, z / 36, s + 57, 2) - .5) * 7, this.sw * .9 * (1 - m));                 // swamp: flat, right at the water
     if (this.ds > 0) h += this.ds * (ridged(x / 120, z / 120, s + 56, 2) * 14 + Math.max(0, WL + 3 - h) * .8);                 // desert: dunes and almost no water
     if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4) * 290);
-    const fb = this.bump(x, z, this.fx, this.fz, 380);   // the forest across the road from the house: always dry land there
+    const fb = this.bump(x, z, this.fx, this.fz, this.fr);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3));
-    if (st === 'forest') f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
+    if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
     this.m = m; this.f = f; this.sand = 0; this.sea = 0;
     if (st === 'sea') {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
@@ -109,7 +129,7 @@ class Terr {
         if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * 2.6 : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
       }
     } else if (st === 'lake') {    // a lake with a sandy shore
-      const d = Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24;
+      const d = (Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24) / this.lkr;
       if (d < 225) { h = lerp(h, d < 150 ? Math.max(WL - 16, WL + 1 - (150 - d) * .22) : WL + 1 + (d - 150) * .06, 1 - sstep(160, 225, d)); if (d < 162) this.sand = 1; }
     } else if (st === 'river') {   // a river in a wide valley; it fades out in the mountains
       const d = Math.abs(z - this.river(x));
@@ -124,8 +144,9 @@ class Terr {
   // further away towns come and go along the street depending on the seed only
   built(i) {
     if (i === 0) return false;
-    const n0 = this.town > 1 ? -6 : -3, n1 = this.town > 1 ? 8 : 5;
-    if (i >= n0 && i <= n1) return !!this.town && (this.site === 'town' || (i !== 1 && i !== -1));
+    // near home: how far the row of houses reaches and how many gaps it has depends on the seed; the grocery two lots down is always there
+    const n0 = this.n0, n1 = this.n1;
+    if (i >= n0 && i <= n1) return !!this.town && (i === 1 || i === -1 ? this.street : i === 2 || hash2(i, 16, this.s + 977) < this.dens);
     if (Math.abs(i) < 10) return false;
     const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 6);
   }
@@ -133,14 +154,14 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
-    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.site === 'town') || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
+    if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
   }
   // waterfall: a rock ledge with a stream and a pool. One per 900×900 "square" in the mountains (+ the home one on the nearest mountain)
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
     let x, z;
-    if (home) { const st = this.site; x = Math.round(st === 'cliff' ? this.lx / 2 + 76 : this.mx - (st === 'sea' ? 150 : 250)); z = Math.round(st === 'cliff' ? this.lz + 150 : this.mz - (st === 'sea' ? 250 : 330)); }
+    if (home) { const st = this.site; x = Math.round(this.cliff ? this.mx + 16 : this.mx - this.ms * (st === 'sea' ? 150 : 250)); z = Math.round(this.cliff ? this.lz + 150 : this.mz - (st === 'sea' ? 250 : 330)); }
     else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
     const base = Math.max(WL, Math.round(this.nat(x, z)));
     w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
