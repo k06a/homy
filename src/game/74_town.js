@@ -17,7 +17,7 @@ const TOWN_VEH = {
   trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
 };
 (() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
-const TOWN_EMO = { car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
+const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
@@ -49,7 +49,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0,
   reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w);
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Ferry.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   it(id) { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
@@ -214,7 +214,7 @@ const Town = {
     if (this._net !== undefined) return this._net;
     this._net = null; const w = this.w, T = w.T; T.at(0, 0); const k = T.link; if (!k) return null;
     const a = Settle.plan(w, k.s).ave; if (!a) return null;
-    const N = { k, a, kx: k.x, sg: k.sg, hs: k.hs, zo: TOWN_LANE[-k.sg], zi: TOWN_LANE[k.sg], far: Math.abs(T.lx / 2 - k.x) + 1200, cz: k.s.z, y: k.s.y, busT: [-1e9, -1e9], col: TOWN_BUS[((k.s.seed | 0) >>> 3) % TOWN_BUS.length] };
+    const N = { k, a, kx: k.x, sg: k.sg, hs: k.hs, term: T.rdc && T.rdc.term ? T.rdc : null, zo: TOWN_LANE[-k.sg], zi: TOWN_LANE[k.sg], far: Math.abs(T.lx / 2 - k.x) + 1200, cz: k.s.z, y: k.s.y, busT: [-1e9, -1e9], col: TOWN_BUS[((k.s.seed | 0) >>> 3) % TOWN_BUS.length] };
     const bays = a.stops.map(z => [z, a.bay, 22, 30]), P = N.bus = this.path(N, bays, bays), st = (s, name) => ({ s, name, t: 5, bus: 1 });
     const zs = a.stops.slice().sort((p, q) => q - p), nm = i => zs.length > 1 && i === 0 ? 'gate' : 'centre';
     N.busStops = [st(this.pathAt(P, k.hs, 0, 0), 'home'), ...zs.map((z, i) => st(this.pathAt(P, z, 1, 0), nm(i))), ...zs.map((z, i) => st(this.pathAt(P, z, 1, 1), nm(i))).reverse(), st(this.pathAt(P, k.hs, 0, 1), 'home')];
@@ -224,13 +224,24 @@ const Town = {
   path(N, bi, bo) {
     const { kx, sg, zo, zi, a } = N, V = [], L = a.lane, add = (x, z) => V.push(x, z);
     const arc = (px, pz, ax, az, bx, bz, r) => { for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2, sn = Math.sin(t) * r, cs = Math.cos(t) * r; add(px - ax * r + bx * r + ax * sn - bx * cs, pz - az * r + bz * r + az * sn - bz * cs); } };
-    add(kx + sg * N.far, zo); arc(kx + L, zo, -sg, 0, 0, -1, sg > 0 ? 9 : 14);
+    // The street ends in a turning place on the home side (Terr.rdc.term, the quay of a ferry): the path is a closed loop. It starts on the street
+    // right behind the turning place, and comes back into it at the end: a wide circle and an S-bend into the lane back (tl — those points).
+    const rc = N.term, tl = [];
+    if (rc) {
+      const cx = rc.x, cz = rc.z, circ = (a, b) => { for (let i = 0; i <= 12; i++) { const t = a + (b - a) * i / 12; tl.push(cx + 28 * Math.sin(t), cz + 28 * Math.cos(t)); } };
+      const bend = () => { for (let i = 0; i <= 6; i++) { const t = i / 6 * Math.PI / 2; if (sg > 0) tl.push(cx - 42 + 14 * Math.cos(t), cz + 14 * Math.sin(t)); else tl.push(cx + 42 - 14 * Math.sin(t), cz + 14 * Math.cos(t)); } };
+      if (sg > 0) { tl.push(cx - 40, zi); circ(0, 1.5 * Math.PI); bend(); } else { tl.push(cx + 56, zi); bend(); circ(.5 * Math.PI, TAU); }
+      tl.push(cx - sg * 58, zo);
+    }
+    if (rc) add(rc.x - sg * 58, zo); else add(kx + sg * N.far, zo);
+    arc(kx + L, zo, -sg, 0, 0, -1, sg > 0 ? 9 : 14);
     for (const [z, dx, h, tr] of bi.slice().sort((p, q) => q[0] - p[0])) { add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
     const rr = a.rr, t0 = Math.asin(Math.min(.8, (L + 10) / rr)); add(kx + L, N.cz + rr + 12);
     for (let i = 0; i <= 40; i++) { const t = t0 + (TAU - 2 * t0) * i / 40; add(kx + Math.sin(t) * rr, N.cz + Math.cos(t) * rr); }
     add(kx - L, N.cz + rr + 12);
     for (const [z, dx, h, tr] of bo.slice().sort((p, q) => p[0] - q[0])) { add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
-    arc(kx - L, zi, 0, 1, sg, 0, sg > 0 ? 14 : 9); add(kx + sg * N.far, zi);
+    arc(kx - L, zi, 0, 1, sg, 0, sg > 0 ? 14 : 9);
+    if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * 130, zo); } else add(kx + sg * N.far, zi);
     // a point per cell, corners rounded by smoothing, then exactly one cell apart again
     const X = [], Z = [];
     for (let i = 0; i + 3 < V.length; i += 2) { const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
@@ -242,7 +253,8 @@ const Town = {
     const n = px.length, vm = new Float32Array(n).fill(60); let mid = 0;
     for (let i = 4; i < n - 4; i++) { const k = Math.abs(_wrap(Math.atan2(px[i + 4] - px[i], pz[i + 4] - pz[i]) - Math.atan2(px[i] - px[i - 4], pz[i] - pz[i - 4]))) / 4; vm[i] = clamp(Math.sqrt(20 / Math.max(k, 1e-4)), 8, 60); if (pz[i] < pz[mid]) mid = i; }
     for (let i = n - 2; i >= 0; i--) vm[i] = Math.min(vm[i], Math.sqrt(vm[i + 1] * vm[i + 1] + 24));
-    const P = { x: Float32Array.from(px), z: Float32Array.from(pz), n, vm, mid, lights: [] };
+    const P = { x: Float32Array.from(px), z: Float32Array.from(pz), n, vm, mid, lights: [], loop: 0 };
+    if (rc) { let bd = 1e9; for (let i = n - 110; i < n - 40; i++) { const d = Math.hypot(px[i] - px[0], pz[i] - pz[0]); if (d < bd) { bd = d; P.loop = i; } } }   // here the loop is back at its start
     // the stop lines of the traffic light: on the street before the junction and at the end of the road from town
     for (let i = 0; i < mid; i++) if ((px[i] - kx) * sg <= 17.5) { P.lights.push({ s: i, g: 0 }); break; }
     for (let i = mid; i < n; i++) if (pz[i] >= ROAD.side0 - 22.5) { P.lights.push({ s: i, g: 1 }); break; }
@@ -360,6 +372,7 @@ const Town = {
       if (R.wait > st.t && !hold) { R.at = 0; R.i++; this.depart(c, st, p); }
     }
     R.s += c.v * dt; c.dist += c.v * dt;
+    if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; }   // a closed loop: the next round
     if (R.s >= P.n - 30) return false;
     this.placeRoute(c, dt); this.beep(c, dt, p, c.v < .5 && why === 'you');
     return true;
@@ -408,7 +421,8 @@ const Town = {
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
     const seated = !!Walk.ride, ride = this.ride = seated ? null : this.rideOf(p), ry = ride ? ride.yaw : 0, rl = ride ? Drive.local(ride, p.x, p.z) : null;
     const N = this.net(); if (N) this.sigT += dt;
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode !== 'route') Drive.step(c, dt, p); else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    Ferry.update(dt, p);   // the ferry of an island (77_ferry.js)
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode !== 'route') Drive.step(c, dt, p); else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     if (ride) {
       const [nx, nz] = Drive.world(ride, rl[0], rl[1]), moved = Math.hypot(nx - p.x, nz - p.z);
       Walk.shift(nx - p.x, nz - p.z); p.yaw += ride.yaw - ry; this.offT = 0;
@@ -437,7 +451,7 @@ const Town = {
       M[12] = c.x - (M[0] * hx + M[8] * hz); M[13] = y - M[9] * hz; M[14] = c.z - (M[2] * hx + M[10] * hz); M[15] = 1;
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); }
     // the player's own body: in the third person view and on the neighbours' screens (seated in a vehicle it is drawn with the crew)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
@@ -478,6 +492,7 @@ const Town = {
     return best ? { npc: best, t: bt } : null;
   },
   tap(c) {
+    if (c.kind === 'ferry') return Ferry.tap();
     if (c.car && c.car.empty) { const q = Math.abs(Math.round(c.car.route.trip.z / 28)) % 3; return toast(q === 0 ? tr('🛒 Хозяева ушли в магазин', '🛒 The owners went shopping') : q === 1 ? tr('💼 Хозяева на работе', '💼 The owners are at work') : tr('🌳 Хозяева гуляют в парке', '🌳 The owners are out for a walk in the park'), 1800); }
     if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
     if (c.dir) {
@@ -501,7 +516,7 @@ const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice();
-    for (const c of Town.cars) { if (c.kind === 'dragon') continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'ferry') continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
       you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: c.route && c.route.trip ? Town._net.a.spots.indexOf(c.route.trip) + 1 : 0, own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
     return out;
   },

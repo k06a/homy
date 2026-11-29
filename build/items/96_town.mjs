@@ -270,3 +270,19 @@ item('surfer_lie', { name: 'Серфер гребёт', cat: 'town', emoji: '�
   // the arms paddle in turn (walk: only while moving)
   for (const [x, ph] of [[2, 0], [10, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, 4, 25], amp: .8, period: 1.1, walk: 1, ph }, () => { m.box(x, 1, 24, 2, 4, 2, 2); m.box(x, 0, 24, 2, 1, 3, 0); });
 });
+
+// ---------- the ferry ----------
+// A flat cable ferry (see 77_ferry.js): a deck 20 voxels above the keel (exactly the level of the quays), bulwarks along the sides, both ends open,
+// a canopy with the wheel at the starboard side where the ferryman stands, a bench along the port side. It looks along +z and never turns around.
+item('ferry', { name: 'Паром', cat: 'town', emoji: '⛴️', size: [88, 60, 192], slots: [['Корпус', '#f4f1ea', 'metal'], ['Палуба', '#a9743f', 'wood'], ['Полоса', '#d8443c', 'plain'], ['Навес', '#3a5fa8', 'metal'], ['Фонарь', '#ffe9a8', 'glow'], ['Железо', '#2a2a30', 'metal']] }, m => {
+  m.shell(0, 0, 0, 88, 20, 192, 0, 4, 2); m.box(0, 4, 0, 88, 4, 192, 2); m.box(2, 4, 2, 84, 4, 188, 0); m.box(0, 4, 0, 88, 4, 2, 2); m.box(0, 4, 190, 88, 4, 2, 2);   // hull with a red waterline
+  m.fn(0, 19, 0, 88, 1, 192, (i, j, k) => [1, i % 8 === 0 ? 2 : 3 + ((i >> 3) + (k >> 5)) % 2]);                                                                // deck planks
+  m.box(0, 19, 0, 88, 1, 4, 5); m.box(0, 19, 188, 88, 1, 4, 5);                                                                                                   // iron lips of the ramps
+  for (const x of [0, 84]) { m.box(x, 20, 12, 4, 12, 168, 0); m.box(x, 32, 12, 4, 2, 168, 2); for (const z of [12, 176]) m.box(x, 20, z, 4, 16, 4, 5); }         // bulwarks with posts at the ends
+  m.box(4, 20, 50, 7, 7, 92, 1, 3); m.box(4, 27, 50, 2, 6, 92, 1, 2);                                                                                             // the bench
+  for (const [x, z] of [[62, 78], [80, 78], [62, 110], [80, 110]]) m.box(x, 20, z, 4, 36, 4, 5);                                                                  // the canopy on four posts
+  m.box(58, 56, 74, 30, 3, 44, 3); m.box(60, 59, 76, 26, 1, 40, 3, 5); m.box(70, 52, 92, 6, 4, 6, 4);
+  m.box(68, 20, 104, 10, 12, 4, 0, 3); m.box(66, 30, 103, 14, 2, 6, 5);                                                                                           // the console
+  m.part({ t: 'swing', axis: 'z', p: [73, 36, 102], amp: .5, period: 3.2 }, () => { m.box(69, 35, 101, 9, 2, 1, 1, 2); m.box(72, 32, 101, 2, 9, 1, 1, 2); });     // the wheel
+  for (const z of [30, 160]) { m.box(84, 22, z, 1, 8, 8, 2); m.box(84, 24, z + 2, 1, 4, 4, 0); }                                                                  // life rings on the inside
+});

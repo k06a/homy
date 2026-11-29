@@ -2,6 +2,54 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  93: {
+    ru: ['На части островов вместо моста теперь ходит паром: у острова и на берегу каменные причалы, палуба вровень с ними, так что на паром просто заходят пешком и едут стоя', 'Паром ходит по расписанию с 6:00 до 21:00: с берега в 6:45, 9:45, 12:45, 15:45 и 18:45, с острова в 8:15, 11:15, 14:15, 17:15 и 20:15; ночью стоит у берега. У причала подсказка говорит, когда ближайший рейс, а тап по парому показывает всё расписание', 'Паромщиков двое, они работают посменно и живут в доме у причала: один стоит у штурвала, другой дома, перед сменой и после неё каждый идёт пешком между домом и паромом', 'Улица на берегу кончается у причала разворотной площадкой: автобус из города делает на ней круг и уезжает обратно, машины разворачиваются'],
+    en: ['On some islands a ferry now sails instead of the bridge: stone quays at the island and on the shore, the deck level with them, so you simply walk aboard and ride standing', 'The ferry runs on a timetable from 6:00 to 21:00: from the shore at 6:45, 9:45, 12:45, 15:45 and 18:45, from the island at 8:15, 11:15, 14:15, 17:15 and 20:15; at night it is moored at the shore. A hint at the quay tells when the next one leaves, and a tap on the ferry shows the whole timetable', 'There are two ferrymen, they work in shifts and live in the house by the quay: one stands at the wheel, the other is at home, and before and after a shift each walks between the house and the ferry', 'The street on the shore ends at the quay in a turning place: the bus from town makes a loop there and drives back, cars turn around'],
+  },
+  92: {
+    ru: ['Меню ☰ стало ещё короче: убраны ползунки ветра и скорости ходьбы. У каждого мира теперь свой ветер от сида: где-то тише, где-то ветренее, а порывы и затишья меняются сами',
+      'Экран создания мира: убрана «Дальность», окрестности в предпросмотре подстраиваются под автоматическое качество'],
+    en: ['The ☰ menu got shorter again: the wind and walking speed sliders are gone. Every world has its own wind from the seed now: calmer here, windier there, with gusts and lulls changing by themselves',
+      'World creation screen: "View distance" is gone, the surroundings in the preview follow the automatic quality'],
+  },
+  91: {
+    ru: ['Водить стало проще: ваш транспорт больше не встаёт как вкопанный. Другие машины, автобусы и повозки он сдвигает вбок со своего пути, и их водители потом сами возвращаются на полосу',
+      'Пешеходы, собаки и животные тоже не останавливают машину: они отскакивают в сторону и говорят, что о вас думают',
+      'У домов, заборов и деревьев машина скользит вдоль препятствия и сама доворачивает нос, столбы и углы объезжает, а в лоб упирается мягко: можно сдать назад и ехать дальше',
+      'Если в машине нет свободных мест, водитель всё равно уступит вам руль и вернётся за него, когда вы выйдете'],
+    en: ['Driving got easier: your vehicle no longer stops dead. It shoves other cars, buses and wagons sideways out of its way, and their drivers find the way back to their lane afterwards',
+      'People, dogs and animals do not stop it either: they jump aside and tell you what they think',
+      'At houses, fences and trees the vehicle slides along the obstacle and turns its nose that way, steps around posts and corners, and meets a wall head-on softly: back up and drive on',
+      'When every seat is taken the driver still lets you take the wheel and gets back behind it when you leave'],
+  },
+  90: {
+    ru: ['Машина у тротуара на проспекте больше не пустеет сама собой: люди выходят, идут по тротуару до двери магазина или конторы, проводят там время и возвращаются к отъезду', 'Кто ездил за покупками, несёт сумку цвета магазина и кладёт её в багажник; в пикапе сумка едет в кузове. Собака ждёт хозяев в машине', 'У каждой машины своя цель поездки: покупки, работа или прогулка', 'Семья с вашей улицы, у которой рядом нет магазина, теперь ходит в магазин подальше'],
+    en: ['A car at the kerb of the avenue no longer just empties: its people get out, walk along the sidewalk to the door of a shop or an office, spend some time there and come back in time to leave', 'Whoever went shopping carries a bag in the colour of the shop and puts it in the boot; in a pickup the bag rides in the bed. The dog waits for its people in the car', 'Every car has its own reason for the trip: shopping, work or a walk', 'A family of your street with no shop next door now walks to one further away'],
+  },
+  89: {
+    ru: ['Транспорт можно остановить касанием: коснитесь проезжающей машины, автобуса, трактора, велосипедиста, всадника или повозки, и они затормозят и подождут вас. Достаёт издалека, не нужно бежать наперерез',
+      'Подойдите к водительской двери и нажмите «За руль»: водитель пересядет рядом, а вы поведёте джойстиком. У пассажирской двери кнопка «Сесть», и вас просто подвезут',
+      'Если вы не подошли, через несколько секунд транспорт уедет дальше. При первой встрече с машиной игра один раз подсказывает, как это работает'],
+    en: ['Traffic can be stopped with a tap: tap a passing car, bus, tractor, cyclist, rider or wagon and it brakes and waits for you. It works from a distance, no need to run into its way',
+      'Walk up to the driver’s door and press Drive: the driver moves over and you steer with the joystick. At the passenger door the button says Get in and you simply get a lift',
+      'If you do not come, the vehicle drives on after a few seconds. The first time traffic passes you the game explains this once'],
+  },
+  88: {
+    ru: ['Если графика не запустилась, вместо пустого экрана игра показывает сообщение и кнопку перезагрузки', 'Перед перезагрузкой при обновлении игра освобождает графическую память вкладки'],
+    en: ['If the graphics fail to start, the game shows a message and a reload button instead of an empty screen', 'Before the reload on update the game frees the graphics memory of the tab'],
+  },
+  87: {
+    ru: ['Соседи по вашей улице тоже открываются по нажатию: в карточке видно, чем человек занят, что он сделает дальше и чем сейчас занята вся его семья. По именам родных можно перейти к ним, 👁 ведёт камеру следом', 'Сосед несёт покупки из магазина домой в сумке цвета магазина', 'Собаки катаются в машинах на заднем сиденье, а в кузове пикапа ездят сумки с покупками', 'Соседи, которые на улице, останавливаются и оборачиваются на происшествие'],
+    en: ['The neighbours of your street open on a tap too: the card shows what the person is doing, what comes next and what the whole family is busy with now. The names of relatives lead to them, 👁 makes the camera follow', 'A neighbour carries the shopping home in a bag of the colour of the shop', 'Dogs ride in cars on the back seat, and shopping bags travel in the bed of a pickup', 'Neighbours who are outdoors stop and turn to look when something happens'],
+  },
+  86: {
+    ru: ['На пожар теперь выезжает настоящая пожарная машина: красная, с лестницей, синими маячками и сиреной. Она выезжает из пожарной части ближайшего города, приезжает к горящим деревьям к обещанному времени, стоит рядом, пока расчёт тушит огонь, и возвращается обратно',
+      'Пожарная машина твёрдая, как остальной транспорт: в неё можно сесть и на ней можно прокатиться. Она появилась и в каталоге сада',
+      'Пока машина едет к пожару напрямик, через поля и воду: дорог вне улиц ещё нет'],
+    en: ['A real fire engine answers a fire call now: red, with a ladder, blue beacons and a siren. It leaves the fire station of the nearest town, reaches the burning trees by the promised time, stands by while the crew fights the fire and drives back',
+      'The fire engine is solid like the rest of the traffic: you can get in and take it for a ride. It is in the garden catalog too',
+      'For now the engine goes straight to the fire across fields and water: there are no roads off the streets yet'],
+  },
   85: {
     ru: ['У моря с пляжем появились серферы: лежат на досках за линией прибоя носом к горизонту, ловят высокую волну, встают и едут на её гребне наискосок к берегу, а на мели ложатся и гребут обратно', 'Волны теперь приходят сериями: две высокие из пяти, с длинным белым гребнем и пеной позади', 'У серферов разные доски, гидрокостюмы и причёски; ночью они не катаются, а выключатель «Люди» убирает и их'],
     en: ['Surfers came to the sea with a beach: they lie on their boards beyond the surf line facing the horizon, catch a tall wave, stand up and ride its crest across towards the shore, then lie down in the shallows and paddle back', 'Waves now come in sets: two tall ones out of five, with a long white crest and foam behind', 'Surfers have different boards, wetsuits and haircuts; they do not ride at night, and the People switch hides them too'],

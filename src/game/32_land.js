@@ -340,6 +340,20 @@ class Land {
         }
       }
     }
+    // --- the quays of the ferry (Terr.fer): a stone face, a white line along the edge, bollards beside the berth and a post with the timetable ---
+    const F = T.fer;
+    if (F && Z1 >= ROAD.side0 - 3 && Z0 <= ROAD.side1 + 3) for (const [qx, d] of [[F.xi, -F.e], [F.xm, F.e]]) {   // d — the way inland
+      if (qx < X0 - 3 || qx > X1 + 3) continue;
+      const sign = this.bid(MAT.fabric, '#3a7fa8');
+      for (let z = ROAD.side0 - 2; z <= ROAD.side1 + 2; z++) {
+        for (let y = WL0 - 6; y < LG - 1; y++) put(qx, y, z, B.stone);
+        put(qx, LG - 1, z, z >= ROAD.side0 && z <= ROAD.side1 ? B.line : B.stone);
+        if (z === ROAD.side0 - 1 || z === ROAD.side0 || z === ROAD.side1 || z === ROAD.side1 + 1) { put(qx, LG, z, B.stone); put(qx, LG + 1, z, B.metal); }
+      }
+      const px = qx + d * 3, pz = ROAD.side1 - 2;
+      for (let y = LG; y < LG + 10; y++) put(px, y, pz, B.metal);
+      for (let y = LG + 6; y < LG + 10; y++) for (let k = -2; k <= 2; k++) put(px, y, pz + k, y === LG + 8 && k ? B.line : sign);
+    }
     // --- the home bus stop (see Town): a glass shelter with a bench behind the far sidewalk, a sign post at the near kerb ---
     if (lk && X1 >= lk.hs - 8 && X0 <= lk.hs + 9 && Z0 <= ROAD.side1 && Z1 >= ROAD.side0 - 4) {
       const x = lk.hs, z = ROAD.side0 - 1, k = B.metal, g = this.bid(MAT.glass, '#bfe3f2'), sign = this.bid(MAT.fabric, '#3a7fa8'), wood = this.bid(MAT.wood, '#a47b52');
