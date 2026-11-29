@@ -74,4 +74,8 @@ export const NOTES = {
     ru: ['Прыжок работает на бегу: кнопки панели реагируют на второй палец'],
     en: ['Jumping works while running: toolbar buttons respond to a second finger'],
   },
+  45: {
+    ru: ['Любые места сочетаются у дома: море за садом, сбоку небольшое озеро и река, впадающая в море, скала, лес и улица, всё сразу', 'Участок бывает прямо на берегу и вплотную к лесу с одной стороны: решает сид', 'Постройки на участке: садовый домик, рыболовный домик, баня, теплица и беседка, каждая включается отдельно', 'Пруд с кувшинками и камышом; рыболовный домик встаёт у пруда с мостками', 'Настройки генератора и меню собраны заново: дом, участок, окрестности, обитатели; выключатели, выбор и ползунки выглядят одинаково везде', 'Случайное место теперь выбирает сочетание, а не одно место'],
+    en: ['Any locations combine around the house: the sea behind the garden, a small lake and a river flowing into the sea at the side, a cliff, a forest and a street, all at once', 'The lot may stand right on the shore and right at the forest edge on one side: the seed decides', 'Outbuildings on the lot: a garden house, a fishing hut, a bathhouse, a greenhouse and a gazebo, each switched on its own', 'A pond with water lilies and reeds; the fishing hut stands by the pond with a jetty', 'The generator options and the menu are regrouped: house, lot, surroundings, inhabitants; switches, choices and sliders look the same everywhere', 'The random location now picks a combination rather than a single place'],
+  },
 };

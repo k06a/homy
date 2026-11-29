@@ -672,7 +672,7 @@ function buildHouse(plan, P) {
         if (d < .85 && r < .045) { w.put(x, GY - 1, z, lily); if (r < .015) w.put(x, GY, z, B(MAT.petal, r < .008 ? '#f7a8c8' : '#ffffff')); }
       } else if (d < 1.24) {
         if (r < .5) { w.put(x, GY - 1, z, peb[Math.floor(r * 6)]); if (r < .07) w.put(x, GY, z, peb[1]); }
-        else if (r > .84) { const h = 2 + Math.floor((r - .84) * 25); w.fill(x, GY, z, x, GY + h - 1, z, reed); if (r > .93) w.put(x, GY + h, z, cat); }
+        else if (r > .9) { const h = 1 + Math.floor((r - .9) * 30); w.fill(x, GY, z, x, GY + h - 1, z, reed); if (r > .96) w.put(x, GY + h, z, cat); }
         else w.put(x, GY - 1, z, sand);
       }
     }
