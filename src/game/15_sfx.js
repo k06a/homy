@@ -55,6 +55,9 @@ const Sfx = {
       case 'step': this.noise(.045, .07, 420 + Math.random() * 200); break;
       case 'honk': this.tone(415, 405, .13, 'square', .05); setTimeout(() => this.on && this.tone(415, 400, .2, 'square', .05), 170); break;
       case 'bell': this.tone(1760, 1760, .09, 'triangle', .06); setTimeout(() => this.on && this.tone(1760, 1740, .22, 'triangle', .05), 130); break;
+      case 'eek': this.tone(720, 1500, .16, 'sine', .06); setTimeout(() => this.on && this.tone(1500, 1100, .22, 'sine', .05), 150); break;
+      case 'door': this.noise(.05, .2, 300); this.tone(140, 90, .07, 'triangle', .1); break;
+      case 'brake': this.noise(.3, .12, 2600); break;
       case 'hi': this.tone(660, 990, .08, 'triangle', .07); setTimeout(() => this.on && this.tone(990, 1320, .1, 'triangle', .06), 90); break;
       case 'ok': this.tone(520, 520, .06, 'square', .05); setTimeout(() => this.on && this.tone(780, 780, .09, 'square', .05), 70); break;
     }

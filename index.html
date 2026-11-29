@@ -267,7 +267,7 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":46,"t":1795977576303};
+const BUILD={"n":47,"t":1795978182712};
 const NOTES=[[46,["Машины стали твёрдыми: сквозь них больше не пройти, а если встать на дороге, бампер мягко подвинет","На машину можно запрыгнуть (прыжок рядом с ней: сначала на капот или в кузов, потом на крышу) и кататься: всё, на чём стоишь, везёт тебя с собой","Новый транспорт: пикап с открытым кузовом (иногда в нём едет собака), автобус с пассажирами у окон, трактор, телега с сеном, коневозка с одной или двумя лошадьми","По дороге скачут всадники и едут повозки с лошадью, вдоль обочины катят велосипедисты","От сида зависит, какая у вас улица: городская (больше автобусов и малолитражек) или деревенская (тракторы, лошади, пикапы)","Тап по лошади или велосипедисту: иго-го и звонок; новый транспорт есть и в каталоге сада"],["Cars are solid now: you cannot walk through them, and a bumper gently pushes you along if you stand in the way","Jump onto a car (jump next to it: first onto the bonnet or into the bed, then onto the roof) and ride: whatever you stand on carries you along","New vehicles: a pickup truck with an open bed (sometimes a dog rides in it), a bus with passengers at the windows, a tractor, a hay cart, a horse trailer with one or two horses","Riders trot down the road, horses pull wagons, cyclists roll along the kerb","The seed decides what kind of street you get: a city one (more buses and small cars) or a country one (tractors, horses, pickups)","Tap a horse or a cyclist for a neigh and a bell; the new vehicles are in the garden catalog too"]],[45,["Генератор мира стал иерархическим по масштабу: дальние уровни рельефа считают только те октавы шума, которые видны на их масштабе, поэтому даль строится быстрее и без ряби; вблизи мир прежний"],["The world generator is hierarchical in scale: far terrain levels compute only the noise octaves visible at their scale, so the distance builds faster and without shimmer; up close the world is unchanged"]],[44,["Три кольца детализации: ползунок дальности задаёт средний радиус, дальнее кольцо тянется в полтора раза дальше, а ближнее само подстраивается под размер пикселя (угол обзора, чёткость, экран)","Даль стала гладкой: дальний рельеф рисуется плавными склонами вместо ступенек, без полос и ряби","Почти ровные дальние участки сливаются в крупные полигоны","Всё, что ушло за закруглённый горизонт, не рисуется вовсе","Дальний мир появляется в несколько раз быстрее: плитки строятся по бюджету времени кадра, а не по три штуки"],["Three rings of detail: the view distance slider sets the middle radius, the far ring reaches one and a half times further, and the near ring adapts to the pixel size (field of view, sharpness, screen)","The distance is smooth now: far terrain is drawn as gentle slopes instead of steps, without stripes and shimmer","Nearly flat far areas merge into large polygons","Everything beyond the curved horizon is not drawn at all","The far world appears several times faster: tiles are built within a per-frame time budget instead of three at a time"]],[43,["В городах и городках появились лавочки вдоль улиц и на площадях","Парки с дорожками, фонтаном или прудом, клумбами и лавочками теперь есть и в городках; фонтаны чаще стоят на площадях","Автобусные остановки со стеклянным павильоном на проспектах"],["Benches along the streets and on the squares of towns and cities","Parks with paths, a fountain or a pond, flower beds and benches now grow in towns too; squares get fountains more often","Bus stops with a glass shelter on the avenues"]],[42,["В мире появились города, городки и деревни: где и какие, решает сид мира","Девять архитектурных стилей по природным зонам: фахверк, средиземноморский, скандинавский, восточный, глинобитный, современный с небоскрёбами, кирпичный, деревенский и хижины на сваях","Улицы разной формы: сетка, лучи с кольцами, кривые старые улочки, старый центр внутри сетки, деревня вдоль дороги, вокруг зелёной поляны или на перекрёстке","Достопримечательности у главной площади: церковь, пагода, мечеть с минаретами, мельница, фабрика с трубой, самый высокий небоскрёб; фонтаны, колодцы, рынок, городские стены, поля и парки","Над местом показывается название города или деревни"],["Cities, towns and villages appear in the world: the world seed decides where and which","Nine architectural styles by biome: half-timbered, Mediterranean, Nordic, East Asian, adobe, modern with skyscrapers, brick, rustic and stilt huts","Street layouts of different shapes: a grid, rays with rings, winding old lanes, an old core inside a grid, a village along a road, around a green or at a crossroads","Landmarks by the main square: a church, a pagoda, a mosque with minarets, a windmill, a factory with a chimney, the tallest skyscraper; fountains, wells, a market, town walls, fields and parks","The name of the town or village is shown when you are there"]],[41,["VR режим 🥽: кнопка справа вверху. В шлеме (Quest, Vision Pro, Android Chrome) открывается настоящий VR: левый стик ходит, правый поворачивает, курок действует, A / X включает полёт","На iPhone 🥽 сначала включает обзор гироскопом, а второе нажатие делит экран на два глаза для очков типа Cardboard: тап действует, палец на экране идёт вперёд, двойной тап включает полёт","На iPad 🥽 включает обзор гироскопом: планшет становится окном в мир, а палец по-прежнему доворачивает взгляд","В VR режимах работает и геймпад, подключённый к телефону или планшету"],["VR mode 🥽: a button in the top-right corner. In a headset (Quest, Vision Pro, Android Chrome) it opens real VR: the left stick walks, the right one turns, the trigger acts, A / X toggles flying","On an iPhone 🥽 first turns on gyro look, and a second tap splits the screen into two eyes for a Cardboard-style viewer: tap to act, hold a finger to walk forward, double tap to fly","On an iPad 🥽 turns on gyro look: the tablet becomes a window into the world, and a finger still adjusts the view","A gamepad paired with the phone or tablet works in the VR modes too"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1380,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1348,"City car"],["car_van","Минивэн","garden","🚐",1564,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3184,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1236,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",864,"Hay cart"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1196,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",612,"Pig"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["swan","Лебедь","animal","🦢",472,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",572,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",576,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1432,"Flying saucer"],["dragon","Дракон","animal","🐉",1428,"Dragon"],["unicorn","Единорог","animal","🦄",856,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
@@ -626,6 +626,9 @@ const Sfx = {
       case 'step': this.noise(.045, .07, 420 + Math.random() * 200); break;
       case 'honk': this.tone(415, 405, .13, 'square', .05); setTimeout(() => this.on && this.tone(415, 400, .2, 'square', .05), 170); break;
       case 'bell': this.tone(1760, 1760, .09, 'triangle', .06); setTimeout(() => this.on && this.tone(1760, 1740, .22, 'triangle', .05), 130); break;
+      case 'eek': this.tone(720, 1500, .16, 'sine', .06); setTimeout(() => this.on && this.tone(1500, 1100, .22, 'sine', .05), 150); break;
+      case 'door': this.noise(.05, .2, 300); this.tone(140, 90, .07, 'triangle', .1); break;
+      case 'brake': this.noise(.3, .12, 2600); break;
       case 'hi': this.tone(660, 990, .08, 'triangle', .07); setTimeout(() => this.on && this.tone(990, 1320, .1, 'triangle', .06), 90); break;
       case 'ok': this.tone(520, 520, .06, 'square', .05); setTimeout(() => this.on && this.tone(780, 780, .09, 'square', .05), 70); break;
     }
@@ -4786,7 +4789,7 @@ const Walk = {
     const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙';
   },
   exit() {
-    Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
+    if (this.ride) Drive.exit(true); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -4866,7 +4869,7 @@ const Walk = {
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
-      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyG: 'ride' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
       if (e.code === 'Space') e.preventDefault();
     });
@@ -4880,7 +4883,8 @@ const Walk = {
       case 'undo': B.undoLast(); break;
       case 'night': this.night = !this.night; b.textContent = this.night ? '🌞' : '🌙'; break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
-      case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'ride': Drive.toggle(); break;
+      case 'fly': if (this.ride) Drive.exit(true); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
@@ -4906,7 +4910,7 @@ const Walk = {
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
-      case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
+      case 'm-home': { if (this.ride) Drive.exit(true); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
       default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); }
@@ -4999,8 +5003,8 @@ const Walk = {
         <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Paint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
-      a.innerHTML = `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
-    } else { a.className = 'col'; a.innerHTML = `<button class="btn big" data-hold="jump">⤴️</button>`; }
+      a.innerHTML = Drive.btn() + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
+    } else { a.className = 'col'; a.innerHTML = Drive.btn() + `<button class="btn big" data-hold="jump">⤴️</button>`; }
   },
   roomHint() {
     if (Build.mode !== 'look') return;
@@ -5021,6 +5025,7 @@ const Walk = {
   // does the player intersect a box of cells
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
   hitTest(x, y, z) {
+    if (this.ride) return false;   // seated in a vehicle: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
@@ -5034,7 +5039,7 @@ const Walk = {
     p.mant = (p.mant || 0) + up; p.x = x; p.z = z; p.y = t; if (p.vy < 0) p.vy = 0;
   },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
-  shift(d) { const n = Math.max(1, Math.ceil(Math.abs(d) / .4)); for (let i = 0; i < n; i++) this.moveStep(d / n, 0, 0); },
+  shift(dx, dz) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz || 0)) / .4)); for (let i = 0; i < n; i++) this.moveStep(dx / n, 0, (dz || 0) / n); },
   moveStep(dx, dy, dz) {
     const p = this.p;
     if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else this.mantle(nx, p.z); }
@@ -5049,7 +5054,8 @@ const Walk = {
     const p = this.p, k = this.keys, w = this.w;
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
-    const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
     // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace
     const sp = (p.fly ? 26 * this.fspd : 17 * this.spd) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
@@ -5621,8 +5627,8 @@ const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], 
 const TOWN_VEH = {
   car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
   car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
-  car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12]] },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45]] }, horse: { hip: 28, seats: [[0, 17]] }, bicycle: { hip: 16, seats: [[0, 11]], sh: 9 },
+  car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-11, 13]] },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
 };
 (() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
 const TOWN_EMO = { car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_mini: '🚙', horse: '🐎', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
@@ -5655,7 +5661,7 @@ const TOWN_SAY = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0,
-  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0;
+  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w);
   },
@@ -5690,26 +5696,15 @@ const Town = {
     const edge = kind === 'bike', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     for (const k of this.cars) if (k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
     const skin = R.pick(TOWN_COL.skin), sex = () => R.chance(.5) ? 'm' : 'f';
-    const unit = (id, col) => {
-      const it = this.it(id); if (!it) return null;
-      const sl = defSlots(it); if (col) sl[0][0] = col;
-      const u = this.make(it, sl, x, LG, z, yaw), s = it.model.size;
-      u.id = id; u.dir = dir; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.veh = TOWN_VEH[id] || {};
-      // the solid shape: the top of every 20 cm column of the model (moving parts left out), in whole cells
-      u.hc = it.model.hc || (it.model.hc = Uint8Array.from(it.model.hmap, v => v ? Math.max(1, Math.round(v / 4)) : 0));
-      return u;
-    };
+    const unit = (id, col) => { const it = this.it(id); if (!it) return null; const sl = defSlots(it); if (col) sl[0][0] = col; return this.unit(id, sl, x, z, yaw); };
     // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
     const put = (u, o, sx, sz, hy) => { o.sx = sx / 4; o.sz = (sz - u.it.model.size[2] / 2) / 4; o.sy = hy / 4; u.crew.push(o); };
-    const sit = (u, n, role, legs, arms) => {
-      const st = u.veh.seats[n], o = Life.person(R, role, sex(), skin, x, z); if (!o) return;
-      o.inst.legs = legs; o.inst.arms = arms; put(u, o, st[0], st[1], u.veh.hip - o.inst.hip + (legs === 1 && o.inst.hip < 8 ? 2 : 0));
-    };
+    const sit = (u, n, role, legs, arms) => { const o = Life.person(R, role, sex(), skin, x, z); if (!o) return; o.inst.legs = legs; o.inst.arms = arms; this.seat(u, o, n); u.crew.push(o); };
     const beast = (u, id, sx, sz, hy, col) => { const it = this.it(id); if (!it) return; const sl = defSlots(it); if (col) sl[0][0] = col; put(u, this.make(it, sl, x, LG, z, yaw), sx, sz, hy); };
     const grown = () => R.chance(.15) ? 'o' : 'a';
     const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind;
     const c = unit(main, kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' ? null : R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car)); if (!c) return;
-    c.units = [c]; c.kind = kind; c.edge = edge; c.vmax = 26 + R() * 14;
+    c.units = [c]; c.kind = kind; c.edge = edge; c.vmax = 26 + R() * 14; c.mode = 'lane'; c.dir = dir;
     // behind: tucked a little under the bumper; in front: between the shafts
     const hook = (u, front, lap) => { if (!u) return null; u.off = (front ? 1 : -1) * (c.len / 2 + u.len / 2 - lap); c.units.push(u); return u; };
     const horsebox = () => {
@@ -5743,20 +5738,43 @@ const Town = {
     c.v = c.vmax * .8; c.dist = 0; c.stopT = 0; c.honkT = 0;
     this.place(c, 1); this.cars.push(c);
   },
-  // the units follow the main one; wheels roll with the distance driven, hooves trot while moving
+  // a unit of a vehicle: a model on the road with seats, a crew and a solid shape
+  unit(id, slots, x, z, yaw) {
+    const it = this.it(id); if (!it) return null;
+    const u = this.make(it, slots || defSlots(it), x, LG, z, yaw), s = it.model.size;
+    u.id = id; u.dir = Math.sin(yaw) < 0 ? -1 : 1; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.occ = []; u.veh = TOWN_VEH[id] || {};
+    // the solid shape: the top of every 20 cm column of the model (moving parts left out), in whole cells
+    u.hc = it.model.hc || (it.model.hc = Uint8Array.from(it.model.hmap, v => v ? Math.max(1, Math.round(v / 4)) : 0));
+    return u;
+  },
+  // a person takes seat n of the unit (and frees the one they had)
+  seat(u, o, n) {
+    const st = u.veh.seats[n]; if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null;
+    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = (u.veh.hip - o.inst.hip + (o.inst.legs === 1 && o.inst.hip < 8 ? 2 : 0)) / 4; u.occ[n] = o; o.seat = n;
+  },
+  // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   place(c, dt) {
-    for (const u of c.units) { u.x = c.x + c.dir * u.off; if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((c.v > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6); }
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    for (const u of c.units) {
+      u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0;
+      if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
+    }
   },
   stepCar(c, dt, p) {
     const front = c.x + c.dir * (c.len / 2 + c.head), lane = c.z;
     // the nearest obstacle ahead: r — distance from the front bumper, b — how far before it to stop
     let gap = 1e9, why = null;
     const obst = (r, b, w) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; } };
-    for (const k of this.cars) if (k !== c && k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5, null);
+    for (const k of this.cars) {
+      if (k === c) continue;
+      if (k.mode === 'lane') { if (k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5, null); }
+      // a vehicle that left its lane (the player drives it, or its driver is on the way back) and stands across this one
+      else for (const u of k.units) if (Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
+    }
     // people on the road: everybody stops in front of a walker, in both lanes
     for (const n of this.ppl) if (n.z < ROAD.z1 + 1 && n.z > ROAD.z0 - 1) obst((n.x - front) * c.dir, 7, null);
     // the player on the road in this lane (on foot or flying low); a player who rides on a roof is not in the way
-    if (!this.ride && p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < (c.edge ? 3 : 9) && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
+    if (!this.ride && !Walk.ride && p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < (c.edge ? 3 : 9) && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
     const vt = gap <= 0 ? 0 : Math.min(c.vmax, Math.sqrt(2 * 30 * gap));
     c.v = c.v > vt ? Math.max(vt, c.v - 90 * dt) : Math.min(vt, c.v + 12 * dt);
     c.x += c.dir * c.v * dt; c.dist += c.v * dt; this.place(c, dt);
@@ -5776,35 +5794,40 @@ const Town = {
   // lands on top exactly at a cell height, and is carried along while standing there (see update and Walk.mantle / Walk.shift).
   // the highest column of the unit under the player's footprint, in cells above its wheels (0 — the footprint misses it)
   topU(u, x, z) {
-    const a = (x - u.x) * u.dir + u.len / 2, b = (u.z - z) * u.dir + u.wid / 2, m = u.it.model, e = 1e-6;
+    const fx = Math.sin(u.yaw), fz = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z, a = dx * fx + dz * fz + u.len / 2, b = dx * fz - dz * fx + u.wid / 2, m = u.it.model, e = 1e-6;
     const k0 = Math.max(0, Math.floor(a - PW + e)), k1 = Math.min(m.cd - 1, Math.floor(a + PW - e)), i0 = Math.max(0, Math.floor(b - PW + e)), i1 = Math.min(m.cw - 1, Math.floor(b + PW - e));
     let t = 0; for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const h = u.hc[k * m.cw + i]; if (h > t) t = h; }
     return t && u.veh.sh ? u.veh.sh : t;   // sh: a cyclist is solid together with the bicycle
   },
-  hitU(u, x, y, z) { if (y + PH <= u.y || Math.abs(u.x - x) > u.len) return false; const t = this.topU(u, x, z); return t > 0 && y < u.y + t - 1e-6; },
+  hitU(u, x, y, z) { if (y + PH <= u.y || Math.abs(u.x - x) > u.len || Math.abs(u.z - z) > u.len) return false; const t = this.topU(u, x, z); return t > 0 && y < u.y + t - 1e-6; },
   // does the player's box at (x, y, z) run into a vehicle
-  hit(x, y, z) { for (const c of this.cars) if (Math.abs(c.x - x) < 70) for (const u of c.units) if (this.hitU(u, x, y, z)) return true; return false; },
+  hit(x, y, z) { for (const c of this.cars) if (Math.abs(c.x - x) < 70 && Math.abs(c.z - z) < 70) for (const u of c.units) if (this.hitU(u, x, y, z)) return true; return false; },
   // the height of the vehicle surface under the footprint (null — nothing there)
-  top(x, z) { let t = null; for (const c of this.cars) if (Math.abs(c.x - x) < 70) for (const u of c.units) { const h = this.topU(u, x, z); if (h && (t == null || u.y + h > t)) t = u.y + h; } return t; },
+  top(x, z) { let t = null; for (const c of this.cars) if (Math.abs(c.x - x) < 70 && Math.abs(c.z - z) < 70) for (const u of c.units) { const h = this.topU(u, x, z); if (h && (t == null || u.y + h > t)) t = u.y + h; } return t; },
   // the unit the player stands on
-  rideOf(p) { for (const c of this.cars) if (Math.abs(c.x - p.x) < 70) for (const u of c.units) { const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
+  rideOf(p) { for (const c of this.cars) if (Math.abs(c.x - p.x) < 70 && Math.abs(c.z - p.z) < 70) for (const u of c.units) { const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
     // neighbours live their own lives (see Life); here is the list of those who can be seen
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
     this.ppl = Life.vis;
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.abs(c.x - p.x) > 360) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (Math.hypot(c.x - p.x, c.z - p.z) > 360 && c.mode !== 'you' && !c.own && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
-    const ride = this.ride = this.rideOf(p), rx = ride ? ride.x : 0;
-    for (const c of this.cars) this.stepCar(c, dt, p);
+    const seated = !!Walk.ride, ride = this.ride = seated ? null : this.rideOf(p), ry = ride ? ride.yaw : 0, rl = ride ? Drive.local(ride, p.x, p.z) : null;
+    for (const c of this.cars) if (c.mode === 'lane') this.stepCar(c, dt, p); else Drive.step(c, dt, p);
     if (ride) {
-      Walk.shift(ride.x - rx); this.offT = 0;
-      if (this.rideC !== ride.car && Math.abs(ride.x - rx) > 5 * dt) { this.rideC = ride.car; toast((TOWN_EMO[ride.id] || '🚗') + tr(' Поехали! Держись крепче', ' Off we go! Hold on tight'), 1800); }
+      const [nx, nz] = Drive.world(ride, rl[0], rl[1]), moved = Math.hypot(nx - p.x, nz - p.z);
+      Walk.shift(nx - p.x, nz - p.z); p.yaw += ride.yaw - ry; this.offT = 0;
+      if (this.rideC !== ride.car && moved > 5 * dt) { this.rideC = ride.car; toast((TOWN_EMO[ride.id] || '🚗') + tr(' Поехали! Держись крепче', ' Off we go! Hold on tight'), 1800); }
     } else if ((this.offT += dt) > 1.5) this.rideC = null;
-    for (const c of this.cars) for (const u of c.units) if (this.hitU(u, p.x, p.y, p.z)) { const need = (u.x - p.x) * u.dir + u.len / 2 + PW + .02; if (need > 0 && need < 3) Walk.shift(u.dir * need); }
+    if (!seated) for (const c of this.cars) for (const u of c.units) if (this.hitU(u, p.x, p.y, p.z)) {
+      const sg = c.v < 0 ? -1 : 1, fx = Math.sin(u.yaw) * sg, fz = Math.cos(u.yaw) * sg, need = (u.x - p.x) * fx + (u.z - p.z) * fz + u.len / 2 + PW + .02;
+      if (need > 0 && need < 3) Walk.shift(fx * need, fz * need);
+    }
+    Drive.tick(dt, p);
     this.carT -= dt;
     if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(p); }
   },
@@ -5826,7 +5849,9 @@ const Town = {
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
-      if (!pass && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + o.sy; o.yaw = c.yaw; one(o); } }
+      if (!pass && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + (c.jy || 0) + o.sy; o.yaw = c.yaw; one(o); } }
+      // the player's own body in the seat, when the camera looks from outside (see the third-person view)
+      if (!pass && Walk.ride === c && Walk.me && Walk.tpOn && Walk.tpOn()) { const o = Walk.me, q = Drive.seatAB(c, Walk.seat), xz = Drive.world(c, q[0], q[1]); o.x = xz[0]; o.z = xz[1]; o.y = c.y + (c.jy || 0) + (c.veh.hip - o.inst.hip) / 4; o.yaw = c.yaw; o.inst.legs = 1; o.gait = 0; one(o); }
     }
     Anim.t = t0;
     // the picnic blankets with what is on them
@@ -6893,6 +6918,229 @@ const VR = {
 VR.init();
 
 
+// ---- 78_drive.js ----
+// ---------- getting into vehicles and driving them ----------
+// The 🚗 button appears next to anything with seats: the traffic on the street (74_town.js) and the cars and bicycles standing
+// around as furniture (the car in the garage). The seat follows from the door the player walks up to: the driver's door → the wheel,
+// any other → a passenger. Whoever sits there moves over to the nearest free seat (no free seat → no way in) and takes their place back
+// when the player gets out; a displaced driver then drives back to the lane and carries on. A cyclist or a horse rider always moves back.
+// Driving is forgiving: the vehicle brakes by itself in front of walls, steep ground, water, other vehicles, people and animals,
+// and never rolls over. The people inside still let you know what they think about sharp turns, hard braking and bumps.
+// Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26 };
+const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
+  tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
+const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
+const Drive = {
+  in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null,
+  reset() { this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; Walk.ride = null; Walk.seat = 0; this.label = ''; },
+  // a world point in the frame of a unit: [along from its middle (+ ahead), sideways (the same side as the seats' x)]
+  local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
+  world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
+  seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
+  solo(u) { return u.id === 'bicycle' || u.id === 'horse'; },
+  // ---- which seat is within reach ----
+  find(p) {
+    let best = null, bd = 4;
+    for (const c of Town.cars) {
+      if (Math.abs(c.x - p.x) > 60 || Math.abs(c.z - p.z) > 60) continue;
+      for (const u of c.units) {
+        const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
+        const [pa, pb] = this.local(u, p.x, p.z), hw = u.wid / 2 + .8;
+        for (let n = 0; n < S.length; n++) {
+          const [a, b] = this.seatAB(u, n), both = !S[n][0] || (n === 0 && u.id === 'car_bus');   // a bus is entered through the front door
+          for (const sb of both ? [hw, -hw] : [Math.sign(b) * hw]) { const d = Math.hypot(pa - a, pb - sb); if (d < bd) { bd = d; best = { u, n: this.solo(u) ? 0 : n }; } }
+        }
+      }
+    }
+    if (best) return best;
+    // furniture: the car in the garage, a bicycle by the fence
+    for (const i of Walk.w.insts) {
+      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse') continue;
+      const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
+      const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
+    }
+    return best;
+  },
+  // the button for the action column (see Walk.refreshActs)
+  btn() {
+    if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
+    const n = this.near; if (!n) return '';
+    const id = n.inst ? n.inst.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+  },
+  toggle() { if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
+  // ---- getting in ----
+  enter(n) {
+    const p = Walk.p; let u = n.u; if (n.inst) { u = this.adopt(n.inst); if (!u) return; }
+    const c = u.car, seat = n.n, o = u.occ[seat];
+    if (o) {   // somebody sits here: they move over to the nearest free seat
+      const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
+      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
+      if (free < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
+      if (o.back == null) o.back = seat; Town.seat(u, o, free); if (seat === 0) o.inst.arms = 0;
+    }
+    u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
+    if (p.fly) { p.fly = false; Walk.syncButtons(); }
+    p.yaw = u.yaw; p.pitch = Math.max(p.pitch, -.3); Sfx.play('door');
+    if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
+    else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
+    this.label = ''; this.nearT = 0;
+  },
+  // ---- getting out ----
+  exit(force) {
+    const u = Walk.ride; if (!u) return; const c = u.car, seat = Walk.seat, p = Walk.p;
+    if (c.own && !this.park(c) && !force) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
+    Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0];
+    // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
+    const [a, b] = this.seatAB(u, seat), hw = u.wid / 2 + 1.2, s = b < 0 ? -1 : 1; let done = false;
+    for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
+      const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
+      if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { p.x = x; p.y = y; p.z = z; done = true; break; }
+    }
+    if (!done) { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; }
+    p.vy = 0; Sfx.play('door');
+    // everybody takes their own seat again; the driver drives back to the lane and goes on
+    for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { Town.seat(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
+    if (c.mode === 'you') { c.mode = c.units[0].occ[0] ? 'back' : 'park'; c.stuck = 0; c.rev = 0; }
+    this.label = ''; this.nearT = 0;
+  },
+  // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
+  adopt(i) {
+    const w = Walk.w, d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = Town.unit(i.id, i.slots, i.x + d[0] / 2, i.z + d[2] / 2, yaw); if (!u) return null;
+    Object.assign(u, { y: i.y + (i.vo || 0) / 4, units: [u], car: u, kind: i.id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo: i.vo || 0 }, tilt: 0 });
+    w.removeInst(i); Town.cars.push(u); Save.touch(); return u;
+  },
+  // …and furniture again where it is left (turned to the nearest 45°)
+  park(c) {
+    const w = Walk.w, it = c.it, n = ((Math.round(-c.yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, d = instDims(it, r, h);
+    for (const dy of [0, 1, 2]) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = Math.round(c.x - d[0] / 2) + ox, y = Math.round(c.y) + dy, z = Math.round(c.z - d[2] / 2) + oz;
+      if (w.canPlace(it, x, y, z, r, 0, h)) { w.addInst(makeInst(it, x, y, z, r, c.inst.slots, c.own.vo, h)); Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch(); return true; }
+    }
+    return false;
+  },
+  // ---- is there room for the vehicle at this pose ----
+  // World: under a grid of points of every unit the ground is near the wheels and the space above it is empty. Other vehicles: rectangles.
+  // Living things: nobody gets run over. Whatever already overlaps at the current pose does not count, so nothing ever gets stuck for good.
+  worldFree(c, x, z, yaw, tol) {
+    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
+    for (const u of c.units) {
+      // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
+      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = Math.min(8, Math.ceil(u.ht));
+      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
+        if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
+        const a = hl * i / na, b = hw * j / nb, px = ux + s * a + cs * b, pz = uz + cs * a - s * b, g = Town.ground(px, pz, c.y - slope * (u.off + a));
+        // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
+        if (g == null || Math.abs(g - c.y + slope * (u.off + a)) > tol) return false;
+        const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
+        for (let k = 2; k < top; k += 2) if (w.solid(X, g + k, Z)) return false;
+      }
+    }
+    return true;
+  },
+  inside(u, ux, uz, yaw, x, z, pad) { const s = Math.sin(yaw), c = Math.cos(yaw), dx = x - ux, dz = z - uz; return Math.abs(dx * s + dz * c) < u.len / 2 + pad && Math.abs(dx * c - dz * s) < u.wid / 2 + pad; },
+  // do two units overlap: the outline points of each inside the rectangle of the other
+  rects(u, ux, uz, yaw, o) {
+    const s = Math.sin(yaw), c = Math.cos(yaw), hl = u.len / 2, hw = u.wid / 2, na = Math.max(1, Math.ceil(hl / 1.5));
+    for (let i = -na; i <= na; i++) for (const j of [-1, 1]) { const a = hl * i / na, b = hw * j; if (this.inside(o, o.x, o.z, o.yaw, ux + s * a + c * b, uz + c * a - s * b, 0)) return true; }
+    const os = Math.sin(o.yaw), oc = Math.cos(o.yaw), nb = Math.max(1, Math.ceil(o.len / 3));
+    for (let i = -nb; i <= nb; i++) for (const j of [-1, 1]) { const a = o.len / 2 * i / nb, b = o.wid / 2 * j; if (this.inside(u, ux, uz, yaw, o.x + os * a + oc * b, o.z + oc * a - os * b, 0)) return true; }
+    return false;
+  },
+  free(c, x, z, yaw) {
+    this.who = null;
+    const tol = 1.4 + Math.hypot(x - c.x, z - c.z) * .2;   // looking further ahead, the ground may rise or fall more
+    if (!c.ghost && !this.worldFree(c, x, z, yaw, tol) && this.worldFree(c, c.x, c.z, c.yaw, 1.4)) return false;
+    const s = Math.sin(yaw), cs = Math.cos(yaw), s0 = Math.sin(c.yaw), c0 = Math.cos(c.yaw);
+    for (const u of c.units) {
+      const ux = x + s * u.off, uz = z + cs * u.off, vx = c.x + s0 * u.off, vz = c.z + c0 * u.off;
+      for (const k of Town.cars) if (k !== c) for (const o of k.units) {
+        if (Math.hypot(o.x - ux, o.z - uz) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8) continue;
+        if (this.rects(u, ux, uz, yaw, o) && !this.rects(u, vx, vz, c.yaw, o)) return false;
+      }
+      for (const list of [Town.ppl, Life.dogs, Fauna.list]) for (const q of list) {
+        if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - ux) > u.len || Math.abs(q.z - uz) > u.len) continue;
+        if (this.inside(u, ux, uz, yaw, q.x, q.z, 1.1) && !this.inside(u, vx, vz, c.yaw, q.x, q.z, 1.1)) { this.who = q; return false; }
+      }
+    }
+    return true;
+  },
+  // ---- one step of a vehicle that is not just following its lane: driven by the player, driving back, or parked ----
+  step(c, dt, p) {
+    let thr = 0, st = 0;
+    if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
+    const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
+    if (thr > .05) c.v += (c.v < 0 ? 70 : 22 * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 70 : 14 * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
+    c.v = clamp(c.v, -top * .3, top);
+    let fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    // the automatic brake: look as far ahead as it takes to stop
+    const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / 120 + 1.5;
+    if (Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
+    const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45), ny = c.yaw + rate * dt, d = c.v * dt;
+    if (d || rate) {
+      if (this.free(c, c.x + Math.sin(ny) * d, c.z + Math.cos(ny) * d, ny)) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x += fx * d; c.z += fz * d; }
+      else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw)) { c.x += fx * d; c.z += fz * d; }
+      else { if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); c.v = 0; }
+    }
+    c.dist += c.v * dt;
+    // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
+    const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
+    let bump = 0;
+    if (gf != null && gr != null) { const gy = (gf + gr) / 2; bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); }
+    // what the people inside think of it
+    if (you) {
+      const lat = Math.abs(rate * c.v), dv = Math.abs(c.v - v0) / Math.max(dt, .001);
+      this.wild = Math.max(0, this.wild - .5 * dt) + dt * (Math.max(0, lat - 16) / 8 + (dv > 50 && Math.abs(v0) > 16 ? 2.5 : 0) + (bump > .45 && Math.abs(c.v) > 10 ? 3 : 0));
+      this.fast = Math.abs(c.v) > top * .9 ? this.fast + dt : 0;
+      if (dv > 50 && Math.abs(v0) > 20 && this.cool <= 0) Sfx.play('brake');
+      if ((this.wild > 1 || this.fast > 4) && this.cool <= 0) this.scream(c);
+      c.shake = Math.max(0, (c.shake || 0) - dt * 2.5);
+      c.jy = c.shake > 0 ? Math.sin(Anim.t * 46) * .07 * c.shake : 0;
+    } else c.jy = 0;
+    Town.place(c, dt);
+  },
+  // everybody inside throws their hands up and says something; horses and dogs join in
+  scream(c) {
+    this.wild = 0; this.fast = 0; this.cool = 3.5; c.shake = 1; let n = 0, beast = null;
+    for (const u of c.units) for (const o of u.crew) { if (o.inst.hip) { n++; this.scared.push({ o, t: 1.7, arms: o.inst.arms }); o.inst.arms = 5; } else beast = o; }
+    if (n) { Sfx.play('eek'); toast(DRIVE_SAY[Math.floor(Math.random() * DRIVE_SAY.length)], 1900); } else if (beast) Sfx.animal(beast.it.id);
+  },
+  // somebody outside who nearly got in the way
+  startle(q) {
+    if (this.cool > 0) return; this.cool = 2.5;
+    if (q.inst && q.inst.hip) { this.scared.push({ o: q, t: 1.4, arms: q.inst.arms }); q.inst.arms = 5; if (q.pause != null) q.pause = Math.max(q.pause, 1.4); Sfx.play('eek'); toast(tr('😠 Эй! Смотри, куда едешь!', '😠 Hey! Watch where you are going!'), 1900); }
+    else if (q.it) Sfx.animal(q.it.id);
+  },
+  // the driver alone again: steer back to the lane, back up if stuck, and merge into the traffic
+  pilot(c, dt) {
+    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir], y0 = c.dir * Math.PI / 2;
+    if (Math.abs(lz - c.z) < .3 && Math.abs(_wrap(y0 - c.yaw)) < .08) { c.z = lz; c.yaw = y0; c.y = LG; c.tilt = 0; c.mode = 'lane'; c.ghost = false; c.lost = 0; c.v = Math.max(0, c.v); return [0, 0]; }
+    // boxed in for a long time (a yard behind a fence): the way out is found off-screen, so to speak
+    if (c.stuck > 0 || c.rev > 0) { c.lost = (c.lost || 0) + dt; if (c.lost > 9) c.ghost = true; }
+    const off = lz - c.z, d = _wrap(Math.atan2(c.dir * (8 + Math.min(30, Math.abs(off))), off) - c.yaw), st = clamp(-d * 2.5, -1, 1);
+    if (c.rev > 0) { c.rev -= dt; return [-.8, -st]; }
+    c.stuck = Math.abs(c.v) < .4 ? (c.stuck || 0) + dt : 0; if (c.stuck > 2) { c.stuck = 0; c.rev = 1.3; }
+    return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
+  },
+  // ---- every frame, after the vehicles have moved ----
+  tick(dt, p) {
+    this.cool -= dt;
+    for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
+    const u = Walk.ride;
+    if (u) {
+      if (Town.cars.indexOf(u.car) < 0) { Walk.ride = null; this.label = ''; return; }
+      const [a, b] = this.seatAB(u, Walk.seat), [x, z] = this.world(u, a, b);
+      p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE; p.vy = 0; p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
+    }
+    if ((this.nearT -= dt) <= 0) {
+      this.nearT = .2; const n = this.near = u ? null : this.find(p), lab = u ? 'out' : n ? (n.inst ? n.inst.id : n.u.id) + n.n : '';
+      if (lab !== this.label) { this.label = lab; Walk.refreshActs(); }
+    }
+  },
+};
+
+
 // ---- 80_catalog.js ----
 // ---------- furniture catalog, favourites, colour and material editor ----------
 const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
@@ -7376,7 +7624,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Life, Feed, Sim, Flora, Settle, News, NOTES, Wind, VR, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Drive, Life, Feed, Sim, Flora, Settle, News, NOTES, Wind, VR, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
