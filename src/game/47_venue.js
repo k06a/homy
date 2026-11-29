@@ -72,7 +72,10 @@ const Venue = {
     // local frame: u along the front, w into the building (w < 0 is the street side); the door is at u = mid, w = 0
     const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
     const F = (u0, ya, w0, u1, yb, w1, id, pat) => { const p = pt(u0, w0), q = pt(u1, w1); out.push([Math.min(p[0], q[0]), y0 + ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y0 + yb, Math.max(p[1], q[1]), id, pat]); };
-    const spot = (k, u, w, face) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) }); };   // face: 0 — to the street, 2 — to the back, 1 / 3 — along the front
+    // a place for a person. face: 0 — to the street, 2 — to the back, 1 / 3 — along the front; via — the way there from the door in local cells
+    // (by default along the front aisle and then down the column; lane 1 — down the middle aisle and then along the row)
+    const P2 = (u, w) => { const p = pt(u, w); return [p[0] + .5, p[1] + .5]; };
+    const spot = (k, u, w, face, via) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), via: (via === 1 ? [[mid, 3], [mid, w]] : via || [[mid, 3], [u, 3]]).map(c => P2(c[0], c[1])) }); };
     const au = hz ? 0 : 1, aw = 1 - au;   // world axis (0 — x, 1 — z) of the local u and w
     const shelf = (ids, ax, p, fr, g) => ({ k: 1, ids, ax, p: p || 4, fr: fr || I.floor, g: g == null ? 1 : g, sd });
     const heap = (ids, e) => ({ k: 2, ids, e: e || 0, sd });
@@ -84,7 +87,7 @@ const Venue = {
     const fridge = (u0, u1, w0, w1, ids) => { F(u0, 0, w0, u1, 8, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, 4, C.white, 1)); F(u0, 9, w0, u1, 9, w1, I.lit); F(u0, 10, w0, u1, 10, w1, C.white); };   // an open chiller: white shelves under a lit canopy
     const chest = (u0, w0, u1, w1) => { F(u0, 0, w0, u1, 3, w1, C.white); F(u0 + (u1 - u0 > 2 ? 1 : 0), 3, w0 + (w1 - w0 > 2 ? 1 : 0), u1 - (u1 - u0 > 2 ? 1 : 0), 3, w1 - (w1 - w0 > 2 ? 1 : 0), 0, heap(C.cold)); };
     const crate = (u0, w0, u1, w1, ids, h) => { F(u0, 0, w0, u1, h || 2, w1, I.floor); F(u0, (h || 2) + 1, w0, u1, (h || 2) + 1, w1, 0, heap(ids, .06)); };
-    const table = (u, w, top) => { F(u, 0, w, u, 2, w, I.dark); F(u - 1, 3, w - 1, u + 1, 3, w + 1, top || I.floor); for (const [du, dw, f] of [[-3, 0, 1], [3, 0, 3], [0, -3, 2], [0, 3, 0]]) { F(u + du, 0, w + dw, u + du, 1, w + dw, I.w2); spot('sit', u + du, w + dw, f); } };
+    const table = (u, w, top) => { F(u, 0, w, u, 2, w, I.dark); F(u - 1, 3, w - 1, u + 1, 3, w + 1, top || I.floor); for (const [du, dw, f] of [[-3, 0, 1], [3, 0, 3], [0, -3, 2], [0, 3, 0]]) { F(u + du, 0, w + dw, u + du, 1, w + dw, I.w2); spot('sit', u + du, w + dw, f, 1); } };
     const mannequin = (u, w) => { F(u, 0, w, u, 1, w, C.belt); F(u, 2, w, u, 5, w, R.pick(C.cloth)); F(u, 6, w, u, 7, w, C.skin); };
     const pots = (u, w) => { F(u, 0, w, u, 1, w, C.pot); F(u, 2, w, u, 2 + R.int(0, 1), w, L.B.stem); F(u, 4, w, u, 4, w, R.pick(L.B.flower)); };
     const lamps = (st) => { for (let w = 4; w <= e - 2; w += st) for (let u = a + 3; u <= b - 3; u += st) F(u, H, w, u, H, w, I.lit); };
@@ -106,15 +109,15 @@ const Venue = {
     if (sh.kind === 'market') {
       // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
       const cats = [C.food, C.bread, C.drink, C.home, C.sweet, C.food, C.cold, C.veg];
-      for (let u = a + 5, i = 0; u + 3 <= mid - v.dw - 6 && i < 5; u += 10, i++) { F(u, 0, 6, u + 1, 3, 13, C.steel); F(u, 4, 6, u + 1, 4, 11, C.belt); F(u, 4, 13, u + 1, 6, 13, C.belt); F(u, 7, 13, u, 7, 13, C.screen); F(u + 2, 0, 13, u + 3, 1, 13, I.w2); spot('staff', u + 3, 12, 3); for (let k = 0; k < 3; k++) spot('queue', u - 2, 12 - k * 3, 2); }
-      for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, C.veg, 2 + (w > 5 ? 1 : 0)); if (i % 2 === 0) spot('browse', u + 2, w + 3, 0); }
+      for (let u = a + 5, i = 0; u + 3 <= mid - v.dw - 6 && i < 5; u += 10, i++) { F(u, 0, 6, u + 1, 3, 13, C.steel); F(u, 4, 6, u + 1, 4, 11, C.belt); F(u, 4, 13, u + 1, 6, 13, C.belt); F(u, 7, 13, u, 7, 13, C.screen); F(u + 2, 0, 13, u + 3, 1, 13, I.w2); spot('staff', u + 3, 12, 3); for (let k = 0; k < 3; k++) spot('queue', u - 2, 12 - k * 3, 2, [[mid, 16], [u - 2, 16]]); }
+      for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, C.veg, 2 + (w > 5 ? 1 : 0)); if (w > 5) spot('browse', u + 2, w + 3, 0, [[mid, 16], [u + 2, 16]]); }
       for (let u = mid - 2; u <= mid + 2; u += 4) F(u, 0, 3, u, 4, 3, C.red);   // stacks of baskets
       const w0 = 20, w1 = e - 8;
-      if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); spot('browse', u - 2, R.int(w0, w1), 1); spot('browse', u + 4, R.int(w0, w1), 3); }
+      if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); spot('browse', u - 2, R.int(w0, w1), 1, [[mid, 16], [u - 2, 16]]); spot('browse', u + 4, R.int(w0, w1), 3, [[mid, 16], [u + 4, 16]]); }
       fridge(a + 3, b - 3, e - 1, e, C.cold); fridge(a, a + 1, 18, e - 4, C.drink); wallShelf(b - 1, b, 18, e - 4, C.bread, 12);
-      for (let u = a + 8; u + 6 <= b - 8; u += 14) { chest(u, e - 6, u + 6, e - 4); spot('browse', u + 3, e - 7, 2); }
+      for (let u = a + 8; u + 6 <= b - 8; u += 14) { chest(u, e - 6, u + 6, e - 4); const col = a + 6 + 9 * Math.round((u + 3 - a - 10) / 9) + 4; spot('browse', u + 3, e - 7, 2, [[mid, 16], [col, 16], [col, e - 7]]); }
       for (let w = 4; w <= e - 2; w += 7) for (let u = a + 2; u <= b - 2; u += 9) F(u, H, w, Math.min(b - 2, u + 4), H, w, I.lit);
-      return { x: out, spots };
+      return { x: out, spots, door: P2(mid, 1) };
     }
     // --- an ordinary shop: the counter at the back, shelves along the walls, the trade's own things in the middle ---
     const deep = e >= 18, cw = deep ? e - 6 : -1;   // the counter row (two cells deep)
@@ -126,18 +129,18 @@ const Venue = {
     if (deep && T.ctr) {
       const cl = clamp(b - a - 7, 6, 26), u0 = a + 1, u1 = u0 + cl;
       if (T.ctr === 'disp') { F(u0, 0, cw, u1, 1, cw + 1, C.white); F(u0, 2, cw, u1, 3, cw + 1, 0, heap(pp, .1)); F(u0, 4, cw + 1, u1, 4, cw + 1, C.white); }
-      else if (T.ctr === 'bar') { F(u0, 0, cw, u1, 4, cw + 1, I.dark2); F(u0, 5, cw, u1, 5, cw + 1, I.floor); for (let u = u0 + 2; u < u1; u += 4) { F(u, 0, cw - 2, u, 2, cw - 2, I.dark); spot('sit', u, cw - 2, 2); } F(u1 - 2, 6, cw + 1, u1 - 1, 8, cw + 1, C.steel); }
+      else if (T.ctr === 'bar') { F(u0, 0, cw, u1, 4, cw + 1, I.dark2); F(u0, 5, cw, u1, 5, cw + 1, I.floor); for (let u = u0 + 2; u < u1; u += 4) { F(u, 0, cw - 2, u, 2, cw - 2, I.dark); spot('sit', u, cw - 2, 2, 1); } F(u1 - 2, 6, cw + 1, u1 - 1, 8, cw + 1, C.steel); }
       else { F(u0, 0, cw, u1, 4, cw + 1, I.floor); F(u0, 5, cw, u1, 5, cw + 1, T.ctr === 'teller' ? I.stone : C.white); if (T.ctr === 'teller') for (let u = u0; u <= u1; u++) if ((u - u0) % 6 > 1) F(u, 6, cw, u, 10, cw, I.glass); }
       if (T.ctr !== 'teller') { F(u0 + 1, 6, cw + 1, u0 + 1, 7, cw + 1, C.belt); F(u0 + 1, 8, cw + 1, u0 + 1, 8, cw + 1, C.screen); }   // the till
-      const su = u0 + Math.min(cl >> 1, 6); spot('staff', su, cw + 3, 0); for (let k = 0; k < 3; k++) spot('queue', su, cw - 2 - k * 3, 2);
-      if (T.ctr === 'teller' && cl > 14) { spot('staff', u1 - 4, cw + 3, 0); spot('queue', u1 - 4, cw - 2, 2); }
+      const su = clamp(mid, u0 + 1, u1 - 2); spot('staff', su, cw + 3, 0); for (let k = 0; k < 3; k++) spot('queue', su, cw - 2 - k * 3, 2, su === mid ? [[mid, 3]] : [[mid, 3], [mid, cw - 2 - k * 3]]);
+      if (T.ctr === 'teller' && cl > 14) { spot('staff', u0 + 3, cw + 3, 0); spot('queue', u0 + 3, cw - 2, 2, 1); }
     } else if (T.ctr) { F(a + 1, 0, e - 4, a + 5, 4, e - 3, I.floor); spot('staff', a + 3, e - 2, 0); spot('queue', a + 3, e - 6, 2); }   // a small room: a short counter in the corner
     // side walls
     if (T.cen === 'mach') {   // washing machines along both walls
       for (let w = wall0; w + 2 <= wall1; w += 4) for (const u of [a, b - 2]) { F(u, 0, w, u + 2, 4, w + 2, C.white); F(u === a ? u + 2 : u, 2, w + 1, u === a ? u + 2 : u, 2, w + 1, C.tank); F(u, 5, w, u + 2, 5, w + 2, C.steel); spot('browse', u === a ? u + 4 : u - 2, w + 1, u === a ? 3 : 1); }
       for (let w = wall0 + 2; w + 4 <= wall1; w += 12) { F(mid - 1, 0, w, mid + 1, 1, w + 4, I.floor); spot('sit', mid - 2, w + 2, 3); }
     } else if (T.cen === 'chair') {   // the barber's chairs face the mirrors on the left wall; a waiting bench on the right
-      for (let w = wall0 + 1; w + 3 <= wall1; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3); spot('staff', a + 6, w + 2, 3); }
+      for (let w = wall0 + 1; w + 3 <= wall1; w += 7) { F(a, 4, w - 1, a, 9, w + 3, C.mirror); F(a + 1, 0, w - 1, a + 1, 3, w + 3, C.white); F(a + 4, 0, w + 1, a + 4, 1, w + 1, C.belt); F(a + 5, 0, w + 1, a + 5, 4, w + 1, C.red); spot('sit', a + 4, w + 1, 3, 1); spot('staff', a + 6, w + 2, 3); }
       F(b - 1, 0, wall0, b, 1, Math.min(wall1, wall0 + 10), I.floor); F(b, 2, wall0, b, 4, Math.min(wall1, wall0 + 10), I.floor); for (let w = wall0 + 1; w < Math.min(wall1, wall0 + 10); w += 3) spot('sit', b - 1, w, 3);
       wallShelf(a, b, e - 1, e, pp, 8);
     } else if (T.cen === 'tank') {
@@ -152,16 +155,16 @@ const Venue = {
       if (h1 - h0 < 2) continue;
       if (cen === 'gond' || cen === 'low') for (let u = h0; u + 2 <= h1; u += 8) { gondW(u, c0, c1, cen === 'low' ? 4 : 8, pq); spot('browse', u + 4, R.int(c0, c1), 3); }
       else if (cen === 'rack') for (let u = h0; u <= h1; u += 5) { F(u, 0, c0, u, 7, c0, I.dark); F(u, 0, c1, u, 7, c1, I.dark); F(u, 7, c0, u, 7, c1, I.dark); F(u, 3, c0 + 1, u, 6, c1 - 1, 0, { k: 3, ids: C.cloth, ax: aw, sd }); spot('browse', u + 2, R.int(c0, c1), 3); }
-      else if (cen === 'crate') for (let u = h0; u + 3 <= h1; u += 6) for (let w = c0; w + 2 <= c1; w += 5) { crate(u, w, u + 3, w + 2, pq, 2); if (R() < .4) spot('browse', u + 1, w + 3, 0); }
+      else if (cen === 'crate') for (let u = h0; u + 3 <= h1; u += 6) for (let w = c0; w + 2 <= c1; w += 5) { crate(u, w, u + 3, w + 2, pq, 2); if (R() < .4) spot('browse', u + 4, w + 1, 3); }
       else if (cen === 'table') for (let u = h0 + 3; u + 3 <= h1 + 2; u += 9) for (let w = c0 + 3; w + 3 <= c1; w += 9) table(u, w, T.ctr === 'bar' ? I.floor : C.white);
       else if (cen === 'pots') for (let u = h0; u <= h1; u += 2) for (let w = c0; w <= c1; w += 3) if (R() < .7) pots(u, w);
-      else if (cen === 'desk') for (let u = h0; u + 4 <= h1; u += 8) for (let w = c0; w + 1 <= c1; w += 6) { F(u, 0, w, u + 4, 3, w + 1, C.white); if (sh.kind === 'tech') { F(u + 1, 4, w, u + 3, 6, w, C.belt); F(u + 1, 4, w + 1, u + 3, 6, w + 1, C.screen); } else F(u + 2, 0, w + 3, u + 2, 1, w + 3, I.w2); spot('browse', u + 2, w + 3, 0); }
-      else if (cen === 'blocks') { for (let u = h0; u + 2 <= h1; u += 8) gondW(u, c0 + 6, c1, 4, pq); for (let k = 0; k < 4; k++) { const u = R.int(h0, h1 - 1), w = R.int(c0, c0 + 3), n = R.int(1, 2); F(u, 0, w, u + 1, 1, w + 1, R.pick(C.toys)); if (n > 1) F(u, 2, w, u, 3, w, R.pick(C.toys)); } spot('browse', (h0 + h1) >> 1, c0 + 4, 2); }
+      else if (cen === 'desk') for (let u = h0; u + 4 <= h1; u += 8) for (let w = c0; w + 1 <= c1; w += 6) { F(u, 0, w, u + 4, 3, w + 1, C.white); if (sh.kind === 'tech') { F(u + 1, 4, w, u + 3, 6, w, C.belt); F(u + 1, 4, w + 1, u + 3, 6, w + 1, C.screen); } else F(u + 2, 0, w + 3, u + 2, 1, w + 3, I.w2); spot(sh.kind === 'tech' ? 'browse' : 'sit', u + 2, w + 3, 0, 1); }
+      else if (cen === 'blocks') { for (let u = h0; u + 2 <= h1; u += 8) gondW(u, c0 + 6, c1, 4, pq); for (let k = 0; k < 4; k++) { const u = R.int(h0, h1 - 1), w = R.int(c0, c0 + 3), n = R.int(1, 2); F(u, 0, w, u + 1, 1, w + 1, R.pick(C.toys)); if (n > 1) F(u, 2, w, u, 3, w, R.pick(C.toys)); } spot('browse', (h0 + h1) >> 1, c0 + 4, 2, [[mid, 3], [mid, c0 + 4]]); }
     }
     if (cen === 'rack') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 2) mannequin(u, 2);
     if (cen === 'tank' && c1 - c0 >= 5) for (const u of [mid - 8, mid + 6]) if (u > a + 4 && u + 2 < b - 4) { F(u, 0, c0, u + 2, 3, c0 + 2, I.dark2); F(u, 4, c0, u + 2, 7, c0 + 2, I.dark); }   // cages
     lamps(8);
-    return { x: out, spots };
+    return { x: out, spots, door: P2(mid, 1) };
   },
   // one cell of a patterned box (0 — nothing)
   cell(p, x, ry, y, z) {
