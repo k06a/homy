@@ -5,7 +5,7 @@ const TILE = 64, LOD2 = 256, LOD3 = 512, R2 = 1536,   // far tiles: 64 cells (0.
   FOG_MIN = 500, FOG_MAX = 5000,                         // view distance: 100 m .. 1 km
   LW = 160, LH = 128;
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
 class Land {
@@ -42,9 +42,9 @@ class Land {
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.lod3 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
-    // Three rings of detail. fogR (the "view distance" slider) is where the middle ring ends; the far ring reaches farK times further
-    // (the start-screen preview has no far ring). nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = this.opt.hole ? 1 : 1.5; this.nearR = 384;
+    // Two rings of detail. fogR (the "view distance" slider) is where the middle ring ends, in the fog of war. A far ring of
+    // third-level tiles would reach farK times further; it is switched off (farK = 1): the fog hides the distance instead. nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = 1; this.nearR = 384;
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
@@ -253,17 +253,17 @@ class Land {
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false };
-    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0;
+    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea;
-      if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) wet = true; if (T.pool > pmax) pmax = T.pool; }
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea;
+      if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
-    const top = Math.max(hmax, wet ? WL : 0, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
+    const top = Math.max(hmax, wmax, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k;
+      const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
       let s, u;
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
@@ -284,7 +284,7 @@ class Land {
       if (y0 >= top) { col.ch[cy] = 0; continue; }
       const a = col.ch[cy] = new Uint16Array(4096);
       for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
-        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], WL), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
+        const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], _wl[q]), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
         const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : _pl[q] ? B.water : this.wid(_se[q], wl - h), ice = bi === 1 && !_pl[q] ? wl - 1 : -1;
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
       }
@@ -400,7 +400,7 @@ class Land {
       }
     }
     // --- homes of wild animals and landscape props ---
-    const gh = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1];
+    const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh);
     const reed = (x, z, h, r) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { put(x, t, z, B.cat); put(x, t + 1, z, B.cat); } };
@@ -408,6 +408,7 @@ class Land {
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
       if (_fl[q]) continue;
+      WL = _wl[q];
       if (h < WL + 2) {   // in the water and at its very edge: reeds in clumps, water lilies, kelp, shells
         if (_pl[q]) continue;
         const dep = WL - h, cl = vnoise(x / 9, z / 9, this.seed + 301);
@@ -506,7 +507,7 @@ class Land {
 
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), big = step > 4, huge = step > 16;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
@@ -514,8 +515,9 @@ class Land {
       if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
       else if (T.lk) s = B.asph;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
-      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wsf[k * N + i] = h < WL + (big ? step * .6 : 0) ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
+      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = WL; wsf[k * N + i] = h < WL + (big ? step * .6 : 0) ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
+    let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     T.q = 0;
     _lq.n = 0; _lt.n = 0;
@@ -525,7 +527,7 @@ class Land {
     const sm = [], C = big ? new Float32Array((n + 1) * (n + 1)) : null, n1 = n + 1; let ymax = -1e9;
     const quad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, id, dir) => sm.push(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, id, dir);
     if (big) {
-      for (let k = 0; k <= n; k++) for (let i = 0; i <= n; i++) { const q = k * N + i, h4 = Math.round((hf[q] + hf[q + 1] + hf[q + N] + hf[q + N + 1])) / 4, c = h4 >= WL ? Math.max(h4, WL + .75) : Math.min(h4, WL - 1.5); C[k * n1 + i] = c; if (c > ymax) ymax = c; }   // the surface keeps off the water plane: a crisp shoreline instead of flicker
+      for (let k = 0; k <= n; k++) for (let i = 0; i <= n; i++) { const q = k * N + i, h4 = Math.round((hf[q] + hf[q + 1] + hf[q + N] + hf[q + N + 1])) / 4, WL = Math.min(wls[q], wls[q + 1], wls[q + N], wls[q + N + 1]), c = h4 >= WL ? Math.max(h4, WL + .75) : Math.min(h4, WL - 1.5); C[k * n1 + i] = c; if (c > ymax) ymax = c; }   // the surface keeps off the water plane: a crisp shoreline instead of flicker
       // simplification: a block of cells of one colour that is flat enough (within eps of the plane through its corners) becomes one quad
       const eps = step / 5, flat = (i, k, w) => {
         const id = sf[(k + 1) * N + i + 1], a = C[k * n1 + i], b = C[k * n1 + i + w], c = C[(k + w) * n1 + i], d = C[(k + w) * n1 + i + w];
@@ -571,8 +573,8 @@ class Land {
     };
     if (!big) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
     if (!big) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) key[k * n + i] = big && Math.min(C[k * n1 + i], C[k * n1 + i + 1], C[(k + 1) * n1 + i], C[(k + 1) * n1 + i + 1]) >= WL ? 0 : wsf[(k + 1) * N + i + 1];   // on the smooth levels the water plane cuts the slope itself: a smooth shoreline
-    top(WL - 1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) key[k * n + i] = big && Math.min(C[k * n1 + i], C[k * n1 + i + 1], C[(k + 1) * n1 + i], C[(k + 1) * n1 + i + 1]) >= wls[(k + 1) * N + i + 1] ? 0 : wsf[(k + 1) * N + i + 1] && wls[(k + 1) * N + i + 1] << 16 | wsf[(k + 1) * N + i + 1];   // on the smooth levels the water plane cuts the slope itself: a smooth shoreline
+    top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
     const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
       x0 = Math.max(0, Math.round(x0)); z0 = Math.max(0, Math.round(z0)); x1 = Math.min(size, Math.round(x1)); z1 = Math.min(size, Math.round(z1)); y0 = Math.round(y0); y1 = Math.min(LSY, Math.round(y1));
@@ -612,11 +614,11 @@ class Land {
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
     const mesh = new Mesh(); mesh.upload(buf, no + nt);
-    return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, WL) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2), M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
+    return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2), M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
   }
 
   farR() { return this.fogR * this.farK; }
-  midR() { return this.farK > 1 ? this.fogR : Math.min(R2, this.fogR + 400); }
+  midR() { return this.fogR; }
   // ---- loading around the player ----
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms) {
@@ -665,7 +667,7 @@ class Land {
     }
     if (!best || bd > 200) for (let k = -n3; k <= n3; k++) for (let i = -n3; i <= n3; i++) {
       const tx = L3x + i, tz = L3z + k, d = Math.hypot(tx * LOD3 + 256 - px, tz * LOD3 + 256 - pz);
-      if (d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
+      if (this.farK > 1 && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
     }
     if (best) {
       const k = ckey(best[0], best[1]);
@@ -686,7 +688,7 @@ class Land {
     for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
     // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
     // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
-    const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL - 1; let dH = 1e9, aH = 0;
+    const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
     if (bk > 0 && E > g && Math.abs(cam.bx - px) < 1 && Math.abs(cam.bz - pz) < 1) { dH = Math.sqrt(bw * bw + (E - g) / bk); aH = (g - E - bk * (dH - bw) * (dH - bw)) / dH; if (dH > this.farR() * .9) dH = 1e9; }
     const far = l => {
       const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1), d2 = dx * dx + dz * dz;

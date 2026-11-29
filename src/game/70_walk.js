@@ -162,7 +162,7 @@ const Walk = {
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
     this.night = false; this.syncButtons();
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
@@ -545,7 +545,7 @@ const Walk = {
     const pt = this.tpOn() && this.ride ? Math.max(-1.5, p.pitch - .28) : p.pitch, cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
     this.third(cam, dt);
-    cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
+    cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0;
     cam.update(asp);
     // The near ring ends where a cell of the next, coarser level (16 cells = 3.2 m) shrinks to about 8 screen pixels:
     // r = cell / (8 · angle of one pixel). So it follows the field of view, the sharpness setting and the screen.

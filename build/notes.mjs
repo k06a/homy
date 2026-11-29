@@ -2,6 +2,60 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  /*ROUTES*/64: {
+    ru: ['От домашней улицы до ближайшего города теперь идёт настоящая дорога: перекрёсток, шоссе через поля и холмы, широкий проспект и кольцо вокруг центральной площади',
+      'Автобус ходит по маршруту: остановка у дома (павильон через дорогу и столбик у тротуара), городские ворота, центральная площадь и обратно. Подойдите к борту автобуса на остановке и нажмите 🚌 Сесть: если не выходить, он привезёт вас обратно к дому',
+      'В автобусе объявляют остановки, на них входят и выходят пассажиры; автобус подождёт, если вы идёте к нему',
+      'На перекрёстке работает светофор: машины, автобусы, велосипедисты и всадники ждут зелёного у стоп-линии',
+      'Машины ездят в город по делам: паркуются у тротуара на проспекте, хозяева уходят в магазин, на работу или в парк, а потом возвращаются и едут обратно мимо вашего дома',
+      'Автобусы и машины на маршруте держат дистанцию, пропускают пешеходов и притормаживают в поворотах; если сесть за руль автобуса и бросить его, водитель сам вернётся на маршрут',
+      'В каталоге сада появился светофор'],
+    en: ['A real road now leads from the home street to the nearest town: a junction, a highway across fields and hills, a wide avenue and a roundabout around the central square',
+      'The bus runs on a route: the stop by your house (a shelter across the road and a post at the kerb), the town gate, the central square and back. Walk up to the side of the bus at a stop and press 🚌 Get in: stay on board and it brings you back home',
+      'Stops are announced on the bus, passengers get on and off; the bus waits if you are walking up to it',
+      'A traffic light works at the junction: cars, buses, cyclists and riders wait for green at the stop line',
+      'Cars go to town on errands: they park at the kerb of the avenue, the owners go shopping, to work or to the park, then come back and drive home past your house',
+      'Buses and cars on a route keep their distance, let people cross and slow down in the bends; take the wheel of a bus and leave it anywhere, and the driver finds the way back to the route',
+      'A traffic light is in the garden catalog'],
+  },/*END*/
+  63: {
+    ru: ['После перезагрузки страницы животные продолжают идти, плыть и лететь туда же, куда направлялись, а птицы, феи и драконы держат прежнюю высоту: вокруг вас ничего не дёргается и не меняет курс'],
+    en: ['After a page reload the animals keep walking, swimming and flying to where they were heading, and birds, fairies and dragons keep their height: nothing around you twitches or changes course'],
+  },
+  62: {
+    ru: ['Утёс стал местным: обрыв за домом это своя котловина со своей водой внизу, а уровень моря и рельеф остального мира остаются такими, какими их задал сид', 'Холм больше не нависает стеной прямо за забором дома на утёсе'],
+    en: ['The cliff is local now: the drop behind the house is a basin of its own with its own water below, while the sea level and the land of the rest of the world stay as the seed made them', 'A hill no longer towers like a wall right behind the fence of a house on a cliff'],
+  },
+  61: {
+    ru: ['Мир больше не начинается заново после перезагрузки страницы: соседи, их собаки, животные и машины остаются там, где были, и продолжают то, чем занимались', 'Сосед, который пил чай в саду, допивает его на том же стуле; семья на прогулке идёт дальше; автобус едет с теми же пассажирами', 'Если вы сидели в машине или за рулём, вы окажетесь на том же месте', 'Сохраняются и часы мира: время суток не сбрасывается на утро', 'Старые сохранения открываются как раньше, экспорт и импорт мира переносят всё это вместе с миром'],
+    en: ['The world no longer starts over after a page reload: the neighbours, their dogs, the animals and the vehicles stay where they were and carry on with what they were doing', 'A neighbour who was having tea in the garden finishes it on the same chair; a family on a walk walks on; the bus drives on with the same passengers', 'If you were sitting in a vehicle or driving it, you are back in the same seat', 'The world clock is kept too: the time of the day does not reset to the morning', 'Old saves open as before, world export and import carry all of this along with the world'],
+  },
+  60: {
+    ru: ['Мир на стартовом экране рисуется так же, как в игре: тот же пиксельный туман войны вокруг участка и те же два уровня детализации'],
+    en: ['The world on the start screen is drawn the same way as in the game: the same pixel fog of war around the lot and the same two levels of detail'],
+  },
+  59: {
+    ru: ['Пиксельный туман войны закрывает даль: белый днём, чёрный ночью, ступенчатый с дизерингом; небо у горизонта растворяется в нём же', 'Третий, самый дальний уровень отрисовки убран: мир кончается на радиусе ползунка дальности, треугольников меньше'],
+    en: ['A pixel fog of war hides the distance: white by day, black at night, banded and dithered; the sky near the horizon dissolves into it too', 'The third, farthest rendering level is gone: the world ends at the view distance radius, fewer triangles'],
+  },
+  58: {
+    ru: ['В городах, городках и деревнях появились жители: выходят из своих домов, идут по улицам в магазин, на лавочку или на остановку и возвращаются домой',
+      'В магазинах работают продавцы, кассиры, пекари, аптекари и бариста: стоят на своих местах в часы работы и здороваются, когда вы входите',
+      'Покупатели выбирают товары у полок, стоят в очереди к кассе, сидят за столиками в кафе и пиццериях',
+      'Ночью магазины закрыты, а трактир работает до полуночи',
+      '👋 тап по жителю: кто это, куда идёт и чем занят',
+      'Где сейчас каждый житель, зависит только от сида мира и времени: после перезагрузки все на своих местах'],
+    en: ['Cities, towns and villages got residents: they leave their homes, walk the streets to a shop, a bench or a bus stop and come back home',
+      'Shops have staff: shopkeepers, cashiers, bakers, pharmacists and baristas stand at their places during opening hours and say hello when you come in',
+      'Customers look at the shelves, queue at the till, sit at the tables of cafés and pizzerias',
+      'At night the shops are closed, and the tavern is open until midnight',
+      '👋 tap a resident: who it is, where they are going and what they are doing',
+      'Where every resident is now depends only on the world seed and the time: after a reload everybody is where they were'],
+  },
+  57: {
+    ru: ['Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке', 'Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом', 'Лес: поляна, деревья подходят вплотную к каждому свободному забору', 'Озеро и река: участок всегда прямо на берегу', 'Подпись под превью называет сцену словами'],
+    en: ['Locations now make one scene the house stands in: the sea alone is a house on the beach, on sand', 'Cliff: the house stands at the edge of a cliff above the sea, a lake, a river gorge or a valley, with a lookout deck over the edge', 'Forest: a clearing, the trees come right up to every free fence', 'Lake and river: the lot always stands right on the shore', 'The caption under the preview names the scene in words'],
+  },
   56: {
     ru: ['Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен'],
     en: ['Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls'],

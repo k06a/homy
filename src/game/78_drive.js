@@ -88,9 +88,14 @@ const Drive = {
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
-    const w = Walk.w, d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = Town.unit(i.id, i.slots, i.x + d[0] / 2, i.z + d[2] / 2, yaw); if (!u) return null;
-    Object.assign(u, { y: i.y + (i.vo || 0) / 4, units: [u], car: u, kind: i.id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo: i.vo || 0 }, tilt: 0 });
-    w.removeInst(i); Town.cars.push(u); Save.touch(); return u;
+    const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    Walk.w.removeInst(i); Save.touch(); return u;
+  },
+  // (also the way such a vehicle comes back after a reload in the middle of a drive, see Town.revive)
+  own(id, slots, x, y, z, yaw, vo) {
+    const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
+    Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
+    Town.cars.push(u); return u;
   },
   // …and furniture again where it is left (turned to the nearest 45°)
   park(c) {
