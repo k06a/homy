@@ -71,7 +71,7 @@ const Build = {
     } else if (this.mode === 'del') {
       if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast('Мебель убирается в режиме 👆');
     } else if (this.mode === 'paint') {
-      if (!hit.id) return toast('Мебель красится в режиме 👆 → 🎨');
+      if (!hit.id) { if (hit.inst && typeof Catalog !== 'undefined') Catalog.editInst(w.insts[hit.inst - 1]); return; }
       const id = w.bid(this.blk.m, this.blk.c);
       this.setBlocks(this.fill ? this.flood(hit, id) : [[hit.x, hit.y, hit.z, id]]);
     }
@@ -95,9 +95,16 @@ const Build = {
     else if (anc === 'ceil') { let yy = cy; while (yy < w.sy && !w.solid(cx, yy, cz)) yy++; if (yy < w.sy) y = yy - ch; }
     else if (h.ny === 0) { if (anc === 'wall') y = cy - (ch >> 1); else while (y > 0 && !w.solid(cx, y - 1, cz)) y--; }
     x += g.off[0]; y += g.off[1]; z += g.off[2];
+    const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
+    if (!g.off[0] && !g.off[1] && !g.off[2] && !fits(x, z)) { // «примагничивание»: ищем ближайшее свободное место рядом (у стены, в углу)
+      search: for (let n = 1; n <= 5; n++) for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
+        if (fits(x + dx, z + dz)) { x += dx; z += dz; break search; }
+      }
+    }
     if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots);
     else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; instMatrix(g.inst.M, it, x, y, z, r); }
-    g.ok = w.canPlace(it, x, y, z, r, 0) && (it.meta.walk || !Walk.overlaps(x, y, z, cw, ch, cd));
+    g.ok = fits(x, z);
   },
   confirm() {
     const g = this.ghost; if (!g || !g.inst) return toast('🎯 Наведи на место');
