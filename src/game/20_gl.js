@@ -109,13 +109,14 @@ void main(){
   } else if (m == 22) { // шашечки
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
   }
-  if (em < .5) c *= (.72 + .32*dot(vWN, uSun))*vAO;
+  if (em < .5) c *= (vWN.y < -.5 ? .9 : .72 + .32*dot(vWN, uSun))*vAO;
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
   if (uGrid.w > 0.) { // строительная сетка: линии по границам клеток на любых поверхностях (пол, стены, потолок)
     vec3 fw = fwidth(vWorld), g = abs(fract(vWorld + .5) - .5);
-    vec3 ln = step(g, max(fw*.75, vec3(.04)))*(1. - step(.5, abs(vWN)));
-    float fade = 1. - smoothstep(uGrid.w*.45, uGrid.w, distance(vWorld, uGrid.xyz));
-    c = mix(c, vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.6);
+    vec3 ln = step(g, max(fw*.5, vec3(.03)))*(1. - step(.5, abs(vWN)));
+    float fade = 1. - smoothstep(uGrid.w*.3, uGrid.w, distance(vWorld, uGrid.xyz));
+    float lum = dot(c, vec3(.3,.6,.1));
+    c = mix(c, lum > .6 ? vec3(.25,.3,.45) : vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.5);
   }
   c = mix(c, uFogCol, 1. - exp(-distance(vWorld, uEye)*uFogK));
   c = mix(c, uTint.rgb, uTint.a);
@@ -265,7 +266,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, 1200); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 40);
+    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, 1200); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
   },
   // область вывода в CSS-пикселях → прямоугольник в низком разрешении; возвращает аспект

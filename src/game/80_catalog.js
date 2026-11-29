@@ -1,0 +1,184 @@
+// ---------- каталог мебели, избранное, редактор цветов и материалов ----------
+const CATS = [['fav', '⭐', 'Избранное'], ['living', '🛋️', 'Гостиная'], ['bed', '🛏️', 'Спальня'], ['kitchen', '🍳', 'Кухня'], ['bath', '🚿', 'Ванная'], ['light', '💡', 'Свет'], ['decor', '🖼️', 'Декор'], ['garden', '🌳', 'Сад'], ['struct', '🚪', 'Конструкции']];
+const PALETTE = ['#ffffff', '#f1ece2', '#d9d2c4', '#b9b4aa', '#8b8681', '#5a5a60', '#3a3a40', '#1b1b1f',
+  '#f7d9c4', '#e8c9a0', '#caa470', '#a9794d', '#8a5a36', '#6b4a2e', '#4a3324', '#2e2018',
+  '#e43b44', '#b8443c', '#f77622', '#feae34', '#fee761', '#f4a6c8', '#f77bba', '#b55088',
+  '#63c74d', '#3e8948', '#265c42', '#8fd3e8', '#2ce8f5', '#0099db', '#3a5fa8', '#68386c'];
+const SLOT_MATS = [0, 2, 10, 17, 7, 5, 16, 3, 22, 1, 19, 6, 15];
+const FIXED_MATS = [8, 9, 18, 21, 20, 14];
+const palHtml = cur => PALETTE.map(c => `<button class="swb${c === cur ? ' on' : ''}" data-col="${c}" style="background:${c}"></button>`).join('') +
+  `<label class="swb custom">🌈<input type="color" value="${cur}"></label>`;
+
+const Favs = {
+  lists: store.get('favs', [{ n: '⭐ Избранное', items: [] }]),
+  save() { store.set('favs', this.lists); },
+  key(id, slots) { return id + '|' + slots.map(s => s[0] + s[1]).join(','); },
+  find(li, id, slots) { const k = this.key(id, slots); return this.lists[li].items.findIndex(f => this.key(f.id, f.slots) === k); },
+  toggle(li, id, slots) {
+    const i = this.find(li, id, slots);
+    if (i >= 0) this.lists[li].items.splice(i, 1); else this.lists[li].items.push({ id, slots: slots.map(s => s.slice()) });
+    this.save(); return i < 0;
+  },
+};
+
+const Catalog = {
+  root: null, tab: store.get('cattab', 'living'), det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false,
+  isOpen() { return this.root && !this.root.classList.contains('hidden'); },
+  toggle() { this.isOpen() ? this.close() : this.open(); },
+  open() {
+    if (!this.root) this.build();
+    this.root.classList.remove('hidden'); if (!this.det) this.renderGrid(); this.prog();
+  },
+  close() {
+    if (!this.root) return;
+    this.commitEdit(); this.det = null; this.root.classList.add('hidden'); $('.pv', this.root).classList.add('hidden');
+  },
+  build() {
+    const r = this.root = el(`<div id="cat" class="hidden"><div class="chd px"><div class="tabs scroll"></div><button class="btn sm" data-act="close">✖</button></div>
+      <div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="pv hidden"></div><div class="cbody px scroll"></div></div>`);
+    $('#ui').appendChild(r);
+    $('.tabs', r).innerHTML = CATS.map(c => `<button class="btn" data-tab="${c[0]}" title="${c[2]}">${c[1]}</button>`).join('');
+    r.addEventListener('click', e => this.click(e));
+    r.addEventListener('input', e => { if (e.target.type === 'color') this.setColor(e.target.value); });
+    Lib.onChange(it => { if (!this.isOpen()) return; this.prog(); if (it && !this.det && (this.tab === it.cat)) { const c = $(`[data-id="${it.id}"]`, r); if (c) c.outerHTML = this.card(it); } });
+    // вращение и зум предпросмотра
+    const pv = $('.pv', r), ptrs = new Map();
+    pv.addEventListener('pointerdown', e => { pv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (this.det) this.det.auto = false; });
+    pv.addEventListener('pointermove', e => {
+      const p = ptrs.get(e.pointerId), d = this.det; if (!p || !d) return;
+      if (ptrs.size === 1) { d.yaw -= (e.clientX - p[0]) * .012; d.pitch = clamp(d.pitch + (e.clientY - p[1]) * .008, -.3, 1.4); }
+      else { let o; for (const [id, q] of ptrs) if (id !== e.pointerId) o = q; const d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); if (d0 > 4 && d1 > 4) d.zoom = clamp(d.zoom * d0 / d1, .4, 3); }
+      p[0] = e.clientX; p[1] = e.clientY;
+    });
+    const up = e => ptrs.delete(e.pointerId); pv.addEventListener('pointerup', up); pv.addEventListener('pointercancel', up);
+    pv.addEventListener('wheel', e => { if (this.det) this.det.zoom = clamp(this.det.zoom * Math.exp(e.deltaY * .002), .4, 3); e.preventDefault(); }, { passive: false });
+  },
+  prog() {
+    const p = $('.cprog', this.root), done = Lib.done && Lib.loaded >= Lib.total;
+    p.classList.toggle('hidden', done);
+    $('b', p).style.width = (Lib.frac() * 100).toFixed(1) + '%';
+    $('span', p).textContent = `📦 Загружаем библиотеку… ${Lib.loaded}/${Lib.total} · ${(Lib.bytes / 1024).toFixed(1)} из ${(Lib.bytesTotal / 1024).toFixed(1)} КБ`;
+  },
+  card(it) {
+    if (it.state === 2) return `<button class="it" data-id="${it.id}"><img src="${it.thumb}" alt=""><span>${esc(it.name)}</span></button>`;
+    return `<button class="it load" data-id="${it.id}" disabled><i>${it.state === 3 ? '⚠️' : '⏳'}</i><span>${esc(it.name)}</span></button>`;
+  },
+  favThumb(f) {
+    const k = Favs.key(f.id, f.slots); let t = this.thumbs.get(k);
+    if (!t) { t = Thumb.render(Lib.byId[f.id], f.slots, 72); this.thumbs.set(k, t); }
+    return t;
+  },
+  renderGrid() {
+    const r = this.root, b = $('.cbody', r); this.det = null; $('.pv', r).classList.add('hidden');
+    $$('[data-tab]', r).forEach(t => t.classList.toggle('on', t.dataset.tab === this.tab));
+    const cat = CATS.find(c => c[0] === this.tab);
+    let h = `<div class="ctitle">${cat[1]} ${cat[2]}</div>`;
+    if (this.tab === 'fav') {
+      if (this.favList >= Favs.lists.length) this.favList = 0;
+      h += `<div class="lists">` + Favs.lists.map((l, i) => `<button class="btn sm${i === this.favList ? ' on' : ''}" data-list="${i}">${esc(l.n)} <small>${l.items.length}</small></button>`).join('') +
+        `<button class="btn sm" data-act="newlist">➕ Список</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>`;
+      const items = Favs.lists[this.favList].items;
+      h += items.length ? `<div class="grid3">` + items.map((f, i) => {
+        const it = Lib.byId[f.id]; if (!it) return '';
+        return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
+      }).join('') + `</div>` : `<div class="empty">Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.</div>`;
+    } else {
+      const items = Lib.items.filter(i => i.cat === this.tab);
+      h += items.length ? `<div class="grid3">` + items.map(i => this.card(i)).join('') + `</div>` : `<div class="empty">Скоро здесь появятся предметы 🚧</div>`;
+    }
+    b.innerHTML = h; b.scrollTop = 0;
+  },
+  showItem(it, slots, inst) {
+    this.commitEdit();
+    const s = slots ? slots.map(x => x.slice()) : defSlots(it);
+    let slot = it.meta.slots.findIndex(x => x[3]); if (slot < 0) slot = 0;
+    this.det = { it, slots: s, inst: inst || null, before: inst ? inst.slots.map(x => x.slice()) : null, slot, yaw: .7, pitch: .35, zoom: 1, auto: true, pinst: makeInst(it, 0, 0, 0, 0, s) };
+    this.favPick = false; this.renderDetail();
+  },
+  editInst(inst) { this.open(); this.showItem(inst.it, inst.slots, inst); },
+  // при закрытии редактора установленного предмета — запись для отмены
+  commitEdit() {
+    const d = this.det; if (!d || !d.inst) return;
+    if (Favs.key('', d.before) !== Favs.key('', d.inst.slots)) { Build.push({ t: 'col', inst: d.inst, from: d.before }); Save.touch(); }
+  },
+  renderDetail() {
+    const r = this.root, b = $('.cbody', r), d = this.det, it = d.it, m = it.meta, sz = m.size;
+    $('.pv', r).classList.remove('hidden');
+    const cur = d.slots[d.slot], fixed = FIXED_MATS.includes(m.slots[d.slot][2]);
+    const inFav = Favs.lists.map((l, i) => Favs.find(i, it.id, d.slots) >= 0);
+    b.innerHTML = `<div class="dhd"><button class="btn sm" data-act="back">⬅️</button><div class="dn">${m.emoji} ${esc(m.name)}<small>${sz[0] * 5}×${sz[2] * 5}×${sz[1] * 5} см · ${it.model.cw}×${it.model.cd}×${it.model.ch} клеток${it.model.anim ? ' · 🎬 движется' : ''}</small></div></div>
+      <div class="slots">${m.slots.map((s, i) => s[3] ? `<button class="btn sm${i === d.slot ? ' on' : ''}" data-slot="${i}"><span class="sw" style="background:${d.slots[i][0]}"></span>${esc(s[0])}</button>` : '').join('')}</div>
+      <div class="pal">${palHtml(cur[0])}</div>
+      ${fixed ? '' : `<div class="mats">${SLOT_MATS.map(id => { const u = MAT_UI.find(x => x[0] === id); return `<button class="btn sm${cur[1] === id ? ' on' : ''}" data-mat="${id}" title="${u[2]}">${u[1]}<small>${u[2]}</small></button>`; }).join('')}</div>`}
+      <div class="dact"><button class="btn${inFav.some(Boolean) ? ' on' : ''}" data-act="fav">⭐</button><button class="btn" data-act="reset">♻️</button>
+        ${d.inst ? `<button class="btn go big" data-act="done">✔️ Готово</button>` : `<button class="btn go big" data-act="place">✅ Поставить</button>`}</div>
+      ${this.favPick ? `<div class="lists">${Favs.lists.map((l, i) => `<button class="btn sm${inFav[i] ? ' on' : ''}" data-favto="${i}">${esc(l.n)}</button>`).join('')}<button class="btn sm" data-act="newlist">➕ Список</button></div>` : ''}`;
+  },
+  apply() { const d = this.det; d.pinst.slots = d.slots; instColors(d.pinst); if (d.inst) { d.inst.slots = d.slots.map(x => x.slice()); instColors(d.inst); } },
+  setColor(hex) { const d = this.det; if (!d) return; d.slots[d.slot][0] = hex; this.apply(); this.renderDetail(); },
+  click(e) {
+    const t = e.target, b = t.closest('button,[data-rm]'); if (!b) return;
+    const ds = b.dataset, d = this.det;
+    if (t.dataset.rm != null) { Favs.lists[this.favList].items.splice(+t.dataset.rm, 1); Favs.save(); return this.renderGrid(); }
+    if (ds.tab) { this.commitEdit(); this.tab = ds.tab; store.set('cattab', this.tab); return this.renderGrid(); }
+    if (ds.id) { const it = Lib.byId[ds.id]; if (it && it.state === 2) this.showItem(it); return; }
+    if (ds.fav != null) { const f = Favs.lists[this.favList].items[+ds.fav], it = Lib.byId[f.id]; if (it && it.state === 2) this.showItem(it, f.slots); return; }
+    if (ds.list != null) { this.favList = +ds.list; return this.renderGrid(); }
+    if (ds.slot != null) { d.slot = +ds.slot; return this.renderDetail(); }
+    if (ds.col) return this.setColor(ds.col);
+    if (ds.mat != null) { d.slots[d.slot][1] = +ds.mat; this.apply(); return this.renderDetail(); }
+    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? '⭐ Добавлено в «' + Favs.lists[+ds.favto].n + '»' : 'Убрано из списка'); return this.renderDetail(); }
+    switch (ds.act) {
+      case 'close': this.close(); break;
+      case 'back': this.commitEdit(); this.renderGrid(); break;
+      case 'done': this.close(); break;
+      case 'place': { const it = d.it, s = d.slots; this.close(); Build.startPlace(it, s); break; }
+      case 'reset': d.slots = defSlots(d.it); this.apply(); this.renderDetail(); break;
+      case 'fav':
+        if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? '⭐ В избранном (с цветами)' : 'Убрано из избранного'); } else this.favPick = !this.favPick;
+        this.renderDetail(); break;
+      case 'newlist': { const n = prompt('Название списка (можно с эмодзи)', '🏠 Мой список'); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
+      case 'dellist': if (this.favList > 0 && confirm('Удалить список «' + Favs.lists[this.favList].n + '»?')) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
+    }
+  },
+  // 3D-предпросмотр выбранного предмета в «окне» панели
+  draw(t, dt) {
+    const d = this.det; if (!d || !this.isOpen()) return;
+    const v = $('.pv', this.root).getBoundingClientRect(); if (v.width < 4) return;
+    const asp = Render.view(v.left, v.top, v.width, v.height);
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(.17, .2, .31, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (d.auto) d.yaw += dt * .6;
+    const cam = this.cam; Thumb.aim(cam, d.it, d.yaw, d.pitch, asp);
+    const s = d.it.model.size, c = [s[0] / 8, s[1] / 8, s[2] / 8];
+    for (let i = 0; i < 3; i++) cam.eye[i] = c[i] + (cam.eye[i] - c[i]) / d.zoom;
+    cam.update(asp);
+    Render.main(cam, { fog: 0 });
+    gl.enable(gl.CULL_FACE); drawInst(d.pinst, 0);
+    Render.blend(true); drawInst(d.pinst, 1); Render.blend(false);
+  },
+};
+
+// ---------- палитра блоков (материал + цвет) ----------
+const BlockPal = {
+  root: null,
+  toggle() { this.root && !this.root.classList.contains('hidden') ? this.close() : this.open(); },
+  close() { if (this.root) this.root.classList.add('hidden'); },
+  open() {
+    if (!this.root) {
+      this.root = el('<div id="bpal" class="px hidden"></div>'); Walk.hud.appendChild(this.root);
+      this.root.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.mat != null) Build.blk.m = +b.dataset.mat; else if (b.dataset.col) Build.blk.c = b.dataset.col; else if (b.dataset.act === 'x') return this.close();
+        this.changed();
+      });
+      this.root.addEventListener('input', e => { if (e.target.type === 'color') { Build.blk.c = e.target.value; this.changed(); } });
+    }
+    this.root.classList.remove('hidden'); this.render();
+  },
+  changed() { store.set('blk', Build.blk); this.render(); Walk.refreshSub(); },
+  render() {
+    const k = Build.blk;
+    this.root.innerHTML = `<div class="dhd"><div class="dn">🧱 Блок 20×20×20 см</div><button class="btn sm" data-act="x">✖</button></div>
+      <div class="mats">${MAT_UI.map(u => `<button class="btn sm${k.m === u[0] ? ' on' : ''}" data-mat="${u[0]}">${u[1]}<small>${u[2]}</small></button>`).join('')}</div><div class="pal">${palHtml(k.c)}</div>`;
+  },
+};

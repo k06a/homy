@@ -15,7 +15,8 @@ const Lib = {
   // обработка очереди — по кусочку за кадр, чтобы было видно, как грузится, и не было фризов
   pump(budgetMs) {
     const t = now();
-    while (this.queue.length && now() - t < budgetMs) {
+    let n = 0;
+    while (this.queue.length && now() - t < budgetMs && n++ < 2) {
       const [i, b64] = this.queue.shift();
       const it = this.items[i];
       try {

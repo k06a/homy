@@ -1,0 +1,161 @@
+// ---------- модели предметов: декодирование, экземпляры, анимация, миниатюры ----------
+const _mt = new Uint8Array(256), _td = new TextDecoder();
+function decodeItem(it, raw) {
+  const hl = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0, true);
+  const meta = JSON.parse(_td.decode(raw.subarray(4, 4 + hl)));
+  let off = 4 + hl, total = 0;
+  _mt.fill(0);
+  meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
+  const cw = Math.ceil(meta.size[0] / 4), ch = Math.ceil(meta.size[1] / 4), cd = Math.ceil(meta.size[2] / 4);
+  const mask = new Uint8Array(cw * ch * cd), parts = [];
+  let any = false;
+  for (const p of meta.parts) {
+    const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = raw.subarray(off, off + n); off += n;
+    const qo = new QuadBuf(), qt = new QuadBuf();
+    if (n) greedyQuads(data, w, h, d, 0, 0, 0, w, h, d, _mt, qo, qt);
+    for (const q of [qo, qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
+    parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt }); total += qo.n + qt.n;
+    if (!p.a) for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) if (data[(y * d + z) * w + x]) {
+      mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true;
+    }
+  }
+  if (!any) mask.fill(1);
+  const buf = new ArrayBuffer(total * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
+  const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
+  for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
+  const mesh = new Mesh(); mesh.upload(buf, total);
+  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, size: meta.size, anim: parts.some(p => p.a) };
+  it.thumb = Thumb.render(it, null, 72);
+}
+
+// габариты в клетках с учётом поворота (r = 0..3 по 90° вокруг вертикали)
+function instDims(it, r) { const m = it.model; return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
+// матрица: воксели модели → мир (клетки)
+function instMatrix(M, it, x, y, z, r) {
+  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y;
+  if (r === 0) { M[0] = .25; M[10] = .25; M[12] = x; M[14] = z; }
+  else if (r === 1) { M[2] = .25; M[8] = -.25; M[12] = x + m.cd; M[14] = z; }
+  else if (r === 2) { M[0] = -.25; M[10] = -.25; M[12] = x + m.cw; M[14] = z + m.cd; }
+  else { M[2] = -.25; M[8] = .25; M[12] = x; M[14] = z + m.cw; }
+  return M;
+}
+// обход занятых клеток с учётом поворота
+function maskCells(it, r, fn) {
+  const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = m.mask;
+  for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
+    if (!mk[(j * cd + k) * cw + i]) continue;
+    if (r === 0) fn(i, j, k); else if (r === 1) fn(cd - 1 - k, j, i); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k); else fn(k, j, cw - 1 - i);
+  }
+}
+function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
+function makeInst(it, x, y, z, r, slots) {
+  const inst = { it, id: it.id, x, y, z, r, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r); instColors(inst); return inst;
+}
+function instColors(inst) {
+  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]); inst.cols[i * 3] = c[0] / 255; inst.cols[i * 3 + 1] = c[1] / 255; inst.cols[i * 3 + 2] = c[2] / 255; inst.mats[i] = s[1]; });
+}
+
+// --- анимация подвижных частей ---
+const SEG7 = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
+const Anim = {
+  t: 0, ah: 0, am: 0, as: 0, dig: [0, 0, 0, 0],
+  tick(t) {
+    this.t = t; const d = new Date(), s = d.getSeconds(), m = d.getMinutes(), h = d.getHours();
+    this.as = -TAU * s / 60; this.am = -TAU * (m + s / 60) / 60; this.ah = -TAU * ((h % 12) + m / 60) / 12;
+    this.dig[0] = (h / 10) | 0; this.dig[1] = h % 10; this.dig[2] = (m / 10) | 0; this.dig[3] = m % 10;
+  },
+};
+const _L = M4.create(), _PM = M4.create();
+function rotL(axis, ang, p) {
+  const c = Math.cos(ang), s = Math.sin(ang), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1;
+  if (axis === 'x') { L[5] = c; L[6] = s; L[9] = -s; L[10] = c; } else if (axis === 'y') { L[0] = c; L[2] = -s; L[8] = s; L[10] = c; } else { L[0] = c; L[1] = s; L[4] = -s; L[5] = c; }
+  L[12] = p[0] - (L[0] * p[0] + L[4] * p[1] + L[8] * p[2]); L[13] = p[1] - (L[1] * p[0] + L[5] * p[1] + L[9] * p[2]); L[14] = p[2] - (L[2] * p[0] + L[6] * p[1] + L[10] * p[2]);
+}
+// возвращает яркость (0..1) или -1, если часть не видна; матрица части — в _PM
+function partState(a, inst) {
+  const t = Anim.t; let lit = 1, ang = null;
+  switch (a.t) {
+    case 'spin': ang = t * a.speed; break;
+    case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
+    case 'swing': ang = a.amp * Math.sin(TAU * t / a.period); break;
+    case 'open': ang = inst.open * a.ang; break;
+    case 'bob': { const k = Math.sin(TAU * t / a.period), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
+    case 'seg': lit = SEG7[Anim.dig[a.d]] >> a.s & 1; break;
+    case 'blink': lit = (t % a.period) < a.duty * a.period ? 1 : 0; break;
+    case 'frames': if (Math.floor(t * a.fps) % a.n !== a.i) return -1; break;
+  }
+  if (ang === null) _PM.set(inst.M); else { rotL(a.axis, ang, a.p); M4.mul(_PM, inst.M, _L); }
+  return lit;
+}
+// отрисовка экземпляра (pass: 0 — непрозрачное, 1 — стекло/вода)
+function drawInst(inst, pass) {
+  const mdl = inst.it.model, u = PM.u;
+  gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
+  for (const p of mdl.parts) {
+    const n = pass ? p.nt : p.no; if (!n) continue;
+    if (!p.a) { gl.uniformMatrix4fv(u.uModel, false, inst.M); gl.uniform1f(u.uLit, 1); }
+    else { const lit = partState(p.a, inst); if (lit < 0) continue; gl.uniformMatrix4fv(u.uModel, false, _PM); gl.uniform1f(u.uLit, lit); }
+    mdl.mesh.draw(p.q0 + (pass ? p.no : 0), n);
+  }
+}
+
+// --- миниатюры для каталога (рендер в текстуру → PNG data URL) ---
+const Thumb = {
+  fbo: null, tex: null, rb: null, size: 0, cam: new Camera(), cv: document.createElement('canvas'), inst: null,
+  target(px) {
+    if (this.size === px) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); return; }
+    if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteTexture(this.tex); gl.deleteRenderbuffer(this.rb); }
+    this.size = px; this.cv.width = this.cv.height = px;
+    this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, px, px, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    this.rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, px, px);
+    this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.rb);
+  },
+  // камера, смотрящая на предмет спереди-сбоку
+  aim(cam, it, yaw, pitch, asp) {
+    const s = it.model.size, r = .5 * Math.hypot(s[0], s[1], s[2]) / 4, cp = Math.cos(pitch);
+    cam.fov = .5; const d = r / Math.sin(cam.fov / 2) * 1.02 / Math.min(1, asp), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp;
+    cam.eye = [s[0] / 8 + dx * d, s[1] / 8 + dy * d, s[2] / 8 + dz * d]; cam.f = [-dx, -dy, -dz]; cam.update(asp);
+  },
+  render(it, slots, px) {
+    this.target(px);
+    gl.viewport(0, 0, px, px); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    this.aim(this.cam, it, .7, .42, 1);
+    Anim.tick(now() / 1000);
+    Render.main(this.cam, { fog: 0 });
+    const inst = makeInst(it, 0, 0, 0, 0, slots);
+    drawInst(inst, 0); drawInst(inst, 1);
+    const n = px * px * 4, buf = new Uint8Array(n); gl.readPixels(0, 0, px, px, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    const ctx = this.cv.getContext('2d'), img = ctx.createImageData(px, px);
+    for (let y = 0; y < px; y++) img.data.set(buf.subarray((px - 1 - y) * px * 4, (px - y) * px * 4), y * px * 4);
+    ctx.putImageData(img, 0, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return this.cv.toDataURL();
+  },
+};
+
+// --- экземпляры в мире ---
+World.prototype.initOcc = function () { if (!this.occ) this.occ = new Uint16Array(this.blk.length); };
+World.prototype.canPlace = function (it, x, y, z, r, ignore) {
+  let ok = true; const self = this, walk = it.meta.walk;
+  maskCells(it, r, (i, j, k) => {
+    const X = x + i, Y = y + j, Z = z + k;
+    if (!self.inb(X, Y, Z)) { ok = false; return; }
+    const q = (Y * self.sz + Z) * self.sx + X, id = self.blk[q];
+    if (id && self.transp[id] !== 2) ok = false;
+    else if (!walk && self.occ[q] && self.occ[q] !== ignore) ok = false;
+  });
+  return ok;
+};
+World.prototype.addInst = function (inst) {
+  let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
+  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { self.occ[((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i] = idx + 1; }); }
+  return idx;
+};
+World.prototype.removeInst = function (inst) {
+  const idx = this.insts.indexOf(inst); if (idx < 0) return;
+  if (!inst.it.meta.walk) { const self = this; maskCells(inst.it, inst.r, (i, j, k) => { const q = ((inst.y + j) * self.sz + inst.z + k) * self.sx + inst.x + i; if (self.occ[q] === idx + 1) self.occ[q] = 0; }); }
+  this.insts[idx] = null;
+};

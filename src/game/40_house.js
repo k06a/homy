@@ -256,16 +256,19 @@ function buildHouse(plan, P) {
     // наружные стены
     ring(fy, fy + 14, f === 0 ? wall : wall2);
     if (f === 0) ring(fy, fy, plinth);
+    // внутренний слой наружных стен (стена 40 см: фасад + отделка)
+    hf(1, fy + 1, 1, W - 1, fy + 13, 1, inner); hf(1, fy + 1, D - 1, W - 1, fy + 13, D - 1, inner); hf(1, fy + 1, 1, 1, fy + 13, D - 1, inner); hf(W - 1, fy + 1, 1, W - 1, fy + 13, D - 1, inner);
     // двери и проёмы
     for (const d of fl.doors) d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + d.w - 1, fy + d.h, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + d.h, d.z + d.w - 1, 0);
     if (f === 0) {
-      hf(plan.door.x, fy + 1, 0, plan.door.x + 4, fy + plan.door.h, 0, 0);
-      if (plan.gdoor) hf(plan.gdoor.x, fy + 1, D, plan.gdoor.x + 4, fy + plan.gdoor.h, D, 0);
+      hf(plan.door.x, fy + 1, 0, plan.door.x + 4, fy + plan.door.h, 1, 0);
+      if (plan.gdoor) hf(plan.gdoor.x, fy + 1, D - 1, plan.gdoor.x + 4, fy + plan.gdoor.h, D, 0);
     }
     // окна (стекло + подоконник и перемычка)
     for (const wn of fl.wins) {
       const y0 = fy + 1 + wn.sill, y1 = y0 + wn.h - 1, x1 = wn.ax === 'x' ? wn.x + wn.w - 1 : wn.x, z1 = wn.ax === 'x' ? wn.z : wn.z + wn.w - 1;
       hf(wn.x, y0 - 1, wn.z, x1, y1 + 1, z1, trim); hf(wn.x, y0, wn.z, x1, y1, z1, glass);
+      if (wn.ax === 'x') { const zi = wn.z === 0 ? 1 : D - 1; hf(wn.x, y0, zi, x1, y1, zi, 0); } else { const xi = wn.x === 0 ? 1 : W - 1; hf(xi, y0, wn.z, xi, y1, z1, 0); }
     }
     // лестница (два марша с площадкой)
     if (s && f < F - 1) {

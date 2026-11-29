@@ -1,0 +1,393 @@
+// ---------- прогулка от первого лица + строительство ----------
+const PW = .8, PH = 8.6, EYE = 8;   // полуширина, рост и высота глаз игрока (в клетках по 20 см)
+const REACH = 70;
+
+const Build = {
+  mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, undo: [], hit: null,
+  reset() { this.mode = 'look'; this.ghost = null; this.sel = null; this.undo = []; this.pick = false; },
+  push(u) { this.undo.push(u); if (this.undo.length > 300) this.undo.shift(); },
+  setBlocks(cells) {
+    const w = Walk.w, rec = [];
+    for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) { rec.push([x, y, z, old]); w.set(x, y, z, id); } }
+    if (rec.length) { this.push({ t: 'blk', rec }); Save.touch(); }
+    return rec.length;
+  },
+  undoLast() {
+    const u = this.undo.pop(), w = Walk.w; if (!u) return toast('Нечего отменять');
+    if (u.t === 'blk') for (const [x, y, z, old] of u.rec) w.set(x, y, z, old);
+    else if (u.t === 'add') { w.removeInst(u.inst); if (this.sel === u.inst) this.select(null); }
+    else if (u.t === 'del') w.addInst(u.inst);
+    else if (u.t === 'mov') { w.removeInst(u.inst); w.addInst(u.old); if (this.sel === u.inst) this.select(null); }
+    else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); }
+    Save.touch(); toast('↩️ Отменено');
+  },
+  // заливка поверхности: связные блоки того же вида в плоскости грани, у которых грань открыта
+  flood(hit, id) {
+    const w = Walk.w, src = hit.id, out = [], seen = new Set(), st = [[hit.x, hit.y, hit.z]];
+    const dirs = hit.nx ? [[0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] : hit.ny ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] : [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+    while (st.length && out.length < 30000) {
+      const [x, y, z] = st.pop(), k = (y * w.sz + z) * w.sx + x;
+      if (seen.has(k)) continue; seen.add(k);
+      if (w.get(x, y, z) !== src) continue;
+      const f = w.get(x + hit.nx, y + hit.ny, z + hit.nz); if (f && w.transp[f] === 0) continue;
+      out.push([x, y, z, id]);
+      for (const d of dirs) st.push([x + d[0], y + d[1], z + d[2]]);
+    }
+    return out;
+  },
+  tap(hit) {
+    const w = Walk.w;
+    if (this.mode === 'look') { this.select(hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null); return; }
+    if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
+    if (!hit) return;
+    if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast('💉 Блок взят'); } return; }
+    if (this.mode === 'add') {
+      const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
+      if (!w.inb(x, y, z) || w.solid(x, y, z)) return;
+      if (Walk.overlaps(x, y, z, 1, 1, 1)) return toast('🙃 Тут стоишь ты');
+      this.setBlocks([[x, y, z, w.bid(this.blk.m, this.blk.c)]]);
+    } else if (this.mode === 'del') {
+      if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast('Мебель убирается в режиме 👆');
+    } else if (this.mode === 'paint') {
+      if (!hit.id) return toast('Мебель красится в режиме 👆 → 🎨');
+      const id = w.bid(this.blk.m, this.blk.c);
+      this.setBlocks(this.fill ? this.flood(hit, id) : [[hit.x, hit.y, hit.z, id]]);
+    }
+  },
+  select(inst) { this.sel = inst || null; Walk.refreshActs(); },
+  // --- мебель ---
+  startPlace(it, slots, moving) {
+    const f = Walk.cam.f, base = moving ? moving.r : Math.abs(f[0]) > Math.abs(f[2]) ? (f[0] > 0 ? 1 : 3) : (f[2] > 0 ? 2 : 0);
+    this.ghost = { it, slots: slots ? slots.map(s => s.slice()) : defSlots(it), base, rot: 0, pin: null, off: [0, 0, 0], moving: moving || null, inst: null, ok: false };
+    this.sel = null; Walk.setMode('place');
+  },
+  updGhost(hit) {
+    const g = this.ghost, w = Walk.w, h = g.pin || (hit && !hit.winst ? hit : null);
+    if (!h) { g.inst = null; return; }
+    const it = g.it, anc = it.meta.anchor;
+    let r = (g.base + g.rot) & 3;
+    if (anc === 'wall' && h.ny === 0) r = ((h.nz > 0 ? 0 : h.nx < 0 ? 1 : h.nz < 0 ? 2 : 3) + g.rot) & 3;
+    const d = instDims(it, r), cw = d[0], ch = d[1], cd = d[2], cx = h.x + h.nx, cy = h.y + h.ny, cz = h.z + h.nz;
+    let x = h.nx > 0 ? cx : h.nx < 0 ? cx - cw + 1 : cx - (cw >> 1), z = h.nz > 0 ? cz : h.nz < 0 ? cz - cd + 1 : cz - (cd >> 1), y = cy;
+    if (h.ny < 0) y = cy - ch + 1;
+    else if (anc === 'ceil') { let yy = cy; while (yy < w.sy && !w.solid(cx, yy, cz)) yy++; if (yy < w.sy) y = yy - ch; }
+    else if (h.ny === 0) { if (anc === 'wall') y = cy - (ch >> 1); else while (y > 0 && !w.solid(cx, y - 1, cz)) y--; }
+    x += g.off[0]; y += g.off[1]; z += g.off[2];
+    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots);
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; instMatrix(g.inst.M, it, x, y, z, r); }
+    g.ok = w.canPlace(it, x, y, z, r, 0) && (it.meta.walk || !Walk.overlaps(x, y, z, cw, ch, cd));
+  },
+  confirm() {
+    const g = this.ghost; if (!g || !g.inst) return toast('🎯 Наведи на место');
+    if (!g.ok) return toast('🚫 Сюда не помещается');
+    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots); Walk.w.addInst(inst);
+    if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
+    else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
+    Save.touch();
+  },
+  cancel() { const g = this.ghost; if (g && g.moving) Walk.w.addInst(g.moving); this.ghost = null; Walk.setMode('look'); },
+  rotate() { if (this.ghost) this.ghost.rot = (this.ghost.rot + 1) & 3; },
+  nudge(k) {
+    const g = this.ghost; if (!g) return;
+    if (!g.pin) { if (!this.hit || this.hit.winst) return; g.pin = this.hit; Walk.refreshActs(); }
+    const c = Walk.cam, ax = v => Math.abs(v[0]) > Math.abs(v[2]) ? [Math.sign(v[0]), 0] : [0, Math.sign(v[2])];
+    const r = ax(c.r), f = ax(c.f);
+    if (k === 'l') { g.off[0] -= r[0]; g.off[2] -= r[1]; } else if (k === 'r') { g.off[0] += r[0]; g.off[2] += r[1]; }
+    else if (k === 'f') { g.off[0] += f[0]; g.off[2] += f[1]; } else if (k === 'b') { g.off[0] -= f[0]; g.off[2] -= f[1]; }
+    else if (k === 'u') g.off[1]++; else if (k === 'd') g.off[1]--;
+  },
+  unpin() { if (this.ghost) { this.ghost.pin = null; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } },
+  moveSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.startPlace(i.it, i.slots, i); },
+  copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots); },
+  delSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
+};
+
+const Walk = {
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null,
+  fov: store.get('fov', 84), sens: store.get('sens', 1),
+  enter(w, saved) {
+    this.w = w; w.initOcc(); Game.state = 'walk';
+    const s = (saved && saved.player) || w.meta.spawn;
+    this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
+    this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {};
+    this.pending = saved && saved.insts ? saved.insts.slice() : null;
+    this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
+    $('[data-act=fly]', this.hud).classList.remove('on'); $('#vert', this.hud).classList.add('hidden');
+    if (!saved) { Save.touch(); toast('🕹️ Слева — ходить, справа — смотреть', 3500); }
+  },
+  exit() {
+    Save.now(); if (Build.ghost) Build.cancel();
+    this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close();
+    this.w.free(); this.w = null; Game.toStart();
+  },
+  buildHud() {
+    if (this.hud) return;
+    const h = this.hud = el(`<div id="hud">
+      <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
+      <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
+      <div id="tr"><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
+      <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
+      <div id="bottom"><div id="sub"></div><div id="tools">
+        <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ Каталог</button>
+        <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button></div></div>
+      <div id="acts"></div>
+      <div id="menu" class="px hidden"></div>
+    </div>`);
+    $('#ui').appendChild(h);
+    // --- касания: слева внизу — джойстик, остальное — обзор; короткий тап — действие ---
+    const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
+    look.addEventListener('pointerdown', e => {
+      look.setPointerCapture(e.pointerId);
+      const joy = e.pointerType !== 'mouse' && this.joyId == null && e.clientX < innerWidth * .36 && e.clientY > innerHeight * .36;
+      ptr.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy, moved: 0 });
+      if (joy) { this.joyId = e.pointerId; jb.classList.remove('hidden'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = 'translate(-50%,-50%)'; }
+      $('#menu', h).classList.add('hidden');
+    });
+    look.addEventListener('pointermove', e => {
+      const p = ptr.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy);
+      if (p.joy) {
+        let jx = (p.x - p.x0) / 56, jy = (p.y - p.y0) / 56; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
+        this.joy[0] = jx; this.joy[1] = jy; jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jy * 44}px)`;
+      } else {
+        const k = .0042 * this.sens * (this.fov / 84);
+        this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
+      }
+    });
+    const up = e => {
+      const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
+      if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+      else if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < 400) Build.tap(this.pick(e.clientX, e.clientY));
+    };
+    look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
+    look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
+    // --- кнопки ---
+    h.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.mode) return this.setMode(b.dataset.mode);
+      const a = b.dataset.act; if (a) this.act(a, b);
+    });
+    for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) h.addEventListener(ev, e => {
+      const b = e.target.closest('[data-hold]'); if (b) { this.keys[b.dataset.hold] = ev === 'pointerdown'; b.classList.toggle('down', ev === 'pointerdown'); }
+    });
+    addEventListener('keydown', e => {
+      if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
+      this.keys[e.code] = true;
+      const m = { KeyE: 'cat', KeyR: 'rot', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo' }[e.code]; if (m) this.act(m);
+      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.setMode(md);
+      if (e.code === 'Space') e.preventDefault();
+    });
+    addEventListener('keyup', e => { this.keys[e.code] = false; });
+    addEventListener('blur', () => { this.keys = {}; });
+  },
+  act(a, b) {
+    const B = Build;
+    switch (a) {
+      case 'menu': this.menu(); break;
+      case 'undo': B.undoLast(); break;
+      case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? '🪽 Полёт: 🔼 🔽' : '🚶 Пешком'); break;
+      case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast('🚧 Каталог — в следующей версии'); break;
+      case 'ok': B.confirm(); break;
+      case 'rot': B.rotate(); break;
+      case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else B.select(null); break;
+      case 'unpin': B.unpin(); break;
+      case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
+      case 'move': B.moveSel(); break;
+      case 'copy': B.copySel(); break;
+      case 'del': B.delSel(); break;
+      case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
+      case 'jump': this.jumpQ = true; break;
+      case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
+      case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast('💉 Тапни по блоку-образцу'); break;
+      case 'fill': B.fill = !B.fill; this.refreshSub(); break;
+      case 'm-exit': this.exit(); break;
+      case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
+      case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
+      case 'm-px-': case 'm-px+': Render.pixel = clamp(Render.pixel + (a.endsWith('+') ? 60 : -60), 180, 720); store.set('pixel', Render.pixel); this.menu(1); break;
+      case 'm-s-': case 'm-s+': this.sens = clamp(+(this.sens + (a.endsWith('+') ? .2 : -.2)).toFixed(1), .4, 2.4); store.set('sens', this.sens); this.menu(1); break;
+    }
+  },
+  menu(keep) {
+    const m = $('#menu', this.hud);
+    if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
+    m.classList.remove('hidden');
+    const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
+    m.innerHTML = row('🔭', 'Угол обзора', this.fov + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
+      `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div>`;
+  },
+  setMode(m) {
+    const B = Build;
+    if (B.ghost && m !== 'place') { const g = B.ghost; B.ghost = null; if (g.moving) this.w.addInst(g.moving); }
+    B.mode = m; B.pick = false; if (m !== 'look') B.sel = null;
+    $$('#tools [data-mode]', this.hud).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    $('#cross', this.hud).className = m === 'look' ? '' : 'on';
+    this.refreshSub(); this.refreshActs();
+  },
+  refreshSub() {
+    const B = Build, s = $('#sub', this.hud), m = B.mode;
+    if (m === 'add' || m === 'paint') {
+      const mu = MAT_UI.find(x => x[0] === B.blk.m) || MAT_UI[0];
+      s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
+        (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣 Заливка</button>` : '');
+    } else s.innerHTML = '';
+    $('#hint', this.hud).textContent = { look: '', add: '🧱 Тап — поставить блок', del: '⛏️ Тап — убрать блок', paint: '🎨 Тап — перекрасить', place: '🎯 Наведи и жми ✅ (тап — закрепить место)' }[m];
+    if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
+  },
+  refreshActs() {
+    const B = Build, a = $('#acts', this.hud);
+    if (B.mode === 'place') {
+      a.className = 'pad';
+      a.innerHTML = `<button class="btn" data-act="rot">🔄</button><button class="btn" data-act="n-f">⬆️</button><button class="btn" data-act="n-u">🔼</button>
+        <button class="btn" data-act="n-l">⬅️</button><button class="btn go" data-act="ok">✅</button><button class="btn" data-act="n-r">➡️</button>
+        <button class="btn red" data-act="esc">❌</button><button class="btn" data-act="n-b">⬇️</button><button class="btn" data-act="n-d">🔽</button>` +
+        (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">🎯 За прицелом</button>` : '');
+    } else if (B.mode === 'look' && B.sel) {
+      a.className = 'col';
+      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div><button class="btn" data-act="move">✋ Переставить</button><button class="btn" data-act="color">🎨 Цвета</button><button class="btn" data-act="copy">📋 Ещё такой</button><button class="btn red" data-act="del">🗑️ Убрать</button>`;
+    } else { a.className = 'col'; a.innerHTML = `<button class="btn big" data-act="jump">⤴️</button>`; }
+  },
+  // пересечение игрока с областью клеток
+  overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
+  hitTest(x, y, z) {
+    const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
+    if (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz) return true;
+    for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
+    return false;
+  },
+  moveStep(dx, dy, dz) {
+    const p = this.p;
+    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } }
+    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (p.ground && !this.hitTest(p.x, p.y + 1, nz)) { p.z = nz; p.y += 1; } }
+    if (dy) {
+      const ny = p.y + dy;
+      if (!this.hitTest(p.x, ny, p.z)) { p.y = ny; if (dy < 0) p.ground = false; }
+      else { if (dy < 0) { p.y = Math.ceil(ny - 1e-9); p.ground = true; } p.vy = 0; }
+    }
+  },
+  update(dt) {
+    const p = this.p, k = this.keys, w = this.w;
+    let mx = this.joy[0], mz = -this.joy[1];
+    if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
+    const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
+    const sp = (p.fly ? 26 : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
+    const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft;
+    if (p.fly) p.vy = (upK ? 20 : 0) - (dnK ? 20 : 0);
+    else {
+      p.vy -= (inWater ? 20 : 62) * dt;
+      if ((this.jumpQ || upK) && (p.ground || inWater)) { p.vy = inWater ? 9 : 17; p.ground = false; }
+      if (p.vy < -90) p.vy = -90;
+    }
+    this.jumpQ = false;
+    if (this.hitTest(p.x, p.y, p.z)) { // застряли (например, в только что поставленном блоке) — выталкиваем вверх
+      for (let i = 1; i < 40; i++) if (!this.hitTest(p.x, Math.floor(p.y) + i, p.z)) { p.y = Math.floor(p.y) + i; break; }
+    }
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
+    for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
+    if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
+    const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
+    // отложенная мебель из сохранения (ждём загрузки библиотеки)
+    if (this.pending && this.pending.length) {
+      this.pending = this.pending.filter(s => {
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5])); return false;
+      });
+    }
+    // двери открываются при приближении
+    for (const inst of w.insts) if (inst && inst.it.model.anim) {
+      const d = instDims(inst.it, inst.r), near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8;
+      inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
+    }
+    Save.tick();
+  },
+  // луч из точки экрана → попадание в блок / мебель / «плоский» предмет
+  pick(sx, sy) {
+    const c = this.cam, w = this.w, d = c.ray(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2);
+    let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], REACH, 0);
+    if (Build.mode === 'look') { // ковры и двери без коллизии — проверяем по габаритам
+      let best = hit ? hit.t : REACH;
+      for (const inst of w.insts) if (inst && inst.it.meta.walk) {
+        const dm = instDims(inst.it, inst.r), lo = [inst.x, inst.y, inst.z], hi = [inst.x + dm[0], inst.y + Math.max(.3, inst.it.model.size[1] / 4), inst.z + dm[2]];
+        let t0 = 0, t1 = best;
+        for (let a = 0; a < 3; a++) { const inv = 1 / d[a]; let ta = (lo[a] - c.eye[a]) * inv, tb = (hi[a] - c.eye[a]) * inv; if (ta > tb) { const t = ta; ta = tb; tb = t; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); }
+        if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
+      }
+    }
+    return hit;
+  },
+  draw(t, dt) {
+    const p = this.p, w = this.w, cam = this.cam, B = Build;
+    this.update(dt); Anim.tick(t);
+    const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const cp = Math.cos(p.pitch);
+    cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye = [p.x, this.eyeY, p.z]; cam.f = [cp * Math.sin(p.yaw), Math.sin(p.pitch), cp * Math.cos(p.yaw)];
+    cam.update(asp); Render.sky(cam);
+    w.remesh(7);
+    // цель под прицелом
+    const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
+    if (B.ghost) B.updGhost(hit);
+    let grid = null;
+    if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = instDims(gi.it, gi.r); grid = [gi.x + d[0] / 2, gi.y, gi.z + d[2] / 2, 9 + Math.max(d[0], d[2])]; } }
+    else if (hit && B.mode !== 'look') grid = [hit.x + .5, hit.y + .5, hit.z + .5, 9];
+    Render.main(cam, { grid });
+    w.drawOpaque();
+    const u = PM.u;
+    for (const inst of w.insts) if (inst) drawInst(inst, 0);
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    Render.blend(true);
+    w.drawTransp();
+    for (const inst of w.insts) if (inst) drawInst(inst, 1);
+    if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
+      const g = B.ghost; gl.depthMask(true);
+      gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
+      drawInst(g.inst, 0); drawInst(g.inst, 1);
+      gl.uniform1f(u.uAlpha, 1); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.depthMask(false);
+    }
+    // подсветки
+    gl.disable(gl.CULL_FACE);
+    if (hit && !hit.winst && (B.mode === 'add' || B.mode === 'del' || B.mode === 'paint')) {
+      const c = hex2rgb(B.blk.c).map(v => v / 255);
+      if (B.mode === 'add' && !B.pick) { const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz; Render.box(cam, x, y, z, 1, 1, 1, [c[0], c[1], c[2], .5]); Render.box(cam, x, y, z, 1, 1, 1, [1, 1, 1, 1], 1); }
+      else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
+    }
+    if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }
+    gl.enable(gl.CULL_FACE);
+    Render.blend(false);
+    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
+  },
+};
+
+// ---------- сохранение в localStorage ----------
+function rleEnc(a) {
+  const out = []; let i = 0; const n = a.length;
+  while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; }
+  const u8 = new Uint8Array(new Uint16Array(out).buffer); let s = '';
+  for (let k = 0; k < u8.length; k += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
+  return btoa(s);
+}
+function rleDec(s, a) {
+  const b = b64bytes(s), u = new Uint16Array(b.buffer, 0, b.length >> 1); let o = 0;
+  for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; }
+}
+const Save = {
+  dirty: false, t: 0,
+  has() { try { return !!localStorage.getItem('hsh.save'); } catch (e) { return false; } },
+  touch() { this.dirty = true; this.t = now(); },
+  tick() { if (this.dirty && now() - this.t > 2500) this.now(); },
+  now() {
+    const w = Walk.w; if (!w || Game.state !== 'walk') return; this.dirty = false;
+    const g = Build.ghost, p = Walk.p, insts = [];
+    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]);
+    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]); }
+    if (Walk.pending) for (const s of Walk.pending) insts.push(s);
+    const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
+    if (!ok) toast('⚠️ Не удалось сохранить (мало места)');
+  },
+  resume() {
+    const s = store.get('save'); if (!s) return toast('Нет сохранения');
+    const w = new World(s.sx, s.sy, s.sz);
+    for (const pc of s.pal) w.bid(pc[0], pc[1]);
+    rleDec(s.blk, w.blk); w.markAll(); w.meta = s.meta;
+    UIStart.hide(); Walk.enter(w, s);
+  },
+};

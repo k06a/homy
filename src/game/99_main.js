@@ -34,7 +34,7 @@ const Game = {
 
 // запрет жестов страницы (зум/скролл) на iPad
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
-document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.opts')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.opts,input')) e.preventDefault(); }, { passive: false });
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -45,6 +45,6 @@ function frame() {
   if (typeof Render !== 'undefined') Render.frame(t / 1000, dt);
   requestAnimationFrame(frame);
 }
-window.G = { Game, Lib, P, Picker, Render };
+window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs };
 Game.toStart();
 requestAnimationFrame(frame);
