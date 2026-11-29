@@ -23,7 +23,7 @@ const OPTS = [
   { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
   multi('extras', '➕', tr('В доме', 'Extras'), EXTRAS),
   { h: tr('🌳 Участок', '🌳 Lot') },
-  { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => LI ? v : v / 100 },
+  { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => tr('{0}', '{1}', v / 100, v) },   // Russian counts lots in hundreds of square metres
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
   { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
   multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
@@ -63,7 +63,7 @@ const UIStart = {
     if (!this.root) {
       this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
         <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button></div><div class="cutbar"></div></div><div class="card px">
-        <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
+        <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button>${I18N.select()}</div>
         <div class="sub">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>
         <div class="seedrow"><span>🌱 ${tr('Сид мира', 'World seed')}</span><input class="seedin" type="text" inputmode="numeric" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn sm" data-act="seed">🎲</button></div>
         <div class="opts"></div>
@@ -143,7 +143,7 @@ const UIStart = {
     const sc = siteScene(PP.site), ss = siteSet(PP.site), more = [];
     if (ss.town) more.push(tr('улица с соседями', 'a street with neighbours')); if (ss.sea && ss.lake) more.push(tr('озеро сбоку', 'a lake at the side')); if (ss.river && (ss.sea || ss.lake)) more.push(ss.sea ? tr('река впадает в море', 'a river falls into the sea') : tr('река течёт через озеро', 'a river runs through the lake'));
     const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
-    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
+    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
     $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
   },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; }); },
@@ -173,14 +173,12 @@ const UIStart = {
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
       // switches: the names of what is on (emoji alone do not say enough)
-      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2].toLowerCase()).join(', ') || tr('нет', 'none');
-      nm = nm.trim();
-      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
+      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2]).join(', ') || tr('нет', 'none');
+      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small${o.names ? ' class="lc"' : ''}>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.lang) { if (b.dataset.lang !== LANG) setLang(b.dataset.lang); return; }
     const k = b.dataset.k, a = b.dataset.act, d = this.demo;
     if (k) {
       const o = OPTS.find(o => o.k === k);

@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      # fonts for the scripts of the 27 languages (pictures of the game in Arabic, Hindi, Japanese, Thai…)
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji
       - run: node tools/release.mjs
         env:
           GH_TOKEN: ${{ github.token }}

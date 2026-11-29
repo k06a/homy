@@ -378,7 +378,7 @@ const Town = {
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
     for (let n = Math.floor(R() * 3); n > 0; n--) { const out = c.crew.filter(o => o.seat > 0 && o.back == null && c.occ[o.seat] === o); if (out.length < 3) break; const o = R.pick(out); c.occ[o.seat] = null; c.crew.splice(c.crew.indexOf(o), 1); }
     for (let n = Math.floor(R() * 4); n > 0; n--) { const free = []; c.veh.seats.forEach((q, j) => { if (j && !c.occ[j]) free.push(j); }); if (free.length < 4) break; this.sit(c, R.pick(free), R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0); }
-    if (Walk.ride && Walk.ride.car === c) toast(tr('🚏 Остановка «' + this.stopName(st.name) + '»', '🚏 Stop: ' + this.stopName(st.name)), 2600);
+    if (Walk.ride && Walk.ride.car === c) toast(tr('🚏 Остановка «{0}»', '🚏 Stop: {0}', this.stopName(st.name)), 2600);
   },
   // ---- the people of a parked car on foot ----
   // The car stands at the kerb for st.t seconds, and where each of its people is follows from how long it has stood (route.wait): out of the door,

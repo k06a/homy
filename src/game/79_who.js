@@ -32,13 +32,13 @@ const Who = {
     const kin = hh.mem.filter(m => m !== ag).map(link).join(', '), fr = ag.fr.filter(f => f.hh !== hh).map(a => `<a data-who="${a.i}">${esc(a.full)}</a>`).join(', ');
     const hob = [...new Set(ag.hob)].map(id => FOLK_DO[id].e).join(' ');
     let k = -1; for (let i = 0; i < day.V.length; i++) if (day.V[i].dep <= h) k = i;
-    const rows = day.V.map((v, i) => `<div class="${i < k ? 'wp' : i === k ? 'wc' : ''}"><i>${Folk.hm(v.s)}</i>${esc(v.tx)}${v.hm ? '' : ' · ' + esc(Folk.plName(v.p))}</div>`).join('');
+    const rows = day.V.map((v, i) => `<div class="${i < k ? 'wp' : i === k ? 'wc' : ''}"><i>${Folk.hm(v.s)}</i>${esc(sexed(ag.sex, v.tx))}${v.hm ? '' : ' · ' + esc(Folk.plName(v.p))}</div>`).join('');
     e.innerHTML = `<div class="wh"><b>${ag.role === 'k' ? (ag.sex === 'f' ? '👧' : '👦') : ag.role === 'o' ? (ag.sex === 'f' ? '👵' : '👴') : ag.sex === 'f' ? '👩' : '👨'} ${esc(ag.full)}, ${ag.age}</b><button data-who="x">✕</button></div>
-      <div class="wj">${J.e0} ${esc(tr(J.t[0], J.t[1]))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) : '') : ''}</div>
-      <div class="wj">🏡 ${esc(P.s.name)}, ${tr('дом', 'house')} ${hh.no}${kin ? ' · ' + tr('семья: ', 'family: ') + kin : ''}${hh.dog ? ' · 🐕 ' + esc(hh.dog.name) : ''}</div>
+      <div class="wj">${J.e0} ${esc(sexed(ag.sex, J.t))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) : '') : ''}</div>
+      <div class="wj">🏡 ${esc(P.s.name)}, ${tr('дом {0}', 'house {0}', hh.no)}${kin ? ' · ' + tr('семья: ', 'family: ') + kin : ''}${hh.dog ? ' · 🐕 ' + esc(hh.dog.name) : ''}</div>
       ${fr ? `<div class="wj">🤝 ${fr}</div>` : ''}${hob || ag.bike ? `<div class="wj">${tr('Любит: ', 'Likes: ')}${hob}${ag.bike ? ' 🚲' : ''}</div>` : ''}
-      <div class="wn">${esc(Folk.say(P, ag))}</div>
-      <div class="wd">${tr(FOLK_DAYS[day.wd][0], FOLK_DAYS[day.wd][1])} · 🕗 ${Life.time()}</div><div class="wl">${rows}</div>
+      <div class="wn">${esc(sexed(ag.sex, Folk.say(P, ag)))}</div>
+      <div class="wd">${FOLK_DAYS[day.wd]} · 🕗 ${Life.time()}</div><div class="wl">${rows}</div>
       <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button>${this.on ? `<button data-who="t" class="${this.fast ? 'on' : ''}">⏩ ×8</button>` : ''}</div>`;
     const cur = e.querySelector('.wc'); if (cur) cur.parentNode.scrollTop = cur.offsetTop - cur.parentNode.offsetTop - 34;
   },
@@ -47,11 +47,11 @@ const Who = {
   drawN() {
     const a = this.ag, f = a.fam, e = this.el, ico = m => m.role === 'k' ? (m.sex === 'f' ? '👧' : '👦') : m.role === 'o' ? (m.sex === 'f' ? '👵' : '👴') : m.sex === 'f' ? '👩' : '👨';
     const rows = []; let last = a.say; for (const s of a.steps) { const t = typeof s.say === 'string' ? s.say : ''; if (t && t !== last) { rows.push(t); last = t; } }
-    const kin = f.mem.filter(m => m !== a).map(m => `<div><a data-who="${m.n}">${ico(m)} ${esc(m.name)}</a> ${esc(m.say || '')}</div>`).join('');
+    const kin = f.mem.filter(m => m !== a).map(m => `<div><a data-who="${m.n}">${ico(m)} ${esc(m.name)}</a> ${esc(sexed(m.sex, m.say || ''))}</div>`).join('');
     e.innerHTML = `<div class="wh"><b>${ico(a)} ${esc(a.name)} (${esc(f.sur)})</b><button data-who="x">✕</button></div>
       <div class="wj">🏡 ${tr('Соседи по вашей улице', 'Neighbours of your street')}${f.dog ? ' · 🐕 ' + esc(f.dog.name) : ''}</div>
-      <div class="wn">${esc(a.say || tr('дома', 'is at home'))}</div>
-      <div class="wd">🕗 ${Life.time()}${rows.length ? ' · ' + tr('дальше', 'next') : ''}</div>${rows.length ? `<div class="wl">${rows.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
+      <div class="wn">${esc(sexed(a.sex, a.say || tr('дома', 'is at home')))}</div>
+      <div class="wd">🕗 ${Life.time()}${rows.length ? ' · ' + tr('дальше', 'next') : ''}</div>${rows.length ? `<div class="wl">${rows.map(t => `<div>${esc(sexed(a.sex, t))}</div>`).join('')}</div>` : ''}
       ${kin ? `<div class="wd">${tr('Семья сейчас', 'The family now')}</div><div class="wl">${kin}</div>` : ''}
       <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button></div>`;
   },

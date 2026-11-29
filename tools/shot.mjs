@@ -1,5 +1,5 @@
 // Test run in headless Chrome: node tools/shot.mjs <step>...
-// steps: wait:ms (times SLOW, default 1) | shot:/path.png | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
+// steps: wait:ms (times SLOW, default 1) | shot:/path.png | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +49,10 @@ for (const s of steps) {
     await touch('touchStart', [[x1, y1, 0]]); await sleep(30); await touch('touchMove', [[xb, yb, 0]]); await sleep(ms / 2);
     await touch('touchStart', [[xb, yb, 0], [x2, y2, 1]]); await sleep(60); await touch('touchEnd', [[xb, yb, 0]]); await sleep(ms / 2);
     await touch('touchEnd', []); await sleep(60);
+  }
+  else if ((m = /^lang:([a-z]+)$/.exec(s))) { // a language without the network: the pack is read from i18n/ here (a file:// page cannot fetch it)
+    const l = m[1], d = l === 'en' || l === 'ru' ? null : JSON.parse((await import('node:fs')).readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'));
+    await page.evaluate((l, d) => { G.I18N.lang = l; G.I18N.pack = d; G.I18N.apply(); }, l, d); await sleep(300);
   }
   else if ((m = /^key:(\w+),(\d+)$/.exec(s))) { await page.keyboard.down(m[1]); await sleep(+m[2]); await page.keyboard.up(m[1]); }
   else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message); } }

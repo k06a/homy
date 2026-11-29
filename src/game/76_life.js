@@ -7,8 +7,8 @@
 // Between sessions everybody is kept by Ent (see the kinds at the end of Life): the clock, and for every person the place, the plan and how far it got.
 // Feed (at the end of the file) renders what one of the nearest neighbours sees and shows it on every screen in the world.
 const LIFE_R = 330;                         // a family appears when its house is this close (along the street)
-const LIFE_SUR = [['Ивановы', 'Smith'], ['Петровы', 'Brown'], ['Смирновы', 'Miller'], ['Кузнецовы', 'Wilson'], ['Соколовы', 'Taylor'], ['Поповы', 'Clark'], ['Лебедевы', 'Walker'], ['Козловы', 'Young'],
-  ['Новиковы', 'Hill'], ['Морозовы', 'Green'], ['Волковы', 'Baker'], ['Зайцевы', 'Cooper'], ['Павловы', 'Reed'], ['Беловы', 'Bell'], ['Орловы', 'Gray'], ['Громовы', 'Stone']];
+const LIFE_SUR = [tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'), tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'),
+  tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'), tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton')];
 const LIFE_GRAN = [tr('Бабушка Галя', 'Grandma Rose'), tr('Бабушка Зина', 'Grandma May'), tr('Бабушка Тоня', 'Grandma Ann')];
 const LIFE_DOGS = [tr('Шарик', 'Buddy'), tr('Бобик', 'Max'), tr('Рекс', 'Rex'), tr('Тузик', 'Charlie'), tr('Жучка', 'Bella'), tr('Бим', 'Daisy'), tr('Дружок', 'Rocky'), tr('Найда', 'Molly')];
 const LIFE_FUR = [['#c9a26e', '#8a6238'], ['#f1ece2', '#c9a26e'], ['#3a2a22', '#1b1b1f'], ['#8a5a36', '#f1ece2'], ['#9a9aa2', '#4a4a52'], ['#e6c48a', '#f1ece2']];
@@ -27,61 +27,61 @@ const LIFE_SPOT = {
 // w — how much they like it, d — how long it takes (game hours), arms/legs — the pose (see posed() below), jump — bouncing
 const LIFE_ACTS = [];
 (() => {
-  const A = (id, e, ru, en, o) => LIFE_ACTS.push(Object.assign({ id, say: e + ' ' + tr(ru, en), who: 'ako', h: [[8, 22]], w: 3, d: [.4, .9] }, o));
+  const A = (id, e, say, o) => LIFE_ACTS.push(Object.assign({ id, say: e + ' ' + say, who: 'ako', h: [[8, 22]], w: 3, d: [.4, .9] }, o));
   // the family table
-  A('breakfast', '🥣', 'завтракает', 'is having breakfast', { at: ['chair'], arms: 2, h: [[7, 9.2]], w: 60, d: [.4, .6] });
-  A('lunch', '🍲', 'обедает', 'is having lunch', { at: ['chair'], arms: 2, h: [[12.5, 14]], w: 60, d: [.4, .6] });
-  A('dinner', '🍝', 'ужинает', 'is having dinner', { at: ['chair'], arms: 2, h: [[18.5, 20]], w: 60, d: [.5, .7] });
-  A('tea', '🫖', 'пьёт чай на кухне', 'is having tea in the kitchen', { at: ['chair'], arms: 2, who: 'ao', w: 3 });
+  A('breakfast', '🥣', tr('завтракает', 'is having breakfast'), { at: ['chair'], arms: 2, h: [[7, 9.2]], w: 60, d: [.4, .6] });
+  A('lunch', '🍲', tr('обедает', 'is having lunch'), { at: ['chair'], arms: 2, h: [[12.5, 14]], w: 60, d: [.4, .6] });
+  A('dinner', '🍝', tr('ужинает', 'is having dinner'), { at: ['chair'], arms: 2, h: [[18.5, 20]], w: 60, d: [.5, .7] });
+  A('tea', '🫖', tr('пьёт чай на кухне', 'is having tea in the kitchen'), { at: ['chair'], arms: 2, who: 'ao', w: 3 });
   // the kitchen and the chores
-  A('cook', '🍳', 'готовит еду', 'is cooking', { at: ['stove'], arms: 1, who: 'ao', h: [[6.8, 8], [11.6, 12.6], [17.6, 18.6]], w: 45, d: [.4, .6] });
-  A('dishes', '🧽', 'моет посуду', 'is washing the dishes', { at: ['sink'], arms: 1, h: [[8.6, 10], [13.6, 15], [19.6, 21]], w: 14, d: [.25, .4] });
-  A('fridge', '🧊', 'ищет вкусненькое в холодильнике', 'is looking for a snack in the fridge', { at: ['fridge'], arms: 4, w: 2, d: [.1, .15] });
-  A('laundry', '👕', 'загружает стирку', 'is doing the laundry', { at: ['wash'], arms: 1, who: 'ao', w: 3, d: [.2, .3] });
-  A('plants', '🪴', 'поливает цветы в горшках', 'is watering the house plants', { at: ['plant'], arms: 4, w: 3, d: [.12, .25] });
-  A('sweep', '🧹', 'подметает пол', 'is sweeping the floor', { at: 'roam', arms: 1, who: 'ao', w: 3, d: [.4, .7] });
-  A('vacuum', '🌀', 'пылесосит', 'is vacuuming', { at: 'roam', arms: 4, who: 'a', w: 2, d: [.4, .6] });
-  A('dust', '🪶', 'вытирает пыль', 'is dusting', { at: 'roam', arms: 3, who: 'ao', w: 2, d: [.3, .5] });
+  A('cook', '🍳', tr('готовит еду', 'is cooking'), { at: ['stove'], arms: 1, who: 'ao', h: [[6.8, 8], [11.6, 12.6], [17.6, 18.6]], w: 45, d: [.4, .6] });
+  A('dishes', '🧽', tr('моет посуду', 'is washing the dishes'), { at: ['sink'], arms: 1, h: [[8.6, 10], [13.6, 15], [19.6, 21]], w: 14, d: [.25, .4] });
+  A('fridge', '🧊', tr('ищет вкусненькое в холодильнике', 'is looking for a snack in the fridge'), { at: ['fridge'], arms: 4, w: 2, d: [.1, .15] });
+  A('laundry', '👕', tr('загружает стирку', 'is doing the laundry'), { at: ['wash'], arms: 1, who: 'ao', w: 3, d: [.2, .3] });
+  A('plants', '🪴', tr('поливает цветы в горшках', 'is watering the house plants'), { at: ['plant'], arms: 4, w: 3, d: [.12, .25] });
+  A('sweep', '🧹', tr('подметает пол', 'is sweeping the floor'), { at: 'roam', arms: 1, who: 'ao', w: 3, d: [.4, .7] });
+  A('vacuum', '🌀', tr('пылесосит', 'is vacuuming'), { at: 'roam', arms: 4, who: 'a', w: 2, d: [.4, .6] });
+  A('dust', '🪶', tr('вытирает пыль', 'is dusting'), { at: 'roam', arms: 3, who: 'ao', w: 2, d: [.3, .5] });
   // rest
-  A('tv', '📺', 'смотрит телевизор', 'is watching TV', { at: ['sofa', 'arm'], h: [[9, 23.5]], w: 6, eve: 12, d: [.7, 1.5] });
-  A('cartoons', '📺', 'смотрит мультики', 'is watching cartoons', { at: ['sofa', 'arm'], who: 'k', h: [[8, 12], [15, 21]], w: 8, d: [.5, 1] });
-  A('read', '📖', 'читает книжку', 'is reading a book', { at: ['arm', 'sofa'], arms: 4, w: 4 });
-  A('paper', '📰', 'читает газету', 'is reading the paper', { at: ['arm', 'sofa'], arms: 4, who: 'o', w: 7 });
-  A('books', '📚', 'выбирает книгу на полке', 'is choosing a book', { at: ['books'], arms: 3, w: 2, d: [.1, .2] });
-  A('piano', '🎹', 'играет на пианино', 'is playing the piano', { at: ['piano'], arms: 1, w: 4, d: [.3, .6] });
-  A('pc', '💻', 'сидит за компьютером', 'is at the computer', { at: ['desk'], arms: 1, who: 'ak', w: 4 });
-  A('homework', '✏️', 'делает уроки', 'is doing homework', { at: ['desk'], arms: 1, who: 'k', h: [[15, 19]], w: 9, d: [.4, .7] });
-  A('arcade', '🕹️', 'играет на игровом автомате', 'is playing the arcade machine', { at: ['arcade'], arms: 1, who: 'ak', w: 5, d: [.3, .6] });
-  A('treadmill', '🏃', 'бегает на дорожке', 'is running on the treadmill', { at: ['run'], who: 'a', w: 3, d: [.3, .5] });
-  A('bike', '🚴', 'крутит велотренажёр', 'is on the exercise bike', { at: ['bike'], legs: 2, arms: 4, who: 'ao', w: 3, d: [.3, .5] });
-  A('toys', '🧸', 'играет с игрушками', 'is playing with toys', { at: ['toys'], arms: 1, who: 'k', w: 9 });
-  A('fish', '🐠', 'любуется рыбками', 'is watching the fish', { at: ['fish'], w: 3, d: [.15, .3] });
-  A('chess', '♟️', 'играет в шахматы', 'is playing chess', { at: ['chess'], arms: 4, who: 'ao', w: 3 });
-  A('fire', '🔥', 'греется у камина', 'is warming up by the fire', { at: ['fire'], who: 'ao', h: [[17, 23]], w: 3, d: [.2, .4] });
-  A('mirror', '🪞', 'крутится перед зеркалом', 'is checking the mirror', { at: ['mirror'], arms: 3, who: 'ak', w: 1, d: [.1, .2] });
-  A('nap', '😴', 'дремлет после обеда', 'is taking a nap', { at: ['bed'], who: 'ko', h: [[13.5, 16]], w: 6, d: [.6, 1.2] });
+  A('tv', '📺', tr('смотрит телевизор', 'is watching TV'), { at: ['sofa', 'arm'], h: [[9, 23.5]], w: 6, eve: 12, d: [.7, 1.5] });
+  A('cartoons', '📺', tr('смотрит мультики', 'is watching cartoons'), { at: ['sofa', 'arm'], who: 'k', h: [[8, 12], [15, 21]], w: 8, d: [.5, 1] });
+  A('read', '📖', tr('читает книжку', 'is reading a book'), { at: ['arm', 'sofa'], arms: 4, w: 4 });
+  A('paper', '📰', tr('читает газету', 'is reading the paper'), { at: ['arm', 'sofa'], arms: 4, who: 'o', w: 7 });
+  A('books', '📚', tr('выбирает книгу на полке', 'is choosing a book'), { at: ['books'], arms: 3, w: 2, d: [.1, .2] });
+  A('piano', '🎹', tr('играет на пианино', 'is playing the piano'), { at: ['piano'], arms: 1, w: 4, d: [.3, .6] });
+  A('pc', '💻', tr('сидит за компьютером', 'is at the computer'), { at: ['desk'], arms: 1, who: 'ak', w: 4 });
+  A('homework', '✏️', tr('делает уроки', 'is doing homework'), { at: ['desk'], arms: 1, who: 'k', h: [[15, 19]], w: 9, d: [.4, .7] });
+  A('arcade', '🕹️', tr('играет на игровом автомате', 'is playing the arcade machine'), { at: ['arcade'], arms: 1, who: 'ak', w: 5, d: [.3, .6] });
+  A('treadmill', '🏃', tr('бегает на дорожке', 'is running on the treadmill'), { at: ['run'], who: 'a', w: 3, d: [.3, .5] });
+  A('bike', '🚴', tr('крутит велотренажёр', 'is on the exercise bike'), { at: ['bike'], legs: 2, arms: 4, who: 'ao', w: 3, d: [.3, .5] });
+  A('toys', '🧸', tr('играет с игрушками', 'is playing with toys'), { at: ['toys'], arms: 1, who: 'k', w: 9 });
+  A('fish', '🐠', tr('любуется рыбками', 'is watching the fish'), { at: ['fish'], w: 3, d: [.15, .3] });
+  A('chess', '♟️', tr('играет в шахматы', 'is playing chess'), { at: ['chess'], arms: 4, who: 'ao', w: 3 });
+  A('fire', '🔥', tr('греется у камина', 'is warming up by the fire'), { at: ['fire'], who: 'ao', h: [[17, 23]], w: 3, d: [.2, .4] });
+  A('mirror', '🪞', tr('крутится перед зеркалом', 'is checking the mirror'), { at: ['mirror'], arms: 3, who: 'ak', w: 1, d: [.1, .2] });
+  A('nap', '😴', tr('дремлет после обеда', 'is taking a nap'), { at: ['bed'], who: 'ko', h: [[13.5, 16]], w: 6, d: [.6, 1.2] });
   // the yard
-  A('garden', '🌷', 'поливает клумбу', 'is watering the flower bed', { at: ['flowers'], arms: 4, who: 'ao', h: [[8, 20]], w: 5, d: [.2, .4] });
-  A('weeds', '🌱', 'возится в саду', 'is pottering in the garden', { at: 'yard', arms: 1, who: 'ao', h: [[8, 20]], w: 4, d: [.4, .7] });
-  A('bbq', '🍖', 'жарит шашлыки', 'is grilling', { at: ['bbq'], arms: 1, who: 'a', h: [[12, 20]], w: 6, d: [.4, .7] });
-  A('gtea', '☕', 'пьёт чай в саду', 'is having tea in the garden', { at: ['gseat'], arms: 2, h: [[9, 20]], w: 5 });
-  A('swing', '🎠', 'качается на качелях', 'is on the swing', { at: ['swing'], who: 'k', h: [[8, 20.5]], w: 9, jump: .5, d: [.3, .6] });
-  A('tramp', '🤸', 'прыгает на батуте', 'is jumping on the trampoline', { at: ['tramp'], arms: 5, who: 'k', h: [[8, 20.5]], w: 9, jump: 2.4, d: [.3, .5] });
-  A('sand', '🏖️', 'лепит куличики', 'is making sand pies', { at: ['sand'], arms: 1, who: 'k', h: [[8, 20.5]], w: 7 });
-  A('sun', '😎', 'загорает', 'is sunbathing', { at: ['lounge'], who: 'ao', h: [[11, 17]], w: 4 });
-  A('mail', '📬', 'проверяет почту', 'is checking the mail', { at: ['mail'], arms: 3, who: 'ao', h: [[8, 12]], w: 3, d: [.08, .12] });
-  A('tag', '🏃', 'играет в догонялки', 'is playing tag', { at: 'yard', who: 'k', h: [[8, 20.5]], w: 6, sp: 9, d: [.3, .5] });
-  A('dogplay', '🎾', 'играет с собакой', 'is playing with the dog', { at: 'yard', arms: 3, who: 'ak', h: [[8, 21]], w: 5, dog: 1, sp: 6, d: [.3, .5] });
-  A('picnic', '🧺', 'устраивает пикник', 'is having a picnic', { at: 'picnic', arms: 2, who: 'a', h: [[11, 17.5]], w: 5, d: [.8, 1.3] });
+  A('garden', '🌷', tr('поливает клумбу', 'is watering the flower bed'), { at: ['flowers'], arms: 4, who: 'ao', h: [[8, 20]], w: 5, d: [.2, .4] });
+  A('weeds', '🌱', tr('возится в саду', 'is pottering in the garden'), { at: 'yard', arms: 1, who: 'ao', h: [[8, 20]], w: 4, d: [.4, .7] });
+  A('bbq', '🍖', tr('жарит шашлыки', 'is grilling'), { at: ['bbq'], arms: 1, who: 'a', h: [[12, 20]], w: 6, d: [.4, .7] });
+  A('gtea', '☕', tr('пьёт чай в саду', 'is having tea in the garden'), { at: ['gseat'], arms: 2, h: [[9, 20]], w: 5 });
+  A('swing', '🎠', tr('качается на качелях', 'is on the swing'), { at: ['swing'], who: 'k', h: [[8, 20.5]], w: 9, jump: .5, d: [.3, .6] });
+  A('tramp', '🤸', tr('прыгает на батуте', 'is jumping on the trampoline'), { at: ['tramp'], arms: 5, who: 'k', h: [[8, 20.5]], w: 9, jump: 2.4, d: [.3, .5] });
+  A('sand', '🏖️', tr('лепит куличики', 'is making sand pies'), { at: ['sand'], arms: 1, who: 'k', h: [[8, 20.5]], w: 7 });
+  A('sun', '😎', tr('загорает', 'is sunbathing'), { at: ['lounge'], who: 'ao', h: [[11, 17]], w: 4 });
+  A('mail', '📬', tr('проверяет почту', 'is checking the mail'), { at: ['mail'], arms: 3, who: 'ao', h: [[8, 12]], w: 3, d: [.08, .12] });
+  A('tag', '🏃', tr('играет в догонялки', 'is playing tag'), { at: 'yard', who: 'k', h: [[8, 20.5]], w: 6, sp: 9, d: [.3, .5] });
+  A('dogplay', '🎾', tr('играет с собакой', 'is playing with the dog'), { at: 'yard', arms: 3, who: 'ak', h: [[8, 21]], w: 5, dog: 1, sp: 6, d: [.3, .5] });
+  A('picnic', '🧺', tr('устраивает пикник', 'is having a picnic'), { at: 'picnic', arms: 2, who: 'a', h: [[11, 17.5]], w: 5, d: [.8, 1.3] });
   // the street
-  A('shop', '🛒', 'идёт в магазин', 'is going shopping', { at: 'shop', who: 'ao', h: [[9, 20]], w: 5, d: [.3, .5] });
-  A('visit', '🫖', 'пьёт чай в гостях', 'is having tea at the neighbours', { at: 'visit', seat: ['chair', 'sofa'], arms: 2, who: 'ao', h: [[10, 20.5]], w: 5, d: [.8, 1.3] });
-  A('visittv', '📺', 'смотрит телевизор в гостях', 'is watching TV at the neighbours', { at: 'visit', seat: ['sofa', 'arm'], h: [[15, 21.5]], w: 4, d: [.8, 1.4] });
-  A('you', '🏡', 'идёт к вам в гости', 'is coming to visit you', { at: 'you', h: [[10, 20]], w: 1.5 });
-  A('dogwalk', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', arms: 6, who: 'ak', h: [[7, 22.5]], w: 9, dog: 1 });
-  A('famwalk', '👨‍👩‍👧', 'гуляет всей семьёй', 'is out for a family walk', { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
-  A('jog', '🏃', 'бегает трусцой', 'is out jogging', { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
-  A('stroll', '🌳', 'гуляет, погода чудесная', 'is out for a stroll', { at: 'walk', h: [[8, 21]], w: 3 });
+  A('shop', '🛒', tr('идёт в магазин', 'is going shopping'), { at: 'shop', who: 'ao', h: [[9, 20]], w: 5, d: [.3, .5] });
+  A('visit', '🫖', tr('пьёт чай в гостях', 'is having tea at the neighbours'), { at: 'visit', seat: ['chair', 'sofa'], arms: 2, who: 'ao', h: [[10, 20.5]], w: 5, d: [.8, 1.3] });
+  A('visittv', '📺', tr('смотрит телевизор в гостях', 'is watching TV at the neighbours'), { at: 'visit', seat: ['sofa', 'arm'], h: [[15, 21.5]], w: 4, d: [.8, 1.4] });
+  A('you', '🏡', tr('идёт к вам в гости', 'is coming to visit you'), { at: 'you', h: [[10, 20]], w: 1.5 });
+  A('dogwalk', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', arms: 6, who: 'ak', h: [[7, 22.5]], w: 9, dog: 1 });
+  A('famwalk', '👨‍👩‍👧', tr('гуляет всей семьёй', 'is out for a family walk'), { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
+  A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
+  A('stroll', '🌳', tr('гуляет, погода чудесная', 'is out for a stroll'), { at: 'walk', h: [[8, 21]], w: 3 });
 })();
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
@@ -121,7 +121,7 @@ const Life = {
   // ---- a family: follows from the world seed and the number of the lot ----
   makeFam(s) {
     const w = this.w, R = RNG((hash2(s.i, 77, w.seed + 900) * 4294967296) >>> 0), C = TOWN_COL, b = s.box, sur = R.pick(LIFE_SUR);
-    const f = { i: s.i, s, R, sur: tr(sur[0], sur[1]), at: tr('у ' + sur[0].slice(0, -1) + 'х', 'at the ' + sur[1] + 's’'), door: s.door, gate: [s.door.x, TOWN_SW], entry: [s.door.x, b.z0 + 4.5], box: b,
+    const f = { i: s.i, s, R, sur, at: tr('у {0}х', 'at the {0}s’', sur), door: s.door, gate: [s.door.x, TOWN_SW], entry: [s.door.x, b.z0 + 4.5], box: b,
       gx: s.x0, gz: -6, gw: s.sx, gd: b.z1 + 26 + 6, hh: null, ok: null, row: 0, ready: false, spots: [], mem: [], dog: null, pic: null, y0: 0 };
     const adults = R.chance(.82) ? 2 : 1, kids = adults === 2 ? R.pick([0, 1, 1, 2, 2, 3]) : R.pick([0, 0, 1]), old = R.chance(.3) ? 1 : 0, used = {};
     const name = list => { let n; for (let t = 0; t < 9 && (!n || used[n]); t++) n = R.pick(list); used[n] = 1; return n; };
@@ -342,16 +342,16 @@ const Life = {
   // a visit: the guest sits down at the neighbours' table (or on their sofa), the hosts who are free join
   planVisit(a, x, d) {
     const R = a.rng, hs = this.hosts(a, x.seat), nr = this.near && this.lotAt(this.near[0], this.near[1]), h0 = R.pick(hs), host = nr && hs.indexOf(nr) >= 0 ? nr : h0, sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
-    const here = (tv ? '📺 ' + tr('смотрит телевизор ', 'is watching TV ') : '🫖 ' + tr('пьёт чай ', 'is having tea ')) + host.at, with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
+    const here = (tv ? '📺 ' + tr('смотрит телевизор {0}', 'is watching TV {0}', host.at) : '🫖 ' + tr('пьёт чай {0}', 'is having tea {0}', host.at)), with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
     this.take(a, sq);
     const arrive = () => { for (const m of host.mem) if (this.home(m) && this.idle(m) && !this.asleep(m) && m.rng.chance(.8)) { const q = this.seat(host, kinds, m.rng); if (!q) break; this.set(m, []); this.take(m, q); m.steps = [this.go(m, host, q[1].ax, q[1].az, with_, { soft: true }), { t: 'do', x, sq: q, say: with_, until: this.T + d }]; } };
-    a.steps.push(this.go(a, host, sq[1].ax, sq[1].az, tv ? '📺 ' + tr('идёт смотреть телевизор к ' + host.sur.slice(0, -1) + 'м', 'is off to watch TV ' + host.at) : '🫖 ' + tr('идёт на чай к ' + host.sur.slice(0, -1) + 'м', 'is off for tea ' + host.at)), { t: 'fn', fn: arrive }, { t: 'do', x, sq, say: here, d },
+    a.steps.push(this.go(a, host, sq[1].ax, sq[1].az, tv ? '📺 ' + tr('идёт смотреть телевизор к {0}м', 'is off to watch TV at the {0}s’', host.sur) : '🫖 ' + tr('идёт на чай к {0}м', 'is off for tea at the {0}s’', host.sur)), { t: 'fn', fn: arrive }, { t: 'do', x, sq, say: here, d },
       this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('возвращается из гостей', 'is coming back from the visit')));
   },
   planYou(a, x) {
     const m = this.w.meta, dx = m.spawn.x, dz = m.oz - 1.5;
     a.steps.push({ t: 'go', pts: () => { const p = this.route(a, null, dx, TOWN_SW + a.off); p.push([dx, dz, 0]); return p; }, say: x.say },
-      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi'); toast('🔔 ' + tr('Динь-дон! К вам в гости: ', 'Ding-dong! A visitor: ') + a.name + ' (' + a.fam.sur + ')', 3200); } } },
+      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi'); toast('🔔 ' + tr('Динь-дон! К вам в гости: {0}', 'Ding-dong! A visitor: {0}', a.name + ' (' + a.fam.sur + ')'), 3200); } } },
       { t: 'wait', s: 7, arms: 3, say: '🔔 ' + tr('звонит в вашу дверь', 'is ringing your doorbell') }, this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('идёт домой', 'is going home')));
   },
   // a picnic in the yard: a checked blanket with a kettle and fruit, the family sits around it
@@ -501,7 +501,7 @@ const Life = {
     for (let i = 0; i < v.length; i++) { const a = v[i], s = a.steps[0]; if (a.chatT > 0 || !s || s.t !== 'go' || !s.on || Math.abs(a.z - TOWN_SW) > 3) continue;
       for (let j = i + 1; j < v.length; j++) { const b = v[j], t = b.steps[0]; if (b.chatT > 0 || b.fam === a.fam || !t || t.t !== 'go' || !t.on || Math.abs(b.z - TOWN_SW) > 3 || Math.hypot(a.x - b.x, a.z - b.z) > 3.2) continue;
         a.chatT = b.chatT = 50; if (!a.rng.chance(.5)) continue;
-        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', ex: 1, s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
+        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', ex: 1, s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: {0}', 'is having a chat with {0}', o.name + ' (' + o.fam.sur + ')') }); }
         break; }
     }
   },

@@ -55,7 +55,7 @@ const Fire = {
     if (!best) { toast(tr('📞 Пожарных поблизости нет: огонь догорит сам', '📞 No fire brigade around: the fire will burn out by itself'), 2600); return false; }
     const st = best.plan && best.plan.shops.find(q => q.kind === 'fire'), fx = st ? st.x : best.x, fz = st ? st.z : best.z, drive = clamp(Math.hypot(fx - f.x, fz - f.z) / FIRE.drive, 8, 40);
     f.c0 = f.a; f.cA = f.a + 3 + drive; f.fx = fx; f.fz = fz; f.o = Math.min(f.o, f.cA + FIRE.work); f.from = best.name; f.who = who && who.name || f.who || '';
-    toast('📞 ' + (f.who ? f.who + ': ' : '') + tr('«Пожар! Вызываю пожарных». 🚒 Расчёт из ', '“Fire! Calling the fire brigade”. 🚒 The crew from ') + best.name + tr(' будет через ', ' arrives in ') + Math.round(f.cA - f.a) + tr(' с', ' s'), 4200);
+    toast('📞 ' + (f.who ? f.who + ': ' : '') + tr('«Пожар! Вызываю пожарных». 🚒 Расчёт из {0} будет через {1} с', '“Fire! Calling the fire brigade”. 🚒 The crew from {0} arrives in {1} s', best.name, Math.round(f.cA - f.a)), 4200);
     return true;
   },
   // the call of this fire in the shape the vehicles understand (Town.dispatch): ages turned into the hours of the world clock

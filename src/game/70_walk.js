@@ -128,7 +128,7 @@ const Build = {
     const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
     if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
-    if (g.it.meta.animal && Walk.w.inf && !g.moving) { const d = g.inst.d; Fauna.adopt(g.it, g.inst.x + d[0] / 2, g.inst.y, g.inst.z + d[2] / 2, [0, -Math.PI / 2, Math.PI, Math.PI / 2][g.inst.r], g.slots); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); return toast((g.it.meta.emoji || '🐾') + ' ' + g.it.name + tr(' теперь живёт здесь', ' lives here now')); }
+    if (g.it.meta.animal && Walk.w.inf && !g.moving) { const d = g.inst.d; Fauna.adopt(g.it, g.inst.x + d[0] / 2, g.inst.y, g.inst.z + d[2] / 2, [0, -Math.PI / 2, Math.PI, Math.PI / 2][g.inst.r], g.slots); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); return toast(tr('{0} теперь живёт здесь', '{0} lives here now', (g.it.meta.emoji || '🐾') + ' ' + g.it.name)); }
     const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
@@ -344,7 +344,6 @@ const Walk = {
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
-      case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { if (this.ride) Drive.exit(true); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-help': this.helpOn = !this.helpOn; this.menu(1); break;
@@ -391,9 +390,9 @@ const Walk = {
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
-      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
+      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small><span></span><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
-      (this.helpOn ? `<div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8<br>🪽 fly · 🌙 night · ↩️ undo')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена', '🪽 fly · 🌙 night · ↩️ undo')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
   toggleMode(m) {
@@ -433,7 +432,7 @@ const Walk = {
     } else if (B.mode !== 'look' && B.area && B.reg) {
       const bx = B.regBox(); a.className = 'col';
       a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">${tr('🔼 выше', '🔼 taller')}</button><button class="btn" data-act="r-d">${tr('🔽 ниже', '🔽 shorter')}</button></div>
-        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Paint') }[B.mode]}</button></div>`;
+        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Repaint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
       a.innerHTML = Drive.btn() + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
@@ -447,11 +446,11 @@ const Walk = {
       const T = this.w.T; T.at(p.x, p.z);
       const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? this.w.slot(si) : null;
       txt = Settle.label(T, p.x, p.z) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
-      txt += ' · ' + Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5) + tr(' м от дома', ' m from home');
+      txt += ' · ' + tr('{0} м от дома', '{0} m from home', Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5));
     } else if (m.rooms) {
       const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
       txt = tr('🌳 Сад', '🌳 Garden');
-      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? tr(' · ' + (f + 1) + ' эт.', ' · floor ' + (f + 1)) : ''); break; }
+      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? ' · ' + tr('{0} эт.', 'floor {0}', f + 1) : ''); break; }
     }
     if (h.textContent !== txt) h.textContent = txt;
   },

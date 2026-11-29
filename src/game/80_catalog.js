@@ -131,7 +131,7 @@ const Catalog = {
     if (ds.slot != null) { d.slot = +ds.slot; return this.renderDetail(); }
     if (ds.col) return this.setColor(ds.col);
     if (ds.mat != null) { d.slots[d.slot][1] = +ds.mat; this.apply(); return this.renderDetail(); }
-    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «', '⭐ Added to “') + Favs.lists[+ds.favto].n + tr('»', '”') : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
+    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «{0}»', '⭐ Added to “{0}”', Favs.lists[+ds.favto].n) : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
     switch (ds.act) {
       case 'close': this.close(); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
@@ -141,8 +141,8 @@ const Catalog = {
       case 'fav':
         if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? tr('⭐ В избранном (с цветами)', '⭐ Saved to favorites (with colors)') : tr('Убрано из избранного', 'Removed from favorites')); } else this.favPick = !this.favPick;
         this.renderDetail(); break;
-      case 'newlist': { const n = prompt(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)'), tr('🏠 Мой список', '🏠 My list')); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
-      case 'dellist': if (this.favList > 0 && confirm(tr('Удалить список «', 'Delete the list “') + Favs.lists[this.favList].n + tr('»?', '”?'))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
+      case 'newlist': { const n = prompt(loc(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)')), loc(tr('🏠 Мой список', '🏠 My list'))); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
+      case 'dellist': if (this.favList > 0 && confirm(loc(tr('Удалить список «{0}»?', 'Delete the list “{0}”?', Favs.lists[this.favList].n)))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
     }
   },
   // 3D preview of the selected item in the panel's "window"

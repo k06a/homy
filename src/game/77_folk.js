@@ -17,23 +17,23 @@
 const FOLK_R = 230;       // bodies appear within this many cells of the player
 const FOLK_SP = 165;      // walking speed, cells per game hour (about 6.5 cells a second by day)
 const FOLK_CAP = [50, 130, 260];   // people in a village, a town, a city
-const FOLK_DAYS = [['понедельник', 'Monday'], ['вторник', 'Tuesday'], ['среда', 'Wednesday'], ['четверг', 'Thursday'], ['пятница', 'Friday'], ['суббота', 'Saturday'], ['воскресенье', 'Sunday']];
-// names: 'ru|en' (a settlement has up to 260 people, so the pools are wider than the ones of the home street); grandparents are called Grandpa / Grandma + a name
-const FOLK_NM = (() => { const L = s => s.split(',').map(p => p.split('|')[LI] || p.split('|')[0]); return {
-  m: L('Миша|Mike,Петя|Pete,Ваня|John,Саша|Alex,Дима|Dan,Костя|Ken,Гоша|George,Лёва|Leo,Андрей|Andrew,Серёжа|Sam,Паша|Paul,Юра|Yuri,Олег|Oliver,Игорь|Greg,Витя|Victor,Женя|Gene,Рома|Roman,Антон|Anton,Никита|Nick,Глеб|Glen,Тимур|Tim,Артём|Arthur,Боря|Boris,Кирилл|Cyril'),
-  f: L('Аня|Anna,Маша|Mary,Катя|Kate,Оля|Olivia,Лена|Helen,Соня|Sophie,Нина|Nina,Вера|Vera,Таня|Tanya,Ира|Irene,Света|Lana,Наташа|Natalie,Юля|Julia,Даша|Daria,Настя|Stacy,Ксюша|Xenia,Полина|Pauline,Алёна|Alina,Рита|Rita,Варя|Barbara,Женя|Jane,Люба|Luba,Зоя|Zoe,Майя|Maya'),
-  km: L('Тёма|Tommy,Федя|Freddy,Гриша|Gus,Ваня|Johnny,Сева|Seb,Марк|Mark,Лёша|Alex,Тима|Timmy,Стёпа|Steve,Даня|Danny,Матвей|Matt,Яша|Jake'),
-  kf: L('Лиза|Lizzy,Ася|Amy,Мила|Milly,Варя|Betty,Уля|Julie,Тася|Tessa,Соня|Sophie,Ника|Nikki,Ева|Eve,Алиса|Alice,Маруся|Molly,Кира|Kira'),
-  om: L('Ваня|Joe,Коля|Nick,Петя|Pete,Боря|Bob,Гена|Gene,Лёня|Leo,Фёдор|Ted,Миша|Mike,Семён|Sam,Толя|Tony'), of: L('Галя|Rose,Зина|May,Тоня|Ann,Люба|Liz,Валя|Val,Нюра|Nora,Клава|Clara,Шура|Sue,Рая|Ruth,Тамара|Tamara'),
-  sur: 'Ивановы|Smith,Петровы|Brown,Смирновы|Miller,Кузнецовы|Wilson,Соколовы|Taylor,Поповы|Clark,Лебедевы|Walker,Козловы|Young,Новиковы|Hill,Морозовы|Green,Волковы|Baker,Зайцевы|Cooper,Павловы|Reed,Беловы|Bell,Орловы|Gray,Громовы|Stone,Фёдоровы|Ford,Егоровы|Adams,Никитины|Nelson,Макаровы|Mason,Захаровы|Shaw,Борисовы|Burns,Яковлевы|Lane,Романовы|Ross,Воробьёвы|Sparrow,Жуковы|Beetle,Медведевы|Barnes,Тихоновы|Quill,Крыловы|Wing,Назаровы|Nash,Виноградовы|Vine,Комаровы|Marsh'.split(',').map(p => p.split('|')) }; })();
+const FOLK_DAYS = [tr('понедельник', 'Monday'), tr('вторник', 'Tuesday'), tr('среда', 'Wednesday'), tr('четверг', 'Thursday'), tr('пятница', 'Friday'), tr('суббота', 'Saturday'), tr('воскресенье', 'Sunday')];
+// names (a settlement has up to 260 people, so the pools are wider than the ones of the home street); grandparents are called Grandpa / Grandma + a name
+const FOLK_NM = {
+  m: [tr('Миша', 'Mike'), tr('Петя', 'Pete'), tr('Ваня', 'John'), tr('Саша', 'Alex'), tr('Дима', 'Dan'), tr('Костя', 'Ken'), tr('Гоша', 'George'), tr('Лёва', 'Leo'), tr('Андрей', 'Andrew'), tr('Серёжа', 'Sam'), tr('Паша', 'Paul'), tr('Юра', 'Yuri'), tr('Олег', 'Oliver'), tr('Игорь', 'Greg'), tr('Витя', 'Victor'), tr('Женя', 'Gene'), tr('Рома', 'Roman'), tr('Антон', 'Anton'), tr('Никита', 'Nick'), tr('Глеб', 'Glen'), tr('Тимур', 'Tim'), tr('Артём', 'Arthur'), tr('Боря', 'Boris'), tr('Кирилл', 'Cyril')],
+  f: [tr('Аня', 'Anna'), tr('Маша', 'Mary'), tr('Катя', 'Kate'), tr('Оля', 'Olivia'), tr('Лена', 'Helen'), tr('Соня', 'Sophie'), tr('Нина', 'Nina'), tr('Вера', 'Vera'), tr('Таня', 'Tanya'), tr('Ира', 'Irene'), tr('Света', 'Lana'), tr('Наташа', 'Natalie'), tr('Юля', 'Julia'), tr('Даша', 'Daria'), tr('Настя', 'Stacy'), tr('Ксюша', 'Xenia'), tr('Полина', 'Pauline'), tr('Алёна', 'Alina'), tr('Рита', 'Rita'), tr('Варя', 'Barbara'), tr('Женя', 'Jane'), tr('Люба', 'Luba'), tr('Зоя', 'Zoe'), tr('Майя', 'Maya')],
+  km: [tr('Тёма', 'Tommy'), tr('Федя', 'Freddy'), tr('Гриша', 'Gus'), tr('Ваня', 'Johnny'), tr('Сева', 'Seb'), tr('Марк', 'Mark'), tr('Лёша', 'Alex'), tr('Тима', 'Timmy'), tr('Стёпа', 'Steve'), tr('Даня', 'Danny'), tr('Матвей', 'Matt'), tr('Яша', 'Jake')],
+  kf: [tr('Лиза', 'Lizzy'), tr('Ася', 'Amy'), tr('Мила', 'Milly'), tr('Варя', 'Betty'), tr('Уля', 'Julie'), tr('Тася', 'Tessa'), tr('Соня', 'Sophie'), tr('Ника', 'Nikki'), tr('Ева', 'Eve'), tr('Алиса', 'Alice'), tr('Маруся', 'Molly'), tr('Кира', 'Kira')],
+  om: [tr('Ваня', 'Joe'), tr('Коля', 'Nick'), tr('Петя', 'Pete'), tr('Боря', 'Bob'), tr('Гена', 'Gene'), tr('Лёня', 'Leo'), tr('Фёдор', 'Ted'), tr('Миша', 'Mike'), tr('Семён', 'Sam'), tr('Толя', 'Tony')], of: [tr('Галя', 'Rose'), tr('Зина', 'May'), tr('Тоня', 'Ann'), tr('Люба', 'Liz'), tr('Валя', 'Val'), tr('Нюра', 'Nora'), tr('Клава', 'Clara'), tr('Шура', 'Sue'), tr('Рая', 'Ruth'), tr('Тамара', 'Tamara')],
+  sur: [tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'), tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'), tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'), tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton'), tr('Фёдоровы', 'Ford'), tr('Егоровы', 'Adams'), tr('Никитины', 'Nelson'), tr('Макаровы', 'Mason'), tr('Захаровы', 'Shaw'), tr('Борисовы', 'Burns'), tr('Яковлевы', 'Lane'), tr('Романовы', 'Ross'), tr('Воробьёвы', 'Sparks'), tr('Жуковы', 'Beetle'), tr('Медведевы', 'Barnes'), tr('Тихоновы', 'Quill'), tr('Крыловы', 'Wing'), tr('Назаровы', 'Nash'), tr('Виноградовы', 'Vine'), tr('Комаровы', 'Marsh')] };
 // households: [how common, who lives there (a — adult, k — kid, o — grandparent)]
 const FOLK_HH = [[2, 'a'], [3, 'aa'], [3, 'aak'], [3, 'aakk'], [.7, 'aakkk'], [1, 'ak'], [2, 'oo'], [1.5, 'o'], [1, 'aako']];
 const FOLK_KID = { toys: 1, ice: 1, bakery: 1, pets: 1, books: 1, pizza: 1, library: 1 };
 // jobs at venues: the title (a venue row may bring its own: VENUES[kind].j), how many work there at a time, the colour of the uniform
 const FOLK_JOB = {
-  market: ['Кассир', 'Cashier'], bakery: ['Пекарь', 'Baker'], butcher: ['Мясник', 'Butcher'], fish: ['Продавец рыбы', 'Fishmonger'], pharmacy: ['Аптекарь', 'Pharmacist'], cafe: ['Бариста', 'Barista'],
-  pizza: ['Пиццайоло', 'Pizza chef'], tavern: ['Трактирщик', 'Innkeeper'], barber: ['Парикмахер', 'Barber'], bank: ['Кассир банка', 'Bank teller'], post: ['Оператор почты', 'Postal clerk'], flowers: ['Флорист', 'Florist'],
-  school: ['Учитель', 'Teacher'], kinder: ['Воспитатель', 'Nursery teacher'], hospital: ['Врач', 'Doctor'], police: ['Полицейский', 'Police officer'], fire: ['Пожарный', 'Firefighter'], townhall: ['Служащий ратуши', 'Town clerk'], library: ['Библиотекарь', 'Librarian'],
+  market: tr('Кассир', 'Cashier'), bakery: tr('Пекарь', 'Baker'), butcher: tr('Мясник', 'Butcher'), fish: tr('Продавец рыбы', 'Fishmonger'), pharmacy: tr('Аптекарь', 'Pharmacist'), cafe: tr('Бариста', 'Barista'),
+  pizza: tr('Пиццайоло', 'Pizza chef'), tavern: tr('Трактирщик', 'Innkeeper'), barber: tr('Парикмахер', 'Barber'), bank: tr('Кассир банка', 'Bank teller'), post: tr('Оператор почты', 'Postal clerk'), flowers: tr('Флорист', 'Florist'),
+  school: tr('Учитель', 'Teacher'), kinder: tr('Воспитатель', 'Nursery teacher'), hospital: tr('Врач', 'Doctor'), police: tr('Полицейский', 'Police officer'), fire: tr('Пожарный', 'Firefighter'), townhall: tr('Служащий ратуши', 'Town clerk'), library: tr('Библиотекарь', 'Librarian'),
 };
 const FOLK_ST = { market: 3, hospital: 3, bank: 2, school: 2, police: 2, fire: 3 };
 const FOLK_UNI = { bakery: '#f4f1ea', butcher: '#f4f1ea', fish: '#f4f1ea', pharmacy: '#f4f1ea', hospital: '#f4f1ea', market: '#d8443c', cafe: '#2a2a30', pizza: '#f4f1ea', police: '#2f3f6a', fire: '#b8372c', post: '#3a5fa8' };
@@ -41,8 +41,8 @@ const FOLK_ALWAYS = { market: 1, hospital: 1, police: 1, fire: 1, tavern: 1, caf
 const FOLK_WEEK = { school: 1, kinder: 1, bank: 1, post: 1, townhall: 1, library: 1 };          // closed on Saturday and Sunday
 // trades that need no venue
 const FOLK_TRADE = {
-  farm: ['🌾', 'Фермер', 'Farmer'], home: ['💻', 'Работает из дома', 'Works from home'], park: ['🌳', 'Садовник парка', 'Park gardener'], sweep: ['🧹', 'Дворник', 'Street sweeper'],
-  mail: ['📮', 'Почтальон', 'Postman'], none: ['🏡', 'Ведёт хозяйство', 'Homemaker'], pupil: ['🎒', 'Школьник', 'Pupil'], kinder: ['🧸', 'Ходит в детский сад', 'Goes to nursery'], old: ['🧓', 'На пенсии', 'Retired'],
+  farm: ['🌾', tr('Фермер', 'Farmer')], home: ['💻', tr('Работает из дома', 'Works from home')], park: ['🌳', tr('Садовник парка', 'Park gardener')], sweep: ['🧹', tr('Дворник', 'Street sweeper')],
+  mail: ['📮', tr('Почтальон', 'Postman')], none: ['🏡', tr('Ведёт хозяйство', 'Homemaker')], pupil: ['🎒', tr('Школьник', 'Pupil')], kinder: ['🧸', tr('Ходит в детский сад', 'Goes to nursery')], old: ['🧓', tr('На пенсии', 'Retired')],
 };
 // The things people do besides work, one row per thing: e, n — how it reads; who — a: adults, k: kids, o: grandparents; per — once in so many days
 // (0: every day); h — the hours when it may start; d — how long (game hours); at — where: venue kinds, or 'seat', 'park', 'yard', 'centre', 'walk' (there and back);
@@ -51,30 +51,30 @@ const FOLK_TRADE = {
 // old, kid — how much likelier for grandparents and kids; hob — a hobby: only for those who have it (everybody has two)
 const FOLK_DO = {};
 (() => {
-  const A = (id, e, ru, en, o) => FOLK_DO[id] = Object.assign({ id, e, n: [ru, en], who: 'ako', per: 3, h: [9, 19], d: [.3, .5], pri: 3 }, o);
-  A('dog1', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', who: 'ak', per: 0, h: [7.1, 8.2], d: [.08, .15], hh: 1, dog: 1, pri: 8 });
-  A('dog2', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', who: 'ak', per: 0, h: [17.4, 19.6], d: [.1, .25], hh: 1, dog: 1, pri: 8 });
-  A('bread', '🥖', 'покупает хлеб', 'is buying bread', { at: ['bakery'], who: 'ao', per: 1.5, h: [7.2, 12], d: [.12, .2], hh: 1, bag: 1, pri: 6 });
-  A('food', '🛒', 'покупает продукты', 'is buying groceries', { at: ['market', 'grocery', 'general'], who: 'ao', per: 2, d: [.35, .6], hh: 1, bag: 1, pri: 7 });
-  A('fresh', '🥩', 'покупает свежее к ужину', 'is buying something fresh for dinner', { at: ['butcher', 'fish', 'green'], who: 'ao', per: 3, d: [.15, .25], hh: 1, bag: 1, pri: 5 });
-  A('meds', '💊', 'покупает лекарства', 'is buying medicine', { at: ['pharmacy'], who: 'ao', per: 8, d: [.12, .2], bag: 1, old: 3 });
-  A('things', '🛍️', 'выбирает покупки', 'is shopping', { at: ['clothes', 'books', 'tech', 'hardware', 'flowers', 'pets', 'toys'], per: 5, d: [.3, .6], bag: 1, we: 2, kid: .6 });
-  A('errand', '🧾', 'оформляет дела', 'is running an errand', { at: ['bank', 'post', 'laundry', 'townhall'], who: 'ao', per: 8, d: [.25, .5], sit: 1 });
-  A('barber', '💈', 'стрижётся', 'is getting a haircut', { at: ['barber'], per: 16, d: [.5, .8], sit: 1 });
-  A('doctor', '🩺', 'на приёме у врача', 'is seeing the doctor', { at: ['hospital'], per: 20, d: [.5, .9], sit: 1, old: 3 });
-  A('coffee', '☕', 'пьёт кофе', 'is having a coffee', { at: ['cafe', 'bakery'], who: 'ao', per: 3, h: [7.3, 11], d: [.25, .45], sit: 1, t: 'soc' });
-  A('lunch', '🍕', 'обедает', 'is having lunch', { at: ['pizza', 'cafe', 'tavern'], per: 5, h: [12, 14], d: [.4, .6], sit: 1 });
-  A('ice', '🍦', 'ест мороженое', 'is having an ice cream', { at: ['ice'], per: 5, h: [12, 18.5], d: [.2, .35], sit: 1, we: 2, kid: 2.5 });
-  A('pub', '🍺', 'сидит в трактире', 'is at the tavern', { at: ['tavern', 'pizza'], who: 'ao', per: 4, h: [17.3, 19], d: [.7, 1.1], sit: 1, t: 'soc' });
-  A('play', '⚽', 'играет на улице', 'is playing outside', { at: 'park', who: 'k', per: 1.3, h: [13.8, 18], d: [.7, 1.4], pri: 4 });
+  const A = (id, e, n, o) => FOLK_DO[id] = Object.assign({ id, e, n, who: 'ako', per: 3, h: [9, 19], d: [.3, .5], pri: 3 }, o);
+  A('dog1', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', who: 'ak', per: 0, h: [7.1, 8.2], d: [.08, .15], hh: 1, dog: 1, pri: 8 });
+  A('dog2', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', who: 'ak', per: 0, h: [17.4, 19.6], d: [.1, .25], hh: 1, dog: 1, pri: 8 });
+  A('bread', '🥖', tr('покупает хлеб', 'is buying bread'), { at: ['bakery'], who: 'ao', per: 1.5, h: [7.2, 12], d: [.12, .2], hh: 1, bag: 1, pri: 6 });
+  A('food', '🛒', tr('покупает продукты', 'is buying groceries'), { at: ['market', 'grocery', 'general'], who: 'ao', per: 2, d: [.35, .6], hh: 1, bag: 1, pri: 7 });
+  A('fresh', '🥩', tr('покупает свежее к ужину', 'is buying something fresh for dinner'), { at: ['butcher', 'fish', 'green'], who: 'ao', per: 3, d: [.15, .25], hh: 1, bag: 1, pri: 5 });
+  A('meds', '💊', tr('покупает лекарства', 'is buying medicine'), { at: ['pharmacy'], who: 'ao', per: 8, d: [.12, .2], bag: 1, old: 3 });
+  A('things', '🛍️', tr('выбирает покупки', 'is shopping'), { at: ['clothes', 'books', 'tech', 'hardware', 'flowers', 'pets', 'toys'], per: 5, d: [.3, .6], bag: 1, we: 2, kid: .6 });
+  A('errand', '🧾', tr('оформляет дела', 'is running an errand'), { at: ['bank', 'post', 'laundry', 'townhall'], who: 'ao', per: 8, d: [.25, .5], sit: 1 });
+  A('barber', '💈', tr('стрижётся', 'is getting a haircut'), { at: ['barber'], per: 16, d: [.5, .8], sit: 1 });
+  A('doctor', '🩺', tr('на приёме у врача', 'is seeing the doctor'), { at: ['hospital'], per: 20, d: [.5, .9], sit: 1, old: 3 });
+  A('coffee', '☕', tr('пьёт кофе', 'is having a coffee'), { at: ['cafe', 'bakery'], who: 'ao', per: 3, h: [7.3, 11], d: [.25, .45], sit: 1, t: 'soc' });
+  A('lunch', '🍕', tr('обедает', 'is having lunch'), { at: ['pizza', 'cafe', 'tavern'], per: 5, h: [12, 14], d: [.4, .6], sit: 1 });
+  A('ice', '🍦', tr('ест мороженое', 'is having an ice cream'), { at: ['ice'], per: 5, h: [12, 18.5], d: [.2, .35], sit: 1, we: 2, kid: 2.5 });
+  A('pub', '🍺', tr('сидит в трактире', 'is at the tavern'), { at: ['tavern', 'pizza'], who: 'ao', per: 4, h: [17.3, 19], d: [.7, 1.1], sit: 1, t: 'soc' });
+  A('play', '⚽', tr('играет на улице', 'is playing outside'), { at: 'park', who: 'k', per: 1.3, h: [13.8, 18], d: [.7, 1.4], pri: 4 });
   // hobbies
-  A('jog', '🏃', 'бегает трусцой', 'is out jogging', { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
-  A('read', '📖', 'читает на лавочке', 'is reading on a bench', { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
-  A('birds', '🐦', 'кормит голубей', 'is feeding the pigeons', { at: 'seat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
-  A('park', '🌳', 'гуляет', 'is out for a walk', { at: 'park', per: 2, d: [.4, .9], hob: 1 });
-  A('garden', '🌷', 'возится в саду у дома', 'is pottering in the garden', { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
-  A('stroll', '🚶', 'гуляет по центру', 'is strolling in the centre', { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
-  A('books', '📚', 'сидит в библиотеке', 'is at the library', { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
+  A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
+  A('read', '📖', tr('читает на лавочке', 'is reading on a bench'), { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
+  A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'seat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
+  A('park', '🌳', tr('гуляет', 'is out for a walk'), { at: 'park', per: 2, d: [.4, .9], hob: 1 });
+  A('garden', '🌷', tr('возится в саду у дома', 'is pottering in the garden'), { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
+  A('stroll', '🚶', tr('гуляет по центру', 'is strolling in the centre'), { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
+  A('books', '📚', tr('сидит в библиотеке', 'is at the library'), { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
 })();
 
 const Folk = {
@@ -89,7 +89,7 @@ const Folk = {
   // is the venue open on this day of the week (0 — Monday)? Small shops have a day off of their own
   openOn(sh, wd) { const k = sh.kind; return FOLK_ALWAYS[k] ? true : FOLK_WEEK[k] ? wd < 5 : wd !== (sh.v.seed & 1 ? 6 : (sh.v.seed >>> 1) % 7); },
   shopPl(sh) { return sh.pl || (sh.pl = { x: sh.x + .5, z: sh.z + .5, sh }); },
-  plName(pl) { return pl.sh ? Venue.name(pl.sh.kind) : pl.home ? '🏡 ' + tr('дом ', 'house ') + pl.home.no : pl.nm ? tr(pl.nm[0], pl.nm[1]) : ''; },
+  plName(pl) { return pl.sh ? Venue.name(pl.sh.kind) : pl.home ? '🏡 ' + tr('дом {0}', 'house {0}', pl.home.no) : pl.nm || ''; },
 
   // ---- 1. the census: who lives in the settlement ----
   pop(P, s) {
@@ -97,15 +97,15 @@ const Folk = {
     const R = RNG((s.seed ^ 0x51f01c) >>> 0), order = R.shuffle(P.homes.map((h, i) => i)), A = [], HH = [], cap = FOLK_CAP[s.kind]; P.s = s;
     for (let n = 0; n < order.length && A.length < cap; n++) {
       const hs = (s.seed ^ Math.imul(order[n] + 1, 0x9e3779b1)) >>> 0, r = RNG(hs), sur = r.pick(FOLK_NM.sur), roles = this.wp(r, FOLK_HH)[1], used = {}, home = P.homes[order[n]];
-      const hh = { i: HH.length, no: order[n] + 1, home, seed: hs, sur: tr(sur[0], sur[1]), mem: [], dog: r.chance(.3) ? { name: r.pick(LIFE_DOGS) } : null, sp: 1e9 }, s1 = r.chance(.5) ? 'm' : 'f';
+      const hh = { i: HH.length, no: order[n] + 1, home, seed: hs, sur, mem: [], dog: r.chance(.3) ? { name: r.pick(LIFE_DOGS) } : null, sp: 1e9 }, s1 = r.chance(.5) ? 'm' : 'f';
       hh.pl = { x: home.x, z: home.z, home: hh };
       for (let j = 0; j < roles.length; j++) {
         const role = roles[j], seed = (hs ^ Math.imul(j + 1, 0x85ebca6b)) >>> 0, q = RNG(seed), sex = role === 'a' && j < 2 ? (j ? (s1 === 'm' ? 'f' : 'm') : s1) : q.chance(.5) ? 'f' : 'm';
         let name; for (let t = 0; t < 9 && (!name || used[name]); t++) name = q.pick(FOLK_NM[(role === 'a' ? '' : role) + sex]); used[name] = 1;
-        if (role === 'o') name = (sex === 'f' ? tr('Бабушка ', 'Grandma ') : tr('Дедушка ', 'Grandpa ')) + name;
+        if (role === 'o') name = sex === 'f' ? tr('Бабушка {0}', 'Grandma {0}', name) : tr('Дедушка {0}', 'Grandpa {0}', name);
         const ag = { i: A.length, hh, seed, role, sex, name, age: role === 'k' ? q.int(4, 16) : role === 'o' ? q.int(63, 86) : q.int(21, 58), sp: FOLK_SP * (role === 'o' ? .7 : role === 'k' ? 1.08 : q.range(.92, 1.1)),
           soc: q(), go: q(), wake: 7.05 + q() * (role === 'a' ? .5 : .9), ox: q.range(-.45, .45), oz: q.range(-.45, .45), bike: role !== 'o' && q.chance(.25), hob: [], job: null, fr: [], day: null };
-        ag.full = name + ' ' + (LI ? sur[1] : sur[0].slice(0, -1) + (sex === 'f' ? 'а' : ''));
+        ag.full = sexed(sex, tr('{0} {1|-1|}{g:|а}', '{0} {1}', name, sur));
         hh.mem.push(ag); A.push(ag); hh.sp = Math.min(hh.sp, ag.sp);
       }
       HH.push(hh);
@@ -119,14 +119,14 @@ const Folk = {
     slots.sort((a, b) => a.k - b.k || a.q - b.q); slots.length = Math.min(slots.length, Math.round(ad.length * .65));
     for (const sl of slots) {
       let best = null, bd = 1e9; for (const a of ad) { if (a.job) continue; const d = Math.hypot(a.hh.home.x - sl.sh.x, a.hh.home.z - sl.sh.z) * (.8 + .4 * (a.seed % 97) / 97); if (d < bd) { bd = d; best = a; } }
-      if (best) best.job = { k: 'staff', sh: sl.sh, n: sl.k, s: sl.s - .12, e: sl.e + .05, t: VENUES[sl.sh.kind].j || FOLK_JOB[sl.sh.kind] || ['Продавец', 'Shopkeeper'], e0: VENUES[sl.sh.kind].e };
+      if (best) best.job = { k: 'staff', sh: sl.sh, n: sl.k, s: sl.s - .12, e: sl.e + .05, t: VENUES[sl.sh.kind].j || FOLK_JOB[sl.sh.kind] || tr('Продавец', 'Shopkeeper'), e0: VENUES[sl.sh.kind].e };
     }
     const fields = s.kind < 2 ? this.fields(P) : [], post = P.shops.find(q => q.kind === 'post' && !q.v.y0);
     const X = [[fields.length ? [6, 1.2][s.kind] : 0, 'farm'], [1.5, 'home'], [P.parks.length ? .6 : 0, 'park', 0], [s.kind ? .5 : 0, 'sweep', 0], [post ? .5 : 0, 'mail', 0], [1.2, 'none']];   // [how common, trade, how many have it already]
-    const trade = (a, k, o) => { const t = FOLK_TRADE[k]; a.job = Object.assign({ k, t: [t[1], t[2]], e0: t[0] }, o); };
+    const trade = (a, k, o) => { const t = FOLK_TRADE[k]; a.job = Object.assign({ k, t: t[1], e0: t[0] }, o); };
     const near = (a, kind) => { let b = null, bd = 1e9; for (const sh of P.shops) if (sh.kind === kind && !sh.v.y0) { const d = Math.hypot(sh.x - a.hh.home.x, sh.z - a.hh.home.z); if (d < bd) { bd = d; b = sh; } } return b; };
     for (const a of A) {
-      if (a.role === 'a') { if (!a.job) { const q = RNG(a.seed + 3), row = this.wp(q, X), k = row[1], f = k === 'farm' ? q.pick(fields) : null; trade(a, k, { sh: k === 'mail' ? post : null, pl: f ? { x: f[0], z: f[1], snap: 1, nm: ['🌾 поле', '🌾 the field'] } : null }); if (k !== 'farm' && k !== 'home' && k !== 'none' && ++row[2] >= 1 + s.kind) row[0] = 0; } }
+      if (a.role === 'a') { if (!a.job) { const q = RNG(a.seed + 3), row = this.wp(q, X), k = row[1], f = k === 'farm' ? q.pick(fields) : null; trade(a, k, { sh: k === 'mail' ? post : null, pl: f ? { x: f[0], z: f[1], snap: 1, nm: '🌾 ' + tr('поле', 'the field') } : null }); if (k !== 'farm' && k !== 'home' && k !== 'none' && ++row[2] >= 1 + s.kind) row[0] = 0; } }
       else if (a.role === 'o') trade(a, 'old');
       else if (a.age < 7) trade(a, 'kinder', { sh: near(a, 'kinder'), s: 8, e: 15.5 }); else trade(a, 'pupil', { sh: near(a, 'school'), s: 8.4, e: 13.4 });
     }
@@ -157,18 +157,18 @@ const Folk = {
   shift(ag, wd) { const J = ag.job; return !this.works(ag, wd) ? null : J.s ? [J.s, J.e] : J.k === 'farm' ? [7.6, 17.2] : J.k === 'park' ? [8, 16] : [7.4, 13.6]; },
   // where a rule takes a person: a venue of one of the kinds (the favourite one: near the house, and the same most of the time), a bench, a park…
   spot(P, ag, at, R, wd) {
-    const h = ag.hh.home, s = P.s, pt = (x, z, ru, en) => ({ x, z, snap: 1, nm: [ru, en] });
-    if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 сад у дома', '🌷 the garden'), { yard: 1 });
-    if (at === 'centre') return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ центр', '⛲ the centre');
+    const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
+    if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
+    if (at === 'centre') return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
     if (at === 'seat') {
       let L = ag.seats; if (!L) { L = ag.seats = []; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d > 14 && d < 150) L.push([d + 60 * hash2(j, ag.i, 3), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 5); }
       return L.length ? this.seatPl(P, R.pick(L)[1]) : null;
     }
     if (at === 'park' || at === 'walk') {
       let b = null, bd = 1e9; for (const q of P.parks) { const d = Math.hypot(q.x - h.x, q.z - h.z) * (.7 + .6 * hash2(q.x, ag.i, 4)); if (d < bd && d < 190) { bd = d; b = q; } }
-      if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 парк', '🌳 the park');
+      if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
-      const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 круг по улицам', '🚶 a round of the streets');
+      const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 ' + tr('круг по улицам', 'a round of the streets'));
     }
     let best = null, b2 = null, bv = 0, v2 = 0;
     for (let j = 0; j < P.shops.length; j++) {
@@ -178,12 +178,12 @@ const Folk = {
     }
     const sh = b2 && R.chance(.25) ? b2 : best; return sh ? this.shopPl(sh) : null;
   },
-  seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: ['🪑 лавочка', '🪑 a bench'] }); },
+  seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: '🪑 ' + tr('лавочка', 'a bench') }); },
   // work and school: fixed hours at the place the census gave; a long shift has a lunch break
   work(P, ag, D, wd, W, tt) {
-    const J = ag.job, tx = J.e0 + ' ' + tr(J.t[0], J.t[1]), fix = (p, s, t, o) => W.push(Object.assign({ fx: 1, p, s, d: t - s, e: J.e0, tx, job: 1, pose: 3 }, o));
+    const J = ag.job, tx = J.e0 + ' ' + J.t, fix = (p, s, t, o) => W.push(Object.assign({ fx: 1, p, s, d: t - s, e: J.e0, tx, job: 1, pose: 3 }, o));
     if (J.k === 'staff' || J.k === 'pupil' || J.k === 'kinder') {
-      const pl = this.shopPl(J.sh), kid = J.k !== 'staff', o = kid ? { tx: J.e0 + ' ' + tr(J.k === 'pupil' ? 'на уроках' : 'в детском саду', J.k === 'pupil' ? 'is at school' : 'is at nursery') } : null;
+      const pl = this.shopPl(J.sh), kid = J.k !== 'staff', o = kid ? { tx: J.e0 + ' ' + (J.k === 'pupil' ? tr('на уроках', 'is at school') : tr('в детском саду', 'is at nursery')) } : null;
       if (kid || J.e - J.s < 6.4) return fix(pl, J.s, J.e, o);
       // lunch: at home if it is next door, else the favourite place near work, else a sandwich on a bench
       const m = (J.s + J.e) / 2 - .2, R = this.R(ag.seed, 50, D), lp = Math.hypot(pl.x - ag.hh.home.x, pl.z - ag.hh.home.z) < 55 ? ag.hh.pl : this.near(P, pl, ['cafe', 'pizza', 'bakery', 'tavern'], 80, wd, J.sh) || this.nearSeat(P, pl, 90, R) || pl, t1 = m + tt(pl, lp);
@@ -198,7 +198,7 @@ const Folk = {
       const R = this.R(ag.seed, 52, D), po = this.shopPl(J.sh), L = []; fix(po, 9, 9.45, { n: 1 });
       for (const hh of P.hh) { const d = Math.hypot(hh.home.x - po.x, hh.home.z - po.z); if (d < 150 && R.chance(.4)) L.push(hh); }
       L.sort((a, b) => Math.atan2(a.home.z - po.z, a.home.x - po.x) - Math.atan2(b.home.z - po.z, b.home.x - po.x)); L.length = Math.min(L.length, 9);
-      let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: ['🏡 дом ' + hh.no, '🏡 house ' + hh.no] }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
+      let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
     }
   },
   // the venue of one of the kinds nearest to a point
@@ -209,14 +209,14 @@ const Folk = {
     const lo = a.i < b.i ? a : b, hi = lo === a ? b : a, we = wd > 4, R = this.R(lo.seed ^ (hi.seed >>> 3), 60, D), kid = lo.role === 'k';
     if (lo.hh === hi.hh || R() > (.16 + .2 * (lo.soc + hi.soc) / 2) * (we ? 1.6 : 1)) return null;
     const mid = { x: (lo.hh.home.x + hi.hh.home.x) / 2, z: (lo.hh.home.z + hi.hh.home.z) / 2 }, k = R(), d = R.range(.6, 1.1);
-    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, e = '🫖', n = ['в гостях', 'is visiting'], bench = -1;
-    if (k < .5) { pl = this.near(P, mid, kid ? ['ice', 'pizza'] : lo.role === 'o' ? ['cafe', 'bakery'] : ['cafe', 'pizza', 'tavern', 'ice'], 130, wd); if (pl && !Venue.open(pl.sh.kind, s + d)) pl = null; if (pl) { e = VENUES[pl.sh.kind].e; n = ['встреча', 'is meeting']; } }
-    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench + (a === lo || bench + 1 >= P.seats.length ? 0 : 1)); e = '💬'; n = ['болтает на лавочке', 'is chatting on a bench']; } }
+    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, e = '🫖', n = tr('в гостях', 'is visiting'), bench = -1;
+    if (k < .5) { pl = this.near(P, mid, kid ? ['ice', 'pizza'] : lo.role === 'o' ? ['cafe', 'bakery'] : ['cafe', 'pizza', 'tavern', 'ice'], 130, wd); if (pl && !Venue.open(pl.sh.kind, s + d)) pl = null; if (pl) { e = VENUES[pl.sh.kind].e; n = tr('встреча', 'is meeting'); } }
+    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench + (a === lo || bench + 1 >= P.seats.length ? 0 : 1)); e = '💬'; n = tr('болтает на лавочке', 'is chatting on a bench'); } }
     if (!pl) pl = lo.hh.pl;   // at the home of the first of the two
     for (const g of [lo, hi]) { const f = this.shift(g, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) s = f[1] + Math.hypot(pl.x - g.hh.home.x, pl.z - g.hh.home.z) * 1.4 / g.sp + .3; }
     if (s > (kid ? 17.6 : 19)) return null;
     const host = pl.home && a === lo;
-    return { fx: 1, p: pl, s, d, e, tx: e + ' ' + (host ? tr('принимает гостей', 'has a guest') : tr(n[0], n[1])) + ': ' + b.full, sit: 1, si: (R() * 64 | 0) + (a === lo ? 0 : 1) };
+    return { fx: 1, p: pl, s, d, e, tx: e + ' ' + (host ? tr('принимает гостей', 'has a guest') : n) + ': ' + b.full, sit: 1, si: (R() * 64 | 0) + (a === lo ? 0 : 1) };
   },
 
   // ---- 3. the arbiter: one person's day out of everybody's wishes ----
@@ -246,7 +246,7 @@ const Folk = {
       if (r.hh) { const L = hh.mem.filter(m => r.who.includes(m.role) && (m.role !== 'k' || m.age > 9)); if (L[R.int(0, L.length - 1)] !== ag) continue; }   // an errand of the household: one of them goes
       const pl = this.spot(P, ag, tot ? 'yard' : r.at, this.R(ag.seed, 200 + n, D), wd); if (!pl) continue;
       const T = pl.sh ? VENUES[pl.sh.kind].h : [0, 99], d = R.range(r.d[0], r.d[1]);
-      W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + tr(r.n[0], r.n[1]), sit: r.sit, bag: r.bag, pose: r.pose,
+      W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + r.n, sit: r.sit, bag: r.bag, pose: r.pose,
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
@@ -425,7 +425,7 @@ const Folk = {
     const D = this.dayN(), h = Life.h, day = this.day(P, ag, D), V = day.V; if (h < V[0].dep) return (h < 6.5 || h > 21 ? '😴 ' + tr('спит', 'is asleep') : '🏡 ' + tr('дома', 'is at home')) + ' · ' + this.plName(ag.hh.pl);
     let k = 0; while (k + 1 < V.length && V[k + 1].dep <= h) k++; const v = V[k], r = v.r, w = v.w, A = k ? V[k - 1].p : ag.hh.pl, there = (h - v.dep) * ((w && w.sp) || day.sp) - ((w && w.lag) || 0) >= (r ? r.len : Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.3), nm = this.plName(v.p);
     if (there) return v.hm ? (h > 21 ? '😴 ' + tr('спит', 'is asleep') : v.tx) + ' · ' + nm : v.tx + (nm ? ' · ' + nm : '');
-    return (v.hm ? (v.c ? '🛍️ ' + tr('несёт покупки домой', 'is carrying the shopping home') : '🏡 ' + tr('идёт домой', 'is going home')) : (day.bk && !w ? '🚲 ' + tr('едет: ', 'is cycling: ') : w && w.dog ? '🐕 ' + tr('идёт с собакой: ', 'is walking the dog: ') : '➡️ ' + tr('идёт: ', 'is on the way: ')) + (nm || v.tx)) + (v.hm ? '' : ' · ' + tr('к ', 'by ') + this.hm(v.s));
+    return (v.hm ? (v.c ? '🛍️ ' + tr('несёт покупки домой', 'is carrying the shopping home') : '🏡 ' + tr('идёт домой', 'is going home')) : (day.bk && !w ? '🚲 ' + tr('едет: ', 'is cycling: ') : w && w.dog ? '🐕 ' + tr('идёт с собакой: ', 'is walking the dog: ') : '➡️ ' + tr('идёт: ', 'is on the way: ')) + (nm || v.tx)) + (v.hm ? '' : ' · ' + tr('к {0}', 'by {0}', this.hm(v.s)));
   },
 
   // ---- 6. bodies, things and companions ----
@@ -474,7 +474,7 @@ const Folk = {
       this.shop = sh;
       if (sh) {
         const wd = ((D % 7) + 7) % 7, open = Venue.open(sh.kind, h) && this.openOn(sh, wd), j = VENUES[sh.kind].j || FOLK_JOB[sh.kind];
-        toast(open ? Venue.name(sh.kind) + ' · ' + (j ? tr(j[0], j[1]) : tr('Продавец', 'Shopkeeper')) + tr(': «Здравствуйте!»', ': “Hello!”') : Venue.name(sh.kind) + (this.openOn(sh, wd) ? tr(' · 🔒 закрыто, часы работы ', ' · 🔒 closed, open ') + Venue.hours(sh.kind) : tr(' · 🔒 сегодня выходной', ' · 🔒 closed today')), 2600);
+        toast(open ? Venue.name(sh.kind) + ' · ' + (j || tr('Продавец', 'Shopkeeper')) + tr(': «Здравствуйте!»', ': “Hello!”') : Venue.name(sh.kind) + (this.openOn(sh, wd) ? tr(' · 🔒 закрыто, часы работы ', ' · 🔒 closed, open ') + Venue.hours(sh.kind) : tr(' · 🔒 сегодня выходной', ' · 🔒 closed today')), 2600);
         if (open) Sfx.play('hi');
       }
     }

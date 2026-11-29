@@ -42,6 +42,12 @@ if (fs.existsSync(dslPath)) {
   resources = dsl.finalize();
 }
 
+// every text of the game must exist in all 27 languages (see build/lang.mjs); LANG_WARN=1 turns the failure into a warning for a local try
+{
+  const lang = await import('./lang.mjs'), r = await lang.check(resources), lines = lang.report(r);
+  if (lines.length) { console.error('🌐 ' + lines.join('\n')); if (!process.env.LANG_WARN) process.exit(1); }
+}
+
 let rawTotal = 0, zTotal = 0;
 const manifest = [];
 const resTags = [];

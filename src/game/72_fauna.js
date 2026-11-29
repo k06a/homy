@@ -337,8 +337,8 @@ const Fauna = {
   tap(c, mode) {
     const nm = (c.it.meta.emoji || '🐾') + ' ' + c.it.name;
     if (mode === 'del') {
-      if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break'); Save.touch(); toast(nm + tr(' — отпущен на волю', ' — set free')); }
-      else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(nm + tr(' — кыш!', ' — shoo!')); }
+      if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break'); Save.touch(); toast(tr('{0} — отпущен на волю', '{0} — set free', nm)); }
+      else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       return;
     }
     if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs

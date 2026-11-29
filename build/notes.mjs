@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  99: {
+    ru: ['Игра теперь на 27 языках: английский, китайский, хинди, испанский, арабский, французский, бенгальский, португальский, русский, украинский, белорусский, индонезийский, урду, немецкий, японский, маратхи, телугу, турецкий, тамильский, вьетнамский, корейский, персидский, итальянский, суахили, панджаби, тайский и филиппинский',
+      'Язык меняется в любой момент прямо в игре: список «Язык» в меню ☰ и на экране создания дома. Всё переводится сразу, без перезагрузки, мир при этом остаётся тем же',
+      'Переведено всё: меню, подсказки, каталог мебели, карточки жителей с их занятиями и планами на день, вывески, расписание парома, сообщения о событиях. При первом запуске язык берётся из настроек браузера'],
+    en: ['The game now speaks 27 languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Ukrainian, Belarusian, Indonesian, Urdu, German, Japanese, Marathi, Telugu, Turkish, Tamil, Vietnamese, Korean, Persian, Italian, Swahili, Punjabi, Thai and Filipino',
+      'The language can be changed at any moment right in the game: the “Language” list in the ☰ menu and on the house creation screen. Everything is translated at once, with no reload, and the world stays the same',
+      'Everything is translated: menus, hints, the furniture catalog, the cards of the residents with what they are doing and their plans for the day, shop signs, the ferry timetable, event messages. On the first start the language comes from the browser settings'],
+  },
   98: {
     ru: ['На телефоне кнопка прыжка больше не закрывает нижний ряд: она сама поднимается над ним. Вместе с ней поднимаются кнопка действия, «За руль» и панель расстановки мебели',
       'Нижний ряд на узком экране переносится на вторую строку и больше не уходит за края',

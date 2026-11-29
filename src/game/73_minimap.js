@@ -39,7 +39,7 @@ const Minimap = {
   // + under the map makes it larger and wider, − smaller; a tap on the map itself steps through the sizes
   zoom(d) {
     const n = MM_LV.length, zi = d ? clamp(this.zi + d, 0, n - 1) : (this.zi + 1) % n; if (zi === this.zi) return;
-    this.zi = zi; store.set('mml', zi); this.w = null; this.btns(); toast(`🗺️ ${Math.round(MM_LV[zi][1] * MM_LV[zi][2] / 5)}${tr(' м', ' m')}`, 900);
+    this.zi = zi; store.set('mml', zi); this.w = null; this.btns(); toast('🗺️ ' + tr('{0} м', '{0} m', Math.round(MM_LV[zi][1] * MM_LV[zi][2] / 5)), 900);
   },
   btns() { if (!this.root) return; $('[data-act="mm-"]', this.root).classList.toggle('dim', this.zi === 0); $('[data-act="mm+"]', this.root).classList.toggle('dim', this.zi === MM_LV.length - 1); },
   // the bitmap follows the player in steps of 8 texels: the kept part is moved, the exposed strips are sampled again
@@ -141,7 +141,7 @@ const Minimap = {
     if (st) this.arrow.style.transform = `rotate(${Math.atan2(rx, ru).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`;
     if (st === 1) this.mark.style.transform = `translate(${rx.toFixed(1)}px,${(-ru).toFixed(1)}px)`;
     if (this.rt && m >= .5) m = this.rt.len / 5;   // with a route: the distance along the roads
-    const txt = '🏠 ' + (m < .5 ? tr('дома', 'home') : m < 1000 ? Math.round(m) + tr(' м', ' m') : (m / 1000).toFixed(1) + tr(' км', ' km'));
+    const txt = '🏠 ' + (m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };

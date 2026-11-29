@@ -104,7 +104,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 @keyframes updp{50%{filter:brightness(1.25)}}
 #news{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%);z-index:60;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 80px - var(--sat) - var(--sab));display:flex;flex-direction:column;gap:8px;padding:12px 14px}
 #news .nh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:17px}
-#news .nh .lang{display:flex;gap:4px;flex:none}
 #news .nl{overflow:auto;-webkit-overflow-scrolling:touch;font-size:14px;line-height:1.35;min-height:40px}
 #news .nv{color:#feae34;font-weight:700;margin-top:6px}
 #news .nv:first-child{margin-top:0}
@@ -226,7 +225,15 @@ body.clean #news{display:none!important}
 /* language switch */
 .hrow{display:flex;align-items:center;gap:8px}
 .hrow h1{flex:1;min-width:0}
-.lang{display:flex;gap:4px}
+.langsel{font:inherit;font-size:14px;color:var(--ink);background:var(--panel2);border:3px solid var(--line);border-radius:0;padding:6px 8px;min-height:38px;max-width:160px;
+  box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo);-webkit-appearance:none;appearance:none;cursor:pointer;flex:none}
+.langsel option{color:#111;background:#fff}
+/* names listed inside a sentence are shown in lower case (German nouns keep their capitals) */
+.lc{text-transform:lowercase}
+html:lang(de) .lc{text-transform:none}
+/* right-to-left languages: the text panels mirror, the controls of the game stay where the hands expect them */
+html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
+html.rtl #news ul{padding-left:0;padding-right:20px}
 
 /* no-UI mode: only a translucent 👁️ button stays (the joystick and looking still work) */
 #hud.clean>:not(#look):not(#tr){display:none!important}
@@ -306,8 +313,8 @@ body.vr #who,body.clean #who{display:none!important}
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":98,"t":1795989190770};
-const NOTES=[[98,["На телефоне кнопка прыжка больше не закрывает нижний ряд: она сама поднимается над ним. Вместе с ней поднимаются кнопка действия, «За руль» и панель расстановки мебели","Нижний ряд на узком экране переносится на вторую строку и больше не уходит за края","Кнопки полёта 🔼 🔽 сами уступают место соседним кнопкам, а подсказка у ☰ не заезжает под кнопки справа"],["On a phone the jump button no longer covers the bottom row: it rises above it by itself. The action button, Drive and the furniture placing pad rise with it","On a narrow screen the bottom row wraps to a second line and no longer runs off the edges","The fly buttons 🔼 🔽 make way for their neighbours, and the hint next to ☰ no longer slips under the buttons on the right"]],[97,["У причала за садом теперь стоит настоящая вёсельная лодка: подойдите к борту, сядьте на вёсла и гребите джойстиком куда хватит воды","Лодка остаётся там, где вы её оставили, и после перезагрузки тоже; камыши ей не мешают, а берег, сваи, камни и паром останавливают","Лодка есть везде, где мостки выходят на воду: на острове, у озера, реки и моря. С острова с паромом на ней можно уплыть и ночью"],["A real rowing boat is now moored at the jetty behind the garden: step up to its side, take the oars and row with the joystick wherever the water reaches","The boat stays where you leave it, after a reload too; reeds do not stop it, the shore, piles, rocks and the ferry do","There is a boat wherever the boardwalk reaches the water: on an island, by a lake, a river and the sea. From a ferry island it takes you across at night as well"]],[96,["Маршрут домой на миникарте: яркая линия ведёт по дорогам от вас до калитки: по своей улице, переулкам, дороге в город и городским улицам. Под картой теперь расстояние по дороге","Вдали от дорог остаётся стрелка на дом, а как только рядом появится дорога, маршрут строится снова","Карту можно увеличить: кнопки − и + под ней или касание самой карты. Круг растёт быстрее, чем картинка в нём, поэтому с каждым шагом видно больше (радиус 42, 56 и 74 м); ещё два шага раздвигают обзор до 147 и 294 м, там видны улицы города и дорога к нему"],["A route home on the minimap: a bright line leads along the roads from you to your gate, over the home street, side streets, the road to town and the town streets. The distance under the map is now the distance by road","Away from any road the arrow to the house is all that is left; as soon as a road is near, the route comes back","The map can be enlarged with the − and + buttons under it or by a tap on the map. The circle grows faster than the picture inside it, so every step shows more (a radius of 42, 56 and 74 m); two more steps widen the view to 147 and 294 m, with the streets of the town and the road to it"]],[95,["Посадка в транспорт и выход теперь без рывка: дверь открывается, вы залезаете внутрь с того места, где стояли, и дверь закрывается. Вид плавно переходит от ходьбы к вождению, а всё вокруг остаётся на своих местах","У легковой, малолитражки, минивэна, пикапа и пожарной машины открываются двери: своя у каждого места","Водитель, который уступает вам руль, пересаживается на соседнее сиденье на ваших глазах, а из полной машины выходит и ждёт рядом","Если нажать «Выйти» на ходу, машина сначала затормозит, а потом откроется дверь"],["Getting into a vehicle and out of it is seamless now: the door swings open, you climb in from where you stood, and the door shuts. The view glides from walking to driving and everything around stays where it was","The car, the mini, the van, the pickup and the fire engine have doors that open, one for every seat","The driver who lets you take the wheel slides over to the next seat in front of you, and from a full car steps out and waits beside it","Press “Get out” while rolling and the vehicle brakes first, then the door opens"]],[94,["На части островов вместо моста теперь ходит паром: у острова и на берегу каменные причалы, палуба вровень с ними, так что на паром просто заходят пешком и едут стоя","Паром ходит по расписанию с 6:00 до 21:00: с берега в 6:45, 9:45, 12:45, 15:45 и 18:45, с острова в 8:15, 11:15, 14:15, 17:15 и 20:15; ночью стоит у берега. У причала подсказка говорит, когда ближайший рейс, а тап по парому показывает всё расписание","Паромщиков двое, они работают посменно и живут в доме у причала: один стоит у штурвала, другой дома, перед сменой и после неё каждый идёт пешком между домом и паромом","Улица на берегу кончается у причала разворотной площадкой: автобус из города делает на ней круг и уезжает обратно, машины разворачиваются"],["On some islands a ferry now sails instead of the bridge: stone quays at the island and on the shore, the deck level with them, so you simply walk aboard and ride standing","The ferry runs on a timetable from 6:00 to 21:00: from the shore at 6:45, 9:45, 12:45, 15:45 and 18:45, from the island at 8:15, 11:15, 14:15, 17:15 and 20:15; at night it is moored at the shore. A hint at the quay tells when the next one leaves, and a tap on the ferry shows the whole timetable","There are two ferrymen, they work in shifts and live in the house by the quay: one stands at the wheel, the other is at home, and before and after a shift each walks between the house and the ferry","The street on the shore ends at the quay in a turning place: the bus from town makes a loop there and drives back, cars turn around"]],[93,["Соседи по вашей улице тоже пугаются: увидев чудовище, пожар или аварию, дети и осторожные бросают дела, бегут домой и пережидают там, а потом возвращаются к тому, чем занимались. Остальные останавливаются посмотреть, ближайший звонит в службу"],["The neighbours of your street get frightened too: seeing a monster, a fire or a crash, children and the careful drop what they are doing, run home and wait there, then go back to what they were busy with. The others stop to look, the nearest one phones the service"]]];
+const BUILD={"n":99,"t":1795994249097};
+const NOTES=[[99,["Игра теперь на 27 языках: английский, китайский, хинди, испанский, арабский, французский, бенгальский, португальский, русский, украинский, белорусский, индонезийский, урду, немецкий, японский, маратхи, телугу, турецкий, тамильский, вьетнамский, корейский, персидский, итальянский, суахили, панджаби, тайский и филиппинский","Язык меняется в любой момент прямо в игре: список «Язык» в меню ☰ и на экране создания дома. Всё переводится сразу, без перезагрузки, мир при этом остаётся тем же","Переведено всё: меню, подсказки, каталог мебели, карточки жителей с их занятиями и планами на день, вывески, расписание парома, сообщения о событиях. При первом запуске язык берётся из настроек браузера"],["The game now speaks 27 languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Ukrainian, Belarusian, Indonesian, Urdu, German, Japanese, Marathi, Telugu, Turkish, Tamil, Vietnamese, Korean, Persian, Italian, Swahili, Punjabi, Thai and Filipino","The language can be changed at any moment right in the game: the “Language” list in the ☰ menu and on the house creation screen. Everything is translated at once, with no reload, and the world stays the same","Everything is translated: menus, hints, the furniture catalog, the cards of the residents with what they are doing and their plans for the day, shop signs, the ferry timetable, event messages. On the first start the language comes from the browser settings"]],[98,["На телефоне кнопка прыжка больше не закрывает нижний ряд: она сама поднимается над ним. Вместе с ней поднимаются кнопка действия, «За руль» и панель расстановки мебели","Нижний ряд на узком экране переносится на вторую строку и больше не уходит за края","Кнопки полёта 🔼 🔽 сами уступают место соседним кнопкам, а подсказка у ☰ не заезжает под кнопки справа"],["On a phone the jump button no longer covers the bottom row: it rises above it by itself. The action button, Drive and the furniture placing pad rise with it","On a narrow screen the bottom row wraps to a second line and no longer runs off the edges","The fly buttons 🔼 🔽 make way for their neighbours, and the hint next to ☰ no longer slips under the buttons on the right"]],[97,["У причала за садом теперь стоит настоящая вёсельная лодка: подойдите к борту, сядьте на вёсла и гребите джойстиком куда хватит воды","Лодка остаётся там, где вы её оставили, и после перезагрузки тоже; камыши ей не мешают, а берег, сваи, камни и паром останавливают","Лодка есть везде, где мостки выходят на воду: на острове, у озера, реки и моря. С острова с паромом на ней можно уплыть и ночью"],["A real rowing boat is now moored at the jetty behind the garden: step up to its side, take the oars and row with the joystick wherever the water reaches","The boat stays where you leave it, after a reload too; reeds do not stop it, the shore, piles, rocks and the ferry do","There is a boat wherever the boardwalk reaches the water: on an island, by a lake, a river and the sea. From a ferry island it takes you across at night as well"]],[96,["Маршрут домой на миникарте: яркая линия ведёт по дорогам от вас до калитки: по своей улице, переулкам, дороге в город и городским улицам. Под картой теперь расстояние по дороге","Вдали от дорог остаётся стрелка на дом, а как только рядом появится дорога, маршрут строится снова","Карту можно увеличить: кнопки − и + под ней или касание самой карты. Круг растёт быстрее, чем картинка в нём, поэтому с каждым шагом видно больше (радиус 42, 56 и 74 м); ещё два шага раздвигают обзор до 147 и 294 м, там видны улицы города и дорога к нему"],["A route home on the minimap: a bright line leads along the roads from you to your gate, over the home street, side streets, the road to town and the town streets. The distance under the map is now the distance by road","Away from any road the arrow to the house is all that is left; as soon as a road is near, the route comes back","The map can be enlarged with the − and + buttons under it or by a tap on the map. The circle grows faster than the picture inside it, so every step shows more (a radius of 42, 56 and 74 m); two more steps widen the view to 147 and 294 m, with the streets of the town and the road to it"]],[95,["Посадка в транспорт и выход теперь без рывка: дверь открывается, вы залезаете внутрь с того места, где стояли, и дверь закрывается. Вид плавно переходит от ходьбы к вождению, а всё вокруг остаётся на своих местах","У легковой, малолитражки, минивэна, пикапа и пожарной машины открываются двери: своя у каждого места","Водитель, который уступает вам руль, пересаживается на соседнее сиденье на ваших глазах, а из полной машины выходит и ждёт рядом","Если нажать «Выйти» на ходу, машина сначала затормозит, а потом откроется дверь"],["Getting into a vehicle and out of it is seamless now: the door swings open, you climb in from where you stood, and the door shuts. The view glides from walking to driving and everything around stays where it was","The car, the mini, the van, the pickup and the fire engine have doors that open, one for every seat","The driver who lets you take the wheel slides over to the next seat in front of you, and from a full car steps out and waits beside it","Press “Get out” while rolling and the vehicle brakes first, then the door opens"]],[94,["На части островов вместо моста теперь ходит паром: у острова и на берегу каменные причалы, палуба вровень с ними, так что на паром просто заходят пешком и едут стоя","Паром ходит по расписанию с 6:00 до 21:00: с берега в 6:45, 9:45, 12:45, 15:45 и 18:45, с острова в 8:15, 11:15, 14:15, 17:15 и 20:15; ночью стоит у берега. У причала подсказка говорит, когда ближайший рейс, а тап по парому показывает всё расписание","Паромщиков двое, они работают посменно и живут в доме у причала: один стоит у штурвала, другой дома, перед сменой и после неё каждый идёт пешком между домом и паромом","Улица на берегу кончается у причала разворотной площадкой: автобус из города делает на ней круг и уезжает обратно, машины разворачиваются"],["On some islands a ferry now sails instead of the bridge: stone quays at the island and on the shore, the deck level with them, so you simply walk aboard and ride standing","The ferry runs on a timetable from 6:00 to 21:00: from the shore at 6:45, 9:45, 12:45, 15:45 and 18:45, from the island at 8:15, 11:15, 14:15, 17:15 and 20:15; at night it is moored at the shore. A hint at the quay tells when the next one leaves, and a tap on the ferry shows the whole timetable","There are two ferrymen, they work in shifts and live in the house by the quay: one stands at the wheel, the other is at home, and before and after a shift each walks between the house and the ferry","The street on the shore ends at the quay in a turning place: the bus from town makes a loop there and drives back, cars turn around"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1548,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1472,"City car"],["car_van","Минивэн","garden","🚐",1760,"Minivan"],["car_fire","Пожарная машина","garden","🚒",1944,"Fire engine"],["car_pickup","Пикап","garden","🛻",1492,"Pickup truck"],["car_bus","Автобус","garden","🚌",3184,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1236,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",864,"Hay cart"],["traffic_light","Светофор","garden","🚦",456,"Traffic light"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1196,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",612,"Pig"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["swan","Лебедь","animal","🦢",472,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",572,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",576,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1432,"Flying saucer"],["dragon","Дракон","animal","🐉",1428,"Dragon"],["unicorn","Единорог","animal","🦄",856,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"],["surfer","Серфер","town","🏄",816,"Surfer"],["surfer_lie","Серфер гребёт","town","🏄",752,"Surfer paddling"],["ferry","Паром","town","⛴️",4332,"Ferry"],["rowboat","Лодка","town","🚣",916,"Rowing boat"],["bag","Сумка с покупками","town","🛍️",312,"Shopping bag"]];
 
 // ---- 00_util.js ----
@@ -354,7 +361,7 @@ let toastT = 0;
 function toast(msg, ms) {
   let t = $('#toast');
   if (!t) { t = el('<div id="toast" class="toast"></div>'); $('#ui').appendChild(t); }
-  t.textContent = msg; t.classList.remove('hidden');
+  t.textContent = msg; t.classList.remove('hidden'); // (a marked string: the observer shows it in the current language)
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms || 1800);
 }
 
@@ -392,11 +399,126 @@ const M4 = {
   },
 };
 
-// ---------- UI language: ru / en (defaults to the browser language, the choice is remembered) ----------
-const LANG = (() => { const s = store.get('lang'); return s === 'ru' || s === 'en' ? s : /^(ru|uk|be|kk)/i.test(navigator.language || '') ? 'ru' : 'en'; })();
-const LI = LANG === 'ru' ? 0 : 1;
-const tr = (ru, en) => LI ? en : ru;
-document.documentElement.lang = LANG;
+// ---------- UI language ----------
+// 27 languages (the same set as in k06a/pickit). Russian and English live in the code as tr('ру', 'en') pairs; the other 25 are
+// i18n/<id>.json files keyed by the English text, fetched when the language is chosen (a missing key shows English).
+// tr() does not return the final text: it returns a *marked* string that carries both source texts and the arguments.
+// The marked string is turned into the current language as late as possible: loc() does it, and everything that lands
+// in the DOM is passed through loc() by an observer (see I18N.watch). So a text kept in a constant, in a person's plan
+// or in a save follows the language switch by itself, and the world never depends on the language.
+// A template may hold: {0} an argument · {0|-1|х} the argument without its last letter plus an ending ·
+// {0#one|few|many|other} a plural form picked by the number in the argument (the forms the language has, in CLDR order;
+// # inside a form is the number) · {g:he|she} a form by the gender set with sexed().
+const LANGS = [['en', 'English'], ['zh', '中文'], ['hi', 'हिन्दी'], ['es', 'Español'], ['ar', 'العربية'], ['fr', 'Français'], ['bn', 'বাংলা'], ['pt', 'Português'], ['ru', 'Русский'],
+  ['uk', 'Українська'], ['be', 'Беларуская'], ['id', 'Bahasa Indonesia'], ['ur', 'اردو'], ['de', 'Deutsch'], ['ja', '日本語'], ['mr', 'मराठी'], ['te', 'తెలుగు'], ['tr', 'Türkçe'], ['ta', 'தமிழ்'],
+  ['vi', 'Tiếng Việt'], ['ko', '한국어'], ['fa', 'فارسی'], ['it', 'Italiano'], ['sw', 'Kiswahili'], ['pa', 'ਪੰਜਾਬੀ'], ['th', 'ไทย'], ['fil', 'Filipino']];
+const LANG_RTL = { ar: 1, ur: 1, fa: 1 };
+const TS = '⁣', TA = '⁢', TE = '⁡', TR = '⁤'; // invisible: message start, argument, end, the Russian text
+const tr = (ru, en, ...a) => { let s = TS + en + TR + ru; for (const x of a) s += TA + x; return s + TE; };
+const trk = tr; // the same for texts that are not literals: their keys come from data the build knows (items, materials)
+const sexed = (sex, s) => TS + (sex === 'f' ? '♀' : '♂') + TA + s + TE; // sets the gender for {g:…} forms inside s
+const I18N = {
+  lang: 'en', pack: null, subs: [], src: new WeakMap(), asrc: new WeakMap(), pr: null,
+  pick() {
+    const s = store.get('lang'); if (LANGS.some(l => l[0] === s)) return s;
+    for (const tag of navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']) {
+      let b = String(tag || '').toLowerCase().split(/[-_]/)[0]; if (b === 'tl') b = 'fil'; if (b === 'kk') b = 'ru';
+      if (LANGS.some(l => l[0] === b)) return b;
+    }
+    return 'en';
+  },
+  // plural form of the current language for n: the index among the categories the language has
+  form(n, forms) {
+    let k = forms.length - 1;
+    try {
+      if (!this.pr) { const r = new Intl.PluralRules(this.lang), c = r.resolvedOptions().pluralCategories; this.pr = [r, ['zero', 'one', 'two', 'few', 'many', 'other'].filter(x => c.includes(x))]; }
+      k = this.pr[1].indexOf(this.pr[0].select(Math.abs(+n) || 0));
+    } catch (e) {}
+    return forms[Math.min(k < 0 ? forms.length - 1 : k, forms.length - 1)];
+  },
+  // one message: the template of the current language with the arguments put in
+  msg(en, ru, args, g) {
+    if (en === '♂' || en === '♀') return loc(args[0] || '', en === '♀' ? 'f' : 'm');
+    let t = this.lang === 'ru' ? ru : en;
+    if (this.pack && this.lang !== 'en' && this.lang !== 'ru') { const p = this.pack[en]; if (p != null) t = p; }
+    if (t.indexOf('{') < 0) return t;
+    return t.replace(/\{(\d|g)(?:([|#:])([^{}]*))?\}/g, (m, k, op, rest) => {
+      if (k === 'g') { const f = (rest || '').split('|'); return (g === 'f' ? f[1] : f[0]) || ''; }
+      const v = loc(args[+k] == null ? '' : args[+k], g);
+      if (op === '#') return this.form(v, rest.split('|')).replace(/#/g, v);
+      if (op === '|') { const f = rest.split('|'); return v.slice(0, v.length + (+f[0] || 0)) + (f[1] || ''); }
+      return v;
+    });
+  },
+  // watches a part of the page: every text and tooltip that carries marked strings is shown in the current language
+  node(n) {
+    const v = n.nodeValue; if (v.indexOf(TS) >= 0) { this.src.set(n, v); n.nodeValue = loc(v); } else if (this.src.has(n) && v !== loc(this.src.get(n))) this.src.delete(n);
+  },
+  attrs(e) {
+    for (const a of ['title', 'placeholder', 'aria-label']) {
+      const v = e.getAttribute(a); if (v == null) continue; let m = this.asrc.get(e);
+      if (v.indexOf(TS) >= 0) { if (!m) this.asrc.set(e, m = {}); m[a] = v; e.setAttribute(a, loc(v)); }
+    }
+  },
+  tree(root) {
+    if (root.nodeType === 3) return this.node(root); if (root.nodeType !== 1) return;
+    const w = document.createTreeWalker(root, 5); let n = root;
+    do { if (n.nodeType === 3) this.node(n); else if (n.attributes.length) this.attrs(n); } while ((n = w.nextNode()));
+  },
+  watch(root) {
+    this.tree(root);
+    new MutationObserver(recs => { for (const r of recs) { if (r.type === 'characterData') this.node(r.target); else if (r.type === 'attributes') this.attrs(r.target); else for (const n of r.addedNodes) this.tree(n); } })
+      .observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
+  },
+  // the whole page again, after the language has changed
+  refresh() {
+    const w = document.createTreeWalker(document.body, 5); let n;
+    while ((n = w.nextNode())) {
+      if (n.nodeType === 3) { const s = this.src.get(n); if (s != null) n.nodeValue = loc(s); }
+      else { const m = this.asrc.get(n); if (m) for (const a in m) n.setAttribute(a, loc(m[a])); }
+    }
+  },
+  apply() {
+    const d = document.documentElement; d.lang = this.lang; d.classList.toggle('rtl', !!LANG_RTL[this.lang]);
+    this.pr = null; this.refresh(); for (const f of this.subs) { try { f(this.lang); } catch (e) { console.error(e); } }
+  },
+  // a language pack: the copy kept in the browser shows at once, a fresh one is fetched when the build has changed
+  load(l) {
+    if (l === 'en' || l === 'ru') return Promise.resolve(null);
+    const c = store.get('i18n'); let have = null;
+    if (c && c.l === l && c.d) { have = c.d; if (c.n === BUILD.n) return Promise.resolve(have); }
+    return fetch('i18n/' + l + '.json?' + BUILD.n).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { store.set('i18n', { l, n: BUILD.n, d }); return d; }).catch(() => have);
+  },
+  set(l, keep) {
+    if (!LANGS.some(x => x[0] === l)) l = 'en';
+    if (!keep) store.set('lang', l);
+    const c = store.get('i18n');
+    this.lang = l; this.pack = c && c.l === l ? c.d : null; this.apply();
+    return this.load(l).then(d => { if (this.lang === l && d && d !== this.pack) { this.pack = d; this.apply(); } });
+  },
+  // the language control: one native list (the same in the game menu and on the creation screen)
+  select() { return `<select class="langsel" data-lang="1">${LANGS.map(l => `<option value="${l[0]}"${l[0] === this.lang ? ' selected' : ''}>${l[1]}</option>`).join('')}</select>`; },
+};
+// marked string → text in the current language (g — the gender for {g:…} forms)
+function loc(s, g) {
+  if (typeof s !== 'string' || s.indexOf(TS) < 0) return s;
+  let o = '', i = 0; const n = s.length;
+  while (i < n) {
+    const a = s.indexOf(TS, i); if (a < 0) { o += s.slice(i); break; }
+    o += s.slice(i, a);
+    // the message runs up to its own end mark; nested messages sit inside the arguments
+    let d = 1, j = a + 1, p = j; const parts = [];
+    for (; j < n && d; j++) { const c = s[j]; if (c === TS) d++; else if (c === TE) { if (!--d) parts.push(s.slice(p, j)); } else if (c === TA && d === 1) { parts.push(s.slice(p, j)); p = j + 1; } }
+    if (d) parts.push(s.slice(p));
+    const h = parts[0].split(TR);
+    o += I18N.msg(h[0], h[1] == null ? h[0] : h[1], parts.slice(1), g); i = j;
+  }
+  return o;
+}
+I18N.lang = I18N.pick(); { const c = store.get('i18n'); if (c && c.l === I18N.lang) I18N.pack = c.d; }
+document.documentElement.lang = I18N.lang; document.documentElement.classList.toggle('rtl', !!LANG_RTL[I18N.lang]);
+I18N.watch(document.body);
+addEventListener('change', e => { const t = e.target; if (t && t.dataset && t.dataset.lang && t.tagName === 'SELECT') setLang(t.value); });
 
 
 // ---- 05_inflate.js ----
@@ -493,8 +615,8 @@ const MAT_UI = [
   [8, '🪟', 'Стекло', 'Glass'], [15, '💡', 'Свет', 'Light'], [11, '🏠', 'Черепица', 'Roof tiles'], [4, '🌱', 'Трава', 'Grass'], [14, '🍃', 'Листва', 'Leaves'], [12, '🟫', 'Земля', 'Dirt'],
   [13, '🏖️', 'Песок', 'Sand'], [9, '💧', 'Вода', 'Water'], [20, '📚', 'Книги', 'Books'], [23, '🌸', 'Лепестки', 'Petals'],
 ];
-// in the game keep the label in the chosen language (the resource build reads this file too, and LI is not defined there)
-if (typeof LI !== 'undefined' && LI) for (const u of MAT_UI) u[2] = u[3];
+// in the game the label follows the language (the resource build reads this file too, and trk is not defined there)
+if (typeof trk !== 'undefined') for (const u of MAT_UI) u[2] = trk(u[2], u[3]);
 
 
 // ---- 10_vox.js ----
@@ -4929,41 +5051,41 @@ const VEN_PAL = {
   home: ['#f4f1ea', '#8fb8e0', '#f7b8d0', '#f2d24a', '#7ac8c0', '#c8a0e0'],
 };
 const VENUES = {
-  market: { e: '🛒', n: ['Супермаркет', 'Supermarket'], c: '#d8443c', i: 'X....../XXXXXXX/.X....X/.XXXXXX/.X...../.XXXXXX/..X..X.', h: [8, 22], w: 0 },
-  grocery: { e: '🥫', n: ['Продукты', 'Grocery'], c: '#3e8948', i: '..XXX../.X...X./XXXXXXX/X.X.X.X/X.X.X.X/.XXXXX./.......', h: [8, 21], p: 'drink', q: 'food', cen: 'gond', ctr: 'plain', back: 'fridge', w: 5, old: 1 },
-  general: { e: '🏪', n: ['Лавка', 'General store'], c: '#8a5a36', i: '...X.../..XXX../.XXXXX./XXXXXXX/.X...X./.X.X.X./.X.X.X.', h: [8, 19], p: 'food', q: 'tools', cen: 'crate', ctr: 'plain', w: 0, old: 1, vil: 6 },
-  bakery: { e: '🥖', n: ['Пекарня', 'Bakery'], c: '#b8743a', i: '......./.XXXXX./XXXXXXX/X.X.X.X/XXXXXXX/XXXXXXX/.......', h: [7, 19], p: 'bread', q: 'bread', cen: 'table', ctr: 'disp', back: 'oven', w: 4, old: 1, vil: 4 },
-  butcher: { e: '🥩', n: ['Мясная лавка', 'Butcher'], c: '#b8372c', i: '..XXX../.XXXXX./.XXXXX./..XXX../...X.../..XXX../.......', h: [8, 19], p: 'meat', q: 'meat', cen: '', ctr: 'disp', back: 'fridge', w: 2, old: 1 },
-  fish: { e: '🐟', n: ['Рыбная лавка', 'Fishmonger'], c: '#3a7fa8', i: '......./X..XXX./XXXXXXX/XXXXX.X/XXXXXXX/X..XXX./.......', h: [7, 18], p: 'fish', q: 'fish', cen: 'crate', ctr: 'disp', back: 'fridge', w: 1.5, old: 1 },
-  green: { e: '🍎', n: ['Овощи и фрукты', 'Greengrocer'], c: '#4f9a3c', i: '....X../...X.../.XX.XX./XXXXXXX/XXXXXXX/.XXXXX./..X.X..', h: [8, 20], p: 'veg', q: 'veg', cen: 'crate', ctr: 'plain', ext: 'crate', w: 3, old: 1 },
-  pharmacy: { e: '💊', n: ['Аптека', 'Pharmacy'], c: '#f4f1ea', f: '#3ec86a', i: '..XXX../..XXX../XXXXXXX/XXXXXXX/XXXXXXX/..XXX../..XXX..', h: [8, 21], p: 'meds', q: 'meds', cen: 'low', ctr: 'plain', w: 3, old: 1 },
-  clothes: { e: '👗', n: ['Одежда', 'Clothes'], c: '#68386c', i: 'XX...XX/XXXXXXX/XXXXXXX/.XXXXX./.XXXXX./.XXXXX./.XXXXX.', h: [10, 20], p: 'cloth', q: 'cloth', cen: 'rack', ctr: 'plain', w: 4, old: 1 },
-  hardware: { e: '🔧', n: ['Хозтовары', 'Hardware'], c: '#e8862a', i: '.XXXXX./.XXXXXX/.XXXXX./...X.../...X.../...X.../...X...', h: [9, 19], p: 'tools', q: 'tools', pt: 5, cen: 'gond', ctr: 'plain', w: 3, old: 1 },
-  books: { e: '📚', n: ['Книжный', 'Bookshop'], c: '#2f5a8a', i: 'XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 20], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 2.5, old: 1 },
-  toys: { e: '🧸', n: ['Игрушки', 'Toy shop'], c: '#e86ad8', i: '...X.../...X.../XXXXXXX/.XXXXX./..XXX../.XX.XX./.X...X.', h: [10, 20], p: 'toys', q: 'toys', cen: 'blocks', ctr: 'plain', w: 2 },
-  tech: { e: '📺', n: ['Электроника', 'Electronics'], c: '#2a2a30', f: '#6ad8f0', i: '.X...X./..X.X../XXXXXXX/X.....X/X.....X/X.....X/XXXXXXX', h: [10, 21], p: 'tech', q: 'tech', cen: 'desk', ctr: 'plain', w: 2.5 },
-  flowers: { e: '🌷', n: ['Цветы', 'Flower shop'], c: '#f77bba', i: '..X.X../.XXXXX./..XXX../.XXXXX./..X.X../...X.../...X...', h: [8, 20], p: 'home', q: 'home', cen: 'pots', ctr: 'plain', ext: 'pots', w: 2.5, old: 1 },
-  cafe: { e: '☕', n: ['Кафе', 'Café'], c: '#8a5a36', i: '.X.X.../..X.X../XXXXX../XXXXXXX/XXXXX.X/XXXXXX./.XXX...', h: [8, 22], p: 'drink', q: 'sweet', cen: 'table', ctr: 'bar', ext: 'table', w: 5 },
-  pizza: { e: '🍕', n: ['Пиццерия', 'Pizzeria'], c: '#d8443c', i: 'XXXXXXX/XX.XX.X/.XXXXX./.X.XXX./..XXX../..X.X../...X...', h: [11, 23], p: 'drink', q: 'food', cen: 'table', ctr: 'bar', back: 'oven', ext: 'table', w: 2.5 },
-  ice: { e: '🍦', n: ['Мороженое', 'Ice cream'], c: '#7ac8c0', i: '..XXX../.XXXXX./.XXXXX./XXXXXXX/.X.X.X./..XXX../...X...', h: [10, 21], p: 'sweet', q: 'sweet', cen: 'table', ctr: 'disp', ext: 'table', w: 2 },
-  tavern: { e: '🍺', n: ['Трактир', 'Tavern'], c: '#5a3a22', i: '.XXXX../XXXXXX./XXXXX.X/XXXXX.X/XXXXXX./XXXXX../XXXXX..', h: [11, 24], p: 'drink', q: 'drink', cen: 'table', ctr: 'bar', back: 'oven', w: 0, old: 3, vil: 4 },
-  barber: { e: '💈', n: ['Парикмахерская', 'Barbershop'], c: '#3a5fa8', i: 'X....X./.X..X../..XX.../..XX.../.X..X../XXX.XXX/XXX.XXX', h: [9, 19], p: 'home', q: 'home', cen: 'chair', ctr: 'plain', ext: 'pole', w: 2.5, old: 1 },
-  bank: { e: '🏦', n: ['Банк', 'Bank'], c: '#31506a', i: '...X.../.XXXXX./XXXXXXX/.X.X.X./.X.X.X./.X.X.X./XXXXXXX', h: [9, 17], p: 'parcel', q: 'parcel', cen: 'desk', ctr: 'teller', ext: 'atm', w: 2 },
-  post: { e: '✉️', n: ['Почта', 'Post office'], c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
-  laundry: { e: '🫧', n: ['Прачечная', 'Laundromat'], c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
-  pets: { e: '🐾', n: ['Зоомагазин', 'Pet shop'], c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'food', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
+  market: { e: '🛒', n: tr('Супермаркет', 'Supermarket'), c: '#d8443c', i: 'X....../XXXXXXX/.X....X/.XXXXXX/.X...../.XXXXXX/..X..X.', h: [8, 22], w: 0 },
+  grocery: { e: '🥫', n: tr('Продукты', 'Grocery'), c: '#3e8948', i: '..XXX../.X...X./XXXXXXX/X.X.X.X/X.X.X.X/.XXXXX./.......', h: [8, 21], p: 'drink', q: 'food', cen: 'gond', ctr: 'plain', back: 'fridge', w: 5, old: 1 },
+  general: { e: '🏪', n: tr('Лавка', 'General store'), c: '#8a5a36', i: '...X.../..XXX../.XXXXX./XXXXXXX/.X...X./.X.X.X./.X.X.X.', h: [8, 19], p: 'food', q: 'tools', cen: 'crate', ctr: 'plain', w: 0, old: 1, vil: 6 },
+  bakery: { e: '🥖', n: tr('Пекарня', 'Bakery'), c: '#b8743a', i: '......./.XXXXX./XXXXXXX/X.X.X.X/XXXXXXX/XXXXXXX/.......', h: [7, 19], p: 'bread', q: 'bread', cen: 'table', ctr: 'disp', back: 'oven', w: 4, old: 1, vil: 4 },
+  butcher: { e: '🥩', n: tr('Мясная лавка', 'Butcher’s'), c: '#b8372c', i: '..XXX../.XXXXX./.XXXXX./..XXX../...X.../..XXX../.......', h: [8, 19], p: 'meat', q: 'meat', cen: '', ctr: 'disp', back: 'fridge', w: 2, old: 1 },
+  fish: { e: '🐟', n: tr('Рыбная лавка', 'Fishmonger’s'), c: '#3a7fa8', i: '......./X..XXX./XXXXXXX/XXXXX.X/XXXXXXX/X..XXX./.......', h: [7, 18], p: 'fish', q: 'fish', cen: 'crate', ctr: 'disp', back: 'fridge', w: 1.5, old: 1 },
+  green: { e: '🍎', n: tr('Овощи и фрукты', 'Greengrocer'), c: '#4f9a3c', i: '....X../...X.../.XX.XX./XXXXXXX/XXXXXXX/.XXXXX./..X.X..', h: [8, 20], p: 'veg', q: 'veg', cen: 'crate', ctr: 'plain', ext: 'crate', w: 3, old: 1 },
+  pharmacy: { e: '💊', n: tr('Аптека', 'Pharmacy'), c: '#f4f1ea', f: '#3ec86a', i: '..XXX../..XXX../XXXXXXX/XXXXXXX/XXXXXXX/..XXX../..XXX..', h: [8, 21], p: 'meds', q: 'meds', cen: 'low', ctr: 'plain', w: 3, old: 1 },
+  clothes: { e: '👗', n: tr('Одежда', 'Clothes'), c: '#68386c', i: 'XX...XX/XXXXXXX/XXXXXXX/.XXXXX./.XXXXX./.XXXXX./.XXXXX.', h: [10, 20], p: 'cloth', q: 'cloth', cen: 'rack', ctr: 'plain', w: 4, old: 1 },
+  hardware: { e: '🔧', n: tr('Хозтовары', 'Hardware'), c: '#e8862a', i: '.XXXXX./.XXXXXX/.XXXXX./...X.../...X.../...X.../...X...', h: [9, 19], p: 'tools', q: 'tools', pt: 5, cen: 'gond', ctr: 'plain', w: 3, old: 1 },
+  books: { e: '📚', n: tr('Книжный', 'Bookshop'), c: '#2f5a8a', i: 'XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 20], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 2.5, old: 1 },
+  toys: { e: '🧸', n: tr('Игрушки', 'Toy shop'), c: '#e86ad8', i: '...X.../...X.../XXXXXXX/.XXXXX./..XXX../.XX.XX./.X...X.', h: [10, 20], p: 'toys', q: 'toys', cen: 'blocks', ctr: 'plain', w: 2 },
+  tech: { e: '📺', n: tr('Электроника', 'Electronics'), c: '#2a2a30', f: '#6ad8f0', i: '.X...X./..X.X../XXXXXXX/X.....X/X.....X/X.....X/XXXXXXX', h: [10, 21], p: 'tech', q: 'tech', cen: 'desk', ctr: 'plain', w: 2.5 },
+  flowers: { e: '🌷', n: tr('Цветы', 'Flower shop'), c: '#f77bba', i: '..X.X../.XXXXX./..XXX../.XXXXX./..X.X../...X.../...X...', h: [8, 20], p: 'home', q: 'home', cen: 'pots', ctr: 'plain', ext: 'pots', w: 2.5, old: 1 },
+  cafe: { e: '☕', n: tr('Кафе', 'Café'), c: '#8a5a36', i: '.X.X.../..X.X../XXXXX../XXXXXXX/XXXXX.X/XXXXXX./.XXX...', h: [8, 22], p: 'drink', q: 'sweet', cen: 'table', ctr: 'bar', ext: 'table', w: 5 },
+  pizza: { e: '🍕', n: tr('Пиццерия', 'Pizzeria'), c: '#d8443c', i: 'XXXXXXX/XX.XX.X/.XXXXX./.X.XXX./..XXX../..X.X../...X...', h: [11, 23], p: 'drink', q: 'food', cen: 'table', ctr: 'bar', back: 'oven', ext: 'table', w: 2.5 },
+  ice: { e: '🍦', n: tr('Мороженое', 'Ice cream'), c: '#7ac8c0', i: '..XXX../.XXXXX./.XXXXX./XXXXXXX/.X.X.X./..XXX../...X...', h: [10, 21], p: 'sweet', q: 'sweet', cen: 'table', ctr: 'disp', ext: 'table', w: 2 },
+  tavern: { e: '🍺', n: tr('Трактир', 'Tavern'), c: '#5a3a22', i: '.XXXX../XXXXXX./XXXXX.X/XXXXX.X/XXXXXX./XXXXX../XXXXX..', h: [11, 24], p: 'drink', q: 'drink', cen: 'table', ctr: 'bar', back: 'oven', w: 0, old: 3, vil: 4 },
+  barber: { e: '💈', n: tr('Парикмахерская', 'Barbershop'), c: '#3a5fa8', i: 'X....X./.X..X../..XX.../..XX.../.X..X../XXX.XXX/XXX.XXX', h: [9, 19], p: 'home', q: 'home', cen: 'chair', ctr: 'plain', ext: 'pole', w: 2.5, old: 1 },
+  bank: { e: '🏦', n: tr('Банк', 'Bank'), c: '#31506a', i: '...X.../.XXXXX./XXXXXXX/.X.X.X./.X.X.X./.X.X.X./XXXXXXX', h: [9, 17], p: 'parcel', q: 'parcel', cen: 'desk', ctr: 'teller', ext: 'atm', w: 2 },
+  post: { e: '✉️', n: tr('Почта', 'Post office'), c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
+  laundry: { e: '🫧', n: tr('Прачечная', 'Laundromat'), c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
+  pets: { e: '🐾', n: tr('Зоомагазин', 'Pet shop'), c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'food', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
   // public institutions: never picked for a shop building, the settlement plan places them itself (CIVIC in 34_settle.js); j — the job of the staff
-  school: { e: '🏫', n: ['Школа', 'School'], c: '#e8a030', i: '...X.../..XXX../.XXXXX./XXXXXXX/X.X.X.X/X.X.X.X/XXX.XXX', h: [8, 15], w: 0, civ: 1, j: ['Учитель', 'Teacher'] },
-  kinder: { e: '🧒', n: ['Детский сад', 'Kindergarten'], c: '#3a9ad8', f: '#f2d24a', i: '.XXXXX./X.....X/X.X.X.X/X.....X/X.XXX.X/X.....X/.XXXXX.', h: [7, 18], w: 0, civ: 1, j: ['Воспитатель', 'Nursery teacher'] },
-  hospital: { e: '🏥', n: ['Больница', 'Hospital'], c: '#d8443c', i: 'XX...XX/XX...XX/XXXXXXX/XXXXXXX/XX...XX/XX...XX/XX...XX', h: [0, 24], w: 0, civ: 1, j: ['Врач', 'Doctor'] },
-  police: { e: '🚓', n: ['Полиция', 'Police'], c: '#2a3f6a', i: 'XXXXXXX/X..X..X/X.XXX.X/XXXXXXX/.XXXXX./..XXX../...X...', h: [0, 24], w: 0, civ: 1, j: ['Полицейский', 'Police officer'] },
-  fire: { e: '🚒', n: ['Пожарная часть', 'Fire station'], c: '#b8372c', f: '#ffd24a', i: '...X.../..XX.../..XXX../.XXXXX./XXX.XXX/XX...XX/.XXXXX.', h: [0, 24], w: 0, civ: 1, j: ['Пожарный', 'Firefighter'] },
-  townhall: { e: '🏛️', n: ['Ратуша', 'Town hall'], c: '#31506a', i: '.X...../.XXXXX./.XXXXX./.XXXXX./.X...../.X...../XXX....', h: [9, 17], p: 'parcel', q: 'books', pt: 3, cen: 'desk', ctr: 'teller', w: 0, civ: 1, j: ['Служащий', 'Clerk'] },
-  library: { e: '📖', n: ['Библиотека', 'Library'], c: '#7a4a2a', i: '......./XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 19], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 0, civ: 1, j: ['Библиотекарь', 'Librarian'] },
+  school: { e: '🏫', n: tr('Школа', 'School'), c: '#e8a030', i: '...X.../..XXX../.XXXXX./XXXXXXX/X.X.X.X/X.X.X.X/XXX.XXX', h: [8, 15], w: 0, civ: 1, j: tr('Учитель', 'Teacher') },
+  kinder: { e: '🧒', n: tr('Детский сад', 'Kindergarten'), c: '#3a9ad8', f: '#f2d24a', i: '.XXXXX./X.....X/X.X.X.X/X.....X/X.XXX.X/X.....X/.XXXXX.', h: [7, 18], w: 0, civ: 1, j: tr('Воспитатель', 'Nursery teacher') },
+  hospital: { e: '🏥', n: tr('Больница', 'Hospital'), c: '#d8443c', i: 'XX...XX/XX...XX/XXXXXXX/XXXXXXX/XX...XX/XX...XX/XX...XX', h: [0, 24], w: 0, civ: 1, j: tr('Врач', 'Doctor') },
+  police: { e: '🚓', n: tr('Полиция', 'Police'), c: '#2a3f6a', i: 'XXXXXXX/X..X..X/X.XXX.X/XXXXXXX/.XXXXX./..XXX../...X...', h: [0, 24], w: 0, civ: 1, j: tr('Полицейский', 'Police officer') },
+  fire: { e: '🚒', n: tr('Пожарная часть', 'Fire station'), c: '#b8372c', f: '#ffd24a', i: '...X.../..XX.../..XXX../.XXXXX./XXX.XXX/XX...XX/.XXXXX.', h: [0, 24], w: 0, civ: 1, j: tr('Пожарный', 'Firefighter') },
+  townhall: { e: '🏛️', n: tr('Ратуша', 'Town hall'), c: '#31506a', i: '.X...../.XXXXX./.XXXXX./.XXXXX./.X...../.X...../XXX....', h: [9, 17], p: 'parcel', q: 'books', pt: 3, cen: 'desk', ctr: 'teller', w: 0, civ: 1, j: tr('Служащий', 'Clerk') },
+  library: { e: '📖', n: tr('Библиотека', 'Library'), c: '#7a4a2a', i: '......./XXX.XXX/X.XXX.X/X.XXX.X/X.XXX.X/XXXXXXX/...X...', h: [10, 19], p: 'books', q: 'books', pt: 3, cen: 'gond', ctr: 'plain', w: 0, civ: 1, j: tr('Библиотекарь', 'Librarian') },
 };
 const VEN_KEYS = Object.keys(VENUES);
 const Venue = {
-  name(k) { const T = VENUES[k]; return T.e + ' ' + tr(T.n[0], T.n[1]); },
+  name(k) { const T = VENUES[k]; return T.e + ' ' + T.n; },
   // is the venue open at hour h (0..24)?
   open(k, h) { const a = VENUES[k].h; return h >= a[0] && h < a[1]; },
   hours(k) { const a = VENUES[k].h; return a[1] - a[0] >= 24 ? tr('круглосуточно', 'open 24 h') : a[0] + ':00–' + a[1] + ':00'; },
@@ -5305,7 +5427,7 @@ const Picker = {
 // ---------- item library: streamed from the tail of the bundle ----------
 // The resources sit in the HTML after the game code as separate tags calling L(i,"base64") and arrive as the file downloads.
 const Lib = {
-  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: LI && m[5] ? m[5] : m[1], cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
+  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: trk(m[1], m[5] || m[1]), cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
   byId: {},
   total: MANIFEST.length,
   loaded: 0,
@@ -5388,7 +5510,7 @@ function decodeItem(it, raw) {
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
   const mesh = new Mesh(); mesh.upload(buf, total);
-  if (LI) { if (meta.en) meta.name = meta.en; for (const s of meta.slots) if (s[4]) s[0] = s[4]; }
+  meta.name = trk(meta.name, meta.en || meta.name); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]);
   it.meta = meta; it.name = meta.name; it.model = { mesh, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }
@@ -5830,7 +5952,7 @@ const Build = {
     const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
     if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
-    if (g.it.meta.animal && Walk.w.inf && !g.moving) { const d = g.inst.d; Fauna.adopt(g.it, g.inst.x + d[0] / 2, g.inst.y, g.inst.z + d[2] / 2, [0, -Math.PI / 2, Math.PI, Math.PI / 2][g.inst.r], g.slots); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); return toast((g.it.meta.emoji || '🐾') + ' ' + g.it.name + tr(' теперь живёт здесь', ' lives here now')); }
+    if (g.it.meta.animal && Walk.w.inf && !g.moving) { const d = g.inst.d; Fauna.adopt(g.it, g.inst.x + d[0] / 2, g.inst.y, g.inst.z + d[2] / 2, [0, -Math.PI / 2, Math.PI, Math.PI / 2][g.inst.r], g.slots); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); return toast(tr('{0} теперь живёт здесь', '{0} lives here now', (g.it.meta.emoji || '🐾') + ' ' + g.it.name)); }
     const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
@@ -6046,7 +6168,6 @@ const Walk = {
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
-      case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { if (this.ride) Drive.exit(true); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-help': this.helpOn = !this.helpOn; this.menu(1); break;
@@ -6093,9 +6214,9 @@ const Walk = {
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
-      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
+      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small><span></span><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
-      (this.helpOn ? `<div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8<br>🪽 fly · 🌙 night · ↩️ undo')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена', '🪽 fly · 🌙 night · ↩️ undo')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
   toggleMode(m) {
@@ -6135,7 +6256,7 @@ const Walk = {
     } else if (B.mode !== 'look' && B.area && B.reg) {
       const bx = B.regBox(); a.className = 'col';
       a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">${tr('🔼 выше', '🔼 taller')}</button><button class="btn" data-act="r-d">${tr('🔽 ниже', '🔽 shorter')}</button></div>
-        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Paint') }[B.mode]}</button></div>`;
+        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Repaint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
       a.innerHTML = Drive.btn() + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
@@ -6149,11 +6270,11 @@ const Walk = {
       const T = this.w.T; T.at(p.x, p.z);
       const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? this.w.slot(si) : null;
       txt = Settle.label(T, p.x, p.z) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
-      txt += ' · ' + Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5) + tr(' м от дома', ' m from home');
+      txt += ' · ' + tr('{0} м от дома', '{0} m from home', Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5));
     } else if (m.rooms) {
       const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
       txt = tr('🌳 Сад', '🌳 Garden');
-      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? tr(' · ' + (f + 1) + ' эт.', ' · floor ' + (f + 1)) : ''); break; }
+      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? ' · ' + tr('{0} эт.', 'floor {0}', f + 1) : ''); break; }
     }
     if (h.textContent !== txt) h.textContent = txt;
   },
@@ -6809,8 +6930,8 @@ const Fauna = {
   tap(c, mode) {
     const nm = (c.it.meta.emoji || '🐾') + ' ' + c.it.name;
     if (mode === 'del') {
-      if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break'); Save.touch(); toast(nm + tr(' — отпущен на волю', ' — set free')); }
-      else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(nm + tr(' — кыш!', ' — shoo!')); }
+      if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break'); Save.touch(); toast(tr('{0} — отпущен на волю', '{0} — set free', nm)); }
+      else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       return;
     }
     if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs
@@ -6886,7 +7007,7 @@ const Minimap = {
   // + under the map makes it larger and wider, − smaller; a tap on the map itself steps through the sizes
   zoom(d) {
     const n = MM_LV.length, zi = d ? clamp(this.zi + d, 0, n - 1) : (this.zi + 1) % n; if (zi === this.zi) return;
-    this.zi = zi; store.set('mml', zi); this.w = null; this.btns(); toast(`🗺️ ${Math.round(MM_LV[zi][1] * MM_LV[zi][2] / 5)}${tr(' м', ' m')}`, 900);
+    this.zi = zi; store.set('mml', zi); this.w = null; this.btns(); toast('🗺️ ' + tr('{0} м', '{0} m', Math.round(MM_LV[zi][1] * MM_LV[zi][2] / 5)), 900);
   },
   btns() { if (!this.root) return; $('[data-act="mm-"]', this.root).classList.toggle('dim', this.zi === 0); $('[data-act="mm+"]', this.root).classList.toggle('dim', this.zi === MM_LV.length - 1); },
   // the bitmap follows the player in steps of 8 texels: the kept part is moved, the exposed strips are sampled again
@@ -6988,7 +7109,7 @@ const Minimap = {
     if (st) this.arrow.style.transform = `rotate(${Math.atan2(rx, ru).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`;
     if (st === 1) this.mark.style.transform = `translate(${rx.toFixed(1)}px,${(-ru).toFixed(1)}px)`;
     if (this.rt && m >= .5) m = this.rt.len / 5;   // with a route: the distance along the roads
-    const txt = '🏠 ' + (m < .5 ? tr('дома', 'home') : m < 1000 ? Math.round(m) + tr(' м', ' m') : (m / 1000).toFixed(1) + tr(' км', ' km'));
+    const txt = '🏠 ' + (m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };
@@ -7435,7 +7556,7 @@ const Town = {
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
     for (let n = Math.floor(R() * 3); n > 0; n--) { const out = c.crew.filter(o => o.seat > 0 && o.back == null && c.occ[o.seat] === o); if (out.length < 3) break; const o = R.pick(out); c.occ[o.seat] = null; c.crew.splice(c.crew.indexOf(o), 1); }
     for (let n = Math.floor(R() * 4); n > 0; n--) { const free = []; c.veh.seats.forEach((q, j) => { if (j && !c.occ[j]) free.push(j); }); if (free.length < 4) break; this.sit(c, R.pick(free), R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0); }
-    if (Walk.ride && Walk.ride.car === c) toast(tr('🚏 Остановка «' + this.stopName(st.name) + '»', '🚏 Stop: ' + this.stopName(st.name)), 2600);
+    if (Walk.ride && Walk.ride.car === c) toast(tr('🚏 Остановка «{0}»', '🚏 Stop: {0}', this.stopName(st.name)), 2600);
   },
   // ---- the people of a parked car on foot ----
   // The car stands at the kerb for st.t seconds, and where each of its people is follows from how long it has stood (route.wait): out of the door,
@@ -7753,7 +7874,7 @@ const Save = {
   // a new world from the chosen house
   create(w) {
     const n = this.list().length + 1;
-    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом ', '🏡 Home ') + n;
+    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом {0}', '🏡 Home {0}', n);
     store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0 }); this.thumbT = 0; this.touch(); this.t = 0;
   },
   async resume(id) {
@@ -7785,7 +7906,7 @@ const Save = {
       const e = this.list().find(x => x.id === id) || { name: 'world' };
       let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
       if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
-      const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';
+      const a = document.createElement('a'), safe = loc(e.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'world';
       a.href = URL.createObjectURL(blob); a.download = 'homy-' + safe + '.homy'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       toast(tr('📤 Мир сохранён в файл', '📤 World exported to a file'));
@@ -7844,8 +7965,8 @@ const Worlds = {
     if (a === 'x') this.close();
     else if (a === 'play') Save.resume(id);
     else if (a === 'exp') Save.export(id);
-    else if (a === 'ren' && e) { const n = prompt(tr('Название мира', 'World name'), e.name); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
-    else if (a === 'del' && e && confirm(tr('Удалить мир «', 'Delete the world “') + e.name + tr('»? Это нельзя отменить.', '”? This cannot be undone.'))) { await Save.remove(id); this.render(); UIStart.refresh(); }
+    else if (a === 'ren' && e) { const n = prompt(loc(tr('Название мира', 'World name')), loc(e.name)); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
+    else if (a === 'del' && e && confirm(loc(tr('Удалить мир «{0}»? Это нельзя отменить.', 'Delete the world “{0}”? This cannot be undone.', e.name)))) { await Save.remove(id); this.render(); UIStart.refresh(); }
   },
 };
 
@@ -7960,8 +8081,8 @@ class Gestures {
 // Between sessions everybody is kept by Ent (see the kinds at the end of Life): the clock, and for every person the place, the plan and how far it got.
 // Feed (at the end of the file) renders what one of the nearest neighbours sees and shows it on every screen in the world.
 const LIFE_R = 330;                         // a family appears when its house is this close (along the street)
-const LIFE_SUR = [['Ивановы', 'Smith'], ['Петровы', 'Brown'], ['Смирновы', 'Miller'], ['Кузнецовы', 'Wilson'], ['Соколовы', 'Taylor'], ['Поповы', 'Clark'], ['Лебедевы', 'Walker'], ['Козловы', 'Young'],
-  ['Новиковы', 'Hill'], ['Морозовы', 'Green'], ['Волковы', 'Baker'], ['Зайцевы', 'Cooper'], ['Павловы', 'Reed'], ['Беловы', 'Bell'], ['Орловы', 'Gray'], ['Громовы', 'Stone']];
+const LIFE_SUR = [tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'), tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'),
+  tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'), tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton')];
 const LIFE_GRAN = [tr('Бабушка Галя', 'Grandma Rose'), tr('Бабушка Зина', 'Grandma May'), tr('Бабушка Тоня', 'Grandma Ann')];
 const LIFE_DOGS = [tr('Шарик', 'Buddy'), tr('Бобик', 'Max'), tr('Рекс', 'Rex'), tr('Тузик', 'Charlie'), tr('Жучка', 'Bella'), tr('Бим', 'Daisy'), tr('Дружок', 'Rocky'), tr('Найда', 'Molly')];
 const LIFE_FUR = [['#c9a26e', '#8a6238'], ['#f1ece2', '#c9a26e'], ['#3a2a22', '#1b1b1f'], ['#8a5a36', '#f1ece2'], ['#9a9aa2', '#4a4a52'], ['#e6c48a', '#f1ece2']];
@@ -7980,61 +8101,61 @@ const LIFE_SPOT = {
 // w — how much they like it, d — how long it takes (game hours), arms/legs — the pose (see posed() below), jump — bouncing
 const LIFE_ACTS = [];
 (() => {
-  const A = (id, e, ru, en, o) => LIFE_ACTS.push(Object.assign({ id, say: e + ' ' + tr(ru, en), who: 'ako', h: [[8, 22]], w: 3, d: [.4, .9] }, o));
+  const A = (id, e, say, o) => LIFE_ACTS.push(Object.assign({ id, say: e + ' ' + say, who: 'ako', h: [[8, 22]], w: 3, d: [.4, .9] }, o));
   // the family table
-  A('breakfast', '🥣', 'завтракает', 'is having breakfast', { at: ['chair'], arms: 2, h: [[7, 9.2]], w: 60, d: [.4, .6] });
-  A('lunch', '🍲', 'обедает', 'is having lunch', { at: ['chair'], arms: 2, h: [[12.5, 14]], w: 60, d: [.4, .6] });
-  A('dinner', '🍝', 'ужинает', 'is having dinner', { at: ['chair'], arms: 2, h: [[18.5, 20]], w: 60, d: [.5, .7] });
-  A('tea', '🫖', 'пьёт чай на кухне', 'is having tea in the kitchen', { at: ['chair'], arms: 2, who: 'ao', w: 3 });
+  A('breakfast', '🥣', tr('завтракает', 'is having breakfast'), { at: ['chair'], arms: 2, h: [[7, 9.2]], w: 60, d: [.4, .6] });
+  A('lunch', '🍲', tr('обедает', 'is having lunch'), { at: ['chair'], arms: 2, h: [[12.5, 14]], w: 60, d: [.4, .6] });
+  A('dinner', '🍝', tr('ужинает', 'is having dinner'), { at: ['chair'], arms: 2, h: [[18.5, 20]], w: 60, d: [.5, .7] });
+  A('tea', '🫖', tr('пьёт чай на кухне', 'is having tea in the kitchen'), { at: ['chair'], arms: 2, who: 'ao', w: 3 });
   // the kitchen and the chores
-  A('cook', '🍳', 'готовит еду', 'is cooking', { at: ['stove'], arms: 1, who: 'ao', h: [[6.8, 8], [11.6, 12.6], [17.6, 18.6]], w: 45, d: [.4, .6] });
-  A('dishes', '🧽', 'моет посуду', 'is washing the dishes', { at: ['sink'], arms: 1, h: [[8.6, 10], [13.6, 15], [19.6, 21]], w: 14, d: [.25, .4] });
-  A('fridge', '🧊', 'ищет вкусненькое в холодильнике', 'is looking for a snack in the fridge', { at: ['fridge'], arms: 4, w: 2, d: [.1, .15] });
-  A('laundry', '👕', 'загружает стирку', 'is doing the laundry', { at: ['wash'], arms: 1, who: 'ao', w: 3, d: [.2, .3] });
-  A('plants', '🪴', 'поливает цветы в горшках', 'is watering the house plants', { at: ['plant'], arms: 4, w: 3, d: [.12, .25] });
-  A('sweep', '🧹', 'подметает пол', 'is sweeping the floor', { at: 'roam', arms: 1, who: 'ao', w: 3, d: [.4, .7] });
-  A('vacuum', '🌀', 'пылесосит', 'is vacuuming', { at: 'roam', arms: 4, who: 'a', w: 2, d: [.4, .6] });
-  A('dust', '🪶', 'вытирает пыль', 'is dusting', { at: 'roam', arms: 3, who: 'ao', w: 2, d: [.3, .5] });
+  A('cook', '🍳', tr('готовит еду', 'is cooking'), { at: ['stove'], arms: 1, who: 'ao', h: [[6.8, 8], [11.6, 12.6], [17.6, 18.6]], w: 45, d: [.4, .6] });
+  A('dishes', '🧽', tr('моет посуду', 'is washing the dishes'), { at: ['sink'], arms: 1, h: [[8.6, 10], [13.6, 15], [19.6, 21]], w: 14, d: [.25, .4] });
+  A('fridge', '🧊', tr('ищет вкусненькое в холодильнике', 'is looking for a snack in the fridge'), { at: ['fridge'], arms: 4, w: 2, d: [.1, .15] });
+  A('laundry', '👕', tr('загружает стирку', 'is doing the laundry'), { at: ['wash'], arms: 1, who: 'ao', w: 3, d: [.2, .3] });
+  A('plants', '🪴', tr('поливает цветы в горшках', 'is watering the house plants'), { at: ['plant'], arms: 4, w: 3, d: [.12, .25] });
+  A('sweep', '🧹', tr('подметает пол', 'is sweeping the floor'), { at: 'roam', arms: 1, who: 'ao', w: 3, d: [.4, .7] });
+  A('vacuum', '🌀', tr('пылесосит', 'is vacuuming'), { at: 'roam', arms: 4, who: 'a', w: 2, d: [.4, .6] });
+  A('dust', '🪶', tr('вытирает пыль', 'is dusting'), { at: 'roam', arms: 3, who: 'ao', w: 2, d: [.3, .5] });
   // rest
-  A('tv', '📺', 'смотрит телевизор', 'is watching TV', { at: ['sofa', 'arm'], h: [[9, 23.5]], w: 6, eve: 12, d: [.7, 1.5] });
-  A('cartoons', '📺', 'смотрит мультики', 'is watching cartoons', { at: ['sofa', 'arm'], who: 'k', h: [[8, 12], [15, 21]], w: 8, d: [.5, 1] });
-  A('read', '📖', 'читает книжку', 'is reading a book', { at: ['arm', 'sofa'], arms: 4, w: 4 });
-  A('paper', '📰', 'читает газету', 'is reading the paper', { at: ['arm', 'sofa'], arms: 4, who: 'o', w: 7 });
-  A('books', '📚', 'выбирает книгу на полке', 'is choosing a book', { at: ['books'], arms: 3, w: 2, d: [.1, .2] });
-  A('piano', '🎹', 'играет на пианино', 'is playing the piano', { at: ['piano'], arms: 1, w: 4, d: [.3, .6] });
-  A('pc', '💻', 'сидит за компьютером', 'is at the computer', { at: ['desk'], arms: 1, who: 'ak', w: 4 });
-  A('homework', '✏️', 'делает уроки', 'is doing homework', { at: ['desk'], arms: 1, who: 'k', h: [[15, 19]], w: 9, d: [.4, .7] });
-  A('arcade', '🕹️', 'играет на игровом автомате', 'is playing the arcade machine', { at: ['arcade'], arms: 1, who: 'ak', w: 5, d: [.3, .6] });
-  A('treadmill', '🏃', 'бегает на дорожке', 'is running on the treadmill', { at: ['run'], who: 'a', w: 3, d: [.3, .5] });
-  A('bike', '🚴', 'крутит велотренажёр', 'is on the exercise bike', { at: ['bike'], legs: 2, arms: 4, who: 'ao', w: 3, d: [.3, .5] });
-  A('toys', '🧸', 'играет с игрушками', 'is playing with toys', { at: ['toys'], arms: 1, who: 'k', w: 9 });
-  A('fish', '🐠', 'любуется рыбками', 'is watching the fish', { at: ['fish'], w: 3, d: [.15, .3] });
-  A('chess', '♟️', 'играет в шахматы', 'is playing chess', { at: ['chess'], arms: 4, who: 'ao', w: 3 });
-  A('fire', '🔥', 'греется у камина', 'is warming up by the fire', { at: ['fire'], who: 'ao', h: [[17, 23]], w: 3, d: [.2, .4] });
-  A('mirror', '🪞', 'крутится перед зеркалом', 'is checking the mirror', { at: ['mirror'], arms: 3, who: 'ak', w: 1, d: [.1, .2] });
-  A('nap', '😴', 'дремлет после обеда', 'is taking a nap', { at: ['bed'], who: 'ko', h: [[13.5, 16]], w: 6, d: [.6, 1.2] });
+  A('tv', '📺', tr('смотрит телевизор', 'is watching TV'), { at: ['sofa', 'arm'], h: [[9, 23.5]], w: 6, eve: 12, d: [.7, 1.5] });
+  A('cartoons', '📺', tr('смотрит мультики', 'is watching cartoons'), { at: ['sofa', 'arm'], who: 'k', h: [[8, 12], [15, 21]], w: 8, d: [.5, 1] });
+  A('read', '📖', tr('читает книжку', 'is reading a book'), { at: ['arm', 'sofa'], arms: 4, w: 4 });
+  A('paper', '📰', tr('читает газету', 'is reading the paper'), { at: ['arm', 'sofa'], arms: 4, who: 'o', w: 7 });
+  A('books', '📚', tr('выбирает книгу на полке', 'is choosing a book'), { at: ['books'], arms: 3, w: 2, d: [.1, .2] });
+  A('piano', '🎹', tr('играет на пианино', 'is playing the piano'), { at: ['piano'], arms: 1, w: 4, d: [.3, .6] });
+  A('pc', '💻', tr('сидит за компьютером', 'is at the computer'), { at: ['desk'], arms: 1, who: 'ak', w: 4 });
+  A('homework', '✏️', tr('делает уроки', 'is doing homework'), { at: ['desk'], arms: 1, who: 'k', h: [[15, 19]], w: 9, d: [.4, .7] });
+  A('arcade', '🕹️', tr('играет на игровом автомате', 'is playing the arcade machine'), { at: ['arcade'], arms: 1, who: 'ak', w: 5, d: [.3, .6] });
+  A('treadmill', '🏃', tr('бегает на дорожке', 'is running on the treadmill'), { at: ['run'], who: 'a', w: 3, d: [.3, .5] });
+  A('bike', '🚴', tr('крутит велотренажёр', 'is on the exercise bike'), { at: ['bike'], legs: 2, arms: 4, who: 'ao', w: 3, d: [.3, .5] });
+  A('toys', '🧸', tr('играет с игрушками', 'is playing with toys'), { at: ['toys'], arms: 1, who: 'k', w: 9 });
+  A('fish', '🐠', tr('любуется рыбками', 'is watching the fish'), { at: ['fish'], w: 3, d: [.15, .3] });
+  A('chess', '♟️', tr('играет в шахматы', 'is playing chess'), { at: ['chess'], arms: 4, who: 'ao', w: 3 });
+  A('fire', '🔥', tr('греется у камина', 'is warming up by the fire'), { at: ['fire'], who: 'ao', h: [[17, 23]], w: 3, d: [.2, .4] });
+  A('mirror', '🪞', tr('крутится перед зеркалом', 'is checking the mirror'), { at: ['mirror'], arms: 3, who: 'ak', w: 1, d: [.1, .2] });
+  A('nap', '😴', tr('дремлет после обеда', 'is taking a nap'), { at: ['bed'], who: 'ko', h: [[13.5, 16]], w: 6, d: [.6, 1.2] });
   // the yard
-  A('garden', '🌷', 'поливает клумбу', 'is watering the flower bed', { at: ['flowers'], arms: 4, who: 'ao', h: [[8, 20]], w: 5, d: [.2, .4] });
-  A('weeds', '🌱', 'возится в саду', 'is pottering in the garden', { at: 'yard', arms: 1, who: 'ao', h: [[8, 20]], w: 4, d: [.4, .7] });
-  A('bbq', '🍖', 'жарит шашлыки', 'is grilling', { at: ['bbq'], arms: 1, who: 'a', h: [[12, 20]], w: 6, d: [.4, .7] });
-  A('gtea', '☕', 'пьёт чай в саду', 'is having tea in the garden', { at: ['gseat'], arms: 2, h: [[9, 20]], w: 5 });
-  A('swing', '🎠', 'качается на качелях', 'is on the swing', { at: ['swing'], who: 'k', h: [[8, 20.5]], w: 9, jump: .5, d: [.3, .6] });
-  A('tramp', '🤸', 'прыгает на батуте', 'is jumping on the trampoline', { at: ['tramp'], arms: 5, who: 'k', h: [[8, 20.5]], w: 9, jump: 2.4, d: [.3, .5] });
-  A('sand', '🏖️', 'лепит куличики', 'is making sand pies', { at: ['sand'], arms: 1, who: 'k', h: [[8, 20.5]], w: 7 });
-  A('sun', '😎', 'загорает', 'is sunbathing', { at: ['lounge'], who: 'ao', h: [[11, 17]], w: 4 });
-  A('mail', '📬', 'проверяет почту', 'is checking the mail', { at: ['mail'], arms: 3, who: 'ao', h: [[8, 12]], w: 3, d: [.08, .12] });
-  A('tag', '🏃', 'играет в догонялки', 'is playing tag', { at: 'yard', who: 'k', h: [[8, 20.5]], w: 6, sp: 9, d: [.3, .5] });
-  A('dogplay', '🎾', 'играет с собакой', 'is playing with the dog', { at: 'yard', arms: 3, who: 'ak', h: [[8, 21]], w: 5, dog: 1, sp: 6, d: [.3, .5] });
-  A('picnic', '🧺', 'устраивает пикник', 'is having a picnic', { at: 'picnic', arms: 2, who: 'a', h: [[11, 17.5]], w: 5, d: [.8, 1.3] });
+  A('garden', '🌷', tr('поливает клумбу', 'is watering the flower bed'), { at: ['flowers'], arms: 4, who: 'ao', h: [[8, 20]], w: 5, d: [.2, .4] });
+  A('weeds', '🌱', tr('возится в саду', 'is pottering in the garden'), { at: 'yard', arms: 1, who: 'ao', h: [[8, 20]], w: 4, d: [.4, .7] });
+  A('bbq', '🍖', tr('жарит шашлыки', 'is grilling'), { at: ['bbq'], arms: 1, who: 'a', h: [[12, 20]], w: 6, d: [.4, .7] });
+  A('gtea', '☕', tr('пьёт чай в саду', 'is having tea in the garden'), { at: ['gseat'], arms: 2, h: [[9, 20]], w: 5 });
+  A('swing', '🎠', tr('качается на качелях', 'is on the swing'), { at: ['swing'], who: 'k', h: [[8, 20.5]], w: 9, jump: .5, d: [.3, .6] });
+  A('tramp', '🤸', tr('прыгает на батуте', 'is jumping on the trampoline'), { at: ['tramp'], arms: 5, who: 'k', h: [[8, 20.5]], w: 9, jump: 2.4, d: [.3, .5] });
+  A('sand', '🏖️', tr('лепит куличики', 'is making sand pies'), { at: ['sand'], arms: 1, who: 'k', h: [[8, 20.5]], w: 7 });
+  A('sun', '😎', tr('загорает', 'is sunbathing'), { at: ['lounge'], who: 'ao', h: [[11, 17]], w: 4 });
+  A('mail', '📬', tr('проверяет почту', 'is checking the mail'), { at: ['mail'], arms: 3, who: 'ao', h: [[8, 12]], w: 3, d: [.08, .12] });
+  A('tag', '🏃', tr('играет в догонялки', 'is playing tag'), { at: 'yard', who: 'k', h: [[8, 20.5]], w: 6, sp: 9, d: [.3, .5] });
+  A('dogplay', '🎾', tr('играет с собакой', 'is playing with the dog'), { at: 'yard', arms: 3, who: 'ak', h: [[8, 21]], w: 5, dog: 1, sp: 6, d: [.3, .5] });
+  A('picnic', '🧺', tr('устраивает пикник', 'is having a picnic'), { at: 'picnic', arms: 2, who: 'a', h: [[11, 17.5]], w: 5, d: [.8, 1.3] });
   // the street
-  A('shop', '🛒', 'идёт в магазин', 'is going shopping', { at: 'shop', who: 'ao', h: [[9, 20]], w: 5, d: [.3, .5] });
-  A('visit', '🫖', 'пьёт чай в гостях', 'is having tea at the neighbours', { at: 'visit', seat: ['chair', 'sofa'], arms: 2, who: 'ao', h: [[10, 20.5]], w: 5, d: [.8, 1.3] });
-  A('visittv', '📺', 'смотрит телевизор в гостях', 'is watching TV at the neighbours', { at: 'visit', seat: ['sofa', 'arm'], h: [[15, 21.5]], w: 4, d: [.8, 1.4] });
-  A('you', '🏡', 'идёт к вам в гости', 'is coming to visit you', { at: 'you', h: [[10, 20]], w: 1.5 });
-  A('dogwalk', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', arms: 6, who: 'ak', h: [[7, 22.5]], w: 9, dog: 1 });
-  A('famwalk', '👨‍👩‍👧', 'гуляет всей семьёй', 'is out for a family walk', { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
-  A('jog', '🏃', 'бегает трусцой', 'is out jogging', { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
-  A('stroll', '🌳', 'гуляет, погода чудесная', 'is out for a stroll', { at: 'walk', h: [[8, 21]], w: 3 });
+  A('shop', '🛒', tr('идёт в магазин', 'is going shopping'), { at: 'shop', who: 'ao', h: [[9, 20]], w: 5, d: [.3, .5] });
+  A('visit', '🫖', tr('пьёт чай в гостях', 'is having tea at the neighbours'), { at: 'visit', seat: ['chair', 'sofa'], arms: 2, who: 'ao', h: [[10, 20.5]], w: 5, d: [.8, 1.3] });
+  A('visittv', '📺', tr('смотрит телевизор в гостях', 'is watching TV at the neighbours'), { at: 'visit', seat: ['sofa', 'arm'], h: [[15, 21.5]], w: 4, d: [.8, 1.4] });
+  A('you', '🏡', tr('идёт к вам в гости', 'is coming to visit you'), { at: 'you', h: [[10, 20]], w: 1.5 });
+  A('dogwalk', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', arms: 6, who: 'ak', h: [[7, 22.5]], w: 9, dog: 1 });
+  A('famwalk', '👨‍👩‍👧', tr('гуляет всей семьёй', 'is out for a family walk'), { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
+  A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
+  A('stroll', '🌳', tr('гуляет, погода чудесная', 'is out for a stroll'), { at: 'walk', h: [[8, 21]], w: 3 });
 })();
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
@@ -8074,7 +8195,7 @@ const Life = {
   // ---- a family: follows from the world seed and the number of the lot ----
   makeFam(s) {
     const w = this.w, R = RNG((hash2(s.i, 77, w.seed + 900) * 4294967296) >>> 0), C = TOWN_COL, b = s.box, sur = R.pick(LIFE_SUR);
-    const f = { i: s.i, s, R, sur: tr(sur[0], sur[1]), at: tr('у ' + sur[0].slice(0, -1) + 'х', 'at the ' + sur[1] + 's’'), door: s.door, gate: [s.door.x, TOWN_SW], entry: [s.door.x, b.z0 + 4.5], box: b,
+    const f = { i: s.i, s, R, sur, at: tr('у {0}х', 'at the {0}s’', sur), door: s.door, gate: [s.door.x, TOWN_SW], entry: [s.door.x, b.z0 + 4.5], box: b,
       gx: s.x0, gz: -6, gw: s.sx, gd: b.z1 + 26 + 6, hh: null, ok: null, row: 0, ready: false, spots: [], mem: [], dog: null, pic: null, y0: 0 };
     const adults = R.chance(.82) ? 2 : 1, kids = adults === 2 ? R.pick([0, 1, 1, 2, 2, 3]) : R.pick([0, 0, 1]), old = R.chance(.3) ? 1 : 0, used = {};
     const name = list => { let n; for (let t = 0; t < 9 && (!n || used[n]); t++) n = R.pick(list); used[n] = 1; return n; };
@@ -8295,16 +8416,16 @@ const Life = {
   // a visit: the guest sits down at the neighbours' table (or on their sofa), the hosts who are free join
   planVisit(a, x, d) {
     const R = a.rng, hs = this.hosts(a, x.seat), nr = this.near && this.lotAt(this.near[0], this.near[1]), h0 = R.pick(hs), host = nr && hs.indexOf(nr) >= 0 ? nr : h0, sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
-    const here = (tv ? '📺 ' + tr('смотрит телевизор ', 'is watching TV ') : '🫖 ' + tr('пьёт чай ', 'is having tea ')) + host.at, with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
+    const here = (tv ? '📺 ' + tr('смотрит телевизор {0}', 'is watching TV {0}', host.at) : '🫖 ' + tr('пьёт чай {0}', 'is having tea {0}', host.at)), with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
     this.take(a, sq);
     const arrive = () => { for (const m of host.mem) if (this.home(m) && this.idle(m) && !this.asleep(m) && m.rng.chance(.8)) { const q = this.seat(host, kinds, m.rng); if (!q) break; this.set(m, []); this.take(m, q); m.steps = [this.go(m, host, q[1].ax, q[1].az, with_, { soft: true }), { t: 'do', x, sq: q, say: with_, until: this.T + d }]; } };
-    a.steps.push(this.go(a, host, sq[1].ax, sq[1].az, tv ? '📺 ' + tr('идёт смотреть телевизор к ' + host.sur.slice(0, -1) + 'м', 'is off to watch TV ' + host.at) : '🫖 ' + tr('идёт на чай к ' + host.sur.slice(0, -1) + 'м', 'is off for tea ' + host.at)), { t: 'fn', fn: arrive }, { t: 'do', x, sq, say: here, d },
+    a.steps.push(this.go(a, host, sq[1].ax, sq[1].az, tv ? '📺 ' + tr('идёт смотреть телевизор к {0}м', 'is off to watch TV at the {0}s’', host.sur) : '🫖 ' + tr('идёт на чай к {0}м', 'is off for tea at the {0}s’', host.sur)), { t: 'fn', fn: arrive }, { t: 'do', x, sq, say: here, d },
       this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('возвращается из гостей', 'is coming back from the visit')));
   },
   planYou(a, x) {
     const m = this.w.meta, dx = m.spawn.x, dz = m.oz - 1.5;
     a.steps.push({ t: 'go', pts: () => { const p = this.route(a, null, dx, TOWN_SW + a.off); p.push([dx, dz, 0]); return p; }, say: x.say },
-      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi'); toast('🔔 ' + tr('Динь-дон! К вам в гости: ', 'Ding-dong! A visitor: ') + a.name + ' (' + a.fam.sur + ')', 3200); } } },
+      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi'); toast('🔔 ' + tr('Динь-дон! К вам в гости: {0}', 'Ding-dong! A visitor: {0}', a.name + ' (' + a.fam.sur + ')'), 3200); } } },
       { t: 'wait', s: 7, arms: 3, say: '🔔 ' + tr('звонит в вашу дверь', 'is ringing your doorbell') }, this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('идёт домой', 'is going home')));
   },
   // a picnic in the yard: a checked blanket with a kettle and fruit, the family sits around it
@@ -8454,7 +8575,7 @@ const Life = {
     for (let i = 0; i < v.length; i++) { const a = v[i], s = a.steps[0]; if (a.chatT > 0 || !s || s.t !== 'go' || !s.on || Math.abs(a.z - TOWN_SW) > 3) continue;
       for (let j = i + 1; j < v.length; j++) { const b = v[j], t = b.steps[0]; if (b.chatT > 0 || b.fam === a.fam || !t || t.t !== 'go' || !t.on || Math.abs(b.z - TOWN_SW) > 3 || Math.hypot(a.x - b.x, a.z - b.z) > 3.2) continue;
         a.chatT = b.chatT = 50; if (!a.rng.chance(.5)) continue;
-        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', ex: 1, s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
+        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', ex: 1, s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: {0}', 'is having a chat with {0}', o.name + ' (' + o.fam.sur + ')') }); }
         break; }
     }
   },
@@ -9261,8 +9382,8 @@ const Ferry = {
   },
   when(h, side) {
     const q = this.at(h), here = side ? 'isle' : 'main', t = this.hhmm(this.next(h, side));
-    if (q.st === 'off') return tr('⛴️ Ночью паром не ходит. Первый рейс в ' + t, '⛴️ No ferry at night. The first one leaves at ' + t);
-    return q.st === here ? tr('⛴️ Паром у причала, заходите на палубу. Отходим в ' + t, '⛴️ The ferry is in, step aboard. We leave at ' + t) : tr('⛴️ Паром на том берегу. Отсюда отходит в ' + t, '⛴️ The ferry is across the water. It leaves from here at ' + t);
+    if (q.st === 'off') return tr('⛴️ Ночью паром не ходит. Первый рейс в {0}', '⛴️ No ferry at night. The first one leaves at {0}', t);
+    return q.st === here ? tr('⛴️ Паром у причала, заходите на палубу. Отходим в {0}', '⛴️ The ferry is in, step aboard. We leave at {0}', t) : tr('⛴️ Паром на том берегу. Отсюда отходит в {0}', '⛴️ The ferry is across the water. It leaves from here at {0}', t);
   },
   // one step of the ferry itself (from Town.update, so that whoever stands on the deck is carried along)
   step(c, dt, p) {
@@ -9275,7 +9396,7 @@ const Ferry = {
       if (was && Math.hypot(p.x - c.x, p.z - c.z) < 70) {
         const o = this.onDuty(), nm = o ? o.name + ': ' : '';
         if (q.st === 'to' || q.st === 'back') { Sfx.play('honk'); toast('⛴️ ' + nm + (q.st === 'to' ? tr('отходим, курс на остров!', 'casting off, heading for the island!') : tr('отходим, курс на берег!', 'casting off, heading for the shore!')), 2600); }
-        else if (q.st === 'isle' || q.st === 'main') toast('⛴️ ' + nm + (q.st === 'isle' ? tr('остров, приехали. Обратно в ', 'the island, here we are. Back at ') : tr('берег, приехали. На остров в ', 'the shore, here we are. To the island at ')) + this.hhmm(this.next(h, q.st === 'isle' ? 1 : 0)), 3200);
+        else if (q.st === 'isle' || q.st === 'main') toast('⛴️ ' + nm + (q.st === 'isle' ? tr('остров, приехали. Обратно в {0}', 'the island, here we are. Back at {0}', this.hhmm(this.next(h, 1))) : tr('берег, приехали. На остров в {0}', 'the shore, here we are. To the island at {0}', this.hhmm(this.next(h, 0)))), 3200);
         else if (q.st === 'off') toast(tr('⛴️ Последний рейс, паром стоит до утра', '⛴️ That was the last trip, the ferry is moored until morning'), 3000);
       }
     }
@@ -9284,7 +9405,7 @@ const Ferry = {
     if (c && c.kind === 'boat') return toast(tr('🚣 Лодка. Подойди к борту и садись на вёсла', '🚣 A rowing boat. Step up to its side and take the oars'), 2600);
     const o = this.onDuty(), f = s => this.times(s).map(t => this.hhmm(t)).join(', ');
     Sfx.play('honk');
-    toast('⛴️ ' + (o ? tr('Паромщик ' + o.name + '. ', 'Ferryman ' + o.name + '. ') : tr('Паромщики дома, смена с 6:00. ', 'The ferrymen are at home, the shift starts at 6:00. ')) + tr('С берега: ' + f(0) + '. С острова: ' + f(1), 'From the shore: ' + f(0) + '. From the island: ' + f(1)), 5200);
+    toast('⛴️ ' + (o ? tr('Паромщик {0}.', 'Ferryman {0}.', o.name) : tr('Паромщики дома, смена с 6:00.', 'The ferrymen are at home, the shift starts at 6:00.')) + ' ' + tr('С берега: {0}. С острова: {1}', 'From the shore: {0}. From the island: {1}', f(0), f(1)), 5200);
   },
 };
 
@@ -9363,23 +9484,23 @@ Ent.reg('boat', { v: 1, q: { x: 8, z: 8, yaw: 40 },
 const FOLK_R = 230;       // bodies appear within this many cells of the player
 const FOLK_SP = 165;      // walking speed, cells per game hour (about 6.5 cells a second by day)
 const FOLK_CAP = [50, 130, 260];   // people in a village, a town, a city
-const FOLK_DAYS = [['понедельник', 'Monday'], ['вторник', 'Tuesday'], ['среда', 'Wednesday'], ['четверг', 'Thursday'], ['пятница', 'Friday'], ['суббота', 'Saturday'], ['воскресенье', 'Sunday']];
-// names: 'ru|en' (a settlement has up to 260 people, so the pools are wider than the ones of the home street); grandparents are called Grandpa / Grandma + a name
-const FOLK_NM = (() => { const L = s => s.split(',').map(p => p.split('|')[LI] || p.split('|')[0]); return {
-  m: L('Миша|Mike,Петя|Pete,Ваня|John,Саша|Alex,Дима|Dan,Костя|Ken,Гоша|George,Лёва|Leo,Андрей|Andrew,Серёжа|Sam,Паша|Paul,Юра|Yuri,Олег|Oliver,Игорь|Greg,Витя|Victor,Женя|Gene,Рома|Roman,Антон|Anton,Никита|Nick,Глеб|Glen,Тимур|Tim,Артём|Arthur,Боря|Boris,Кирилл|Cyril'),
-  f: L('Аня|Anna,Маша|Mary,Катя|Kate,Оля|Olivia,Лена|Helen,Соня|Sophie,Нина|Nina,Вера|Vera,Таня|Tanya,Ира|Irene,Света|Lana,Наташа|Natalie,Юля|Julia,Даша|Daria,Настя|Stacy,Ксюша|Xenia,Полина|Pauline,Алёна|Alina,Рита|Rita,Варя|Barbara,Женя|Jane,Люба|Luba,Зоя|Zoe,Майя|Maya'),
-  km: L('Тёма|Tommy,Федя|Freddy,Гриша|Gus,Ваня|Johnny,Сева|Seb,Марк|Mark,Лёша|Alex,Тима|Timmy,Стёпа|Steve,Даня|Danny,Матвей|Matt,Яша|Jake'),
-  kf: L('Лиза|Lizzy,Ася|Amy,Мила|Milly,Варя|Betty,Уля|Julie,Тася|Tessa,Соня|Sophie,Ника|Nikki,Ева|Eve,Алиса|Alice,Маруся|Molly,Кира|Kira'),
-  om: L('Ваня|Joe,Коля|Nick,Петя|Pete,Боря|Bob,Гена|Gene,Лёня|Leo,Фёдор|Ted,Миша|Mike,Семён|Sam,Толя|Tony'), of: L('Галя|Rose,Зина|May,Тоня|Ann,Люба|Liz,Валя|Val,Нюра|Nora,Клава|Clara,Шура|Sue,Рая|Ruth,Тамара|Tamara'),
-  sur: 'Ивановы|Smith,Петровы|Brown,Смирновы|Miller,Кузнецовы|Wilson,Соколовы|Taylor,Поповы|Clark,Лебедевы|Walker,Козловы|Young,Новиковы|Hill,Морозовы|Green,Волковы|Baker,Зайцевы|Cooper,Павловы|Reed,Беловы|Bell,Орловы|Gray,Громовы|Stone,Фёдоровы|Ford,Егоровы|Adams,Никитины|Nelson,Макаровы|Mason,Захаровы|Shaw,Борисовы|Burns,Яковлевы|Lane,Романовы|Ross,Воробьёвы|Sparrow,Жуковы|Beetle,Медведевы|Barnes,Тихоновы|Quill,Крыловы|Wing,Назаровы|Nash,Виноградовы|Vine,Комаровы|Marsh'.split(',').map(p => p.split('|')) }; })();
+const FOLK_DAYS = [tr('понедельник', 'Monday'), tr('вторник', 'Tuesday'), tr('среда', 'Wednesday'), tr('четверг', 'Thursday'), tr('пятница', 'Friday'), tr('суббота', 'Saturday'), tr('воскресенье', 'Sunday')];
+// names (a settlement has up to 260 people, so the pools are wider than the ones of the home street); grandparents are called Grandpa / Grandma + a name
+const FOLK_NM = {
+  m: [tr('Миша', 'Mike'), tr('Петя', 'Pete'), tr('Ваня', 'John'), tr('Саша', 'Alex'), tr('Дима', 'Dan'), tr('Костя', 'Ken'), tr('Гоша', 'George'), tr('Лёва', 'Leo'), tr('Андрей', 'Andrew'), tr('Серёжа', 'Sam'), tr('Паша', 'Paul'), tr('Юра', 'Yuri'), tr('Олег', 'Oliver'), tr('Игорь', 'Greg'), tr('Витя', 'Victor'), tr('Женя', 'Gene'), tr('Рома', 'Roman'), tr('Антон', 'Anton'), tr('Никита', 'Nick'), tr('Глеб', 'Glen'), tr('Тимур', 'Tim'), tr('Артём', 'Arthur'), tr('Боря', 'Boris'), tr('Кирилл', 'Cyril')],
+  f: [tr('Аня', 'Anna'), tr('Маша', 'Mary'), tr('Катя', 'Kate'), tr('Оля', 'Olivia'), tr('Лена', 'Helen'), tr('Соня', 'Sophie'), tr('Нина', 'Nina'), tr('Вера', 'Vera'), tr('Таня', 'Tanya'), tr('Ира', 'Irene'), tr('Света', 'Lana'), tr('Наташа', 'Natalie'), tr('Юля', 'Julia'), tr('Даша', 'Daria'), tr('Настя', 'Stacy'), tr('Ксюша', 'Xenia'), tr('Полина', 'Pauline'), tr('Алёна', 'Alina'), tr('Рита', 'Rita'), tr('Варя', 'Barbara'), tr('Женя', 'Jane'), tr('Люба', 'Luba'), tr('Зоя', 'Zoe'), tr('Майя', 'Maya')],
+  km: [tr('Тёма', 'Tommy'), tr('Федя', 'Freddy'), tr('Гриша', 'Gus'), tr('Ваня', 'Johnny'), tr('Сева', 'Seb'), tr('Марк', 'Mark'), tr('Лёша', 'Alex'), tr('Тима', 'Timmy'), tr('Стёпа', 'Steve'), tr('Даня', 'Danny'), tr('Матвей', 'Matt'), tr('Яша', 'Jake')],
+  kf: [tr('Лиза', 'Lizzy'), tr('Ася', 'Amy'), tr('Мила', 'Milly'), tr('Варя', 'Betty'), tr('Уля', 'Julie'), tr('Тася', 'Tessa'), tr('Соня', 'Sophie'), tr('Ника', 'Nikki'), tr('Ева', 'Eve'), tr('Алиса', 'Alice'), tr('Маруся', 'Molly'), tr('Кира', 'Kira')],
+  om: [tr('Ваня', 'Joe'), tr('Коля', 'Nick'), tr('Петя', 'Pete'), tr('Боря', 'Bob'), tr('Гена', 'Gene'), tr('Лёня', 'Leo'), tr('Фёдор', 'Ted'), tr('Миша', 'Mike'), tr('Семён', 'Sam'), tr('Толя', 'Tony')], of: [tr('Галя', 'Rose'), tr('Зина', 'May'), tr('Тоня', 'Ann'), tr('Люба', 'Liz'), tr('Валя', 'Val'), tr('Нюра', 'Nora'), tr('Клава', 'Clara'), tr('Шура', 'Sue'), tr('Рая', 'Ruth'), tr('Тамара', 'Tamara')],
+  sur: [tr('Ивановы', 'Smith'), tr('Петровы', 'Brown'), tr('Смирновы', 'Miller'), tr('Кузнецовы', 'Wilson'), tr('Соколовы', 'Taylor'), tr('Поповы', 'Clark'), tr('Лебедевы', 'Walker'), tr('Козловы', 'Young'), tr('Новиковы', 'Hill'), tr('Морозовы', 'Greene'), tr('Волковы', 'Barker'), tr('Зайцевы', 'Cooper'), tr('Павловы', 'Reed'), tr('Беловы', 'Bell'), tr('Орловы', 'Gray'), tr('Громовы', 'Stanton'), tr('Фёдоровы', 'Ford'), tr('Егоровы', 'Adams'), tr('Никитины', 'Nelson'), tr('Макаровы', 'Mason'), tr('Захаровы', 'Shaw'), tr('Борисовы', 'Burns'), tr('Яковлевы', 'Lane'), tr('Романовы', 'Ross'), tr('Воробьёвы', 'Sparks'), tr('Жуковы', 'Beetle'), tr('Медведевы', 'Barnes'), tr('Тихоновы', 'Quill'), tr('Крыловы', 'Wing'), tr('Назаровы', 'Nash'), tr('Виноградовы', 'Vine'), tr('Комаровы', 'Marsh')] };
 // households: [how common, who lives there (a — adult, k — kid, o — grandparent)]
 const FOLK_HH = [[2, 'a'], [3, 'aa'], [3, 'aak'], [3, 'aakk'], [.7, 'aakkk'], [1, 'ak'], [2, 'oo'], [1.5, 'o'], [1, 'aako']];
 const FOLK_KID = { toys: 1, ice: 1, bakery: 1, pets: 1, books: 1, pizza: 1, library: 1 };
 // jobs at venues: the title (a venue row may bring its own: VENUES[kind].j), how many work there at a time, the colour of the uniform
 const FOLK_JOB = {
-  market: ['Кассир', 'Cashier'], bakery: ['Пекарь', 'Baker'], butcher: ['Мясник', 'Butcher'], fish: ['Продавец рыбы', 'Fishmonger'], pharmacy: ['Аптекарь', 'Pharmacist'], cafe: ['Бариста', 'Barista'],
-  pizza: ['Пиццайоло', 'Pizza chef'], tavern: ['Трактирщик', 'Innkeeper'], barber: ['Парикмахер', 'Barber'], bank: ['Кассир банка', 'Bank teller'], post: ['Оператор почты', 'Postal clerk'], flowers: ['Флорист', 'Florist'],
-  school: ['Учитель', 'Teacher'], kinder: ['Воспитатель', 'Nursery teacher'], hospital: ['Врач', 'Doctor'], police: ['Полицейский', 'Police officer'], fire: ['Пожарный', 'Firefighter'], townhall: ['Служащий ратуши', 'Town clerk'], library: ['Библиотекарь', 'Librarian'],
+  market: tr('Кассир', 'Cashier'), bakery: tr('Пекарь', 'Baker'), butcher: tr('Мясник', 'Butcher'), fish: tr('Продавец рыбы', 'Fishmonger'), pharmacy: tr('Аптекарь', 'Pharmacist'), cafe: tr('Бариста', 'Barista'),
+  pizza: tr('Пиццайоло', 'Pizza chef'), tavern: tr('Трактирщик', 'Innkeeper'), barber: tr('Парикмахер', 'Barber'), bank: tr('Кассир банка', 'Bank teller'), post: tr('Оператор почты', 'Postal clerk'), flowers: tr('Флорист', 'Florist'),
+  school: tr('Учитель', 'Teacher'), kinder: tr('Воспитатель', 'Nursery teacher'), hospital: tr('Врач', 'Doctor'), police: tr('Полицейский', 'Police officer'), fire: tr('Пожарный', 'Firefighter'), townhall: tr('Служащий ратуши', 'Town clerk'), library: tr('Библиотекарь', 'Librarian'),
 };
 const FOLK_ST = { market: 3, hospital: 3, bank: 2, school: 2, police: 2, fire: 3 };
 const FOLK_UNI = { bakery: '#f4f1ea', butcher: '#f4f1ea', fish: '#f4f1ea', pharmacy: '#f4f1ea', hospital: '#f4f1ea', market: '#d8443c', cafe: '#2a2a30', pizza: '#f4f1ea', police: '#2f3f6a', fire: '#b8372c', post: '#3a5fa8' };
@@ -9387,8 +9508,8 @@ const FOLK_ALWAYS = { market: 1, hospital: 1, police: 1, fire: 1, tavern: 1, caf
 const FOLK_WEEK = { school: 1, kinder: 1, bank: 1, post: 1, townhall: 1, library: 1 };          // closed on Saturday and Sunday
 // trades that need no venue
 const FOLK_TRADE = {
-  farm: ['🌾', 'Фермер', 'Farmer'], home: ['💻', 'Работает из дома', 'Works from home'], park: ['🌳', 'Садовник парка', 'Park gardener'], sweep: ['🧹', 'Дворник', 'Street sweeper'],
-  mail: ['📮', 'Почтальон', 'Postman'], none: ['🏡', 'Ведёт хозяйство', 'Homemaker'], pupil: ['🎒', 'Школьник', 'Pupil'], kinder: ['🧸', 'Ходит в детский сад', 'Goes to nursery'], old: ['🧓', 'На пенсии', 'Retired'],
+  farm: ['🌾', tr('Фермер', 'Farmer')], home: ['💻', tr('Работает из дома', 'Works from home')], park: ['🌳', tr('Садовник парка', 'Park gardener')], sweep: ['🧹', tr('Дворник', 'Street sweeper')],
+  mail: ['📮', tr('Почтальон', 'Postman')], none: ['🏡', tr('Ведёт хозяйство', 'Homemaker')], pupil: ['🎒', tr('Школьник', 'Pupil')], kinder: ['🧸', tr('Ходит в детский сад', 'Goes to nursery')], old: ['🧓', tr('На пенсии', 'Retired')],
 };
 // The things people do besides work, one row per thing: e, n — how it reads; who — a: adults, k: kids, o: grandparents; per — once in so many days
 // (0: every day); h — the hours when it may start; d — how long (game hours); at — where: venue kinds, or 'seat', 'park', 'yard', 'centre', 'walk' (there and back);
@@ -9397,30 +9518,30 @@ const FOLK_TRADE = {
 // old, kid — how much likelier for grandparents and kids; hob — a hobby: only for those who have it (everybody has two)
 const FOLK_DO = {};
 (() => {
-  const A = (id, e, ru, en, o) => FOLK_DO[id] = Object.assign({ id, e, n: [ru, en], who: 'ako', per: 3, h: [9, 19], d: [.3, .5], pri: 3 }, o);
-  A('dog1', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', who: 'ak', per: 0, h: [7.1, 8.2], d: [.08, .15], hh: 1, dog: 1, pri: 8 });
-  A('dog2', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', who: 'ak', per: 0, h: [17.4, 19.6], d: [.1, .25], hh: 1, dog: 1, pri: 8 });
-  A('bread', '🥖', 'покупает хлеб', 'is buying bread', { at: ['bakery'], who: 'ao', per: 1.5, h: [7.2, 12], d: [.12, .2], hh: 1, bag: 1, pri: 6 });
-  A('food', '🛒', 'покупает продукты', 'is buying groceries', { at: ['market', 'grocery', 'general'], who: 'ao', per: 2, d: [.35, .6], hh: 1, bag: 1, pri: 7 });
-  A('fresh', '🥩', 'покупает свежее к ужину', 'is buying something fresh for dinner', { at: ['butcher', 'fish', 'green'], who: 'ao', per: 3, d: [.15, .25], hh: 1, bag: 1, pri: 5 });
-  A('meds', '💊', 'покупает лекарства', 'is buying medicine', { at: ['pharmacy'], who: 'ao', per: 8, d: [.12, .2], bag: 1, old: 3 });
-  A('things', '🛍️', 'выбирает покупки', 'is shopping', { at: ['clothes', 'books', 'tech', 'hardware', 'flowers', 'pets', 'toys'], per: 5, d: [.3, .6], bag: 1, we: 2, kid: .6 });
-  A('errand', '🧾', 'оформляет дела', 'is running an errand', { at: ['bank', 'post', 'laundry', 'townhall'], who: 'ao', per: 8, d: [.25, .5], sit: 1 });
-  A('barber', '💈', 'стрижётся', 'is getting a haircut', { at: ['barber'], per: 16, d: [.5, .8], sit: 1 });
-  A('doctor', '🩺', 'на приёме у врача', 'is seeing the doctor', { at: ['hospital'], per: 20, d: [.5, .9], sit: 1, old: 3 });
-  A('coffee', '☕', 'пьёт кофе', 'is having a coffee', { at: ['cafe', 'bakery'], who: 'ao', per: 3, h: [7.3, 11], d: [.25, .45], sit: 1, t: 'soc' });
-  A('lunch', '🍕', 'обедает', 'is having lunch', { at: ['pizza', 'cafe', 'tavern'], per: 5, h: [12, 14], d: [.4, .6], sit: 1 });
-  A('ice', '🍦', 'ест мороженое', 'is having an ice cream', { at: ['ice'], per: 5, h: [12, 18.5], d: [.2, .35], sit: 1, we: 2, kid: 2.5 });
-  A('pub', '🍺', 'сидит в трактире', 'is at the tavern', { at: ['tavern', 'pizza'], who: 'ao', per: 4, h: [17.3, 19], d: [.7, 1.1], sit: 1, t: 'soc' });
-  A('play', '⚽', 'играет на улице', 'is playing outside', { at: 'park', who: 'k', per: 1.3, h: [13.8, 18], d: [.7, 1.4], pri: 4 });
+  const A = (id, e, n, o) => FOLK_DO[id] = Object.assign({ id, e, n, who: 'ako', per: 3, h: [9, 19], d: [.3, .5], pri: 3 }, o);
+  A('dog1', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', who: 'ak', per: 0, h: [7.1, 8.2], d: [.08, .15], hh: 1, dog: 1, pri: 8 });
+  A('dog2', '🐕', tr('выгуливает собаку', 'is walking the dog'), { at: 'walk', who: 'ak', per: 0, h: [17.4, 19.6], d: [.1, .25], hh: 1, dog: 1, pri: 8 });
+  A('bread', '🥖', tr('покупает хлеб', 'is buying bread'), { at: ['bakery'], who: 'ao', per: 1.5, h: [7.2, 12], d: [.12, .2], hh: 1, bag: 1, pri: 6 });
+  A('food', '🛒', tr('покупает продукты', 'is buying groceries'), { at: ['market', 'grocery', 'general'], who: 'ao', per: 2, d: [.35, .6], hh: 1, bag: 1, pri: 7 });
+  A('fresh', '🥩', tr('покупает свежее к ужину', 'is buying something fresh for dinner'), { at: ['butcher', 'fish', 'green'], who: 'ao', per: 3, d: [.15, .25], hh: 1, bag: 1, pri: 5 });
+  A('meds', '💊', tr('покупает лекарства', 'is buying medicine'), { at: ['pharmacy'], who: 'ao', per: 8, d: [.12, .2], bag: 1, old: 3 });
+  A('things', '🛍️', tr('выбирает покупки', 'is shopping'), { at: ['clothes', 'books', 'tech', 'hardware', 'flowers', 'pets', 'toys'], per: 5, d: [.3, .6], bag: 1, we: 2, kid: .6 });
+  A('errand', '🧾', tr('оформляет дела', 'is running an errand'), { at: ['bank', 'post', 'laundry', 'townhall'], who: 'ao', per: 8, d: [.25, .5], sit: 1 });
+  A('barber', '💈', tr('стрижётся', 'is getting a haircut'), { at: ['barber'], per: 16, d: [.5, .8], sit: 1 });
+  A('doctor', '🩺', tr('на приёме у врача', 'is seeing the doctor'), { at: ['hospital'], per: 20, d: [.5, .9], sit: 1, old: 3 });
+  A('coffee', '☕', tr('пьёт кофе', 'is having a coffee'), { at: ['cafe', 'bakery'], who: 'ao', per: 3, h: [7.3, 11], d: [.25, .45], sit: 1, t: 'soc' });
+  A('lunch', '🍕', tr('обедает', 'is having lunch'), { at: ['pizza', 'cafe', 'tavern'], per: 5, h: [12, 14], d: [.4, .6], sit: 1 });
+  A('ice', '🍦', tr('ест мороженое', 'is having an ice cream'), { at: ['ice'], per: 5, h: [12, 18.5], d: [.2, .35], sit: 1, we: 2, kid: 2.5 });
+  A('pub', '🍺', tr('сидит в трактире', 'is at the tavern'), { at: ['tavern', 'pizza'], who: 'ao', per: 4, h: [17.3, 19], d: [.7, 1.1], sit: 1, t: 'soc' });
+  A('play', '⚽', tr('играет на улице', 'is playing outside'), { at: 'park', who: 'k', per: 1.3, h: [13.8, 18], d: [.7, 1.4], pri: 4 });
   // hobbies
-  A('jog', '🏃', 'бегает трусцой', 'is out jogging', { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
-  A('read', '📖', 'читает на лавочке', 'is reading on a bench', { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
-  A('birds', '🐦', 'кормит голубей', 'is feeding the pigeons', { at: 'seat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
-  A('park', '🌳', 'гуляет', 'is out for a walk', { at: 'park', per: 2, d: [.4, .9], hob: 1 });
-  A('garden', '🌷', 'возится в саду у дома', 'is pottering in the garden', { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
-  A('stroll', '🚶', 'гуляет по центру', 'is strolling in the centre', { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
-  A('books', '📚', 'сидит в библиотеке', 'is at the library', { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
+  A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
+  A('read', '📖', tr('читает на лавочке', 'is reading on a bench'), { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
+  A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'seat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
+  A('park', '🌳', tr('гуляет', 'is out for a walk'), { at: 'park', per: 2, d: [.4, .9], hob: 1 });
+  A('garden', '🌷', tr('возится в саду у дома', 'is pottering in the garden'), { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
+  A('stroll', '🚶', tr('гуляет по центру', 'is strolling in the centre'), { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
+  A('books', '📚', tr('сидит в библиотеке', 'is at the library'), { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
 })();
 
 const Folk = {
@@ -9435,7 +9556,7 @@ const Folk = {
   // is the venue open on this day of the week (0 — Monday)? Small shops have a day off of their own
   openOn(sh, wd) { const k = sh.kind; return FOLK_ALWAYS[k] ? true : FOLK_WEEK[k] ? wd < 5 : wd !== (sh.v.seed & 1 ? 6 : (sh.v.seed >>> 1) % 7); },
   shopPl(sh) { return sh.pl || (sh.pl = { x: sh.x + .5, z: sh.z + .5, sh }); },
-  plName(pl) { return pl.sh ? Venue.name(pl.sh.kind) : pl.home ? '🏡 ' + tr('дом ', 'house ') + pl.home.no : pl.nm ? tr(pl.nm[0], pl.nm[1]) : ''; },
+  plName(pl) { return pl.sh ? Venue.name(pl.sh.kind) : pl.home ? '🏡 ' + tr('дом {0}', 'house {0}', pl.home.no) : pl.nm || ''; },
 
   // ---- 1. the census: who lives in the settlement ----
   pop(P, s) {
@@ -9443,15 +9564,15 @@ const Folk = {
     const R = RNG((s.seed ^ 0x51f01c) >>> 0), order = R.shuffle(P.homes.map((h, i) => i)), A = [], HH = [], cap = FOLK_CAP[s.kind]; P.s = s;
     for (let n = 0; n < order.length && A.length < cap; n++) {
       const hs = (s.seed ^ Math.imul(order[n] + 1, 0x9e3779b1)) >>> 0, r = RNG(hs), sur = r.pick(FOLK_NM.sur), roles = this.wp(r, FOLK_HH)[1], used = {}, home = P.homes[order[n]];
-      const hh = { i: HH.length, no: order[n] + 1, home, seed: hs, sur: tr(sur[0], sur[1]), mem: [], dog: r.chance(.3) ? { name: r.pick(LIFE_DOGS) } : null, sp: 1e9 }, s1 = r.chance(.5) ? 'm' : 'f';
+      const hh = { i: HH.length, no: order[n] + 1, home, seed: hs, sur, mem: [], dog: r.chance(.3) ? { name: r.pick(LIFE_DOGS) } : null, sp: 1e9 }, s1 = r.chance(.5) ? 'm' : 'f';
       hh.pl = { x: home.x, z: home.z, home: hh };
       for (let j = 0; j < roles.length; j++) {
         const role = roles[j], seed = (hs ^ Math.imul(j + 1, 0x85ebca6b)) >>> 0, q = RNG(seed), sex = role === 'a' && j < 2 ? (j ? (s1 === 'm' ? 'f' : 'm') : s1) : q.chance(.5) ? 'f' : 'm';
         let name; for (let t = 0; t < 9 && (!name || used[name]); t++) name = q.pick(FOLK_NM[(role === 'a' ? '' : role) + sex]); used[name] = 1;
-        if (role === 'o') name = (sex === 'f' ? tr('Бабушка ', 'Grandma ') : tr('Дедушка ', 'Grandpa ')) + name;
+        if (role === 'o') name = sex === 'f' ? tr('Бабушка {0}', 'Grandma {0}', name) : tr('Дедушка {0}', 'Grandpa {0}', name);
         const ag = { i: A.length, hh, seed, role, sex, name, age: role === 'k' ? q.int(4, 16) : role === 'o' ? q.int(63, 86) : q.int(21, 58), sp: FOLK_SP * (role === 'o' ? .7 : role === 'k' ? 1.08 : q.range(.92, 1.1)),
           soc: q(), go: q(), wake: 7.05 + q() * (role === 'a' ? .5 : .9), ox: q.range(-.45, .45), oz: q.range(-.45, .45), bike: role !== 'o' && q.chance(.25), hob: [], job: null, fr: [], day: null };
-        ag.full = name + ' ' + (LI ? sur[1] : sur[0].slice(0, -1) + (sex === 'f' ? 'а' : ''));
+        ag.full = sexed(sex, tr('{0} {1|-1|}{g:|а}', '{0} {1}', name, sur));
         hh.mem.push(ag); A.push(ag); hh.sp = Math.min(hh.sp, ag.sp);
       }
       HH.push(hh);
@@ -9465,14 +9586,14 @@ const Folk = {
     slots.sort((a, b) => a.k - b.k || a.q - b.q); slots.length = Math.min(slots.length, Math.round(ad.length * .65));
     for (const sl of slots) {
       let best = null, bd = 1e9; for (const a of ad) { if (a.job) continue; const d = Math.hypot(a.hh.home.x - sl.sh.x, a.hh.home.z - sl.sh.z) * (.8 + .4 * (a.seed % 97) / 97); if (d < bd) { bd = d; best = a; } }
-      if (best) best.job = { k: 'staff', sh: sl.sh, n: sl.k, s: sl.s - .12, e: sl.e + .05, t: VENUES[sl.sh.kind].j || FOLK_JOB[sl.sh.kind] || ['Продавец', 'Shopkeeper'], e0: VENUES[sl.sh.kind].e };
+      if (best) best.job = { k: 'staff', sh: sl.sh, n: sl.k, s: sl.s - .12, e: sl.e + .05, t: VENUES[sl.sh.kind].j || FOLK_JOB[sl.sh.kind] || tr('Продавец', 'Shopkeeper'), e0: VENUES[sl.sh.kind].e };
     }
     const fields = s.kind < 2 ? this.fields(P) : [], post = P.shops.find(q => q.kind === 'post' && !q.v.y0);
     const X = [[fields.length ? [6, 1.2][s.kind] : 0, 'farm'], [1.5, 'home'], [P.parks.length ? .6 : 0, 'park', 0], [s.kind ? .5 : 0, 'sweep', 0], [post ? .5 : 0, 'mail', 0], [1.2, 'none']];   // [how common, trade, how many have it already]
-    const trade = (a, k, o) => { const t = FOLK_TRADE[k]; a.job = Object.assign({ k, t: [t[1], t[2]], e0: t[0] }, o); };
+    const trade = (a, k, o) => { const t = FOLK_TRADE[k]; a.job = Object.assign({ k, t: t[1], e0: t[0] }, o); };
     const near = (a, kind) => { let b = null, bd = 1e9; for (const sh of P.shops) if (sh.kind === kind && !sh.v.y0) { const d = Math.hypot(sh.x - a.hh.home.x, sh.z - a.hh.home.z); if (d < bd) { bd = d; b = sh; } } return b; };
     for (const a of A) {
-      if (a.role === 'a') { if (!a.job) { const q = RNG(a.seed + 3), row = this.wp(q, X), k = row[1], f = k === 'farm' ? q.pick(fields) : null; trade(a, k, { sh: k === 'mail' ? post : null, pl: f ? { x: f[0], z: f[1], snap: 1, nm: ['🌾 поле', '🌾 the field'] } : null }); if (k !== 'farm' && k !== 'home' && k !== 'none' && ++row[2] >= 1 + s.kind) row[0] = 0; } }
+      if (a.role === 'a') { if (!a.job) { const q = RNG(a.seed + 3), row = this.wp(q, X), k = row[1], f = k === 'farm' ? q.pick(fields) : null; trade(a, k, { sh: k === 'mail' ? post : null, pl: f ? { x: f[0], z: f[1], snap: 1, nm: '🌾 ' + tr('поле', 'the field') } : null }); if (k !== 'farm' && k !== 'home' && k !== 'none' && ++row[2] >= 1 + s.kind) row[0] = 0; } }
       else if (a.role === 'o') trade(a, 'old');
       else if (a.age < 7) trade(a, 'kinder', { sh: near(a, 'kinder'), s: 8, e: 15.5 }); else trade(a, 'pupil', { sh: near(a, 'school'), s: 8.4, e: 13.4 });
     }
@@ -9503,18 +9624,18 @@ const Folk = {
   shift(ag, wd) { const J = ag.job; return !this.works(ag, wd) ? null : J.s ? [J.s, J.e] : J.k === 'farm' ? [7.6, 17.2] : J.k === 'park' ? [8, 16] : [7.4, 13.6]; },
   // where a rule takes a person: a venue of one of the kinds (the favourite one: near the house, and the same most of the time), a bench, a park…
   spot(P, ag, at, R, wd) {
-    const h = ag.hh.home, s = P.s, pt = (x, z, ru, en) => ({ x, z, snap: 1, nm: [ru, en] });
-    if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 сад у дома', '🌷 the garden'), { yard: 1 });
-    if (at === 'centre') return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ центр', '⛲ the centre');
+    const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
+    if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
+    if (at === 'centre') return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
     if (at === 'seat') {
       let L = ag.seats; if (!L) { L = ag.seats = []; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d > 14 && d < 150) L.push([d + 60 * hash2(j, ag.i, 3), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 5); }
       return L.length ? this.seatPl(P, R.pick(L)[1]) : null;
     }
     if (at === 'park' || at === 'walk') {
       let b = null, bd = 1e9; for (const q of P.parks) { const d = Math.hypot(q.x - h.x, q.z - h.z) * (.7 + .6 * hash2(q.x, ag.i, 4)); if (d < bd && d < 190) { bd = d; b = q; } }
-      if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 парк', '🌳 the park');
+      if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
-      const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 круг по улицам', '🚶 a round of the streets');
+      const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 ' + tr('круг по улицам', 'a round of the streets'));
     }
     let best = null, b2 = null, bv = 0, v2 = 0;
     for (let j = 0; j < P.shops.length; j++) {
@@ -9524,12 +9645,12 @@ const Folk = {
     }
     const sh = b2 && R.chance(.25) ? b2 : best; return sh ? this.shopPl(sh) : null;
   },
-  seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: ['🪑 лавочка', '🪑 a bench'] }); },
+  seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: '🪑 ' + tr('лавочка', 'a bench') }); },
   // work and school: fixed hours at the place the census gave; a long shift has a lunch break
   work(P, ag, D, wd, W, tt) {
-    const J = ag.job, tx = J.e0 + ' ' + tr(J.t[0], J.t[1]), fix = (p, s, t, o) => W.push(Object.assign({ fx: 1, p, s, d: t - s, e: J.e0, tx, job: 1, pose: 3 }, o));
+    const J = ag.job, tx = J.e0 + ' ' + J.t, fix = (p, s, t, o) => W.push(Object.assign({ fx: 1, p, s, d: t - s, e: J.e0, tx, job: 1, pose: 3 }, o));
     if (J.k === 'staff' || J.k === 'pupil' || J.k === 'kinder') {
-      const pl = this.shopPl(J.sh), kid = J.k !== 'staff', o = kid ? { tx: J.e0 + ' ' + tr(J.k === 'pupil' ? 'на уроках' : 'в детском саду', J.k === 'pupil' ? 'is at school' : 'is at nursery') } : null;
+      const pl = this.shopPl(J.sh), kid = J.k !== 'staff', o = kid ? { tx: J.e0 + ' ' + (J.k === 'pupil' ? tr('на уроках', 'is at school') : tr('в детском саду', 'is at nursery')) } : null;
       if (kid || J.e - J.s < 6.4) return fix(pl, J.s, J.e, o);
       // lunch: at home if it is next door, else the favourite place near work, else a sandwich on a bench
       const m = (J.s + J.e) / 2 - .2, R = this.R(ag.seed, 50, D), lp = Math.hypot(pl.x - ag.hh.home.x, pl.z - ag.hh.home.z) < 55 ? ag.hh.pl : this.near(P, pl, ['cafe', 'pizza', 'bakery', 'tavern'], 80, wd, J.sh) || this.nearSeat(P, pl, 90, R) || pl, t1 = m + tt(pl, lp);
@@ -9544,7 +9665,7 @@ const Folk = {
       const R = this.R(ag.seed, 52, D), po = this.shopPl(J.sh), L = []; fix(po, 9, 9.45, { n: 1 });
       for (const hh of P.hh) { const d = Math.hypot(hh.home.x - po.x, hh.home.z - po.z); if (d < 150 && R.chance(.4)) L.push(hh); }
       L.sort((a, b) => Math.atan2(a.home.z - po.z, a.home.x - po.x) - Math.atan2(b.home.z - po.z, b.home.x - po.x)); L.length = Math.min(L.length, 9);
-      let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: ['🏡 дом ' + hh.no, '🏡 house ' + hh.no] }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
+      let t = 9.45, pr = po; for (const hh of L) { const p = { x: hh.home.x, z: hh.home.z, nm: '🏡 ' + tr('дом {0}', 'house {0}', hh.no) }; t += tt(pr, p); fix(p, t, t + .08, { tx: '📮 ' + tr('разносит почту', 'is delivering the mail'), pose: 1, cb: '#8a5a36' }); t += .08; pr = p; }
     }
   },
   // the venue of one of the kinds nearest to a point
@@ -9555,14 +9676,14 @@ const Folk = {
     const lo = a.i < b.i ? a : b, hi = lo === a ? b : a, we = wd > 4, R = this.R(lo.seed ^ (hi.seed >>> 3), 60, D), kid = lo.role === 'k';
     if (lo.hh === hi.hh || R() > (.16 + .2 * (lo.soc + hi.soc) / 2) * (we ? 1.6 : 1)) return null;
     const mid = { x: (lo.hh.home.x + hi.hh.home.x) / 2, z: (lo.hh.home.z + hi.hh.home.z) / 2 }, k = R(), d = R.range(.6, 1.1);
-    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, e = '🫖', n = ['в гостях', 'is visiting'], bench = -1;
-    if (k < .5) { pl = this.near(P, mid, kid ? ['ice', 'pizza'] : lo.role === 'o' ? ['cafe', 'bakery'] : ['cafe', 'pizza', 'tavern', 'ice'], 130, wd); if (pl && !Venue.open(pl.sh.kind, s + d)) pl = null; if (pl) { e = VENUES[pl.sh.kind].e; n = ['встреча', 'is meeting']; } }
-    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench + (a === lo || bench + 1 >= P.seats.length ? 0 : 1)); e = '💬'; n = ['болтает на лавочке', 'is chatting on a bench']; } }
+    let s = we ? R.range(10, 16.5) : kid ? R.range(14.2, 16.8) : R.range(17.2, 18.1), pl = null, e = '🫖', n = tr('в гостях', 'is visiting'), bench = -1;
+    if (k < .5) { pl = this.near(P, mid, kid ? ['ice', 'pizza'] : lo.role === 'o' ? ['cafe', 'bakery'] : ['cafe', 'pizza', 'tavern', 'ice'], 130, wd); if (pl && !Venue.open(pl.sh.kind, s + d)) pl = null; if (pl) { e = VENUES[pl.sh.kind].e; n = tr('встреча', 'is meeting'); } }
+    if (!pl && k < .8) { P.seats.forEach((q, j) => { if (!(j & 1) && bench < 0 && Math.hypot(q.x - mid.x, q.z - mid.z) < 50 + 90 * hash2(j, lo.i, D)) bench = j; }); if (bench >= 0) { pl = this.seatPl(P, bench + (a === lo || bench + 1 >= P.seats.length ? 0 : 1)); e = '💬'; n = tr('болтает на лавочке', 'is chatting on a bench'); } }
     if (!pl) pl = lo.hh.pl;   // at the home of the first of the two
     for (const g of [lo, hi]) { const f = this.shift(g, wd); if (f && s < f[1] + .5 && s + d > f[0] - .5) s = f[1] + Math.hypot(pl.x - g.hh.home.x, pl.z - g.hh.home.z) * 1.4 / g.sp + .3; }
     if (s > (kid ? 17.6 : 19)) return null;
     const host = pl.home && a === lo;
-    return { fx: 1, p: pl, s, d, e, tx: e + ' ' + (host ? tr('принимает гостей', 'has a guest') : tr(n[0], n[1])) + ': ' + b.full, sit: 1, si: (R() * 64 | 0) + (a === lo ? 0 : 1) };
+    return { fx: 1, p: pl, s, d, e, tx: e + ' ' + (host ? tr('принимает гостей', 'has a guest') : n) + ': ' + b.full, sit: 1, si: (R() * 64 | 0) + (a === lo ? 0 : 1) };
   },
 
   // ---- 3. the arbiter: one person's day out of everybody's wishes ----
@@ -9592,7 +9713,7 @@ const Folk = {
       if (r.hh) { const L = hh.mem.filter(m => r.who.includes(m.role) && (m.role !== 'k' || m.age > 9)); if (L[R.int(0, L.length - 1)] !== ag) continue; }   // an errand of the household: one of them goes
       const pl = this.spot(P, ag, tot ? 'yard' : r.at, this.R(ag.seed, 200 + n, D), wd); if (!pl) continue;
       const T = pl.sh ? VENUES[pl.sh.kind].h : [0, 99], d = R.range(r.d[0], r.d[1]);
-      W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + tr(r.n[0], r.n[1]), sit: r.sit, bag: r.bag, pose: r.pose,
+      W.push({ id, p: pl, h0: Math.max(r.h[0], T[0] + .05), h1: Math.min(r.h[1], T[1] - d - .1), d, pri: r.pri + R() * .9, e: r.e, tx: r.e + ' ' + r.n, sit: r.sit, bag: r.bag, pose: r.pose,
         w: r.dog || r.run ? { dog: r.dog, sp: r.run ? ag.sp * r.run : 0 } : null, hb: r.dog || r.run });
     }
     // fixed things first, then by priority; a wish takes the first gap of the day where it fits with the walk there and the walk on
@@ -9771,7 +9892,7 @@ const Folk = {
     const D = this.dayN(), h = Life.h, day = this.day(P, ag, D), V = day.V; if (h < V[0].dep) return (h < 6.5 || h > 21 ? '😴 ' + tr('спит', 'is asleep') : '🏡 ' + tr('дома', 'is at home')) + ' · ' + this.plName(ag.hh.pl);
     let k = 0; while (k + 1 < V.length && V[k + 1].dep <= h) k++; const v = V[k], r = v.r, w = v.w, A = k ? V[k - 1].p : ag.hh.pl, there = (h - v.dep) * ((w && w.sp) || day.sp) - ((w && w.lag) || 0) >= (r ? r.len : Math.hypot(A.x - v.p.x, A.z - v.p.z) * 1.3), nm = this.plName(v.p);
     if (there) return v.hm ? (h > 21 ? '😴 ' + tr('спит', 'is asleep') : v.tx) + ' · ' + nm : v.tx + (nm ? ' · ' + nm : '');
-    return (v.hm ? (v.c ? '🛍️ ' + tr('несёт покупки домой', 'is carrying the shopping home') : '🏡 ' + tr('идёт домой', 'is going home')) : (day.bk && !w ? '🚲 ' + tr('едет: ', 'is cycling: ') : w && w.dog ? '🐕 ' + tr('идёт с собакой: ', 'is walking the dog: ') : '➡️ ' + tr('идёт: ', 'is on the way: ')) + (nm || v.tx)) + (v.hm ? '' : ' · ' + tr('к ', 'by ') + this.hm(v.s));
+    return (v.hm ? (v.c ? '🛍️ ' + tr('несёт покупки домой', 'is carrying the shopping home') : '🏡 ' + tr('идёт домой', 'is going home')) : (day.bk && !w ? '🚲 ' + tr('едет: ', 'is cycling: ') : w && w.dog ? '🐕 ' + tr('идёт с собакой: ', 'is walking the dog: ') : '➡️ ' + tr('идёт: ', 'is on the way: ')) + (nm || v.tx)) + (v.hm ? '' : ' · ' + tr('к {0}', 'by {0}', this.hm(v.s)));
   },
 
   // ---- 6. bodies, things and companions ----
@@ -9820,7 +9941,7 @@ const Folk = {
       this.shop = sh;
       if (sh) {
         const wd = ((D % 7) + 7) % 7, open = Venue.open(sh.kind, h) && this.openOn(sh, wd), j = VENUES[sh.kind].j || FOLK_JOB[sh.kind];
-        toast(open ? Venue.name(sh.kind) + ' · ' + (j ? tr(j[0], j[1]) : tr('Продавец', 'Shopkeeper')) + tr(': «Здравствуйте!»', ': “Hello!”') : Venue.name(sh.kind) + (this.openOn(sh, wd) ? tr(' · 🔒 закрыто, часы работы ', ' · 🔒 closed, open ') + Venue.hours(sh.kind) : tr(' · 🔒 сегодня выходной', ' · 🔒 closed today')), 2600);
+        toast(open ? Venue.name(sh.kind) + ' · ' + (j || tr('Продавец', 'Shopkeeper')) + tr(': «Здравствуйте!»', ': “Hello!”') : Venue.name(sh.kind) + (this.openOn(sh, wd) ? tr(' · 🔒 закрыто, часы работы ', ' · 🔒 closed, open ') + Venue.hours(sh.kind) : tr(' · 🔒 сегодня выходной', ' · 🔒 closed today')), 2600);
         if (open) Sfx.play('hi');
       }
     }
@@ -10287,19 +10408,19 @@ Ent.reg('dragon', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
 //   r — how far people react; t — how long it lasts unless emitted again (seconds); call — the service to phone;
 //   far — the distance to watch from (0 — heads only turn); w — how strongly people want to [run, watch]
 const EVT = {
-  fire: { e: '🔥', r: 80, t: 40, call: 'fire', far: 24, w: [1, 2], n: ['пожар', 'a fire'] },
-  crash: { e: '💥', r: 55, t: 25, call: 'ambulance', far: 9, w: [.3, 2], n: ['авария', 'a crash'] },
-  hurt: { e: '🤕', r: 40, t: 25, call: 'ambulance', far: 6, w: [0, 2], n: ['человеку плохо', 'somebody is hurt'] },
-  theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: ['кража', 'a theft'] },
-  monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: ['чудовище', 'a monster'] },
-  wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: ['чудо', 'a wonder'] },
-  noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: ['шум', 'a noise'] },
+  fire: { e: '🔥', r: 80, t: 40, call: 'fire', far: 24, w: [1, 2], n: tr('пожар', 'a fire') },
+  crash: { e: '💥', r: 55, t: 25, call: 'ambulance', far: 9, w: [.3, 2], n: tr('авария', 'a crash') },
+  hurt: { e: '🤕', r: 40, t: 25, call: 'ambulance', far: 6, w: [0, 2], n: tr('человеку плохо', 'somebody is hurt') },
+  theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: tr('кража', 'a theft') },
+  monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: tr('чудовище', 'a monster') },
+  wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: tr('чудо', 'a wonder') },
+  noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: tr('шум', 'a noise') },
 };
 // service → the venue its people work at, the sign, whom the caller asks for
 const EVT_SVC = {
-  fire: ['fire', '🚒', 'пожарных', 'the fire brigade', 'Алло, пожарная? Горит', 'Hello, fire brigade? There is a fire'],
-  police: ['police', '🚓', 'полицию', 'the police', 'Алло, полиция? Скорее сюда', 'Hello, police? Come quickly'],
-  ambulance: ['hospital', '🚑', 'скорую', 'an ambulance', 'Алло, скорая? Нужна помощь', 'Hello, ambulance? We need help'],
+  fire: ['fire', '🚒', tr('пожарных', 'the fire brigade'), tr('Алло, пожарная? Горит!', 'Hello, fire brigade? There is a fire!')],
+  police: ['police', '🚓', tr('полицию', 'the police'), tr('Алло, полиция? Скорее сюда!', 'Hello, police? Come quickly!')],
+  ambulance: ['hospital', '🚑', tr('скорую', 'an ambulance'), tr('Алло, скорая? Нужна помощь!', 'Hello, ambulance? We need help!')],
 };
 const EVT_BEAST = { dragon: 'monster', bear: 'monster', wolf: 'monster', alien: 'wonder', ufo: 'wonder', unicorn: 'wonder' };   // an animal in the street that is an event by itself
 const Evt = {
@@ -10319,7 +10440,7 @@ const Evt = {
     if (ev.called) return true; ev.called = service; const S = EVT_SVC[service];
     if (this.on.call && this.on.call(service, ev, who || null)) return true;
     if (!S || this.cool[ev.k] > 0) return false; this.cool[ev.k] = 60;
-    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + '«' + tr(S[4], S[5]) + '!» ' + S[1], 3200); Sfx.play('hi'); return false;
+    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + tr('«{0}»', '“{0}”', S[3]) + ' ' + S[1], 3200); Sfx.play('hi'); return false;
   },
   // what this person does about this event: 'help', 'flee', 'watch', 'look' or 'pass'
   pick(ag, ev) {
@@ -10329,9 +10450,9 @@ const Evt = {
     return q < f ? 'flee' : q < f + g ? 'watch' : 'pass';
   },
   text(a, ev) {
-    const E = ev.E, n = tr(E.n[0], E.n[1]), S = E.call && EVT_SVC[E.call];
-    return a === 'flee' ? '😱 ' + tr('убегает: ', 'is running away: ') + n : a === 'watch' ? '👀 ' + tr('смотрит: ', 'is watching: ') + n : a === 'help' ? S[1] + ' ' + tr('спешит на помощь: ', 'is hurrying to help: ') + n
-      : a === 'call' ? '📞 ' + tr('вызывает ', 'is calling ') + tr(S[2], S[3]) : '';
+    const E = ev.E, n = E.n, S = E.call && EVT_SVC[E.call];
+    return a === 'flee' ? '😱 ' + tr('убегает: {0}', 'is running away: {0}', n) : a === 'watch' ? '👀 ' + tr('смотрит: {0}', 'is watching: {0}', n) : a === 'help' ? S[1] + ' ' + tr('спешит на помощь: {0}', 'is hurrying to help: {0}', n)
+      : a === 'call' ? '📞 ' + tr('вызывает {0}', 'is calling {0}', S[2]) : '';
   },
   tick(dt, p) {
     for (const k in this.cool) this.cool[k] -= dt;
@@ -10453,7 +10574,7 @@ const Fire = {
     if (!best) { toast(tr('📞 Пожарных поблизости нет: огонь догорит сам', '📞 No fire brigade around: the fire will burn out by itself'), 2600); return false; }
     const st = best.plan && best.plan.shops.find(q => q.kind === 'fire'), fx = st ? st.x : best.x, fz = st ? st.z : best.z, drive = clamp(Math.hypot(fx - f.x, fz - f.z) / FIRE.drive, 8, 40);
     f.c0 = f.a; f.cA = f.a + 3 + drive; f.fx = fx; f.fz = fz; f.o = Math.min(f.o, f.cA + FIRE.work); f.from = best.name; f.who = who && who.name || f.who || '';
-    toast('📞 ' + (f.who ? f.who + ': ' : '') + tr('«Пожар! Вызываю пожарных». 🚒 Расчёт из ', '“Fire! Calling the fire brigade”. 🚒 The crew from ') + best.name + tr(' будет через ', ' arrives in ') + Math.round(f.cA - f.a) + tr(' с', ' s'), 4200);
+    toast('📞 ' + (f.who ? f.who + ': ' : '') + tr('«Пожар! Вызываю пожарных». 🚒 Расчёт из {0} будет через {1} с', '“Fire! Calling the fire brigade”. 🚒 The crew from {0} arrives in {1} s', best.name, Math.round(f.cA - f.a)), 4200);
     return true;
   },
   // the call of this fire in the shape the vehicles understand (Town.dispatch): ages turned into the hours of the world clock
@@ -10542,13 +10663,13 @@ const Who = {
     const kin = hh.mem.filter(m => m !== ag).map(link).join(', '), fr = ag.fr.filter(f => f.hh !== hh).map(a => `<a data-who="${a.i}">${esc(a.full)}</a>`).join(', ');
     const hob = [...new Set(ag.hob)].map(id => FOLK_DO[id].e).join(' ');
     let k = -1; for (let i = 0; i < day.V.length; i++) if (day.V[i].dep <= h) k = i;
-    const rows = day.V.map((v, i) => `<div class="${i < k ? 'wp' : i === k ? 'wc' : ''}"><i>${Folk.hm(v.s)}</i>${esc(v.tx)}${v.hm ? '' : ' · ' + esc(Folk.plName(v.p))}</div>`).join('');
+    const rows = day.V.map((v, i) => `<div class="${i < k ? 'wp' : i === k ? 'wc' : ''}"><i>${Folk.hm(v.s)}</i>${esc(sexed(ag.sex, v.tx))}${v.hm ? '' : ' · ' + esc(Folk.plName(v.p))}</div>`).join('');
     e.innerHTML = `<div class="wh"><b>${ag.role === 'k' ? (ag.sex === 'f' ? '👧' : '👦') : ag.role === 'o' ? (ag.sex === 'f' ? '👵' : '👴') : ag.sex === 'f' ? '👩' : '👨'} ${esc(ag.full)}, ${ag.age}</b><button data-who="x">✕</button></div>
-      <div class="wj">${J.e0} ${esc(tr(J.t[0], J.t[1]))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) : '') : ''}</div>
-      <div class="wj">🏡 ${esc(P.s.name)}, ${tr('дом', 'house')} ${hh.no}${kin ? ' · ' + tr('семья: ', 'family: ') + kin : ''}${hh.dog ? ' · 🐕 ' + esc(hh.dog.name) : ''}</div>
+      <div class="wj">${J.e0} ${esc(sexed(ag.sex, J.t))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) : '') : ''}</div>
+      <div class="wj">🏡 ${esc(P.s.name)}, ${tr('дом {0}', 'house {0}', hh.no)}${kin ? ' · ' + tr('семья: ', 'family: ') + kin : ''}${hh.dog ? ' · 🐕 ' + esc(hh.dog.name) : ''}</div>
       ${fr ? `<div class="wj">🤝 ${fr}</div>` : ''}${hob || ag.bike ? `<div class="wj">${tr('Любит: ', 'Likes: ')}${hob}${ag.bike ? ' 🚲' : ''}</div>` : ''}
-      <div class="wn">${esc(Folk.say(P, ag))}</div>
-      <div class="wd">${tr(FOLK_DAYS[day.wd][0], FOLK_DAYS[day.wd][1])} · 🕗 ${Life.time()}</div><div class="wl">${rows}</div>
+      <div class="wn">${esc(sexed(ag.sex, Folk.say(P, ag)))}</div>
+      <div class="wd">${FOLK_DAYS[day.wd]} · 🕗 ${Life.time()}</div><div class="wl">${rows}</div>
       <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button>${this.on ? `<button data-who="t" class="${this.fast ? 'on' : ''}">⏩ ×8</button>` : ''}</div>`;
     const cur = e.querySelector('.wc'); if (cur) cur.parentNode.scrollTop = cur.offsetTop - cur.parentNode.offsetTop - 34;
   },
@@ -10557,11 +10678,11 @@ const Who = {
   drawN() {
     const a = this.ag, f = a.fam, e = this.el, ico = m => m.role === 'k' ? (m.sex === 'f' ? '👧' : '👦') : m.role === 'o' ? (m.sex === 'f' ? '👵' : '👴') : m.sex === 'f' ? '👩' : '👨';
     const rows = []; let last = a.say; for (const s of a.steps) { const t = typeof s.say === 'string' ? s.say : ''; if (t && t !== last) { rows.push(t); last = t; } }
-    const kin = f.mem.filter(m => m !== a).map(m => `<div><a data-who="${m.n}">${ico(m)} ${esc(m.name)}</a> ${esc(m.say || '')}</div>`).join('');
+    const kin = f.mem.filter(m => m !== a).map(m => `<div><a data-who="${m.n}">${ico(m)} ${esc(m.name)}</a> ${esc(sexed(m.sex, m.say || ''))}</div>`).join('');
     e.innerHTML = `<div class="wh"><b>${ico(a)} ${esc(a.name)} (${esc(f.sur)})</b><button data-who="x">✕</button></div>
       <div class="wj">🏡 ${tr('Соседи по вашей улице', 'Neighbours of your street')}${f.dog ? ' · 🐕 ' + esc(f.dog.name) : ''}</div>
-      <div class="wn">${esc(a.say || tr('дома', 'is at home'))}</div>
-      <div class="wd">🕗 ${Life.time()}${rows.length ? ' · ' + tr('дальше', 'next') : ''}</div>${rows.length ? `<div class="wl">${rows.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
+      <div class="wn">${esc(sexed(a.sex, a.say || tr('дома', 'is at home')))}</div>
+      <div class="wd">🕗 ${Life.time()}${rows.length ? ' · ' + tr('дальше', 'next') : ''}</div>${rows.length ? `<div class="wl">${rows.map(t => `<div>${esc(sexed(a.sex, t))}</div>`).join('')}</div>` : ''}
       ${kin ? `<div class="wd">${tr('Семья сейчас', 'The family now')}</div><div class="wl">${kin}</div>` : ''}
       <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button></div>`;
   },
@@ -10717,7 +10838,7 @@ const Catalog = {
     if (ds.slot != null) { d.slot = +ds.slot; return this.renderDetail(); }
     if (ds.col) return this.setColor(ds.col);
     if (ds.mat != null) { d.slots[d.slot][1] = +ds.mat; this.apply(); return this.renderDetail(); }
-    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «', '⭐ Added to “') + Favs.lists[+ds.favto].n + tr('»', '”') : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
+    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «{0}»', '⭐ Added to “{0}”', Favs.lists[+ds.favto].n) : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
     switch (ds.act) {
       case 'close': this.close(); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
@@ -10727,8 +10848,8 @@ const Catalog = {
       case 'fav':
         if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? tr('⭐ В избранном (с цветами)', '⭐ Saved to favorites (with colors)') : tr('Убрано из избранного', 'Removed from favorites')); } else this.favPick = !this.favPick;
         this.renderDetail(); break;
-      case 'newlist': { const n = prompt(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)'), tr('🏠 Мой список', '🏠 My list')); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
-      case 'dellist': if (this.favList > 0 && confirm(tr('Удалить список «', 'Delete the list “') + Favs.lists[this.favList].n + tr('»?', '”?'))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
+      case 'newlist': { const n = prompt(loc(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)')), loc(tr('🏠 Мой список', '🏠 My list'))); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
+      case 'dellist': if (this.favList > 0 && confirm(loc(tr('Удалить список «{0}»?', 'Delete the list “{0}”?', Favs.lists[this.favList].n)))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
     }
   },
   // 3D preview of the selected item in the panel's "window"
@@ -10800,7 +10921,7 @@ const OPTS = [
   { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
   multi('extras', '➕', tr('В доме', 'Extras'), EXTRAS),
   { h: tr('🌳 Участок', '🌳 Lot') },
-  { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => LI ? v : v / 100 },
+  { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => tr('{0}', '{1}', v / 100, v) },   // Russian counts lots in hundreds of square metres
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
   { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
   multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
@@ -10840,7 +10961,7 @@ const UIStart = {
     if (!this.root) {
       this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
         <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button></div><div class="cutbar"></div></div><div class="card px">
-        <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
+        <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button>${I18N.select()}</div>
         <div class="sub">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>
         <div class="seedrow"><span>🌱 ${tr('Сид мира', 'World seed')}</span><input class="seedin" type="text" inputmode="numeric" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn sm" data-act="seed">🎲</button></div>
         <div class="opts"></div>
@@ -10920,7 +11041,7 @@ const UIStart = {
     const sc = siteScene(PP.site), ss = siteSet(PP.site), more = [];
     if (ss.town) more.push(tr('улица с соседями', 'a street with neighbours')); if (ss.sea && ss.lake) more.push(tr('озеро сбоку', 'a lake at the side')); if (ss.river && (ss.sea || ss.lake)) more.push(ss.sea ? tr('река впадает в море', 'a river falls into the sea') : tr('река течёт через озеро', 'a river runs through the lake'));
     const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
-    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
+    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
     $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
   },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; }); },
@@ -10950,14 +11071,12 @@ const UIStart = {
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
       // switches: the names of what is on (emoji alone do not say enough)
-      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2].toLowerCase()).join(', ') || tr('нет', 'none');
-      nm = nm.trim();
-      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
+      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2]).join(', ') || tr('нет', 'none');
+      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small${o.names ? ' class="lc"' : ''}>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.lang) { if (b.dataset.lang !== LANG) setLang(b.dataset.lang); return; }
     const k = b.dataset.k, a = b.dataset.act, d = this.demo;
     if (k) {
       const o = OPTS.find(o => o.k === k);
@@ -11005,9 +11124,9 @@ const Game = {
   },
 };
 
-// version, update check and short release notes (with their own language switch, no reload)
+// version, update check and short release notes (written in Russian and English: every other language reads the English ones)
 const News = {
-  root: null, lang: LANG, mode: '', notes: [], n: 0, known: 0,
+  root: null, mode: '', notes: [], n: 0, known: 0,
   open(mode, notes, n) {
     this.mode = mode; this.notes = notes; this.n = n;
     if (!this.root) { this.root = el('<div id="news" class="px hidden"></div>'); $('#ui').appendChild(this.root); this.root.addEventListener('click', e => this.click(e)); }
@@ -11025,12 +11144,12 @@ const News = {
     if (Game.state !== 'walk') News.open('upd', notes, v.n); else toast(`${tr('🔄 Вышло обновление', '🔄 Update available')} v${v.n}`, 3000);
   },
   render() {
-    const L = this.lang === 'en' ? 1 : 0, T = (ru, en) => L ? en : ru, upd = this.mode === 'upd';
-    this.root.innerHTML = `<div class="nh"><b>${upd ? T('🔄 Вышло обновление', '🔄 Update available') : T('✨ Что нового', '✨ What’s new')} · v${this.n}</b><div class="lang"><button class="btn sm${L ? '' : ' on'}" data-nl="ru">RU</button><button class="btn sm${L ? ' on' : ''}" data-nl="en">EN</button></div></div>
-      <div class="nl scroll">${this.notes.map(v => `<div class="nv">v${v[0]}</div><ul>${(v[L + 1] && v[L + 1].length ? v[L + 1] : v[1] || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`).join('') || `<div class="nv">${T('Исправления и улучшения', 'Fixes and improvements')}</div>`}</div>
-      <div class="nf">${upd ? `<button class="btn" data-act="later">${T('Позже', 'Later')}</button><button class="btn go" data-act="upd">${T('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${T('👍 Понятно', '👍 Got it')}</button>`}</div>`;
+    const L = I18N.lang === 'ru' ? 0 : 1, upd = this.mode === 'upd';
+    this.root.innerHTML = `<div class="nh"><b>${upd ? tr('🔄 Вышло обновление', '🔄 Update available') : tr('✨ Что нового', '✨ What’s new')} · v${this.n}</b></div>
+      <div class="nl scroll">${this.notes.map(v => `<div class="nv">v${v[0]}</div><ul>${(v[L + 1] && v[L + 1].length ? v[L + 1] : v[1] || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`).join('') || `<div class="nv">${tr('Исправления и улучшения', 'Fixes and improvements')}</div>`}</div>
+      <div class="nf">${upd ? `<button class="btn" data-act="later">${tr('Позже', 'Later')}</button><button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${tr('👍 Понятно', '👍 Got it')}</button>`}</div>`;
   },
-  click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.nl) { this.lang = b.dataset.nl; this.render(); } else if (b.dataset.act === 'upd') this.update(); else this.close(); },
+  click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'upd') this.update(); else this.close(); },
   // update: save the world and reload the page at the same address (after the reload the game returns to the same spot).
   // The page is fetched past the HTTP cache first: that refreshes the cached copy the reload will use and tells whether
   // the server already serves the new build. If it does not yet (the deploy is still on its way), nothing reloads.
@@ -11042,7 +11161,7 @@ const News = {
     const n = this.n, url = location.href.split('#')[0];
     let got = -1;
     try { const m = /const BUILD=\{"n":(\d+)/.exec(await (await fetch(url, { cache: 'reload' })).text()); got = m ? +m[1] : 0; } catch (e) {}
-    if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr(`⏳ v${n} ещё выкладывается, попробуйте через минуту`, `⏳ v${n} is still being published, try again in a minute`), 5000); return; }
+    if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr('⏳ v{0} ещё выкладывается, попробуйте через минуту', '⏳ v{0} is still being published, try again in a minute', n), 5000); return; }
     if (got < 0 && !navigator.onLine) { this.busy = false; toast(tr('📡 Нет сети', '📡 No connection'), 4000); return; }
     try { sessionStorage.setItem('hsh.upd', String(BUILD.n)); } catch (e) {}
     // give the graphics memory back before leaving, so the next page in this tab gets a context for sure
@@ -11059,7 +11178,7 @@ const News = {
   // older builds updated through an address with ?v=N: put the plain address back, so a bookmark or a home screen icon keeps it
   if (/[?&]v=\d+/.test(location.search)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   // the reload after "Update" brought the same build again: say so instead of silently offering the button once more
-  try { const u = sessionStorage.getItem('hsh.upd'); sessionStorage.removeItem('hsh.upd'); if (u && +u >= BUILD.n) setTimeout(() => toast(tr(`⚠️ Страница перезагрузилась, но браузер отдал старую версию v${BUILD.n}`, `⚠️ The page reloaded, but the browser served the old v${BUILD.n} again`), 6000), 2000); } catch (e) {}
+  try { const u = sessionStorage.getItem('hsh.upd'); sessionStorage.removeItem('hsh.upd'); if (u && +u >= BUILD.n) setTimeout(() => toast(tr('⚠️ Страница перезагрузилась, но браузер отдал старую версию v{0}', '⚠️ The page reloaded, but the browser served the old v{0} again', BUILD.n), 6000), 2000); } catch (e) {}
   if (!/^https?:/.test(location.protocol)) return;
   const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => News.found(v)).catch(() => {});
   setInterval(check, 45000); setTimeout(check, 4000);
@@ -11072,12 +11191,11 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.op
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
-// language switch: the setting is remembered, the page reloads (while walking: with a save and auto-resume)
-function setLang(l) {
-  store.set('lang', l);
-  if (Game.state === 'walk') Save.now();
-  setTimeout(() => location.reload(), 150);
-}
+// language switch: at any moment, with no reload. Every text on the page follows by itself (see I18N in 00_util.js);
+// the few things that depend on the language in another way (the notes of the update card) are redrawn here
+function setLang(l) { if (l !== I18N.lang) I18N.set(l); }
+I18N.subs.push(() => { if (News.root && !News.root.classList.contains('hidden')) News.render(); for (const s of $$('select.langsel')) s.value = I18N.lang; });
+if (I18N.lang !== 'en' && I18N.lang !== 'ru') I18N.set(I18N.lang, true);
 
 // errors go on screen, so they are visible when testing on a tablet
 addEventListener('error', e => toast('⚠️ ' + (e.message || tr('ошибка', 'error')) + (e.lineno ? ' @' + e.lineno : ''), 6000));
@@ -11101,7 +11219,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Quality, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { Game, Lib, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Quality, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

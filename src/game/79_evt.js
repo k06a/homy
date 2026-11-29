@@ -9,19 +9,19 @@
 //   r — how far people react; t — how long it lasts unless emitted again (seconds); call — the service to phone;
 //   far — the distance to watch from (0 — heads only turn); w — how strongly people want to [run, watch]
 const EVT = {
-  fire: { e: '🔥', r: 80, t: 40, call: 'fire', far: 24, w: [1, 2], n: ['пожар', 'a fire'] },
-  crash: { e: '💥', r: 55, t: 25, call: 'ambulance', far: 9, w: [.3, 2], n: ['авария', 'a crash'] },
-  hurt: { e: '🤕', r: 40, t: 25, call: 'ambulance', far: 6, w: [0, 2], n: ['человеку плохо', 'somebody is hurt'] },
-  theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: ['кража', 'a theft'] },
-  monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: ['чудовище', 'a monster'] },
-  wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: ['чудо', 'a wonder'] },
-  noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: ['шум', 'a noise'] },
+  fire: { e: '🔥', r: 80, t: 40, call: 'fire', far: 24, w: [1, 2], n: tr('пожар', 'a fire') },
+  crash: { e: '💥', r: 55, t: 25, call: 'ambulance', far: 9, w: [.3, 2], n: tr('авария', 'a crash') },
+  hurt: { e: '🤕', r: 40, t: 25, call: 'ambulance', far: 6, w: [0, 2], n: tr('человеку плохо', 'somebody is hurt') },
+  theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: tr('кража', 'a theft') },
+  monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: tr('чудовище', 'a monster') },
+  wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: tr('чудо', 'a wonder') },
+  noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: tr('шум', 'a noise') },
 };
 // service → the venue its people work at, the sign, whom the caller asks for
 const EVT_SVC = {
-  fire: ['fire', '🚒', 'пожарных', 'the fire brigade', 'Алло, пожарная? Горит', 'Hello, fire brigade? There is a fire'],
-  police: ['police', '🚓', 'полицию', 'the police', 'Алло, полиция? Скорее сюда', 'Hello, police? Come quickly'],
-  ambulance: ['hospital', '🚑', 'скорую', 'an ambulance', 'Алло, скорая? Нужна помощь', 'Hello, ambulance? We need help'],
+  fire: ['fire', '🚒', tr('пожарных', 'the fire brigade'), tr('Алло, пожарная? Горит!', 'Hello, fire brigade? There is a fire!')],
+  police: ['police', '🚓', tr('полицию', 'the police'), tr('Алло, полиция? Скорее сюда!', 'Hello, police? Come quickly!')],
+  ambulance: ['hospital', '🚑', tr('скорую', 'an ambulance'), tr('Алло, скорая? Нужна помощь!', 'Hello, ambulance? We need help!')],
 };
 const EVT_BEAST = { dragon: 'monster', bear: 'monster', wolf: 'monster', alien: 'wonder', ufo: 'wonder', unicorn: 'wonder' };   // an animal in the street that is an event by itself
 const Evt = {
@@ -41,7 +41,7 @@ const Evt = {
     if (ev.called) return true; ev.called = service; const S = EVT_SVC[service];
     if (this.on.call && this.on.call(service, ev, who || null)) return true;
     if (!S || this.cool[ev.k] > 0) return false; this.cool[ev.k] = 60;
-    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + '«' + tr(S[4], S[5]) + '!» ' + S[1], 3200); Sfx.play('hi'); return false;
+    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + tr('«{0}»', '“{0}”', S[3]) + ' ' + S[1], 3200); Sfx.play('hi'); return false;
   },
   // what this person does about this event: 'help', 'flee', 'watch', 'look' or 'pass'
   pick(ag, ev) {
@@ -51,9 +51,9 @@ const Evt = {
     return q < f ? 'flee' : q < f + g ? 'watch' : 'pass';
   },
   text(a, ev) {
-    const E = ev.E, n = tr(E.n[0], E.n[1]), S = E.call && EVT_SVC[E.call];
-    return a === 'flee' ? '😱 ' + tr('убегает: ', 'is running away: ') + n : a === 'watch' ? '👀 ' + tr('смотрит: ', 'is watching: ') + n : a === 'help' ? S[1] + ' ' + tr('спешит на помощь: ', 'is hurrying to help: ') + n
-      : a === 'call' ? '📞 ' + tr('вызывает ', 'is calling ') + tr(S[2], S[3]) : '';
+    const E = ev.E, n = E.n, S = E.call && EVT_SVC[E.call];
+    return a === 'flee' ? '😱 ' + tr('убегает: {0}', 'is running away: {0}', n) : a === 'watch' ? '👀 ' + tr('смотрит: {0}', 'is watching: {0}', n) : a === 'help' ? S[1] + ' ' + tr('спешит на помощь: {0}', 'is hurrying to help: {0}', n)
+      : a === 'call' ? '📞 ' + tr('вызывает {0}', 'is calling {0}', S[2]) : '';
   },
   tick(dt, p) {
     for (const k in this.cool) this.cool[k] -= dt;
