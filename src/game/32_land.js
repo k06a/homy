@@ -327,6 +327,19 @@ class Land {
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
     }
+    // --- the bridge of the street over the water around an island: a deck on piles with railings ---
+    if (T.isl && Z1 >= ROAD.side0 - 1 && Z0 <= ROAD.side1 + 1 && (T.brg(X0) || T.brg(X1))) {
+      for (let x = X0; x <= X1; x++) { if (!T.brg(x)) continue;
+        for (let z = Math.max(Z0, ROAD.side0 - 1); z <= Math.min(Z1, ROAD.side1 + 1); z++) {
+          const q = (z - Z0 + 1) * 18 + x - X0 + 1; if (_fl[q]) continue;
+          const rail = z < ROAD.side0 || z > ROAD.side1, rs = rail ? 3 : T.road(x, z), pile = (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || z === -21 || z === -20);
+          put(x, LG - 1, z, rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 4 ? B.line : B.curb); put(x, LG - 2, z, B.stone); put(x, LG - 3, z, B.stone);
+          for (let y = LG; y < LG + 12; y++) put(x, y, z, 0);
+          if (rail) { put(x, LG + 3, z, B.metal); if ((x & 3) === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.metal); }
+          if (pile) for (let y = Math.max(0, _hs[q] - 1); y < LG - 3; y++) put(x, y, z, B.stone);
+        }
+      }
+    }
     // --- the home bus stop (see Town): a glass shelter with a bench behind the far sidewalk, a sign post at the near kerb ---
     if (lk && X1 >= lk.hs - 8 && X0 <= lk.hs + 9 && Z0 <= ROAD.side1 && Z1 >= ROAD.side0 - 4) {
       const x = lk.hs, z = ROAD.side0 - 1, k = B.metal, g = this.bid(MAT.glass, '#bfe3f2'), sign = this.bid(MAT.fabric, '#3a7fa8'), wood = this.bid(MAT.wood, '#a47b52');
@@ -348,6 +361,17 @@ class Land {
           if (over && edge) { if (z % 4 === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.rail); put(x, LG + 3, z, B.rail); if (z % 8 === 0) for (let y = Math.max(0, h); y < LG - 1; y++) put(x, y, z, B.rail); }
         }
       }
+    }
+    // --- a rowing boat moored at the jetty of an island ---
+    if (T.isl && !T.cliff && wk && X1 >= wk.x - 13 && X0 <= wk.x - 7 && Z1 >= wk.z1 - 16 && Z0 <= wk.z1 - 4) {
+      const bx = wk.x - 10, bz = wk.z1 - 10, y = WL0 - 1;
+      for (let z = Math.max(Z0, bz - 6); z <= Math.min(Z1, bz + 6); z++) for (let x = Math.max(X0, bx - 2); x <= Math.min(X1, bx + 2); x++) {
+        const dz = z - bz, ax = Math.abs(x - bx), hw = dz > 3 ? 5 - dz : dz < -5 ? 1 : 2;   // a pointed bow towards the open water, a flat stern
+        if (ax > hw) continue;
+        put(x, y, z, B.rail); if (ax === hw || dz === -6) put(x, y + 1, z, B.plank); else { put(x, y + 1, z, 0); if (dz === -2 || dz === 2) put(x, y + 1, z, B.plank); }
+        put(x, y + 2, z, 0);
+      }
+      if (bz >= Z0 && bz <= Z1) for (const x of [bx - 4, bx - 3, bx + 3]) if (x >= X0 && x <= X1) put(x, y + 2, bz, B.twig);   // the oars across the boat, one tied to the jetty
     }
     // --- the fishing hut in the water (Terr.hutPlan): on a cliff a stair down from the lookout deck and a low walkway, then the hut on stilts ---
     const hp = T.hutPlan();
@@ -555,9 +579,9 @@ class Land {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
-      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
+      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = T.isl && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
       let s;
-      const rs = T.flat > .999 ? T.road(Math.floor(x), Math.floor(z)) : 0;
+      const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
