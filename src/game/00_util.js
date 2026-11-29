@@ -78,3 +78,9 @@ const M4 = {
     return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, (m[2] * x + m[6] * y + m[10] * z + m[14]) / w, w];
   },
 };
+
+// ---------- язык интерфейса: ru / en (по умолчанию — по языку браузера, выбор запоминается) ----------
+const LANG = (() => { const s = store.get('lang'); return s === 'ru' || s === 'en' ? s : /^(ru|uk|be|kk)/i.test(navigator.language || '') ? 'ru' : 'en'; })();
+const LI = LANG === 'ru' ? 0 : 1;
+const tr = (ru, en) => LI ? en : ru;
+document.documentElement.lang = LANG;

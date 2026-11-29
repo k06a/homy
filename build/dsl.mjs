@@ -36,6 +36,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ITEM_EN, SLOT_EN } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAT = new Function(fs.readFileSync(path.join(ROOT, 'src/game/08_mats.js'), 'utf8') + '; return MAT;')();
@@ -79,13 +80,15 @@ class Model {
 }
 
 export function finalize() {
-  const out = [], seen = new Set();
+  const out = [], seen = new Set(), miss = [];
+  const slotEn = (id, l) => SLOT_EN[l] || (miss.push(`слот «${l}» (${id})`), l);
   for (const { id, meta, fn } of defs) {
     if (seen.has(id)) throw new Error('дубликат id: ' + id); seen.add(id);
     if (!CATS.includes(meta.cat)) throw new Error(`${id}: категория ${meta.cat}`);
     if (!meta.slots || !meta.slots.length || meta.slots.length > 16) throw new Error(`${id}: слотов должно быть 1..16`);
     for (const s of meta.slots) if (MAT[s[2]] == null) throw new Error(`${id}: материал ${s[2]}`);
     if (meta.size.some(n => n < 1 || n > 250)) throw new Error(`${id}: габарит`);
+    meta.en = ITEM_EN[id] || (miss.push('предмет ' + id), id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()));
     const m = new Model(id, meta); fn(m);
     const parts = [], chunks = [];
     for (const p of m.parts) {
@@ -97,12 +100,13 @@ export function finalize() {
       parts.push({ o: [x0, y0, z0], d: [w, h, d], a: p.anim }); chunks.push(buf);
     }
     const head = Buffer.from(JSON.stringify({
-      name: meta.name, cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0,
-      slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1]), parts,
+      name: meta.name, en: meta.en, cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0,
+      slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, slotEn(id, s[0])]), parts,
     }), 'utf8');
     const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
     out.push({ id, meta, model: m, bytes: Buffer.concat([len, head, ...chunks]) });
   }
+  if (miss.length) console.warn('⚠️ нет английского перевода (build/i18n.mjs): ' + [...new Set(miss)].join(', '));
   // порядок в бандле: по категориям, чтобы каталог заполнялся последовательно
   out.sort((a, b) => CATS.indexOf(a.meta.cat) - CATS.indexOf(b.meta.cat));
   return out;

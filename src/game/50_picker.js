@@ -5,10 +5,10 @@ const Picker = {
     Game.state = 'pick';
     if (!this.root) {
       this.root = el(`<div id="pick"><div class="top"><button class="btn" data-act="back">⬅️</button>
-        <div class="ttl">🏘️ Выбери дом — крути 👆 и зумь 🤏</div><button class="btn" data-act="more">🎲 Ещё</button></div><div class="grid"></div></div>`);
+        <div class="ttl">${tr('🏘️ Выбери дом — крути 👆 и зумь 🤏', '🏘️ Pick a house — drag 👆 to rotate, pinch 🤏 to zoom')}</div><button class="btn" data-act="more">${tr('🎲 Ещё', '🎲 More')}</button></div><div class="grid"></div></div>`);
       const grid = $('.grid', this.root);
       for (let i = 0; i < 4; i++) grid.appendChild(el(`<div class="pcard"><div class="view" data-i="${i}"><div class="lbls"></div></div>
-        <div class="bar"><span class="name">⏳</span><button class="btn sm" data-act="cut" data-i="${i}">🔪 Срез</button><button class="btn sm go" data-act="pick" data-i="${i}">✅ Выбрать</button></div></div>`));
+        <div class="bar"><span class="name">⏳</span><button class="btn sm" data-act="cut" data-i="${i}">${tr('🔪 Срез', '🔪 Cutaway')}</button><button class="btn sm go" data-act="pick" data-i="${i}">${tr('✅ Выбрать', '✅ Choose')}</button></div></div>`));
       $('#ui').appendChild(this.root);
       this.root.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act, c = this.cards[+b.dataset.i];
@@ -48,14 +48,14 @@ const Picker = {
     for (const c of this.cards) if (c.world) c.world.free();
     const seed = (Math.random() * 1e9) | 0, views = $$('.pcard', this.root);
     this.cards = [0, 1, 2, 3].map(i => ({ i, seed: seed + i * 1013, world: null, plan: null, yaw: .6 + i * .9, pitch: .5, zoom: 1, cut: 0, auto: true, cam: new Camera(), el: views[i], view: $('.view', views[i]), lbl: [] }));
-    for (const c of this.cards) { $('.name', c.el).textContent = '⏳ строим…'; $('.lbls', c.el).innerHTML = ''; }
+    for (const c of this.cards) { $('.name', c.el).textContent = tr('⏳ строим…', '⏳ building…'); $('.lbls', c.el).innerHTML = ''; }
     this.queue = this.cards.slice();
   },
   buildNext() {
     const c = this.queue.shift(), t = now();
     c.plan = genPlan(P, c.seed, c.i); c.world = buildHouse(c.plan, P); c.world.markAll();
     const se = { brick: '🧱', modern: '⬜', wood: '🪵' }[c.plan.style], re = { flat: '▬', gable: '⛺', hip: '🔺' }[c.plan.roof];
-    $('.name', c.el).textContent = `${'ABCD'[c.i]} · ${se}${re} · ${c.plan.area} м²`;
+    $('.name', c.el).textContent = `${'ABCD'[c.i]} · ${se}${re} · ${c.plan.area} ${tr('м²', 'm²')}`;
     c.genMs = now() - t;
   },
   labels(c) {

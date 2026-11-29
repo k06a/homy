@@ -1,5 +1,6 @@
 // ---------- каталог мебели, избранное, редактор цветов и материалов ----------
-const CATS = [['fav', '⭐', 'Избранное'], ['living', '🛋️', 'Гостиная'], ['bed', '🛏️', 'Спальня'], ['kitchen', '🍳', 'Кухня'], ['bath', '🚿', 'Ванная'], ['light', '💡', 'Свет'], ['decor', '🖼️', 'Декор'], ['garden', '🌳', 'Сад'], ['struct', '🚪', 'Конструкции']];
+const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
+  ['light', '💡', tr('Свет', 'Lighting')], ['decor', '🖼️', tr('Декор', 'Decor')], ['garden', '🌳', tr('Сад', 'Garden')], ['struct', '🚪', tr('Конструкции', 'Structures')]];
 const PALETTE = ['#ffffff', '#f1ece2', '#d9d2c4', '#b9b4aa', '#8b8681', '#5a5a60', '#3a3a40', '#1b1b1f',
   '#f7d9c4', '#e8c9a0', '#caa470', '#a9794d', '#8a5a36', '#6b4a2e', '#4a3324', '#2e2018',
   '#e43b44', '#b8443c', '#f77622', '#feae34', '#fee761', '#f4a6c8', '#f77bba', '#b55088',
@@ -10,7 +11,7 @@ const palHtml = cur => PALETTE.map(c => `<button class="swb${c === cur ? ' on' :
   `<label class="swb custom">🌈<input type="color" value="${cur}"></label>`;
 
 const Favs = {
-  lists: store.get('favs', [{ n: '⭐ Избранное', items: [] }]),
+  lists: store.get('favs', [{ n: tr('⭐ Избранное', '⭐ Favorites'), items: [] }]),
   save() { store.set('favs', this.lists); },
   key(id, slots) { return id + '|' + slots.map(s => s[0] + s[1]).join(','); },
   find(li, id, slots) { const k = this.key(id, slots); return this.lists[li].items.findIndex(f => this.key(f.id, f.slots) === k); },
@@ -20,6 +21,9 @@ const Favs = {
     this.save(); return i < 0;
   },
 };
+
+// список по умолчанию показываем на текущем языке
+if (Favs.lists[0] && /^⭐ (Избранное|Favorites)$/.test(Favs.lists[0].n)) Favs.lists[0].n = tr('⭐ Избранное', '⭐ Favorites');
 
 const Catalog = {
   root: null, tab: store.get('cattab', 'living'), det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false,
@@ -57,7 +61,7 @@ const Catalog = {
     const p = $('.cprog', this.root), done = Lib.done && Lib.loaded >= Lib.total;
     p.classList.toggle('hidden', done);
     $('b', p).style.width = (Lib.frac() * 100).toFixed(1) + '%';
-    $('span', p).textContent = `📦 Загружаем библиотеку… ${Lib.loaded}/${Lib.total} · ${(Lib.bytes / 1024).toFixed(1)} из ${(Lib.bytesTotal / 1024).toFixed(1)} КБ`;
+    $('span', p).textContent = `${tr('📦 Загружаем библиотеку…', '📦 Loading library…')} ${Lib.loaded}/${Lib.total} · ${(Lib.bytes / 1024).toFixed(1)} ${tr('из', 'of')} ${(Lib.bytesTotal / 1024).toFixed(1)} ${tr('КБ', 'KB')}`;
   },
   card(it) {
     if (it.state === 2) return `<button class="it" data-id="${it.id}"><img src="${it.thumb}" alt=""><span>${esc(it.name)}</span></button>`;
@@ -76,15 +80,15 @@ const Catalog = {
     if (this.tab === 'fav') {
       if (this.favList >= Favs.lists.length) this.favList = 0;
       h += `<div class="lists">` + Favs.lists.map((l, i) => `<button class="btn sm${i === this.favList ? ' on' : ''}" data-list="${i}">${esc(l.n)} <small>${l.items.length}</small></button>`).join('') +
-        `<button class="btn sm" data-act="newlist">➕ Список</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>`;
+        `<button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>`;
       const items = Favs.lists[this.favList].items;
       h += items.length ? `<div class="grid3">` + items.map((f, i) => {
         const it = Lib.byId[f.id]; if (!it) return '';
         return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
-      }).join('') + `</div>` : `<div class="empty">Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.</div>`;
+      }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`;
     } else {
       const items = Lib.items.filter(i => i.cat === this.tab);
-      h += items.length ? `<div class="grid3">` + items.map(i => this.card(i)).join('') + `</div>` : `<div class="empty">Скоро здесь появятся предметы 🚧</div>`;
+      h += items.length ? `<div class="grid3">` + items.map(i => this.card(i)).join('') + `</div>` : `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`;
     }
     b.innerHTML = h; b.scrollTop = 0;
   },
@@ -106,13 +110,13 @@ const Catalog = {
     $('.pv', r).classList.remove('hidden');
     const cur = d.slots[d.slot], fixed = FIXED_MATS.includes(m.slots[d.slot][2]);
     const inFav = Favs.lists.map((l, i) => Favs.find(i, it.id, d.slots) >= 0);
-    b.innerHTML = `<div class="dhd"><button class="btn sm" data-act="back">⬅️</button><div class="dn">${m.emoji} ${esc(m.name)}<small>${sz[0] * 5}×${sz[2] * 5}×${sz[1] * 5} см · ${it.model.cw}×${it.model.cd}×${it.model.ch} клеток${it.model.anim ? ' · 🎬 движется' : ''}</small></div></div>
+    b.innerHTML = `<div class="dhd"><button class="btn sm" data-act="back">⬅️</button><div class="dn">${m.emoji} ${esc(m.name)}<small>${sz[0] * 5}×${sz[2] * 5}×${sz[1] * 5} ${tr('см', 'cm')} · ${it.model.cw}×${it.model.cd}×${it.model.ch} ${tr('клеток', 'cells')}${it.model.anim ? tr(' · 🎬 движется', ' · 🎬 animated') : ''}</small></div></div>
       <div class="slots">${m.slots.map((s, i) => s[3] ? `<button class="btn sm${i === d.slot ? ' on' : ''}" data-slot="${i}"><span class="sw" style="background:${d.slots[i][0]}"></span>${esc(s[0])}</button>` : '').join('')}</div>
       <div class="pal">${palHtml(cur[0])}</div>
       ${fixed ? '' : `<div class="mats">${SLOT_MATS.map(id => { const u = MAT_UI.find(x => x[0] === id); return `<button class="btn sm${cur[1] === id ? ' on' : ''}" data-mat="${id}" title="${u[2]}">${u[1]}<small>${u[2]}</small></button>`; }).join('')}</div>`}
       <div class="dact"><button class="btn${inFav.some(Boolean) ? ' on' : ''}" data-act="fav">⭐</button><button class="btn" data-act="reset">♻️</button>
-        ${d.inst ? `<button class="btn go big" data-act="done">✔️ Готово</button>` : `<button class="btn go big" data-act="place">✅ Поставить</button>`}</div>
-      ${this.favPick ? `<div class="lists">${Favs.lists.map((l, i) => `<button class="btn sm${inFav[i] ? ' on' : ''}" data-favto="${i}">${esc(l.n)}</button>`).join('')}<button class="btn sm" data-act="newlist">➕ Список</button></div>` : ''}`;
+        ${d.inst ? `<button class="btn go big" data-act="done">${tr('✔️ Готово', '✔️ Done')}</button>` : `<button class="btn go big" data-act="place">${tr('✅ Поставить', '✅ Place')}</button>`}</div>
+      ${this.favPick ? `<div class="lists">${Favs.lists.map((l, i) => `<button class="btn sm${inFav[i] ? ' on' : ''}" data-favto="${i}">${esc(l.n)}</button>`).join('')}<button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button></div>` : ''}`;
   },
   apply() { const d = this.det; d.pinst.slots = d.slots; instColors(d.pinst); if (d.inst) { d.inst.slots = d.slots.map(x => x.slice()); instColors(d.inst); if (Walk.w) Walk.w.ltDirty = true; } },
   setColor(hex) { const d = this.det; if (!d) return; d.slots[d.slot][0] = hex; this.apply(); this.renderDetail(); },
@@ -127,7 +131,7 @@ const Catalog = {
     if (ds.slot != null) { d.slot = +ds.slot; return this.renderDetail(); }
     if (ds.col) return this.setColor(ds.col);
     if (ds.mat != null) { d.slots[d.slot][1] = +ds.mat; this.apply(); return this.renderDetail(); }
-    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? '⭐ Добавлено в «' + Favs.lists[+ds.favto].n + '»' : 'Убрано из списка'); return this.renderDetail(); }
+    if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «', '⭐ Added to “') + Favs.lists[+ds.favto].n + tr('»', '”') : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
     switch (ds.act) {
       case 'close': this.close(); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
@@ -135,10 +139,10 @@ const Catalog = {
       case 'place': { const it = d.it, s = d.slots; this.close(); Build.startPlace(it, s); break; }
       case 'reset': d.slots = defSlots(d.it); this.apply(); this.renderDetail(); break;
       case 'fav':
-        if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? '⭐ В избранном (с цветами)' : 'Убрано из избранного'); } else this.favPick = !this.favPick;
+        if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? tr('⭐ В избранном (с цветами)', '⭐ Saved to favorites (with colors)') : tr('Убрано из избранного', 'Removed from favorites')); } else this.favPick = !this.favPick;
         this.renderDetail(); break;
-      case 'newlist': { const n = prompt('Название списка (можно с эмодзи)', '🏠 Мой список'); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
-      case 'dellist': if (this.favList > 0 && confirm('Удалить список «' + Favs.lists[this.favList].n + '»?')) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
+      case 'newlist': { const n = prompt(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)'), tr('🏠 Мой список', '🏠 My list')); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
+      case 'dellist': if (this.favList > 0 && confirm(tr('Удалить список «', 'Delete the list “') + Favs.lists[this.favList].n + tr('»?', '”?'))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
     }
   },
   // 3D-предпросмотр выбранного предмета в «окне» панели
@@ -178,7 +182,7 @@ const BlockPal = {
   changed() { store.set('blk', Build.blk); this.render(); Walk.refreshSub(); },
   render() {
     const k = Build.blk;
-    this.root.innerHTML = `<div class="dhd"><div class="dn">🧱 Блок 20×20×20 см</div><button class="btn sm" data-act="x">✖</button></div>
+    this.root.innerHTML = `<div class="dhd"><div class="dn">${tr('🧱 Блок 20×20×20 см', '🧱 Block 20×20×20 cm')}</div><button class="btn sm" data-act="x">✖</button></div>
       <div class="mats">${MAT_UI.map(u => `<button class="btn sm${k.m === u[0] ? ' on' : ''}" data-mat="${u[0]}">${u[1]}<small>${u[2]}</small></button>`).join('')}</div><div class="pal">${palHtml(k.c)}</div>`;
   },
 };

@@ -29,6 +29,7 @@ function decodeItem(it, raw) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   const mesh = new Mesh(); mesh.upload(buf, total);
+  if (LI) { if (meta.en) meta.name = meta.en; for (const s of meta.slots) if (s[4]) s[0] = s[4]; }
   it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }

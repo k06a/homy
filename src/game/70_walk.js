@@ -13,14 +13,14 @@ const Build = {
   },
   regApply() {
     const bx = this.regBox(), w = Walk.w; if (!bx) return;
-    const n = (bx[3] - bx[0] + 1) * (bx[4] - bx[1] + 1) * (bx[5] - bx[2] + 1); if (n > 60000) return toast('😅 Слишком большая область');
+    const n = (bx[3] - bx[0] + 1) * (bx[4] - bx[1] + 1) * (bx[5] - bx[2] + 1); if (n > 60000) return toast(tr('😅 Слишком большая область', '😅 The area is too large'));
     const id = this.mode === 'del' ? 0 : w.bid(this.blk.m, this.blk.c), cells = [];
     for (let y = bx[1]; y <= bx[4]; y++) for (let z = bx[2]; z <= bx[5]; z++) for (let x = bx[0]; x <= bx[3]; x++) {
       const cur = w.get(x, y, z);
       if (this.mode === 'add') { if (!cur && !w.solid(x, y, z) && !Walk.overlaps(x, y, z, 1, 1, 1)) cells.push([x, y, z, id]); }
       else if (cur) cells.push([x, y, z, id]);
     }
-    const k = this.setBlocks(cells); this.reg = null; Walk.refreshActs(); toast(k ? '✅ Блоков: ' + k : 'Ничего не изменилось');
+    const k = this.setBlocks(cells); this.reg = null; Walk.refreshActs(); toast(k ? tr('✅ Блоков: ', '✅ Blocks: ') + k : tr('Ничего не изменилось', 'Nothing changed'));
   },
   push(u) { this.undo.push(u); if (this.undo.length > 300) this.undo.shift(); },
   setBlocks(cells) {
@@ -30,13 +30,13 @@ const Build = {
     return rec.length;
   },
   undoLast() {
-    const u = this.undo.pop(), w = Walk.w; if (!u) return toast('Нечего отменять');
+    const u = this.undo.pop(), w = Walk.w; if (!u) return toast(tr('Нечего отменять', 'Nothing to undo'));
     if (u.t === 'blk') for (const [x, y, z, old] of u.rec) w.set(x, y, z, old);
     else if (u.t === 'add') { w.removeInst(u.inst); if (this.sel === u.inst) this.select(null); }
     else if (u.t === 'del') w.addInst(u.inst);
     else if (u.t === 'mov') { w.removeInst(u.inst); w.addInst(u.old); if (this.sel === u.inst) this.select(null); }
     else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); w.ltDirty = true; }
-    Save.touch(); toast('↩️ Отменено');
+    Save.touch(); toast(tr('↩️ Отменено', '↩️ Undone'));
   },
   // заливка поверхности: связные блоки того же вида в плоскости грани, у которых грань открыта
   flood(hit, id) {
@@ -57,7 +57,7 @@ const Build = {
     if (this.mode === 'look') { this.select(hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null); return; }
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
-    if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast('💉 Блок взят'); } return; }
+    if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return; }
     if (this.area) { // выбор области двумя тапами
       const c = this.mode === 'add' ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : [hit.x, hit.y, hit.z];
       if (!this.reg || this.reg.b) this.reg = { a: c, b: null, ext: 0 }; else this.reg.b = c;
@@ -66,10 +66,10 @@ const Build = {
     if (this.mode === 'add') {
       const x = hit.x + hit.nx, y = hit.y + hit.ny, z = hit.z + hit.nz;
       if (!w.inb(x, y, z) || w.solid(x, y, z)) return;
-      if (Walk.overlaps(x, y, z, 1, 1, 1)) return toast('🙃 Тут стоишь ты');
+      if (Walk.overlaps(x, y, z, 1, 1, 1)) return toast(tr('🙃 Тут стоишь ты', '🙃 You are standing here'));
       this.setBlocks([[x, y, z, w.bid(this.blk.m, this.blk.c)]]);
     } else if (this.mode === 'del') {
-      if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast('Мебель убирается в режиме 👆');
+      if (hit.id) this.setBlocks([[hit.x, hit.y, hit.z, 0]]); else toast(tr('Мебель убирается в режиме 👆', 'Remove furniture in 👆 mode'));
     } else if (this.mode === 'paint') {
       if (!hit.id) { if (hit.inst && typeof Catalog !== 'undefined') Catalog.editInst(w.insts[hit.inst - 1]); return; }
       const id = w.bid(this.blk.m, this.blk.c);
@@ -110,8 +110,8 @@ const Build = {
     g.ok = fits(x, z);
   },
   confirm() {
-    const g = this.ghost; if (!g || !g.inst) return toast('🎯 Наведи на место');
-    if (!g.ok) { Sfx.play('err'); return toast('🚫 Сюда не помещается'); }
+    const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
+    if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
     const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
@@ -146,7 +146,7 @@ const Walk = {
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
     $('[data-act=fly]', this.hud).classList.remove('on'); $('#vert', this.hud).classList.add('hidden');
-    if (!saved) { Save.touch(); toast('🕹️ Слева — ходить, справа — смотреть', 3500); }
+    if (!saved) { Save.touch(); toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500); }
   },
   exit() {
     Save.now(); if (Build.ghost) Build.cancel();
@@ -161,7 +161,7 @@ const Walk = {
       <div id="tr"><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
-        <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ Каталог</button>
+        <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
         <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button></div></div>
       <div id="acts"></div>
       <div id="menu" class="px hidden"></div>
@@ -228,8 +228,8 @@ const Walk = {
       case 'undo': B.undoLast(); break;
       case 'night': this.night = !this.night; b.textContent = this.night ? '🌞' : '🌙'; break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
-      case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? '🪽 Полёт: 🔼 🔽' : '🚶 Пешком'); break;
-      case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast('🚧 Каталог — в следующей версии'); break;
+      case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
       case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else B.select(null); break;
@@ -241,13 +241,14 @@ const Walk = {
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
-      case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast('💉 Тапни по блоку-образцу'); break;
+      case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
-      case 'area': B.area = !B.area; B.reg = null; this.refreshSub(); this.refreshActs(); if (B.area) toast('📐 Тапни два угла области'); break;
+      case 'area': B.area = !B.area; B.reg = null; this.refreshSub(); this.refreshActs(); if (B.area) toast(tr('📐 Тапни два угла области', '📐 Tap two corners of the area')); break;
       case 'r-ok': B.regApply(); break;
       case 'r-x': B.reg = null; this.refreshActs(); break;
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
+      case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
       case 'm-px-': case 'm-px+': Render.pixel = clamp(Render.pixel + (a.endsWith('+') ? 60 : -60), 180, 720); store.set('pixel', Render.pixel); this.menu(1); break;
@@ -259,10 +260,10 @@ const Walk = {
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
-    m.innerHTML = row('🔭', 'Угол обзора', Math.round(this.fov) + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
-      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? '🔊 Звук вкл' : '🔇 Звук выкл'}</button></div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div><div class="mrow"><small id="fps"></small></div>
-      <div class="help">🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена</div>`;
+    m.innerHTML = row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
+      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button></div>` +
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
+      <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   setMode(m) {
     const B = Build;
@@ -277,10 +278,10 @@ const Walk = {
     if (m === 'add' || m === 'paint') {
       const mu = MAT_UI.find(x => x[0] === B.blk.m) || MAT_UI[0];
       s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
-        (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 Область</button>`;
-    } else if (m === 'del') s.innerHTML = `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 Область</button>`;
+        (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
+    } else if (m === 'del') s.innerHTML = `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     else s.innerHTML = '';
-    $('#hint', this.hud).textContent = { look: '', add: '🧱 Тап — поставить блок', del: '⛏️ Тап — убрать блок', paint: '🎨 Тап — перекрасить', place: '🎯 Наведи и жми ✅ (тап — закрепить место)' }[m];
+    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m];
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
   refreshActs() {
@@ -290,14 +291,14 @@ const Walk = {
       a.innerHTML = `<button class="btn" data-act="rot">🔄</button><button class="btn" data-act="n-f">⬆️</button><button class="btn" data-act="n-u">🔼</button>
         <button class="btn" data-act="n-l">⬅️</button><button class="btn go" data-act="ok">✅</button><button class="btn" data-act="n-r">➡️</button>
         <button class="btn red" data-act="esc">❌</button><button class="btn" data-act="n-b">⬇️</button><button class="btn" data-act="n-d">🔽</button>` +
-        (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">🎯 За прицелом</button>` : '');
+        (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">${tr('🎯 За прицелом', '🎯 Follow crosshair')}</button>` : '');
     } else if (B.mode === 'look' && B.sel) {
       a.className = 'col';
-      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div><button class="btn" data-act="move">✋ Переставить</button><button class="btn" data-act="color">🎨 Цвета</button><button class="btn" data-act="copy">📋 Ещё такой</button><button class="btn red" data-act="del">🗑️ Убрать</button>`;
+      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div><button class="btn" data-act="move">${tr('✋ Переставить', '✋ Move')}</button><button class="btn" data-act="color">${tr('🎨 Цвета', '🎨 Colors')}</button><button class="btn" data-act="copy">${tr('📋 Ещё такой', '📋 Duplicate')}</button><button class="btn red" data-act="del">${tr('🗑️ Убрать', '🗑️ Remove')}</button>`;
     } else if (B.mode !== 'look' && B.area && B.reg) {
       const bx = B.regBox(); a.className = 'col';
-      a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : ' · второй угол?'}</div><div class="row2"><button class="btn" data-act="r-u">🔼 выше</button><button class="btn" data-act="r-d">🔽 ниже</button></div>
-        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: 'Построить', del: 'Снести', paint: 'Покрасить' }[B.mode]}</button></div>`;
+      a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">${tr('🔼 выше', '🔼 taller')}</button><button class="btn" data-act="r-d">${tr('🔽 ниже', '🔽 shorter')}</button></div>
+        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Paint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
       a.innerHTML = `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-act="jump">⤴️</button>`;
@@ -308,8 +309,8 @@ const Walk = {
     const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';
     if (m.rooms) {
       const f = Math.floor((p.y - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
-      txt = '🌳 Сад';
-      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? ' · ' + (f + 1) + ' эт.' : ''); break; }
+      txt = tr('🌳 Сад', '🌳 Garden');
+      for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? tr(' · ' + (f + 1) + ' эт.', ' · floor ' + (f + 1)) : ''); break; }
     }
     if (h.textContent !== txt) h.textContent = txt;
   },
@@ -463,10 +464,10 @@ const Save = {
     if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
-    if (!ok) toast('⚠️ Не удалось сохранить (мало места)');
+    if (!ok) toast(tr('⚠️ Не удалось сохранить (мало места)', '⚠️ Could not save (storage is full)'));
   },
   resume() {
-    const s = store.get('save'); if (!s) return toast('Нет сохранения');
+    const s = store.get('save'); if (!s) return toast(tr('Нет сохранения', 'No saved game'));
     const w = new World(s.sx, s.sy, s.sz);
     for (const pc of s.pal) w.bid(pc[0], pc[1]);
     rleDec(s.blk, w.blk); w.markAll(); w.meta = s.meta;

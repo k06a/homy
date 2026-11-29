@@ -2,13 +2,13 @@
 const Game = {
   state: 'start',
   generate() {
-    if (typeof Picker === 'undefined') { toast('🚧 Генератор домов — в следующей версии'); return; }
+    if (typeof Picker === 'undefined') { toast(tr('🚧 Генератор домов — в следующей версии', '🚧 House generator is coming soon')); return; }
     UIStart.hide(); Picker.open(P);
   },
   resume() { if (typeof Save !== 'undefined') Save.resume(); },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
-    if (typeof Walk === 'undefined') { toast('🚧 Прогулка по дому — в следующей версии'); return; }
+    if (typeof Walk === 'undefined') { toast(tr('🚧 Прогулка по дому — в следующей версии', '🚧 Walk mode is coming soon')); return; }
     Picker.close(card); Walk.enter(card.world);
   },
   draw(t, dt) {
@@ -25,7 +25,7 @@ const Game = {
   if (!/^https?:/.test(location.protocol)) return;
   const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => {
     if (v.n > BUILD.n && !$('#upd')) {
-      const b = el(`<button id="upd" class="btn go">🔄 Обновить до v${v.n}</button>`);
+      const b = el(`<button id="upd" class="btn go">${tr('🔄 Обновить до', '🔄 Update to')} v${v.n}</button>`);
       b.onclick = () => { location.href = location.pathname + '?v=' + v.n; };
       $('#ui').appendChild(b);
     }
@@ -39,8 +39,15 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('.scroll,.op
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
+// смена языка: настройка запоминается, страница перезагружается (в прогулке — с сохранением и автопродолжением)
+function setLang(l) {
+  store.set('lang', l);
+  if (Game.state === 'walk') { Save.now(); try { sessionStorage.setItem('hsh.auto', '1'); } catch (e) {} }
+  location.reload();
+}
+
 // ошибки — на экран, чтобы их было видно при тесте на планшете
-addEventListener('error', e => toast('⚠️ ' + (e.message || 'ошибка') + (e.lineno ? ' @' + e.lineno : ''), 6000));
+addEventListener('error', e => toast('⚠️ ' + (e.message || tr('ошибка', 'error')) + (e.lineno ? ' @' + e.lineno : ''), 6000));
 addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
 
 let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0;
@@ -50,7 +57,7 @@ function frame() {
   Render.frame(t / 1000, dt);
   // счётчик кадров (виден в меню ☰)
   fpsN++; fpsMs += now() - t;
-  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} к/с · ${(fpsMs / fpsN).toFixed(1)} мс · ${Render.rt.w}×${Render.rt.h}`; fpsT = t; fpsN = 0; fpsMs = 0; }
+  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h}`; fpsT = t; fpsN = 0; fpsMs = 0; }
   requestAnimationFrame(frame);
 }
 window.G = { Game, Lib, P, Picker, Render, Walk, Build, Save, Catalog, Favs, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };

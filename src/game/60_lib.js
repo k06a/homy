@@ -1,7 +1,7 @@
 // ---------- библиотека предметов: потоковая загрузка из хвоста бандла ----------
 // Ресурсы лежат в HTML после кода игры отдельными тегами с вызовом L(i,"base64") и приходят по мере скачивания файла.
 const Lib = {
-  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: m[1], cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
+  items: MANIFEST.map((m, i) => ({ i, id: m[0], name: LI && m[5] ? m[5] : m[1], cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
   byId: {},
   total: MANIFEST.length,
   loaded: 0,

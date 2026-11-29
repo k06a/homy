@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
 #start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:50px}
-.opt .lab{flex:0 0 118px;display:flex;align-items:center;gap:8px;font-size:15px}
+.opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
 .opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .opt .num{min-width:34px;text-align:center;font-size:22px}
@@ -135,3 +135,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .row2 .btn{flex:1}
 
 .help{font-size:12px;line-height:1.5;color:var(--mut);max-width:420px;font-weight:600}
+
+/* переключатель языка */
+.hrow{display:flex;align-items:center;gap:8px}
+.hrow h1{flex:1;min-width:0}
+.lang{display:flex;gap:4px}

@@ -47,7 +47,7 @@ resources.forEach((r, i) => {
   if (Buffer.compare(back, r.bytes) !== 0) throw new Error('zopfli roundtrip failed: ' + r.id);
   rawTotal += r.bytes.length; zTotal += z.length;
   const b64 = z.toString('base64');
-  manifest.push([r.id, r.meta.name, r.meta.cat, r.meta.emoji || '', b64.length]);
+  manifest.push([r.id, r.meta.name, r.meta.cat, r.meta.emoji || '', b64.length, r.meta.en]);
   resTags.push(`<script>L(${i},"${b64}")</script>`);
 });
 resTags.push('<script>L(-1)</script>');

@@ -1,7 +1,7 @@
 // ---------- WebGL2-рендер: воксели → низкое разрешение → пиксель-арт постобработка ----------
 const canvas = $('#c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
-if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">😿 Нужен браузер с WebGL2</div>');
+if (!gl) document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center">' + tr('😿 Нужен браузер с WebGL2', '😿 A browser with WebGL2 is required') + '</div>');
 
 function compile(vs, fs) {
   const mk = (type, src) => {
