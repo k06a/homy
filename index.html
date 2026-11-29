@@ -272,7 +272,7 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":70,"t":1795982732106};
+const BUILD={"n":71,"t":1795983178973};
 const NOTES=[[70,["В городах и городках появились школы, детские сады, больницы, полиция, пожарные части, ратуши и библиотеки: у каждого здания свой облик, вывеска и часы работы","Внутри всё настоящее: классы с партами и доской, игровая с кроватками для тихого часа, регистратура, палаты и кабинеты врачей, дежурная часть с камерой, гараж пожарных с воротами и комнатой расчёта","Перед школой двор с флагом, перед садиком огороженная площадка с песочницей, качелями и горкой, перед больницей и полицией стоянка, перед пожарной частью выезд","Детские площадки появились и в парках; в деревнях встречаются маленькая школа и пожарный сарай","Учителя, врачи, полицейские и пожарные стоят на своих местах в рабочие часы; больница, полиция и пожарные работают круглосуточно"],["Cities and towns got schools, kindergartens, hospitals, police stations, fire stations, town halls and libraries: every building has its own look, sign and opening hours","The insides are real: classrooms with desks and a blackboard, a play room with cots for the nap, a reception, wards and doctors' rooms, a duty desk with a holding cell, a fire garage with gates and a crew room","A yard with a flag in front of the school, a fenced playground with a sandbox, a swing and a slide in front of the kindergarten, parking in front of the hospital and the police, a drive in front of the fire station","Parks got playgrounds too; villages sometimes have a small school and a fire shed","Teachers, doctors, police officers and firefighters are at their places during working hours; the hospital, the police and the fire brigade are open around the clock"]],[69,["VR: настройка «Пиксели в VR» убрана, качество подстраивается само. Пиксели становятся мельче, пока шлем держит свою частоту кадров, и крупнее, как только она проседает"],["VR: the \"Pixels in VR\" setting is gone, the quality adapts by itself. The pixels get finer while the headset holds its frame rate and coarser as soon as it drops"]],[68,["VR: пиксели мельче. В меню ☰ появился выбор «Пиксели в VR»: крупные, средние (по умолчанию) или мелкие","Частота кадров важнее чёткости: если шлем не держит свою частоту на выбранном качестве, пиксели сами становятся на шаг крупнее","Картинка в шлеме увеличивается без размытия, пиксель в пиксель","Жесты рук в VR переписаны как распознаватели жестов: двойной щипок во время ходьбы больше не сбивает шаг и не меняет размер мира, масштаб двумя руками останавливает ходьбу и поворот"],["VR: finer pixels. The ☰ menu has a new choice, \"Pixels in VR\": coarse, medium (the default) or fine","Frame rate comes before sharpness: when the headset cannot hold its rate at the chosen quality, the pixels become one step coarser by themselves","The picture in the headset is scaled up without any blur, pixel for pixel","Hand gestures in VR are rebuilt as gesture recognizers: two quick pinches while walking no longer break the step or change the size of the world, scaling with two hands stops walking and turning"]],[67,["Туман войны стал облаками: белые кучевые клубы на границе видимого медленно шевелятся и перетекают, ночью они тёмные","Косой сглаженный рельеф вдали убран совсем: всё, что видно до тумана, сложено из кубиков, просто вдали кубики крупнее","Туман больше не обводит контуром горы, которые он прячет"],["The fog of war became clouds: white cumulus puffs at the edge of the view slowly churn and flow, at night they are dark","The slanted smoothed terrain in the distance is gone for good: everything you see before the fog is made of cubes, the cubes just get bigger far away","The fog no longer traces an outline around the mountains it hides"]],[66,["Улица у дома теперь разная от сида к сиду: проходит мимо, кончается тупиком с разворотным кругом, кончается кольцом вокруг зелёного островка, делится на кварталы поперечными улицами и улицей за садами или идёт лесной колеёй среди деревьев","Тупик и кольцо лежат сразу за перекрёстком с дорогой в город, когда он недалеко от дома: дальше улицы и соседей нет, там начинается природа","На колее нет тротуаров и фонарей, лес подходит к самой дороге"],["The street by the house differs from seed to seed now: it passes by, ends at a turning circle, ends in a ring road around a green, is cut into blocks by cross streets and a street behind the gardens, or is a dirt track among the trees","A dead end or a ring lies right after the junction with the road to town when that is not far from home: beyond it there is no street and no neighbours, nature starts there","A track has no sidewalks and no lamps, the forest comes right up to the road"]],[65,["От домашней улицы до ближайшего города теперь идёт настоящая дорога: перекрёсток, шоссе через поля и холмы, широкий проспект и кольцо вокруг центральной площади","Автобус ходит по маршруту: остановка у дома (павильон через дорогу и столбик у тротуара), городские ворота, центральная площадь и обратно. Подойдите к борту автобуса на остановке и нажмите 🚌 Сесть: если не выходить, он привезёт вас обратно к дому","В автобусе объявляют остановки, на них входят и выходят пассажиры; автобус подождёт, если вы идёте к нему","На перекрёстке работает светофор: машины, автобусы, велосипедисты и всадники ждут зелёного у стоп-линии","Машины ездят в город по делам: паркуются у тротуара на проспекте, хозяева уходят в магазин, на работу или в парк, а потом возвращаются и едут обратно мимо вашего дома","Автобусы и машины на маршруте держат дистанцию, пропускают пешеходов и притормаживают в поворотах; если сесть за руль автобуса и бросить его, водитель сам вернётся на маршрут","В каталоге сада появился светофор"],["A real road now leads from the home street to the nearest town: a junction, a highway across fields and hills, a wide avenue and a roundabout around the central square","The bus runs on a route: the stop by your house (a shelter across the road and a post at the kerb), the town gate, the central square and back. Walk up to the side of the bus at a stop and press 🚌 Get in: stay on board and it brings you back home","Stops are announced on the bus, passengers get on and off; the bus waits if you are walking up to it","A traffic light works at the junction: cars, buses, cyclists and riders wait for green at the stop line","Cars go to town on errands: they park at the kerb of the avenue, the owners go shopping, to work or to the park, then come back and drive home past your house","Buses and cars on a route keep their distance, let people cross and slow down in the bends; take the wheel of a bus and leave it anywhere, and the driver finds the way back to the route","A traffic light is in the garden catalog"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",616,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",516,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",628,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",516,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",504,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",336,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",372,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1384,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1352,"City car"],["car_van","Минивэн","garden","🚐",1568,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3184,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1236,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",864,"Hay cart"],["traffic_light","Светофор","garden","🚦",456,"Traffic light"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1432,"Flying saucer"],["dragon","Дракон","animal","🐉",1428,"Dragon"],["unicorn","Единорог","animal","🦄",856,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
@@ -1836,6 +1836,13 @@ class Land {
     return this.lastCol = c;
   }
   inb(x, y, z) { return y >= 0 && y < LSY; }
+  // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
+  // Columns the player has edited are left as they are
+  regen(cx, cz) {
+    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; const n = this.gen(cx, cz).ch; let ch = 0;
+    for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
+    return ch > 0;
+  }
   get(x, y, z) { if (y < 0 || y >= LSY) return 0; const c = this.col(x >> 4, z >> 4).ch[y >> 4]; return typeof c === 'number' ? c : c[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; }
   arr(col, cy) { let a = col.ch[cy]; if (typeof a === 'number') { const v = a; a = col.ch[cy] = new Uint16Array(4096); if (v) a.fill(v); } return a; }
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
@@ -2146,6 +2153,7 @@ class Land {
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
       const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
+      if (Fire.list.length) { const fs = Fire.of(Math.floor(t.x / 30), Math.floor(t.z / 30)); if (fs) { Fire.draw(this, t, fs, X0, Z0, X1, Z1, put); continue; } }   // a burning or a charred tree (79_fire.js)
       if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
         const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
         for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
@@ -5470,6 +5478,7 @@ const Build = {
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
     if (this.mode === 'look') { this.select(hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null); return; }
+    if (this.mode === 'fire') return Fire.tap(hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
     if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return; }
@@ -5589,7 +5598,7 @@ const Walk = {
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
-        <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button></div></div>
+        <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button><button class="btn" data-mode="fire">🔥</button></div></div>
       <div id="acts"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
@@ -5657,7 +5666,7 @@ const Walk = {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
       const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyG: 'ride' }[e.code]; if (m) this.act(m);
-      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md);
+      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint', Digit5: 'fire' }[e.code]; if (md) this.toggleMode(md);
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
@@ -5781,7 +5790,7 @@ const Walk = {
         (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     } else if (m === 'del') s.innerHTML = `<button class="btn sm" data-act="dig-">➖</button><b class="digv">⛏️ ${B.dig}×${B.dig}×${B.dig}</b><button class="btn sm" data-act="dig+">➕</button><button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     else s.innerHTML = '';
-    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m];
+    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m];
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
   refreshActs() {
@@ -5901,7 +5910,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p);
+    Fauna.update(dt, p); Town.update(dt, p); if (w.inf) Fire.update(dt, p, w);
     { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
     Save.tick();
   },
@@ -6633,7 +6642,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0,
   reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset();
+    Life.reset(w); Folk.reset(); Fire.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   it(id) { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
@@ -7017,7 +7026,7 @@ const Town = {
       M[12] = c.x - (M[0] * hx + M[8] * hz); M[13] = y - M[9] * hz; M[14] = c.z - (M[2] * hx + M[10] * hz); M[15] = 1;
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Folk.list) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); }
     // the player's own body: in the third person view and on the neighbours' screens (seated in a vehicle it is drawn with the crew)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
@@ -8996,6 +9005,130 @@ const Drive = {
 };
 
 
+// ---- 79_evt.js ----
+// ---------- events of the world and calls to the services ----------
+// Whoever makes something happen tells the world: Evt.emit({ k: 'fire' | 'crash' | 'hurt' | 'theft' | 'noise' | 'monster', x, y, z, r, t })
+// (r — how far it can be noticed, t — the hour of the world clock). Whoever notices it may phone a service: Evt.call('fire' | 'police' | 'ambulance', ev, who).
+// The services listen through Evt.on.call (see 79_fire.js). rules: 1 when the characters' own reaction rules are in charge of noticing and calling.
+const Evt = {
+  on: {}, list: [], rules: 0,
+  emit(ev) { if (ev.t == null) ev.t = Life.T; this.list.push(ev); if (this.list.length > 16) this.list.shift(); if (this.on.emit) this.on.emit(ev); return ev; },
+  call(service, ev, who) { return this.on.call ? this.on.call(service, ev, who) : false; },
+};
+
+
+// ---- 79_fire.js ----
+// ---------- fire: a forest can be set on fire, burns within limits, is put out by the fire brigade and grows back (batch 34) ----------
+// A fire is one small record: the tree where it started (a cell of the 30-cell tree grid), its age in seconds and the age at which it is out.
+// Everything else follows from it: a tree d grid cells away catches fire at age d × step (± a hash), burns for `burn` seconds and stands charred
+// until the whole record expires at age `grow`; then the generator draws the forest as before. Nothing is simulated per cell and nothing is stored
+// per tree: Land.gen asks Fire.of(gx, gz) while it draws a tree, and the few columns of a tree are rebuilt only when its state flips.
+// A call of the brigade is a part of the same record (when they arrive and where from), so the whole incident survives a reload (Ent store).
+const FIRE = { G: 30, R: 2.5, step: 12, burn: 50, grow: 600, see: 300, drive: 70, work: 16 };   // seconds and cells; drive — cells per second
+const Fire = {
+  w: null, list: [], q: new Set(), units: [], tick: 0,
+  reset(w) { this.w = w; this.list = []; this.q = new Set(); this.units = []; },
+  ids(L) { return L._fire || (L._fire = { char: L.bid(MAT.plain, '#2a2420'), flame: L.bid(MAT.flame, '#ff8a2a'), ember: L.bid(MAT.glow, '#ff5a1e') }); },
+  // the trees a fire can reach, each with the age at which it catches fire (ti) and the age at which the brigade gets to it (to)
+  trees(f) {
+    if (f.tr) return f.tr; const G = FIRE.G, R = Math.ceil(FIRE.R), out = [];
+    for (const t of this.w.T.smalls((f.gx - R) * G, (f.gz - R) * G, (f.gx + R + 1) * G - 1, (f.gz + R + 1) * G - 1, [])) {
+      const gx = Math.floor(t.x / G), gz = Math.floor(t.z / G), d = Math.hypot(gx - f.gx, gz - f.gz);
+      if (d <= FIRE.R) out.push({ x: t.x, z: t.z, y: t.y, H: t.H, gx, gz, ti: d * FIRE.step * (.7 + .6 * hash2(gx, gz, f.sd)), h: hash2(gx, gz, f.sd + 5), s: -1 });
+    }
+    return f.tr = out;
+  },
+  // 0 — alive, 1 — burning, 2 — charred. The brigade stops the spread when it arrives (cA) and puts the trees out one by one until the fire is out (o)
+  state(f, t) { const end = f.cA ? Math.min(f.o, f.cA + (f.o - f.cA) * (.15 + .85 * t.h)) : f.o; return f.a < t.ti || t.ti >= (f.cA || f.o) ? 0 : f.a < Math.min(end, t.ti + FIRE.burn) ? 1 : 2; },
+  of(gx, gz) { let s = 0; for (const f of this.list) if (Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) for (const t of this.trees(f)) if (t.gx === gx && t.gz === gz) s = Math.max(s, this.state(f, t)); return s; },
+  // Land.gen hook: a burning or a charred tree instead of the living one
+  draw(L, t, s, X0, Z0, X1, Z1, put) {
+    const B = this.ids(L), H = Math.max(5, Math.round(t.H * .8)), tw = t.H > 24 ? 2 : 1, P = (x, y, z, id, soft) => { if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, id, soft); };
+    for (let y = 0; y < H; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) P(t.x + i, t.y + y, t.z + k, B.char);
+    if (t.H > 9) for (let i = 0; i < 4; i++) { const a = hash2(i, 7, t.seed) * TAU, y = t.y + Math.round(H * (.4 + .15 * i)); for (let j = 1; j <= 2 + (i & 1); j++) P(t.x + Math.round(Math.cos(a) * j), y + (j >> 1), t.z + Math.round(Math.sin(a) * j), B.char); }   // bare stubs of the branches
+    if (s !== 1) return;
+    const r = Math.max(3, t.H * .24), cy = t.y + H * .8, ry = Math.max(3, t.H * .3);
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let z = Math.max(Z0, Math.floor(t.z - r)); z <= Math.min(Z1, Math.ceil(t.z + r)); z++) for (let x = Math.max(X0, Math.floor(t.x - r)); x <= Math.min(X1, Math.ceil(t.x + r)); x++) {
+      const ex = (x + .5 - t.x) / r, ey = (y - cy) / ry, ez = (z + .5 - t.z) / r, d2 = ex * ex + ey * ey + ez * ez, h = hash2(x + y * 31, z, t.seed); if (d2 < 1 && h < .34 - d2 * .12) put(x, y, z, h < .05 ? B.ember : B.flame, true);
+    }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t.seed, x = t.x + Math.round(Math.cos(a) * 2), z = t.z + Math.round(Math.sin(a) * 2); for (let y = 0; y < 1 + (i & 1) * 2; y++) P(x, t.y + y, z, B.flame, true); }   // the grass around the trunk
+  },
+  mark(t) { const r = Math.max(5, t.H * .3) + 2; for (let cz = Math.floor(t.z - r) >> 4; cz <= Math.floor(t.z + r) >> 4; cz++) for (let cx = Math.floor(t.x - r) >> 4; cx <= Math.floor(t.x + r) >> 4; cx++) this.q.add(ckey(cx, cz)); },
+  near(x, z, r) { for (const f of this.list) if (f.live && Math.hypot(f.x - x, f.z - z) < r) return f; return null; },
+  // the lighter: a tap on a tree sets it on fire, a tap on a burning one stamps the fire out
+  tap(hit) {
+    const w = this.w; if (!hit || !w || !w.inf) return;
+    let best = null, bd = 16; for (const t of w.T.smalls(hit.x - 16, hit.z - 16, hit.x + 16, hit.z + 16, [])) { const d = Math.hypot(t.x - hit.x, t.z - hit.z); if (d < bd) { bd = d; best = t; } }
+    if (!best) return toast(tr('🔥 Здесь нечему гореть: подойдите к дереву в лесу', '🔥 Nothing to burn here: walk up to a tree in the forest'), 2200);
+    const gx = Math.floor(best.x / FIRE.G), gz = Math.floor(best.z / FIRE.G), s = this.of(gx, gz);
+    if (s === 1) { for (const f of this.list) if (f.live && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; } Sfx.play('break'); return toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
+    if (s === 2) return toast(tr('🌱 Здесь уже всё сгорело. Лес отрастёт сам', '🌱 It has all burnt here already. The forest will grow back'), 2200);
+    const f = { gx, gz, a: 0, o: 1e5, sd: (hash2(gx, gz, w.seed | 0) * 1e6) | 0, x: best.x, y: best.y, z: best.z, c0: 0, cA: 0, fx: 0, fz: 0, live: 1, seen: 0, who: '' };
+    this.list.push(f); Sfx.play('break'); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f });
+    toast(tr('🔥 Дерево загорелось. Огонь перекинется на соседние, пока его не потушат', '🔥 The tree is on fire. It will spread to the next ones until somebody puts it out'), 3200);
+  },
+  // a service was called (Evt.on.call): the nearest town sends its brigade; when it arrives and when the fire is out is known at once
+  call(service, ev, who) {
+    if (service !== 'fire') return false; const f = ev && ev.f || this.near(ev.x, ev.z, 200), w = this.w; if (!f || !f.live || f.cA) return !!(f && f.cA);
+    let best = null, bd = 1e9; const cx = Math.floor(f.x / ST_G), cz = Math.floor(f.z / ST_G);
+    for (let gz = cz - 1; gz <= cz + 1; gz++) for (let gx = cx - 1; gx <= cx + 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (!s) continue; const d = Math.hypot(s.x - f.x, s.z - f.z) * (s.kind ? 1 : 1.5); if (d < bd) { bd = d; best = s; } }
+    if (!best) { toast(tr('📞 Пожарных поблизости нет: огонь догорит сам', '📞 No fire brigade around: the fire will burn out by itself'), 2600); return false; }
+    const st = best.plan && best.plan.shops.find(q => q.kind === 'fire'), fx = st ? st.x : best.x, fz = st ? st.z : best.z, drive = clamp(Math.hypot(fx - f.x, fz - f.z) / FIRE.drive, 8, 40);
+    f.c0 = f.a; f.cA = f.a + 3 + drive; f.fx = fx; f.fz = fz; f.o = Math.min(f.o, f.cA + FIRE.work); f.tr = null; f.from = best.name; f.who = who && who.name || f.who || '';
+    toast('📞 ' + (f.who ? f.who + ': ' : '') + tr('«Пожар! Вызываю пожарных». 🚒 Расчёт из ', '“Fire! Calling the fire brigade”. 🚒 The crew from ') + best.name + tr(' будет через ', ' arrives in ') + Math.round(f.cA - f.a) + tr(' с', ' s'), 4200);
+    return true;
+  },
+  // the call of this fire in the shape the vehicles understand (Town.dispatch): ages turned into the hours of the world clock
+  callOf(f) { const k = 1 / 25.7, T = Life.T; return { id: 'fire' + f.gx + '_' + f.gz, kind: 'fire', from: { x: f.fx, z: f.fz }, to: { x: f.x, z: f.z }, curb: this.park(f), t0: T + (f.c0 - f.a) * k, tArrive: T + (f.cA - f.a) * k, tDone: T + (f.o - f.a) * k, tBack: T + (f.o + 6 - f.a) * k }; },
+  park(f) { const d = Math.hypot(f.fx - f.x, f.fz - f.z) || 1; return { x: f.x + (f.fx - f.x) / d * 34, z: f.z + (f.fz - f.z) / d * 34, ux: (f.fx - f.x) / d, uz: (f.fz - f.z) / d }; },
+  update(dt, p, w) {
+    if (!this.list.length) return; this.w = w;
+    for (const f of this.list) f.a += dt;
+    if ((this.tick -= dt) <= 0) {
+      this.tick = .4;
+      for (let i = this.list.length - 1; i >= 0; i--) {
+        const f = this.list[i], was = f.live, old = f.a >= FIRE.grow; let live = 0;
+        if (old) this.list.splice(i, 1);   // the forest has grown back
+        for (const t of this.trees(f)) { const s = old ? 0 : this.state(f, t); if (s !== t.s) { if (t.s > 0 || s) this.mark(t); t.s = s; } if (s === 1) live++; }
+        f.live = live;
+        if (was && !live && !old && f.a > 1) toast(f.cA && f.a >= f.cA ? tr('✅ Пожар потушен. Обгоревшие деревья отрастут через несколько дней', '✅ The fire is out. The burnt trees will grow back in a few days') : tr('🌫️ Огонь погас. Обгоревшие деревья отрастут через несколько дней', '🌫️ The fire has died down. The burnt trees will grow back in a few days'), 3200);
+        // a stand-in for the characters' own rules: somebody who is near and sees the fire phones the brigade a few seconds later
+        if (live && !f.cA && !Evt.rules) {
+          if (!f.seen) { for (const list of [Town.ppl, Folk.list]) for (const c of list) if (!c.hide && Math.hypot(c.x - f.x, c.z - f.z) < FIRE.see) { f.seen = f.a + 3 + 4 * hash2(f.gx, f.gz, 9); f.who = c.name || ''; break; } }
+          else if (f.a >= f.seen) { f.seen = 1e9; Evt.call('fire', f.ev || { k: 'fire', x: f.x, y: f.y, z: f.z, f }, { name: f.who }); }
+        }
+      }
+    }
+    let n = 0; for (const k of this.q) { this.q.delete(k); if (w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768) && ++n >= 2) break; }   // at most two changed columns a frame
+    this.scene(p, w);
+  },
+  // the brigade on the spot. The engine belongs to the vehicles (Town.dispatch takes the call over); until then a red van stands in for it
+  scene(p, w) {
+    const U = this.units; U.length = 0;
+    for (const f of this.list) {
+      if (!f.cA || f.a > f.o + 14) { f.eng = null; continue; }
+      const pk = this.park(f), back = f.a > f.o + 5, s = back ? (f.a - f.o - 5) * FIRE.drive : Math.max(0, (f.cA - f.a) * FIRE.drive); if (s > 520 || Math.hypot(pk.x - p.x, pk.z - p.z) > 700) continue;
+      const gy = (x, z) => { const h = Math.floor(w.T.at(x, z)), g = Town.ground(x, z, h); return g == null ? h : g; };
+      if (!f.sent && Town.dispatch) f.sent = Town.dispatch(this.callOf(f)) ? 2 : 1;
+      if (f.sent !== 2) {
+        const it = Town.it('car_fire') || Town.it('car_van'); if (!it) continue;
+        if (!f.eng) { const sl = defSlots(it); sl[0][0] = '#c8281e'; f.eng = Town.make(it, sl, 0, 0, 0, 0); }
+        const e = f.eng; e.x = pk.x + pk.ux * s; e.z = pk.z + pk.uz * s; e.y = gy(e.x, e.z); e.yaw = Math.atan2(pk.ux, pk.uz) + (back ? 0 : Math.PI); e.gait = s ? 1 : 0; U.push(e);
+      }
+      if (!f.crew) { f.crew = []; const it = Town.it('npc_short'); for (let i = 0; it && i < 2; i++) { const sl = defSlots(it); sl[2][0] = '#d8a020'; sl[3][0] = '#2a2a30'; const c = Town.make(it, sl, 0, 0, 0, 0); c.inst.hip = 8; c.inst.legs = 0; c.inst.arms = 1; f.crew.push(c); } }
+      if (f.a >= f.cA + 1 && f.a < f.o + 3) f.crew.forEach((c, i) => { c.x = pk.x - pk.ux * 12 + pk.uz * (i ? 6 : -6); c.z = pk.z - pk.uz * 12 - pk.ux * (i ? 6 : -6); c.y = gy(c.x, c.z); c.yaw = Math.atan2(f.x - c.x, f.z - c.z); U.push(c); });
+      if (!f.told && f.a >= f.cA) { f.told = 1; toast(tr('🚒 Пожарные на месте: огонь дальше не пойдёт', '🚒 The fire brigade is here: the fire will not spread any further'), 2800); Sfx.play('ui'); }
+    }
+  },
+};
+Evt.on.call = (service, ev, who) => Fire.call(service, ev, who);
+// only what cannot be recomputed is stored: where and how long ago it started, when it is out, and the call
+Ent.reg('fire', { v: 1, q: { a: 10, o: 10, c0: 10, cA: 10 },
+  save: () => Fire.list.map(f => ({ gx: f.gx, gz: f.gz, a: f.a, o: f.o, sd: f.sd, x: f.x, y: f.y, z: f.z, c0: f.c0, cA: f.cA, fx: f.fx, fz: f.fz })),
+  load(rows) { Fire.list = rows.map(r => Object.assign({ live: 1, seen: 0, who: '', told: r.cA && r.a >= r.cA ? 1 : 0 }, r)); },
+});
+
+
 // ---- 80_catalog.js ----
 // ---------- furniture catalog, favourites, colour and material editor ----------
 const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
@@ -9497,7 +9630,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Drive, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, News, NOTES, Wind, VR, Sfx, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Drive, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Fire, Evt, News, NOTES, Wind, VR, Sfx, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
