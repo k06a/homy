@@ -2,9 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  53: {
+  54: {
     ru: ['VR в шлеме: на Apple Vision Pro глаза больше не видят разные увеличенные куски картинки, каждый глаз получает свой кадр целиком'],
     en: ['VR in a headset: on Apple Vision Pro the eyes no longer see different magnified pieces of the picture, each eye gets its whole frame'],
+  },
+  53: {
+    ru: ['Инструмент можно убрать из рук: тапните по выбранному 🧱 ⛏️ 🎨 ещё раз (на нём теперь крестик), нажмите 👆 или Esc, и дальше просто бегайте', 'Со свободными руками тапы по миру ничего не строят и не ломают: только выбор мебели и общение с жителями и животными', 'Размер кирки от 1 до 8 кубиков: кнопки ➖ ➕ рядом с ⛏️ (клавиши [ и ]); красный контур показывает, что будет выкопано за один удар', 'Размер кирки запоминается, а ↩️ возвращает весь выкопанный куб целиком'],
+    en: ['Put a tool away: tap the selected 🧱 ⛏️ 🎨 again (it carries a small cross now), press 👆 or Esc, and just run around', 'With free hands taps in the world build and break nothing: they only select furniture and talk to people and animals', 'Pickaxe size from 1 to 8 cubes: the ➖ ➕ buttons next to ⛏️ (the [ and ] keys); a red outline shows what one hit will dig out', 'The pickaxe size is remembered, and ↩️ brings the whole cube back at once'],
   },
   52: {
     ru: ['Соседские дома видны издалека и в превью настоящими: со скатами крыш, крыльями, заборами и деревьями вместо серых коробок', 'У дома теперь в основном соседи, магазины попадаются редко'],
