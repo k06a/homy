@@ -137,7 +137,7 @@ const UIStart = {
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
-    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true }); d.land.fogR = VIEW_TICKS[P.view] * 5;
+    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road }); d.land.fogR = VIEW_TICKS[P.view] * 5;
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
     // the scene in words, then what else is around

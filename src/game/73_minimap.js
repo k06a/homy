@@ -57,7 +57,8 @@ const Minimap = {
       if (this.src[q]) return false;   // the landscape does not change; texels of unloaded columns keep their last real look
       const T = w.T, B = w.B, h = T.at(x, z), wl = Math.max(T.pool, WL); let id;
       y = Math.floor(h);
-      if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) id = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
+      const rs = T.flat > .999 ? T.road(x, z) : 0;
+      if (rs) id = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (h < wl) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; }
       else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
       c = w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];

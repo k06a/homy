@@ -94,10 +94,16 @@ class Terr {
     this.fs = this.fl || this.fr || this.fb ? 1 : 0;
     // the sea alone is a beach: sand all around the lot
     this.beach = this.wS && !cliff && !this.wood ? 1 : 0;
+    // The street near home differs from seed to seed (rdk): 'through' — it passes by; 'dead' — it ends at a turning circle next to the home;
+    // 'loop' — it ends in a ring around a green; 'grid' — cross streets and a back street cut the row of lots into blocks;
+    // 'track' — a dirt track through the trees instead of asphalt. rdx0..rdx1 — where the street exists along x, rdc — the circle or the ring
+    // { x, z, R, ring }, rdi0..rdi1 — the lots that can be built up. Everything reads the street through road() / built() / flatAt().
+    this.rdk = 'through'; this.rdx0 = -1e9; this.rdx1 = 1e9; this.rdi0 = -1e9; this.rdi1 = 1e9; this.rdc = null; this.rz0 = ROAD.side0; this.rz1 = ROAD.side1; this.gz = Math.max(SLOT, lz);
     this.ed = 0;
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
+    this.roadPlan(opt.road);
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = cliff ? lz + 32 : this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;   // on a cliff: a lookout deck over the edge
@@ -164,6 +170,7 @@ class Terr {
     const fb = this.bump(x, z, this.fx, this.fz, this.fr);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3, this.oc(800, 3, 2.03))); f = Math.max(f, Math.min(1, fb * 3));
+    if (this.rdk === 'track') f = Math.max(f, (1 - sstep(50, 220, Math.abs(z + 20))) * (1 - sstep(1300, 1500, Math.abs(x - this.lx / 2))));   // the track runs through the trees
     if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
     const ed = this.fs ? this.edge(x, z) : 0;   // the forest at the fence: level ground with dense trees
@@ -210,8 +217,58 @@ class Terr {
   near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }
   // is there a building on this street slot? The home neighbourhood follows the "Neighbours" option,
   // further away towns come and go along the street depending on the seed only
+  // The road to town (mkLink) needs the street from the far side of the home up to its junction, so a dead end or a ring lies just
+  // beyond that junction, and only when the junction is close to home; without a road to town the street ends a lot or two from the home.
+  roadPlan(force) {
+    const v = k => hash2(this.s, k, 977), rv = v(30), re = Math.floor(v(32) * 3), lz = this.lz;
+    if (this.link === undefined) this.mkLink();
+    const k = this.link, hx = this.lx / 2;
+    let rdk = force || (rv < .24 ? 'through' : rv < .46 ? 'dead' : rv < .64 ? 'loop' : rv < .84 ? 'grid' : 'track');
+    if (rdk === 'grid' && (this.shore || this.cliff || this.fb || !this.town)) rdk = 'through';   // the back street needs free land behind the gardens
+    if ((rdk === 'dead' || rdk === 'loop') && k && Math.abs(k.x - hx) > 900) rdk = 'through';
+    this.rdk = rdk;
+    if (rdk === 'dead' || rdk === 'loop') {
+      const Rr = rdk === 'dead' ? 24 : 64, sd = k ? -k.sg : v(31) < .5 ? -1 : 1, E = k ? k.x + sd * (2 * Rr + 42) : sd > 0 ? (re + 1) * SLOT : -re * SLOT, cx = E - sd * (Rr + 2);
+      this.rdc = { x: cx, z: ROAD.z1 - Rr, R: Rr, ring: rdk === 'loop' ? 1 : 0, side: sd };
+      if (sd > 0) { this.rdx1 = cx; this.rdi1 = Math.floor(E / SLOT) - 1; } else { this.rdx0 = cx; this.rdi0 = Math.ceil(E / SLOT); }
+      this.rz0 = this.rdc.z - Rr - 8;
+    }
+    if (rdk === 'grid') this.rz1 = this.gz + 51;
+  }
+  // is the street a dirt track at x (the 'track' kind, around home only: far away it is the usual asphalt)
+  trk(x) { return this.rdk === 'track' && Math.abs(x - this.lx / 2) < 1500; }
+  // does a cross street of the 'grid' kind run through lot i instead of a house
+  gridX(i) { return this.rdk === 'grid' && i >= -12 && i <= 13 && ((i - 3) % 5 + 5) % 5 === 0; }
+  // the street surface at a cell: 0 — none (the usual ground), 1 asphalt, 2 sidewalk, 3 curb, 4 marking, 5 bare earth of the track
+  road(x, z) {
+    if (z < this.rz0 || z > this.rz1) return 0;
+    let s = 0;
+    if (z >= ROAD.side0 && z <= ROAD.side1 && x >= this.rdx0 && x <= this.rdx1) {
+      if (this.trk(x)) s = z >= -27 && z <= -14 && (z >= -18 && z <= -16 || z >= -25 && z <= -23 || hash2(x, z, 5) < .3) ? 5 : 0;   // two ruts with grass between
+      else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
+      else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
+      else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
+    }
+    const c = this.rdc;
+    if (c) {
+      const d = Math.hypot(x - c.x, z - c.z);
+      if (d <= c.R + 1) s = d > c.R ? (s === 1 || s === 4 ? s : 3) : !c.ring || d >= c.R - 27 ? 1 : d >= c.R - 28 ? 3 : 0;   // the turning circle; the ring keeps a green in the middle
+      else if (d <= c.R + 7 && !s) s = 2;
+    }
+    if (this.rdk === 'grid') {
+      const gx0 = -12 * SLOT + 68, gx1 = 13 * SLOT + 108, zb = z - this.gz;
+      if (zb >= 10 && zb <= 51 && x >= gx0 && x <= gx1) s = zb < 17 || zb > 44 ? (zb === 16 || zb === 45 ? 3 : 2) : (zb === 30 || zb === 31) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // the back street
+      const i = Math.floor(x / SLOT);
+      if (this.gridX(i) && z > ROAD.z1 && zb < 17) {   // a cross street in the middle of its lot
+        const dx = Math.abs(x - i * SLOT - 88);
+        if (dx <= 13) s = 1; else if (dx <= 20 && z >= 0 && !s) s = dx === 14 ? 3 : 2;
+      }
+    }
+    return s;
+  }
   built(i) {
     if (i === 0) return false;
+    if (i < this.rdi0 || i > this.rdi1 || this.gridX(i)) return false;   // the street does not reach there, or a cross street runs through
     // near home: how far the row of houses reaches and how many gaps it has depends on the seed; the grocery two lots down is always there
     const n0 = this.n0, n1 = this.n1;
     if (i === this.ls) return false;   // the forest at the fence or the lake lies instead of that neighbour
@@ -223,7 +280,13 @@ class Terr {
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     if ((this.shore || this.cliff) && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, this.cliff ? 9 : 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
-    fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
+    if (this.trk(x)) fl = Math.max(fl, 1 - sstep(0, 22, dRect(x, z, this.rdx0, -30, this.rdx1, -11)));   // a track is narrow: the trees stand right at it
+    else fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, this.rdx0, ROAD.side0 - 2, this.rdx1, 2)));
+    const c = this.rdc; if (c) fl = Math.max(fl, 1 - sstep(0, 46, Math.hypot(x - c.x, z - c.z) - c.R - 8));
+    if (this.rdk === 'grid' && z > -50 && z < this.gz + 100) {
+      fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -12 * SLOT + 66, this.gz + 8, 13 * SLOT + 110, this.gz + 53)));
+      const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.gridX(k)) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, k * SLOT + 66, -1, k * SLOT + 110, this.gz + 53)));
+    }
     if (this.fs) fl *= 1 - this.edge(x, z);   // no clearing between the lot and the forest at its fence
     if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
@@ -244,7 +307,35 @@ class Terr {
     return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
   }
   // final surface height (fractional) + this.m/f/b/flat/pool/rk/sand
+  // ---- the road to town ----
+  // From the far side of the home street a road runs straight across the country (along z, at the x of the town) to the nearest
+  // settlement on that side and enters it as its main avenue (see Settle.plan). Its height follows the land with a limited slope:
+  // it cuts through hills, crosses water on a causeway, and meets the street at LG and the town at its level.
+  mkLink() {
+    this.link = null; if (!Settle.on) return;
+    const q = this.q, hx = this.lx / 2, g0 = Math.floor(hx / ST_G); this.q = 0;
+    let best = null, bd = 3600;
+    for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
+      const s = Settle.cell(this, gx, gz).s; if (!s) continue;
+      const d = Math.hypot(s.x - hx, s.z) * (s.kind ? 1 : 2.2); if (d < bd) { bd = d; best = s; }   // a town or a city rather than a village
+    }
+    if (best) {
+      const s = best, x = s.x, z0 = ROAD.side0, z1 = s.z + s.R - 10, n = Math.ceil((z0 - z1) / 8), pr = new Float32Array(n + 1), pin = i => i < 6 ? LG : i > n - 14 ? s.y : null;
+      for (let i = 0; i <= n; i++) { const p = pin(i); pr[i] = p != null ? p : Math.max(WL + 3, this.nat(x, z0 - i * 8)); }
+      // at most one cell up or down per 8 cells: first never above the land (cuttings), then never below what the two ends allow
+      for (let i = 1; i <= n; i++) pr[i] = Math.min(pr[i], pr[i - 1] + 1);
+      for (let i = n - 1; i >= 0; i--) pr[i] = Math.min(pr[i], pr[i + 1] + 1);
+      for (let i = 0; i <= n; i++) pr[i] = Math.max(pr[i], LG - Math.max(0, i - 5), s.y - Math.max(0, n - 13 - i), WL + 3 - Math.max(0, 5 - i) * 9);
+      for (let it = 0; it < 2; it++) { let a = pr[0], b = pr[0]; for (let i = 0; i <= n; i++) { const c = pr[i], d = pr[Math.min(n, i + 1)], e = pr[Math.min(n, i + 2)]; pr[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
+      for (let i = 0; i <= n; i++) { const p = pin(i); if (p != null && (i < 3 || i > n - 10)) pr[i] = p; }
+      const sg = hx >= x ? 1 : -1; let hs = Math.round(hx + sg * 30); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += sg * 4;   // the home bus stop: clear of the zebra and of the street lamps
+      this.link = { s, x, z0, z1, n, pr, w: 12, sg, hs };
+    }
+    this.q = q;
+  }
+  linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
+    if (this.link === undefined) this.mkLink();
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; }
@@ -255,6 +346,12 @@ class Terr {
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
+    }
+    // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells
+    const k = this.link; this.lk = 0;
+    if (k && z <= k.z0 + 1 && z >= k.z1 && x > k.x - 56 && x < k.x + 56) {
+      const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
+      if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
     this.wl = wl; WL = wl; this.h = h; return h;
   }
