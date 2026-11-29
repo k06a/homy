@@ -334,7 +334,7 @@ const Walk = {
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small></div>
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small></div>${VR.last ? `<div class="mrow"><small>${esc(VR.last)}</small></div>` : ''}
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   setMode(m) {
