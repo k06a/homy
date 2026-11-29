@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  92: {
+    ru: ['Меню ☰ стало ещё короче: убраны ползунки ветра и скорости ходьбы. У каждого мира теперь свой ветер от сида: где-то тише, где-то ветренее, а порывы и затишья меняются сами',
+      'Экран создания мира: убрана «Дальность», окрестности в предпросмотре подстраиваются под автоматическое качество'],
+    en: ['The ☰ menu got shorter again: the wind and walking speed sliders are gone. Every world has its own wind from the seed now: calmer here, windier there, with gusts and lulls changing by themselves',
+      'World creation screen: "View distance" is gone, the surroundings in the preview follow the automatic quality'],
+  },
   91: {
     ru: ['Водить стало проще: ваш транспорт больше не встаёт как вкопанный. Другие машины, автобусы и повозки он сдвигает вбок со своего пути, и их водители потом сами возвращаются на полосу',
       'Пешеходы, собаки и животные тоже не останавливают машину: они отскакивают в сторону и говорят, что о вас думают',
