@@ -84,7 +84,7 @@ const Folk = {
   R(a, b, c) { return RNG((Math.imul(a ^ Math.imul(b + 1, 0x9e3779b1), 0x85ebca6b) ^ Math.imul(c + 11, 0xc2b2ae35)) >>> 0); },
   wp(R, rows) { let sum = 0; for (const r of rows) sum += r[0]; let t = R() * sum; for (const r of rows) { t -= r[0]; if (t < 0) return r; } return rows[0]; },
   // the number of the day: a new one starts at night, when everybody is at home (with the manual day switch the day repeats 7:00 → 21:00, and every round is a new day)
-  dayN() { return Math.round((Life.T - Life.h) / (Walk.autoDay ? 24 : Walk.night ? 10 : 14)); },
+  dayN() { return Math.round((Life.T - Life.h) / 24); },
   hm(t) { const m = Math.round(t * 60); return Math.floor(m / 60) % 24 + ':' + String(m % 60).padStart(2, '0'); },
   // is the venue open on this day of the week (0 — Monday)? Small shops have a day off of their own
   openOn(sh, wd) { const k = sh.kind; return FOLK_ALWAYS[k] ? true : FOLK_WEEK[k] ? wd < 5 : wd !== (sh.v.seed & 1 ? 6 : (sh.v.seed >>> 1) % 7); },

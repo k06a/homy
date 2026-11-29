@@ -2,9 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  80: {
+  82: {
     ru: ['Жители реагируют на происшествия: заметив пожар, аварию или кражу, одни убегают, другие останавливаются посмотреть с безопасного расстояния, а ближайший взрослый достаёт телефон и вызывает пожарных, полицию или скорую', 'Реакция зависит от человека: дети и осторожные убегают, любопытные подходят ближе, пожарные, полицейские и врачи спешат на помощь. Один и тот же человек всегда ведёт себя одинаково', 'Лесной пожар виден издалека: его замечают и жители городка, и соседи по вашей улице, и кто-то из них вызывает пожарную бригаду', 'На диковины (пришельца, НЛО, единорога) собираются поглазеть, от медведя, волка и дракона на улице разбегаются и зовут полицию; на гудок машины оборачиваются', 'Когда всё закончилось, каждый возвращается к своему дню; в карточке жителя видно, чем он занят прямо сейчас'],
     en: ['Residents react to trouble: seeing a fire, a crash or a theft, some run away, others stop to watch from a safe distance, and the nearest grown-up takes out a phone and calls the fire brigade, the police or an ambulance', 'The reaction depends on the person: children and the careful run, the curious come closer, firefighters, police officers and doctors hurry to help. The same person always behaves the same way', 'A forest fire is seen from afar: both the townsfolk and the neighbours of your street notice it, and one of them calls the fire brigade', 'People gather to stare at wonders (an alien, a UFO, a unicorn), scatter from a bear, a wolf or a dragon in the street and call the police; they turn their heads at a car horn', 'When it is over, everybody goes back to their day; the card of a resident shows what they are busy with right now'],
+  },
+  81: {
+    ru: ['Настройки причёсаны. Смена дня и ночи теперь идёт всегда, выключателя в меню больше нет: кнопка 🌙 перематывает время к ближайшему вечеру, 🌞 к утру',
+      'Меню ☰ стало короче: подсказка по управлению сложена под кнопку ❓ Справка',
+      'Экран создания мира: разделы «🌍 Мир» и «👀 Вид» называются и устроены так же, как в меню игры, существа переехали в «Мир»',
+      'Убрана кнопка 🔄 под домом: новые варианты даёт 🎲 рядом с сидом'],
+    en: ['The settings are tidied. Day and night always cycle now and the switch is gone from the menu: the 🌙 button skips to the next nightfall, 🌞 to the morning',
+      'The ☰ menu got shorter: the controls reminder is folded under the ❓ Help button',
+      'World creation screen: the "🌍 World" and "👀 View" sections are named and built like the ones in the game menu, creatures moved to "World"',
+      'The 🔄 button under the house is gone: 🎲 next to the seed gives new variants'],
+  },
+  80: {
     ru: ['Улица, которая кончается тупиком или кольцом, больше не обрывает движение: машины, велосипедисты, всадники и повозки сбавляют скорость у конца улицы, разворачиваются и едут обратно по встречной полосе'],
     en: ['A street that ends in a turning circle or a ring no longer cuts the traffic off: cars, cyclists, riders and wagons slow down at the end of the street, turn around and drive back in the other lane'],
   },
