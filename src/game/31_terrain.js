@@ -63,9 +63,9 @@ class Terr {
     this.pop = (.45 + v(12) * 1.1) * (this.town > 1 ? 1.3 : 1);   // how lively the street is (see Town)
     this.n0 = -(this.town > 1 ? 4 : 1) - Math.floor(v(14) * 4); this.n1 = (this.town > 1 ? 6 : 3) + Math.floor(v(15) * 4);   // the row of houses near home: from lot n0 to lot n1
     this.dens = this.town > 1 ? .8 + v(13) * .2 : .5 + v(13) * .5;   // share of the lots near home that are built up
-    this.falls = new Map(); this.cn = new Map(); this._c = [0, 0, 0, 0];
+    this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
-    this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0;
+    this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
@@ -121,12 +121,12 @@ class Terr {
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3));
     if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
-    this.m = m; this.f = f; this.sand = 0;
+    this.m = m; this.f = f; this.sand = 0; this.sea = 0;
     if (st === 'sea') {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
       const dz = z - this.coast(x);
       if (dz > -100) {
         const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz)) * this.near(x);
-        if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * 2.6 : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; }
+        if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * 2.6 : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
       }
     } else if (st === 'lake') {    // a lake with a sandy shore
       const d = (Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24) / this.lkr;
@@ -179,22 +179,22 @@ class Terr {
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97) this.sand = 0; }
     else {
       const w = this.fallNear(x, z);
-      if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, dx = Math.abs(x - w.x);
+      if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
-        this.m = m; this.f = f; this.b = b; this.sand = this.rk ? 0 : sd; }
+        this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
     }
     this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
-    const G = 56, R = 84, s = this.s;
+    const G = 56, R = 110, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
       const h = this.at(x, z), b = this.b;
       if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand) continue;
       if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) continue;
-      const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .38;
+      const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .5;
       if (x + rad < x0 || x - rad > x1 || z + rad < z0 || z - rad > z1) continue;
       out.push({ x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b });
     }
@@ -207,11 +207,116 @@ class Terr {
       const a = i / n * TAU + R() * .8, rho = i === 0 ? 0 : t.H * (.07 + R() * .12), rx = t.H * (.13 + R() * .07);
       out.push([t.x + Math.cos(a) * rho, t.y + t.H * (.72 + (i === 0 ? .14 : R() * .2 - .06)), t.z + Math.sin(a) * rho, rx, rx * (.62 + R() * .2)]);
     }
+    // spreading lower limbs (not for the slim birch-like giants): a few flatter lobes further out
+    if (!(t.b === 0 && t.kind)) for (let i = 0, m = 3 + R.int(0, 2), a0 = R() * TAU; i < m; i++) {
+      const a = a0 + i / m * TAU + R() * .5, rho = t.H * (.22 + R() * .1), rx = t.H * (.1 + R() * .05);
+      out.push([t.x + Math.cos(a) * rho, t.y + t.H * (.48 + R() * .14), t.z + Math.sin(a) * rho, rx, rx * (.5 + R() * .2)]);
+    }
     return out;
+  }
+  // the branching skeleton of a giant tree (memoised): the crown volume is the union of its clumps
+  giant(t) {
+    return Flora.get('g' + t.seed, () => {
+      const H = t.H, sak = t.b === 5, aut = t.b === 4, slim = t.b === 0 && t.kind;
+      const env = this.clumps(t).map(c => [c[0], c[1], c[2], c[3] * (sak ? 1.25 : slim ? .95 : 1.08), c[4] * (sak ? .8 : 1.05)]);
+      return Flora.grow({ x: t.x, y: t.y, z: t.z, seed: t.seed, top: H * (sak ? .28 : slim ? .46 : .33), env, n: 720, D: 4, di: H * .2, dk: 7, r0: t.r,
+        lean: .05, tropism: [0, sak ? -.08 : aut ? .05 : .12, 0], leaf: sak ? 7 : 6.2, roots: 7 + (t.seed >>> 5) % 4, rootL: H * .3, rootR: t.r * .55, ground: (x, z) => Math.floor(this.at(x, z)) });
+    });
+  }
+  // the skeleton of an ordinary broadleaf tree (oak, maple, birch, sakura, acacia, jungle and swamp trees), memoised
+  tree(t, kind) {
+    return Flora.get('t' + t.seed + kind, () => {
+      const H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5);
+      const r0 = H > 26 ? 1.25 : H > 17 ? .9 : .6;
+      let env, top = H * .38, tropism = [0, .1, 0], leaf = 2.6 + H * .05, n = 70 + H * 3;
+      if (kind === 'acacia') { const hh = 6 + (H >> 1), rx = Math.max(6, H * .42); env = [[x, y + hh + 1, z, rx, 2.6], [x + (R() - .5) * rx * .7, y + hh, z + (R() - .5) * rx * .7, rx * .6, 2.2]]; top = hh * .55; tropism = [0, -.05, 0]; leaf = 2.3; }
+      else if (kind === 'jungle') { env = [[x, y + H * .82, z, Math.max(4, H * .27), Math.max(3, H * .2)]]; top = H * .6; }
+      else if (kind === 'birch') { env = [[x, y + H * .64, z, Math.max(3.5, H * .19), H * .34]]; top = H * .36; tropism = [0, .25, 0]; leaf = 2.2; }
+      else if (kind === 'swamp') { const rx = Math.max(4, H * .3); env = [[x, y + H * .66, z, rx, rx * .65]]; top = H * .42; tropism = [0, -.06, 0]; }
+      else { const rx = Math.max(4, H * .32), cy = y + H * .7; env = [[x, cy, z, rx, rx * .78]]; if (H > 20) env.push([x + (R() - .5) * rx, cy + (R() - .3) * rx * .4, z + (R() - .5) * rx, rx * .7, rx * .6]); }
+      return Flora.grow({ x: t.x, y, z: t.z, seed: t.seed, top, env, n, D: 2, di: Math.max(7, H * .32), dk: 2.4, r0, lean: .06, tropism, leaf,
+        roots: H > 15 ? 3 + (t.seed >>> 7) % 3 : 0, rootL: H * .24, rootR: r0 * .8, ground: (x, z) => Math.floor(this.at(x, z)) });
+    });
+  }
+  // homes of wild animals: burrows, dens, caves, nests, hives, sheds... A 64×64 grid, at most one per cell, the kind depends on the habitat.
+  // { key, x, z, y, kind, sp — species id, n — residents, d — entrance direction 0..3 (+x, +z, −x, −z), top — height of a nest, wx, wz — water for swimmers, seed }
+  lairs(x0, z0, x1, z1, out) {
+    const G = 64, R = 14, s = this.s;
+    for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
+      const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.lc.get(key);
+      if (l === undefined) { l = this.lair(gx, gz, key); if (this.lc.size > 4000) this.lc.clear(); this.lc.set(key, l); }
+      if (l && l.x + R >= x0 && l.x - R <= x1 && l.z + R >= z0 && l.z - R <= z1) out.push(l);
+    }
+    return out;
+  }
+  lair(gx, gz, key) {
+    const G = 64, s = this.s, H = k => hash2(gx, gz, s + 300 + k);
+    if (H(0) > .62) return null;
+    let x = Math.floor((gx + .2 + H(1) * .6) * G), z = Math.floor((gz + .2 + H(2) * .6) * G);
+    if (x > -40 && z > ROAD.side0 - 30 && x < this.lx + 40 && z < this.lz + 40) return null;             // not next to the home lot
+    if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
+    for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
+    let h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
+    let wx = 0, wz = 0, shore = false;
+    if (h < WL + 3) {   // near the water: look for the shoreline (dry land next to water)
+      let found = false;
+      for (let t = 0; t < 12 && !found; t++) { const a = H(20 + t) * TAU, r = 3 + t * 2.2, px = Math.floor(x + Math.cos(a) * r), pz = Math.floor(z + Math.sin(a) * r), ph = this.at(px, pz);
+        if (ph >= WL && ph < WL + 2.5 && !this.flat && !this.pool) for (let q = 0; q < 8; q++) { const b = q / 8 * TAU, qx = px + Math.cos(b) * 9, qz = pz + Math.sin(b) * 9; if (this.at(qx, qz) < WL - 1.5) { x = px; z = pz; wx = qx; wz = qz; found = true; break; } } }
+      if (!found) return null;
+      h = this.at(x, z); shore = true;
+    }
+    const b = this.b, m = this.m, f = this.f, sea = this.sea, y = Math.floor(h), r = H(3), r2 = H(4);
+    const pick = list => { let t = 0; for (const e of list) t += e[3]; let u = r * t; for (const e of list) { u -= e[3]; if (u <= 0) return e; } return list[0]; };
+    let e;
+    if (shore) e = b === 1 ? null : sea ? pick([['rocknest', 'seagull', 2, 3], ['crabs', 'crab', 3, 3], ['sandnest', 'turtle', 1, 2]]) : pick([['reednest', 'duck', 3, 4], ['reednest', 'swan', 2, 2], ['reeds', 'frog', 2, 3], ['sandnest', 'turtle', 1, 1]]);
+    else if (m > .3) e = pick([['eyrie', 'eagle', 1, 3], ['cave', 'wolf', 2, 2], ['cave', 'bear', 1, 2], ['bed', 'goat', 2, 2], ['bed', 'sheep', 3, 1]]);
+    else if (b === 2 || b === 6) return null;
+    else if (b === 1) e = pick([['cave', 'wolf', 2, 2], ['rookery', 'penguin', 5, 3]]);
+    else if (f > .45 || b === 3 || b === 4 || b === 7 || b === 8) e = pick([['den', 'fox', 2, 3], ['cave', 'bear', 1, 2], ['cave', 'wolf', 2, 1.5], ['hollow', 'squirrel', 2, 3], ['leafpile', 'hedgehog', 1, 2], ['burrow', 'rabbit', 2, 2], ['snag', 'sparrow', 3, 2], ['hive', 'bee', 3, 2], ['bed', 'deer', 2, 2]]);
+    else e = pick([['burrow', 'rabbit', 3, 4], ['hive', 'bee', 3, 2], ['leafpile', 'hedgehog', 1, 1.5], ['shed', 'cow', 2, 1.5], ['shed', 'sheep', 3, 1.5], ['shed', 'horse', 2, 1.5], ['shed', 'goat', 2, 1], ['shed', 'pig', 2, 1], ['coop', 'chicken', 3, 2], ['den', 'fox', 1, 1.5], ['snag', 'sparrow', 3, 2], ['bed', 'deer', 2, 1.5]]);
+    if (!e) return null;
+    const kind = e[0], hh = kind === 'snag' ? 9 + Math.floor(r2 * 7) : kind === 'eyrie' ? 13 + Math.floor(r2 * 6) : kind === 'rocknest' ? 3 : 0;
+    return { key, x, z, y, kind, sp: e[1], n: Math.max(1, e[2] - (r2 < .35 ? 1 : 0)), d: Math.floor(H(5) * 4), top: y + hh, wx, wz, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, b };
+  }
+  // landscape props that span several cells (so they are not cut at column borders): fallen logs, stumps, berry bushes, boulders,
+  // flower patches, termite mounds, ice spikes, pumpkins, stone lanterns, driftwood, rocks in the surf. A 26×26 grid, at most one per cell.
+  props(x0, z0, x1, z1, out) {
+    const G = 26, R = 8, s = this.s;
+    for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
+      const key = (gx + 32768) * 65536 + (gz + 32768); let p = this.pc.get(key);
+      if (p === undefined) { p = this.prop(gx, gz); if (this.pc.size > 20000) this.pc.clear(); this.pc.set(key, p); }
+      if (p && p.x + R >= x0 && p.x - R <= x1 && p.z + R >= z0 && p.z - R <= z1) out.push(p);
+    }
+    return out;
+  }
+  prop(gx, gz) {
+    const G = 26, s = this.s, H = k => hash2(gx, gz, s + 400 + k);
+    if (H(0) > .6) return null;
+    const x = Math.floor((gx + .15 + H(1) * .7) * G), z = Math.floor((gz + .15 + H(2) * .7) * G);
+    if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
+    const h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
+    const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
+    const pick = list => list[Math.floor(r * list.length) % list.length];
+    let kind;
+    if (h < WL) { if (h < WL - 7 || b === 7 || b === 1) return null; kind = 'searock'; }
+    else if (this.sand) kind = b === 2 ? 'spire' : pick(['driftwood', 'boulder', 'driftwood']);
+    else if (h < WL + 2) return null;
+    else if (m > .3) kind = 'boulder';
+    else if (b === 1) kind = pick(['boulder', 'ice', 'drift', 'drift']);
+    else if (b === 2) kind = pick(['spire', 'boulder', 'bones']);
+    else if (b === 3) kind = pick(['bush', 'patch', 'boulder', 'log']);
+    else if (b === 4) kind = pick(['log', 'pumpkin', 'stump', 'bush', 'pumpkin']);
+    else if (b === 5) kind = pick(['lantern', 'boulder', 'patch', 'bush']);
+    else if (b === 6) kind = pick(['spire', 'spire', 'boulder']);
+    else if (b === 7) kind = pick(['log', 'stump', 'driftwood']);
+    else if (b === 8) kind = pick(['shrooms', 'shrooms', 'boulder', 'log']);
+    else if (f > .45) kind = pick(['log', 'stump', 'bush', 'boulder', 'log']);
+    else kind = pick(['bush', 'patch', 'patch', 'boulder']);
+    return { x, z, y, kind, b, d: Math.floor(H(4) * 4), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, r: H(5) };
   }
   // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach
   smalls(x0, z0, x1, z1, out) {
-    const G = 30, R = 12, s = this.s;
+    const G = 30, R = 17, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
       const h = this.at(x, z), b = this.b, beach = this.sand && (b === 0 || b === 2 || b === 3 || b === 6);

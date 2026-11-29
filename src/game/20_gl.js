@@ -50,7 +50,7 @@ void main(){
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
   vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
   // wind: leaves, stems and flowers (wind byte = 2..5) lean with the wind; light and pattern use the original position
-  if (aMisc.w > 2.5 && uWind.z > 0.) {
+  if (aMisc.w > 2.5 && aMisc.w < 7.5 && uWind.z > 0.) {
     float wf = (aMisc.w - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
     float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
     float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
@@ -119,6 +119,21 @@ void main(){
     float wv = sin(t.x*.9 + uTime*1.6) + sin(t.z*1.1 - uTime*1.3) + sin((t.x + t.z)*.5 + uTime*.7);
     c *= .92 + .07*floor(wv + .5); al = .66;
     if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
+    if (an.y > .5 && vRot > 7.5) {   // 8..11 — a lake by depth, 12..15 — the sea: pixel surf
+      float k = mod(vRot - 8., 4.); vec2 q = floor(vWorld.xz*2.)*.5;   // 10 cm "pixels"
+      if (vRot > 11.5) {
+        // swell lines roll towards the shore (−z); in the shallows they grow, turn white and break into foam
+        float u = q.y/21. + uTime*.13 + .16*sin(q.x*.045 + uTime*.17) + .07*sin(q.x*.13 - uTime*.1);
+        float f = fract(u), row = floor(u);
+        float wd = k < .5 ? .36 : k < 1.5 ? .18 : k < 2.5 ? .1 : .06;
+        float seg = step(k < 1.5 ? .1 : .38, h3(vec3(floor(q.x/(3. + k*2.)), row, 3.)));   // crests are broken into dashes
+        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .5 : .28; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
+        else if (f < wd*2.3 && k < 2.5) c *= .92;   // the darker back of the wave
+      } else if (k < .5) {
+        float lap = sin(uTime*1.2 + h3(vec3(floor(q/2.), 1.))*6.28 + q.x*.2);
+        if (lap > .5) { c = mix(c, vec3(1.), .32); al = .75; }   // lakes: a quietly lapping edge
+      }
+    }
     if (an.y < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
   else if (m == 11) { // roof tiles
