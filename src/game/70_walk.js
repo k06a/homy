@@ -265,6 +265,7 @@ const Walk = {
       case 'menu': this.menu(); break;
       case 'undo': B.undoLast(); break;
       case 'night': this.night = !this.night; b.textContent = this.night ? '🌞' : '🌙'; break;
+      case 'm-vrq-0': case 'm-vrq-1': case 'm-vrq-2': VR.setQ(+a.slice(6)); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'ride': Drive.toggle(); break;
       case 'fly': if (this.ride) Drive.exit(true); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
@@ -353,7 +354,7 @@ const Walk = {
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small></div>${VR.last ? `<div class="mrow"><small>${esc(VR.last)}</small></div>` : ''}
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small></div><div class="mrow"><i>🥽</i><span>${tr('Пиксели в VR', 'Pixels in VR')}</span>${[tr('крупные', 'coarse'), tr('средние', 'medium'), tr('мелкие', 'fine')].map((n, i) => `<button class="btn sm${VR.q === i ? ' on' : ''}" data-act="m-vrq-${i}">${n}</button>`).join('')}</div>${VR.last ? `<div class="mrow"><small>${esc(VR.last)}</small></div>` : ''}
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)

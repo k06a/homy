@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  68: {
+    ru: ['VR: пиксели мельче. В меню ☰ появился выбор «Пиксели в VR»: крупные, средние (по умолчанию) или мелкие', 'Частота кадров важнее чёткости: если шлем не держит свою частоту на выбранном качестве, пиксели сами становятся на шаг крупнее', 'Картинка в шлеме увеличивается без размытия, пиксель в пиксель', 'Жесты рук в VR переписаны как распознаватели жестов: двойной щипок во время ходьбы больше не сбивает шаг и не меняет размер мира, масштаб двумя руками останавливает ходьбу и поворот'],
+    en: ['VR: finer pixels. The ☰ menu has a new choice, "Pixels in VR": coarse, medium (the default) or fine', 'Frame rate comes before sharpness: when the headset cannot hold its rate at the chosen quality, the pixels become one step coarser by themselves', 'The picture in the headset is scaled up without any blur, pixel for pixel', 'Hand gestures in VR are rebuilt as gesture recognizers: two quick pinches while walking no longer break the step or change the size of the world, scaling with two hands stops walking and turning'],
+  },
   67: {
     ru: ['Туман войны стал облаками: белые кучевые клубы на границе видимого медленно шевелятся и перетекают, ночью они тёмные', 'Косой сглаженный рельеф вдали убран совсем: всё, что видно до тумана, сложено из кубиков, просто вдали кубики крупнее', 'Туман больше не обводит контуром горы, которые он прячет'],
     en: ['The fog of war became clouds: white cumulus puffs at the edge of the view slowly churn and flow, at night they are dark', 'The slanted smoothed terrain in the distance is gone for good: everything you see before the fog is made of cubes, the cubes just get bigger far away', 'The fog no longer traces an outline around the mountains it hides'],
