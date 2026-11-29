@@ -156,6 +156,7 @@ class Terr {
     let h = this.nat(x, z);
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = 0;
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97) this.sand = 0; }
+    else if (Settle.pad(this, x, z, h)) h = this.h;   // a levelled town or village
     else {
       const w = this.fallNear(x, z);
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);

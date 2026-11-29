@@ -1,0 +1,563 @@
+// ---------- settlements: cities, towns and villages grown from the world seed ----------
+// The world is cut into ST_G×ST_G cells; a cell may hold one settlement (kind, size, architectural style and street
+// layout all come from integer hashes of the cell and the seed, so the same world appears on every device).
+// A settlement sits on a levelled disc. Its plan (a surface mask with streets, squares and fields, a list of
+// buildings made of simple "volumes", and small things made of boxes) is built once on first sight and kept in a
+// small LRU; block columns near the player and the far LOD tiles are both rasterised from that plan.
+// The rest of the game only calls four hooks: Settle.pad (Terr.at), Settle.draw (Land.gen),
+// Settle.lodSurf / Settle.lodBox (Land.buildLod), plus Settle.label for the on-screen place name.
+const ST_G = 1600, ST_SK = 96;
+const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11 };
+// architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
+const ST_STYLES = {
+  euro: { e: '🏰', kinds: [1, 1, 1], walls: [[0, '#efe4c8'], [0, '#e8d8b0'], [0, '#f3ead8'], [0, '#e0c9a0'], [0, '#d9b98c'], [0, '#f0d9c0']], w2: [2, '#4a3324'], acc: 1, roofs: [[11, '#a8452f'], [11, '#8c3b2a'], [11, '#b5553a'], [11, '#7a4a3a']], rt: ['gable', 'gable', 'hip'], k: 1.3, o: 1,
+    road: [5, '#8b867e'], walk: [5, '#a39c8f'], plaza: [3, '#b8ae9c'], path: [12, '#8a7355'], sw: 2, win: [7, 3, 4, 6], fh: 14, F: [3, 5, 2, 3], row: 1, wallP: .5, wallC: [5, '#8f8b85'], lm: 'church', chim: 1, awn: 1,
+    names: [['Alten', 'Stein', 'Rosen', 'Wald', 'Linden', 'Königs', 'Grün', 'Neu'], ['burg', 'dorf', 'heim', 'stadt', 'feld', 'bach', 'berg', 'au']] },
+  medit: { e: '🏛️', kinds: [1, 1, 1], walls: [[0, '#f7f3ea'], [0, '#f4ecd8'], [0, '#f1e0c4'], [0, '#f6e7d0'], [0, '#ffffff']], w2: [0, '#2f6fb0'], acc: 8, roofs: [[11, '#c8693e'], [11, '#b85a34'], [11, '#d07a4a']], rt: ['hip', 'flat', 'flat', 'gable'], k: .5, o: 1,
+    road: [5, '#cfc3a4'], walk: [3, '#e0d6bc'], plaza: [3, '#e6dcc6'], path: [13, '#d6c79c'], sw: 2, win: [8, 3, 4, 6], fh: 14, F: [2, 4, 1, 2], row: 1, wallP: .25, wallC: [5, '#d8cdb0'], lm: 'dome', awn: 1,
+    names: [['San ', 'Porto ', 'Villa ', 'Monte ', 'Costa ', 'Santa '], ['Bianco', 'Sole', 'Marina', 'Olivo', 'Azzurro', 'Limone', 'Stella']] },
+  nordic: { e: '🛖', kinds: [1, 1, 1], walls: [[19, '#a8382c'], [19, '#b8402f'], [19, '#d9a53a'], [19, '#3d6a8a'], [19, '#e8e2d2'], [19, '#5a7a5a'], [19, '#8a2f2a']], w2: [0, '#f4f1e8'], acc: 2, roofs: [[11, '#3a3d44'], [11, '#2f3338'], [11, '#4a4038']], rt: ['gable'], k: 1.5, o: 1,
+    road: [12, '#8c8478'], walk: [5, '#a8a49c'], plaza: [5, '#9c9890'], path: [12, '#8c8478'], sw: 0, win: [8, 3, 4, 6], fh: 14, F: [2, 3, 1, 2], row: 0, wallP: 0, lm: 'stave', chim: 1,
+    names: [['Fjell', 'Sno', 'Bjorn', 'Ulv', 'Gran', 'Is', 'Nord', 'Elg'], ['vik', 'by', 'stad', 'nes', 'dal', 'heim', 'fjord']] },
+  asian: { e: '⛩️', kinds: [1, 1, 1], walls: [[0, '#f3eee0'], [0, '#efe8d6'], [2, '#6a4630'], [2, '#7a5234'], [0, '#e9e2cf']], w2: [2, '#3a2a20'], acc: 9, roofs: [[11, '#3a4048'], [11, '#2f4a4a'], [11, '#40484a'], [11, '#31506a']], rt: ['hip'], k: .7, o: 3, lift: 1,
+    road: [5, '#b5b0a4'], walk: [5, '#c9c4b8'], plaza: [13, '#d8cfb8'], path: [13, '#cfc6ae'], sw: 2, win: [6, 4, 3, 8], fh: 13, F: [2, 3, 1, 2], row: 0, wallP: .35, wallC: [0, '#efe8d6'], lm: 'pagoda',
+    names: [['Saku', 'Hana', 'Yama', 'Kawa', 'Take', 'Momi', 'Tsuki', 'Kiri'], ['mura', 'machi', 'shima', 'zato', 'hara', 'saki', 'no']] },
+  adobe: { e: '🕌', kinds: [1, 1, 1], walls: [[0, '#d9b98a'], [0, '#cfa878'], [0, '#e0c59a'], [0, '#c79a6a'], [0, '#e6d2a8']], w2: [2, '#6a4a30'], acc: 7, roofs: [], rt: ['flat', 'flat', 'flat', 'dome'], k: 1, o: 0,
+    road: [13, '#d2bd8c'], walk: [5, '#c9b27a'], plaza: [5, '#c9b27a'], path: [13, '#d2bd8c'], sw: 0, win: [9, 2, 6, 4], fh: 13, F: [2, 4, 1, 2], row: 1, wallP: .5, wallC: [0, '#cfa878'], lm: 'mosque', awn: 1,
+    names: [['Al ', 'Bab ', 'Dar ', 'Qasr ', 'Wadi ', 'Bir '], ['Zahra', 'Nur', 'Rimal', 'Wahat', 'Safir', 'Qamar', 'Najm']] },
+  modern: { e: '🏙️', kinds: [0, 1, 1], walls: [[6, '#e9ecef'], [6, '#d2d8de'], [0, '#c9ccd2'], [0, '#f4f4f2'], [6, '#b8c0c8'], [7, '#3d4450'], [0, '#e6dfd0']], w2: [7, '#3d4450'], acc: 3, roofs: [[6, '#8d8f92'], [6, '#6f7378']], rt: ['flat'], k: 1, o: 0,
+    road: [6, '#4b4d52'], walk: [3, '#c9c4b8'], plaza: [3, '#d8d4cc'], path: [6, '#6a6c70'], sw: 3, lines: 1, win: [6, 4, 3, 8], fh: 14, F: [8, 22, 2, 5], row: 0, wallP: 0, lm: 'tower',
+    names: [['New ', 'Port ', 'North ', 'Lake ', 'Fort ', 'East ', 'Grand '], ['Haven', 'Vista', 'Harbor', 'Bridge', 'Field', 'Ridge', 'Plaza']] },
+  brick: { e: '🏭', kinds: [0, 1, 1], walls: [[1, '#a5503a'], [1, '#8c4b3b'], [1, '#b4553d'], [1, '#96523f'], [1, '#7a4436'], [1, '#c47a52']], w2: [5, '#d8cfc0'], acc: 2, roofs: [[11, '#4a4f5c'], [11, '#3f3a38'], [11, '#5b4a47']], rt: ['flat', 'gable', 'flat', 'hip'], k: 1, o: 1,
+    road: [6, '#55575c'], walk: [5, '#9a968f'], plaza: [5, '#a8a39a'], path: [12, '#7a6a58'], sw: 3, lines: 1, win: [7, 3, 4, 7], fh: 15, F: [3, 6, 2, 3], row: 1, wallP: 0, lm: 'factory', chim: 1, awn: 1,
+    names: [['Iron', 'Mill', 'Coal', 'Red', 'Old', 'Smith', 'Ash', 'Black'], ['ford', 'ton', 'bury', 'wick', 'gate', 'field', 'worth']] },
+  rustic: { e: '🌾', kinds: [1, 1, 0], walls: [[19, '#7a5234'], [19, '#8b5f3d'], [19, '#6a4a30'], [19, '#9a6e44']], w2: [2, '#5a3a22'], acc: 4, roofs: [[13, '#c8a850'], [13, '#b8963f'], [13, '#d2b55e']], rt: ['hip', 'gable', 'hip'], k: 1, o: 2,
+    road: [12, '#8a7355'], walk: [12, '#8a7355'], plaza: [12, '#96805f'], path: [12, '#8a7355'], sw: 0, win: [9, 3, 5, 5], fh: 13, F: [1, 2, 1, 1], row: 0, wallP: 0, lm: 'windmill', chim: 1,
+    names: [['Oak', 'Hay', 'Barley', 'Willow', 'Honey', 'Apple', 'Clover', 'Fox'], [' Hollow', ' Farm', 'stead', 'brook', 'meadow', ' Green', 'wood']] },
+  tropic: { e: '🛖', kinds: [1, 1, 0], walls: [[2, '#b98b5b'], [2, '#a47b52'], [2, '#caa470'], [2, '#8f6a44']], w2: [2, '#6e4a2e'], acc: 4, roofs: [[13, '#9c9a52'], [13, '#b0a060'], [13, '#8a8c48']], rt: ['hip'], k: 1.3, o: 2,
+    road: [13, '#d8c898'], walk: [2, '#a47b52'], plaza: [13, '#d8c898'], path: [13, '#d8c898'], sw: 0, win: [8, 3, 5, 5], fh: 13, F: [1, 2, 1, 1], row: 0, wallP: 0, lm: 'longhouse', stilt: 7,
+    names: [['Kai', 'Lani', 'Moa', 'Palu', 'Tiki', 'Mana', 'Nalu'], ['hana', 'lua', ' Kai', 'nui', 'loa', 'lei', 'kea']] },
+};
+// which styles grow in which biome (weights), in the order of BIOMES
+const ST_BIOME = [
+  { euro: 3, brick: 2, modern: 2, rustic: 2, medit: 1 }, { nordic: 5, rustic: 1, modern: 1 }, { adobe: 5, medit: 2, modern: 1 }, { tropic: 4, medit: 2, modern: 2, asian: 1 }, { euro: 2, brick: 3, nordic: 2, rustic: 2, modern: 1 },
+  { asian: 6, modern: 1 }, { adobe: 3, tropic: 2, medit: 2 }, { tropic: 3, rustic: 3, nordic: 1 }, { rustic: 3, euro: 3, asian: 1 },
+];
+const ST_LAYOUTS = [['linear', 'green', 'cross', 'organic'], ['grid', 'radial', 'organic', 'cross'], ['grid', 'radial', 'organic', 'mixed']];
+const ST_KIND_UI = [[tr('Деревня', 'Village'), '🏡'], [tr('Городок', 'Town'), '🏘️'], [tr('Город', 'City'), '🏙️']];
+
+const Settle = {
+  on: true, stamp: 0, lru: [],
+  // ---- where the settlements are: at most one per ST_G cell, entirely inside it ----
+  cell(T, gx, gz) {
+    const M = T._stm || (T._stm = new Map()), k = (gx + 32768) * 65536 + (gz + 32768);
+    let c = M.get(k);
+    if (!c) { c = { gx, gz, s: this.on ? this.site(T, gx, gz) : null }; T._std = 1; M.set(k, c); }
+    return c;
+  },
+  at(T, x, z) { const gx = Math.floor(x / ST_G), gz = Math.floor(z / ST_G); let c = T._stl; if (!c || c.gx !== gx || c.gz !== gz) c = T._stl = this.cell(T, gx, gz); return c.s; },
+  // settlements whose levelled disc touches the rectangle
+  over(T, x0, z0, x1, z1, out) {
+    for (let gz = Math.floor(z0 / ST_G); gz <= Math.floor(z1 / ST_G); gz++) for (let gx = Math.floor(x0 / ST_G); gx <= Math.floor(x1 / ST_G); gx++) {
+      const s = this.cell(T, gx, gz).s; if (s && s.x + s.R >= x0 && s.x - s.R <= x1 && s.z + s.R >= z0 && s.z - s.R <= z1) out.push(s);
+    }
+    return out;
+  },
+  site(T, gx, gz) {
+    const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2;
+    // next to home there is almost always something to walk to; further away settlements are rarer
+    const near = Math.max(Math.abs(gx - Math.floor(hx / ST_G)), Math.abs(gz - Math.floor(hz / ST_G))) <= 1, r = h(0);
+    let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
+    // a city that does not fit the relief tries a few other spots in its cell, then shrinks to a town, then to a village
+    for (; kind >= 0; kind--) for (let tr = 0; tr < 4; tr++) {
+      const R = Math.round([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]), Rs = R + ST_SK;
+      const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
+      if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
+      if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
+      // the ground under it: mostly dry, not in the mountains and not too hilly (a bit of shore is fine: the disc is filled up)
+      let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0, ok = true;
+      for (let i = 0; i < 21 && ok; i++) {
+        const a = i * 2.4, rr = i === 0 ? 0 : i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+        if (T.m > .2 || (i === 0 && v < WL + 1.5)) ok = false;
+        if (v < WL + 1.5) { wet++; continue; }
+        if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
+      }
+      if (!ok || wet > 6 || hi - lo > [34, 44, 56][kind]) continue;
+      const b = T.biome(x, z), W = ST_BIOME[b]; let tot = 0, style = null;
+      for (const k in W) if (ST_STYLES[k].kinds[kind]) tot += W[k];
+      let pick = h(4) * tot; for (const k in W) if (ST_STYLES[k].kinds[kind]) { if (!style) style = k; pick -= W[k]; if (pick < 0) { style = k; break; } }
+      if (!style) continue;
+      let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
+      const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = st.names;
+      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R, kind, b, style, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+        name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
+    }
+    return null;
+  },
+  // Terr.at hook: inside a settlement the ground is levelled at s.y (with a smooth skirt around). Returns true when it applied.
+  pad(T, x, z, h) {
+    T._std = 0; const s = this.at(T, x, z);
+    if (T._std) { T._std = 0; T.nat(x, z); }     // looking the cell up for the first time sampled other points: restore the fields of this one
+    if (!s) return false;
+    const dx = x - s.x, dz = z - s.z, Ro = s.R + ST_SK; if (dx > Ro || dx < -Ro || dz > Ro || dz < -Ro) return false;
+    const d = Math.sqrt(dx * dx + dz * dz); if (d >= Ro) return false;
+    const w = d <= s.R ? 1 : 1 - sstep(s.R, Ro, d);
+    T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
+    return true;
+  },
+  label(T, x, z) { const s = this.at(T, x, z); return s && Math.hypot(x - s.x, z - s.z) < s.R ? ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name : ''; },
+
+  // ---- the plan ----
+  plan(L, s) {
+    if (s.plan) return s.plan;
+    const { ROAD, WALK, PLAZA, LINE, PATH, FIELD, FIELD2, PARK, WATER, YARD, BLD } = SM;
+    const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
+    const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
+    const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
+    const I = {
+      walls: st.walls.map(id), w2: id(st.w2), roofs: st.roofs.map(id), road: id(st.road), walk: id(st.walk), plaza: id(st.plaza), path: id(st.path), line: B.line,
+      glass: L.bid(MAT.glass, '#bfe3f2'), lit: B.glow, floor: L.bid(MAT.wood, '#a47b52'), slab: L.bid(MAT.concrete, '#b9b6ae'), stone: L.bid(MAT.stone, '#9a968f'), dark: L.bid(MAT.metal, '#3a3a40'),
+      soil: L.bid(MAT.dirt, '#6e5238'), wheat: L.bid(MAT.leaves, '#d8b84a'), veg: L.bid(MAT.leaves, '#4f9a3c'), lodWheat: L.bid(MAT.plain, '#cdb04a'), lodVeg: L.bid(MAT.plain, '#6f9a3c'), lodGlass: L.bid(MAT.plain, '#5f7f9c'),
+      park: snow ? B.snow : dry ? B.bg[s.b] : L.bid(MAT.grass, '#58b04a'), red: L.bid(MAT.plain, '#b8372c'), gold: L.bid(MAT.metal, '#d8b040'), white: L.bid(MAT.plain, '#f4f1e8'), hay: L.bid(MAT.sand, '#d8b84a'),
+      tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
+      awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
+    };
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32 };   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park;
+    P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
+    const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
+    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [];
+    // --- streets: thick segments rasterised into the mask ---
+    const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
+      const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
+      const dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz || 1, len = Math.sqrt(ll);
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (d > w + sw || !disc(x, z, Re)) continue;
+        const q = z * S + x, v = m[q];
+        if (d <= w) { if (v === LINE) m[q] = sf; else if (v !== ROAD && v !== PATH) m[q] = dash && d < .8 && (t * len) % 14 < 7 ? LINE : sf; }
+        else if (v === 0 || v === PARK) m[q] = WALK;
+      }
+    };
+    const road = (ax, az, bx, bz, w, sw, sf) => {
+      const len = Math.hypot(bx - ax, bz - az); if (len < .5) return;
+      const straight = Math.abs(bx - ax) < .01 || Math.abs(bz - az) < .01, n = straight ? 1 : Math.ceil(len / 40);
+      for (let i = 0; i < n; i++) piece(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), w, sw, sf, straight && st.lines && w >= 6 && sf === ROAD);
+      if (kind > 0) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + (sw ? 1.5 : -1); for (let t = 26 + rnd() * 20, i = 0; t < len - 10; t += 62, i++) { const sd = i & 1 ? 1 : -1; lamps.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); } }
+    };
+    const isRoad = (x, z) => { x = Math.round(x); z = Math.round(z); if (x < 0 || z < 0 || x >= S || z >= S) return false; const v = m[z * S + x]; return v === ROAD || v === PATH || v === LINE; };
+    // a meandering street: walks from (x, z) in direction a, joins a street it runs into. Returns its points [x, z, a].
+    const walk = (x, z, a, len, w, sw, sf, lim, curl) => {
+      const pts = [[x, z, a]], stp = 14;
+      for (let d = 0, n = 0; d < len; d += stp, n++) {
+        a += (rnd() - .5) * curl;
+        const nx = x + Math.cos(a) * stp, nz = z + Math.sin(a) * stp;
+        if (n >= 2) for (const da of [0, .45, -.45]) { const hx = x + Math.cos(a + da) * (stp + w + 12), hz = z + Math.sin(a + da) * (stp + w + 12); if (isRoad(hx, hz)) { road(x, z, hx, hz, w, sw, sf); return pts; } }
+        road(x, z, nx, nz, w, sw, sf); x = nx; z = nz; pts.push([x, z, a]);
+        if (!disc(x, z, lim)) break;
+      }
+      return pts;
+    };
+    const grow = (pts, lvl, max, lim) => {
+      if (lvl > max) return;
+      for (let i = 2 + rnd.int(0, 3); i < pts.length - 1; i += 5 + rnd.int(0, 3)) {
+        const p = pts[i], sd = rnd() < .5 ? 1 : -1;
+        for (const k of rnd() < .45 ? [sd, -sd] : [sd]) grow(walk(p[0], p[1], p[2] + k * (Math.PI / 2 + (rnd() - .5) * .5), rnd.range(110, 260) / (lvl * .5 + .5), RW[Math.min(2, lvl)], SW && lvl < 2 ? SW : SW ? SW - 1 : 0, SF, lim, .32), lvl + 1, max, lim);
+      }
+    };
+    const organic = (lim, max) => {
+      const a0 = rnd() * TAU, A = walk(c, c, a0, 2 * R, RW[0], SW, SF, lim, .3), Bk = walk(c, c, a0 + Math.PI + (rnd() - .5) * .6, 2 * R, RW[0], SW, SF, lim, .3);
+      grow(A, 1, max, lim); grow(Bk, 1, max, lim);
+    };
+    const fillRect = (x0, z0, x1, z1, v, only) => { for (let z = Math.max(0, z0); z <= Math.min(S - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(S - 1, x1); x++) { const q = z * S + x; if ((only ? m[q] === only - 1 : m[q] === 0) && disc(x, z, Rb)) m[q] = v; } };
+    const fillDisc = (cx, cz, r, v, over) => { for (let z = Math.floor(cz - r); z <= cz + r; z++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (x >= 0 && z >= 0 && x < S && z < S && Math.hypot(x - cx, z - cz) <= r && (over || m[z * S + x] === 0)) m[z * S + x] = v; };
+    const ring = (r, w, sw, sf) => { const n = Math.max(12, Math.round(TAU * r / 22)); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; road(c + Math.cos(a) * r, c + Math.sin(a) * r, c + Math.cos(b) * r, c + Math.sin(b) * r, w, sw, sf); } };
+    // a street grid; rin > 0 leaves the middle free (for the old core of a "mixed" city)
+    const grid = rin => {
+      const lines = () => { const a = []; let p = c - Re + rnd.int(8, 40); while (p < c + Re - 8) { const av = rnd() < .22; a.push([p, av ? RW[0] : RW[1], av ? SW : Math.max(0, SW - 1)]); p += rnd.int(74, 110) * (rnd() < .15 ? 1.5 : 1) + 2 * a[a.length - 1][1]; } return a; };
+      const xs = lines(), zs = lines();
+      const run = (p, w, sw, vert, others) => {
+        const hc = Math.sqrt(Math.max(0, Re * Re - (p - c) * (p - c))); let a = c - hc, b = c + hc;
+        if (rnd() < .2 && others.length > 2) { const o = rnd.pick(others)[0]; if (rnd() < .5) a = Math.max(a, o); else b = Math.min(b, o); }
+        const segs = []; const hi = rin && Math.abs(p - c) < rin ? Math.sqrt(rin * rin - (p - c) * (p - c)) : 0;
+        if (hi) { if (a < c - hi) segs.push([a, c - hi]); if (b > c + hi) segs.push([c + hi, b]); } else segs.push([a, b]);
+        for (const g of segs) if (g[1] - g[0] > 20) vert ? road(p, g[0], p, g[1], w, sw, SF) : road(g[0], p, g[1], p, w, sw, SF);
+      };
+      for (const l of xs) run(l[0], l[1], l[2], true, zs); for (const l of zs) run(l[0], l[1], l[2], false, xs);
+      if (!rin && rnd() < .4) { const a = rnd() * Math.PI; road(c - Math.cos(a) * Re, c - Math.sin(a) * Re, c + Math.cos(a) * Re, c + Math.sin(a) * Re, RW[0], SW, SF); }   // a diagonal avenue
+      if (!rin) {   // the central block becomes a square or a park
+        const br = arr => { let a = c - 60, b = c + 60; for (const l of arr) { if (l[0] <= c) a = l[0]; else { b = l[0]; break; } } return [a, b]; }, bx = br(xs), bz = br(zs);
+        fillRect(Math.round(bx[0]), Math.round(bz[0]), Math.round(bx[1]), Math.round(bz[1]), s.style === 'modern' || rnd() < .4 ? PARK : PLAZA);
+      }
+    };
+    let plaza = null;   // [x, z, r] of the main square in local coordinates
+    const lay = s.layout;
+    if (lay === 'grid') { grid(0); plaza = [c, c, 20]; }
+    else if (lay === 'radial') {
+      const rp = rnd.int(26, 40), n0 = rnd.int(5, 8), a0 = rnd() * TAU, stepR = rnd.int(84, 110), rings = [];
+      fillDisc(c, c, rp, PLAZA, true); plaza = [c, c, rp];
+      for (let r = rp + stepR; r < Re - 30; r += stepR) rings.push(r);
+      for (const r of rings) ring(r, RW[1], Math.max(0, SW - 1), SF);
+      for (let lv = 0, n = n0; lv < 3; lv++, n *= 2) {
+        const from = lv === 0 ? rp - 2 : rings.find(r => TAU * r / n > 150); if (from == null) break;
+        for (let i = 0; i < n; i++) { if (lv > 0 && !(i & 1)) continue; const a = a0 + i / n * TAU + (rnd() - .5) * (lv ? .06 : .14); road(c + Math.cos(a) * from, c + Math.sin(a) * from, c + Math.cos(a) * Re, c + Math.sin(a) * Re, lv ? RW[1] : RW[0], lv ? Math.max(0, SW - 1) : SW, SF); }
+      }
+    }
+    else if (lay === 'organic') { organic(Re, kind + 1); plaza = [c, c, 0]; }
+    else if (lay === 'mixed') { const rin = Math.round(Re * .42); organic(rin - 6, 2); ring(rin, RW[0], SW, SF); grid(rin); plaza = [c, c, 0]; }
+    else if (lay === 'linear') { const a0 = rnd() * TAU, A = walk(c, c, a0, 2 * R, RW[0], 0, SF, Re, .22), Bk = walk(c, c, a0 + Math.PI, 2 * R, RW[0], 0, SF, Re, .22); for (const pts of [A, Bk]) for (let i = 3; i < pts.length - 2; i += 4 + rnd.int(0, 3)) { const p = pts[i]; walk(p[0], p[1], p[2] + (rnd() < .5 ? 1 : -1) * Math.PI / 2, rnd.range(50, 110), RW[2], 0, SF, Re, .2); } plaza = [c, c, 0]; }
+    else if (lay === 'green') {
+      const rg = rnd.int(26, 40), n = rnd.int(3, 5), a0 = rnd() * TAU; fillDisc(c, c, rg, PARK, true); ring(rg + RW[1] + 1, RW[1], 0, SF);
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (rnd() - .5) * .4; grow(walk(c + Math.cos(a) * (rg + 4), c + Math.sin(a) * (rg + 4), a, 2 * R, RW[0], SW, SF, Re, .25), 2, kind + 1, Re); }
+      if (rnd() < .6 && !snow && !dry) fillDisc(c + rnd.int(-6, 6), c + rnd.int(-6, 6), rg * .45, WATER, true);
+      plaza = [c, c, -rg];
+    }
+    else { const a0 = rnd() * TAU; for (let i = 0; i < 4; i++) grow(walk(c, c, a0 + i * Math.PI / 2 + (rnd() - .5) * .3, 2 * R, RW[0], SW, SF, Re, .2), 2, kind + 1, Re); plaza = [c, c, 0]; }
+    if (plaza[2] === 0) { const rp = kind === 0 ? rnd.int(10, 16) : rnd.int(18, 30); fillDisc(c, c, rp, kind === 0 ? PATH : PLAZA, true); plaza[2] = rp; }
+
+    // --- buildings: axis-aligned lots pushed up against the nearest street ---
+    const W1 = S + 1, sat = new Int32Array(W1 * W1);
+    for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } }
+    const cnt = (x0, z0, x1, z1) => { if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 >= S) x1 = S - 1; if (z1 >= S) z1 = S - 1; if (x1 < x0 || z1 < z0) return 0; return sat[(z1 + 1) * W1 + x1 + 1] - sat[z0 * W1 + x1 + 1] - sat[(z1 + 1) * W1 + x0] + sat[z0 * W1 + x0]; };
+    const free = (x0, z0, x1, z1) => {   // inside the town and no other lot in the way (edges are checked fully, the inside sparsely)
+      if (x0 < 0 || z0 < 0 || x1 >= S || z1 >= S || !disc(x0, z0, Rb) || !disc(x1, z0, Rb) || !disc(x0, z1, Rb) || !disc(x1, z1, Rb)) return false;
+      for (let x = x0; x <= x1; x++) if (m[z0 * S + x] >= YARD || m[z1 * S + x] >= YARD) return false;
+      for (let z = z0; z <= z1; z++) if (m[z * S + x0] >= YARD || m[z * S + x1] >= YARD) return false;
+      for (let z = z0 + 6; z < z1; z += 6) for (let x = x0 + 6; x < x1; x += 6) if (m[z * S + x] >= YARD) return false;
+      return true;
+    };
+    const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0];
+    const strip = (dir, x0, z0, x1, z1, a, b) => dir === 0 ? cnt(x0, z0 - b, x1, z0 - a) : dir === 1 ? cnt(x1 + a, z0, x1 + b, z1) : dir === 2 ? cnt(x0, z1 + a, x1, z1 + b) : cnt(x0 - b, z0, x0 - a, z1);
+    // try to put a w×d lot (w along the street) near (px, pz): setback sb from the street, gap g to the neighbours
+    const place = (px, pz, w, d, sb, g) => {
+      let dir = -1, bv = 0;
+      for (let k = 0; k < 4; k++) { const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
+      if (dir < 0) return null;
+      const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
+      for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
+      // the lot with its gap: g to the sides and the back, sb to the street in front
+      const fits = (x0, z0) => { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
+      if (!fits(x0, z0)) return null;
+      const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
+      { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }   // row houses close up to their neighbour
+      return { x0, z0, x1: x0 + sx - 1, z1: z0 + sz - 1, dir };
+    };
+    const mark = (r, yard) => {
+      for (let z = r.z0 - yard; z <= r.z1 + yard; z++) for (let x = r.x0 - yard; x <= r.x1 + yard; x++) { if (x < 0 || z < 0 || x >= S || z >= S) continue; const q = z * S + x, ins = x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; if (ins) m[q] = BLD; else if (m[q] === 0) m[q] = YARD; }
+    };
+    const A = this.arch(P, s, st, I, rnd);
+    // candidates from the centre outwards, so the middle fills up first (and gets the landmark and the tall houses)
+    const rings = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) { const d = Math.hypot(x - c, z - c); if (d < Rb) (rings[d >> 3] || (rings[d >> 3] = [])).push(x, z); }
+    const row = !!st.row && kind > 0;
+    // the landmark first: the nearest free place to the main square
+    if (st.lm) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
+    for (let ri = 0; ri < rings.length; ri++) {
+      const a = rings[ri]; if (!a) continue;
+      for (let i = 0; i < a.length; i += 2) {
+        const px = a[i] + rnd.int(-2, 2), pz = a[i + 1] + rnd.int(-2, 2); if (m[pz * S + px]) continue;
+        const t = Math.hypot(px - c, pz - c) / Re;
+        const dense = row && t < (kind === 2 ? .7 : .45), tall = kind === 2 && s.style === 'modern' && t < .5;
+        const w = tall ? rnd.int(40, 62) : kind === 0 ? rnd.int(28, 44) : dense ? rnd.int(24, 44) : rnd.int(30, 48), d = tall ? rnd.int(40, 58) : kind === 0 ? rnd.int(26, 36) : dense ? rnd.int(32, 46) : rnd.int(28, 40);
+        const g = dense ? 0 : kind === 0 ? rnd.int(5, 9) : tall ? 4 : rnd.int(2, 5), sb = dense ? 0 : tall ? 2 : rnd.int(1, 5), r = place(px, pz, w, d, sb, g) || place(px, pz, Math.max(18, Math.round(w * .62)), Math.max(22, Math.round(d * .8)), sb, g);   // a narrower house may still fit the leftover gap
+        if (r) { mark(r, g); A.house(r, t, dense, g); }
+      }
+    }
+    // --- fields around villages and towns, parks in cities ---
+    if (kind < 2 && !snow && !dry) for (let i = 0, n = 0; i < 90 && n < (kind ? 7 : 5); i++) {
+      const a = rnd() * TAU, rr = rnd.range(.45, .92) * Rb, w = rnd.int(50, 110), d = rnd.int(40, 80), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
+      if (cnt(x0 - 2, z0 - 2, x0 + w + 1, z0 + d + 1) || !free(x0 - 2, z0 - 2, x0 + w + 1, z0 + d + 1)) continue;
+      const v = rnd() < .6 ? FIELD : FIELD2; fillRect(x0, z0, x0 + w - 1, z0 + d - 1, v); n++;
+      for (let z = z0 - 2; z <= z0 + d + 1; z++) for (let x = x0 - 2; x <= x0 + w + 1; x++) if (m[z * S + x] === 0) m[z * S + x] = YARD;
+      if (v === FIELD && rnd() < .7) for (let k = 0; k < 3; k++) { const hx = ox + x0 + rnd.int(4, w - 8), hz = oz + z0 + rnd.int(4, d - 8); A.box(hx, 0, hz, hx + 4, 3, hz + 3, I.hay); }
+      else if (rnd() < .5) A.fence(x0 - 1, z0 - 1, x0 + w, z0 + d, -1);
+    }
+    if (kind === 2) for (let i = 0, n = 0; i < 60 && n < 4; i++) {
+      const a = rnd() * TAU, rr = rnd.range(.2, .85) * Rb, w = rnd.int(50, 90), d = rnd.int(50, 90), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
+      if (cnt(x0, z0, x0 + w - 1, z0 + d - 1) || !free(x0, z0, x0 + w - 1, z0 + d - 1)) continue;
+      fillRect(x0, z0, x0 + w - 1, z0 + d - 1, PARK); n++; if (!snow && !dry && rnd() < .6) fillDisc(x0 + w / 2 + rnd.int(-8, 8), z0 + d / 2 + rnd.int(-8, 8), rnd.int(8, 14), WATER, true);
+    }
+    // --- the square: a fountain, a well, a statue, an old tree, market stalls ---
+    A.square(plaza, kind);
+    // --- trees: in parks, gardens and leftover corners ---
+    const near = (x, z, v, r) => m[z * S + x - r] === v || m[z * S + x + r] === v || m[(z - r) * S + x] === v || m[(z + r) * S + x] === v;
+    for (let i = 0, n = Math.round(S * S / (kind === 2 ? 900 : 650)); i < n; i++) {
+      const x = rnd.int(12, S - 13), z = rnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
+      if (v === PARK ? rnd() < .5 : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
+        P.trees.push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
+    }
+    // --- street lamps ---
+    for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if (v === WALK || v === PLAZA || (!SW && v === 0)) A.lamp(ox + x, oz + z); }
+    // --- spatial index: 32-cell buckets ---
+    const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
+    for (const b of P.bld) add(b, b.x0, b.z0, b.x1, b.z1);
+    for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
+    for (const t of P.trees) add(t, t.x - 12, t.z - 12, t.x + 12, t.z + 12);
+    this.lru.push(s); if (this.lru.length > 14) this.lru.shift().plan = null;
+    return P;
+  },
+
+  // ---- the architect: turns lots into volumes and boxes ----
+  arch(P, s, st, I, rnd) {
+    const kind = s.kind, ox = P.ox, oz = P.oz, snow = s.b === 1, LIM = LSY - 12 - s.y;
+    const box = (x0, y0, z0, x1, y1, z1, id, lod) => { const b = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id, lod ? 1 : 0]; P.boxes.push(b); return b; };
+    const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
+    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = v.o + 1; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
+    const roofId = () => snow && rnd() < .8 ? I.park : I.roofs.length ? rnd.pick(I.roofs) : 0;
+    // front side helpers: a point u cells along the front and v cells out of it
+    const front = (r, dir, u, v) => dir === 0 ? [r.x0 + u, r.z0 - v] : dir === 1 ? [r.x1 + v, r.z0 + u] : dir === 2 ? [r.x0 + u, r.z1 + v] : [r.x0 - v, r.z0 + u];
+    const flen = (r, dir) => dir & 1 ? r.z1 - r.z0 + 1 : r.x1 - r.x0 + 1;
+    const W = r => ({ x0: r.x0 + ox, z0: r.z0 + oz, x1: r.x1 + ox, z1: r.z1 + oz, dir: r.dir });   // local lot → world
+    const stairs = (r, dir, y0) => { const len = flen(r, dir), mid = len >> 1; for (let i = 0; i < y0; i++) { const a = front(r, dir, mid - 2, i + 1), b = front(r, dir, mid + 2, i + 1); box(a[0], y0 - 1 - i, a[1], b[0], y0 - 1 - i, b[1], I.floor); } };
+    const stilts = (r, y0) => { for (const x of [r.x0, (r.x0 + r.x1) >> 1, r.x1]) for (const z of [r.z0, (r.z0 + r.z1) >> 1, r.z1]) box(x, 0, z, x, y0 - 2, z, I.w2); };
+    const A = {
+      box,
+      fence(x0, z0, x1, z1, dir) {   // local coordinates; dir — the side with a gate (−1: none)
+        const f = I.w2, X0 = x0 + ox, Z0 = z0 + oz, X1 = x1 + ox, Z1 = z1 + oz, mx = (X0 + X1) >> 1, mz = (Z0 + Z1) >> 1;
+        const side = (k, a0, a1, fixed, horiz) => { const seg = (a, b) => { if (b >= a) horiz ? box(a, 0, fixed, b, 2, fixed, f) : box(fixed, 0, a, fixed, 2, b, f); }; if (k === dir) { const mid = horiz ? mx : mz; seg(a0, mid - 3); seg(mid + 3, a1); } else seg(a0, a1); };
+        side(0, X0, X1, Z0, true); side(2, X0, X1, Z1, true); side(3, Z0, Z1, X0, false); side(1, Z0, Z1, X1, false);
+      },
+      lamp(x, z) {
+        if (s.style === 'asian') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); return; }
+        const tall = s.style === 'modern' || s.style === 'brick', h = tall ? 22 : 15; box(x, 0, z, x, h, z, I.dark);
+        if (tall) { box(x - 1, h + 1, z - 1, x + 1, h + 1, z + 1, I.dark); box(x - 1, h, z - 1, x + 1, h, z + 1, I.lit); box(x, h, z, x, h, z, I.dark); } else { box(x, h + 1, z, x, h + 2, z, I.lit); box(x - 1, h + 3, z - 1, x + 1, h + 3, z + 1, I.dark); }
+      },
+      // an ordinary building on lot r (local coordinates); t — 0 in the centre → 1 at the edge
+      house(r0, t, dense, g) {
+        const r = W(r0), dir = r.dir, fh = st.fh, lx = r.x1 - r.x0 + 1, lz = r.z1 - r.z0 + 1;
+        let F = kind === 0 ? (rnd() < .22 ? 2 : 1) : kind === 1 ? 1 + (rnd() < .65 ? 1 : 0) + (t < .4 && rnd() < .5 ? 1 : 0) : Math.round(lerp(rnd.int(st.F[0], st.F[1]), rnd.int(st.F[2], st.F[3]), sstep(.12, .75, t)));
+        F = clamp(F, 1, Math.floor(LIM / fh) - 2);
+        const wl = rnd.pick(I.walls), y0 = st.stilt || 0;
+        if (s.style === 'modern' && F >= 6) return this.highrise(r, F, wl);
+        let rt = F > 5 ? 'flat' : rnd.pick(st.rt); const small = Math.min(lx, lz);
+        if (rt === 'dome' && (F > 2 || small > 40)) rt = 'flat';
+        const rid = rt === 'flat' ? (s.style === 'adobe' || s.style === 'medit' ? wl : snow ? I.park : I.slab) : rt === 'dome' ? (rnd() < .5 ? I.white : wl) : roofId();
+        const shop = kind > 0 && t < .55 && st.awn && rnd() < .55;
+        const v = vol(r.x0, r.z0, r.x1, r.z1, y0, F * fh, { wl, rt, rid, o: rt === 'flat' || rt === 'dome' ? 0 : dense ? Math.min(st.o, 1) : st.o, door: dir, lift: st.lift || 0, gf: shop ? 1 : 0, band: s.style === 'modern' && F >= 3 ? 1 : 0, par: s.style === 'adobe' ? 3 : 2 });
+        if (rt === 'flat' && rid === wl) v.sl = wl;   // adobe and whitewashed houses: the roof terrace is of the same clay
+        if (s.style === 'modern') { v.acc = rnd.pick([2, 6, 3, 0]); v.wp = 8; v.ww = 6; v.ws = 3; v.wh = 8; v.gl = L_glass(I, rnd); }
+        if (s.style === 'asian' && F > 1) v.cap = 999;
+        if (rt === 'gable' && dense) v.gx = dir & 1 ? 1 : 0;   // row houses: the ridge runs along the street
+        const vols = [v];
+        // an L-shaped wing on roomy lots
+        if (!dense && rt !== 'dome' && lx >= 36 && lz >= 32 && rnd() < .3) {
+          const half = dir & 1 ? (lz >> 1) + rnd.int(-3, 3) : (lx >> 1) + rnd.int(-3, 3), cut = Math.round((dir & 1 ? lx : lz) * rnd.range(.3, .45)), left = rnd() < .5;
+          // the main volume keeps the front part; the wing runs to the back on one half
+          if (dir === 0) { v.z1 = r.z1 - cut; vols.push(vol(left ? r.x0 : r.x0 + half, r.z0 + 6, left ? r.x0 + half : r.x1, r.z1, y0, Math.max(1, F - (rnd() < .5 ? 1 : 0)) * fh, { wl, rt, rid, o: v.o, lift: v.lift, acc: v.acc })); }
+          else if (dir === 2) { v.z0 = r.z0 + cut; vols.push(vol(left ? r.x0 : r.x0 + half, r.z0, left ? r.x0 + half : r.x1, r.z1 - 6, y0, Math.max(1, F - (rnd() < .5 ? 1 : 0)) * fh, { wl, rt, rid, o: v.o, lift: v.lift, acc: v.acc })); }
+          else if (dir === 1) { v.x0 = r.x0 + cut; vols.push(vol(r.x0, left ? r.z0 : r.z0 + half, r.x1 - 6, left ? r.z0 + half : r.z1, y0, Math.max(1, F - (rnd() < .5 ? 1 : 0)) * fh, { wl, rt, rid, o: v.o, lift: v.lift, acc: v.acc })); }
+          else { v.x1 = r.x1 - cut; vols.push(vol(r.x0 + 6, left ? r.z0 : r.z0 + half, r.x1, left ? r.z0 + half : r.z1, y0, Math.max(1, F - (rnd() < .5 ? 1 : 0)) * fh, { wl, rt, rid, o: v.o, lift: v.lift, acc: v.acc })); }
+        }
+        // asian houses of several floors get an eave on every floor
+        if (s.style === 'asian' && F > 1 && !dense) { v.h = fh; v.cap = 3; for (let f = 1; f < F; f++) vols.push(vol(r.x0 + 2 * f, r.z0 + 2 * f, r.x1 - 2 * f, r.z1 - 2 * f, y0 + f * fh, fh, { wl, rt: 'hip', rid, o: v.o, lift: 1, cap: f === F - 1 ? 999 : 3 })); }
+        build(vols);
+        const top = y0 + v.h, len = flen(v, dir), mid = len >> 1;
+        if (y0) { stilts(r, y0); stairs(v, dir, y0); }
+        if (shop && !y0) { const a = front(v, dir, 2, 1), b = front(v, dir, len - 3, 3); box(a[0], 12, a[1], b[0], 12, b[1], rnd.pick(I.awn)); }
+        if (st.chim && rt !== 'flat' && rnd() < .7) { const cx = rnd.int(v.x0 + 4, v.x1 - 5), cz = rnd.int(v.z0 + 4, v.z1 - 5), rise = Math.min(v.x1 - v.x0, v.z1 - v.z0) / 2 * v.k; box(cx, top - 2, cz, cx + 1, Math.round(top + rise + 3), cz + 1, s.style === 'nordic' || s.style === 'rustic' ? I.stone : wl); }
+        if (rt === 'flat' && F >= 3 && rnd() < .6) { const cx = rnd.int(v.x0 + 3, v.x1 - 8), cz = rnd.int(v.z0 + 3, v.z1 - 8); box(cx, top, cz, cx + 5, top + 3, cz + 4, I.dark); }
+        if (kind === 0 && g >= 5 && rnd() < .6) this.fence(r0.x0 - g + 1, r0.z0 - g + 1, r0.x1 + g - 1, r0.z1 + g - 1, dir);
+      },
+      highrise(r, F, wl) {
+        const fh = st.fh, gl = L_glass(I, rnd), acc = rnd.pick([3, 3, 6, 2]), dir = r.dir, vols = [];
+        const pod = Math.min(F, rnd.int(1, 3)), v0 = vol(r.x0, r.z0, r.x1, r.z1, 0, pod * fh, { wl, acc: 2, gl, wp: 8, ww: 6, ws: 2, wh: 9, door: dir, dw: 3, gf: 1, par: 2, band: 1 }); vols.push(v0);
+        let y = pod * fh, left = F - pod, ins = rnd.int(3, 7), x0 = r.x0, z0 = r.z0, x1 = r.x1, z1 = r.z1;
+        while (left > 0 && x1 - x0 > 24 && z1 - z0 > 24) {
+          x0 += ins; z0 += ins; x1 -= ins; z1 -= ins; const n = vols.length > 1 ? Math.min(left, rnd.int(2, 6)) : Math.max(1, left - (rnd() < .5 ? rnd.int(2, 6) : 0));
+          vols.push(vol(x0, z0, x1, z1, y, n * fh, { wl, acc, gl, wp: 6, ww: 5, ws: 3, wh: 8, par: 2, band: 1 })); y += n * fh; left -= n; ins = rnd.int(3, 6);
+        }
+        build(vols); const cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1;
+        if (rnd() < .7) box(cx, y, cz, cx, Math.min(LIM + 8, y + rnd.int(12, 34)), cz, I.dark); else box(cx - 4, y, cz - 3, cx + 4, y + 4, cz + 3, I.dark);
+        box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
+      },
+      lmSize() { return ({ church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
+      // the landmark next to the main square
+      landmark(r0) {
+        const r = W(r0), dir = r.dir, fh = st.fh, lx = r.x1 - r.x0 + 1, lz = r.z1 - r.z0 + 1, cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1, vols = [];
+        // a square tower of side w standing at the front (v cells behind the facade)
+        const tw = (w, back, y0, h, o) => { const p = front(r, dir, (flen(r, dir) - w) >> 1, -back), q = front(r, dir, ((flen(r, dir) - w) >> 1) + w - 1, -back - w + 1); return vol(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1]), y0, h, o); };
+        const stone = I.stone, lm = st.lm;
+        if (lm === 'church') {
+          vols.push(vol(r.x0 + (dir & 1 ? 0 : 6), r.z0 + (dir & 1 ? 6 : 0), r.x1 - (dir & 1 ? 0 : 6), r.z1 - (dir & 1 ? 6 : 0), 0, 28, { wl: stone, acc: 5, w2: stone, fh: 28, wp: 9, ww: 3, ws: 7, wh: 14, rt: 'gable', rid: roofId(), k: 1.4, o: 1, slab: 0, gx: dir & 1 ? 1 : 0, fl: I.plaza }));
+          vols.push(tw(16, 0, 0, Math.min(LIM - 50, 78), { wl: stone, acc: 2, w2: stone, fh: 26, wp: 8, ww: 2, ws: 12, wh: 8, rt: 'hip', rid: I.dark, k: 3.2, o: 1, slab: 0, door: dir, dw: 3, fl: I.plaza }));
+        } else if (lm === 'dome') {
+          vols.push(vol(r.x0 + 4, r.z0 + 4, r.x1 - 4, r.z1 - 4, 0, 30, { wl: I.white, acc: 8, fh: 30, wp: 9, ww: 3, ws: 8, wh: 12, rt: 'dome', rid: I.w2, slab: 0, door: dir, dw: 3, fl: I.plaza }));
+          const p = front(r, dir, 0, -11); vols.push(vol(Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)), Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)), Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)) + 11, Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)) + 11, 0, Math.min(LIM - 30, 72), { wl: I.white, acc: 8, fh: 18, wp: 6, ww: 2, ws: 8, wh: 6, rt: 'hip', rid: rnd.pick(I.roofs), k: .9, o: 1, slab: 0 }));
+        } else if (lm === 'stave') {
+          const wood = I.dark2;
+          for (let i = 0, y = 0; i < 4; i++) { const ins = i * 5, h = i ? 12 : 18; vols.push(vol(r.x0 + ins + 2, r.z0 + ins + 2, r.x1 - ins - 2, r.z1 - ins - 2, y, h, { wl: wood, acc: 4, w2: wood, fh: h, wp: 7, ww: 2, ws: 6, wh: 5, rt: 'hip', rid: snow ? I.park : I.dark, k: i === 3 ? 3 : 1.6, o: 2, cap: i === 3 ? 999 : 7, slab: 0, door: i ? -1 : dir, fl: I.floor })); y += h + 2; }
+        } else if (lm === 'pagoda') {
+          const n = rnd.int(3, 5);
+          for (let i = 0, y = 0; i < n; i++) { const ins = i * 4 + 3; vols.push(vol(r.x0 + ins, r.z0 + ins, r.x1 - ins, r.z1 - ins, y, 13, { wl: I.red, acc: 9, fh: 13, wp: 6, ww: 4, ws: 3, wh: 7, rt: 'hip', rid: rnd.pick(I.roofs), k: .6, o: 4, lift: 1, cap: i === n - 1 ? 999 : 4, door: i ? -1 : dir, dw: 3 })); y += 13; }
+          const top = n * 13 + Math.round((lx / 2 - (n - 1) * 4 - 3 + 4) * .6); box(cx, top - 2, cz, cx, top + 10, cz, I.gold);
+        } else if (lm === 'mosque') {
+          const wl = rnd.pick(I.walls);
+          vols.push(vol(r.x0 + 10, r.z0 + 10, r.x1 - 10, r.z1 - 10, 0, 26, { wl, acc: 2, w2: I.white, fh: 26, wp: 8, ww: 3, ws: 7, wh: 11, rt: 'dome', rid: rnd() < .5 ? I.gold : I.teal, slab: 0, door: dir, dw: 3, fl: I.plaza, par: 3 }));
+          for (const [mx, mz] of rnd() < .5 ? [[r.x0, r.z0], [r.x1 - 7, r.z1 - 7]] : [[r.x0, r.z1 - 7], [r.x1 - 7, r.z0], [r.x0, r.z0], [r.x1 - 7, r.z1 - 7]]) {
+            const h = Math.min(LIM - 20, 76); vols.push(vol(mx, mz, mx + 7, mz + 7, 0, h, { wl, acc: 0, gl: 0, fh: h, rt: 'dome', rid: I.gold, slab: 0, par: 0 })); box(mx - 1, h - 14, mz - 1, mx + 8, h - 13, mz + 8, I.white);
+          }
+        } else if (lm === 'tower') {
+          const F = clamp(rnd.int(30, 46), 8, Math.floor((LIM - 40) / fh)); this.highrise(r, F, rnd.pick(I.walls)); return;
+        } else if (lm === 'factory') {
+          const wl = rnd.pick(I.walls);
+          vols.push(vol(r.x0, r.z0 + 6, r.x1 - 22, r.z1, 0, 30, { wl, acc: 2, fh: 30, wp: 10, ww: 6, ws: 8, wh: 14, rt: 'gable', rid: I.dark, k: .45, o: 1, slab: 0, door: dir, dw: 4 }));
+          const h = Math.min(LIM - 10, 96); vols.push(vol(r.x1 - 12, r.z0 + 10, r.x1 - 4, r.z0 + 18, 0, h, { wl, acc: 5, w2: I.w2, gl: 0, fh: h, slab: 0, par: 2 }));
+          // a water tank on legs
+          const tx = r.x1 - 15, tz = r.z1 - 14; for (const [a, b] of [[0, 0], [9, 0], [0, 9], [9, 9]]) box(tx + a, 0, tz + b, tx + a, 30, tz + b, I.dark); box(tx, 31, tz, tx + 9, 42, tz + 9, I.w2, 1);
+        } else if (lm === 'windmill') {
+          const v = vol(cx - 8, cz - 8, cx + 8, cz + 8, 0, 40, { wl: I.white, acc: 5, w2: I.stone, fh: 13, wp: 8, ww: 2, ws: 5, wh: 4, rt: 'hip', rid: roofId(), k: 1.5, o: 2, slab: 0, door: dir }); vols.push(v);
+          const a = front(v, dir, 8, 2), hz = dir & 1;   // the sails: a cross in the plane of the facade
+          box(a[0] - (hz ? 0 : 22), 36, a[1] - (hz ? 22 : 0), a[0] + (hz ? 0 : 22), 37, a[1] + (hz ? 22 : 0), I.w2, 1); box(a[0], 14, a[1], a[0] + (hz ? 0 : 1), 58, a[1] + (hz ? 1 : 0), I.w2, 1);
+          const b = front(v, dir, 8, 1); box(b[0], 35, b[1], b[0], 38, b[1], I.dark);
+        } else {   // longhouse on stilts
+          const y0 = st.stilt, v = vol(r.x0, r.z0, r.x1, r.z1, y0, 16, { wl: rnd.pick(I.walls), fh: 16, wp: 9, ww: 4, ws: 5, wh: 6, rt: 'hip', rid: roofId(), k: 1.6, o: 3, slab: 0, door: dir, dw: 3 }); vols.push(v); stilts(r, y0); stairs(v, dir, y0);
+        }
+        build(vols, true);
+      },
+      square(pl, kind) {
+        const x = ox + pl[0], z = oz + pl[1], rp = Math.abs(pl[2]), sty = s.style;
+        if (pl[2] < 0) { if (!P.m[pl[1] * P.S + pl[0]] || P.m[pl[1] * P.S + pl[0]] === SM.PARK) P.trees.push({ x, z, y: s.y, H: 34, k: 1, seed: s.seed | 0, b: s.b, palm: 0 }); return; }   // a village green keeps its old tree
+        const what = kind === 0 ? 'well' : sty === 'asian' ? 'gate' : sty === 'modern' ? (rnd() < .5 ? 'statue' : 'fountain') : rnd.pick(['fountain', 'fountain', 'statue', 'well']);
+        if (what === 'well') { box(x - 2, 0, z - 2, x + 2, 2, z + 2, I.stone); box(x - 1, 0, z - 1, x + 1, 2, z + 1, I.water); box(x - 2, 3, z - 2, x - 2, 8, z - 2, I.w2); box(x + 2, 3, z + 2, x + 2, 8, z + 2, I.w2); box(x - 3, 9, z - 3, x + 3, 9, z + 3, I.roofs.length ? I.roofs[0] : I.w2); }
+        else if (what === 'fountain') { const r = clamp(rp >> 2, 5, 8); for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dz); if (d <= r) box(x + dx, 0, z + dz, x + dx, d > r - 1.2 ? 2 : 1, z + dz, d > r - 1.2 ? I.stone : I.water); } box(x - 1, 0, z - 1, x + 1, 5, z + 1, I.stone); box(x - 2, 6, z - 2, x + 2, 6, z + 2, I.stone); box(x, 7, z, x, 9, z, I.water); }
+        else if (what === 'statue') { box(x - 3, 0, z - 3, x + 3, 3, z + 3, I.stone, 1); box(x - 1, 4, z - 1, x + 1, 16, z + 1, sty === 'modern' ? I.dark : I.gold, 1); box(x - 2, 11, z, x + 2, 12, z, sty === 'modern' ? I.dark : I.gold); }
+        else { for (const d of [-7, 7]) box(x + d, 0, z, x + d, 20, z + 1, I.red, 1); box(x - 11, 19, z, x + 11, 20, z + 1, I.red, 1); box(x - 9, 15, z, x + 9, 15, z + 1, I.red); box(x - 12, 21, z - 1, x + 12, 21, z + 2, I.dark); }
+        // market stalls around the square
+        if (kind > 0 && sty !== 'modern') for (let i = 0, n = rnd.int(3, 6), a0 = rnd() * TAU; i < n; i++) {
+          const a = a0 + i / n * TAU, sx = Math.round(x + Math.cos(a) * rp * .62), sz = Math.round(z + Math.sin(a) * rp * .62), q = (sz - oz) * P.S + sx - ox; if (P.m[q] !== SM.PLAZA) continue;
+          for (const [dx, dz] of [[-3, -2], [3, -2], [-3, 2], [3, 2]]) box(sx + dx, 0, sz + dz, sx + dx, 7, sz + dz, I.w2); box(sx - 4, 8, sz - 3, sx + 4, 8, sz + 3, rnd.pick(I.awn)); box(sx - 3, 0, sz - 1, sx + 3, 3, sz + 1, I.floor);
+        }
+      },
+    };
+    return A;
+  },
+
+  // ---- rasterising a volume into a block column ----
+  wallId(v, side, u, len, yy) {
+    const fh = v.fh, fy = yy % fh, f = (yy / fh) | 0, mid = len >> 1;
+    if (side === v.door && !f && yy < 12) { const d = Math.abs(u - mid); if (d <= v.dw && yy < 11) return 0; if (d <= v.dw + 1) return v.w2; }   // the doorway: 1 m wide or more, 2.2 m high
+    const acc = v.acc;
+    if (acc === 3) {   // curtain wall: glass between the floor slabs with thin mullions
+      if (u === 0 || u === len - 1) return v.w2;
+      if (fy >= 1 && fy < fh - 3) return u % 6 === 0 ? v.w2 : hash2(u / 6 | 0, f * 4 + side, v.seed) < .12 ? v.lit : v.gl;
+      return v.wl;
+    }
+    if (v.gl && u >= 2 && u < len - 2) {
+      let wp = v.wp, ww = v.ww, ws = v.ws, wh = v.wh; if (v.gf && !f) { wp += 3; ww = wp - 2; ws = 2; wh = 8; }
+      const n = Math.max(1, Math.floor((len - 4 + wp - ww) / wp)), m0 = 2 + ((len - 4 - (n * wp - (wp - ww))) >> 1), p = u - m0;
+      if (p >= 0 && p < n * wp) {
+        const pu = p % wp, door = side === v.door && !f && Math.abs(u - mid) <= v.dw + 2;
+        if (!door && fy >= ws && fy < ws + wh) { if (pu < ww) return hash2(p / wp | 0, f * 4 + side, v.seed) < .09 ? v.lit : v.gl; if (acc === 8 && (pu === ww || pu === wp - 1)) return v.w2; }   // shutters
+      }
+    }
+    if (acc === 1) { if (u === 0 || u === len - 1 || (yy && fy === 0) || (f && (u % 8 === 0 || ((u >> 3) & 1 && (u & 7) === (fy * 8 / fh | 0))))) return v.w2; }   // half-timber
+    else if (acc === 2) { if (u === 0 || u === len - 1 || fy === fh - 1) return v.w2; }                         // quoins and floor bands
+    else if (acc === 4) { if (u === 0 || u === len - 1) return v.w2; }                                           // corner posts
+    else if (acc === 5) { if (yy < 3) return v.w2; }                                                             // plinth
+    else if (acc === 6) { if (u % 4 === 0 && f) return v.w2; }                                                   // fins
+    else if (acc === 7) { if (fy === fh - 3 && u % 4 === 1) return v.w2; }                                       // beam ends
+    else if (acc === 8) { if (yy < 2) return v.w2; }                                                             // a coloured base
+    else if (acc === 9) { if (u % 6 === 0 || u === len - 1 || fy === fh - 1 || yy === 0) return v.w2; }          // a timber frame
+    return v.wl;
+  },
+  vol(v, gy, X0, Z0, X1, Z1, put) {
+    const o = v.o, ex0 = v.x0 - o, ex1 = v.x1 + o, ez0 = v.z0 - o, ez1 = v.z1 + o;
+    if (ex1 < X0 || ex0 > X1 || ez1 < Z0 || ez0 > Z1) return;
+    const yb = gy + v.y0, yr = yb + v.h, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, alongX = v.gx != null ? !!v.gx : lx >= lz, rt = v.rt, k = v.k, drop = Math.floor(o * k);
+    const half = ((alongX ? lz : lx) + 2 * o) / 2, ridge = Math.floor(half * k), cx = (v.x0 + v.x1) / 2, cz = (v.z0 + v.z1) / 2, dr = Math.min(lx, lz) / 2;
+    for (let z = Math.max(Z0, ez0); z <= Math.min(Z1, ez1); z++) for (let x = Math.max(X0, ex0); x <= Math.min(X1, ex1); x++) {
+      const dx = Math.min(x - v.x0, v.x1 - x), dz = Math.min(z - v.z0, v.z1 - z), ins = dx >= 0 && dz >= 0, edge = ins && (dx === 0 || dz === 0);
+      if (edge) {
+        const side = z === v.z0 ? 0 : x === v.x1 ? 1 : z === v.z1 ? 2 : 3, u = side & 1 ? z - v.z0 : x - v.x0, len = side & 1 ? lz : lx;
+        for (let yy = 0; yy < v.h; yy++) { const id = this.wallId(v, side, u, len, yy); if (id) put(x, yb + yy, z, id); }
+        put(x, yb - 1, z, v.y0 ? v.fl : v.wl);
+      } else if (ins) {
+        if (v.fl) put(x, yb - 1, z, v.fl);
+        if (v.slab) for (let yy = v.fh - 1; yy < v.h; yy += v.fh) put(x, yb + yy, z, v.sl); else if (rt === 'flat') put(x, yr - 1, z, v.sl);
+      }
+      if (rt === 'flat') { if (edge) for (let p = 0; p < v.par; p++) put(x, yr + p, z, v.rid === v.sl ? v.wl : v.rid); }
+      else if (rt === 'gable') {
+        const d = alongX ? Math.min(z - ez0, ez1 - z) : Math.min(x - ex0, ex1 - x), a = Math.min(ridge, Math.floor(d * k)), b = Math.min(ridge, Math.max(a, Math.floor((d + 1) * k) - 1));
+        for (let y = a; y <= b; y++) put(x, yr - drop + y, z, v.rid);
+        if (ins && (alongX ? x === v.x0 || x === v.x1 : z === v.z0 || z === v.z1)) for (let y = yr; y < yr - drop + a; y++) put(x, y, z, v.wl);
+      } else if (rt === 'hip') {
+        const d = Math.min(x - ex0, ex1 - x, z - ez0, ez1 - z); let a = Math.floor(d * k), b = Math.max(a, Math.floor((d + 1) * k) - 1);
+        if (a >= v.cap) { if (a < v.cap + Math.max(1, k)) put(x, yr - drop + v.cap, z, v.rid); continue; }
+        if (b > v.cap) b = v.cap;
+        const up = v.lift && d < 2 && (x - ex0 < 3 || ex1 - x < 3) && (z - ez0 < 3 || ez1 - z < 3) ? 1 : 0;
+        for (let y = a; y <= b; y++) put(x, yr - drop + y + up, z, v.rid);
+      } else if (rt === 'dome') {
+        const dd = Math.hypot(x - cx, z - cz); if (ins && !edge) put(x, yr - 1, z, v.sl);
+        if (dd <= dr) { const a = Math.sqrt(dr * dr - dd * dd), b = dd + 1 <= dr ? Math.sqrt(dr * dr - (dd + 1) * (dd + 1)) : 0; for (let y = Math.floor(b); y <= Math.floor(a); y++) put(x, yr + y, z, v.rid); }
+        else if (edge) put(x, yr, z, v.wl);
+      }
+    }
+  },
+  // Land.gen hook: paint the streets and build everything that falls into the column X0..X0+15 × Z0..Z0+15
+  draw(L, X0, Z0, put) {
+    const T = L.T, X1 = X0 + 15, Z1 = Z0 + 15, s = this.at(T, X0, Z0);
+    if (!s || s.x + s.R < X0 || s.x - s.R > X1 || s.z + s.R < Z0 || s.z - s.R > Z1) return;
+    const P = this.plan(L, s), m = P.m, S = P.S, gy = s.y, B = L.B, I = P.I, sf = P.sf, R = P.wallR, { FIELD, FIELD2, WATER, YARD, PARK, ROAD, PATH, LINE, WALK } = SM;
+    for (let z = Z0; z <= Z1; z++) { const lz = z - P.oz; if (lz < 0 || lz >= S) continue; for (let x = X0; x <= X1; x++) {
+      const lx = x - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
+      if (R) {   // the town wall: a ring with battlements, open where a street passes
+        const d = Math.hypot(x - s.x, z - s.z) - R;
+        if (d > -2 && d <= 2 && v !== ROAD && v !== PATH && v !== LINE && v !== WALK) { for (let y = gy - 1; y < gy + 18; y++) put(x, y, z, I.wallC); if ((d > 1 || d <= -1) && ((x >> 1) + (z >> 1)) & 1) { put(x, gy + 18, z, I.wallC); put(x, gy + 19, z, I.wallC); } continue; }
+      }
+      if (!v) continue;
+      if (sf[v]) put(x, gy - 1, z, sf[v]);
+      if (v === WATER) { put(x, gy - 1, z, B.water); put(x, gy - 2, z, B.water); put(x, gy - 3, z, B.sand); }
+      else if (v === FIELD) { if (x & 1) { const h = 2 + (hash2(x, z, 31) * 2 | 0); for (let y = 0; y < h; y++) put(x, gy + y, z, I.wheat, true); } }
+      else if (v === FIELD2) { if (x % 4 === 0 && z & 1) put(x, gy, z, I.veg, true); }
+      else if (v === YARD || v === PARK) { const r = hash2(x, z, s.seed + 7); if (s.b !== 1 && s.b !== 2 && r < .012) { put(x, gy, z, B.stem, true); put(x, gy + 1, z, B.flower[(r * 5000 | 0) % 6], true); } else if (s.b === 0 && r < .05) put(x, gy, z, B.tuft, true); }
+    } }
+    const g = P.grid.get((Math.max(0, Z0 - P.bz) >> 5) * 1024 + (Math.max(0, X0 - P.bx) >> 5)); if (!g) return;
+    for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
+    for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
+    for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
+  },
+  tree(L, t, X0, Z0, X1, Z1, put) {
+    if (t.x + 12 < X0 || t.x - 12 > X1 || t.z + 12 < Z0 || t.z - 12 > Z1) return;
+    const B = L.B, T = L.T, H = t.H, b = t.b, lf = L.sleaf(t);
+    if (t.palm) { for (let y = 0; y <= H; y++) put(t.x, t.y + y, t.z, B.pbark); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t.seed, n = 6 + (i & 1) * 2; for (let j = 1; j <= n; j++) put(t.x + Math.round(Math.cos(a) * j), t.y + H + 1 - Math.round(j * j * .09), t.z + Math.round(Math.sin(a) * j), B.tleaf[i & 1], true); } }
+    else if (b === 1) { for (let y = 0; y < H; y++) { put(t.x, t.y + y, t.z, B.bark); if (y > 3) { const r = Math.round((H - y) * .28 + ((y & 3) < 2 ? 1 : 0)); for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dz * dz <= r * r) put(t.x + dx, t.y + y, t.z + dz, (y & 3) === 3 ? B.snowleaf : B.leaf[2], true); } } }
+    else Flora.draw(T.tree(t, b === 6 ? 'acacia' : b === 3 ? 'jungle' : t.k === 2 ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, t.k === 2 && b !== 6 && b !== 3 ? B.bark2 : B.bark, () => lf, 1);
+  },
+
+  // ---- far tiles ----
+  // Land.buildLod hook: recolour the surface samples that fall on streets, squares and fields
+  lodSurf(L, X0, Z0, step, N, sf) {
+    const x1 = X0 + N * step, z1 = Z0 + N * step;
+    for (const s of this.over(L.T, X0 - step, Z0 - step, x1, z1, [])) {
+      const P = this.plan(L, s), S = P.S, m = P.m;
+      for (let k = 0; k < N; k++) { const lz = Math.floor(Z0 + (k - 1) * step + step / 2) - P.oz; if (lz < 0 || lz >= S) continue; for (let i = 0; i < N; i++) { const lx = Math.floor(X0 + (i - 1) * step + step / 2) - P.ox; if (lx < 0 || lx >= S) continue; const id = P.lf[m[lz * S + lx]]; if (id) sf[k * N + i] = id; } }
+    }
+  },
+  // Land.buildLod hook: buildings as stacked boxes (walls, window bands on tall ones, stepped roofs), the town wall and the trees
+  lodBox(L, X0, Z0, size, big, box, qb) {
+    for (const s of this.over(L.T, X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
+      const P = this.plan(L, s), gy = s.y, st = ++this.stamp, I = P.I;
+      const bx0 = Math.max(0, X0 - P.bx) >> 5, bz0 = Math.max(0, Z0 - P.bz) >> 5, bx1 = Math.max(0, X0 + size - 1 - P.bx) >> 5, bz1 = Math.max(0, Z0 + size - 1 - P.bz) >> 5;
+      for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) {
+        const g = P.grid.get(bz * 1024 + bx); if (!g) continue;
+        for (const b of g.b) { if (b._t === st) continue; b._t = st; if (b.x1 < X0 || b.x0 >= X0 + size || b.z1 < Z0 || b.z0 >= Z0 + size) continue; for (const v of b.vols) this.lodVol(v, gy, X0, Z0, big, box, qb, I); }
+        if (!big) {
+          for (const b of g.x) if (b[7] && b[7] !== st + 1) { b[7] = st + 1; box(qb, b[0] - X0, gy + b[1], b[2] - Z0, b[3] + 1 - X0, gy + b[4] + 1, b[5] + 1 - Z0, b[6]); }
+          for (const t of g.t) { if (t._t === st) continue; t._t = st; const x = t.x - X0, z = t.z - Z0; if (x < 0 || z < 0 || x >= size || z >= size) continue; const r = Math.max(3, t.H * .26); box(qb, x - 1, gy, z - 1, x + 1, gy + t.H * .5, z + 1, L.B.bark); box(qb, x - r, gy + t.H * .4, z - r, x + r, gy + t.H, z + r, L.sleaf(t)); }
+        }
+      }
+      if (P.wallR) { const R = P.wallR, stp = big ? 16 : 6, n = Math.ceil(TAU * R / stp), h = stp / 2 + 1; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.round(s.x + Math.cos(a) * R), z = Math.round(s.z + Math.sin(a) * R); if (x < X0 - h || z < Z0 - h || x >= X0 + size + h || z >= Z0 + size + h) continue; const v = P.m[(z - P.oz) * P.S + x - P.ox]; if (v === SM.ROAD || v === SM.PATH || v === SM.LINE) continue; box(qb, x - h - X0, gy, z - h - Z0, x + h - X0, gy + 18, z + h - Z0, I.wallC); } }
+    }
+  },
+  lodVol(v, gy, X0, Z0, big, box, qb, I) {
+    const yb = gy + v.y0, yr = yb + v.h, x0 = v.x0 - X0, z0 = v.z0 - Z0, x1 = v.x1 + 1 - X0, z1 = v.z1 + 1 - Z0, fh = v.fh;
+    if (!big && v.band && v.gl) { const a = v.acc === 3 ? 1 : v.ws, b = v.acc === 3 ? fh - 3 : v.ws + v.wh; for (let y = 0; y < v.h; y += fh) { box(qb, x0, yb + y, z0, x1, yb + y + a, z1, v.wl); box(qb, x0, yb + y + a, z0, x1, yb + y + b, z1, I.lodGlass); box(qb, x0, yb + y + b, z0, x1, yb + Math.min(v.h, y + fh), z1, v.wl); } }
+    else box(qb, x0, yb, z0, x1, yr, z1, v.acc === 3 ? I.lodGlass : v.wl);
+    const rt = v.rt, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, o = v.o;
+    if (rt === 'gable' || rt === 'hip') {
+      const alongX = v.gx != null ? !!v.gx : lx >= lz, half = (rt === 'hip' ? Math.min(lx, lz) : alongX ? lz : lx) / 2 + o, rise = Math.min(v.cap, half * v.k), n = big ? 1 : rise > 30 ? 4 : 3, top = rise < half * v.k ? rise / v.k : half;
+      for (let i = 0; i < n; i++) { const ins = big ? top * .35 - o : top * i / n - o, ix = rt === 'hip' || !alongX ? ins : -o, iz = rt === 'hip' || alongX ? ins : -o; box(qb, x0 + ix, yr + rise * i / n - (i ? 0 : Math.min(2, o)), z0 + iz, x1 - ix, yr + (big ? rise * .6 : rise * (i + 1) / n), z1 - iz, v.rid); }
+    } else if (rt === 'dome') { const r = Math.min(lx, lz) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; box(qb, cx - r * .85, yr, cz - r * .85, cx + r * .85, yr + r * .55, cz + r * .85, v.rid); if (!big) box(qb, cx - r * .5, yr + r * .55, cz - r * .5, cx + r * .5, yr + r * .95, cz + r * .5, v.rid); }
+  },
+};
+// small palette helpers used by the architect
+const L_glass = (I, rnd) => rnd.pick(I.tints);
