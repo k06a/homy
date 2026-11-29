@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  96: {
+    ru: ['Маршрут домой на миникарте: яркая линия ведёт по дорогам от вас до калитки: по своей улице, переулкам, дороге в город и городским улицам. Под картой теперь расстояние по дороге',
+      'Вдали от дорог остаётся стрелка на дом, а как только рядом появится дорога, маршрут строится снова',
+      'Карту можно увеличить: кнопки − и + под ней или касание самой карты. Круг растёт быстрее, чем картинка в нём, поэтому с каждым шагом видно больше (радиус 42, 56 и 74 м); ещё два шага раздвигают обзор до 147 и 294 м, там видны улицы города и дорога к нему'],
+    en: ['A route home on the minimap: a bright line leads along the roads from you to your gate, over the home street, side streets, the road to town and the town streets. The distance under the map is now the distance by road',
+      'Away from any road the arrow to the house is all that is left; as soon as a road is near, the route comes back',
+      'The map can be enlarged with the − and + buttons under it or by a tap on the map. The circle grows faster than the picture inside it, so every step shows more (a radius of 42, 56 and 74 m); two more steps widen the view to 147 and 294 m, with the streets of the town and the road to it'],
+  },
   95: {
     ru: ['Посадка в транспорт и выход теперь без рывка: дверь открывается, вы залезаете внутрь с того места, где стояли, и дверь закрывается. Вид плавно переходит от ходьбы к вождению, а всё вокруг остаётся на своих местах',
       'У легковой, малолитражки, минивэна, пикапа и пожарной машины открываются двери: своя у каждого места',

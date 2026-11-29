@@ -292,7 +292,7 @@ const Walk = {
       case 'del': B.delSel(); break;
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
-      case 'mm': Minimap.zoom(); break;
+      case 'mm': case 'mm-': case 'mm+': Minimap.zoom(a === 'mm' ? 0 : a === 'mm+' ? 1 : -1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
