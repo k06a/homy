@@ -2,6 +2,24 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  73: {
+    ru: ['Дракона можно приручить: встретьте дикого дракона и коснитесь его. Он скажет, что теперь он ваш, и станет регулярно прилетать в гости: садится рядом с вами, ждёт и улетает по своим делам',
+      'На приручённом драконе можно летать верхом, как на коне или велосипеде: подойдите к нему сбоку и нажмите 🐉 Верхом. Джойстик ведёт и поворачивает, кнопки 🔼 и 🔽 набирают и сбрасывают высоту, на земле дракон идёт пешком',
+      'Если слезть в воздухе, вы полетите сами, а дракон останется рядом и сядет, когда вы приземлитесь. Он садится на траву, тротуар или крышу, но не на проезжую часть',
+      'Дракон запоминается вместе с миром: после перезагрузки он там же, где был, а если вы летели на нём, вы снова в седле'],
+    en: ['A dragon can be tamed: meet a wild dragon and touch it. It says it is yours now and comes to visit regularly: it lands next to you, waits and flies off on its own business',
+      'The tamed dragon can be ridden like a horse or a bicycle: walk up to its side and press 🐉 Mount. The joystick flies and turns it, the 🔼 and 🔽 buttons climb and descend, on the ground the dragon walks',
+      'Get off in the air and you fly on your own while the dragon stays near and lands when you do. It lands on grass, a sidewalk or a roof, never on the roadway',
+      'The dragon is saved with the world: after a reload it is where it was, and if you were flying it you are back in the saddle'],
+  },
+  72: {
+    ru: ['Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ', 'Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие', 'Слои видны и на скальных уступах водопадов'],
+    en: ['Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down', 'Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry', 'The layers show on the rock ledges of waterfalls too'],
+  },
+  71: {
+    ru: ['Миникарта со стрелкой к дому переехала в левый верхний угол: кнопка ☰ и подпись места теперь справа от неё, а на вертикальном экране карта стоит под ☰, подпись рядом с ней'],
+    en: ['The minimap with the home arrow moved to the top-left corner: the ☰ button and the place label now sit to the right of it, and on a portrait screen the map is under ☰ with the label next to it'],
+  },
   70: {
     ru: ['В городах и городках появились школы, детские сады, больницы, полиция, пожарные части, ратуши и библиотеки: у каждого здания свой облик, вывеска и часы работы', 'Внутри всё настоящее: классы с партами и доской, игровая с кроватками для тихого часа, регистратура, палаты и кабинеты врачей, дежурная часть с камерой, гараж пожарных с воротами и комнатой расчёта', 'Перед школой двор с флагом, перед садиком огороженная площадка с песочницей, качелями и горкой, перед больницей и полицией стоянка, перед пожарной частью выезд', 'Детские площадки появились и в парках; в деревнях встречаются маленькая школа и пожарный сарай', 'Учителя, врачи, полицейские и пожарные стоят на своих местах в рабочие часы; больница, полиция и пожарные работают круглосуточно'],
     en: ['Cities and towns got schools, kindergartens, hospitals, police stations, fire stations, town halls and libraries: every building has its own look, sign and opening hours', 'The insides are real: classrooms with desks and a blackboard, a play room with cots for the nap, a reception, wards and doctors\' rooms, a duty desk with a holding cell, a fire garage with gates and a crew room', 'A yard with a flag in front of the school, a fenced playground with a sandbox, a swing and a slide in front of the kindergarten, parking in front of the hospital and the police, a drive in front of the fire station', 'Parks got playgrounds too; villages sometimes have a small school and a fire shed', 'Teachers, doctors, police officers and firefighters are at their places during working hours; the hospital, the police and the fire brigade are open around the clock'],

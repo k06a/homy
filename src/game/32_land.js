@@ -36,6 +36,8 @@ class Land {
       // water by depth (0 — the very edge … 3 — deep): lakes and the sea; the shader draws lapping edges and surf on them
       lake: ['#6cc6e0', '#52b6dc', '#3fa9d8', '#3293c6'].map(c => b(MAT.water, c)), sea: ['#74d0dc', '#55bcd8', '#3ea6d2', '#2f8cc0'].map(c => b(MAT.water, c)),
     };
+    // layers of a rock face (added after everything else: the order of the palette is part of the saves)
+    { const B = this.B, d = b(MAT.stone, '#6c6862'), w = b(MAT.stone, '#9b9080'), l = b(MAT.stone, '#a6a29a'); B.strata = [B.rock, B.rock, w, B.stone, B.rock, d, B.rock, l, B.stone, B.rock, w, d]; }
     for (let i = 0; i < 4; i++) { this.wave[this.B.lake[i]] = 8 + i; this.wave[this.B.sea[i]] = 12 + i; }
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
@@ -290,6 +292,10 @@ class Land {
       for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
         const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], _wl[q]), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
         const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : _pl[q] ? B.water : this.wid(_se[q], wl - h), ice = bi === 1 && !_pl[q] ? wl - 1 : -1;
+        if (_rk[q]) {   // rock shows its layers: bands a few cells thick that dip and rise along the face
+          const x = X0 + i, z = Z0 + k, off = 64 + Math.floor(vnoise(x / 37, z / 37, this.seed + 91) * 14 + hash2(x, z, 9) * 1.3), S = B.strata;
+          for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
+        } else
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
       }
     }

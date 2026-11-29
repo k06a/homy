@@ -298,6 +298,7 @@ const Fauna = {
       else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(nm + tr(' — кыш!', ' — shoo!')); }
       return;
     }
+    if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs
     Sfx.animal(c.it.id); c.go = false; c.wait = 1.5; c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
   },
