@@ -5,7 +5,7 @@
 // (the compositor does it), the bitmap itself is re-uploaded a few times a second.
 const MM_S = 128, MM_R = 52, MM_ZOOMS = [2, 4, 8];   // bitmap size, visible radius (texels), cells per texel for each zoom
 const Minimap = {
-  on: store.get('mm', 1), zi: clamp(store.get('mmz', 1) | 0, 0, MM_ZOOMS.length - 1), sc: 4,
+  zi: clamp(store.get('mmz', 1) | 0, 0, MM_ZOOMS.length - 1), sc: 4,
   root: null, cv: null, ctx: null, img: null, out: null, arrow: null, mark: null, dist: null,
   rgb: new Uint32Array(MM_S * MM_S), hgt: new Int16Array(MM_S * MM_S), src: new Uint8Array(MM_S * MM_S),   // colour, top height, source (0 empty, 1 landscape function, 2 real blocks)
   order: null, nv: 0, fp: 0, rp: 0, ox: 0, oz: 0, w: null, dirty: false, drawT: 0, px: 0, hex: new Map(),
@@ -28,7 +28,6 @@ const Minimap = {
   },
   // tap on the map: the next zoom level
   zoom() { this.zi = (this.zi + 1) % MM_ZOOMS.length; store.set('mmz', this.zi); this.w = null; toast(`🗺️ ${Math.round(MM_R * MM_ZOOMS[this.zi] / 5)}${tr(' м', ' m')}`, 900); },
-  toggle() { this.on = this.on ? 0 : 1; store.set('mm', this.on); if (this.root) this.root.classList.toggle('hidden', !this.on); this.w = null; },
   // the bitmap follows the player in steps of 8 texels: the kept part is moved, the exposed strips are sampled again
   shift(nox, noz) {
     const S = MM_S, dx = nox - this.ox, dz = noz - this.oz, src = this.src; this.ox = nox; this.oz = noz; this.fp = 0; this.dirty = true;
@@ -84,7 +83,7 @@ const Minimap = {
   },
   // every frame while walking
   tick(w, p) {
-    if (!this.on || !w.inf || Walk.hud.classList.contains('clean')) return;
+    if (!w.inf || Walk.hud.classList.contains('clean')) return;
     if (!this.root) this.build();
     if (w !== this.w) this.reset(w, p);
     const S = MM_S, sc = this.sc, n = S * S, t = now();
@@ -113,3 +112,4 @@ const Minimap = {
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };
+store.del('mm');   // the on/off switch is gone (v77): a stored "off" must not linger
