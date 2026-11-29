@@ -268,6 +268,16 @@ function furnishWorld(w, P) {
     for (let i = 0; i < 2; i++) g('lounger', p.x0 + 3 + i * 6, p.z1 + 5, 0);
     g('parasol', p.x0 + 16, p.z1 + 5, 0); g('pool_ladder', p.x1 - 3, p.z0 - 1, 0); g('pool_float', p.x0 + 12, p.z0 + 8, 0, GY - 1); g('rubber_duck', p.x1 - 8, p.z1 - 6, 0, GY - 1);
   }
+  // outbuildings: a few things inside
+  for (const o of m.outs || []) {
+    const y = GY + 1, mx = (o.x0 + o.x1) >> 1, mz = (o.z0 + o.z1) >> 1;
+    if (o.k === 'shed') { g('sofa2', o.x0 + 3, o.z1 - 6, 2, y); g('rug_round', mx - 3, mz - 3, 0, y); g('floor_lamp', o.x1 - 4, o.z1 - 4, 0, y); g('side_table', o.x1 - 6, o.z0 + 3, 0, y); g('plant', o.x0 + 2, o.z0 + 2, 0, y); }
+    else if (o.k === 'hut') { g('chair', o.x1 - 5, o.z1 - 5, 2, y); g('side_table', o.x0 + 2, o.z1 - 5, 0, y); g('bench', o.x0 + 9, o.z0 - 2, 0, y); }
+    else if (o.k === 'bath') { g('bench', o.x0 + 2, o.z1 - 4, 2, y); g('towel_rail', o.x1 - 6, o.z0 + 2, 0, y); g('laundry_basket', o.x1 - 4, o.z1 - 8, 0, y); }
+    else if (o.k === 'gazebo') { const tb = g('garden_table', mx - 3, mz - 2, 0, y); if (tb) { const d = instDims(tb.it, 0), ch = L('garden_chair'); if (ch) { g('garden_chair', tb.x - ch.model.cd, tb.z + 1, 3, y); g('garden_chair', tb.x + d[0], tb.z + 1, 1, y); } } }
+    else if (o.k === 'green') { g('wheelbarrow', mx - 2, o.z1 - 7, 0, y); g('herb_pot', mx, o.z0 + 6, 0, y); }
+  }
+  if (m.pond) g('bench', m.pond.x0 - 1, m.pond.z0 - 6, 0);
   if (m.terrace) {
     const t = m.terrace, y = GY + 1;
     g('bench', t.x0 + 3, t.z0 + 1, 0, y);
