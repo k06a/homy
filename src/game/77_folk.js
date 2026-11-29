@@ -223,7 +223,8 @@ const Folk = {
   day(P, ag, D) {
     if (ag.day && ag.day.D === D) return ag.day;
     const wd = ((D % 7) + 7) % 7, we = wd > 4, hh = ag.hh, home = hh.pl, W = [], kid = ag.role === 'k';
-    const bk = ag.bike && !we && this.R(ag.seed, 90, D)() < .6, sp = ag.sp * (bk ? 2.1 : 1), tt = (a, b, v) => a === b ? 0 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / (v || sp) + .04;
+    const js = ag.job.sh, far = js && Math.hypot(js.x - home.x, js.z - home.z) > 190 && this.works(ag, wd);   // a long way to work or school: by bicycle, whoever it is
+    const bk = far || ag.bike && !we && this.R(ag.seed, 90, D)() < .6, sp = ag.sp * (bk ? 2.1 : 1), tt = (a, b, v) => a === b ? 0 : Math.hypot(a.x - b.x, a.z - b.z) * 1.4 / (v || sp) + .04;
     if (this.works(ag, wd)) this.work(P, ag, D, wd, W, tt);
     const tot = kid && ag.age < 8;   // a small kid does not walk the town alone: the family walk, and playing by the house
     if (!tot) for (const f of ag.fr) { const m = this.meet(P, ag, f, D, wd); if (m && !(f.role === 'k' && f.age < 8)) W.push(m); }
