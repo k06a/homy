@@ -17,7 +17,7 @@ const Picker = {
         else if (a === 'cut' && c && c.plan) { c.cut = (c.cut + 1) % (c.plan.F + 1); c.auto = false; this.labels(c); }
         else if (a === 'pick' && c && c.world) Game.enter(c);
       });
-      $$('.view', this.root).forEach(v => this.bind(v));
+      $$('.view', this.root).forEach(v => this.bind(v, () => this.cards[+v.dataset.i]));
     }
     this.root.classList.remove('hidden');
     this.regen();
@@ -27,8 +27,8 @@ const Picker = {
     this.cards = []; this.queue = [];
     if (this.root) this.root.classList.add('hidden');
   },
-  bind(v) {
-    const card = () => this.cards[+v.dataset.i], ptrs = new Map();
+  bind(v, card) {
+    const ptrs = new Map();
     v.addEventListener('pointerdown', e => { const c = card(); if (!c) return; v.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); c.auto = false; });
     v.addEventListener('pointermove', e => {
       const c = card(), p = ptrs.get(e.pointerId); if (!c || !p) return;
@@ -68,33 +68,36 @@ const Picker = {
       c.lbl.push({ s, x: m.ox + (r.x0 + r.x1) / 2 + .5, y: GY + f * FH + 2, z: m.oz + (r.z0 + r.z1) / 2 + .5 });
     }
   },
+  // отрисовка одной 3D-модели дома в прямоугольнике её элемента (c.view); budget — мс на достройку мешей/света
+  drawCard(c, dt, budget) {
+    const v = c.view.getBoundingClientRect(); if (v.width < 4 || v.height < 4) return budget;
+    const asp = Render.view(v.left, v.top, v.width, v.height);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    const w = c.world, cam = c.cam;
+    if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
+    if (budget > 0 && !w.remesh(budget)) budget = 0;
+    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
+    if (budget > 0) w.lightTick(4);
+    if (c.auto) c.yaw += dt * .22;
+    cam.fov = .6;
+    const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
+    const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
+    cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
+    cam.update(asp); Render.sky(cam);
+    Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
+    w.drawOpaque();
+    for (const inst of w.insts) if (inst) drawInst(inst, 0);
+    gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+    Render.blend(true); w.drawTransp();
+    for (const inst of w.insts) if (inst) drawInst(inst, 1);
+    Render.blend(false);
+    for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
+    return budget;
+  },
   draw(t, dt) {
     if (this.queue.length) this.buildNext();
     Anim.tick(t);
     let budget = 10;
-    for (const c of this.cards) {
-      const v = c.view.getBoundingClientRect(); if (v.width < 4) continue;
-      const asp = Render.view(v.left, v.top, v.width, v.height);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      const w = c.world, cam = c.cam;
-      if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); continue; }
-      if (budget > 0 && !w.remesh(budget)) budget = 0;
-      if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
-      if (budget > 0) w.lightTick(4);
-      if (c.auto) c.yaw += dt * .22;
-      cam.fov = .6;
-      const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom, cp = Math.cos(c.pitch);
-      const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
-      cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
-      cam.update(asp); Render.sky(cam);
-      Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
-      w.drawOpaque();
-      for (const inst of w.insts) if (inst) drawInst(inst, 0);
-      gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
-      Render.blend(true); w.drawTransp();
-      for (const inst of w.insts) if (inst) drawInst(inst, 1);
-      Render.blend(false);
-      for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
-    }
+    for (const c of this.cards) budget = this.drawCard(c, dt, budget);
   },
 };

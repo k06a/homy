@@ -21,7 +21,7 @@ const UIStart = {
   root: null,
   show() {
     if (!this.root) {
-      this.root = el(`<div id="start"><div class="card px">
+      this.root = el(`<div id="start"><div class="pvw"><div class="pvhint">👆 крути · 🤏 зумь — примерно такой дом получится</div></div><div class="card px">
         <h1>🏡 Home Sweet Home</h1>
         <div class="sub">Собери параметры — сгенерируем несколько домов на выбор 👇</div>
         <div class="opts"></div>
@@ -33,12 +33,25 @@ const UIStart = {
       $('#ui').appendChild(this.root);
       this.root.addEventListener('click', e => this.click(e));
       Lib.onChange(() => this.lib());
+      // живое превью: дом по текущим настройкам, можно крутить и зумить
+      const v = $('.pvw', this.root);
+      this.demo = { seed: (Math.random() * 1e9) | 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, lbl: [] };
+      Picker.bind(v, () => this.demo);
     }
+    this.regenT = now();
     this.root.classList.remove('hidden');
     this.render(); this.lib();
     $('[data-act=cont]', this.root).classList.toggle('hidden', !(typeof Save !== 'undefined' && Save.has()));
   },
-  hide() { if (this.root) this.root.classList.add('hidden'); },
+  hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } },
+  draw(t, dt) {
+    const d = this.demo; if (!d) return;
+    if (this.regenT && now() >= this.regenT) {
+      this.regenT = 0; if (d.world) d.world.free();
+      d.plan = genPlan(P, d.seed, 1); d.world = buildHouse(d.plan, P); d.world.markAll();
+    }
+    Anim.tick(t); Picker.drawCard(d, dt, 10);
+  },
   render() {
     $('.opts', this.root).innerHTML = OPTS.map(o => {
       let ctl = '';
@@ -54,7 +67,7 @@ const UIStart = {
       const o = OPTS.find(o => o.k === k);
       if (o.t === 'num') P[k] = clamp(P[k] + +b.dataset.d, o.min, o.max);
       else { const v = b.dataset.v; P[k] = isNaN(+v) ? v : +v; }
-      store.set('params', P); this.render(); return;
+      store.set('params', P); this.render(); this.regenT = now() + 350; return;
     }
     if (b.dataset.act === 'gen') Game.generate();
     if (b.dataset.act === 'cont') Game.resume();

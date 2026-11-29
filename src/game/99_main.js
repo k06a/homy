@@ -12,7 +12,8 @@ const Game = {
     Picker.close(card); Walk.enter(card.world);
   },
   draw(t, dt) {
-    if (this.state === 'pick') Picker.draw(t, dt);
+    if (this.state === 'start') UIStart.draw(t, dt);
+    else if (this.state === 'pick') Picker.draw(t, dt);
     else if (this.state === 'walk' && typeof Walk !== 'undefined') Walk.draw(t, dt);
   },
 };
