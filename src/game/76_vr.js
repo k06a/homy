@@ -77,6 +77,9 @@ const VR = {
   // Cardboard v2 viewer: lens to screen 39 mm, lenses 64 mm apart, distortion r' = r(1 + k1 r² + k2 r⁴); a CSS pixel is about 1/160 inch
   LENS: { d: 39, ipd: 64, k1: .34, k2: .55, mm: 25.4 / 160 },
   IPD: .064 * 5,     // between the eyes, in cells (a cell is 20 cm)
+  // a headset: the player's size (1 — an adult, .5 — a child, 2 — a giant): eye height and the distance between the eyes grow together
+  scale: clamp(+store.get('vrs', 1) || 1, .5, 2), hands: { left: null, right: null }, z0: 0, s0: 1, floor: false, hy: 0, yCal: null, yoff: 0,
+  boxes: [], ctl: { left: null, right: null }, fl: null, hp: null, jp: { left: null, right: null }, selSeen: false, M4a: new Float32Array(16), M4b: { vp: new Float32Array(16) },
 
   init() {
     if (window.DeviceOrientationEvent && navigator.maxTouchPoints > 0) this.kind = 'gyro';
@@ -107,6 +110,7 @@ const VR = {
   set(mode) {
     const was = this.mode; this.mode = mode; this.two = mode === 'xr' || mode === 'stereo';
     this.cal = false; this.pit0 = 0; this.held = false; this.snap = 0; this.padT = now();
+    this.hands.left = this.hands.right = null; this.z0 = 0;
     document.body.classList.toggle('vr', this.two);
     if (this.ov) this.ov.classList.toggle('hidden', mode !== 'stereo');
     Render.tgt = null; Render.present = null;
@@ -155,7 +159,7 @@ const VR = {
   // --- WebXR ---
   async startXR() {
     try {
-      const s = await navigator.xr.requestSession('immersive-vr');
+      const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'hand-tracking'] });
       this.session = s;
       s.addEventListener('end', () => {
         this.session = null; this.xf = null; this.views = null; this.have = false; this.set(''); this.report();
@@ -166,14 +170,18 @@ const VR = {
       this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.farR() * 1.15 + 400) : 1200;
       // the default layer (with depth and antialiasing) is the path every headset is tested with; near and far go in metres
       this.layer = new XRWebGLLayer(s, gl);
-      s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5, depthFar: this.far / 5 });
-      this.dbg = { t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: '', size: '', vp: '', aa: this.layer.antialias, src: '' };
-      this.space = await s.requestReferenceSpace('local');
-      // a controller with a stick: the trigger acts; bare hands or a screen tap: tap — act, hold — walk
-      const stick = e => e.inputSource && e.inputSource.gamepad && e.inputSource.gamepad.axes.length >= 4;
-      s.addEventListener('selectstart', e => { if (stick(e)) this.tap(); else this.press(true); });
-      s.addEventListener('selectend', e => { if (!stick(e)) this.press(false); });
-      s.addEventListener('squeezestart', () => { Walk.jumpQ = true; });
+      s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5 / this.scale, depthFar: this.far / 5 / this.scale });
+      this.dbg = { t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: '', size: '', vp: '', aa: this.layer.antialias, src: '', grabs: 0, hin: '' };
+      // the floor as the origin gives the player's real height; without it the head starts at the origin
+      this.floor = true; this.yCal = null; this.hands.left = this.hands.right = null; this.z0 = 0;
+      try { this.space = await s.requestReferenceSpace('local-floor'); } catch (e) { this.floor = false; this.space = await s.requestReferenceSpace('local'); }
+      // a controller with a stick: its buttons are read every frame, see pads. Bare hands (pinches): the left hand walks, the right one turns, see handsTick.
+      // A source without a hand (a tap on a phone screen): tap — act, hold — walk
+      const stick = e => this.isCtl(e.inputSource);
+      const hand = e => { const h = e.inputSource && e.inputSource.handedness; return h === 'left' || h === 'right' ? h : ''; };
+      this.selSeen = false; this.boxes.length = 0; this.jp.left = this.jp.right = null;
+      s.addEventListener('selectstart', e => { if (stick(e)) return; if (hand(e)) { this.selSeen = true; this.grab(hand(e), e.inputSource, e.frame); } else this.press(true); });
+      s.addEventListener('selectend', e => { if (stick(e)) return; if (hand(e)) this.drop(hand(e)); else this.press(false); });
       this.have = false; this.set('xr');
       Render.present = rt => this.toLayer(rt); this.size();
     } catch (e) {
@@ -198,7 +206,9 @@ const VR = {
     this.views = null; const xf = this.xf; if (!xf || !this.space) return;
     this.size();
     const pose = xf.getViewerPose(this.space), D = this.dbg; if (!pose) { if (D) D.noPose++; return; }
-    const m = pose.transform.matrix, H = this.H;
+    const m = pose.transform.matrix, H = this.H, hy = this.hy = m[13]; this.hp = [m[12], m[13], m[14]];
+    // eye height: standing — the real one above the floor; seated (or no floor known) — lifted to a standing adult's 1.6 m
+    if (this.yCal == null || Math.abs(hy - this.yCal) > .5) { this.yCal = hy; this.yoff = !this.floor ? 1.6 : hy < 1.35 ? 1.6 - hy : 0; }
     H[0] = m[0]; H[1] = m[1]; H[2] = m[2]; H[3] = m[4]; H[4] = m[5]; H[5] = m[6]; H[6] = m[8]; H[7] = m[9]; H[8] = m[10];
     this.views = pose.views; this.have = true;
   },
@@ -210,6 +220,7 @@ const VR = {
     if (this.mode === 'xr') this.xrPose();
     const t = now(), dt = Math.min(.05, (t - this.padT) / 1000); this.padT = t;
     this.pads(p, dt);
+    if (this.mode === 'xr') { this.joints(); this.handsTick(p, dt); }
     if (this.two) {   // a finger (or a pinch) held down walks where the eyes look; while flying, looking up or down climbs or sinks
       const go = this.held && t - this.pt > 300, k = Walk.keys;
       if (go) { Walk.joy[0] = 0; Walk.joy[1] = -1; k.hold_up = p.fly && p.pitch > .45; k.hold_down = p.fly && p.pitch < -.45; this.going = true; }
@@ -224,24 +235,29 @@ const VR = {
     }
     p.yaw = this.ly = hy + this.yaw0; p.pitch = this.lp = clamp(hp + this.pit0, -1.5, 1.5);
   },
-  // controllers: XR ones (left stick walks, right stick turns in steps) and ordinary gamepads paired with a phone or a tablet
+  // a held controller (a stick and buttons), as opposed to a tracked bare hand
+  isCtl(s) { return !!(s && s.gamepad && s.gamepad.axes.length >= 4 && !s.hand); },
+  // controllers: XR ones and ordinary gamepads paired with a phone or a tablet. XR controllers carry the full set of actions:
+  //   left:  stick — walk (or drive); trigger — the suggested action (get in / out, otherwise jump); grip — pickaxe size; X — undo; Y — day / night
+  //   right: stick — turn in steps, up / down while flying; trigger — act where the controller points; grip — next tool; A — jump; B — fly
+  //   both grips held — move the hands apart / together to scale the world
   pads(p, dt) {
     let mx = 0, mz = 0, tx = 0, ty = 0, btn = 0, xr = false;
     const dz = v => Math.abs(v) < .18 ? 0 : v;
     if (this.session) {
       for (const s of this.session.inputSources) {
-        const g = s.gamepad; if (!g || g.axes.length < 4) continue;
+        if (!this.isCtl(s)) continue;
+        const g = s.gamepad, L = s.handedness === 'left', o = L ? 0 : 8, B = i => g.buttons[i] && g.buttons[i].pressed;
         xr = true;
-        if (s.handedness === 'left') { mx += dz(g.axes[2]); mz += dz(g.axes[3]); } else { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
-        if (g.buttons[4] && g.buttons[4].pressed) btn |= 1;   // A / X — fly
-        if (g.buttons[5] && g.buttons[5].pressed) btn |= 2;   // B / Y — jump
+        if (L) { mx += dz(g.axes[2]); mz += dz(g.axes[3]); } else { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
+        if (B(0)) btn |= 1 << o; if (B(1)) btn |= 2 << o; if (B(4)) btn |= 4 << o; if (B(5)) btn |= 8 << o;
       }
     } else if (navigator.getGamepads) {
       for (const g of navigator.getGamepads()) {
         if (!g || !g.connected || g.axes.length < 2) continue;
         mx += dz(g.axes[0]); mz += dz(g.axes[1]); if (g.axes.length >= 4) { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
         const B = i => g.buttons[i] && g.buttons[i].pressed;
-        if (B(3)) btn |= 1; if (B(0)) btn |= 2; if (B(7) || B(5)) btn |= 4;
+        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16;
       }
     }
     if (mx || mz) { const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } Walk.joy[0] = mx; Walk.joy[1] = mz; this.padJoy = true; }
@@ -251,11 +267,214 @@ const VR = {
     } else if (tx) p.yaw -= tx * dt * 2.2;
     const k = Walk.keys;
     if (p.fly && Math.abs(ty) > .5) { k.hold_up = ty < 0; k.hold_down = ty > 0; this.padV = true; } else if (this.padV) { this.padV = false; k.hold_up = k.hold_down = false; }
-    const hit = btn & ~this.btn0; this.btn0 = btn;
-    if (hit & 1) Walk.act('fly'); if (hit & 2) Walk.jumpQ = true; if (hit & 4) this.tap();
+    const hit = btn & ~this.btn0, rel = this.btn0 & ~btn; this.btn0 = btn;
+    if (Game.state !== 'walk') return;
+    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap();
+    if (!xr && !rel) return;
+    const B = Build, C = this.ctl;
+    if (hit & 1) this.ctx();
+    if (hit & 4) { B.undoLast(); this.flash('↩️'); }
+    if (hit & 8) { Walk.night = !Walk.night; Walk.syncButtons(); this.flash(Walk.night ? '🌙' : '🌞'); }
+    if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
+    if (hit & (4 << 8)) Walk.jumpQ = true;
+    if (hit & (8 << 8)) { Walk.act('fly'); this.flash(p.fly ? '🪽' : '🚶'); }
+    // grips: both held scale the world (see handsTick); a short press of one changes the tool or the pickaxe size
+    for (const [hd, m] of [['left', 2], ['right', 2 << 8]]) {
+      if (hit & m) { this.grab(hd, null, null); this.hands[hd].ctl = true; }
+      if (rel & m) { const h = this.hands[hd]; if (!h || !h.ctl) continue; this.hands[hd] = null; if (h.zoomed || now() - h.t > 600) continue;
+        if (hd === 'right') { const o = ['look', 'add', 'del', 'paint'], n = o[(o.indexOf(B.mode) + 1) % 4]; Walk.setMode(n); this.flash({ look: '👆', add: '🧱', del: '⛏️', paint: '🎨' }[n]); }
+        else { B.setDig(B.dig % 8 + 1); this.flash('⛏️', B.dig); } }
+    }
   },
-  // a tap acts on what is in the middle of the view; two quick taps toggle flying
-  tap() { if (Game.state === 'walk') Build.tap(Walk.pick(innerWidth / 2, innerHeight / 2, true)); },
+  // the one suggested action of the moment: get into / out of a vehicle that is within reach, otherwise jump
+  ctxEmo() {
+    if (typeof Drive === 'undefined') return '';
+    if (Walk.ride) return '🚪';
+    const n = Drive.near; if (!n) return '';
+    return TOWN_EMO[n.inst ? n.inst.id : n.u.id] || '🚗';
+  },
+  ctx() { if (Game.state !== 'walk') return; if (this.ctxEmo()) Drive.toggle(); else Walk.jumpQ = true; },
+  // a sign floating in front of the player for a moment (nothing of the page's own interface is visible inside a headset)
+  flash(e, n) { this.fl = { e, n: n || 0, t: now() }; },
+  // --- bare hands in a headset (Vision Pro, Quest without controllers): a pinch is a "select" that lasts while the fingers stay together ---
+  //   left hand:  pinch and drag — a joystick in the air (walk and strafe, or drive)
+  //   right hand: pinch and drag sideways — turn, up / down — climb / sink while flying
+  //   either hand: two quick pinches — the one suggested action (get in / out when a vehicle is within reach, otherwise jump)
+  //   both hands: pinch and move them apart / together — the world grows / shrinks (the player becomes a child … a giant)
+  // Bare hands hold no tools: building and digging in VR need controllers (see pads)
+  grab(hd, src, frame) {
+    const h = this.hands[hd] = { src, t: now(), o: null, p: null, moved: 0, ray: null, zoomed: false }, D = this.dbg;
+    try { const po = frame && src && src.targetRaySpace && frame.getPose(src.targetRaySpace, this.space); if (po) { const m = po.transform.matrix; h.ray = [-m[8], -m[9], -m[10]]; } } catch (e) {}
+    if (D) { D.grabs++; D.hin = src ? src.targetRayMode + '/' + (src.gripSpace ? 'grip' : 'ray') : 'joints'; }
+  },
+  drop(hd) {
+    const h = this.hands[hd], t = now(), k = Walk.keys; if (!h) return; this.hands[hd] = null;
+    if (hd === 'left') Walk.joy[0] = Walk.joy[1] = 0; else k.hold_up = k.hold_down = false;
+    if (t - h.t > 350 || h.moved > .025 || h.zoomed || Game.state !== 'walk') return;
+    if (t - this.tapT < 500) { this.tapT = 0; this.ctx(); } else this.tapT = t;
+  },
+  // --- pixel hands: tracked finger joints become little boxes in the player's own colours ---
+  // (needs the "hand-tracking" permission; without it the headset just keeps showing the real hands)
+  joints() {
+    const B = this.boxes, xf = this.xf, D = this.dbg; B.length = 0; let nj = 0;
+    this.ctl.left = this.ctl.right = null;
+    if (!xf || !this.session) return;
+    const rc = Math.cos(this.yaw0), rs = Math.sin(this.yaw0), M = 5 * this.scale, e = Walk.cam.eye;
+    for (const src of this.session.inputSources) {   // a held controller: a mitten with a sleeve, and a ray of the tool's colour
+      const hd = src.handedness; if (!this.isCtl(src) || (hd !== 'left' && hd !== 'right')) continue;
+      try {
+        const gp = src.gripSpace && xf.getPose(src.gripSpace, this.space), rp = xf.getPose(src.targetRaySpace, this.space);
+        const ax = (m, o) => [m[o], m[o + 1], m[o + 2]];
+        if (gp) { const m = gp.transform.matrix, x = ax(m, 0), y = ax(m, 4), z = ax(m, 8), c = ax(m, 12);
+          B.push({ c: [c[0] - z[0] * .01, c[1] - z[1] * .01, c[2] - z[2] * .01], x, y, z, s: [.075, .034, .11], sh: .95 });
+          B.push({ c: [c[0] + z[0] * .075, c[1] + z[1] * .075, c[2] + z[2] * .075], x, y, z, s: [.068, .05, .07], sh: 1, cuff: 1 }); }
+        if (rp) { const m = rp.transform.matrix, x = ax(m, 0), y = ax(m, 4), z = ax(m, 8), c = ax(m, 12), d = [-z[0], -z[1], -z[2]];
+          // the ray in world cells, for acting where the controller points
+          this.ctl[hd] = { d: [d[0] * rc + d[2] * rs, d[1], -d[0] * rs + d[2] * rc], o: [e[0] + (c[0] * rc + c[2] * rs) * M, e[1] - EYE + (c[1] + this.yoff) * M, e[2] + (-c[0] * rs + c[2] * rc) * M] };
+          const col = { add: [.35, .9, .4], del: [1, .4, .3], paint: [.4, .65, 1] }[Build.mode];
+          if (hd === 'right' && col) B.push({ c: [c[0] + d[0] * .45, c[1] + d[1] * .45, c[2] + d[2] * .45], x, y, z, s: [.004, .004, .8], sh: 1, col }); }
+      } catch (e2) {}
+    }
+    if (!xf.getJointPose) return;
+    const F = [['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip']];
+    for (const f of ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) F.push([f + '-phalanx-proximal', f + '-phalanx-intermediate', f + '-phalanx-distal', f + '-tip']);
+    for (const src of this.session.inputSources) {
+      const hand = src.hand, hd = src.handedness; if (!hand || this.isCtl(src) || (hd !== 'left' && hd !== 'right')) continue;
+      const J = {}, get = n => { if (n in J) return J[n]; let r = null; try { const sp = hand.get(n), po = sp && xf.getJointPose(sp, this.space); if (po) { r = { m: po.transform.matrix, r: po.radius || .008 }; nj++; } } catch (e) {} return J[n] = r; };
+      const P = j => [j.m[12], j.m[13], j.m[14]];
+      const wr = get('wrist'); if (!wr) { if (!this.selSeen && this.hands[hd] && !this.hands[hd].src && !this.hands[hd].ctl) this.drop(hd); this.jp[hd] = null; continue; }
+      // a bone: a box from joint a to joint b, turned like joint b
+      const bone = (a, b, k, sh) => {
+        const pa = P(a), pb = P(b), d = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]], l = Math.hypot(d[0], d[1], d[2]); if (l < 1e-4) return;
+        const m = b.m, w = Math.max(.012, b.r * 2.1) * k, z = [d[0] / l, d[1] / l, d[2] / l];
+        let x = [m[0], m[1], m[2]]; const xz = x[0] * z[0] + x[1] * z[1] + x[2] * z[2]; x = [x[0] - z[0] * xz, x[1] - z[1] * xz, x[2] - z[2] * xz];   // square the box up along the bone
+        const xl = Math.hypot(x[0], x[1], x[2]); if (xl < .05) return; x = [x[0] / xl, x[1] / xl, x[2] / xl];
+        const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+        B.push({ c: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2], x, y, z, s: [w, w * .85, l + w * .25], sh });
+      };
+      for (let fi = 0; fi < F.length; fi++) for (let i = 0; i < 3; i++) { const a = get(F[fi][i]), b = get(F[fi][i + 1]); if (a && b) bone(a, b, 1, i === 2 ? 1.06 : 1 - i * .04); }
+      // the palm: from the wrist to the knuckles, as wide as the knuckle row; and a cuff of the sleeve behind the wrist
+      const ip = get('index-finger-phalanx-proximal'), pp = get('pinky-finger-phalanx-proximal'), mp = get('middle-finger-phalanx-proximal');
+      if (ip && pp && mp) {
+        const a = P(wr), b = P(mp), i = P(ip), q = P(pp), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, z = [d[0] / l, d[1] / l, d[2] / l];
+        let x = [i[0] - q[0], i[1] - q[1], i[2] - q[2]]; const xz = x[0] * z[0] + x[1] * z[1] + x[2] * z[2]; x = [x[0] - z[0] * xz, x[1] - z[1] * xz, x[2] - z[2] * xz];
+        const wl = Math.hypot(x[0], x[1], x[2]) || 1; x = [x[0] / wl, x[1] / wl, x[2] / wl];
+        const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], w = wl + .022;
+        const mid = [(i[0] + q[0]) / 2, (i[1] + q[1]) / 2, (i[2] + q[2]) / 2], ox = (mid[0] - b[0]) * x[0] + (mid[1] - b[1]) * x[1] + (mid[2] - b[2]) * x[2];
+        B.push({ c: [(a[0] + b[0]) / 2 + x[0] * ox, (a[1] + b[1]) / 2 + x[1] * ox, (a[2] + b[2]) / 2 + x[2] * ox], x, y, z, s: [w, .028, l + .01], sh: .93 });
+        B.push({ c: [a[0] - z[0] * .045, a[1] - z[1] * .045, a[2] - z[2] * .045], x, y, z, s: [w * .82, .05, .09], sh: 1, cuff: 1 });
+      }
+      // a pinch read from the joints, for headsets that send no "select" for bare hands
+      const tt = get('thumb-tip'), it = get('index-finger-tip');
+      if (tt && it) {
+        const a = P(tt), b = P(it), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), h = this.hands[hd];
+        this.jp[hd] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+        if (!this.selSeen) { if (!h && d < .016) this.grab(hd, null, null); else if (h && !h.src && d > .032) this.drop(hd); }
+        else if (h && !h.src && !h.ctl) this.hands[hd] = null;
+      }
+    }
+    if (D && nj > (D.joints || 0)) D.joints = nj;
+  },
+  // the colours of the player's own character (third person view): skin and sleeve
+  handCols() {
+    if (this.hc && this.hcMe === (Walk.me || null)) return this.hc;
+    let skin = '#f2c9a0', top = '#3a5fa8';
+    try {
+      const me = this.hcMe = Walk.me || null, sl = me && me.inst && me.inst.slots, sd = store.get('me', 0);
+      if (sl && sl[0] && sl[2]) { skin = sl[0][0]; top = sl[2][0]; }
+      else if (sd) { const R = RNG(sd >>> 0); R.chance(.5); skin = R.pick(TOWN_COL.skin); }
+    } catch (e) {}
+    const f = h => hex2rgb(h).map(v => v / 255);
+    return this.hc = [f(skin), f(top)];
+  },
+  drawHands(cam, e) {
+    const B = this.boxes; if (!B.length) return;
+    const c = Math.cos(this.yaw0), s = Math.sin(this.yaw0), M = 5 * this.scale, m = this.M4a, fc = this.M4b, col = this.handCols(), u = PFLAT.u, dy = .35 + .65 * Render.day;
+    const rot = (v, k, o) => { m[o] = (v[0] * c + v[2] * s) * k; m[o + 1] = v[1] * k; m[o + 2] = (-v[0] * s + v[2] * c) * k; m[o + 3] = 0; };
+    gl.useProgram(PFLAT.p); gl.disable(gl.CULL_FACE); gl.bindVertexArray(Cube.tris); gl.uniform3f(u.uOff, 0, 0, 0); gl.uniform3f(u.uSize, 1, 1, 1);
+    for (const b of B) {
+      const sx = b.s[0] * M, sy = b.s[1] * M, sz = b.s[2] * M;
+      rot(b.x, sx, 0); rot(b.y, sy, 4); rot(b.z, sz, 8);
+      // the unit cube runs 0..1: move its centre to the bone's centre
+      const wx = e[0] + (b.c[0] * c + b.c[2] * s) * M, wy = e[1] - EYE + (b.c[1] + this.yoff) * M, wz = e[2] + (-b.c[0] * s + b.c[2] * c) * M;
+      m[12] = wx - (m[0] + m[4] + m[8]) / 2; m[13] = wy - (m[1] + m[5] + m[9]) / 2; m[14] = wz - (m[2] + m[6] + m[10]) / 2; m[15] = 1;
+      M4.mul(fc.vp, cam.vp, m);
+      const k = b.col || col[b.cuff ? 1 : 0], sh = b.sh * (b.col ? 1 : dy) * (.86 + .14 * Math.abs(b.y[1]));   // boxes facing up or down catch a little more light
+      gl.uniformMatrix4fv(u.uVP, false, fc.vp); gl.uniform4f(u.uColor, k[0] * sh, k[1] * sh, k[2] * sh, 1);
+      gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.enable(gl.CULL_FACE);
+  },
+  // the sign: the suggested action of two quick pinches (a vehicle within reach, the door when seated) or the latest change (tool, flying…)
+  drawSign(cam, e) {
+    const f = this.fl, t = now(); let em = f && t - f.t < 1600 ? f.e : this.ctxEmo(), n = f && em === f.e ? f.n : 0; if (!em || !this.hp) return;
+    const key = em + (n || ''), S = this.signs || (this.signs = new Map()); let tex = S.get(key);
+    if (!this.PS) this.PS = compile(`#version 300 es
+uniform mat4 uVP; uniform vec3 uC, uR, uU; out vec2 vUV;
+void main(){ vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)); vUV = vec2(q.x, 1. - q.y); gl_Position = uVP*vec4(uC + uR*(q.x*2. - 1.) + uU*(q.y*2. - 1.), 1.); }`, `#version 300 es
+precision highp float; uniform sampler2D uTex; in vec2 vUV; out vec4 o;
+void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb, 1.); }`);
+    gl.activeTexture(gl.TEXTURE5);
+    if (!tex) {   // an emoji (and a small number next to it) drawn once into a little texture; coarse on purpose, to sit well in a pixel world
+      const cv = document.createElement('canvas'); cv.width = cv.height = 48; const g = cv.getContext('2d');
+      g.fillStyle = '#1c2230'; g.beginPath(); g.arc(24, 24, 23, 0, 7); g.fill(); g.fillStyle = '#fff';
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '28px sans-serif'; g.fillText(em, 24, 26);
+      if (n) { g.font = 'bold 22px sans-serif'; g.lineWidth = 5; g.strokeStyle = '#000'; g.fillStyle = '#fff'; g.strokeText(n, 36, 34); g.fillText(n, 36, 34); }
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); S.set(key, tex);
+    } else gl.bindTexture(gl.TEXTURE_2D, tex);
+    // 60 cm ahead of the head and a little below the line of sight, upright, facing the player
+    const H = this.H, hp = this.hp, c = Math.cos(this.yaw0), s = Math.sin(this.yaw0), M = 5 * this.scale, u = this.PS.u;
+    let fx = -H[6], fz = -H[8]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+    const x = hp[0] + fx * .6, y = hp[1] - .2, z = hp[2] + fz * .6, r = .05 * M, rx = -fz, rz = fx;
+    gl.useProgram(this.PS.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform1i(u.uTex, 5);
+    gl.uniform3f(u.uC, e[0] + (x * c + z * s) * M, e[1] - EYE + (y + this.yoff) * M, e[2] + (-x * s + z * c) * M);
+    gl.uniform3f(u.uR, (rx * c + rz * s) * r, 0, (-rx * s + rz * c) * r); gl.uniform3f(u.uU, 0, r, 0);
+    gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0);
+  },
+  handsTick(p, dt) {
+    const xf = this.xf, hs = this.hands, L = hs.left, R = hs.right, k = Walk.keys;
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (const h of [L, R]) if (h) {
+      let ps = null;
+      if (h.ctl) { for (const s of this.session.inputSources) if (this.isCtl(s) && s.handedness === (h === L ? 'left' : 'right')) try { const po = xf && xf.getPose(s.gripSpace || s.targetRaySpace, this.space); if (po) ps = po.transform.position; } catch (e) {} }
+      else if (!h.src) { const j = this.jp[h === L ? 'left' : 'right']; if (j) ps = { x: j[0], y: j[1], z: j[2] }; }   // a pinch seen in the finger joints
+      else try { const sp = h.src.gripSpace || h.src.targetRaySpace, po = sp && xf && xf.getPose(sp, this.space); if (po) ps = po.transform.position; } catch (e) {}
+      if (ps) { h.p = [ps.x, ps.y, ps.z]; if (!h.o) h.o = h.p.slice(); h.moved = Math.max(h.moved, dist(h.p, h.o)); }
+    }
+    if (L && R && L.p && R.p) {   // two pinches: the distance between the hands scales the world
+      const d = Math.max(.03, dist(L.p, R.p));
+      if (!this.z0) { this.z0 = d; this.s0 = this.scale; }
+      L.zoomed = R.zoomed = true; this.setScale(this.s0 * this.z0 / d);
+      Walk.joy[0] = Walk.joy[1] = 0; k.hold_up = k.hold_down = false; return;
+    }
+    if (this.z0) { this.z0 = 0; store.set('vrs', +this.scale.toFixed(3)); for (const h of [L, R]) if (h && h.p) h.o = h.p.slice(); }
+    // the hand's offset from where the pinch began, in the head's own left-right / forward axes; 7 cm is a full deflection
+    const H = this.H; let rx = H[0], rz = H[2], fx = -H[6], fz = -H[8]; const rl = Math.hypot(rx, rz) || 1, fl = Math.hypot(fx, fz) || 1; rx /= rl; rz /= rl; fx /= fl; fz /= fl;
+    const ax = (h, x, z) => ((h.p[0] - h.o[0]) * x + (h.p[2] - h.o[2]) * z) / .07;
+    if (L && L.o && !L.ctl) {
+      let jx = ax(L, rx, rz), jf = ax(L, fx, fz); const l = Math.hypot(jx, jf);
+      if (l < .2) jx = jf = 0; else if (l > 1) { jx /= l; jf /= l; }
+      Walk.joy[0] = jx; Walk.joy[1] = -jf;
+    }
+    if (R && R.o && !R.ctl) {
+      const tx = clamp(ax(R, rx, rz), -1, 1), vy = R.p[1] - R.o[1];
+      if (Math.abs(tx) > .2) p.yaw -= tx * dt * 1.7;   // a smooth turn, up to about 100° a second
+      k.hold_up = p.fly && vy > .04; k.hold_down = p.fly && vy < -.04;
+    }
+  },
+  setScale(v) {
+    v = clamp(v, .5, 2); if (v === this.scale) return; this.scale = v;
+    try { if (this.session) this.session.updateRenderState({ depthNear: Walk.cam.near / 5 / v, depthFar: this.far / 5 / v }); } catch (e) {}
+  },
+  // a tap acts on what is in the middle of the view, or on what a ray from a controller (direction and origin in world cells) hits
+  tap(d, o) {
+    if (Game.state !== 'walk') return;
+    if (!d) return Build.tap(Walk.pick(innerWidth / 2, innerHeight / 2, true));
+    const c0 = Walk.cam, c = Object.create(c0); c.eye = o; c.ray = () => d;
+    Walk.cam = c; try { Build.tap(Walk.pick(innerWidth / 2, innerHeight / 2, true)); } finally { Walk.cam = c0; }
+  },
   press(down) {
     const t = now();
     if (down) { this.pt = t; this.held = true; return; }
@@ -282,8 +501,9 @@ const VR = {
         const m = v.transform.matrix, vp = this.layer.getViewport(v), cam = eyes[n++], r = cam.rect; if (!vp || !vp.width) { n--; continue; }
         for (let i = 0; i < 3; i++) { const x = m[i * 4], z = m[i * 4 + 2]; G[i * 3] = x * c + z * s; G[i * 3 + 1] = m[i * 4 + 1]; G[i * 3 + 2] = -x * s + z * c; }
         // the head moves the eyes around the player's own eye point (metres → cells)
-        const P = this.P; P.set(v.projectionMatrix); P[14] *= 5;   // the projection is in metres, the world in cells: the same depth for both
-        cam.set(P, e[0] + (m[12] * c + m[14] * s) * 5, e[1] + m[13] * 5, e[2] + (-m[12] * s + m[14] * c) * 5, G);
+        // metres → cells: 5 for an adult; a giant's metre covers more cells, a child's fewer (eye height and eye distance scale together)
+        const P = this.P, M = 5 * this.scale; P.set(v.projectionMatrix); P[14] *= M;   // the projection is in metres, the world in cells: the same depth for both
+        cam.set(P, e[0] + (m[12] * c + m[14] * s) * M, e[1] - EYE + (m[13] + this.yoff) * M, e[2] + (-m[12] * s + m[14] * c) * M, G);
         cam.xv = vp;
         r[0] = Math.round(vp.x / k); r[1] = Math.round(vp.y / k); r[2] = Math.max(1, Math.round(vp.width / k)); r[3] = Math.max(1, Math.round(vp.height / k));
       }
@@ -304,6 +524,7 @@ const VR = {
       const cam = eyes[i], r = cam.rect, c = Render.cur; c[0] = r[0]; c[1] = r[1]; c[2] = r[2]; c[3] = r[3];
       gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
       Render.sky(cam); scene(cam);
+      if (this.mode === 'xr') { this.drawHands(cam, e); this.drawSign(cam, e); }
       gl.disable(gl.DEPTH_TEST); Render.box(cam, e[0] + f[0] * d - ds, e[1] + f[1] * d - ds, e[2] + f[2] * d - ds, ds * 2, ds * 2, ds * 2, [1, 1, 1, .9]); gl.enable(gl.DEPTH_TEST);
     }
     ro.pc = null;
@@ -360,7 +581,7 @@ const VR = {
   // after leaving VR: a short technical line (it stays in the ☰ menu too), so a problem seen only inside a headset can be reported
   report() {
     const D = this.dbg; if (!D) return;
-    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''}${D.err ? ' · ⚠️ ' + D.err : ''}`;
+    const txt = this.last = `🥽 v${BUILD.n} · ${D.frames} ${tr('кадров', 'frames')} / ${((now() - D.t) / 1000).toFixed(0)} s · ${D.size || '?'} · ${tr('глаз', 'eyes')} ${D.eyes} [${D.vp}] · fb ${D.fb || '?'} · aa ${D.aa} · ${tr('без позы', 'no pose')} ${D.noPose} · gl ${D.gl || 'ok'}${D.src ? ' · ' + D.src : ''} · ${this.floor ? 'floor' : 'local'} ${this.hy.toFixed(2)}+${this.yoff.toFixed(2)} m ×${this.scale.toFixed(2)} · ${tr('щипков', 'pinches')} ${D.grabs}${D.hin ? ' ' + D.hin : ''} · ${tr('суставов', 'joints')} ${D.joints || 0}${D.err ? ' · ⚠️ ' + D.err : ''}`;
     toast(txt, D.err || D.frames < 30 ? 15000 : 6000);
   },
 };
