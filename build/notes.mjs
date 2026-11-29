@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  43: {
+    ru: ['В городах и городках появились лавочки вдоль улиц и на площадях', 'Парки с дорожками, фонтаном или прудом, клумбами и лавочками теперь есть и в городках; фонтаны чаще стоят на площадях', 'Автобусные остановки со стеклянным павильоном на проспектах'],
+    en: ['Benches along the streets and on the squares of towns and cities', 'Parks with paths, a fountain or a pond, flower beds and benches now grow in towns too; squares get fountains more often', 'Bus stops with a glass shelter on the avenues'],
+  },
   42: {
     ru: ['В мире появились города, городки и деревни: где и какие, решает сид мира', 'Девять архитектурных стилей по природным зонам: фахверк, средиземноморский, скандинавский, восточный, глинобитный, современный с небоскрёбами, кирпичный, деревенский и хижины на сваях', 'Улицы разной формы: сетка, лучи с кольцами, кривые старые улочки, старый центр внутри сетки, деревня вдоль дороги, вокруг зелёной поляны или на перекрёстке', 'Достопримечательности у главной площади: церковь, пагода, мечеть с минаретами, мельница, фабрика с трубой, самый высокий небоскрёб; фонтаны, колодцы, рынок, городские стены, поля и парки', 'Над местом показывается название города или деревни'],
     en: ['Cities, towns and villages appear in the world: the world seed decides where and which', 'Nine architectural styles by biome: half-timbered, Mediterranean, Nordic, East Asian, adobe, modern with skyscrapers, brick, rustic and stilt huts', 'Street layouts of different shapes: a grid, rays with rings, winding old lanes, an old core inside a grid, a village along a road, around a green or at a crossroads', 'Landmarks by the main square: a church, a pagoda, a mosque with minarets, a windmill, a factory with a chimney, the tallest skyscraper; fountains, wells, a market, town walls, fields and parks', 'The name of the town or village is shown when you are there'],
