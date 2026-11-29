@@ -2,6 +2,24 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  80: {
+    ru: ['Настройки причёсаны. Смена дня и ночи теперь идёт всегда, выключателя в меню больше нет: кнопка 🌙 перематывает время к ближайшему вечеру, 🌞 к утру',
+      'Меню ☰ стало короче: подсказка по управлению сложена под кнопку ❓ Справка',
+      'Экран создания мира: разделы «🌍 Мир» и «👀 Вид» называются и устроены так же, как в меню игры, существа переехали в «Мир»',
+      'Убрана кнопка 🔄 под домом: новые варианты даёт 🎲 рядом с сидом'],
+    en: ['The settings are tidied. Day and night always cycle now and the switch is gone from the menu: the 🌙 button skips to the next nightfall, 🌞 to the morning',
+      'The ☰ menu got shorter: the controls reminder is folded under the ❓ Help button',
+      'World creation screen: the "🌍 World" and "👀 View" sections are named and built like the ones in the game menu, creatures moved to "World"',
+      'The 🔄 button under the house is gone: 🎲 next to the seed gives new variants'],
+  },
+  79: {
+    ru: ['Обновление больше не уводит на адрес с номером версии: страница просто перезагружается на том же адресе', 'Перед перезагрузкой игра проверяет, что новая версия уже выложена; если ещё нет, она скажет об этом и ничего не перезагрузит'],
+    en: ['Updating no longer goes to an address with the version number: the page simply reloads at the same address', 'Before reloading the game checks that the new version is already published; if it is not, it says so and reloads nothing'],
+  },
+  78: {
+    ru: ['Рыбачий домик теперь стоит в настоящей воде у границы участка: на сваях рядом с пирсом или мостиком, с крыльцом над водой и удочками', 'На утёсе от смотровой площадки вниз идёт деревянная лестница к мосткам у подножия, и домик стоит там, где они доходят до воды', 'Если рядом с участком нет моря, озера или реки, домик остаётся у садового пруда'],
+    en: ['The fishing hut now stands in real water at the edge of the lot: on stilts beside the pier or the footbridge, with a porch over the water and fishing rods', 'On a cliff a wooden stair runs from the lookout deck down to a walkway at the foot, and the hut stands where it reaches the water', 'With no sea, lake or river next to the lot the hut stays at the garden pond'],
+  },
   77: {
     ru: ['Меню ☰ стало короче: убраны выключатели миникарты и вида со стороны. Миникарта видна всегда, вид со стороны переключает кнопка 🎥, а 🎲 для смены персонажа осталась в меню'],
     en: ['The ☰ menu got shorter: the minimap and third person switches are gone. The minimap is always there, the 🎥 button switches the third person view, and 🎲 for another character stays in the menu'],
