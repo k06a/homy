@@ -232,7 +232,7 @@ void main(){
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
-uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels;
+uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels, uFogD;
 out vec4 o;
 float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return (uFar - d*(uFar - uNear))/(uNear*uFar); }
 const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
@@ -242,7 +242,7 @@ void main(){
   float w = W(p);
   float lx = W(p + ivec2(1,0)) + W(p - ivec2(1,0)) - 2.*w, ly = W(p + ivec2(0,1)) + W(p - ivec2(0,1)) - 2.*w;
   float e = max(lx, ly)/w;
-  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline;
+  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - smoothstep(uFogD*.45, uFogD*.8, 1./w));   // no outlines inside the fog of war: it must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   c = floor(c*uLevels + th)/uLevels;
   o = vec4(c, 1.);
@@ -333,7 +333,7 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
-  far: 1200, fogA: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
+  far: 1200, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
@@ -371,7 +371,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
+    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
     // to the screen: k× upscale without smoothing

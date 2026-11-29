@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  62: {
+    ru: ['Косой сглаженный рельеф вдали убран совсем: всё, что видно до тумана, сложено из кубиков, просто вдали кубики крупнее'],
+    en: ['The slanted smoothed terrain in the distance is gone for good: everything you see before the fog is made of cubes, the cubes just get bigger far away'],
+  },
   61: {
     ru: ['Мир больше не начинается заново после перезагрузки страницы: соседи, их собаки, животные и машины остаются там, где были, и продолжают то, чем занимались', 'Сосед, который пил чай в саду, допивает его на том же стуле; семья на прогулке идёт дальше; автобус едет с теми же пассажирами', 'Если вы сидели в машине или за рулём, вы окажетесь на том же месте', 'Сохраняются и часы мира: время суток не сбрасывается на утро', 'Старые сохранения открываются как раньше, экспорт и импорт мира переносят всё это вместе с миром'],
     en: ['The world no longer starts over after a page reload: the neighbours, their dogs, the animals and the vehicles stay where they were and carry on with what they were doing', 'A neighbour who was having tea in the garden finishes it on the same chair; a family on a walk walks on; the bus drives on with the same passengers', 'If you were sitting in a vehicle or driving it, you are back in the same seat', 'The world clock is kept too: the time of the day does not reset to the morning', 'Old saves open as before, world export and import carry all of this along with the world'],
