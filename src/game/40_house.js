@@ -413,6 +413,9 @@ function buildHouse(plan, P) {
     mL = clamp(Math.round(tot * sh), 8, tot - 8); mR = tot - mL + gar; mF = Rl.int(26, 44); if (fw + tot > 170) { mL = side; mR = side + gar; }
     mB = clamp(Math.round(P.lot / .04 / (fw + mL + mR - gar)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
   }
+  // outbuildings and a pond need a back yard: a lot that is too shallow for them gets a little deeper
+  const nOut = (P.outs || []).length + (P.pond ? 1 : 0);
+  if (P.lot && nOut) { mB = Math.max(mB, [0, 40, 54, 66, 78, 90, 100][Math.min(6, nOut)]); G = mB < 34 ? 0 : mB < 70 ? 1 : 2; }
   const lotK = P.lot ? Math.floor(Math.max(0, mB - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
@@ -654,6 +657,107 @@ function buildHouse(plan, P) {
       mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5); pool = { x0, z0, x1, z1 };
     }
   }
+  const bx = SX >> 1;   // back gate: beyond it, a path to the water or into the forest
+  mark(bx - 3, SZ - 9, bx + 3, SZ - 1);
+  // --- a pond: an uneven oval with a shallow edge, pebbles and reeds on the bank, water lilies ---
+  let pond = null;
+  const mkPond = (cx, cz, rx, rz) => {
+    const wat = B(MAT.water, '#3f9fc0'), mud = B(MAT.dirt, '#4e4436'), reed = B(MAT.leaves, '#5f9a3a'), cat = B(MAT.wood, '#5a3a22'), lily = B(MAT.leaves, '#4f9a3c'), sand = B(MAT.sand, '#d8c9a0');
+    const peb = ['#9a968e', '#b5b0a6', '#7f7b75'].map(c => B(MAT.stone, c)), p1 = R() * TAU, p2 = R() * TAU, ex = Math.ceil(rx * 1.25) + 2, ez = Math.ceil(rz * 1.25) + 2;
+    for (let z = cz - ez; z <= cz + ez; z++) for (let x = cx - ex; x <= cx + ex; x++) {
+      const a = Math.atan2((z - cz) / rz, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (z - cz) / rz) / (1 + .13 * Math.sin(a * 3 + p1) + .07 * Math.sin(a * 5 + p2)), r = R();
+      if (d < 1) {
+        const dp = d < .5 ? 3 : d < .8 ? 2 : 1;
+        w.put(x, GY - 1, z, 0); w.fill(x, GY - 1 - dp, z, x, GY - 2, z, wat); w.put(x, GY - 2 - dp, z, dp === 1 ? sand : mud);
+        if (d < .85 && r < .045) { w.put(x, GY - 1, z, lily); if (r < .015) w.put(x, GY, z, B(MAT.petal, r < .008 ? '#f7a8c8' : '#ffffff')); }
+      } else if (d < 1.24) {
+        if (r < .5) { w.put(x, GY - 1, z, peb[Math.floor(r * 6)]); if (r < .07) w.put(x, GY, z, peb[1]); }
+        else if (r > .9) { const h = 1 + Math.floor((r - .9) * 30); w.fill(x, GY, z, x, GY + h - 1, z, reed); if (r > .96) w.put(x, GY + h, z, cat); }
+        else w.put(x, GY - 1, z, sand);
+      }
+    }
+    mark(cx - ex, cz - ez, cx + ex, cz + ez); pond = { x0: cx - ex + 2, z0: cz - ez + 2, x1: cx + ex - 2, z1: cz + ez - 2, cx, cz };
+  };
+  // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo. The door looks at the street side (-z) ---
+  const outs = [], xdoors = [], OUT_SIZE = { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14] };
+  const plank = B(MAT.wood, '#a47b52');
+  const mkOut = (k, x0, z0) => {
+    const bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1], x1 = x0 + bw, z1 = z0 + bd, wh = 12, yt = GY + wh;
+    if (k === 'gazebo') {
+      const wd = B(MAT.wood, '#f1ece0'), rf = B(MAT.roof, plan.roofColor), mx = (x0 + x1) >> 1;
+      w.fill(x0, GY, z0, x1, GY, z1, plank); w.fill(mx - 2, GY, z0 - 2, mx + 2, GY, z0 - 1, plank);
+      for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [mx - 3, z0], [mx + 3, z0], [mx, z1], [x0, (z0 + z1) >> 1], [x1, (z0 + z1) >> 1]]) w.fill(x, GY + 1, z, x, yt, z, wd);
+      for (let x = x0; x <= x1; x++) for (const z of [z0, z1]) { if (z === z0 && Math.abs(x - mx) < 3) continue; w.put(x, GY + 3, z, wd); if ((x - x0) % 2 === 0) w.fill(x, GY + 1, z, x, GY + 2, z, wd); }
+      for (let z = z0; z <= z1; z++) for (const x of [x0, x1]) { w.put(x, GY + 3, z, wd); if ((z - z0) % 2 === 0) w.fill(x, GY + 1, z, x, GY + 2, z, wd); }
+      w.fill(x0, yt, z0, x1, yt, z0, wd); w.fill(x0, yt, z1, x1, yt, z1, wd); w.fill(x0, yt, z0, x0, yt, z1, wd); w.fill(x1, yt, z0, x1, yt, z1, wd);
+      for (let i = -2, y = yt + 1; i <= bw >> 1; y++, i += 2) { w.fill(x0 + i, y, z0 + i, x1 - i, y, z1 - i, rf); if (x1 - i - (x0 + i) > 3) w.fill(x0 + i + 2, y, z0 + i + 2, x1 - i - 2, y, z1 - i - 2, 0); }
+      w.fill(mx, yt + 2 + (bw >> 2), (z0 + z1) >> 1, mx, yt + 5 + (bw >> 2), (z0 + z1) >> 1, wd);
+      mark(x0 - 3, z0 - 4, x1 + 3, z1 + 3); outs.push({ k, x0, z0, x1, z1, h: wh, rh: 5, wm: MAT.wood, wc: '#f1ece0', rm: MAT.roof, rc: plan.roofColor }); return;
+    }
+    const logs = B(MAT.wood, '#9a6e44'), frame = B(MAT.plain, '#f1ece0');
+    const S = { shed: [wall, plank, rid, trim, st.mat, plan.wallColor, MAT.roof, plan.roofColor], hut: [B(MAT.wood, '#7a5a3a'), B(MAT.wood, '#8a6a48'), B(MAT.roof, '#4a5a52'), dark, MAT.wood, '#7a5a3a', MAT.roof, '#4a5a52'],
+      bath: [logs, plank, B(MAT.roof, '#5a3a2a'), dark, MAT.wood, '#9a6e44', MAT.roof, '#5a3a2a'], green: [glass, B(MAT.stone, '#bdb5a6'), glass, frame, MAT.glass, '#c4ecfa', MAT.glass, '#c4ecfa'] }[k];
+    const wl2 = S[0], rf = S[2], tr2 = S[3], gr = k === 'green', dx = k === 'hut' || k === 'bath' ? x0 + 3 : x0 + ((bw - 4) >> 1);
+    w.fill(x0, GY, z0, x1, GY, z1, S[1]);
+    for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { w.fill(a, GY + 1, b, c, yt, d, wl2); w.fill(a, GY, b, c, GY, d, gr ? frame : plinth); w.fill(a, yt, b, c, yt, d, tr2); }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) w.fill(x, GY + 1, z, x, yt, z, tr2);
+    if (k === 'bath') for (let y = GY + 3; y < yt; y += 3) { w.fill(x0, y, z0, x1, y, z0, tr2); w.fill(x0, y, z1, x1, y, z1, tr2); w.fill(x0, y, z0, x0, y, z1, tr2); w.fill(x1, y, z0, x1, y, z1, tr2); }
+    // a gable roof: the ridge runs along the longer side (along z for the greenhouse)
+    const along = gr, c = along ? bw : bd, a0 = along ? z0 : x0, a1 = along ? z1 : x1, c0 = along ? x0 : z0, ov = gr ? 0 : 2, sl = gr ? .7 : .6;
+    const pt = (a, v, y, id) => along ? w.put(c0 + v, y, a, id) : w.put(a, y, c0 + v, id);
+    for (let v = -ov; v <= c + ov; v++) { const h = Math.floor(Math.min(v + ov, c + ov - v) * sl);
+      for (let a = a0 - ov; a <= a1 + ov; a++) pt(a, v, yt + 1 + h, gr && ((a - a0) % 5 === 0 || v === c >> 1) ? frame : rf);
+      if (v >= 0 && v <= c) for (let y = yt + 1; y <= yt + h; y++) { pt(a0, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); pt(a1, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); } }
+    if (gr) for (let z = z0 + 5; z < z1; z += 5) { w.fill(x0, GY + 1, z, x0, yt, z, frame); w.fill(x1, GY + 1, z, x1, yt, z, frame); }
+    // the door and a small porch
+    w.fill(dx, GY + 1, z0, dx + 4, GY + 11, z0, 0); xdoors.push([gr ? 'door_glass' : 'door', dx, GY + 1, z0, 0]);
+    w.fill(dx - 1, GY, z0 - (k === 'hut' ? 4 : 2), (k === 'hut' ? x1 : dx + 5), GY, z0 - 1, k === 'shed' || gr ? stone : plank);
+    if (!gr) {   // windows: next to the door, in the back wall and in a side wall
+      if (x1 - dx - 5 >= 7) w.fill(dx + 8, GY + 6, z0, Math.min(dx + 12, x1 - 2), GY + 9, z0, glass);
+      const mx = (x0 + x1) >> 1, mz = (z0 + z1) >> 1; if (k !== 'bath') w.fill(mx - 2, GY + 6, z1, mx + 2, GY + 9, z1, glass); w.fill(k === 'bath' ? x0 : x1, GY + (k === 'bath' ? 8 : 6), mz - 1, k === 'bath' ? x0 : x1, GY + 9, mz + (k === 'bath' ? 1 : 2), glass);
+    }
+    if (k === 'shed' && x1 - dx - 5 >= 7) {   // a flower box under the window
+      for (let x = dx + 8; x <= Math.min(dx + 12, x1 - 2); x++) { w.put(x, GY + 4, z0 - 1, boxId); w.put(x, GY + 5, z0 - 1, R() < .6 ? B(MAT.petal, R.pick(fcols)) : stemId); }
+    } else if (k === 'hut') {   // fishing rods at the wall, a barrel, a landing net
+      for (const z of [z0 + 2, z0 + 5]) { w.fill(x1 + 1, GY, z, x1 + 1, GY + 13, z, dark); w.put(x1 + 1, GY + 14, z, B(MAT.plain, '#e8e4da')); }
+      w.fill(x0 + 9, GY + 1, z0 - 3, x0 + 10, GY + 3, z0 - 2, logs); w.fill(x0 + 9, GY + 4, z0 - 3, x0 + 10, GY + 4, z0 - 2, B(MAT.water, '#3f9fc0'));
+    } else if (k === 'bath') {   // a stone chimney, a tub of cold water and a bench at the wall
+      const cs = B(MAT.stone, '#8b8681'); w.fill(x1 - 4, yt + 1, z1 - 4, x1 - 3, yt + 9, z1 - 3, cs);
+      w.fill(x1 + 2, GY, z0 + 2, x1 + 6, GY + 3, z0 + 6, logs); w.fill(x1 + 3, GY + 1, z0 + 3, x1 + 5, GY + 3, z0 + 5, 0); w.fill(x1 + 3, GY + 1, z0 + 3, x1 + 5, GY + 2, z0 + 5, B(MAT.water, '#3f9fc0'));
+      w.fill(dx + 7, GY + 2, z0 - 2, x1 - 1, GY + 2, z0 - 1, plank); for (const x of [dx + 7, x1 - 1]) w.fill(x, GY, z0 - 2, x, GY + 1, z0 - 1, dark);
+    } else if (gr) {   // beds along the glass walls
+      const soil = B(MAT.dirt, '#5a4030'), red = B(MAT.petal, '#e43b44');
+      for (const [a, b] of [[x0 + 1, x0 + 4], [x1 - 4, x1 - 1]]) { w.fill(a, GY + 1, z0 + 2, b, GY + 2, z1 - 1, soil); w.fill(a === x0 + 1 ? b : a, GY + 1, z0 + 2, a === x0 + 1 ? b : a, GY + 2, z1 - 1, boxId);
+        for (let z = z0 + 2; z < z1; z++) for (let x = a; x <= b; x++) if (w.get(x, GY + 2, z) === soil && R() < .6) { const h = R.int(1, 4); w.fill(x, GY + 3, z, x, GY + 2 + h, z, stemId); if (R() < .3) w.put(x, GY + 2 + h, z, R() < .6 ? red : B(MAT.petal, R.pick(fcols))); } }
+    }
+    const rh = Math.floor((c / 2 + ov) * sl) + 1;
+    mark(x0 - 3, z0 - 5, x1 + 8, z1 + 3); outs.push({ k, x0, z0, x1, z1, h: wh, rh, wm: S[4], wc: S[5], rm: S[6], rc: S[7] });
+  };
+  // a free spot for a building: the back corners first, then anywhere behind the house, then anywhere at all
+  const spot = (bw, bd, corners) => {
+    const ok = (x, z) => isFree(x - 2, z - 5, x + bw + 7, z + bd + 2), c = [];
+    if (corners) { const zb = SZ - 8 - bd; c.push([7, zb], [SX - 14 - bw, zb]); if (R() < .5) c.reverse(); }
+    for (const q of c) if (ok(q[0], q[1])) return q;
+    for (let t = 0; t < 160; t++) { const x = R.int(7, Math.max(7, SX - 14 - bw)), z = R.int(t < 90 ? Math.min(backZ + 6, SZ - 8 - bd) : 10, Math.max(10, SZ - 8 - bd)); if (ok(x, z)) return [x, z]; }
+    return null;
+  };
+  const want = k => (P.outs || []).includes(k);
+  if (P.pond) {
+    // with a fishing hut the pond lies right in front of it, with a jetty from the porch over the water
+    const hutW = want('hut');
+    for (let t = 0; t < 200 && !pond; t++) {
+      const sm = t > 120 ? 1 : 0, rx = R.int(9, 12 + G * 2) - sm * 3, rz = R.int(6, 8 + G) - sm * 2, ex = Math.ceil(rx * 1.25) + 2, ez = Math.ceil(rz * 1.25) + 2, tail = hutW && t < 100 ? 20 : 0;
+      const cx = R.int(6 + ex, Math.max(6 + ex, SX - 7 - ex)), cz = R.int(Math.min(backZ + 6 + ez, SZ - 8 - ez - tail), Math.max(10 + ez, SZ - 8 - ez - tail));
+      const hx = clamp(cx - 5, 7, Math.max(7, SX - 14 - 13)), hz = cz + ez + 5;
+      if (!isFree(cx - ex - 1, cz - ez - 1, cx + ex + 1, cz + ez + 1) || (tail && !isFree(hx - 2, cz + ez + 2, hx + 20, hz + 13))) continue;
+      mkPond(cx, cz, rx, rz);
+      if (tail) {
+        mkOut('hut', hx, hz);
+        for (let z = cz + Math.round(rz * .45); z <= hz - 5; z++) { w.fill(hx + 3, GY - 1, z, hx + 6, GY - 1, z, plank); if ((z & 3) === 0) for (const x of [hx + 3, hx + 6]) if (w.pm[w.get(x, GY - 2, z)] === MAT.water) w.fill(x, GY - 5, z, x, GY - 2, z, dark); }
+      }
+    }
+  }
+  for (const k of ['shed', 'hut', 'bath', 'green', 'gazebo']) if (want(k) && !outs.some(o => o.k === k)) { const q = spot(OUT_SIZE[k][0], OUT_SIZE[k][1], k !== 'gazebo'); if (q) mkOut(k, q[0], q[1]); }
   if (P.flowers) {
     const soil = B(MAT.dirt, '#5a4030');
     const bed = (x0, z0, x1, z1) => {
@@ -676,7 +780,7 @@ function buildHouse(plan, P) {
       for (let t = 0; t < 70; t++) {
         const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
         let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z, dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1);
-        if (pool) r = Math.min(r, dRect(x + 1, z + 1, pool.x0, pool.z0, pool.x1, pool.z1) + 3);
+        for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
         for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .75);
         if (r >= 9 && (!best || r > best[2])) best = [x, z, r];
       }
@@ -691,7 +795,6 @@ function buildHouse(plan, P) {
     const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
     for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
-  const bx = SX >> 1;   // back gate: beyond it, a path to the water or into the forest
   if (P.fence === 1) {
     const fc = ht === 'castle' ? B(MAT.stone, '#8a8680') : B(MAT.wood, ht === 'japan' ? '#5a4632' : R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
     const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
@@ -706,11 +809,12 @@ function buildHouse(plan, P) {
   const doors = [];
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
   doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
+  for (const d of xdoors) doors.push(d);
   if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
-  w.meta = { garden: G, ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

@@ -87,6 +87,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .oh{grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
 .opt .lab span{display:flex;flex-direction:column;line-height:1.15}
 .opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
+.opt.full{grid-column:1/-1}
+.opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
 .libbar{position:relative;height:22px;min-width:170px;flex:1;background:#12131f;border:3px solid var(--line);font-size:12px;line-height:16px;overflow:hidden}
@@ -267,8 +269,8 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":47,"t":1795977711889};
-const NOTES=[[47,["Звук больше не пропадает после сворачивания игры: аудио само просыпается при возврате, а если система его не отдаёт, пересоздаётся при первом касании"],["Sound no longer disappears after the game was in the background: audio wakes up on return, and if the system does not give it back, it is recreated on the first touch"]],[46,["Машины стали твёрдыми: сквозь них больше не пройти, а если встать на дороге, бампер мягко подвинет","На машину можно запрыгнуть (прыжок рядом с ней: сначала на капот или в кузов, потом на крышу) и кататься: всё, на чём стоишь, везёт тебя с собой","Новый транспорт: пикап с открытым кузовом (иногда в нём едет собака), автобус с пассажирами у окон, трактор, телега с сеном, коневозка с одной или двумя лошадьми","По дороге скачут всадники и едут повозки с лошадью, вдоль обочины катят велосипедисты","От сида зависит, какая у вас улица: городская (больше автобусов и малолитражек) или деревенская (тракторы, лошади, пикапы)","Тап по лошади или велосипедисту: иго-го и звонок; новый транспорт есть и в каталоге сада"],["Cars are solid now: you cannot walk through them, and a bumper gently pushes you along if you stand in the way","Jump onto a car (jump next to it: first onto the bonnet or into the bed, then onto the roof) and ride: whatever you stand on carries you along","New vehicles: a pickup truck with an open bed (sometimes a dog rides in it), a bus with passengers at the windows, a tractor, a hay cart, a horse trailer with one or two horses","Riders trot down the road, horses pull wagons, cyclists roll along the kerb","The seed decides what kind of street you get: a city one (more buses and small cars) or a country one (tractors, horses, pickups)","Tap a horse or a cyclist for a neigh and a bell; the new vehicles are in the garden catalog too"]],[45,["Генератор мира стал иерархическим по масштабу: дальние уровни рельефа считают только те октавы шума, которые видны на их масштабе, поэтому даль строится быстрее и без ряби; вблизи мир прежний"],["The world generator is hierarchical in scale: far terrain levels compute only the noise octaves visible at their scale, so the distance builds faster and without shimmer; up close the world is unchanged"]],[44,["Три кольца детализации: ползунок дальности задаёт средний радиус, дальнее кольцо тянется в полтора раза дальше, а ближнее само подстраивается под размер пикселя (угол обзора, чёткость, экран)","Даль стала гладкой: дальний рельеф рисуется плавными склонами вместо ступенек, без полос и ряби","Почти ровные дальние участки сливаются в крупные полигоны","Всё, что ушло за закруглённый горизонт, не рисуется вовсе","Дальний мир появляется в несколько раз быстрее: плитки строятся по бюджету времени кадра, а не по три штуки"],["Three rings of detail: the view distance slider sets the middle radius, the far ring reaches one and a half times further, and the near ring adapts to the pixel size (field of view, sharpness, screen)","The distance is smooth now: far terrain is drawn as gentle slopes instead of steps, without stripes and shimmer","Nearly flat far areas merge into large polygons","Everything beyond the curved horizon is not drawn at all","The far world appears several times faster: tiles are built within a per-frame time budget instead of three at a time"]],[43,["В городах и городках появились лавочки вдоль улиц и на площадях","Парки с дорожками, фонтаном или прудом, клумбами и лавочками теперь есть и в городках; фонтаны чаще стоят на площадях","Автобусные остановки со стеклянным павильоном на проспектах"],["Benches along the streets and on the squares of towns and cities","Parks with paths, a fountain or a pond, flower beds and benches now grow in towns too; squares get fountains more often","Bus stops with a glass shelter on the avenues"]],[42,["В мире появились города, городки и деревни: где и какие, решает сид мира","Девять архитектурных стилей по природным зонам: фахверк, средиземноморский, скандинавский, восточный, глинобитный, современный с небоскрёбами, кирпичный, деревенский и хижины на сваях","Улицы разной формы: сетка, лучи с кольцами, кривые старые улочки, старый центр внутри сетки, деревня вдоль дороги, вокруг зелёной поляны или на перекрёстке","Достопримечательности у главной площади: церковь, пагода, мечеть с минаретами, мельница, фабрика с трубой, самый высокий небоскрёб; фонтаны, колодцы, рынок, городские стены, поля и парки","Над местом показывается название города или деревни"],["Cities, towns and villages appear in the world: the world seed decides where and which","Nine architectural styles by biome: half-timbered, Mediterranean, Nordic, East Asian, adobe, modern with skyscrapers, brick, rustic and stilt huts","Street layouts of different shapes: a grid, rays with rings, winding old lanes, an old core inside a grid, a village along a road, around a green or at a crossroads","Landmarks by the main square: a church, a pagoda, a mosque with minarets, a windmill, a factory with a chimney, the tallest skyscraper; fountains, wells, a market, town walls, fields and parks","The name of the town or village is shown when you are there"]]];
+const BUILD={"n":48,"t":1795977969560};
+const NOTES=[[48,["Любые места сочетаются у дома: море за садом, сбоку небольшое озеро и река, впадающая в море, скала, лес и улица, всё сразу","Участок бывает прямо на берегу и вплотную к лесу с одной стороны: решает сид","Постройки на участке: садовый домик, рыболовный домик, баня, теплица и беседка, каждая включается отдельно","Пруд с кувшинками и камышом; рыболовный домик встаёт у пруда с мостками","Настройки генератора и меню собраны заново: дом, участок, окрестности, обитатели; выключатели, выбор и ползунки выглядят одинаково везде","Случайное место теперь выбирает сочетание, а не одно место"],["Any locations combine around the house: the sea behind the garden, a small lake and a river flowing into the sea at the side, a cliff, a forest and a street, all at once","The lot may stand right on the shore and right at the forest edge on one side: the seed decides","Outbuildings on the lot: a garden house, a fishing hut, a bathhouse, a greenhouse and a gazebo, each switched on its own","A pond with water lilies and reeds; the fishing hut stands by the pond with a jetty","The generator options and the menu are regrouped: house, lot, surroundings, inhabitants; switches, choices and sliders look the same everywhere","The random location now picks a combination rather than a single place"]],[47,["Звук больше не пропадает после сворачивания игры: аудио само просыпается при возврате, а если система его не отдаёт, пересоздаётся при первом касании"],["Sound no longer disappears after the game was in the background: audio wakes up on return, and if the system does not give it back, it is recreated on the first touch"]],[46,["Машины стали твёрдыми: сквозь них больше не пройти, а если встать на дороге, бампер мягко подвинет","На машину можно запрыгнуть (прыжок рядом с ней: сначала на капот или в кузов, потом на крышу) и кататься: всё, на чём стоишь, везёт тебя с собой","Новый транспорт: пикап с открытым кузовом (иногда в нём едет собака), автобус с пассажирами у окон, трактор, телега с сеном, коневозка с одной или двумя лошадьми","По дороге скачут всадники и едут повозки с лошадью, вдоль обочины катят велосипедисты","От сида зависит, какая у вас улица: городская (больше автобусов и малолитражек) или деревенская (тракторы, лошади, пикапы)","Тап по лошади или велосипедисту: иго-го и звонок; новый транспорт есть и в каталоге сада"],["Cars are solid now: you cannot walk through them, and a bumper gently pushes you along if you stand in the way","Jump onto a car (jump next to it: first onto the bonnet or into the bed, then onto the roof) and ride: whatever you stand on carries you along","New vehicles: a pickup truck with an open bed (sometimes a dog rides in it), a bus with passengers at the windows, a tractor, a hay cart, a horse trailer with one or two horses","Riders trot down the road, horses pull wagons, cyclists roll along the kerb","The seed decides what kind of street you get: a city one (more buses and small cars) or a country one (tractors, horses, pickups)","Tap a horse or a cyclist for a neigh and a bell; the new vehicles are in the garden catalog too"]],[45,["Генератор мира стал иерархическим по масштабу: дальние уровни рельефа считают только те октавы шума, которые видны на их масштабе, поэтому даль строится быстрее и без ряби; вблизи мир прежний"],["The world generator is hierarchical in scale: far terrain levels compute only the noise octaves visible at their scale, so the distance builds faster and without shimmer; up close the world is unchanged"]],[44,["Три кольца детализации: ползунок дальности задаёт средний радиус, дальнее кольцо тянется в полтора раза дальше, а ближнее само подстраивается под размер пикселя (угол обзора, чёткость, экран)","Даль стала гладкой: дальний рельеф рисуется плавными склонами вместо ступенек, без полос и ряби","Почти ровные дальние участки сливаются в крупные полигоны","Всё, что ушло за закруглённый горизонт, не рисуется вовсе","Дальний мир появляется в несколько раз быстрее: плитки строятся по бюджету времени кадра, а не по три штуки"],["Three rings of detail: the view distance slider sets the middle radius, the far ring reaches one and a half times further, and the near ring adapts to the pixel size (field of view, sharpness, screen)","The distance is smooth now: far terrain is drawn as gentle slopes instead of steps, without stripes and shimmer","Nearly flat far areas merge into large polygons","Everything beyond the curved horizon is not drawn at all","The far world appears several times faster: tiles are built within a per-frame time budget instead of three at a time"]],[43,["В городах и городках появились лавочки вдоль улиц и на площадях","Парки с дорожками, фонтаном или прудом, клумбами и лавочками теперь есть и в городках; фонтаны чаще стоят на площадях","Автобусные остановки со стеклянным павильоном на проспектах"],["Benches along the streets and on the squares of towns and cities","Parks with paths, a fountain or a pond, flower beds and benches now grow in towns too; squares get fountains more often","Bus stops with a glass shelter on the avenues"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",388,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",612,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",512,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",448,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",656,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",516,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",488,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",728,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",456,"Coat hooks"],["shoe_rack","Обувница","living","👟",416,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",560,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",624,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",608,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",420,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",512,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",500,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",552,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",492,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",564,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",332,"Chair"],["counter","Кухонная тумба","kitchen","🧰",412,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",460,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",488,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",516,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",404,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",368,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",392,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",440,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",340,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",460,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",356,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",464,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",404,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",552,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",372,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",384,"Neon sign"],["garland","Гирлянда","light","🎊",580,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",440,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",652,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",584,"Digital clock"],["plant","Фикус в горшке","decor","🪴",592,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",480,"Vase of flowers"],["cactus","Кактус","decor","🌵",408,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",544,"Hanging planter"],["books_stack","Стопка книг","decor","📚",392,"Stack of books"],["globe","Глобус","decor","🌍",536,"Globe"],["trophy","Кубок","decor","🏆",336,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",516,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",504,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",376,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",700,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",548,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1232,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",712,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",476,"Garden table"],["garden_chair","Садовый стул","garden","🪑",368,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1348,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",580,"Slide"],["sandbox","Песочница","garden","🏖️",620,"Sandbox"],["trampoline","Батут","garden","🤸",820,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",820,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",588,"Dog house"],["wheelbarrow","Тачка","garden","🛒",476,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2168,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",424,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",344,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",432,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",428,"Street lamp"],["bicycle","Велосипед","garden","🚲",560,"Bicycle"],["car","Автомобиль","garden","🚗",1380,"Car"],["pool_float","Надувной круг","garden","🍩",428,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",896,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1348,"City car"],["car_van","Минивэн","garden","🚐",1564,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3184,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1236,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",864,"Hay cart"],["door","Дверь","struct","🚪",456,"Door"],["door_glass","Дверь стеклянная","struct","🚪",520,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",412,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",380,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",696,"Pet dog"],["cow","Корова","animal","🐄",1196,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",612,"Pig"],["chicken","Курица","animal","🐔",588,"Chicken"],["duck","Утка","animal","🦆",504,"Duck"],["swan","Лебедь","animal","🦢",472,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",572,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",576,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1432,"Flying saucer"],["dragon","Дракон","animal","🐉",1428,"Dragon"],["unicorn","Единорог","animal","🦄",856,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
 // ---- 00_util.js ----
@@ -1279,16 +1281,18 @@ const BIOME_UI = {
 // location of the house: what lies beyond the garden
 const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest'];
 const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('У скалы', 'By a cliff')], forest: ['🌲', tr('В лесу', 'In a forest')] };
-// The location is a set of independent features: a street with next-door neighbours, water beyond the garden (a river, a lake or the sea),
-// a cliff with a waterfall, a forest around. `site` is a list of the features that are on; a single name (old saves, the "random" option) is a list of one.
-// Only one kind of water fits behind the garden: when several are on, the seed picks one of them.
+// The location is a set of independent features: a street with next-door neighbours, water (a river, a lake, the sea — any of them together),
+// a cliff with a waterfall, a forest. `site` is a list of the features that are on; a single name (old saves) is a list of one.
+// Any combination fits around the lot, see the layout in Terr: the street is in front, the biggest water lies behind the garden,
+// the other waters, the forest edge and the cliff take the sides.
 function siteSet(site, seed) {
-  const a = Array.isArray(site) ? site.filter(k => SITES.includes(k)) : [SITES.includes(site) ? site : 'town'];
-  const ws = a.filter(k => k === 'river' || k === 'lake' || k === 'sea');
-  return { town: a.includes('town'), cliff: a.includes('cliff'), forest: a.includes('forest'), wat: ws.length ? ws[Math.floor(hash2(seed | 0, 4, 5) * ws.length) % ws.length] : '' };
+  const a = Array.isArray(site) ? site.filter(k => SITES.includes(k)) : [SITES.includes(site) ? site : 'town'], o = {};
+  for (const k of SITES) o[k] = a.includes(k);
+  o.wat = o.sea ? 'sea' : o.lake ? 'lake' : o.river ? 'river' : '';   // the water behind the garden
+  return o;
 }
-// the features that are really there, in the SITES order (for labels)
-function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filter(k => s[k] === true || s.wat === k); }
+// the features that are there, in the SITES order (for labels)
+function siteList(site, seed) { const s = siteSet(site, seed); return SITES.filter(k => s[k]); }
 // density of ordinary trees per biome (for meadows it comes from the "forestness")
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
@@ -1298,6 +1302,7 @@ class Terr {
     this.s = seed | 0; this.lx = lx; this.lz = lz;
     // site — the water beyond the garden ('river' | 'lake' | 'sea' | ''), street / cliff / wood — the other location features
     const ss = siteSet(opt.site, seed); this.site = ss.wat; this.street = ss.town; this.cliff = ss.cliff; this.wood = ss.forest;
+    this.wS = ss.sea; this.wL = ss.lake; this.wR = ss.river;
     this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
     this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // axis of the back gate: the boardwalk to the water starts there
     const cliff = this.cliff, cw = cliff && this.site ? 300 : 0;   // a cliff together with water: the mountain stands to the side, so that the water stays behind the garden
@@ -1307,11 +1312,24 @@ class Terr {
     this.ms = cliff ? 1 : ms;
     this.mx = lx / 2 + (cliff ? 60 + cw : ms * (400 + v(2) * 260)); this.mz = lz + (cliff ? 430 : 620 + v(3) * 260);   // the mountain behind the house (right next to it for the "cliff")
     this.fx = lx / 2 - 340 + v(4) * 520; this.fz = -300 - v(5) * 160; this.fr = 280 + v(6) * 200;   // the forest across the road
-    this.lkr = .8 + v(7) * .5; this.lkx = this.bx + (v(8) - .5) * 70; this.lkz = lz + 40 + 150 * this.lkr;   // the lake beyond the garden (its near shore stays at the garden)
+    // Layout of the waters. The biggest one lies behind the garden: the sea, else the lake, else the river (it runs along the back).
+    // A lake together with a river: the river flows through the lake. With the sea behind, the lake (a small one) and the river move to one side
+    // of the lot (ws: -1 left, 1 right; away from the cliff): the coast steps back there, the river runs between the street and the sea and falls into it behind the garden.
+    // Every other seed the lot stands right on the shore: the water starts a few metres behind the back fence.
+    this.shore = this.site && v(17) < .5 ? 1 : 0;
+    this.ws = this.wS && (this.wL || this.wR) ? (cliff || v(20) < .5 ? -1 : 1) : 0; this.ls = this.wL ? this.ws : 0; this.rs = this.wR ? this.ws : 0;
+    if (this.ls) { this.lkr = .42 + v(7) * .1; this.lkx = this.ls < 0 ? -24 - 150 * this.lkr : lx + 24 + 150 * this.lkr; this.lkz = lz - 30 + v(8) * 20; }
+    else { this.lkr = .8 + v(7) * .5; this.lkx = this.bx + (v(8) - .5) * 70; this.lkz = lz + (this.shore ? 16 : 40) + 150 * this.lkr; }   // the lake beyond the garden (its near shore stays at the garden)
     this.amp = 80 + v(9) * 70; this.wet = .41 + v(10) * .08; this.wind = .6 + v(11) * .9;
     this.pop = (.45 + v(12) * 1.1) * (this.town > 1 ? 1.3 : 1);   // how lively the street is (see Town)
     this.n0 = -(this.town > 1 ? 4 : 1) - Math.floor(v(14) * 4); this.n1 = (this.town > 1 ? 6 : 3) + Math.floor(v(15) * 4);   // the row of houses near home: from lot n0 to lot n1
     this.dens = this.town > 1 ? .8 + v(13) * .2 : .5 + v(13) * .5;   // share of the lots near home that are built up
+    // With a forest on, every other seed puts the lot right at the edge of the forest: the trees stand along one side of the lot only
+    // (fs: -1 left, 1 right, 2 behind) and the rest stays open. The forest edge takes a side that is free of the lake and of the cliff, the back only without water;
+    // when no side is free the forest simply grows all around
+    this.fs = 0;
+    if (this.wood && v(18) < .5) { const c = [-1, 1, 2].filter(k => k === 2 ? !this.site : k !== this.ls && !(cliff && k === 1)); if (c.length) this.fs = c[Math.floor(v(19) * c.length) % c.length]; }
+    this.ed = 0;
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
@@ -1357,8 +1375,15 @@ class Terr {
   }
   // 0 at the house → 1 far along the street: the shore and the river come up to the garden but go around the neighbours
   kx(x) { return sstep(20, 170, Math.max(-20 - x, 0, x - this.lx - 20)); }
-  coast(x) { const k = this.kx(x); return lerp(this.lz + 58, SLOT + 66, k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k; }
-  river(x) { const k = this.kx(x); return lerp(this.lz + 74, SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
+  // the forest edge along one side of the lot: 1 in a strip that starts right at the fence, fading out further away
+  edge(x, z) {
+    const s = this.fs, lx = this.lx, lz = this.lz; if (!s) return 0;
+    if (s === 2) return z < lz + 1 ? 0 : 1 - sstep(0, 40, dRect(x, z, -30, lz + 1, lx + 30, lz + 120));
+    if (z < 3 || (s < 0 ? x > -2 : x < lx + 1)) return 0;
+    return 1 - sstep(0, 40, s < 0 ? dRect(x, z, -120, 3, -2, lz + 40) : dRect(x, z, lx + 1, 3, lx + 120, lz + 40));
+  }
+  coast(x) { const k = this.kx(x); return lerp(this.lz + (this.shore ? 20 : 58), SLOT + (this.ws && (x < this.lx / 2 ? -1 : 1) === this.ws ? 300 : 66), k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k; }
+  river(x) { const k = this.kx(x); return lerp(this.lz + (this.shore ? 42 : 74), SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
   // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
     const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4, this.oc(700, 4, 2.03)), st = this.site;
@@ -1372,21 +1397,28 @@ class Terr {
     const fb = this.bump(x, z, this.fx, this.fz, this.fr);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3, this.oc(800, 3, 2.03))); f = Math.max(f, Math.min(1, fb * 3));
-    if (this.wood) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
+    if (this.wood && !this.fs) f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
-    this.m = m; this.f = f; this.sand = 0; this.sea = 0;
-    if (st === 'sea') {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
+    const ed = this.fs ? this.edge(x, z) : 0;   // the forest at the fence: level ground with dense trees
+    if (ed > 0) { h = lerp(h, LG + .2 + fbm(x / 22, z / 22, s + 58, 2) * 1.4, ed); m *= 1 - ed; f = Math.max(f, ed); }
+    this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
+    if (this.wS) {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
       const dz = z - this.coast(x);
+      // where the coast steps back for the lake and the river the land between the street and the sea stays dry
+      if (this.ws && dz < 0 && h < WL + 3) h += (WL + 3 - h) * (this.ws < 0 ? 1 - sstep(-80, -10, x) : sstep(this.lx + 10, this.lx + 80, x)) * this.near(x);
       if (dz > -100) {
         const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz)) * this.near(x);
         if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * 2.6 : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; if (mk > .5 && dz > -12) this.sea = 1; }
       }
-    } else if (st === 'lake') {    // a lake with a sandy shore
+    }
+    if (this.wL) {    // a lake with a sandy shore
       const d = (Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24) / this.lkr;
-      if (d < 225) { h = lerp(h, d < 150 ? Math.max(WL - 16, WL + 1 - (150 - d) * .22) : WL + 1 + (d - 150) * .06, 1 - sstep(160, 225, d)); if (d < 162) this.sand = 1; }
-    } else if (st === 'river') {   // a river in a wide valley; it fades out in the mountains
+      if (d < 225) { const t = lerp(h, d < 150 ? Math.max(WL - 16, WL + 1 - (150 - d) * .22) : WL + 1 + (d - 150) * .06, 1 - sstep(160, 225, d)); h = this.sea ? Math.min(h, t) : t; if (d < 162) { this.sand = 1; this.sea = 0; } }
+    }
+    if (this.wR) {   // a river in a wide valley; it fades out in the mountains. Next to the sea it runs on one side only
       const d = Math.abs(z - this.river(x));
-      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x); h = lerp(h, d < 20 ? WL - .5 - 7 * (1 - k * k) : WL - .5 + (d - 20) * .07, mk); if (d < 25 && mk > .5) this.sand = 1; }
+      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x) * (this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1);
+        const t = lerp(h, d < 20 ? WL - .5 - 7 * (1 - k * k) : WL - .5 + (d - 20) * .07, mk); if (st === 'river') h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > WL - 9) this.sand = 1; }
     }
     return h;
   }
@@ -1399,6 +1431,7 @@ class Terr {
     if (i === 0) return false;
     // near home: how far the row of houses reaches and how many gaps it has depends on the seed; the grocery two lots down is always there
     const n0 = this.n0, n1 = this.n1;
+    if (i === this.fs || i === this.ls) return false;   // the forest at the fence or the lake lies instead of that neighbour
     if (i >= n0 && i <= n1) return !!this.town && (i === 1 || i === -1 ? this.street : i === 2 || hash2(i, 16, this.s + 977) < this.dens);
     if (Math.abs(i) < 10) return false;
     const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 6);
@@ -1406,7 +1439,9 @@ class Terr {
   // flatness: 1 — a level area at LG (lot, road, town)
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
+    if (this.shore && z > this.lz + 3) fl = Math.min(fl, 1 - sstep(0, 20, z - this.lz - 3));   // on the shore the beach starts right behind the fence
     fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
+    if (this.fs) fl *= 1 - this.edge(x, z);   // no clearing between the lot and the forest at its fence
     if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
   }
@@ -1447,6 +1482,7 @@ class Terr {
       const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
       const h = this.at(x, z), b = this.b;
       if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand) continue;
+      if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) continue;   // the crown of a giant would hang over the house
       if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) continue;
       const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .5;
       if (x + rad < x0 || x - rad > x1 || z + rad < z0 || z - rad > z1) continue;
@@ -1575,7 +1611,7 @@ class Terr {
       const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
       const h = this.at(x, z), b = this.b, beach = this.sand && (b === 0 || b === 2 || b === 3 || b === 6);
       if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool) continue;
-      if (this.sand ? !beach || r > .16 : r > (b ? TREE_DENS[b] : .1 + this.f * .35)) continue;
+      if (this.sand ? !beach || r > .16 : r > Math.max(b ? TREE_DENS[b] : .1 + this.f * .35, this.ed * .6)) continue;
       out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, b, palm: beach || (b === 2 && h < WL + 5) ? 1 : 0 });
     }
     return out;
@@ -1695,7 +1731,8 @@ class Land {
     let s = this.slots.get(i); if (s) return s;
     const h = k => hash2(i, k, this.seed + 300), sd = (h(3) * 1e9) | 0;
     // two slots down the street from home there is always a grocery store: neighbours run their errands there
-    if (h(1) < .3 || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
+    // next door there are always houses, and near home shops are rare: the street reads as a row of different neighbours
+    if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
       const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
@@ -2150,7 +2187,7 @@ class Land {
     if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) hbox(this.slot(i).box);   // neighbours' houses and shops
     const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
-    if (hb && !this.opt.hole) hbox(hb);
+    if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
@@ -3575,6 +3612,9 @@ function buildHouse(plan, P) {
     mL = clamp(Math.round(tot * sh), 8, tot - 8); mR = tot - mL + gar; mF = Rl.int(26, 44); if (fw + tot > 170) { mL = side; mR = side + gar; }
     mB = clamp(Math.round(P.lot / .04 / (fw + mL + mR - gar)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
   }
+  // outbuildings and a pond need a back yard: a lot that is too shallow for them gets a little deeper
+  const nOut = (P.outs || []).length + (P.pond ? 1 : 0);
+  if (P.lot && nOut) { mB = Math.max(mB, [0, 40, 54, 66, 78, 90, 100][Math.min(6, nOut)]); G = mB < 34 ? 0 : mB < 70 ? 1 : 2; }
   const lotK = P.lot ? Math.floor(Math.max(0, mB - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
@@ -3816,6 +3856,107 @@ function buildHouse(plan, P) {
       mark(x0 - 5, z0 - 5, x1 + 5, z1 + 5); pool = { x0, z0, x1, z1 };
     }
   }
+  const bx = SX >> 1;   // back gate: beyond it, a path to the water or into the forest
+  mark(bx - 3, SZ - 9, bx + 3, SZ - 1);
+  // --- a pond: an uneven oval with a shallow edge, pebbles and reeds on the bank, water lilies ---
+  let pond = null;
+  const mkPond = (cx, cz, rx, rz) => {
+    const wat = B(MAT.water, '#3f9fc0'), mud = B(MAT.dirt, '#4e4436'), reed = B(MAT.leaves, '#5f9a3a'), cat = B(MAT.wood, '#5a3a22'), lily = B(MAT.leaves, '#4f9a3c'), sand = B(MAT.sand, '#d8c9a0');
+    const peb = ['#9a968e', '#b5b0a6', '#7f7b75'].map(c => B(MAT.stone, c)), p1 = R() * TAU, p2 = R() * TAU, ex = Math.ceil(rx * 1.25) + 2, ez = Math.ceil(rz * 1.25) + 2;
+    for (let z = cz - ez; z <= cz + ez; z++) for (let x = cx - ex; x <= cx + ex; x++) {
+      const a = Math.atan2((z - cz) / rz, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (z - cz) / rz) / (1 + .13 * Math.sin(a * 3 + p1) + .07 * Math.sin(a * 5 + p2)), r = R();
+      if (d < 1) {
+        const dp = d < .5 ? 3 : d < .8 ? 2 : 1;
+        w.put(x, GY - 1, z, 0); w.fill(x, GY - 1 - dp, z, x, GY - 2, z, wat); w.put(x, GY - 2 - dp, z, dp === 1 ? sand : mud);
+        if (d < .85 && r < .045) { w.put(x, GY - 1, z, lily); if (r < .015) w.put(x, GY, z, B(MAT.petal, r < .008 ? '#f7a8c8' : '#ffffff')); }
+      } else if (d < 1.24) {
+        if (r < .5) { w.put(x, GY - 1, z, peb[Math.floor(r * 6)]); if (r < .07) w.put(x, GY, z, peb[1]); }
+        else if (r > .9) { const h = 1 + Math.floor((r - .9) * 30); w.fill(x, GY, z, x, GY + h - 1, z, reed); if (r > .96) w.put(x, GY + h, z, cat); }
+        else w.put(x, GY - 1, z, sand);
+      }
+    }
+    mark(cx - ex, cz - ez, cx + ex, cz + ez); pond = { x0: cx - ex + 2, z0: cz - ez + 2, x1: cx + ex - 2, z1: cz + ez - 2, cx, cz };
+  };
+  // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo. The door looks at the street side (-z) ---
+  const outs = [], xdoors = [], OUT_SIZE = { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14] };
+  const plank = B(MAT.wood, '#a47b52');
+  const mkOut = (k, x0, z0) => {
+    const bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1], x1 = x0 + bw, z1 = z0 + bd, wh = 12, yt = GY + wh;
+    if (k === 'gazebo') {
+      const wd = B(MAT.wood, '#f1ece0'), rf = B(MAT.roof, plan.roofColor), mx = (x0 + x1) >> 1;
+      w.fill(x0, GY, z0, x1, GY, z1, plank); w.fill(mx - 2, GY, z0 - 2, mx + 2, GY, z0 - 1, plank);
+      for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [mx - 3, z0], [mx + 3, z0], [mx, z1], [x0, (z0 + z1) >> 1], [x1, (z0 + z1) >> 1]]) w.fill(x, GY + 1, z, x, yt, z, wd);
+      for (let x = x0; x <= x1; x++) for (const z of [z0, z1]) { if (z === z0 && Math.abs(x - mx) < 3) continue; w.put(x, GY + 3, z, wd); if ((x - x0) % 2 === 0) w.fill(x, GY + 1, z, x, GY + 2, z, wd); }
+      for (let z = z0; z <= z1; z++) for (const x of [x0, x1]) { w.put(x, GY + 3, z, wd); if ((z - z0) % 2 === 0) w.fill(x, GY + 1, z, x, GY + 2, z, wd); }
+      w.fill(x0, yt, z0, x1, yt, z0, wd); w.fill(x0, yt, z1, x1, yt, z1, wd); w.fill(x0, yt, z0, x0, yt, z1, wd); w.fill(x1, yt, z0, x1, yt, z1, wd);
+      for (let i = -2, y = yt + 1; i <= bw >> 1; y++, i += 2) { w.fill(x0 + i, y, z0 + i, x1 - i, y, z1 - i, rf); if (x1 - i - (x0 + i) > 3) w.fill(x0 + i + 2, y, z0 + i + 2, x1 - i - 2, y, z1 - i - 2, 0); }
+      w.fill(mx, yt + 2 + (bw >> 2), (z0 + z1) >> 1, mx, yt + 5 + (bw >> 2), (z0 + z1) >> 1, wd);
+      mark(x0 - 3, z0 - 4, x1 + 3, z1 + 3); outs.push({ k, x0, z0, x1, z1, h: wh, rh: 5, wm: MAT.wood, wc: '#f1ece0', rm: MAT.roof, rc: plan.roofColor }); return;
+    }
+    const logs = B(MAT.wood, '#9a6e44'), frame = B(MAT.plain, '#f1ece0');
+    const S = { shed: [wall, plank, rid, trim, st.mat, plan.wallColor, MAT.roof, plan.roofColor], hut: [B(MAT.wood, '#7a5a3a'), B(MAT.wood, '#8a6a48'), B(MAT.roof, '#4a5a52'), dark, MAT.wood, '#7a5a3a', MAT.roof, '#4a5a52'],
+      bath: [logs, plank, B(MAT.roof, '#5a3a2a'), dark, MAT.wood, '#9a6e44', MAT.roof, '#5a3a2a'], green: [glass, B(MAT.stone, '#bdb5a6'), glass, frame, MAT.glass, '#c4ecfa', MAT.glass, '#c4ecfa'] }[k];
+    const wl2 = S[0], rf = S[2], tr2 = S[3], gr = k === 'green', dx = k === 'hut' || k === 'bath' ? x0 + 3 : x0 + ((bw - 4) >> 1);
+    w.fill(x0, GY, z0, x1, GY, z1, S[1]);
+    for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { w.fill(a, GY + 1, b, c, yt, d, wl2); w.fill(a, GY, b, c, GY, d, gr ? frame : plinth); w.fill(a, yt, b, c, yt, d, tr2); }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) w.fill(x, GY + 1, z, x, yt, z, tr2);
+    if (k === 'bath') for (let y = GY + 3; y < yt; y += 3) { w.fill(x0, y, z0, x1, y, z0, tr2); w.fill(x0, y, z1, x1, y, z1, tr2); w.fill(x0, y, z0, x0, y, z1, tr2); w.fill(x1, y, z0, x1, y, z1, tr2); }
+    // a gable roof: the ridge runs along the longer side (along z for the greenhouse)
+    const along = gr, c = along ? bw : bd, a0 = along ? z0 : x0, a1 = along ? z1 : x1, c0 = along ? x0 : z0, ov = gr ? 0 : 2, sl = gr ? .7 : .6;
+    const pt = (a, v, y, id) => along ? w.put(c0 + v, y, a, id) : w.put(a, y, c0 + v, id);
+    for (let v = -ov; v <= c + ov; v++) { const h = Math.floor(Math.min(v + ov, c + ov - v) * sl);
+      for (let a = a0 - ov; a <= a1 + ov; a++) pt(a, v, yt + 1 + h, gr && ((a - a0) % 5 === 0 || v === c >> 1) ? frame : rf);
+      if (v >= 0 && v <= c) for (let y = yt + 1; y <= yt + h; y++) { pt(a0, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); pt(a1, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); } }
+    if (gr) for (let z = z0 + 5; z < z1; z += 5) { w.fill(x0, GY + 1, z, x0, yt, z, frame); w.fill(x1, GY + 1, z, x1, yt, z, frame); }
+    // the door and a small porch
+    w.fill(dx, GY + 1, z0, dx + 4, GY + 11, z0, 0); xdoors.push([gr ? 'door_glass' : 'door', dx, GY + 1, z0, 0]);
+    w.fill(dx - 1, GY, z0 - (k === 'hut' ? 4 : 2), (k === 'hut' ? x1 : dx + 5), GY, z0 - 1, k === 'shed' || gr ? stone : plank);
+    if (!gr) {   // windows: next to the door, in the back wall and in a side wall
+      if (x1 - dx - 5 >= 7) w.fill(dx + 8, GY + 6, z0, Math.min(dx + 12, x1 - 2), GY + 9, z0, glass);
+      const mx = (x0 + x1) >> 1, mz = (z0 + z1) >> 1; if (k !== 'bath') w.fill(mx - 2, GY + 6, z1, mx + 2, GY + 9, z1, glass); w.fill(k === 'bath' ? x0 : x1, GY + (k === 'bath' ? 8 : 6), mz - 1, k === 'bath' ? x0 : x1, GY + 9, mz + (k === 'bath' ? 1 : 2), glass);
+    }
+    if (k === 'shed' && x1 - dx - 5 >= 7) {   // a flower box under the window
+      for (let x = dx + 8; x <= Math.min(dx + 12, x1 - 2); x++) { w.put(x, GY + 4, z0 - 1, boxId); w.put(x, GY + 5, z0 - 1, R() < .6 ? B(MAT.petal, R.pick(fcols)) : stemId); }
+    } else if (k === 'hut') {   // fishing rods at the wall, a barrel, a landing net
+      for (const z of [z0 + 2, z0 + 5]) { w.fill(x1 + 1, GY, z, x1 + 1, GY + 13, z, dark); w.put(x1 + 1, GY + 14, z, B(MAT.plain, '#e8e4da')); }
+      w.fill(x0 + 9, GY + 1, z0 - 3, x0 + 10, GY + 3, z0 - 2, logs); w.fill(x0 + 9, GY + 4, z0 - 3, x0 + 10, GY + 4, z0 - 2, B(MAT.water, '#3f9fc0'));
+    } else if (k === 'bath') {   // a stone chimney, a tub of cold water and a bench at the wall
+      const cs = B(MAT.stone, '#8b8681'); w.fill(x1 - 4, yt + 1, z1 - 4, x1 - 3, yt + 9, z1 - 3, cs);
+      w.fill(x1 + 2, GY, z0 + 2, x1 + 6, GY + 3, z0 + 6, logs); w.fill(x1 + 3, GY + 1, z0 + 3, x1 + 5, GY + 3, z0 + 5, 0); w.fill(x1 + 3, GY + 1, z0 + 3, x1 + 5, GY + 2, z0 + 5, B(MAT.water, '#3f9fc0'));
+      w.fill(dx + 7, GY + 2, z0 - 2, x1 - 1, GY + 2, z0 - 1, plank); for (const x of [dx + 7, x1 - 1]) w.fill(x, GY, z0 - 2, x, GY + 1, z0 - 1, dark);
+    } else if (gr) {   // beds along the glass walls
+      const soil = B(MAT.dirt, '#5a4030'), red = B(MAT.petal, '#e43b44');
+      for (const [a, b] of [[x0 + 1, x0 + 4], [x1 - 4, x1 - 1]]) { w.fill(a, GY + 1, z0 + 2, b, GY + 2, z1 - 1, soil); w.fill(a === x0 + 1 ? b : a, GY + 1, z0 + 2, a === x0 + 1 ? b : a, GY + 2, z1 - 1, boxId);
+        for (let z = z0 + 2; z < z1; z++) for (let x = a; x <= b; x++) if (w.get(x, GY + 2, z) === soil && R() < .6) { const h = R.int(1, 4); w.fill(x, GY + 3, z, x, GY + 2 + h, z, stemId); if (R() < .3) w.put(x, GY + 2 + h, z, R() < .6 ? red : B(MAT.petal, R.pick(fcols))); } }
+    }
+    const rh = Math.floor((c / 2 + ov) * sl) + 1;
+    mark(x0 - 3, z0 - 5, x1 + 8, z1 + 3); outs.push({ k, x0, z0, x1, z1, h: wh, rh, wm: S[4], wc: S[5], rm: S[6], rc: S[7] });
+  };
+  // a free spot for a building: the back corners first, then anywhere behind the house, then anywhere at all
+  const spot = (bw, bd, corners) => {
+    const ok = (x, z) => isFree(x - 2, z - 5, x + bw + 7, z + bd + 2), c = [];
+    if (corners) { const zb = SZ - 8 - bd; c.push([7, zb], [SX - 14 - bw, zb]); if (R() < .5) c.reverse(); }
+    for (const q of c) if (ok(q[0], q[1])) return q;
+    for (let t = 0; t < 160; t++) { const x = R.int(7, Math.max(7, SX - 14 - bw)), z = R.int(t < 90 ? Math.min(backZ + 6, SZ - 8 - bd) : 10, Math.max(10, SZ - 8 - bd)); if (ok(x, z)) return [x, z]; }
+    return null;
+  };
+  const want = k => (P.outs || []).includes(k);
+  if (P.pond) {
+    // with a fishing hut the pond lies right in front of it, with a jetty from the porch over the water
+    const hutW = want('hut');
+    for (let t = 0; t < 200 && !pond; t++) {
+      const sm = t > 120 ? 1 : 0, rx = R.int(9, 12 + G * 2) - sm * 3, rz = R.int(6, 8 + G) - sm * 2, ex = Math.ceil(rx * 1.25) + 2, ez = Math.ceil(rz * 1.25) + 2, tail = hutW && t < 100 ? 20 : 0;
+      const cx = R.int(6 + ex, Math.max(6 + ex, SX - 7 - ex)), cz = R.int(Math.min(backZ + 6 + ez, SZ - 8 - ez - tail), Math.max(10 + ez, SZ - 8 - ez - tail));
+      const hx = clamp(cx - 5, 7, Math.max(7, SX - 14 - 13)), hz = cz + ez + 5;
+      if (!isFree(cx - ex - 1, cz - ez - 1, cx + ex + 1, cz + ez + 1) || (tail && !isFree(hx - 2, cz + ez + 2, hx + 20, hz + 13))) continue;
+      mkPond(cx, cz, rx, rz);
+      if (tail) {
+        mkOut('hut', hx, hz);
+        for (let z = cz + Math.round(rz * .45); z <= hz - 5; z++) { w.fill(hx + 3, GY - 1, z, hx + 6, GY - 1, z, plank); if ((z & 3) === 0) for (const x of [hx + 3, hx + 6]) if (w.pm[w.get(x, GY - 2, z)] === MAT.water) w.fill(x, GY - 5, z, x, GY - 2, z, dark); }
+      }
+    }
+  }
+  for (const k of ['shed', 'hut', 'bath', 'green', 'gazebo']) if (want(k) && !outs.some(o => o.k === k)) { const q = spot(OUT_SIZE[k][0], OUT_SIZE[k][1], k !== 'gazebo'); if (q) mkOut(k, q[0], q[1]); }
   if (P.flowers) {
     const soil = B(MAT.dirt, '#5a4030');
     const bed = (x0, z0, x1, z1) => {
@@ -3838,7 +3979,7 @@ function buildHouse(plan, P) {
       for (let t = 0; t < 70; t++) {
         const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
         let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z, dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1);
-        if (pool) r = Math.min(r, dRect(x + 1, z + 1, pool.x0, pool.z0, pool.x1, pool.z1) + 3);
+        for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
         for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .75);
         if (r >= 9 && (!best || r > best[2])) best = [x, z, r];
       }
@@ -3853,7 +3994,6 @@ function buildHouse(plan, P) {
     const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
     for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
-  const bx = SX >> 1;   // back gate: beyond it, a path to the water or into the forest
   if (P.fence === 1) {
     const fc = ht === 'castle' ? B(MAT.stone, '#8a8680') : B(MAT.wood, ht === 'japan' ? '#5a4632' : R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
     const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
@@ -3868,12 +4008,13 @@ function buildHouse(plan, P) {
   const doors = [];
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
   doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
+  for (const d of xdoors) doors.push(d);
   if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
   const rooms = [];
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
-  w.meta = { garden: G, ox, oz, plan, doors, pool, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }
 
@@ -4149,6 +4290,16 @@ function furnishWorld(w, P) {
     for (let i = 0; i < 2; i++) g('lounger', p.x0 + 3 + i * 6, p.z1 + 5, 0);
     g('parasol', p.x0 + 16, p.z1 + 5, 0); g('pool_ladder', p.x1 - 3, p.z0 - 1, 0); g('pool_float', p.x0 + 12, p.z0 + 8, 0, GY - 1); g('rubber_duck', p.x1 - 8, p.z1 - 6, 0, GY - 1);
   }
+  // outbuildings: a few things inside
+  for (const o of m.outs || []) {
+    const y = GY + 1, mx = (o.x0 + o.x1) >> 1, mz = (o.z0 + o.z1) >> 1;
+    if (o.k === 'shed') { g('sofa2', o.x0 + 3, o.z1 - 6, 2, y); g('rug_round', mx - 3, mz - 3, 0, y); g('floor_lamp', o.x1 - 4, o.z1 - 4, 0, y); g('side_table', o.x1 - 6, o.z0 + 3, 0, y); g('plant', o.x0 + 2, o.z0 + 2, 0, y); }
+    else if (o.k === 'hut') { g('chair', o.x1 - 5, o.z1 - 5, 2, y); g('side_table', o.x0 + 2, o.z1 - 5, 0, y); g('bench', o.x0 + 9, o.z0 - 2, 0, y); }
+    else if (o.k === 'bath') { g('bench', o.x0 + 2, o.z1 - 4, 2, y); g('towel_rail', o.x1 - 6, o.z0 + 2, 0, y); g('laundry_basket', o.x1 - 4, o.z1 - 8, 0, y); }
+    else if (o.k === 'gazebo') { const tb = g('garden_table', mx - 3, mz - 2, 0, y); if (tb) { const d = instDims(tb.it, 0), ch = L('garden_chair'); if (ch) { g('garden_chair', tb.x - ch.model.cd, tb.z + 1, 3, y); g('garden_chair', tb.x + d[0], tb.z + 1, 1, y); } } }
+    else if (o.k === 'green') { g('wheelbarrow', mx - 2, o.z1 - 7, 0, y); g('herb_pot', mx, o.z0 + 6, 0, y); }
+  }
+  if (m.pond) g('bench', m.pond.x0 - 1, m.pond.z0 - 6, 0);
   if (m.terrace) {
     const t = m.terrace, y = GY + 1;
     g('bench', t.x0 + 3, t.z0 + 1, 0, y);
@@ -4969,23 +5120,26 @@ const Walk = {
     m.classList.remove('hidden');
     // a slider row: data-rng names the setting, the value label updates while dragging (see rng())
     const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
+    // an on/off row: the same look for every switch
+    const tg = (e, n, act, on) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm${on ? ' on' : ''}" data-act="${act}">${on ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>`;
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
+    // four sections: what I see, how I move, the world itself, the app. In each: sliders first, then switches, then actions
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
       (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', FOG_MIN, FOG_MAX, 50, this.w.fogR) : '') +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
-      (inf ? `<div class="mrow"><button class="btn" data-act="m-map">${Minimap.on ? tr('🗺️ Миникарта: да', '🗺️ Minimap: on') : tr('🗺️ Миникарта: нет', '🗺️ Minimap: off')}</button></div>` : '') +
+      (inf ? tg('🗺️', tr('Миникарта', 'Minimap'), 'm-map', Minimap.on) : '') +
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       sec(tr('🌍 Мир', '🌍 World')) +
       sl('🍃', tr('Ветер', 'Wind'), 'wind', 0, 3, 1, Wind.lvl) +
-      `<div class="mrow"><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button>` +
-      `</div>` +
+      tg('🌗', tr('Смена дня и ночи', 'Day and night cycle'), 'm-day', this.autoDay) +
       (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
-      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><i>🌐</i><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><small id="fps"></small></div>
+      tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
+      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small></div>
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   setMode(m) {
@@ -5298,6 +5452,7 @@ const Fauna = {
       const x = Math.floor(dog.x) - 8 + Math.floor(Math.random() * 14), z = 4 + Math.floor(Math.random() * 14), y = this.drop(x, GY + ly + 2, z);
       if (y != null && y === GY + ly && w.canPlace(kn, x, y, z, 2, 0)) { w.addInst(makeInst(kn, x, y, z, 2)); dog.hx = x + 2.5; dog.hz = z - 2; dog.den = 1; Save.touch(); break; }
     }
+    { const pd = this.w.lot && this.w.lot.meta.pond; if (pd) { for (let i = 0; i < 2; i++) put('duck', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); put('frog', pd.x0 - 2, pd.z0 - 2, pd.x1 + 2, pd.z1 + 2); } }
     if (P.garden && this.w.lot) for (let i = 0; i < 2; i++) put('chicken', 6, this.w.lot.sz - 16, 16, this.w.lot.sz - 6);
   },
   // ---- support and water ----
@@ -5917,7 +6072,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 8;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN = 9;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
 const GEN_OPT = 3;   // since this version the world options (location, nature, neighbours) are kept in the save
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
@@ -5940,7 +6095,7 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, opt: w.opt, fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, opt: w.opt, fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
@@ -7111,49 +7266,57 @@ const BlockPal = {
 
 
 // ---- 90_ui_start.js ----
-// ---------- start screen: house options ----------
-// floors: 0 — a garden house (always one storey); area / lot — indices into AREA_TICKS / LOT_TICKS;
-// site — 'any' (the seed decides) or the list of location features that are on; life — the categories of living creatures that are on
+// ---------- start screen: the generator options ----------
+// One rule per kind of choice: "one of several" is a row of buttons (🎲 leaves it to the seed), "how much" is a slider or a counter,
+// "is it there" is a row of independent on/off switches. Sections go from the inside out: the house, the lot, the surroundings, who lives there.
+// area / lot — indices into AREA_TICKS / LOT_TICKS; extras, yard, water, outs, life — lists of what is on;
+// site — 'any' (the seed picks a combination) or the list of location features that are on
 const AREA_TICKS = [60, 80, 120, 160, 240, 320, 480, 640];      // house floor area, m² (exponential ticks)
 const LOT_TICKS = [200, 300, 400, 600, 800, 1200, 1600, 2400];  // lot area, m²
 const VIEW_TICKS = [100, 150, 250, 400, 650, 1000];                   // view distance of the world around the lot on this screen, m
-const DEFAULTS = { view: 0, type: 'any', floors: 2, beds: 3, baths: 2, area: 3, garage: 0, lot: 4, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑', tr('мебель', 'furniture')] };
+const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
+const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
+const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')] };
+const DEFAULTS = { view: 0, type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
-  { k: 'type', e: '🏘️', n: tr('Тип дома', 'House type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
-  { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3'], [0, '🛖']] },
-  { k: 'area', e: '📐', n: tr('Площадь', 'Floor area'), t: 'rng', v: AREA_TICKS, u: tr('м²', 'm²'), house: 1 },
-  { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6, house: 1 },
-  { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3, house: 1 },
-  { k: 'garage', e: '🚗', n: tr('Гараж', 'Garage'), t: 'seg', v: [[0, '🚫'], [1, '✅']], house: 1 },
-  { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
+  { k: 'type', e: '🏘️', n: tr('Тип', 'Type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
   { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵'], ['stone', '🪨']] },
-  { k: 'furnish', e: '🪑', n: tr('Мебель', 'Furniture'), t: 'seg', v: [[0, tr('🚫 пусто', '🚫 empty')], [1, tr('✅ базовая', '✅ basic')]] },
+  { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
+  { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
+  { k: 'area', e: '📐', n: tr('Площадь', 'Floor area'), t: 'rng', v: AREA_TICKS, u: tr('м²', 'm²') },
+  { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
+  { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
+  multi('extras', '➕', tr('В доме', 'Extras'), EXTRAS),
   { h: tr('🌳 Участок', '🌳 Lot') },
-  { k: 'lot', e: '🌳', n: tr('Участок', 'Lot size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => LI ? v : v / 100 },
-  { k: 'pool', e: '🏊', n: tr('Бассейн', 'Pool'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
-  { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
-  { k: 'flowers', e: '🌷', n: tr('Клумбы', 'Flower beds'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
-  { k: 'terrace', e: '⛱️', n: tr('Терраса', 'Terrace'), t: 'seg', v: [[0, '🚫'], [1, '✅']] },
+  { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => LI ? v : v / 100 },
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
-  { h: tr('🌍 Мир вокруг', '🌍 The world around') },
-  { k: 'site', e: '📍', n: tr('Место', 'Location'), t: 'multi', any: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
+  { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
+  multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
+  multi('water', '💧', tr('Вода', 'Water'), WATER),
+  multi('outs', '🛖', tr('Постройки', 'Outbuildings'), OUTS),
+  { h: tr('🗺️ Окрестности', '🗺️ Surroundings') },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
+  { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
-  { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
-  { h: tr('👀 Вид', '👀 View') },
+  { h: tr('🐾 Обитатели', '🐾 Inhabitants') },
+  { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
+  { h: tr('👀 Предпросмотр', '👀 Preview') },
   { k: 'view', e: '🌫️', n: tr('Дальность', 'View distance'), t: 'rng', v: VIEW_TICKS, u: tr('м', 'm'), view: 1 },
 ];
-// label of the chosen option (for emoji options): house type, location, nature
-const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1], floors: v => v ? ' ' : tr('садовый домик', 'garden house'),
-  site: v => v === 'any' ? '' : v.length ? ' ' : tr('чистое поле', 'open field'), life: v => v.length ? ' ' : tr('никого', 'nobody') };
+// label of the chosen option (for emoji options): house type, nature
+const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
 const P = Object.assign({}, DEFAULTS, store.get('params', {}));
-// options saved by older versions: one location instead of a list, "garden" and "room size" levels instead of the sliders, "animals" 0..2 instead of the categories
+// options saved by older versions: one location instead of a list, separate yes/no options instead of the lists, a garden house as "0 floors"
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
+if ('pool' in P || 'furnish' in P) { const pick = ks => ks.filter(k => P[k]); P.water = pick(['pool']); P.yard = pick(['terrace', 'flowers']); P.extras = pick(['garage', 'furnish']); }
+for (const k of ['extras', 'yard', 'water', 'outs']) if (!Array.isArray(P[k])) P[k] = DEFAULTS[k].slice();
 for (const k of ['area', 'lot']) P[k] = clamp(P[k] | 0, 0, 7);
-P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1);
-delete P.garden; delete P.size; delete P.pets;
+P.view = clamp(P.view | 0, 0, VIEW_TICKS.length - 1); P.floors = clamp(P.floors | 0, 1, 3);
+for (const k of ['garden', 'size', 'pets', 'pool', 'terrace', 'flowers', 'garage', 'furnish']) delete P[k];
 
 // Start screen: the options on the left, on the right a live house built from them. The slider browses the house and lot variants,
 // 🎲 shuffles the options, 🔄 regenerates all the variants, the vertical bar cuts the house floor by floor, "Create" takes you right into the house on the screen.
@@ -7230,9 +7393,12 @@ const UIStart = {
   build() {
     const d = this.demo; if (!d) return; this.regenT = 0; if (d.world) d.world.free();
     const v = d.v, seed = this.seed(), PP = this.PP = Object.assign({}, P);
-    if (!Array.isArray(PP.site)) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]];   // "random": the seed picks one location
+    // "random" location: the seed picks a combination of features (at least one)
+    if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, forest: .35 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
     PP.wings = 1;   // the house shape (wings) comes from the seed
-    PP.cabin = PP.floors ? 0 : 1; if (PP.cabin) { PP.floors = 1; PP.garage = 0; }
+    // the lists of switches become the flags the generator reads
+    for (const k of ['garage', 'furnish']) PP[k] = P.extras.includes(k) ? 1 : 0; for (const k of ['terrace', 'flowers']) PP[k] = P.yard.includes(k) ? 1 : 0; for (const k of ['pool', 'pond']) PP[k] = P.water.includes(k) ? 1 : 0;
+    PP.outs = P.outs.slice();
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
     d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
@@ -7241,8 +7407,8 @@ const UIStart = {
     d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true }); d.land.fogR = VIEW_TICKS[P.view] * 5;
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
-    const S = sl.length ? sl.map(k => SITE_UI[k][0] + ' ' + SITE_UI[k][1]).join(' · ') : tr('🌾 Чистое поле', '🌾 Open field');
-    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${d.plan.cabin ? '🛖 ' + tr('Садовый домик', 'Garden house') + ' · ' : ''}${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
+    const LT = d.land.T, S = (sl.length ? sl.map(k => SITE_UI[k][0] + ' ' + SITE_UI[k][1]).join(' · ') : tr('🌾 Чистое поле', '🌾 Open field')) + (LT.shore ? tr(' · прямо на берегу', ' · right on the shore') : '') + (LT.fs ? tr(' · лес у забора', ' · forest at the fence') : '');
+    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок', 'lot')} ${LI ? lotA + ' m²' : (lotA / 100).toFixed(1) + ' сот.'}<br>${S} · ${B[0]} ${B[1]}`;
     $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
   },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; }); },
@@ -7250,8 +7416,9 @@ const UIStart = {
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
     const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : .3));
-    Object.assign(P, { type: r(HTYPE_IDS), floors: r([0, 1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), garage: r([0, 0, 1]), roof: 'any', style: 'any',
-      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), pool: r([0, 1, 1]), trees: r([1, 1, 2]), flowers: r([0, 1, 1]), terrace: r([0, 1, 1]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
+    const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
+    Object.assign(P, { type: r(HTYPE_IDS), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
+      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
     d.seed = (Math.random() * 1e9) | 0; d.v = 0; d.auto = true; store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {
@@ -7270,8 +7437,10 @@ const UIStart = {
       else if (o.t === 'rng') ctl = `<div class="ticks" data-rk="${o.k}">${o.v.map((v, i) => `<i class="${i === P[o.k] ? 'on' : i < P[o.k] ? 'lo' : ''}">${o.f ? o.f(v) : v}</i>`).join('')}</div><span class="tu">${o.u}</span>`;
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
+      // switches: the names of what is on (emoji alone do not say enough)
+      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2].toLowerCase()).join(', ') || tr('нет', 'none');
       nm = nm.trim();
-      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.house && !P.floors ? ' dis' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
+      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {
@@ -7402,7 +7571,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Life, Feed, Sim, Flora, Settle, News, NOTES, Wind, VR, Sfx, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Life, Feed, Sim, Flora, Settle, News, NOTES, Wind, VR, Sfx, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
