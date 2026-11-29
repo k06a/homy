@@ -1,4 +1,4 @@
-// ---------- стартовый экран: параметры дома ----------
+// ---------- start screen: house options ----------
 const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, size: 1, garage: 0, garden: 2, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', furnish: 1, site: 'any', biome: 'any', town: 1, pets: 2 };
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
@@ -24,41 +24,60 @@ const OPTS = [
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
   { k: 'pets', e: '🐾', n: tr('Животные', 'Animals'), t: 'seg', v: [[0, '🚫'], [1, tr('🐕 свои', '🐕 pets')], [2, tr('🦌 и дикие', '🦌 + wild')]] },
 ];
-// подпись выбранного варианта (для вариантов-эмодзи): тип дома, место, природа
+// label of the chosen option (for emoji options): house type, location, nature
 const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, site: v => SITE_UI[v] && SITE_UI[v][1], biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
 const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 
-// Стартовый экран: настройки слева, справа — живой дом по этим настройкам. Ползунок перебирает варианты дома и участка,
-// 🎲 перемешивает настройки, «Заселиться» — входим прямо в тот дом, что на экране.
+// Start screen: the options on the left, on the right a live house built from them. The slider browses the house and lot variants,
+// 🎲 shuffles the options, 🔄 regenerates all the variants, the vertical bar cuts the house floor by floor, "Create" takes you right into the house on the screen.
+// Around the lot the preview also grows the world from the same seed.
 const NVAR = 12;
+// seed from user input: digits are used as is (mod 2^32), any other text is hashed (FNV-1a); empty → null
+function parseSeed(t) {
+  t = String(t || '').trim(); if (!t) return null;
+  if (/^\d+$/.test(t)) return Number(BigInt(t) % 4294967296n);
+  let h = 0x811c9dc5; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0;
+}
 const UIStart = {
   root: null, PP: null, regenT: 0,
   show() {
     if (!this.root) {
       this.root = el(`<div id="start"><div class="pvw"><div class="lbls"></div><div class="pvname"></div>
-        <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button><button class="btn sm" data-act="cut">🔪</button></div></div><div class="card px">
-        <div class="hrow"><h1>🏡 Home Sweet Home</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
+        <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button><button class="btn sm" data-act="regen" title="${tr('Новые варианты', 'Regenerate')}">🔄</button></div><div class="cutbar"></div></div><div class="card px">
+        <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm" data-act="shuffle">🎲</button><div class="lang"><button class="btn sm${LI ? '' : ' on'}" data-lang="ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-lang="en">EN</button></div></div>
         <div class="sub">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>
+        <div class="seedrow"><span>🌱 ${tr('Сид мира', 'World seed')}</span><input class="seedin" type="text" inputmode="numeric" maxlength="24" spellcheck="false" autocomplete="off"><button class="btn sm" data-act="seed">🎲</button></div>
         <div class="opts"></div>
         <div class="foot">
           <div class="libbar" id="libbar"><b></b><span></span></div>
           <button class="btn hidden" data-act="worlds">💾</button><button class="btn hidden" data-act="cont">${tr('▶️ Продолжить', '▶️ Continue')}</button>
-          <button class="btn big go" data-act="gen">${tr('🏡 Заселиться', '🏡 Move in')}</button>
+          <button class="btn big go" data-act="gen">${tr('🏡 Создать', '🏡 Create')}</button>
         </div></div></div>`);
       $('#ui').appendChild(this.root);
       this.root.addEventListener('click', e => this.click(e));
       Lib.onChange(() => this.lib());
-      // живое превью: дом по текущим настройкам, можно крутить и зумить
+      // live preview: the house for the current options, it can be rotated and zoomed
       const v = $('.pvw', this.root), pv = store.get('pv', null);
       this.demo = { seed: pv ? pv.seed | 0 : (Math.random() * 1e9) | 0, v: pv ? clamp(pv.v | 0, 0, NVAR - 1) : 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, el: v, lbl: [] };
       Picker.bind(v, () => this.demo);
-      // дискретный ползунок вариантов: тап или ведение пальцем по делениям
+      // discrete variant slider: tap or drag a finger along the ticks
       const bar = $('.pvbar', this.root), vars = $('.vars', this.root); let drag = false;
       const pick = e => { const r = vars.getBoundingClientRect(); this.setVar(Math.floor((e.clientX - r.left) / r.width * NVAR)); };
-      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) bar.addEventListener(ev, e => e.stopPropagation());   // панель не крутит дом
+      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) bar.addEventListener(ev, e => e.stopPropagation());   // the bar does not rotate the house
       vars.addEventListener('pointerdown', e => { drag = true; vars.setPointerCapture(e.pointerId); pick(e); });
       vars.addEventListener('pointermove', e => { if (drag) pick(e); });
       const up = () => { drag = false; }; vars.addEventListener('pointerup', up); vars.addEventListener('pointercancel', up);
+      // seed field: a number or any word (words are hashed); the seed shown is always the seed of the current variant
+      const si = $('.seedin', this.root);
+      si.addEventListener('change', () => { const v = parseSeed(si.value); if (v == null) { si.value = this.seed(); return; } this.setSeed(v); });
+      si.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') si.blur(); });
+      // vertical cut bar: the top cell is the whole house, then one cell per floor from the top; tap or drag
+      const cb = $('.cutbar', this.root); let cdrag = false;
+      const cpick = e => { const d = this.demo; if (!d.plan) return; const r = cb.getBoundingClientRect(), n = d.plan.F + 1, i = clamp(Math.floor((e.clientY - r.top) / r.height * n), 0, n - 1); if (i !== d.cut) { d.cut = i; d.auto = false; Picker.labels(d); this.cutUI(); } };
+      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) cb.addEventListener(ev, e => e.stopPropagation());
+      cb.addEventListener('pointerdown', e => { cdrag = true; cb.setPointerCapture(e.pointerId); cpick(e); });
+      cb.addEventListener('pointermove', e => { if (cdrag) cpick(e); });
+      const cup = () => { cdrag = false; }; cb.addEventListener('pointerup', cup); cb.addEventListener('pointercancel', cup);
     }
     this.regenT = now();
     this.root.classList.remove('hidden');
@@ -66,21 +85,33 @@ const UIStart = {
     this.refresh();
   },
   refresh() { if (!this.root) return; const has = Save.has(); $('[data-act=cont]', this.root).classList.toggle('hidden', !has); $('[data-act=worlds]', this.root).classList.remove('hidden'); },
-  hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } },
-  // вариант дома: от номера зависят зерно планировки, а при «случайных» настройках — ещё и тип дома, место и природа
+  hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } if (d && d.land) { d.land.free(); d.land = null; } },
+  // the cut bar: 🏠 = the whole house, then floors from the top down
+  cutUI() {
+    const d = this.demo, cb = $('.cutbar', this.root); if (!cb || !d.plan) return; const F = d.plan.F;
+    cb.innerHTML = Array.from({ length: F + 1 }, (_, i) => `<i class="${i === d.cut ? 'on' : i < d.cut ? 'lo' : ''}">${i ? F - i + 1 : '🏠'}</i>`).join('');
+  },
+  // the world seed of the current variant: variants are neighbouring seeds, so any variant can be reproduced by typing its seed
+  seed() { const d = this.demo; return (d.seed + d.v * 1013) >>> 0; },
+  setSeed(v) { const d = this.demo; d.seed = v >>> 0; d.v = 0; d.auto = true; this.build(); },
+  // a house variant: everything comes from the seed: the layout, and with "random" options also the house type, location and nature.
+  // The same seed then grows the world around the lot (see Game.enter)
   build() {
     const d = this.demo; if (!d) return; this.regenT = 0; if (d.world) d.world.free();
-    const v = d.v, seed = (d.seed + v * 1013) | 0, PP = this.PP = Object.assign({}, P);
+    const v = d.v, seed = this.seed(), PP = this.PP = Object.assign({}, P);
     if (!SITES.includes(PP.site)) PP.site = SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
-    d.plan = genPlan(PP, seed, v & 3, v + (d.seed >>> 4 & 7)); d.world = buildHouse(d.plan, PP); d.world.markAll(); d.cut = 0; Picker.labels(d);
-    store.set('pv', { seed: d.seed, v });
+    d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
+    // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
+    if (d.land) d.land.free();
+    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, pets: 1, bx: d.world.meta.back, hole: true }); d.land.fogR = 420;
+    store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], S = SITE_UI[PP.site], B = BIOME_UI[PP.biome];
     $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')}<br>${S[0]} ${S[1]} · ${B[0]} ${B[1]}`;
     $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
   },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; }); },
-  // 🎲 случайные настройки дома, участка и мира (мебель и животных не трогаем) + новая серия вариантов
+  // 🎲 random house, lot and world options (furniture and animals stay) + a new seed
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
     Object.assign(P, { type: r(HTYPE_IDS), floors: r([1, 2, 2, 2, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), size: r([0, 1, 1, 2]), garage: r([0, 0, 1]), roof: 'any', style: 'any',
@@ -116,8 +147,9 @@ const UIStart = {
     else if (a === 'cont') Game.resume();
     else if (a === 'worlds') Worlds.open();
     else if (a === 'shuffle') { Sfx.init(); Sfx.play('ok'); this.shuffle(); }
+    else if (a === 'seed') { Sfx.play('ui'); this.setSeed((Math.random() * 4294967296) >>> 0); }
     else if (a === 'var-' || a === 'var+') this.setVar((d.v + (a === 'var+' ? 1 : NVAR - 1)) % NVAR);
-    else if (a === 'cut' && d.plan) { d.cut = (d.cut + 1) % (d.plan.F + 1); d.auto = false; Picker.labels(d); }
+    else if (a === 'regen') { Sfx.play('ok'); d.seed = (Math.random() * 4294967296) >>> 0; d.auto = true; this.build(); }   // 🔄 new seeds for all the variants, the options stay
   },
   lib() {
     const bar = $('#libbar', this.root); if (!bar) return;

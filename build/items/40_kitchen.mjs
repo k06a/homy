@@ -1,9 +1,9 @@
 import { item } from '../dsl.mjs';
 
-// общий корпус напольной тумбы (как counter): слот 0 — фасад, слот 1 — столешница
+// shared body of a base cabinet (like counter): slot 0 — front, slot 1 — worktop
 const base = m => { m.box(0, 2, 0, 12, 14, 11, 0); m.box(1, 0, 1, 10, 2, 9, 0, 2); m.box(0, 16, 0, 12, 2, 12, 1); };
 
-// ---------- гарнитур ----------
+// ---------- kitchen units ----------
 item('counter_drawers', { name: 'Тумба с ящиками', cat: 'kitchen', emoji: '🗄️', size: [12, 18, 12], slots: [['Фасад', '#e8e2d5', 'plain'], ['Столешница', '#4a4a52', 'stone'], ['Ручки', '#b0b0b8', 'metal']] }, m => {
   base(m); for (const [y, h] of [[3, 4], [8, 4], [13, 2]]) { m.box(1, y, 11, 10, h, 1, 0, 5); m.box(4, y + h - 1, 11, 4, 1, 1, 2); }
 });
@@ -45,7 +45,7 @@ item('tile_panel', { name: 'Фартук из плитки', cat: 'kitchen', emo
   m.box(0, 0, 0, 12, 10, 1, 0); m.box(0, 6, 0, 12, 2, 1, 1);
 });
 
-// ---------- столы и стулья ----------
+// ---------- tables and chairs ----------
 item('round_table', { name: 'Стол круглый', cat: 'kitchen', emoji: '🍽️', size: [24, 15, 24], slots: [['Столешница', '#b98a5a', 'wood'], ['Ножка', '#6b4a32', 'wood']] }, m => {
   m.cyl(12, 0, 12, 5.2, 1, 1, 3); m.cyl(12, 1, 12, 3.2, 1, 1); m.cyl(12, 2, 12, 1.9, 10, 1); m.cyl(12, 12, 12, 4.2, 1, 1, 3);
   m.cyl(12, 13, 12, 11.9, 2, 0); m.cyl(12, 14, 12, 10.5, 1, 0, 5);
@@ -65,7 +65,7 @@ item('high_chair', { name: 'Детский стульчик', cat: 'kitchen', em
   m.box(0, 13, 1, 1, 3, 6, 0); m.box(8, 13, 1, 1, 3, 6, 0); m.box(0, 16, 6, 9, 1, 3, 2); m.box(4, 13, 7, 1, 3, 1, 0, 3);
 });
 
-// ---------- техника и посуда ----------
+// ---------- appliances and dishes ----------
 item('microwave', { name: 'Микроволновка', cat: 'kitchen', emoji: '📦', size: [10, 6, 7], slots: [['Корпус', '#dfe3e6', 'metal'], ['Окно', '#1c1c22', 'plain', 0], ['Дисплей', '#7fffa0', 'glow', 0], ['Ручка', '#8a8f96', 'metal']] }, m => {
   m.box(0, 0, 0, 10, 6, 7, 0); m.box(1, 1, 6, 6, 4, 1, 1); m.box(2, 2, 6, 4, 2, 1, 1, 6); m.box(7, 1, 6, 1, 4, 1, 3);
   m.box(8, 4, 6, 1, 1, 1, 2); m.set(8, 2, 6, 0, 2); m.set(8, 1, 6, 0, 2);

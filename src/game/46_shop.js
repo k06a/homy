@@ -1,4 +1,4 @@
-// ---------- магазины в городе: небольшое здание с витриной, вывеской и товаром внутри ----------
+// ---------- shops in town: a small building with a shop window, a sign and goods inside ----------
 const SHOPS = {
   grocery: { e: '🛒', n: tr('Продукты', 'Grocery'), wall: '#e9e4d6', acc: '#3e8948', floor: [MAT.checker, '#e6e2d6'] },
   cafe: { e: '☕', n: tr('Кафе', 'Café'), wall: '#f1e3cf', acc: '#b8443c', floor: [MAT.wood, '#b07a48'] },
@@ -12,30 +12,30 @@ function buildShop(seed, kind) {
   w.fill(0, 0, 0, SX - 1, 0, SZ - 1, B(MAT.stone, '#6b6966')); w.fill(0, 1, 0, SX - 1, GY - 2, SZ - 1, B(MAT.dirt, '#7a5a3c')); w.fill(0, GY - 1, 0, SX - 1, GY - 1, SZ - 1, B(MAT.grass, '#62b046'));
   const x0 = 20, x1 = 100, z0 = 30, z1 = 90, top = GY + 18;
   const wall = B(MAT.plain, T.wall), acc = B(MAT.plain, T.acc), white = B(MAT.plain, '#f6f3ec'), glass = B(MAT.glass, '#c4ecfa'), roof = B(MAT.concrete, '#8d8f92'), plinth = B(MAT.stone, '#8b8681');
-  w.fill(8, GY - 1, 0, SX - 9, GY - 1, z0 - 1, B(MAT.tile, '#cfc8b8'));                                  // площадка перед входом
+  w.fill(8, GY - 1, 0, SX - 9, GY - 1, z0 - 1, B(MAT.tile, '#cfc8b8'));                                  // forecourt in front of the entrance
   w.fill(x0, GY, z0, x1, GY, z1, B(T.floor[0], T.floor[1]));
   for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { w.fill(a, GY + 1, b, c, top - 1, d, wall); w.fill(a, GY, b, c, GY, d, plinth); }
   w.fill(x0 - 1, top, z0 - 1, x1 + 1, top, z1 + 1, roof);
   for (const [a, b, c, d] of [[x0 - 1, z0 - 1, x1 + 1, z0 - 1], [x0 - 1, z1 + 1, x1 + 1, z1 + 1], [x0 - 1, z0 - 1, x0 - 1, z1 + 1], [x1 + 1, z0 - 1, x1 + 1, z1 + 1]]) w.fill(a, top + 1, b, c, top + 1, d, acc);
-  w.fill(x0 + 3, GY + 2, z0, x1 - 3, GY + 12, z0, glass);                                                 // витрина
-  w.fill(55, GY + 1, z0, 64, GY + 11, z0, 0);                                                             // вход (двустворчатая дверь)
+  w.fill(x0 + 3, GY + 2, z0, x1 - 3, GY + 12, z0, glass);                                                 // shop window
+  w.fill(55, GY + 1, z0, 64, GY + 11, z0, 0);                                                             // entrance (double door)
   for (const x of [x0, x1]) w.fill(x, GY + 6, z0 + 14, x, GY + 11, z1 - 14, glass);
-  for (let x = x0 - 1; x <= x1 + 1; x++) w.fill(x, GY + 13, z0 - 6, x, GY + 13, z0 - 1, ((x - x0 + 1) >> 2) & 1 ? acc : white);   // полосатый козырёк
-  const glow = B(MAT.glow, T.acc); w.fill(38, GY + 15, z0 - 1, 82, GY + 16, z0 - 1, glow); w.fill(37, GY + 14, z0 - 1, 83, GY + 14, z0 - 1, white); w.fill(37, GY + 17, z0 - 1, 83, GY + 17, z0 - 1, white);   // светящаяся вывеска
+  for (let x = x0 - 1; x <= x1 + 1; x++) w.fill(x, GY + 13, z0 - 6, x, GY + 13, z0 - 1, ((x - x0 + 1) >> 2) & 1 ? acc : white);   // striped awning
+  const glow = B(MAT.glow, T.acc); w.fill(38, GY + 15, z0 - 1, 82, GY + 16, z0 - 1, glow); w.fill(37, GY + 14, z0 - 1, 83, GY + 14, z0 - 1, white); w.fill(37, GY + 17, z0 - 1, 83, GY + 17, z0 - 1, white);   // glowing sign
   const hd = B(MAT.leaves, '#3d8a3c'); for (let x = 10; x < SX - 10; x++) if (x < x0 - 4 || x > x1 + 4) w.fill(x, GY, z0 + 2, x, GY + 3 + (R() < .3 ? 1 : 0), z0 + 3, hd);
   for (let i = 0; i < 3; i++) growTree(w, R, R.int(8, SX - 10), R.int(z1 + 10, SZ - 10), R.pick(['oak', 'birch', 'sakura', 'apple']));
   w.meta = { ox: x0, oz: z0, plan: null, shop: kind, doors: [['door_double', 55, GY + 1, z0, 0]], rooms: [], nf: 1, furn: 0, spawn: { x: 60.5, y: GY, z: 3.5, yaw: 0 },
     box: { x0, z0, x1: x1 + 1, z1: z1 + 1, h: 19, rh: 1, wm: MAT.plain, wc: T.wall, rm: MAT.concrete, rc: '#8d8f92' } };
   return w;
 }
-// товар и обстановка магазина
+// goods and fittings of the shop
 function furnishShop(w) {
   const m = w.meta; if (m.furn) return; m.furn = 1; w.initOcc();
   const kind = m.shop, y = GY + 1, x0 = 21, x1 = 99, z0 = 31, z1 = 89, R = RNG(kind.length * 977 + w.sx);
   const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
   const put = (id, x, z, r, yy) => { const it = L(id); if (!it) return null; if (!w.canPlace(it, x, yy == null ? y : yy, z, r || 0, 0)) return null; const i = makeInst(it, x, yy == null ? y : yy, z, r || 0); i.inside = true; w.addInst(i); return i; };
   for (const d of m.doors) { const it = L(d[0]); if (it) w.addInst(makeInst(it, d[1], d[2], d[3], d[4])); }
-  // ряд предметов вдоль задней стены (спиной к стене) и вдоль боковых
+  // a row of items along the back wall (backs to the wall) and along the sides
   const back = (ids, gap) => { let x = x0 + 1; for (let k = 0; x < x1 - 4; k++) { const it = L(ids[k % ids.length]); if (!it) break; put(it.id, x, z1 - it.model.cd + 1, 2); x += it.model.cw + (gap || 0); } };
   const side = (ids, gap) => { let z = z0 + 14; for (let k = 0; z < z1 - 8; k++) { const it = L(ids[k % ids.length]); if (!it) break; put(it.id, x0, z, 3); put(it.id, x1 - it.model.cd + 1, z, 1); z += it.model.cw + (gap || 0); } };
   const lamps = id => { const it = L(id); if (it) for (const x of [36, 60, 84]) for (const z of [45, 72]) put(id, x - (it.model.cw >> 1), z - (it.model.cd >> 1), 0, GY + 18 - it.model.ch); };

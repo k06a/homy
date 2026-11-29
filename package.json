@@ -1,5 +1,5 @@
 {
-  "name": "home-sweet-home",
+  "name": "homy",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -8,16 +8,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/k06a/home-sweet-home.git"
+    "url": "git+https://github.com/k06a/homy.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/k06a/home-sweet-home/issues"
+    "url": "https://github.com/k06a/homy/issues"
   },
-  "homepage": "https://github.com/k06a/home-sweet-home#readme",
+  "homepage": "https://github.com/k06a/homy#readme",
   "devDependencies": {
     "puppeteer-core": "^25.18.1"
   }

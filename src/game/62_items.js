@@ -1,4 +1,4 @@
-// ---------- модели предметов: декодирование, экземпляры, анимация, миниатюры ----------
+// ---------- item models: decoding, instances, animation, thumbnails ----------
 const _mt = new Uint8Array(256), _td = new TextDecoder();
 function decodeItem(it, raw) {
   const hl = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0, true);
@@ -34,13 +34,13 @@ function decodeItem(it, raw) {
   it.thumb = Thumb.render(it, null, 72);
 }
 
-// габариты в клетках с учётом поворота: r = 0..3 по 90° вокруг вертикали, h = 1 — ещё +45° (габарит — квадрат, в который вписан повёрнутый предмет)
+// size in cells including the rotation: r = 0..3 by 90° around the vertical, h = 1 — another +45° (the size is the square the rotated item fits in)
 const R45 = Math.SQRT1_2;
 function instDims(it, r, h) { const m = it.model; if (h) { const n = Math.ceil((m.cw + m.cd) * R45); return [n, m.ch, n]; } return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
-// матрица: воксели модели → мир (клетки)
+// matrix: model voxels → world (cells)
 function instMatrix(M, it, x, y, z, r, vo, h) {
   const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;
-  if (h) { // r·90° + 45° вокруг центра габарита
+  if (h) { // r·90° + 45° around the centre of the footprint
     const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((m.cw + m.cd) * R45);
     M[0] = c / 4; M[2] = s / 4; M[8] = -s / 4; M[10] = c / 4;
     M[12] = x + n / 2 - (c * m.cw - s * m.cd) / 2; M[14] = z + n / 2 - (s * m.cw + c * m.cd) / 2;
@@ -52,10 +52,10 @@ function instMatrix(M, it, x, y, z, r, vo, h) {
   else { M[2] = -.25; M[8] = .25; M[12] = x; M[14] = z + m.cw; }
   return M;
 }
-// обход занятых клеток с учётом поворота
+// walk the occupied cells including the rotation
 function maskCells(it, r, fn, h) {
   const m = it.model, cw = m.cw, ch = m.ch, cd = m.cd, mk = m.mask;
-  if (h) { // для 45°: обратным поворотом находим, какая клетка модели попадает в центр каждой клетки габарита
+  if (h) { // for 45°: an inverse rotation tells which model cell falls into the centre of each footprint cell
     const a = (r * 2 + 1) * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), n = Math.ceil((cw + cd) * R45);
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
       const px = i + .5 - n / 2, pz = k + .5 - n / 2, si = Math.floor(c * px + s * pz + cw / 2), sk = Math.floor(-s * px + c * pz + cd / 2);
@@ -74,7 +74,7 @@ function makeInst(it, x, y, z, r, slots, vo, h) {
   const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
   instMatrix(inst.M, it, x, y, z, r, inst.vo, inst.h); instColors(inst); return inst;
 }
-// высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
+// height of the item's top surface (in voxels from the world zero) above cell (X, Z)
 function topVoxel(inst, X, Z) {
   const m = inst.it.model, dx = X - inst.x, dz = Z - inst.z, r = inst.r;
   let i, k;
@@ -87,7 +87,7 @@ function instColors(inst) {
   inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]); inst.cols[i * 3] = c[0] / 255; inst.cols[i * 3 + 1] = c[1] / 255; inst.cols[i * 3 + 2] = c[2] / 255; inst.mats[i] = s[1]; });
 }
 
-// --- анимация подвижных частей ---
+// --- animation of the moving parts ---
 const SEG7 = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
 const Anim = {
   t: 0, ah: 0, am: 0, as: 0, dig: [0, 0, 0, 0],
@@ -103,11 +103,11 @@ function rotL(axis, ang, p) {
   if (axis === 'x') { L[5] = c; L[6] = s; L[9] = -s; L[10] = c; } else if (axis === 'y') { L[0] = c; L[2] = -s; L[8] = s; L[10] = c; } else { L[0] = c; L[1] = s; L[4] = -s; L[5] = c; }
   L[12] = p[0] - (L[0] * p[0] + L[4] * p[1] + L[8] * p[2]); L[13] = p[1] - (L[1] * p[0] + L[5] * p[1] + L[9] * p[2]); L[14] = p[2] - (L[2] * p[0] + L[6] * p[1] + L[10] * p[2]);
 }
-// возвращает яркость (0..1) или -1, если часть не видна; матрица части — в _PM
+// returns the brightness (0..1) or -1 if the part is hidden; the part's matrix is in _PM
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = t * a.speed; break;
+    case 'spin': ang = a.walk ? (inst.roll || 0) : t * a.speed; break;   // walk: wheels roll with the distance driven
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
     case 'swing': ang = a.amp * (a.walk ? (inst.gait || 0) : 1) * Math.sin(TAU * t / a.period + (a.ph || 0)); break;
     case 'open': ang = inst.open * a.ang; break;
@@ -119,7 +119,7 @@ function partState(a, inst) {
   if (ang === null) _PM.set(inst.M); else { rotL(a.axis, ang, a.p); M4.mul(_PM, inst.M, _L); }
   return lit;
 }
-// отрисовка экземпляра (pass: 0 — непрозрачное, 1 — стекло/вода)
+// draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
   const mdl = inst.it.model, u = PM.u;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
@@ -131,7 +131,7 @@ function drawInst(inst, pass) {
   }
 }
 
-// только подвижные части экземпляра (статичная часть рисуется общим батчем, см. World.drawFurn)
+// only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false;
   for (const p of mdl.parts) {
@@ -144,8 +144,8 @@ function drawInstAnim(inst, pass) {
   }
 }
 
-// --- батчи статичной мебели: вершины всех предметов группы запекаются в мировые координаты с готовыми цветами → 1 вызов отрисовки на группу ---
-const NROT = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 1, 0], [1, 0, 2, 3, 5, 4], [5, 4, 2, 3, 0, 1]];   // куда смотрит грань после поворота r
+// --- static furniture batches: the vertices of all items of a group are baked into world coordinates with final colours → 1 draw call per group ---
+const NROT = [[0, 1, 2, 3, 4, 5], [4, 5, 2, 3, 1, 0], [1, 0, 2, 3, 5, 4], [5, 4, 2, 3, 0, 1]];   // where a face points after rotation r
 function bakeInst(inst, q0, nq, d16, d8, dq, ox, oz) {
   const m = inst.it.model, s16 = m.i16, s8 = m.u8, r = inst.r, X0 = (inst.x - ox) * 4, Y0 = inst.y * 4 + inst.vo, Z0 = (inst.z - oz) * 4, Wc = m.cw * 4, Dc = m.cd * 4;
   const NR = NROT[r], cols = inst.cols, mats = inst.mats, rb = r & 1;
@@ -168,7 +168,7 @@ World.prototype.markInst = function (inst) { if (inst.fk != null) this.fdirty.ad
 World.prototype.buildFurn = function (key) {
   const list = []; let no = 0, nt = 0, x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
   for (const inst of this.insts) if (inst && inst.fk === key) {
-    const st = inst.it.model.parts[0]; if (inst.h || st.a || !(st.no + st.nt)) continue;   // повёрнутые на 45° рисуются отдельно
+    const st = inst.it.model.parts[0]; if (inst.h || st.a || !(st.no + st.nt)) continue;   // items turned by 45° are drawn separately
     list.push(inst); no += st.no; nt += st.nt; const d = inst.d;
     if (inst.x < x0) x0 = inst.x; if (inst.y - 1 < y0) y0 = inst.y - 1; if (inst.z < z0) z0 = inst.z;
     if (inst.x + d[0] > x1) x1 = inst.x + d[0]; if (inst.y + d[1] > y1) y1 = inst.y + d[1]; if (inst.z + d[2] > z1) z1 = inst.z + d[2];
@@ -176,12 +176,12 @@ World.prototype.buildFurn = function (key) {
   let b = this.fb.get(key);
   if (!list.length) { if (b) { b.mesh.free(); this.fb.delete(key); } return; }
   const buf = new ArrayBuffer((no + nt) * 64), d16 = new Int16Array(buf), d8 = new Uint8Array(buf); let qo = 0, qt = no;
-  const og = this.forg ? this.forg(key) : [0, 0];   // начало координат батча (в бесконечном мире — угол группы)
+  const og = this.forg ? this.forg(key) : [0, 0];   // origin of the batch (in the endless world, the corner of the group)
   for (const inst of list) { const st = inst.it.model.parts[0]; bakeInst(inst, st.q0, st.no, d16, d8, qo, og[0], og[1]); qo += st.no; bakeInst(inst, st.q0 + st.no, st.nt, d16, d8, qt, og[0], og[1]); qt += st.nt; }
   if (!b) { b = { mesh: new Mesh(), inside: this.inf ? 0 : key & 1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, og[0], 0, og[1], 1]) }; this.fb.set(key, b); }
   b.mesh.upload(buf, no + nt); b.no = no; b.nt = nt; b.x0 = x0; b.y0 = y0; b.z0 = z0; b.x1 = x1; b.y1 = y1; b.z1 = z1;
 };
-// отрисовка батчей мебели (pass: 0 — непрозрачное, 1 — стекло/вода); all=false — без мебели внутри дома (общий вид в выборе домов)
+// draw the furniture batches (pass: 0 — opaque, 1 — glass/water); all=false — without the furniture inside the house (the overview on the house picker)
 World.prototype.drawFurn = function (cam, pass, all) {
   if (!pass && this.fdirty.size) { const t = now(); for (const k of this.fdirty) { this.fdirty.delete(k); this.buildFurn(k); if (now() - t > 8) break; } }
   for (const b of this.fb.values()) {
@@ -193,7 +193,7 @@ World.prototype.drawFurn = function (cam, pass, all) {
 };
 Land.prototype.markInst = World.prototype.markInst; Land.prototype.buildFurn = World.prototype.buildFurn; Land.prototype.drawFurn = World.prototype.drawFurn;
 
-// --- миниатюры для каталога (рендер в текстуру → PNG data URL) ---
+// --- catalog thumbnails (render to texture → PNG data URL) ---
 const Thumb = {
   fbo: null, tex: null, rb: null, size: 0, cam: new Camera(), cv: document.createElement('canvas'), inst: null,
   target(px) {
@@ -206,7 +206,7 @@ const Thumb = {
     this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.rb);
   },
-  // камера, смотрящая на предмет спереди-сбоку
+  // a camera looking at the item from the front and a bit from the side
   aim(cam, it, yaw, pitch, asp) {
     const s = it.model.size, r = .5 * Math.hypot(s[0], s[1], s[2]) / 4, cp = Math.cos(pitch);
     cam.fov = .5; const d = r / Math.sin(cam.fov / 2) * 1.02 / Math.min(1, asp), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp;
@@ -229,7 +229,7 @@ const Thumb = {
   },
 };
 
-// --- экземпляры в мире ---
+// --- instances in the world ---
 World.prototype.initOcc = function () { if (!this.occ) this.occ = new Uint16Array(this.blk.length); };
 World.prototype.canPlace = function (it, x, y, z, r, ignore, h) {
   let ok = true; const self = this, walk = it.meta.walk;

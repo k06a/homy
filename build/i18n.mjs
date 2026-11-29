@@ -1,6 +1,7 @@
-// Английские названия предметов каталога и их перекрашиваемых частей (русские — в самих описаниях build/items/*.mjs).
-// Если перевода нет, сборка предупредит и возьмёт название из id (для предмета) или русскую подпись (для слота).
+// English names of the catalog items and of their recolourable parts (the Russian ones are in the item descriptions in build/items/*.mjs).
+// If a translation is missing, the build warns and takes the name from the id (for an item) or the Russian label (for a slot).
 export const ITEM_EN = {
+  car_mini: 'City car', car_van: 'Minivan', npc_short: 'Neighbour', npc_long: 'Neighbour', npc_kid: 'Kid', npc_old: 'Grandpa',
   sofa3: 'Sofa', armchair: 'Armchair', coffee_table: 'Coffee table', tv_stand: 'TV on stand', bookshelf: 'Bookcase', rug: 'Rug', sofa2: 'Loveseat', sofa_corner: 'Corner sofa',
   pouf: 'Pouf', floor_cushion: 'Floor cushion', piano_stool: 'Piano bench', rocking_chair: 'Rocking chair', side_table: 'Side table', console_table: 'Console table', tv_console: 'TV console',
   bookcase_low: 'Low shelving unit', display_cabinet: 'Display cabinet', fireplace: 'Fireplace', piano: 'Piano', record_player: 'Record player', tv_wall: 'Wall TV', rug_round: 'Round rug',
@@ -36,6 +37,8 @@ export const ITEM_EN = {
 };
 
 export const SLOT_EN = {
+  'Верх': 'Top', 'Кожа': 'Skin', 'Волосы': 'Hair', 'Кофта': 'Sweater', 'Брюки': 'Trousers', 'Обувь': 'Shoes', 'Платье': 'Dress', 'Юбка': 'Skirt', 'Футболка': 'T-shirt', 'Шорты': 'Shorts',
+  'Кеды': 'Sneakers', 'Кепка': 'Cap', 'Седина': 'Grey hair', 'Пиджак': 'Jacket', 'Шляпа': 'Hat',
   'Абажур': 'Shade', 'Акцент': 'Accent', 'Апельсины': 'Oranges', 'База и капитель': 'Base & capital', 'Балясины': 'Balusters', 'Бампер': 'Bumper', 'Бананы': 'Bananas', 'Бант': 'Bow',
   'Барабан': 'Drum', 'Белые': 'White', 'Бельё': 'Bedding', 'Бельё 2': 'Bedding 2', 'Блики': 'Highlights', 'Борода': 'Beard', 'Борт': 'Rim', 'Борт 2': 'Rim 2', 'Бортики': 'Rails',
   'Бумага': 'Paper', 'Вагон': 'Wagon', 'Ваза': 'Vase', 'Ведро': 'Bucket', 'Ведёрко': 'Pail', 'Верёвки': 'Ropes', 'Вода': 'Water', 'Вставка': 'Insert', 'Вывеска': 'Sign', 'Газлифт': 'Gas lift',

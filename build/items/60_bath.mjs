@@ -1,8 +1,8 @@
 import { item } from '../dsl.mjs';
 
-const glint = (i, j, list) => list.includes(i - j) ? 6 : 4; // диагональные блики на зеркале
+const glint = (i, j, list) => list.includes(i - j) ? 6 : 4; // diagonal glints on the mirror
 
-// ---------- сантехника ----------
+// ---------- plumbing ----------
 item('sink_vanity', { name: 'Раковина с тумбой', cat: 'bath', emoji: '🚰', size: [16, 20, 10], slots: [['Тумба', '#6b8a8a', 'plain'], ['Раковина', '#f4f4f0', 'plain'], ['Кран', '#b9bcc4', 'metal'], ['Ручки', '#c9c9cf', 'metal']] }, m => {
   m.legs(0, 0, 0, 16, 9, 3, 0, 3, 1); m.box(0, 3, 0, 16, 11, 9, 0);
   m.box(1, 4, 9, 7, 9, 1, 0, 5); m.box(8, 4, 9, 7, 9, 1, 0, 5); m.box(6, 10, 9, 1, 2, 1, 3); m.box(9, 10, 9, 1, 2, 1, 3);
@@ -29,7 +29,7 @@ item('washing_machine', { name: 'Стиральная машина', cat: 'bath'
   });
 });
 
-// ---------- на стену ----------
+// ---------- on the wall ----------
 item('towel_rail', { name: 'Вешалка с полотенцем', cat: 'bath', emoji: '🧻', size: [16, 12, 3], anchor: 'wall', slots: [['Полотенце', '#7fb0d8', 'fabric'], ['Держатель', '#b9bcc4', 'metal'], ['Полоски', '#f4f4f0', 'fabric']] }, m => {
   m.box(0, 10, 0, 1, 1, 2, 1); m.box(15, 10, 0, 1, 1, 2, 1); m.box(0, 10, 1, 16, 1, 1, 1);
   m.box(3, 1, 2, 10, 10, 1, 0); m.box(3, 5, 0, 10, 6, 1, 0, 3); m.box(3, 11, 0, 10, 1, 3, 0, 5);
@@ -44,7 +44,7 @@ item('tp_holder', { name: 'Держатель для бумаги', cat: 'bath',
   m.box(0, 2, 0, 1, 3, 3, 1); m.box(5, 2, 0, 1, 3, 3, 1); m.box(0, 5, 0, 6, 1, 4, 1);
 });
 
-// ---------- мелочи ----------
+// ---------- small things ----------
 item('laundry_basket', { name: 'Корзина для белья', cat: 'bath', emoji: '🧺', size: [10, 13, 10], slots: [['Корзина', '#c9a26e', 'wood'], ['Бельё', '#f1f1ee', 'fabric'], ['Бельё 2', '#7fb0d8', 'fabric']] }, m => {
   m.fn(0, 0, 0, 10, 10, 10, (i, j, k) => Math.hypot(i - 4.5, k - 4.5) <= 4.3 ? [0, (i + j + k) % 2 ? 4 : 3] : null);
   m.cyl(5, 10, 5, 4.9, 1, 0, 5); m.ell(5, 11, 5, 3.4, 1.9, 3.4, 1); m.box(5, 11, 3, 3, 2, 3, 2); m.box(9, 7, 4, 1, 4, 2, 2); m.box(8, 11, 4, 1, 1, 2, 2);

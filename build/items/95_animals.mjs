@@ -1,26 +1,26 @@
 import { item } from '../dsl.mjs';
 
-// Живые существа (cat: 'animal'): их двигает движок (ходят / прыгают / летают / плавают).
-// Соглашения: смотрят в +z (голова — у max z, хвост — у z=0), стоят на y=0, тело по центру габарита по x.
-// Ноги — отдельные части (swing вокруг x в бедре, walk: 1), диагональные пары в одной фазе; хвост — спокойный swing без walk;
-// крылья — swing вокруг z в плече с противоположными знаками amp, нарисованы расправленными (плоские, толщиной 1).
-// Период (и у крупных медлительных — размах) шага подобраны под длину ноги и скорость: sin(amp) ≈ скорость·период/длина ноги, чтобы лапы не «буксовали».
-// Толстые ноги утоплены в туловище на 1–2 вокселя (строго внутри, без общих граней с поверхностью), тонкие — стыкуются с низом туловища.
+// Living creatures (cat: 'animal'): the engine moves them (they walk / hop / fly / swim).
+// Conventions: they face +z (head at max z, tail at z=0), stand on y=0, the body is centred on x.
+// Legs are separate parts (swing around x at the hip, walk: 1), diagonal pairs in the same phase; a tail is a calm swing without walk;
+// wings swing around z at the shoulder with opposite amp signs, drawn spread out (flat, 1 thick).
+// The step period (and, for big slow ones, the amplitude) is matched to the leg length and speed: sin(amp) ≈ speed·period/leg length, so the paws do not "skid".
+// Thick legs are sunk 1–2 voxels into the body (strictly inside, no faces shared with the surface), thin ones join the bottom of the body.
 const PI = Math.PI;
 const A = (move, speed, wild, biome) => ({ move, speed, wild, biome });
-// нога: p — точка бедра (внутри низа туловища), f() рисует ногу от y=0
+// a leg: p — the hip point (inside the bottom of the body), f() draws the leg from y=0
 const leg = (m, p, ph, period, f, amp = .5) => m.part({ t: 'swing', axis: 'x', p, amp, period, walk: 1, ph }, f);
-// четыре ноги сечением w×d: xs = [левая, правая], zs = [задняя, передняя], hip — высота бедра; f(x, z, front) рисует одну ногу
+// four legs with a w×d section: xs = [left, right], zs = [back, front], hip — hip height; f(x, z, front) draws one leg
 const legs4 = (m, xs, zs, w, d, hip, period, f, amp) => xs.forEach((x, i) => zs.forEach((z, k) => leg(m, [x + w / 2, hip, z + d / 2], i ^ k ? PI : 0, period, () => f(x, z, k), amp)));
-// хвост / уши: спокойное качание, не зависящее от движения
+// tail / ears: a calm sway that does not depend on movement
 const sway = (m, axis, p, amp, period, f) => m.part({ t: 'swing', axis, p, amp, period }, f);
-// пара крыльев: туловище занимает x ∈ [xl, xr); f(sx) рисует одно крыло, sx(i) — x-координата i-го вокселя от плеча наружу
+// a pair of wings: the body occupies x ∈ [xl, xr); f(sx) draws one wing, sx(i) — x of the i-th voxel outwards from the shoulder
 const wings = (m, xl, xr, y, z, amp, period, f) => {
   m.part({ t: 'swing', axis: 'z', p: [xl, y, z], amp: -amp, period, walk: 1 }, () => f(i => xl - 1 - i));
   m.part({ t: 'swing', axis: 'z', p: [xr, y, z], amp, period, walk: 1 }, () => f(i => xr + i));
 };
 
-// ---------- домашние ----------
+// ---------- domestic ----------
 item('pet_cat', { name: 'Кошка', cat: 'animal', emoji: '🐈', size: [3, 8, 12], animal: A('walk', 6, 0, ['home', 'town']), slots: [['Шерсть', '#e8943a', 'fabric'], ['Грудка', '#f4efe2', 'fabric'], ['Глаза', '#4a8a3a', 'plain'], ['Нос', '#e8909a', 'plain']] }, m => {
   m.box(0, 3, 2, 3, 3, 6, 0); m.box(0, 5, 3, 3, 1, 1, 0, 3); m.box(0, 5, 5, 3, 1, 1, 0, 3); m.box(0, 3, 7, 3, 1, 1, 1);
   m.box(0, 4, 8, 3, 3, 3, 0); m.box(0, 4, 11, 3, 1, 1, 1); m.set(1, 4, 11, 3); m.set(0, 5, 10, 2); m.set(2, 5, 10, 2); m.set(0, 7, 9, 0, 3); m.set(2, 7, 9, 0, 3);
@@ -36,7 +36,7 @@ item('pet_dog', { name: 'Собака', cat: 'animal', emoji: '🐕', size: [8, 
 });
 item('cow', { name: 'Корова', cat: 'animal', emoji: '🐄', size: [16, 30, 44], animal: A('walk', 3, 0, ['meadow']), slots: [['Шерсть', '#f4efe2', 'fabric'], ['Пятна', '#2a2622', 'fabric'], ['Нос и вымя', '#e8a8a0', 'plain'], ['Рога и копыта', '#b0a080', 'plain']] }, m => {
   m.box(1, 14, 1, 14, 16, 32, 0);
-  const spots = [[0, 9, 8, 7], [7, 16, 17, 6.5], [13, 8, 23, 6.5], [13, 13, 5, 5], [0, 12, 26, 4.5], [5, 15, 0, 4]];   // пятна: [x, y, z, радиус] в координатах туловища
+  const spots = [[0, 9, 8, 7], [7, 16, 17, 6.5], [13, 8, 23, 6.5], [13, 13, 5, 5], [0, 12, 26, 4.5], [5, 15, 0, 4]];   // spots: [x, y, z, radius] in body coordinates
   m.fn(1, 14, 1, 14, 16, 32, (i, j, k) => spots.some(([x, y, z, r]) => (i - x) ** 2 + (j - y) ** 2 + (k - z) ** 2 < r * r) ? [1, 4] : null);
   for (const x of [1, 14]) m.del(x, 29, 1, 1, 1, 32);
   m.box(5, 12, 6, 6, 2, 5, 2); for (const x of [6, 9]) for (const z of [7, 9]) m.set(x, 11, z, 2, 3);
@@ -48,10 +48,10 @@ item('cow', { name: 'Корова', cat: 'animal', emoji: '🐄', size: [16, 30,
 });
 item('horse', { name: 'Лошадь', cat: 'animal', emoji: '🐎', size: [12, 40, 48], animal: A('walk', 9, 0, ['meadow']), slots: [['Шерсть', '#8a5a36', 'fabric'], ['Грива и хвост', '#2a2018', 'fabric'], ['Отметины', '#f4efe2', 'fabric'], ['Копыта и глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(1, 16, 2, 10, 13, 32, 0); for (const x of [1, 10]) m.del(x, 28, 2, 1, 1, 32);
-  m.box(3, 22, 31, 6, 9, 5, 0); m.box(3, 26, 33, 6, 8, 5, 0); m.box(3, 30, 35, 6, 7, 4, 0); m.box(3, 31, 38, 6, 7, 5, 0); m.box(4, 29, 42, 4, 6, 6, 0);   // шея (3 ступени), голова, морда
+  m.box(3, 22, 31, 6, 9, 5, 0); m.box(3, 26, 33, 6, 8, 5, 0); m.box(3, 30, 35, 6, 7, 4, 0); m.box(3, 31, 38, 6, 7, 5, 0); m.box(4, 29, 42, 4, 6, 6, 0);   // neck (3 steps), head, muzzle
   m.box(5, 35, 42, 2, 3, 1, 2); m.box(5, 34, 43, 2, 1, 4, 2); m.set(4, 31, 47, 3); m.set(7, 31, 47, 3); m.set(3, 35, 41, 3); m.set(8, 35, 41, 3);
   m.box(3, 38, 38, 1, 2, 1, 0, 3); m.box(8, 38, 38, 1, 2, 1, 0, 3);
-  for (const [y, z, h, d] of [[38, 38, 1, 3], [37, 35, 1, 3], [34, 34, 3, 1], [34, 33, 1, 1], [31, 32, 3, 1], [31, 31, 1, 1], [29, 30, 2, 1]]) m.box(5, y, z, 2, h, d, 1);   // грива вдоль шеи
+  for (const [y, z, h, d] of [[38, 38, 1, 3], [37, 35, 1, 3], [34, 34, 3, 1], [34, 33, 1, 1], [31, 32, 3, 1], [31, 31, 1, 1], [29, 30, 2, 1]]) m.box(5, y, z, 2, h, d, 1);   // mane along the neck
   legs4(m, [2, 7], [4, 28], 3, 3, 18, .8, (x, z, f) => { m.box(x, 2, z, 3, 16, 3, 0, 3); if (!f) m.box(x, 2, z, 3, 3, 3, 2); m.box(x, 0, z, 3, 2, 3, 3); });
   sway(m, 'z', [6, 27, 1], .15, 2.2, () => m.box(5, 8, 0, 2, 19, 2, 1));
 });
@@ -93,7 +93,7 @@ item('swan', { name: 'Лебедь', cat: 'animal', emoji: '🦢', size: [5, 9, 
   sway(m, 'y', [2.5, 2.5, 1], .25, 1.6, () => { m.box(1, 2, 0, 3, 1, 1, 0, 6); m.set(2, 3, 0, 0, 6); });
 });
 
-// ---------- дикие ----------
+// ---------- wild ----------
 item('deer', { name: 'Олень', cat: 'animal', emoji: '🦌', size: [12, 43, 36], animal: A('walk', 10, 1, ['forest', 'meadow']), slots: [['Шерсть', '#a8703a', 'fabric'], ['Брюшко', '#ecdcc0', 'fabric'], ['Рога', '#d8c8a0', 'plain'], ['Копыта и нос', '#1b1b1f', 'plain']] }, m => {
   m.box(2, 16, 1, 8, 10, 25, 0); m.box(3, 16, 2, 6, 1, 23, 1); m.box(3, 19, 1, 6, 5, 1, 1);
   m.box(3, 22, 24, 6, 7, 4, 0); m.box(3, 26, 26, 6, 6, 4, 0); m.box(4, 22, 27, 4, 4, 1, 1);
@@ -128,7 +128,7 @@ item('rabbit', { name: 'Заяц', cat: 'animal', emoji: '🐇', size: [3, 8, 8]
   m.box(0, 1, 1, 3, 3, 4, 0); m.box(0, 4, 2, 3, 1, 2, 0); m.box(1, 2, 0, 1, 2, 1, 1); m.set(1, 1, 5, 1);
   m.box(0, 2, 5, 3, 3, 3, 0); m.set(1, 3, 7, 2); m.set(0, 4, 6, 2); m.set(2, 4, 6, 2);
   sway(m, 'x', [1.5, 5, 5.5], .15, 3, () => { m.box(0, 5, 5, 1, 3, 1, 0, 3); m.box(2, 5, 5, 1, 3, 1, 0, 3); });
-  for (const x of [0, 2]) {   // прыжок: задние лапы толкаются вместе, передние — в противофазе
+  for (const x of [0, 2]) {   // a jump: the hind legs push together, the front ones in the opposite phase
     leg(m, [x + .5, 2.5, 2.5], 0, .4, () => m.box(x, 0, 1, 1, 1, 3, 0, 3), .6);
     leg(m, [x + .5, 2, 5.5], PI, .4, () => m.box(x, 0, 5, 1, 2, 1, 0, 3));
   }
@@ -140,7 +140,7 @@ item('squirrel', { name: 'Белка', cat: 'animal', emoji: '🐿️', size: [3
   sway(m, 'x', [1.5, 2.5, 1.5], .15, 1.5, () => { m.set(1, 2, 1, 0); m.box(0, 3, 0, 3, 3, 2, 0, 5); m.box(0, 6, 1, 3, 1, 2, 0, 5); });
 });
 item('hedgehog', { name: 'Ёж', cat: 'animal', emoji: '🦔', size: [5, 4, 8], animal: A('walk', 2, 1, ['forest', 'meadow']), slots: [['Иголки', '#6a5a48', 'plain'], ['Мордочка', '#d8b890', 'plain'], ['Нос и глаза', '#1b1b1f', 'plain']] }, m => {
-  const spines = (x, y, z, w, h, d) => m.fn(x, y, z, w, h, d, (i, j, k) => [0, (x + i + y + j + z + k) & 1 ? 2 : 5]);   // «колючая» шашечка оттенков
+  const spines = (x, y, z, w, h, d) => m.fn(x, y, z, w, h, d, (i, j, k) => [0, (x + i + y + j + z + k) & 1 ? 2 : 5]);   // a "prickly" checkerboard of shades
   spines(0, 1, 1, 5, 2, 5); spines(1, 1, 0, 3, 2, 1); spines(1, 3, 1, 3, 1, 4);
   m.box(1, 1, 6, 3, 2, 1, 1); m.set(1, 2, 6, 2); m.set(3, 2, 6, 2); m.set(2, 1, 7, 2);
   legs4(m, [1, 3], [1, 4], 1, 1, 1.5, .25, (x, z) => m.set(x, 0, z, 1, 3), .6);
@@ -158,7 +158,7 @@ item('fish', { name: 'Рыба', cat: 'animal', emoji: '🐟', size: [3, 5, 8], 
   m.part({ t: 'swing', axis: 'y', p: [1.5, 2.5, 2], amp: .5, period: .6 }, () => { m.set(1, 2, 1, 2); m.box(1, 1, 0, 1, 3, 1, 2); });
 });
 
-// ---------- птицы и насекомые ----------
+// ---------- birds and insects ----------
 item('sparrow', { name: 'Воробей', cat: 'animal', emoji: '🐦', size: [13, 4, 6], animal: A('fly', 14, 1, ['town', 'meadow', 'forest']), slots: [['Перья', '#8a6238', 'plain'], ['Грудка', '#d8c8b0', 'plain'], ['Клюв', '#d8a048', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(5, 0, 1, 3, 3, 3, 0); m.box(5, 0, 1, 3, 1, 3, 1); m.box(5, 1, 0, 3, 1, 1, 0, 3);
   m.box(5, 1, 4, 3, 3, 1, 0); m.box(5, 3, 3, 3, 1, 1, 0); m.box(5, 1, 4, 3, 1, 1, 1); m.set(6, 2, 5, 2); m.set(5, 2, 4, 3); m.set(7, 2, 4, 3);
@@ -169,7 +169,7 @@ item('eagle', { name: 'Орёл', cat: 'animal', emoji: '🦅', size: [32, 5, 14
   m.box(14, 2, 9, 4, 3, 3, 1); m.box(15, 3, 12, 2, 1, 2, 2); m.box(15, 2, 13, 2, 1, 1, 2); m.set(14, 3, 11, 3); m.set(17, 3, 11, 3);
   wings(m, 14, 18, 3.5, 6, .7, .6, sx => {
     for (let i = 0; i < 12; i++) m.box(sx(i), 3, i < 6 ? 3 : 4, 1, 1, i < 6 ? 6 : 5, 0, 3);
-    for (const z of [4, 6, 8]) m.box(Math.min(sx(12), sx(13)), 3, z, 2, 1, 1, 0, 2);   // «пальцы» маховых перьев
+    for (const z of [4, 6, 8]) m.box(Math.min(sx(12), sx(13)), 3, z, 2, 1, 1, 0, 2);   // "fingers" of the flight feathers
   });
 });
 item('seagull', { name: 'Чайка', cat: 'animal', emoji: '🕊️', size: [21, 4, 12], animal: A('fly', 14, 1, ['sea', 'lake']), slots: [['Перья', '#f4f4f0', 'plain'], ['Крылья', '#a8b0b8', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
@@ -187,11 +187,11 @@ item('bee', { name: 'Пчела', cat: 'animal', emoji: '🐝', size: [6, 2, 4],
   wings(m, 2, 4, 1.5, 2, 1, .2, sx => { m.box(sx(0), 1, 1, 1, 1, 2, 2); m.box(sx(1), 1, 1, 1, 1, 2, 2, 5); });
 });
 
-// ---------- пустыня, снег, море ----------
+// ---------- desert, snow, sea ----------
 item('camel', { name: 'Верблюд', cat: 'animal', emoji: '🐪', size: [12, 43, 48], animal: A('walk', 5, 1, ['desert']), slots: [['Шерсть', '#c8a060', 'fabric'], ['Копыта и нос', '#3a2c20', 'plain']] }, m => {
   m.box(1, 20, 2, 10, 11, 30, 0); for (const x of [1, 10]) m.del(x, 30, 2, 1, 1, 30);
-  m.box(2, 31, 9, 8, 3, 14, 0); m.box(3, 34, 11, 6, 2, 10, 0); m.box(4, 36, 13, 4, 1, 6, 0, 5);   // горб
-  m.box(3, 24, 32, 6, 7, 4, 0); m.box(4, 28, 35, 4, 12, 4, 0);   // шея
+  m.box(2, 31, 9, 8, 3, 14, 0); m.box(3, 34, 11, 6, 2, 10, 0); m.box(4, 36, 13, 4, 1, 6, 0, 5);   // hump
+  m.box(3, 24, 32, 6, 7, 4, 0); m.box(4, 28, 35, 4, 12, 4, 0);   // neck
   m.box(3, 37, 37, 6, 5, 7, 0); m.box(4, 36, 44, 4, 4, 3, 0, 5); m.set(4, 38, 46, 1); m.set(7, 38, 46, 1); m.set(3, 40, 42, 1); m.set(8, 40, 42, 1); m.set(3, 42, 38, 0, 3); m.set(8, 42, 38, 0, 3);
   legs4(m, [2, 7], [3, 27], 3, 3, 22, 1.2, (x, z) => { m.box(x, 1, z, 3, 21, 3, 0, 3); m.box(x, 10, z, 3, 2, 3, 0, 2); m.box(x, 0, z, 3, 1, 3, 1); }, .3);
   sway(m, 'z', [6, 29, 1.5], .12, 2.4, () => { m.box(5, 19, 1, 2, 10, 1, 0, 3); m.box(5, 17, 1, 2, 2, 1, 0, 1); });
@@ -200,7 +200,7 @@ item('penguin', { name: 'Пингвин', cat: 'animal', emoji: '🐧', size: [7
   m.box(1, 1, 1, 5, 11, 4, 0); m.del(1, 11, 1, 1, 1, 4); m.del(5, 11, 1, 1, 1, 4); m.box(2, 1, 4, 3, 8, 1, 1); m.box(2, 1, 0, 3, 1, 1, 0, 3);
   m.set(2, 10, 4, 3); m.set(4, 10, 4, 3); m.set(3, 10, 5, 2);
   for (const [x, ph] of [[1, 0], [4, PI]]) leg(m, [x + 1, 2.5, 4.5], ph, .4, () => m.box(x, 0, 3, 2, 1, 3, 2), .4);
-  for (const [x, ph] of [[0, PI], [6, 0]]) leg(m, [x + .5, 8, 2.5], ph, .4, () => m.box(x, 3, 2, 1, 5, 2, 0, 3), .4);   // ласты машут при ходьбе
+  for (const [x, ph] of [[0, PI], [6, 0]]) leg(m, [x + .5, 8, 2.5], ph, .4, () => m.box(x, 3, 2, 1, 5, 2, 0, 3), .4);   // the flippers flap while walking
 });
 item('crab', { name: 'Краб', cat: 'animal', emoji: '🦀', size: [8, 4, 6], animal: A('walk', 2, 1, ['sea']), slots: [['Панцирь', '#d8502a', 'plain'], ['Клешни', '#e8703a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(2, 1, 0, 4, 2, 4, 0); m.box(3, 2, 1, 2, 1, 2, 0, 5); m.set(2, 3, 3, 2); m.set(5, 3, 3, 2);

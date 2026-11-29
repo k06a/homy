@@ -1,6 +1,6 @@
-// ---------- бесконечный мир: разреженные колонки чанков (16×16 в плане, 24 чанка по высоте) ----------
-// Рядом с игроком — настоящие блоки 20 см (их можно менять), дальше — упрощённые тайлы из той же функции ландшафта,
-// ещё дальше — туман. Участок с домом (плотный World) «вшит» в начало координат.
+// ---------- endless world: sparse chunk columns (16×16 in plan, 24 chunks high) ----------
+// Near the player there are real 20 cm blocks (they can be changed), further away simplified tiles from the same landscape function,
+// and further still the fog. The lot with the house (a dense World) is stitched in at the origin.
 const TILE = 64, LOD2 = 256, LW = 160, LH = 128;
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18);
@@ -13,7 +13,7 @@ class Land {
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536); this.transp = new Uint8Array(65536); this.soft = new Uint8Array(65536);
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id]; };
-    if (pal) for (const p of pal) this.bid(p[0], p[1]);     // палитра из сохранения — в том же порядке
+    if (pal) for (const p of pal) this.bid(p[0], p[1]);     // palette from the save, in the same order
     const b = (m, c) => this.bid(m, c);
     this.B = {
       stone: b(MAT.stone, '#7d7a76'), dirt: b(MAT.dirt, '#7a5a3c'), grass: b(MAT.grass, '#62b046'), fgrass: b(MAT.grass, '#4b9238'), rock: b(MAT.stone, '#8f8b85'), snow: b(MAT.plain, '#f2f5f9'),
@@ -21,24 +21,24 @@ class Land {
       bark: b(MAT.wood, '#5a3d28'), bark2: b(MAT.wood, '#e6e2d6'), leaf: [b(MAT.leaves, '#3f8a3a'), b(MAT.leaves, '#4f9a3c'), b(MAT.leaves, '#2f6b3a'), b(MAT.leaves, '#6bb04a'), b(MAT.leaves, '#f4a6c8')],
       flower: ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088'].map(c => b(MAT.petal, c)), stem: b(MAT.leaves, '#3f8f3a'), tuft: b(MAT.leaves, '#57a03e'), cap: b(MAT.plain, '#d83a3a'), dot: b(MAT.plain, '#f6f1e6'),
       metal: b(MAT.metal, '#3a3a40'), glow: b(MAT.glow, '#ffe9a8'), wall: b(MAT.plain, '#e9e2d2'), roof: b(MAT.roof, '#6d4038'),
-      // природные зоны
+      // biomes
       tgrass: b(MAT.grass, '#3fa83c'), agrass: b(MAT.grass, '#9aa843'), pgrass: b(MAT.grass, '#86c765'), sgrass: b(MAT.grass, '#b3a94a'), wgrass: b(MAT.grass, '#4f7a3c'), myc: b(MAT.grass, '#8f6aa0'),
       sstone: b(MAT.stone, '#c9b27a'), mud: b(MAT.dirt, '#5a4a38'), ice: b(MAT.marble, '#cfe8f4'), swater: b(MAT.water, '#4f8f6a'), cactus: b(MAT.plain, '#4a8a48'), dry: b(MAT.leaves, '#8a6a3a'), dry2: b(MAT.leaves, '#a8a04a'),
       aleaf: [b(MAT.leaves, '#d9772b'), b(MAT.leaves, '#c8502c'), b(MAT.leaves, '#e2a33a')], pleaf: b(MAT.leaves, '#f7b9d2'), tleaf: [b(MAT.leaves, '#2f8a3a'), b(MAT.leaves, '#48a040')], wleaf: [b(MAT.leaves, '#4a7a3a'), b(MAT.leaves, '#6a8f44')],
       sleaf: b(MAT.leaves, '#7f9a3c'), snowleaf: b(MAT.leaves, '#eef3f7'), pbark: b(MAT.wood, '#8a6a44'), cap3: [b(MAT.plain, '#d83a3a'), b(MAT.plain, '#a8683a'), b(MAT.plain, '#9a5ab8')], gill: b(MAT.plain, '#e9dcc0'),
       plank: b(MAT.wood, '#a47b52'), rail: b(MAT.wood, '#6e4a2e'),
     };
-    const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // трава по зонам
+    const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     this.fogR = store.get('fog', 900);
-    this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // участки соседей и магазинов вдоль улицы
+    this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
   }
-  // ---- доступ к блокам ----
+  // ---- block access ----
   col(cx, cz) {
     const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
     const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { c = this.gen(cx, cz); this.cols.set(k, c); }
@@ -93,19 +93,22 @@ class Land {
     return null;
   }
 
-  // ---- город: участки вдоль улицы (дома соседей и магазины), каждый — детерминированно по номеру слота ----
+  // ---- town: lots along the street (neighbours' houses and shops), each one deterministic from its slot number ----
   slot(i) {
     let s = this.slots.get(i); if (s) return s;
     const h = k => hash2(i, k, this.seed + 300), sd = (h(3) * 1e9) | 0;
-    if (h(1) < .3) { const kind = SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
+    // two slots down the street from home there is always a grocery store: neighbours run their errands there
+    if (h(1) < .3 || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: 1, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
       const plan = genPlan(P2, sd, i & 3), sx = 20 + plan.W + 1 + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
       s = { i, shop: null, P: P2, plan, sx, x0, box: { x0: x0 + 20, z0: 32, x1: x0 + 21 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
     }
+    // where neighbours come out of and go into: the front door of a house (see buildHouse: the house starts at x 20, z 32) or the shop entrance
+    s.door = s.shop ? { x: s.x0 + 60, z: 28, shop: s.shop } : { x: s.x0 + 20 + s.plan.door.x + 2.5, z: 31, shop: null };
     s.w = null; s.pop = this.popped.has(i); this.slots.set(i, s); return s;
   }
-  // плотный мир участка (строится при первом обращении, держим несколько последних)
+  // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
       const w = s.w = s.shop ? buildShop(s.seed, s.shop) : buildHouse(s.plan, s.P);
@@ -115,7 +118,7 @@ class Land {
     }
     return s.w;
   }
-  // мебель участка переезжает в мир один раз: сначала (по паре колонок за кадр) догружаем его колонки, затем ставим всё разом
+  // the lot's furniture moves into the world once: first its columns are loaded (a couple per frame), then everything is placed at once
   populate() {
     for (const s of this.slru) {
       if (s.pop || !s.w) continue;
@@ -128,7 +131,7 @@ class Land {
     }
   }
 
-  // блок поверхности (и this._u — подложка): зона b, горы m, лес f, высота h, уклон sl; rk — скала, sd — пляж
+  // surface block (and this._u — the layer below): biome b, mountains m, forest f, height h, slope sl; rk — rock, sd — beach
   surf(x, z, h, sl, b, m, f, rk, sd, lod) {
     const B = this.B; let s, u = B.dirt;
     if (rk) s = u = B.rock;
@@ -139,12 +142,12 @@ class Land {
     else s = B.bg[b];
     this._u = u; return s;
   }
-  // цвета огромных и обычных деревьев по зонам (одни и те же вблизи и на дальних тайлах)
+  // colours of giant and ordinary trees per biome (the same up close and on the far tiles)
   gbark(t) { return t.b === 0 && t.kind ? this.B.bark2 : this.B.bark; }
   gleaf(t) { const B = this.B, i = (t.seed >>> 3) % 3; return t.b === 4 ? B.aleaf[i] : t.b === 5 ? (i ? B.leaf[4] : B.pleaf) : t.b === 3 ? B.tleaf[i & 1] : t.b === 8 ? B.cap3[i] : t.kind ? B.leaf[3] : B.leaf[i]; }
   sleaf(t) { const B = this.B, b = t.b, k = t.k; return t.palm || b === 3 ? B.tleaf[k & 1] : b === 2 ? B.cactus : b === 1 ? B.leaf[2] : b === 6 ? B.dry2 : b === 7 ? B.wleaf[0] : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2]; }
 
-  // ---- генерация колонки ----
+  // ---- column generation ----
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false };
@@ -155,7 +158,7 @@ class Land {
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) wet = true; if (T.pool > pmax) pmax = T.pool; }
     }
     const top = Math.max(hmax, wet ? WL : 0, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
-    // поверхность каждой клетки колонки
+    // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k;
@@ -164,6 +167,7 @@ class Land {
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
         u = B.stone;
         if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
+        else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? B.line : B.asph;   // zebra crossing
         else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? B.line : B.asph;
       } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
@@ -179,32 +183,35 @@ class Land {
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
       }
     }
-    // запись в пределах колонки (soft — только в пустоту)
+    // write within the column (soft — only into empty space)
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 0 || y >= LSY) return;
       const a = this.arr(col, y >> 4), q = (y & 15) << 8 | lz << 4 | lx; if (soft && a[q]) return; a[q] = id;
     };
     const X1 = X0 + 15, Z1 = Z0 + 15;
-    // --- участок с домом ---
-    if (X1 >= 0 && X0 < lot.sx && Z1 >= 0 && Z0 < lot.sz) {
+    // --- the lot with the house (opt.hole: the start-screen preview draws the lot itself, so the world leaves a hole for it) ---
+    if (this.opt.hole && X1 >= 0 && X0 < lot.sx && Z1 >= 0 && Z0 < lot.sz) {
+      for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lot.sz - 1); z++) for (let x = Math.max(X0, 0); x <= Math.min(X1, lot.sx - 1); x++)
+        for (let y = this.ly; y < LSY; y++) put(x, y, z, 0);
+    } else if (X1 >= 0 && X0 < lot.sx && Z1 >= 0 && Z0 < lot.sz) {
       const lb = lot.blk, lm = this.lotMap, ly0 = this.ly;
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lot.sz - 1); z++) for (let x = Math.max(X0, 0); x <= Math.min(X1, lot.sx - 1); x++)
         for (let y = 0; y < lot.sy; y++) put(x, y + ly0, z, lm[lb[(y * lot.sz + z) * lot.sx + x]]);
     }
-    // --- соседний участок или магазин ---
+    // --- a neighbour's lot or a shop ---
     if (Z1 >= 0 && Z0 < SLOT && T.built(Math.floor(X0 / SLOT))) {
       const sl = this.slot(Math.floor(X0 / SLOT)), lw = this.slotWorld(sl), lb = lw.blk, lm = sl.map, ly0 = this.ly, ax = sl.x0;
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
-    // --- улица: фонари через каждые 64 клетки ---
+    // --- the street: street lamps every 64 cells ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
       const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999)) continue;
       for (let y = LG; y < LG + 24; y++) put(x, y, z, B.metal);
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
     }
-    // --- настил от задней калитки: мостик через реку или пирс ---
+    // --- boardwalk from the back gate: a footbridge over the river or a pier ---
     const wk = T.walk;
     if (wk && X1 >= wk.x - 7 && X0 <= wk.x + 7 && Z1 >= wk.z0 && Z0 <= wk.z1) {
       const hAt = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1];
@@ -217,9 +224,9 @@ class Land {
         }
       }
     }
-    // --- огромные деревья: ствол + кроны из «макроблоков» 4×4×4 (80 см), чтобы листва была крупной и лёгкой для отрисовки ---
+    // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
     for (const t of T.giants(X0, Z0, X1, Z1, [])) {
-      if (t.b === 8) {   // гигантский гриб: ножка и шляпка-купол
+      if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
         const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th;
         for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
           const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
@@ -247,7 +254,7 @@ class Land {
         }
       }
     }
-    // --- обычные деревья: вид зависит от природной зоны ---
+    // --- ordinary trees: the kind depends on the biome ---
     const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
       for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
         const k = (y - cy) / ry, rr = cone ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - cx) / rr, ez = (z + .5 - cz) / rr;
@@ -257,29 +264,29 @@ class Land {
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
     for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
       const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
-      if (t.palm || (b === 3 && k < 2)) {   // пальма: изогнутый ствол и веер листьев
+      if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
         const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
         for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
         for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, B.tleaf[i & 1], true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), B.tleaf[i & 1], true); } }
         put(X, t.y + hh + 1, Z, B.tleaf[0], true);
       } else if (b === 2) {
-        if (k < 3) { // кактус
+        if (k < 3) { // a cactus
           const hh = 5 + (H & 7); trunk(t, hh, B.cactus, hh > 9 ? 2 : 1);
           if (hh > 6) { const s = k & 1 ? 1 : -1, ay = t.y + 3 + (H & 1); put(t.x + s, ay, t.z, B.cactus); put(t.x + 2 * s, ay, t.z, B.cactus); for (let y = 1; y <= 3; y++) put(t.x + 2 * s, ay + y, t.z, B.cactus); if (hh > 8) { put(t.x, ay + 2, t.z - s, B.cactus); put(t.x, ay + 2, t.z - 2 * s, B.cactus); put(t.x, ay + 3, t.z - 2 * s, B.cactus); put(t.x, ay + 4, t.z - 2 * s, B.cactus); } }
           if (H & 2) put(t.x, t.y + hh, t.z, B.flower[3], true);
-        } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // сухой куст
-      } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // заснеженная ель
-      else if (b === 6) { const hh = 6 + (H >> 1); trunk(t, hh, B.bark, 1); blob(t, t.x + .5, t.y + hh + 1, t.z + .5, Math.max(6, H * .42), 2.4, B.dry2, B.sleaf, false); }          // акация
-      else if (b === 7) {   // болотное дерево с прядями
+        } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // a dry bush
+      } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // a snowy fir
+      else if (b === 6) { const hh = 6 + (H >> 1); trunk(t, hh, B.bark, 1); blob(t, t.x + .5, t.y + hh + 1, t.z + .5, Math.max(6, H * .42), 2.4, B.dry2, B.sleaf, false); }          // an acacia
+      else if (b === 7) {   // a swamp tree with hanging strands
         trunk(t, H * .6, B.bark, tw); const rx = Math.max(4, H * .3), cy = t.y + H * .68; blob(t, t.x + .5, cy, t.z + .5, rx, rx * .7, B.wleaf[0], B.wleaf[1], false);
         for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, B.wleaf[1], true); }
-      } else if (b === 8) {   // гриб
+      } else if (b === 8) {   // a mushroom
         const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
         for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
           const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
           if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? B.gill : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
         }
-      } else if (b === 3) { trunk(t, H * .85, B.bark, tw); blob(t, t.x + .5, t.y + H * .85, t.z + .5, Math.max(4, H * .26), Math.max(3, H * .2), B.tleaf[0], B.tleaf[1], false); }   // высокое дерево джунглей
+      } else if (b === 3) { trunk(t, H * .85, B.bark, tw); blob(t, t.x + .5, t.y + H * .85, t.z + .5, Math.max(4, H * .26), Math.max(3, H * .2), B.tleaf[0], B.tleaf[1], false); }   // a tall jungle tree
       else {
         const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
         const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
@@ -288,12 +295,12 @@ class Land {
         blob(t, t.x + .5, t.y + H * (pine ? .55 : .72), t.z + .5, rx, pine ? H * .42 : rx * .8, lf, lf2, pine);
       }
     }
-    // --- мелочи: цветы, кусты, грибы, валуны, камыши ---
+    // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
       if (_fl[q]) continue;
-      if (h < WL) { if (bi === 7 && !_pl[q] && r < .03) put(x, WL - 1, z, B.wleaf[1]); continue; }      // кувшинки
-      if (h < WL + 2) { if (bi === 7 && r < .12) for (let y = 0; y < 2 + (r * 100 & 1); y++) put(x, h + y, z, B.stem, true); continue; }   // камыши
+      if (h < WL) { if (bi === 7 && !_pl[q] && r < .03) put(x, WL - 1, z, B.wleaf[1]); continue; }      // water lilies
+      if (h < WL + 2) { if (bi === 7 && r < .12) for (let y = 0; y < 2 + (r * 100 & 1); y++) put(x, h + y, z, B.stem, true); continue; }   // reeds
       if (s === B.grass || s === B.tgrass) { if (r < .014) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .075) { const tf = r < .045 ? B.tuft : B.stem; put(x, h, z, tf, true); if (r < .026) put(x, h + 1, z, tf, true); } }
       else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < (s === B.myc ? .012 : .04)) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
       else if (s === B.rock && r < .0018) { const rr = 2 + Math.floor(hash2(x, z, 9) * 4); for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) for (let c = -1; c <= rr; c++) if (a * a + b * b + c * c * 1.6 <= rr * rr) put(x + a, h + c, z + b, B.stone, true); }
@@ -304,7 +311,7 @@ class Land {
       else if (s === B.wgrass) { if (r < .04) put(x, h, z, B.stem, true); }
       else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
-    // --- водопад: русло наверху и падающая вода перед уступом ---
+    // --- waterfall: the channel at the top and the falling water in front of the ledge ---
     const wf = T.fallNear(X0 + 8, Z0 + 8);
     if (wf && X1 >= wf.x - 5 && X0 <= wf.x + 5) {
       for (let x = Math.max(X0, wf.x - 4); x <= Math.min(X1, wf.x + 4); x++) {
@@ -312,12 +319,12 @@ class Land {
         for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = wf.base - 2; y < wf.top; y++) put(x, y, z, B.water, true);
       }
     }
-    // однородные чанки храним одним числом
+    // uniform chunks are stored as a single number
     for (let cy = 0; cy < LNCY; cy++) { const a = col.ch[cy]; if (typeof a === 'number') continue; const v = a[0]; let u = true; for (let i = 1; i < 4096; i++) if (a[i] !== v) { u = false; break; } if (u) col.ch[cy] = v; }
     return col;
   }
 
-  // ---- меши ----
+  // ---- meshes ----
   meshChunk(col, cy) {
     if (col.todo > 0 && --col.todo === 0) col.ready = true;
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
@@ -325,11 +332,11 @@ class Land {
     this.gdirty.add(ckey(cx >> 1, cz >> 1));
     col.mesh[cy] = null;
     if (c === 0) return;
-    if (typeof c === 'number' && !tr[c]) { // сплошной чанк в окружении сплошных — граней нет
+    if (typeof c === 'number' && !tr[c]) { // a solid chunk surrounded by solid ones has no faces
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
       if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) return;
     }
-    // копия чанка с каймой из соседей (1 клетка по бокам и сверху, 3 снизу — чтобы видеть опору под стеблями) → обычный жадный мешер
+    // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, 3 below, to see the support under the stems) → the usual greedy mesher
     const P = _pad, y0 = cy * 16, bed = this.B.stone;
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
@@ -377,7 +384,7 @@ class Land {
     return !this.dirty.size;
   }
 
-  // ---- дальние упрощённые тайлы: высоты и «коробки» прямо из функции ландшафта ----
+  // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), big = step > 4;
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
@@ -392,14 +399,14 @@ class Land {
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
       _lq.push(x, h - 1, z, 2, step, step, id, 255);
-      const lim = quant * 5;   // пологие ступени красим цветом поверхности (как вблизи), обрывы — землёй/камнем
+      const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
       let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
       d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
       d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
       d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
       const wid = wsf[q]; if (wid) (wid === B.ice ? _lq : _lt).push(x, WL - 1, z, 2, step, step, wid, 255);
     }
-    // коробка [x0,x1)×[y0,y1)×[z0,z1) в координатах тайла, обрезанная по его границам
+    // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
     const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
       x0 = Math.max(0, Math.round(x0)); z0 = Math.max(0, Math.round(z0)); x1 = Math.min(size, Math.round(x1)); z1 = Math.min(size, Math.round(z1)); y0 = Math.round(y0); y1 = Math.min(LSY, Math.round(y1));
       if (x1 <= x0 || z1 <= z0 || y1 <= y0) return;
@@ -418,11 +425,11 @@ class Land {
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
-    if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) hbox(this.slot(i).box);   // соседские дома и магазины
-    const hb = this.meta.box; // дом виден и издалека
+    if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) hbox(this.slot(i).box);   // neighbours' houses and shops
+    const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
-    if (hb) hbox(hb);
-    if (this.meta.trees) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
+    if (hb && !this.opt.hole) hbox(hb);
+    if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     const no = _lq.n, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
@@ -430,7 +437,7 @@ class Land {
     return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, WL) - 2, y1: LSY, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
   }
 
-  // ---- подгрузка вокруг игрока ----
+  // ---- loading around the player ----
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms) {
     this.px = px; this.py = py; this.pz = pz;
@@ -439,7 +446,7 @@ class Land {
       this.ft = [tx, tz]; const want = [];
       for (let cz = (tz - 1) * 4; cz < (tz + 2) * 4; cz++) for (let cx = (tx - 1) * 4; cx < (tx + 2) * 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) want.push([cx, cz, Math.hypot(cx * 16 + 8 - px, cz * 16 + 8 - pz)]); }
       want.sort((a, b) => a[2] - b[2]); this.queue = want;
-      // выгрузка далёких колонок и групп (с запасом, чтобы не дёргалось на границе тайлов)
+      // unload far columns and groups (with a margin, so it does not flicker at tile borders)
       for (const [k, c] of this.cols) if (Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) {
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
         if (!c.mod && !c.occ) this.cols.delete(k);
@@ -448,14 +455,14 @@ class Land {
       const L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2);
       for (const [k, l] of this.lod1) if (Math.abs(Math.floor(l.x0 / LOD2) - L2x) > 1 || Math.abs(Math.floor(l.z0 / LOD2) - L2z) > 1) { l.mesh.free(); this.lod1.delete(k); }
     }
-    // сначала генерируем и ставим в очередь ближайшие колонки
+    // first generate and queue the nearest columns
     while (this.queue.length && now() - t0 < ms && this.dirty.size < 400) {
       const q = this.queue.shift(), col = this.col(q[0], q[1]);
       if (col.ready || col.todo) continue;
       col.todo = LNCY; for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
     }
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
-    // дальние тайлы — когда рядом всё готово (или по одному за кадр)
+    // far tiles: when everything nearby is ready (or one per frame)
     if (now() - t0 < ms + 2) this.lodStep(px, pz, done && !this.queue.length ? 3 : 1);
     if (done) this.populate();
     return done && !this.queue.length;
@@ -474,7 +481,7 @@ class Land {
     if (best) { if (kind === 1) this.lod1.set(ckey(best[0], best[1]), this.buildLod(best[0], best[1], TILE, 4, 2)); else this.lod2.set(ckey(best[0], best[1]), this.buildLod(best[0], best[1], LOD2, 16, 8)); if (max > 1) this.lodStep(px, pz, max - 1); }
     else for (const [k, l] of this.lod2) if (Math.hypot(l.x0 + 128 - px, l.z0 + 128 - pz) > R + 600) { l.mesh.free(); this.lod2.delete(k); }
   }
-  // тайл второго уровня заменяется шестнадцатью тайлами первого, когда все они построены
+  // a second-level tile is replaced by sixteen first-level tiles once they are all built
   refined(l) { const tx = l.x0 / TILE, tz = l.z0 / TILE; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (!this.lod1.has(ckey(tx + i, tz + k))) return false; return true; }
   drawPass(cam, pass) {
     const u = PM.u, R = this.fogR + 40, px = this.px, pz = this.pz;
@@ -492,7 +499,7 @@ class Land {
   drawOpaque(cam) { this.drawPass(cam, 0); }
   drawTransp(cam) { this.drawPass(cam, 1); }
 
-  // ---- свет: плотное окно вокруг игрока ----
+  // ---- light: a dense window around the player ----
   lightTick(ms) {
     if (!this.lv) { this.lv = new LightVol(LW, LH, LW); this.lv.blk = new Uint16Array(LW * LH * LW); }
     const lv = this.lv;
@@ -502,7 +509,7 @@ class Land {
       if (!this.ltDirty && !moved) return true;
       if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
       this.ltDirty = false;
-      // копируем блоки окна в плотный массив
+      // copy the window's blocks into a dense array
       const D = lv.blk, X = lv.ox, Y = lv.oy, Z = lv.oz;
       for (let cz = Z >> 4; cz < (Z + LW) >> 4; cz++) for (let cx = X >> 4; cx < (X + LW) >> 4; cx++) {
         const col = this.col(cx, cz), bx = cx * 16 - X, bz = cz * 16 - Z;

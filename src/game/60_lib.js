@@ -1,5 +1,5 @@
-// ---------- библиотека предметов: потоковая загрузка из хвоста бандла ----------
-// Ресурсы лежат в HTML после кода игры отдельными тегами с вызовом L(i,"base64") и приходят по мере скачивания файла.
+// ---------- item library: streamed from the tail of the bundle ----------
+// The resources sit in the HTML after the game code as separate tags calling L(i,"base64") and arrive as the file downloads.
 const Lib = {
   items: MANIFEST.map((m, i) => ({ i, id: m[0], name: LI && m[5] ? m[5] : m[1], cat: m[2], emoji: m[3], zsize: m[4], state: 0, meta: null, model: null, thumb: null })),
   byId: {},
@@ -12,7 +12,7 @@ const Lib = {
   listeners: [],
   onChange(fn) { this.listeners.push(fn); },
   emit(it) { for (const f of this.listeners) f(it); },
-  // обработка очереди — по кусочку за кадр, чтобы было видно, как грузится, и не было фризов
+  // process the queue a bit per frame, so the loading is visible and there are no freezes
   pump(budgetMs) {
     const t = now();
     let n = 0;

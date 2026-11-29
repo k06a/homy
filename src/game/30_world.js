@@ -1,5 +1,5 @@
-// ---------- мир из 20-см блоков: сетка, палитра (материал+цвет), чанки ----------
-const CH = 16, GS = 2;   // размер чанка в клетках; чанков в группе отрисовки по x и z
+// ---------- a world of 20 cm blocks: grid, palette (material+colour), chunks ----------
+const CH = 16, GS = 2;   // chunk size in cells; chunks per draw group along x and z
 const _qo = new QuadBuf(), _qt = new QuadBuf();
 class World {
   constructor(sx, sy, sz) {
@@ -7,21 +7,21 @@ class World {
     this.blk = new Uint16Array(sx * sy * sz);
     this.pal = [null]; this.palKey = new Map();
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
-    this.transp = new Uint8Array(65536); // 1 — стекло, 2 — вода (не твёрдая)
-    this.soft = new Uint8Array(65536);   // 2 — листва и лепестки (качаются на ветру)
+    this.transp = new Uint8Array(65536); // 1 — glass, 2 — water (not solid)
+    this.soft = new Uint8Array(65536);   // 2 — leaves and petals (sway in the wind)
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
-    // чанки 16³ пересчитываются по отдельности, а рисуются группами (2×2 чанка в плане на всю высоту): один буфер и один вызов отрисовки на группу
+    // 16³ chunks are remeshed one by one but drawn in groups (2×2 chunks in plan, full height): one buffer and one draw call per group
     this.ngx = Math.ceil(this.ncx / GS); this.ngz = Math.ceil(this.ncz / GS);
     this.groups = new Array(this.ngx * this.ngz).fill(null); this.gdirty = new Set();
-    this.fb = new Map(); this.fdirty = new Set();   // батчи статичной мебели по тем же группам
+    this.fb = new Map(); this.fdirty = new Set();   // static furniture batches, by the same groups
     this.occ = null; this.insts = [];
     this.ltDirty = true; this.lv = null;
     const pr = this.pr, pg = this.pg, pb = this.pb, pm = this.pm, sf = this.soft;
     this._fill = (id, u8, b) => { u8[b + 8] = pr[id]; u8[b + 9] = pg[id]; u8[b + 10] = pb[id]; u8[b + 13] = pm[id]; u8[b + 14] = 255; u8[b + 15] = sf[id]; };
   }
-  // id блока по материалу и цвету (палитра растёт по мере надобности)
+  // block id by material and colour (the palette grows as needed)
   bid(mat, hex) {
     const k = mat + hex; let id = this.palKey.get(k);
     if (!id) {
@@ -34,14 +34,14 @@ class World {
   inb(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < this.sx && y < this.sy && z < this.sz; }
   get(x, y, z) { return this.inb(x, y, z) ? this.blk[(y * this.sz + z) * this.sx + x] : 0; }
   put(x, y, z, id) { if (this.inb(x, y, z)) this.blk[(y * this.sz + z) * this.sx + x] = id; }
-  // заливка (включительно), без отметки чанков — для генерации
+  // fill (inclusive), without marking chunks: for generation
   fill(x0, y0, z0, x1, y1, z1, id) {
     if (x0 > x1) { const t = x0; x0 = x1; x1 = t; } if (y0 > y1) { const t = y0; y0 = y1; y1 = t; } if (z0 > z1) { const t = z0; z0 = z1; z1 = t; }
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); z0 = Math.max(0, z0); x1 = Math.min(this.sx - 1, x1); y1 = Math.min(this.sy - 1, y1); z1 = Math.min(this.sz - 1, z1);
     const b = this.blk, sx = this.sx, sz = this.sz;
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const o = (y * sz + z) * sx; b.fill(id, o + x0, o + x1 + 1); }
   }
-  // изменение блока в игре: помечает затронутые чанки
+  // changing a block in the game: marks the affected chunks
   set(x, y, z, id) {
     if (!this.inb(x, y, z)) return false;
     this.blk[(y * this.sz + z) * this.sx + x] = id; this.ltDirty = true;
@@ -60,20 +60,20 @@ class World {
     const cx = ci % this.ncx, cz = Math.floor(ci / this.ncx) % this.ncz, cy = Math.floor(ci / (this.ncx * this.ncz));
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, x1 = Math.min(this.sx, x0 + CH), y1 = Math.min(this.sy, y0 + CH), z1 = Math.min(this.sz, z0 + CH);
     _qo.n = 0; _qt.n = 0;
-    // быстрый пропуск пустых чанков
+    // fast skip of empty chunks
     let any = false; const b = this.blk, sx = this.sx, sz = this.sz;
     scan: for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) { const o = (y * sz + z) * sx; for (let x = x0; x < x1; x++) if (b[o + x]) { any = true; break scan; } }
     if (any) greedyQuads(b, sx, this.sy, sz, x0, y0, z0, x1, y1, z1, this.transp, _qo, _qt, this.soft);
     const n = _qo.n + _qt.n;
     this.gdirty.add(Math.floor(cz / GS) * this.ngx + Math.floor(cx / GS));
     if (!n) { this.chunks[ci] = null; return 0; }
-    // вершины чанка храним на CPU (непрозрачные и прозрачные отдельно) — из них собирается общий буфер группы
+    // chunk vertices are kept on the CPU (opaque and transparent separately): the group's shared buffer is assembled from them
     const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
     this.chunks[ci] = { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n, y0, y1 };
     return n;
   }
-  // собрать буфер группы из её чанков и залить в GPU
+  // assemble a group's buffer from its chunks and upload it to the GPU
   buildGroup(gi) {
     const gx = gi % this.ngx, gz = Math.floor(gi / this.ngx), list = [];
     let no = 0, nt = 0, y0 = 1e9, y1 = -1;
@@ -89,12 +89,12 @@ class World {
     if (!g) g = this.groups[gi] = { mesh: new Mesh(), no: 0, nt: 0, x0: gx * GS * CH, z0: gz * GS * CH, x1: Math.min(this.sx, (gx + 1) * GS * CH), z1: Math.min(this.sz, (gz + 1) * GS * CH), y0: 0, y1: 0 };
     g.mesh.upload(buf, no + nt); g.no = no; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
-  // перестроить помеченные чанки в пределах бюджета времени; true — если всё готово
+  // remesh the marked chunks within a time budget; true when everything is done
   remesh(ms) {
     if (!this.dirty.size && !this.gdirty.size) return true;
     const t = now(), ncx = this.ncx, ncz = this.ncz;
     while (this.dirty.size) {
-      // все помеченные чанки одной группы — подряд, чтобы её буфер пересобирался один раз
+      // all marked chunks of one group in a row, so that its buffer is rebuilt only once
       const first = this.dirty.values().next().value, gx = Math.floor((first % ncx) / GS), gz = Math.floor((Math.floor(first / ncx) % ncz) / GS);
       for (let cy = 0; cy < this.ncy; cy++) for (let cz = gz * GS; cz < Math.min(ncz, gz * GS + GS); cz++) for (let cx = gx * GS; cx < Math.min(ncx, gx * GS + GS); cx++) {
         const ci = (cy * ncz + cz) * ncx + cx; if (this.dirty.delete(ci)) this.meshChunk(ci);
@@ -112,7 +112,7 @@ class World {
     for (const b of this.fb.values()) b.mesh.free(); this.fb.clear();
     if (this.lv) { this.lv.free(); this.lv = null; }
   }
-  // луч по сетке (DDA). Возвращает {x,y,z,nx,ny,nz,t,id,inst} или null. Воду пропускает.
+  // grid ray (DDA). Returns {x,y,z,nx,ny,nz,t,id,inst} or null. Skips water.
   raycast(ox, oy, oz, dx, dy, dz, maxT, skipInst) {
     let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
     const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;

@@ -1,7 +1,7 @@
-// ---------- бесконечный ландшафт: детерминированная функция от координат и зерна мира ----------
-// Всё считается целочисленными хэшами — один и тот же мир на любом устройстве. Единица — клетка 20 см.
-const LSY = 384, LNCY = 24;     // высота бесконечного мира (76.8 м) и число чанков по вертикали
-const LG = 64, WL = LG - 4;     // уровень земли у дома и уровень воды в озёрах
+// ---------- endless landscape: a deterministic function of the coordinates and the world seed ----------
+// Everything is computed with integer hashes: the same world on any device. The unit is a 20 cm cell.
+const LSY = 384, LNCY = 24;     // height of the endless world (76.8 m) and the number of chunks vertically
+const LG = 64, WL = LG - 4;     // ground level at the house and water level in lakes
 function hash2(x, z, s) {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -15,20 +15,22 @@ function fbm(x, z, s, oct) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct
 function ridged(x, z, s, oct) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { const v = 1 - Math.abs(2 * vnoise(x, z, s + i * 17) - 1); sum += a * v * v; n += a; a *= .5; x *= 2.1; z *= 2.1; } return sum / n; }
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
-// дорога перед участком: вдоль оси x, бесконечная. Участок дома: x ∈ [0, lx), z ∈ [0, lz); фасад смотрит на −z.
+// the road in front of the lot: along the x axis, endless. The home lot: x ∈ [0, lx), z ∈ [0, lz); the facade faces −z.
 const ROAD = { z0: -34, z1: -7, side0: -40, side1: -1 };
-const SLOT = 176;   // шаг участков вдоль улицы
-// природные зоны. Первые шесть можно выбрать для окрестностей дома, остальные встречаются в путешествии.
+const SLOT = 176;   // step of the lots along the street
+// zebra crossings: one at every border between street slots (x ≡ 0 mod SLOT), 10 cells wide
+const crossAt = x => { const m = ((x % SLOT) + SLOT) % SLOT; return m < 5 || m >= SLOT - 5; };
+// biomes. The first six can be chosen for the home surroundings, the others are met while travelling.
 const BIOMES = ['meadow', 'snow', 'desert', 'tropic', 'autumn', 'sakura', 'savanna', 'swamp', 'mushroom'];
 const BIO = {}; BIOMES.forEach((k, i) => BIO[k] = i);
 const BIOME_UI = {
   meadow: ['🌳', tr('Луга', 'Meadows')], snow: ['❄️', tr('Снега', 'Snow')], desert: ['🏜️', tr('Пустыня', 'Desert')], tropic: ['🌴', tr('Тропики', 'Tropics')], autumn: ['🍂', tr('Осень', 'Autumn')],
   sakura: ['🌸', tr('Сакура', 'Sakura')], savanna: ['🦒', tr('Саванна', 'Savanna')], swamp: ['🐸', tr('Болото', 'Swamp')], mushroom: ['🍄', tr('Грибной лес', 'Mushroom forest')],
 };
-// место дома: что находится за садом
+// location of the house: what lies beyond the garden
 const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest'];
 const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('У скалы', 'By a cliff')], forest: ['🌲', tr('В лесу', 'In a forest')] };
-// плотность обычных деревьев по зонам (для луга — от «лесистости»)
+// density of ordinary trees per biome (for meadows it comes from the "forestness")
 const TREE_DENS = [0, .3, .035, .34, .34, .3, .07, .2, .16];
 
 class Terr {
@@ -36,21 +38,21 @@ class Terr {
     opt = opt || {};
     this.s = seed | 0; this.lx = lx; this.lz = lz;
     this.site = SITES.includes(opt.site) ? opt.site : 'town'; this.hb = BIO[opt.biome] || 0; this.town = opt.town == null ? 1 : opt.town;
-    this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // ось задней калитки: от неё идёт настил к воде
+    this.bx = opt.bx == null ? Math.round(lx / 2) : opt.bx;       // axis of the back gate: the boardwalk to the water starts there
     const cliff = this.site === 'cliff';
-    this.mx = lx / 2 + (cliff ? 60 : 520); this.mz = lz + (cliff ? 430 : 720);   // гора за домом (у «скалы» — вплотную)
-    this.fx = lx / 2 - 160; this.fz = -360;            // лес через дорогу
-    this.lkx = this.bx; this.lkz = lz + 190;           // озеро за садом
+    this.mx = lx / 2 + (cliff ? 60 : 520); this.mz = lz + (cliff ? 430 : 720);   // the mountain behind the house (right next to it for the "cliff")
+    this.fx = lx / 2 - 160; this.fz = -360;            // the forest across the road
+    this.lkx = this.bx; this.lkz = lz + 190;           // the lake beyond the garden
     this.falls = new Map(); this.cn = new Map(); this._c = [0, 0, 0, 0];
-    // результат последнего вызова at()
+    // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0;
-    this.home = this.fall(0, 0, true);                 // водопад на склоне горы за домом
-    // настил от задней калитки: мостик через реку, пирс на озере и на море
+    this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
+    // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     this.walk = z1 ? { x: this.bx, z0: lz, z1: Math.round(z1), head: this.site !== 'river' } : null;
   }
   bump(x, z, cx, cz, r) { const t = clamp(1 - Math.hypot(x - cx, z - cz) / r, 0, 1); return t * t * (3 - 2 * t); }
-  // климат (температура, влажность и два «особых» шума) меняется медленно — считаем по редкой сетке и интерполируем
+  // the climate (temperature, humidity and two "special" noises) changes slowly: computed on a sparse grid and interpolated
   cnode(gx, gz) {
     const k = (gx + 32768) * 65536 + (gz + 32768); let n = this.cn.get(k);
     if (!n) {
@@ -59,7 +61,7 @@ class Terr {
     }
     return n;
   }
-  // природная зона в точке → this.b; заодно «болотистость» и «пустынность» (плавные, для формы рельефа)
+  // biome at a point → this.b; plus "swampiness" and "desertness" (smooth, for the shape of the relief)
   biome(x, z) {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
     const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
@@ -67,7 +69,7 @@ class Terr {
     const j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j, w = o[1] - j, v = o[2] + j, u = o[3] - j;
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
     let bi;
-    if (hd < 900) bi = this.hb;                        // вокруг дома — выбранная природа
+    if (hd < 900) bi = this.hb;                        // around the house: the chosen nature
     else if (t < .39) bi = 1;
     else if (t > .61) bi = w < .475 ? 2 : w < .53 ? 6 : 3;
     else if (w > .63) bi = 7;
@@ -80,55 +82,61 @@ class Terr {
     this.ds = Math.max(this.hb === 2 ? 1 - far : 0, far * sstep(.595, .64, t) * (1 - sstep(.45, .5, w)));
     return bi;
   }
-  // 0 у дома → 1 вдали вдоль улицы: берег и река подходят к саду, а соседей обходят
+  // 0 at the house → 1 far along the street: the shore and the river come up to the garden but go around the neighbours
   kx(x) { return sstep(20, 170, Math.max(-20 - x, 0, x - this.lx - 20)); }
   coast(x) { const k = this.kx(x); return lerp(this.lz + 58, SLOT + 66, k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * k; }
   river(x) { const k = this.kx(x); return lerp(this.lz + 74, SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * k; }
-  // «природная» высота без построек и водопадов (также заполняет this.m, this.f, this.b, this.sand)
+  // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
     const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4), st = this.site;
     let h = LG + (e - .45) * 110 + (fbm(x / 64, z / 64, s + 7, 3) - .5) * 8;
-    // случайные горы начинаются поодаль от дома; рядом — только «домашняя» гора
+    // random mountains start some distance away from the house; nearby there is only the "home" mountain
     let m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3)) * sstep(500, 1100, Math.hypot(x - this.lx / 2, z - this.lz / 2)); m = Math.max(m, this.bump(x, z, this.mx, this.mz, 560));
     this.biome(x, z);
-    if (this.sw > 0) h = lerp(h, WL + .6 + (fbm(x / 36, z / 36, s + 57, 2) - .5) * 7, this.sw * .9 * (1 - m));                 // болото: плоско, у самой воды
-    if (this.ds > 0) h += this.ds * (ridged(x / 120, z / 120, s + 56, 2) * 14 + Math.max(0, WL + 3 - h) * .8);                 // пустыня: дюны и почти нет воды
+    if (this.sw > 0) h = lerp(h, WL + .6 + (fbm(x / 36, z / 36, s + 57, 2) - .5) * 7, this.sw * .9 * (1 - m));                 // swamp: flat, right at the water
+    if (this.ds > 0) h += this.ds * (ridged(x / 120, z / 120, s + 56, 2) * 14 + Math.max(0, WL + 3 - h) * .8);                 // desert: dunes and almost no water
     if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4) * 290);
-    const fb = this.bump(x, z, this.fx, this.fz, 380);   // лес через дорогу от дома: там всегда суша
+    const fb = this.bump(x, z, this.fx, this.fz, 380);   // the forest across the road from the house: always dry land there
     if (fb > 0 && h < LG + 3) h += (LG + 3 - h) * Math.min(1, fb * 4);
     let f = sstep(.5, .62, fbm(x / 800, z / 800, s + 40, 3)); f = Math.max(f, Math.min(1, fb * 3));
     if (st === 'forest') f = Math.max(f, Math.min(1, this.bump(x, z, this.lx / 2, this.lz / 2, 1000) * 3));
     f *= 1 - sstep(.3, .7, m);
     this.m = m; this.f = f; this.sand = 0;
-    if (st === 'sea') {            // море за садом: пляж, потом глубина; горы остаются островами
+    if (st === 'sea') {            // the sea beyond the garden: a beach, then depth; mountains remain as islands
       const dz = z - this.coast(x);
       if (dz > -100) {
-        const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz));
+        const mk = sstep(-100, -50, dz) * (1 - sstep(.12, .4, m)) * (1 - sstep(2800, 3200, dz)) * this.near(x);
         if (mk > 0) { h = lerp(h, dz < 0 ? WL + 1.5 - dz / 60 * 2.6 : Math.max(WL - 42, WL + 1.5 - dz * .18), mk); if (mk > .5 && dz > -64 && dz < 40) this.sand = 1; }
       }
-    } else if (st === 'lake') {    // озеро с песчаным берегом
+    } else if (st === 'lake') {    // a lake with a sandy shore
       const d = Math.hypot(x - this.lkx, z - this.lkz) + (vnoise(x / 40, z / 40, s + 72) - .5) * 24;
       if (d < 225) { h = lerp(h, d < 150 ? Math.max(WL - 16, WL + 1 - (150 - d) * .22) : WL + 1 + (d - 150) * .06, 1 - sstep(160, 225, d)); if (d < 162) this.sand = 1; }
-    } else if (st === 'river') {   // река в широкой долине; в горах сходит на нет
+    } else if (st === 'river') {   // a river in a wide valley; it fades out in the mountains
       const d = Math.abs(z - this.river(x));
-      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)); h = lerp(h, d < 20 ? WL - .5 - 7 * (1 - k * k) : WL - .5 + (d - 20) * .07, mk); if (d < 25 && mk > .5) this.sand = 1; }
+      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x); h = lerp(h, d < 20 ? WL - .5 - 7 * (1 - k * k) : WL - .5 + (d - 20) * .07, mk); if (d < 25 && mk > .5) this.sand = 1; }
     }
     return h;
   }
-  // есть ли на этом слоте улицы постройка (город из нескольких участков, потом природа)
+  // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
+  // the rest of the world depends on the seed alone
+  near(x) { return 1 - sstep(1100, 1700, Math.abs(x - this.lx / 2)); }
+  // is there a building on this street slot? The home neighbourhood follows the "Neighbours" option,
+  // further away towns come and go along the street depending on the seed only
   built(i) {
-    if (i === 0 || !this.town) return false; if (this.site !== 'town' && (i === 1 || i === -1)) return false;
-    if (i >= -3 && i <= 5) return true;
-    const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < (this.town > 1 ? 6 : 3) + Math.floor(hash2(v, 7, this.s + 90) * 5);
+    if (i === 0) return false;
+    const n0 = this.town > 1 ? -6 : -3, n1 = this.town > 1 ? 8 : 5;
+    if (i >= n0 && i <= n1) return !!this.town && (this.site === 'town' || (i !== 1 && i !== -1));
+    if (Math.abs(i) < 10) return false;
+    const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 6);
   }
-  // выровненность: 1 — ровная площадка на уровне LG (участок, дорога, город)
+  // flatness: 1 — a level area at LG (lot, road, town)
   flatAt(x, z) {
     let fl = 1 - sstep(0, 70, dRect(x, z, -20, -44, this.lx + 20, this.lz + 20));
     fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, -1e9, ROAD.side0 - 2, 1e9, 2)));
     if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.site === 'town') || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     return fl;
   }
-  // водопад: скала-уступ с потоком и чашей. Один на «квадрат» 900×900 в горах (+ домашний на ближайшей горе)
+  // waterfall: a rock ledge with a stream and a pool. One per 900×900 "square" in the mountains (+ the home one on the nearest mountain)
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
     let x, z;
@@ -143,7 +151,7 @@ class Terr {
     const gx = Math.floor(x / 900), gz = Math.floor(z / 900), w = this.fall(gx, gz, false);
     return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
   }
-  // итоговая высота поверхности (дробная) + this.m/f/b/flat/pool/rk/sand
+  // final surface height (fractional) + this.m/f/b/flat/pool/rk/sand
   at(x, z) {
     let h = this.nat(x, z);
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = 0;
@@ -151,13 +159,13 @@ class Terr {
     else {
       const w = this.fallNear(x, z);
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, dx = Math.abs(x - w.x);
-        if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // скала-уступ (русло наверху ниже на 3)
-        const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // каменная чаша
+        if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
+        const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
         this.m = m; this.f = f; this.b = b; this.sand = this.rk ? 0 : sd; }
     }
     this.h = h; return h;
   }
-  // огромные деревья (а в грибном лесу — грибы) в окрестности колонки: решётка 56×56, не больше одного в ячейке
+  // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
     const G = 56, R = 84, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
@@ -171,7 +179,7 @@ class Terr {
     }
     return out;
   }
-  // кроны-«облака» огромного дерева: [cx, cy, cz, rx, ry] (эллипсоиды, rz = rx)
+  // cloud-like crowns of a giant tree: [cx, cy, cz, rx, ry] (ellipsoids, rz = rx)
   clumps(t) {
     const R = RNG(t.seed), n = 6 + R.int(0, 3), out = [];
     for (let i = 0; i < n; i++) {
@@ -180,7 +188,7 @@ class Terr {
     }
     return out;
   }
-  // обычные деревья, кактусы, пальмы, грибы: решётка 30×30. b — зона, palm — пальма на пляже
+  // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach
   smalls(x0, z0, x1, z1, out) {
     const G = 30, R = 12, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {

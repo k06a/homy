@@ -1,4 +1,4 @@
-// Сборка однофайлового бандла: игра в начале файла, ресурсы (Zopfli) — следом.
+// Builds the single-file bundle: the game at the start of the file, the resources (Zopfli) after it.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -12,13 +12,13 @@ const CACHE = path.join(ROOT, '.cache');
 fs.mkdirSync(CACHE, { recursive: true });
 
 const buildN = +(process.env.BUILD_N || 0);
-// заметки о версиях: последние шесть — в бандл (для «Что нового») и в version.json (для карточки обновления)
+// release notes: the last six go into the bundle (for "What's new") and into version.json (for the update card)
 const { NOTES } = await import('./notes.mjs');
 const notes = Object.keys(NOTES).map(Number).filter(n => !buildN || n <= buildN).sort((a, b) => b - a).slice(0, 6).map(n => [n, NOTES[n].ru, NOTES[n].en]);
-if (buildN && !NOTES[buildN]) console.warn(`⚠️ нет заметок о версии ${buildN} — добавь запись в build/notes.mjs`);
+if (buildN && !NOTES[buildN]) console.warn(`⚠️ no release notes for version ${buildN}: add an entry to build/notes.mjs`);
 const t0 = Date.now();
 
-// ---------- ресурсы ----------
+// ---------- resources ----------
 function zopfli(buf) {
   const h = crypto.createHash('sha1').update(buf).digest('hex');
   const cf = path.join(CACHE, h + '.deflate');
@@ -56,7 +56,7 @@ resources.forEach((r, i) => {
 });
 resTags.push('<script>L(-1)</script>');
 
-// ---------- игра ----------
+// ---------- game ----------
 const gameDir = path.join(SRC, 'game');
 const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
 let js = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst MANIFEST=${JSON.stringify(manifest)};\n`;
@@ -64,7 +64,7 @@ for (const f of files) js += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join
 js += '\n})();';
 if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag');
 
-// синтаксическая проверка
+// syntax check
 fs.writeFileSync(path.join(CACHE, 'game.js'), js);
 execFileSync(process.execPath, ['--check', path.join(CACHE, 'game.js')], { stdio: 'inherit' });
 
@@ -78,4 +78,4 @@ fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t:
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';
-console.log(`build #${buildN}: game ${kb(js.length)}, resources ${resources.length} шт ${kb(rawTotal)} → zopfli ${kb(zTotal)}, bundle ${kb(html.length)} (gzip ~${kb(zlib.gzipSync(html).length)}) за ${Date.now() - t0} мс`);
+console.log(`build #${buildN}: game ${kb(js.length)}, resources ${resources.length} items ${kb(rawTotal)} → zopfli ${kb(zTotal)}, bundle ${kb(html.length)} (gzip ~${kb(zlib.gzipSync(html).length)}) in ${Date.now() - t0} ms`);

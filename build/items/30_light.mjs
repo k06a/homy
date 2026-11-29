@@ -1,6 +1,6 @@
 import { item } from '../dsl.mjs';
 
-// ---------- настольные и напольные ----------
+// ---------- table and floor lamps ----------
 item('table_lamp', { name: 'Настольная лампа', cat: 'light', emoji: '💡', size: [8, 13, 8], slots: [['Абажур', '#ffe9a8', 'glow'], ['Основание', '#5a8fb5', 'plain'], ['Детали', '#c9b06b', 'metal']] }, m => {
   m.cyl(4, 0, 4, 2.1, 1, 2); m.ell(4, 3, 4, 2.2, 2.4, 2.2, 1); m.box(3, 5, 3, 2, 2, 2, 2);
   for (let i = 0; i < 6; i++) m.cyl(4, 7 + i, 4, 4.1 - i * .3, 1, 0, i === 0 || i === 5 ? 5 : 4);
@@ -33,7 +33,7 @@ item('garden_lantern', { name: 'Садовый фонарь', cat: 'light', emoj
   m.box(0, 15, 0, 6, 1, 6, 1); m.box(1, 16, 1, 4, 1, 4, 1, 3); m.box(2, 17, 2, 2, 1, 2, 1, 5);
 });
 
-// ---------- настенные ----------
+// ---------- wall lights ----------
 item('wall_sconce', { name: 'Бра', cat: 'light', emoji: '🕯️', size: [6, 9, 5], anchor: 'wall', slots: [['Плафон', '#ffe9a8', 'glow'], ['Крепление', '#c9b06b', 'metal']] }, m => {
   m.box(2, 0, 0, 2, 6, 1, 1); m.box(2, 2, 1, 2, 2, 2, 1); m.box(1, 3, 1, 4, 1, 3, 1, 3);
   m.box(1, 4, 1, 4, 2, 3, 0); m.box(0, 6, 1, 6, 3, 4, 0, 5);
@@ -54,7 +54,7 @@ item('garland', { name: 'Гирлянда', cat: 'light', emoji: '🎊', size: [
   [1, 1.3, 1.7, 2.1].forEach((period, c) => m.part({ t: 'blink', period, duty: .6 }, () => { for (const [x, y, cc] of bulbs) if (cc === c) m.box(x, y, 0, 1, 1, 2, 1 + c); }));
 });
 
-// ---------- потолочные ----------
+// ---------- ceiling lights ----------
 item('pendant_lamp', { name: 'Подвесной светильник', cat: 'light', emoji: '💡', size: [9, 20, 9], anchor: 'ceil', slots: [['Свет', '#fff2c0', 'glow'], ['Подвес', '#2a2a30', 'metal'], ['Плафон', '#2f6a6a', 'metal']] }, m => {
   m.box(3, 19, 3, 3, 1, 3, 1); m.box(4, 7, 4, 1, 12, 1, 1);
   [4.4, 4.4, 4.0, 3.4, 2.6, 1.6].forEach((r, i) => m.cyl(4.5, 1 + i, 4.5, r, 1, 2, i ? 4 : 5));

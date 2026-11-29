@@ -1,18 +1,18 @@
 import { item } from '../dsl.mjs';
 
-// кольцо/диск в плоскости xz: f(a, b, d, угол) → [слот, оттенок] | null
+// a ring/disc in the xz plane: f(a, b, d, angle) → [slot, shade] | null
 const ring = (m, cx, cz, r0, r1, y, h, f) => {
   for (let a = Math.floor(cx - r1); a <= Math.ceil(cx + r1); a++) for (let b = Math.floor(cz - r1); b <= Math.ceil(cz + r1); b++) {
     const d = Math.hypot(a + .5 - cx, b + .5 - cz); if (d > r1 || d < r0) continue;
     const r = f(a, b, d, Math.atan2(b + .5 - cz, a + .5 - cx)); if (r) m.box(a, y, b, 1, h, 1, r[0], r[1]);
   }
 };
-// отрезок в плоскости yz (брус шириной w по x, сечением t×t)
+// a segment in the yz plane (a bar w wide along x, with a t×t section)
 const line = (m, x, w, y0, z0, y1, z1, slot, shade, t = 1) => {
   const n = Math.max(Math.abs(y1 - y0), Math.abs(z1 - z0));
   for (let i = 0; i <= n; i++) m.box(x, Math.round(y0 + (y1 - y0) * i / n), Math.round(z0 + (z1 - z0) * i / n), w, t, t, slot, shade);
 };
-// эллипсоид (можно полый: inner — доля радиуса), обрезается габаритом
+// an ellipsoid (may be hollow: inner — fraction of the radius), clipped by the item size
 const blob = (m, c, r, inner, f) => {
   const S = m.meta.size, lo = i => Math.max(0, Math.floor(c[i] - r[i])), hi = i => Math.min(S[i] - 1, Math.ceil(c[i] + r[i]));
   for (let y = lo(1); y <= hi(1); y++) for (let z = lo(2); z <= hi(2); z++) for (let x = lo(0); x <= hi(0); x++) {
@@ -21,7 +21,7 @@ const blob = (m, c, r, inner, f) => {
   }
 };
 
-// ---------- садовая мебель ----------
+// ---------- garden furniture ----------
 item('garden_table', { name: 'Садовый стол', cat: 'garden', emoji: '🪵', size: [24, 15, 24], slots: [['Столешница', '#a47b52', 'wood'], ['Каркас', '#3a3a40', 'metal']] }, m => {
   m.legs(4, 0, 4, 16, 16, 13, 1, 4, 1);
   for (const y of [6, 12]) { m.box(4, y, 4, 16, 1, 1, 1, 3); m.box(4, y, 19, 16, 1, 1, 1, 3); m.box(4, y, 4, 1, 1, 16, 1, 3); m.box(19, y, 4, 1, 1, 16, 1, 3); }
@@ -45,7 +45,7 @@ item('parasol', { name: 'Зонт от солнца', cat: 'garden', emoji: '⛱
   for (let j = 0; j < 8; j++) { const r = 17.9 - j * 2.3; ring(m, 18, 18, Math.max(0, r - 3.4), r, 40 + j, 1, (a, b, d, an) => [sec(an), d > r - 1.2 ? 4 : 5]); }
 });
 
-// ---------- огонь ----------
+// ---------- fire ----------
 item('bbq_grill', { name: 'Мангал-гриль', cat: 'garden', emoji: '🍖', size: [16, 18, 16], slots: [['Чаша', '#b8332a', 'metal'], ['Ножки', '#3a3a40', 'metal'], ['Ручки', '#a47b52', 'wood'], ['Угли', '#3a2a24', 'stone', 0], ['Жар', '#ff7a2a', 'glow', 0], ['Пламя', '#ff8a2a', 'flame', 0]] }, m => {
   m.box(4, 0, 5, 1, 10, 1, 1); m.box(11, 0, 5, 1, 10, 1, 1); m.box(7, 0, 11, 2, 10, 1, 1); m.box(4, 4, 5, 8, 1, 1, 1, 3);
   m.box(3, 0, 4, 1, 3, 3, 1, 2); m.box(12, 0, 4, 1, 3, 3, 1, 2);
@@ -68,7 +68,7 @@ item('fire_pit', { name: 'Костровище', cat: 'garden', emoji: '🔥', s
   }));
 });
 
-// ---------- детская площадка ----------
+// ---------- playground ----------
 item('swing_set', { name: 'Качели', cat: 'garden', emoji: '🎠', size: [40, 44, 24], slots: [['Каркас', '#b8443c', 'metal'], ['Сиденья', '#f6c84a', 'plain'], ['Цепи', '#8a8f96', 'metal']] }, m => {
   for (const x of [0, 38]) { line(m, x, 2, 0, 0, 41, 11, 0, 4, 2); line(m, x, 2, 0, 22, 41, 11, 0, 4, 2); m.box(x, 14, 5, 2, 1, 14, 0, 3); }
   m.box(0, 42, 11, 40, 2, 2, 0);
@@ -97,7 +97,7 @@ item('trampoline', { name: 'Батут', cat: 'garden', emoji: '🤸', size: [36
   ring(m, 18, 18, 14, 17.9, 11, 2, (a, b, d, an) => [1, Math.floor((an + Math.PI) * 6 / Math.PI) % 2 ? 4 : 5]);
 });
 
-// ---------- растения и декор ----------
+// ---------- plants and decor ----------
 item('flower_pot_big', { name: 'Вазон с цветами', cat: 'garden', emoji: '🌺', size: [14, 20, 14], slots: [['Горшок', '#c9704a', 'plain'], ['Листья', '#3f9a4a', 'leaves'], ['Цветы', '#f27ba0', 'plain'], ['Земля', '#5a4030', 'dirt', 0]] }, m => {
   for (let y = 0; y < 8; y++) m.cyl(7, y, 7, 3.9 + y * .25, 1, 0, y === 0 ? 3 : 4);
   m.cyl(7, 8, 7, 6.2, 1, 0, 5); m.cyl(7, 8, 7, 5, 1, 3);
@@ -176,7 +176,7 @@ item('stepping_stone', { name: 'Камень для дорожки', cat: 'garde
   ring(m, 5, 5, 0, 4.9, 0, 1, (a, b, d) => d > 4.2 && (a * 7 + b * 3) % 5 === 0 ? null : (a * 7 + b * 5) % 13 === 0 ? [1, 4] : [0, 3 + (a * 3 + b * 5) % 3]);
 });
 
-// ---------- двор ----------
+// ---------- yard ----------
 item('fence', { name: 'Забор', cat: 'garden', emoji: '🚧', size: [20, 15, 2], slots: [['Штакетник', '#f1ece0', 'wood'], ['Перекладины', '#d8d2c4', 'wood']] }, m => {
   m.box(0, 4, 0, 20, 2, 1, 1); m.box(0, 10, 0, 20, 2, 1, 1);
   for (let x = 0; x < 20; x += 4) { m.box(x, 0, 1, 3, 14, 1, 0, x % 8 ? 4 : 5); m.set(x + 1, 14, 1, 0, x % 8 ? 4 : 5); }
@@ -200,35 +200,42 @@ item('bicycle', { name: 'Велосипед', cat: 'garden', emoji: '🚲', size
   line(m, 2, 1, 16, 23, 5, 27, 3, 3); m.box(0, 16, 23, 5, 1, 1, 3); m.set(0, 16, 23, 1); m.set(4, 16, 23, 1);
   m.box(1, 15, 9, 3, 1, 4, 2); m.box(1, 5, 13, 3, 1, 1, 3, 3); m.set(1, 4, 13, 3); m.set(3, 6, 13, 3); m.box(0, 3, 12, 1, 1, 3, 1); m.box(4, 7, 12, 1, 1, 3, 1);
 });
+// a pair of wheels on one axle as a single moving part: rolls with the distance driven (inst.roll), static when placed as furniture.
+// z, cy — axle position, r — tyre radius, xs — [[tyre x, hub x], ...] for both sides, w — tyre width; tyre/hub — slots
+export const wheelPair = (m, z, cy, r, xs, w, tyre, hub) => m.part({ t: 'spin', axis: 'x', p: [0, cy, z], walk: 1 }, () => {
+  for (const [xw, xh] of xs) {
+    m.cyl(cy, xw, z, r, w, tyre, 4, 'x'); m.cyl(cy, xh, z, r * .5, 1, hub, 4, 'x'); m.cyl(cy, xh, z, 1, 1, hub, 2, 'x');
+    m.set(xh, Math.floor(cy + r * .5 - 1), Math.floor(z), hub, 1); m.set(xh, Math.floor(cy - r * .5), Math.floor(z), hub, 1);   // marks on the rim, so the rolling is visible
+  }
+});
 item('car', { name: 'Автомобиль', cat: 'garden', emoji: '🚗', size: [36, 28, 80], slots: [['Кузов', '#d8443c', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain']] }, m => {
-  // нижняя часть кузова (внутри полая), бамперы
+  // lower part of the body (hollow inside), bumpers
   m.box(1, 4, 2, 34, 11, 76, 0); m.del(8, 6, 4, 20, 7, 72);
   m.del(1, 14, 72, 34, 1, 6); m.del(1, 13, 76, 34, 1, 2); m.del(1, 14, 2, 34, 1, 3);
   for (const x of [1, 34]) for (const z of [2, 77]) m.del(x, 4, z, 1, 11, 1);
   m.box(2, 4, 0, 32, 4, 2, 7); m.box(1, 4, 1, 34, 4, 1, 7); m.box(2, 4, 78, 32, 4, 2, 7); m.box(1, 4, 78, 34, 4, 1, 7);
-  // колёсные арки и колёса
-  for (const z of [16, 62]) for (const [x0, xw, xh] of [[1, 0, 0], [30, 32, 35]]) {
-    m.del(x0, 4, z - 7, 5, 9, 14); m.cyl(6, xw, z, 5.9, 4, 2, 4, 'x'); m.cyl(6, xh, z, 2.9, 1, 3, 4, 'x'); m.cyl(6, xh, z, 1, 1, 3, 2, 'x');
-  }
-  // салон
+  // wheel arches; the wheels themselves are moving parts (they roll when the car drives along the street)
+  for (const z of [16, 62]) for (const x0 of [1, 30]) m.del(x0, 4, z - 7, 5, 9, 14);
+  for (const z of [16, 62]) wheelPair(m, z, 6, 5.9, [[0, 0], [32, 35]], 4, 2, 3);
+  // interior
   m.box(4, 15, 53, 28, 3, 4, 6, 3); m.box(8, 17, 51, 4, 3, 1, 6, 2);
   for (const x of [6, 20]) { m.box(x, 15, 40, 10, 3, 9, 6); m.box(x, 15, 38, 10, 10, 2, 6, 5); }
   m.box(6, 15, 26, 24, 3, 9, 6); m.box(6, 15, 24, 24, 9, 2, 6, 5);
-  // остекление и стойки
+  // glazing and pillars
   for (let j = 0; j <= 10; j++) {
     const y = 15 + j, zr = 18 + Math.round(j / 2), zf = 58 - Math.round(j * .7);
     m.box(4, y, zr, 28, 1, 1, 1); m.box(4, y, zf, 28, 1, 1, 1);
     for (const x of [3, 32]) { m.box(x, y, zr + 1, 1, 1, zf - zr - 1, 1); m.set(x, y, zr, 0); m.set(x, y, zf, 0); m.box(x, y, 37, 1, 1, 2, 0, 3); }
   }
   m.box(3, 26, 23, 30, 2, 29, 0); m.box(4, 27, 24, 28, 1, 27, 0, 5);
-  // свет, решётка, номера, детали
+  // lights, grille, number plates, details
   m.box(2, 10, 77, 7, 3, 1, 4); m.box(27, 10, 77, 7, 3, 1, 4); m.box(11, 9, 77, 14, 3, 1, 7, 3); m.box(14, 5, 79, 8, 2, 1, 3, 6);
   m.box(2, 10, 2, 6, 3, 1, 5); m.box(28, 10, 2, 6, 3, 1, 5); m.box(14, 9, 2, 8, 2, 1, 3, 6);
   for (const x of [1, 34]) { for (const z of [24, 37, 55]) m.box(x, 5, z, 1, 10, 1, 0, 2); m.box(x, 12, 27, 1, 1, 3, 3); m.box(x, 12, 40, 1, 1, 3, 3); }
   m.box(1, 15, 55, 2, 2, 2, 0, 3); m.box(33, 15, 55, 2, 2, 2, 0, 3);
 });
 
-// ---------- бассейн ----------
+// ---------- pool ----------
 item('pool_float', { name: 'Надувной круг', cat: 'garden', emoji: '🍩', size: [14, 3, 14], slots: [['Круг', '#f27ba0', 'plain'], ['Полосы', '#ffffff', 'plain']] }, m => {
   m.part({ t: 'bob', d: [0, .5, 0], period: 2 }, () => {
     const sec = (a, b, d, an) => [Math.floor((an + Math.PI) * 4 / Math.PI) % 2, 4];

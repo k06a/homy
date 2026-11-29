@@ -1,5 +1,5 @@
-// Пиксельная иконка игры (домик 16×16) → PNG разных размеров без сторонних библиотек.
-//   node tools/icons.mjs   → assets/icon-32.png (вшивается в бандл), apple-touch-icon.png, icon-512.png
+// The game's pixel icon (a 16×16 house) → PNGs of different sizes without third-party libraries.
+//   node tools/icons.mjs   → assets/icon-32.png (embedded into the bundle), apple-touch-icon.png, icon-512.png
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';

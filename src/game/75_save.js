@@ -1,10 +1,10 @@
-// ---------- сохранения: несколько миров (IndexedDB), автосохранение, экспорт и импорт ----------
-// Мир = зерно ландшафта + исходный участок с домом + изменённые чанки + предметы. Положение игрока пишется отдельно и часто (localStorage).
+// ---------- saves: several worlds (IndexedDB), autosave, export and import ----------
+// A world = the landscape seed + the original lot with the house + changed chunks + items. The player position is written separately and often (localStorage).
 const DB = {
   p: null,
   open() {
     return this.p || (this.p = new Promise((res, rej) => {
-      const r = indexedDB.open('hsh', 1);
+      const r = indexedDB.open('hsh', 1);   // storage names keep the old 'hsh' (Home Sweet Home) prefix, so existing saves stay
       r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     }));
   },
@@ -13,13 +13,14 @@ const DB = {
   get(id) { return this.tx('readonly', s => s.get(id)); },
   del(id) { return this.tx('readwrite', s => s.delete(id)); },
 };
-// RLE для Uint16Array: пары (длина, значение)
+// RLE for Uint16Array: pairs (length, value)
 function rle16(a) { const out = []; let i = 0; const n = a.length; while (i < n) { const v = a[i]; let j = i + 1; while (j < n && a[j] === v && j - i < 65535) j++; out.push(j - i, v); i = j; } return new Uint16Array(out); }
 function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fill(u[i + 1], o, o + u[i]); o += u[i]; } }
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 3;   // версия генератора мира: при её смене соседние участки и ландшафт старых сохранений строятся заново
+const GEN = 4;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN_OPT = 3;   // since this version the world options (location, nature, neighbours) are kept in the save
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
   list() { return store.get('worlds', []); },
@@ -30,7 +31,7 @@ const Save = {
     if (this.dirty && t - this.t > 2500) this.now();
     if (t - this.posT > 1500) { this.posT = t; this.pos(); }
   },
-  // положение игрока — синхронно и часто, чтобы перезагрузка страницы возвращала ровно туда же
+  // the player position: synchronously and often, so a page reload returns exactly to the same spot
   pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; store.set('pl.' + this.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
   pack(w) {
     const g = Build.ghost, insts = [], row = i => [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h];
@@ -47,8 +48,8 @@ const Save = {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN ? null : d.opt); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
-    // мир из прошлой версии генератора: окрестности строятся заново, сам участок с домом и мебелью остаётся как был
+    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; if (d.fog) w.fogR = d.fog;
+    // a world from an older generator version: the surroundings are rebuilt, the lot with the house and the furniture stays as it was
     const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.regen = true; }
     else if (d.lots) w.popped = new Set(d.lots);
@@ -64,26 +65,26 @@ const Save = {
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
     this.dirty = false; this.pos();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
-    const id = this.id; DB.put(id, data).then(() => this.index({}, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
+    const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0 }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
     if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
   },
-  // миниатюра мира для списка: кадр с экрана
+  // world thumbnail for the list: a frame from the screen
   grab() {
     this.wantThumb = false; if (!this.id) return;
     try { const c = document.createElement('canvas'); c.width = 192; c.height = 120; c.getContext('2d').drawImage(canvas, 0, 0, 192, 120); this.index({ thumb: c.toDataURL('image/jpeg', .7) }); } catch (e) {}
   },
-  // новый мир из выбранного дома
+  // a new world from the chosen house
   create(w) {
     const n = this.list().length + 1;
     this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом ', '🏡 Home ') + n;
-    store.set('cur', this.id); this.index({ name: this.name }); this.thumbT = 0; this.touch(); this.t = 0;
+    store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0 }); this.thumbT = 0; this.touch(); this.t = 0;
   },
   async resume(id) {
     if (this.busy) return; this.busy = true;
     try {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
-      this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now();
+      this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && e.seed == null) this.index({ seed: w.seed >>> 0 }, id);
       UIStart.hide(); Worlds.close(); Picker.close();
       Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna });
       if (pl) { Walk.night = !!pl.night; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
@@ -93,7 +94,7 @@ const Save = {
   },
   forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
   async remove(id) { this.forget(id); try { await DB.del(id); } catch (e) {} },
-  // ---- экспорт / импорт ----
+  // ---- export / import ----
   enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : v); },
   dec(s) { return JSON.parse(s, (k, v) => v && typeof v === 'object' && typeof v.$u16 === 'string' ? b64u16(v.$u16) : v); },
   async export(id) {
@@ -103,7 +104,7 @@ const Save = {
       let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
       if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
       const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';
-      a.href = URL.createObjectURL(blob); a.download = 'home-sweet-home-' + safe + '.hsh'; document.body.appendChild(a); a.click(); a.remove();
+      a.href = URL.createObjectURL(blob); a.download = 'homy-' + safe + '.homy'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       toast(tr('📤 Мир сохранён в файл', '📤 World exported to a file'));
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); }
@@ -122,7 +123,7 @@ const Save = {
       toast(tr('📥 Мир импортирован', '📥 World imported')); return id;
     } catch (e) { console.error(e); toast(tr('⚠️ Не получилось импортировать: ', '⚠️ Import failed: ') + (e && e.message || e), 5000); return null; }
   },
-  // сохранение старого формата (один плотный мир в localStorage) → новый мир: старый мир становится участком
+  // an old-format save (one dense world in localStorage) → a new world: the old world becomes the lot
   async legacy() {
     const s = store.get('save'); if (!s || !s.blk) return;
     try {
@@ -137,7 +138,7 @@ const Save = {
   },
 };
 
-// ---------- список миров ----------
+// ---------- list of worlds ----------
 const Worlds = {
   root: null,
   close() { if (this.root) this.root.classList.add('hidden'); },
@@ -152,7 +153,7 @@ const Worlds = {
   render() {
     const l = Save.list(), d = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
     $('.wcard', this.root).innerHTML = `<div class="dhd"><div class="dn">${tr('💾 Мои миры', '💾 My worlds')}<small>${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</small></div><button class="btn sm" data-act="x">✖</button></div>
-      <div class="wlist scroll">${l.length ? l.map(e => `<div class="wrow"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
+      <div class="wlist scroll">${l.length ? l.map(e => `<div class="wrow"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}${e.seed != null ? ' · 🌱 ' + e.seed : ''}</small></div>
         <button class="btn sm go" data-act="play" data-id="${e.id}">▶️</button><button class="btn sm" data-act="ren" data-id="${e.id}">✏️</button><button class="btn sm" data-act="exp" data-id="${e.id}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>`).join('') : `<div class="empty">${tr('Пока нет сохранённых миров — сгенерируй дом ✨', 'No saved worlds yet — generate a house ✨')}</div>`}</div>
       <div class="dact"><label class="btn">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label></div>`;
   },

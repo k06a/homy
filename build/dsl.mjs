@@ -1,39 +1,39 @@
-// DSL для воксельных предметов каталога. 1 воксель = 5 см, 4 вокселя = 1 клетка сетки (20 см).
-// Оси модели: x — ширина (вправо), y — высота (вверх), z — глубина; z=0 — ЗАДНЯЯ сторона (к стене), z=max — лицевая.
+// DSL for the voxel catalog items. 1 voxel = 5 cm, 4 voxels = 1 grid cell (20 cm).
+// Model axes: x — width (to the right), y — height (up), z — depth; z=0 is the BACK side (towards the wall), z=max is the front.
 //
-// item(id, meta, m => { ...рисуем... })
+// item(id, meta, m => { ...draw... })
 //   meta = {
-//     name: 'Диван',              // подпись в каталоге (рус.)
+//     name: 'Диван',              // catalog label (Russian; the English one comes from build/i18n.mjs)
 //     cat: 'living',              // living | bed | kitchen | bath | light | decor | garden | struct | animal
-//     animal: { move: 'walk' | 'fly' | 'swim' | 'hop', speed: 6, wild: 1, biome: ['forest'] },   // только для cat: 'animal' — живое существо (см. build/items/95_animals.mjs)
+//     animal: { move: 'walk' | 'fly' | 'swim' | 'hop', speed: 6, wild: 1, biome: ['forest'] },   // only for cat: 'animal' — a living creature (see build/items/95_animals.mjs)
 //     emoji: '🛋️',
-//     size: [w, h, d],            // габарит в вокселях; x и z лучше кратны 4 (занимает ceil(size/4) клеток)
-//     anchor: 'floor',            // floor (по умолчанию) | wall (задняя грань z=0 крепится к стене) | ceil (верх крепится к потолку)
-//     walk: true,                 // необязательно: по предмету можно ходить (ковры) — без коллизии
-//     slots: [['Обивка', '#b8443c', 'fabric'], ['Ножки', '#5a3a22', 'wood']],   // перекрашиваемые части: [подпись, цвет, материал, (0 = скрыть из редактора)]
+//     size: [w, h, d],            // size in voxels; x and z are better multiples of 4 (occupies ceil(size/4) cells)
+//     anchor: 'floor',            // floor (default) | wall (the back face z=0 attaches to a wall) | ceil (the top attaches to the ceiling)
+//     walk: true,                 // optional: the item can be walked over (rugs), no collision
+//     slots: [['Обивка', '#b8443c', 'fabric'], ['Ножки', '#5a3a22', 'wood']],   // recolourable parts: [label, colour, material, (0 = hide from the editor)]
 //   }
-//   Материалы: plain wood siding brick tile checker stone concrete marble metal fabric leather glass glow(светится) screen(экран, анимирован)
-//              books(корешки книг) flame(огонь) leaves grass dirt sand water roof
+//   Materials: plain wood siding brick tile checker stone concrete marble metal fabric leather glass glow(glows) screen(screen, animated)
+//              books(book spines) flame(fire) leaves grass dirt sand water roof
 //
-// Рисование (slot — индекс в meta.slots, shade 0..7 — оттенок: 4 = базовый, меньше — темнее, больше — светлее):
-//   m.box(x, y, z, w, h, d, slot, shade=4)       — параллелепипед [x, x+w) × [y, y+h) × [z, z+d)
-//   m.del(x, y, z, w, h, d)                       — вырезать
-//   m.set(x, y, z, slot, shade=4)                 — один воксель
-//   m.shell(x, y, z, w, h, d, slot, shade=4, t=1) — полая коробка со стенками толщиной t
-//   m.cyl(cx, y, cz, r, h, slot, shade=4, axis='y') — цилиндр вдоль оси; (cx, cz) — центр в плоскости, перпендикулярной оси; y — начало вдоль оси
-//                                                    для axis='x': m.cyl(cy, x0, cz, r, len, ..., 'x'); для axis='z': m.cyl(cx, z0, cy, r, len, ..., 'z')
-//   m.ell(cx, cy, cz, rx, ry, rz, slot, shade=4)  — эллипсоид (центр может быть дробным, напр. 7.5)
-//   m.legs(x, y, z, w, d, h, slot, shade=4, t=1)  — 4 ножки по углам прямоугольника w×d
-//   m.fn(x, y, z, w, h, d, (i, j, k) => [slot, shade] | null) — произвольная функция по вокселям (i,j,k — локальные координаты)
-//   m.part(anim, () => { ... })                   — подвижная часть; внутри рисуем как обычно. anim:
-//       { t: 'spin',  axis: 'y', p: [x, y, z], speed: 3 }              — вращение вокруг оси через точку p (рад/с)
-//       { t: 'clock', hand: 'h' | 'm' | 's', axis: 'z', p: [x, y, z] } — стрелка часов (реальное время); рисовать стрелку направленной ВВЕРХ (на 12), лицом к +z
-//       { t: 'swing', axis: 'z', p: [x, y, z], amp: 0.4, period: 2 }   — качание (маятник, качели); доп.: ph — фаза (рад), walk: 1 — размах зависит от движения (ноги/крылья животных)
-//       { t: 'bob',   d: [dx, dy, dz], period: 3 }                     — плавное смещение туда-обратно (в вокселях)
-//       { t: 'seg',   d: 0..3, s: 0..6 }                               — сегмент цифры электронных часов ЧЧММ (s: a,b,c,d,e,f,g); горит/не горит (материал glow)
-//       { t: 'blink', period: 1, duty: 0.5 }                           — мигание (материал glow/screen)
-//       { t: 'frames', n: 3, i: 0, fps: 6 }                            — кадр покадровой анимации (виден только свой кадр)
-//       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — створка: открывается, когда игрок подходит
+// Drawing (slot — index in meta.slots, shade 0..7: 4 = base, lower is darker, higher is lighter):
+//   m.box(x, y, z, w, h, d, slot, shade=4)       — box [x, x+w) × [y, y+h) × [z, z+d)
+//   m.del(x, y, z, w, h, d)                       — cut out
+//   m.set(x, y, z, slot, shade=4)                 — a single voxel
+//   m.shell(x, y, z, w, h, d, slot, shade=4, t=1) — a hollow box with walls t thick
+//   m.cyl(cx, y, cz, r, h, slot, shade=4, axis='y') — a cylinder along an axis; (cx, cz) — centre in the plane perpendicular to the axis; y — start along the axis
+//                                                    for axis='x': m.cyl(cy, x0, cz, r, len, ..., 'x'); for axis='z': m.cyl(cx, z0, cy, r, len, ..., 'z')
+//   m.ell(cx, cy, cz, rx, ry, rz, slot, shade=4)  — ellipsoid (the centre may be fractional, e.g. 7.5)
+//   m.legs(x, y, z, w, d, h, slot, shade=4, t=1)  — 4 legs at the corners of a w×d rectangle
+//   m.fn(x, y, z, w, h, d, (i, j, k) => [slot, shade] | null) — an arbitrary per-voxel function (i,j,k — local coordinates)
+//   m.part(anim, () => { ... })                   — a moving part; draw inside as usual. anim:
+//       { t: 'spin',  axis: 'y', p: [x, y, z], speed: 3 }              — rotation around the axis through point p (rad/s); walk: 1 — rolls with the distance driven instead (car wheels)
+//       { t: 'clock', hand: 'h' | 'm' | 's', axis: 'z', p: [x, y, z] } — a clock hand (real time); draw the hand pointing UP (at 12), facing +z
+//       { t: 'swing', axis: 'z', p: [x, y, z], amp: 0.4, period: 2 }   — swinging (pendulum, swing); extra: ph — phase (rad), walk: 1 — the amplitude depends on movement (legs/wings of animals)
+//       { t: 'bob',   d: [dx, dy, dz], period: 3 }                     — smooth back-and-forth offset (in voxels)
+//       { t: 'seg',   d: 0..3, s: 0..6 }                               — a segment of a digital clock digit HHMM (s: a,b,c,d,e,f,g); lit/unlit (glow material)
+//       { t: 'blink', period: 1, duty: 0.5 }                           — blinking (glow/screen material)
+//       { t: 'frames', n: 3, i: 0, fps: 6 }                            — a frame of a frame-by-frame animation (only its own frame is visible)
+//       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — a door leaf: opens when the player comes near
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,20 +41,20 @@ import { ITEM_EN, SLOT_EN } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MAT = new Function(fs.readFileSync(path.join(ROOT, 'src/game/08_mats.js'), 'utf8') + '; return MAT;')();
-const CATS = ['living', 'bed', 'kitchen', 'bath', 'light', 'decor', 'garden', 'struct', 'animal'];
+const CATS = ['living', 'bed', 'kitchen', 'bath', 'light', 'decor', 'garden', 'struct', 'animal', 'town'];   // town — street life, not shown in the catalog
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
 
 class Model {
   constructor(id, meta) { this.id = id; this.meta = meta; this.parts = [{ v: new Map(), anim: null }]; this.cur = this.parts[0]; }
   _val(slot, shade) {
-    if (!(slot >= 0 && slot < this.meta.slots.length)) throw new Error(`${this.id}: нет слота ${slot}`);
-    shade = shade == null ? 4 : shade; if (!(shade >= 0 && shade <= 7)) throw new Error(`${this.id}: оттенок ${shade}`);
+    if (!(slot >= 0 && slot < this.meta.slots.length)) throw new Error(`${this.id}: no slot ${slot}`);
+    shade = shade == null ? 4 : shade; if (!(shade >= 0 && shade <= 7)) throw new Error(`${this.id}: shade ${shade}`);
     return 1 + slot * 8 + shade;
   }
   _put(x, y, z, val) {
     const [w, h, d] = this.meta.size;
-    if (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d || x !== (x | 0) || y !== (y | 0) || z !== (z | 0)) throw new Error(`${this.id}: воксель (${x},${y},${z}) вне габарита ${w}x${h}x${d}`);
+    if (x < 0 || y < 0 || z < 0 || x >= w || y >= h || z >= d || x !== (x | 0) || y !== (y | 0) || z !== (z | 0)) throw new Error(`${this.id}: voxel (${x},${y},${z}) outside the size ${w}x${h}x${d}`);
     const k = x | y << 8 | z << 16; if (val) this.cur.v.set(k, val); else this.cur.v.delete(k);
   }
   set(x, y, z, slot, shade) { this._put(x, y, z, this._val(slot, shade)); return this; }
@@ -82,18 +82,18 @@ class Model {
 
 export function finalize() {
   const out = [], seen = new Set(), miss = [];
-  const slotEn = (id, l) => SLOT_EN[l] || (miss.push(`слот «${l}» (${id})`), l);
+  const slotEn = (id, l) => SLOT_EN[l] || (miss.push(`slot "${l}" (${id})`), l);
   for (const { id, meta, fn } of defs) {
-    if (seen.has(id)) throw new Error('дубликат id: ' + id); seen.add(id);
-    if (!CATS.includes(meta.cat)) throw new Error(`${id}: категория ${meta.cat}`);
-    if (!meta.slots || !meta.slots.length || meta.slots.length > 16) throw new Error(`${id}: слотов должно быть 1..16`);
-    for (const s of meta.slots) if (MAT[s[2]] == null) throw new Error(`${id}: материал ${s[2]}`);
-    if (meta.size.some(n => n < 1 || n > 250)) throw new Error(`${id}: габарит`);
-    meta.en = ITEM_EN[id] || (miss.push('предмет ' + id), id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()));
+    if (seen.has(id)) throw new Error('duplicate id: ' + id); seen.add(id);
+    if (!CATS.includes(meta.cat)) throw new Error(`${id}: category ${meta.cat}`);
+    if (!meta.slots || !meta.slots.length || meta.slots.length > 16) throw new Error(`${id}: there must be 1..16 slots`);
+    for (const s of meta.slots) if (MAT[s[2]] == null) throw new Error(`${id}: material ${s[2]}`);
+    if (meta.size.some(n => n < 1 || n > 250)) throw new Error(`${id}: size`);
+    meta.en = ITEM_EN[id] || (miss.push('item ' + id), id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()));
     const m = new Model(id, meta); fn(m);
     const parts = [], chunks = [];
     for (const p of m.parts) {
-      if (!p.v.size) { if (p.anim) throw new Error(`${id}: пустая подвижная часть`); parts.push({ o: [0, 0, 0], d: [0, 0, 0], a: null }); continue; }
+      if (!p.v.size) { if (p.anim) throw new Error(`${id}: empty moving part`); parts.push({ o: [0, 0, 0], d: [0, 0, 0], a: null }); continue; }
       let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1, y1 = -1, z1 = -1;
       for (const k of p.v.keys()) { const x = k & 255, y = k >> 8 & 255, z = k >> 16 & 255; x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z); }
       const w = x1 - x0 + 1, h = y1 - y0 + 1, d = z1 - z0 + 1, buf = Buffer.alloc(w * h * d);
@@ -107,8 +107,8 @@ export function finalize() {
     const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
     out.push({ id, meta, model: m, bytes: Buffer.concat([len, head, ...chunks]) });
   }
-  if (miss.length) console.warn('⚠️ нет английского перевода (build/i18n.mjs): ' + [...new Set(miss)].join(', '));
-  // порядок в бандле: по категориям, чтобы каталог заполнялся последовательно
+  if (miss.length) console.warn('⚠️ missing English translation (build/i18n.mjs): ' + [...new Set(miss)].join(', '));
+  // order in the bundle: by category, so the catalog fills up in sequence
   out.sort((a, b) => CATS.indexOf(a.meta.cat) - CATS.indexOf(b.meta.cat));
   return out;
 }

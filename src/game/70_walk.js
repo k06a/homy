@@ -1,11 +1,11 @@
-// ---------- прогулка от первого лица + строительство ----------
-const PW = .8, PH = 8.6, EYE = 8;   // полуширина, рост и высота глаз игрока (в клетках по 20 см)
+// ---------- first-person walk + building ----------
+const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the player (in 20 cm cells)
 const REACH = 70;
 
 const Build = {
   mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, undo: [], hit: null, area: false, reg: null,
   reset() { this.mode = 'look'; this.ghost = null; this.sel = null; this.undo = []; this.pick = false; this.reg = null; },
-  // область между двумя углами (с вытягиванием по высоте) → [x0,y0,z0,x1,y1,z1]
+  // area between two corners (stretched in height) → [x0,y0,z0,x1,y1,z1]
   regBox() {
     const r = this.reg; if (!r || !r.a) return null; const a = r.a, b = r.b || r.a;
     let y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); if (r.ext > 0) y1 += r.ext; else y0 += r.ext;
@@ -38,7 +38,7 @@ const Build = {
     else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); w.markInst(u.inst); }
     Save.touch(); toast(tr('↩️ Отменено', '↩️ Undone'));
   },
-  // заливка поверхности: связные блоки того же вида в плоскости грани, у которых грань открыта
+  // surface fill: connected blocks of the same kind in the plane of the face, with that face open
   flood(hit, id) {
     const w = Walk.w, src = hit.id, out = [], seen = new Set(), st = [[hit.x, hit.y, hit.z]];
     const dirs = hit.nx ? [[0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] : hit.ny ? [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] : [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
@@ -55,11 +55,12 @@ const Build = {
   tap(hit) {
     const w = Walk.w;
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
+    if (hit && hit.npc) return Town.tap(hit.npc);
     if (this.mode === 'look') { this.select(hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null); return; }
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
     if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return; }
-    if (this.area) { // выбор области двумя тапами
+    if (this.area) { // picking an area with two taps
       const c = this.mode === 'add' ? [hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz] : [hit.x, hit.y, hit.z];
       if (!this.reg || this.reg.b) this.reg = { a: c, b: null, ext: 0 }; else this.reg.b = c;
       Walk.refreshActs(); return;
@@ -78,7 +79,7 @@ const Build = {
     }
   },
   select(inst) { this.sel = inst || null; Walk.refreshActs(); },
-  // --- мебель ---
+  // --- furniture ---
   startPlace(it, slots, moving, h) {
     const f = Walk.cam.f, base = moving ? moving.r : Math.abs(f[0]) > Math.abs(f[2]) ? (f[0] > 0 ? 1 : 3) : (f[2] > 0 ? 2 : 0);
     this.ghost = { it, slots: slots ? slots.map(s => s.slice()) : defSlots(it), base, rot: 0, h: moving ? moving.h : h ? 1 : 0, pin: null, off: [0, 0, 0], moving: moving || null, inst: null, ok: false };
@@ -97,13 +98,13 @@ const Build = {
     else if (h.ny === 0) { if (anc === 'wall') y = cy - (ch >> 1); else while (y > 0 && !w.solid(cx, y - 1, cz)) y--; }
     x += g.off[0]; y += g.off[1]; z += g.off[2];
     const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0, g.h) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
-    if (!g.off[0] && !g.off[1] && !g.off[2] && !fits(x, z)) { // «примагничивание»: ищем ближайшее свободное место рядом (у стены, в углу)
+    if (!g.off[0] && !g.off[1] && !g.off[2] && !fits(x, z)) { // "snapping": look for the nearest free spot nearby (at a wall, in a corner)
       search: for (let n = 1; n <= 5; n++) for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
         if (fits(x + dx, z + dz)) { x += dx; z += dz; break search; }
       }
     }
-    // ставим на мебель — опускаем до её реальной поверхности (стол 75 см, а клетка 20 см)
+    // placing on furniture: lower it to the real surface (a table is 75 cm, a cell is 20 cm)
     let vo = 0;
     if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
     if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo, g.h);
@@ -137,16 +138,18 @@ const Build = {
   delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
 };
 
+// flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
+const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
-  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), autoDay: store.get('autoday', 0), dayT: 0,
+  fov: store.get('fov', 84), sens: store.get('sens', 1), spd: store.get('spd', 1), fspd: store.get('fspd', 1), planet: store.get('planet', 0), autoDay: store.get('autoday', 0), dayT: 0,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {};
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Fauna.reset(w, saved && saved.fauna);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
     this.night = false; this.syncButtons();
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
@@ -173,14 +176,15 @@ const Walk = {
       <div id="menu" class="px hidden"></div>
     </div>`);
     $('#ui').appendChild(h);
-    // --- касания: слева внизу — джойстик, остальное — обзор; короткий тап — действие ---
+    // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
     look.addEventListener('pointerdown', e => {
       look.setPointerCapture(e.pointerId);
       const np = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy: false, pinch: false, moved: 0 };
-      // второй палец рядом с первым (ближе ~6 см) — это щипок: меняем угол обзора; джойстик и обзор при этом не трогаем
+      // a second finger near the first one (closer than ~6 cm) is a pinch: it changes the field of view; the joystick and looking stay untouched.
+      // On a portrait screen the fingers are always close together, so there is no pinch there (the FOV is set in the ☰ menu)
       let near = null, nearId = null;
-      if (e.pointerType !== 'mouse') for (const [id, q] of ptr) if (Math.hypot(q.x - e.clientX, q.y - e.clientY) < 300) { near = q; nearId = id; }
+      if (e.pointerType !== 'mouse' && innerWidth > innerHeight) for (const [id, q] of ptr) if (Math.hypot(q.x - e.clientX, q.y - e.clientY) < 300) { near = q; nearId = id; }
       if (near) {
         if (near.joy) { near.joy = false; this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
         near.pinch = np.pinch = true; near.moved += 99; np.moved = 99;
@@ -211,11 +215,11 @@ const Walk = {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
       if (p.pinch) { store.set('fov', Math.round(this.fov)); toast('🔭 ' + Math.round(this.fov) + '°', 900); }
-      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true)); // короткий тап работает и в зоне джойстика
+      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true)); // a short tap works in the joystick area too
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
-    // --- кнопки ---
+    // --- buttons ---
     const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.setMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
     const press = new Map(); let firedT = 0;
     h.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.dataset.hold) press.set(e.pointerId, b); });
@@ -224,6 +228,9 @@ const Walk = {
       const t = document.elementFromPoint(e.clientX, e.clientY); if (t && (b === t || b.contains(t))) { firedT = now(); fire(b); }
     });
     h.addEventListener('pointercancel', e => press.delete(e.pointerId));
+    // ☰ menu sliders
+    h.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.rng; if (k) this.rng(k, +e.target.value, false); });
+    h.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.rng; if (k) this.rng(k, +e.target.value, true); });
     h.addEventListener('click', e => { if (now() - firedT < 700) return; const b = e.target.closest('button'); if (b && !b.dataset.hold) fire(b); });
     for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) h.addEventListener(ev, e => {
       const b = e.target.closest('[data-hold]'); if (b) { this.keys[b.dataset.hold] = ev === 'pointerdown'; b.classList.toggle('down', ev === 'pointerdown'); }
@@ -266,30 +273,63 @@ const Walk = {
       case 'r-ok': B.regApply(); break;
       case 'r-x': B.reg = null; this.refreshActs(); break;
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
+      case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.menu(1); break;
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
-      case 'm-fog-': case 'm-fog+': { const w = this.w, st = [100, 150, 250, 400, 600, 900, 1300, 1800, 2400]; let i = st.findIndex(v => v >= w.fogR); if (i < 0) i = st.length - 1; i = clamp(i + (a.endsWith('+') ? 1 : -1), 0, st.length - 1); w.fogR = st[i]; store.set('fog', w.fogR); Save.touch(); this.menu(1); break; }
       case 'lang-ru': case 'lang-en': setLang(a.slice(5)); break;
       case 'm-home': { const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
-      case 'm-fov-': case 'm-fov+': this.fov = clamp(this.fov + (a.endsWith('+') ? 6 : -6), 54, 114); store.set('fov', this.fov); this.menu(1); break;
-      case 'm-px-': case 'm-px+': Render.pixel = clamp(Render.pixel + (a.endsWith('+') ? 60 : -60), 180, 720); store.set('pixel', Render.pixel); this.menu(1); break;
-      case 'm-wind-': case 'm-wind+': Wind.lvl = clamp(Wind.lvl + (a.endsWith('+') ? 1 : -1), 0, 3); store.set('wind', Wind.lvl); this.menu(1); break;
-      case 'm-sp-': case 'm-sp+': this.spd = clamp(+(this.spd + (a.endsWith('+') ? .25 : -.25)).toFixed(2), .5, 3); store.set('spd', this.spd); this.menu(1); break;
+      case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-day': this.autoDay = this.autoDay ? 0 : 1; store.set('autoday', this.autoDay); this.dayT = this.night ? 360 : 0; this.menu(1); break;
       case 'm-wild': { const o = this.w.opt, on = o.pets == null || o.pets > 1; o.pets = on ? 1 : 2; if (on) Fauna.list = Fauna.list.filter(c => c.own); Save.touch(); this.menu(1); break; }
-      case 'm-s-': case 'm-s+': this.sens = clamp(+(this.sens + (a.endsWith('+') ? .2 : -.2)).toFixed(1), .4, 2.4); store.set('sens', this.sens); this.menu(1); break;
     }
+  },
+  rngLabel(k) {
+    switch (k) {
+      case 'fog': return Math.round(this.w.fogR / 5) + tr(' м', ' m');
+      case 'fov': return Math.round(this.fov) + '°';
+      case 'px': return Render.pixel;
+      case 'sens': return this.sens.toFixed(1);
+      case 'spd': return '×' + this.spd;
+      case 'fsp': return '×' + this.fspd;
+      case 'wind': return WIND_NAMES[Wind.lvl];
+    }
+    return '';
+  },
+  // a menu slider moved: apply at once (fin — the finger is lifted: save)
+  rng(k, v, fin) {
+    switch (k) {
+      case 'fog': this.w.fogR = v; if (fin) { store.set('fog', v); Save.touch(); } break;
+      case 'fov': this.fov = v; if (fin) store.set('fov', v); break;
+      case 'px': Render.pixel = v; if (fin) store.set('pixel', v); break;
+      case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
+      case 'spd': this.spd = v; if (fin) store.set('spd', v); break;
+      case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
+      case 'wind': Wind.lvl = v; if (fin) store.set('wind', v); break;
+    }
+    const b = $(`[data-rv="${k}"]`, this.hud); if (b) b.textContent = this.rngLabel(k);
   },
   menu(keep) {
     const m = $('#menu', this.hud);
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
-    const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
-    m.innerHTML = (this.w.inf ? row('🌫️', tr('Туман войны', 'Fog of war'), Math.round(this.w.fogR / 5) + tr(' м', ' m'), 'm-fog') : '') + row('🔭', tr('Угол обзора', 'Field of view'), Math.round(this.fov) + '°', 'm-fov') + row('🔲', tr('Чёткость', 'Sharpness'), Render.pixel, 'm-px') + row('🖐️', tr('Чувствит.', 'Sensitivity'), this.sens.toFixed(1), 'm-s') +
-      row('🏃', tr('Скорость', 'Speed'), '×' + this.spd, 'm-sp') + row('🍃', tr('Ветер', 'Wind'), WIND_NAMES[Wind.lvl], 'm-wind') +
-      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button></div>` +
-      (this.w.inf ? `<div class="mrow"><button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие животные: есть', '🦌 Wildlife: on') : tr('🚫 Дикие животные: нет', '🚫 Wildlife: off')}</button></div>` : '') +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div><div class="mrow"><small id="fps"></small></div>
+    // a slider row: data-rng names the setting, the value label updates while dragging (see rng())
+    const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
+    const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
+    const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
+    m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
+      (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', 100, 3200, 50, this.w.fogR) +
+        `<div class="mrow"><button class="btn${this.planet ? ' on' : ''}" data-act="m-planet">${this.planet ? tr('🌎 Маленькая планета: да', '🌎 Little planet: on') : tr('🌎 Маленькая планета: нет', '🌎 Little planet: off')}</button></div>` : '') +
+      sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
+      sec(tr('🕹️ Управление', '🕹️ Controls')) +
+      sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
+      sec(tr('🌍 Мир', '🌍 World')) +
+      sl('🍃', tr('Ветер', 'Wind'), 'wind', 0, 3, 1, Wind.lvl) +
+      `<div class="mrow"><button class="btn" data-act="m-day">${this.autoDay ? tr('🌗 День/ночь: сами', '🌗 Day/night: auto') : tr('🌞 День/ночь: кнопкой', '🌞 Day/night: manual')}</button>` +
+      (inf ? `<button class="btn" data-act="m-wild">${Fauna.wild() ? tr('🦌 Дикие звери: есть', '🦌 Wildlife: on') : tr('🚫 Дикие звери: нет', '🚫 Wildlife: off')}</button>` : '') + `</div>` +
+      (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
+      sec(tr('⚙️ Игра', '⚙️ Game')) +
+      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? tr('🔊 Звук вкл', '🔊 Sound on') : tr('🔇 Звук выкл', '🔇 Sound off')}</button><i>🌐</i><button class="btn sm${LI ? '' : ' on'}" data-act="lang-ru">RU</button><button class="btn sm${LI ? ' on' : ''}" data-act="lang-en">EN</button></div>` +
+      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exit">${tr('🏠 В меню', '🏠 Main menu')}</button></div><div class="mrow"><button class="btn" data-act="m-exp">${tr('📤 Экспорт мира в файл', '📤 Export world to a file')}</button></div><div class="mrow"><small id="fps"></small></div>
       <div class="help">${tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум<br>👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить<br>🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам<br>🪽 полёт · 🌙 ночь · ↩️ отмена', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom<br>👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place<br>🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners<br>🪽 fly · 🌙 night · ↩️ undo')}</div>`;
   },
   setMode(m) {
@@ -336,7 +376,7 @@ const Walk = {
     if (Build.mode !== 'look') return;
     const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';
     const lot = this.w.lot, out = lot && (p.x < 0 || p.z < 0 || p.x >= lot.sx || p.z >= lot.sz);
-    if (out) { // за пределами участка — название местности
+    if (out) { // outside the lot: the name of the area
       const T = this.w.T; T.at(p.x, p.z);
       const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? this.w.slot(si) : null;
       txt = sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow');
@@ -348,7 +388,7 @@ const Walk = {
     }
     if (h.textContent !== txt) h.textContent = txt;
   },
-  // пересечение игрока с областью клеток
+  // does the player intersect a box of cells
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
   hitTest(x, y, z) {
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
@@ -372,24 +412,25 @@ const Walk = {
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
-    const sp = (p.fly ? 26 : 17) * (inWater ? .55 : 1) * this.spd, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace
+    const sp = (p.fly ? 26 * this.fspd : 17 * this.spd) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
     const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft;
-    if (p.fly) p.vy = (upK ? 20 : 0) - (dnK ? 20 : 0);
+    if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); p.vy = (upK ? vv : 0) - (dnK ? vv : 0); }
     else {
       p.vy -= (inWater ? 20 : 62) * dt;
-      // прыжок: кнопку можно нажать чуть раньше приземления или сразу после схода с уступа — на бегу он не «теряется»
+      // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
       p.air = p.ground ? 0 : (p.air || 0) + dt;
       if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
     }
     this.jumpQ = false;
-    // действие по прицелу: удержание кнопки повторяет его
+    // action at the crosshair: holding the button repeats it
     if (k.act && Build.mode !== 'look' && Build.mode !== 'place') { this.actT -= dt; if (this.actT <= 0) { Build.tap(Build.hit); this.actT = .17; } } else this.actT = 0;
-    // подпись комнаты
+    // room label
     this.roomT -= dt; if (this.roomT <= 0) { this.roomT = .3; this.roomHint(); }
-    if (this.hitTest(p.x, p.y, p.z)) { // застряли (например, в только что поставленном блоке) — выталкиваем вверх
+    if (this.hitTest(p.x, p.y, p.z)) { // stuck (e.g. in a block that was just placed): push upwards
       let done = false; const by = Math.floor(p.y);
       for (let n = 1; n <= 6 && !done; n++) for (let dy = 0; dy <= 2 && !done; dy++) for (let dz = -n; dz <= n && !done; dz++) for (let dx = -n; dx <= n && !done; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
@@ -400,31 +441,31 @@ const Walk = {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
-    if (this.autoDay) { this.dayT = ((this.dayT || 0) + dt) % 540; const n = this.dayT > 360; if (n !== this.night) { this.night = n; this.syncButtons(); } }   // 6 минут день, 3 минуты ночь
+    if (this.autoDay) { this.dayT = ((this.dayT || 0) + dt) % 540; const n = this.dayT > 360; if (n !== this.night) { this.night = n; this.syncButtons(); } }   // 6 minutes of day, 3 minutes of night
     Render.day += ((this.night ? 0 : 1) - Render.day) * Math.min(1, dt * (this.autoDay ? .25 : 2.5));
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
-    // отложенная мебель из сохранения (ждём загрузки библиотеки)
+    // furniture from the save waiting for the library to load
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
         const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7])); return false;
       });
     }
-    // двери открываются при приближении
+    // doors open when approached
     for (const inst of w.insts) if (inst && inst.it.model.anim) {
-      const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8;
+      const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p);
-    { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // в доме ветер слышен глуше
+    Fauna.update(dt, p); Town.update(dt, p);
+    { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
     Save.tick();
   },
-  // луч из точки экрана → попадание в блок / мебель / «плоский» предмет
+  // a ray from a screen point → hit on a block / furniture / a "flat" item
   pick(sx, sy, crt) {
     const c = this.cam, w = this.w, d = c.ray(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2);
     let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], REACH, 0);
-    if (Build.mode === 'look') { // ковры и двери без коллизии — проверяем по габаритам
+    if (Build.mode === 'look') { // rugs and doors have no collision: test them by their bounds
       let best = hit ? hit.t : REACH;
       for (const inst of w.insts) if (inst && inst.it.meta.walk) {
         const dm = instDims(inst.it, inst.r), lo = [inst.x, inst.y, inst.z], hi = [inst.x + dm[0], inst.y + Math.max(.3, inst.it.model.size[1] / 4), inst.z + dm[2]];
@@ -433,7 +474,7 @@ const Walk = {
         if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
       }
     }
-    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : REACH); if (f) hit = f; }   // звери
+    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : REACH); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : REACH); if (n) hit = n; }   // animals
     return hit;
   },
   draw(t, dt) {
@@ -442,37 +483,37 @@ const Walk = {
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
-    cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0;
+    cam.far = w.inf ? Math.max(1200, w.fogR + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0;
     cam.update(asp); Render.sky(cam);
     if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
-    // цель под прицелом
+    // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
     let grid = null;
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0;
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf && this.planet;
     Render.main(cam, ro);
     w.drawOpaque(cam);
-    w.drawFurn(cam, 0, true);   // вся статичная мебель — несколькими батчами
-    // отдельно рисуются только подвижные части (стрелки часов, лопасти, пламя, створки дверей)
+    w.drawFurn(cam, 0, true);   // all static furniture in a few batches
+    // only the moving parts are drawn separately (clock hands, fan blades, flames, door leaves)
     const u = PM.u, vis = this.vis; vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam);
+    Fauna.draw(cam); Town.draw(cam, 0);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
-    w.drawTransp(cam); w.drawFurn(cam, 1, true);
+    w.drawTransp(cam); w.drawFurn(cam, 1, true); Town.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    if (B.ghost && B.ghost.inst) { // полупрозрачный «призрак» ещё не установленного предмета
+    if (B.ghost && B.ghost.inst) { // the translucent "ghost" of an item that is not placed yet
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
       drawInst(g.inst, 0); drawInst(g.inst, 1);
       gl.uniform1f(u.uAlpha, 1); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.depthMask(false);
     }
-    // подсветки
+    // highlights
     gl.disable(gl.CULL_FACE);
     if (hit && !hit.winst && (B.mode === 'add' || B.mode === 'del' || B.mode === 'paint')) {
       const c = hex2rgb(B.blk.c).map(v => v / 255);

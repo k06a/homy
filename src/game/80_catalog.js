@@ -1,4 +1,4 @@
-// ---------- каталог мебели, избранное, редактор цветов и материалов ----------
+// ---------- furniture catalog, favourites, colour and material editor ----------
 const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
   ['light', '💡', tr('Свет', 'Lighting')], ['decor', '🖼️', tr('Декор', 'Decor')], ['garden', '🌳', tr('Сад', 'Garden')], ['struct', '🚪', tr('Конструкции', 'Structures')], ['animal', '🐾', tr('Животные', 'Animals')]];
 const PALETTE = ['#ffffff', '#f1ece2', '#d9d2c4', '#b9b4aa', '#8b8681', '#5a5a60', '#3a3a40', '#1b1b1f',
@@ -22,7 +22,7 @@ const Favs = {
   },
 };
 
-// список по умолчанию показываем на текущем языке
+// the default list is shown in the current language
 if (Favs.lists[0] && /^⭐ (Избранное|Favorites)$/.test(Favs.lists[0].n)) Favs.lists[0].n = tr('⭐ Избранное', '⭐ Favorites');
 
 const Catalog = {
@@ -45,7 +45,7 @@ const Catalog = {
     r.addEventListener('click', e => this.click(e));
     r.addEventListener('input', e => { if (e.target.type === 'color') this.setColor(e.target.value); });
     Lib.onChange(it => { if (!this.isOpen()) return; this.prog(); if (it && !this.det && (this.tab === it.cat)) { const c = $(`[data-id="${it.id}"]`, r); if (c) c.outerHTML = this.card(it); } });
-    // вращение и зум предпросмотра
+    // rotating and zooming the preview
     const pv = $('.pv', r), ptrs = new Map();
     pv.addEventListener('pointerdown', e => { pv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (this.det) this.det.auto = false; });
     pv.addEventListener('pointermove', e => {
@@ -100,7 +100,7 @@ const Catalog = {
     this.favPick = false; this.renderDetail();
   },
   editInst(inst) { this.open(); this.showItem(inst.it, inst.slots, inst); },
-  // при закрытии редактора установленного предмета — запись для отмены
+  // closing the editor of a placed item: an undo record
   commitEdit() {
     const d = this.det; if (!d || !d.inst) return;
     if (Favs.key('', d.before) !== Favs.key('', d.inst.slots)) { Build.push({ t: 'col', inst: d.inst, from: d.before }); Save.touch(); }
@@ -145,7 +145,7 @@ const Catalog = {
       case 'dellist': if (this.favList > 0 && confirm(tr('Удалить список «', 'Delete the list “') + Favs.lists[this.favList].n + tr('»?', '”?'))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
     }
   },
-  // 3D-предпросмотр выбранного предмета в «окне» панели
+  // 3D preview of the selected item in the panel's "window"
   draw(t, dt) {
     const d = this.det; if (!d || !this.isOpen()) return;
     const v = $('.pv', this.root).getBoundingClientRect(); if (v.width < 4) return;
@@ -162,7 +162,7 @@ const Catalog = {
   },
 };
 
-// ---------- палитра блоков (материал + цвет) ----------
+// ---------- block palette (material + colour) ----------
 const BlockPal = {
   root: null,
   toggle() { this.root && !this.root.classList.contains('hidden') ? this.close() : this.open(); },
