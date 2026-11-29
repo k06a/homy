@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  58: {
+  59: {
     ru: ['Пиксельный туман войны закрывает даль: белый днём, чёрный ночью, ступенчатый с дизерингом; небо у горизонта растворяется в нём же', 'Третий, самый дальний уровень отрисовки убран: мир кончается на радиусе ползунка дальности, треугольников меньше'],
     en: ['A pixel fog of war hides the distance: white by day, black at night, banded and dithered; the sky near the horizon dissolves into it too', 'The third, farthest rendering level is gone: the world ends at the view distance radius, fewer triangles'],
+  },
+  58: {
+    ru: ['В городах, городках и деревнях появились жители: выходят из своих домов, идут по улицам в магазин, на лавочку или на остановку и возвращаются домой',
+      'В магазинах работают продавцы, кассиры, пекари, аптекари и бариста: стоят на своих местах в часы работы и здороваются, когда вы входите',
+      'Покупатели выбирают товары у полок, стоят в очереди к кассе, сидят за столиками в кафе и пиццериях',
+      'Ночью магазины закрыты, а трактир работает до полуночи',
+      '👋 тап по жителю: кто это, куда идёт и чем занят',
+      'Где сейчас каждый житель, зависит только от сида мира и времени: после перезагрузки все на своих местах'],
+    en: ['Cities, towns and villages got residents: they leave their homes, walk the streets to a shop, a bench or a bus stop and come back home',
+      'Shops have staff: shopkeepers, cashiers, bakers, pharmacists and baristas stand at their places during opening hours and say hello when you come in',
+      'Customers look at the shelves, queue at the till, sit at the tables of cafés and pizzerias',
+      'At night the shops are closed, and the tavern is open until midnight',
+      '👋 tap a resident: who it is, where they are going and what they are doing',
+      'Where every resident is now depends only on the world seed and the time: after a reload everybody is where they were'],
   },
   57: {
     ru: ['Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке', 'Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом', 'Лес: поляна, деревья подходят вплотную к каждому свободному забору', 'Озеро и река: участок всегда прямо на берегу', 'Подпись под превью называет сцену словами'],
