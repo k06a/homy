@@ -266,6 +266,8 @@ const Walk = {
       case 'del': B.delSel(); break;
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
+      case 'mm': Minimap.zoom(); break;
+      case 'm-map': Minimap.toggle(); this.menu(1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
@@ -320,6 +322,7 @@ const Walk = {
       (inf ? sl('🌫️', tr('Дальность', 'View distance'), 'fog', 100, 3200, 50, this.w.fogR) +
         `<div class="mrow"><button class="btn${this.planet ? ' on' : ''}" data-act="m-planet">${this.planet ? tr('🌎 Маленькая планета: да', '🌎 Little planet: on') : tr('🌎 Маленькая планета: нет', '🌎 Little planet: off')}</button></div>` : '') +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🔲', tr('Чёткость', 'Sharpness'), 'px', 180, 720, 60, Render.pixel) +
+      (inf ? `<div class="mrow"><button class="btn" data-act="m-map">${Minimap.on ? tr('🗺️ Миникарта: да', '🗺️ Minimap: on') : tr('🗺️ Миникарта: нет', '🗺️ Minimap: off')}</button></div>` : '') +
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🏃', tr('Ходьба', 'Walking'), 'spd', .5, 3, .25, this.spd) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       sec(tr('🌍 Мир', '🌍 World')) +
@@ -536,5 +539,6 @@ const Walk = {
     gl.enable(gl.CULL_FACE);
     Render.blend(false);
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
+    Minimap.tick(w, p);
   },
 };
