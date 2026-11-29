@@ -79,7 +79,7 @@ const Fire = {
         }
       }
     }
-    let n = 0; for (const k of this.q) { this.q.delete(k); if (w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768) && ++n >= 2) break; }   // at most two changed columns a frame
+    let n = 0; for (const k of this.q) { this.q.delete(k); if (w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768) && ++n >= 1) break; }   // at most one changed column a frame (about 3 ms)
     this.scene(p, w);
   },
   // the brigade on the spot. The engine belongs to the vehicles (Town.dispatch takes the call over); until then a red van stands in for it

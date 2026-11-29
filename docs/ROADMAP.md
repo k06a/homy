@@ -765,8 +765,8 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 ### 34. Emergency services / Экстренные службы
 `Delight ★★★★ · Effort M · Lane: Town + Life · Needs: K1, K8, batch 32`
 
-560. A chimney or a barbecue fire with smoke, and a fire engine that arrives with a siren
-561. Firefighters unroll a hose and spray water
+560. A chimney or a barbecue fire with smoke, and a fire engine that arrives with a siren ✅ v74 (forest fire lit by the player, witness call, brigade; siren and real engine pending)
+561. Firefighters unroll a hose and spray water ✅ v74 (crew on the spot, trees go out one by one; no hose yet)
 562. A cat stuck in a tree, rescued with a ladder
 563. An ambulance that picks up someone with a sprained ankle
 564. A police car that stops a speeding driver
