@@ -184,13 +184,14 @@ const Walk = {
   // 3. On a landscape screen the hint next to ☰ ends where the top right row begins.
   layoutHud() {
     const h = this.hud; if (!h || !h.offsetParent) return;
+    const mm = $('#mm', h); if (mm && this.hudRO && this.hudMM !== mm) { this.hudMM = mm; this.hudRO.observe(mm); }   // the minimap joins the HUD later
     const box = e => e.getBoundingClientRect(), shown = r => r.width > 0 && r.height > 0, gap = 8, set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
     const a = $('#acts', h), v = $('#vert', h), tl = $('#tl', h), H = box(h);
-    const trb = [...h.querySelectorAll('#tr>*')].map(box).filter(shown), bot = [...h.querySelectorAll('#bottom .btn,#bottom .digv')].map(box).filter(shown);
-    // the free span of the columns x0..x1: from under the top right row down to the top of the bottom rows
+    const trb = [...h.querySelectorAll('#tr>*')].map(box).filter(shown), top = [...trb, ...[...h.querySelectorAll('#tl .btn,#tl .mmw,#tl .mmz,#hint')].map(box).filter(shown)], bot = [...h.querySelectorAll('#bottom .btn,#bottom .digv')].map(box).filter(shown);
+    // the free span of the columns x0..x1: from under the top rows (the buttons, the minimap whatever its size, the hint) down to the top of the bottom rows
     const span = (x0, x1) => {
       let y0 = H.top + gap, y1 = 1e9;
-      for (const r of trb) if (r.right > x0 - gap && r.left < x1 + gap) y0 = Math.max(y0, r.bottom + gap);
+      for (const r of top) if (r.right > x0 - gap && r.left < x1 + gap) y0 = Math.max(y0, r.bottom + gap);
       for (const r of bot) if (r.right > x0 - gap && r.left < x1 + gap) y1 = Math.min(y1, r.top - gap);
       return [y0, y1];
     };
@@ -236,7 +237,7 @@ const Walk = {
     </div>`);
     $('#ui').appendChild(h);
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
-    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#vert']) ro.observe($(q, h)); ro.observe(h); }
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#vert', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
     addEventListener('resize', () => this.layoutHud());
     // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
@@ -333,7 +334,7 @@ const Walk = {
       case 'del': B.delSel(); break;
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
-      case 'mm': Minimap.zoom(); break;
+      case 'mm': case 'mm-': case 'mm+': Minimap.zoom(a === 'mm' ? 0 : a === 'mm+' ? 1 : -1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
