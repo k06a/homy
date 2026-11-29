@@ -513,51 +513,22 @@ class Land {
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
-      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = WL; wsf[k * N + i] = h < WL + (big ? step * .6 : 0) ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
+      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = WL; wsf[k * N + i] = h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
     let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     T.q = 0;
     _lq.n = 0; _lt.n = 0;
     const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
-    // Far levels (2 and 3) are a smooth surface instead of steps: no side faces, no terrace stripes in the distance.
-    // sm collects free quads: 4 corners (x, y, z) + block id + normal index (6 — smooth: the shader takes the real slope).
-    const sm = [], C = big ? new Float32Array((n + 1) * (n + 1)) : null, n1 = n + 1; let ymax = -1e9;
-    const quad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, id, dir) => sm.push(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, id, dir);
-    if (big) {
-      for (let k = 0; k <= n; k++) for (let i = 0; i <= n; i++) { const q = k * N + i, h4 = Math.round((hf[q] + hf[q + 1] + hf[q + N] + hf[q + N + 1])) / 4, WL = Math.min(wls[q], wls[q + 1], wls[q + N], wls[q + N + 1]), c = h4 >= WL ? Math.max(h4, WL + .75) : Math.min(h4, WL - 1.5); C[k * n1 + i] = c; if (c > ymax) ymax = c; }   // the surface keeps off the water plane: a crisp shoreline instead of flicker
-      // simplification: a block of cells of one colour that is flat enough (within eps of the plane through its corners) becomes one quad
-      const eps = step / 5, flat = (i, k, w) => {
-        const id = sf[(k + 1) * N + i + 1], a = C[k * n1 + i], b = C[k * n1 + i + w], c = C[(k + w) * n1 + i], d = C[(k + w) * n1 + i + w];
-        for (let v = 0; v <= w; v++) for (let u = 0; u <= w; u++) {
-          if (u < w && v < w && sf[(k + v + 1) * N + i + u + 1] !== id) return false;
-          const fu = u / w, fv = v / w; if (Math.abs((a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv - C[(k + v) * n1 + i + u]) > eps) return false;
-        }
-        return true;
-      };
-      const emit = (i, k, w) => {
-        if (w > 1 && !flat(i, k, w)) { const h = w >> 1; emit(i, k, h); emit(i + h, k, h); emit(i, k + h, h); emit(i + h, k + h, h); return; }
-        const x = i * step, z = k * step, e = w * step;
-        quad(x, C[k * n1 + i], z, x, C[(k + w) * n1 + i], z + e, x + e, C[(k + w) * n1 + i + w], z + e, x + e, C[k * n1 + i + w], z, sf[(k + 1) * N + i + 1], 6);
-      };
-      emit(0, 0, n);
-      // skirts along the tile border close the cracks between levels and between simplified neighbours
-      for (let i = 0; i < n; i++) {
-        const x = i * step, e = size;
-        let a = C[i], b = C[i + 1], id = sf[N + i + 1]; quad(x, a, 0, x + step, b, 0, x + step, b - step, 0, x, a - step, 0, id, 5);
-        a = C[n * n1 + i]; b = C[n * n1 + i + 1]; id = sf[n * N + i + 1]; quad(x + step, b, e, x, a, e, x, a - step, e, x + step, b - step, e, id, 4);
-        a = C[i * n1]; b = C[(i + 1) * n1]; id = sf[(i + 1) * N + 1]; quad(0, b, x + step, 0, a, x, 0, a - step, x, 0, b - step, x + step, id, 1);
-        a = C[i * n1 + n]; b = C[(i + 1) * n1 + n]; id = sf[(i + 1) * N + n]; quad(e, a, x, e, b, x + step, e, b - step, x + step, e, a - step, x, id, 0);
-      }
-    } else {
-      for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
-        const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
-        const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-        let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-        d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-        d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-        d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
-      }
+    // Every level is made of cubes: coarse levels are the same stepped boxes with a bigger cell, never a sloped surface.
+    const sm = []; let ymax = -1e9;
+    for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
+      const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
+      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
     }
     // tops and water: equal neighbours merge into big rectangles (greedy), so plains and the sea cost a few quads per tile
     const key = new Int32Array(n * n), top = (y, f) => {
@@ -569,9 +540,9 @@ class Land {
         f(i * step, y < 0 ? (m >> 16) - 1 : y, k * step, d * step, w * step, m & 0xffff); i += w;
       }
     };
-    if (!big) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    if (!big) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) key[k * n + i] = big && Math.min(C[k * n1 + i], C[k * n1 + i + 1], C[(k + 1) * n1 + i], C[(k + 1) * n1 + i + 1]) >= wls[(k + 1) * N + i + 1] ? 0 : wsf[(k + 1) * N + i + 1] && wls[(k + 1) * N + i + 1] << 16 | wsf[(k + 1) * N + i + 1];   // on the smooth levels the water plane cuts the slope itself: a smooth shoreline
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+    top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
     top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
     const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
