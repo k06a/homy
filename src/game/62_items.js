@@ -7,7 +7,7 @@ function decodeItem(it, raw) {
   _mt.fill(0);
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
   const cw = Math.ceil(meta.size[0] / 4), ch = Math.ceil(meta.size[1] / 4), cd = Math.ceil(meta.size[2] / 4);
-  const mask = new Uint8Array(cw * ch * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
+  const mask = new Uint8Array(cw * ch * cd), hmap = new Uint8Array(cw * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
   let any = false;
   for (const p of meta.parts) {
     const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = raw.subarray(off, off + n); off += n;
@@ -18,7 +18,10 @@ function decodeItem(it, raw) {
     for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
       const v = data[(y * d + z) * w + x]; if (!v) continue;
       const sm = sums[(v - 1) >> 3]; sm[0] += x + p.o[0] + .5; sm[1] += y + p.o[1] + .5; sm[2] += z + p.o[2] + .5; sm[3]++;
-      if (!p.a) { mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true; }
+      if (!p.a) {
+        mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true;
+        const hq = ((z + p.o[2]) >> 2) * cw + ((x + p.o[0]) >> 2); if (y + p.o[1] + 1 > hmap[hq]) hmap[hq] = y + p.o[1] + 1;
+      }
     }
   }
   if (!any) mask.fill(1);
@@ -26,15 +29,15 @@ function decodeItem(it, raw) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   const mesh = new Mesh(); mesh.upload(buf, total);
-  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
+  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }
 
 // габариты в клетках с учётом поворота (r = 0..3 по 90° вокруг вертикали)
 function instDims(it, r) { const m = it.model; return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
 // матрица: воксели модели → мир (клетки)
-function instMatrix(M, it, x, y, z, r) {
-  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y;
+function instMatrix(M, it, x, y, z, r, vo) {
+  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;
   if (r === 0) { M[0] = .25; M[10] = .25; M[12] = x; M[14] = z; }
   else if (r === 1) { M[2] = .25; M[8] = -.25; M[12] = x + m.cd; M[14] = z; }
   else if (r === 2) { M[0] = -.25; M[10] = -.25; M[12] = x + m.cw; M[14] = z + m.cd; }
@@ -50,9 +53,16 @@ function maskCells(it, r, fn) {
   }
 }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
-function makeInst(it, x, y, z, r, slots) {
-  const inst = { it, id: it.id, x, y, z, r, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
-  instMatrix(inst.M, it, x, y, z, r); instColors(inst); return inst;
+function makeInst(it, x, y, z, r, slots, vo) {
+  const inst = { it, id: it.id, x, y, z, r, vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r, inst.vo); instColors(inst); return inst;
+}
+// высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
+function topVoxel(inst, X, Z) {
+  const m = inst.it.model, dx = X - inst.x, dz = Z - inst.z, r = inst.r;
+  const i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz, k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx;
+  if (i < 0 || k < 0 || i >= m.cw || k >= m.cd) return -1;
+  return inst.y * 4 + m.hmap[k * m.cw + i] + inst.vo;
 }
 function instColors(inst) {
   inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]); inst.cols[i * 3] = c[0] / 255; inst.cols[i * 3 + 1] = c[1] / 255; inst.cols[i * 3 + 2] = c[2] / 255; inst.mats[i] = s[1]; });

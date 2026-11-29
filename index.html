@@ -150,8 +150,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":10,"t":1795958991996};
-const MANIFEST=[["sofa3","Диван","living","🛋️",424],["armchair","Кресло","living","💺",376],["coffee_table","Журнальный столик","living","☕",324],["tv_stand","Телевизор на тумбе","living","📺",396],["bookshelf","Книжный шкаф","living","📚",356],["rug","Ковёр","living","🟥",288],["sofa2","Диван двухместный","living","🛋️",496],["sofa_corner","Диван угловой","living","🛋️",552],["pouf","Пуф","living","🟤",344],["floor_cushion","Напольная подушка","living","🟪",320],["piano_stool","Банкетка","living","🪑",324],["rocking_chair","Кресло-качалка","living","🪑",460],["side_table","Приставной столик","living","🪵",372],["console_table","Консоль","living","🪵",340],["tv_console","Тумба под ТВ","living","🗄️",408],["bookcase_low","Стеллаж низкий","living","📚",392],["display_cabinet","Сервант","living","🏺",592],["fireplace","Камин","living","🔥",660],["piano","Пианино","living","🎹",460],["record_player","Проигрыватель пластинок","living","💿",560],["tv_wall","Телевизор настенный","living","📺",368],["rug_round","Ковёр круглый","living","🟠",448],["rug_runner","Ковровая дорожка","living","🟫",328],["curtains","Шторы","living","🪟",436],["grandfather_clock","Напольные часы","living","🕰️",656],["aquarium","Аквариум","living","🐠",688],["bed_double","Кровать двуспальная","bed","🛏️",472],["nightstand","Тумбочка","bed","🗄️",284],["wardrobe","Шкаф","bed","🚪",372],["bed_single","Кровать односпальная","bed","🛏️",460],["bunk_bed","Двухъярусная кровать","bed","🛏️",720],["crib","Детская кроватка","bed","🍼",616],["dresser","Комод","bed","🗄️",356],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",576],["wall_shelf","Полка настенная","bed","📏",280],["toy_box","Ящик с игрушками","bed","🧸",456],["desk","Письменный стол","bed","📝",384],["office_chair","Офисное кресло","bed","💺",416],["computer","Компьютер","bed","🖥️",344],["vanity","Туалетный столик","bed","💄",492],["mirror_floor","Зеркало напольное","bed","🪞",384],["bean_bag","Кресло-мешок","bed","🫘",452],["rocking_horse","Лошадка-качалка","bed","🐴",504],["dining_table","Обеденный стол","kitchen","🍽️",364],["chair","Стул","kitchen","🪑",304],["counter","Кухонная тумба","kitchen","🧰",356],["fridge","Холодильник","kitchen","🧊",340],["counter_drawers","Тумба с ящиками","kitchen","🗄️",360],["counter_sink","Тумба с мойкой","kitchen","🚰",444],["stove","Плита","kitchen","🍳",424],["dishwasher","Посудомойка","kitchen","🧼",396],["kitchen_island","Кухонный остров","kitchen","🏝️",432],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",304],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",452],["range_hood","Вытяжка","kitchen","🌫️",356],["tile_panel","Фартук из плитки","kitchen","🔲",268],["round_table","Стол круглый","kitchen","🍽️",472],["bench_seat","Скамья обеденная","kitchen","🪑",324],["bar_stool","Барный стул","kitchen","🪑",340],["high_chair","Детский стульчик","kitchen","👶",384],["microwave","Микроволновка","kitchen","📦",328],["kettle","Чайник","kitchen","🫖",308],["toaster","Тостер","kitchen","🍞",300],["coffee_machine","Кофемашина","kitchen","☕",356],["cooking_pot","Кастрюля","kitchen","🍲",300],["fruit_bowl","Ваза с фруктами","kitchen","🍎",392],["herb_pot","Зелень в горшке","kitchen","🌿",352],["trash_bin","Мусорное ведро","kitchen","🗑️",328],["toilet","Унитаз","bath","🚽",304],["bathtub","Ванна","bath","🛁",328],["ceiling_fan","Потолочный вентилятор","light","🌀",420],["floor_lamp","Торшер","light","💡",320],["ceiling_lamp","Люстра","light","🔆",344],["table_lamp","Настольная лампа","light","💡",408],["desk_lamp","Лампа на шарнирах","light","🔦",356],["arc_lamp","Дуговой торшер","light","🌙",496],["lava_lamp","Лава-лампа","light","🧪",372],["candle","Свеча","light","🕯️",376],["garden_lantern","Садовый фонарь","light","🏮",332],["wall_sconce","Бра","light","🕯️",288],["neon_sign","Неоновая вывеска","light","💖",352],["garland","Гирлянда","light","🎊",508],["pendant_lamp","Подвесной светильник","light","💡",388],["spot_track","Трековые споты","light","🔦",316],["chandelier","Люстра большая","light","✨",596],["disco_ball","Диско-шар","light","🪩",524],["wall_clock","Часы настенные","decor","🕰️",480],["led_clock","Электронные часы","decor","⏰",548],["plant","Фикус в горшке","decor","🪴",532],["painting","Картина","decor","🖼️",348],["vase_flowers","Ваза с цветами","decor","💐",424],["cactus","Кактус","decor","🌵",364],["hanging_plant","Подвесное кашпо","decor","🌿",480],["books_stack","Стопка книг","decor","📚",336],["globe","Глобус","decor","🌍",488],["trophy","Кубок","decor","🏆",300],["gift_boxes","Подарки","decor","🎁",376],["chess_table","Шахматный столик","decor","♟️",412],["guitar_stand","Гитара на стойке","decor","🎸",436],["picture_set","Набор картин","decor","🖼️",440],["mirror_round","Зеркало круглое","decor","🪞",340],["wall_shelf_decor","Полка с декором","decor","🪴",412],["cuckoo_clock","Часы с кукушкой","decor","🐦",632],["alarm_clock","Будильник","decor","⏰",456],["table_fan","Вентилятор настольный","decor","🌬️",496],["teddy_bear","Плюшевый мишка","decor","🧸",420],["cat","Кот","decor","🐈",420],["dog","Пёс","decor","🐕",480],["christmas_tree","Новогодняя ёлка","decor","🎄",1152],["bench","Скамейка","garden","🪑",332],["lounger","Шезлонг","garden","🏖️",340],["door","Дверь","struct","🚪",408]];
+const BUILD={"n":11,"t":1795959117518};
+const MANIFEST=[["sofa3","Диван","living","🛋️",424],["armchair","Кресло","living","💺",376],["coffee_table","Журнальный столик","living","☕",324],["tv_stand","Телевизор на тумбе","living","📺",396],["bookshelf","Книжный шкаф","living","📚",356],["rug","Ковёр","living","🟥",288],["sofa2","Диван двухместный","living","🛋️",496],["sofa_corner","Диван угловой","living","🛋️",552],["pouf","Пуф","living","🟤",344],["floor_cushion","Напольная подушка","living","🟪",320],["piano_stool","Банкетка","living","🪑",324],["rocking_chair","Кресло-качалка","living","🪑",460],["side_table","Приставной столик","living","🪵",372],["console_table","Консоль","living","🪵",340],["tv_console","Тумба под ТВ","living","🗄️",408],["bookcase_low","Стеллаж низкий","living","📚",392],["display_cabinet","Сервант","living","🏺",592],["fireplace","Камин","living","🔥",660],["piano","Пианино","living","🎹",460],["record_player","Проигрыватель пластинок","living","💿",560],["tv_wall","Телевизор настенный","living","📺",368],["rug_round","Ковёр круглый","living","🟠",448],["rug_runner","Ковровая дорожка","living","🟫",328],["curtains","Шторы","living","🪟",436],["grandfather_clock","Напольные часы","living","🕰️",656],["aquarium","Аквариум","living","🐠",688],["bed_double","Кровать двуспальная","bed","🛏️",472],["nightstand","Тумбочка","bed","🗄️",284],["wardrobe","Шкаф","bed","🚪",372],["bed_single","Кровать односпальная","bed","🛏️",460],["bunk_bed","Двухъярусная кровать","bed","🛏️",720],["crib","Детская кроватка","bed","🍼",616],["dresser","Комод","bed","🗄️",356],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",576],["wall_shelf","Полка настенная","bed","📏",280],["toy_box","Ящик с игрушками","bed","🧸",456],["desk","Письменный стол","bed","📝",384],["office_chair","Офисное кресло","bed","💺",416],["computer","Компьютер","bed","🖥️",344],["vanity","Туалетный столик","bed","💄",492],["mirror_floor","Зеркало напольное","bed","🪞",384],["bean_bag","Кресло-мешок","bed","🫘",452],["rocking_horse","Лошадка-качалка","bed","🐴",504],["dining_table","Обеденный стол","kitchen","🍽️",364],["chair","Стул","kitchen","🪑",304],["counter","Кухонная тумба","kitchen","🧰",356],["fridge","Холодильник","kitchen","🧊",340],["counter_drawers","Тумба с ящиками","kitchen","🗄️",360],["counter_sink","Тумба с мойкой","kitchen","🚰",444],["stove","Плита","kitchen","🍳",424],["dishwasher","Посудомойка","kitchen","🧼",396],["kitchen_island","Кухонный остров","kitchen","🏝️",432],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",304],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",452],["range_hood","Вытяжка","kitchen","🌫️",356],["tile_panel","Фартук из плитки","kitchen","🔲",268],["round_table","Стол круглый","kitchen","🍽️",472],["bench_seat","Скамья обеденная","kitchen","🪑",324],["bar_stool","Барный стул","kitchen","🪑",340],["high_chair","Детский стульчик","kitchen","👶",384],["microwave","Микроволновка","kitchen","📦",328],["kettle","Чайник","kitchen","🫖",308],["toaster","Тостер","kitchen","🍞",300],["coffee_machine","Кофемашина","kitchen","☕",356],["cooking_pot","Кастрюля","kitchen","🍲",300],["fruit_bowl","Ваза с фруктами","kitchen","🍎",392],["herb_pot","Зелень в горшке","kitchen","🌿",352],["trash_bin","Мусорное ведро","kitchen","🗑️",328],["toilet","Унитаз","bath","🚽",304],["bathtub","Ванна","bath","🛁",328],["sink_vanity","Раковина с тумбой","bath","🚰",408],["shower_cabin","Душевая кабина","bath","🚿",492],["washing_machine","Стиральная машина","bath","🧺",560],["towel_rail","Вешалка с полотенцем","bath","🧻",340],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",388],["tp_holder","Держатель для бумаги","bath","🧻",284],["laundry_basket","Корзина для белья","bath","🧺",412],["bath_mat","Коврик для ванной","bath","🟦",292],["rubber_duck","Резиновая уточка","bath","🦆",364],["ceiling_fan","Потолочный вентилятор","light","🌀",420],["floor_lamp","Торшер","light","💡",320],["ceiling_lamp","Люстра","light","🔆",344],["table_lamp","Настольная лампа","light","💡",408],["desk_lamp","Лампа на шарнирах","light","🔦",356],["arc_lamp","Дуговой торшер","light","🌙",496],["lava_lamp","Лава-лампа","light","🧪",372],["candle","Свеча","light","🕯️",376],["garden_lantern","Садовый фонарь","light","🏮",332],["wall_sconce","Бра","light","🕯️",288],["neon_sign","Неоновая вывеска","light","💖",352],["garland","Гирлянда","light","🎊",508],["pendant_lamp","Подвесной светильник","light","💡",388],["spot_track","Трековые споты","light","🔦",316],["chandelier","Люстра большая","light","✨",596],["disco_ball","Диско-шар","light","🪩",524],["wall_clock","Часы настенные","decor","🕰️",480],["led_clock","Электронные часы","decor","⏰",548],["plant","Фикус в горшке","decor","🪴",532],["painting","Картина","decor","🖼️",348],["vase_flowers","Ваза с цветами","decor","💐",424],["cactus","Кактус","decor","🌵",364],["hanging_plant","Подвесное кашпо","decor","🌿",480],["books_stack","Стопка книг","decor","📚",336],["globe","Глобус","decor","🌍",488],["trophy","Кубок","decor","🏆",300],["gift_boxes","Подарки","decor","🎁",376],["chess_table","Шахматный столик","decor","♟️",412],["guitar_stand","Гитара на стойке","decor","🎸",436],["picture_set","Набор картин","decor","🖼️",440],["mirror_round","Зеркало круглое","decor","🪞",340],["wall_shelf_decor","Полка с декором","decor","🪴",412],["cuckoo_clock","Часы с кукушкой","decor","🐦",632],["alarm_clock","Будильник","decor","⏰",456],["table_fan","Вентилятор настольный","decor","🌬️",496],["teddy_bear","Плюшевый мишка","decor","🧸",420],["cat","Кот","decor","🐈",420],["dog","Пёс","decor","🐕",480],["christmas_tree","Новогодняя ёлка","decor","🎄",1152],["bench","Скамейка","garden","🪑",332],["lounger","Шезлонг","garden","🏖️",340],["door","Дверь","struct","🚪",408]];
 
 // ---- 00_util.js ----
 // ---------- утилиты ----------
@@ -1386,7 +1386,7 @@ function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
   const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
-  const add = (it, x, y, z, r) => { if (!it || !w.canPlace(it, x, y, z, r, 0)) return null; const i = makeInst(it, x, y, z, r); w.addInst(i); return i; };
+  const add = (it, x, y, z, r, vo) => { if (!it || !w.canPlace(it, x, y, z, r, 0)) return null; const i = makeInst(it, x, y, z, r, null, vo); w.addInst(i); return i; };
   for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);
   if (!P.furnish) return;
   // зоны перед дверями не занимаем: временно помечаем их в сетке занятости
@@ -1395,10 +1395,11 @@ function furnishWorld(w, P) {
   plan.floors.forEach((fl, f) => {
     const y = GY + f * FH + 1;
     for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
+    if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + D - 1);
   });
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + 4, oz + 6);
   if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + 4, oz + D);
-  // у стены k (0: z-мин, 1: x-мин, 2: z-макс, 3: x-макс) спинкой к стене
+  // у стены k (0: z-мин, 1: x-мин, 2: z-макс, 3: x-макс) спинкой к стене; want — желаемая координата вдоль стены
   const atWall = (rm, id, k, mode, yo, want) => {
     const it = L(id); if (!it) return null;
     const r = [0, 3, 2, 1][k], d = instDims(it, r), y = it.meta.anchor === 'ceil' ? rm.y + 13 - d[1] : rm.y + (yo || 0);
@@ -1407,6 +1408,7 @@ function furnishWorld(w, P) {
     const cand = []; for (let a = lo; a <= hi; a++) cand.push(a);
     const mid = want != null ? want : (lo + hi) / 2;
     if (mode === 'corner') cand.sort((a, b) => Math.min(a - lo, hi - a) - Math.min(b - lo, hi - b)); else cand.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+    if (mode === 'exact' && cand.length) cand.length = 1;
     for (const a of cand) {
       const x = horiz ? a : k === 1 ? rm.X0 : rm.X1 - d[0] + 1, z = horiz ? (k === 0 ? rm.Z0 : rm.Z1 - d[2] + 1) : a;
       if (it.meta.anchor === 'wall') {
@@ -1419,50 +1421,136 @@ function furnishWorld(w, P) {
   };
   const wallAny = (rm, id, mode, yo, ks) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo); if (i) return i; } return null; };
   const mid = (rm, id, r, cx, cz, y) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return add(it, Math.round((cx == null ? (rm.X0 + rm.X1 + 1) / 2 : cx) - d[0] / 2), y == null ? rm.y : y, Math.round((cz == null ? (rm.Z0 + rm.Z1 + 1) / 2 : cz) - d[2] / 2), r); };
-  const lamp = (rm, id) => { const it = L(id); if (it) mid(rm, id, 0, null, null, rm.y + 13 - it.model.ch); };
+  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + 13 - it.model.ch); };
+  // поставить на предмет sup (стол, тумба) с посадкой на реальную высоту поверхности
+  const onTop = (sup, id, fx, r) => {
+    const it = L(id); if (!it || !sup) return null;
+    const ds = instDims(sup.it, sup.r), rr = r == null ? sup.r : r, d = instDims(it, rr);
+    const x = sup.x + Math.round((ds[0] - d[0]) * (fx == null ? .5 : fx)), z = sup.z + Math.round((ds[2] - d[2]) * .5), y = sup.y + ds[1];
+    let vo = topVoxel(sup, x + (d[0] >> 1), z + (d[2] >> 1)) - y * 4; if (!(vo < 0 && vo > -4)) vo = 0;
+    return add(it, x, y, z, rr, vo);
+  };
   const FR = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // направление «лица» предмета при повороте r
   const along = (i, k) => (k === 0 || k === 2 ? i.x : i.z);
   const wid = (i, k) => { const d = instDims(i.it, i.r); return k === 0 || k === 2 ? d[0] : d[2]; };
+  // предмет перед «лицом» другого (стул у стола, столик у дивана); face — куда смотрит новый: 'to' — на опору
+  const inFront = (sup, id, gap, face) => {
+    const it = L(id); if (!it || !sup) return null;
+    const ds = instDims(sup.it, sup.r), fr = FR[sup.r], r = face === 'to' ? (sup.r + 2) & 3 : sup.r, d = instDims(it, r);
+    const cx = sup.x + ds[0] / 2 + fr[0] * (ds[0] / 2 + gap + d[0] / 2), cz = sup.z + ds[2] / 2 + fr[1] * (ds[2] / 2 + gap + d[2] / 2);
+    return add(it, Math.round(cx - d[0] / 2), sup.y, Math.round(cz - d[2] / 2), r);
+  };
+  const table4 = (rm, id) => { // стол со стульями
+    const tb = mid(rm, id, 0), ch = L('chair'); if (!tb || !ch) return tb;
+    const d = instDims(tb.it, tb.r), cw = ch.model.cw, cd = ch.model.cd;
+    if (id === 'round_table') { const o = (d[0] - cw) >> 1; add(ch, tb.x + o, rm.y, tb.z - cd, 0); add(ch, tb.x + o, rm.y, tb.z + d[2], 2); add(ch, tb.x - cd, rm.y, tb.z + o, 3); add(ch, tb.x + d[0], rm.y, tb.z + o, 1); }
+    else for (const dx of [1, d[0] - 1 - cw]) { add(ch, tb.x + dx, rm.y, tb.z - cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); }
+    onTop(tb, R.pick(['fruit_bowl', 'vase_flowers', 'candle']));
+    return tb;
+  };
+  const deskSet = rm => { const dk = wallAny(rm, 'desk', 'center'); if (dk) { inFront(dk, 'office_chair', 0, 'to'); onTop(dk, 'computer', .3); onTop(dk, 'desk_lamp', .9); } return dk; };
 
+  let bedN = 0;
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? 1 : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? 1 : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? 1 : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? 1 : 0) };
-      const t = rm.t;
+      const t = rm.t, big = (rm.X1 - rm.X0) * (rm.Z1 - rm.Z0) > 500;
       if (t === 'living') {
-        const s = wallAny(rm, 'sofa3', 'center');
+        const s = wallAny(rm, R.chance(.35) ? 'sofa_corner' : 'sofa3', 'center') || wallAny(rm, 'sofa2', 'center');
         if (s) {
           const d = instDims(s.it, s.r), fr = FR[s.r], cx = s.x + d[0] / 2, cz = s.z + d[2] / 2, dep = s.r & 1 ? d[0] : d[2];
-          mid(rm, 'rug', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5));
-          mid(rm, 'coffee_table', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5));
+          mid(rm, R.chance(.5) ? 'rug' : 'rug_round', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5));
+          const ct = mid(rm, 'coffee_table', s.r & 1, cx + fr[0] * (dep / 2 + 5), cz + fr[1] * (dep / 2 + 5)); onTop(ct, R.pick(['books_stack', 'vase_flowers', 'candle']));
           const tv = L('tv_stand'); if (tv) atWall(rm, 'tv_stand', (s._k + 2) & 3, 'center', 0, (s._k & 1 ? cz : cx) - tv.model.cw / 2);
         }
-        wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'floor_lamp', 'corner'); wallAny(rm, 'plant', 'corner');
-        wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_fan');
+        if (R.chance(.6)) wallAny(rm, 'fireplace', 'center');
+        wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, R.chance(.5) ? 'floor_lamp' : 'arc_lamp', 'corner'); wallAny(rm, 'plant', 'corner');
+        if (big && R.chance(.6)) { const p = wallAny(rm, 'piano', 'center'); inFront(p, 'piano_stool', 0); }
+        if (big && R.chance(.5)) wallAny(rm, 'aquarium', 'center');
+        wallAny(rm, R.chance(.5) ? 'grandfather_clock' : 'display_cabinet', 'corner');
+        wallAny(rm, 'wall_clock', 'center', 7); wallAny(rm, R.chance(.5) ? 'painting' : 'picture_set', 'center', 7); wallAny(rm, 'cat', 'corner');
+        lamp(rm, R.chance(.5) ? 'ceiling_fan' : 'chandelier');
       } else if (t === 'bed') {
-        const b = wallAny(rm, 'bed_double', 'center');
-        if (b) { const k = b._k, a = along(b, k), ns = L('nightstand'); if (ns) { atWall(rm, 'nightstand', k, 'center', 0, a - ns.model.cw); atWall(rm, 'nightstand', k, 'center', 0, a + wid(b, k)); } atWall(rm, 'painting', k, 'center', 8, a + wid(b, k) / 2 - 2.5); }
-        wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'plant', 'corner'); if (R.chance(.5)) wallAny(rm, 'led_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
+        const kind = bedN++ === 0 ? 0 : R.int(1, 2);
+        const b = wallAny(rm, kind === 0 ? 'bed_double' : kind === 1 ? 'bed_single' : 'bunk_bed', 'center') || wallAny(rm, 'bed_single', 'center');
+        if (b) {
+          const k = b._k, a = along(b, k), ns = L('nightstand');
+          if (ns) { const n1 = atWall(rm, 'nightstand', k, 'exact', 0, a - ns.model.cw); onTop(n1, 'table_lamp'); if (kind === 0) { const n2 = atWall(rm, 'nightstand', k, 'exact', 0, a + wid(b, k)); onTop(n2, R.pick(['alarm_clock', 'books_stack', 'table_lamp'])); } }
+          if (kind !== 2) atWall(rm, 'painting', k, 'center', 8, a + wid(b, k) / 2 - 2.5);
+        }
+        if (kind === 0) { wallAny(rm, big ? 'wardrobe_wide' : 'wardrobe', 'corner'); wallAny(rm, R.chance(.5) ? 'dresser' : 'vanity', 'center'); wallAny(rm, 'mirror_floor', 'corner'); }
+        else { wallAny(rm, 'wardrobe', 'corner'); deskSet(rm); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, R.pick(['bean_bag', 'teddy_bear', 'rocking_horse', 'guitar_stand']), 'corner'); wallAny(rm, 'wall_shelf', 'center', 8); mid(rm, 'rug_round', 0); }
+        wallAny(rm, 'plant', 'corner'); lamp(rm, 'ceiling_lamp');
       } else if (t === 'kitchen') {
         const fr = wallAny(rm, 'fridge', 'corner');
-        if (fr) { const k = fr._k; let a = along(fr, k) + wid(fr, k), lo = along(fr, k); for (let i = 0; i < 4; i++) { let c = atWall(rm, 'counter', k, 'center', 0, a); if (!c) break; if (c._a >= a) a = c._a + wid(c, k); else { lo = c._a; a = lo - wid(c, k); } } }
-        const tb = mid(rm, 'dining_table', 0), ch = L('chair');
-        if (tb && ch) { const d = instDims(tb.it, tb.r); for (const dx of [1, d[0] - 1 - ch.model.cw]) { add(ch, tb.x + dx, rm.y, tb.z - ch.model.cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); } }
-        lamp(rm, 'ceiling_lamp');
+        if (fr) {
+          const k = fr._k, row = [];
+          let a = along(fr, k) + wid(fr, k), dir = 1;
+          for (const id of ['counter_sink', 'counter', 'stove', 'counter_drawers', 'dishwasher', 'counter']) {
+            let it = L(id); if (!it) continue;
+            let c = atWall(rm, id, k, 'exact', 0, dir > 0 ? a : a - it.model.cw);
+            if (!c && dir > 0 && !row.length) { dir = -1; a = along(fr, k); c = atWall(rm, id, k, 'exact', 0, a - it.model.cw); }
+            if (!c) break;
+            row.push(c); a = dir > 0 ? c._a + wid(c, k) : c._a;
+          }
+          for (const c of row) {
+            if (c.id === 'stove') atWall(rm, 'range_hood', k, 'exact', 9, c._a); else if (c.id !== 'counter_sink') atWall(rm, R.chance(.3) ? 'wall_cabinet_glass' : 'wall_cabinet', k, 'exact', 9, c._a);
+            if (c.id === 'counter') onTop(c, R.pick(['microwave', 'kettle', 'toaster', 'coffee_machine']));
+          }
+        }
+        const tb = table4(rm, R.chance(.4) ? 'round_table' : 'dining_table');
+        if (tb) { const d = instDims(tb.it, tb.r); lamp(rm, 'pendant_lamp', tb.x + d[0] / 2, tb.z + d[2] / 2); } else lamp(rm, 'ceiling_lamp');
+        wallAny(rm, 'trash_bin', 'corner');
       } else if (t === 'dining') {
-        const tb = mid(rm, 'dining_table', 0), ch = L('chair');
-        if (tb && ch) { const d = instDims(tb.it, tb.r); for (const dx of [1, d[0] - 1 - ch.model.cw]) { add(ch, tb.x + dx, rm.y, tb.z - ch.model.cd, 0); add(ch, tb.x + dx, rm.y, tb.z + d[2], 2); } }
-        wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_lamp');
-      } else if (t === 'bath') { wallAny(rm, 'bathtub', 'corner'); wallAny(rm, 'toilet', 'center'); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'wc') { wallAny(rm, 'toilet', 'center'); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'hall') { wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 7); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'office' || t === 'play' || t === 'gym' || t === 'wardrobe') { wallAny(rm, t === 'wardrobe' ? 'wardrobe' : 'bookshelf', 'corner'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'plant', 'corner'); lamp(rm, 'ceiling_lamp'); }
-      else if (t === 'corr') lamp(rm, 'ceiling_lamp');
+        const tb = table4(rm, R.chance(.5) ? 'round_table' : 'dining_table');
+        wallAny(rm, 'display_cabinet', 'center'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7);
+        if (tb) { const d = instDims(tb.it, tb.r); lamp(rm, 'pendant_lamp', tb.x + d[0] / 2, tb.z + d[2] / 2); } else lamp(rm, 'ceiling_lamp');
+      } else if (t === 'bath') {
+        wallAny(rm, R.chance(.6) ? 'bathtub' : 'shower_cabin', 'corner'); wallAny(rm, 'toilet', 'center');
+        const sk = wallAny(rm, 'sink_vanity', 'center'); if (sk) atWall(rm, 'mirror_cabinet', sk._k, 'exact', 7, sk._a);
+        wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); wallAny(rm, 'towel_rail', 'center', 6); mid(rm, 'bath_mat', 0); lamp(rm, 'ceiling_lamp');
+      } else if (t === 'wc') {
+        const tl = wallAny(rm, 'toilet', 'center'); if (tl) atWall(rm, 'tp_holder', (tl._k + 1) & 3, 'center', 3);
+        const sk = wallAny(rm, 'sink_vanity', 'corner'); if (sk) atWall(rm, 'mirror_round', sk._k, 'exact', 7, sk._a); lamp(rm, 'ceiling_lamp');
+      } else if (t === 'hall') {
+        const cs = wallAny(rm, 'console_table', 'center'); if (cs) { atWall(rm, 'mirror_round', cs._k, 'center', 7, cs._a + 1); onTop(cs, 'vase_flowers', .2); }
+        wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
+      } else if (t === 'office') {
+        deskSet(rm); wallAny(rm, 'bookshelf', 'corner'); wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'armchair', 'corner'); wallAny(rm, 'globe', 'corner'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'painting', 'center', 7); lamp(rm, 'ceiling_lamp');
+      } else if (t === 'play') {
+        wallAny(rm, 'tv_stand', 'center'); mid(rm, 'rug_round', 0); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'bean_bag', 'corner'); wallAny(rm, 'toy_box', 'corner'); wallAny(rm, 'rocking_horse', 'corner'); wallAny(rm, 'teddy_bear', 'corner'); wallAny(rm, 'chess_table', 'center'); wallAny(rm, 'neon_sign', 'center', 8); lamp(rm, 'disco_ball');
+      } else if (t === 'gym') { wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'mirror_floor', 'center'); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'table_fan', 'corner'); wallAny(rm, 'plant', 'corner'); lamp(rm, 'spot_track'); }
+      else if (t === 'wardrobe') { wallAny(rm, 'wardrobe_wide', 'center'); wallAny(rm, 'wardrobe', 'corner'); wallAny(rm, 'mirror_floor', 'corner'); wallAny(rm, 'pouf', 'center'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'laundry') { wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'washing_machine', 'corner'); wallAny(rm, 'laundry_basket', 'corner'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'storage') { wallAny(rm, 'bookcase_low', 'center'); wallAny(rm, 'gift_boxes', 'corner'); lamp(rm, 'ceiling_lamp'); }
+      else if (t === 'corr') { lamp(rm, 'ceiling_lamp'); if (rm.X1 - rm.X0 > 36) { lamp(rm, 'ceiling_lamp', rm.X0 + 8); lamp(rm, 'ceiling_lamp', rm.X1 - 8); } }
+      else if (t === 'stairs') lamp(rm, 'ceiling_lamp', null, rm.Z0 + 3);
     }
   });
-  // сад
-  if (m.pool) { const lg = L('lounger'); for (let i = 0; i < 2; i++) add(lg, m.pool.x0 + 3 + i * 6, GY, m.pool.z1 + 5, 0); }
-  if (m.terrace) add(L('bench'), m.terrace.x0 + 3, GY + 1, m.terrace.z0 + 1, 0);
   for (const q of keep) w.occ[q] = 0;
+  // --- сад ---
+  const g = (id, x, z, r, y) => add(L(id), x, y == null ? GY : y, z, r || 0);
+  if (m.pool) {
+    const p = m.pool;
+    for (let i = 0; i < 2; i++) g('lounger', p.x0 + 3 + i * 6, p.z1 + 5, 0);
+    g('parasol', p.x0 + 16, p.z1 + 5, 0); g('pool_ladder', p.x1 - 3, p.z0 - 1, 0); g('pool_float', p.x0 + 12, p.z0 + 8, 0, GY - 1); g('rubber_duck', p.x1 - 8, p.z1 - 6, 0, GY - 1);
+  }
+  if (m.terrace) {
+    const t = m.terrace, y = GY + 1;
+    g('bench', t.x0 + 3, t.z0 + 1, 0, y);
+    const tb = g('garden_table', t.x0 + 16, t.z0 + 4, 0, y);
+    if (tb) { const d = instDims(tb.it, 0), ch = L('garden_chair'); if (ch) { g('garden_chair', tb.x - ch.model.cd - 0, tb.z + 1, 3, y); g('garden_chair', tb.x + d[0], tb.z + 1, 1, y); } }
+    g('bbq_grill', t.x0 + 30, t.z0 + 1, 0, y); g('planter_box', t.x0 + 38, t.z0 + 1, 0, y);
+  }
+  // по участку — что есть в каталоге, туда, где свободно (случайные места на траве)
+  const free = (x, z, cw, cd) => { for (let zz = z - 1; zz <= z + cd; zz++) for (let xx = x - 1; xx <= x + cw; xx++) { if (!w.inb(xx, GY, zz) || w.get(xx, GY, zz) || w.occ[(GY * w.sz + zz) * w.sx + xx]) return false; const b = w.get(xx, GY - 1, zz); if (!b || w.pm[b] !== MAT.grass) return false; } return true; };
+  const scatter = (id, back) => {
+    const it = L(id); if (!it) return;
+    for (let t = 0; t < 40; t++) { const r = R.int(0, 3), d = instDims(it, r), x = R.int(4, w.sx - d[0] - 4), z = back ? R.int(oz + D + 6, w.sz - d[2] - 4) : R.int(4, w.sz - d[2] - 4); if (z > 4 && free(x, z, d[0], d[2]) && add(it, x, GY, z, r)) return; }
+  };
+  if (P.garden) for (const id of ['swing_set', 'fire_pit', 'sandbox', 'garden_gnome', 'bird_bath', 'pinwheel', 'dog_house', 'trampoline', 'picnic_table', 'slide', 'wheelbarrow'].slice(0, P.garden === 2 ? 11 : 5)) scatter(id, true);
+  for (const id of ['mailbox', 'garden_lantern', 'garden_lantern', 'bicycle']) scatter(id, false);
+  if (plan.garage) g('car', ox + W + 5, oz + 6, 0, GY + 1);
 }
 
 
@@ -1624,7 +1712,7 @@ function decodeItem(it, raw) {
   _mt.fill(0);
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
   const cw = Math.ceil(meta.size[0] / 4), ch = Math.ceil(meta.size[1] / 4), cd = Math.ceil(meta.size[2] / 4);
-  const mask = new Uint8Array(cw * ch * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
+  const mask = new Uint8Array(cw * ch * cd), hmap = new Uint8Array(cw * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
   let any = false;
   for (const p of meta.parts) {
     const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = raw.subarray(off, off + n); off += n;
@@ -1635,7 +1723,10 @@ function decodeItem(it, raw) {
     for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
       const v = data[(y * d + z) * w + x]; if (!v) continue;
       const sm = sums[(v - 1) >> 3]; sm[0] += x + p.o[0] + .5; sm[1] += y + p.o[1] + .5; sm[2] += z + p.o[2] + .5; sm[3]++;
-      if (!p.a) { mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true; }
+      if (!p.a) {
+        mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true;
+        const hq = ((z + p.o[2]) >> 2) * cw + ((x + p.o[0]) >> 2); if (y + p.o[1] + 1 > hmap[hq]) hmap[hq] = y + p.o[1] + 1;
+      }
     }
   }
   if (!any) mask.fill(1);
@@ -1643,15 +1734,15 @@ function decodeItem(it, raw) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   const mesh = new Mesh(); mesh.upload(buf, total);
-  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
+  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = Thumb.render(it, null, 72);
 }
 
 // габариты в клетках с учётом поворота (r = 0..3 по 90° вокруг вертикали)
 function instDims(it, r) { const m = it.model; return r & 1 ? [m.cd, m.ch, m.cw] : [m.cw, m.ch, m.cd]; }
 // матрица: воксели модели → мир (клетки)
-function instMatrix(M, it, x, y, z, r) {
-  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y;
+function instMatrix(M, it, x, y, z, r, vo) {
+  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;
   if (r === 0) { M[0] = .25; M[10] = .25; M[12] = x; M[14] = z; }
   else if (r === 1) { M[2] = .25; M[8] = -.25; M[12] = x + m.cd; M[14] = z; }
   else if (r === 2) { M[0] = -.25; M[10] = -.25; M[12] = x + m.cw; M[14] = z + m.cd; }
@@ -1667,9 +1758,16 @@ function maskCells(it, r, fn) {
   }
 }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
-function makeInst(it, x, y, z, r, slots) {
-  const inst = { it, id: it.id, x, y, z, r, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
-  instMatrix(inst.M, it, x, y, z, r); instColors(inst); return inst;
+function makeInst(it, x, y, z, r, slots, vo) {
+  const inst = { it, id: it.id, x, y, z, r, vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r, inst.vo); instColors(inst); return inst;
+}
+// высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
+function topVoxel(inst, X, Z) {
+  const m = inst.it.model, dx = X - inst.x, dz = Z - inst.z, r = inst.r;
+  const i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz, k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx;
+  if (i < 0 || k < 0 || i >= m.cw || k >= m.cd) return -1;
+  return inst.y * 4 + m.hmap[k * m.cw + i] + inst.vo;
 }
 function instColors(inst) {
   inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]); inst.cols[i * 3] = c[0] / 255; inst.cols[i * 3 + 1] = c[1] / 255; inst.cols[i * 3 + 2] = c[2] / 255; inst.mats[i] = s[1]; });
@@ -1887,15 +1985,18 @@ const Build = {
         if (fits(x + dx, z + dz)) { x += dx; z += dz; break search; }
       }
     }
-    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots);
-    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; instMatrix(g.inst.M, it, x, y, z, r); }
+    // ставим на мебель — опускаем до её реальной поверхности (стол 75 см, а клетка 20 см)
+    let vo = 0;
+    if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
+    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo);
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo); }
     g.ok = fits(x, z);
   },
   confirm() {
     const g = this.ghost; if (!g || !g.inst) return toast('🎯 Наведи на место');
     if (!g.ok) { Sfx.play('err'); return toast('🚫 Сюда не помещается'); }
     Sfx.play('ok');
-    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots); Walk.w.addInst(inst);
+    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
     Save.touch();
@@ -1965,8 +2066,15 @@ const Walk = {
         let jx = (p.x - p.x0) / 56, jy = (p.y - p.y0) / 56; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
         this.joy[0] = jx; this.joy[1] = jy; jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jy * 44}px)`;
       } else {
-        const k = .0042 * this.sens * (this.fov / 84);
-        this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
+        let other = null; for (const [id, q] of ptr) if (id !== e.pointerId && !q.joy) other = q;
+        if (other) { // щипок двумя пальцами — зум (угол обзора)
+          const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
+          if (d0 > 8 && d1 > 8) { this.fov = clamp(this.fov * d0 / d1, 36, 114); store.set('fov', Math.round(this.fov)); }
+          p.moved += 99; other.moved += 99;
+        } else {
+          const k = .0042 * this.sens * (this.fov / 84);
+          this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
+        }
       }
     });
     const up = e => {
@@ -2034,7 +2142,7 @@ const Walk = {
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
-    m.innerHTML = row('🔭', 'Угол обзора', this.fov + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
+    m.innerHTML = row('🔭', 'Угол обзора', Math.round(this.fov) + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
       `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? '🔊 Звук вкл' : '🔇 Звук выкл'}</button></div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div><div class="mrow"><small id="fps"></small></div>`;
   },
@@ -2126,7 +2234,12 @@ const Walk = {
     // подпись комнаты
     this.roomT -= dt; if (this.roomT <= 0) { this.roomT = .3; this.roomHint(); }
     if (this.hitTest(p.x, p.y, p.z)) { // застряли (например, в только что поставленном блоке) — выталкиваем вверх
-      for (let i = 1; i < 40; i++) if (!this.hitTest(p.x, Math.floor(p.y) + i, p.z)) { p.y = Math.floor(p.y) + i; break; }
+      let done = false; const by = Math.floor(p.y);
+      for (let n = 1; n <= 6 && !done; n++) for (let dy = 0; dy <= 2 && !done; dy++) for (let dz = -n; dz <= n && !done; dz++) for (let dx = -n; dx <= n && !done; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
+        if (!this.hitTest(p.x + dx, by + dy, p.z + dz)) { p.x += dx; p.y = by + dy; p.z += dz; done = true; }
+      }
+      for (let i = 1; i < 40 && !done; i++) if (!this.hitTest(p.x, by + i, p.z)) { p.y = by + i; done = true; }
     }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
@@ -2138,7 +2251,7 @@ const Walk = {
     // отложенная мебель из сохранения (ждём загрузки библиотеки)
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5])); return false;
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6])); return false;
       });
     }
     // двери открываются при приближении
@@ -2228,8 +2341,8 @@ const Save = {
   now() {
     const w = Walk.w; if (!w || Game.state !== 'walk') return; this.dirty = false;
     const g = Build.ghost, p = Walk.p, insts = [];
-    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]);
-    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]); }
+    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]);
+    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]); }
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const ok = store.set('save', { v: 1, sx: w.sx, sy: w.sy, sz: w.sz, pal: w.pal.slice(1), meta: { ox: w.meta.ox, oz: w.meta.oz, spawn: w.meta.spawn, furn: 1, rooms: w.meta.rooms, nf: w.meta.nf }, player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch }, insts, blk: rleEnc(w.blk) });
     if (!ok) toast('⚠️ Не удалось сохранить (мало места)');
@@ -2646,48 +2759,57 @@ requestAnimationFrame(frame);
 <script>L(67,"HE3FdcNAEFUpeZOrmKVSwhtmZmbGSxhKCJmxhdkufLNL8JeW92NDUZQtmhUzIxQTv8sjecA1uc9VrnG2g/84yxl8a6TSkFiGZmpieWh8ZBb/kZm5yQkgra+nh2bhDsjSxCZiun3VstSgVyUxOzQ+twjJ6PQcbpXWxPQUxSaU03PLS5B2E7+mffWkGYrOoWhoaNgmNVCtXjWh5b68kudc4p+EtoUtHJNUEzQa5sVimrNFczhNwCbQ9lJQHKFklVeak1MbW8vAwMvLACKAFC8SgIiAZeEkKyuYAFKsUADnQGThgLDKUZVEhDwa4OMDEUAAISEiKAAA")</script>
 <script>L(68,"7E61QQNQEP1YyxBHG/dkFDzu7i4NNgFuA+AOO9wv2YIReNEKd8k797sVQhQpYg+7yUa8yzd8Lhu8z2ekIKc9haTDnvIhcIejAT/Cu82VG4RJfwETExaF1qTQGqYUZI84fdEEGjyhKKyCsvZQkGwatIaiqSR6J4hX+ETWsP2az/mS99E15jGANKTQKLRTimaLrMklOd8tu02gThlXYvZEa1eRotAaBQhZV+8TPSI72SLpUKg8VRaPYhh4sX0R+nf6d0Y+CZ3F7RM/6M7oGyE6BmjpZ//6INxv1B4UMGoPNzdN7QEA")</script>
 <script>L(69,"XE7FQcVAEE0twzXuSSn4KhbD3TvghpeAHpEWNnWgJfDC8a/vzLNPy7J2qWG1opLMmbk3r5j3ZJNgayhxtjaPj6rbxQV8f28vj/FdXdgBfiJK7SC0g3TKJtaI+XYFCF21uG3aZNUSlT6wVbu2CvAEmQvz1h+Z9/60H0TGdIzpk+3bwZQ9Mbi/mWd4o5Vqkamc7ML20QITPEQbWrzgQsRkZ2DBuGMr//K71OL0bUxU5Ug6Kpv1qtqf+muXDpEAAEEACFqMRp7r330CgQAz7uWNd7ckSV93kuYYxj+MfzoN4x/GP3XD+Ifxz0qaYxj/MP5pNxFRM/55")</script>
-<script>L(70,"LE/VeZwxELx0km/zuklsHV8pZh0zMzPDs7kEM1MLUicuwSP7ftRoaOX/ZbHUKCkTAfKQOlfvuqve1Qv+I/WmZ+rpt7pWd1h21aN60StD6zYx+WQejngkFM4DBRKpaAT483xuyFykirxt4WIXC9cuk0z6wqksBL5AJA5BScZj5NmAMp7K5yDdJnWM4g91qTumC5o/LumQNkkseHOXITgy1epD93TH0D437iCxc02fqxe4+0h5M3QwGBS+DeJNO3iMkJbZ76YapfDdFLzBmwL7fiAb5rRhLcmTLMTjDV6LGPdaIhwsWDh+RDUyh8+lI0kCLkdyQBVChzHZTDLSwAcCsH7NpLY2tlYUDTAQA3h5QZgsPi8aQDF3FGANEkS40V6GAV+kjAJWIEARGJVhRQBQ2kHiUlcGn9tGZQA=")</script>
-<script>L(71,"VE7FQQNREP21DNe4J6XgcXf39d0bUgDWAO5Sw3ykD0rg4TDu816EEGOqJatZShAf8INUpMPnUiEXpZMdFCvFfKGDLFutl4rIX3e395G2iyOsLMVcwYArtuKiZC1dqLfQz1Xq8C7qJytlSvgwWal32hhdIt7kYz7iC6l/3F/I5bLxZIxc/rDLv+JCf19q/MDXfMNHhH4wGUyGfOSKoo0XjWTr49CY6rA+FxjVzD8UlKh1K5XpylT80Fv7YoABAAzEMLAB+/93VyqAOsBBA4HkCUtk082QhXz379+/f//+R1jCyhDw9V//4QpLRNPBBw==")</script>
-<script>L(72,"VE61QURBEN1kG3mk3/EtBT93d/cLiUjwEnC3FmZziqAE5uOM+7xXIUQL2UAmAgXa19t6oIe6T6cwEAqUoZBOxOJlziKZXDLB+dvxzpTTUqLJK6uuZywZrrduIJANxXNFHghFEmkYqAXSKSiHJ9O5colHV0HH9ECnekzP9AQDM9FodC4UheHOG+66wf09/nxFL/TA9olu6cqfCi4HZheCMBZ5iP/kA8WPcy3k2DoGM1fD/7FAZSvpdGe9I3ySks1X5NNX+JPIH/oXy/fhALjUIzjodiHcMJjcQwiwAQGcCeewQQFRbAQH3UxMMHDuoSXg5UVjEwaj7qGzE4CAKDYZAAA=")</script>
-<script>L(73,"4mVkYABQORVXEURBMBVec133nVDwcRfc/YjLEY0Ad0uhfiaEQOHwtUtapiXRY1s0wT5O1aJawjMe1CqeiDY68IBTPOIFp5ITUx+hL/Jdb4TIjtPAJ3493D4mHPanWKW7lStXc63enOiJ6aVD1J0o5Z+TcT0KRSvRGaUjw7R2CzZxxvrXalkt0NHpOHZbb0muXM+Ve3PUD9QiB3nGOU753+Lq3VXXW45Rl1zpy7SLK059ylFv32WzbZQahuSalDlHpg99dJuWlG8px03W+jeqaMloFM32vrVCBxoMwDAQhgcdUEAfd+++zPnAugzyoz/pHZHX45tzooLN0bJ3VLD5P+Q7z/dn94d7Mab7zyIqogY5vWKtvB84QmHOeshHVPyyHKb69vHf9aLbIS/3ZHM5vAE=")</script>
-<script>L(74,"VE41WgVBDF4q/A58oU2xih0Ff+7u7t7S4C4d7naFzE04Almc8Ul+G+iTpBwELQEHzACt0xk90SudjdEzH6JNZ6LMzzs+z0QDEGyWOAP9Hpc7DgiOQMjr4f/b9soRIMQ8WZaZU2RUFDQWECxBmzsUZYDTH+IbIWXx+2BGZqg/FI8xdg5oly7oWlQBYdzpdKo2GVAxUFlA7q3RC1u/ipqomH37lK5rNsDJr/bJbz7RMwGqRbVo8idgASFsiX645CDEp4w8FxDs/zPCTDDh9xcWCtLo6KhkDvPxPiATFwusDg8QZSAV8DKQrmWkWMIDBFAWKyuExQtmIcQQ6tAAPMpEUSIPn41wSSRlKBoA")</script>
-<script>L(75,"VE/FWUNBEA6d8E2uc3gSLwXfuLu7+w13qAB3qWG2E0pgXtCsy/xmXjCZKhAXMR+4gLZkh27ona55Pi3KNr3LphzSnWwCgkdkuSYaCgSzgOCLJcIhvn+cTvcBIRMqM8OyA3U76soqgoh7gok0F/ijCd4RCiIaAZfCpdFENsO1y0DndE13sg0IZr/fr3kUQNWK6iou/3i5NP48To/HqwHav79OZIveZjYveX+kO6PI5/BpXisT2L6rTumFLmWX696Mf01oQle+SFYRkiI9c1GBBK8KcudX73wGcMVz0WhttfbZbh1oMBADQRgu3AEBWkDz/o/ZlTVARlC4Xf/AnEjwGbjPn3kVS3+vyXtl12PszvtmjFYcvHibBS9edsaLFy9e3Hjx8v/BzuzMznhx42Xns5ud2Rk37vvOiqh13sE9I6uua85V8ZEVH2qd657e1XN/I1mRLB9d0Lsn7u393m365CzlT4Y83mm4hfzeXdnp/cf2+QE=")</script>
-<script>L(76,"hI/FQcRQEIZXG5m9zsa9FDy6FsHdqQK/YRfkiLbw0gklMBHcnr/5/rHlaqWyArEd+WAB22dX7IZdtdkdPe7ZE7sCBNeeJRb2Ot1Z+vlR0u/R//n49IK+M71l8hxWUZRQHUWwY7ebTBMPwoRuhAU7HIAlkDJMZmdIOgxsjz2mm+wp3Um3SNFyTMd1FUAdxVEsMBVwnSdvBYFmOwKgUcKyxAJ5hmIDiioxyj1pT+cZViChU0CaZPU+lQdWPBeGa1hoJJRRKjUiSigWkhXIOnYSBwokkEzIEvjTvYQM6tp7AONDAPH3AG3pUwSZ09bWRtcqzWaT9qeR24rRaDQ+HjT+Ay/j5eUFEkAIYg28BFn+QAA2ZI6oqDgA")</script>
-<script>L(77,"hJDFQcVAEIZDK8N1DitPUwoed8HdThxz4oo0gLvVMKkESmBw5yWr/36jV32GsQi5lXlgAu3SEZ3WG3QACI41xVIaBeEU37ysiCO+P2xv7t9fVKxMRgtsM9jELjaHEazcCYsJJvy04B1h1koTMAWDaTE1yeTgV//9fsNz3A6gQDmM/LhNd3RSr78it3RBV0+Y07VFywZsv2PXdEA3dfXsw7eFtgCVRDHMWZTWxHOsRSh4Fcg/q+5znq2XPMHMp9N0GV8QxbJ6RSQqlC/IIjwV709wXyYBIQdTI0TP5fglB2gu/+5A93IgezjomYH6cDC8bDyOl5cXiFEAWAwCWFlZkQgQIF6CDV2CBSrBAiQwABcyR0xMVFRUXBwA")</script>
-<script>L(78,"VE7FWQVBDN5S+H6uwX1KwZ+7u6+d0DMOBeDuLSQdUAIlkOX2xif57ceyrA7yoVwMBnzBN/zAX3wn2/w6Ir4+P/lGbNkBIRKqwiCbSiSrIMRyhXQKBr9n+1cgVFJtVViZp6lFml8jhPKRZKGs/Xi2oDehEcpmYCYVmS1UKwpdCezu+FFcEEbj8dhSaBE0NUdTa6S9Q/4Sm7/FEyfoT4emQzOToAVtrxGKofK/SAcFPSdJp1ajQwlg8rVstrfW+2tXDjQABmIYDBcKJH3/x122oDXFAMN9+I9cI4C4oweDl+f3hewO54aydWKmlhTXy09v+EEYZOuiqtsu")</script>
-<script>L(79,"DM2BxoNwFAXwnuV+ABeF+lavknBLrbZ/NSvGBsMAmGEw6BEWREzbK9yw59geYQdc554f521Z1oEqKVMKSC/zUXtiSqRFNMUyb5HSsl4VyN/uev+MZ3yaYg8feuyzGzFJleT1FmInxqDGWVNgw5m6bQBD0k4f2s8nfeoE8ZdlqS8LYsdlJ2L0N0wP+oIadNJRB4JK/Nj2YuJ/IOxs5LcisHHVSvlA0kAHCIGiKcguUbLKK83JqY2tZWDg5WXAAwjLIkissjxAgEyiyrICATJJUBYB2HAASmQB")</script>
-<script>L(80,"0mBkYKhWykvMTVWyUrow98LWC/su7AXiTRc2XOxXuLDpYjeQufVi44VdFzYAWh+LpAiCIIqiy74DkWxz3OcoeLvLuPYh0C1X5Aj8oprEtmSlxIv/o6qSmGxzDl8S+sEc5KZ5FILfXh9egLNwi1suWz1udbl1zWRmdpBPYViZSUKsRkzjJpxJPp/BeilPQj33vK45MonVBdf8pZ21ldo1naHnVSouL8zpxx07ytGbjHPN5Pz8AI2zRZKUrE0dbotpxMNPy47UUlYSZjHhXnca5nC06n04F/MNjZv1QVlelwc6TvUQAguc6qZDpnRh1N8rhP8fZZyqkKHCQOlpCKOERBfBUFO3it8B")</script>
-<script>L(81,"8mViYABQQk7pEQRRGN1L5bUG7f5mKXHbiM232PYKYmMNVTvJEvLH1kz7nMsekhqJQyqEzbEzPsgu+RS7Zkdsj1BiGa0AceD5rXhzkiwM8H67NTmK15agG2E1sk5VKtZRYqSWnzWDdxhxDI5bRCpliHHW2gKzhrAtFLhhBziPYFSJhmSIBqFlKtRR4FXgPT7ErvkYO74XXFcxZAiC8mQs8hl0OPzKbf0d32Fn6P7skSqGobvuG7rEjhE985pfNRxde47HDLnR/NBqD8lwRVu0jK/245jK45ikkrbFcR99dERafnEkjUrPTg+5X50ZB2mEQrnTHGRQBIhtrV1YS1Hte06B2m9TCL+kKEpfJdH/10dR+yqJILzPIv+cRSy+n6furvk50AAYhoEwfDQBFDDAAH3MvfsgSsgRO2WfYftFZA+CxZOkLjD4ZrwLy7HFqrp/4V4UY13eHpX1gdIgPeWJ2uwNSc7ccXXeW0M3aqnzoeO0+xZqi340+i9pf/oC")</script>
-<script>L(82,"4mJkYABQORV3GcMxdBV+4fpZXUbBU/cWd+fIiQGQCXCXGdJNGIGHw1/zJLJKFZchuSRH8iJXciHX7bY8I74fQvAOd+ROHtt9kHfyQB3yeQ7+Io2TOaCwrLMU+PXo4ARwNl1BtVGnow46zniHuPKTega6H6YF9EUucnIHMBb13CycoyQnn22gDkdRpPoD6ihGRxnvjP6biqCrrLIG3fqRH+Ws3YPp+UOOTDb5U0bzhmc+eqxSjXfQwQYb/JuP3Gq+KNbH19/aGQMNgGEYCg5aIID0/z91exIN6soMjB68Q3LXlt47yI4xRkxrTap9LFa2yrypr+wId88RJc6sx9WR5QguQye2OsEschk7sQCUU952oAzyFSs9wRM8wd8FzQwEuQE=")</script>
-<script>L(83,"VE61WQRhEN1S+Ib03O9Kwc/ddd3CTUlwJ8cdWpipgBYogQfZ7f7+9FtRFJ16xW6VCsTn4vADv/In30rADyvi8hd/iicBhahcnIDTadYbE9yq3X6rifvPye41ruOmBof1RC6UCaU2Q1TslRv9EfBytdkBPi922lSIgdjpT8ZgrhOf8S0/iAd0tVarJcoxCsXTofhmCNg+Yh3+El/cPzxRTBSTwLOA4T4ojv5NdOpjjYXw47WyVIAKvWmnY26av2Ng4AECBjDAZPGwsgJpDBYBOfxm8gIBkMJgkSE3KkcI8PBgY+GVIx/wkgnwmQkA")</script>
-<script>L(84,"YmdkYKhWyksEcDnVZhWDUZRR+C7t8xcfBYe4B3d3r3Ho6HCXGe5dgUk4SEXy+9HUJYv4UHZlQRZlnq9a+Zo/+FW2ZZ2vZI9KZPcNg5OEfjCMm5vmUYj759EFbkPhJAw6GmqpUSs11K4S9WV2kA+CYLthAsZYXxKTVQM1yYeHwO0gPucbvpc1fgLe5nlew65Rqa6W6l0loAfInecXrAvfuG3217R+Kul/8Cl/8N2PwQK//Fq4hqd4HpUMUFCh6Bv8SZqiHGuthB+vzr+eZGUjSTLTNdPy1a4ZaEgQA0E0EGBegPz/rx6IM7aL6c32EOoZLkmR0+kngjVfMZs5GwtnDLAR5DD2CoB8YBONhdvGoBYJQ9YXJLSEJfyTcFf8D9Yn6wjAL+THW6C2RJ0rQcxtFCVUXH1zrdz+zIqLDF1fmIizWpDuR575gnA8DqacK5X0uB4lHHwEoIUrJn9u6H7kW1soHL/fghMfd4QBJz7VqGhxkjFGPtALa54PKtF1BLMxbuN88H5hJf3YtyRJb9t0MT/qhuth0E+84Xp5iwUWzsJZuAO6dJWUYuGM4GrGWDhj4YyxcMbCGWPhjH+edDh/")</script>
-<script>L(85,"cmRkYACwPNXWEUNBsJd1uj7mUsyCY2YUZQ5NuUJDYmaoYX8nLuFGTMNPa+pp3SpVSK7kQ3nyJX+76lQelEtMhjaB0mnWGxOgarffagL/+3e3gOPmCrn9MqdzXD5k0npGoz+CblSbHehzrdOmSgrGTn8yhnOf5CYu3jFr1UK1Slzk9CFDOJdv+cD4RyDWwoM4nY9VX/7kRZ7kVXmBntEyWjYVhTE80EZh/5r6eGa5zFmwZvidD781qvSmnY7FkSXFOGNLmXFGljUFfzseNHsEvGiOgZb4HMCWS+QRwvOQ4ahWEU0n8pZ1aG0rpYIchmEQxsGyuPjY/391zXBEqlTRhtDEChgbErdd4+cQXNPiaGBWwFQFCcaP1sUpJur/7friDh+40Kjyp8MIZ9Q4GQE1DlNcUxSWqW+61uKiaF4U5TAxKTplNcwHVU+oZvNxk4xjiqLDUuPpaIDH6qrZulRN5ZgUOSmuWxUNsEt3ZjtBb0NLiurq45VNMd5OYIrPK+uvh6TtQeLc8gE=")</script>
-<script>L(86,"0mRiYADwQBdpEQNBFICvwldsC4lhR8E7NhbD3VmhG9ydJe52he6TwBF4YxlJSv7WCYpE6FEbyWt5q+bUco38KgXz8gnRl1qWT8TkiEEY13PifmReGOdzyP+ON29/X9dRGciNY5IOTWP8zC4mETlZ2DYaEUEAgFeB2hohg3hwALSD5J78VrPyRy2oOYhaQ+iOrhPrrHUx2lfyVS3KJ5A7+YE9zReRb3q+B9RYQadqHuAJ4F2+FoFm4+sTN1cBmu9qAWd5LJ1svYjcFkMYojhLYxc2m4j+0p4mKMazsVRmctMDGcgEtUVDQTDFZWSxhXIZAbBWJhNUvCcniJ0CMWVFhD5lEYrR3ADCcYRJcXi9xfhjin/VYjfRFK+JuUSaaEK0icX4TYytBZBCBxgAwDAMAAMFCKz9/1cnagSjbAcixjQAQiAWTTSPQiZppWqLYFN5Ax7PD5It/7+Yr5h3mJasqiV7siAAAA==")</script>
-<script>L(87,"kmdnYADwPBXnDUYxbJV+7tWFn0qjlF1mZmaGewbIKcycFewVMkkUfKwng3RNe7K7SlOkUS1rVkv2ZA9a06pW7VuzA/auCXu0b2JalhPErawu7x8Bre7ub20CN/4TQMebVygy4/rsOOzOMcne8gbipuhcdnYQgGubpkYRubN/cozQGdKQ1tCrbs/2iIhBZxxzmXiUnTkGHdaCvdgDeoNcW/PFE2InAIv6B3LULnNN+zhHGRO/K30NDpDQ1N7pzs4td4JcnmCnF8T9kGtq2TpeXSdQHYk4b3tZPjcpowMMCoIYBsMXGrykbdfe/2IPQ8VgZQ7w6S/tUVj8VBAVtuIoLtqFMQoXt1JU26qksOzCHvVYy+NY/rUKt4KosBWlkHZhjOqLWymqbVVSWHZhj0JZ0/OYHo/VuBmUhc2okbQjYxjy4loqa5uVRpYd2cP4sx4QxwNIK3IzKAubUSNpR8oD3otrqaxtVhpZdmQPA1YKy79QtSXlZOZlAzUWpBZl5gMGyT8ppSWVwKjQA9ocW8sKBqOAl2zAAAS8vAA=")</script>
-<script>L(88,"LE41VgRBEMUOsu+TVtDTeB8FH8XGcHd3y3CLyHDnDFU32RusRyVf66qrqmYR25EPA37gT/6WVVnO8HOGX/hflmSLv/kNBNceg4Hnu8kICH6UDA7AIHv9+ArC6MCMD9NhadKtZOkugh27/QWmQRAmJcWkHQ7BqAI3TMZGC+QO8Dl/yrKsyJ4cglDfELTZjTbIaiSriwr4aaXBP38XcbetRRVxVYFvZYWfC+BPEWx2Gm3tgzSpri5Cao+UUmaRFIuVNfCKuyLdQpYqloSJx8Nwvms+3x4daDAMg0EcH/oF6IC+/6sux789IXqzwmY92I8sd6GPIeu6/yoWUKz5/9zi3Bvfu/HsAYpAkqBbPs22DQr5/Y17Y1loXnqs4/RKM6BZUKwLa24uAFFeS6meY0Ok+Vxxg2YASx3HiESfxSkQQWgmHQ5rArT8FreIwCpigZzJ3fz6nLwG/2GjtdoBEXx/QwTc7d77gGLN1tI3t7gLlAqC4fVD2ABinQvm5iGtzddG+VQMzWFNoY8RRLOYm14=")</script>
-<script>L(89,"nY41QgRBEADRcIggxJr03G+fgjfu7u4uEe4W4y5v6H0JPIGeVVyu7taqxlLi4+J6oQHry0EBWqcTdUgdoRt6pBNwQCm2sS4rL21s4a/y+saaav5+2Vl+eL5ZZNNa3cPz8nwehzfg8BY4ABtKq3isAp1YVwcO+agFxcMj6xrbWnloHtAundCDtnwORiI+P4LDJydz2qJLOqUnmSIVpeHyCDg8RjqiJ7qnB3VWxiCiJ1Buxz0tPqoTdClzRajMF0A986GasEXbuxca+e5h7WFb9v7goDS019X1F/Qnf0WqiRBCf7GdkBguTUfoyFfTCRPNCVNZsOMmPjvxX5eRkRGz00n+ilc=")</script>
-<script>L(90,"VI/VQQQxEIaPTo7h9dxvS8E3hq3h7u5SAA6vuEMPk04ogR+H1STfN1ZbE4uNUuD6mhziHT7nOz6P2+m4XeBLvrEzOHnme0qQdPugKC3DHuy0H3Z2YP+6t7OFbW/HCBI0lBLZUqLclCA3kO3wHDJe+OEPul4XORmYXtjXC7XhpxpoXdGtGFGkRCaRbUoAnX4Wt6sEqCvFUsH9hQdAU3zD13zPL/yI7iCZksr9k9D6DV/w0yfOm4rJA2cLiUwTGozcno82RinEN5PAjVP1bwZygn7PG28af+tsDDQgDIEw+MEGKiDg6v0f81ZruLj+8g9m0fjSghneYs4fAxGlgUNJfl/e/w6QEobXJa/JwYe+/57PZTlO5aCU8lSOIyhTJY76oMFtpjS4FTZp1s1oVCVXrXJcW6LB7TkVDZvwBQ==")</script>
-<script>L(91,"XE9DYgVBEJ2zVLbf4zlK3IxGsW3ssop32cbGGapPEl0gFaPdhYcXy7JGIWWJgghwEw/x2syYWTMNBRCsj4JSiayHfirJOjvo/7i3dkbf3o4RamkIClWn4DUVgKWineoi0HH2Xj/I4i6IKlQZZ329VNrwH7/O0SFzGBQqhWpTgdLreG+mzBLe4/VbWoR+5Xd6H4/xzMx8pXXN56zykSYBOet5pxmFjM5KgSZF5R+NEKX9cTzeNE6uX2uhAw0AoSCIomFngRfw+v9P7WaQpbRJY3XghhqDBzDDThfDzO/9ygy7193VJJu27HsfIdlWL7lPdXsu4jCx2UtJj2r1nOgxn/rpV/wJ+PJ/bo1+zmLdDg==")</script>
-<script>L(92,"VE7FWcRQEN7thG/2uu5JKfg8QWO4u/sZv3LD3VqY6YQSmOAkz39NJhOJCQjQt+ACHdMLXdEFXfMcPcv5uoEe6IxX6ZVeIA0aB4VlrA775Wb9sKdb7m/Hm69yHeget+A2OeliPu20pAED3RX2C65ttyf4CHq94OaF6IWDA8JsAtqnO57jed7kHWGkyuhgGSFdKKcLLWnB9/6Ep2zdFk0F0vkv8ISeeYFneSMG61j9lMaopEfY/xEyAaGs+bT88mr+FQQ3GPK8qZap93bHQIOBIAaih9sBl4Dt//9qJcOU1XRPG0Af7PSZzuVoBEcz424R3YNn+aUfB7FOjXWwKl7XxTeIQYYhQ1UN6gIzCwcL8jfTaWTIhErB1maQZdwcxIdBd89BdyYnIahk1GHaX4hMZgDyQgQ2ZNSJVF8IICsAEwhFKBl1mDS4AIAvmEDeBSb9awuKT8iw8wUPva/UQ8fOf7CFOWcVKp4=")</script>
-<script>L(93,"bU81QkNBEP1ol3SU2NDGPTkK/hX7hrs7lFQ4nAB3u8LsTThCZjcub2XkjbY3SNIy2LKlQwbwlm3hL/7hJ9530feD7/gEPlDlGWI1XXWmyNItZ3yM7P/rkzMyp8eWKLcv6Yv7EgM+kG11lMIyYJiOCJ+XzQnIhCjQdGamKbIP8CxXmrqEKaJHScViURV8IV94wFdBRzgdNRJySq5HRzkdJzJWRtMSbAPveRDbY8c8xAjrspbiIaEBmtGVp8Qky+DQHxJuH2jlW0DGnjXN1YHVlnK01xc5SHl4BHKivZ7wtAlI4m+vI4groJUjJ9rrCeIq4eXIifYK4S1EZAE=")</script>
-<script>L(94,"cmcEUD0WVwGDQRBOLcN1X17cSsGjuLu7w4kzVgHuUsOmE0pgcIj+s/OtGcYM+tO+Egl0Xx/1Rc/rlXoJgjwdZbAo84FhqrJvoLuL+vVod49ypGuaKU2x2J6ELYK0P+8kl6DqHfjgJ9LeHiQWyd6B0RGiTdBDfdBrPdNn+g1uFVa5B7HEbhGaJ2y7qWeg5aep5ZW/1hGnuqqX6mXmXrDGB5THmRVkkJAQBxhMhz/azGCAX0t4M1r8mxFJ/1hv75x8Mo74P0wo4TcyA66NkcGuflBPdo1QTYENiPmmLxFf1/RbhExZMtkyo7m5ljnjrV0y0GAYCIJoYQAXh8z//2r3mfZWlKDVBjrYt7bzNCIV27cH7Sft16U7bZ3ntPJl3fZnf71f8OBt//Wr/P1HX93MnDMzZMJDU4xRUe1SQQKCY9RvYDW5LmEQkaA9OtEkjJEGgEA5rKQZg7nltsECgbUdm5ARob000eqImeYbb+kO")</script>
-<script>L(95,"VE61QcVQFM0sl/a7RUbB4+6eNHhLjY+Au8yAz8EInJ8uz9+9x34ZhqnJE12VBHo//Nh+v3x/e3+iDsligpKiyn6En+r6lon/39n+Hr6xWYGwxHaGw850pUOiJxvACaQ5foPPRccmYQCk4ycxoEtt9QWVkweTAXUgsdJB8/Rj8/0Vzav3C9wP77dz0FgcyaMRdUYAwSUQo0arJh/noIOJqtIKQoKXOs7/amNrGXhBgIF8io2NDUjBAAsLCxqFE7DCGCQqIWwRKysriAQBNApMoythA1NsJClhJ80UMEalYHIA")</script>
-<script>L(96,"dE/FQQNREA2dwHBd33gp+MTd3ZMjdsdLwF1qmO2EEniLW77LPJub8Xi6VOB8nMIkR/IkF3LijORObkihKNfwHItHixXc4vliJo3789H2GNdqugPQoulVTEMJLivEhWgKhWFK5IqvgCbnshQ2UJor1qqoXSTZlSfQP8kpJE5mTVTNx4Jerx0lxVDMZeVPieWW2IlAIuqdVmK7JV4OsY+/SvbkUh6dibPhfib8McuLT9P9hdUSV14NdamI1VDQ8Rr7GYfChXou11/uv7Q3BhoAw0AMHRyggAKS///MnVN2K7EAgz51+ogkIoA8VyFsDORbbFb3nRRW/LB39gos8stuJHuSdqe/181v+WYC8zEkynpScPZ2SGU+Nw==")</script>
-<script>L(97,"XE61WQRREMbr4BvSdd8tBR/c3V0TnJAEiSDDXWqY1wINXAv3n8vu81+bamtqVmmCx/spIbmTB7UvP1h35Fcdymez2sbxT77lQ75Io16eA6+vv3dyBrf+8cmRYdz/L65SH6d4mB1egU+b7Wh2pNlOh0Y80TsEbkIDY5NZzSKPjVJigTs2OTcLchvJTS4DaEvIfuBGpMGhQwN0Lq/yjSavBHDA7uc+gFYevFXnakt+C7DDTuA4ORjRUzyTDVilSayWhh+vfVX9KJmYHxtb70i3OwYaAMMwFHzIACmQ/e3+fbbXGZMtJoVNriqnWr0FT4gELp2rx28Hk/nrvz3VUz3VUz3VIztpj5k+gynX5l1t5LkPbjEAMwdgxk0MPop2KqEq9NDGERD1cIS4PSTdA/a8o2VvrA==")</script>
-<script>L(98,"VE7FQexgEN7Xx8OG6xxiq6Xgs+7ublf8hEMFuFsL83dCCUyCJ79/Ov3P5WpBljIRCABv850a8pnq89k0P8uiBnJ/4Xt+4GtACFFZaOFIKFcEhEgml0zI/e1o7Q4QSommmMzrGhoWehYRKBuK54pCiKZzjqBG6RQENKGmc+WScOeBd/lF4l7VSA0AYTbk95FFgAbqiyjwtoB3amxDJhmW7vuBRMmPUuzOBsM++wf0ouaAJ9+9z2zYIINMTWDRLiLkqejktyAnq4byy2v4b3sIZCvpdGex45r4/N67JwMNiGIYCAa3gWcB7/9/9ZIoF5aq0kNHMcRotWoWK0kbmE67JTESALFf1tAWRbfOtMUgzQNgq3UGvt6i4QVwuNUzFzh+V/pGz5P2/5a8stV4GDlLA/mcpNgypNrF7ScoedNeW6cXaZv7ztov")</script>
-<script>L(99,"ZE+1QQVBEP00ggwpcoaWgq9iZ7h7AWREWESKu7UwWwmUwFsc/t36zLO6mkpliXKRGeom3uMTPuUnt17Pd3zi1t0m3/AjNZES06hro4pJ3ExWjI3i/nqw8/Bys42XqdFFEPRG7U1R0BT2N5HI1Qh6u2lOpCkasI1Td4DOtJieQmsv8SHUHiB0g3pjLCIVRdQUeTiKB9Df4OcPF27Lt9jEWIOW4LPliM/40m3Wh77YYWWgO6uLkS+aThEk4qMIc6WYfPewRAXWAM8BXvXfANSdz6TpSv/KW+FzoAFBDANhOBBALPQG3On7v+VlOi7XTbE/1upXbWrmys48mJu3KGMMStySTMl761GG5LMC+JUwCgSZxBUF6rqAlEqiKNUxtYdK6WmilN5fvDok2sHxYkvq9Z57l8x5SNwFuQ5swiRI2ERRVN3zy/rvFw==")</script>
-<script>L(100,"fZDFVcVQFEUfNnwrLbAuU9yhFDyKxXD3IhghYya4Sw03PVAAJXC+xZPzdWefp79CiD1yVcekceJzfg6O+YPv+JN/2vkjOA7O+LEC/EydpKvraBmm7q2CTMdbWgT/Xd1cAtcWdzHHZN9gJ979052kuvoCiuO0pdo2CvhZpvFeNG1vfQ3VSeJrLPXFd7Ad+pjWO6xR50hn33TnZGov1YJl9ptqrYDpfXW1Osseefju7cQLT43kFmjc3bDtg+kDUUkbImpJUVs9IUlZI0CYGimKREChqkmQlKFMOahQQiUjQwlIKaVYylDCFUssn95LKEEpF0pQ6uyhBJXeWdld/wM=")</script>
-<script>L(101,"VE41WsRAFF4ugvy0r4h/mzkKHsViuGuLS4P3NLjLGd7chCMwCbrJ+K8tTbXaHDIvjSDAZ/zOL/zMl61ypZVv+U6d3+Wyen0FIfDGIRBGQT4KQpTmQ4MQ+Dg7vwVhbHA2gug0LNI1srsJXhYMKKLAlJckoHIbhtAUM8nHxxS1818eCO11z/EsD2SQ3k0KPOQ3fuQbfixBX/M0V1OgRlqFHvGjXJGrcl1ulbgZu5VYt77V+z/lSzSqR0ZogzQFdhMKb7RqMIdcrRpVnggb60NkE0my0P1ZDB1oAAwDMRiOdQMMkAJtn3TvPueASrljug/wQ8gD4MTEwgZiN9vzrp9g5XZAaw0oRnTX+7rHyd1a6+ZdkmLX+7QregDlLg3KGKOI7g7ZZ/x8F9Hd/M9GdKd7mN7N94gX")</script>
-<script>L(102,"CmJiYKhWygMwQhZ5DcZAFOco/Q3bVD6rHQVP3Vvc3Z0t7rDE3a4wuQlH4AV3iCfvPxaZj1OYeJf3Vb+adKl+F1+qQT3VGF/yLV+QoKhsAhSLR4sNuMXzxUwa9/vVuR1cG9MdcFFpWML0C6dakCxEUwDD1CpzOQDYshT2gcwVmxqBVhIv8K3q4ztE6QdRHpC2NCUJUxjVQsuqT00igX0tWtK0jeCbuMPnaohPYH/AV8h7QEMJO56ImyR8z9C6GgBwAuCSzzVgRNATJALPwBIsZ9UA3/A5X2ogZsuEFXgCUEVJNjwm20lFrD6BjtfYa6U2bpLCheZcrls8QX5h2Hh/pnS+T0wn6e+L5orRLAKlZAE6pQhaWxohqIMQTtt7HHjAYld3/+DT+tVn/n8+nXfFwKHvo8/G1nQh+YMj2HkcDefx5PNYkOIN6SIcGR6zu7u6u+zb9lANGWgwGMNAONjAJIBCW2Cz93/D/T12VSV2KHaqySc+IbFBHt0J/ihnnRX6CWdJ/0PnPpOBz/zqIKUVaY+FlRELwYEyJMVpUJod3UNJvAHupt2AkZyIQHW/feOewXAeAWNKV58C9qDhCH0KthQOcqCChoMcoJDcBOi91vq68h6fPW1/Hw==")</script>
-<script>L(103,"fJDFQQRBEEWXVIprI2NroeA9tjaCu8MNv2An/Iq7QwLVKRAJH3fG//xXel+WSPRRJEOPssRzaowP+ITP1SRf4n1GghzZDsv1nLgVygvjYgH6YWYHqq3Qi7jajNA0YdYLkpGTB5YlP4if8S4ZlChbDTKI29uA1hIv85Ua5ms1pkZAlLtp0zQcEimh1QvYW3yixvkQyC6f844afYJ80/M9nUT1K7SqRgEcAjjjkydAs3H6H1kWeI+vMMOr7WRwvtros1m2PnfTRzGe1QIn/rpvoxgQkrJRRxAMiBfGFJYwXhlN6EjzjPTR03KcIHZKKJOXEXzKE7zuAgpQL6HYU3ilJSzcRv3A7xmNfzOG/2esH3jscw40AAphKAyHfoBBBbT3f81rDu5i9jGOM2njNzUZoBUwc4M8wbZBubKAipcJhW1h07xq/uoudAfcqxAzFO65uTlnrfUB")</script>
-<script>L(104,"VE/FWe1gEL2vk/cN27nuKQWPYjHc3V12OHvcHVqYvxIogROc+Jk5FvdfLNZPvu7ZpJGsyaU8qjG5kXu1jPeTGvkvj3KiRiOA4QLW83JLTKbeAYVlm0EbkO0FzU3Ar7sLBy83y5i0N/XBsiqd5nSeCzVMum82Bm3gOG7wrunW3RbSUqC6QUc7uFUkG1GkPKtxNQpGhV2yM1aeOMXpGsZ6EyWeP+vcRISiY6Ss0g9hTy7VjFrF+k5OIoJRNkwzR1wEASVCve09qp8CPFPQpTC1/hYlze903UH+IGW4wLlPUjHy+aD0U/T/7WGTT8A9Te1AffgMQcsn8lzGnUvkQW4PbRvidG5wsGbwrVoy0AAYhoHowwIokPb/P3VORWxlQQt7SK5zntECmBkTE2XMMt8YNT8yDAGii+VrZRjgmhIQU+eYlUEl1w6Btk61wrLiKHWCPggy5R1nPGTwYDHYqX8o2DNs3wV77yGp32RrzzW5Irw7Nw==")</script>
-<script>L(105,"kmEEcDkN6REEUbiPku/Ndjzto8TFqBXbtpbRMsvYOMOrm+QIeTG6yz8taxQSFisIAY/wwWyYJbzCc7OKd3X4iLd0vcdTyINgfcSRSqQ9dFNx2tlB95ej41u69naMkEODl69U8n5THlgi2okXgo7Sd/4gi7ogLBMzSvt6idoAuI9XZp6wHC97zGaQr5Tzlab8O/JspvCS1sXP9JyqCjv4zdnFBzzFmw+0wunXkC/ny+/gNkFPZuYNkr5t18SnkKplrOe9wCiktJY/JCD/tIcw6Y+i8aZx69/3WvkYaEAMBTEwmAEEUED7/5951HllcX0XGGKHjfoAAhNt2imougCFhemZKXADbOt92sz89KySZGpz2PDukuxEfXCd53m9C+PdVc59+97xp3d4bA0DFapqv+VGIAaSvN1/AA==")</script>
-<script>L(106,"hY/FecQwEIW1dNQxDUyuWmbXkArC+rxhZmZmOoWvuYUZapA7SQl5ssLk0a7tN+/XQImPsSFqlS01ZJHaUU/OJAmyZTdkocZu64SqaWlrbIB+Plyfh+xqGARclhbxuMhVCJKtdj04i2qb21y+TzY3kRUD2dzW3QW0jNSRunTGnQln0lkGUVyTy6eSkkQ8JuIVAv4W3Cl1oe7UifZrUzW1NYnPvrpXJ+rauEmZlgncjolYBQZol51umyFqwxNJfYcKbzNmISRZrT3NzSPCMAn3qmESponLDJHeu6uvobWOkOhv6IIcJLTQYATlRCyS1mwLMrFICk5NZ0Mb6sQjuZGRipHQ38FCIc4Z56HgnwgHpSOo43/Eu4qJ3wnOPRAGxLjenCcS+A8pwvlk/7U++yWCLqsfn3LfDn78BQ==")</script>
-<script>L(107,"KmBkYAAwQRZZEQRBEL0KL9nmSLscBa9xn8Hd3X2H+xZ3zlB1E45AFN7+I3+0DVJFlNMUktxX62qcmJKiC5hKJ6sdoHS5WsiD3/fXtoGd+QHIjT4bNhteM5OoJHMQQ8qUqp+FXlEqUhiHWqp2dcJtJHkhb9WYGlcTaglGfTIQppsmNuJsNDPmx2pOPtRhU9PySr5pU3u+cE3L/+ftwbuVj/JVPsgnbaR827aSxD/Cri7rgZHAmtGDeDPesiY6Pt9lkKo4ImQTaer3SxyQoLDSXSoN85dksY/ul2SyowtaGST9dzp785UsIejLdwIHcFmDZ6NjRB1tlsHxqIM83ZGvpjS4w8PNwx/tkoEGwDAMRIM2QBUMkP//zUXjMDEhawb69ByI5yiB1izMjwRk7/w9svfuePtiY7PSj7fUi054xyLu2FvEpbx2ITYL+4b1QPv9rBD6IymvyC9e6foooGyvB9/UMifRDQ==")</script>
-<script>L(108,"fJAFTsRQEIY3nGQzxDPZ1O0oeHWtgrtDDCdGBPco7nKG15twBKaCy0rt/973+o/WUCiMQGgGLhjANtgzO6f/Bf0v2VO8HC8X41X2wO7ZKSDYZi9RjmtH3XTnBlGtSvcvW0uzdNtTHSZHs8ChxKHAtSKYoV0h0gDPj9IVA6ZfB4Mj1o96ewhuBnaQbBgvU9ooeKopeoC8hHwrUrYTTycpe0hSxZJMwQUUkEvDY3YaT8bzSeRokiTagFy+bo1WXbEbqnCaxJ5HgEleOc83k4JUb4F63WaEq5vaX0RRSPf3bNXzcobadZrdaYcRiOjIIX3pqfNtBGCEfb4/hhklooJKTlFLQUc+p0YgGa3lV8M6kNvtrkYE8SWe4L7eIZpaSRl70yioopBrNBQ0mtj/FvU3i0oW6cNC7yL+ZxFK4hdL69gr+3XA8TgQxGF8MFvQAhKg3/9r3n+Fcp59vRPzJmm383COnztd2V2Z2NXd71EDbA0t/xv7qx6PgB1ZVftR+1HVftwUYIukSIqkSCpqoGyZtRCtR1IkRXpxbIvUIXuU2LewLcnnTOslnz0lV2tNf/6TVyRFUkMDqbMsuD5FUpQe6YjcAVskRVIk9bMtNP0NpClS3IykSAq0Jbiipig9kiLl71b6jNMUaMPNx8/gTcNxERFj9+gQS5x70ufESxO/RzkDrsF/N17zlLlTZA7qxd9R8TNO41q45s8KY114Ll6JN3WVJeZY0OU7kt8jGomWf877vyFAinJ9GEIyM5c602Z/p7gyy70DEjNSeJaCLb9/V1Amm69IvXMMiHv+TfPV4upt5iuQokxdU/HvlIDx/xoR9EKrkLs5qJczoE1fYi4OmCLFLfQb62CFE28IpRfYI1Dy2cOEBlKQqWtr6l2RN6B9d65IO2cuIMm83imhWqPIGk2aP/cwrqUKnNO/n68WURWqNZIi0YgKlL0LFc+zTMWtyszFIEVTJBnQkKwK5k6i5b7FSdWO2ngQi9kKy1XF3wtDAmar2kpSETNQusqdFr4zVp3zTWJ1P97+zlh1Uc/n2KpLeqqxVTPcj3/t0TEBADAMAkHUMNa/vIpIhgyHgz+sMWJMzQmcnKXZnCrUPDpvNXe+GEUUiHAQoCf0zGhKYyuqWZswJmr5AFCPQiwiccg+")</script>
-<script>L(109,"us3AwADgcqoNKgiCaC+P9AXf5UrBz11wtw6wBIeUBHepYa4TSmCWkPWdebaGws59WJAreZdb+ZQneTMvEK49r43QnvX8AoSfl0kMCz8X13sg5uJV5Y21Bmz22GxMEHbhRuUsLARZqTexZGcprAYxl5XzcwoegxzKd72jBq8gRuxO3+m2wBabE9TmsdzW28a93jHttt22Ow2wr+0JorJn/1TWUOrZYIPG1fsXAlaxkGUbExu/7dOBBgAgDEXRYAP2/78bAKknD8XcCyg2DhuqqvN7hz83XHD564ILLrjggos5M83C7PU+16V7uOwLES64cEd3pQgXXNYm")</script>
-<script>L(110,"PE7FQcRQEE0tw3U1npSCx11wtzN2wp0TN9ylhkkB1AAl8LD9/meevQuCMEO5lXlkEp/xLd/zM7/xK19TjRxrFOXAGna9HF8vK+IIhc+j9c2Ph3VURqJpEHvaYq0t1+RWX42s3AmLYYD8tMBdowkrTchsAZsWoyMA9xCf8hNf8Gu1gn6X3/YcT6Rau1Vr99XQ3eWLapGfcC4R+pas2Qr6ItowKK3hH5kZKnC2aj8scjspJANfi8x8LE3n+ua+2qNDKwCBIIaCMeCu/3Zxa9CBBzejovPzoHWffPxDTTVFU017Fq9qN80xYvd2veM50oeO6KgjOqIjW3bkdx25AA==")</script>
-<script>L(111,"cmVkYADwPNYGEURBGO5lSOf8VkvB111wd5eQBCcmwV1qeNsJJfCf7j77Z76xJUqNxCGdxIl4FC/FenFMTJYxDdPU9OSMNQ3pJFkYwPB3fXYLORUsImKoXuVmk5sjTEZq+dkkADfOcDPNGXFEeg1onE1PgR0icS1+xZf4LTbFj/gFM6AaktGQietcG2EAZ3CuA3oQn+K+BTiuI9sAql3gptgq9npOSzOrskmswIkWcmOyXWiJMpzVTgzZ/TbrUAbp6Uwcr3AHqjGwLlRTudngZgdaotb0We6kBD0fTEEtEGp0gjq5Ug8DlpvSysrIyn+7daABMAxDUTSwAQHk/391ACbYY1CcB7j0KKh2rfWxTdM0TdPC1doVrD7GuV/77XA4HM5M5KxT0X28zxwOh+Pf+wA=")</script>
+<script>L(70,"UmVkYKhWyksEkD1VVxUDQbSVd4bf55qkFHwVi+HuVgMuDSA/ODXMdkIJ3MVlXeZaYigiPuVLvudnvuZbfuLLglsvuA23yY98hdc7KpISUyiUYmoYF5NkoyO4vpzsX+I6ObIAlp5au1ivFmvVviKJVA1nE6iwcYa9SLMiHqOoito4m5pEcQ/x+YeAp+hqy0AEgoog6Cv2/HPkS2wTvfpdsu/WUPTkv2QolWpSsfOJdptuF/hb/6lCdPv+CW+5mHhzsEgZ1moRHa/6TwCK0uk4Xu57XS0LAwoAcukLCNlPmftG3cc6yMCgdx8bChhy7ht136j7Rt0nC0TD0n2j8YsGeAkDHjjAzRcWRpcnmk85QPMLwnPk8RHmDW33IdSKMYiKAonBC0DuYxj07iPMpz8AAA==")</script>
+<script>L(71,"XE7FVUUxEMVpg3PZzuK7lYI/SbBnuLu7bnCoAHdrYdIJJTCPw+rHM3OtvrKiYgKB5SuUwIdmwazyI9/xjdlp4De+4Vt+4U++AcGxBgVjW4NdICg/7OmW78/F8TcIA93jItCcSlAmQ6lEK8EKnK6wXxDaC+UmjFheL0oJwXrh4ICAm8EX/MUPMr/4E4RGnZGZACUo2UrSvjLzEuaN3/krbjtaWToLKvy3L8wsf5lFCfhuNmOAXbQdJwPKC0AiRFb/n9EEQjkTJFOqbllOlIIhz5tqnar9bd8ONBiGoTCMBgMIaHLf/1EHCksQsll2d35QH6geKpAfnT1edkC7roV2yjuvrZdhk1Tq+5vW6724HzoPHhoPHloKDx6dBw+NBw+NBw+NBw+Nx7cbDx6ttdM9eITv53/1rx6NBw+NBw+Nh/OVlsxD48FD48FD48FDy+qh8eCh8eAREauNx4bH0OpmK5r7ODy0ZB48xk2NtA+0yZ4=")</script>
+<script>L(72,"2sbIwADggixsMgiCKNwKGeKZkN37/UrBzxZ3d3eXCA4x4rhbC7OdUAJvcTh/977RAWoOmhLySY7suNzaUTmVB7soT3JqV4rkEa9ZuXWSmKKgE2QYdNZCJE0t9XWQrwfH95Addf1IU6Y91nnWXgVT0BzVtrSDMI0teDP1BI0N5CuwjS2dHYDLSLblGTVf7IQdA1FstNFJQqxYVzDsHbss984IC2EUpYlzn8aaXLk+7Zozk3xOpQNirb7d0/dJznA/OSIb5LJ5z4UrB7hhkeBeHuT5PbtJlFHE+U97E5sYkxfYV3LngJyJlTGokAGB2VqD9vcJBqgFT8U48Tf+twDym7saG4f4g/I4zfoLyzOgD2aA3FY7WuuaUSnoreuA6sdnK7Csw1RJpoIBJAkiM0NDFW+qZUAG3AgGbQBhuwDt1IEGBSEQheGDKWAACTkuCND7v95tR6vAwqKW+WBA/DIVvsGphu2AWVPr7qJlgbUa9Z4Jg+UM6j2+P+e/91f/oZPFET0xRhGV1pr4/TwDQKKjAVJKLASvyR9tdiCZcwZYbN7n/g==")</script>
+<script>L(73,"XI61WQVBFEYffaCX9Mm6lYKvYmu4u0uC5BsS4m4t3OmEEvhxGT/znSsNdaXSDKVuEpJDvM+XYpNP+J7v+KRZLDXzMz+BnsQyX/KjWMf5QGXy3VHonjvaBwiTbKAf+FIc3QNH+qeRq102yrJSVjvL5KZ+XzYMYcKNYwi4BsmRYMbZ6AjUduLifxl4rWbkSYFFZVkqy51lWIdob5Gv+OTduxe7b5Zne76vUdn8lL5SLfEd37wJkYYpfaZBP7k7/F52hjKcUhkTv8HfnslJx+L4dbWxtQyEARscEgdY4YA26kXhgDzzWeCAkPno6ik2n/7qeVHV86IDLOazwQERfAA=")</script>
+<script>L(74,"EmZkYABQOdVmEQZBNKIPvkc6wbmVgp+7u7v/MS45Ce7WwmwnlMAszvrOPKsj5U0G4QFv87Xq8AOf8aMy+FnN+X5RTXRBDdSY7/gBBL+3IFiftxABIZhMx6LyfTs+OQIhH60F4VkxO0iWbY3gTfkj6ZwAyt5EAqSvODwmQSbShbxAV8B7/CKur6qvuiAshWwyTSATmddo5V8oftEAfyhoCXpBzi/AMb/wleryhQB7GqhBoVDI4jeBzHZBrREy3tyHXx1pOU0kU6qB/2HhSRUTieZac+G9FDpEQiAIAhiIODldUfz/q2jO7Wx8mxz2eXXsFUxg4RVGW68Y2npl0NargRY+0IA2/93+h+niP0YX/xm6+G9QW6+BFv9fPad9/3pu+wE=")</script>
+<script>L(75,"dU61WQRREH5otj3sN6S4Qyn4KraGu4e45ISEnHsR8zrZEu4/93/cJxRCXJGnuRYtE/9wUt5ziiPykZOcly8qJ2DeVY7KJy5whOOcoVEytGO069rxDgLL9fd2EYa/f3mER7uX2LU6Pzo/Ors+Sppn7PiHKJ9pjoMyzD4tT6LP8Y+P0LhK/FlfHkHHiL0ImqXRydGp9dHVLl+VmvQl3TDQtIAmnAm0w/K2K/KhJ0dByJrNj9Cyd+I4N+s3ohPDQM0fAmq6nFdKvtKsy9XeeQG05stQeqAI")</script>
+<script>L(76,"4mFkAHA51eYVw0A4o/j7014hOaxRwrYgZAoz9OEyXKYMM8xw3uSN8EyVxbr7qWcbSRBbKPAl/+cH/MGf/MePHr/yT37q8RO/FY+j/BQEHaxAIQxWZkGwcTo/V3w7d/ffICzPbVmoMSlI9pEUE4Qg0bPpEhRclBY3YT2IFqBEgY3SleUCPNYyBaFXjwT+oAX5JCeoAJw3/udl00knbdGUot31/LI/5EJhhpv+BCELliqjbaTFKUhQGcy0ckIlq1G0O7HbbX8ONCCIYSAMF22AAvL+r3r3uzQpBnV2gQ741GbWtD199JGAATiC+g0CkpDZP4O6Wb1BQBIyd8fdoZo93/y1HdXsz+2YEzYAaUbxN3Cww75ZgIAWswBMuZDVRbXAgA4XC+5egrtIXfwb+n4QaifFHw==")</script>
+<script>L(77,"VE7FWYNBEN1S8g3XuCel4HH3/O4VcMadK+5Sw2wVXCmBh5P1nXn2KoSwqF/q1ahIvMEvfCF9vuOHEF/xo1wL8QWf8TPmC99TmCqlKYDl0rSJT603aLfwfdvdPcF30jKhspCMhxPhRHIpTKV+pTkYA1DvDnCHSSt1O1RMANodTCfALhDvyOBTHT5AzOXq5Xg1T+EEVJbC6B/yLb9In9CrpzHj3z3oD0vjTxWLBjjjYUxUq7MZqNhXul1nyRHvY8UAYCFMwIsGwGJsKACfGALhFSNsHi63EOURBgA=")</script>
+<script>L(78,"dU81WkNhEPzRLmV6vqWNe1JxDvxpPLi7V3iFOy3ucoZ9N+EITNznl5VZ7WgQYoZSUlKjEPE5v/Abv/MP//Ij3xvbbcaKscy/xgZ/8j1ZSJFGESdLoxEYWnIgFoX5d3a7DnMkOo0iXV6Lz+LvsZCUUiIDw6D1xACkhSakRJxCDgQmBkZHENlFfFVWvV33qS6PRBaHxdljAX3IX8YWP2YoV0BylVD7/MX3/JbNc8o4epp09KD1oDScaTBDA/gdaTe8aokuUSg1lkjMWSpDivMjZIYy2w7IlM92ZsIGteHoABxOm29urmdOtLS0iPofkNHwgOb0y3wZszKkAhUholWUoLKRyWQqIStDzC1mUQM1x/0H")</script>
+<script>L(79,"LE/VeZwxELx0km/zuklsHV8pZh0zMzPDs7kEM1MLUicuwSP7ftRoaOX/ZbHUKCkTAfKQOlfvuqve1Qv+I/WmZ+rpt7pWd1h21aN60StD6zYx+WQejngkFM4DBRKpaAT483xuyFykirxt4WIXC9cuk0z6wqksBL5AJA5BScZj5NmAMp7K5yDdJnWM4g91qTumC5o/LumQNkkseHOXITgy1epD93TH0D437iCxc02fqxe4+0h5M3QwGBS+DeJNO3iMkJbZ76YapfDdFLzBmwL7fiAb5rRhLcmTLMTjDV6LGPdaIhwsWDh+RDUyh8+lI0kCLkdyQBVChzHZTDLSwAcCsH7NpLY2tlYUDTAQA3h5QZgsPi8aQDF3FGANEkS40V6GAV+kjAJWIEARGJVhRQBQ2kHiUlcGn9tGZQA=")</script>
+<script>L(80,"VE7FQQNREP21DNe4J6XgcXf39d0bUgDWAO5Sw3ykD0rg4TDu816EEGOqJatZShAf8INUpMPnUiEXpZMdFCvFfKGDLFutl4rIX3e395G2iyOsLMVcwYArtuKiZC1dqLfQz1Xq8C7qJytlSvgwWal32hhdIt7kYz7iC6l/3F/I5bLxZIxc/rDLv+JCf19q/MDXfMNHhH4wGUyGfOSKoo0XjWTr49CY6rA+FxjVzD8UlKh1K5XpylT80Fv7YoABAAzEMLAB+/93VyqAOsBBA4HkCUtk082QhXz379+/f//+R1jCyhDw9V//4QpLRNPBBw==")</script>
+<script>L(81,"VE61QURBEN1kG3mk3/EtBT93d/cLiUjwEnC3FmZziqAE5uOM+7xXIUQL2UAmAgXa19t6oIe6T6cwEAqUoZBOxOJlziKZXDLB+dvxzpTTUqLJK6uuZywZrrduIJANxXNFHghFEmkYqAXSKSiHJ9O5colHV0HH9ECnekzP9AQDM9FodC4UheHOG+66wf09/nxFL/TA9olu6cqfCi4HZheCMBZ5iP/kA8WPcy3k2DoGM1fD/7FAZSvpdGe9I3ySks1X5NNX+JPIH/oXy/fhALjUIzjodiHcMJjcQwiwAQGcCeewQQFRbAQH3UxMMHDuoSXg5UVjEwaj7qGzE4CAKDYZAAA=")</script>
+<script>L(82,"4mVkYABQORVXEURBMBVec133nVDwcRfc/YjLEY0Ad0uhfiaEQOHwtUtapiXRY1s0wT5O1aJawjMe1CqeiDY68IBTPOIFp5ITUx+hL/Jdb4TIjtPAJ3493D4mHPanWKW7lStXc63enOiJ6aVD1J0o5Z+TcT0KRSvRGaUjw7R2CzZxxvrXalkt0NHpOHZbb0muXM+Ve3PUD9QiB3nGOU753+Lq3VXXW45Rl1zpy7SLK059ylFv32WzbZQahuSalDlHpg99dJuWlG8px03W+jeqaMloFM32vrVCBxoMwDAQhgcdUEAfd+++zPnAugzyoz/pHZHX45tzooLN0bJ3VLD5P+Q7z/dn94d7Mab7zyIqogY5vWKtvB84QmHOeshHVPyyHKb69vHf9aLbIS/3ZHM5vAE=")</script>
+<script>L(83,"VE41WgVBDF4q/A58oU2xih0Ff+7u7t7S4C4d7naFzE04Almc8Ul+G+iTpBwELQEHzACt0xk90SudjdEzH6JNZ6LMzzs+z0QDEGyWOAP9Hpc7DgiOQMjr4f/b9soRIMQ8WZaZU2RUFDQWECxBmzsUZYDTH+IbIWXx+2BGZqg/FI8xdg5oly7oWlQBYdzpdKo2GVAxUFlA7q3RC1u/ipqomH37lK5rNsDJr/bJbz7RMwGqRbVo8idgASFsiX645CDEp4w8FxDs/zPCTDDh9xcWCtLo6KhkDvPxPiATFwusDg8QZSAV8DKQrmWkWMIDBFAWKyuExQtmIcQQ6tAAPMpEUSIPn41wSSRlKBoA")</script>
+<script>L(84,"VE/FWUNBEA6d8E2uc3gSLwXfuLu7+w13qAB3qWG2E0pgXtCsy/xmXjCZKhAXMR+4gLZkh27ona55Pi3KNr3LphzSnWwCgkdkuSYaCgSzgOCLJcIhvn+cTvcBIRMqM8OyA3U76soqgoh7gok0F/ijCd4RCiIaAZfCpdFENsO1y0DndE13sg0IZr/fr3kUQNWK6iou/3i5NP48To/HqwHav79OZIveZjYveX+kO6PI5/BpXisT2L6rTumFLmWX696Mf01oQle+SFYRkiI9c1GBBK8KcudX73wGcMVz0WhttfbZbh1oMBADQRgu3AEBWkDz/o/ZlTVARlC4Xf/AnEjwGbjPn3kVS3+vyXtl12PszvtmjFYcvHibBS9edsaLFy9e3Hjx8v/BzuzMznhx42Xns5ud2Rk37vvOiqh13sE9I6uua85V8ZEVH2qd657e1XN/I1mRLB9d0Lsn7u393m365CzlT4Y83mm4hfzeXdnp/cf2+QE=")</script>
+<script>L(85,"hI/FQcRQEIZXG5m9zsa9FDy6FsHdqQK/YRfkiLbw0gklMBHcnr/5/rHlaqWyArEd+WAB22dX7IZdtdkdPe7ZE7sCBNeeJRb2Ot1Z+vlR0u/R//n49IK+M71l8hxWUZRQHUWwY7ebTBMPwoRuhAU7HIAlkDJMZmdIOgxsjz2mm+wp3Um3SNFyTMd1FUAdxVEsMBVwnSdvBYFmOwKgUcKyxAJ5hmIDiioxyj1pT+cZViChU0CaZPU+lQdWPBeGa1hoJJRRKjUiSigWkhXIOnYSBwokkEzIEvjTvYQM6tp7AONDAPH3AG3pUwSZ09bWRtcqzWaT9qeR24rRaDQ+HjT+Ay/j5eUFEkAIYg28BFn+QAA2ZI6oqDgA")</script>
+<script>L(86,"hJDFQcVAEIZDK8N1DitPUwoed8HdThxz4oo0gLvVMKkESmBw5yWr/36jV32GsQi5lXlgAu3SEZ3WG3QACI41xVIaBeEU37ysiCO+P2xv7t9fVKxMRgtsM9jELjaHEazcCYsJJvy04B1h1koTMAWDaTE1yeTgV//9fsNz3A6gQDmM/LhNd3RSr78it3RBV0+Y07VFywZsv2PXdEA3dfXsw7eFtgCVRDHMWZTWxHOsRSh4Fcg/q+5znq2XPMHMp9N0GV8QxbJ6RSQqlC/IIjwV709wXyYBIQdTI0TP5fglB2gu/+5A93IgezjomYH6cDC8bDyOl5cXiFEAWAwCWFlZkQgQIF6CDV2CBSrBAiQwABcyR0xMVFRUXBwA")</script>
+<script>L(87,"VE7FWQVBDN5S+H6uwX1KwZ+7u6+d0DMOBeDuLSQdUAIlkOX2xif57ceyrA7yoVwMBnzBN/zAX3wn2/w6Ir4+P/lGbNkBIRKqwiCbSiSrIMRyhXQKBr9n+1cgVFJtVViZp6lFml8jhPKRZKGs/Xi2oDehEcpmYCYVmS1UKwpdCezu+FFcEEbj8dhSaBE0NUdTa6S9Q/4Sm7/FEyfoT4emQzOToAVtrxGKofK/SAcFPSdJp1ajQwlg8rVstrfW+2tXDjQABmIYDBcKJH3/x122oDXFAMN9+I9cI4C4oweDl+f3hewO54aydWKmlhTXy09v+EEYZOuiqtsu")</script>
+<script>L(88,"DM2BxoNwFAXwnuV+ABeF+lavknBLrbZ/NSvGBsMAmGEw6BEWREzbK9yw59geYQdc554f521Z1oEqKVMKSC/zUXtiSqRFNMUyb5HSsl4VyN/uev+MZ3yaYg8feuyzGzFJleT1FmInxqDGWVNgw5m6bQBD0k4f2s8nfeoE8ZdlqS8LYsdlJ2L0N0wP+oIadNJRB4JK/Nj2YuJ/IOxs5LcisHHVSvlA0kAHCIGiKcguUbLKK83JqY2tZWDg5WXAAwjLIkissjxAgEyiyrICATJJUBYB2HAASmQB")</script>
+<script>L(89,"0mBkYKhWykvMTVWyUrow98LWC/su7AXiTRc2XOxXuLDpYjeQufVi44VdFzYAWh+LpAiCIIqiy74DkWxz3OcoeLvLuPYh0C1X5Aj8oprEtmSlxIv/o6qSmGxzDl8S+sEc5KZ5FILfXh9egLNwi1suWz1udbl1zWRmdpBPYViZSUKsRkzjJpxJPp/BeilPQj33vK45MonVBdf8pZ21ldo1naHnVSouL8zpxx07ytGbjHPN5Pz8AI2zRZKUrE0dbotpxMNPy47UUlYSZjHhXnca5nC06n04F/MNjZv1QVlelwc6TvUQAguc6qZDpnRh1N8rhP8fZZyqkKHCQOlpCKOERBfBUFO3it8B")</script>
+<script>L(90,"8mViYABQQk7pEQRRGN1L5bUG7f5mKXHbiM232PYKYmMNVTvJEvLH1kz7nMsekhqJQyqEzbEzPsgu+RS7Zkdsj1BiGa0AceD5rXhzkiwM8H67NTmK15agG2E1sk5VKtZRYqSWnzWDdxhxDI5bRCpliHHW2gKzhrAtFLhhBziPYFSJhmSIBqFlKtRR4FXgPT7ErvkYO74XXFcxZAiC8mQs8hl0OPzKbf0d32Fn6P7skSqGobvuG7rEjhE985pfNRxde47HDLnR/NBqD8lwRVu0jK/245jK45ikkrbFcR99dERafnEkjUrPTg+5X50ZB2mEQrnTHGRQBIhtrV1YS1Hte06B2m9TCL+kKEpfJdH/10dR+yqJILzPIv+cRSy+n6furvk50AAYhoEwfDQBFDDAAH3MvfsgSsgRO2WfYftFZA+CxZOkLjD4ZrwLy7HFqrp/4V4UY13eHpX1gdIgPeWJ2uwNSc7ccXXeW0M3aqnzoeO0+xZqi340+i9pf/oC")</script>
+<script>L(91,"4mJkYABQORV3GcMxdBV+4fpZXUbBU/cWd+fIiQGQCXCXGdJNGIGHw1/zJLJKFZchuSRH8iJXciHX7bY8I74fQvAOd+ROHtt9kHfyQB3yeQ7+Io2TOaCwrLMU+PXo4ARwNl1BtVGnow46zniHuPKTega6H6YF9EUucnIHMBb13CycoyQnn22gDkdRpPoD6ihGRxnvjP6biqCrrLIG3fqRH+Ws3YPp+UOOTDb5U0bzhmc+eqxSjXfQwQYb/JuP3Gq+KNbH19/aGQMNgGEYCg5aIID0/z91exIN6soMjB68Q3LXlt47yI4xRkxrTap9LFa2yrypr+wId88RJc6sx9WR5QguQye2OsEschk7sQCUU952oAzyFSs9wRM8wd8FzQwEuQE=")</script>
+<script>L(92,"VE61WQRhEN1S+Ib03O9Kwc/ddd3CTUlwJ8cdWpipgBYogQfZ7f7+9FtRFJ16xW6VCsTn4vADv/In30rADyvi8hd/iicBhahcnIDTadYbE9yq3X6rifvPye41ruOmBof1RC6UCaU2Q1TslRv9EfBytdkBPi922lSIgdjpT8ZgrhOf8S0/iAd0tVarJcoxCsXTofhmCNg+Yh3+El/cPzxRTBSTwLOA4T4ojv5NdOpjjYXw47WyVIAKvWmnY26av2Ng4AECBjDAZPGwsgJpDBYBOfxm8gIBkMJgkSE3KkcI8PBgY+GVIx/wkgnwmQkA")</script>
+<script>L(93,"YmdkYKhWyksEcDnVZhWDUZRR+C7t8xcfBYe4B3d3r3Ho6HCXGe5dgUk4SEXy+9HUJYv4UHZlQRZlnq9a+Zo/+FW2ZZ2vZI9KZPcNg5OEfjCMm5vmUYj759EFbkPhJAw6GmqpUSs11K4S9WV2kA+CYLthAsZYXxKTVQM1yYeHwO0gPucbvpc1fgLe5nlew65Rqa6W6l0loAfInecXrAvfuG3217R+Kul/8Cl/8N2PwQK//Fq4hqd4HpUMUFCh6Bv8SZqiHGuthB+vzr+eZGUjSTLTNdPy1a4ZaEgQA0E0EGBegPz/rx6IM7aL6c32EOoZLkmR0+kngjVfMZs5GwtnDLAR5DD2CoB8YBONhdvGoBYJQ9YXJLSEJfyTcFf8D9Yn6wjAL+THW6C2RJ0rQcxtFCVUXH1zrdz+zIqLDF1fmIizWpDuR575gnA8DqacK5X0uB4lHHwEoIUrJn9u6H7kW1soHL/fghMfd4QBJz7VqGhxkjFGPtALa54PKtF1BLMxbuN88H5hJf3YtyRJb9t0MT/qhuth0E+84Xp5iwUWzsJZuAO6dJWUYuGM4GrGWDhj4YyxcMbCGWPhjH+edDh/")</script>
+<script>L(94,"cmRkYACwPNXWEUNBsJd1uj7mUsyCY2YUZQ5NuUJDYmaoYX8nLuFGTMNPa+pp3SpVSK7kQ3nyJX+76lQelEtMhjaB0mnWGxOgarffagL/+3e3gOPmCrn9MqdzXD5k0npGoz+CblSbHehzrdOmSgrGTn8yhnOf5CYu3jFr1UK1Slzk9CFDOJdv+cD4RyDWwoM4nY9VX/7kRZ7kVXmBntEyWjYVhTE80EZh/5r6eGa5zFmwZvidD781qvSmnY7FkSXFOGNLmXFGljUFfzseNHsEvGiOgZb4HMCWS+QRwvOQ4ahWEU0n8pZ1aG0rpYIchmEQxsGyuPjY/391zXBEqlTRhtDEChgbErdd4+cQXNPiaGBWwFQFCcaP1sUpJur/7friDh+40Kjyp8MIZ9Q4GQE1DlNcUxSWqW+61uKiaF4U5TAxKTplNcwHVU+oZvNxk4xjiqLDUuPpaIDH6qrZulRN5ZgUOSmuWxUNsEt3ZjtBb0NLiurq45VNMd5OYIrPK+uvh6TtQeLc8gE=")</script>
+<script>L(95,"0mRiYADwQBdpEQNBFICvwldsC4lhR8E7NhbD3VmhG9ydJe52he6TwBF4YxlJSv7WCYpE6FEbyWt5q+bUco38KgXz8gnRl1qWT8TkiEEY13PifmReGOdzyP+ON29/X9dRGciNY5IOTWP8zC4mETlZ2DYaEUEAgFeB2hohg3hwALSD5J78VrPyRy2oOYhaQ+iOrhPrrHUx2lfyVS3KJ5A7+YE9zReRb3q+B9RYQadqHuAJ4F2+FoFm4+sTN1cBmu9qAWd5LJ1svYjcFkMYojhLYxc2m4j+0p4mKMazsVRmctMDGcgEtUVDQTDFZWSxhXIZAbBWJhNUvCcniJ0CMWVFhD5lEYrR3ADCcYRJcXi9xfhjin/VYjfRFK+JuUSaaEK0icX4TYytBZBCBxgAwDAMAAMFCKz9/1cnagSjbAcixjQAQiAWTTSPQiZppWqLYFN5Ax7PD5It/7+Yr5h3mJasqiV7siAAAA==")</script>
+<script>L(96,"kmdnYADwPBXnDUYxbJV+7tWFn0qjlF1mZmaGewbIKcycFewVMkkUfKwng3RNe7K7SlOkUS1rVkv2ZA9a06pW7VuzA/auCXu0b2JalhPErawu7x8Bre7ub20CN/4TQMebVygy4/rsOOzOMcne8gbipuhcdnYQgGubpkYRubN/cozQGdKQ1tCrbs/2iIhBZxxzmXiUnTkGHdaCvdgDeoNcW/PFE2InAIv6B3LULnNN+zhHGRO/K30NDpDQ1N7pzs4td4JcnmCnF8T9kGtq2TpeXSdQHYk4b3tZPjcpowMMCoIYBsMXGrykbdfe/2IPQ8VgZQ7w6S/tUVj8VBAVtuIoLtqFMQoXt1JU26qksOzCHvVYy+NY/rUKt4KosBWlkHZhjOqLWymqbVVSWHZhj0JZ0/OYHo/VuBmUhc2okbQjYxjy4loqa5uVRpYd2cP4sx4QxwNIK3IzKAubUSNpR8oD3otrqaxtVhpZdmQPA1YKy79QtSXlZOZlAzUWpBZl5gMGyT8ppSWVwKjQA9ocW8sKBqOAl2zAAAS8vAA=")</script>
+<script>L(97,"LE41VgRBEMUOsu+TVtDTeB8FH8XGcHd3y3CLyHDnDFU32RusRyVf66qrqmYR25EPA37gT/6WVVnO8HOGX/hflmSLv/kNBNceg4Hnu8kICH6UDA7AIHv9+ArC6MCMD9NhadKtZOkugh27/QWmQRAmJcWkHQ7BqAI3TMZGC+QO8Dl/yrKsyJ4cglDfELTZjTbIaiSriwr4aaXBP38XcbetRRVxVYFvZYWfC+BPEWx2Gm3tgzSpri5Cao+UUmaRFIuVNfCKuyLdQpYqloSJx8Nwvms+3x4daDAMg0EcH/oF6IC+/6sux789IXqzwmY92I8sd6GPIeu6/yoWUKz5/9zi3Bvfu/HsAYpAkqBbPs22DQr5/Y17Y1loXnqs4/RKM6BZUKwLa24uAFFeS6meY0Ok+Vxxg2YASx3HiESfxSkQQWgmHQ5rArT8FreIwCpigZzJ3fz6nLwG/2GjtdoBEXx/QwTc7d77gGLN1tI3t7gLlAqC4fVD2ABinQvm5iGtzddG+VQMzWFNoY8RRLOYm14=")</script>
+<script>L(98,"nY41QgRBEADRcIggxJr03G+fgjfu7u4uEe4W4y5v6H0JPIGeVVyu7taqxlLi4+J6oQHry0EBWqcTdUgdoRt6pBNwQCm2sS4rL21s4a/y+saaav5+2Vl+eL5ZZNNa3cPz8nwehzfg8BY4ABtKq3isAp1YVwcO+agFxcMj6xrbWnloHtAundCDtnwORiI+P4LDJydz2qJLOqUnmSIVpeHyCDg8RjqiJ7qnB3VWxiCiJ1Buxz0tPqoTdClzRajMF0A986GasEXbuxca+e5h7WFb9v7goDS019X1F/Qnf0WqiRBCf7GdkBguTUfoyFfTCRPNCVNZsOMmPjvxX5eRkRGz00n+ilc=")</script>
+<script>L(99,"VI/VQQQxEIaPTo7h9dxvS8E3hq3h7u5SAA6vuEMPk04ogR+H1STfN1ZbE4uNUuD6mhziHT7nOz6P2+m4XeBLvrEzOHnme0qQdPugKC3DHuy0H3Z2YP+6t7OFbW/HCBI0lBLZUqLclCA3kO3wHDJe+OEPul4XORmYXtjXC7XhpxpoXdGtGFGkRCaRbUoAnX4Wt6sEqCvFUsH9hQdAU3zD13zPL/yI7iCZksr9k9D6DV/w0yfOm4rJA2cLiUwTGozcno82RinEN5PAjVP1bwZygn7PG28af+tsDDQgDIEw+MEGKiDg6v0f81ZruLj+8g9m0fjSghneYs4fAxGlgUNJfl/e/w6QEobXJa/JwYe+/57PZTlO5aCU8lSOIyhTJY76oMFtpjS4FTZp1s1oVCVXrXJcW6LB7TkVDZvwBQ==")</script>
+<script>L(100,"XE9DYgVBEJ2zVLbf4zlK3IxGsW3ssop32cbGGapPEl0gFaPdhYcXy7JGIWWJgghwEw/x2syYWTMNBRCsj4JSiayHfirJOjvo/7i3dkbf3o4RamkIClWn4DUVgKWineoi0HH2Xj/I4i6IKlQZZ329VNrwH7/O0SFzGBQqhWpTgdLreG+mzBLe4/VbWoR+5Xd6H4/xzMx8pXXN56zykSYBOet5pxmFjM5KgSZF5R+NEKX9cTzeNE6uX2uhAw0AoSCIomFngRfw+v9P7WaQpbRJY3XghhqDBzDDThfDzO/9ygy7193VJJu27HsfIdlWL7lPdXsu4jCx2UtJj2r1nOgxn/rpV/wJ+PJ/bo1+zmLdDg==")</script>
+<script>L(101,"VE7FWcRQEN7thG/2uu5JKfg8QWO4u/sZv3LD3VqY6YQSmOAkz39NJhOJCQjQt+ACHdMLXdEFXfMcPcv5uoEe6IxX6ZVeIA0aB4VlrA775Wb9sKdb7m/Hm69yHeget+A2OeliPu20pAED3RX2C65ttyf4CHq94OaF6IWDA8JsAtqnO57jed7kHWGkyuhgGSFdKKcLLWnB9/6Ep2zdFk0F0vkv8ISeeYFneSMG61j9lMaopEfY/xEyAaGs+bT88mr+FQQ3GPK8qZap93bHQIOBIAaih9sBl4Dt//9qJcOU1XRPG0Af7PSZzuVoBEcz424R3YNn+aUfB7FOjXWwKl7XxTeIQYYhQ1UN6gIzCwcL8jfTaWTIhErB1maQZdwcxIdBd89BdyYnIahk1GHaX4hMZgDyQgQ2ZNSJVF8IICsAEwhFKBl1mDS4AIAvmEDeBSb9awuKT8iw8wUPva/UQ8fOf7CFOWcVKp4=")</script>
+<script>L(102,"bU81QkNBEP1ol3SU2NDGPTkK/hX7hrs7lFQ4nAB3u8LsTThCZjcub2XkjbY3SNIy2LKlQwbwlm3hL/7hJ9530feD7/gEPlDlGWI1XXWmyNItZ3yM7P/rkzMyp8eWKLcv6Yv7EgM+kG11lMIyYJiOCJ+XzQnIhCjQdGamKbIP8CxXmrqEKaJHScViURV8IV94wFdBRzgdNRJySq5HRzkdJzJWRtMSbAPveRDbY8c8xAjrspbiIaEBmtGVp8Qky+DQHxJuH2jlW0DGnjXN1YHVlnK01xc5SHl4BHKivZ7wtAlI4m+vI4groJUjJ9rrCeIq4eXIifYK4S1EZAE=")</script>
+<script>L(103,"cmcEUD0WVwGDQRBOLcN1X17cSsGjuLu7w4kzVgHuUsOmE0pgcIj+s/OtGcYM+tO+Egl0Xx/1Rc/rlXoJgjwdZbAo84FhqrJvoLuL+vVod49ypGuaKU2x2J6ELYK0P+8kl6DqHfjgJ9LeHiQWyd6B0RGiTdBDfdBrPdNn+g1uFVa5B7HEbhGaJ2y7qWeg5aep5ZW/1hGnuqqX6mXmXrDGB5THmRVkkJAQBxhMhz/azGCAX0t4M1r8mxFJ/1hv75x8Mo74P0wo4TcyA66NkcGuflBPdo1QTYENiPmmLxFf1/RbhExZMtkyo7m5ljnjrV0y0GAYCIJoYQAXh8z//2r3mfZWlKDVBjrYt7bzNCIV27cH7Sft16U7bZ3ntPJl3fZnf71f8OBt//Wr/P1HX93MnDMzZMJDU4xRUe1SQQKCY9RvYDW5LmEQkaA9OtEkjJEGgEA5rKQZg7nltsECgbUdm5ARob000eqImeYbb+kO")</script>
+<script>L(104,"VE61QcVQFM0sl/a7RUbB4+6eNHhLjY+Au8yAz8EInJ8uz9+9x34ZhqnJE12VBHo//Nh+v3x/e3+iDsligpKiyn6En+r6lon/39n+Hr6xWYGwxHaGw850pUOiJxvACaQ5foPPRccmYQCk4ycxoEtt9QWVkweTAXUgsdJB8/Rj8/0Vzav3C9wP77dz0FgcyaMRdUYAwSUQo0arJh/noIOJqtIKQoKXOs7/amNrGXhBgIF8io2NDUjBAAsLCxqFE7DCGCQqIWwRKysriAQBNApMoythA1NsJClhJ80UMEalYHIA")</script>
+<script>L(105,"dE/FQQNREA2dwHBd33gp+MTd3ZMjdsdLwF1qmO2EEniLW77LPJub8Xi6VOB8nMIkR/IkF3LijORObkihKNfwHItHixXc4vliJo3789H2GNdqugPQoulVTEMJLivEhWgKhWFK5IqvgCbnshQ2UJor1qqoXSTZlSfQP8kpJE5mTVTNx4Jerx0lxVDMZeVPieWW2IlAIuqdVmK7JV4OsY+/SvbkUh6dibPhfib8McuLT9P9hdUSV14NdamI1VDQ8Rr7GYfChXou11/uv7Q3BhoAw0AMHRyggAKS///MnVN2K7EAgz51+ogkIoA8VyFsDORbbFb3nRRW/LB39gos8stuJHuSdqe/181v+WYC8zEkynpScPZ2SGU+Nw==")</script>
+<script>L(106,"XE61WQRREMbr4BvSdd8tBR/c3V0TnJAEiSDDXWqY1wINXAv3n8vu81+bamtqVmmCx/spIbmTB7UvP1h35Fcdymez2sbxT77lQ75Io16eA6+vv3dyBrf+8cmRYdz/L65SH6d4mB1egU+b7Wh2pNlOh0Y80TsEbkIDY5NZzSKPjVJigTs2OTcLchvJTS4DaEvIfuBGpMGhQwN0Lq/yjSavBHDA7uc+gFYevFXnakt+C7DDTuA4ORjRUzyTDVilSayWhh+vfVX9KJmYHxtb70i3OwYaAMMwFHzIACmQ/e3+fbbXGZMtJoVNriqnWr0FT4gELp2rx28Hk/nrvz3VUz3VUz3VIztpj5k+gynX5l1t5LkPbjEAMwdgxk0MPop2KqEq9NDGERD1cIS4PSTdA/a8o2VvrA==")</script>
+<script>L(107,"VE7FQexgEN7Xx8OG6xxiq6Xgs+7ublf8hEMFuFsL83dCCUyCJ79/Ov3P5WpBljIRCABv850a8pnq89k0P8uiBnJ/4Xt+4GtACFFZaOFIKFcEhEgml0zI/e1o7Q4QSommmMzrGhoWehYRKBuK54pCiKZzjqBG6RQENKGmc+WScOeBd/lF4l7VSA0AYTbk95FFgAbqiyjwtoB3amxDJhmW7vuBRMmPUuzOBsM++wf0ouaAJ9+9z2zYIINMTWDRLiLkqejktyAnq4byy2v4b3sIZCvpdGex45r4/N67JwMNiGIYCAa3gWcB7/9/9ZIoF5aq0kNHMcRotWoWK0kbmE67JTESALFf1tAWRbfOtMUgzQNgq3UGvt6i4QVwuNUzFzh+V/pGz5P2/5a8stV4GDlLA/mcpNgypNrF7ScoedNeW6cXaZv7ztov")</script>
+<script>L(108,"ZE+1QQVBEP00ggwpcoaWgq9iZ7h7AWREWESKu7UwWwmUwFsc/t36zLO6mkpliXKRGeom3uMTPuUnt17Pd3zi1t0m3/AjNZES06hro4pJ3ExWjI3i/nqw8/Bys42XqdFFEPRG7U1R0BT2N5HI1Qh6u2lOpCkasI1Td4DOtJieQmsv8SHUHiB0g3pjLCIVRdQUeTiKB9Df4OcPF27Lt9jEWIOW4LPliM/40m3Wh77YYWWgO6uLkS+aThEk4qMIc6WYfPewRAXWAM8BXvXfANSdz6TpSv/KW+FzoAFBDANhOBBALPQG3On7v+VlOi7XTbE/1upXbWrmys48mJu3KGMMStySTMl761GG5LMC+JUwCgSZxBUF6rqAlEqiKNUxtYdK6WmilN5fvDok2sHxYkvq9Z57l8x5SNwFuQ5swiRI2ERRVN3zy/rvFw==")</script>
+<script>L(109,"fZDFVcVQFEUfNnwrLbAuU9yhFDyKxXD3IhghYya4Sw03PVAAJXC+xZPzdWefp79CiD1yVcekceJzfg6O+YPv+JN/2vkjOA7O+LEC/EydpKvraBmm7q2CTMdbWgT/Xd1cAtcWdzHHZN9gJ979052kuvoCiuO0pdo2CvhZpvFeNG1vfQ3VSeJrLPXFd7Ad+pjWO6xR50hn33TnZGov1YJl9ptqrYDpfXW1Osseefju7cQLT43kFmjc3bDtg+kDUUkbImpJUVs9IUlZI0CYGimKREChqkmQlKFMOahQQiUjQwlIKaVYylDCFUssn95LKEEpF0pQ6uyhBJXeWdld/wM=")</script>
+<script>L(110,"VE41WsRAFF4ugvy0r4h/mzkKHsViuGuLS4P3NLjLGd7chCMwCbrJ+K8tTbXaHDIvjSDAZ/zOL/zMl61ypZVv+U6d3+Wyen0FIfDGIRBGQT4KQpTmQ4MQ+Dg7vwVhbHA2gug0LNI1srsJXhYMKKLAlJckoHIbhtAUM8nHxxS1818eCO11z/EsD2SQ3k0KPOQ3fuQbfixBX/M0V1OgRlqFHvGjXJGrcl1ulbgZu5VYt77V+z/lSzSqR0ZogzQFdhMKb7RqMIdcrRpVnggb60NkE0my0P1ZDB1oAAwDMRiOdQMMkAJtn3TvPueASrljug/wQ8gD4MTEwgZiN9vzrp9g5XZAaw0oRnTX+7rHyd1a6+ZdkmLX+7QregDlLg3KGKOI7g7ZZ/x8F9Hd/M9GdKd7mN7N94gX")</script>
+<script>L(111,"CmJiYKhWygMwQhZ5DcZAFOco/Q3bVD6rHQVP3Vvc3Z0t7rDE3a4wuQlH4AV3iCfvPxaZj1OYeJf3Vb+adKl+F1+qQT3VGF/yLV+QoKhsAhSLR4sNuMXzxUwa9/vVuR1cG9MdcFFpWML0C6dakCxEUwDD1CpzOQDYshT2gcwVmxqBVhIv8K3q4ztE6QdRHpC2NCUJUxjVQsuqT00igX0tWtK0jeCbuMPnaohPYH/AV8h7QEMJO56ImyR8z9C6GgBwAuCSzzVgRNATJALPwBIsZ9UA3/A5X2ogZsuEFXgCUEVJNjwm20lFrD6BjtfYa6U2bpLCheZcrls8QX5h2Hh/pnS+T0wn6e+L5orRLAKlZAE6pQhaWxohqIMQTtt7HHjAYld3/+DT+tVn/n8+nXfFwKHvo8/G1nQh+YMj2HkcDefx5PNYkOIN6SIcGR6zu7u6u+zb9lANGWgwGMNAONjAJIBCW2Cz93/D/T12VSV2KHaqySc+IbFBHt0J/ihnnRX6CWdJ/0PnPpOBz/zqIKUVaY+FlRELwYEyJMVpUJod3UNJvAHupt2AkZyIQHW/feOewXAeAWNKV58C9qDhCH0KthQOcqCChoMcoJDcBOi91vq68h6fPW1/Hw==")</script>
+<script>L(112,"fJDFQQRBEEWXVIprI2NroeA9tjaCu8MNv2An/Iq7QwLVKRAJH3fG//xXel+WSPRRJEOPssRzaowP+ITP1SRf4n1GghzZDsv1nLgVygvjYgH6YWYHqq3Qi7jajNA0YdYLkpGTB5YlP4if8S4ZlChbDTKI29uA1hIv85Ua5ms1pkZAlLtp0zQcEimh1QvYW3yixvkQyC6f844afYJ80/M9nUT1K7SqRgEcAjjjkydAs3H6H1kWeI+vMMOr7WRwvtros1m2PnfTRzGe1QIn/rpvoxgQkrJRRxAMiBfGFJYwXhlN6EjzjPTR03KcIHZKKJOXEXzKE7zuAgpQL6HYU3ilJSzcRv3A7xmNfzOG/2esH3jscw40AAphKAyHfoBBBbT3f81rDu5i9jGOM2njNzUZoBUwc4M8wbZBubKAipcJhW1h07xq/uoudAfcqxAzFO65uTlnrfUB")</script>
+<script>L(113,"VE/FWe1gEL2vk/cN27nuKQWPYjHc3V12OHvcHVqYvxIogROc+Jk5FvdfLNZPvu7ZpJGsyaU8qjG5kXu1jPeTGvkvj3KiRiOA4QLW83JLTKbeAYVlm0EbkO0FzU3Ar7sLBy83y5i0N/XBsiqd5nSeCzVMum82Bm3gOG7wrunW3RbSUqC6QUc7uFUkG1GkPKtxNQpGhV2yM1aeOMXpGsZ6EyWeP+vcRISiY6Ss0g9hTy7VjFrF+k5OIoJRNkwzR1wEASVCve09qp8CPFPQpTC1/hYlze903UH+IGW4wLlPUjHy+aD0U/T/7WGTT8A9Te1AffgMQcsn8lzGnUvkQW4PbRvidG5wsGbwrVoy0AAYhoHowwIokPb/P3VORWxlQQt7SK5zntECmBkTE2XMMt8YNT8yDAGii+VrZRjgmhIQU+eYlUEl1w6Btk61wrLiKHWCPggy5R1nPGTwYDHYqX8o2DNs3wV77yGp32RrzzW5Irw7Nw==")</script>
+<script>L(114,"kmEEcDkN6REEUbiPku/Ndjzto8TFqBXbtpbRMsvYOMOrm+QIeTG6yz8taxQSFisIAY/wwWyYJbzCc7OKd3X4iLd0vcdTyINgfcSRSqQ9dFNx2tlB95ej41u69naMkEODl69U8n5THlgi2okXgo7Sd/4gi7ogLBMzSvt6idoAuI9XZp6wHC97zGaQr5Tzlab8O/JspvCS1sXP9JyqCjv4zdnFBzzFmw+0wunXkC/ny+/gNkFPZuYNkr5t18SnkKplrOe9wCiktJY/JCD/tIcw6Y+i8aZx69/3WvkYaEAMBTEwmAEEUED7/5951HllcX0XGGKHjfoAAhNt2imougCFhemZKXADbOt92sz89KySZGpz2PDukuxEfXCd53m9C+PdVc59+97xp3d4bA0DFapqv+VGIAaSvN1/AA==")</script>
+<script>L(115,"hY/FecQwEIW1dNQxDUyuWmbXkArC+rxhZmZmOoWvuYUZapA7SQl5ssLk0a7tN+/XQImPsSFqlS01ZJHaUU/OJAmyZTdkocZu64SqaWlrbIB+Plyfh+xqGARclhbxuMhVCJKtdj04i2qb21y+TzY3kRUD2dzW3QW0jNSRunTGnQln0lkGUVyTy6eSkkQ8JuIVAv4W3Cl1oe7UifZrUzW1NYnPvrpXJ+rauEmZlgncjolYBQZol51umyFqwxNJfYcKbzNmISRZrT3NzSPCMAn3qmESponLDJHeu6uvobWOkOhv6IIcJLTQYATlRCyS1mwLMrFICk5NZ0Mb6sQjuZGRipHQ38FCIc4Z56HgnwgHpSOo43/Eu4qJ3wnOPRAGxLjenCcS+A8pwvlk/7U++yWCLqsfn3LfDn78BQ==")</script>
+<script>L(116,"KmBkYAAwQRZZEQRBEL0KL9nmSLscBa9xn8Hd3X2H+xZ3zlB1E45AFN7+I3+0DVJFlNMUktxX62qcmJKiC5hKJ6sdoHS5WsiD3/fXtoGd+QHIjT4bNhteM5OoJHMQQ8qUqp+FXlEqUhiHWqp2dcJtJHkhb9WYGlcTaglGfTIQppsmNuJsNDPmx2pOPtRhU9PySr5pU3u+cE3L/+ftwbuVj/JVPsgnbaR827aSxD/Cri7rgZHAmtGDeDPesiY6Pt9lkKo4ImQTaer3SxyQoLDSXSoN85dksY/ul2SyowtaGST9dzp785UsIejLdwIHcFmDZ6NjRB1tlsHxqIM83ZGvpjS4w8PNwx/tkoEGwDAMRIM2QBUMkP//zUXjMDEhawb69ByI5yiB1izMjwRk7/w9svfuePtiY7PSj7fUi054xyLu2FvEpbx2ITYL+4b1QPv9rBD6IymvyC9e6foooGyvB9/UMifRDQ==")</script>
+<script>L(117,"fJAFTsRQEIY3nGQzxDPZ1O0oeHWtgrtDDCdGBPco7nKG15twBKaCy0rt/973+o/WUCiMQGgGLhjANtgzO6f/Bf0v2VO8HC8X41X2wO7ZKSDYZi9RjmtH3XTnBlGtSvcvW0uzdNtTHSZHs8ChxKHAtSKYoV0h0gDPj9IVA6ZfB4Mj1o96ewhuBnaQbBgvU9ooeKopeoC8hHwrUrYTTycpe0hSxZJMwQUUkEvDY3YaT8bzSeRokiTagFy+bo1WXbEbqnCaxJ5HgEleOc83k4JUb4F63WaEq5vaX0RRSPf3bNXzcobadZrdaYcRiOjIIX3pqfNtBGCEfb4/hhklooJKTlFLQUc+p0YgGa3lV8M6kNvtrkYE8SWe4L7eIZpaSRl70yioopBrNBQ0mtj/FvU3i0oW6cNC7yL+ZxFK4hdL69gr+3XA8TgQxGF8MFvQAhKg3/9r3n+Fcp59vRPzJmm383COnztd2V2Z2NXd71EDbA0t/xv7qx6PgB1ZVftR+1HVftwUYIukSIqkSCpqoGyZtRCtR1IkRXpxbIvUIXuU2LewLcnnTOslnz0lV2tNf/6TVyRFUkMDqbMsuD5FUpQe6YjcAVskRVIk9bMtNP0NpClS3IykSAq0Jbiipig9kiLl71b6jNMUaMPNx8/gTcNxERFj9+gQS5x70ufESxO/RzkDrsF/N17zlLlTZA7qxd9R8TNO41q45s8KY114Ll6JN3WVJeZY0OU7kt8jGomWf877vyFAinJ9GEIyM5c602Z/p7gyy70DEjNSeJaCLb9/V1Amm69IvXMMiHv+TfPV4upt5iuQokxdU/HvlIDx/xoR9EKrkLs5qJczoE1fYi4OmCLFLfQb62CFE28IpRfYI1Dy2cOEBlKQqWtr6l2RN6B9d65IO2cuIMm83imhWqPIGk2aP/cwrqUKnNO/n68WURWqNZIi0YgKlL0LFc+zTMWtyszFIEVTJBnQkKwK5k6i5b7FSdWO2ngQi9kKy1XF3wtDAmar2kpSETNQusqdFr4zVp3zTWJ1P97+zlh1Uc/n2KpLeqqxVTPcj3/t0TEBADAMAkHUMNa/vIpIhgyHgz+sMWJMzQmcnKXZnCrUPDpvNXe+GEUUiHAQoCf0zGhKYyuqWZswJmr5AFCPQiwiccg+")</script>
+<script>L(118,"us3AwADgcqoNKgiCaC+P9AXf5UrBz11wtw6wBIeUBHepYa4TSmCWkPWdebaGws59WJAreZdb+ZQneTMvEK49r43QnvX8AoSfl0kMCz8X13sg5uJV5Y21Bmz22GxMEHbhRuUsLARZqTexZGcprAYxl5XzcwoegxzKd72jBq8gRuxO3+m2wBabE9TmsdzW28a93jHttt22Ow2wr+0JorJn/1TWUOrZYIPG1fsXAlaxkGUbExu/7dOBBgAgDEXRYAP2/78bAKknD8XcCyg2DhuqqvN7hz83XHD564ILLrjggos5M83C7PU+16V7uOwLES64cEd3pQgXXNYm")</script>
+<script>L(119,"PE7FQcRQEE0tw3U1npSCx11wtzN2wp0TN9ylhkkB1AAl8LD9/meevQuCMEO5lXlkEp/xLd/zM7/xK19TjRxrFOXAGna9HF8vK+IIhc+j9c2Ph3VURqJpEHvaYq0t1+RWX42s3AmLYYD8tMBdowkrTchsAZsWoyMA9xCf8hNf8Gu1gn6X3/YcT6Rau1Vr99XQ3eWLapGfcC4R+pas2Qr6ItowKK3hH5kZKnC2aj8scjspJANfi8x8LE3n+ua+2qNDKwCBIIaCMeCu/3Zxa9CBBzejovPzoHWffPxDTTVFU017Fq9qN80xYvd2veM50oeO6KgjOqIjW3bkdx25AA==")</script>
+<script>L(120,"cmVkYADwPNYGEURBGO5lSOf8VkvB111wd5eQBCcmwV1qeNsJJfCf7j77Z76xJUqNxCGdxIl4FC/FenFMTJYxDdPU9OSMNQ3pJFkYwPB3fXYLORUsImKoXuVmk5sjTEZq+dkkADfOcDPNGXFEeg1onE1PgR0icS1+xZf4LTbFj/gFM6AaktGQietcG2EAZ3CuA3oQn+K+BTiuI9sAql3gptgq9npOSzOrskmswIkWcmOyXWiJMpzVTgzZ/TbrUAbp6Uwcr3AHqjGwLlRTudngZgdaotb0We6kBD0fTEEtEGp0gjq5Ug8DlpvSysrIyn+7daABMAxDUTSwAQHk/391ACbYY1CcB7j0KKh2rfWxTdM0TdPC1doVrD7GuV/77XA4HM5M5KxT0X28zxwOh+Pf+wA=")</script>
 <script>L(-1)</script>
 </body>
 </html>

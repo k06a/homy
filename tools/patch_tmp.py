@@ -1,105 +1,57 @@
-import io
-
 def patch(path, pairs):
     s = open(path, encoding='utf-8').read()
     for old, new in pairs:
-        assert old in s, (path, old[:60])
+        assert old in s, (path, old[:70])
         s = s.replace(old, new)
     open(path, 'w', encoding='utf-8').write(s)
 
-# --- picker: общий код отрисовки карточки ---
-p = 'src/game/50_picker.js'
-s = open(p, encoding='utf-8').read()
-old = "      $$('.view', this.root).forEach(v => this.bind(v));"
-assert old in s
-s = s.replace(old, "      $$('.view', this.root).forEach(v => this.bind(v, () => this.cards[+v.dataset.i]));")
-old = """  bind(v) {
-    const card = () => this.cards[+v.dataset.i], ptrs = new Map();"""
-assert old in s
-s = s.replace(old, """  bind(v, card) {
-    const ptrs = new Map();""")
-i = s.index("  draw(t, dt) {")
-s = s[:i] + """  // отрисовка одной 3D-модели дома в прямоугольнике её элемента (c.view); budget — мс на достройку мешей/света
-  drawCard(c, dt, budget) {
-    const v = c.view.getBoundingClientRect(); if (v.width < 4 || v.height < 4) return budget;
-    const asp = Render.view(v.left, v.top, v.width, v.height);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    const w = c.world, cam = c.cam;
-    if (!w) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return budget; }
-    if (budget > 0 && !w.remesh(budget)) budget = 0;
-    if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
-    if (budget > 0) w.lightTick(4);
-    if (c.auto) c.yaw += dt * .22;
-    cam.fov = .6;
-    const R0 = .5 * Math.hypot(w.sx, w.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
-    const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
-    cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
-    cam.update(asp); Render.sky(cam);
-    Render.main(cam, { fog: 0, clipY: c.cut ? GY + (c.plan.F - c.cut) * FH + 11 : null, light: c.cut ? null : w });
-    w.drawOpaque();
-    for (const inst of w.insts) if (inst) drawInst(inst, 0);
-    gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
-    Render.blend(true); w.drawTransp();
-    for (const inst of w.insts) if (inst) drawInst(inst, 1);
-    Render.blend(false);
-    for (const l of c.lbl) { const p = M4.tp(cam.vp, l.x, l.y, l.z); l.s.style.transform = `translate(-50%,-50%) translate(${((p[0] * .5 + .5) * v.width).toFixed(1)}px,${((.5 - p[1] * .5) * v.height).toFixed(1)}px)`; }
-    return budget;
-  },
-  draw(t, dt) {
-    if (this.queue.length) this.buildNext();
-    Anim.tick(t);
-    let budget = 10;
-    for (const c of this.cards) budget = this.drawCard(c, dt, budget);
-  },
-};
-"""
-open(p, 'w', encoding='utf-8').write(s)
-
-# --- стартовый экран: живое превью дома ---
-patch('src/game/90_ui_start.js', [
-    ("""      this.root = el(`<div id="start"><div class="card px">""",
-     """      this.root = el(`<div id="start"><div class="pvw"><div class="pvhint">👆 крути · 🤏 зумь — примерно такой дом получится</div></div><div class="card px">"""),
-    ("""      this.root.addEventListener('click', e => this.click(e));
-      Lib.onChange(() => this.lib());
-    }""",
-     """      this.root.addEventListener('click', e => this.click(e));
-      Lib.onChange(() => this.lib());
-      // живое превью: дом по текущим настройкам, можно крутить и зумить
-      const v = $('.pvw', this.root);
-      this.demo = { seed: (Math.random() * 1e9) | 0, world: null, plan: null, yaw: .7, pitch: .45, zoom: 1, cut: 0, auto: true, cam: new Camera(), view: v, lbl: [] };
-      Picker.bind(v, () => this.demo);
-    }
-    this.regenT = now();"""),
-    ("""      store.set('params', P); this.render(); return;""",
-     """      store.set('params', P); this.render(); this.regenT = now() + 350; return;"""),
-    ("""  hide() { if (this.root) this.root.classList.add('hidden'); },""",
-     """  hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } },
-  draw(t, dt) {
-    const d = this.demo; if (!d) return;
-    if (this.regenT && now() >= this.regenT) {
-      this.regenT = 0; if (d.world) d.world.free();
-      d.plan = genPlan(P, d.seed, 1); d.world = buildHouse(d.plan, P); d.world.markAll();
-    }
-    Anim.tick(t); Picker.drawCard(d, dt, 10);
-  },"""),
-])
-patch('src/game/99_main.js', [
-    ("""    if (this.state === 'pick') Picker.draw(t, dt);""",
-     """    if (this.state === 'start') UIStart.draw(t, dt);
-    else if (this.state === 'pick') Picker.draw(t, dt);"""),
+# --- предметы: карта высот (чтобы ставить вещи на столы без зазора) и визуальное смещение по высоте ---
+patch('src/game/62_items.js', [
+    ("""  const mask = new Uint8Array(cw * ch * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);""",
+     """  const mask = new Uint8Array(cw * ch * cd), hmap = new Uint8Array(cw * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);"""),
+    ("""      if (!p.a) { mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true; }""",
+     """      if (!p.a) {
+        mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true;
+        const hq = ((z + p.o[2]) >> 2) * cw + ((x + p.o[0]) >> 2); if (y + p.o[1] + 1 > hmap[hq]) hmap[hq] = y + p.o[1] + 1;
+      }"""),
+    ("""it.model = { mesh, parts, cw, ch, cd, mask, size: meta.size,""",
+     """it.model = { mesh, parts, cw, ch, cd, mask, hmap, size: meta.size,"""),
+    ("""function instMatrix(M, it, x, y, z, r) {
+  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y;""",
+     """function instMatrix(M, it, x, y, z, r, vo) {
+  const m = it.model; M.fill(0); M[5] = .25; M[15] = 1; M[13] = y + (vo || 0) / 4;"""),
+    ("""function makeInst(it, x, y, z, r, slots) {
+  const inst = { it, id: it.id, x, y, z, r, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r); instColors(inst); return inst;
+}""",
+     """function makeInst(it, x, y, z, r, slots, vo) {
+  const inst = { it, id: it.id, x, y, z, r, vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  instMatrix(inst.M, it, x, y, z, r, inst.vo); instColors(inst); return inst;
+}
+// высота верхней поверхности предмета (в вокселях от нуля мира) над клеткой (X, Z)
+function topVoxel(inst, X, Z) {
+  const m = inst.it.model, dx = X - inst.x, dz = Z - inst.z, r = inst.r;
+  const i = r === 0 ? dx : r === 1 ? dz : r === 2 ? m.cw - 1 - dx : m.cw - 1 - dz, k = r === 0 ? dz : r === 1 ? m.cd - 1 - dx : r === 2 ? m.cd - 1 - dz : dx;
+  if (i < 0 || k < 0 || i >= m.cw || k >= m.cd) return -1;
+  return inst.y * 4 + m.hmap[k * m.cw + i] + inst.vo;
+}"""),
 ])
 
-p = 'src/style.css'
-s = open(p, encoding='utf-8').read()
-a = s.index("#start{position:absolute")
-b = s.index("#start h1{")
-s = s[:a] + """#start{position:absolute;inset:0;display:flex;align-items:stretch;gap:10px;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));pointer-events:none!important}
-#start>*{pointer-events:auto}
-#start .pvw{flex:1;min-width:0;min-height:0;position:relative;touch-action:none;cursor:grab;border:3px solid var(--line);box-shadow:0 0 0 3px var(--panel2)}
-#start .pvhint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;text-shadow:1px 1px 0 #000,0 0 6px #000;pointer-events:none}
-#start .card{width:min(520px,48%);max-height:100%;display:flex;flex-direction:column;padding:14px 16px;order:-1}
-@media (orientation:portrait){#start{flex-direction:column}#start .card{width:auto;order:1;max-height:58%}}
-""" + s[b:]
-s = s.replace("grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 18px", "grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px")
-open(p, 'w', encoding='utf-8').write(s)
+patch('src/game/70_walk.js', [
+    ("""    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots);
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; instMatrix(g.inst.M, it, x, y, z, r); }""",
+     """    // ставим на мебель — опускаем до её реальной поверхности (стол 75 см, а клетка 20 см)
+    let vo = 0;
+    if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
+    if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo);
+    else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo); }"""),
+    ("""    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots); Walk.w.addInst(inst);""",
+     """    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo); Walk.w.addInst(inst);"""),
+    ("""if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5])); return false;""",
+     """if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6])); return false;"""),
+    ("""    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]);
+    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots]); }""",
+     """    for (const i of w.insts) if (i) insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]);
+    if (g && g.moving) { const i = g.moving; insts.push([i.id, i.x, i.y, i.z, i.r, i.slots, i.vo]); }"""),
+])
 print('patched')
