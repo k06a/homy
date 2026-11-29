@@ -746,7 +746,7 @@ flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
-uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay, uFeedOn;
 uniform sampler2D uFeed;
@@ -861,7 +861,7 @@ void main(){
   }
   float fd = distance(vWorld, uEye);
   // regular haze + the pixel "fog of war" at the edge of the view: a few flat bands that dissolve into each other through a 2×2-pixel dither
-  float fw2 = smoothstep(uFogR*.5, uFogR*.94, fd);
+  float fw2 = smoothstep(uFogR*.5, uFogR*.94, distance(vWorld, uFogO));   // measured from the player; on the start screen from the lot
   if (fw2 > 0. && fw2 < 1.) { ivec2 fp = ivec2(gl_FragCoord.xy) >> 1; fw2 = clamp(floor(fw2*6. + (FOGB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.); }
   c = mix(c, uFogCol, max(1. - exp(-fd*uFogK), fw2));
   c = mix(c, uTint.rgb, uTint.a);
@@ -1077,8 +1077,8 @@ const Render = {
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
     // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
-    if (o.planet && o.fogR && !o.pc) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // the game: fog of war at the edge of the view, white by day, black at night
-    else if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog != null ? o.fog : .6 / o.fogR); }
+    if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
+    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war at the edge of the view, white by day, black at night (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
@@ -2260,7 +2260,7 @@ class Land {
   }
 
   farR() { return this.fogR * this.farK; }
-  midR() { return this.opt.hole ? Math.min(R2, this.fogR + 400) : this.fogR; }   // the start-screen preview keeps the coarse third level beyond R2
+  midR() { return this.fogR; }
   // ---- loading around the player ----
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms) {
@@ -2309,7 +2309,7 @@ class Land {
     }
     if (!best || bd > 200) for (let k = -n3; k <= n3; k++) for (let i = -n3; i <= n3; i++) {
       const tx = L3x + i, tz = L3z + k, d = Math.hypot(tx * LOD3 + 256 - px, tz * LOD3 + 256 - pz);
-      if ((this.farK > 1 || this.opt.hole) && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
+      if (this.farK > 1 && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
     }
     if (best) {
       const k = ckey(best[0], best[1]);
@@ -4757,7 +4757,7 @@ const Picker = {
     const tx = w.sx / 2, ty = GY + c.plan.F * FH * .35, tz = w.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
     cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
     // the view distance of the world around is a setting of the start screen; both cameras share one far plane (one depth buffer)
-    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far;
+    const far = c.land ? Math.max(1200, c.land.fogR * 2 + R0) : 1200; cam.far = far; Render.far = far; Render.fogA = c.land ? 1 : 0;   // the same fog of war as in the game
     cam.update(asp); Render.sky(cam);
     // "little planet", always on here: the world bends down around the lot and hides its edge below the horizon
     const po = c.land ? { planet: 1, fogR: c.land.fogR, pc: [tx, tz], pw: Math.max(c.land.fogR * .4, .5 * Math.hypot(w.sx, w.sz) + 12) } : null;
