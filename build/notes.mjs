@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  59: {
+    ru: ['Пиксельный туман войны закрывает даль: белый днём, чёрный ночью, ступенчатый с дизерингом; небо у горизонта растворяется в нём же', 'Третий, самый дальний уровень отрисовки убран: мир кончается на радиусе ползунка дальности, треугольников меньше'],
+    en: ['A pixel fog of war hides the distance: white by day, black at night, banded and dithered; the sky near the horizon dissolves into it too', 'The third, farthest rendering level is gone: the world ends at the view distance radius, fewer triangles'],
+  },
   58: {
     ru: ['В городах, городках и деревнях появились жители: выходят из своих домов, идут по улицам в магазин, на лавочку или на остановку и возвращаются домой',
       'В магазинах работают продавцы, кассиры, пекари, аптекари и бариста: стоят на своих местах в часы работы и здороваются, когда вы входите',
