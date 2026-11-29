@@ -71,6 +71,7 @@ const Sfx = {
       case 'err': this.tone(170, 110, .14, 'square', .06); break;
       case 'step': this.noise(.045, .07, 420 + Math.random() * 200); break;
       case 'honk': this.tone(415, 405, .13, 'square', .05); setTimeout(() => this.on && this.tone(415, 400, .2, 'square', .05), 170); break;
+      case 'siren': this.tone(660, 660, .55, 'square', .035); setTimeout(() => this.on && this.tone(495, 495, .55, 'square', .035), 620); break;
       case 'bell': this.tone(1760, 1760, .09, 'triangle', .06); setTimeout(() => this.on && this.tone(1760, 1740, .22, 'triangle', .05), 130); break;
       case 'eek': this.tone(720, 1500, .16, 'sine', .06); setTimeout(() => this.on && this.tone(1500, 1100, .22, 'sine', .05), 150); break;
       case 'door': this.noise(.05, .2, 300); this.tone(140, 90, .07, 'triangle', .1); break;
