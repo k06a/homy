@@ -254,15 +254,22 @@ body.clean #ver,body.clean #upd{display:none!important}
 .msec:first-child{margin-top:0}
 .mrng{flex:1.4;min-width:110px;accent-color:#feae34;height:28px}
 .mrow b[data-rv]{min-width:64px;font-size:13px}
+
+/* VR: the stereo overlay takes every touch (tap — act, hold — walk); the HUD is hidden while two eyes are drawn */
+#vro{position:absolute;inset:0;z-index:80;touch-action:none}
+#vrx{position:absolute;left:50%;bottom:calc(6px + var(--sab));transform:translateX(-50%);opacity:.55}
+#vrh{position:absolute;left:50%;top:calc(10px + var(--sat));transform:translateX(-50%);width:min(520px,86vw);padding:8px 12px;background:rgba(24,20,37,.9);border:3px solid var(--line);font-size:13px;text-align:center;pointer-events:none}
+body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none!important}
+@media (orientation:portrait) and (max-width:480px){#vrb{position:absolute;right:112px;top:100%;margin-top:10px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":40,"t":1795975087935};
-const NOTES=[[40,["Дальность видимости от 100 м до 1 км","Чем дальше, тем грубее детализация: новый дальний уровень рельефа с шагом 6,4 м, ровные участки и вода сливаются в большие плитки","Горизонт всегда закругляется, как на маленькой планете: переключатель убран","Далёкие объекты больше не пропадают у края экрана: отсечение учитывает кривизну мира"],["View distance from 100 m to 1 km","The farther away, the coarser the detail: a new far terrain level with 6.4 m steps, flat ground and water merge into large tiles","The horizon always curves like on a little planet: the toggle is gone","Far objects no longer vanish near the screen edge: culling follows the curve of the world"]],[39,["У соседей началась жизнь: в каждом доме семья (взрослые, дети, бабушки и дедушки, собака) со своим распорядком дня","Около 50 дел: завтрак, обед и ужин всей семьёй за столом, готовка и уборка, телевизор, книги, игрушки, качели и батут, пикник на клетчатом пледе, чай в гостях, семейные прогулки, выгул собаки на поводке","В доме и во дворе соседи ходят сами: через двери и вокруг мебели, садятся на диваны и стулья, ложатся спать","Все экраны (телевизоры, компьютеры, автоматы) показывают то, что прямо сейчас видит один из ближайших соседей","В машинах едут водители и пассажиры; люди разного возраста и в разной одежде: появились девочка, подросток, бабушка, сосед в кепке и соседка в берете","👋 тап по соседу: кто это, чем занят и который час"],["The neighbours have come to life: every house has a family (adults, kids, grandparents, a dog) with its own daily routine","About 50 things to do: family breakfast, lunch and dinner at the table, cooking and cleaning, TV, books, toys, swings and trampolines, a picnic on a checked blanket, tea at the neighbours, family walks, walking the dog on a leash","In the house and in the yard neighbours find their own way: through doors and around furniture, they sit on sofas and chairs and go to bed","Every screen (TVs, computers, arcade machines) shows what one of the nearest neighbours is seeing right now","Cars have drivers and passengers; people of different ages and clothes: a girl, a teenager, a grandma, a neighbour in a cap and one in a beret are new","👋 tap a neighbour: who it is, what they are doing and what time it is"]],[38,["Круглая миникарта 🗺️ (вид сверху): поворачивается вместе с вами, показывает дом, участок, улицу, воду и всё, что вы построили; тап по карте меняет масштаб (21 / 42 / 83 м)","Стрелка на краю карты всегда показывает на дом, под картой расстояние до него, а сам дом отмечен значком 🏠","На вертикальном экране карта стоит под кнопками; отключается в меню ☰"],["A round minimap 🗺️ (top-down view): it turns with you and shows the house, the lot, the street, water and everything you have built; tap the map to change its scale (21 / 42 / 83 m)","An arrow on the rim always points home, the distance is shown under the map, and the house itself is marked with 🏠","On a portrait screen the map sits under the buttons; it can be turned off in the ☰ menu"]],[37,["Садовый домик 🛖 — кнопка справа от числа этажей: маленький одноэтажный дом","Место — набор независимых переключателей: улица, река, озеро, море, скала, лес можно сочетать (🎲 — пусть решит сид)","Живые существа включаются по категориям: питомцы, дикие, люди, инопланетяне 👽 и волшебные 🐉 — и на старте, и в меню ☰","Новые существа: инопланетянин, летающая тарелка, дракон, единорог и фея (их можно поселить из каталога 🐾)","Площадь дома и размер участка — ползунки с экспоненциальной шкалой","Дома разной формы: пристройки и крылья делают их Г-, Т- и П-образными, особенно большие; у соседей тоже","От сида зависят участок, горы, лес, озеро и холмы вокруг, плотность застройки и оживлённость улицы","Стартовый экран: ползунок дальности вида от 100 до 1000 м, мир вокруг участка загибается за горизонт как маленькая планета"],["Garden house 🛖 — a button next to the number of floors: a small single-storey home","Location is a set of independent switches: street, river, lake, sea, cliff and forest combine (🎲 lets the seed decide)","Living creatures are switched by category: pets, wildlife, people, aliens 👽 and magical 🐉 — on the start screen and in the ☰ menu","New creatures: an alien, a flying saucer, a dragon, a unicorn and a fairy (adopt them from the 🐾 catalog)","House floor area and lot size are sliders on an exponential scale","Houses come in different shapes: wings make them L-, T- and U-shaped, big ones especially; the neighbours’ houses too","The seed shapes the lot, the mountains, forest, lake and hills around, how built-up the street is and how lively","Start screen: a view distance slider from 100 to 1000 m, the world around the lot curves away like a little planet"]],[36,["Деревья растут по-настоящему: у каждого свои ветви, сучья, кроны из отдельных шапок листвы и корни, которые змеятся по земле (алгоритм space colonization)","У диких зверей появились дома: норы, лисьи логова, пещеры медведей и волков, гнёзда на сухих стволах и скалах, ульи, навесы с сеном, курятники; звери прячутся в них от вас и на ночь, а у пса есть будка у крыльца","Все звери живут своей жизнью только рядом с игроком (около 34 м): остальные замирают и продолжают с того же места, когда вы вернётесь","Море: пиксельный прибой с пеной, вода темнеет с глубиной, водоросли и камни в воде, ракушки на пляже","Озёра: камыши с рогозом и кувшинки; по биомам: поваленные брёвна, пни, валуны, ягодные кусты, тыквы, каменные фонари, термитники, ледяные шипы, светящиеся грибы"],["Trees really grow: each has its own limbs, twigs, a crown of separate leaf clumps and roots snaking over the ground (space colonization algorithm)","Wild animals have homes: burrows, fox dens, bear and wolf caves, nests on snags and cliffs, beehives, hay sheds, chicken coops; they hide there from you and for the night, and the dog has a kennel by the porch","Animals live their lives only near the player (about 34 m): the rest freeze and carry on from the same spot when you return","Sea: pixel surf with foam, water darkens with depth, kelp and rocks in the water, shells on the beach","Lakes: reeds with cattails and water lilies; across the biomes: fallen logs, stumps, boulders, berry bushes, pumpkins, stone lanterns, termite mounds, ice spikes, glowing mushrooms"]],[35,["Полоса загрузки библиотеки теперь идёт плавно, а не стоит на нуле; она переехала на верхний край экрана и исчезает после загрузки"],["The library loading bar now advances smoothly instead of sitting at zero; it moved to the top edge of the screen and disappears once loading is done"]]];
-const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",616,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",516,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",628,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",516,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",504,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",336,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",372,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1384,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1352,"City car"],["car_van","Минивэн","garden","🚐",1568,"Minivan"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1444,"Flying saucer"],["dragon","Дракон","animal","🐉",1436,"Dragon"],["unicorn","Единорог","animal","🦄",860,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
+const BUILD={"n":41,"t":1795975926550};
+const NOTES=[[41,["VR режим 🥽: кнопка справа вверху. В шлеме (Quest, Vision Pro, Android Chrome) открывается настоящий VR: левый стик ходит, правый поворачивает, курок действует, A / X включает полёт","На iPhone 🥽 сначала включает обзор гироскопом, а второе нажатие делит экран на два глаза для очков типа Cardboard: тап действует, палец на экране идёт вперёд, двойной тап включает полёт","На iPad 🥽 включает обзор гироскопом: планшет становится окном в мир, а палец по-прежнему доворачивает взгляд","В VR режимах работает и геймпад, подключённый к телефону или планшету"],["VR mode 🥽: a button in the top-right corner. In a headset (Quest, Vision Pro, Android Chrome) it opens real VR: the left stick walks, the right one turns, the trigger acts, A / X toggles flying","On an iPhone 🥽 first turns on gyro look, and a second tap splits the screen into two eyes for a Cardboard-style viewer: tap to act, hold a finger to walk forward, double tap to fly","On an iPad 🥽 turns on gyro look: the tablet becomes a window into the world, and a finger still adjusts the view","A gamepad paired with the phone or tablet works in the VR modes too"]],[40,["Дальность видимости от 100 м до 1 км","Чем дальше, тем грубее детализация: новый дальний уровень рельефа с шагом 6,4 м, ровные участки и вода сливаются в большие плитки","Горизонт всегда закругляется, как на маленькой планете: переключатель убран","Далёкие объекты больше не пропадают у края экрана: отсечение учитывает кривизну мира"],["View distance from 100 m to 1 km","The farther away, the coarser the detail: a new far terrain level with 6.4 m steps, flat ground and water merge into large tiles","The horizon always curves like on a little planet: the toggle is gone","Far objects no longer vanish near the screen edge: culling follows the curve of the world"]],[39,["У соседей началась жизнь: в каждом доме семья (взрослые, дети, бабушки и дедушки, собака) со своим распорядком дня","Около 50 дел: завтрак, обед и ужин всей семьёй за столом, готовка и уборка, телевизор, книги, игрушки, качели и батут, пикник на клетчатом пледе, чай в гостях, семейные прогулки, выгул собаки на поводке","В доме и во дворе соседи ходят сами: через двери и вокруг мебели, садятся на диваны и стулья, ложатся спать","Все экраны (телевизоры, компьютеры, автоматы) показывают то, что прямо сейчас видит один из ближайших соседей","В машинах едут водители и пассажиры; люди разного возраста и в разной одежде: появились девочка, подросток, бабушка, сосед в кепке и соседка в берете","👋 тап по соседу: кто это, чем занят и который час"],["The neighbours have come to life: every house has a family (adults, kids, grandparents, a dog) with its own daily routine","About 50 things to do: family breakfast, lunch and dinner at the table, cooking and cleaning, TV, books, toys, swings and trampolines, a picnic on a checked blanket, tea at the neighbours, family walks, walking the dog on a leash","In the house and in the yard neighbours find their own way: through doors and around furniture, they sit on sofas and chairs and go to bed","Every screen (TVs, computers, arcade machines) shows what one of the nearest neighbours is seeing right now","Cars have drivers and passengers; people of different ages and clothes: a girl, a teenager, a grandma, a neighbour in a cap and one in a beret are new","👋 tap a neighbour: who it is, what they are doing and what time it is"]],[38,["Круглая миникарта 🗺️ (вид сверху): поворачивается вместе с вами, показывает дом, участок, улицу, воду и всё, что вы построили; тап по карте меняет масштаб (21 / 42 / 83 м)","Стрелка на краю карты всегда показывает на дом, под картой расстояние до него, а сам дом отмечен значком 🏠","На вертикальном экране карта стоит под кнопками; отключается в меню ☰"],["A round minimap 🗺️ (top-down view): it turns with you and shows the house, the lot, the street, water and everything you have built; tap the map to change its scale (21 / 42 / 83 m)","An arrow on the rim always points home, the distance is shown under the map, and the house itself is marked with 🏠","On a portrait screen the map sits under the buttons; it can be turned off in the ☰ menu"]],[37,["Садовый домик 🛖 — кнопка справа от числа этажей: маленький одноэтажный дом","Место — набор независимых переключателей: улица, река, озеро, море, скала, лес можно сочетать (🎲 — пусть решит сид)","Живые существа включаются по категориям: питомцы, дикие, люди, инопланетяне 👽 и волшебные 🐉 — и на старте, и в меню ☰","Новые существа: инопланетянин, летающая тарелка, дракон, единорог и фея (их можно поселить из каталога 🐾)","Площадь дома и размер участка — ползунки с экспоненциальной шкалой","Дома разной формы: пристройки и крылья делают их Г-, Т- и П-образными, особенно большие; у соседей тоже","От сида зависят участок, горы, лес, озеро и холмы вокруг, плотность застройки и оживлённость улицы","Стартовый экран: ползунок дальности вида от 100 до 1000 м, мир вокруг участка загибается за горизонт как маленькая планета"],["Garden house 🛖 — a button next to the number of floors: a small single-storey home","Location is a set of independent switches: street, river, lake, sea, cliff and forest combine (🎲 lets the seed decide)","Living creatures are switched by category: pets, wildlife, people, aliens 👽 and magical 🐉 — on the start screen and in the ☰ menu","New creatures: an alien, a flying saucer, a dragon, a unicorn and a fairy (adopt them from the 🐾 catalog)","House floor area and lot size are sliders on an exponential scale","Houses come in different shapes: wings make them L-, T- and U-shaped, big ones especially; the neighbours’ houses too","The seed shapes the lot, the mountains, forest, lake and hills around, how built-up the street is and how lively","Start screen: a view distance slider from 100 to 1000 m, the world around the lot curves away like a little planet"]],[36,["Деревья растут по-настоящему: у каждого свои ветви, сучья, кроны из отдельных шапок листвы и корни, которые змеятся по земле (алгоритм space colonization)","У диких зверей появились дома: норы, лисьи логова, пещеры медведей и волков, гнёзда на сухих стволах и скалах, ульи, навесы с сеном, курятники; звери прячутся в них от вас и на ночь, а у пса есть будка у крыльца","Все звери живут своей жизнью только рядом с игроком (около 34 м): остальные замирают и продолжают с того же места, когда вы вернётесь","Море: пиксельный прибой с пеной, вода темнеет с глубиной, водоросли и камни в воде, ракушки на пляже","Озёра: камыши с рогозом и кувшинки; по биомам: поваленные брёвна, пни, валуны, ягодные кусты, тыквы, каменные фонари, термитники, ледяные шипы, светящиеся грибы"],["Trees really grow: each has its own limbs, twigs, a crown of separate leaf clumps and roots snaking over the ground (space colonization algorithm)","Wild animals have homes: burrows, fox dens, bear and wolf caves, nests on snags and cliffs, beehives, hay sheds, chicken coops; they hide there from you and for the night, and the dog has a kennel by the porch","Animals live their lives only near the player (about 34 m): the rest freeze and carry on from the same spot when you return","Sea: pixel surf with foam, water darkens with depth, kelp and rocks in the water, shells on the beach","Lakes: reeds with cattails and water lilies; across the biomes: fallen logs, stumps, boulders, berry bushes, pumpkins, stone lanterns, termite mounds, ice spikes, glowing mushrooms"]]];
+const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",616,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",516,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",628,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",516,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",504,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",336,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",372,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1384,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1352,"City car"],["car_van","Минивэн","garden","🚐",1568,"Minivan"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1444,"Flying saucer"],["dragon","Дракон","animal","🐉",1436,"Dragon"],["unicorn","Единорог","animal","🦄",860,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",736,"Teenager"],["npc_gran","Бабушка","town","🧑",748,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",744,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
 // ---- 00_util.js ----
 // ---------- utilities ----------
@@ -952,14 +959,16 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
   far: 1200, fogA: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
+  tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
+  present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
     // The scene and the post-processing run at a low resolution (~100k pixels), and the result is copied to the screen with a hardware blit
     // without a shader: one game "pixel" = k×k screen pixels.
-    const dpr = Math.min(window.devicePixelRatio || 1, 3), cw = Math.max(2, Math.round(innerWidth * dpr)), ch = Math.max(2, Math.round(innerHeight * dpr));
-    const k = Math.max(1, Math.round(Math.min(cw, ch) / this.pixel)), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
+    const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3), cw = tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), ch = tg && tg.h || Math.max(2, Math.round(innerHeight * dpr));
+    const k = Math.max(1, Math.round(Math.min(cw, ch) / (tg && tg.px || this.pixel))), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
     if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
     this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h;
-    canvas.width = cw; canvas.height = ch;
+    if (!(tg && tg.w)) { canvas.width = cw; canvas.height = ch; }
     if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); }
     const tex = (ifmt, fmt, type) => {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, rt.w, rt.h, 0, fmt, type, null);
@@ -989,6 +998,7 @@ const Render = {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
     gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (this.present) return this.present(rt);
     // to the screen: k× upscale without smoothing
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, rt.fbo2); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(0, 0, rt.w, rt.h, 0, 0, rt.w * rt.k, rt.h * rt.k, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -1005,8 +1015,9 @@ const Render = {
   },
   sky(cam) {
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
-    gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.f);
-    gl.uniform3f(u.uR, cam.r[0] * t * cam.aspect, 0, cam.r[2] * t * cam.aspect); gl.uniform3f(u.uU, cam.u[0] * t, cam.u[1] * t, cam.u[2] * t);
+    const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
+    gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
+    gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
     gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
     gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
@@ -4443,13 +4454,14 @@ const Walk = {
   },
   draw(t, dt) {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
+    VR.sync(p);   // VR: the head turns the player before they move
     this.update(dt); Anim.tick(t);
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
     cam.far = w.inf ? Math.max(1200, w.fogR * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = 0;
-    cam.update(asp); Render.sky(cam);
+    cam.update(asp);
     if (w.inf) { w.update(p.x, p.y, p.z, 8); w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
@@ -4459,8 +4471,15 @@ const Walk = {
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
     const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf;   // the horizon always curves away: the edge of the loaded world stays below it
-    this.scene(cam, ro, this.vis);
-    const u = PM.u;
+    // one view, or one per eye in VR
+    if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
+    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
+    Minimap.tick(w, p);
+  },
+  // the player's view with its overlays (the ghost, highlights); called once per eye in VR
+  eye(cam, t, hit) {
+    const B = Build, u = PM.u;
+    this.scene(cam, this.ro, this.vis);
     if (B.ghost && B.ghost.inst) { // the translucent "ghost" of an item that is not placed yet
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
@@ -4479,8 +4498,6 @@ const Walk = {
     if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }
     gl.enable(gl.CULL_FACE);
     Render.blend(false);
-    if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
-    Minimap.tick(w, p);
   },
 };
 
@@ -5760,6 +5777,332 @@ const Feed = {
 };
 
 
+// ---- 76_vr.js ----
+// ---------- VR: a WebXR headset, split-screen stereo for a phone viewer (Cardboard), gyro look ----------
+// The 🥽 button appears only where one of the paths works:
+//   'xr'     — navigator.xr immersive-vr (Quest, Vision Pro, Android Chrome): two eyes into the headset's framebuffer;
+//   'stereo' — no WebXR (iPhone): the screen is split in two with lens distortion, the head is tracked by the gyroscope;
+//   'gyro'   — the same gyroscope turns the usual single view (a "window into the world": tablets, a phone without a viewer).
+// The head only ever sets p.yaw / p.pitch, so walking, saving, the minimap and picking work as usual;
+// the eyes get full cameras (with roll and off-centre frustums) and the scene is drawn once per eye, see Walk.scene.
+
+// an eye: position + basis (right, up, back) + any projection matrix
+class EyeCam extends Camera {
+  constructor() { super(); this.sf = [0, 0, 1]; this.sx = 1; this.sy = 1; this.rect = [0, 0, 1, 1]; }
+  set(P, ex, ey, ez, R) {
+    const v = this.v, r = this.r, u = this.u, f = this.f, e = this.eye, sf = this.sf;
+    e[0] = ex; e[1] = ey; e[2] = ez;
+    r[0] = R[0]; r[1] = R[1]; r[2] = R[2]; u[0] = R[3]; u[1] = R[4]; u[2] = R[5]; f[0] = -R[6]; f[1] = -R[7]; f[2] = -R[8];
+    v[0] = r[0]; v[4] = r[1]; v[8] = r[2]; v[12] = -(r[0] * ex + r[1] * ey + r[2] * ez);
+    v[1] = u[0]; v[5] = u[1]; v[9] = u[2]; v[13] = -(u[0] * ex + u[1] * ey + u[2] * ez);
+    v[2] = R[6]; v[6] = R[7]; v[10] = R[8]; v[14] = -(R[6] * ex + R[7] * ey + R[8] * ez);
+    v[3] = 0; v[7] = 0; v[11] = 0; v[15] = 1;
+    this.p.set(P); M4.mul(this.vp, this.p, v);
+    // the sky is drawn from rays: the centre ray of an off-centre frustum is not the look vector
+    const sx = this.sx = 1 / P[0], sy = this.sy = 1 / P[5], ox = P[8] * sx, oy = P[9] * sy;
+    for (let i = 0; i < 3; i++) sf[i] = f[i] + r[i] * ox + u[i] * oy;
+    this.fov = 2 * Math.atan(sy); this.aspect = sx / sy;
+    const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
+    for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
+  }
+}
+
+// the final pass: an XR layer gets the picture as is (k× upscale); a phone viewer gets it bent the opposite way to its lenses
+const FS_VR = `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform float uK, uHalf, uD, uRX;   // uRX: where the right eye starts in the low resolution picture
+uniform vec2 uKK, uCY, uCX;   // distortion coefficients; lens centre y; lens centre x of the left and the right eye
+uniform vec4 uTan, uRect;     // left eye: tangents (left, bottom, width, height); its rectangle in the low resolution picture
+out vec4 o;
+void main(){
+  if (uD <= 0.) { o = vec4(texelFetch(uTex, ivec2(gl_FragCoord.xy/uK), 0).rgb, 1.); return; }
+  bool rt = gl_FragCoord.x > uHalf;
+  vec2 q = (gl_FragCoord.xy - vec2(rt ? uCX.y : uCX.x, uCY.x))/uD;
+  float r2 = dot(q, q);
+  q *= 1. + uKK.x*r2 + uKK.y*r2*r2;
+  vec2 uv = (q - vec2(rt ? -(uTan.x + uTan.z) : uTan.x, uTan.y))/uTan.zw;   // the right eye is a mirror image of the left one
+  if (uv.x < 0. || uv.y < 0. || uv.x >= 1. || uv.y >= 1. || abs(gl_FragCoord.x - uHalf) < 1.) { o = vec4(0., 0., 0., 1.); return; }
+  o = vec4(texelFetch(uTex, ivec2(vec2(rt ? uRX : uRect.x, uRect.y) + uv*uRect.zw), 0).rgb, 1.);
+}`;
+
+// 3×3 rotations (column-major)
+const R3 = {
+  x: a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, s, 0, -s, c]; },
+  y: a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 1, 0, s, 0, c]; },
+  z: a => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, -s, c, 0, 0, 0, 1]; },
+  mul(a, b) { const o = new Array(9); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o[c * 3 + r] = a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2]; return o; },
+};
+
+const VR = {
+  kind: '',          // what this device can do: 'xr' | 'gyro' | ''
+  mode: '',          // what is on now: 'xr' | 'stereo' | 'gyro' | ''
+  two: false,        // two eyes are drawn (xr, stereo)
+  H: [1, 0, 0, 0, 1, 0, 0, 0, 1], have: false, cal: false,   // head basis in tracking space (right, up, back: y up, looking down −z, like WebXR)
+  yaw0: 0, pit0: 0, ly: 0, lp: 0,                            // tracking space → world turn; what the head set last frame
+  eyes: [new EyeCam(), new EyeCam()], G: new Array(9), P: new Float32Array(16), pc: [0, 0],
+  session: null, space: null, xf: null, views: null, far: 1200,
+  held: false, pt: 0, tapT: 0, padJoy: false, padV: false, btn0: 0, snap: 0, padT: 0,
+  prog: null, b: null, ov: null, wl: null,
+  // Cardboard v2 viewer: lens to screen 39 mm, lenses 64 mm apart, distortion r' = r(1 + k1 r² + k2 r⁴); a CSS pixel is about 1/160 inch
+  LENS: { d: 39, ipd: 64, k1: .34, k2: .55, mm: 25.4 / 160 },
+  IPD: .064 * 5,     // between the eyes, in cells (a cell is 20 cm)
+
+  init() {
+    if (window.DeviceOrientationEvent && navigator.maxTouchPoints > 0) this.kind = 'gyro';
+    try { if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported('immersive-vr').then(ok => { if (ok) { this.kind = 'xr'; this.label(); } }, () => {}); } catch (e) {}
+  },
+  phone() { return Math.min(screen.width, screen.height) <= 500; },
+  // the button lives in the top-right row of the HUD; it is created on the first frame of a walk
+  ui() {
+    if (this.b || !Walk.hud || !this.kind) return;
+    const b = this.b = el('<button class="btn" id="vrb">🥽</button>');
+    $('#tr', Walk.hud).appendChild(b);
+    b.addEventListener('click', () => this.toggle());   // a real click: motion sensors and XR sessions may only be asked for from a user gesture
+    const ov = this.ov = el('<div id="vro" class="hidden"><div id="vrh"></div><button class="btn sm" id="vrx">✕</button></div>');
+    $('#ui').appendChild(ov);
+    $('#vrx', ov).addEventListener('click', e => { e.stopPropagation(); this.stop(); });
+    ov.addEventListener('pointerdown', e => { if (!e.target.closest('button')) this.press(true); });
+    for (const ev of ['pointerup', 'pointercancel']) ov.addEventListener(ev, () => this.press(false));
+    this.label();
+  },
+  label() { if (this.b) { this.b.classList.toggle('on', !!this.mode); this.b.title = tr('VR режим', 'VR mode'); } },
+  toggle() {
+    if (this.mode === 'xr') { if (this.session) this.session.end(); return; }
+    if (this.kind === 'xr') return this.startXR();
+    if (!this.mode) return this.startGyro();
+    if (this.mode === 'gyro' && this.phone()) return this.set('stereo');
+    this.stop();
+  },
+  set(mode) {
+    const was = this.mode; this.mode = mode; this.two = mode === 'xr' || mode === 'stereo';
+    this.cal = false; this.pit0 = 0; this.held = false; this.snap = 0; this.padT = now();
+    document.body.classList.toggle('vr', this.two);
+    if (this.ov) this.ov.classList.toggle('hidden', mode !== 'stereo');
+    Render.tgt = null; Render.present = null;
+    if (this.two && Game.state === 'walk') { if (typeof Catalog !== 'undefined') Catalog.close(); $('#menu', Walk.hud).classList.add('hidden'); Walk.setMode('look'); }
+    if (mode === 'stereo') {
+      Render.tgt = { px: Render.pixel * 1.6 }; Render.present = rt => this.lens(rt);
+      const h = $('#vrh', this.ov); h.textContent = tr('📱 Поверни телефон горизонтально и вставь в очки · тап — действие · держи палец — идти · двойной тап — полёт', '📱 Turn the phone sideways and put it into the viewer · tap — act · hold — walk · double tap — fly');
+      h.classList.remove('hidden'); clearTimeout(this.hT); this.hT = setTimeout(() => h.classList.add('hidden'), 6000);
+      try { const d = document.documentElement; if (d.requestFullscreen) d.requestFullscreen().catch(() => {}); } catch (e) {}
+    } else if (was === 'stereo') { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {} }
+    if (mode === 'gyro') toast(this.phone() ? tr('🥽 Гироскоп: смотри, поворачивая телефон. Ещё раз 🥽 — режим для VR-очков', '🥽 Gyro: look around by turning the phone. Tap 🥽 again for a VR viewer') : tr('🥽 Гироскоп: смотри, поворачивая планшет', '🥽 Gyro: look around by turning the tablet'), 4000);
+    if (!mode && Game.state === 'walk') { Walk.joy[0] = Walk.joy[1] = 0; Walk.keys.hold_up = Walk.keys.hold_down = false; }
+    // keep the screen awake while the hands are off it
+    try {
+      if (mode && !this.wl && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (this.mode) this.wl = l; else l.release(); }, () => {});
+      if (!mode && this.wl) { this.wl.release(); this.wl = null; }
+    } catch (e) {}
+    this.label();
+  },
+  stop() {
+    if (this.session) { this.session.end(); return; }
+    if (this.ori) { removeEventListener('deviceorientation', this.ori); this.ori = null; }
+    clearTimeout(this.noT); this.have = false; this.set('');
+  },
+
+  // --- gyroscope (iPhone / iPad have no WebXR) ---
+  async startGyro() {
+    const D = window.DeviceOrientationEvent;
+    if (D && D.requestPermission) {   // iOS asks the player once
+      let r = 'denied'; try { r = await D.requestPermission(); } catch (e) {}
+      if (r !== 'granted') { toast(tr('🥽 Нужен доступ к датчикам движения (Настройки → Safari → Движение и ориентация)', '🥽 Motion sensor access is needed (Settings → Safari → Motion & Orientation)'), 5000); return; }
+    }
+    this.have = false;
+    this.ori = e => this.onOri(e); addEventListener('deviceorientation', this.ori);
+    this.noT = setTimeout(() => { if (this.mode && !this.have && !this.session) { toast(tr('🥽 Гироскоп не отвечает', '🥽 The gyroscope does not respond'), 3000); this.stop(); } }, 2500);
+    this.set('gyro');
+  },
+  // device angles → the basis of a camera looking out of the back of the screen (the usual alpha-beta-gamma recipe, then the screen rotation)
+  onOri(e) {
+    if (e.beta == null || e.gamma == null) return;
+    const k = Math.PI / 180, so = screen.orientation && screen.orientation.angle != null ? screen.orientation.angle : +window.orientation || 0;
+    this.H = R3.mul(R3.mul(R3.mul(R3.mul(R3.y((e.alpha || 0) * k), R3.x(e.beta * k)), R3.z(-e.gamma * k)), R3.x(-Math.PI / 2)), R3.z(-so * k));
+    this.have = true;
+  },
+
+  // --- WebXR ---
+  async startXR() {
+    try {
+      const s = await navigator.xr.requestSession('immersive-vr');
+      this.session = s;
+      s.addEventListener('end', () => {
+        this.session = null; this.xf = null; this.views = null; this.have = false; this.set('');
+        this.raf(frame);   // the headset stops sending frames: back to the page's own loop
+      });
+      await gl.makeXRCompatible();
+      const cam = Walk.cam;
+      this.far = Game.state === 'walk' && Walk.w && Walk.w.inf ? Math.max(1200, Walk.w.fogR * 1.15 + 400) : 1200;
+      // positions are scaled to cells below (×5), so near and far are given in cells too
+      this.layer = new XRWebGLLayer(s, gl, { antialias: false, depth: false, stencil: false, alpha: false });
+      s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near, depthFar: this.far });
+      this.space = await s.requestReferenceSpace('local');
+      // a controller with a stick: the trigger acts; bare hands or a screen tap: tap — act, hold — walk
+      const stick = e => e.inputSource && e.inputSource.gamepad && e.inputSource.gamepad.axes.length >= 4;
+      s.addEventListener('selectstart', e => { if (stick(e)) this.tap(); else this.press(true); });
+      s.addEventListener('selectend', e => { if (!stick(e)) this.press(false); });
+      s.addEventListener('squeezestart', () => { Walk.jumpQ = true; });
+      this.have = false; this.set('xr');
+      Render.present = rt => this.toLayer(rt); this.size();
+    } catch (e) {
+      if (this.session) { try { this.session.end(); } catch (e2) {} }
+      toast('🥽 ' + tr('VR не запустился: ', 'VR did not start: ') + (e && e.message || e), 5000);
+    }
+  },
+  // the main loop asks for its next frame here
+  // (only the latest request counts, so the loop never doubles when a session starts or ends)
+  raf(fn) {
+    const s = this.session, id = this.rafId = (this.rafId || 0) + 1;
+    if (s && this.mode === 'xr') s.requestAnimationFrame((t, xf) => { if (id === this.rafId) { this.xf = xf; fn(); } });
+    else requestAnimationFrame(() => { if (id === this.rafId) fn(); });
+  },
+  // the low resolution picture follows the headset's framebuffer (it may change size on the fly)
+  size() { const L = this.layer, t = Render.tgt; if (!t || t.w !== L.framebufferWidth || t.h !== L.framebufferHeight) Render.tgt = { w: L.framebufferWidth, h: L.framebufferHeight, px: Render.pixel * 1.6 }; },
+  xrPose() {
+    this.views = null; const xf = this.xf; if (!xf || !this.space) return;
+    this.size();
+    const pose = xf.getViewerPose(this.space); if (!pose) return;
+    const m = pose.transform.matrix, H = this.H;
+    H[0] = m[0]; H[1] = m[1]; H[2] = m[2]; H[3] = m[4]; H[4] = m[5]; H[5] = m[6]; H[6] = m[8]; H[7] = m[9]; H[8] = m[10];
+    this.views = pose.views; this.have = true;
+  },
+
+  // --- every frame, before the player moves: input and the head ---
+  sync(p) {
+    this.ui();
+    if (!this.mode) return;
+    if (this.mode === 'xr') this.xrPose();
+    const t = now(), dt = Math.min(.05, (t - this.padT) / 1000); this.padT = t;
+    this.pads(p, dt);
+    if (this.two) {   // a finger (or a pinch) held down walks where the eyes look; while flying, looking up or down climbs or sinks
+      const go = this.held && t - this.pt > 300, k = Walk.keys;
+      if (go) { Walk.joy[0] = 0; Walk.joy[1] = -1; k.hold_up = p.fly && p.pitch > .45; k.hold_down = p.fly && p.pitch < -.45; this.going = true; }
+      else if (this.going) { this.going = false; Walk.joy[0] = Walk.joy[1] = 0; k.hold_up = k.hold_down = false; }
+    }
+    if (!this.have) return;
+    const H = this.H, hy = Math.atan2(-H[6], -H[8]), hp = Math.asin(clamp(-H[7], -1, 1));
+    if (!this.cal) {   // the first pose: keep looking where the player looked (a tablet also keeps its comfortable tilt)
+      this.cal = true; this.yaw0 = p.yaw - hy; this.pit0 = this.mode === 'gyro' ? p.pitch - hp : 0;
+    } else {           // a finger or a stick has turned the player since the last frame: the offset takes it
+      this.yaw0 += p.yaw - this.ly; if (this.mode === 'gyro') this.pit0 = clamp(this.pit0 + p.pitch - this.lp, -1.5, 1.5);
+    }
+    p.yaw = this.ly = hy + this.yaw0; p.pitch = this.lp = clamp(hp + this.pit0, -1.5, 1.5);
+  },
+  // controllers: XR ones (left stick walks, right stick turns in steps) and ordinary gamepads paired with a phone or a tablet
+  pads(p, dt) {
+    let mx = 0, mz = 0, tx = 0, ty = 0, btn = 0, xr = false;
+    const dz = v => Math.abs(v) < .18 ? 0 : v;
+    if (this.session) {
+      for (const s of this.session.inputSources) {
+        const g = s.gamepad; if (!g || g.axes.length < 4) continue;
+        xr = true;
+        if (s.handedness === 'left') { mx += dz(g.axes[2]); mz += dz(g.axes[3]); } else { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
+        if (g.buttons[4] && g.buttons[4].pressed) btn |= 1;   // A / X — fly
+        if (g.buttons[5] && g.buttons[5].pressed) btn |= 2;   // B / Y — jump
+      }
+    } else if (navigator.getGamepads) {
+      for (const g of navigator.getGamepads()) {
+        if (!g || !g.connected || g.axes.length < 2) continue;
+        mx += dz(g.axes[0]); mz += dz(g.axes[1]); if (g.axes.length >= 4) { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
+        const B = i => g.buttons[i] && g.buttons[i].pressed;
+        if (B(3)) btn |= 1; if (B(0)) btn |= 2; if (B(7) || B(5)) btn |= 4;
+      }
+    }
+    if (mx || mz) { const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } Walk.joy[0] = mx; Walk.joy[1] = mz; this.padJoy = true; }
+    else if (this.padJoy) { this.padJoy = false; Walk.joy[0] = Walk.joy[1] = 0; }
+    if (xr) {   // turning in 30° steps is easier on the stomach than a smooth spin
+      const s = tx > .6 ? 1 : tx < -.6 ? -1 : 0; if (s && s !== this.snap) p.yaw -= s * Math.PI / 6; this.snap = s;
+    } else if (tx) p.yaw -= tx * dt * 2.2;
+    const k = Walk.keys;
+    if (p.fly && Math.abs(ty) > .5) { k.hold_up = ty < 0; k.hold_down = ty > 0; this.padV = true; } else if (this.padV) { this.padV = false; k.hold_up = k.hold_down = false; }
+    const hit = btn & ~this.btn0; this.btn0 = btn;
+    if (hit & 1) Walk.act('fly'); if (hit & 2) Walk.jumpQ = true; if (hit & 4) this.tap();
+  },
+  // a tap acts on what is in the middle of the view; two quick taps toggle flying
+  tap() { if (Game.state === 'walk') Build.tap(Walk.pick(innerWidth / 2, innerHeight / 2, true)); },
+  press(down) {
+    const t = now();
+    if (down) { this.pt = t; this.held = true; return; }
+    if (!this.held) return; this.held = false;
+    if (t - this.pt >= 300 || Game.state !== 'walk') return;
+    if (t - this.tapT < 400) { this.tapT = 0; Walk.act('fly'); } else { this.tapT = t; this.tap(); }
+  },
+
+  // --- two eyes ---
+  // tracking space → world: a turn around the vertical axis by yaw0
+  toWorld() {
+    const c = Math.cos(this.yaw0), s = Math.sin(this.yaw0), H = this.H, G = this.G;
+    for (let i = 0; i < 9; i += 3) { G[i] = H[i] * c + H[i + 2] * s; G[i + 1] = H[i + 1]; G[i + 2] = -H[i] * s + H[i + 2] * c; }
+    return G;
+  },
+  draw(cyc, scene) {
+    const rt = Render.rt, k = rt.k, e = cyc.eye, eyes = this.eyes; let n = 0;
+    if (this.mode === 'xr') {
+      const vs = this.views; if (!vs) return;
+      Render.far = this.far;
+      const c = Math.cos(this.yaw0), s = Math.sin(this.yaw0), G = this.G;
+      for (const v of vs) {
+        if (n > 1) break;
+        const m = v.transform.matrix, vp = this.layer.getViewport(v), cam = eyes[n++], r = cam.rect; if (!vp || !vp.width) { n--; continue; }
+        for (let i = 0; i < 3; i++) { const x = m[i * 4], z = m[i * 4 + 2]; G[i * 3] = x * c + z * s; G[i * 3 + 1] = m[i * 4 + 1]; G[i * 3 + 2] = -x * s + z * c; }
+        // the head moves the eyes around the player's own eye point (metres → cells)
+        cam.set(v.projectionMatrix, e[0] + (m[12] * c + m[14] * s) * 5, e[1] + m[13] * 5, e[2] + (-m[12] * s + m[14] * c) * 5, G);
+        r[0] = Math.round(vp.x / k); r[1] = Math.round(vp.y / k); r[2] = Math.max(1, Math.round(vp.width / k)); r[3] = Math.max(1, Math.round(vp.height / k));
+      }
+    } else {
+      const G = this.have ? this.toWorld() : ([cyc.r[0], cyc.r[1], cyc.r[2], cyc.u[0], cyc.u[1], cyc.u[2], -cyc.f[0], -cyc.f[1], -cyc.f[2]]);   // no pose yet: the usual camera
+      const g = this.geom(), P = this.P, nr = cyc.near, fr = cyc.far, w2 = Math.floor(rt.w / 2);
+      for (let i = 0; i < 2; i++) {
+        const cam = eyes[n++], r = cam.rect, sg = i ? 1 : -1, l = i ? -(g.l + g.w) : g.l, o = sg * this.IPD / 2;
+        P.fill(0); P[0] = 2 / g.w; P[5] = 2 / g.h; P[8] = (2 * l + g.w) / g.w; P[9] = (2 * g.b + g.h) / g.h; P[10] = (fr + nr) / (nr - fr); P[11] = -1; P[14] = 2 * fr * nr / (nr - fr);
+        cam.set(P, e[0] + G[0] * o, e[1] + G[1] * o, e[2] + G[2] * o, G);
+        r[0] = i ? rt.w - w2 : 0; r[1] = 0; r[2] = w2; r[3] = rt.h;
+      }
+    }
+    // the dot in the middle of the view sits on whatever the player looks at
+    const hit = Walk.pick(innerWidth / 2, innerHeight / 2), d = clamp(hit && hit.t ? hit.t - .3 : 30, 3, 30), f = cyc.f, ds = d * .008;
+    const ro = Walk.ro, pc = this.pc; pc[0] = e[0]; pc[1] = e[2]; ro.pc = pc;   // both eyes bend the horizon around the same point
+    for (let i = 0; i < n; i++) {
+      const cam = eyes[i], r = cam.rect, c = Render.cur; c[0] = r[0]; c[1] = r[1]; c[2] = r[2]; c[3] = r[3];
+      gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST);
+      Render.sky(cam); scene(cam);
+      gl.disable(gl.DEPTH_TEST); Render.box(cam, e[0] + f[0] * d - ds, e[1] + f[1] * d - ds, e[2] + f[2] * d - ds, ds * 2, ds * 2, ds * 2, [1, 1, 1, .9]); gl.enable(gl.DEPTH_TEST);
+    }
+    ro.pc = null;
+  },
+  // phone viewer geometry in screen pixels and the tangents of the left eye's frustum
+  geom() {
+    const L = this.LENS, W = canvas.width, Hh = canvas.height, px = W / Math.max(1, innerWidth) / L.mm;   // screen pixels per mm
+    const d = L.d * px, half = W / 2, off = Math.min(L.ipd / 2 * px, half * .8), cx = half - off, cy = Hh / 2;
+    const D = r => r * (1 + L.k1 * r * r + L.k2 * r * r * r * r);
+    const l = -D(cx / d), r = D(off / d), t = D(cy / d);
+    return { d, half, cx, cy, l, b: -t, w: r - l, h: 2 * t };
+  },
+  program() {
+    if (!this.prog) this.prog = compile(VS_FS, FS_VR);
+    gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(this.prog.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, Render.rt.out); gl.uniform1i(this.prog.u.uTex, 0);
+    return this.prog.u;
+  },
+  lens(rt) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+    const u = this.program(), g = this.geom(), L = this.LENS, r = this.eyes[0].rect;
+    gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uHalf, g.half); gl.uniform1f(u.uD, g.d); gl.uniform2f(u.uKK, L.k1, L.k2);
+    gl.uniform2f(u.uCX, g.cx, canvas.width - g.cx); gl.uniform2f(u.uCY, g.cy, 0); gl.uniform4f(u.uTan, g.l, g.b, g.w, g.h); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform1f(u.uRX, this.eyes[1].rect[0]);
+    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  },
+  toLayer(rt) {
+    const L = this.layer; if (!L || !this.session) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, L.framebuffer); gl.viewport(0, 0, L.framebufferWidth, L.framebufferHeight);
+    const u = this.program(); gl.uniform1f(u.uK, rt.k); gl.uniform1f(u.uD, 0);
+    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  },
+};
+VR.init();
+
+
 // ---- 80_catalog.js ----
 // ---------- furniture catalog, favourites, colour and material editor ----------
 const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
@@ -6235,7 +6578,7 @@ function frame() {
   // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri`; fpsT = t; fpsN = 0; fpsMs = 0; }
-  requestAnimationFrame(frame);
+  VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
 function bench(n) {
@@ -6243,7 +6586,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Life, Feed, Sim, Flora, News, NOTES, Wind, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Life, Feed, Sim, Flora, News, NOTES, Wind, VR, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
@@ -6476,11 +6819,11 @@ requestAnimationFrame(frame);
 <script>L(213,"KmZmYKhWygPQRNaIcsNAAL3LbKslc7YNNuEubLZMiinM6cJQhZMq1WfGM8g3+Uf4I8tr1My8YTvzYQb8Hz9sX/INvs53+TIQ8HPUXvBpGDmsKVHh2jVqanY/F9aMxRTFoz//P6NY0UcY5PpUI6pKppObBOzcjViJRJAyJtzv22kCs4mw0MxOYZY3aYqeKasrdL0O/Ds/5Jtd7kGguCfsCZAJmRK4mtAcbhIkviCxJ+ps3wpKt1VbUQATCuycTUuJ/UFouX3VvuMbXTDTdBx7jp0q/aqS3CJf6ZsdGJZqGS4y84xlLZnffKV9zVfbd4LCdDKh2VER8/tIX0VGviVjTR28g7740w8FgwO5a5ddo4+BiUkRnYgxeeKsEEXrpybH8pRISsMYak8pxCKaRB6D2ER1n+YhoOIBrVB8AJgDOV1wI12QGcqTka6jwS8p86Q0X8UU1dFxO2WNgEAMRFFsynRItSUNvvEchqPs2XGG4BBZf82PzlvNYSi72rSDzfxpY6uUp8JQKZjQRhmG9nShLbtZsO/2w7pUPuhd7S769F//4Vlvs45NgoRrv6f15uh9fxEubR9GF1zarbcsXvIDeXuRW80f2wjJwwsHgnoB+bvdAaRjt2N74Q2N8c7n+Xv72MjXC0uMfL0bjDJ/VxCefL0EAVJ3JhNiM30Aj9JLJifep+9+sBj9jNuuPQ==")</script>
 <script>L(214,"ms3MAOCMrPHlhoE4nLNMWmV/wqUyDOVLFVYWtSC/BYc5ZZpAFWbowkxXkG+SI+TvlR2oHizYntE381mjDafJ23GHmhQehPfhdXYtfA8/whdi1PHI7nFtPLbsHM/z5LjP8+Nk4BD+uv/8GsKZO4Xy/UIyaZgQBxlZ3+onUxDdUYI7o+N2NKQmz1fc2I6o6dPRCJWjZD5D6X4Kt+D8EF6B3diVrYblxDgTjJaGztNBBuI6iK/hR3Yxu5JTxiorJTGxwHZaN43Yk+xydim8XsBfioYd21G6RPdumvXddB7pF2h4IbsUW6pOvaHrJbeELcxnEbuFybyLUFfjy/9AvmOHnWmB3YDzVfgYreIovt1iG9tOdv5p9bN8s3Zda9Uqm22xy3QQ41u208VYTlOCq2CGcWTbeM65ejHjOMSzLFIKHl1QEhU6IqcpP7fZced7hMQJN0N4guAAp8GZisnJMWJeMQYLnalL2mUUD04g3UfqbGmrrcNWX6NNVYQWpiGrRpl6o9ZQf+y8MEZ7jalV2AWm9r9+vXaxLv1a/Zj1wd/tzYEGgEAMxvGRAQIcSIDAiVCP17uX7JTzWeNakfvBPoz/SrpOmFeRIMxLUWu1xrv7GovnF8Bu/lmL8bVakw4BLcAlxnT0GsjBxbopHa8a9n1tcUOzoHM51oAh0x+Ismv+44ugsn9u")</script>
 <script>L(215,"WsDMwFAN4IwsspgIgjB8FV6x7ZfXGlvjW1jhRdIhE5mO4u7uGxxWsMPdrlBzE45AdXqGPSRjf/VXDjmOPbSB7tEHel+cLS7RV3oNAnzO1o0zzLsTZNnBBetFOJjHs3EYZCx/P31xm+U8O8IhdigrjBVK7RKAeacfZkz0RoHfAg7iaAhtGU+yMY6gnS9HI/YchcWcXXcAPaCf9HGVeW1Pd1ooQUihBGwdZjnsEkw8jxXSZ/qRKF/3ulsHoSLGlfrDa/qYzRL7lLn3MR59jWzdO7TNit2CnaFfJPB2caq4wS1/jphF691fbNssLOd+Nk/gE3pTnKW3xbUIGtSoNYONVYn94EvqLn3jnJ9ShWof/3tlH+sPV8xL+lbcpF+JMWjQyirlJuSyeH4TnK3mchQCP6VoCsnWbhqyNuWQ0xSPi0RZzmNLSrOHTchRiIubH8zy/cCGQ9mc5SHgHMw55lzNRXLMWtac4wM/y0I3qWpzis19Nh2vsjX/I1vrH7OZmrLKtXTdGddsNf60TwYaDMNAGA71AwIomAEGtDSLjj7MHmXvvlnOqZRIbtZeuQ+aD/F/SpbI64EW0/oyxIr1+xAe2bx0XTIfWvbpXz9froULIbd/0RNyszIrs7I6rAwfmsvAHGKeQCEMOMK4DFbWYN4ny/ArNgZGbuWyDkSnrQxjOo5QVzal46SujFHwAs5fNqslq0Zk9rBsvcjM7GNb9JfdMq5fnKv7/n4fK/pqZLfe")</script>
-<script>L(216,"nJFF+hQxFMSRm7z/Nt980bEdzp4dnvGMhZHG3d3dnRXueob0TTgC1cYe2uvll6r0y42lixbtobEdtalO4Wr4GN6FX/GJ8C28IUbtMapr3HSI76adQ8z9jnEyMPJ9B/n7wYtLkDO3G/M3iDKThgmxiZEdN3t+CqIz9Hgz2mGHA6rzZMSN7JDq42g4xMyhn88wdQOF2+FX+JTGLnRks2Y5Mc4Eo3UDN6ZNDMRlEN+xvEPxmYQyVlkpiYkUW2vdNMMeAHoTH47Pho+pWaXSaNgCWzltz2YZ9yq8zf9zoV0tc90sGCRO5xnzOD4SH4Xfl9RJ4+R/qZ5v505XksTwOfMSDZydfPGrdhXMJRA/48PhCzIzt7ZtK124Lfc7AKJz2+w07cge8ngKJhlHtZV8ayYFq0HZrH37WAYZZOkcksyk30D2ULJjsx1u3CUUdroZ5E5CBLgyOFMyCTmC5iVjMNCeOt8qVLZlAuUeSvuKtNp/pAn+j3GqJLQwNVk2ylRrlZrK44vIIr7C1B92yRqBQSAIgNFyy5RXpongPIen8HbcnXMbdKo5O5APf74/zuPWfZy8f6LfLnaSXjZBHazM1qWp7w+GxPB5NeCbrZtVfxYs158NQuzZIbMB9AYwNvwCdEyNXf37FVa/1/93MfV//f8XU/fqf+9UPY57i+OxYZ06MfU2MKmbZu8J7Qq1X1SRj3h1rEhAFC8gXiUA")</script>
-<script>L(217,"WsHMwFAN4Ims1d2IgSj8LpNWn7/FUB1unSo89mptLUjGMDM0oSbcBMowXXoG7ZvcR7hHXrCXzsw/8B2R5lLSfrIf7Jb9Vd20W9Wt6ja+10iQ1Mgcl1LzSM6gh7xAYGEuaJcsTaYgtz98eQY5V5fR56QfidATvndaEOvh2MxApIXBW9AFLnLa77mMKrmg/XpZFKgszGKO0pNkX2PwH/sN7K40GO5jjwSaCernStNpAeI5iPXVkk8cFXPIQUAY6LAjrGY19qm6Y3/Zfw4JOU55b4cYkyhZQy8x65/dbHsFHHDoteAxyXpec6/tb/urZtII/47pa8m5nDXYCyz2zf6t1/cH+KfN+gcvyYZ5Z79Vd6qHdhOD1+r9ZBQOoqghj0hOJmOjHQ8LJzxbWXOFjPNW7BHO2MR9hyLwG59rI6+JmorQKWyoABVRjVwhd3bzC0qPCIGLag55kTADXOy4XuzIEtrrxTEScqZM0qr68HyExwjttEMGGgzDUBQNdQEFFMwAA12nafe25mP2Kf33VaSehbbtnQmWA81Beo+M89pArLmDa/3N3q247iG9DO7p+mldX0TXnT9vrXdXK9E8u87M2937+tav0axwCtDyNVWAkfQFuSAX5AJMHCvATCqBsl+yCBRZlo2/1XWQUonklwVFOBarBaXe+RRRgSyLKZcLGngaJCto4WnTFOgowBQQwhf8i1CIEgnBJeLsMWbjS9+Dgmo33K03")</script>
-<script>L(218,"2sTMwFANIIos0p2Igii8lf6KaT3p+zo6RhbwZniRtPFaaMHd3Uc4jGCCu66heicsgXNzk4+k7dT9y6mQPKQx6V19p++7890V/aHviCksYN1WSzHNBXIiLXRbHi7sWV7uTyH/Pnt5F7JJjyHEDj/gtYB9fxeTFJOkrEFEWYk302HJNmi8ak/SXDIaFwezDJ5Z2TZw3UH6UP/ol1nmTZGZjGSVeJV9pvWNtKBdDOKFftZP+k1/Oyrsh2baJ/YthkrDo14iae1YROsudOccOZSeDGRBrh8OpQ3n3Bt9rz8cFUgQ9oYLCmnr1jFP7Vz0Q3fDUmtixBhQgxmVlGHjqPv6ExP86mL5+/CP5h1sObpgXoH42d3w9JuH+i4j8zdLT0aDYe9/fYkczjzM3YszaRrri4kekHo2qeNU2lFzj1dhndpvwwbFWClurifZUQHyB3PK8JADhxwnu8rmcFrEBMORtIE8QsgBrgeut9yzZA69utzr4SCs03Lq1GKXPswJTP/aLWsEBoEgAEZLSsqUaXCXx+QpvD3OKS7ng53tDg5Na6sW2OqZtjSIszivkyJP86ou6xTYY69C7LWXTrAnXlzg+sX2JfqY9o+e60dz6OMG2KyMwsVrvCM7saS8BvvPkrLxCunNAduVRfauPM/XN4Pn+QpgWr5qhtXDbkLXZe89w4I1Lp5d7hf7YMPWG4ENU28KYOuFCODVgwPBp21SeSW6ee8E+Cer/SPt266PvyLYk1kW9QI=")</script>
-<script>L(219,"ZJG1HhQxEMaRF9nf0OZk7azEG5wKz3lOklvD3V0rHCpK3O0Vsm/CI/DlsoeuZmb+4y+XL1lyhCSf9qhF+qn+lp/Sb/UbR79y9CecvpsvMepJ2Df2xGDYVlnsCOlwp8NnsHR4ClOqDkiDTdVIQPzx+NktiIk4jLg73YD5PnO93Yy47AxVDKI/UfgzOsAnY2pVjUVM+YRaMptM4DlRaQLXnaTv6W/6nX4BdkXf6zR5lViVuYy2jYWk3QzEbRCfTen5FUOF3OeeR8ydY+u5iC32JD+jX+oX+UX9yYbze41m0FiA24YiTi15Kz+ZXwf1YU7xsM9/UdtjlSW9OLHgI/0SQV/lVy3o2bx1G071CuoOqnuh39ukbht3v+hhzaEFc68Y9ov/U67CnHdjdjMez2dyhBS+LmuwKrRdc/aY5xYDthM8xiwVIE9QUB48AoscIbO05ICQA4LioEggHiTkABeCC8uhIaeQq+UwhKEXC9VdSHZrLtQ/2yFjFQZhIAwfyI0ZnUrHTmoxxljzMN37Er57xegRAoH02mAo+Zb8CMf34Wv9tBy2mWEzH9rUXY5Sm2HSSs/mYRTZ5W60dtOqCPvQysnTc+0cvYz3079+LhDFZYexk1DvcHbpKT2l5997cIXVg0T6LYhwTgDhzF9tFASCT+mxs2m2BwKIECl6qmNWefRgZ1eHmfT0dvW59BClh9mjTwJGAtx9Wk+Am8d1AyDu/f4eHepoeFdv")</script>
-<script>L(220,"2sHMwFAN4IwsdKcGgjD+Ks0Sz+ZSPYviRHBi+F7/J3vSJRXcieISwyFGHHd5htk34RH4poL7aWfnt/11vhWJWgxFX9B9+mBP0XN6Rm/okUNPHHpMz+1JfE/TcyHFMAG1YajHk4EpUkcnjnIGw3SYoxerHM3cHEgYXJipRvnx7oMrKDN9GPff4YUyCKXn7pJCJfHEpCBGc2NSIAfUfCb6Lnf0Qs1FPynmc+ycmzzD1h2CbtAHekGPwC4b+XFPuUK60pNi60wnYpcEcRXEWx7BnmMqUoHyfQEhY+uUTivsLj2it/Y8ZvrAWNzrdCPVYCuNyivsij1pLyKIVwz5yleB20DbUlNkwzSrwDv02J6hJ/Y8g1BW0k75bBMzrKlr9Bbel9UA3gDvUT3A6kMNc6VJm5lBNwyDuFGuKGPehej2qbSM5IgwnKnsSg50ia996Qd1vlWAx2RFhTAFNeVjR1ghRwSfWXZAJ2MY1UGdoTwo4AAXMdeKmFygdltRhMYw1WapqppD87A8wdKxxtb9D1vvH21Bywu9qOe3oyDq9jq9gO1NIl/ZezL4sx2c1/5O/7/2/9F7/+pH1ruOfWqXDjQAhIEwjh85wAADCRCYCHr/VyuZz8S47drB7gf3wfpDVLVm7VsnZs1bwbve9S4/xF0G0x0kGJo3V0zTTcm+u2DYdvnAse2eOP4/D+wGwJwFlS4Ys3/V9739Y3sRSa/2PReiWN+rGw==")</script>
+<script>L(216,"ms7MwFCtlJeYC+CJLNKnBoIofpeabX3zpaPM7HD27PAo00yEGO7uvsEdVrjrGTo34Qi82D/+qn9V9VId0pzUHfVFfVR/m/Pqp3pPTGGK6EZZxPj23Qqiyvan7UKS7ZGQ/x6/vglZykPI3yps1i0WYjuTm/qLrAARxRneTPvdeElzrV2RiRvTPK3jGJlxVpVI3UrqnvqrvnZtJ5Huz1yNWGPBtHkpU9rOIG6B+AV7J5vLLWW5hqvrxKLDNrmy6LHHgN43p5or6ktXzHE8zx2xdUVYlj33Vn0Y/nMSrrI10x8ZdCyqnnnWnG7OoN73rpKJU1uhFlk4VLrddlTf+lrCwxkN5tcfHJmbIP40p9R39OyrhW5omGO1Ndl+gJjcXrfoJnKYMjwF66whGrTfJuuCZ1BuP76j3EMWepkDpLPVfQM5TO2OlftlupsQOCBLyAOEFuBscNbUaskEWptaFhbCQmbBqPotEwgv/rdL1wgMwmAUgKvjPzIydqnHk8P0KJy9jrsTeejDPuy9KQg11UFD95YcuSKKmMKcESaVUOTHh2TEizNpwJMzQmm+q4668KiFH77sR7CqjB9lrOb0JeolN9O99Yn3T/fmdLv0/TvF+v6fWdo+ypIbQNwA0q27AFGybTz9dJpN3/7Wt/Pol9/6ZR79/lu/t9IZixtj6db1r5tBD4Gsblk7ZBK+oXDpf9P8uH0iXmWaH/kC")</script>
+<script>L(217,"WsHMwFAN4Ims0eQGgih8l3IqBlNsTteRuXbU2mlB96CZGRJTYk4MoZnhDK2b+Aj7egQzolf1F3yvSXEtaCeZV+af+dJcNv+aK81VfP8ih4RC5qAQijfEDHrECwQW+pSyyVoXEvL/q3cPIOfyLPocDhMnDpwwOOoQq9FYz0Dklda2/BRXJe0MbEbWXNFOtawqVFZ6MUfpYTJPMfib+QB2Sx6NdnBADpo5tFZKRUcdEA9B/F4tec9SKcccRYSBFtvHctZib5pr5ov5YZGY05y3D4jWmRQt9Bizfpi/fa+II46DHjwgWM1b7qn5ar60TJ7gPzBrSnApZh32CIt9MN/b9cN1/PNu/d1nRMe8MB+aa81t8xeDf7X7iSReT5KO3Cc4m4y1sjwsnPBsZc050tZbZ5tjjc3sd+xEYedza+QFp6USdIo7KkJF0iLnyJ7d/JRUG4TAaTmHPI3PCbjUcl5qyRo68NIUCTGTOutUd3ghwmOENtshAw2GYSiKhgqggIIZYKDrNM3e1nzMPqX/vmleJUKa5s4Ey4G9g+weXba1GVgzmWv6pu6KzPQgTbN5Gs3r9ou4dbPeqfXpqiiYR9eReZWzz9/6tYgdTgwsX9MxsNSCWlALihbID3kFcqOUSEeV40KeUFwS/9b3LK0jkF8WNHw2uwWt/8YX8oTiItp4wWCvQRYrGO01FivgDSfpAlzwgn8SBHIEAnAJOK8IkfpF30mP7jDYqzc=")</script>
+<script>L(218,"2sTMwFANIIos0p2Igii8lf6KaT3p+zo6RhbwZniRtPFaaMHd3Uc4jGCCu66heicsgXNzk4+k7dT9y6mQPKQx6V19p++7890V/aHviCksYN1WSzHNBXIiLXRbHi7sWV7uTyH/Pnt5F7JJjyHEDj/gtYB9fxeTFJOkrEFEWYk302HJNmi8ak/SXDIaFwezDJ5Z2TZw3UH6UP/ol1nmTZGZjGSVeJV9pvWNtKBdDOKFftZP+k1/Oyrsh2baJ/YthkrDo14iae1YROsudOccOZSeDGRBrh8OpQ3n3Bt9rz8cFUgQ9oYLCmnr1jFP7Vz0Q3fDUmtixBhQgxmVlGHjqPv6ExP86mL5+/CP5h1sObpgXoH42d3w9JuH+i4j8zdLT0aDYe9/fYkczjzM3YszaRrri4kekHo2qeNU2lFzj1dhndpvwwbFWClurifZUQHyB3PK8JADhxwnu8rmcFrEBMORtIE8QsgBrgeut9yzZA69utzr4SCs03Lq1GKXPswJTP/YoWs0hGEADMPomJGRkQWPJ4fhKD07XneLf7V/e/skijUxQJM9NXyFBFKJGMVUSC5xosOPmOjyjDvo6AxZgR+qD+Fhdz8560e0qGufNN2uL7hq3ZqfGLLHtPs3ZAfXSJcmTbd1uQrOefvuvevbJindW88CNc0Gnk7q3XU6QDvce9fDl+Sj1r0nH6UuTlLrppnnOtqiEHjXaY/MN/dQ6DXUKgvWIsVFU64fOY2LEg3I0wUA")</script>
+<script>L(219,"ZNG1eiMxEADggxfZb66VYclUHjfHVx3LLIPkb+GYmUNVOKlShpleQfsmeYSMrHXQXhrNL5z582fOvAFO2xUogJyWO9EnuSyXDLlgyA382lVPIFDhmL9ZYbV6UYSewbhBjRLtYKZEA0wF4gVXrC0aDMO9yZkBDH32Gsd9aDrEtolpPSZAeakuPBTVlhAekhe01YRCWmVYm7agwMNWC3u2ROBj14cgR+SOXJFzaC9UrVKepoGkiUngXpNxeExQDKLYVEuP/ijlUptaFhCzy65T5mk2FX2R83Iu+ik39HB2JZd3cj14r868QMuB6GP0H9VaV1G3Sg/UfU+EfsXzNZyQ8zjoQvRXQ0vPm9XDiUqshnB1c3JVT2oW8V+N93DlVc+MxIc9d3rKS3jOj/HsOtTrnskbEOpQSY6ksbWsvi1imfEB6xN8R7RycB4nVhb2cDR5A6po/gvGa4ANL5mP4UvAOdC56Nykq2Qb43TSdTFR8Zgo9yJdNROb99shYxUGYSAMH8iNGZ1Kx05qMcZY8zDd+xK+e22jh7UI12uDoeRb/BGO7yO38dcw23qBzX1oM2fdauuazhrbu4szZNfeONldaRj2ptTdSi+1S/Sa76e3vg7A4jAh2EHIJyQ79aSe1PPvPTgi6kEi/FYEI+cVtZi/2qgITD1v28+iwAewgdoiRE82zyyOHqz8qjCSntqvOpYeIvUIe+xOQEvAcu/Ws8FpxfEJAO/7/T0uyNnIru4=")</script>
+<script>L(220,"2sEM4IwsdKcGgjD+f5RmiWdzqZ5FcSI4MXyvZ3vSJRXcieISwyFGHHd5htk34RH4poJEsNPOzm/763y7snJCJGo5En1Bj+mLPUev6RV9oGcOvXDoOb22Z/E9T6+FFKME1JaRnkwHpkgdnTjKGYzSUY5erHI0c3MkYXBpZhrl14dPbqDM9HHcf48XyiCUnrtPCpXEU5OCGC+MSYEcUYu56Lvc0Uu1EP2kWCywc2HyDFv3CLpDX+gNPQO7auzHPeUK6UpPip1znYh9EsRNEB95BHuJqUgFyvcFhIxtUjqtsIf0jD7ay5jpC2Nxr9ONVIOtNSqvsBv2rL2KIN4x5CtfBW4D7UpNkY3SrAIf0HN7gV7YywxCWUk75bNNzaimbtFHeN9WA3gDvMf1AOuPNcyNJm1mBt0wDOJGuaaMeR+iO6TSMpITwnCmsis50CFf+9IP6nyrAE/JigphCmrKx46wQk4IPrPsiE4mMKqjOkN5VMABLmKuFTG5RO22ogiNUarNsKqaQ/OwPMXSqcbW/Q9b7x9tQcsLvajnt6Mg6vY6vYDtTSI/2Xsy+LMdnNf+Vf/f9v/Re//qR9b7vrVLBxoAwkAYx48cYICBBAhMBD1e714yn4lx3drB7gf3wfpDJ1XNmWa3iJliq3nXu97lm7jLYLqDBMPnzRXDdFOy704Ytl3ecGy7O07Hrv/PATBHQaUD+uxf6b63viwPItltf8+FKKZ7dQE=")</script>
 <script>L(-1)</script>
 </body>
 </html>

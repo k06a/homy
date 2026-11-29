@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  41: {
+    ru: ['VR режим 🥽: кнопка справа вверху. В шлеме (Quest, Vision Pro, Android Chrome) открывается настоящий VR: левый стик ходит, правый поворачивает, курок действует, A / X включает полёт', 'На iPhone 🥽 сначала включает обзор гироскопом, а второе нажатие делит экран на два глаза для очков типа Cardboard: тап действует, палец на экране идёт вперёд, двойной тап включает полёт', 'На iPad 🥽 включает обзор гироскопом: планшет становится окном в мир, а палец по-прежнему доворачивает взгляд', 'В VR режимах работает и геймпад, подключённый к телефону или планшету'],
+    en: ['VR mode 🥽: a button in the top-right corner. In a headset (Quest, Vision Pro, Android Chrome) it opens real VR: the left stick walks, the right one turns, the trigger acts, A / X toggles flying', 'On an iPhone 🥽 first turns on gyro look, and a second tap splits the screen into two eyes for a Cardboard-style viewer: tap to act, hold a finger to walk forward, double tap to fly', 'On an iPad 🥽 turns on gyro look: the tablet becomes a window into the world, and a finger still adjusts the view', 'A gamepad paired with the phone or tablet works in the VR modes too'],
+  },
   40: {
     ru: ['Дальность видимости от 100 м до 1 км', 'Чем дальше, тем грубее детализация: новый дальний уровень рельефа с шагом 6,4 м, ровные участки и вода сливаются в большие плитки', 'Горизонт всегда закругляется, как на маленькой планете: переключатель убран', 'Далёкие объекты больше не пропадают у края экрана: отсечение учитывает кривизну мира'],
     en: ['View distance from 100 m to 1 km', 'The farther away, the coarser the detail: a new far terrain level with 6.4 m steps, flat ground and water merge into large tiles', 'The horizon always curves like on a little planet: the toggle is gone', 'Far objects no longer vanish near the screen edge: culling follows the curve of the world'],
