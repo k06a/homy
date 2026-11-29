@@ -1,0 +1,524 @@
+// ---------- neighbours' lives: families, a daily routine, chores, visits, dog walks, picnics ----------
+// Every neighbour house on the street has a family that follows from the world seed: who lives there, their names, looks and the dog.
+// Each member lives by the clock: sleeps at night, eats with the family at the dining table, cooks, washes up, watches TV, reads,
+// plays, works in the garden, runs errands, walks the dog on a leash, visits neighbours for tea or a film, goes on a family walk…
+// In the house and in the yard they walk on a grid of free cells (breadth-first search): through the doors and around the furniture.
+// Only the people near the player live; the rest are frozen where they are and carry on when the player comes back.
+// Feed (at the end of the file) renders what one of the nearest neighbours sees and shows it on every screen in the world.
+const LIFE_R = 330;                         // a family appears when its house is this close (along the street)
+const LIFE_SUR = [['Ивановы', 'Smith'], ['Петровы', 'Brown'], ['Смирновы', 'Miller'], ['Кузнецовы', 'Wilson'], ['Соколовы', 'Taylor'], ['Поповы', 'Clark'], ['Лебедевы', 'Walker'], ['Козловы', 'Young'],
+  ['Новиковы', 'Hill'], ['Морозовы', 'Green'], ['Волковы', 'Baker'], ['Зайцевы', 'Cooper'], ['Павловы', 'Reed'], ['Беловы', 'Bell'], ['Орловы', 'Gray'], ['Громовы', 'Stone']];
+const LIFE_GRAN = [tr('Бабушка Галя', 'Grandma Rose'), tr('Бабушка Зина', 'Grandma May'), tr('Бабушка Тоня', 'Grandma Ann')];
+const LIFE_DOGS = [tr('Шарик', 'Buddy'), tr('Бобик', 'Max'), tr('Рекс', 'Rex'), tr('Тузик', 'Charlie'), tr('Жучка', 'Bella'), tr('Бим', 'Daisy'), tr('Дружок', 'Rocky'), tr('Найда', 'Molly')];
+const LIFE_FUR = [['#c9a26e', '#8a6238'], ['#f1ece2', '#c9a26e'], ['#3a2a22', '#1b1b1f'], ['#8a5a36', '#f1ece2'], ['#9a9aa2', '#4a4a52'], ['#e6c48a', '#f1ece2']];
+// what a piece of furniture is good for: [kind, how it is used (s — sit, t — stand in front, l — lie, f — sit on the floor next to it, o — stand on it), seats]
+const LIFE_SPOT = {
+  sofa3: ['sofa', 's', 3], sofa2: ['sofa', 's', 2], sofa_corner: ['sofa', 's', 3], armchair: ['arm', 's'], rocking_chair: ['arm', 's'], bean_bag: ['arm', 's'], pouf: ['arm', 's'],
+  chair: ['chair', 's'], bench_seat: ['chair', 's', 2], bar_stool: ['chair', 's'], office_chair: ['desk', 's'],
+  stove: ['stove', 't'], counter_sink: ['sink', 't'], fridge: ['fridge', 't'], bookshelf: ['books', 't'], bookcase_low: ['books', 't'], piano: ['piano', 't'], washing_machine: ['wash', 't'],
+  plant: ['plant', 't'], arcade_machine: ['arcade', 't'], aquarium: ['fish', 't'], chess_table: ['chess', 't'], fireplace: ['fire', 't'], mirror_floor: ['mirror', 't'],
+  toy_box: ['toys', 'f'], rocking_horse: ['toys', 'f'], toy_train: ['toys', 'f'], teddy_bear: ['toys', 'f'], treadmill: ['run', 'o'], exercise_bike: ['bike', 's'],
+  bed_double: ['bed', 'l', 2], bed_single: ['bed', 'l'], bunk_bed: ['bed', 'l'],
+  flower_pot_big: ['flowers', 't'], planter_box: ['flowers', 't'], bbq_grill: ['bbq', 't'], garden_chair: ['gseat', 's'], picnic_table: ['gseat', 's', 4], bench: ['gseat', 's', 2],
+  swing_set: ['swing', 's', 2], trampoline: ['tramp', 'o'], sandbox: ['sand', 'f', 2], lounger: ['lounge', 'l'], mailbox: ['mail', 't'], dog_house: ['kennel', 't'],
+};
+// The things to do. at — the kind of furniture (or a special plan, see Life.plan), who — a: adults, k: kids, o: grandparents; h — the hours when it is done,
+// w — how much they like it, d — how long it takes (game hours), arms/legs — the pose (see posed() below), jump — bouncing
+const LIFE_ACTS = [];
+(() => {
+  const A = (id, e, ru, en, o) => LIFE_ACTS.push(Object.assign({ id, say: e + ' ' + tr(ru, en), who: 'ako', h: [[8, 22]], w: 3, d: [.4, .9] }, o));
+  // the family table
+  A('breakfast', '🥣', 'завтракает', 'is having breakfast', { at: ['chair'], arms: 2, h: [[7, 9.2]], w: 60, d: [.4, .6] });
+  A('lunch', '🍲', 'обедает', 'is having lunch', { at: ['chair'], arms: 2, h: [[12.5, 14]], w: 60, d: [.4, .6] });
+  A('dinner', '🍝', 'ужинает', 'is having dinner', { at: ['chair'], arms: 2, h: [[18.5, 20]], w: 60, d: [.5, .7] });
+  A('tea', '🫖', 'пьёт чай на кухне', 'is having tea in the kitchen', { at: ['chair'], arms: 2, who: 'ao', w: 3 });
+  // the kitchen and the chores
+  A('cook', '🍳', 'готовит еду', 'is cooking', { at: ['stove'], arms: 1, who: 'ao', h: [[6.8, 8], [11.6, 12.6], [17.6, 18.6]], w: 45, d: [.4, .6] });
+  A('dishes', '🧽', 'моет посуду', 'is washing the dishes', { at: ['sink'], arms: 1, h: [[8.6, 10], [13.6, 15], [19.6, 21]], w: 14, d: [.25, .4] });
+  A('fridge', '🧊', 'ищет вкусненькое в холодильнике', 'is looking for a snack in the fridge', { at: ['fridge'], arms: 4, w: 2, d: [.1, .15] });
+  A('laundry', '👕', 'загружает стирку', 'is doing the laundry', { at: ['wash'], arms: 1, who: 'ao', w: 3, d: [.2, .3] });
+  A('plants', '🪴', 'поливает цветы в горшках', 'is watering the house plants', { at: ['plant'], arms: 4, w: 3, d: [.12, .25] });
+  A('sweep', '🧹', 'подметает пол', 'is sweeping the floor', { at: 'roam', arms: 1, who: 'ao', w: 3, d: [.4, .7] });
+  A('vacuum', '🌀', 'пылесосит', 'is vacuuming', { at: 'roam', arms: 4, who: 'a', w: 2, d: [.4, .6] });
+  A('dust', '🪶', 'вытирает пыль', 'is dusting', { at: 'roam', arms: 3, who: 'ao', w: 2, d: [.3, .5] });
+  // rest
+  A('tv', '📺', 'смотрит телевизор', 'is watching TV', { at: ['sofa', 'arm'], h: [[9, 23.5]], w: 6, eve: 12, d: [.7, 1.5] });
+  A('cartoons', '📺', 'смотрит мультики', 'is watching cartoons', { at: ['sofa', 'arm'], who: 'k', h: [[8, 12], [15, 21]], w: 8, d: [.5, 1] });
+  A('read', '📖', 'читает книжку', 'is reading a book', { at: ['arm', 'sofa'], arms: 4, w: 4 });
+  A('paper', '📰', 'читает газету', 'is reading the paper', { at: ['arm', 'sofa'], arms: 4, who: 'o', w: 7 });
+  A('books', '📚', 'выбирает книгу на полке', 'is choosing a book', { at: ['books'], arms: 3, w: 2, d: [.1, .2] });
+  A('piano', '🎹', 'играет на пианино', 'is playing the piano', { at: ['piano'], arms: 1, w: 4, d: [.3, .6] });
+  A('pc', '💻', 'сидит за компьютером', 'is at the computer', { at: ['desk'], arms: 1, who: 'ak', w: 4 });
+  A('homework', '✏️', 'делает уроки', 'is doing homework', { at: ['desk'], arms: 1, who: 'k', h: [[15, 19]], w: 9, d: [.4, .7] });
+  A('arcade', '🕹️', 'играет на игровом автомате', 'is playing the arcade machine', { at: ['arcade'], arms: 1, who: 'ak', w: 5, d: [.3, .6] });
+  A('treadmill', '🏃', 'бегает на дорожке', 'is running on the treadmill', { at: ['run'], who: 'a', w: 3, d: [.3, .5] });
+  A('bike', '🚴', 'крутит велотренажёр', 'is on the exercise bike', { at: ['bike'], legs: 2, arms: 4, who: 'ao', w: 3, d: [.3, .5] });
+  A('toys', '🧸', 'играет с игрушками', 'is playing with toys', { at: ['toys'], arms: 1, who: 'k', w: 9 });
+  A('fish', '🐠', 'любуется рыбками', 'is watching the fish', { at: ['fish'], w: 3, d: [.15, .3] });
+  A('chess', '♟️', 'играет в шахматы', 'is playing chess', { at: ['chess'], arms: 4, who: 'ao', w: 3 });
+  A('fire', '🔥', 'греется у камина', 'is warming up by the fire', { at: ['fire'], who: 'ao', h: [[17, 23]], w: 3, d: [.2, .4] });
+  A('mirror', '🪞', 'крутится перед зеркалом', 'is checking the mirror', { at: ['mirror'], arms: 3, who: 'ak', w: 1, d: [.1, .2] });
+  A('nap', '😴', 'дремлет после обеда', 'is taking a nap', { at: ['bed'], who: 'ko', h: [[13.5, 16]], w: 6, d: [.6, 1.2] });
+  // the yard
+  A('garden', '🌷', 'поливает клумбу', 'is watering the flower bed', { at: ['flowers'], arms: 4, who: 'ao', h: [[8, 20]], w: 5, d: [.2, .4] });
+  A('weeds', '🌱', 'возится в саду', 'is pottering in the garden', { at: 'yard', arms: 1, who: 'ao', h: [[8, 20]], w: 4, d: [.4, .7] });
+  A('bbq', '🍖', 'жарит шашлыки', 'is grilling', { at: ['bbq'], arms: 1, who: 'a', h: [[12, 20]], w: 6, d: [.4, .7] });
+  A('gtea', '☕', 'пьёт чай в саду', 'is having tea in the garden', { at: ['gseat'], arms: 2, h: [[9, 20]], w: 5 });
+  A('swing', '🎠', 'качается на качелях', 'is on the swing', { at: ['swing'], who: 'k', h: [[8, 20.5]], w: 9, jump: .5, d: [.3, .6] });
+  A('tramp', '🤸', 'прыгает на батуте', 'is jumping on the trampoline', { at: ['tramp'], arms: 5, who: 'k', h: [[8, 20.5]], w: 9, jump: 2.4, d: [.3, .5] });
+  A('sand', '🏖️', 'лепит куличики', 'is making sand pies', { at: ['sand'], arms: 1, who: 'k', h: [[8, 20.5]], w: 7 });
+  A('sun', '😎', 'загорает', 'is sunbathing', { at: ['lounge'], who: 'ao', h: [[11, 17]], w: 4 });
+  A('mail', '📬', 'проверяет почту', 'is checking the mail', { at: ['mail'], arms: 3, who: 'ao', h: [[8, 12]], w: 3, d: [.08, .12] });
+  A('tag', '🏃', 'играет в догонялки', 'is playing tag', { at: 'yard', who: 'k', h: [[8, 20.5]], w: 6, sp: 9, d: [.3, .5] });
+  A('dogplay', '🎾', 'играет с собакой', 'is playing with the dog', { at: 'yard', arms: 3, who: 'ak', h: [[8, 21]], w: 5, dog: 1, sp: 6, d: [.3, .5] });
+  A('picnic', '🧺', 'устраивает пикник', 'is having a picnic', { at: 'picnic', arms: 2, who: 'a', h: [[11, 17.5]], w: 5, d: [.8, 1.3] });
+  // the street
+  A('shop', '🛒', 'идёт в магазин', 'is going shopping', { at: 'shop', who: 'ao', h: [[9, 20]], w: 5, d: [.3, .5] });
+  A('visit', '🫖', 'пьёт чай в гостях', 'is having tea at the neighbours', { at: 'visit', seat: ['chair', 'sofa'], arms: 2, who: 'ao', h: [[10, 20.5]], w: 5, d: [.8, 1.3] });
+  A('visittv', '📺', 'смотрит телевизор в гостях', 'is watching TV at the neighbours', { at: 'visit', seat: ['sofa', 'arm'], h: [[15, 21.5]], w: 4, d: [.8, 1.4] });
+  A('you', '🏡', 'идёт к вам в гости', 'is coming to visit you', { at: 'you', h: [[10, 20]], w: 1.5 });
+  A('dogwalk', '🐕', 'выгуливает собаку', 'is walking the dog', { at: 'walk', arms: 6, who: 'ak', h: [[7, 22.5]], w: 9, dog: 1 });
+  A('famwalk', '👨‍👩‍👧', 'гуляет всей семьёй', 'is out for a family walk', { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
+  A('jog', '🏃', 'бегает трусцой', 'is out jogging', { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
+  A('stroll', '🌳', 'гуляет, погода чудесная', 'is out for a stroll', { at: 'walk', h: [[8, 21]], w: 3 });
+})();
+const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
+// the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
+function posed(a, inst, ang, t) {
+  if (a.p[1] <= inst.hip) return inst.legs === 1 ? -1.5 : inst.legs === 2 ? -1.15 + .45 * Math.sin(TAU * t * 1.3 + (a.ph || 0)) : ang;   // sitting: legs forward; pedalling
+  const right = !a.ph;
+  switch (inst.arms) {
+    case 1: return -.8 + .35 * Math.sin(TAU * t * 2.1 + (a.ph || 0) * 1.3);                                // busy hands
+    case 2: { const s = Math.max(0, Math.sin(TAU * t * .28)); return right ? -.7 - 1.45 * s * s : -.6; }    // a cup or a spoon goes up to the mouth
+    case 3: return right ? -2.8 + .35 * Math.sin(TAU * t * 2.6) : 0;                                        // waving / reaching up
+    case 4: return -.95;                                                                                    // holding something in front
+    case 5: return -2.7 + .3 * Math.sin(TAU * t * 2);                                                       // hands up
+    case 6: return right ? -.55 : ang;                                                                      // the leash hand
+  }
+  return ang;
+}
+
+const Life = {
+  w: null, fams: new Map(), vis: [], dogs: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
+  reset(w) { this.w = w; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
+  live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
+  // the clock: with the automatic day 6 minutes are 7:00 → 21:00 and 3 minutes are the night; with the manual switch the day (or the night) repeats
+  clock(dt) {
+    const night = Walk.night, rate = night ? 10 / 180 : 14 / 360;
+    if (Walk.autoDay) { const d = Walk.dayT || 0; this.h = d < 360 ? 7 + d / 360 * 14 : (21 + (d - 360) / 180 * 10) % 24; }
+    else { this.h += dt * rate; if (this.h >= 24) this.h -= 24; if (!night && (this.h >= 21 || this.h < 7)) this.h = 7; else if (night && this.h >= 7 && this.h < 21) this.h = 21; }
+    this.T += dt * rate;
+  },
+  time() { const m = Math.floor(this.h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); },
+  // ---- a person: age (a — adult, k — kid or teenager, o — grandparent), one of the looks for it, and clothes of random colours ----
+  person(R, role, sex, skin, x, z) {
+    const C = TOWN_COL, id = role === 'k' ? (R.chance(.3) ? 'npc_teen' : sex === 'f' ? 'npc_girl' : 'npc_kid') : role === 'o' ? (sex === 'f' ? 'npc_gran' : 'npc_old') : sex === 'f' ? (R.chance(.4) ? 'npc_beret' : 'npc_long') : R.chance(.4) ? 'npc_beard' : 'npc_short';
+    const it = Town.it(id); if (!it) return null;
+    const sl = defSlots(it); sl[0][0] = R.chance(.75) ? skin : R.pick(C.skin); if (role !== 'o') sl[1][0] = R.pick(C.hair);
+    sl[2][0] = R.pick(C.top); sl[3][0] = R.pick(C.legs); if (sl[4] && R.chance(.5)) sl[4][0] = R.pick(C.shoes); if (sl[6]) sl[6][0] = R.pick(role === 'o' ? C.legs : C.top);
+    const c = Town.make(it, sl, x, LG, z, 0); c.role = role; c.sex = sex;
+    c.inst.hip = id === 'npc_kid' || id === 'npc_girl' ? 5 : id === 'npc_teen' ? 7 : 8; c.inst.legs = 0; c.inst.arms = 0;
+    return c;
+  },
+  // ---- a family: follows from the world seed and the number of the lot ----
+  makeFam(s) {
+    const w = this.w, R = RNG((hash2(s.i, 77, w.seed + 900) * 4294967296) >>> 0), C = TOWN_COL, b = s.box, sur = R.pick(LIFE_SUR);
+    const f = { i: s.i, s, R, sur: tr(sur[0], sur[1]), at: tr('у ' + sur[0].slice(0, -1) + 'х', 'at the ' + sur[1] + 's’'), door: s.door, gate: [s.door.x, TOWN_SW], entry: [s.door.x, b.z0 + 4.5], box: b,
+      gx: s.x0, gz: -6, gw: s.sx, gd: b.z1 + 26 + 6, hh: null, ok: null, row: 0, ready: false, spots: [], mem: [], dog: null, pic: null, y0: 0 };
+    const adults = R.chance(.82) ? 2 : 1, kids = adults === 2 ? R.pick([0, 1, 1, 2, 2, 3]) : R.pick([0, 0, 1]), old = R.chance(.3) ? 1 : 0, used = {};
+    const name = list => { let n; for (let t = 0; t < 9 && (!n || used[n]); t++) n = R.pick(list); used[n] = 1; return n; };
+    const add = (role, sex) => {
+      const c = this.person(R, role, sex, f.skin || (f.skin = R.pick(C.skin)), f.entry[0], f.entry[1]); if (!c) return;
+      Object.assign(c, { fam: f, name: name(role === 'k' ? TOWN_NAMES.k.filter((n, i) => (i & 1) === (c.sex === 'f' ? 1 : 0)) : role === 'o' ? (sex === 'f' ? LIFE_GRAN : TOWN_NAMES.o) : sex === 'f' ? TOWN_NAMES.f : TOWN_NAMES.m),
+        rng: RNG((R() * 4294967296) >>> 0), sp: role === 'o' ? 3.2 : role === 'k' ? 6 : 4.6 + R() * 1.2, off: (R() - .5) * 2.4, steps: [], say: '', hide: false, seat: null, tilt: 0, jy: 0, jump: 0, pause: 0, chatT: 20, last: null, n: f.mem.length });
+      f.mem.push(c);
+    };
+    const s1 = R.chance(.5) ? 'm' : 'f'; add('a', s1); if (adults > 1) add('a', R.chance(.9) ? (s1 === 'm' ? 'f' : 'm') : s1);
+    for (let k = 0; k < kids; k++) add('k', R.chance(.5) ? 'm' : 'f'); if (old) add('o', R.chance(.5) ? 'm' : 'f');
+    const dit = Town.it('pet_dog');
+    if (dit && hash2(s.i, 78, w.seed + 900) < .65) {
+      const fur = R.pick(LIFE_FUR), sl = defSlots(dit); sl[0][0] = fur[0]; sl[1][0] = fur[1]; sl[2][0] = R.pick(C.top);
+      const d = f.dog = Town.make(dit, sl, f.door.x + 4, LG, f.door.z - 6, 0);
+      Object.assign(d, { fam: f, dog: true, name: R.pick(LIFE_DOGS), owner: null, leash: false, wait: 1, tx: d.x, tz: d.z, hx: d.x, hz: d.z });
+    }
+    return f;
+  },
+  // ---- the walking grid of a lot: the height of the floor under the feet in every cell (−1: no way), built a few rows per frame ----
+  feet(f, X, Z) {
+    const w = this.w;
+    for (let Y = f.y0 + 3; Y >= f.y0 - 4; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { for (let k = 1; k < 8; k++) if (w.solid(X, Y + k, Z)) return -1; return Y; }
+    return -1;
+  },
+  buildGrid(f, ms) {
+    const w = this.w, t0 = now();
+    if (!f.hh) { const y = Town.ground(f.door.x, f.door.z, LG + 2); if (y == null) return; f.y0 = y; f.hh = new Int16Array(f.gw * f.gd); f.ok = new Uint8Array(f.gw * f.gd); f.prev = new Int32Array(f.gw * f.gd); }
+    for (const n = f.gw * f.gd; f.row < n; f.row++) {
+      if (!(f.row & 15) && now() - t0 > ms) return;
+      f.hh[f.row] = this.feet(f, f.gx + f.row % f.gw, f.gz + Math.floor(f.row / f.gw));
+    }
+    // a person needs some room: a free cell with free neighbours on the same level (a step up or down is fine)
+    const W = f.gw, D = f.gd, H = f.hh;
+    for (let k = 1; k < D - 1; k++) for (let i = 1; i < W - 1; i++) {
+      const q = k * W + i, h = H[q]; if (h < 0) continue; let ok = 1;
+      for (let b = -1; b <= 1 && ok; b++) for (let a = -1; a <= 1; a++) { const n = H[q + b * W + a]; if (n < 0 || Math.abs(n - h) > 1) { ok = 0; break; } }
+      f.ok[q] = ok;
+    }
+    this.findSpots(f); f.ready = true;
+    for (const a of f.mem) this.settle(a);
+    if (f.dog) { const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6]; const d = f.dog; d.x = d.hx = d.tx = c[0]; d.z = d.hz = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; this.dogs.push(d); }
+  },
+  cell(f, x, z) { const i = Math.floor(x) - f.gx, k = Math.floor(z) - f.gz; return i < 0 || k < 0 || i >= f.gw || k >= f.gd ? -1 : k * f.gw + i; },
+  // the nearest walkable cell to a point
+  snap(f, x, z) {
+    const q = this.cell(f, x, z); if (q >= 0 && f.ok[q]) return q;
+    const ci = Math.floor(x) - f.gx, ck = Math.floor(z) - f.gz; let best = -1, bd = 1e9;
+    for (let r = 1; r <= 7 && best < 0; r++) for (let k = ck - r; k <= ck + r; k++) for (let i = ci - r; i <= ci + r; i++) {
+      if (i < 0 || k < 0 || i >= f.gw || k >= f.gd || !f.ok[k * f.gw + i]) continue;
+      const d = (i + .5 + f.gx - x) ** 2 + (k + .5 + f.gz - z) ** 2; if (d < bd) { bd = d; best = k * f.gw + i; }
+    }
+    return best;
+  },
+  // straight walk between two cells?
+  los(f, a, b) {
+    const W = f.gw, ax = a % W + .5, az = Math.floor(a / W) + .5, bx = b % W + .5, bz = Math.floor(b / W) + .5, n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2);
+    for (let i = 1; i < n; i++) { const t = i / n; if (!f.ok[Math.floor(az + (bz - az) * t) * W + Math.floor(ax + (bx - ax) * t)]) return false; }
+    return true;
+  },
+  // the way inside a lot: breadth-first search over the free cells, then the corners are cut where the walk is straight
+  bfs(f, x0, z0, x1, z1) {
+    const a = this.snap(f, x0, z0), b = this.snap(f, x1, z1); if (a < 0 || b < 0) return null;
+    const W = f.gw, P = f.prev, ok = f.ok, H = f.hh, Q = this._q && this._q.length >= ok.length ? this._q : (this._q = new Int32Array(ok.length));
+    P.fill(-1); P[a] = a; let qh = 0, qt = 0; Q[qt++] = a;
+    const D = [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1];
+    while (qh < qt && P[b] < 0) {
+      const c = Q[qh++];
+      for (let d = 0; d < 8; d++) {
+        const n = c + D[d]; if (!ok[n] || P[n] >= 0 || Math.abs(H[n] - H[c]) > 1) continue;
+        if (d > 3 && (!ok[c + (d === 4 || d === 6 ? 1 : -1)] || !ok[c + (d < 6 ? W : -W)])) continue;   // no cutting of corners
+        P[n] = c; Q[qt++] = n;
+      }
+    }
+    if (P[b] < 0) return null;
+    const cells = []; for (let c = b; c !== a; c = P[c]) cells.push(c); cells.push(a); cells.reverse();
+    const out = []; let i = 0;
+    while (i < cells.length - 1) { let j = cells.length - 1; while (j > i + 1 && !this.los(f, cells[i], cells[j])) j--; out.push([cells[j] % W + .5 + f.gx, Math.floor(cells[j] / W) + .5 + f.gz, 0]); i = j; }
+    return out;
+  },
+  inHouse(f, x, z) { const b = f.box; return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; },
+  // a random free cell in a rectangle
+  freeCell(f, x0, z0, x1, z1, R, inside) {
+    for (let t = 0; t < 40; t++) { const x = R.range(x0, x1), z = R.range(z0, z1), q = this.cell(f, x, z); if (q >= 0 && f.ok[q] && (inside == null || this.inHouse(f, x, z) === inside)) return [Math.floor(x) + .5, Math.floor(z) + .5]; }
+    return null;
+  },
+  // ---- what the furniture of the lot offers: seats, places to stand, beds ----
+  findSpots(f) {
+    const w = this.w;
+    for (const inst of w.insts) {
+      if (!inst) continue; const sp = LIFE_SPOT[inst.id]; if (!sp || inst.y < f.y0 - 3 || inst.y > f.y0 + 3) continue;
+      const m = inst.it.model.size, M = inst.M, hx = m[0] / 2, hz = m[2] / 2, cx = M[0] * hx + M[8] * hz + M[12], cz = M[2] * hx + M[10] * hz + M[14];
+      if (this.cell(f, cx, cz) < 0) continue;
+      const fx = M[8] * 4, fz = M[10] * 4, rx = M[0] * 4, rz = M[2] * 4, use = sp[1], n = sp[2] || 1, dep = m[2] / 4, wid = m[0] / 4, Y = inst.y, seats = [];
+      const top = (x, z) => { const t = topVoxel(inst, Math.floor(x), Math.floor(z)); return t < 0 ? Y : Math.min(t / 4, Y + 4.5); };
+      // the seat is the lowest part of a chair or a sofa that is still above the legs (backs and armrests are higher)
+      let low = 99; for (const v of inst.it.model.hmap) if (v >= 6 && v < low) low = v; const seatY = Y + (inst.vo + (low < 99 ? Math.min(low, 12) : 8)) / 4;
+      for (let k = 0; k < n; k++) {
+        let o = ((k + .5) / n - .5) * wid, fw = 0, yaw = Math.atan2(fx, fz), y = Y, far = dep / 2 + 2.6;
+        if (inst.id === 'picnic_table') { o = ((k >> 1) + .5) / 2 * wid - wid / 2; fw = (k & 1 ? 1 : -1) * dep * .36; yaw = Math.atan2(-fx * (k & 1 ? 1 : -1), -fz * (k & 1 ? 1 : -1)); }
+        else if (inst.id === 'sofa_corner') { o = ((k + .5) / 3 - .5) * wid * .8; fw = dep * .18; }
+        else if (use === 's') fw = sp[0] === 'sofa' || sp[0] === 'arm' ? dep * .12 : 0;
+        else if (use === 't') { fw = dep / 2 + 1.9; yaw += Math.PI; o = 0; far = fw + .6; }
+        else if (use === 'f') { fw = dep / 2 + 2.2 + (k ? 0 : 0); o = (k - (n - 1) / 2) * 3; yaw += Math.PI; far = fw; }
+        else if (use === 'l') { fw = 3.6; far = dep / 2 + 2.2; }
+        const x = cx + fx * fw + rx * o, z = cz + fz * fw + rz * o;
+        if (use === 's') y = sp[0] === 'swing' ? Y + 2.2 : seatY; else if (use === 'o') y = top(cx, cz); else if (use === 'l') y = top(cx + rx * o, cz + rz * o);
+        seats.push({ x, z, y, yaw, ax: cx + fx * far + rx * o, az: cz + fz * far + rz * o, by: null });
+      }
+      f.spots.push({ kind: sp[0], use, inst, seats, in: this.inHouse(f, cx, cz) });
+    }
+  },
+  // a free seat of one of the kinds (indoors first for the house kinds)
+  seat(f, kinds, R) {
+    const free = []; for (const s of f.spots) if (kinds.indexOf(s.kind) >= 0) for (const q of s.seats) if (!q.by) free.push([s, q]);
+    return free.length ? R.pick(free) : null;
+  },
+  take(a, sq) { this.drop(a); sq[1].by = a; a.seat = sq[1]; },
+  drop(a) { if (a.seat) { if (a.seat.by === a) a.seat.by = null; a.seat = null; } },
+  // ---- the way from where the person is to a point of a lot (or to a point on the street, L = null) ----
+  lotAt(x, z) { const f = this.fams.get(Math.floor(x / SLOT)); return f && f.ready && x >= f.gx && x < f.gx + f.gw && z >= f.gz + 3.5 && z < f.gz + f.gd ? f : null; },
+  route(a, L, x, z) {
+    const cur = this.lotAt(a.x, a.z), sw = TOWN_SW + a.off, far = a.z < ROAD.z0; let pts = [];
+    if (cur && cur === L) return this.bfs(cur, a.x, a.z, x, z) || [[x, z, 0]];
+    if (cur) pts = this.bfs(cur, a.x, a.z, cur.gate[0], cur.gate[1]) || [[cur.door.x, cur.door.z, 0], [cur.gate[0], cur.gate[1], 0]];
+    else if (far) { const c = Math.round(a.x / SLOT) * SLOT + a.off; pts.push([c, TOWN_FW, 1], [c, sw, 0]); }   // on the far sidewalk: back over the nearest crossing
+    else if (Math.abs(a.z - sw) > 1) pts.push([a.x, sw, 0]);
+    if (L) { pts.push([L.gate[0], sw, 0]); const p = this.bfs(L, L.gate[0], L.gate[1], x, z) || [[L.door.x, L.door.z, 0], [x, z, 0]]; for (const q of p) pts.push(q); }
+    else { pts.push([x, sw, 0]); if (Math.abs(z - sw) > 1) pts.push([x, z, 0]); }
+    return pts;
+  },
+  // ---- choosing what to do ----
+  asleep(a) { const h = this.h; return h < (a.role === 'k' ? 7.6 : a.role === 'o' ? 6.6 : 7) || h >= (a.role === 'k' ? 21 : a.role === 'o' ? 21.8 : 22.6); },
+  home(a) { return this.lotAt(a.x, a.z) === a.fam; },
+  idle(m) { return !m.hide && (!m.steps.length || m.steps.every(s => s.soft)); },
+  shops(x) { const out = [], w = this.w; for (let i = Math.floor(x / SLOT) - 2; i <= Math.floor(x / SLOT) + 2; i++) if (w.T.built(i)) { const s = w.slot(i); if (s.shop) out.push(s); } return out; },
+  hosts(a, kinds) { const out = []; for (const f of this.fams.values()) if (f !== a.fam && f.ready && Math.abs(f.i - a.fam.i) <= 2 && f.mem.some(m => this.home(m) && !m.hide && !this.asleep(m)) && this.seat(f, kinds, a.rng)) out.push(f); return out; },
+  can(a, x) {
+    const f = a.fam, h = this.h;
+    if (x.who.indexOf(a.role) < 0 || !x.h.some(r => h >= r[0] && h < r[1])) return false;
+    if (x.dog && (!f.dog || f.dog.owner)) return false;
+    if (Array.isArray(x.at)) return !!this.seat(f, x.at, a.rng);
+    if (x.at === 'shop') return this.shops(f.door.x).length > 0;
+    if (x.at === 'visit') return this.hosts(a, x.seat).length > 0;
+    if (x.at === 'you') return !!this.w.lot && Math.abs(f.i) <= 2;
+    if (x.at === 'picnic') return !f.pic && f.mem.length > 1 && f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0;
+    if (x.fam) return f.mem.length > 1 && f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0;
+    return true;
+  },
+  choose(a) {
+    const c = [], h = this.h; let sum = 0;
+    for (const x of LIFE_ACTS) if (this.can(a, x)) { const wt = (x.w + (x.eve && h >= 19 ? x.eve : 0)) * (x === a.last ? .25 : 1); c.push(x, wt); sum += wt; }
+    let r = a.rng() * sum; for (let i = 0; i < c.length; i += 2) if ((r -= c[i + 1]) <= 0) return c[i];
+    return null;
+  },
+  // ---- plans: a list of steps (go → do → …); every step has a label for the 👋 tap ----
+  // step kinds: go (walk to a point of a lot or along given points), do (stay in a pose until the time), hide (inside, not seen), roam (walk around an area),
+  // wait (seconds), fn (a callback)
+  go(a, L, x, z, say, o) { return Object.assign({ t: 'go', L, x, z, say }, o); },
+  doAt(x, sq, say, d, o) { return Object.assign({ t: 'do', x, sq, say, d, soft: true }, o); },
+  plan(a, want) {   // want — a given thing to do (for tests and screenshots), otherwise by the clock and by taste
+    const f = a.fam, R = a.rng, st = a.steps; this.drop(a);
+    if (!want && this.asleep(a)) { this.sleep(a); return; }
+    const x = want ? LIFE_BY[want] : this.choose(a);
+    if (!x) { st.push({ t: 'roam', area: 'in', say: '🚶 ' + tr('ходит по дому', 'is walking around the house'), d: .3, soft: true }); return; }
+    a.last = x; const d = R.range(x.d[0], x.d[1]);
+    if (Array.isArray(x.at)) { const sq = this.seat(f, x.at, R); this.take(a, sq); st.push(this.go(a, f, sq[1].ax, sq[1].az, x.say, { soft: true }), this.doAt(x, sq, x.say, d)); }
+    else if (x.at === 'roam' || x.at === 'yard') { st.push({ t: 'roam', area: x.at === 'yard' ? 'yard' : 'in', say: x.say, d, x, soft: true }); if (x.dog) { f.dog.owner = a; st.push({ t: 'fn', fn: () => { f.dog.owner = null; } }); } if (x.id === 'tag') this.invite(a, m => m.role === 'k', m => [{ t: 'roam', area: 'yard', say: x.say, d, x, soft: true }]); }
+    else if (x.at === 'shop') this.planShop(a, x, d);
+    else if (x.at === 'visit') this.planVisit(a, x, d);
+    else if (x.at === 'you') this.planYou(a, x);
+    else if (x.at === 'picnic') this.planPicnic(a, x, d);
+    else if (x.at === 'walk') this.planWalk(a, x);
+  },
+  // other members of the family who are at home and free join in
+  invite(a, who, steps) { let n = 0; for (const m of a.fam.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m) && (!who || who(m))) { const s = steps(m, ++n); if (s) this.set(m, s); } return n; },
+  set(m, steps) { this.finish(m); m.steps = steps; },
+  // going to bed: a bed on the ground floor if there is one, otherwise upstairs (not seen)
+  sleep(a) {
+    const f = a.fam, say = '😴 ' + tr('спит', 'is asleep'), wake = (a.role === 'k' ? 7.6 : a.role === 'o' ? 6.6 : 7) + a.rng() * .5, d = ((wake - this.h + 24) % 24) || .2;
+    const sq = this.seat(f, ['bed'], a.rng), bed = '🥱 ' + tr('идёт спать', 'is going to bed');
+    if (sq) { this.take(a, sq); a.steps.push(this.go(a, f, sq[1].ax, sq[1].az, bed), { t: 'do', x: LIFE_BY.nap, sq, say, d }); }
+    else a.steps.push(this.go(a, f, f.entry[0], f.entry[1] + 3, bed), { t: 'hide', say, d });
+  },
+  planShop(a, x, d) {
+    const f = a.fam, s = a.rng.pick(this.shops(f.door.x)), say = TOWN_SAY[s.shop] || x.say, fr = this.seat(f, ['fridge'], a.rng);
+    a.steps.push({ t: 'go', pts: () => { const p = this.route(a, null, s.door.x, TOWN_SW + a.off); p.push([s.door.x, s.door.z, 0]); return p; }, say }, { t: 'hide', say: SHOPS[s.shop].e + ' ' + tr('в магазине', 'is in the shop'), d },
+      this.go(a, f, fr ? fr[1].ax : f.entry[0], fr ? fr[1].az : f.entry[1], TOWN_SAY.home));
+    if (fr && s.shop === 'grocery') a.steps.push({ t: 'do', x: LIFE_BY.fridge, sq: fr, take: true, say: '🧺 ' + tr('раскладывает покупки', 'is putting the shopping away'), d: .15 });
+  },
+  // a visit: the guest sits down at the neighbours' table (or on their sofa), the hosts who are free join
+  planVisit(a, x, d) {
+    const R = a.rng, host = R.pick(this.hosts(a, x.seat)), sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
+    const here = (tv ? '📺 ' + tr('смотрит телевизор ', 'is watching TV ') : '🫖 ' + tr('пьёт чай ', 'is having tea ')) + host.at, with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
+    this.take(a, sq);
+    const arrive = () => { for (const m of host.mem) if (this.home(m) && this.idle(m) && !this.asleep(m) && m.rng.chance(.8)) { const q = this.seat(host, kinds, m.rng); if (!q) break; this.set(m, []); this.take(m, q); m.steps = [this.go(m, host, q[1].ax, q[1].az, with_, { soft: true }), { t: 'do', x, sq: q, say: with_, until: this.T + d }]; } };
+    a.steps.push(this.go(a, host, sq[1].ax, sq[1].az, tv ? '📺 ' + tr('идёт смотреть телевизор к ' + host.sur.slice(0, -1) + 'м', 'is off to watch TV ' + host.at) : '🫖 ' + tr('идёт на чай к ' + host.sur.slice(0, -1) + 'м', 'is off for tea ' + host.at)), { t: 'fn', fn: arrive }, { t: 'do', x, sq, say: here, d },
+      this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('возвращается из гостей', 'is coming back from the visit')));
+  },
+  planYou(a, x) {
+    const m = this.w.meta, dx = m.spawn.x, dz = m.oz - 1.5;
+    a.steps.push({ t: 'go', pts: () => { const p = this.route(a, null, dx, TOWN_SW + a.off); p.push([dx, dz, 0]); return p; }, say: x.say },
+      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi'); toast('🔔 ' + tr('Динь-дон! К вам в гости: ', 'Ding-dong! A visitor: ') + a.name + ' (' + a.fam.sur + ')', 3200); } } },
+      { t: 'wait', s: 7, arms: 3, say: '🔔 ' + tr('звонит в вашу дверь', 'is ringing your doorbell') }, this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('идёт домой', 'is going home')));
+  },
+  // a picnic in the yard: a checked blanket with a kettle and fruit, the family sits around it
+  planPicnic(a, x, d) {
+    const f = a.fam, R = a.rng, H = f.hh; let at = null;
+    for (let t = 0; t < 60 && !at; t++) {
+      const c = this.freeCell(f, f.gx + 4, 3, f.gx + f.gw - 16, f.gz + f.gd - 12, R, false); if (!c) break;
+      const q0 = this.cell(f, c[0], c[1]); let ok = true;
+      for (let k = -1; k < 10 && ok; k++) for (let i = -1; i < 14; i++) { const q = q0 + k * f.gw + i; if (!f.ok[q] || H[q] !== H[q0] || this.w.occAt(f.gx + q % f.gw, H[q0], f.gz + Math.floor(q / f.gw))) { ok = false; break; } }
+      if (ok) at = [Math.floor(c[0]), H[q0], Math.floor(c[1])];
+    }
+    const rug = Town.it('rug');
+    if (!at || !rug) { a.steps.push({ t: 'roam', area: 'yard', say: '🌳 ' + tr('гуляет в саду', 'is walking in the garden'), d: .3, soft: true }); return; }
+    const sl = defSlots(rug); sl[0] = ['#d8443c', MAT.checker]; if (sl[1]) sl[1] = ['#f4f1ea', MAT.fabric];
+    const pic = f.pic = { until: this.T + d + .25, props: [makeInst(rug, at[0], at[1], at[2], 0, sl)], seats: [] };
+    for (const [id, px, pz] of [['kettle', 5, 3], ['fruit_bowl', 7, 4], ['books_stack', 3, 4]]) { const it = Town.it(id); if (it) pic.props.push(makeInst(it, at[0] + px, at[1], at[2] + pz, 0, null, 1)); }
+    for (const p of pic.props) this.props.push(p);
+    const P = [[3, 1, 0], [9, 7, Math.PI], [9, 1, 0], [3, 7, Math.PI], [.8, 4, Math.PI / 2], [11.2, 4, -Math.PI / 2], [6, 7.2, Math.PI]];
+    const steps = (m, n) => { const q = P[n % P.length], sq = [null, { x: at[0] + q[0], z: at[2] + q[1], y: at[1], yaw: q[2], ax: at[0] + q[0], az: at[2] + q[1], by: null }]; return [this.go(m, f, sq[1].x, sq[1].z, x.say), { t: 'do', x, sq, floor: true, say: m === a ? x.say : '🧺 ' + tr('на семейном пикнике', 'is at the family picnic'), until: pic.until - .1 - .02 * n }]; };
+    this.invite(a, null, steps); a.steps = steps(a, 0);
+  },
+  // walks along the street: the dog on a leash, the whole family, a jog, a stroll over the zebra crossing
+  planWalk(a, x) {
+    const f = a.fam, R = a.rng, g = f.gate, dir = R.chance(.5) ? 1 : -1, cross = !x.far && R.chance(.55), sw = TOWN_SW, pts = [];
+    if (cross) { const c1 = Math.round(g[0] / SLOT) * SLOT + R.range(-2.5, 2.5), c2 = c1 + dir * SLOT + R.range(-2.5, 2.5); pts.push([c1, sw, 1], [c1, TOWN_FW, 0], [c2, TOWN_FW, 1], [c2, sw, 0]); }
+    else { const far = g[0] + dir * R.range(x.far ? 150 : 70, x.far ? 230 : 150); pts.push([far, sw, 0], [far - dir * 3, sw + 1.2, 0]); }
+    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === TOWN_FW ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
+      this.go(m, f, f.entry[0], f.entry[1], x.say, { sp })];
+    let sp = x.sp || a.sp;
+    if (x.fam) { for (const m of f.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m)) sp = Math.min(sp, m.sp); this.invite(a, null, (m, n) => walk(m, n, sp)); }
+    a.steps = walk(a, 0, sp);
+    const d = f.dog; if (d && !d.owner && (x.dog || (x.fam && R.chance(.7)))) { d.owner = a; d.leash = true; a.steps.push({ t: 'fn', fn: () => { d.owner = null; d.leash = false; } }); if (!x.dog) a.steps[2].arms = 6; }
+  },
+  // ---- living: one step of a person ----
+  // a new family member starts right in the middle of the day: at the place of the first thing to do
+  settle(a) {
+    const f = a.fam, y = Town.ground(f.entry[0], f.entry[1], f.y0 + 1); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;
+    this.plan(a); const s = a.steps[0];
+    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; a.steps.shift(); }
+  },
+  finish(a) { const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
+  end(a, s) { const i = a.inst; i.legs = 0; i.arms = 0; a.tilt = 0; a.jump = 0; a.jy = 0; a.hide = false; if (s.t === 'do') { this.drop(a); if (s.back) { a.x = s.back[0]; a.z = s.back[1]; a.y = s.back[2]; } } },
+  step(a, dt, p) {
+    a.chatT -= dt;
+    if (a.pause > 0) { a.pause -= dt; a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; }
+    let s = a.steps[0]; if (!s) { this.plan(a); s = a.steps[0]; if (!s) return; }
+    if (a.cur !== s) { a.cur = s; if (s.say) a.say = s.say; if (s.t !== 'do') a.inst.arms = s.arms || 0; }   // a new step, or back to the one that was interrupted by a chat
+    if (!s.on) {
+      s.on = true;
+      if (s.t === 'go') { s.p = s.pts ? s.pts() : this.route(a, s.L, s.x, s.z); s.i = 0; s.cross = false; }
+      else if (s.t === 'fn') { s.fn(); a.steps.shift(); return; }
+      else { if (s.until == null && s.d != null) s.until = this.T + s.d; if (s.t === 'hide') a.hide = true; if (s.t === 'do' && s.take && s.sq[1].by !== a) { if (s.sq[1].by) { a.steps.shift(); return; } this.take(a, s.sq); } }
+    }
+    let done = false;
+    if (s.t === 'go') { if (s.lag > 0) { s.lag -= dt; a.gait *= .8; } else done = !this.walk(a, s, dt, s.sp || a.sp); }
+    else if (s.t === 'wait') { s.s -= dt; a.gait += (0 - a.gait) * Math.min(1, dt * 9); done = s.s <= 0; }
+    else if (s.t === 'hide') done = this.T >= s.until;
+    else if (s.t === 'roam') {
+      if (!s.sub || !this.walk(a, s.sub, dt, s.x && s.x.sp || a.sp * .55)) {
+        const f = a.fam, b = f.box, c = s.area === 'in' ? this.freeCell(f, b.x0 + 2, b.z0 + 2, b.x1 - 2, b.z1 - 2, a.rng, true) : this.freeCell(f, f.gx + 3, 2, f.gx + f.gw - 3, f.gz + f.gd - 3, a.rng, false);
+        s.sub = c ? { p: this.route(a, f, c[0], c[1]), i: 0 } : null; if (!c) a.gait *= .8;
+      }
+      done = this.T >= s.until;
+    }
+    else if (s.t === 'do') done = this.pose(a, s, dt) && this.T >= s.until;
+    if (done) { this.end(a, s); a.steps.shift(); }
+  },
+  // taking the seat: the last steps go straight to the place, then the pose
+  pose(a, s, dt) {
+    const q = s.sq[1], x = s.x, i = a.inst, use = s.floor ? 'f' : s.sq[0] ? s.sq[0].use : 't';
+    if (!s.in) {
+      const dx = q.x - a.x, dz = q.z - a.z, d = Math.hypot(dx, dz);
+      if (d > .25 && use !== 't' && use !== 'f') { if (!s.back) s.back = [a.x, a.z, a.y]; const k = Math.min(d, 4 * dt); a.x += dx / d * k; a.z += dz / d * k; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); a.gait += (1 - a.gait) * Math.min(1, dt * 9); return false; }
+      s.in = true; a.gait = 0; a.yaw = q.yaw; i.arms = x.arms || 0; i.legs = x.legs || 0; a.jump = x.jump || 0;
+      if (use === 's') { i.legs = x.legs || 1; a.y = q.y - i.hip / 4 + .1; }
+      else if (use === 'f') { const y0 = s.floor ? q.y : a.y; i.legs = 1; a.y = y0 + .35 - i.hip / 4; s.back = [a.x, a.z, y0]; }
+      else if (use === 'l') { a.tilt = -Math.PI / 2; a.y = q.y + a.it.model.size[2] / 8; i.arms = 0; }
+      else if (use === 'o') { a.x = q.x; a.z = q.z; a.y = q.y; }
+    }
+    if (use === 'o' && !a.jump) a.gait = 1;   // the treadmill: walking on the spot
+    a.jy = a.jump ? (a.jump > 1 ? Math.abs(Math.sin(Anim.t * 4.2 + a.ph)) * a.jump : Math.sin(Anim.t * 2.4 + a.ph) * a.jump) : 0;
+    return true;
+  },
+  // walking along the points; false when the way is over
+  walk(a, s, dt, sp) {
+    const q = s.p[s.i]; if (!q) return false;
+    const dx = q[0] - a.x, dz = q[1] - a.z, d = Math.hypot(dx, dz);
+    // waiting at the curb for a gap in the traffic
+    if (q[2] && !s.cross && d < .6) { if (!Town.safe(a.x)) { a.gait += (0 - a.gait) * Math.min(1, dt * 9); a.yaw = _turn(a.yaw, q[1] < a.z ? Math.PI : 0, dt * 6); return true; } s.cross = true; s.i++; return true; }
+    if (d < .45) { s.i++; s.cross = false; return s.i < s.p.length; }
+    a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8);
+    const k = Math.min(d, sp * dt); a.x += dx / d * k; a.z += dz / d * k;
+    const g = this.floor(a); if (g != null) a.y = g > a.y ? Math.min(g, a.y + dt * 10) : Math.max(g, a.y - dt * 16);
+    a.gait += (1 - a.gait) * Math.min(1, dt * 9);
+    return true;
+  },
+  // the floor under the feet: from the lot's grid, on the street from the world (only where it is loaded in detail)
+  floor(a) { const L = this.lotAt(a.x, a.z); if (L) { const h = L.hh[this.cell(L, a.x, a.z)]; if (h >= 0) return h; } return Town.loaded(a.x, a.z) ? Town.ground(a.x, a.z, a.y) : null; },
+  // the dog: trots after its owner (on the leash or playing), otherwise potters around the yard
+  stepDog(d, dt) {
+    const o = d.owner, f = d.fam; let sp = 3, near = .5;
+    if (o && o.hide) { d.owner = null; d.leash = false; }
+    if (o) { const k = d.leash ? 3.4 : 4.5, sd = d.leash ? 1.5 : 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = d.leash ? .8 : 1.6; }
+    else if (d.wait > 0) d.wait -= dt;
+    else if (Math.hypot(d.tx - d.x, d.tz - d.z) < .6) { const c = this.freeCell(f, d.hx - 12, Math.max(1, d.hz - 10), d.hx + 12, d.hz + 10, f.R, false); if (c) { d.tx = c[0]; d.tz = c[1]; } d.wait = 1 + Math.random() * 6; }
+    const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);
+    if (dist > near && (o || d.wait <= 0 || dist > 3)) {
+      d.yaw = _turn(d.yaw, Math.atan2(dx, dz), dt * 9); const k = Math.min(dist - near * .5, Math.min(sp, 2 + dist * 2.2) * dt); d.x += dx / dist * k; d.z += dz / dist * k;
+      const g = this.floor(d); if (g != null) d.y = g > d.y ? Math.min(g, d.y + dt * 10) : Math.max(g, d.y - dt * 16);
+      d.gait += (1 - d.gait) * Math.min(1, dt * 9);
+    } else { d.gait += (0 - d.gait) * Math.min(1, dt * 9); if (o) d.yaw = _turn(d.yaw, o.yaw, dt * 3); }
+  },
+  // two neighbours who meet on the sidewalk stop for a chat
+  chats() {
+    const v = this.vis;
+    for (let i = 0; i < v.length; i++) { const a = v[i], s = a.steps[0]; if (a.chatT > 0 || !s || s.t !== 'go' || !s.on || Math.abs(a.z - TOWN_SW) > 3) continue;
+      for (let j = i + 1; j < v.length; j++) { const b = v[j], t = b.steps[0]; if (b.chatT > 0 || b.fam === a.fam || !t || t.t !== 'go' || !t.on || Math.abs(b.z - TOWN_SW) > 3 || Math.hypot(a.x - b.x, a.z - b.z) > 3.2) continue;
+        a.chatT = b.chatT = 50; if (!a.rng.chance(.5)) continue;
+        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
+        break; }
+    }
+  },
+  update(dt, p) {
+    const w = this.w; if (!w || !w.inf) return;
+    this.clock(dt);
+    this.scanT -= dt;
+    if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(p.z) < 500) for (let i = Math.floor((p.x - LIFE_R) / SLOT); i <= Math.floor((p.x + LIFE_R) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
+    for (const f of this.fams.values()) if (!f.ready && Math.abs(f.door.x - p.x) < LIFE_R + 40) { this.buildGrid(f, 3); break; }
+    const v = this.vis; v.length = 0;
+    for (const f of this.fams.values()) {
+      if (!f.ready) continue;
+      for (const a of f.mem) { if (this.live(a.x, a.z)) this.step(a, dt, p); if (!a.hide) v.push(a); }
+      if (f.dog && this.live(f.dog.x, f.dog.z)) this.stepDog(f.dog, dt);
+      if (f.pic && this.T > f.pic.until) { this.props = this.props.filter(q => f.pic.props.indexOf(q) < 0); f.pic = null; }
+    }
+    this.chats();
+  },
+  // ---- the neighbour whose eyes are on the screens: one of the nearest, kept for a while ----
+  camAgent(p) {
+    const c = this.cam, ok = a => a && !a.hide && !a.tilt && Math.hypot(a.x - p.x, a.z - p.z) < 190;
+    this.camT -= 1 / 60;
+    if (ok(c) && this.camT > 0) return c;
+    let best = null, bd = 1e9; for (const a of this.vis) { if (!ok(a)) continue; const d = Math.hypot(a.x - p.x, a.z - p.z) * (a === c ? 1.6 : 1) * (a.steps[0] && a.steps[0].t === 'do' ? 1 : .75); if (d < bd) { bd = d; best = a; } }
+    this.cam = best; this.camT = 14; return best;
+  },
+  tap(c) {
+    if (c.dog) { Sfx.play('hi'); toast(`🐕 ${c.name} (${c.fam.sur}): ${tr('гав!', 'woof!')}`, 2000); return; }
+    Sfx.play('hi'); const s = c.steps[0];
+    if (s && (s.t === 'go' || s.t === 'roam' || s.t === 'wait')) { c.pause = 2; c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z); }
+    toast(`👋 ${c.name} (${c.fam.sur}) ${c.say} · 🕗 ${this.time()}`, 3200);
+  },
+};
+
+// ---------- the broadcast: what a neighbour sees, on every TV, computer and other screen ----------
+// A small separate render of the world from the neighbour's eyes, a few times a second and only while a screen is in view.
+// Two textures take turns, so a TV inside the picture shows the previous frame (a picture in the picture).
+const Feed = {
+  W: 128, H: 88, tex: null, fbo: null, front: 0, has: false, on: false, t: 0, cam: new Camera(), vis: [], scr: [], scrT: 0, skip: null, who: null, ro: { light: null, fog: .0035 },
+  init() {
+    this.tex = []; this.fbo = [];
+    const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, this.W, this.H);
+    for (let i = 0; i < 2; i++) {
+      const t = this.tex[i] = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.W, this.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const f = this.fbo[i] = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+  },
+  frame(dt, w, p, cam) {
+    this.scrT -= dt;
+    if (this.scrT <= 0) { this.scrT = .5; this.scr.length = 0; for (const i of w.insts) if (i && Math.abs(i.x - p.x) < 90 && Math.abs(i.z - p.z) < 90 && Math.abs(i.y - p.y) < 40 && i.mats.indexOf(MAT.screen) >= 0) this.scr.push(i); }
+    const a = w.inf ? Life.camAgent(p) : null; this.on = !!a; this.who = a; this.t -= dt;
+    if (!a || !cam.pl || this.t > 0) return;
+    let see = false; for (const i of this.scr) { const d = i.d; if (cam.boxVisible(i.x, i.y, i.z, i.x + d[0], i.y + d[1], i.z + d[2])) { see = true; break; } }
+    if (!see) return;
+    this.t = 1 / 12; this.render(w, a);
+  },
+  render(w, a) {
+    if (!this.fbo) this.init();
+    const back = this.front ^ 1, c = this.cam, W = this.W, H = this.H, rc = Render.cur, sv = [rc[0], rc[1], rc[2], rc[3]], pt = a.inst.legs === 1 ? -.04 : -.12, cp = Math.cos(pt);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[back]); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
+    gl.depthMask(true); gl.clearColor(.1, .11, .17, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
+    c.fov = 1.2; c.far = 320; c.eye[0] = a.x + Math.sin(a.yaw) * .6; c.eye[1] = a.y + a.jy + a.ht * .84; c.eye[2] = a.z + Math.cos(a.yaw) * .6; c.f[0] = Math.sin(a.yaw) * cp; c.f[1] = Math.sin(pt); c.f[2] = Math.cos(a.yaw) * cp; c.update(W / H);
+    rc[0] = 0; rc[1] = 0; rc[2] = W; rc[3] = H; Render.sky(c);
+    this.ro.light = w; this.skip = a; Walk.scene(c, this.ro, this.vis); this.skip = null; Render.blend(false);
+    rc[0] = sv[0]; rc[1] = sv[1]; rc[2] = sv[2]; rc[3] = sv[3];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); this.front = back; this.has = true;
+  },
+  // the main shader samples the finished texture (never the one being drawn)
+  bind(u) {
+    const on = this.has && this.on; gl.uniform1f(u.uFeedOn, on ? 1 : 0);
+    if (on) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex[this.front]); gl.activeTexture(gl.TEXTURE0); }
+  },
+};
