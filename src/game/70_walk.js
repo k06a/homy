@@ -54,6 +54,7 @@ const Build = {
   },
   tap(hit) {
     const w = Walk.w;
+    if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (this.mode === 'look') { this.select(hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null); return; }
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
@@ -113,6 +114,7 @@ const Build = {
     const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
     if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
+    if (g.it.meta.animal && Walk.w.inf && !g.moving) { const d = g.inst.d; Fauna.adopt(g.it, g.inst.x + d[0] / 2, g.inst.y, g.inst.z + d[2] / 2, [0, -Math.PI / 2, Math.PI, Math.PI / 2][g.inst.r], g.slots); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); return toast((g.it.meta.emoji || '🐾') + ' ' + g.it.name + tr(' теперь живёт здесь', ' lives here now')); }
     const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
@@ -144,6 +146,7 @@ const Walk = {
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {};
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
+    Fauna.reset(w, saved && saved.fauna);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
     this.night = false; this.syncButtons();
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
@@ -208,7 +211,7 @@ const Walk = {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
       if (p.pinch) { store.set('fov', Math.round(this.fov)); toast('🔭 ' + Math.round(this.fov) + '°', 900); }
-      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY)); // короткий тап работает и в зоне джойстика
+      if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true)); // короткий тап работает и в зоне джойстика
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
@@ -406,10 +409,11 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8;
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
+    Fauna.update(dt, p);
     Save.tick();
   },
   // луч из точки экрана → попадание в блок / мебель / «плоский» предмет
-  pick(sx, sy) {
+  pick(sx, sy, crt) {
     const c = this.cam, w = this.w, d = c.ray(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2);
     let hit = w.raycast(c.eye[0], c.eye[1], c.eye[2], d[0], d[1], d[2], REACH, 0);
     if (Build.mode === 'look') { // ковры и двери без коллизии — проверяем по габаритам
@@ -421,6 +425,7 @@ const Walk = {
         if (t0 <= t1) { best = t0; hit = { winst: inst, t: t0 }; }
       }
     }
+    if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : REACH); if (f) hit = f; }   // звери
     return hit;
   },
   draw(t, dt) {
@@ -447,6 +452,7 @@ const Walk = {
     const u = PM.u, vis = this.vis; vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    Fauna.draw(cam);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
     w.drawTransp(cam); w.drawFurn(cam, 1, true);

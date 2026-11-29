@@ -17,6 +17,15 @@ const Sfx = {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
     s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
   },
+  // голоса зверей — короткие синтезированные звуки
+  animal(id) {
+    if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+    if (id === 'pet_cat') { this.tone(620, 880, .12, 'triangle', .08); setTimeout(() => this.on && this.tone(880, 520, .22, 'triangle', .08), 110); }
+    else if (id === 'pet_dog' || id === 'wolf' || id === 'fox') { this.tone(300, 170, .09, 'square', .07); this.noise(.08, .12, 700); }
+    else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); setTimeout(() => this.on && this.tone(2500, 1900, .07, 'triangle', .06), 80); }
+    else if (/cow|horse|bear|camel|deer|sheep|goat|pig/.test(id)) this.tone(190, 130, .45, 'sawtooth', .06);
+    else this.tone(1200, 1500, .06, 'triangle', .05);
+  },
   play(k) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     switch (k) {
