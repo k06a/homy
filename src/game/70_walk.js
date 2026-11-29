@@ -26,7 +26,7 @@ const Build = {
   setBlocks(cells) {
     const w = Walk.w, rec = [];
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) { rec.push([x, y, z, old]); w.set(x, y, z, id); } }
-    if (rec.length) { this.push({ t: 'blk', rec }); Save.touch(); }
+    if (rec.length) { this.push({ t: 'blk', rec }); Save.touch(); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block'); }
     return rec.length;
   },
   undoLast() {
@@ -108,7 +108,8 @@ const Build = {
   },
   confirm() {
     const g = this.ghost; if (!g || !g.inst) return toast('🎯 Наведи на место');
-    if (!g.ok) return toast('🚫 Сюда не помещается');
+    if (!g.ok) { Sfx.play('err'); return toast('🚫 Сюда не помещается'); }
+    Sfx.play('ok');
     const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots); Walk.w.addInst(inst);
     if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
     else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
@@ -128,11 +129,11 @@ const Build = {
   unpin() { if (this.ghost) { this.ghost.pin = null; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } },
   moveSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.startPlace(i.it, i.slots, i); },
   copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots); },
-  delSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
+  delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
 };
 
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0,
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, night: false,
   fov: store.get('fov', 84), sens: store.get('sens', 1),
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
@@ -146,7 +147,7 @@ const Walk = {
   },
   exit() {
     Save.now(); if (Build.ghost) Build.cancel();
-    this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close();
+    this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
   buildHud() {
@@ -154,7 +155,7 @@ const Walk = {
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
+      <div id="tr"><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ Каталог</button>
@@ -193,6 +194,7 @@ const Walk = {
     // --- кнопки ---
     h.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
+      Sfx.play('ui');
       if (b.dataset.mode) return this.setMode(b.dataset.mode);
       const a = b.dataset.act; if (a) this.act(a, b);
     });
@@ -214,6 +216,8 @@ const Walk = {
     switch (a) {
       case 'menu': this.menu(); break;
       case 'undo': B.undoLast(); break;
+      case 'night': this.night = !this.night; b.textContent = this.night ? '🌞' : '🌙'; break;
+      case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'fly': this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? '🪽 Полёт: 🔼 🔽' : '🚶 Пешком'); break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast('🚧 Каталог — в следующей версии'); break;
       case 'ok': B.confirm(); break;
@@ -246,6 +250,7 @@ const Walk = {
     m.classList.remove('hidden');
     const row = (e, n, v, k) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm" data-act="${k}-">➖</button><b>${v}</b><button class="btn sm" data-act="${k}+">➕</button></div>`;
     m.innerHTML = row('🔭', 'Угол обзора', this.fov + '°', 'm-fov') + row('🔲', 'Чёткость', Render.pixel, 'm-px') + row('🖐️', 'Чувствит.', this.sens.toFixed(1), 'm-s') +
+      `<div class="mrow"><button class="btn" data-act="m-snd">${Sfx.on ? '🔊 Звук вкл' : '🔇 Звук выкл'}</button></div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">📍 К калитке</button><button class="btn" data-act="m-exit">🏠 В меню</button></div><div class="mrow"><small id="fps"></small></div>`;
   },
   setMode(m) {
@@ -340,6 +345,8 @@ const Walk = {
     }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
+    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
+    Render.day += ((this.night ? 0 : 1) - Render.day) * Math.min(1, dt * 2.5);
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);

@@ -49,7 +49,7 @@ uniform float uTime, uAlpha, uClipY, uLit, uFogK;
 uniform vec4 uTint, uGrid;
 uniform vec3 uEye, uFogCol, uSun, uLSize;
 uniform mediump sampler3D uLight;
-uniform float uLMix;
+uniform float uLMix, uDay;
 out vec4 o;
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
 void main(){
@@ -115,7 +115,7 @@ void main(){
     vec2 lg = vec2(1., 0.);
     if (uLMix > .5) { vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5; lg = texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg; }
     float sun = vWN.y < -.5 ? .9 : .72 + .32*dot(vWN, uSun), ind = .87 + .09*vWN.y + .05*vWN.x;
-    c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+    c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
   if (uGrid.w > 0.) { // строительная сетка: линии по границам клеток на любых поверхностях (пол, стены, потолок)
@@ -135,7 +135,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun; uniform float uTime;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun; uniform float uTime, uDay;
 out vec4 o;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
@@ -150,7 +150,10 @@ void main(){
     float n = vn(cp/7.)*.65 + vn(cp/2.5)*.35;
     if (n > .6) c = mix(c, vec3(1.), .9*smoothstep(.02, .2, d.y));
   }
-  float sd = dot(d, uSun); if (sd > .995) c = vec3(1.,.97,.8);
+  vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
+  if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
+  c = mix(nc + c*.06, c, uDay);
+  float sd = dot(d, uSun); if (sd > .995) c = mix(vec3(.92,.94,1.), vec3(1.,.97,.8), uDay);
   o = vec4(c, 1.);
 }`;
 
@@ -252,7 +255,7 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 
 const Render = {
   rt: { fbo: null, col: null, dep: null, w: 0, h: 0, k: 1 },
-  dpr: 1, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: null,
+  dpr: 1, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: null, day: 1,
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), cw = Math.max(2, Math.round(canvas.clientWidth * dpr)), ch = Math.max(2, Math.round(canvas.clientHeight * dpr));
     const k = Math.max(1, Math.round(Math.min(cw, ch) / this.pixel)), rt = this.rt;
@@ -297,14 +300,15 @@ const Render = {
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.f);
     gl.uniform3f(u.uR, cam.r[0] * t * cam.aspect, 0, cam.r[2] * t * cam.aspect); gl.uniform3f(u.uU, cam.u[0] * t, cam.u[1] * t, cam.u[2] * t);
-    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
+    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
   // подготовка основного шейдера
   main(cam, o) {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
-    gl.uniform3fv(u.uFogCol, SKYFOG); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    const dy = this.day; gl.uniform1f(u.uDay, dy);
+    gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     gl.uniform4fv(u.uGrid, o.grid || [0, 0, 0, 0]); gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
     LightTex.bind(o.light, o.light ? 1 : 0);

@@ -1,0 +1,34 @@
+// ---------- звуки (синтез WebAudio, без файлов) ----------
+const Sfx = {
+  ctx: null, on: store.get('snd', 1),
+  init() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) try { this.ctx = new AC(); } catch (e) {} }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(f0, f1, d, type, vol) {
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .02);
+  },
+  noise(d, vol, freq) {
+    const c = this.ctx, t = c.currentTime, n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  },
+  play(k) {
+    if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+    switch (k) {
+      case 'place': this.tone(260, 520, .09, 'square', .07); break;
+      case 'block': this.noise(.07, .25, 900); this.tone(180, 120, .06, 'triangle', .12); break;
+      case 'break': this.noise(.12, .3, 500); break;
+      case 'paint': this.tone(600, 900, .07, 'triangle', .08); break;
+      case 'ui': this.tone(880, 880, .03, 'square', .03); break;
+      case 'err': this.tone(170, 110, .14, 'square', .06); break;
+      case 'step': this.noise(.045, .07, 420 + Math.random() * 200); break;
+      case 'ok': this.tone(520, 520, .06, 'square', .05); setTimeout(() => this.on && this.tone(780, 780, .09, 'square', .05), 70); break;
+    }
+  },
+};
+addEventListener('pointerdown', () => Sfx.init(), true);
