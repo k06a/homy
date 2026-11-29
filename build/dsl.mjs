@@ -33,7 +33,8 @@
 //       { t: 'seg',   d: 0..3, s: 0..6 }                               — a segment of a digital clock digit HHMM (s: a,b,c,d,e,f,g); lit/unlit (glow material)
 //       { t: 'blink', period: 1, duty: 0.5 }                           — blinking (glow/screen material)
 //       { t: 'frames', n: 3, i: 0, fps: 6 }                            — a frame of a frame-by-frame animation (only its own frame is visible)
-//       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — a door leaf: opens when the player comes near
+//       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — a door leaf: opens when the player comes near; d: n — door n of a vehicle instead (opened by Drive)
+//   m.cut(anim, x0, x1, y0, y1, z0, z1, keep)     — cuts a box out of the finished main part and makes it a moving part
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +78,13 @@ class Model {
     return this;
   }
   legs(x, y, z, w, d, h, slot, shade, t = 1) { for (const [i, k] of [[0, 0], [w - t, 0], [0, d - t], [w - t, d - t]]) this.box(x + i, y, z + k, t, h, t, slot, shade); return this; }
+  // moves the finished voxels of the main part inside a box into a new moving part (a car door cut out of the body); keep(x, y, z, slot) filters them
+  cut(anim, x0, x1, y0, y1, z0, z1, keep) {
+    const p = { v: new Map(), anim }, root = this.parts[0].v;
+    for (const [k, v] of root) { const x = k & 255, y = k >> 8 & 255, z = k >> 16 & 255; if (x < x0 || x > x1 || y < y0 || y > y1 || z < z0 || z > z1 || keep && !keep(x, y, z, (v - 1) >> 3)) continue; p.v.set(k, v); }
+    for (const k of p.v.keys()) root.delete(k);
+    if (p.v.size) this.parts.push(p); return this;
+  }
   part(anim, f) { const p = { v: new Map(), anim }; this.parts.push(p); const prev = this.cur; this.cur = p; f(); this.cur = prev; return this; }
 }
 
