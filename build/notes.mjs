@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  62: {
+    ru: ['Утёс стал местным: обрыв за домом это своя котловина со своей водой внизу, а уровень моря и рельеф остального мира остаются такими, какими их задал сид', 'Холм больше не нависает стеной прямо за забором дома на утёсе'],
+    en: ['The cliff is local now: the drop behind the house is a basin of its own with its own water below, while the sea level and the land of the rest of the world stay as the seed made them', 'A hill no longer towers like a wall right behind the fence of a house on a cliff'],
+  },
   61: {
     ru: ['Мир больше не начинается заново после перезагрузки страницы: соседи, их собаки, животные и машины остаются там, где были, и продолжают то, чем занимались', 'Сосед, который пил чай в саду, допивает его на том же стуле; семья на прогулке идёт дальше; автобус едет с теми же пассажирами', 'Если вы сидели в машине или за рулём, вы окажетесь на том же месте', 'Сохраняются и часы мира: время суток не сбрасывается на утро', 'Старые сохранения открываются как раньше, экспорт и импорт мира переносят всё это вместе с миром'],
     en: ['The world no longer starts over after a page reload: the neighbours, their dogs, the animals and the vehicles stay where they were and carry on with what they were doing', 'A neighbour who was having tea in the garden finishes it on the same chair; a family on a walk walks on; the bus drives on with the same passengers', 'If you were sitting in a vehicle or driving it, you are back in the same seat', 'The world clock is kept too: the time of the day does not reset to the morning', 'Old saves open as before, world export and import carry all of this along with the world'],
