@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  44: {
+    ru: ['Три кольца детализации: ползунок дальности задаёт средний радиус, дальнее кольцо тянется в полтора раза дальше, а ближнее само подстраивается под размер пикселя (угол обзора, чёткость, экран)', 'Даль стала гладкой: дальний рельеф рисуется плавными склонами вместо ступенек, без полос и ряби', 'Почти ровные дальние участки сливаются в крупные полигоны', 'Всё, что ушло за закруглённый горизонт, не рисуется вовсе', 'Дальний мир появляется в несколько раз быстрее: плитки строятся по бюджету времени кадра, а не по три штуки'],
+    en: ['Three rings of detail: the view distance slider sets the middle radius, the far ring reaches one and a half times further, and the near ring adapts to the pixel size (field of view, sharpness, screen)', 'The distance is smooth now: far terrain is drawn as gentle slopes instead of steps, without stripes and shimmer', 'Nearly flat far areas merge into large polygons', 'Everything beyond the curved horizon is not drawn at all', 'The far world appears several times faster: tiles are built within a per-frame time budget instead of three at a time'],
+  },
   43: {
     ru: ['В городах и городках появились лавочки вдоль улиц и на площадях', 'Парки с дорожками, фонтаном или прудом, клумбами и лавочками теперь есть и в городках; фонтаны чаще стоят на площадях', 'Автобусные остановки со стеклянным павильоном на проспектах'],
     en: ['Benches along the streets and on the squares of towns and cities', 'Parks with paths, a fountain or a pond, flower beds and benches now grow in towns too; squares get fountains more often', 'Bus stops with a glass shelter on the avenues'],
