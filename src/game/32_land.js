@@ -42,7 +42,9 @@ class Land {
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.lod3 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX);
+    // Three rings of detail. fogR (the "view distance" slider) is where the middle ring ends; the far ring reaches farK times further
+    // (the start-screen preview has no far ring). nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = this.opt.hole ? 1 : 1.5; this.nearR = 384;
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
@@ -472,24 +474,55 @@ class Land {
 
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), big = step > 4, huge = step > 16;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), big = step > 4, huge = step > 16;
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
       let s;
       if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
-      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; sf[k * N + i] = s; wsf[k * N + i] = h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
+      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wsf[k * N + i] = h < WL + (big ? step * .6 : 0) ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     _lq.n = 0; _lt.n = 0;
     const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
-    for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
-      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
-      const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+    // Far levels (2 and 3) are a smooth surface instead of steps: no side faces, no terrace stripes in the distance.
+    // sm collects free quads: 4 corners (x, y, z) + block id + normal index (6 — smooth: the shader takes the real slope).
+    const sm = [], C = big ? new Float32Array((n + 1) * (n + 1)) : null, n1 = n + 1; let ymax = -1e9;
+    const quad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, id, dir) => sm.push(x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, id, dir);
+    if (big) {
+      for (let k = 0; k <= n; k++) for (let i = 0; i <= n; i++) { const q = k * N + i, h4 = Math.round((hf[q] + hf[q + 1] + hf[q + N] + hf[q + N + 1])) / 4, c = h4 >= WL ? Math.max(h4, WL + .75) : Math.min(h4, WL - 1.5); C[k * n1 + i] = c; if (c > ymax) ymax = c; }   // the surface keeps off the water plane: a crisp shoreline instead of flicker
+      // simplification: a block of cells of one colour that is flat enough (within eps of the plane through its corners) becomes one quad
+      const eps = step / 5, flat = (i, k, w) => {
+        const id = sf[(k + 1) * N + i + 1], a = C[k * n1 + i], b = C[k * n1 + i + w], c = C[(k + w) * n1 + i], d = C[(k + w) * n1 + i + w];
+        for (let v = 0; v <= w; v++) for (let u = 0; u <= w; u++) {
+          if (u < w && v < w && sf[(k + v + 1) * N + i + u + 1] !== id) return false;
+          const fu = u / w, fv = v / w; if (Math.abs((a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv - C[(k + v) * n1 + i + u]) > eps) return false;
+        }
+        return true;
+      };
+      const emit = (i, k, w) => {
+        if (w > 1 && !flat(i, k, w)) { const h = w >> 1; emit(i, k, h); emit(i + h, k, h); emit(i, k + h, h); emit(i + h, k + h, h); return; }
+        const x = i * step, z = k * step, e = w * step;
+        quad(x, C[k * n1 + i], z, x, C[(k + w) * n1 + i], z + e, x + e, C[(k + w) * n1 + i + w], z + e, x + e, C[k * n1 + i + w], z, sf[(k + 1) * N + i + 1], 6);
+      };
+      emit(0, 0, n);
+      // skirts along the tile border close the cracks between levels and between simplified neighbours
+      for (let i = 0; i < n; i++) {
+        const x = i * step, e = size;
+        let a = C[i], b = C[i + 1], id = sf[N + i + 1]; quad(x, a, 0, x + step, b, 0, x + step, b - step, 0, x, a - step, 0, id, 5);
+        a = C[n * n1 + i]; b = C[n * n1 + i + 1]; id = sf[n * N + i + 1]; quad(x + step, b, e, x, a, e, x, a - step, e, x + step, b - step, e, id, 4);
+        a = C[i * n1]; b = C[(i + 1) * n1]; id = sf[(i + 1) * N + 1]; quad(0, b, x + step, 0, a, x, 0, a - step, x, 0, b - step, x + step, id, 1);
+        a = C[i * n1 + n]; b = C[(i + 1) * n1 + n]; id = sf[(i + 1) * N + n]; quad(e, a, x, e, b, x + step, e, b - step, x + step, e, a - step, x, id, 0);
+      }
+    } else {
+      for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+        const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
+        const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
+        let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+        d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+        d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+        d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+      }
     }
     // tops and water: equal neighbours merge into big rectangles (greedy), so plains and the sea cost a few quads per tile
     const key = new Int32Array(n * n), top = (y, f) => {
@@ -501,14 +534,15 @@ class Land {
         f(i * step, y < 0 ? (m >> 16) - 1 : y, k * step, d * step, w * step, m & 0xffff); i += w;
       }
     };
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) key[k * n + i] = wsf[(k + 1) * N + i + 1];
+    if (!big) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+    if (!big) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) key[k * n + i] = big && Math.min(C[k * n1 + i], C[k * n1 + i + 1], C[(k + 1) * n1 + i], C[(k + 1) * n1 + i + 1]) >= WL ? 0 : wsf[(k + 1) * N + i + 1];   // on the smooth levels the water plane cuts the slope itself: a smooth shoreline
     top(WL - 1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
     const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
       x0 = Math.max(0, Math.round(x0)); z0 = Math.max(0, Math.round(z0)); x1 = Math.min(size, Math.round(x1)); z1 = Math.min(size, Math.round(z1)); y0 = Math.round(y0); y1 = Math.min(LSY, Math.round(y1));
       if (x1 <= x0 || z1 <= z0 || y1 <= y0) return;
+      if (y1 > ymax) ymax = y1;
       qb.push(x0, y1 - 1, z0, 2, z1 - z0, x1 - x0, id, 255);
       qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
       qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
@@ -530,13 +564,21 @@ class Land {
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
-    const no = _lq.n, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
+    const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
+    for (let j = 0; j < ns; j++) for (let c = 0; c < 4; c++) {
+      const o = j * 14, v = (nq + j) * 4 + c, b = v * 16;
+      i16[v * 8] = sm[o + c * 3] * 4; i16[v * 8 + 1] = Math.round(sm[o + c * 3 + 1] * 4); i16[v * 8 + 2] = sm[o + c * 3 + 2] * 4; i16[v * 8 + 3] = 0;
+      this._fill(sm[o + 12], u8, b); u8[b + 11] = 255; u8[b + 12] = sm[o + 13]; u8[b + 15] = 0;
+    }
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
+    if (y1 > ymax) ymax = y1;
     const mesh = new Mesh(); mesh.upload(buf, no + nt);
-    return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, WL) - 2, y1: LSY, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
+    return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, WL) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2), M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
   }
 
+  farR() { return this.fogR * this.farK; }
+  midR() { return this.farK > 1 ? this.fogR : Math.min(R2, this.fogR + 400); }
   // ---- loading around the player ----
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms) {
@@ -552,8 +594,8 @@ class Land {
         if (!c.mod && !c.occ) this.cols.delete(k);
       }
       this.lastCol = null;
-      const L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2);
-      for (const [k, l] of this.lod1) if (Math.abs(Math.floor(l.x0 / LOD2) - L2x) > 1 || Math.abs(Math.floor(l.z0 / LOD2) - L2z) > 1) { l.mesh.free(); this.lod1.delete(k); }
+      const lim = Math.min(this.nearR, this.midR() * .6) + 500;
+      for (const [k, l] of this.lod1) if (Math.hypot((Math.floor(l.x0 / LOD2) + .5) * LOD2 - px, (Math.floor(l.z0 / LOD2) + .5) * LOD2 - pz) > lim) { l.mesh.free(); this.lod1.delete(k); }
     }
     // first generate and queue the nearest columns
     while (this.queue.length && now() - t0 < ms && this.dirty.size < 400) {
@@ -563,7 +605,8 @@ class Land {
     }
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
-    if (now() - t0 < ms + 2) this.lodStep(px, pz, done && !this.queue.length ? 3 : 1);
+    // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
+    { const lim = done && !this.queue.length ? ms : ms * .4; let n = 0; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep(px, pz, 1)) n++; }
     if (done) this.populate();
     return done && !this.queue.length;
   }
@@ -571,10 +614,10 @@ class Land {
   // Each step builds the tile that matters most: near ones first, but a coarse far tile beats a fine one a little closer,
   // so the horizon fills in quickly.
   lodStep(px, pz, max) {
-    const R = this.fogR, r2 = Math.min(R2, R + 400), L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2), n2 = Math.ceil(r2 / LOD2) + 2;
+    const R = this.farR(), r2 = this.midR() + 362, r1 = Math.min(this.nearR, this.midR() * .6) + 181, nb = Math.ceil(r1 / LOD2), L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2), n2 = Math.ceil(r2 / LOD2) + 2;
     const L3x = Math.floor(px / LOD3), L3z = Math.floor(pz / LOD3), n3 = Math.ceil(R / LOD3) + 1;
     let best = null, bd = 1e9, kind = 0;
-    for (let k = -1; k <= 1; k++) for (let i = -1; i <= 1; i++) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
+    for (let k = -nb; k <= nb; k++) for (let i = -nb; i <= nb; i++) if ((!i && !k) || Math.hypot((L2x + i + .5) * LOD2 - px, (L2z + k + .5) * LOD2 - pz) < r1) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
       const tx = (L2x + i) * 4 + a, tz = (L2z + k) * 4 + b, d = Math.hypot(tx * TILE + 32 - px, tz * TILE + 32 - pz);
       if (d < bd && d < R + 96 && !this.lod1.has(ckey(tx, tz))) { best = [tx, tz]; bd = d; kind = 1; }
     }
@@ -590,6 +633,7 @@ class Land {
       const k = ckey(best[0], best[1]);
       if (kind === 1) this.lod1.set(k, this.buildLod(best[0], best[1], TILE, 4, 2)); else if (kind === 2) this.lod2.set(k, this.buildLod(best[0], best[1], LOD2, 16, 8)); else this.lod3.set(k, this.buildLod(best[0], best[1], LOD3, 32, 16));
       if (max > 1) this.lodStep(px, pz, max - 1);
+      return true;
     } else {
       for (const [k, l] of this.lod2) if (Math.hypot(l.x0 + 128 - px, l.z0 + 128 - pz) > r2 + 800) { l.mesh.free(); this.lod2.delete(k); }
       for (const [k, l] of this.lod3) if (Math.hypot(l.x0 + 256 - px, l.z0 + 256 - pz) > R + 1200) { l.mesh.free(); this.lod3.delete(k); }
@@ -600,9 +644,20 @@ class Land {
   refined3(l) { const tx = l.x0 / LOD2, tz = l.z0 / LOD2; return this.lod2.has(ckey(tx, tz)) && this.lod2.has(ckey(tx + 1, tz)) && this.lod2.has(ckey(tx, tz + 1)) && this.lod2.has(ckey(tx + 1, tz + 1)); }
   shown2(l) { const p = this.lod3.get(ckey(Math.floor(l.x0 / LOD3), Math.floor(l.z0 / LOD3))); return !p || this.refined3(p); }
   drawPass(cam, pass) {
-    const u = PM.u, R = this.fogR + 40, px = this.px, pz = this.pz;
+    const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz;
     for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
-    const far = l => { const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1); return dx * dx + dz * dz > R * R; };
+    // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
+    // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
+    const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL - 1; let dH = 1e9, aH = 0;
+    if (bk > 0 && E > g && Math.abs(cam.bx - px) < 1 && Math.abs(cam.bz - pz) < 1) { dH = Math.sqrt(bw * bw + (E - g) / bk); aH = (g - E - bk * (dH - bw) * (dH - bw)) / dH; if (dH > this.farR() * .9) dH = 1e9; }
+    const far = l => {
+      const dx = Math.max(l.x0 - px, 0, px - l.x1), dz = Math.max(l.z0 - pz, 0, pz - l.z1), d2 = dx * dx + dz * dz;
+      if (d2 > R * R) return true; if (d2 < dH * dH) return false;
+      const d = Math.sqrt(d2), num = l.y1 - bk * (d - bw) * (d - bw) - E;
+      if (num / (num > 0 ? d : d + Math.hypot(l.x1 - l.x0, l.z1 - l.z0)) < aH) { this.hid++; return true; }
+      return false;
+    };
+    if (!pass) this.hid = 0;
     for (const l of this.lod1.values()) {
       const n = pass ? l.nt : l.no; if (!n || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
       const p2 = this.lod2.get(ckey(Math.floor(l.x0 / LOD2), Math.floor(l.z0 / LOD2)));

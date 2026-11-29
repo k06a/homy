@@ -80,6 +80,10 @@ Pick a house type, a location (street, river, lake, sea, cliff or forest) and th
 - **Two interface languages:** English and Russian.
 - **Updates.** When a new version is out, an update button appears in the game with short release notes.
 
+## 🗺️ Roadmap
+
+What comes next in the world, as batches of one pull request each: [docs/ROADMAP.md](docs/ROADMAP.md) (740 planned additions in 47 batches).
+
 ## 🎮 Controls
 
 | | Touch screen | Keyboard and mouse |

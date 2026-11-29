@@ -117,7 +117,7 @@ const Settle = {
     const I = {
       walls: st.walls.map(id), w2: id(st.w2), roofs: st.roofs.map(id), road: id(st.road), walk: id(st.walk), plaza: id(st.plaza), path: id(st.path), line: B.line,
       glass: L.bid(MAT.glass, '#bfe3f2'), lit: B.glow, floor: L.bid(MAT.wood, '#a47b52'), slab: L.bid(MAT.concrete, '#b9b6ae'), stone: L.bid(MAT.stone, '#9a968f'), dark: L.bid(MAT.metal, '#3a3a40'),
-      soil: L.bid(MAT.dirt, '#6e5238'), wheat: L.bid(MAT.leaves, '#d8b84a'), veg: L.bid(MAT.leaves, '#4f9a3c'), lodWheat: L.bid(MAT.plain, '#cdb04a'), lodVeg: L.bid(MAT.plain, '#6f9a3c'), lodGlass: L.bid(MAT.plain, '#5f7f9c'),
+      soil: L.bid(MAT.dirt, '#6e5238'), flowers: B.flower, wheat: L.bid(MAT.leaves, '#d8b84a'), veg: L.bid(MAT.leaves, '#4f9a3c'), lodWheat: L.bid(MAT.plain, '#cdb04a'), lodVeg: L.bid(MAT.plain, '#6f9a3c'), lodGlass: L.bid(MAT.plain, '#5f7f9c'),
       park: snow ? B.snow : dry ? B.bg[s.b] : L.bid(MAT.grass, '#58b04a'), red: L.bid(MAT.plain, '#b8372c'), gold: L.bid(MAT.metal, '#d8b040'), white: L.bid(MAT.plain, '#f4f1e8'), hay: L.bid(MAT.sand, '#d8b84a'),
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
@@ -126,7 +126,7 @@ const Settle = {
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
-    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [];
+    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [];
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
@@ -143,6 +143,12 @@ const Settle = {
       const len = Math.hypot(bx - ax, bz - az); if (len < .5) return;
       const straight = Math.abs(bx - ax) < .01 || Math.abs(bz - az) < .01, n = straight ? 1 : Math.ceil(len / 40);
       for (let i = 0; i < n; i++) piece(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), w, sw, sf, straight && st.lines && w >= 6 && sf === ROAD);
+      if (kind > 0 && sw) {   // benches at the outer edge of the sidewalk, backs to the houses; a bus stop in the middle of a long avenue
+        const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + Math.max(1, sw - 1.5), hz = Math.abs(bx - ax) >= Math.abs(bz - az), at = (t, sd) => [Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd), hz, (hz ? nz * sd : nx * sd) < 0 ? -1 : 1];
+        for (let t = 50 + rnd() * 30, i = 0; t < len - 16; t += rnd.int(70, 120), i++) benches.push(at(t, i & 1 ? -1 : 1));
+        if (w >= RW[1] && len > 150 && Math.abs(Math.abs(bx - ax) - Math.abs(bz - az)) > len * .5) stops.push(at(len * rnd.range(.35, .65), rnd() < .5 ? 1 : -1));
+        else if (w >= RW[0] && len < 20 && rnd() < .12) stops.push(at(len / 2, rnd() < .5 ? 1 : -1));   // winding main streets are drawn in short pieces
+      }
       if (kind > 0) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + (sw ? 1.5 : -1); for (let t = 26 + rnd() * 20, i = 0; t < len - 10; t += 62, i++) { const sd = i & 1 ? 1 : -1; lamps.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); } }
     };
     const isRoad = (x, z) => { x = Math.round(x); z = Math.round(z); if (x < 0 || z < 0 || x >= S || z >= S) return false; const v = m[z * S + x]; return v === ROAD || v === PATH || v === LINE; };
@@ -217,7 +223,8 @@ const Settle = {
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
     const W1 = S + 1, sat = new Int32Array(W1 * W1);
-    for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } }
+    const resat = () => { for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } } };
+    resat();
     const cnt = (x0, z0, x1, z1) => { if (x0 < 0) x0 = 0; if (z0 < 0) z0 = 0; if (x1 >= S) x1 = S - 1; if (z1 >= S) z1 = S - 1; if (x1 < x0 || z1 < z0) return 0; return sat[(z1 + 1) * W1 + x1 + 1] - sat[z0 * W1 + x1 + 1] - sat[(z1 + 1) * W1 + x0] + sat[z0 * W1 + x0]; };
     const free = (x0, z0, x1, z1) => {   // inside the town and no other lot in the way (edges are checked fully, the inside sparsely)
       if (x0 < 0 || z0 < 0 || x1 >= S || z1 >= S || !disc(x0, z0, Rb) || !disc(x1, z0, Rb) || !disc(x0, z1, Rb) || !disc(x1, z1, Rb)) return false;
@@ -246,6 +253,18 @@ const Settle = {
       for (let z = r.z0 - yard; z <= r.z1 + yard; z++) for (let x = r.x0 - yard; x <= r.x1 + yard; x++) { if (x < 0 || z < 0 || x >= S || z >= S) continue; const q = z * S + x, ins = x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; if (ins) m[q] = BLD; else if (m[q] === 0) m[q] = YARD; }
     };
     const A = this.arch(P, s, st, I, rnd);
+    // parks: paths crossing in the middle, a fountain or a pond there, benches around it
+    if (kind > 0) for (let i = 0, n = 0; i < 80 && n < (kind === 2 ? 5 : 2); i++) {
+      const a = rnd() * TAU, rr = rnd.range(.2, .85) * Rb, w = rnd.int(44, kind === 2 ? 90 : 70), d = rnd.int(44, kind === 2 ? 90 : 70), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
+      if (cnt(x0, z0, x0 + w - 1, z0 + d - 1) || !free(x0, z0, x0 + w - 1, z0 + d - 1)) continue;
+      const mx = x0 + (w >> 1) + rnd.int(-4, 4), mz = z0 + (d >> 1) + rnd.int(-4, 4), pond = !snow && !dry && rnd() < .4;
+      fillRect(x0, z0, x0 + w - 1, z0 + d - 1, PARK); n++;
+      fillRect(x0, mz - 1, x0 + w - 1, mz + 1, WALK, PARK + 1); fillRect(mx - 1, z0, mx + 1, z0 + d - 1, WALK, PARK + 1);
+      if (pond) fillDisc(mx, mz, rnd.int(8, 12), WATER, true); else { fillDisc(mx, mz, 11, PLAZA, true); A.fountain(ox + mx, oz + mz, rnd.int(4, 6)); }
+      for (const [dx, dz, hz, sg] of [[-7, pond ? -15 : -10, true, -1], [7, pond ? 15 : 10, true, 1], [pond ? -15 : -10, 7, false, -1], [pond ? 15 : 10, -7, false, 1]]) A.bench(ox + mx + dx, oz + mz + dz, hz, sg);
+      for (let k = 0; k < 6; k++) { const fx = rnd.int(x0 + 3, x0 + w - 4), fz = rnd.int(z0 + 3, z0 + d - 4); if (m[fz * S + fx] === PARK && !snow) A.bed(ox + fx, oz + fz); }   // flower beds
+    }
+    resat();   // the parks are taken: houses will face them like they face a street
     // candidates from the centre outwards, so the middle fills up first (and gets the landmark and the tall houses)
     const rings = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) { const d = Math.hypot(x - c, z - c); if (d < Rb) (rings[d >> 3] || (rings[d >> 3] = [])).push(x, z); }
     const row = !!st.row && kind > 0;
@@ -271,11 +290,6 @@ const Settle = {
       if (v === FIELD && rnd() < .7) for (let k = 0; k < 3; k++) { const hx = ox + x0 + rnd.int(4, w - 8), hz = oz + z0 + rnd.int(4, d - 8); A.box(hx, 0, hz, hx + 4, 3, hz + 3, I.hay); }
       else if (rnd() < .5) A.fence(x0 - 1, z0 - 1, x0 + w, z0 + d, -1);
     }
-    if (kind === 2) for (let i = 0, n = 0; i < 60 && n < 4; i++) {
-      const a = rnd() * TAU, rr = rnd.range(.2, .85) * Rb, w = rnd.int(50, 90), d = rnd.int(50, 90), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
-      if (cnt(x0, z0, x0 + w - 1, z0 + d - 1) || !free(x0, z0, x0 + w - 1, z0 + d - 1)) continue;
-      fillRect(x0, z0, x0 + w - 1, z0 + d - 1, PARK); n++; if (!snow && !dry && rnd() < .6) fillDisc(x0 + w / 2 + rnd.int(-8, 8), z0 + d / 2 + rnd.int(-8, 8), rnd.int(8, 14), WATER, true);
-    }
     // --- the square: a fountain, a well, a statue, an old tree, market stalls ---
     A.square(plaza, kind);
     // --- trees: in parks, gardens and leftover corners ---
@@ -287,6 +301,9 @@ const Settle = {
     }
     // --- street lamps ---
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if (v === WALK || v === PLAZA || (!SW && v === 0)) A.lamp(ox + x, oz + z); }
+    P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
+    for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
+    for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) add(b, b.x0, b.z0, b.x1, b.z1);
@@ -316,6 +333,24 @@ const Settle = {
         const side = (k, a0, a1, fixed, horiz) => { const seg = (a, b) => { if (b >= a) horiz ? box(a, 0, fixed, b, 2, fixed, f) : box(fixed, 0, a, fixed, 2, b, f); }; if (k === dir) { const mid = horiz ? mx : mz; seg(a0, mid - 3); seg(mid + 3, a1); } else seg(a0, a1); };
         side(0, X0, X1, Z0, true); side(2, X0, X1, Z1, true); side(3, Z0, Z1, X0, false); side(1, Z0, Z1, X1, false);
       },
+      // a bench of five cells; hz — it stands along x; sg — where its back is (±1 on the other axis)
+      bench(x, z, hz, sg) {
+        const w = I.floor, k = I.dark;
+        if (hz) { box(x - 2, 0, z, x - 2, 0, z, k); box(x + 2, 0, z, x + 2, 0, z, k); box(x - 2, 1, z - sg, x + 2, 1, z, w); box(x - 2, 2, z + sg, x + 2, 3, z + sg, w); box(x - 2, 0, z + sg, x - 2, 1, z + sg, k); box(x + 2, 0, z + sg, x + 2, 1, z + sg, k); }
+        else { box(x, 0, z - 2, x, 0, z - 2, k); box(x, 0, z + 2, x, 0, z + 2, k); box(x - sg, 1, z - 2, x, 1, z + 2, w); box(x + sg, 2, z - 2, x + sg, 3, z + 2, w); box(x + sg, 0, z - 2, x + sg, 1, z - 2, k); box(x + sg, 0, z + 2, x + sg, 1, z + 2, k); }
+      },
+      // a bus stop: a glass shelter with a bench and a sign post
+      stop(x, z, hz, sg) {
+        const k = I.dark, g = I.glass, sign = I.awn[1], p = (a, y0, b, a1, y1, b1, id) => hz ? box(x + a, y0, z + b * sg, x + a1, y1, z + b1 * sg, id) : box(x + b * sg, y0, z + a, x + b1 * sg, y1, z + a1, id);
+        p(-5, 0, 1, -5, 11, 1, k); p(5, 0, 1, 5, 11, 1, k); p(-4, 2, 1, 4, 10, 1, g); p(-5, 12, -2, 5, 12, 1, k);   // posts, the glass back, the roof
+        p(-3, 1, 0, 3, 1, 0, I.floor); p(-3, 0, 0, -3, 0, 0, k); p(3, 0, 0, 3, 0, 0, k);                           // the bench inside
+        p(7, 0, 0, 7, 13, 0, k); p(7, 11, -1, 7, 13, -1, sign);                                                    // the sign
+      },
+      fountain(x, z, r) {
+        for (let dz = -r; dz <= r; dz++) { const h = Math.floor(Math.sqrt(r * r - dz * dz)), q = (r - 1.2) * (r - 1.2) - dz * dz, hi = q >= 0 ? Math.floor(Math.sqrt(q)) : -1; if (hi < 0) { box(x - h, 0, z + dz, x + h, 2, z + dz, I.stone); continue; } box(x - hi, 0, z + dz, x + hi, 1, z + dz, I.water); if (h > hi) { box(x - h, 0, z + dz, x - hi - 1, 2, z + dz, I.stone); box(x + hi + 1, 0, z + dz, x + h, 2, z + dz, I.stone); } }
+        box(x - 1, 0, z - 1, x + 1, 5, z + 1, I.stone); box(x - 2, 6, z - 2, x + 2, 6, z + 2, I.stone); box(x, 7, z, x, 9, z, I.water);
+      },
+      bed(x, z) { box(x - 2, 0, z - 1, x + 2, 0, z + 1, I.soil); for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) if ((dx + dz) & 1) box(x + dx, 1, z + dz, x + dx, 1, z + dz, I.flowers[(dx + dz * 3 + 12) % I.flowers.length]); },
       lamp(x, z) {
         if (s.style === 'asian') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); return; }
         const tall = s.style === 'modern' || s.style === 'brick', h = tall ? 22 : 15; box(x, 0, z, x, h, z, I.dark);
@@ -415,12 +450,13 @@ const Settle = {
       },
       square(pl, kind) {
         const x = ox + pl[0], z = oz + pl[1], rp = Math.abs(pl[2]), sty = s.style;
-        if (pl[2] < 0) { if (!P.m[pl[1] * P.S + pl[0]] || P.m[pl[1] * P.S + pl[0]] === SM.PARK) P.trees.push({ x, z, y: s.y, H: 34, k: 1, seed: s.seed | 0, b: s.b, palm: 0 }); return; }   // a village green keeps its old tree
-        const what = kind === 0 ? 'well' : sty === 'asian' ? 'gate' : sty === 'modern' ? (rnd() < .5 ? 'statue' : 'fountain') : rnd.pick(['fountain', 'fountain', 'statue', 'well']);
+        if (pl[2] < 0) { for (let i = 0; i < 3; i++) { const hz = i !== 1, sg = i === 2 ? -1 : 1, d = rp - 4; this.bench(x + (hz ? 0 : d), z + (hz ? sg * d : 0), hz, sg); } if (!P.m[pl[1] * P.S + pl[0]] || P.m[pl[1] * P.S + pl[0]] === SM.PARK) P.trees.push({ x, z, y: s.y, H: 34, k: 1, seed: s.seed | 0, b: s.b, palm: 0 }); return; }   // a village green keeps its old tree
+        const what = kind === 0 ? 'well' : sty === 'asian' ? 'gate' : sty === 'modern' ? (rnd() < .5 ? 'statue' : 'fountain') : rnd.pick(['fountain', 'fountain', 'fountain', 'statue', 'well']);
         if (what === 'well') { box(x - 2, 0, z - 2, x + 2, 2, z + 2, I.stone); box(x - 1, 0, z - 1, x + 1, 2, z + 1, I.water); box(x - 2, 3, z - 2, x - 2, 8, z - 2, I.w2); box(x + 2, 3, z + 2, x + 2, 8, z + 2, I.w2); box(x - 3, 9, z - 3, x + 3, 9, z + 3, I.roofs.length ? I.roofs[0] : I.w2); }
-        else if (what === 'fountain') { const r = clamp(rp >> 2, 5, 8); for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dz); if (d <= r) box(x + dx, 0, z + dz, x + dx, d > r - 1.2 ? 2 : 1, z + dz, d > r - 1.2 ? I.stone : I.water); } box(x - 1, 0, z - 1, x + 1, 5, z + 1, I.stone); box(x - 2, 6, z - 2, x + 2, 6, z + 2, I.stone); box(x, 7, z, x, 9, z, I.water); }
+        else if (what === 'fountain') this.fountain(x, z, clamp(rp >> 2, 5, 8));
         else if (what === 'statue') { box(x - 3, 0, z - 3, x + 3, 3, z + 3, I.stone, 1); box(x - 1, 4, z - 1, x + 1, 16, z + 1, sty === 'modern' ? I.dark : I.gold, 1); box(x - 2, 11, z, x + 2, 12, z, sty === 'modern' ? I.dark : I.gold); }
         else { for (const d of [-7, 7]) box(x + d, 0, z, x + d, 20, z + 1, I.red, 1); box(x - 11, 19, z, x + 11, 20, z + 1, I.red, 1); box(x - 9, 15, z, x + 9, 15, z + 1, I.red); box(x - 12, 21, z - 1, x + 12, 21, z + 2, I.dark); }
+        if (rp >= 10) for (let i = 0; i < (kind ? 4 : 2); i++) { const hz = !(i & 1), sg = i < 2 ? 1 : -1, d = rp - 4; this.bench(x + (hz ? 0 : sg * d), z + (hz ? sg * d : 0), hz, sg); }   // benches at the edge of the square
         // market stalls around the square
         if (kind > 0 && sty !== 'modern') for (let i = 0, n = rnd.int(3, 6), a0 = rnd() * TAU; i < n; i++) {
           const a = a0 + i / n * TAU, sx = Math.round(x + Math.cos(a) * rp * .62), sz = Math.round(z + Math.sin(a) * rp * .62), q = (sz - oz) * P.S + sx - ox; if (P.m[q] !== SM.PLAZA) continue;
