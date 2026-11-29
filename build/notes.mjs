@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  73: {
+    ru: ['Дракона можно приручить: встретьте дикого дракона и коснитесь его. Он скажет, что теперь он ваш, и станет регулярно прилетать в гости: садится рядом с вами, ждёт и улетает по своим делам',
+      'На приручённом драконе можно летать верхом, как на коне или велосипеде: подойдите к нему сбоку и нажмите 🐉 Верхом. Джойстик ведёт и поворачивает, кнопки 🔼 и 🔽 набирают и сбрасывают высоту, на земле дракон идёт пешком',
+      'Если слезть в воздухе, вы полетите сами, а дракон останется рядом и сядет, когда вы приземлитесь. Он садится на траву, тротуар или крышу, но не на проезжую часть',
+      'Дракон запоминается вместе с миром: после перезагрузки он там же, где был, а если вы летели на нём, вы снова в седле'],
+    en: ['A dragon can be tamed: meet a wild dragon and touch it. It says it is yours now and comes to visit regularly: it lands next to you, waits and flies off on its own business',
+      'The tamed dragon can be ridden like a horse or a bicycle: walk up to its side and press 🐉 Mount. The joystick flies and turns it, the 🔼 and 🔽 buttons climb and descend, on the ground the dragon walks',
+      'Get off in the air and you fly on your own while the dragon stays near and lands when you do. It lands on grass, a sidewalk or a roof, never on the roadway',
+      'The dragon is saved with the world: after a reload it is where it was, and if you were flying it you are back in the saddle'],
+  },
   72: {
     ru: ['Скалы стали похожи на скалы: в обрыве видны слои породы, край неровный, местами на полпути вниз идёт уступ', 'Вода больше не висит стеной на краю утёса: последние метры перед обрывом всегда сухие', 'Слои видны и на скальных уступах водопадов'],
     en: ['Cliffs look like cliffs: the face shows layers of rock, its edge is ragged, and in places a ledge runs part of the way down', 'Water no longer hangs as a wall at the edge of a cliff: the last metres before the drop are always dry', 'The layers show on the rock ledges of waterfalls too'],

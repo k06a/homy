@@ -6,18 +6,18 @@
 // Driving is forgiving: the vehicle brakes by itself in front of walls, steep ground, water, other vehicles, people and animals,
 // and never rolls over. The people inside still let you know what they think about sharp turns, hard braking and bumps.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26 };
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26, dragon: 70 };
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
-  in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null,
+  dr: { tame: 0, t: 0 }, in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null,
   reset() { this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; Walk.ride = null; Walk.seat = 0; this.label = ''; },
   // a world point in the frame of a unit: [along from its middle (+ ahead), sideways (the same side as the seats' x)]
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
-  solo(u) { return u.id === 'bicycle' || u.id === 'horse'; },
+  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'dragon'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -25,9 +25,11 @@ const Drive = {
       if (Math.abs(c.x - p.x) > 60 || Math.abs(c.z - p.z) > 60) continue;
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
-        const [pa, pb] = this.local(u, p.x, p.z), hw = u.wid / 2 + .8;
+        const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
         // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
         if (u.id === 'car_bus' && bd > 1 && pa < u.len / 2 - 7 && pa > -u.len / 2 - 1 && Math.abs(pb) < hw + 5) { let fj = -1, fd = 1e9; for (let j = 1; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj > 0) { bd = 1; best = { u, n: fj }; } }
+        // a dragon is mounted from anywhere beside its body
+        if (u.id === 'dragon') { const d = Math.hypot(Math.max(0, Math.abs(pa) - u.len * .35), Math.max(0, Math.abs(pb) - hw)) + .5; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
         for (let n = 0; n < S.length; n++) {
           const [a, b] = this.seatAB(u, n), both = !S[n][0] || (n === 0 && u.id === 'car_bus');   // a bus is entered through the front door
           for (const sb of both ? [hw, -hw] : [Math.sign(b) * hw]) { const d = Math.hypot(pa - a, pb - sb); if (d < bd) { bd = d; best = { u, n: this.solo(u) ? 0 : n }; } }
@@ -48,7 +50,7 @@ const Drive = {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
     const id = n.inst ? n.inst.id : n.u.id, e = TOWN_EMO[id] || '🚗';
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   toggle() { if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
   // ---- getting in ----
@@ -64,7 +66,8 @@ const Drive = {
     c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     p.yaw = u.yaw; p.pitch = Math.max(p.pitch, -.3); Sfx.play('door');
-    if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
+    if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; $('#vert', Walk.hud).classList.remove('hidden'); toast(tr('🐉 Джойстик: вперёд и повороты, 🔼 🔽 — высота', '🐉 Joystick: forward and turns, 🔼 🔽 for height'), 3200); }
+    else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
@@ -74,12 +77,13 @@ const Drive = {
     if (c.own && !this.park(c) && !force) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0];
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
-    const [a, b] = this.seatAB(u, seat), hw = u.wid / 2 + 1.2, s = b < 0 ? -1 : 1; let done = false;
+    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = b < 0 ? -1 : 1; let done = false;
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
       if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { p.x = x; p.y = y; p.z = z; done = true; break; }
     }
-    if (!done) { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; }
+    if (!done) { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon') p.fly = true; }   // off a dragon in the air: the player flies on
+    if (c.kind === 'dragon') { c.mode = 'pet'; c.pet = 'come'; c.petT = 50; c.spot = null; Walk.syncButtons(); }
     p.vy = 0; Sfx.play('door'); if (Walk.me) Walk.me.inst.legs = 0;
     // everybody takes their own seat again; the driver drives back to the lane and goes on
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { Town.seat(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
@@ -154,6 +158,7 @@ const Drive = {
   },
   // ---- one step of a vehicle that is not just following its lane: driven by the player, driving back, or parked ----
   step(c, dt, p) {
+    if (c.kind === 'dragon') return this.fly(c, dt, p);
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
     const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
@@ -225,8 +230,93 @@ const Drive = {
     return [c.v < (Math.abs(d) > .6 ? 7 : 14) ? .7 : 0, st];
   },
   // ---- every frame, after the vehicles have moved ----
+  // ---- the tamed dragon ----
+  // The first wild dragon the player touches becomes theirs for good (Fauna.tap → tame). From then on it is a vehicle of its own kind: every
+  // few minutes it flies in for a visit, lands next to the player, can be mounted like a horse and flown (the joystick and the up and down
+  // buttons), and leaves again after a while. dr: { tame, t — seconds until the next visit, sl — its colours, row — where the save left it }.
+  tame(c) {
+    this.dr = { tame: 1, t: 0, sl: c.inst.slots ? JSON.stringify(c.inst.slots) : '' };
+    const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1);
+    const d = this.dragon(c.x, c.y, c.z, c.yaw); if (d) d.met = 1;
+    Sfx.animal('dragon'); Save.touch();
+    toast(tr('🐉 Дракон: «Р-р-рау! Ты коснулся меня и приручил. Теперь я твой: буду прилетать в гости. Садись верхом, полетаем!» 🔥', '🐉 Dragon: “Rooaar! You touched me, so you tamed me. I am yours now: I will come to visit. Climb on my back and we will fly!” 🔥'), 6500);
+  },
+  dragon(x, y, z, yaw) {
+    const u = Town.unit('dragon', this.dr.sl ? JSON.parse(this.dr.sl) : null, x, z, yaw); if (!u) return null;
+    Object.assign(u, { y, units: [u], car: u, kind: 'dragon', edge: false, vmax: 40, v: 0, vy: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'pet', pet: 'come', petT: 80 + Math.random() * 50, tilt: 0, gait: 1, dir: 1, seed: 1 });
+    Town.cars.push(u); return u;
+  },
+  // what a flyer may land on at (x, z): the ground, a roof, water (the generator answers where the world is not built yet)
+  floor(x, z, y) {
+    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) if (w.get(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return y - 70; }
+    return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
+  },
+  // an open spot near the player, level with them: [x, y, z]
+  landing(p) {
+    const w = Walk.w;
+    for (let n = 0; n < 14; n++) {
+      const a = p.yaw + (Math.random() - .5) * (n < 6 ? 1.6 : 6.3), r = 9 + Math.random() * (n < 6 ? 11 : 17), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, g = Town.ground(x, z, p.y);
+      if (g == null || Math.abs(g - p.y) > 4 || [0, 3, -3].some(o => { const k = w.T.road(x + o, z + o); return k === 1 || k === 4; })) continue;   // not on the roadway
+      let ok = true; for (const [ox, oz] of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) { const X = Math.floor(x + ox), Z = Math.floor(z + oz), id = w.get(X, g - 1, Z); if (!id || w.transp[id] === 2) ok = false; for (let k = 0; k < 8 && ok; k++) if (w.solid(X, g + k, Z)) ok = false; }
+      if (ok) return [x, g, z];
+    }
+    return null;
+  },
+  // the dragon on its own: [throttle, steering, up or down]
+  petAI(c, dt, p) {
+    const dp = Math.hypot(p.x - c.x, p.z - c.z);
+    const go = (tx, ty, tz, vmax) => { const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), a = _wrap(Math.atan2(dx, dz) - c.yaw), want = d < 1.5 ? 0 : Math.min(vmax, 3 + d * .9) * (Math.abs(a) > 1 ? .3 : 1); return [c.v < want ? 1 : c.v > want + 2 ? -1 : 0, d < 1.5 ? 0 : clamp(-a * 2.2, -1, 1), clamp((ty - c.y) * .3, -1, 1)]; };
+    if (c.pet === 'leave') {
+      if (dp > 300) { Town.cars.splice(Town.cars.indexOf(c), 1); this.dr.t = 100 + Math.random() * 140; return [0, 0, 0]; }
+      const a = Math.atan2(c.x - p.x, c.z - p.z); return go(c.x + Math.sin(a) * 90, Math.min(LG + 220, c.y + 40), c.z + Math.cos(a) * 90, 44);
+    }
+    if (c.pet === 'visit') {   // sits and watches the player; follows if they walk away; leaves when the visit is over
+      c.petT -= dt; if (dp > 55 || Math.abs(p.y - c.y) > 14) { c.pet = 'come'; c.spot = null; } else if (c.petT <= 0 && dp > 7) { c.pet = 'leave'; Sfx.animal('dragon'); toast(tr('🐉 Дракон улетел по своим делам. Он ещё вернётся', '🐉 The dragon is off on its own business. It will be back'), 2400); }
+      const a = _wrap(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw); return [c.v > 0 ? -1 : 0, Math.abs(a) > .3 ? clamp(-a * 2, -1, 1) : 0, -1];
+    }
+    // on the way: high at first, down at the end; with nowhere to land (indoors, a forest, the player is flying) it stays in the air nearby
+    c.petT -= dt * .5; if (c.petT <= 0) { c.pet = 'leave'; return [0, 0, 0]; }
+    if ((c.spotT = (c.spotT || 0) - dt) <= 0) { c.spotT = 1.5; if (!c.spot || Math.hypot(c.spot[0] - p.x, c.spot[2] - p.z) > 34 || Math.abs(c.spot[1] - p.y) > 6) c.spot = p.fly ? null : this.landing(p); }
+    const s = c.spot;
+    if (!s) return p.fly ? go(p.x + Math.cos(p.yaw) * 13, p.y - 3, p.z - Math.sin(p.yaw) * 13, 60) : go(p.x, p.y + 26, p.z, 46);
+    const d = Math.hypot(s[0] - c.x, s[2] - c.z);
+    if (d < 2 && c.y - s[1] < .6) { c.pet = 'visit'; if (!c.met) { c.met = 1; Sfx.animal('dragon'); toast(tr('🐉 Твой дракон прилетел в гости. Подойди и садись верхом!', '🐉 Your dragon has come to visit. Walk up and climb on!'), 3200); } }
+    return go(s[0], s[1] + clamp((d - 5) * .5, 0, 70), s[2], 48);
+  },
+  // one step of the dragon: in the air it flies where it is steered, on the ground it walks and follows the land
+  fly(c, dt, p) {
+    const you = c.mode === 'you', w = Walk.w; let thr = 0, st = 0, up = 0;
+    if (you) { const k = Walk.keys; st = this.in[0]; thr = this.in[1]; up = (k.hold_up || k.Space ? 1 : 0) - (k.hold_down || k.ShiftLeft ? 1 : 0); c.ghost = false; }
+    else { [thr, st, up] = this.petAI(c, dt, p); c.ghost = true; if (Town.cars.indexOf(c) < 0) return; }   // on its own it never gets stuck in the scenery
+    const g = this.floor(c.x, c.z, c.y), air = c.y > g + .3, top = air ? DRIVE_TOP.dragon : 12;
+    if (thr > .05) c.v += 26 * thr * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 50 : 10) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (air ? 6 : 20) * dt);
+    c.v = clamp(c.v, -6, top); c.yaw += -st * (air ? 1.5 : 2.2) * dt;
+    c.vy += (up * 24 - c.vy) * Math.min(1, dt * 4);
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .42, sg = c.v < 0 ? -1 : 1;
+    let nx = c.x + fx * c.v * dt, nz = c.z + fz * c.v * dt, ny = Math.min(LG + 260, c.y + c.vy * dt);
+    if (!c.ghost) {   // a wall in front of the nose, a ceiling over the back
+      const hx = Math.floor(nx + fx * hl * sg), hz = Math.floor(nz + fz * hl * sg);
+      if (Math.abs(c.v) > .5 && (w.solid(hx, Math.floor(c.y + 3), hz) || w.solid(hx, Math.floor(c.y + 5), hz))) { nx = c.x; nz = c.z; c.v = 0; }
+      if (c.vy > 0 && w.solid(Math.floor(nx), Math.floor(ny + c.ht + 2), Math.floor(nz))) { ny = c.y; c.vy = 0; }
+    }
+    const g2 = this.floor(nx, nz, Math.max(ny, c.y)); if (ny <= g2) { ny = Math.min(g2, c.y + 30 * dt); c.vy = Math.max(0, c.vy); }
+    c.x = nx; c.y = ny; c.z = nz; c.dist += c.v * dt;
+    const up2 = c.y > g2 + .3;
+    c.gait += ((up2 ? 1 : Math.abs(c.v) > 1 ? .6 : 0) - c.gait) * Math.min(1, dt * 5);
+    c.tilt += ((up2 ? -Math.atan2(c.vy, Math.max(16, Math.abs(c.v))) * .7 : 0) - c.tilt) * Math.min(1, dt * 4);
+    c.jy = up2 ? Math.sin(Anim.t * 4.5) * .22 : 0; c.dir = fx < 0 ? -1 : 1;
+  },
+  // every frame: the dragon of the last session comes back where it was; an absent one comes for a visit when its time is up
+  dragonTick(dt, p) {
+    const D = this.dr; if (!D.tame || !Town.ready()) return;
+    if (D.row) { const r = D.row; D.row = null; const c = this.dragon(r.x, r.y, r.z, r.yaw); if (c) { c.met = 1; c.pet = r.st === 2 ? 'visit' : 'come'; if (r.st === 3) { const yaw = p.yaw, pitch = p.pitch; this.enter({ u: c, n: 0 }); p.yaw = yaw; p.pitch = pitch; } } return; }
+    if (Town.cars.some(c => c.kind === 'dragon')) return;
+    if ((D.t -= dt) > 0) return;
+    const a = Math.random() * TAU, x = p.x + Math.cos(a) * 230, z = p.z + Math.sin(a) * 230, c = this.dragon(x, Math.max(this.floor(x, z, p.y + 40), p.y) + 70, z, Math.atan2(p.x - x, p.z - z));
+    if (c) c.v = 30; else D.t = 5;
+  },
   tick(dt, p) {
-    this.cool -= dt;
+    this.cool -= dt; this.dragonTick(dt, p);
     for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
     const u = Walk.ride;
     if (u) {
@@ -240,3 +330,15 @@ const Drive = {
     }
   },
 };
+
+// 'dragon': the tamed dragon of this world (one row, none before the taming). t — seconds until its next visit, sl — its colours,
+// st — 0 away, 1 on the way to the player, 2 sitting next to them, 3 the player rides it; then where it is.
+Ent.reg('dragon', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
+  save() {
+    const D = Drive.dr; if (!D.tame) return []; if (D.row) return [D.row];
+    const c = Town.cars.find(k => k.kind === 'dragon'), r = { t: Math.round(Math.max(0, D.t || 0)), sl: D.sl || '', st: 0 };
+    if (c && c.pet !== 'leave') Object.assign(r, { st: Walk.ride === c ? 3 : c.pet === 'visit' ? 2 : 1, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw) });
+    return [r];
+  },
+  load(rows) { const r = rows[0]; Drive.dr = r ? { tame: 1, t: r.t || 0, sl: r.sl || '', row: r.st ? r : null } : { tame: 0, t: 0 }; },
+});
