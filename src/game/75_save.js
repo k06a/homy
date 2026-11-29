@@ -1,5 +1,6 @@
 // ---------- saves: several worlds (IndexedDB), autosave, export and import ----------
-// A world = the landscape seed + the original lot with the house + changed chunks + items. The player position is written separately and often (localStorage).
+// A world = the landscape seed + the original lot with the house + changed chunks + items. The player position is written separately and often (localStorage),
+// and so is everything that lives and moves (Ent, 71_ent.js): a small record '<id>.e' next to the world.
 const DB = {
   p: null,
   open() {
@@ -29,7 +30,13 @@ const Save = {
   tick() {
     const t = now();
     if (this.dirty && t - this.t > 2500) this.now();
-    if (t - this.posT > 1500) { this.posT = t; this.pos(); }
+    if (t - this.posT > 1500) { this.posT = t; this.pos(); this.ent(); }
+  },
+  // everybody who lives in the world (see Ent): written together with the player position, so after a reload they are where they were
+  ent() {
+    const w = Walk.w; if (!this.id || !w || !w.inf || Game.state !== 'walk' || this.entBusy) return;
+    let d; try { d = Ent.pack(w); } catch (e) { console.error(e); return; }
+    this.entBusy = true; const done = () => { this.entBusy = false; }; DB.put(this.id + '.e', d).then(done, done);
   },
   // the player position: synchronously and often, so a page reload returns exactly to the same spot
   pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; store.set('pl.' + this.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
@@ -42,7 +49,7 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, opt: w.opt, fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, opt: w.opt, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
@@ -63,7 +70,7 @@ const Save = {
   },
   now() {
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
-    this.dirty = false; this.pos();
+    this.dirty = false; this.pos(); this.ent();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
     const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0 }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
     if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
@@ -84,23 +91,27 @@ const Save = {
     try {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
+      // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
+      let ent = null; if (!w.regen) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && e.seed == null) this.index({ seed: w.seed >>> 0 }, id);
       UIStart.hide(); Worlds.close(); Picker.close();
-      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna });
+      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
       if (pl) { Walk.night = !!pl.night; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
       if (w.regen) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
   },
   forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
-  async remove(id) { this.forget(id); try { await DB.del(id); } catch (e) {} },
+  async remove(id) { this.forget(id); try { await DB.del(id); await DB.del(id + '.e'); } catch (e) {} },
   // ---- export / import ----
-  enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : v); },
-  dec(s) { return JSON.parse(s, (k, v) => v && typeof v === 'object' && typeof v.$u16 === 'string' ? b64u16(v.$u16) : v); },
+  // typed arrays travel as base64: $u16 — the blocks (as before), $ta — the other kinds (the columns of Ent)
+  enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : ArrayBuffer.isView(v) ? { $ta: v.constructor.name, b: u16b64(v) } : v); },
+  dec(s) { return JSON.parse(s, (k, v) => { if (!v || typeof v !== 'object') return v; if (typeof v.$u16 === 'string') return b64u16(v.$u16); if (typeof v.$ta === 'string' && /^(Uint8|Uint32|Float64)Array$/.test(v.$ta)) { const b = b64bytes(v.b); return new self[v.$ta](b.buffer, 0, b.length / self[v.$ta].BYTES_PER_ELEMENT); } return v; }); },
   async export(id) {
     try {
       if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
-      const d = await DB.get(id), e = this.list().find(x => x.id === id) || { name: 'world' };
+      const d = await DB.get(id), ent = await DB.get(id + '.e').catch(() => null); if (d && ent) d.ent = ent;
+      const e = this.list().find(x => x.id === id) || { name: 'world' };
       let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
       if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
       const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';

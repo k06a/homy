@@ -162,7 +162,7 @@ const Walk = {
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
     this.night = false; this.syncButtons();
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);

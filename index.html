@@ -272,9 +272,9 @@ body.vr #hud,body.vr #ver,body.vr #upd,body.vr #news,body.vr .toast{display:none
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":60,"t":1795980216981};
-const NOTES=[[60,["Мир на стартовом экране рисуется так же, как в игре: тот же пиксельный туман войны вокруг участка и те же два уровня детализации"],["The world on the start screen is drawn the same way as in the game: the same pixel fog of war around the lot and the same two levels of detail"]],[59,["Пиксельный туман войны закрывает даль: белый днём, чёрный ночью, ступенчатый с дизерингом; небо у горизонта растворяется в нём же","Третий, самый дальний уровень отрисовки убран: мир кончается на радиусе ползунка дальности, треугольников меньше"],["A pixel fog of war hides the distance: white by day, black at night, banded and dithered; the sky near the horizon dissolves into it too","The third, farthest rendering level is gone: the world ends at the view distance radius, fewer triangles"]],[58,["В городах, городках и деревнях появились жители: выходят из своих домов, идут по улицам в магазин, на лавочку или на остановку и возвращаются домой","В магазинах работают продавцы, кассиры, пекари, аптекари и бариста: стоят на своих местах в часы работы и здороваются, когда вы входите","Покупатели выбирают товары у полок, стоят в очереди к кассе, сидят за столиками в кафе и пиццериях","Ночью магазины закрыты, а трактир работает до полуночи","👋 тап по жителю: кто это, куда идёт и чем занят","Где сейчас каждый житель, зависит только от сида мира и времени: после перезагрузки все на своих местах"],["Cities, towns and villages got residents: they leave their homes, walk the streets to a shop, a bench or a bus stop and come back home","Shops have staff: shopkeepers, cashiers, bakers, pharmacists and baristas stand at their places during opening hours and say hello when you come in","Customers look at the shelves, queue at the till, sit at the tables of cafés and pizzerias","At night the shops are closed, and the tavern is open until midnight","👋 tap a resident: who it is, where they are going and what they are doing","Where every resident is now depends only on the world seed and the time: after a reload everybody is where they were"]],[57,["Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке","Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом","Лес: поляна, деревья подходят вплотную к каждому свободному забору","Озеро и река: участок всегда прямо на берегу","Подпись под превью называет сцену словами"],["Locations now make one scene the house stands in: the sea alone is a house on the beach, on sand","Cliff: the house stands at the edge of a cliff above the sea, a lake, a river gorge or a valley, with a lookout deck over the edge","Forest: a clearing, the trees come right up to every free fence","Lake and river: the lot always stands right on the shore","The caption under the preview names the scene in words"]],[56,["Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен"],["Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls"]],[55,["VR в шлеме: на Apple Vision Pro глаза больше не видят разные увеличенные куски картинки, каждый глаз получает свой кадр целиком"],["VR in a headset: on Apple Vision Pro the eyes no longer see different magnified pieces of the picture, each eye gets its whole frame"]]];
-const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",616,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",516,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",628,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",516,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",504,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",336,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",372,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1384,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1352,"City car"],["car_van","Минивэн","garden","🚐",1568,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3188,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1240,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",868,"Hay cart"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1444,"Flying saucer"],["dragon","Дракон","animal","🐉",1436,"Dragon"],["unicorn","Единорог","animal","🦄",860,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",732,"Teenager"],["npc_gran","Бабушка","town","🧑",752,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",736,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
+const BUILD={"n":61,"t":1795980273090};
+const NOTES=[[61,["Мир больше не начинается заново после перезагрузки страницы: соседи, их собаки, животные и машины остаются там, где были, и продолжают то, чем занимались","Сосед, который пил чай в саду, допивает его на том же стуле; семья на прогулке идёт дальше; автобус едет с теми же пассажирами","Если вы сидели в машине или за рулём, вы окажетесь на том же месте","Сохраняются и часы мира: время суток не сбрасывается на утро","Старые сохранения открываются как раньше, экспорт и импорт мира переносят всё это вместе с миром"],["The world no longer starts over after a page reload: the neighbours, their dogs, the animals and the vehicles stay where they were and carry on with what they were doing","A neighbour who was having tea in the garden finishes it on the same chair; a family on a walk walks on; the bus drives on with the same passengers","If you were sitting in a vehicle or driving it, you are back in the same seat","The world clock is kept too: the time of the day does not reset to the morning","Old saves open as before, world export and import carry all of this along with the world"]],[60,["Мир на стартовом экране рисуется так же, как в игре: тот же пиксельный туман войны вокруг участка и те же два уровня детализации"],["The world on the start screen is drawn the same way as in the game: the same pixel fog of war around the lot and the same two levels of detail"]],[59,["Пиксельный туман войны закрывает даль: белый днём, чёрный ночью, ступенчатый с дизерингом; небо у горизонта растворяется в нём же","Третий, самый дальний уровень отрисовки убран: мир кончается на радиусе ползунка дальности, треугольников меньше"],["A pixel fog of war hides the distance: white by day, black at night, banded and dithered; the sky near the horizon dissolves into it too","The third, farthest rendering level is gone: the world ends at the view distance radius, fewer triangles"]],[58,["В городах, городках и деревнях появились жители: выходят из своих домов, идут по улицам в магазин, на лавочку или на остановку и возвращаются домой","В магазинах работают продавцы, кассиры, пекари, аптекари и бариста: стоят на своих местах в часы работы и здороваются, когда вы входите","Покупатели выбирают товары у полок, стоят в очереди к кассе, сидят за столиками в кафе и пиццериях","Ночью магазины закрыты, а трактир работает до полуночи","👋 тап по жителю: кто это, куда идёт и чем занят","Где сейчас каждый житель, зависит только от сида мира и времени: после перезагрузки все на своих местах"],["Cities, towns and villages got residents: they leave their homes, walk the streets to a shop, a bench or a bus stop and come back home","Shops have staff: shopkeepers, cashiers, bakers, pharmacists and baristas stand at their places during opening hours and say hello when you come in","Customers look at the shelves, queue at the till, sit at the tables of cafés and pizzerias","At night the shops are closed, and the tavern is open until midnight","👋 tap a resident: who it is, where they are going and what they are doing","Where every resident is now depends only on the world seed and the time: after a reload everybody is where they were"]],[57,["Места теперь складываются в одну сцену, в которой стоит дом: только море это дом на пляже, на песке","Утёс: дом стоит на краю обрыва над морем, озером, речным ущельем или долиной, со смотровой площадкой над обрывом","Лес: поляна, деревья подходят вплотную к каждому свободному забору","Озеро и река: участок всегда прямо на берегу","Подпись под превью называет сцену словами"],["Locations now make one scene the house stands in: the sea alone is a house on the beach, on sand","Cliff: the house stands at the edge of a cliff above the sea, a lake, a river gorge or a valley, with a lookout deck over the edge","Forest: a clearing, the trees come right up to every free fence","Lake and river: the lot always stands right on the shore","The caption under the preview names the scene in words"]],[56,["Значки комнат в разрезе дома на стартовом экране стали частью сцены: лежат в плоскости разреза над своей комнатой, уменьшаются с расстоянием, поворачиваются вместе с домом и закрываются тем, что стоит перед ними, а не висят плоско поверх стен"],["Room icons in the cut view of the house on the start screen are part of the scene now: they lie in the plane of the cut above their room, shrink with distance, turn with the house and are hidden by whatever stands in front of them instead of floating flat over the walls"]]];
+const MANIFEST=[["sofa3","Диван","living","🛋️",476,"Sofa"],["armchair","Кресло","living","💺",436,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",568,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",616,"Corner sofa"],["pouf","Пуф","living","🟤",392,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",368,"Floor cushion"],["piano_stool","Банкетка","living","🪑",364,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",516,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",628,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",528,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",516,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",488,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",504,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",336,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",360,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",384,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",344,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",372,"Bench"],["lounger","Шезлонг","garden","🏖️",384,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",372,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",460,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",736,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1384,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",660,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1352,"City car"],["car_van","Минивэн","garden","🚐",1568,"Minivan"],["car_pickup","Пикап","garden","🛻",1432,"Pickup truck"],["car_bus","Автобус","garden","🚌",3188,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1240,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",868,"Hay cart"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1444,"Flying saucer"],["dragon","Дракон","animal","🐉",1436,"Dragon"],["unicorn","Единорог","animal","🦄",860,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",736,"Teenager"],["npc_gran","Бабушка","town","🧑",748,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",744,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"]];
 
 // ---- 00_util.js ----
 // ---------- utilities ----------
@@ -5286,7 +5286,7 @@ const Walk = {
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
     this.night = false; this.syncButtons();
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
@@ -5776,6 +5776,69 @@ const Walk = {
 };
 
 
+// ---- 71_ent.js ----
+// ---------- the living world between sessions: one small store for everything that moves ----------
+// The world itself is never stored: it follows from the seed. What is stored is only the difference from the seed: where everybody is and what
+// they are doing right now. Every system that owns such state (animals, neighbours, vehicles, the clock…) registers a "kind" once:
+//
+//   Ent.reg('cars', { v: 1, q: { x: 8, z: 8, yaw: 40 },              // q — steps per unit for fractional fields (8 → 1/8 of a cell = 2.5 cm)
+//     save(w) { return list.map(c => ({ seed: c.seed, x: c.x, z: c.z, yaw: c.yaw, mode: c.mode })); },   // plain rows: numbers and strings
+//     load(rows, v, w) { this.pending = rows; } });                  // called from Walk.enter after the systems were reset; v — the version that wrote them
+//
+// Working with it is convenient: a row is a plain object, live entities stay ordinary objects of their system. Storing it is compact: the rows
+// of a kind are turned into columns, every column is shifted to its minimum and takes the narrowest integer array that fits (a column where all
+// values are equal takes no array at all), strings go through a dictionary. A walking animal is about 10 bytes, a neighbour about 17.
+// The columns describe themselves (name, scale, base), so a field can be added or dropped without a migration: a missing field reads as undefined.
+// The whole thing is written next to the player position every 1.5 s (IndexedDB, key '<world>.e') and travels inside the world on export.
+const _ang = a => ((a % TAU) + TAU) % TAU;   // an angle as 0…2π: a narrow column
+const Ent = {
+  kinds: {},
+  reg(name, def) { def.name = name; this.kinds[name] = def; },
+  // ---- rows → columns ----
+  ints(a) {
+    let lo = Infinity, hi = -Infinity; for (const v of a) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    const d = hi - lo; if (!(d > 0)) return [lo, null];
+    const out = d < 256 ? new Uint8Array(a.length) : d < 65536 ? new Uint16Array(a.length) : d < 4294967296 ? new Uint32Array(a.length) : null;
+    if (!out) return [0, Float64Array.from(a)];
+    for (let i = 0; i < a.length; i++) out[i] = a[i] - lo; return [lo, out];
+  },
+  cols(rows, q) {
+    const n = rows.length, c = {}; if (!n) return { n, c };
+    const keys = {}; for (const r of rows) for (const k in r) if (r[k] != null && !(k in keys)) keys[k] = typeof r[k];
+    for (const k in keys) {
+      if (keys[k] === 'string') {   // a dictionary of the strings and a column of indices into it
+        const d = [], ix = new Map(), a = rows.map(r => { const s = r[k] == null ? '' : String(r[k]); let i = ix.get(s); if (i === undefined) { i = d.length; d.push(s); ix.set(s, i); } return i; });
+        c[k] = { d, i: this.ints(a)[1] };
+      } else { const s = q && q[k] || 1, e = this.ints(rows.map(r => { const v = Math.round(+r[k] * s); return v === v ? v : 0; })); c[k] = { s, b: e[0], a: e[1] }; }
+    }
+    return { n, c };
+  },
+  // ---- columns → rows ----
+  rows(t) {
+    const out = []; if (!t || !t.n) return out;
+    for (let i = 0; i < t.n; i++) out.push({});
+    for (const k in t.c) { const c = t.c[k]; if (c.d) for (let i = 0; i < t.n; i++) out[i][k] = c.d[c.i ? c.i[i] : 0]; else for (let i = 0; i < t.n; i++) out[i][k] = (c.b + (c.a ? c.a[i] : 0)) / c.s; }
+    return out;
+  },
+  // ---- the whole state of a world ----
+  pack(w) {
+    const k = {};
+    for (const name in this.kinds) { const K = this.kinds[name]; try { const t = this.cols(K.save(w) || [], K.q); t.v = K.v || 1; k[name] = t; } catch (e) { console.error('ent save', name, e); } }
+    return { v: 1, t: Date.now(), k };
+  },
+  // d — what pack() returned (null for a new world or a save made before the store: every kind then starts from the seed)
+  load(d, w) {
+    for (const name in this.kinds) { const K = this.kinds[name], t = d && d.k && d.k[name]; try { K.load(this.rows(t), t ? t.v : 0, w); } catch (e) { console.error('ent load', name, e); } }
+  },
+  // bytes taken by the columns of a packed state (for the curious and for the tests): { kind: [rows, bytes] }
+  size(d) {
+    const out = {};
+    for (const name in d.k) { const t = d.k[name]; let b = 0; for (const k in t.c) { const c = t.c[k]; b += c.d ? c.d.join('').length + c.d.length + (c.i ? c.i.byteLength : 0) : 5 + (c.a ? c.a.byteLength : 0); } out[name] = [t.n, b]; }
+    return out;
+  },
+};
+
+
 // ---- 71_sim.js ----
 // ---------- simulation level of detail ----------
 // Everybody in the world really walks around, but only those within Sim.R cells of the player are alive:
@@ -5795,6 +5858,7 @@ const Sim = {
 // they wander around the home, hide in it from the player and for the night, and come back to it. Only those within Sim.R of the player
 // are simulated; the others are frozen, and far away they are put aside with their state until the player returns.
 // Species without a home (fish, butterflies, camels, town strays) still appear around the player by biome and vanish in the distance.
+// Between sessions everybody is kept by Ent (see the two kinds at the end of the file): after a reload each animal is where it was.
 const FAUNA_MAX = 14;   // ambient animals without a home (the residents of the lairs are counted separately)
 const FAUNA_GROUP = { alien: 2, fairy: 3, sheep: 3, chicken: 3, cow: 2, pig: 2, fish: 4, duck: 3, sparrow: 4, butterfly: 3, bee: 3, penguin: 5, wolf: 2, deer: 2, seagull: 3, goat: 2, horse: 2, rabbit: 2, crab: 2, frog: 2 };
 const FAUNA_RARE = { ufo: .22, alien: .3, dragon: .22, unicorn: .35, fairy: .5, bear: .25, wolf: .4, eagle: .5, camel: .7, deer: .7, horse: .6, cow: .7, fox: .7, turtle: .6, swan: .6, pet_cat: .4, pet_dog: .4 };
@@ -5817,7 +5881,11 @@ const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; e
 
 const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
-  reset(w, saved) { this.list = []; this.w = w; this.pending = saved && saved.length ? saved.slice() : null; this.spT = 3; this.kinds = null; this.homes = new Map(); this.hT = 1; },
+  // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
+  reset(w, saved) {
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1;
+    this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
+  },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
   wild() { return this.w && this.w.inf && (this.on('pet') || this.on('wild') || this.on('alien') || this.on('magic')); },
   // switch a category in a running world: creatures of a category that went off leave (own ones stay)
@@ -5916,7 +5984,7 @@ const Fauna = {
     for (const l of this.w.T.lairs(p.x - R, p.z - R, p.x + R, p.z + R, [])) {
       if (!Sim.live(l.x, l.z, 20) || !this.loaded(l.x, l.z)) continue;
       const it = Lib.byId[l.sp]; if (!it || it.state !== 2 || !it.meta.animal || !this.on(lifeOf(it))) continue;
-      let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: [] }; this.homes.set(l.key, h); }
+      let h = this.homes.get(l.key); if (!h) { h = { l, c: [], st: this.stash.get(l.key) || [] }; this.stash.delete(l.key); this.homes.set(l.key, h); }   // stash: where the residents were in the last session
       const mv = it.meta.animal.move, e = this.door(l), nest = l.top > l.y;
       for (let i = 0; i < l.n; i++) {
         if (h.c[i]) continue;
@@ -6023,7 +6091,17 @@ const Fauna = {
   update(dt, p) {
     const w = this.w; if (!w || !w.inf) return;
     const ready = Lib.done && Lib.loaded >= Lib.total;
-    if (this.pending && ready) { for (const s of this.pending) { const it = Lib.byId[s[0]]; if (it && it.state === 2 && it.meta.animal) this.make(it, s[1], s[2], s[3], s[4], s[5], true); } this.pending = null; }
+    // those who were here in the last session: own ones at once, the others as soon as the ground under them is loaded
+    if (this.pending && ready) {
+      this.pending = this.pending.filter(s => {
+        const it = Lib.byId[s.sp], own = s.fl & 1; if (!it || it.state !== 2 || !it.meta.animal || !(own || this.on(lifeOf(it)))) return false;
+        if (!own && !this.loaded(s.x, s.z)) return Math.hypot(s.x - p.x, s.z - p.z) < 185;
+        const c = this.make(it, s.x, s.y, s.z, s.yaw, s.sl ? JSON.parse(s.sl) : null, own);
+        if (s.hx != null) { c.hx = s.hx; c.hy = s.hy; c.hz = s.hz; } if (s.fl & 2) c.den = 1;
+        return false;
+      });
+      if (!this.pending.length) this.pending = null;
+    }
     let n = 0; const wild = this.wild();
     if (!wild && this.homes.size) this.homes.clear();
     this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = 1; this.settle(p); }
@@ -6076,6 +6154,30 @@ const Fauna = {
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
   },
 };
+
+// ---- between sessions (see Ent) ----
+// 'fauna': own animals and the ambient ones around the player. fl: 1 — own, 2 — has a kennel; hx, hy, hz — the spot it lives around; sl — custom colours of own ones
+Ent.reg('fauna', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2 },
+  save() {
+    const out = (Fauna.pending || []).slice();
+    for (const c of Fauna.list) if (!c.home) out.push({ sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0), hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+    return out;
+  },
+  load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list
+});
+// 'lairs': the residents of the animal homes. The home is a cell of the lair grid of the generator (gx, gz) and follows from the seed together with the species,
+// i — the number of the resident, fl: 1 — inside the home, 2 — sitting on the nest. Homes that were not visited yet are simply not here.
+Ent.reg('lairs', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
+  save() {
+    const out = [], row = (key, i, x, y, z, yaw, fl) => out.push({ gx: Math.floor(key / 65536) - 32768, gz: key % 65536 - 32768, i, x, y, z, yaw: _ang(yaw), fl });
+    for (const [key, h] of Fauna.homes) for (let i = 0; i < h.l.n; i++) { const c = h.c[i], s = h.st[i]; if (c) row(key, i, c.x, c.y, c.z, c.yaw, (c.in ? 1 : 0) | (c.perch ? 2 : 0)); else if (s) row(key, i, s[0], s[1], s[2], s[3], (s[4] ? 1 : 0) | (s[5] ? 2 : 0)); }
+    for (const [key, st] of Fauna.stash) st.forEach((s, i) => { if (s) row(key, i, s[0], s[1], s[2], s[3], (s[4] ? 1 : 0) | (s[5] ? 2 : 0)); });
+    return out;
+  },
+  load(rows) {
+    for (const r of rows) { const key = (r.gx + 32768) * 65536 + r.gz + 32768; let st = Fauna.stash.get(key); if (!st) Fauna.stash.set(key, st = []); st[r.i] = [r.x, r.y, r.z, r.yaw, r.fl & 1, r.fl & 2]; }
+  },
+});
 
 
 // ---- 73_minimap.js ----
@@ -6201,7 +6303,8 @@ const Minimap = {
 // the drawing and the taps. Walkers cross only at zebra crossings and only when the cars can stop.
 // Cars drive in two lanes (right-hand traffic) and brake for the car ahead, for people on the road and for the player.
 // Everything that drives is solid: the player cannot walk through it, but can jump on top and ride along (see "solid vehicles" below).
-// Nothing here is saved: the street comes alive again around the player.
+// Between sessions the vehicles are kept by Ent (the 'cars' kind at the end of the file): every vehicle has its own seed that its looks and crew follow from,
+// so a saved one is the seed plus where it is and how it moves.
 // What drives along the street: [kind, weight, how much the weight follows the character of the street: −1 — a city thing, +1 — a country thing]
 // (the character itself follows from the world seed, see Town.reset)
 const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0]];
@@ -6244,7 +6347,7 @@ const TOWN_SAY = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0,
-  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; Drive.reset();
+  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w); Folk.reset();
   },
@@ -6271,13 +6374,14 @@ const Town = {
   // A vehicle is a chain of units along the lane: the car itself, then what it tows (a horse trailer, a hay cart) or what pulls it
   // (the horse of a wagon). Every unit is a model with its own crew: the driver and passengers (the same townsfolk as on the street:
   // different ages, looks and clothes), the horses in a trailer, a dog in the bed of a pickup. The stream of traffic follows from the world seed.
-  spawnCar(p) {
-    const R = this.R, dir = R.chance(.5) ? 1 : -1, x = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), rr = this.rural * 2 - 1;
+  // sv — a row of the 'cars' kind: the same vehicle again, put back where it was
+  spawnCar(p, sv) {
+    const seed = sv ? sv.seed : (this.R() * 4294967296) >>> 0, R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1;
     let tot = 0; for (const k of TOWN_KINDS) tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
-    if (this.force) kind = this.force;   // for tests
+    if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force;   // for tests
     const edge = kind === 'bike', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-    for (const k of this.cars) if (k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
+    if (!sv) for (const k of this.cars) if (k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return;
     const skin = R.pick(TOWN_COL.skin), sex = () => R.chance(.5) ? 'm' : 'f';
     const unit = (id, col) => { const it = this.it(id); if (!it) return null; const sl = defSlots(it); if (col) sl[0][0] = col; return this.unit(id, sl, x, z, yaw); };
     // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
@@ -6318,8 +6422,15 @@ const Town = {
     }
     // how far the chain reaches beyond the main unit, ahead and behind
     c.head = 0; c.tail = 0; for (const u of c.units) { u.car = c; c.head = Math.max(c.head, u.off + u.len / 2 - c.len / 2); c.tail = Math.max(c.tail, -u.off + u.len / 2 - c.len / 2); }
-    c.v = c.vmax * .8; c.dist = 0; c.stopT = 0; c.honkT = 0;
-    this.place(c, 1); this.cars.push(c);
+    c.v = c.vmax * .8; c.dist = 0; c.stopT = 0; c.honkT = 0; c.seed = seed;
+    if (sv) { c.z = sv.z; c.y = sv.y; c.yaw = sv.yaw; c.v = sv.v; c.stuck = 0; c.rev = 0; c.mode = TOWN_MODES[sv.mode] || 'lane'; if (c.mode === 'you') c.mode = c.occ[0] ? 'back' : 'park'; }
+    this.place(c, 1); this.cars.push(c); return c;
+  },
+  // a vehicle of the last session: one from the traffic (from its seed), or the player's own one that was being driven; the player goes back to their seat
+  revive(r, p) {
+    const c = r.own ? Drive.own(r.kind, r.sl ? JSON.parse(r.sl) : null, r.x, r.y, r.z, r.yaw, r.vo) : this.spawnCar(p, r); if (!c) return;
+    if (r.you) { const u = c.units[(r.you - 1) >> 6], n = (r.you - 1) & 63, yaw = p.yaw, pitch = p.pitch; if (u && u.veh.seats && u.veh.seats[n]) { Drive.enter({ u, n }); p.yaw = yaw; p.pitch = pitch; } }
+    if (c.own && Walk.ride !== c) Drive.park(c);
   },
   // a unit of a vehicle: a model on the road with seats, a crew and a solid shape
   unit(id, slots, x, z, yaw) {
@@ -6392,6 +6503,7 @@ const Town = {
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
+    if (this.pend) { const rows = this.pend; this.pend = null; for (const r of rows) this.revive(r, p); }
     // neighbours live their own lives (see Life); here is the list of those who can be seen
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
     this.ppl = Life.vis;
@@ -6480,10 +6592,27 @@ const Town = {
   },
 };
 
+// ---- between sessions (see Ent) ----
+// 'cars': everything that drives. seed — what the vehicle and its crew follow from (kind is kept too, in case the mix of the traffic changes), then where it is
+// and how it moves; mode — an index into TOWN_MODES; you — 0, or 1 + unit * 64 + seat if the player sits in it;
+// own — a piece of furniture the player took for a drive (kind is its item id, sl its colours, vo its height offset).
+// A new part of a vehicle's state (a route, a stop, a passenger…) is one more field of the row here.
+const TOWN_MODES = ['lane', 'you', 'back', 'park'];
+Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
+  save() {
+    const out = (Town.pend || []).slice();
+    for (const c of Town.cars) { const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
+    return out;
+  },
+  load(rows) { Town.pend = rows.length ? rows : null; },
+});
+
 
 // ---- 75_save.js ----
 // ---------- saves: several worlds (IndexedDB), autosave, export and import ----------
-// A world = the landscape seed + the original lot with the house + changed chunks + items. The player position is written separately and often (localStorage).
+// A world = the landscape seed + the original lot with the house + changed chunks + items. The player position is written separately and often (localStorage),
+// and so is everything that lives and moves (Ent, 71_ent.js): a small record '<id>.e' next to the world.
 const DB = {
   p: null,
   open() {
@@ -6513,7 +6642,13 @@ const Save = {
   tick() {
     const t = now();
     if (this.dirty && t - this.t > 2500) this.now();
-    if (t - this.posT > 1500) { this.posT = t; this.pos(); }
+    if (t - this.posT > 1500) { this.posT = t; this.pos(); this.ent(); }
+  },
+  // everybody who lives in the world (see Ent): written together with the player position, so after a reload they are where they were
+  ent() {
+    const w = Walk.w; if (!this.id || !w || !w.inf || Game.state !== 'walk' || this.entBusy) return;
+    let d; try { d = Ent.pack(w); } catch (e) { console.error(e); return; }
+    this.entBusy = true; const done = () => { this.entBusy = false; }; DB.put(this.id + '.e', d).then(done, done);
   },
   // the player position: synchronously and often, so a page reload returns exactly to the same spot
   pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; store.set('pl.' + this.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
@@ -6526,7 +6661,7 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, opt: w.opt, fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, opt: w.opt, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
@@ -6547,7 +6682,7 @@ const Save = {
   },
   now() {
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
-    this.dirty = false; this.pos();
+    this.dirty = false; this.pos(); this.ent();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
     const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0 }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
     if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
@@ -6568,23 +6703,27 @@ const Save = {
     try {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
+      // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
+      let ent = null; if (!w.regen) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && e.seed == null) this.index({ seed: w.seed >>> 0 }, id);
       UIStart.hide(); Worlds.close(); Picker.close();
-      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna });
+      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
       if (pl) { Walk.night = !!pl.night; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
       if (w.regen) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
   },
   forget(id) { store.set('worlds', this.list().filter(e => e.id !== id)); store.del('pl.' + id); if (store.get('cur') === id) store.del('cur'); },
-  async remove(id) { this.forget(id); try { await DB.del(id); } catch (e) {} },
+  async remove(id) { this.forget(id); try { await DB.del(id); await DB.del(id + '.e'); } catch (e) {} },
   // ---- export / import ----
-  enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : v); },
-  dec(s) { return JSON.parse(s, (k, v) => v && typeof v === 'object' && typeof v.$u16 === 'string' ? b64u16(v.$u16) : v); },
+  // typed arrays travel as base64: $u16 — the blocks (as before), $ta — the other kinds (the columns of Ent)
+  enc(d) { return JSON.stringify(d, (k, v) => v instanceof Uint16Array ? { $u16: u16b64(v) } : ArrayBuffer.isView(v) ? { $ta: v.constructor.name, b: u16b64(v) } : v); },
+  dec(s) { return JSON.parse(s, (k, v) => { if (!v || typeof v !== 'object') return v; if (typeof v.$u16 === 'string') return b64u16(v.$u16); if (typeof v.$ta === 'string' && /^(Uint8|Uint32|Float64)Array$/.test(v.$ta)) { const b = b64bytes(v.b); return new self[v.$ta](b.buffer, 0, b.length / self[v.$ta].BYTES_PER_ELEMENT); } return v; }); },
   async export(id) {
     try {
       if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
-      const d = await DB.get(id), e = this.list().find(x => x.id === id) || { name: 'world' };
+      const d = await DB.get(id), ent = await DB.get(id + '.e').catch(() => null); if (d && ent) d.ent = ent;
+      const e = this.list().find(x => x.id === id) || { name: 'world' };
       let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
       if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
       const a = document.createElement('a'), safe = e.name.replace(/[^\wа-яА-ЯёЁ]+/g, '-').replace(/^-+|-+$/g, '') || 'world';
@@ -6659,6 +6798,7 @@ const Worlds = {
 // plays, works in the garden, runs errands, walks the dog on a leash, visits neighbours for tea or a film, goes on a family walk…
 // In the house and in the yard they walk on a grid of free cells (breadth-first search): through the doors and around the furniture.
 // Only the people near the player live; the rest are frozen where they are and carry on when the player comes back.
+// Between sessions everybody is kept by Ent (see the kinds at the end of Life): the clock, and for every person the place, the plan and how far it got.
 // Feed (at the end of the file) renders what one of the nearest neighbours sees and shows it on every screen in the world.
 const LIFE_R = 330;                         // a family appears when its house is this close (along the street)
 const LIFE_SUR = [['Ивановы', 'Smith'], ['Петровы', 'Brown'], ['Смирновы', 'Miller'], ['Кузнецовы', 'Wilson'], ['Соколовы', 'Taylor'], ['Поповы', 'Clark'], ['Лебедевы', 'Walker'], ['Козловы', 'Young'],
@@ -6755,7 +6895,7 @@ function posed(a, inst, ang, t) {
 
 const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
-  reset(w) { this.w = w; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
+  reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
   live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
   // the clock: with the automatic day 6 minutes are 7:00 → 21:00 and 3 minutes are the night; with the manual switch the day (or the night) repeats
   clock(dt) {
@@ -6819,8 +6959,13 @@ const Life = {
       f.ok[q] = ok;
     }
     this.findSpots(f); f.ready = true;
-    for (const a of f.mem) this.settle(a);
-    if (f.dog) { const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6]; const d = f.dog; d.x = d.hx = d.tx = c[0]; d.z = d.hz = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; this.dogs.push(d); }
+    // everybody starts where the last session left them (see resume), a family seen for the first time — in the middle of its day
+    for (const a of f.mem) { const r = this.saved.get(f.i * 16 + a.n); if (!r) { this.settle(a); continue; } this.saved.delete(f.i * 16 + a.n); a.x = r.x; a.y = r.y; a.z = r.z; a.yaw = r.yaw; a.hide = !!(r.fl & 1); a.re = r; a.reT = 0; }
+    if (f.dog) {
+      const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6], d = f.dog, r = this.saved.get(f.i * 16 + 15); d.hx = c[0]; d.hz = c[1];
+      if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; d.own0 = r.fl & 4 ? f.mem[r.ld] || null : null; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; }
+      this.dogs.push(d);
+    }
   },
   cell(f, x, z) { const i = Math.floor(x) - f.gx, k = Math.floor(z) - f.gz; return i < 0 || k < 0 || i >= f.gw || k >= f.gd ? -1 : k * f.gw + i; },
   // the nearest walkable cell to a point
@@ -6894,7 +7039,10 @@ const Life = {
   // a free seat of one of the kinds (indoors first for the house kinds)
   seat(f, kinds, R) {
     const free = []; for (const s of f.spots) if (kinds.indexOf(s.kind) >= 0) for (const q of s.seats) if (!q.by) free.push([s, q]);
-    return free.length ? R.pick(free) : null;
+    if (!free.length) return null;
+    // replaying a saved plan: the seat where the person was (one number is still drawn, so the rest of the plan comes out the same)
+    const nr = this.near; if (nr) { R(); let b = free[0], bd = 1e9; for (const q of free) { const d = (q[1].x - nr[0]) ** 2 + (q[1].z - nr[1]) ** 2; if (d < bd) { bd = d; b = q; } } return b; }
+    return R.pick(free);
   },
   take(a, sq) { this.drop(a); sq[1].by = a; a.seat = sq[1]; },
   drop(a) { if (a.seat) { if (a.seat.by === a) a.seat.by = null; a.seat = null; } },
@@ -6916,16 +7064,16 @@ const Life = {
   idle(m) { return !m.hide && (!m.steps.length || m.steps.every(s => s.soft)); },
   shops(x) { const out = [], w = this.w; for (let i = Math.floor(x / SLOT) - 2; i <= Math.floor(x / SLOT) + 2; i++) if (w.T.built(i)) { const s = w.slot(i); if (s.shop) out.push(s); } return out; },
   hosts(a, kinds) { const out = []; for (const f of this.fams.values()) if (f !== a.fam && f.ready && Math.abs(f.i - a.fam.i) <= 2 && f.mem.some(m => this.home(m) && !m.hide && !this.asleep(m)) && this.seat(f, kinds, a.rng)) out.push(f); return out; },
-  can(a, x) {
+  can(a, x, anyHour) {
     const f = a.fam, h = this.h;
-    if (x.who.indexOf(a.role) < 0 || !x.h.some(r => h >= r[0] && h < r[1])) return false;
+    if (x.who.indexOf(a.role) < 0 || (!anyHour && !x.h.some(r => h >= r[0] && h < r[1]))) return false;
     if (x.dog && (!f.dog || f.dog.owner)) return false;
     if (Array.isArray(x.at)) return !!this.seat(f, x.at, a.rng);
     if (x.at === 'shop') return this.shops(f.door.x).length > 0;
     if (x.at === 'visit') return this.hosts(a, x.seat).length > 0;
     if (x.at === 'you') return !!this.w.lot && Math.abs(f.i) <= 2;
-    if (x.at === 'picnic') return !f.pic && f.mem.length > 1 && f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0;
-    if (x.fam) return f.mem.length > 1 && f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0;
+    if (x.at === 'picnic') return !f.pic && f.mem.length > 1 && (anyHour || f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0);
+    if (x.fam) return f.mem.length > 1 && (anyHour || f.mem.filter(m => m !== a && this.home(m) && this.idle(m) && !this.asleep(m)).length > 0);
     return true;
   },
   choose(a) {
@@ -6939,10 +7087,15 @@ const Life = {
   // wait (seconds), fn (a callback)
   go(a, L, x, z, say, o) { return Object.assign({ t: 'go', L, x, z, say }, o); },
   doAt(x, sq, say, d, o) { return Object.assign({ t: 'do', x, sq, say, d, soft: true }, o); },
-  plan(a, want) {   // want — a given thing to do (for tests and screenshots), otherwise by the clock and by taste
-    const f = a.fam, R = a.rng, st = a.steps; this.drop(a);
-    if (!want && this.asleep(a)) { this.sleep(a); return; }
-    const x = want ? LIFE_BY[want] : this.choose(a);
+  // want — a given thing to do (for tests, screenshots and for replaying a saved plan), otherwise by the clock and by taste.
+  // Every plan draws its random numbers from its own seed a.ps: the same seed gives the same plan again (the same shop, host, walk and durations),
+  // so a saved person needs only the seed, the thing to do (a.act) and how many steps of the plan are behind (a.pi). a.ld — who leads (the person's own number, or 15 — nobody)
+  plan(a, want, ps) {
+    const f = a.fam, st = a.steps; this.drop(a);
+    const zz = want ? want === 'sleep' : this.asleep(a), x = zz ? null : want ? LIFE_BY[want] : this.choose(a);
+    a.ps = ps != null ? ps : (a.rng() * 4294967296) >>> 0; a.rng = RNG(a.ps); a.pi = 0; a.ld = a.n; a.act = zz ? 'sleep' : x ? x.id : '';
+    const R = a.rng;
+    if (zz) { this.sleep(a); return; }
     if (!x) { st.push({ t: 'roam', area: 'in', say: '🚶 ' + tr('ходит по дому', 'is walking around the house'), d: .3, soft: true }); return; }
     a.last = x; const d = R.range(x.d[0], x.d[1]);
     if (Array.isArray(x.at)) { const sq = this.seat(f, x.at, R); this.take(a, sq); st.push(this.go(a, f, sq[1].ax, sq[1].az, x.say, { soft: true }), this.doAt(x, sq, x.say, d)); }
@@ -6954,8 +7107,14 @@ const Life = {
     else if (x.at === 'walk') this.planWalk(a, x);
   },
   // other members of the family who are at home and free join in
-  invite(a, who, steps) { let n = 0; for (const m of a.fam.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m) && (!who || who(m))) { const s = steps(m, ++n); if (s) this.set(m, s); } return n; },
-  set(m, steps) { this.finish(m); m.steps = steps; },
+  // (replaying a saved plan: exactly those who were led by this person, each from the step they had reached)
+  invite(a, who, steps) {
+    let n = 0;
+    for (const m of a.fam.mem) if (m !== a && (this.re ? m.re && m.re.ld === a.n : this.home(m) && this.idle(m) && !this.asleep(m) && (!who || who(m)))) { const s = steps(m, ++n), r = m.re; if (s) { this.set(m, s); m.ld = a.n; if (r) this.skip(m, r); } }
+    return n;
+  },
+  set(m, steps) { this.finish(m); m.steps = steps; m.act = ''; m.pi = 0; m.ld = 15; m.re = null; },
+  next(a) { const s = a.steps.shift(); if (s && !s.ex) a.pi++; },   // a step of the plan is over (ex — an extra step that is not a part of the plan: a chat)
   // going to bed: a bed on the ground floor if there is one, otherwise upstairs (not seen)
   sleep(a) {
     const f = a.fam, say = '😴 ' + tr('спит', 'is asleep'), wake = (a.role === 'k' ? 7.6 : a.role === 'o' ? 6.6 : 7) + a.rng() * .5, d = ((wake - this.h + 24) % 24) || .2;
@@ -6971,7 +7130,7 @@ const Life = {
   },
   // a visit: the guest sits down at the neighbours' table (or on their sofa), the hosts who are free join
   planVisit(a, x, d) {
-    const R = a.rng, host = R.pick(this.hosts(a, x.seat)), sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
+    const R = a.rng, hs = this.hosts(a, x.seat), nr = this.near && this.lotAt(this.near[0], this.near[1]), h0 = R.pick(hs), host = nr && hs.indexOf(nr) >= 0 ? nr : h0, sq = this.seat(host, x.seat, R), tv = x.id === 'visittv', kinds = x.seat;
     const here = (tv ? '📺 ' + tr('смотрит телевизор ', 'is watching TV ') : '🫖 ' + tr('пьёт чай ', 'is having tea ')) + host.at, with_ = (tv ? '📺 ' + tr('смотрит телевизор с гостями', 'is watching TV with the guests') : '🫖 ' + tr('пьёт чай с гостями', 'is having tea with the guests'));
     this.take(a, sq);
     const arrive = () => { for (const m of host.mem) if (this.home(m) && this.idle(m) && !this.asleep(m) && m.rng.chance(.8)) { const q = this.seat(host, kinds, m.rng); if (!q) break; this.set(m, []); this.take(m, q); m.steps = [this.go(m, host, q[1].ax, q[1].az, with_, { soft: true }), { t: 'do', x, sq: q, say: with_, until: this.T + d }]; } };
@@ -7008,7 +7167,7 @@ const Life = {
     const f = a.fam, R = a.rng, g = f.gate, dir = R.chance(.5) ? 1 : -1, cross = !x.far && R.chance(.55), sw = TOWN_SW, pts = [];
     if (cross) { const c1 = Math.round(g[0] / SLOT) * SLOT + R.range(-2.5, 2.5), c2 = c1 + dir * SLOT + R.range(-2.5, 2.5); pts.push([c1, sw, 1], [c1, TOWN_FW, 0], [c2, TOWN_FW, 1], [c2, sw, 0]); }
     else { const far = g[0] + dir * R.range(x.far ? 150 : 70, x.far ? 230 : 150); pts.push([far, sw, 0], [far - dir * 3, sw + 1.2, 0]); }
-    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === TOWN_FW ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
+    const walk = (m, n, sp) => [this.go(m, f, g[0], g[1] + 1.5 + n * .1, x.say, { sp }), { t: 'wait', s: n ? .2 : 1.2, say: x.say }, { t: 'go', fix: 1, pts: () => pts.map(q => [q[0], q[1] === sw || q[1] === TOWN_FW ? q[1] + m.off : q[1], q[2]]), say: x.say, sp, arms: m === a ? x.arms : 0, lag: n * .9 },
       this.go(m, f, f.entry[0], f.entry[1], x.say, { sp })];
     let sp = x.sp || a.sp;
     if (x.fam) { for (const m of f.mem) if (m !== a && this.home(m) && this.idle(m) && !this.asleep(m)) sp = Math.min(sp, m.sp); this.invite(a, null, (m, n) => walk(m, n, sp)); }
@@ -7020,11 +7179,41 @@ const Life = {
   settle(a) {
     const f = a.fam, y = Town.ground(f.entry[0], f.entry[1], f.y0 + 1); a.x = f.entry[0]; a.z = f.entry[1]; a.y = y == null ? f.y0 : y;
     this.plan(a); const s = a.steps[0];
-    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; a.steps.shift(); }
+    if (s && s.t === 'go' && s.L === f && a.steps[1] && a.steps[1].t !== 'wait') { a.x = s.x; a.z = s.z; const g = Town.ground(a.x, a.z, f.y0 + 1); if (g != null) a.y = g; a.say = s.say; this.next(a); }
   },
   finish(a) { const s = a.steps[0]; if (s && s.on) this.end(a, s); this.drop(a); a.steps = []; },
   end(a, s) { const i = a.inst; i.legs = 0; i.arms = 0; a.tilt = 0; a.jump = 0; a.jy = 0; a.hide = false; if (s.t === 'do') { this.drop(a); if (s.back) { a.x = s.back[0]; a.z = s.back[1]; a.y = s.back[2]; } } },
+  // ---- carrying on after a reload: the saved row r of a person → the same plan from the same step ----
+  // false — not yet: the lot the person stands on is still being scanned, or the one who leads has not resumed yet
+  resume(a, dt) {
+    const r = a.re, f = a.fam;
+    if ((a.reT += dt) < 4) {
+      const i = Math.floor(r.x / SLOT), o = this.fams.get(i); if (r.z > -2 && i !== f.i && (o ? !o.ready : a.reT < 1.5)) return false;
+      if (r.ld !== a.n && r.ld < 15 && f.mem[r.ld] && f.mem[r.ld].re) return false;
+    }
+    a.re = null; a.hide = false;
+    const x = LIFE_BY[r.act];
+    if (r.ld !== a.n || !r.act || (r.act !== 'sleep' && (!x || !this.can(a, x, true)))) return true;   // nothing to replay: a fresh plan from where they stand
+    this.re = true; this.near = [r.x, r.z];
+    try { this.plan(a, r.act, r.ps); this.skip(a, r); } catch (e) { console.error(e); this.finish(a); } finally { this.re = false; this.near = null; }
+    return true;
+  },
+  skip(a, r) {
+    for (let i = 0; i < r.pi && a.steps.length > 1; i++) { if (a.steps[0].t === 'do') this.drop(a); this.next(a); }
+    const s = a.steps[0]; if (!s) return;
+    if (s.t === 'go' && s.fix && r.wi) { s.on = true; s.p = s.pts(); s.i = Math.min(r.wi, s.p.length - 1); s.cross = !!(r.fl & 2); s.lag = 0; }   // a walk along given points: from the same point
+    else if (s.d != null && r.rem > 0 && s.t !== 'go') s.d = r.rem;                                                                          // the rest of the time
+    if (s.t === 'do' && s.sq[0] && Math.hypot(s.sq[1].x - a.x, s.sq[1].z - a.z) < .5) s.back = [s.sq[1].ax, s.sq[1].az, a.fam.y0];             // already in the seat: this is where to get up to
+  },
+  // what Ent keeps of a person (the row is described at the 'people' kind)
+  row(a) {
+    if (a.re) return a.re;
+    const s = a.steps[0];
+    return { f: a.fam.i, n: a.n, x: a.x, y: a.y, z: a.z, yaw: _ang(a.yaw), fl: (a.hide ? 1 : 0) | (s && s.cross ? 2 : 0), act: a.act || '', ps: a.ps >>> 0, pi: a.pi | 0, ld: a.ld == null ? 15 : a.ld,
+      wi: s && s.on && s.fix ? s.i : 0, rem: s && s.on && s.until != null && s.t !== 'go' ? Math.max(0, s.until - this.T) : 0 };
+  },
   step(a, dt, p) {
+    if (a.re && !this.resume(a, dt)) return;
     a.chatT -= dt;
     if (a.pause > 0) { a.pause -= dt; a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; }
     let s = a.steps[0]; if (!s) { this.plan(a); s = a.steps[0]; if (!s) return; }
@@ -7032,8 +7221,8 @@ const Life = {
     if (!s.on) {
       s.on = true;
       if (s.t === 'go') { s.p = s.pts ? s.pts() : this.route(a, s.L, s.x, s.z); s.i = 0; s.cross = false; }
-      else if (s.t === 'fn') { s.fn(); a.steps.shift(); return; }
-      else { if (s.until == null && s.d != null) s.until = this.T + s.d; if (s.t === 'hide') a.hide = true; if (s.t === 'do' && s.take && s.sq[1].by !== a) { if (s.sq[1].by) { a.steps.shift(); return; } this.take(a, s.sq); } }
+      else if (s.t === 'fn') { s.fn(); this.next(a); return; }
+      else { if (s.until == null && s.d != null) s.until = this.T + s.d; if (s.t === 'hide') a.hide = true; if (s.t === 'do' && s.take && s.sq[1].by !== a) { if (s.sq[1].by) { this.next(a); return; } this.take(a, s.sq); } }
     }
     let done = false;
     if (s.t === 'go') { if (s.lag > 0) { s.lag -= dt; a.gait *= .8; } else done = !this.walk(a, s, dt, s.sp || a.sp); }
@@ -7047,7 +7236,7 @@ const Life = {
       done = this.T >= s.until;
     }
     else if (s.t === 'do') done = this.pose(a, s, dt) && this.T >= s.until;
-    if (done) { this.end(a, s); a.steps.shift(); }
+    if (done) { this.end(a, s); this.next(a); }
   },
   // taking the seat: the last steps go straight to the place, then the pose
   pose(a, s, dt) {
@@ -7082,6 +7271,7 @@ const Life = {
   floor(a) { const L = this.lotAt(a.x, a.z); if (L) { const h = L.hh[this.cell(L, a.x, a.z)]; if (h >= 0) return h; } return Town.loaded(a.x, a.z) ? Town.ground(a.x, a.z, a.y) : null; },
   // the dog: trots after its owner (on the leash or playing), otherwise potters around the yard
   stepDog(d, dt) {
+    if (d.own0) { if (d.own0.re) return; d.own0 = null; }   // after a reload: waits for the one who held the leash to carry on
     const o = d.owner, f = d.fam; let sp = 3, near = .5;
     if (o && o.hide) { d.owner = null; d.leash = false; }
     if (o) { const k = d.leash ? 3.4 : 4.5, sd = d.leash ? 1.5 : 2.5; d.tx = o.x - Math.sin(o.yaw) * k + Math.cos(o.yaw) * sd; d.tz = o.z - Math.cos(o.yaw) * k - Math.sin(o.yaw) * sd; sp = 11; near = d.leash ? .8 : 1.6; }
@@ -7100,7 +7290,7 @@ const Life = {
     for (let i = 0; i < v.length; i++) { const a = v[i], s = a.steps[0]; if (a.chatT > 0 || !s || s.t !== 'go' || !s.on || Math.abs(a.z - TOWN_SW) > 3) continue;
       for (let j = i + 1; j < v.length; j++) { const b = v[j], t = b.steps[0]; if (b.chatT > 0 || b.fam === a.fam || !t || t.t !== 'go' || !t.on || Math.abs(b.z - TOWN_SW) > 3 || Math.hypot(a.x - b.x, a.z - b.z) > 3.2) continue;
         a.chatT = b.chatT = 50; if (!a.rng.chance(.5)) continue;
-        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
+        for (const [m, o] of [[a, b], [b, a]]) { m.yaw = Math.atan2(o.x - m.x, o.z - m.z); m.steps.unshift({ t: 'wait', ex: 1, s: 5, arms: 3, say: '💬 ' + tr('болтает на улице: ', 'is having a chat with ') + o.name + ' (' + o.fam.sur + ')' }); }
         break; }
     }
   },
@@ -7134,6 +7324,25 @@ const Life = {
     toast(`👋 ${c.name} (${c.fam.sur}) ${c.say} · 🕗 ${this.time()}`, 3200);
   },
 };
+
+// ---- between sessions (see Ent) ----
+// 'clock': the time of the day h, the running time T (game hours; all "until" moments of the plans are measured by it) and the phase of the automatic day
+Ent.reg('clock', { v: 1, q: { h: 1000, T: 1000, day: 10 },
+  save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0 }],
+  load(rows) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = r.day; } },
+});
+// 'people': the neighbours (and their dogs: n = 15). Who they are follows from the seed and the number of the lot f; kept is only what happened since:
+// the place, the thing they do (act), the seed of its plan (ps), how many steps of the plan are done (pi), the point of a walk (wi), the game hours left
+// of the current step (rem), who leads (ld). fl: 1 — inside and not seen (a shop, upstairs), 2 — in the middle of a zebra crossing, 4 — the dog is on the leash.
+// Families that were met but are not around now stay in Life.saved exactly as they were written.
+Ent.reg('people', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, rem: 200 },
+  save() {
+    const out = [...Life.saved.values()];
+    for (const f of Life.fams.values()) if (f.ready) { for (const a of f.mem) out.push(Life.row(a)); const d = f.dog; if (d) out.push({ f: f.i, n: 15, x: d.x, y: d.y, z: d.z, yaw: _ang(d.yaw), fl: d.leash || d.own0 ? 4 : 0, ld: d.own0 ? d.own0.n : d.owner ? d.owner.n : 15 }); }
+    return out;
+  },
+  load(rows) { for (const r of rows) Life.saved.set(r.f * 16 + r.n, r); },
+});
 
 // ---------- the broadcast: what a neighbour sees, on every TV, computer and other screen ----------
 // A small separate render of the world from the neighbour's eyes, a few times a second and only while a screen is in view.
@@ -7798,9 +8007,14 @@ const Drive = {
   },
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
-    const w = Walk.w, d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = Town.unit(i.id, i.slots, i.x + d[0] / 2, i.z + d[2] / 2, yaw); if (!u) return null;
-    Object.assign(u, { y: i.y + (i.vo || 0) / 4, units: [u], car: u, kind: i.id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo: i.vo || 0 }, tilt: 0 });
-    w.removeInst(i); Town.cars.push(u); Save.touch(); return u;
+    const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    Walk.w.removeInst(i); Save.touch(); return u;
+  },
+  // (also the way such a vehicle comes back after a reload in the middle of a drive, see Town.revive)
+  own(id, slots, x, y, z, yaw, vo) {
+    const u = Town.unit(id, slots, x, z, yaw); if (!u) return null;
+    Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
+    Town.cars.push(u); return u;
   },
   // …and furniture again where it is left (turned to the nearest 45°)
   park(c) {
@@ -8433,11 +8647,11 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Drive, Life, Feed, Sim, Flora, Settle, Venue, Folk, News, NOTES, Wind, VR, Sfx, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { Game, Lib, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Drive, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, News, NOTES, Wind, VR, Sfx, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
-addEventListener('beforeunload', () => { if (Game.state === 'walk') Save.pos(); });
+addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); } });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 (async () => {
@@ -8671,11 +8885,11 @@ requestAnimationFrame(frame);
 <script>L(218,"KmZmYKhWygPQRNaIcsNAAL3LbKslc7YNNuEubLZMiinM6cJQhZMq1WfGM8g3+Uf4I8tr1My8YTvzYQb8Hz9sX/INvs53+TIQ8HPUXvBpGDmsKVHh2jVqanY/F9aMxRTFoz//P6NY0UcY5PpUI6pKppObBOzcjViJRJAyJtzv22kCs4mw0MxOYZY3aYqeKasrdL0O/Ds/5Jtd7kGguCfsCZAJmRK4mtAcbhIkviCxJ+ps3wpKt1VbUQATCuycTUuJ/UFouX3VvuMbXTDTdBx7jp0q/aqS3CJf6ZsdGJZqGS4y84xlLZnffKV9zVfbd4LCdDKh2VER8/tIX0VGviVjTR28g7740w8FgwO5a5ddo4+BiUkRnYgxeeKsEEXrpybH8pRISsMYak8pxCKaRB6D2ER1n+YhoOIBrVB8AJgDOV1wI12QGcqTka6jwS8p86Q0X8UU1dFxO2WNgEAMRFFsynRItSUNvvEchqPs2XGG4BBZf82PzlvNYSi72rSDzfxpY6uUp8JQKZjQRhmG9nShLbtZsO/2w7pUPuhd7S769F//4Vlvs45NgoRrv6f15uh9fxEubR9GF1zarbcsXvIDeXuRW80f2wjJwwsHgnoB+bvdAaRjt2N74Q2N8c7n+Xv72MjXC0uMfL0bjDJ/VxCefL0EAVJ3JhNiM30Aj9JLJifep+9+sBj9jNuuPQ==")</script>
 <script>L(219,"ms3MAOCMrPHlhoE4nLNMWmV/wqUyDOVLFVYWtSC/BYc5ZZpAFWbowkxXkG+SI+TvlR2oHizYntE381mjDafJ23GHmhQehPfhdXYtfA8/whdi1PHI7nFtPLbsHM/z5LjP8+Nk4BD+uv/8GsKZO4Xy/UIyaZgQBxlZ3+onUxDdUYI7o+N2NKQmz1fc2I6o6dPRCJWjZD5D6X4Kt+D8EF6B3diVrYblxDgTjJaGztNBBuI6iK/hR3Yxu5JTxiorJTGxwHZaN43Yk+xydim8XsBfioYd21G6RPdumvXddB7pF2h4IbsUW6pOvaHrJbeELcxnEbuFybyLUFfjy/9AvmOHnWmB3YDzVfgYreIovt1iG9tOdv5p9bN8s3Zda9Uqm22xy3QQ41u208VYTlOCq2CGcWTbeM65ejHjOMSzLFIKHl1QEhU6IqcpP7fZced7hMQJN0N4guAAp8GZisnJMWJeMQYLnalL2mUUD04g3UfqbGmrrcNWX6NNVYQWpiGrRpl6o9ZQf+y8MEZ7jalV2AWm9r9+vXaxLv1a/Zj1wd/tzYEGgEAMxvGRAQIcSIDAiVCP17uX7JTzWeNakfvBPoz/SrpOmFeRIMxLUWu1xrv7GovnF8Bu/lmL8bVakw4BLcAlxnT0GsjBxbopHa8a9n1tcUOzoHM51oAh0x+Ismv+44ugsn9u")</script>
 <script>L(220,"WsDMwFAN4IwsspgIgjB8FV6x7ZfXGlvjW1jhRdIhE5mO4u7uGxxWsMPdrlBzE45AdXqGPSRjf/VXDjmOPbSB7tEHel+cLS7RV3oNAnzO1o0zzLsTZNnBBetFOJjHs3EYZCx/P31xm+U8O8IhdigrjBVK7RKAeacfZkz0RoHfAg7iaAhtGU+yMY6gnS9HI/YchcWcXXcAPaCf9HGVeW1Pd1ooQUihBGwdZjnsEkw8jxXSZ/qRKF/3ulsHoSLGlfrDa/qYzRL7lLn3MR59jWzdO7TNit2CnaFfJPB2caq4wS1/jphF691fbNssLOd+Nk/gE3pTnKW3xbUIGtSoNYONVYn94EvqLn3jnJ9ShWof/3tlH+sPV8xL+lbcpF+JMWjQyirlJuSyeH4TnK3mchQCP6VoCsnWbhqyNuWQ0xSPi0RZzmNLSrOHTchRiIubH8zy/cCGQ9mc5SHgHMw55lzNRXLMWtac4wM/y0I3qWpzis19Nh2vsjX/I1vrH7OZmrLKtXTdGddsNf60TwYaDMNAGA71AwIomAEGtDSLjj7MHmXvvlnOqZRIbtZeuQ+aD/F/SpbI64EW0/oyxIr1+xAe2bx0XTIfWvbpXz9froULIbd/0RNyszIrs7I6rAwfmsvAHGKeQCEMOMK4DFbWYN4ny/ArNgZGbuWyDkSnrQxjOo5QVzal46SujFHwAs5fNqslq0Zk9rBsvcjM7GNb9JfdMq5fnKv7/n4fK/pqZLfe")</script>
-<script>L(221,"nJFF+hQxFMSRm7z/Nt980bEdzp4dnvGMhZHG3d3dnRXueob0TTgC1cYe2uvll6r0y42lixbtobEdtalO4Wr4GN6FX/GJ8C28IUbtMapr3HSI76adQ8z9jnEyMPJ9B/n7wYtLkDO3G/M3iDKThgmxiZEdN3t+CqIz9Hgz2mGHA6rzZMSN7JDq42g4xMyhn88wdQOF2+FX+JTGLnRks2Y5Mc4Eo3UDN6ZNDMRlEN+xvEPxmYQyVlkpiYkUW2vdNMMeAHoTH47Pho+pWaXSaNgCWzltz2YZ9yq8zf9zoV0tc90sGCRO5xnzOD4SH4Xfl9RJ4+R/qZ5v505XksTwOfMSDZydfPGrdhXMJRA/48PhCzIzt7ZtK124Lfc7AKJz2+w07cge8ngKJhlHtZV8ayYFq0HZrH37WAYZZOkcksyk30D2ULJjsx1u3CUUdroZ5E5CBLgyOFMyCTmC5iVjMNCeOt8qVLZlAuUeSvuKtNp/pAn+j3GqJLQwNVk2ylRrlZrK44vIIr7C1B92yRqBQSAIgNFyy5RXpongPIen8HbcnXMbdKo5O5APf74/zuPWfZy8f6LfLnaSXjZBHazM1qWp7w+GxPB5NeCbrZtVfxYs158NQuzZIbMB9AYwNvwCdEyNXf37FVa/1/93MfV//f8XU/fqf+9UPY57i+OxYZ06MfU2MKmbZu8J7Qq1X1SRj3h1rEhAFC8gXiUA")</script>
-<script>L(222,"WsHMwFAN4Ims1d2IgSj8LpNWn7/FUB1unSo89mptLUjGMDM0oSbcBMowXXoG7ZvcR7hHXrCXzsw/8B2R5lLSfrIf7Jb9Vd20W9Wt6ja+10iQ1Mgcl1LzSM6gh7xAYGEuaJcsTaYgtz98eQY5V5fR56QfidATvndaEOvh2MxApIXBW9AFLnLa77mMKrmg/XpZFKgszGKO0pNkX2PwH/sN7K40GO5jjwSaCernStNpAeI5iPXVkk8cFXPIQUAY6LAjrGY19qm6Y3/Zfw4JOU55b4cYkyhZQy8x65/dbHsFHHDoteAxyXpec6/tb/urZtII/47pa8m5nDXYCyz2zf6t1/cH+KfN+gcvyYZ5Z79Vd6qHdhOD1+r9ZBQOoqghj0hOJmOjHQ8LJzxbWXOFjPNW7BHO2MR9hyLwG59rI6+JmorQKWyoABVRjVwhd3bzC0qPCIGLag55kTADXOy4XuzIEtrrxTEScqZM0qr68HyExwjttEMGGgzDUBQNdQEFFMwAA12nafe25mP2Kf33VaSehbbtnQmWA81Beo+M89pArLmDa/3N3q247iG9DO7p+mldX0TXnT9vrXdXK9E8u87M2937+tav0axwCtDyNVWAkfQFuSAX5AJMHCvATCqBsl+yCBRZlo2/1XWQUonklwVFOBarBaXe+RRRgSyLKZcLGngaJCto4WnTFOgowBQQwhf8i1CIEgnBJeLsMWbjS9+Dgmo33K03")</script>
-<script>L(223,"2sTMwFANIIos0p2Igii8lf6KaT3p+zo6RhbwZniRtPFaaMHd3Uc4jGCCu66heicsgXNzk4+k7dT9y6mQPKQx6V19p++7890V/aHviCksYN1WSzHNBXIiLXRbHi7sWV7uTyH/Pnt5F7JJjyHEDj/gtYB9fxeTFJOkrEFEWYk302HJNmi8ak/SXDIaFwezDJ5Z2TZw3UH6UP/ol1nmTZGZjGSVeJV9pvWNtKBdDOKFftZP+k1/Oyrsh2baJ/YthkrDo14iae1YROsudOccOZSeDGRBrh8OpQ3n3Bt9rz8cFUgQ9oYLCmnr1jFP7Vz0Q3fDUmtixBhQgxmVlGHjqPv6ExP86mL5+/CP5h1sObpgXoH42d3w9JuH+i4j8zdLT0aDYe9/fYkczjzM3YszaRrri4kekHo2qeNU2lFzj1dhndpvwwbFWClurifZUQHyB3PK8JADhxwnu8rmcFrEBMORtIE8QsgBrgeut9yzZA69utzr4SCs03Lq1GKXPswJTP/aLWsEBoEgAEZLSsqUaXCXx+QpvD3OKS7ng53tDg5Na6sW2OqZtjSIszivkyJP86ou6xTYY69C7LWXTrAnXlzg+sX2JfqY9o+e60dz6OMG2KyMwsVrvCM7saS8BvvPkrLxCunNAduVRfauPM/XN4Pn+QpgWr5qhtXDbkLXZe89w4I1Lp5d7hf7YMPWG4ENU28KYOuFCODVgwPBp21SeSW6ee8E+Cer/SPt266PvyLYk1kW9QI=")</script>
-<script>L(224,"ZJG1HhQxEMaRF9nf0OZk7azEG5wKz3lOklvD3V0rHCpK3O0Vsm/CI/DlsoeuZmb+4y+XL1lyhCSf9qhF+qn+lp/Sb/UbR79y9CecvpsvMepJ2Df2xGDYVlnsCOlwp8NnsHR4ClOqDkiDTdVIQPzx+NktiIk4jLg73YD5PnO93Yy47AxVDKI/UfgzOsAnY2pVjUVM+YRaMptM4DlRaQLXnaTv6W/6nX4BdkXf6zR5lViVuYy2jYWk3QzEbRCfTen5FUOF3OeeR8ydY+u5iC32JD+jX+oX+UX9yYbze41m0FiA24YiTi15Kz+ZXwf1YU7xsM9/UdtjlSW9OLHgI/0SQV/lVy3o2bx1G071CuoOqnuh39ukbht3v+hhzaEFc68Y9ov/U67CnHdjdjMez2dyhBS+LmuwKrRdc/aY5xYDthM8xiwVIE9QUB48AoscIbO05ICQA4LioEggHiTkABeCC8uhIaeQq+UwhKEXC9VdSHZrLtQ/2yFjFQZhIAwfyI0ZnUrHTmoxxljzMN37Er57xegRAoH02mAo+Zb8CMf34Wv9tBy2mWEzH9rUXY5Sm2HSSs/mYRTZ5W60dtOqCPvQysnTc+0cvYz3079+LhDFZYexk1DvcHbpKT2l5997cIXVg0T6LYhwTgDhzF9tFASCT+mxs2m2BwKIECl6qmNWefRgZ1eHmfT0dvW59BClh9mjTwJGAtx9Wk+Am8d1AyDu/f4eHepoeFdv")</script>
-<script>L(225,"2sHMwFAN4IwsdKcGgjD+Ks0Sz+ZSPYviRHBi+F7/J3vSJRXcieISwyFGHHd5htk34RH4poL7aWfnt/11vhWJWgxFX9B9+mBP0XN6Rm/okUNPHHpMz+1JfE/TcyHFMAG1YajHk4EpUkcnjnIGw3SYoxerHM3cHEgYXJipRvnx7oMrKDN9GPff4YUyCKXn7pJCJfHEpCBGc2NSIAfUfCb6Lnf0Qs1FPynmc+ycmzzD1h2CbtAHekGPwC4b+XFPuUK60pNi60wnYpcEcRXEWx7BnmMqUoHyfQEhY+uUTivsLj2it/Y8ZvrAWNzrdCPVYCuNyivsij1pLyKIVwz5yleB20DbUlNkwzSrwDv02J6hJ/Y8g1BW0k75bBMzrKlr9Bbel9UA3gDvUT3A6kMNc6VJm5lBNwyDuFGuKGPehej2qbSM5IgwnKnsSg50ia996Qd1vlWAx2RFhTAFNeVjR1ghRwSfWXZAJ2MY1UGdoTwo4AAXMdeKmFygdltRhMYw1WapqppD87A8wdKxxtb9D1vvH21Bywu9qOe3oyDq9jq9gO1NIl/ZezL4sx2c1/5O/7/2/9F7/+pH1ruOfWqXDjQAhIEwjh85wAADCRCYCHr/VyuZz8S47drB7gf3wfpDVLVm7VsnZs1bwbve9S4/xF0G0x0kGJo3V0zTTcm+u2DYdvnAse2eOP4/D+wGwJwFlS4Ys3/V9739Y3sRSa/2PReiWN+rGw==")</script>
+<script>L(221,"ms7MwFCtlJeYC+CJLNKnBoIofpeabX3zpaPM7HD27PAo00yEGO7uvsEdVrjrGTo34Qi82D/+qn9V9VId0pzUHfVFfVR/m/Pqp3pPTGGK6EZZxPj23Qqiyvan7UKS7ZGQ/x6/vglZykPI3yps1i0WYjuTm/qLrAARxRneTPvdeElzrV2RiRvTPK3jGJlxVpVI3UrqnvqrvnZtJ5Huz1yNWGPBtHkpU9rOIG6B+AV7J5vLLWW5hqvrxKLDNrmy6LHHgN43p5or6ktXzHE8zx2xdUVYlj33Vn0Y/nMSrrI10x8ZdCyqnnnWnG7OoN73rpKJU1uhFlk4VLrddlTf+lrCwxkN5tcfHJmbIP40p9R39OyrhW5omGO1Ndl+gJjcXrfoJnKYMjwF66whGrTfJuuCZ1BuP76j3EMWepkDpLPVfQM5TO2OlftlupsQOCBLyAOEFuBscNbUaskEWptaFhbCQmbBqPotEwgv/rdL1wgMwmAUgKvjPzIydqnHk8P0KJy9jrsTeejDPuy9KQg11UFD95YcuSKKmMKcESaVUOTHh2TEizNpwJMzQmm+q4668KiFH77sR7CqjB9lrOb0JeolN9O99Yn3T/fmdLv0/TvF+v6fWdo+ypIbQNwA0q27AFGybTz9dJpN3/7Wt/Pol9/6ZR79/lu/t9IZixtj6db1r5tBD4Gsblk7ZBK+oXDpf9P8uH0iXmWaH/kC")</script>
+<script>L(222,"WsHMwFAN4Ims0eQGgih8l3IqBlNsTteRuXbU2mlB96CZGRJTYk4MoZnhDK2b+Aj7egQzolf1F3yvSXEtaCeZV+af+dJcNv+aK81VfP8ih4RC5qAQijfEDHrECwQW+pSyyVoXEvL/q3cPIOfyLPocDhMnDpwwOOoQq9FYz0Dklda2/BRXJe0MbEbWXNFOtawqVFZ6MUfpYTJPMfib+QB2Sx6NdnBADpo5tFZKRUcdEA9B/F4tec9SKcccRYSBFtvHctZib5pr5ov5YZGY05y3D4jWmRQt9Bizfpi/fa+II46DHjwgWM1b7qn5ar60TJ7gPzBrSnApZh32CIt9MN/b9cN1/PNu/d1nRMe8MB+aa81t8xeDf7X7iSReT5KO3Cc4m4y1sjwsnPBsZc050tZbZ5tjjc3sd+xEYedza+QFp6USdIo7KkJF0iLnyJ7d/JRUG4TAaTmHPI3PCbjUcl5qyRo68NIUCTGTOutUd3ghwmOENtshAw2GYSiKhgqggIIZYKDrNM3e1nzMPqX/vmleJUKa5s4Ey4G9g+weXba1GVgzmWv6pu6KzPQgTbN5Gs3r9ou4dbPeqfXpqiiYR9eReZWzz9/6tYgdTgwsX9MxsNSCWlALihbID3kFcqOUSEeV40KeUFwS/9b3LK0jkF8WNHw2uwWt/8YX8oTiItp4wWCvQRYrGO01FivgDSfpAlzwgn8SBHIEAnAJOK8IkfpF30mP7jDYqzc=")</script>
+<script>L(223,"2sTMwFANIIos0p2Igii8lf6KaT3p+zo6RhbwZniRtPFaaMHd3Uc4jGCCu66heicsgXNzk4+k7dT9y6mQPKQx6V19p++7890V/aHviCksYN1WSzHNBXIiLXRbHi7sWV7uTyH/Pnt5F7JJjyHEDj/gtYB9fxeTFJOkrEFEWYk302HJNmi8ak/SXDIaFwezDJ5Z2TZw3UH6UP/ol1nmTZGZjGSVeJV9pvWNtKBdDOKFftZP+k1/Oyrsh2baJ/YthkrDo14iae1YROsudOccOZSeDGRBrh8OpQ3n3Bt9rz8cFUgQ9oYLCmnr1jFP7Vz0Q3fDUmtixBhQgxmVlGHjqPv6ExP86mL5+/CP5h1sObpgXoH42d3w9JuH+i4j8zdLT0aDYe9/fYkczjzM3YszaRrri4kekHo2qeNU2lFzj1dhndpvwwbFWClurifZUQHyB3PK8JADhxwnu8rmcFrEBMORtIE8QsgBrgeut9yzZA69utzr4SCs03Lq1GKXPswJTP/YoWs0hGEADMPomJGRkQWPJ4fhKD07XneLf7V/e/skijUxQJM9NXyFBFKJGMVUSC5xosOPmOjyjDvo6AxZgR+qD+Fhdz8560e0qGufNN2uL7hq3ZqfGLLHtPs3ZAfXSJcmTbd1uQrOefvuvevbJindW88CNc0Gnk7q3XU6QDvce9fDl+Sj1r0nH6UuTlLrppnnOtqiEHjXaY/MN/dQ6DXUKgvWIsVFU64fOY2LEg3I0wUA")</script>
+<script>L(224,"ZNG1eiMxEADggxfZb66VYclUHjfHVx3LLIPkb+GYmUNVOKlShpleQfsmeYSMrHXQXhrNL5z582fOvAFO2xUogJyWO9EnuSyXDLlgyA382lVPIFDhmL9ZYbV6UYSewbhBjRLtYKZEA0wF4gVXrC0aDMO9yZkBDH32Gsd9aDrEtolpPSZAeakuPBTVlhAekhe01YRCWmVYm7agwMNWC3u2ROBj14cgR+SOXJFzaC9UrVKepoGkiUngXpNxeExQDKLYVEuP/ijlUptaFhCzy65T5mk2FX2R83Iu+ik39HB2JZd3cj14r868QMuB6GP0H9VaV1G3Sg/UfU+EfsXzNZyQ8zjoQvRXQ0vPm9XDiUqshnB1c3JVT2oW8V+N93DlVc+MxIc9d3rKS3jOj/HsOtTrnskbEOpQSY6ksbWsvi1imfEB6xN8R7RycB4nVhb2cDR5A6po/gvGa4ANL5mP4UvAOdC56Nykq2Qb43TSdTFR8Zgo9yJdNROb99shYxUGYSAMH8iNGZ1Kx05qMcZY8zDd+xK+e22jh7UI12uDoeRb/BGO7yO38dcw23qBzX1oM2fdauuazhrbu4szZNfeONldaRj2ptTdSi+1S/Sa76e3vg7A4jAh2EHIJyQ79aSe1PPvPTgi6kEi/FYEI+cVtZi/2qgITD1v28+iwAewgdoiRE82zyyOHqz8qjCSntqvOpYeIvUIe+xOQEvAcu/Ws8FpxfEJAO/7/T0uyNnIru4=")</script>
+<script>L(225,"2sEM4IwsdKcGgjD+f5RmiWdzqZ5FcSI4MXyvZ3vSJRXcieISwyFGHHd5htk34RH4poJEsNPOzm/763y7snJCJGo5En1Bj+mLPUev6RV9oGcOvXDoOb22Z/E9T6+FFKME1JaRnkwHpkgdnTjKGYzSUY5erHI0c3MkYXBpZhrl14dPbqDM9HHcf48XyiCUnrtPCpXEU5OCGC+MSYEcUYu56Lvc0Uu1EP2kWCywc2HyDFv3CLpDX+gNPQO7auzHPeUK6UpPip1znYh9EsRNEB95BHuJqUgFyvcFhIxtUjqtsIf0jD7ay5jpC2Nxr9ONVIOtNSqvsBv2rL2KIN4x5CtfBW4D7UpNkY3SrAIf0HN7gV7YywxCWUk75bNNzaimbtFHeN9WA3gDvMf1AOuPNcyNJm1mBt0wDOJGuaaMeR+iO6TSMpITwnCmsis50CFf+9IP6nyrAE/JigphCmrKx46wQk4IPrPsiE4mMKqjOkN5VMABLmKuFTG5RO22ogiNUarNsKqaQ/OwPMXSqcbW/Q9b7x9tQcsLvajnt6Mg6vY6vYDtTSI/2Xsy+LMdnNf+Vf/f9v/Re//qR9b7vrVLBxoAwkAYx48cYICBBAhMBD1e714yn4lx3drB7gf3wfpDJ1XNmWa3iJliq3nXu97lm7jLYLqDBMPnzRXDdFOy704Ytl3ecGy7O07Hrv/PATBHQaUD+uxf6b63viwPItltf8+FKKZ7dQE=")</script>
 <script>L(-1)</script>
 </body>
 </html>
