@@ -35,6 +35,7 @@ uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
 out vec3 vPos, vWorld, vCol;
+out vec2 vUV;
 out float vAO;
 flat out vec3 vN, vWN;
 flat out float vMat, vRot;
@@ -49,6 +50,7 @@ void main(){
   // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
   vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
+  vUV = aPos.w > .5 ? vec2(mod(aPos.w - 1., 128.), floor((aPos.w - 1.)/128.))/127. : vec2(-1.);   // screens: where on the picture
   // wind: leaves, stems and flowers (wind byte = 2..5) lean with the wind; light and pattern use the original position
   if (aMisc.w > 2.5 && uWind.z > 0.) {
     float wf = (aMisc.w - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
@@ -66,6 +68,7 @@ void main(){
 const FS_MAIN = `#version 300 es
 precision highp float;
 in vec3 vPos, vWorld, vCol;
+in vec2 vUV;
 in float vAO;
 flat in vec3 vN, vWN;
 flat in float vMat, vRot;
@@ -73,7 +76,8 @@ uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
-uniform float uLMix, uDay;
+uniform float uLMix, uDay, uFeedOn;
+uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
 out vec4 o;
@@ -131,10 +135,10 @@ void main(){
   else if (m == 15) { em = 1.; c *= mix(.22, 1.2, uLit); }
   else if (m == 16) { c *= .96 + .05*n1; float vv = abs(fract((ab.x + ab.y*.6 + h3(floor(t/4.))*3.)/9.) - .5); if (vv < .06) c *= .82; }
   else if (m == 17) c *= .93 + .08*h3(floor(t/2.));
-  else if (m == 18) { // screen
-    em = 1.; float fr = floor(uTime*1.5); vec3 q = vec3(floor(ab/2.), fr);
-    vec3 s = vec3(h3(q), h3(q + 7.), h3(q + 13.));
-    c = mix(c*.2, mix(c, s, .7), uLit);
+  else if (m == 18) { // screen: the live view of a neighbour, or flickering noise when there is no broadcast
+    em = 1.;
+    if (uFeedOn > .5) { vec3 f = vUV.x >= 0. ? texture(uFeed, vUV).rgb : c*.25; c = mix(f*.12, f*1.06 + .03, uLit); }   // the thin edges of a screen stay dark
+    else { float fr = floor(uTime*1.5); vec3 q = vec3(floor(ab/2.), fr); vec3 s = vec3(h3(q), h3(q + 7.), h3(q + 13.)); c = mix(c*.2, mix(c, s, .7), uLit); }
   } else if (m == 19) { // clapboard
     c *= .9 + .14*h3(vec3(floor(ab.y/4.), 2., 2.)); if (mod(ab.y,4.) < .5) c *= .8; c *= .97 + .05*n1;
   } else if (m == 20) { // book spines
@@ -370,7 +374,7 @@ const Render = {
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
-    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1);
+    gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
     LightTex.bind(o.light, o.light ? 1 : 0);
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);

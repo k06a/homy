@@ -477,9 +477,29 @@ const Walk = {
     if (crt && (Build.mode === 'look' || Build.mode === 'del')) { const f = Fauna.pick(c.eye, d, hit ? hit.t : REACH); if (f) hit = f; const n = Town.pick(c.eye, d, hit ? hit.t : REACH); if (n) hit = n; }   // animals
     return hit;
   },
+  // the world as seen by a camera: blocks, furniture, animals, neighbours and cars (the main view and the neighbour's view on the screens);
+  // leaves blending on, so the caller can draw its translucent overlays
+  scene(cam, ro, vis) {
+    const w = this.w, u = PM.u;
+    Render.main(cam, ro); Feed.bind(u);
+    w.drawOpaque(cam);
+    w.drawFurn(cam, 0, true);   // all static furniture in a few batches
+    // only the moving parts are drawn separately (clock hands, fan blades, flames, door leaves)
+    vis.length = 0;
+    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    Fauna.draw(cam); Town.draw(cam, 0);
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    Render.blend(true);
+    w.drawTransp(cam); w.drawFurn(cam, 1, true); Town.draw(cam, 1);
+    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    Town.drawLines(cam);
+  },
   draw(t, dt) {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
     this.update(dt); Anim.tick(t);
+    Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const cp = Math.cos(p.pitch);
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(p.pitch); cam.f[2] = cp * Math.cos(p.yaw);
@@ -494,19 +514,8 @@ const Walk = {
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
     const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.fogR : 0; ro.planet = w.inf && this.planet;
-    Render.main(cam, ro);
-    w.drawOpaque(cam);
-    w.drawFurn(cam, 0, true);   // all static furniture in a few batches
-    // only the moving parts are drawn separately (clock hands, fan blades, flames, door leaves)
-    const u = PM.u, vis = this.vis; vis.length = 0;
-    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
-    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Town.draw(cam, 0);
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    Render.blend(true);
-    w.drawTransp(cam); w.drawFurn(cam, 1, true); Town.draw(cam, 1);
-    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
-    gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
+    this.scene(cam, ro, this.vis);
+    const u = PM.u;
     if (B.ghost && B.ghost.inst) { // the translucent "ghost" of an item that is not placed yet
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
