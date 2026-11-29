@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  66: {
+    ru: ['Улица у дома теперь разная от сида к сиду: проходит мимо, кончается тупиком с разворотным кругом, кончается кольцом вокруг зелёного островка, делится на кварталы поперечными улицами и улицей за садами или идёт лесной колеёй среди деревьев', 'Тупик и кольцо лежат сразу за перекрёстком с дорогой в город, когда он недалеко от дома: дальше улицы и соседей нет, там начинается природа', 'На колее нет тротуаров и фонарей, лес подходит к самой дороге'],
+    en: ['The street by the house differs from seed to seed now: it passes by, ends at a turning circle, ends in a ring road around a green, is cut into blocks by cross streets and a street behind the gardens, or is a dirt track among the trees', 'A dead end or a ring lies right after the junction with the road to town when that is not far from home: beyond it there is no street and no neighbours, nature starts there', 'A track has no sidewalks and no lamps, the forest comes right up to the road'],
+  },
   65: {
     ru: ['От домашней улицы до ближайшего города теперь идёт настоящая дорога: перекрёсток, шоссе через поля и холмы, широкий проспект и кольцо вокруг центральной площади',
       'Автобус ходит по маршруту: остановка у дома (павильон через дорогу и столбик у тротуара), городские ворота, центральная площадь и обратно. Подойдите к борту автобуса на остановке и нажмите 🚌 Сесть: если не выходить, он привезёт вас обратно к дому',

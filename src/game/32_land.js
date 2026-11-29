@@ -266,14 +266,11 @@ class Land {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
       let s, u;
-      if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1) {
-        u = B.stone;
-        if (lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) s = B.asph;   // the junction with the road to town
-        else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? B.curb : B.walk;
-        else if (lkx && (z > -20 ? x === lk.x - 15 || x === lk.x - 16 : z < -21 && (x === lk.x + 15 || x === lk.x + 16))) s = B.line;   // stop lines at the traffic lights
-        else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? B.line : B.asph;   // zebra crossing
-        else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? B.line : B.asph;
-      } else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
+      const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
+      if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
+      else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > -20 ? x === lk.x - 15 || x === lk.x - 16 : z < -21 && (x === lk.x + 15 || x === lk.x + 16))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
+      else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
+      else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u;
@@ -312,7 +309,7 @@ class Land {
     }
     // --- the street: street lamps every 64 cells ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
-      const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999)) continue;
+      const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999) || T.road(x, z) !== 2) continue;
       for (let y = LG; y < LG + 24; y++) put(x, y, z, B.metal);
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
@@ -512,7 +509,8 @@ class Land {
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
       let s;
-      if (T.flat > .999 && z >= ROAD.side0 && z <= ROAD.side1) s = z >= ROAD.z0 && z <= ROAD.z1 ? B.asph : B.walk;
+      const rs = T.flat > .999 ? T.road(Math.floor(x), Math.floor(z)) : 0;
+      if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
       hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = WL; wsf[k * N + i] = h < WL + (big ? step * .6 : 0) ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
