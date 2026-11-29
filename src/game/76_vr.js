@@ -215,6 +215,7 @@ const VR = {
   // two in a row below 85% — one step coarser, and that finer level stays closed for a while (30 s, twice as long after every new failure).
   // The second right after a change is not counted: a new render target makes a hitch of its own
   pace() {
+    if (Quality.own) return;   // one controller for all displays: Quality sets this.q
     const t = now(), F = this.fw || (this.fw = { t, n: 0, w: 0, max: 0, good: 0, bad: 0, fps: 0, cap: this.QPX.length - 1, capT: 0, wait: 30000, skip: false }), D = this.dbg; F.n++;
     if (t - F.t < 1000) return;
     const fps = F.fps = F.n * 1000 / (t - F.t); F.t = t; F.n = 0; F.w++;

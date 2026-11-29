@@ -46,7 +46,7 @@ class Land {
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.lod3 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // Two rings of detail. fogR (the "view distance" slider) is where the middle ring ends, in the fog of war. A far ring of
     // third-level tiles would reach farK times further; it is switched off (farK = 1): the fog hides the distance instead. nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = 1; this.nearR = 384;
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = 1; this.nearR = 384; this.xN = 0; this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
@@ -327,6 +327,19 @@ class Land {
       for (let k = 1; k <= 4; k++) put(x, LG + 23, z + k, B.metal);
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
     }
+    // --- the bridge of the street over the water around an island: a deck on piles with railings ---
+    if (T.isl && Z1 >= ROAD.side0 - 1 && Z0 <= ROAD.side1 + 1 && (T.brg(X0) || T.brg(X1))) {
+      for (let x = X0; x <= X1; x++) { if (!T.brg(x)) continue;
+        for (let z = Math.max(Z0, ROAD.side0 - 1); z <= Math.min(Z1, ROAD.side1 + 1); z++) {
+          const q = (z - Z0 + 1) * 18 + x - X0 + 1; if (_fl[q]) continue;
+          const rail = z < ROAD.side0 || z > ROAD.side1, rs = rail ? 3 : T.road(x, z), pile = (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || z === -21 || z === -20);
+          put(x, LG - 1, z, rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 4 ? B.line : B.curb); put(x, LG - 2, z, B.stone); put(x, LG - 3, z, B.stone);
+          for (let y = LG; y < LG + 12; y++) put(x, y, z, 0);
+          if (rail) { put(x, LG + 3, z, B.metal); if ((x & 3) === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.metal); }
+          if (pile) for (let y = Math.max(0, _hs[q] - 1); y < LG - 3; y++) put(x, y, z, B.stone);
+        }
+      }
+    }
     // --- the home bus stop (see Town): a glass shelter with a bench behind the far sidewalk, a sign post at the near kerb ---
     if (lk && X1 >= lk.hs - 8 && X0 <= lk.hs + 9 && Z0 <= ROAD.side1 && Z1 >= ROAD.side0 - 4) {
       const x = lk.hs, z = ROAD.side0 - 1, k = B.metal, g = this.bid(MAT.glass, '#bfe3f2'), sign = this.bid(MAT.fabric, '#3a7fa8'), wood = this.bid(MAT.wood, '#a47b52');
@@ -348,6 +361,17 @@ class Land {
           if (over && edge) { if (z % 4 === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.rail); put(x, LG + 3, z, B.rail); if (z % 8 === 0) for (let y = Math.max(0, h); y < LG - 1; y++) put(x, y, z, B.rail); }
         }
       }
+    }
+    // --- a rowing boat moored at the jetty of an island ---
+    if (T.isl && !T.cliff && wk && X1 >= wk.x - 13 && X0 <= wk.x - 7 && Z1 >= wk.z1 - 16 && Z0 <= wk.z1 - 4) {
+      const bx = wk.x - 10, bz = wk.z1 - 10, y = WL0 - 1;
+      for (let z = Math.max(Z0, bz - 6); z <= Math.min(Z1, bz + 6); z++) for (let x = Math.max(X0, bx - 2); x <= Math.min(X1, bx + 2); x++) {
+        const dz = z - bz, ax = Math.abs(x - bx), hw = dz > 3 ? 5 - dz : dz < -5 ? 1 : 2;   // a pointed bow towards the open water, a flat stern
+        if (ax > hw) continue;
+        put(x, y, z, B.rail); if (ax === hw || dz === -6) put(x, y + 1, z, B.plank); else { put(x, y + 1, z, 0); if (dz === -2 || dz === 2) put(x, y + 1, z, B.plank); }
+        put(x, y + 2, z, 0);
+      }
+      if (bz >= Z0 && bz <= Z1) for (const x of [bx - 4, bx - 3, bx + 3]) if (x >= X0 && x <= X1) put(x, y + 2, bz, B.twig);   // the oars across the boat, one tied to the jetty
     }
     // --- the fishing hut in the water (Terr.hutPlan): on a cliff a stair down from the lookout deck and a low walkway, then the hut on stilts ---
     const hp = T.hutPlan();
@@ -555,9 +579,9 @@ class Land {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
-      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, h = T.at(x, z), hq = Math.floor(h / quant) * quant;
+      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = T.isl && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
       let s;
-      const rs = T.flat > .999 ? T.road(Math.floor(x), Math.floor(z)) : 0;
+      const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
       else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
@@ -573,10 +597,10 @@ class Land {
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
-      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d, z, 0, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q - 1]; if (d < h) _lq.push(x, d, z, 1, h - d, step, h - d > lim ? sd : id, 255);
-      d = hs[q + N]; if (d < h) _lq.push(x, d, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
-      d = hs[q - N]; if (d < h) _lq.push(x, d, z, 5, step, h - d, h - d > lim ? sd : id, 255);
+      let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q - 1]; if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
+      d = hs[q + N]; if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
+      d = hs[q - N]; if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
     }
     // tops and water: equal neighbours merge into big rectangles (greedy), so plains and the sea cost a few quads per tile
     const key = new Int32Array(n * n), top = (y, f) => {
@@ -605,10 +629,10 @@ class Land {
       const x = t.x - X0, z = t.z - Z0, lf = this.gleaf(t);
       if (!huge && x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * (t.b === 8 ? .62 : .8), z + t.r * .8, t.b === 8 ? B.dot : this.gbark(t));
       if (t.b === 8) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .62, z - r, x + r, t.y + t.H * .86, z + r, lf); }
-      else if (big) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
+      else if (huge) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
       else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
     }
-    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
+    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
@@ -637,16 +661,33 @@ class Land {
   farR() { return this.fogR * this.farK; }
   midR() { return this.fogR; }
   // ---- loading around the player ----
+  // Which tiles beyond the 3×3 get exact voxels: the nearest ones, and those in front of the player count as nearer.
+  // xkeep is a little wider than the wanted set, so turning the head back and forth does not unload and rebuild.
+  extra(tx, tz) {
+    const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz;
+    if (this.xN) for (let k = -3; k <= 3; k++) for (let i = -3; i <= 3; i++) {
+      if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
+      const dx = (tx + i + .5) * TILE - px, dz = (tz + k + .5) * TILE - pz, d = Math.hypot(dx, dz); if (d > TILE * 3.7) continue;
+      const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2)]);
+    }
+    list.sort((a, b) => a[2] - b[2]);
+    const keep = new Set(); for (let j = 0; j < list.length && j < this.xN + 4; j++) keep.add(ckey(list[j][0], list[j][1]));
+    if (this.xkeep) for (const k of this.xkeep) if (!keep.has(k)) { this.xdrop = true; break; }
+    this.xt = list.slice(0, this.xN); this.xkeep = keep;
+  }
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
-  update(px, py, pz, ms) {
+  update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
-    if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz) {
+    if (fx != null) { this.fx = fx; this.fz = fz; }
+    if (!(this.xtick = (this.xtick + 1) % 20)) this.extra(tx, tz);
+    if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz || this.xdrop) {
+      this.xdrop = false;
       this.ft = [tx, tz]; const want = [];
       for (let cz = (tz - 1) * 4; cz < (tz + 2) * 4; cz++) for (let cx = (tx - 1) * 4; cx < (tx + 2) * 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) want.push([cx, cz, Math.hypot(cx * 16 + 8 - px, cz * 16 + 8 - pz)]); }
       want.sort((a, b) => a[2] - b[2]); this.queue = want;
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
-      for (const [k, c] of this.cols) if (Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) {
+      for (const [k, c] of this.cols) if ((Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) && !(this.xkeep && this.xkeep.has(ckey(c.cx >> 2, c.cz >> 2)))) {
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
         if (!c.mod && !c.occ) this.cols.delete(k);
       }
@@ -663,7 +704,14 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    { const lim = done && !this.queue.length ? ms : ms * .4; let n = 0; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep(px, pz, 1)) n++; }
+    let n = 0; { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep(px, pz, 1)) n++; }
+    // exact voxels grow outwards one tile at a time, where the player looks first
+    let more = false;
+    if (done && !this.queue.length) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
+      for (let cz = t[1] * 4; cz < t[1] * 4 + 4; cz++) for (let cx = t[0] * 4; cx < t[0] * 4 + 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) this.queue.push([cx, cz, 0]); }
+      if (this.queue.length) { more = true; break; }
+    }
+    this._idle = done && !this.queue.length && !n && !more;
     if (done) this.populate();
     return done && !this.queue.length;
   }
