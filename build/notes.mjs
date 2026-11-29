@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  46: {
+    ru: ['Звук больше не пропадает после сворачивания игры: аудио само просыпается при возврате, а если система его не отдаёт, пересоздаётся при первом касании'],
+    en: ['Sound no longer disappears after the game was in the background: audio wakes up on return, and if the system does not give it back, it is recreated on the first touch'],
+  },
   45: {
     ru: ['Генератор мира стал иерархическим по масштабу: дальние уровни рельефа считают только те октавы шума, которые видны на их масштабе, поэтому даль строится быстрее и без ряби; вблизи мир прежний'],
     en: ['The world generator is hierarchical in scale: far terrain levels compute only the noise octaves visible at their scale, so the distance builds faster and without shimmer; up close the world is unchanged'],
