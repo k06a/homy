@@ -140,6 +140,9 @@ const Sit = {
     if (v.a && v.inst.sw) { const s = v.inst.sw, K = this.dir > 0 ? clamp(.6 / v.a.amp, 1, 2.5) : 1; s.k += (K - s.k) * Math.min(1, dt * .9); }
     if (this.dir < 0 && this.t <= 0) this.free();
   },
+  // First person on a seat that swings: the head leans with the seat, so the view pitches up and down (by how much of the lean
+  // lies along the look; looking across the swing it stays level). Anything the player sits on or rides should carry the view like this.
+  lean(yaw) { const v = this.on, O = this.O; return v && v.a ? -Math.atan2(O.ux * Math.sin(yaw) + O.uz * Math.cos(yaw), O.uy) * this.k : 0; },
   // the player's own body (third person, the neighbours' screens): walks to the seat, sits, leans with a swing
   body(me) {
     const v = this.on, p = Walk.p, O = this.pose(v, this.O), k = this.k, s = this.seat(O), f = this.from, h = me.inst.hip / 4, sat = k > .6, q = sat ? (k - .6) / .4 : 0;

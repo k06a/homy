@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  110: {
+    ru: ['На качелях, в кресле-качалке и в гамаке вид от первого лица теперь качается вместе с сиденьем: взгляд уходит вниз на заднем махе и вверх на переднем. Если смотреть поперёк качания, горизонт остаётся ровным'],
+    en: ['On the swing, in the rocking chair and in the hammock the first-person view now swings with the seat: the look goes down on the back swing and up on the front one. Looking across the swing keeps the horizon level'],
+  },
   109: {
     ru: ['Даль переделана: кубы грубеют постепенно, каждый следующий уровень вдвое крупнее и начинается вдвое дальше (0,4 м, 0,8 м, 1,6 м … 51 м), поэтому на экране куб всегда примерно одного размера',
       'Границы между уровнями больше не видны: соседние уровни растворяются друг в друге через пиксельный дизеринг',
