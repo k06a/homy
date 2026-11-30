@@ -495,7 +495,7 @@ const Walk = {
     const sp = (p.fly ? 26 * this.fspd : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
     const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft;
-    if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); p.vy = (upK ? vv : 0) - (dnK ? vv : 0); }
+    if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); p.vy = (upK ? vv : 0) - (dnK ? vv : 0) + VR.climb(p, sp * mz); }
     else {
       p.vy -= (inWater ? 20 : 62) * dt;
       // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
