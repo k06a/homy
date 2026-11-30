@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  166: {
+    ru: ['В игре вместе соседи живут одну жизнь на всех устройствах: кто куда пошёл, чем занят и с кем, все игроки видят одинаково',
+      'По сети идут только решения: за каждого жителя решает одно устройство (игрок, который рядом), остальные сами проигрывают тот же план из его зерна. Пути, места и минуты не передаются, так что это почти ничего не стоит'],
+    en: ['When playing together the neighbours live one life on every device: where they go, what they do and with whom looks the same to all players',
+      'Only decisions travel over the network: one device decides for every neighbour (a player who is near), the others replay the same plan from its seed by themselves. Ways, seats and minutes are not sent, so it costs next to nothing'],
+  },
   165: {
     ru: ['Дальний мир снова строится на нескольких ядрах: после появления голосовой связи фоновые потоки молча падали при запуске, и все дальние тайлы строились в основном потоке, из-за чего мир вдали появлялся медленнее и кадры проседали',
       'Сборка теперь сама проверяет, что игра запускается в фоновом потоке, чтобы такое не повторилось'],
