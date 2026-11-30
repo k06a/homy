@@ -555,8 +555,8 @@ const Town = {
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); }
-    // the player's own body: in the third person view and on the neighbours' screens (seated in a vehicle it is drawn with the crew)
-    { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam)) one(me); }
+    // the player's own body: in the third person view, on the neighbours' screens and always as a shadow (seated in a vehicle it is drawn with the crew)
+    { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
     for (const v of this.cars) for (const c of v.units) {
       one(c);
