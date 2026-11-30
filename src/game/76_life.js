@@ -591,7 +591,7 @@ const Feed = {
     gl.depthMask(true); gl.clearColor(.1, .11, .17, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
     c.fov = 1.2; c.far = 320; c.eye[0] = a.x + Math.sin(a.yaw) * .6; c.eye[1] = a.y + a.jy + a.ht * .84; c.eye[2] = a.z + Math.cos(a.yaw) * .6; c.f[0] = Math.sin(a.yaw) * cp; c.f[1] = Math.sin(pt); c.f[2] = Math.cos(a.yaw) * cp; c.update(W / H);
     rc[0] = 0; rc[1] = 0; rc[2] = W; rc[3] = H; Render.sky(c);
-    this.ro.light = w; this.skip = a; Walk.scene(c, this.ro, this.vis); this.skip = null; Render.blend(false);
+    this.ro.light = w; this.ro.sh = true; this.skip = a; Walk.scene(c, this.ro, this.vis); this.skip = null; Render.blend(false);
     rc[0] = sv[0]; rc[1] = sv[1]; rc[2] = sv[2]; rc[3] = sv[3];
     gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); this.front = back; this.has = true;
   },

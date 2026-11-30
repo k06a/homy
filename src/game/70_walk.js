@@ -220,7 +220,7 @@ const Walk = {
   },
   exit() {
     if (this.ride) Drive.exit(true); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
-    this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
+    this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
   buildHud() {
@@ -541,7 +541,7 @@ const Walk = {
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
     { this.dayT = ((this.dayT || 0) + dt) % 540; const n = this.dayT > 360; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 6 minutes of day, 3 minutes of night
-    { const d = (this.night ? 0 : 1) - Render.day; Render.day += d * Math.min(1, dt * this.dayK); if (Math.abs(d) < .02) this.dayK = .25; }   // dusk and dawn are slow, a jump by the button is quick
+    Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
@@ -596,6 +596,14 @@ const Walk = {
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Town.drawLines(cam);
   },
+  // whatever casts a shadow, as seen from the light: i = 0..2 — the still world (the land and, for the two nearer maps, the furniture),
+  // 3 — everything that moves (door leaves, animals, people, cars, the player's own body)
+  casters(cam, i) {
+    const w = this.w;
+    if (i < 3) { w.drawOpaque(cam); if (i < 2) w.drawFurn(cam, 0, true); return; }
+    for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0); }
+    Fauna.draw(cam); Town.draw(cam, 0);
+  },
   draw(t, dt) {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
     VR.sync(p);   // VR: the head turns the player before they move
@@ -608,6 +616,8 @@ const Walk = {
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0; Render.fogD = w.inf ? w.farR() : 0;
     cam.update(asp);
+    // the shadow maps of this frame (see 21_sun.js), then back to the picture
+    { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = p.x; sc[1] = this.eyeY; sc[2] = p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
     // The near ring ends where a cell of the next, coarser level (16 cells = 3.2 m) shrinks to about 8 screen pixels:
     // r = cell / (8 · angle of one pixel). So it follows the field of view, the sharpness setting and the screen.
     if (w.inf) w.nearR = clamp(16 / (8 * 2 * Math.tan(cam.fov / 2) / Render.rt.h), 256, 512) + Quality.cur()[3];   // a fast device pushes the 3.2 m cubes further away
@@ -619,7 +629,7 @@ const Walk = {
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf;   // the horizon always curves away: the edge of the loaded world stays below it
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf; ro.sh = true;   // the horizon always curves away: the edge of the loaded world stays below it
     // one view, or one per eye in VR
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
@@ -692,7 +702,7 @@ const Walk = {
   // the player's view with its overlays (the ghost, highlights); called once per eye in VR
   eye(cam, t, hit) {
     const B = Build, u = PM.u;
-    this.scene(cam, this.ro, this.vis);
+    Shadow.view(cam); this.scene(cam, this.ro, this.vis);
     if (B.ghost && B.ghost.inst) { // the translucent "ghost" of an item that is not placed yet
       const g = B.ghost; gl.depthMask(true);
       gl.uniform1f(u.uAlpha, .55); gl.uniform4f(u.uTint, g.ok ? .3 : 1, g.ok ? 1 : .15, g.ok ? .4 : .15, g.ok ? .18 : .5); gl.uniform4f(u.uGrid, 0, 0, 0, 0);
