@@ -80,10 +80,10 @@ const Fire = {
       }
     }
     let n = 0; for (const k of this.q) { this.q.delete(k); if (w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768) && ++n >= 1) break; }   // at most one changed column a frame (about 3 ms)
-    this.scene(p, w);
+    this.scene(p, w, dt);
   },
   // the brigade on the spot. The engine belongs to the vehicles (Town.dispatch takes the call over); until then a red van stands in for it
-  scene(p, w) {
+  scene(p, w, dt) {
     const U = this.units; U.length = 0;
     for (const f of this.list) {
       if (!f.cA || f.a > f.o + 14) { f.eng = null; continue; }
@@ -96,7 +96,31 @@ const Fire = {
         const e = f.eng; e.x = pk.x + pk.ux * s; e.z = pk.z + pk.uz * s; e.y = gy(e.x, e.z); e.yaw = Math.atan2(pk.ux, pk.uz) + (back ? 0 : Math.PI); e.gait = s ? 1 : 0; U.push(e);
       }
       if (!f.crew) { f.crew = []; const it = Town.it('npc_short'); for (let i = 0; it && i < 2; i++) { const sl = defSlots(it); sl[2][0] = '#d8a020'; sl[3][0] = '#2a2a30'; const c = Town.make(it, sl, 0, 0, 0, 0); c.inst.hip = 8; c.inst.legs = 0; c.inst.arms = 1; f.crew.push(c); } }
-      if (f.a >= f.cA + 1 && f.a < f.o + 3) f.crew.forEach((c, i) => { c.x = pk.x - pk.ux * 12 + pk.uz * (i ? 6 : -6); c.z = pk.z - pk.uz * 12 - pk.ux * (i ? 6 : -6); c.y = gy(c.x, c.z); c.yaw = Math.atan2(f.x - c.x, f.z - c.z); U.push(c); });
+      // The crew gets out at the doors of the cab when the engine has arrived, walks through the forest to the two sides of the fire and
+      // back to the engine when the fire is out. Nav finds the way between the trunks; what cannot be walked round (a ledge, a root,
+      // a fallen trunk) is climbed or jumped
+      if (f.a >= f.cA + 1 && f.a < f.o + 5) f.crew.forEach((c, i) => {
+        const en = f.sent === 2 ? Town.calls.get('fire' + f.gx + '_' + f.gz) : f.eng, es = en && en.it && en.it.model.size, hl = en && en.len ? en.len / 2 : es ? es[2] / 8 : 8, hw = en && en.wid ? en.wid / 2 : es ? es[0] / 8 : 4;
+        const sd = i ? 1 : -1, home = f.a >= f.o + 1, want = home ? 2 : 1, ex = pk.x - pk.ux * hl * .3 + pk.uz * (hw + 2.5) * sd, ez = pk.z - pk.uz * hl * .3 - pk.ux * (hw + 2.5) * sd;
+        if (c.on !== f) {   // where to stand: at the side of the fire, and not under a tree that burns or may catch fire
+          let x = pk.x - pk.ux * 28 + pk.uz * 11 * sd, z = pk.z - pk.uz * 28 - pk.ux * 11 * sd;
+          for (const t of this.trees(f)) { const d = Math.hypot(x - t.x, z - t.z) || 1, r = Math.max(3, t.H * .24) + 4; if (d < r) { x += (x - t.x) / d * (r - d); z += (z - t.z) / d * (r - d); } }
+          c.fx = x; c.fz = z;
+        }
+        const tx = home ? ex : c.fx, tz = home ? ez : c.fz;
+        if (c.on !== f) { c.on = f; const late = !home && f.a > f.cA + 8; c.x = late ? tx : ex; c.z = late ? tz : ez; c.y = gy(c.x, c.z); c.yaw = Math.atan2(f.x - c.x, f.z - c.z); c.nv = null; c.blk = 0; c.at = late ? 1 : 0; c.gait = 0; }
+        const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
+        if (c.at !== want && d < .5) c.at = want;
+        if (c.at !== want && dt > 0) {
+          const k = Math.min(d, 7 * dt), ld = Town.loaded(c.x, c.z); let r = 1;
+          if (ld && c.blk < 3) r = Nav.go(c, tx, tz, k, Nav.MAN); else { c.x += dx / d * k; c.z += dz / d * k; c.nx = dx / d; c.nz = dz / d; }   // (not loaded in detail, or walled in for good: straight)
+          if (r < 0) { if (d < 6) c.at = want; else c.blk += dt; } else if (r > 0 && c.blk < 3) c.blk = 0;   // the very spot is taken by a trunk: near enough
+          if (c.nx != null) c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 8);
+          const g = ld ? Town.ground(c.x, c.z, c.y) : null; if (g != null) Nav.lift(c, g, dt); else c.y = gy(c.x, c.z);
+          c.gait += ((r > 0 ? 1 : 0) - c.gait) * Math.min(1, dt * 9); c.inst.arms = 0;
+        } else if (c.at === want) { if (home) return; c.gait += (0 - c.gait) * Math.min(1, dt * 9); c.inst.arms = 1; c.jy = 0; c.yaw = _turn(c.yaw, Math.atan2(f.x - c.x, f.z - c.z), dt * 6); }   // (back at the engine: inside)
+        U.push(c);
+      });
       if (!f.told && f.a >= f.cA) { f.told = 1; toast(tr('🚒 Пожарные на месте: огонь дальше не пойдёт', '🚒 The fire brigade is here: the fire will not spread any further'), 2800); Sfx.play('ui'); }
     }
   },
