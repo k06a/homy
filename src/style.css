@@ -420,6 +420,7 @@ body.vr #who,body.clean #who{display:none!important}
 #netl .nvr{display:flex;gap:4px;flex:none}
 #mm #netl .nvb{flex:1;min-height:30px;min-width:0;padding:3px 8px;font-size:15px;background:rgba(24,20,37,.78);position:relative}
 #mm #netl .nvb.on{border-color:#feae34}
+#mm #netl .nvb.wide{border-color:#2ce8f5}
 #mm #netl .nvb.talk{border-color:#63c74d;box-shadow:0 0 0 1px #63c74d}
 #mm #netl .nvb.off{opacity:.75}
 #mm #netl .nvb.off[data-act=net-vmic]::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:3px;margin:-1.5px -13px;background:#e43b44;box-shadow:0 0 0 1px #181425;transform:rotate(-45deg)}

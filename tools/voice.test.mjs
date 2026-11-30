@@ -3,7 +3,7 @@
 // two guests through a small MQTT broker of this test: the lines come up after the join, a guest's voice reaches the owner and,
 // through the owner, the other guest; Opus runs with DTX and FEC under the bitrate cap; direction, distance and walls shape
 // the sound; muting a player, switching the sound off and the microphone off stop the voice at the owner; a reloaded guest
-// gets its lines again. NO_BROWSER=1 runs only the first part. SHOTS=dir also writes pictures.
+// gets its lines again; the three states of the microphone (off, near, everywhere) and the ducking of the game sounds. NO_BROWSER=1 runs only the first part. SHOTS=dir also writes pictures.
 import fs from 'node:fs';
 import http from 'node:http';
 import assert from 'node:assert';
@@ -108,7 +108,7 @@ try {
 
   // ----- A switches the microphone on: the owner hears A, and B hears A through the owner -----
   await A.evaluate(() => document.querySelector('#netl [data-act=net-vmic]').click());
-  await until(A, '!!G.Voice.mic && G.Voice.talk.has(G.Net.pid)', 'A has a microphone and sees itself talking');
+  await until(A, '!!G.Voice.mic && G.Voice.talk.has(G.Net.pid)', 'A has a microphone and sees itself talking'); assert.equal(await A.evaluate(() => G.Voice.mode), 1, 'the first tap: heard nearby');
   await until(host, `G.Voice.talk.has(${a})`, 'the owner sees A talking');
   const heard = (p, pid) => p.evaluate(pid => { let m = 0; for (const e of G.Voice.ears.values()) if (e.pid === pid && e.an) m = Math.max(m, G.Voice.peak(e.an)); return m; }, pid);
   const hears = async (p, pid, what) => { for (let i = 0; i < 80; i++) { if (await heard(p, pid) > .01) return; await sleep(250); } throw new Error('silence: ' + what); };
@@ -124,22 +124,35 @@ try {
   await sleep(1000); const s0 = await stats(A); await sleep(6000); const s1 = await stats(A), kbps = (s1.sent - s0.sent) * 8 / 6000;
   console.log('A sends', kbps.toFixed(1), 'kbit/s'); assert.ok(kbps > 1 && kbps < 34, 'the voice stays under the cap: ' + kbps);
 
+  // ----- voices are louder than the game: its sounds and music step back while somebody is heard -----
+  await until(B, 'G.Sfx.busV < .5 && G.Sfx.busG.gain.value < .5', 'the game sounds are pushed down on B'); assert.ok(await B.evaluate(() => G.Voice.outG.gain.value > 1.5), 'and the voices are boosted');
+  assert.equal(await A.evaluate(() => G.Sfx.busV === undefined || G.Sfx.busV === 1), true, 'the one who talks alone keeps the game sounds');
+
   // ----- where the voice comes from -----
+  // the second tap: A is heard everywhere
+  await A.evaluate(() => document.querySelector('#netl [data-act=net-vmic]').click()); assert.deepEqual(await A.evaluate(() => [G.Voice.mode, document.querySelector('#netl [data-act=net-vmic]').textContent]), [2, '📡']);
+  await until(B, `G.Voice.wide.has(${a})`, 'B is told that A talks to everywhere');
   // B stands still and looks along +z; A is put around B
   const yaw0 = 0; await B.evaluate(y => { const p = G.Walk.p; p.fly = true; p.y += 30; p.yaw = y; p.pitch = 0; window.B0 = [p.x, p.y, p.z]; }, yaw0);
   const b0 = await B.evaluate(() => B0);
   const putA = async (dx, dy, dz) => { await A.evaluate((x, y, z) => { const p = G.Walk.p; p.fly = true; window.HOLD = [x, y, z]; if (!window.HT) window.HT = setInterval(() => { p.x = HOLD[0]; p.y = HOLD[1]; p.z = HOLD[2]; p.vy = 0; }, 30); }, b0[0] + dx, b0[1] + dy, b0[2] + dz);
     await until(B, `(()=>{ const t = G.Net.players.get(${a}).to; return t && Math.hypot(t[1] - ${b0[0] + dx}, t[3] - ${b0[2] + dz}) < 1 && Math.abs(G.Walk.cam.eye[0] - ${b0[0]}) < 1 })()`, 'A is seen at the new place'); await sleep(1500); };
-  const ear = () => B.evaluate(a => { const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e && { g: e.g.gain.value, far: e.far, gain: e.gain, wall: e.wall, x: e.pan.positionX.value, z: e.pan.positionZ.value, lp: e.lp.frequency.value, hp: e.hp.frequency.value }; }, a);
+  const ear = () => B.evaluate(a => { const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e && { far: e.far, gain: e.gain, wall: e.wall, x: e.at[0], z: e.at[2], lp: e.at[3], hp: 60 + 340 * e.far }; }, a);   // what the voice is steered to (the audio parameters glide there)
   await B.evaluate(() => { window.BT = setInterval(() => { const p = G.Walk.p; p.x = B0[0]; p.y = B0[1]; p.z = B0[2]; p.vy = 0; p.yaw = 0; p.pitch = 0; }, 30); });
   await sleep(1500); const R = await B.evaluate(() => [...G.Walk.cam.r]), EO = await B.evaluate(() => G.Walk.cam.eye[1] - B0[1]) - 7;   // the right hand of B's camera; EO puts A's head level with B's eyes
   await putA(R[0] * 8, EO, R[2] * 8); let e = await ear(); console.log('right', JSON.stringify(e));
   assert.ok(e.x > .8 && Math.abs(e.z) < .4, 'a voice on the right is heard on the right'); assert.ok(e.gain > .99 && e.far === 0 && e.wall === 0 && e.lp > 15000, 'close and in the open: full and clear');
+  await until(B, `(()=>{ const e = [...G.Voice.ears.values()].find(e => e.pid === ${a}); return e.g.gain.value > .9 && e.pan.positionX.value > .7 })()`, 'the audio nodes follow', 30000);
   await putA(-R[0] * 8, EO, -R[2] * 8); e = await ear(); assert.ok(e.x < -.8, 'on the left: on the left');
   await putA(0, EO, 100); e = await ear(); console.log('20 m ahead', JSON.stringify(e)); assert.ok(e.gain < .4 && e.gain >= .22 && e.z < -.9 && Math.abs(e.x) < .2, '20 m ahead: quieter, in front');
   await putA(R[0] * 2000, EO, R[2] * 2000); e = await ear(); console.log('400 m', JSON.stringify(e));
   assert.ok(Math.abs(e.gain - .22) < .001 && e.far === 1 && Math.abs(e.x) < .05 && e.lp < 3600 && e.hp > 350, 'far away: the quiet radio voice in the middle');
   await hears(B, a, 'B still hears A from far away');
+  // heard nearby only: far away the voice is gone, and the owner does not even send it
+  await A.evaluate(() => G.Voice.micSet(1)); await until(B, `!G.Voice.wide.has(${a}) && ![...G.Voice.links.values()][0].slot.includes(${a})`, 'a near voice is not sent to a far listener'); e = await ear(); assert.equal(e, undefined);
+  await putA(0, EO, 100); await until(B, `[...G.Voice.links.values()][0].slot.includes(${a})`, 'at 20 m it is sent again'); await sleep(800); e = await ear(); console.log('near mode, 20 m', JSON.stringify(e)); assert.ok(Math.abs(e.gain - .2) < .02 && e.far === 0 && e.lp > 15000, 'near mode at 20 m: quiet and natural, no radio');
+  await putA(0, EO, 185); await sleep(1500); e = await ear(); assert.ok(!e || e.gain === 0, 'past 30 m a near voice is not heard');
+  await A.evaluate(() => G.Voice.micSet(2)); await until(B, `G.Voice.wide.has(${a})`, 'everywhere again');
   // a wall of voxels between the two
   await putA(0, EO, 20); e = await ear(); assert.equal(e.wall, 0); const open0 = e.gain;
   await B.evaluate(() => { const w = G.Walk.w, id = w.bid(1, '#808080'), q = []; for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = 9; z <= 11; z++) q.push([Math.floor(B0[0]) + x, Math.floor(G.Walk.cam.eye[1]) + y, Math.floor(B0[2]) + z, id]); G.Build.mode = 'add'; G.Build.setBlocks(q); G.Build.mode = 'look'; });
@@ -157,24 +170,24 @@ try {
   assert.deepEqual(await B.evaluate(() => JSON.parse(localStorage.getItem('hsh.vmute'))), [], 'the choice is kept on the device');
 
   // ----- B switches all the sound off, the owner talks too -----
-  await host.evaluate(() => G.Voice.micSet(true)); await until(A, 'G.Voice.talk.has(0)', 'A sees the owner talking'); await hears(A, 0, 'A hears the owner'); await hears(B, 0, 'B hears the owner');
+  await host.evaluate(() => G.Voice.micSet(2)); await until(A, 'G.Voice.talk.has(0)', 'A sees the owner talking'); await hears(A, 0, 'A hears the owner'); await hears(B, 0, 'B hears the owner');
   assert.deepEqual(await B.evaluate(() => [...G.Voice.links.values()][0].slot.slice().sort()), [-1, 0, a].sort(), 'two voices in two slots');
   await B.evaluate(() => document.querySelector('#netl [data-act=net-vspk]').click());
   await until(B, `[...G.Voice.links.values()][0].slot.every(x => x === -1)`, 'sound off: nothing is sent to B'); assert.ok(await B.evaluate(() => [...G.Voice.ears.values()].every(e => e.g.gain.value === 0 || e.gain === 0)));
   if (SHOTS) await shot(B, 'voice-sound-off');
   await B.evaluate(() => document.querySelector('#netl [data-act=net-vspk]').click()); await until(B, `[...G.Voice.links.values()][0].slot.includes(0)`, 'sound on again');
   // B talks as well: three voices, everybody hears the two others
-  await B.evaluate(() => G.Voice.micSet(true)); await hears(A, b, 'A hears B'); await hears(host, b, 'the owner hears B'); await hears(A, 0, 'A hears the owner at the same time');
+  await B.evaluate(() => G.Voice.micSet(2)); await hears(A, b, 'A hears B'); await hears(host, b, 'the owner hears B'); await hears(A, 0, 'A hears the owner at the same time');
 
   // ----- A switches the microphone off -----
-  await A.evaluate(() => document.querySelector('#netl [data-act=net-vmic]').click());
+  await A.evaluate(() => document.querySelector('#netl [data-act=net-vmic]').click());   // the third tap
   await until(host, `![...G.Voice.links.values()].find(L => L.P.pid === ${b}).slot.includes(${a}) && !G.Voice.talk.has(${a})`, 'A is out of the slots and no longer talking');
   assert.deepEqual(await A.evaluate(() => [!!G.Voice.mic, document.querySelector('#netl [data-act=net-vmic]').classList.contains('off')]), [false, true]);
   const t0 = (await stats(A)).sent; await sleep(2500); assert.ok((await stats(A)).sent - t0 < 600, 'a microphone that is off sends nothing');
 
   // ----- a reloaded guest gets its lines back, with the microphone it had on -----
   await B.evaluate(() => { clearInterval(BT); }); await B.reload(); await until(B, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'B is back'); await B.evaluate(() => G.Sfx.init());
-  await until(B, linked, 'B has a line again'); await until(B, '!!G.Voice.mic', 'and the microphone that was on'); await until(host, 'G.Voice.links.size === 2 && [...G.Voice.links.values()].every(L => L.ok)', 'the owner has two lines again');
+  await until(B, linked, 'B has a line again'); await until(B, '!!G.Voice.mic && G.Voice.mode === 2', 'and the microphone that was on, in the same state'); await until(host, 'G.Voice.links.size === 2 && [...G.Voice.links.values()].every(L => L.ok)', 'the owner has two lines again');
   const b2 = await host.evaluate(() => Math.max(...G.Net.players.keys())); await hears(B, 0, 'B hears the owner after the reload'); await hears(A, b2, 'A hears B after the reload');
 
   // ----- the end of a session lets everything go -----
