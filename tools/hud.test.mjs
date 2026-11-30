@@ -1,0 +1,106 @@
+// The screen of the game (the HUD skeleton in src/game/70_walk.js): node tools/hud.test.mjs
+// The built game in headless Chrome, on four screens and for both hands:
+// 1. nothing overlaps, nothing leaves the screen, the frequent targets are large enough and lie under the thumbs;
+// 2. the green button: it offers the furniture under the crosshair, a press takes it, the petals open and act, undo brings things back;
+// 3. "nearer, farther" is one axis from binoculars to the third person; flying turns jump and crouch into up and down.
+import assert from 'node:assert';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, biome: 'meadow', town: 1, roof: 'any', style: 'any', site: [], furnish: 1 };
+const SCREENS = [[393, 852, 44], [852, 393, 44], [375, 667, 40], [1180, 820, 44]];   // width, height, the least size of a hand target
+
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+});
+try {
+  const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
+  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+  const ev = js => page.evaluate(js);
+  await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
+  await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(7); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
+
+  // --- 1. layout ---
+  // the rectangles of every visible target by group; groups must not overlap each other
+  const rects = `(() => { const h = G.Walk.hud, q = (n, s) => [...h.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0).map(r => [n, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]);
+    return [...q('hands', '#tools .btn'), ...q('sub', '#sub .btn'), ...q('acts', '#acts .btn'), ...q('zoom', '#zoom'), ...q('top', '#tr > *'), ...q('map', '.mmw, .mmz'), ...q('pet', '#pet .btn')]; })()`;
+  for (const [w, h, min] of SCREENS) for (const lh of [0, 1]) for (const mode of ['look', 'del', 'pet']) {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
+    await ev(`(() => { const W = G.Walk; if (!!W.lh !== !!${lh}) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('${mode === 'del' ? 'del' : 'look'}');
+      if ('${mode}' === 'pet') { G.Build.select(W.w.insts.find(i => i && !i.it.meta.walk)); W.act('pet'); } W.layoutHud(); return 1; })()`);
+    await sleep(350);
+    const R = await ev(rects), tag = `${w}×${h} ${lh ? 'left' : 'right'} hand, ${mode}`;
+    for (const r of R) assert(r[1] >= 0 && r[2] >= 0 && r[3] <= w && r[4] <= h, `${tag}: ${r[0]} leaves the screen: ${r}`);
+    for (let i = 0; i < R.length; i++) for (let k = i + 1; k < R.length; k++) {
+      const a = R[i], b = R[k]; if (a[0] === b[0] || [a[0], b[0]].includes('pet') && [a[0], b[0]].includes('acts')) continue;   // a petal may touch the column it grows from
+      if ('${mode}' === 'pet' && [a[0], b[0]].includes('zoom')) continue;
+      assert(!(a[1] < b[3] && b[1] < a[3] && a[2] < b[4] && b[2] < a[4]) || mode === 'pet' && [a[0], b[0]].includes('zoom'), `${tag}: ${a} overlaps ${b}`);
+    }
+    const hands = R.filter(r => r[0] === 'hands'); assert.equal(hands.length, 8, tag + ': eight hand targets');
+    for (const r of hands) assert(r[3] - r[1] >= min - 1 && r[4] - r[2] >= min - 1, `${tag}: a hand target is smaller than ${min}: ${r}`);
+    // the green button lies under the thumb of the leading hand: within 300 px of its bottom corner
+    const go = await ev(`(() => { const r = G.Walk.hud.querySelector('#acts .go').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; })()`);
+    assert(Math.hypot(go[0] - (lh ? 0 : w), go[1] - h) < 300, `${tag}: the green button is out of reach: ${go}`); assert(go[2] >= 56, tag + ': the green button is small');
+    assert.equal(go[0] > w / 2, !lh, tag + ': the green button is on the side of the leading hand');
+    if (mode === 'pet') assert.equal(R.filter(r => r[0] === 'pet').length, 4, tag + ': four petals for a piece of furniture');
+  }
+  await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); return 1; })()`);
+  await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(400);
+
+  // --- 2. the green button ---
+  // stand in front of a piece of furniture and look at it: the button offers it without a tap
+  const found = await ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, sleep = ms => new Promise(r => setTimeout(r, ms));
+    for (const i of w.insts) { if (!i || i.it.meta.walk || i.it.meta.sit || G.Use.can(i)) continue;
+      const d = i.d, cx = i.x + d[0] / 2, cy = i.y + d[1] / 2, cz = i.z + d[2] / 2;
+      for (const [ox, oz] of [[0, -9], [0, 9], [-9, 0], [9, 0]]) {
+        const x = cx + ox, z = cz + oz, y = Math.floor(i.y); if (W.hitTest(x, y, z) || !w.solid(Math.floor(x), y - 1, Math.floor(z))) continue;
+        p.x = x; p.y = y; p.z = z; p.vy = 0; p.fly = false; p.yaw = Math.atan2(cx - x, cz - z); p.pitch = Math.atan2(cy - (y + 8), Math.hypot(ox, oz)); W.setZoom(0);
+        for (let n = 0; n < 12 && W.foc !== i; n++) { await sleep(250); W.aim(); }
+        if (W.foc === i) { window.T = i; return [i.it.id, i.x, i.y, i.z]; }
+      } }
+    return null; })()`);
+  assert(found, 'a piece of furniture to look at'); console.log('looking at', found.join(' '));
+  assert.deepEqual(await ev(`[G.Walk.fc.e, G.Walk.fc.a, G.Walk.fc.pet.length, !!G.Build.sel]`), ['✋', 'move', 4, false], 'the crosshair offers "take" and four petals, nothing is selected yet');
+  await ev(`G.Walk.act('go'); 1`); await sleep(300);
+  assert.deepEqual(await ev(`[G.Build.mode, G.Build.ghost && G.Build.ghost.moving === T, G.Walk.fc.e, G.Walk.fc.pet.map(q => q[0]).join()]`), ['place', true, '✅', 'rot,r45,esc'], 'a press takes the piece: it rides on the crosshair, green places it');
+  await ev(`G.Walk.act('esc'); 1`); await sleep(300);
+  assert.deepEqual(await ev(`[G.Build.mode, G.Walk.w.insts.includes(T)]`), ['look', true], 'cancel puts it back');
+  // the petals: open on a hold, a petal acts on the piece, undo brings it back
+  await ev(`G.Build.select(null); G.Walk.aim(); G.Walk.act('pet'); 1`); await sleep(300);
+  assert.deepEqual(await ev(`[G.Walk.petOn, G.Build.sel === T, [...G.Walk.hud.querySelectorAll('#pet button')].map(b => b.dataset.act).join()]`), [true, true, 'move,color,copy,del'], 'the petals of a piece of furniture');
+  const at = `G.Walk.w.insts.some(i => i && i.it === T.it && i.x === T.x && i.y === T.y && i.z === T.z)`;
+  { const r = await ev(`(() => { const r = G.Walk.hud.querySelector('#pet [data-act=del]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); await page.touchscreen.tap(r[0], r[1]); await sleep(500); }
+  assert.deepEqual(await ev(`[G.Walk.petOn, ${at}]`), [false, false], 'a tap on the red petal removes the piece and closes the fan');
+  await ev(`G.Walk.act('undo'); 1`); await sleep(300); assert.equal(await ev(at), true, 'undo brings it back');
+  // a held green button and a slide onto a petal
+  await ev(`G.Build.select(null); G.Walk.foc = null; G.Walk.aim(); 1`); await sleep(300);
+  assert.equal(await ev(`!!G.Walk.foc && G.Walk.foc.it === T.it`), true, 'the crosshair finds the piece again');
+  { const g = await ev(`(() => { const r = G.Walk.hud.querySelector('#acts .go').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    const cdp = await page.createCDPSession(), t = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await t('touchStart', g[0], g[1]); await until('G.Walk.petOn', 'holding the green button opens the petals');
+    const c = await ev(`(() => { const r = G.Walk.hud.querySelector('#pet [data-act=copy]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    await t('touchMove', c[0], c[1]); await sleep(100); await t('touchEnd'); await sleep(400);
+    assert.deepEqual(await ev(`[G.Build.mode, !!G.Build.ghost && !G.Build.ghost.moving, G.Walk.petOn]`), ['place', true, false], 'sliding onto "one more" and letting go starts placing a copy');
+    await ev(`G.Walk.act('esc'); 1`); }
+
+  // --- 3. nearer, farther; flying ---
+  assert.deepEqual(await ev(`(() => { const W = G.Walk, o = []; for (const v of [-1, -.5, 0, .03, .5, 1]) { W.setZoom(v); o.push(W.tp + ':' + Math.round(W.fov)); } W.setZoom(0); return o; })()`),
+    ['0:30', '0:57', '0:84', '0:84', '1:84', '1:84'], 'binoculars narrow the view, own eyes in the middle, above them the camera leaves the head');
+  assert.equal(await ev(`(() => { const W = G.Walk; W.setZoom(.2); const a = W.tpZ; W.setZoom(.9); return W.tpZ > a; })()`), true, 'farther along the axis: the camera backs away');
+  await ev(`G.Walk.setZoom(0); G.Walk.act('fly'); 1`); await sleep(200);
+  assert.deepEqual(await ev(`[...G.Walk.hud.querySelectorAll('#acts [data-hold]')].map(b => b.dataset.hold).join()`), 'hold_up,hold_down', 'flying: jump and crouch become up and down');
+  await ev(`G.Walk.act('fly'); 1`); await sleep(200);
+  assert.equal(await ev(`[...G.Walk.hud.querySelectorAll('#acts [data-hold]')].map(b => b.dataset.hold).join()`), 'jump', 'on foot again');
+  // the joystick follows the leading hand
+  { const cdp = await page.createCDPSession(), t = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 2 }] });
+    await t('touchStart', 80, 300); await sleep(100); assert.equal(await ev(`G.Walk.joyId != null`), true, 'right hand leads: the joystick is on the left'); await t('touchEnd'); await sleep(100);
+    await ev(`G.Walk.act('m-hand'); 1`); await t('touchStart', 80, 200); await sleep(100); assert.equal(await ev(`G.Walk.joyId != null`), false, 'left hand leads: the left side looks around'); await t('touchEnd'); await sleep(100);
+    await t('touchStart', 780, 200); await sleep(100); assert.equal(await ev(`G.Walk.joyId != null`), true, 'and the joystick is on the right'); await t('touchEnd'); await ev(`G.Walk.act('m-hand'); 1`); }
+  assert.deepEqual(errs, [], 'no errors on the page');
+  console.log('hud: ok');
+} finally { await browser.close(); }

@@ -1,0 +1,7 @@
+<!doctype html><script>
+(async () => {
+  if (!crossOriginIsolated && !sessionStorage.r) { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; sessionStorage.r = 1; location.reload(); return; }
+  let thr = 'n/a'; try { const m = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true }); const w = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>{Atomics.store(new Int32Array(e.data.buffer),0,42);postMessage(1)}']))); w.postMessage(m); await new Promise(r => w.onmessage = r); thr = Atomics.load(new Int32Array(m.buffer), 0); } catch (e) { thr = 'error ' + e.message; }
+  window.RES = { coi: crossOriginIsolated, sab: typeof SharedArrayBuffer, sharedWasmMemoryInWorker: thr };
+})();
+</script>

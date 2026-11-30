@@ -11,7 +11,7 @@ const Mouse = {
   free() {
     const B = Build, vis = e => !!e && !e.classList.contains('hidden');
     return Game.state !== 'walk' || !!VR.mode || vis($('#menu', Walk.hud)) || typeof Catalog !== 'undefined' && Catalog.isOpen() || typeof BlockPal !== 'undefined' && vis(BlockPal.root) ||
-      vis(Who.el) || vis(News.root) || !!Jam.on || !!B.sel || !!(B.reg && B.reg.b);
+      vis(Who.el) || vis(News.root) || !!Jam.on || !!B.sel || !!(B.reg && B.reg.b) || Walk.petOn;
   },
   // raw movement (no acceleration of the system) where the browser has it, the usual lock elsewhere
   lock() {
@@ -54,7 +54,7 @@ const Mouse = {
       return;
     }
     if (m === 'place') { if (b === 2) W.act('esc'); return; }
-    if (m === 'look') { if (b === 2) W.act('ride'); return; }   // free hands: sit down, get into a vehicle (the same as G)
+    if (m === 'look') { if (b === 2) W.act('go'); return; }   // free hands: sit down, get into a vehicle (the same as G)
     if (B.area || B.pick || m === 'fire') return;
     if (b === 1 || m === 'paint') { B.pick = true; try { B.tap(at(false)); } finally { B.pick = false; } W.refreshSub(); return; }   // take the block under the crosshair as the sample
     const d = B.dig; B.mode = m === 'add' ? 'del' : 'add'; B.dig = 1;   // building: the right button takes one block away; digging: it puts one back
@@ -64,7 +64,7 @@ const Mouse = {
   // A wheel click steps at once; a stream of small deltas (a trackpad, a smooth wheel) steps once per stretch of scrolling
   wheel(e) {
     const W = Walk, B = Build, dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY; if (!dy) return;
-    if (W.tpOn() && B.mode !== 'place') { W.tpZ = clamp(W.tpZ * Math.exp(dy * .0015), .4, 3); store.set('tpz', Math.round(W.tpZ * 100) / 100); return; }
+    if (W.tpOn() && B.mode !== 'place') { W.setZoom(Math.max(.07, W.zm + dy * .0006), true); return; }
     const t = now(), fresh = t - this.wt > 120; this.wt = t; if (fresh) this.wa = 0; this.wa += dy;
     if (!fresh && Math.abs(this.wa) < (Math.abs(dy) < 40 ? 250 : 90)) return;
     const s = Math.sign(this.wa) || 1; this.wa = 0;
