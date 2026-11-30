@@ -33,8 +33,8 @@ const BIOME_UI = {
   sakura: ['🌸', tr('Сакура', 'Sakura')], savanna: ['🦒', tr('Саванна', 'Savanna')], swamp: ['🐸', tr('Болото', 'Swamp')], mushroom: ['🍄', tr('Грибной лес', 'Mushroom forest')],
 };
 // location of the house: what lies beyond the garden
-const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'forest', 'island'];
-const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('На утёсе', 'On a cliff')], forest: ['🌲', tr('В лесу', 'In a forest')], island: ['🏝️', tr('На острове', 'On an island')] };
+const SITES = ['town', 'river', 'lake', 'sea', 'cliff', 'mount', 'forest', 'island'];
+const SITE_UI = { town: ['🏘️', tr('Улица', 'Street')], river: ['🏞️', tr('У реки', 'By a river')], lake: ['🛶', tr('У озера', 'By a lake')], sea: ['🏖️', tr('У моря', 'By the sea')], cliff: ['⛰️', tr('На утёсе', 'On a cliff')], mount: ['🏔️', tr('У горы', 'By a mountain')], forest: ['🌲', tr('В лесу', 'In a forest')], island: ['🏝️', tr('На острове', 'On an island')] };
 // The location is a set of independent features: a street with next-door neighbours, water (a river, a lake, the sea — any of them together),
 // a cliff with a waterfall, a forest. `site` is a list of the features that are on; a single name (old saves) is a list of one.
 // Together the features describe one scene the house stands in (see the layout in Terr): the sea alone is a house on the beach,
@@ -84,8 +84,38 @@ class Terr {
     // A lake together with a river: the river flows through the lake. With the sea behind, the lake (a small one) and the river move to one side
     // of the lot (ws: -1 left, 1 right; away from the cliff): the coast steps back there, the river runs between the street and the sea and falls into it behind the garden.
     // The lot stands right on the shore: the water starts a few metres behind the back fence.
-    this.shore = this.site ? 1 : 0;
-    this.ws = this.wS && (this.wL || this.wR) ? (v(20) < .5 ? -1 : 1) : 0; this.ls = this.wL ? this.ws : 0; this.rs = this.wR ? this.ws : 0;
+    // The composer of the scene. The switches say what is there; the seed says where everything lies and how the pieces meet, so the same
+    // switches give different topologies from seed to seed. It picks, under compatibility rules (a side of the lot holds one thing):
+    //   rv — the river: 0 — along the back (parallel to the street), ∓1 — across the street under a bridge and past the left / right fence,
+    //        into the sea or the lake behind when there is one (the mouth is at the corner of the garden);
+    //   cs[left, right] — the coast of the sea on each side: 0 — runs on straight, 1 — steps back (the lot lies in a cove; the side of the lake
+    //        and of a river along the back), 2 — an inlet comes up to the street (the lot stands on a cape with the sea on two sides);
+    //   mt — mountain walls rising right at the fence (the 'mount' switch): bits 1 left, 2 right, 4 behind: a wall at one side, a valley
+    //        between two, a corner, an amphitheatre. A wall never takes a side that holds water, and stands behind only on dry land.
+    // nbl / nbr — how many lots next door on the left / right are taken by a wall, an inlet or the river (never built up).
+    const plain = !this.isl && !cliff, pick = (a, k) => a[Math.min(a.length - 1, Math.floor(v(k) * a.length))];
+    this.rv = this.wR && plain && v(40) < .55 ? (this.wS && this.wL ? 2 : v(41) < .5 ? -1 : 1) : 0;
+    const bw = this.site && !(this.site === 'river' && this.rv);   // is there water behind the garden
+    this.shore = bw ? 1 : 0;
+    this.ws = this.wS && (this.wL || (this.wR && !this.rv)) || this.rv === 2 ? (v(20) < .5 ? -1 : 1) : 0; if (this.rv === 2) this.rv = -this.ws;
+    this.ls = this.wL ? this.ws : 0; this.rs = this.wR && !this.rv ? this.ws : 0;
+    this.cs = [0, 0]; this.nbl = 0; this.nbr = 0; this.mt = 0; this.mtw = null;
+    { const side = [0, 0];   // what holds a side: 1 the lake / the back river, 2 the side river, 3 an inlet, 4 a wall
+      for (let i = 0; i < 2; i++) { const e = i ? 1 : -1; if (this.ws === e && (this.ls || this.rs)) { side[i] = 1; this.cs[i] = 1; } else if (this.rv === e) side[i] = 2; }
+      if (this.wS && plain) for (let i = 0; i < 2; i++) if (!side[i]) { const r = v(42 + i); if (r < .3 && !(ss.town && (side[1 - i] > 1)) ) { this.cs[i] = 2; side[i] = 3; } else if (r < .55) this.cs[i] = 1; }
+      if (ss.mount && !this.isl) {
+        const L = !side[0], R = !side[1], B = !bw && !cliff, two = !ss.town, c = [];
+        if (L) c.push(1); if (R) c.push(2); if (B) c.push(4, 4); if (L && B) c.push(5); if (R && B) c.push(6); if (L && R && two) c.push(3); if (L && R && B && two) c.push(7);
+        if (ss.town && c.length) { const ok = c.filter(m => !((m & 1) && side[1] > 1) && !((m & 2) && side[0] > 1)); if (ok.length) c.length = 0, c.push(...ok); }
+        this.mt = c.length ? pick(c, 44) : 0;
+        if (this.mt & 1) side[0] = 4; if (this.mt & 2) side[1] = 4;
+        this.mtw = [];
+        for (let i = 0; i < 3; i++) if (this.mt >> i & 1) { const r = 270 + v(45 + i) * 90, o = r * (.5 + v(48 + i) * .12), hh = 210 + v(51 + i) * 80;
+          this.mtw.push(i === 0 ? { x: -22 - o, z: lz * .5 + 70 + v(54) * 60, r, h: hh } : i === 1 ? { x: lx + 22 + o, z: lz * .5 + 70 + v(55) * 60, r, h: hh } : { x: lx / 2 + (this.rv ? -this.rv * 120 : (v(56) - .5) * 160), z: lz + 22 + o, r: r + 40, h: hh }); }
+        if (!this.mtw.length) this.mtw = null;
+      }
+      this.nbl = side[0] > 2 ? 3 : side[0] === 2 ? 1 : 0; this.nbr = side[1] > 2 ? 3 : side[1] === 2 ? 1 : 0;
+    }
     if (this.ls) { this.lkr = .42 + v(7) * .1; this.lkx = this.ls < 0 ? -24 - 150 * this.lkr : lx + 24 + 150 * this.lkr; this.lkz = lz - 30 + v(8) * 20; }
     else { this.lkr = .8 + v(7) * .5; this.lkx = this.bx + (v(8) - .5) * 70; this.lkz = lz + (cliff ? 40 : 16) + 150 * this.lkr; }   // the lake beyond the garden (its near shore stays at the garden)
     this.amp = 80 + v(9) * 70; this.wet = .41 + v(10) * .08; this.wind = .6 + v(11) * .9;
@@ -94,7 +124,7 @@ class Terr {
     this.dens = this.town > 1 ? .8 + v(13) * .2 : .5 + v(13) * .5;   // share of the lots near home that are built up
     // A forest is a clearing in the woods: the trees come right up to every fence that is free (fl, fr, fb: left, right, behind).
     // A side is taken by next-door neighbours or by the lake, the back by the water or the cliff edge; the forest always grows around as well.
-    this.fl = this.wood && !this.street && this.ls !== -1 ? 1 : 0; this.fr = this.wood && !this.street && this.ls !== 1 ? 1 : 0; this.fb = this.wood && !this.site && !cliff ? 1 : 0;
+    this.fl = this.wood && !this.street && this.ls !== -1 && !this.nbl ? 1 : 0; this.fr = this.wood && !this.street && this.ls !== 1 && !this.nbr ? 1 : 0; this.fb = this.wood && !bw && !cliff && !(this.mt & 4) ? 1 : 0;
     this.fs = this.fl || this.fr || this.fb ? 1 : 0;
     // the sea alone is a beach: sand all around the lot
     this.beach = this.wS && !cliff && !this.wood ? 1 : 0;
@@ -112,16 +142,25 @@ class Terr {
       const e = -this.rs; let x = this.rs < 0 ? -20 : lx + 20; for (let i = 0; i < 300 && this.river(x) > this.coast(x); i++) x -= e;
       this.rm = { x: x + 14 * e, z: this.river(x), e };
     }
+    if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     this.fer = null; this.roadPlan(opt.road, opt.ferry);
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
-    const z1 = cliff ? lz + 32 : this.site === 'river' ? this.river(this.bx) + 40 : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
+    const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     const zi = this.isl ? lz + (cliff ? 62 : 96) : 0;   // on an island: a jetty over its shore   // on a cliff: a lookout deck over the edge
     this.walk = z1 || zi ? { x: this.bx, z0: lz, z1: Math.round(zi ? (cliff ? zi : Math.max(zi, Math.min(z1, lz + 130))) : z1), head: cliff || this.site !== 'river' } : null;
     this.hutOn = opt.hut ? 1 : 0;
+  }
+  // what the composer made of the switches, in words (for the start screen)
+  topo() {
+    const o = [], m = this.mt;
+    if (m) o.push(m === 7 ? tr('горный амфитеатр', 'a mountain amphitheatre') : m === 3 ? tr('долина между двух гор', 'a valley between two mountains') : m & 4 ? tr('гора за садом', 'a mountain behind the garden') : tr('скальная стена сбоку', 'a rock wall at the side'));
+    if (this.rv) o.push(tr('река под мостом у забора', 'a river under a bridge beside the fence'));
+    if (this.cs[0] === 2 || this.cs[1] === 2) o.push(tr('дом на мысу', 'the house on a cape')); else if (this.wS && this.cs[0] === 1 && this.cs[1] === 1) o.push(tr('дом в бухте', 'the house in a cove'));
+    return o;
   }
   // The fishing hut stands in the real water at the edge of the lot, on stilts beside the boardwalk. On a cliff a wooden stair runs
   // down from the lookout deck to a low walkway at the foot, and the hut stands where that reaches the water.
@@ -183,9 +222,16 @@ class Terr {
   // distance to the shore of the island: negative on the island, positive out in the water
   idist(x, z) { return dRect(x, z, 12, -28, this.lx - 12, this.lz - 12) - 57 - (vnoise(x / 60, z / 60, this.s + 85) - .5) * 26; }
   // is the street a bridge at x (over the water around the island)
-  brg(x) { if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
+  brg(x) { if (this.rv) return Math.abs(x - this.rx(-20)) < 36; if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
-  coast(x) { if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x); return lerp(this.lz + (this.shore ? 20 : 58), SLOT + (this.ws && (x < this.lx / 2 ? -1 : 1) === this.ws ? 300 : 66), k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k; }
+  coast(x) {
+    if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x), c = this.cs[x < this.lx / 2 ? 0 : 1];
+    let z = lerp(this.lz + (this.shore ? 20 : 58), SLOT + (c === 1 ? 300 : 66), k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k;
+    if (c === 2) { const dx = Math.max(-x, x - this.lx), w = sstep(26, 120, dx) * (1 - sstep(400, 540, dx)); z = lerp(z, 30 + (fbm(x / 90, 2.2, this.s + 75, 2) - .5) * 14, w); }   // the inlet beside a cape
+    return z;
+  }
+  // the axis of a river that runs across the street and past the side fence (rv): x at a given z
+  rx(z) { const k = sstep(40, 300, Math.max(-70 - z, 0, z - this.lz - 40)); return (this.rv < 0 ? -54 : this.lx + 54) + (fbm(z / 300, 3.3, this.s + 71, 2) - .5) * 110 * this.wind * k; }
   river(x) { if (this.cliff && !this.rs) return this.cedge(x) + 62; const k = this.kx(x); return lerp(this.lz + (this.rs && !this.cliff && !this.isl ? 96 : this.shore ? 42 : 74), SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
   // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
@@ -208,7 +254,18 @@ class Terr {
     // The cliff: behind its edge the land drops in a rock face into a local basin about 8 m deep (a gorge when a river runs there: the far side
     // rises again). The basin has its own, lower water level; a rim of dry land where it meets the rest of the world keeps the two waters apart,
     // and beyond the rim the world is the same as without the cliff.
-    let ck = 1, wl = WL0; this.crk = 0;
+    let wrk = 0;
+    if (this.mtw) {   // mountain walls at the fence: the body of the mountain is a rounded hill, cut sheer where it meets the lot (a ledge part of the way up) and sloping to the street
+      let hb = 0; for (const c of this.mtw) { const b = c.r - Math.hypot(x - c.x, z - c.z) + (vnoise(x / 70, z / 70, s + 86) - .5) * 60; if (b > 0) hb = Math.max(hb, c.h * sstep(0, c.r * .85, b)); }
+      if (hb > 0 && this.wR) hb *= sstep(34, 120, Math.abs(this.rv ? x - this.rx(z) : z - this.river(x)));   // the river keeps its way: a gorge through the mountain
+      if (hb > 0) {
+        const a = dRect(x, z, -22, -1e5, this.lx + 22, this.lz + 22), dj = a + (vnoise(x / 13, z / 13, s + 82) - .5) * 4, lg = 3 + 7 * vnoise(x / 31, z / 31, s + 84);
+        const cf = Math.min(dj <= 0 ? 0 : dj < 2 ? dj * .22 : dj < 2 + lg ? .44 : dj < 6 + lg ? .44 + (dj - 2 - lg) * .14 : 1, sstep(2, 80, z));
+        const t = LG + hb * cf * (.72 + .56 * ridged(x / 150, z / 150, s + 87, 3, this.oc(150, 3, 2.1)));
+        if (t > h) { h = t; const mm = sstep(6, 36, t - LG); if (mm > m) m = mm; f *= 1 - sstep(.3, .7, mm); if (a < 30 && cf > 0) wrk = 1; }
+      }
+    }
+    let ck = 1, wl = WL0; this.crk = wrk;
     const isl = this.isl, di = isl ? this.idist(x, z) : 0, iw = this.iw;
     if (isl && di <= 0) { h = lerp(clamp(h, WL0 + 3, LG + 5), WL0 + 3.2, sstep(-12, 0, di) * (this.cliff ? 0 : .8)); m = 0; }   // the island itself: low and dry
     if (this.cliff) {
@@ -249,13 +306,17 @@ class Terr {
       if (d < 225) { const t = lerp(h, d < 150 ? Math.max(wl - 16, wl + 1 - (150 - d) * .22) : wl + 1 + (d - 150) * .06, (1 - sstep(160, 225, d)) * (this.ls ? 1 : ck)); h = this.sea ? Math.min(h, t) : t; if (d < 162) { this.sand = 1; this.sea = 0; } }
     }
     if (this.wR) {   // a river in a wide valley; it fades out in the mountains. Next to the sea it runs on one side only
-      const R = this.rm, u = R ? (x - R.x) * R.e : 0, fw = R ? 1 + .9 * sstep(-110, 0, u) : 1;   // u — along the flow from the mouth (seaward > 0); the funnel is up to twice as wide
-      const d = Math.abs(z - this.river(x)) / fw;
-      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x) * (this.rs ? 1 : ck) * (R ? 1 - sstep(20, 80, u) : this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1);
-        const t = lerp(h, d < 20 ? wl - .5 - 7 * (1 - k * k) * (R ? 1 - .45 * sstep(-110, 0, u) : 1) : wl - .5 + (d - 20) * .07, mk); if (st === 'river' && !isl) h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > wl - 9) this.sand = 1;
-        if (R && d < 30 && (u < 0 || Math.hypot(u - 4, (z - R.z) * .8) < 46)) this.sea = 0; }   // up to the bar it is river water: no swell
+      // u — along the flow from the mouth (seaward > 0), lat — across it; the funnel of the mouth is up to twice as wide as the river
+      const R = this.rm, sd = this.rv; let d, u = 0, lat = 0, mk0;
+      if (sd) { lat = x - this.rx(z); d = Math.abs(lat); u = R ? z - R.z : 0; mk0 = sstep(-1000, -700, z) * (R ? 1 - sstep(20, 80, u) : 1 - sstep(1100, 1700, z)); }
+      else { d = Math.abs(z - this.river(x)); if (R) { u = (x - R.x) * R.e; lat = z - R.z; }
+        mk0 = this.near(x) * (this.rs ? 1 : ck) * (R ? 1 - sstep(20, 80, u) : this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1); }
+      const fn = R ? sstep(-110, 0, u) : 0; d /= 1 + .9 * fn;
+      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (sd ? 1 - sstep(.5, .8, m) : 1 - sstep(.1, .35, m)) * mk0;
+        const t = lerp(h, d < 20 ? wl - .5 - 7 * (1 - k * k) * (1 - .45 * fn) : wl - .5 + (d - 20) * .07, mk); if (st === 'river' && !isl) h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > wl - 9) this.sand = 1;
+        if (R && d < 30 && (u < 0 || Math.hypot(u - 4, lat * .8) < 46)) this.sea = 0; }   // up to the bar it is river water: no swell
       if (R) {   // the bar: a crescent of sand under the water around the mouth
-        const r = Math.hypot(u - 4, (z - R.z) * .8), b = (1 - sstep(0, 13, Math.abs(r - 46))) * sstep(-18, 12, u) * (.75 + .25 * vnoise(x / 17, z / 17, s + 74));
+        const r = Math.hypot(u - 4, lat * .8), b = (1 - sstep(0, 13, Math.abs(r - 46))) * sstep(-18, 12, u) * (.75 + .25 * vnoise(x / 17, z / 17, s + 74));
         if (b > 0 && h < wl - 1.6) { h = lerp(h, wl - 1.6, b); if (b > .5) this.sand = 1; }
       }
     }
@@ -295,7 +356,8 @@ class Terr {
       let hs = Math.round(cx + e * 62); while (crossAt(hs - 12) || crossAt(hs + 12) || Math.abs(((hs - 32) % 64 + 64) % 64 - 32) > 20) hs += e * 4;   // the last stop of the bus: right behind the turning place
       k.hs = hs;
     }
-    if (rdk === 'grid' && (this.shore || this.cliff || this.fb || !this.town || this.isl)) rdk = 'through';   // the back street needs free land behind the gardens
+    if (rdk === 'grid' && (this.shore || this.cliff || this.fb || !this.town || this.isl)) rdk = 'through';
+    if (rdk !== 'track' && (this.rv || this.mt || this.nbl || this.nbr)) rdk = 'through';   // a wall, an inlet or a river beside the lot: the street simply passes by   // the back street needs free land behind the gardens
     if ((rdk === 'dead' || rdk === 'loop') && k && Math.abs(k.x - hx) > 900) rdk = 'through';
     this.rdk = rdk;
     if (rdk === 'dead' || rdk === 'loop') {
@@ -346,7 +408,7 @@ class Terr {
     if (this.isl && (i + 1) * SLOT > -this.iw - 190 && i * SLOT < this.lx + this.iw + 190) return false;   // the island and the water around it   // the street does not reach there, or a cross street runs through
     // near home: how far the row of houses reaches and how many gaps it has depends on the seed; the grocery two lots down is always there
     const n0 = this.n0, n1 = this.n1;
-    if (i === this.ls) return false;   // the forest at the fence or the lake lies instead of that neighbour
+    if (i === this.ls || (i < 0 && i >= -this.nbl) || (i > 0 && i <= this.nbr)) return false;   // the lake, a mountain wall, an inlet of the sea or the river lies instead of that neighbour
     if (i >= n0 && i <= n1) return !!this.town && (i === 1 || i === -1 ? this.street : i === 2 || hash2(i, 16, this.s + 977) < this.dens);
     if (Math.abs(i) < 10) return false;
     const v = Math.floor(i / 16), k = ((i % 16) + 16) % 16; return k < 3 + Math.floor(hash2(v, 7, this.s + 90) * 6);
@@ -364,8 +426,10 @@ class Terr {
       const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if (this.gridX(k)) fl = Math.max(fl, 1 - sstep(0, 46, dRect(x, z, k * SLOT + 66, -1, k * SLOT + 110, this.gz + 53)));
     }
     if (this.fs) fl *= 1 - this.edge(x, z);   // no clearing between the lot and the forest at its fence
+    if (this.mtw && z > 2 && fl > 0 && dRect(x, z, -22, -1e5, this.lx + 22, this.lz + 22) > 0) for (const c of this.mtw) fl *= 1 - sstep(10, 50, c.r - Math.hypot(x - c.x, z - c.z));   // a wall starts right there, with no level apron
     if (z > -80 && z < SLOT + 80) { const i = Math.floor(x / SLOT); for (let k = i - 1; k <= i + 1; k++) if ((k === 0 && this.street) || this.built(k)) fl = Math.max(fl, 1 - sstep(0, 60, dRect(x, z, k * SLOT, 0, k * SLOT + SLOT, SLOT))); }
     const fl0 = fl;
+    if (this.rv) fl *= sstep(22, 44, Math.abs(x - this.rx(z)));   // the river beside the lot keeps its bed, under the street too
     if (this.isl) { const d = this.idist(x, z), w = this.iw; fl = d < 0 ? fl * (1 - sstep(-7, -1, d)) : d < w + 30 ? 0 : fl * sstep(w + 30, w + 70, d); }   // level ground ends at the shore of the island
     if (F) {   // the quays of the ferry: level ground right up to their faces, on the island a pad as wide as the lane, on the mainland the street with its turning place
       const a = (x - F.xi) * F.e, b = (x - F.xm) * F.e;
