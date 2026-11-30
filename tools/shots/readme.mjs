@@ -66,7 +66,10 @@ const fire = { id: 'fire', shots: [
   // one step from the lighter to the picture: the fire lives in real time, so waits between steps would let it burn out on a slow machine
   { name: 'fire', title: 'A forest fire set with the lighter 🔥: a neighbour phones, the fire engine arrives and the crew puts it out', steps: [
     ...world(TOWN, 20261129, false, 6),
-    `(()=>{${PRE} W.night=false; const ts=w.T.smalls(p.x-300,p.z+40,p.x+300,p.z+400,[]); ts.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)); const t=ts[Math.min(5,ts.length-1)];
+    // first stand where the picture will be taken and let the world around refine, the fire starts after that
+    `(()=>{${PRE} W.night=false; const ts=w.T.smalls(p.x-300,p.z+40,p.x+300,p.z+400,[]); ts.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)); const t=window.TT=ts[Math.min(5,ts.length-1)];
+      p.fly=true; p.vy=0; p.x=t.x-18; p.z=t.z-18; p.y=t.y+12; p.yaw=Math.atan2(1,1); p.pitch=-.3; return [t.x|0,t.z|0]})()`, 'wait:40000',
+    `(()=>{${PRE} const t=TT;
       F.tap({x:t.x,z:t.z}); ${CAM} p.fly=true; const h=cam(20,16,12); h(); p.yaw=Math.atan2(k.x-k.ux*4-p.x,k.z-k.uz*4-p.z); p.pitch=-.3; run(14,h); F.call('fire',f.ev,{name:'Anna'}); run(1,h);
       let c; for(let i=0;i<40&&!(c=T.cars.find(c=>c.mode==='call'));i++) run(.5,h); run(Math.max(0,c.cA-c.ct-1.2)+4,h); h(); p.yaw=Math.atan2((c.x*2+f.x)/3-p.x,(c.z*2+f.z)/3-p.z); return [F.units.length, f.live, f.a|0]})()`, 'wait:3000'] },
 ] };
