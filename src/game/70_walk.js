@@ -220,6 +220,8 @@ const Walk = {
     set(tl, 'maxWidth', innerWidth > innerHeight && trb.length ? Math.max(120, Math.round(Math.min(...trb.map(r => r.left)) - box(tl).left - gap)) + 'px' : '');
   },
   exit() {
+    // the picture of the world for the list: a fresh frame, taken as the player leaves
+    try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
     if (this.ride) Drive.exit(true); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     Mouse.unlock(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();

@@ -9,6 +9,58 @@ const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
+// ---------- far tiles on several cores ----------
+// A far tile is a pure function of the seed and of the place, so it can be built anywhere. A pool of worker threads runs
+// the same game code without a page (see IN_WORKER in 00_util.js), each with its own copy of the generators, and sends
+// back the finished vertices as a transferable buffer: nothing is copied and the main thread only uploads it.
+// The number of workers follows the cores of the device and leaves room for the game itself and the browser.
+// Without workers (an old browser, a failure inside one) the tiles are built on the main thread as before.
+const LodPool = {
+  ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0,
+  init() {
+    this.ws = [];
+    if (IN_WORKER || !SELF_SRC || typeof Worker === 'undefined' || store.get('nowork', 0)) return;
+    try {
+      const hc = navigator.hardwareConcurrency || 4, n = clamp((hc >> 1) - 1, 1, 6), url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.fail(); }; this.ws.push(w); }
+      this.ok = true;
+    } catch (e) { this.fail(); }
+  },
+  fail() { this.ok = false; for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) j.L.lpend.delete(j.id); this.jobs.clear(); },
+  // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
+  use(L) {
+    if (!this.ws) this.init();
+    if (!this.ok || !L.inf || L.opt.hole) return false;
+    if (!L.pid) {
+      const m = L.meta, sp = m.spawn, msg = { t: 'land', id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
+    }
+    return true;
+  },
+  drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.lready.length = 0; },
+  // hand a tile to the least busy worker; false when all of them have enough in hand (a few tiles each: a slow frame must not leave a worker idle)
+  send(L, t, id) {
+    let b = null; for (const w of this.ws) if (w.busy < 6 && (!b || w.busy < b.busy)) b = w;
+    if (!b) return false;
+    const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2] }); L.lpend.set(id, j); b.busy++;
+    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2] });
+    return true;
+  },
+  done(w, m) {
+    if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
+    w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
+    if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
+    j.L.lpend.delete(j.id); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
+  },
+  // inside a worker: the lands it was told about and the answers
+  lands: new Map(),
+  serve(m) {
+    if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); return null; }
+    if (m.t === 'drop') { this.lands.delete(m.id); return null; }
+    const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1));
+    return { j: m.j, d, ms: now() - t0 };
+  },
+};
 class Land {
   constructor(seed, lot, pal, opt) {
     this.opt = opt || {}; this.seed = seed | 0; this.sy = LSY; this.lot = lot; this.ly = LG - GY; this.inf = true;
@@ -46,7 +98,7 @@ class Land {
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
-    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
@@ -380,18 +432,23 @@ class Land {
         }
       }
     }
-    // --- the fishing hut in the water (Terr.hutPlan): on a cliff a stair down from the lookout deck and a low walkway, then the hut on stilts ---
+    // --- the boathouse in the water (Terr.hutPlan): a hut on stilts with a porch for fishing and a covered berth for the rowing boat beside it.
+    // On a cliff a stair runs down from the lookout deck to a low walkway; on a river beside the lot a walkway leads from the bank.
+    // It is laid out in its own frame (u across the walkway, w along it to the water; see Terr.hutW). ---
     const hp = T.hutPlan();
-    if (hp && X1 >= hp.x - 3 && X0 <= hp.hx + 13 && Z1 >= (hp.s0 || hp.hz - 1) && Z0 <= hp.w1 + 4) {
-      const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz;
-      for (let z = Math.max(Z0, hp.s0 || hp.hz - 1); z <= Math.min(Z1, hp.w1 + 4); z++) for (let x = Math.max(X0, hp.x - 3); x <= Math.min(X1, hx + 13); x++) {
-        const h = _hs[(z - Z0 + 1) * 18 + x - X0 + 1], ax = Math.abs(x - hp.x), dx = x - hx, dz = z - hz;
-        if (hp.cliff && ax <= 3 && z >= hp.s0 && z <= hp.w1) {   // the stair, then the walkway at the foot of the cliff
-          const y = Math.max(fy, LG - 1 - (z - hp.s0)), door = x === hp.x + 3 && dz >= 4 && dz <= 6;
-          put(x, y, z, B.plank); for (let Y = y + 1; Y < y + 11; Y++) put(x, Y, z, 0);
-          if (ax === 3 && !door) { if (z % 4 === 0) for (let Y = y + 1; Y < y + 4; Y++) put(x, Y, z, B.rail); put(x, y + 4, z, B.rail); if (z % 8 === 0) for (let Y = Math.max(0, h); Y < y; Y++) put(x, Y, z, B.rail); }
+    if (hp) {
+      const R = hp.rot, u0 = hp.x - 3, u1 = hp.hx + 26, w0 = hp.s0 || hp.hz - 4, w1 = hp.w1 + 6, A = T.hutW(u0, w0), Bq = T.hutW(u1, w1);
+      const bx0 = Math.max(X0, Math.min(A[0], Bq[0])), bx1 = Math.min(X1, Math.max(A[0], Bq[0])), bz0 = Math.max(Z0, Math.min(A[1], Bq[1])), bz1 = Math.min(Z1, Math.max(A[1], Bq[1]));
+      const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz, way = hp.cliff || hp.way, ber = !hp.cliff;
+      for (let z = bz0; z <= bz1; z++) for (let x = bx0; x <= bx1; x++) {
+        const u = R ? hp.x + z - R.oz : x, w = R ? (x - R.ox) * R.e : z;
+        const h = _hs[(z - Z0 + 1) * 18 + x - X0 + 1], ax = Math.abs(u - hp.x), dx = u - hx, dz = w - hz;
+        if (way && ax <= 3 && w >= hp.s0 && w <= hp.w1) {   // the stair, then the walkway
+          const y = hp.way ? fy : Math.max(fy, LG - 1 - (w - hp.s0)), door = u === hp.x + 3 && dz >= 4 && dz <= 6;
+          if (h <= y) { put(x, y, z, B.plank); for (let Y = y + 1; Y < y + 11; Y++) put(x, Y, z, 0);
+            if (ax === 3 && !door) { if (w % 4 === 0) for (let Y = y + 1; Y < y + 4; Y++) put(x, Y, z, B.rail); put(x, y + 4, z, B.rail); if (w % 8 === 0) for (let Y = Math.max(0, h); Y < y; Y++) put(x, Y, z, B.rail); } }
         }
-        if (!hp.cliff && x === hp.x + 3 && dz >= 4 && dz <= 6) for (let Y = LG; Y < LG + 8; Y++) put(x, Y, z, 0);   // a gap in the rail of the pier at the door
+        if (!way && u === hp.x + 3 && dz >= 4 && dz <= 6) for (let Y = LG; Y < LG + 8; Y++) put(x, Y, z, 0);   // a gap in the rail of the pier at the door
         if (dx >= 0 && dx <= 12 && dz >= 0 && dz <= 10) {   // the hut: plank floor, log walls, a gable roof, a door to the boardwalk, windows to the water
           const wall = dx === 0 || dx === 12 || dz === 0 || dz === 10, corner = (dx === 0 || dx === 12) && (dz === 0 || dz === 10);
           put(x, fy, z, B.plank); if (corner || (dx === 6 && (dz === 0 || dz === 10))) for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail);
@@ -408,9 +465,15 @@ class Land {
         }
         if (dx >= -1 && dx <= 13 && dz >= -1 && dz <= 11) { const r = Math.min(dx + 1, 13 - dx), y = fy + 9 + Math.min(r, 7) * .7 | 0; put(x, y, z, rf); if (dz === 0 || dz === 10) for (let Y = fy + 9; Y < y; Y++) put(x, Y, z, wood2); }
         if (dx >= 0 && dx <= 12 && dz >= 11 && dz <= 14) {   // the porch over the water with fishing rods
-          put(x, fy, z, B.plank); const e = dz === 14 || dx === 0 || dx === 12;
+          put(x, fy, z, B.plank); const e = dz === 14 || dx === 0 || (dx === 12 && !ber);
           if (e) { put(x, fy + 3, z, B.rail); if ((dx & 3) === 0 || dz === 14 && dx === 12) { for (let Y = fy + 1; Y < fy + 3; Y++) put(x, Y, z, B.rail); for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail); } }
           if (dz === 14 && (dx === 3 || dx === 9)) for (let Y = fy + 4; Y < fy + 9; Y++) put(x, Y, z, B.twig);
+        }
+        if (ber && dx >= 13 && dx <= 26 && dz >= -2 && dz <= 16) {   // the covered berth: a catwalk along the wall, posts in the water, a lean-to roof, a mooring post and a life ring
+          if (dx <= 14 && dz >= 0 && dz <= 14) { put(x, fy, z, B.plank); if (dx === 14 && (dz & 7) === 0) for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail); }
+          if (dx === 25 && (dz === 0 || dz === 7 || dz === 14)) for (let Y = Math.max(0, h); Y <= fy + 5; Y++) put(x, Y, z, wood);
+          if (dx >= 14) put(x, fy + 8 - ((dx - 13) >> 2), z, rf);
+          if (dx === 13 && dz === 5) { put(x, fy + 5, z, B.glow); }   // a lamp under the eave
         }
       }
     }
@@ -529,8 +592,9 @@ class Land {
       else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
     // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
-    if (wk && !T.cliff && X1 >= wk.x - 15 && X0 <= wk.x - 7 && Z1 >= wk.z1 - 22 && Z0 <= wk.z1 + 6)
-      for (let z = Math.max(Z0, wk.z1 - 22); z <= Math.min(Z1, wk.z1 + 6); z++) for (let x = Math.max(X0, wk.x - 15); x <= Math.min(X1, wk.x - 7); x++) {
+    const bq = T.berth(), bb = bq ? bq.box : wk && !T.cliff ? [wk.x - 15, wk.z1 - 22, wk.x - 7, wk.z1 + 6] : null;
+    if (bb && X1 >= bb[0] && X0 <= bb[2] && Z1 >= bb[1] && Z0 <= bb[3])
+      for (let z = Math.max(Z0, bb[1]); z <= Math.min(Z1, bb[3]); z++) for (let x = Math.max(X0, bb[0]); x <= Math.min(X1, bb[2]); x++) {
         const q = (z - Z0 + 1) * 18 + x - X0 + 1, wl = _wl[q]; if (_hs[q] < wl - 1) for (let y = wl - 1; y <= wl + 2; y++) put(x, y, z, y < wl ? this.wid(_se[q], wl - _hs[q]) : 0);
       }
     // --- waterfall: the channel at the top and the falling water in front of the ledge ---
@@ -608,7 +672,12 @@ class Land {
   }
 
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
-  buildLod(tx, tz, size, step, quant) {
+  buildLod(tx, tz, size, step, quant) { return this.lodTile(this.lodData(tx, tz, size, step, quant)); }
+  // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
+  lodTile(d) { const mesh = new Mesh(); mesh.upload(d.buf, d.no + d.nt); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
+  // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
+  lodLocal(k, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0; }
+  lodData(tx, tz, size, step, quant) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
@@ -699,8 +768,7 @@ class Land {
     }
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
-    const mesh = new Mesh(); mesh.upload(buf, no + nt);
-    return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2), M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
+    return { buf, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
   farR() { return this.fogR; }
@@ -724,17 +792,50 @@ class Land {
       const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
         const tx = cx + a, tz = cz + b, x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
-        if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo) continue;
+        if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo || (this.lpend.size && this.lpend.has(k + ckey(tx, tz) * 8))) continue;
         const ex = x0 + size / 2 - px, ez = z0 + size / 2 - pz;
         todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 ? 1 : 1.8) - k * .01]);
       }
     }
-    todo.sort((a, b) => b[3] - a[3]); this.ltodo = todo; this.lplan = [px, pz, this.lodC, R, 0];
+    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0];
+    // with worker threads the few tiles only this thread can build go to a list of their own
+    if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }
+  // One far tile built right here, on the main thread (the way without workers, and for the tiles only this thread can build).
   lodStep() {
     const T = this.ltodo;
-    while (T.length) { const t = T.pop(), m = this.lods[t[0]], key = ckey(t[1], t[2]); if (m.has(key)) continue; const st = 2 << t[0], t0 = now(); m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1))); this.lodMs += now() - t0; this.lodCnt++; return true; }
+    while (T.length) { const t = T.pop(); if (this.lodOne(t)) return true; }
     return false;
+  }
+  lodOne(t) {
+    const m = this.lods[t[0]], key = ckey(t[1], t[2]); if (m.has(key)) return false;
+    const st = 2 << t[0], t0 = now(); m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1))); this.lodMs += now() - t0; this.lodCnt++; return true;
+  }
+  // Far tiles through the pool of worker threads: finished tiles are taken in (only the upload to the graphics card is left
+  // for this thread), and the most wanted tiles of the plan are handed out, a few per worker, so the order stays fresh
+  // when the player moves. Returns how many tiles appeared this frame.
+  // hand out the most wanted tiles while a worker has a free hand (called every frame and whenever a tile comes back,
+  // so the workers never wait for the next frame)
+  lodFeed() {
+    const T = this.ltodo;
+    while (T.length) {
+      const t = T[T.length - 1], id = t[0] + ckey(t[1], t[2]) * 8;
+      if (this.lods[t[0]].has(ckey(t[1], t[2])) || this.lpend.has(id)) { T.pop(); continue; }
+      if (!LodPool.send(this, t, id)) break;
+      T.pop();
+    }
+  }
+  lodPump(ms, t0) {
+    const R = this.lready, top = this.lodTop(), far = this.farR(), px = this.px, pz = this.pz; let n = 0;
+    while (R.length && n < 16 && (!n || now() - t0 < ms)) {
+      const r = R.shift(), k = r.k, m = this.lods[k], key = ckey(r.tx, r.tz), d = r.d, size = d.x1 - d.x0;
+      if (m.has(key) || k > top || Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5) continue;   // not wanted any more
+      m.set(key, this.lodTile(d)); this.lodCnt++; n++;
+    }
+    const Lc = this.lloc; let loc = 0;
+    while (Lc.length && (!loc || now() - t0 < ms * .4)) { if (this.lodOne(Lc.pop())) { n++; loc++; } }
+    this.lodFeed();
+    return n;
   }
   // ---- loading around the player ----
   // Which tiles beyond the 3×3 get exact voxels: the nearest ones, and those in front of the player count as nearer.
@@ -784,8 +885,11 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    { const P = this.lplan; if (!P || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && ++P[4] > 40)) this.lodPlan(); }
-    let n = 0; { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep()) n++; }
+    const par = LodPool.use(this);
+    { const P = this.lplan; if (!P || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
+    let n = 0;
+    if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;
+    else { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep()) n++; }
     // exact voxels grow outwards one tile at a time, where the player looks first
     let more = false;
     if (done && !this.queue.length) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
@@ -891,6 +995,7 @@ class Land {
     return lv.tick(ms, this);
   }
   free() {
+    LodPool.drop(this);
     for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
     this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; }
   }
