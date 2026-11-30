@@ -878,6 +878,18 @@ class Land {
     if (this.xkeep) for (const k of this.xkeep) if (!keep.has(k)) { this.xdrop = true; break; }
     this.xt = list.filter(t => t[3]); this.xkeep = keep;
   }
+  // bytes the loaded columns take on this side: voxel chunks, cells taken by furniture, and the quads of every chunk (kept
+  // so that a change of one block rebuilds one chunk, not the whole group). Counted once a second for the memory budget.
+  mem() {
+    let n = 0;
+    for (const c of this.cols.values()) {
+      for (const a of c.ch) if (typeof a !== 'number') n += 8192;
+      if (c.occ) for (const a of c.occ) if (a) n += 8192;
+      if (c.mesh) for (const m of c.mesh) if (m) n += m.vo.length + m.vt.length;
+    }
+    for (const o of this.occs.values()) for (const a of o) if (a) n += 8192;
+    return n;
+  }
   // What is far away and can be made again is freed at once (called when the player enters another tile):
   // - furniture batches beyond the distance furniture is drawn from (the furniture itself stays: it is part of the world);
   // - the lots of the street far from the player (their plans and outlines come back from the seed).

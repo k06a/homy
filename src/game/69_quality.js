@@ -49,11 +49,12 @@ const Quality = {
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;
     if (VR.dbg) { const D = VR.dbg; D.fps = Math.round(fps); D.q = +this.q.toFixed(1); D.qmax = Math.max(D.qmax || 0, D.q); D.fmax = Math.round(this.best); D.downs = this.downs; }
+    if (!w) Mem.world = 0;
     if (this.lock != null && !this.memTest || !w || document.hidden) return;
     // Memory comes before the frame rate: a fast phone would otherwise raise the quality until the browser kills the page.
     // Over the budget the quality steps down at once (and again every three seconds while the far tiles are being dropped),
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
-    const mo = Mem.over();
+    Mem.world = w.mem(); const mo = Mem.over();
     if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }

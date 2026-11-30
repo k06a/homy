@@ -75,7 +75,8 @@ function toast(msg, ms) {
 // - Quality reads `over()` every second and lowers the one quality number while the sum is above the budget, and the
 //   catalog and the world free what they do not show (Lib.trim, Land.update).
 const Mem = {
-  gpu: 0, cpu: 0, tex: 0, lvl: 0, died: false, budget: 1024, phone: false,
+  gpu: 0, cpu: 0, tex: 0, world: 0, lvl: 0,   // world — the voxel columns of the world the player is in (Land.mem, refreshed once a second)
+  died: false, budget: 1024, phone: false,
   init() {
     if (IN_WORKER) return;
     const ua = navigator.userAgent || '', pad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), phone = /iPhone|iPod|Android.*Mobile|Mobile.*Firefox/.test(ua), mob = phone || pad || /Android/.test(ua), dm = navigator.deviceMemory || 0;
@@ -102,7 +103,7 @@ const Mem = {
   fail() { const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(6, st.lvl + 1); st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
   // textures of a fixed purpose (render targets, shadow maps): each reports its size under a name
   texs: {}, setTex(k, n) { this.tex += n - (this.texs[k] || 0); this.texs[k] = n; },
-  mb() { return (this.gpu + this.cpu + this.tex) / 1048576; },
+  mb() { return (this.gpu + this.cpu + this.tex + this.world) / 1048576; },
   over() { return this.mb() / this.budget; },
   small() { return this.budget < 400; },
 };
