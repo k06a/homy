@@ -2,6 +2,8 @@
 const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the player (in 20 cm cells)
 const STEP = 2, KNEE = 2, HAND = 7;   // STEP: a ledge this high is walked onto without a jump; climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
+// the offsets tried when an item does not fit where it is aimed: up to 5 cells away, the nearest first
+const SNAP = (() => { const a = []; for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) if (x || z) a.push([x, z]); return a.sort((p, q) => p[0] * p[0] + p[1] * p[1] - q[0] * q[0] - q[1] * q[1]); })();
 
 const Build = {
   mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, hit: null, area: false, reg: null,
@@ -125,19 +127,31 @@ const Build = {
     else if (anc === 'ceil') { let yy = cy; while (yy < w.sy && !w.solid(cx, yy, cz)) yy++; if (yy < w.sy) y = yy - ch; }
     else if (h.ny === 0) { if (anc === 'wall') y = cy - (ch >> 1); else while (y > 0 && !w.solid(cx, y - 1, cz)) y--; }
     x += g.off[0]; y += g.off[1]; z += g.off[2];
+    // A spot is good when the item fits there and stays on the player's side of the aimed surface: its box holds the free cell in front
+    // of the aimed face, or a straight line reaches the box both from that cell and from the eye (the eye only while the spot follows
+    // the crosshair: a pinned spot does not depend on where the player went). A spot behind a wall, under a roof or beyond a fence fails.
+    const free = !g.off[0] && !g.off[1] && !g.off[2], eye = Walk.cam.eye;
+    const sight = (X, Z, ox, oy, oz) => {   // a few cells of the box: its corners and middles
+      for (let a = 0; a < 3; a++) { const i = a ? a > 1 ? cw - 1 : cw >> 1 : 0; if (a && i === (a > 1 ? cw >> 1 : 0)) continue;
+        for (let b = 0; b < 3; b++) { const j = b ? b > 1 ? ch - 1 : ch >> 1 : 0; if (b && j === (b > 1 ? ch >> 1 : 0)) continue;
+          for (let c = 0; c < 3; c++) { const k = c ? c > 1 ? cd - 1 : cd >> 1 : 0; if (c && k === (c > 1 ? cd >> 1 : 0)) continue;
+            const tx = X + i + .5 - ox, ty = y + j + .5 - oy, tz = Z + k + .5 - oz, l = Math.hypot(tx, ty, tz), hh = w.raycast(ox, oy, oz, tx / l, ty / l, tz / l, l, 0);
+            if (!hh || hh.t >= l - .01) return true;
+          } } }
+      return false;
+    };
+    const seen = (X, Z) => (cx >= X && cx < X + cw && cy >= y && cy < y + ch && cz >= Z && cz < Z + cd) || (sight(X, Z, cx + .5, cy + .5, cz + .5) && (!!g.pin || sight(X, Z, eye[0], eye[1], eye[2])));
     const fits = (X, Z) => w.canPlace(it, X, y, Z, r, 0, g.h) && (it.meta.walk || !Walk.overlaps(X, y, Z, cw, ch, cd));
-    if (!g.off[0] && !g.off[1] && !g.off[2] && !fits(x, z)) { // "snapping": look for the nearest free spot nearby (at a wall, in a corner)
-      search: for (let n = 1; n <= 5; n++) for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
-        if (fits(x + dx, z + dz)) { x += dx; z += dz; break search; }
-      }
+    const good = (X, Z) => fits(X, Z) && (!free || seen(X, Z));   // a spot moved by hand with the arrows is the player's own choice
+    if (free && !good(x, z)) { // "snapping": the nearest good spot nearby (at a wall, in a corner)
+      for (const o of SNAP) if (good(x + o[0], z + o[1])) { x += o[0]; z += o[1]; break; }
     }
     // placing on furniture: lower it to the real surface (a table is 75 cm, a cell is 20 cm)
     let vo = 0;
     if (h.ny > 0 && h.inst && !g.off[1]) { const sup = w.insts[h.inst - 1]; if (sup) { const tv = topVoxel(sup, h.x, h.z) - y * 4; if (tv < 0 && tv > -4) vo = tv; } }
     if (!g.inst) g.inst = makeInst(it, x, y, z, r, g.slots, vo, g.h);
     else if (g.inst.x !== x || g.inst.y !== y || g.inst.z !== z || g.inst.r !== r || g.inst.vo !== vo || g.inst.h !== g.h) { g.inst.x = x; g.inst.y = y; g.inst.z = z; g.inst.r = r; g.inst.h = g.h; g.inst.d = d; g.inst.vo = vo; instMatrix(g.inst.M, it, x, y, z, r, vo, g.h); }
-    g.ok = fits(x, z);
+    g.ok = good(x, z);
   },
   confirm() {
     const g = this.ghost; if (!g || !g.inst) return toast(tr('🎯 Наведи на место', '🎯 Aim at a spot'));
