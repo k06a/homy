@@ -189,7 +189,7 @@ const UIStart = {
   make(seed) {
     const PP = Object.assign({}, P);
     // "random" location: the seed picks a combination of features (at least one)
-    if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
+    if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, mount: .3, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
     PP.wings = 1;   // the house shape (wings) comes from the seed
     // the lists of switches become the flags the generator reads
     for (const k of ['garage', 'furnish']) PP[k] = P.extras.includes(k) ? 1 : 0; for (const k of ['terrace', 'flowers']) PP[k] = P.yard.includes(k) ? 1 : 0; for (const k of ['pool', 'pond']) PP[k] = P.water.includes(k) ? 1 : 0;
@@ -218,6 +218,7 @@ const UIStart = {
     // the scene in words, then what else is around
     const sc = siteScene(PP.site), ss = siteSet(PP.site), more = [];
     if (ss.town) more.push(tr('улица с соседями', 'a street with neighbours')); if (ss.sea && ss.lake) more.push(tr('озеро сбоку', 'a lake at the side')); if (ss.river && (ss.sea || ss.lake)) more.push(ss.sea ? tr('река впадает в море', 'a river falls into the sea') : tr('река течёт через озеро', 'a river runs through the lake'));
+    if (d.land && d.land.T.topo) more.push(...d.land.T.topo());
     const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
     if (!this.home) $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
     this.varUI(); this.pack();

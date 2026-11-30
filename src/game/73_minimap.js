@@ -72,7 +72,7 @@ const Minimap = {
       const h = T.at(x, z), wl = Math.max(T.pool, WL), st = T._stl && T._stl.s, P = st && st.plan; let id; T.q = q0;
       const sv = P && x >= P.ox && z >= P.oz && x < P.ox + P.S && z < P.oz + P.S ? P.lf[P.m[(z - P.oz) * P.S + x - P.ox]] : 0;   // streets, squares and fields of a town that is already planned
       y = Math.floor(h);
-      const rs = T.flat > .999 || (T.isl && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x)) ? T.road(x, z) : 0;
+      const rs = T.flat > .999 || ((T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x)) ? T.road(x, z) : 0;
       if (rs) id = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (sv) id = sv;
       else if (T.lk) id = B.asph;   // the road to town

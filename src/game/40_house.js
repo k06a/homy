@@ -25,7 +25,7 @@ const STYLES = {
   stucco: { n: tr('Цветная штукатурка', 'Coloured plaster'), mat: MAT.plain, walls: ['#f0d9a8', '#e8c48a', '#f2e2c0', '#e3b98c', '#f4ead6', '#d9a070', '#e9cf8f'], trim: '#f8f2e4', roofs: ['#c8693e', '#b85a34', '#d07a4a', '#a8523a'] },
   wood: { n: tr('Вагонка', 'Siding'), mat: MAT.siding, walls: ['#b98b5b', '#8b5f3d', '#caa470', '#74845c', '#7b90a2', '#a54b40', '#e8dcc0'], trim: '#f4efe2', roofs: ['#4a403c', '#6d3a30', '#3f5247'] },
   falu: { n: tr('Крашеная доска', 'Painted boards'), mat: MAT.siding, walls: ['#a8382c', '#b8402f', '#8a2f2a', '#d9a53a', '#3d6a8a', '#5a7a5a', '#a8382c'], trim: '#f4f1e8', roofs: ['#3a3d44', '#2f3338', '#4a4038'] },
-  log: { n: tr('Бревно', 'Logs'), mat: MAT.siding, walls: ['#7a5234', '#8b5f3d', '#6a4a30', '#9a6e44'], trim: '#f1e8d4', roofs: ['#3f3a38', '#4a403c', '#5a3a2c'] },
+  log: { n: tr('Бревно', 'Logs'), mat: MAT.wood, walls: ['#b0854f', '#a57a48', '#8f7558', '#9a8468', '#b8905a', '#96693c'], trim: '#f1e8d4', roofs: ['#4f4640', '#5a4a3a', '#6a5a48', '#4a403c'], srub: 1 },   // srub — a log frame: courses of round logs, ends sticking out at the corners
   dark: { n: tr('Тёмное дерево', 'Dark wood'), mat: MAT.siding, walls: ['#2a2a2e', '#3a3632', '#33383d', '#4a3a2e'], trim: '#1e1e22', roofs: ['#232326', '#2e3238', '#3a3632'] },
   stone: { n: tr('Камень', 'Stone'), mat: MAT.stone, walls: ['#9a968f', '#8a8c90', '#a39b8c', '#807c78', '#b0a898'], trim: '#5e5850', roofs: ['#4a4f5c', '#5b3a34', '#39424d', '#6b2f2f'] },
   clay: { n: tr('Глина', 'Clay'), mat: MAT.plain, walls: ['#d9b98a', '#cfa878', '#e0c59a', '#c79a6a', '#d6a67a'], trim: '#3fa8a0', roofs: ['#b98a5a', '#a87a50'] },
@@ -64,27 +64,27 @@ const EAST_T = [['sakura', 'sakura', 'maple', 'pine', 'willow'], ['sakura', 'map
 const HT = (g, e, n, cul, styles, roofs, o) => Object.assign({ g, e, n, cul, styles, roofs, win: 'std', ov: 2, sl: .5 }, o);
 const HTYPES = {
   cottage: HT('west', '🏡', tr('Коттедж', 'Cottage'), 'west', ['brick', 'wood', 'brick', 'wood'], ['gable', 'hip', 'gable', 'hip'], { w2: .4, shut: 1, flow: 1, chim: 'brick' }),
-  tudor: HT('west', '🌹', tr('Фахверк', 'Half-timbered house'), 'west', ['timber'], ['gable'], { sl: .8, win: 'case', fr: 'half', flow: 1, chim: 'brick', th: [1, 4, 0] }),
-  french: HT('west', '⚜️', tr('Мансардный дом', 'Mansard house'), 'west', ['stucco', 'stone', 'modern'], ['mansard'], { ov: 1, win: 'tall', shut: 1, dorm: 1, chim: 'brick', rc: ['#4a5560', '#3d4650', '#5a5f68', '#39424d'], th: [4, 5, 1] }),
-  dutch: HT('west', '🌷', tr('Голландский дом', 'Dutch gable house'), 'west', ['brick'], ['gable'], { sl: .8, win: 'tall', stepg: 1, flow: 1, chim: 'brick', th: [4, 0, 1] }),
+  tudor: HT('west', '🌹', tr('Фахверк', 'Half-timbered house'), 'west', ['timber'], ['gable'], { sl: .8, win: 'case', fr: 'half', gx: 1, xg: [2, 7], flow: 1, chim: 'brick', th: [1, 4, 0] }),
+  french: HT('west', '⚜️', tr('Мансардный дом', 'Mansard house'), 'west', ['stucco', 'modern', 'stucco'], ['mansard'], { ov: 1, win: 'tall', dorm: 1, quoin: 1, bal: 1, chim: 'brick', rc: ['#4a5560', '#3d4650', '#5a5f68', '#39424d'], th: [4, 5, 1] }),
+  dutch: HT('west', '🌷', tr('Голландский дом', 'Dutch gable house'), 'west', ['brick'], ['gable'], { sl: .9, cap: 22, gz: 1, dk: 1.3, wg: 'none', win: 'tall', stepg: 1, shut: '#2f5a3a', flow: 1, chim: 'brick', th: [4, 0, 1] }),
   castle: HT('west', '🏰', tr('Замок', 'Castle'), 'castle', ['stone'], ['flat'], { win: 'slit', par: 'batt', tw: [[0, 0], [1, 0], [0, 1], [1, 1]], edge: 9, portal: 1, pad: 7, fence: [MAT.stone, '#8a8680'], th: [1, 4] }),
-  manor: HT('west', '🏛️', tr('Усадьба', 'Manor'), 'west', ['stucco', 'modern', 'stucco'], ['hip'], { sl: .4, win: 'tall', cols: 1, chim: 'brick', rc: ['#5b6a5a', '#4a5560', '#7c3d33', '#575e68'], th: [4, 5, 1] }),
-  chalet: HT('north', '🏔️', tr('Шале', 'Chalet'), 'alpine', ['log'], ['gable'], { ov: 4, sl: .75, base: 1, balc: 1, shut: '#3f6b4a', flow: 2, chim: 'rough', big: NORTH_T[0], th: [1, 0, 2] }),
-  nordic: HT('north', '🦌', tr('Скандинавский дом', 'Nordic house'), 'nordic', ['falu'], ['gable'], { sl: .7, cb: 1, turf: .35, chim: 'brick', big: NORTH_T[0], small: NORTH_T[1], th: [2, 0] }),
-  izba: HT('north', '🪵', tr('Изба', 'Izba'), 'slavic', ['log'], ['gable'], { ov: 3, sl: .7, win: 'small', logs: 1, nal: 1, chim: 'white', big: NORTH_T[0], small: NORTH_T[1], th: [1, 5, 2] }),
-  terem: HT('north', '🪆', tr('Терем', 'Terem'), 'slavic', ['log'], ['hip'], { ov: 3, sl: 1.1, win: 'small', cap: 28, logs: 1, nal: 1, onion: 1, rc: ['#3f6a52', '#8a2f2a', '#2f5f8a', '#5a3a2c'], big: NORTH_T[0], small: NORTH_T[1], th: [1, 4] }),
-  medit: HT('south', '🫒', tr('Средиземноморский дом', 'Mediterranean house'), 'medit', ['stucco'], ['hip', 'gable', 'hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0] }),
-  greek: HT('south', '🏺', tr('Кикладский дом', 'Cycladic house'), 'medit', ['white'], ['flat'], { win: 'small', par: 'plain', shut: '#2f6fb0', dome: 1, big: SOUTH_T[0], small: SOUTH_T[1], fence: [MAT.plain, '#f4f1ea'], th: [0, 2] }),
-  riad: HT('south', '🕌', tr('Риад', 'Riad'), 'arab', ['stucco', 'clay', 'stucco'], ['flat'], { win: 'arch', par: 'merlon', tiles: 1, lamp: '#ffb84a', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 4] }),
-  adobe: HT('south', '🌵', tr('Пуэбло', 'Adobe house'), 'adobe', ['clay'], ['flat'], { win: 'small', par: 'adobe', vigas: 1, ver: 'post', big: SOUTH_T[0], small: SOUTH_T[1], fence: [MAT.plain, '#cfa878'], th: [1, 0] }),
-  japan: HT('asia', '⛩️', tr('Минка', 'Minka'), 'japan', ['paper'], ['hip'], { ov: 5, win: 'shoji', fr: 'post', up: 1, ridge: 1, eng: 1, band: 1, gate: 1, pad: 5, big: EAST_T[0], small: EAST_T[1], fence: [MAT.wood, '#5a4632'], th: [2, 0] }),
-  china: HT('asia', '🏮', tr('Китайский дом', 'Chinese house'), 'china', ['grey'], ['hip'], { ov: 5, win: 'shoji', fr: 'post', fc: '#a8322a', up: 2, ridge: 1, eng: 1, band: 1, lamp: '#ff5a3a', pad: 5, big: EAST_T[0], small: EAST_T[1], fence: [MAT.brick, '#8a8c8e'], th: [1, 4] }),
-  tropic: HT('asia', '🌴', tr('Бунгало', 'Bungalow'), 'tropic', ['bamboo'], ['hip'], { ov: 5, sl: .9, eng: 1, band: 1, fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5] }),
+  manor: HT('west', '🏛️', tr('Усадьба', 'Manor'), 'west', ['stucco', 'modern', 'stucco'], ['hip'], { sl: .4, win: 'tall', cols: 1, wg: 'none', dk: .8, xg: [1, 5], chim: 'brick', rc: ['#5b6a5a', '#4a5560', '#7c3d33', '#575e68'], th: [4, 5, 1] }),
+  chalet: HT('north', '🏔️', tr('Шале', 'Chalet'), 'alpine', ['log'], ['gable'], { ov: 5, sl: .45, gz: 1, base: 1, balc: 1, shut: '#3f6b4a', flow: 2, chim: 'rough', big: NORTH_T[0], th: [1, 0, 2] }),
+  nordic: HT('north', '🦌', tr('Скандинавский дом', 'Nordic house'), 'nordic', ['falu'], ['gable'], { sl: .7, cb: 1, gx: 1, wg: 'none', dk: .72, turf: .35, chim: 'brick', big: NORTH_T[0], small: NORTH_T[1], th: [2, 0] }),
+  izba: HT('north', '🪵', tr('Изба', 'Izba'), 'slavic', ['log'], ['gable'], { ov: 3, sl: .8, cap: 20, gz: 1, dk: 1.15, wg: 'none', win: 'small', nal: 1, barge: 1, okh: 1, kryl: 1, chim: 'white', big: NORTH_T[0], small: NORTH_T[1], th: [1, 5, 2] }),
+  terem: HT('north', '🪆', tr('Терем', 'Terem'), 'slavic', ['log'], ['hip'], { ov: 3, sl: 1.1, win: 'small', cap: 28, nal: 1, onion: 1, kryl: 1, xg: [2, 6], rc: ['#3f6a52', '#8a2f2a', '#2f5f8a', '#5a3a2c'], big: NORTH_T[0], small: NORTH_T[1], th: [1, 4] }),
+  medit: HT('south', '🫒', tr('Средиземноморский дом', 'Mediterranean house'), 'medit', ['stucco'], ['hip', 'gable', 'hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', belv: 1, big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0] }),
+  greek: HT('south', '🏺', tr('Кикладский дом', 'Cycladic house'), 'medit', ['white'], ['flat'], { win: 'small', par: 'plain', wg: 'low', shut: '#2f6fb0', dome: 1, stair: 1, pad: 6, big: SOUTH_T[0], small: SOUTH_T[1], fence: [MAT.plain, '#f4f1ea'], th: [0, 2] }),
+  riad: HT('south', '🕌', tr('Риад', 'Riad'), 'arab', ['stucco', 'clay', 'stucco'], ['flat'], { win: 'arch', par: 'merlon', wg: 'court', penth: 'tower', tiles: 1, lamp: '#ffb84a', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 4] }),
+  adobe: HT('south', '🌵', tr('Пуэбло', 'Adobe house'), 'adobe', ['clay'], ['flat'], { win: 'small', par: 'adobe', wg: 'low', penth: 'room', vigas: 1, ver: 'post', big: SOUTH_T[0], small: SOUTH_T[1], fence: [MAT.plain, '#cfa878'], th: [1, 0] }),
+  japan: HT('asia', '⛩️', tr('Минка', 'Minka'), 'japan', ['paper'], ['hip'], { ov: 5, dk: .88, win: 'shoji', fr: 'post', up: 1, iri: 1, ridge: 1, eng: 1, band: 1, gate: 1, pad: 5, big: EAST_T[0], small: EAST_T[1], fence: [MAT.wood, '#5a4632'], th: [2, 0] }),
+  china: HT('asia', '🏮', tr('Китайский дом', 'Chinese house'), 'china', ['grey'], ['hip'], { ov: 5, win: 'shoji', fr: 'post', fc: '#a8322a', wg: 'court', up: 2, ridge: 1, eng: 1, band: 1, lamp: '#ff5a3a', pad: 5, big: EAST_T[0], small: EAST_T[1], fence: [MAT.brick, '#8a8c8e'], th: [1, 4] }),
+  tropic: HT('asia', '🌴', tr('Бунгало', 'Bungalow'), 'tropic', ['bamboo'], ['hip'], { ov: 5, sl: .9, cap: 26, wg: 'none', eng: 1, band: 1, fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5] }),
   gadang: HT('asia', '🐃', tr('Румах-гаданг', 'Rumah gadang'), 'tropic', ['carved'], ['saddle'], { ov: 3, sl: .8, fr: 'post', fc: '#e8c860', big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#7a3a2a'], th: [1, 5] }),
   villa: HT('new', '🏙️', tr('Вилла', 'Villa'), 'modern', ['modern'], ['flat'], { w2: .7, win: 'wide', par: 'glass', mull: 1, th: [3, 2, 0] }),
-  barnhouse: HT('new', '⬛', tr('Барнхаус', 'Barnhouse'), 'modern', ['dark'], ['gable'], { ov: 0, sl: .9, win: 'wide', gglass: 1, mull: 1, th: [3, 2] }),
-  farm: HT('new', '🚜', tr('Фермерский дом', 'Farmhouse'), 'west', ['falu', 'wood', 'falu'], ['gambrel'], { ov: 1, cb: 1, ver: 'post', rail: 1, flow: 1, chim: 'brick', th: [0, 1, 5] }),
-  victorian: HT('new', '🎩', tr('Викторианский дом', 'Victorian house'), 'west', ['pastel'], ['gable'], { sl: .9, win: 'tall', cb: 1, tw: [[0, 0]], edge: 9, ver: 'post', rail: 1, chim: 'brick', th: [4, 5, 1] }),
+  barnhouse: HT('new', '⬛', tr('Барнхаус', 'Barnhouse'), 'modern', ['dark'], ['gable'], { ov: 0, sl: .9, cap: 20, dk: .88, wg: 'none', win: 'wide', gglass: 1, mull: 1, th: [3, 2] }),
+  farm: HT('new', '🚜', tr('Фермерский дом', 'Farmhouse'), 'west', ['falu', 'wood', 'falu'], ['gambrel'], { ov: 1, gz: 1, cb: 1, ver: 'post', rail: 1, flow: 1, chim: 'brick', th: [0, 1, 5] }),
+  victorian: HT('new', '🎩', tr('Викторианский дом', 'Victorian house'), 'west', ['pastel'], ['gable'], { sl: .9, win: 'tall', cb: 1, gx: 1, xg: [1, 9], tw: [[0, 0]], edge: 9, ver: 'post', rail: 1, chim: 'brick', th: [4, 5, 1] }),
 };
 const HTYPE_IDS = Object.keys(HTYPES);
 // groups of the menu: the seed picks inside a group when the option names a group rather than a type
@@ -110,7 +110,7 @@ const planAdj = (a, b) => (a.x1 === b.x0 || b.x1 === a.x0) && (a.col || b.col ||
 function tryPlan(P, seed, kind, ht) {
   // P.cabin — a garden house: one storey, a small living room, a kitchenette, a bedroom and a toilet.
   // P.am / P.dk / P.extra — room area and depth multipliers and extra rooms: genPlan tunes them to reach the target house area
-  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, dk = cabin ? .78 : P.dk || 1;
+  const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
   const df = Math.round(R.int(17, 22) * dk), db = Math.round(R.int(18, 23) * dk), cw = 6;
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // room programme per floor
@@ -299,18 +299,20 @@ function tryPlan(P, seed, kind, ht) {
 // A wing is { side: 'back' | 'left' | 'right', x0, x1, z0, z1 (wall lines, in house coordinates), F (storeys) }.
 function addWings(plan, seed, ht) {
   const R = RNG(seed ^ 0x51ed27), { W, D, F, zf } = plan, fa = W * D * .04, wings = [], K = HTYPES[ht] || HTYPES.cottage, edge = K.edge || 0;   // corners that belong to towers
-  const n = fa < 70 ? (R.chance(.45) ? 1 : 0) : fa < 110 ? R.pick([0, 1, 1, 1, 2]) : R.pick([1, 1, 2, 2, 3]);
+  // wg: 'none' — a plain block; 'court' — two wings at the garden side with a courtyard between them; 'low' — one-storey wings (stepped cubes)
+  const court = K.wg === 'court', n = K.wg === 'none' ? 0 : court ? 2 : fa < 70 ? (R.chance(.45) ? 1 : 0) : fa < 110 ? R.pick([0, 1, 1, 1, 2]) : R.pick([1, 1, 2, 2, 3]);
+  const cw = clamp(Math.round(W * .3), 14, 26), cd = R.int(18, 26);
   const corr = plan.floors[0].rooms.find(r => r.type === 'corr'), types = R.shuffle(['dining', 'office', 'play', 'gym', 'bed', 'living', 'wardrobe', 'office', 'play']);
-  const tall = () => R.chance(.55) ? F : R.int(1, F);
-  for (const side of R.shuffle(['back', 'back', 'left', 'right'])) {
+  const tall = () => K.wg === 'low' ? 1 : R.chance(.55) ? F : R.int(1, F);
+  for (const side of court ? ['back', 'back'] : R.shuffle(['back', 'back', 'left', 'right'])) {
     if (wings.length >= n) break;
     if (side === 'back') {
-      const ww = R.int(16, clamp(Math.round(W * .42), 16, 36)), wd = R.int(12, 22);
-      for (const x0 of R.shuffle([edge, W - ww - edge, R.int(edge + 4, Math.max(edge + 4, W - ww - edge - 4))])) {
+      const ww = court ? cw : R.int(16, clamp(Math.round(W * .42), 16, 36)), wd = court ? cd : R.int(12, 22);
+      for (const x0 of court ? [edge, W - ww - edge] : R.shuffle([edge, W - ww - edge, R.int(edge + 4, Math.max(edge + 4, W - ww - edge - 4))])) {
         const x1 = x0 + ww;
         if (x0 < edge || x1 > W - edge) continue;
         if (plan.stairs && x0 < plan.stairs.x0 + 13 && x1 > plan.stairs.x0 - 1) continue;
-        if (plan.gdoor && x0 < plan.gdoor.x + 8 && x1 > plan.gdoor.x - 3) continue;
+        if (plan.gdoor && x0 < plan.gdoor.x + 8 && x1 > plan.gdoor.x - 3) { if (!court) continue; plan.gdoor.x = clamp((W >> 1) - 2, cw + 3, W - cw - 8); }   // the garden door moves into the courtyard
         if (wings.some(w => w.side === 'back' && x0 < w.x1 + 8 && x1 > w.x0 - 8)) continue;
         // a door on every storey: from a garden-side room that is wide enough along the shared wall
         const doors = [], want = tall();
@@ -485,13 +487,13 @@ function buildHouse(plan, P) {
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
   const ox = mL + wl, oz = mF, SX = ox + W + 1 + wr + mR, SZ = oz + D + 1 + mB;
   // the roof: the form gives a profile (height over the distance from the eave), the house type gives the overhang and the slope
-  const rf = plan.roof, flat = rf === 'flat', hip = rf === 'hip' || rf === 'mansard', alongX = W >= D;
-  const ov = flat ? 2 : rf === 'mansard' || rf === 'gambrel' ? Math.min(K.ov, 1) : K.ov, slope = K.sl > .75 ? Math.min(K.sl, (K.cap || 18) / (Math.min(W, D) / 2 + ov)) : K.sl,   // a steep roof over a wide house stops growing
+  const rf = plan.roof, flat = rf === 'flat', hip = rf === 'hip' || rf === 'mansard', alongX = K.gz ? false : K.gx ? true : W >= D, span = hip ? Math.min(W, D) : alongX ? D : W;   // gz — the gable faces the street
+  const ov = flat ? 2 : rf === 'mansard' || rf === 'gambrel' ? Math.min(K.ov, 1) : K.ov, slope = K.sl > .75 ? Math.min(K.sl, (K.cap || 18) / (span / 2 + ov)) : K.sl,   // a steep roof over a wide house stops growing
     ovg = rf === 'saddle' ? ov + 2 : K.stepg ? 0 : ov;   // ovg — the overhang at the gable ends
-  const prof = rf === 'mansard' ? d => d <= 3 ? d * 2 : 6 + (d - 3) * .2 : rf === 'gambrel' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .5 : d => d * slope;
+  const prof = rf === 'mansard' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .2 : rf === 'gambrel' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .5 : d => d * slope;
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
-  const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(Math.min(W, D) / 2 + ov)) + 2 + sad;
-  const SY = Math.max(GY + F * FH + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : 8), P.trees ? GY + 52 : 0);
+  const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
+  const SY = Math.max(GY + F * FH + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : 8), P.trees ? GY + 52 : 0);
   const w = new World(SX, SY, SZ);
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
@@ -582,6 +584,7 @@ function buildHouse(plan, P) {
         for (const a of [-1, wn.w]) for (let y = y0 - 1; y <= y1 + 1; y++) at(a, y, 0, acc);
         if (y1 + 3 <= fy + 13) { for (let a = -1; a <= wn.w; a++) at(a, y1 + 2, 0, trim); for (let a = (wn.w >> 1) - 1; a <= (wn.w >> 1) + (wn.w & 1 ? 1 : 0); a++) at(a, y1 + 3, 0, trim); }
       }
+      if (K.bal && f > 0 && wn.h >= 8 && !wn.o) { const ir = B(MAT.metal, '#2a2a2e'); for (let a = -1; a <= wn.w; a++) { at(a, y0 - 1, out, ir); at(a, y0 + 2, out, ir); if (a & 1 || a === -1 || a === wn.w) at(a, y0, out, ir), at(a, y0 + 1, out, ir); } }   // a wrought-iron balconette
       if (K.mull && wn.w >= 10) for (let y = y0; y <= y1; y++) at(wn.w >> 1, y, 0, trim);
       if (shut && wn.w <= 12 && wn.h <= 8 && wn.h > 3) for (const a of [-1, wn.w]) if (cell(a, y0) === wf) for (let y = y0; y <= y1; y++) at(a, y, 0, shut);   // shutters
       if (K.flow && P.flowers && onX && wn.sill >= 3 && wn.h > 3 && (f === 0 || K.flow > 1) && !(K.ver && f === 0 && wn.z === 0)) {   // flower boxes under the windows
@@ -602,9 +605,11 @@ function buildHouse(plan, P) {
   }
   // --- roof ---
   const ry = GY + F * FH, rid = B(plan.roofMat || MAT.roof, plan.roofColor), dr = plan.door, stone = B(MAT.stone, '#a39c92');
-  const rd = (x, z) => hip ? Math.min(x + ov, W + ov - x, z + ov, D + ov - z) : alongX ? Math.min(z + ov, D + ov - z) : Math.min(x + ov, W + ov - x);
+  // a hip-and-gable roof: hipped at the eaves, a gable above; iri — how far in from the end eaves the gable stands
+  const iri = K.iri && rf === 'hip' ? ov + 6 : 0, dAl = (x, z) => alongX ? Math.min(x + ov, W + ov - x) : Math.min(z + ov, D + ov - z), dAc = (x, z) => alongX ? Math.min(z + ov, D + ov - z) : Math.min(x + ov, W + ov - x);
+  const rd = (x, z) => iri ? (dAl(x, z) >= iri ? dAc(x, z) : Math.min(dAc(x, z), dAl(x, z))) : hip ? Math.min(x + ov, W + ov - x, z + ov, D + ov - z) : alongX ? Math.min(z + ov, D + ov - z) : Math.min(x + ov, W + ov - x);
   // height of the roof at distance d from the eave; a saddle roof lifts its ridge towards the gable ends while the eaves stay level
-  const hd = Math.min(W, D) / 2 + ov, rz = (d, x, z) => { let h = Math.floor(prof(d)); if (sad) { const t = alongX ? Math.abs(x - W / 2) / (W / 2 + ovg) : Math.abs(z - D / 2) / (D / 2 + ovg); h += Math.round(sad * t * t * Math.min(1, d / hd)); } return h; };
+  const hd = span / 2 + ov, rz = (d, x, z) => { let h = Math.floor(prof(d)); if (sad) { const t = alongX ? Math.abs(x - W / 2) / (W / 2 + ovg) : Math.abs(z - D / 2) / (D / 2 + ovg); h += Math.round(sad * t * t * Math.min(1, d / hd)); } return h; };
   const hgt = (x, z) => rz(rd(x, z), x, z);
   const conc = B(MAT.concrete, '#8d8f92'), inW = (x, z) => x >= 0 && x <= W && z >= 0 && z <= D;
   if (flat) {
@@ -627,29 +632,61 @@ function buildHouse(plan, P) {
     else { ring(ry, ry + 1, wall2); ring(ry + 2, ry + 2, trim); }
     if (bio === 1 && K.par !== 'glass') hf(1, ry + 1, 1, W - 1, ry + 1, D - 1, snowId);
     if (K.vigas) for (let x = 3; x < W - 2; x += 4) { hp(x, ry - 2, -1, rail); if (!inWing(x, D + 1)) hp(x, ry - 2, D + 1, rail); }   // roof beams sticking out of the wall
+    if (K.penth) {   // a smaller storey set back on the roof ('room'), or a corner tower with merlons ('tower')
+      const tw = K.penth === 'tower', x0 = tw ? W - 12 : Math.round(W * .45), x1 = W - (tw ? 1 : 3), z0 = tw ? D - 12 : Math.round(D * .4), z1 = D - (tw ? 1 : 3), h = tw ? 14 : 9;
+      hf(x0, ry + 1, z0, x1, ry + h, z1, wall2); hf(x0 + 1, ry + 1, z0 + 1, x1 - 1, ry + h - 1, z1 - 1, 0); hf(x0, ry + h + 1, z0, x1, ry + h + (tw ? 1 : 2), z1, wall2); hf(x0 + 1, ry + h + 1, z0 + 1, x1 - 1, ry + h + 2, z1 - 1, 0);
+      if (tw) { for (let a = 0; a <= 11; a++) if (a % 4 < 2) for (const [x, z] of [[x0 + a, z0], [x0 + a, z1], [x0, z0 + a], [x1, z0 + a]]) hp(Math.min(x, x1), ry + h + 2, Math.min(z, z1), wall2); for (const [x, z, ax] of [[x0 + 4, z0, 1], [x0, z0 + 4, 0]]) { hf(x, ry + 6, z, x + (ax ? 3 : 0), ry + 10, z + (ax ? 0 : 3), glass); hp(x, ry + 10, z, wall2); hp(x + (ax ? 3 : 0), ry + 10, z + (ax ? 0 : 3), wall2); } }
+      else { for (let x = x0 + 2; x < x1; x += 4) hp(x, ry + h - 1, z0 - 1, rail); hf(x0 + 3, ry + 3, z0, x0 + 6, ry + 7, z0, glass); for (let y = ry + 1; y <= ry + h + 3; y++) { hp(x0 - 1, y, z0 + 3, rail); hp(x0 - 1, y, z0 + 6, rail); if ((y - ry) % 3 === 0) hf(x0 - 1, y, z0 + 4, x0 - 1, y, z0 + 5, rail); } }   // roof beams, a window, a ladder
+    }
+    if (K.stair && (gar || plan.wr ? !plan.wl : true)) {   // an outside stair along a side wall up to the roof terrace
+      const rt = !gar && !plan.wr, xa = rt ? W + 1 : -3, xo = rt ? W + 3 : -3;
+      for (let k = 0; k <= F * FH + 1 && D - 3 - k > 2; k++) { hf(xa, GY, D - 3 - k, xa + 2, GY + k, D - 3 - k, wall); hp(xo, GY + k + 1, D - 3 - k, wall); if (k % 4 === 0) hp(xo, GY + k + 2, D - 3 - k, wall); }
+    }
     if (K.dome) {   // a dome on a low drum
       const r = clamp(Math.round(Math.min(W, D) / 5), 4, 7), cx = Math.round(W * .3), cz = D >> 1, dm = B(MAT.plain, plan.roofColor);
       for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dz); if (d > r + .3) continue; hf(cx + dx, ry + 1, cz + dz, cx + dx, ry + 2, cz + dz, wall); const h = Math.round(Math.sqrt(Math.max(0, r * r - d * d))); if (h) hf(cx + dx, ry + 3, cz + dz, cx + dx, ry + 2 + h, cz + dz, dm); }
       hf(cx, ry + 3 + r, cz, cx, ry + 4 + r, cz, wall);
     }
   } else {
-    let hmax = 0; const ex0 = hip || !alongX ? ov : ovg, ez0 = hip || alongX ? ov : ovg, gend = (x, z) => !hip && (alongX ? x === 0 || x === W : z === 0 || z === D);
+    let hmax = 0; const bargeId = B(MAT.wood, '#e3c79a'), ex0 = hip || !alongX ? ov : ovg, ez0 = hip || alongX ? ov : ovg, gend = (x, z) => !hip && (alongX ? x === 0 || x === W : z === 0 || z === D);
     for (let z = -ez0; z <= D + ez0; z++) for (let x = -ex0; x <= W + ex0; x++) {
       const d = rd(x, z), hb = rz(d, x, z); let up = 0; if (hb > hmax && inW(x, z)) hmax = hb;
       if (K.up) { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0, m = Math.min(ex, ez); if (m) up = m >= 3 ? K.up + 1 : m >= 2 ? K.up : 1; }   // upturned corners
       const h = hb + up, lo = up + Math.min(hb, d > 0 ? rz(d - 1, x, z) + 1 : hb);
-      w.fill(ox + x, ry + lo, oz + z, ox + x, ry + h, oz + z, rid); if (bio === 1) w.put(ox + x, ry + h + 1, oz + z, snowId);
+      w.fill(ox + x, ry + lo, oz + z, ox + x, ry + h, oz + z, K.barge && !hip && (alongX ? x === -ex0 || x === W + ex0 : z === -ez0 || z === D + ez0) ? bargeId : rid); if (bio === 1) w.put(ox + x, ry + h + 1, oz + z, snowId);
+      if (iri && dAl(x, z) === iri && dAc(x, z) > iri) hf(x, ry + Math.floor(prof(iri - 1)) + 1, z, x, ry + h - 1, z, wall2);   // the small gable of a hip-and-gable roof
       if (h > 0 && (x === 0 || x === W || z === 0 || z === D) && inW(x, z)) {
-        if (K.stepg && gend(x, z)) { const hs = (Math.floor(h / 3) + 1) * 3; hf(x, ry, z, x, ry + hs, z, wall2); hp(x, ry + hs + 1, z, trim); }   // a stepped gable stands above the roof
-        else if (K.gglass && gend(x, z) && h > 2) { hp(x, ry, z, wall2); hf(x, ry + 1, z, x, ry + h - 1, z, d % 6 === 5 ? trim : glass); }   // a glazed gable
+        if (K.gglass && gend(x, z) && h > 2) { hp(x, ry, z, wall2); hf(x, ry + 1, z, x, ry + h - 1, z, d % 6 === 5 ? trim : glass); }   // a glazed gable
         else hf(x, ry, z, x, ry + h - 1, z, wall2);
       }
     }
     if (sad) for (const e of [0, 1]) { const x = alongX ? (e ? W + ovg : -ovg) : W >> 1, z = alongX ? D >> 1 : e ? D + ovg : -ovg; hf(x, ry + hgt(x, z) + 1, z, x, ry + hgt(x, z) + 3, z, rid); }   // horns
     if (K.ridge) for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (hgt(x, z) === hmax) hp(x, ry + hmax + 1, z, dark);   // ridge
-    if (K.dorm && rf === 'mansard') for (let x = 4; x + 3 <= W - 4; x += 9) {   // dormers in the steep part of a mansard roof
-      hf(x, ry + 1, -1, x + 3, ry + 5, 0, trim); hf(x + 1, ry + 2, -1, x + 2, ry + 4, -1, glass); hf(x - 1, ry + 6, -2, x + 4, ry + 6, 1, rid);
-      if (!inWing(x - 1, D + 1) && !inWing(x + 4, D + 1)) { hf(x, ry + 1, D, x + 3, ry + 5, D + 1, trim); hf(x + 1, ry + 2, D + 1, x + 2, ry + 4, D + 1, glass); hf(x - 1, ry + 6, D - 1, x + 4, ry + 6, D + 2, rid); }
+    if (K.belv) {   // a square lookout tower over the garden corner with its own little roof
+      const x1 = 11, z0 = D - 11, ty = ry + 11;
+      hf(0, ry, z0, x1, ty, D, wall2); hf(1, ry + 5, z0 + 1, x1 - 1, ty - 1, D - 1, 0);
+      for (const [a, b, c, d] of [[4, z0, 7, z0], [4, D, 7, D], [0, z0 + 4, 0, z0 + 7], [x1, z0 + 4, x1, z0 + 7]]) { hf(a, ry + 6, b, c, ry + 9, d, 0); }
+      for (let k = 0; k <= 5; k++) hf(-1 + k, ty + 1 + (k >> 1), z0 - 1 + k, x1 + 1 - k, ty + 1 + (k >> 1), D + 1 - k, rid);
+    }
+    if (K.okh && !hip) {   // the ridge log runs out over the street gable and ends in a carved head
+      const a0 = -ovg - 2, a1 = (alongX ? W : D) + ovg, put = (a, y) => alongX ? hp(a, y, D >> 1, dark) : hp(W >> 1, y, a, dark);
+      for (let a = a0; a <= a1; a++) put(a, ry + hmax + 1); put(a0, ry + hmax + 2); put(a0, ry + hmax + 3); put(a0 - 1, ry + hmax + 3);
+    }
+    if (K.xg && (hip || alongX)) {   // cross gables on the street front: [how many, half width]; their ridges run back into the main roof
+      const [n, hw] = K.xg, cs = n === 1 ? [clamp(dr.x + 2, hw + 2, W - hw - 2)] : [Math.round(W * .25), Math.round(W * .75)];
+      for (const cx of cs) {
+        for (let v = -hw - 1; v <= hw + 1; v++) {
+          const x = cx + v, h = hw + 1 - Math.abs(v); if (x < 0 || x > W) continue;
+          if (Math.abs(v) <= hw) hf(x, ry, 0, x, ry + h - 1, 0, K.fr && (v === 0 || Math.abs(v) === hw || h === 4) ? frameC : wall2);
+          for (let z = -1; z <= D; z++) { if (z >= 0 && h <= hgt(x, z)) break; hp(x, ry + h, z, rid); if (bio === 1) hp(x, ry + h + 1, z, snowId); }
+        }
+        if (hw >= 5) { hf(cx - 1, ry + 1, 0, cx + 1, ry + Math.min(hw - 2, 5), 0, glass); hf(cx - 1, ry, 0, cx + 1, ry, 0, K.fr ? frameC : trim); }
+      }
+    }
+    if (K.dorm) {   // dormers along the eaves
+      const dm = (x0, z0, x1, z1, gx, gz, cx0, cz0, cx1, cz1) => { hf(x0, ry + 1, z0, x1, ry + 5, z1, trim); hf(gx[0], ry + 2, gz[0], gx[1], ry + 4, gz[1], glass); hf(cx0, ry + 6, cz0, cx1, ry + 6, cz1, rid); };
+      for (let x = 4; x + 3 <= W - 4; x += 9) { dm(x, -1, x + 3, 0, [x + 1, x + 2], [-1, -1], x - 1, -2, x + 4, 1); if (!inWing(x - 1, D + 1) && !inWing(x + 4, D + 1)) dm(x, D, x + 3, D + 1, [x + 1, x + 2], [D + 1, D + 1], x - 1, D - 1, x + 4, D + 2); }
+      if (hip) for (let z = 5; z + 3 <= D - 5; z += 9) { if (!inWing(-1, z - 1) && !inWing(-1, z + 4)) dm(-1, z, 0, z + 3, [-1, -1], [z + 1, z + 2], -2, z - 1, 1, z + 4); if (!gar && !inWing(W + 1, z - 1) && !inWing(W + 1, z + 4)) dm(W, z, W + 1, z + 3, [W + 1, W + 1], [z + 1, z + 2], W - 1, z - 1, W + 2, z + 4); }
     }
     if (K.onion) {   // an onion dome on a drum over the top of the roof
       const cx = W >> 1, cz = D >> 1, y0 = ry + hgt(cx, cz), gold = B(MAT.plain, '#e8b83a'), on = B(MAT.plain, plan.accent === '#e8b83a' ? '#2f6fb0' : plan.accent || '#2f6fb0');
@@ -703,10 +740,21 @@ function buildHouse(plan, P) {
     hf(1, by + 4, -4, W - 1, by + 4, -4, rail); for (const x of [1, W - 1]) { hf(x, by + 1, -3, x, by + 3, -1, rail); hf(x, by + 4, -4, x, by + 4, -1, rail); }
     for (const x of [1, dr.x - 2, dr.x + 6, W - 1]) hf(x, GY, -4, x, by - 1, -4, rail);
   }
-  if (K.logs) {   // log ends stick out at the corners, the two walls take turns row by row
-    const end = B(MAT.wood, '#c9a273'), tip = (x, y, z) => { if (!inWing(x, z) && !(gar && x > W && y <= GY + 13)) hp(x, y, z, end); };
-    for (let y = GY + 1; y < ry; y++) for (const cx of [0, W]) for (const cz of [0, D]) { if (y & 1) tip(cx ? W + 1 : -1, y, cz); else tip(cx, y, cz ? D + 1 : -1); }
+  if (st.srub) {   // a log frame: courses of logs, every other one shaded; the logs of the two walls take turns sticking out at a corner
+    const c = hex2rgb(plan.wallColor), lo = B(st.mat, rgb2hex(Math.round(c[0] * .72), Math.round(c[1] * .72), Math.round(c[2] * .72))), end = B(MAT.wood, '#d9b98a');
+    const x0 = -(plan.wl || 0), x1 = W + (plan.wr || 0), z1 = D + (plan.wb || 0);
+    for (let y = GY + 1; y < ry + roofH; y++) if ((y - GY) & 1) for (let z = 0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (hg(x, y, z) === wall) hp(x, y, z, lo);
+    const tip = (x, y, z) => { if (!inWing(x, z) && !(gar && x > W && y <= GY + 13)) hf(x, y, z, x, y + 1, z, end); };
+    for (let y = GY + 1; y < ry - 1; y += 2) for (const cx of [0, W]) for (const cz of [0, D]) { if ((y - GY) & 2) tip(cx ? W + 1 : -1, y, cz); else tip(cx, y, cz ? D + 1 : -1); }
   }
+  if (K.stepg) {   // stepped gables on the street and garden fronts: they stand above any roof; a hoist beam with a hook at the top
+    const sg = Math.min(slope, 22 / (W / 2));
+    for (const z of [0, D]) for (let x = 0; x <= W; x++) { if (z && inWing(x, D + 1)) continue; const h = Math.floor((Math.min(x, W - x) + 2) * sg), hs = (Math.floor(h / 3) + 1) * 3; hf(x, ry, z, x, ry + hs, z, wall2); hp(x, ry + hs + 1, z, trim); }
+    const cx = W >> 1, top = ry + (Math.floor(Math.floor((cx + 2) * sg) / 3) + 1) * 3;
+    hf(cx, top - 3, -3, cx, top - 3, -1, dark); hp(cx, top - 4, -3, B(MAT.metal, '#3a3a40'));
+    if (top - ry > 12) { hf(cx - 2, ry + 3, 0, cx + 2, ry + 8, 0, trim); hf(cx - 1, ry + 4, 0, cx + 1, ry + 7, 0, glass); }
+  }
+  if (K.quoin) for (const cx of [0, W]) for (const cz of [0, D]) for (let y = GY + 1; y < ry; y++) { hp(cx, y, cz, trim); if ((y - GY) % 4 < 2) { const sx = cx ? -1 : 1, sz = cz ? -1 : 1; if (hg(cx + sx, y, cz) === wall || hg(cx + sx, y, cz) === wall2) hp(cx + sx, y, cz, trim); if (hg(cx, y, cz + sz) === wall || hg(cx, y, cz + sz) === wall2) hp(cx, y, cz + sz, trim); } }   // corner stones
   if (K.cb) for (const cx of [0, W]) for (const cz of [0, D]) hf(cx, GY + 1, cz, cx, ry - 1, cz, trim);   // corner boards
   if (K.tw) {
     const cas = !!K.portal, TR = cas ? 5.5 : 4.5, th = ry + (cas ? 9 : 8), cr = cas ? 6.8 : 5.9, ch = cas ? 10 : 13, flagC = B(MAT.fabric, R.pick(['#c8372d', '#2f5fa8', '#e8b83a', '#3f8a4a']));
@@ -761,9 +809,16 @@ function buildHouse(plan, P) {
     });
   }
   if (K.lamp) { const gl = B(MAT.glow, K.lamp), lz = K.eng ? -6 : -1; for (const x of K.eng ? [dr.x - 2, dr.x + 6] : [dr.x - 3, dr.x + 7]) { hf(x, GY + 8, lz, x, GY + 9, lz, gl); hp(x, GY + 10, lz, dark); } }   // lanterns at the door
+  if (K.kryl) {   // a porch on four posts under its own gable, with railings at the sides
+    const wd = B(MAT.wood, '#8f6a44'), cx = dr.x + 2;
+    hf(dr.x - 2, GY, -6, dr.x + 6, GY, -1, wd);
+    for (const x of [dr.x - 2, dr.x + 6]) { for (const z of [-6, -1]) hf(x, GY + 1, z, x, GY + 11, z, wd); hf(x, GY + 4, -5, x, GY + 4, -2, wd); for (let z = -4; z <= -2; z += 2) hf(x, GY + 1, z, x, GY + 3, z, wd); }
+    for (let v = -6; v <= 6; v++) hf(cx + v, GY + 12 + ((6 - Math.abs(v)) >> 1), -7, cx + v, GY + 12 + ((6 - Math.abs(v)) >> 1), -1, rid);
+    for (let v = -4; v <= 4; v++) hf(cx + v, GY + 12, -6, cx + v, GY + 11 + ((6 - Math.abs(v)) >> 1), -6, wd);
+  }
   // --- porch with a canopy ---
   hf(dr.x - 2, GY, -5, dr.x + 6, GY, -1, stone);
-  if (!K.portal && !K.tiles && !K.cols && !K.ver && !(K.balc && F > 1)) {
+  if (!K.portal && !K.tiles && !K.cols && !K.ver && !K.kryl && !(K.balc && F > 1)) {
     if (!K.eng) hf(dr.x - 3, GY + 13, -6, dr.x + 7, GY + 13, -1, flat ? trim : rid);
     const pc = K.eng ? frameC : trim, pt = K.eng ? (F > 1 ? GY + FH - 2 : ry) : GY + 12;
     hf(dr.x - 2, GY + 1, -5, dr.x - 2, pt, -5, pc); hf(dr.x + 6, GY + 1, -5, dr.x + 6, pt, -5, pc);
@@ -801,6 +856,13 @@ function buildHouse(plan, P) {
     const td = [9, 14, 20][G], x0 = ox + 2, x1 = ox + W - 2;
     hfo(2, GY, D + 1, W - 2, GY, D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = Math.max(backZ, oz + D + td); terr = { x0, z0: oz + D + 1 };
   } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
+  const bw = (plan.wings || []).filter(g => g.side === 'back');
+  if (K.wg === 'court' && bw.length === 2) {   // a paved courtyard between the two wings with a fountain in the middle
+    const a = Math.min(bw[0].x1, bw[1].x1), b = Math.max(bw[0].x0, bw[1].x0), zd = Math.min(bw[0].z1, bw[1].z1), cx = (a + b) >> 1, cz = D + ((zd - D) >> 1) + 1, wat = B(MAT.water, '#3fb6e0');
+    hf(a + 1, GY, D + 1, b - 1, GY, zd, B(MAT.tile, '#d9c9a8'));
+    if (b - a >= 12) { for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) { const d = Math.hypot(dx, dz); if (d <= 3.6) hp(cx + dx, GY + 1, cz + dz, d > 2.5 ? stone : wat); } hf(cx, GY + 1, cz, cx, GY + 3, cz, stone); hp(cx, GY + 4, cz, wat); }
+    mark(ox + a, oz + D + 1, ox + b, oz + zd + 2); backZ = Math.max(backZ, oz + zd);
+  }
   if (P.pool && G) {
     const pd = G === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
     const z0 = backZ + 7, z1 = z0 + pd - 1, x0 = clamp(ox + R.int(-6, Math.max(-6, W - pw + 6)), 10, SX - pw - 10), x1 = x0 + pw - 1;
