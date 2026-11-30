@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  170: {
+    ru: ['Во дворе появилась новая постройка: панорамный домик. Все четыре стены у него стеклянные от пола до потолка, с тонкими тёмными стойками, сверху плоская крыша с козырьком, вокруг деревянная терраса',
+      'Внутри гостевая студия: кровать, диван, столик, ковёр и торшер, всё видно снаружи, а вечером домик светится в саду. Включается на экране создания в строке «Постройки» кнопкой 🪟; на тесном участке домик сам становится меньше'],
+    en: ['A new building for the yard: the panoramic house. All four walls are glass from the floor to the ceiling with thin dark posts, a flat roof with an overhang lies on top, a wooden deck runs around',
+      'Inside is a guest studio: a bed, a sofa, a table, a rug and a floor lamp, all seen from outside, and in the evening the house glows in the garden. Switch it on with 🪟 in the Outbuildings row of the creation screen; on a tight lot the house gets smaller by itself'],
+  },
   169: {
     ru: ['От первого лица теперь видно своё тело и руки. Раньше тело рисовалось, только когда камера отходила назад: вблизи она оказалась бы внутри головы. Теперь под камерой стоит ваш персонаж из редактора без головы: посмотрите вниз и увидите грудь, рукава, ноги и обувь, они шагают вместе с вами',
       'В руке виден выбранный инструмент: кирка, кисть с выбранной краской, блок выбранного цвета и материала, зажигалка. Тап взмахивает инструментом, а свободная рука тянется к тому, что вы тронули. Левша держит инструмент в левой',
