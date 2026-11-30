@@ -129,6 +129,7 @@
 "👀 View": "👀 العرض",
 "Field of view": "مجال الرؤية",
 "Hold FPS": "تثبيت FPS",
+"Realistic light": "إضاءة واقعية",
 "Character": "الشخصية",
 "Another character": "شخصية أخرى",
 "🕹️ Controls": "🕹️ التحكم",
@@ -625,8 +626,6 @@
 "Animals": "الحيوانات",
 "⭐ Favorites": "⭐ المفضلة",
 "📦 Loading library…": "📦 جارٍ تحميل المكتبة…",
-"of": "من",
-"KB": "ك.ب",
 "List": "قائمة",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "لا شيء هنا بعد. افتح عنصرًا في الكتالوج واضغط ⭐ — يُحفظ مع ألوانه وخاماته.",
 "Items are coming soon 🚧": "العناصر قادمة قريبًا 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "بدن القارب",
 "Benches": "مقاعد القارب",
 "Oars": "مجاديف",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"of": "من",
+"KB": "ك.ب"
 }

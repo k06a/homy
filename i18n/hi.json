@@ -129,6 +129,7 @@
 "👀 View": "👀 दृश्य",
 "Field of view": "दृश्य क्षेत्र",
 "Hold FPS": "FPS बनाए रखें",
+"Realistic light": "यथार्थवादी रोशनी",
 "Character": "पात्र",
 "Another character": "दूसरा पात्र",
 "🕹️ Controls": "🕹️ नियंत्रण",
@@ -625,8 +626,6 @@
 "Animals": "जानवर",
 "⭐ Favorites": "⭐ पसंदीदा",
 "📦 Loading library…": "📦 लाइब्रेरी लोड हो रही है…",
-"of": "में से",
-"KB": "KB",
 "List": "सूची",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "यहाँ अभी कुछ नहीं है। कैटलॉग में कोई चीज़ खोलकर ⭐ पर टैप करें: वह अपने रंगों और सामग्री के साथ सहेजी जाती है।",
 "Items are coming soon 🚧": "चीज़ें जल्द आ रही हैं 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "नाव के किनारे",
 "Benches": "नाव की बेंचें",
 "Oars": "चप्पू",
-"Shopping bag": "ख़रीदारी का थैला"
+"Shopping bag": "ख़रीदारी का थैला",
+"of": "में से",
+"KB": "KB"
 }

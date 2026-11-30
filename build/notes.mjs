@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  114: {
+    ru: ['Два режима освещения, переключатель «☀️ Реалистичный свет» в меню ☰. Включён: солнце идёт по небу, всё отбрасывает тени, в лесу полумрак с пятнами и лучами света. Выключен: классическая картинка, как раньше, с ровным светом без теней', 'Классический режим легче для устройства: тени и лучи в нём не считаются совсем. Выбор запоминается'],
+    en: ['Two lighting modes, the “☀️ Realistic light” switch in the ☰ menu. On: the sun crosses the sky, everything casts shadows, the forest is dim with patches and shafts of light. Off: the classic picture as it was before, with even light and no shadows', 'The classic mode is lighter for the device: shadows and shafts are not computed at all. The choice is remembered'],
+  },
   111: {
     ru: ['Исправлено мигание теней на компьютерах и планшетах: когда автоматическое качество колебалось возле порога, карты теней пересоздавались, и освещение всей сцены на мгновение переключалось на упрощённое и обратно'],
     en: ['Fixed blinking shadows on computers and tablets: when the automatic quality hovered around a threshold the shadow maps were created anew, and the lighting of the whole scene switched to the plain one and back for a moment'],

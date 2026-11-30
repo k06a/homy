@@ -129,6 +129,7 @@
 "👀 View": "👀 Огляд",
 "Field of view": "Кут огляду",
 "Hold FPS": "Тримати FPS",
+"Realistic light": "Реалістичне світло",
 "Character": "Персонаж",
 "Another character": "Інший персонаж",
 "🕹️ Controls": "🕹️ Керування",
@@ -625,8 +626,6 @@
 "Animals": "Тварини",
 "⭐ Favorites": "⭐ Обране",
 "📦 Loading library…": "📦 Завантаження бібліотеки…",
-"of": "з",
-"KB": "КБ",
 "List": "Список",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "Тут поки порожньо. Відкрийте предмет у каталозі й натисніть ⭐: він збережеться разом із кольорами та матеріалами.",
 "Items are coming soon 🚧": "Предмети скоро з’являться 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "Борти",
 "Benches": "Лавки",
 "Oars": "Весла",
-"Shopping bag": "Сумка з покупками"
+"Shopping bag": "Сумка з покупками",
+"of": "з",
+"KB": "КБ"
 }

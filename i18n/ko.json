@@ -129,6 +129,7 @@
 "👀 View": "👀 시점",
 "Field of view": "시야각",
 "Hold FPS": "FPS 유지",
+"Realistic light": "사실적인 조명",
 "Character": "캐릭터",
 "Another character": "다른 캐릭터",
 "🕹️ Controls": "🕹️ 조작",
@@ -625,8 +626,6 @@
 "Animals": "동물",
 "⭐ Favorites": "⭐ 즐겨찾기",
 "📦 Loading library…": "📦 라이브러리 불러오는 중…",
-"of": "/",
-"KB": "KB",
 "List": "목록",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "아직 아무것도 없습니다. 카탈로그에서 물건을 열고 ⭐를 누르세요: 색과 재질까지 함께 저장됩니다.",
 "Items are coming soon 🚧": "물건은 곧 나옵니다 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "뱃전",
 "Benches": "앉을깨",
 "Oars": "노",
-"Shopping bag": "장바구니"
+"Shopping bag": "장바구니",
+"of": "/",
+"KB": "KB"
 }

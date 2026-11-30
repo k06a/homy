@@ -129,6 +129,7 @@
 "👀 View": "👀 Tampilan",
 "Field of view": "Bidang pandang",
 "Hold FPS": "Jaga FPS",
+"Realistic light": "Cahaya realistis",
 "Character": "Karakter",
 "Another character": "Karakter lain",
 "🕹️ Controls": "🕹️ Kontrol",
@@ -625,8 +626,6 @@
 "Animals": "Hewan",
 "⭐ Favorites": "⭐ Favorit",
 "📦 Loading library…": "📦 Memuat pustaka…",
-"of": "dari",
-"KB": "KB",
 "List": "Daftar",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "Belum ada apa-apa di sini. Buka sebuah barang di katalog lalu ketuk ⭐: barang disimpan beserta warna dan bahannya.",
 "Items are coming soon 🚧": "Barang segera hadir 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "Lambung",
 "Benches": "Bangku-bangku",
 "Oars": "Dayung",
-"Shopping bag": "Tas belanja"
+"Shopping bag": "Tas belanja",
+"of": "dari",
+"KB": "KB"
 }

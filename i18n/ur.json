@@ -129,6 +129,7 @@
 "👀 View": "👀 منظر",
 "Field of view": "دید کا زاویہ",
 "Hold FPS": "FPS برقرار رکھیں",
+"Realistic light": "حقیقت پسندانہ روشنی",
 "Character": "کردار",
 "Another character": "دوسرا کردار",
 "🕹️ Controls": "🕹️ کنٹرولز",
@@ -625,8 +626,6 @@
 "Animals": "جانور",
 "⭐ Favorites": "⭐ پسندیدہ",
 "📦 Loading library…": "📦 لائبریری لوڈ ہو رہی ہے…",
-"of": "میں سے",
-"KB": "KB",
 "List": "فہرست",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "ابھی یہاں کچھ نہیں۔ کیٹلاگ میں کوئی چیز کھولیں اور ⭐ دبائیں — وہ اپنے رنگوں اور مواد سمیت محفوظ ہو جاتی ہے۔",
 "Items are coming soon 🚧": "چیزیں جلد آ رہی ہیں 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "کشتی کا ڈھانچہ",
 "Benches": "بینچز",
 "Oars": "چپو",
-"Shopping bag": "شاپنگ بیگ"
+"Shopping bag": "شاپنگ بیگ",
+"of": "میں سے",
+"KB": "KB"
 }

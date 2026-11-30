@@ -129,6 +129,7 @@
 "👀 View": "👀 Góc nhìn",
 "Field of view": "Trường nhìn",
 "Hold FPS": "Giữ FPS",
+"Realistic light": "Ánh sáng chân thực",
 "Character": "Nhân vật",
 "Another character": "Nhân vật khác",
 "🕹️ Controls": "🕹️ Điều khiển",
@@ -625,8 +626,6 @@
 "Animals": "Động vật",
 "⭐ Favorites": "⭐ Yêu thích",
 "📦 Loading library…": "📦 Đang tải thư viện…",
-"of": "trên",
-"KB": "KB",
 "List": "Danh sách",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "Ở đây chưa có gì. Mở một món trong danh mục rồi chạm ⭐: món đó được lưu kèm màu sắc và vật liệu.",
 "Items are coming soon 🚧": "Đồ vật sắp ra mắt 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "Mạn thuyền",
 "Benches": "Ghế thuyền",
 "Oars": "Mái chèo",
-"Shopping bag": "Túi mua sắm"
+"Shopping bag": "Túi mua sắm",
+"of": "trên",
+"KB": "KB"
 }

@@ -129,6 +129,7 @@
 "👀 View": "👀 نما",
 "Field of view": "میدان دید",
 "Hold FPS": "حفظ FPS",
+"Realistic light": "نور واقع‌گرایانه",
 "Character": "شخصیت",
 "Another character": "شخصیت دیگر",
 "🕹️ Controls": "🕹️ کنترل‌ها",
@@ -625,8 +626,6 @@
 "Animals": "حیوانات",
 "⭐ Favorites": "⭐ علاقه‌مندی‌ها",
 "📦 Loading library…": "📦 در حال بارگذاری کتابخانه…",
-"of": "از",
-"KB": "کیلوبایت",
 "List": "فهرست",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "هنوز چیزی اینجا نیست. یک قلم را در کاتالوگ باز کنید و ⭐ را بزنید — با رنگ‌ها و جنس‌هایش ذخیره می‌شود.",
 "Items are coming soon 🚧": "اقلام به‌زودی می‌آیند 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "بدنهٔ قایق",
 "Benches": "نیمکت‌ها",
 "Oars": "پاروها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"of": "از",
+"KB": "کیلوبایت"
 }

@@ -129,6 +129,7 @@
 "👀 View": "👀 Vista",
 "Field of view": "Campo de visión",
 "Hold FPS": "Mantener FPS",
+"Realistic light": "Luz realista",
 "Character": "Personaje",
 "Another character": "Otro personaje",
 "🕹️ Controls": "🕹️ Controles",
@@ -625,8 +626,6 @@
 "Animals": "Animales",
 "⭐ Favorites": "⭐ Favoritos",
 "📦 Loading library…": "📦 Cargando la biblioteca…",
-"of": "de",
-"KB": "KB",
 "List": "Lista",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "Aún no hay nada. Abre un objeto del catálogo y toca ⭐: se guarda con sus colores y materiales.",
 "Items are coming soon 🚧": "Pronto habrá objetos aquí 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "Bordas",
 "Benches": "Bancadas",
 "Oars": "Remos",
-"Shopping bag": "Bolsa de la compra"
+"Shopping bag": "Bolsa de la compra",
+"of": "de",
+"KB": "KB"
 }

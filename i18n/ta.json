@@ -129,6 +129,7 @@
 "👀 View": "👀 பார்வை",
 "Field of view": "பார்வைப் புலம்",
 "Hold FPS": "FPS-ஐப் பேணு",
+"Realistic light": "யதார்த்தமான ஒளி",
 "Character": "கதாபாத்திரம்",
 "Another character": "வேறு கதாபாத்திரம்",
 "🕹️ Controls": "🕹️ கட்டுப்பாடுகள்",
@@ -625,8 +626,6 @@
 "Animals": "விலங்குகள்",
 "⭐ Favorites": "⭐ பிடித்தவை",
 "📦 Loading library…": "📦 நூலகம் ஏற்றப்படுகிறது…",
-"of": "இல்",
-"KB": "KB",
 "List": "பட்டியல்",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "இங்கே இன்னும் எதுவும் இல்லை. பட்டியல் நூலில் ஒரு பொருளைத் திறந்து ⭐ தட்டவும்: அது அதன் வண்ணங்கள், பொருட்களுடன் சேமிக்கப்படும்.",
 "Items are coming soon 🚧": "பொருட்கள் விரைவில் வருகின்றன 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "படகு உடல்",
 "Benches": "பெஞ்சுகள்",
 "Oars": "துடுப்புகள்",
-"Shopping bag": "ஷாப்பிங் பை"
+"Shopping bag": "ஷாப்பிங் பை",
+"of": "இல்",
+"KB": "KB"
 }

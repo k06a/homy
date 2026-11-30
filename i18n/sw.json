@@ -129,6 +129,7 @@
 "👀 View": "👀 Mwonekano",
 "Field of view": "Upana wa mwonekano",
 "Hold FPS": "Dumisha FPS",
+"Realistic light": "Mwanga halisi",
 "Character": "Mhusika",
 "Another character": "Mhusika mwingine",
 "🕹️ Controls": "🕹️ Vidhibiti",
@@ -625,8 +626,6 @@
 "Animals": "Wanyama",
 "⭐ Favorites": "⭐ Vipendwa",
 "📦 Loading library…": "📦 Maktaba inapakia…",
-"of": "kati ya",
-"KB": "KB",
 "List": "Orodha",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "Bado hakuna kitu hapa. Fungua kitu katika katalogi kisha gusa ⭐: kinahifadhiwa pamoja na rangi na nyenzo zake.",
 "Items are coming soon 🚧": "Vitu vinakuja hivi karibuni 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "Mbavu za mashua",
 "Benches": "Viti vya mashua",
 "Oars": "Makasia",
-"Shopping bag": "Mfuko wa manunuzi"
+"Shopping bag": "Mfuko wa manunuzi",
+"of": "kati ya",
+"KB": "KB"
 }
