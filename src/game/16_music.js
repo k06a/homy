@@ -103,7 +103,7 @@ const Music = {
     const sr = c.sampleRate, n = Math.floor(sr * 2.6), ir = c.createBuffer(2, n, sr), r = mulberry(7);
     for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch); let v = 0; for (let i = 0; i < n; i++) { v = v * .6 + (r() * 2 - 1) * .4; a[i] = v * Math.pow(1 - i / n, 2.4) * Math.min(1, i / (sr * .015)); } }   // a room: dull noise dying away
     rev.buffer = ir; comp.threshold.value = -22; comp.ratio.value = 3; comp.attack.value = .02; comp.release.value = .4;
-    out.gain.value = 0; wet.gain.value = .4; rev.connect(wet); wet.connect(comp); comp.connect(out); out.connect(c.destination);
+    out.gain.value = 0; wet.gain.value = .4; rev.connect(wet); wet.connect(comp); comp.connect(out); out.connect(Sfx.bus(c));
     const bus = (lp, send) => { const g = G(), f = c.createBiquadFilter(), s = G(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = .4; s.gain.value = send; g.connect(f); f.connect(comp); f.connect(s); s.connect(rev); g.f = f; return g; };
     const wave = h => c.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h]));
     const g = { c, out, wet, want: 0, bus: [bus(1000, .5), bus(3400, .45), bus(1700, .3), bus(420, .05), bus(9000, .7)],

@@ -22,17 +22,20 @@ const Sfx = {
     const t0 = c.currentTime; clearTimeout(this.chk);
     this.chk = setTimeout(() => { if (this.ctx === c && !document.hidden) this.dead = c.state !== 'running' || c.currentTime === t0 ? 1 : 0; }, 500);
   },
+  // everything the game itself plays (sounds, music, instruments) goes through one gain, so that voices can push it down (duck)
+  bus(c) { if (c !== this.ctx) return c.destination; if (this.busC !== c) { this.busC = c; this.busG = c.createGain(); this.busG.connect(c.destination); this.busV = 1; } return this.busG; },
+  duck(v) { const c = this.ctx; if (!c || c.state !== 'running' || this.bus(c) !== this.busG || this.busV === v) return; this.busV = v; this.busG.gain.setTargetAtTime(v, c.currentTime, v < 1 ? .06 : .35); },
   tone(f0, f1, d, type, vol) {
     const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
     o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .02);
+    o.connect(g); g.connect(this.bus(c)); o.start(t); o.stop(t + d + .02);
   },
   noise(d, vol, freq) {
     const c = this.ctx, t = c.currentTime, n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
     for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
-    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+    s.connect(f); f.connect(g); g.connect(this.bus(c)); s.start(t);
   },
   // wind noise: looped noise through a band-pass filter; volume and pitch follow the wind strength (quieter indoors)
   wind(s, indoor) {
@@ -42,7 +45,7 @@ const Sfx = {
       for (let i = 0; i < n; i++) { v = v * .97 + (Math.random() * 2 - 1) * .2; a[i] = v; }
       for (let i = 0; i < 2048; i++) { const k = i / 2048; a[i] = a[i] * k + a[n - 2048 + i] * (1 - k); }   // a seam without a click
       const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; src.loopEnd = (n - 2048) / c.sampleRate;
-      f.type = 'bandpass'; f.Q.value = .6; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+      f.type = 'bandpass'; f.Q.value = .6; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
       this.wn = { f, g };
     }
     const t = c.currentTime, k = this.on ? Math.min(1.5, s) : 0;

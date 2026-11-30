@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  164: {
+    ru: ['У микрофона в игре вместе теперь три состояния, и вы сами решаете, где вас слышно. Тап по кнопке 🎙️ над списком игроков переключает их по кругу: выключен, «рядом» (🎙️) и «везде» (📡)',
+      '«Рядом»: вас слышат только те, кто стоит ближе 30 метров, и дальше ваш голос вообще не отправляется. «Везде»: вдали голос превращается в тихий голос «по рации» и доходит до любого конца мира',
+      'Голоса стали громче музыки и звуков: они усилены, а пока кто-то говорит, музыка и звуки игры сами становятся тише и возвращаются, когда разговор смолкает'],
+    en: ['The microphone of a shared game has three states now, and you decide where you are heard. A tap on the 🎙️ button above the list of players goes round them: off, near (🎙️) and everywhere (📡)',
+      'Near: only those who stand within 30 metres hear you, and your voice is not even sent farther. Everywhere: far away the voice turns into a quiet "radio" voice and reaches any corner of the world',
+      'Voices are louder than the music and the sounds: they are boosted, and while somebody talks the music and the sounds of the game step back by themselves and return when the talk stops'],
+  },
   163: {
     ru: ['Игра вместе: появился голос. Над списком игроков два переключателя: 🎙️ микрофон (слышат ли вас) и 🔊 звук (слышите ли вы других). Микрофон выключен, пока вы сами его не включите',
       'Голос звучит из того места, где стоит игрок: слева, справа, ближе, дальше. Стены между вами приглушают его, а издалека он превращается в тихий голос «по рации», так что договориться можно из любых концов мира',
