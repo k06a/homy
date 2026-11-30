@@ -109,6 +109,7 @@ function frame() {
   Wind.tick(dt); Quality.tick(t, dt);
   Render.frame(t / 1000, dt);
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
+  if (Game.state === 'start') UIStart.snap();   // a finished small picture of the start screen is copied off the canvas
   // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())}`; fpsT = t; fpsN = 0; fpsMs = 0; }

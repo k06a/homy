@@ -20,7 +20,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 19;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN = 20;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
 // World file (.homy): gzip of JSON { hsh: FILE_VER, build, name, pl: player, data: the world record as stored (Save.pack) }.
 // It grows by new keys only, so a newer game reads every older file (missing keys = old behaviour, `gen` rebuilds outdated surroundings);
 // FILE_VER and data.v change only when an older game could misread the file, and such a file is refused there.
@@ -166,10 +166,11 @@ const Save = {
 // ---------- list of worlds: the home side of the start screen (90_ui_start.js) ----------
 const Worlds = {
   open() { UIStart.mode(true); },
-  html() {
-    const l = Save.list(), d = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
-    return l.map(e => `<div class="wrow"><button class="wth" data-act="play" data-id="${e.id}"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}>▶️</button><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
-      <div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div></div>`).join('');
+  date(t) { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; },
+  // a row is chosen with a tap (the preview shows that world); the chosen row carries its actions, opening is the big button under the list
+  html(sel) {
+    return Save.list().map(e => `<div class="wrow${e.id === sel ? ' on' : ''}" data-id="${e.id}"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${this.date(e.t)}</small></div>
+      ${e.id === sel ? `<div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>` : ''}</div>`).join('');
   },
   async act(a, id) {
     const e = Save.list().find(x => x.id === id); if (!e) return;

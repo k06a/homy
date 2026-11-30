@@ -66,4 +66,31 @@ const Picker = {
     Render.blend(false);
     return budget;
   },
+  // a saved world in the same rectangle: the lot is part of the land here (edits and furniture as they were saved), the camera circles the lot
+  drawLand(c, dt, budget) {
+    const v = c.view.getBoundingClientRect(); if (v.width < 4 || v.height < 4) return;
+    const asp = Render.view(v.left, v.top, v.width, v.height); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const L = c.land, cam = c.cam;
+    if (!L) { gl.clearColor(.15, .17, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    const lot = L.lot; if (c.auto) c.yaw += dt * .22; cam.fov = .6;
+    const R0 = .5 * Math.hypot(lot.sx, lot.sz) / Math.tan(cam.fov / 2) * .62 * c.zoom / Math.min(1, asp * .9), cp = Math.cos(c.pitch);
+    const tx = lot.sx / 2, ty = LG + (L.meta.nf || 2) * FH * .35, tz = lot.sz / 2, dx = cp * Math.sin(c.yaw), dy = Math.sin(c.pitch), dz = cp * Math.cos(c.yaw);
+    cam.eye = [tx + dx * R0, ty + dy * R0, tz + dz * R0]; cam.f = [-dx, -dy, -dz];
+    const far = Math.max(1200, L.fogR * 2 + R0); cam.far = far; Render.far = far; Render.fogA = 1; Render.fogD = L.fogR + R0;
+    cam.update(asp); Render.sky(cam);
+    L.update(tx, ty, tz, Math.max(3, budget));
+    // the furniture of the save, as soon as its models are there
+    if (c.pend && c.pend.length) c.pend = c.pend.filter(s => { const it = Lib.byId[s[0]]; if (!it) return false; if (!Lib.get(s[0])) return it.state < 2; L.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7])); return false; });
+    // what stands between the camera and the lot is cut away, as around a new house (see drawCard)
+    const rl = .5 * Math.hypot(lot.sx, lot.sz) + 6, de = Math.max(0, R0 * cp - rl);
+    c.lcut = [cam.eye[0], cam.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cam.eye[1] - LG - 3) / de : 0];
+    const ro = { fog: .0007, cut: c.lcut, cut2: c.lcut2, planet: 1, fogR: L.fogR, pc: [tx, tz], pw: Math.max(L.fogR * .4, .5 * Math.hypot(lot.sx, lot.sz) + 12) }, vis = this.vis; vis.length = 0;
+    Render.main(cam, ro); L.drawOpaque(cam); L.drawFurn(cam, 0, true);
+    for (const inst of L.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
+    for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
+    gl.uniformMatrix4fv(PM.u.uModel, false, M_BLOCK); gl.uniform1f(PM.u.uLit, 1);
+    Render.blend(true); L.drawTransp(cam); L.drawFurn(cam, 1, true);
+    for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
+    Render.blend(false);
+  },
 };
