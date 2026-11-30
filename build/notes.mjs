@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  146: {
+    ru: ['Шторы и жалюзи открываются и закрываются: тапните по ним в режиме 👆. Шторы с подхватами распускаются и плавно съезжаются к середине окна, длинные шторы сдвигаются и раздвигаются, жалюзи поднимаются и опускаются',
+      'Положение штор сохраняется вместе с миром. Тап, как и раньше, ещё и выбирает предмет: его можно переставить или перекрасить'],
+    en: ['Curtains and blinds open and close: tap them in the 👆 mode. Tied-back curtains come loose and glide together to the middle of the window, long curtains draw together and apart, blinds go up and down',
+      'The state of the curtains is saved with the world. As before, the tap also selects the item, so it can be moved or recoloured'],
+  },
   145: {
     ru: ['Пловца теперь несёт волна: в море вы поднимаетесь на гребень и опускаетесь во впадину вместе с водой, а не остаётесь на месте, пока волна проходит над головой. Гребень, который дошёл до пояса, считается водой: в нём можно плыть',
       'Чем глубже, тем слабее качает: у поверхности вас несёт вся волна, а ныряльщика под ней только слегка. По тому же правилу теперь качаются рыбы и медузы в толще воды',
