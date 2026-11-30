@@ -41,6 +41,8 @@ try {
       if ('${mode}' === 'pet' && [a[0], b[0]].includes('zoom')) continue;
       assert(!(a[1] < b[3] && b[1] < a[3] && a[2] < b[4] && b[2] < a[4]) || mode === 'pet' && [a[0], b[0]].includes('zoom'), `${tag}: ${a} overlaps ${b}`);
     }
+    for (const r of R.filter(r => r[0] === 'acts')) assert(r[3] - r[1] >= 32 && r[4] - r[2] >= 32, `${tag}: a button of the hand column is too small: ${r}`);
+    { const low = await ev(`[...G.Walk.hud.querySelectorAll('#acts .low2 .btn')].map(b => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); })`); assert(low.length === 2 && low.every(v => v >= min - 1), `${tag}: wings and crouch are smaller than ${min}: ${low}`); }
     const hands = R.filter(r => r[0] === 'hands'); assert.equal(hands.length, 8, tag + ': eight hand targets');
     for (const r of hands) assert(r[3] - r[1] >= min - 1 && r[4] - r[2] >= min - 1, `${tag}: a hand target is smaller than ${min}: ${r}`);
     // the green button lies under the thumb of the leading hand: within 300 px of its bottom corner
@@ -50,6 +52,19 @@ try {
     if (mode === 'pet') assert.equal(R.filter(r => r[0] === 'pet').length, 4, tag + ': four petals for a piece of furniture');
   }
   await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); return 1; })()`);
+  // the ☰ menu in every language on the narrowest phones: no label leaves its button, no button leaves the panel
+  for (const [w, h] of [[375, 667], [393, 852]]) {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
+    for (const l of 'en zh hi es ar fr bn pt ru uk be id ur de ja mr te tr ta vi ko fa it sw pa th fil'.split(' ')) {
+      await ev(`G.I18N.set('${l}', true); G.Walk.menu(1); 1`); await sleep(120);
+      const bad = await ev(`(() => { const m = G.Walk.hud.querySelector('#menu'), M = m.getBoundingClientRect(), o = [];
+        if (M.left < 0 || M.right > innerWidth + .5) o.push('panel ' + Math.round(M.left) + '..' + Math.round(M.right));
+        for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
+        return o; })()`);
+      assert.deepEqual(bad, [], `${w}×${h}, ${l}: the menu does not fit`);
+    }
+  }
+  await ev(`G.I18N.set('en', true); G.Walk.menu(); 1`);
   await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(400);
 
   // --- 2. the green button ---
@@ -101,6 +116,23 @@ try {
     await t('touchStart', 80, 300); await sleep(100); assert.equal(await ev(`G.Walk.joyId != null`), true, 'right hand leads: the joystick is on the left'); await t('touchEnd'); await sleep(100);
     await ev(`G.Walk.act('m-hand'); 1`); await t('touchStart', 80, 200); await sleep(100); assert.equal(await ev(`G.Walk.joyId != null`), false, 'left hand leads: the left side looks around'); await t('touchEnd'); await sleep(100);
     await t('touchStart', 780, 200); await sleep(100); assert.equal(await ev(`G.Walk.joyId != null`), true, 'and the joystick is on the right'); await t('touchEnd'); await ev(`G.Walk.act('m-hand'); 1`); }
+  // --- 4. the catalog: kinds, tools, the seventh hand ---
+  const cl = sel => ev(`G.Catalog.click({ target: G.Catalog.root.querySelector('${sel}') }); 1`);
+  await ev(`G.Walk.setMode('look'); G.Walk.act('cat'); 1`); await until(`G.Catalog.root.getBoundingClientRect().height > 150`, 'the catalog opens');
+  assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-kind]')].map(b => b.dataset.kind).join()`), 'x,home,out,ride,pets,tool', 'six kinds on top of the catalog');
+  { const r = await ev(`(() => { const r = G.Catalog.root.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; })()`); assert(r[0] >= 0 && r[1] >= 0 && r[2] <= r[4] && r[3] <= r[5] && r[3] - r[1] > 150, 'the catalog panel is on the screen: ' + r); }
+  for (const k of ['home', 'out', 'ride', 'pets', 'x']) { await cl(`[data-kind=${k}]`); assert(await ev(`G.Catalog.root.querySelectorAll('.ctree > [data-nav]').length`) >= 1, 'folders of the kind ' + k); assert.equal(await ev(`G.Catalog.kind`), k); }
+  await cl('[data-kind=tool]'); assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-tool]')].map(b => b.dataset.tool).join()`), 'fire,flame,water', 'three tools');
+  await cl('[data-tool=flame]'); await sleep(200);
+  assert.deepEqual(await ev(`[G.Catalog.isOpen(), G.Build.mode, G.Walk.slot.t, G.Walk.hud.querySelector('#tools [data-slot]').dataset.mode, G.Walk.fc.hold]`), [false, 'flame', 'flame', 'flame', 'act'], 'a tool from the catalog goes into the seventh hand and the green button uses it');
+  assert.equal(await ev(`(() => { const C = G.Crash, n = C.list.length; G.Tool.use('flame', G.Walk.pick(innerWidth / 2, innerHeight / 2)); G.Tool.use('water', G.Walk.pick(innerWidth / 2, innerHeight / 2)); return C.list.length - n; })()`), 10, 'the flamethrower and the bucket send a stream');
+  assert.equal(await ev(`G.Fire.douse(0, 0)`), 0, 'no fire to put out here');
+  // a piece of furniture taken from the catalog replaces the tool in the seventh hand and becomes the newest recent one
+  await ev(`(() => { const C = G.Catalog, it = G.Lib.get('nightstand'); G.Walk.setMode('look'); C.open(); C.showItem(it); C.click({ target: C.root.querySelector('[data-act=place]') }); return 1; })()`); await sleep(300);
+  assert.deepEqual(await ev(`[G.Build.mode, G.Walk.slot.i, G.Walk.recent[0], G.Walk.hud.querySelector('#tools [data-slot]').dataset.act]`), ['place', 'nightstand', 'nightstand', 'rc'], 'the taken piece sits in the seventh hand');
+  await ev(`G.Walk.act('esc'); G.Walk.act('rc'); 1`); await sleep(200);
+  assert.deepEqual(await ev(`[G.Build.mode, G.Build.ghost.it.id]`), ['place', 'nightstand'], 'a tap on the seventh hand takes one more');
+  await ev(`G.Walk.act('esc'); G.Walk.setSlot({ t: 'fire' }); 1`);
   assert.deepEqual(errs, [], 'no errors on the page');
   console.log('hud: ok');
 } finally { await browser.close(); }

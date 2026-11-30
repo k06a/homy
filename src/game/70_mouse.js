@@ -55,7 +55,7 @@ const Mouse = {
     }
     if (m === 'place') { if (b === 2) W.act('esc'); return; }
     if (m === 'look') { if (b === 2) W.act('go'); return; }   // free hands: sit down, get into a vehicle (the same as G)
-    if (B.area || B.pick || m === 'fire') return;
+    if (B.area || B.pick || TOOLS[m]) return;
     if (b === 1 || m === 'paint') { B.pick = true; try { B.tap(at(false)); } finally { B.pick = false; } W.refreshSub(); return; }   // take the block under the crosshair as the sample
     const d = B.dig; B.mode = m === 'add' ? 'del' : 'add'; B.dig = 1;   // building: the right button takes one block away; digging: it puts one back
     try { B.tap(at(false)); } finally { B.mode = m; B.dig = d; }

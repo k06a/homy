@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  171: {
+  172: {
     ru: ['Виллы теперь вырастают из зерна по своим правилам, как у лучших архитекторов: дом это несколько тонких корпусов вокруг двора, бассейна или патио, и каждая комната смотрит в свой двор. Планировок пять: брус вдоль сада, Г вокруг бассейна, П вокруг двора, два корпуса со стеклянным переходом и кольцо вокруг патио',
       'Стекло зависит от того, куда смотрит стена: во двор и в сад стены стеклянные от пола до потолка со стеклянными дверями, на улицу узкая лента света под потолком, к соседям редкие вертикальные щели. Гостиная, столовая и кухня это одно открытое пространство, спальни стоят в ряд вдоль галереи',
       'Второй этаж это отдельная коробка: она короче первого (на крыше террасы со стеклянным ограждением), глубже (нависает над террасой и даёт тень) или длиннее и тогда стоит на тонких колоннах',
@@ -11,6 +11,16 @@ export const NOTES = {
       'Glass depends on what a wall looks at: walls to the court and the garden are glass from floor to ceiling with glass doors, the street gets a narrow ribbon of light under the ceiling, the neighbours get a few vertical slots. The living room, the dining room and the kitchen are one open space, the bedrooms stand in a row along a gallery',
       'The upper storey is a box of its own: shorter than the ground floor (roof terraces behind a glass rail), deeper (it hangs over the terrace and shades it) or longer, and then it stands on thin columns',
       'Two new house types: Patio villa (South and deserts: tiled roofs over every wing, an arcade in the court) and Tropical villa (Asia: steep thatched roofs, a living room open to the pool). The Villa type is built by the new rules, and neighbours have such villas too'],
+  },
+  171: {
+    ru: ['Каталог 🛋️ снова открывается на телефоне (панель уезжала за край экрана) и разложен по видам: ⭐ избранное и недавние, 🏠 для дома, 🌳 для улицы, 🚗 транспорт, 🐾 животные, 🧰 инструменты. Открывается сразу на вещах для комнаты, где вы стоите',
+      'Инструменты: зажигалка, огнемёт и ведро воды, которое тушит огонь. Взятый инструмент или вещь из каталога занимает седьмую кнопку в ряду рук',
+      'Вместо ползунка три кнопки вида на полупрозрачной подкладке: 🎥 со стороны, 👁️ свои глаза, 🔭 бинокль. Повторный тап меняет расстояние или увеличение, щипок и колесо мыши по-прежнему плавные',
+      'Кнопки полёта и приседа стали крупнее, подписи в меню ☰ помещаются на всех 27 языках'],
+    en: ['The 🛋️ catalog opens on a phone again (the panel slid off the screen) and is sorted by kind: ⭐ favourites and recent, 🏠 for the home, 🌳 for outdoors, 🚗 vehicles, 🐾 animals, 🧰 tools. It opens on the things for the room you stand in',
+      'Tools: a lighter, a flamethrower and a bucket of water that puts fire out. A tool or a catalog item you take sits on the seventh button of the hands row',
+      'Three view buttons on a translucent plate replace the slider: 🎥 from the side, 👁️ your own eyes, 🔭 binoculars. Tapping again changes the distance or the magnification, pinch and the mouse wheel stay smooth',
+      'The fly and crouch buttons are bigger, and the labels in the ☰ menu fit in all 27 languages'],
   },
   170: {
     ru: ['Во дворе появилась новая постройка: панорамный домик. Все четыре стены у него стеклянные от пола до потолка, с тонкими тёмными стойками, сверху плоская крыша с козырьком, вокруг деревянная терраса',
