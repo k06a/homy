@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  115: {
+    ru: ['В игре появилась музыка: спокойная, домашняя и бесконечная. Игра сочиняет её сама на ходу, поэтому она не повторяется, а у каждого мира своя мелодия',
+      'Музыка следует за тобой: дома звучит колыбельная, на улице она раскрывается и чаще зовёт в дорогу, в полёте становится невесомой, а ночью затихает',
+      'В меню ☰ теперь два отдельных переключателя: 🎵 музыка и 🔊 звуки'],
+    en: ['The game has music now: calm, homely and endless. The game composes it as it goes, so it never repeats, and every world has a melody of its own',
+      'The music follows you: a lullaby at home, more open and calling to the road outdoors, weightless in flight and hushed at night',
+      'The ☰ menu now has two separate switches: 🎵 music and 🔊 sounds'],
+  },
   112: {
     ru: ['Река и море вместе: теперь река впадает в море прямо рядом с домом. Она идёт за участками соседей и выходит к морю через воронку устья в пляже', 'Перед устьем под водой лежит песчаный бар: волны ломаются на нём, а за ним, в самом устье, стоит тихая речная вода с камышами'],
     en: ['A river and the sea together: the river now falls into the sea right beside the home. It runs behind the neighbours’ lots and reaches the sea through a funnel-shaped mouth in the beach', 'A sand bar lies under the water in front of the mouth: the swell breaks on it, and behind it, in the mouth itself, the calm river water stands with its reeds'],
