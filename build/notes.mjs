@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  183: {
+    ru: ['У каждого города свой характер: 9 стилей, в каждом по два разных города. Фахверковый город и город кирпичных щипцов, белые кубики на склоне и итальянские улицы с аркадами, стеклянный центр с башнями и панельный район, медина и дома-башни, деревня на сваях и колониальный порт',
+      'Дома собирает грамматика: узкие дома стена к стене, особняки с садом, кварталы с двором и магазинами внизу, башни на подиуме, террасы кубиков. Фасад, крыша, эркеры, балконы и аркады следуют характеру города',
+      'Парковки: у проспекта стоят супермаркет с площадкой и городские стоянки. Машины заезжают носом, люди идут в магазин и возвращаются, машина выезжает задом и едет дальше',
+      'У магазина на вашей улице тоже парковка: часть проезжающих машин сворачивает за покупками',
+      'Улицы разнообразнее: широкие главные и узкие переулки, бульвары с деревьями, дома стоят вдоль улицы',
+      'Новое появляется в новых мирах; уже созданные миры остаются прежними'],
+    en: ['Every town has a character of its own: 9 styles with two different towns each. A half-timbered city and a town of brick gables, white cubes on a slope and Italian streets with arcades, a glass downtown of towers and a district of panel blocks, a medina and tower houses, a village on stilts and a colonial port',
+      'Houses are put together by a grammar: narrow houses wall to wall, detached houses with gardens, blocks around a court with shops below, towers on a podium, terraces of cubes. The front, the roof, bays, balconies and arcades follow the character of the town',
+      'Car parks: a supermarket with a forecourt and public car parks stand beside the avenue. Cars turn in nose first, people walk to the shop and come back, the car backs out and drives on',
+      'The shop on your street has a car park too: some of the passing cars turn in for shopping',
+      'Streets vary more: broad main streets and narrow lanes, boulevards with trees, houses stand along the street',
+      'The new things appear in new worlds; worlds made before stay as they were'],
+  },
   182: {
     ru: ['Меню ☰ собрано заново. Сверху шесть крупных плиток того, что делают прямо сейчас: ночь или день, к калитке, карта, персонаж, фото, помощь',
       'Ниже настройки по владельцам: 🌍 Мир (существа, игра вместе, сид, копия мира), 🎮 Управление (рука, чувствительность, полёт), 🖥️ Звук и картинка',
