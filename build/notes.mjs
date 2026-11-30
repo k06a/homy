@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  101: {
+    ru: ['Свежие скриншоты игры на странице проекта: дом на утёсе над морем, остров с мостом и паромом, пляж с прибоем, город, жители со своей жизнью, поездка за рулём, полёт на драконе, лесной пожар с пожарной машиной',
+      'Игра теперь под лицензией MIT'],
+    en: ['Fresh screenshots of the game on the project page: a house on a cliff above the sea, an island with a bridge and a ferry, a beach with surf, a city, residents with lives of their own, driving, a dragon flight, a forest fire with the fire engine',
+      'The game is now under the MIT license'],
+  },
   100: {
     ru: ['Теперь можно сидеть: на диванах, креслах, стульях, пуфах, кроватях, шезлонгах, садовых скамейках, за столом для пикника, на скамье парома. Подойдите, и появится кнопка «🪑 Сесть» (клавиша G, в VR двойной жест), встать можно кнопкой, шагом или прыжком',
       'Качели, кресло-качалка и гамак качаются вместе с вами, и сильнее, чем пустые. От третьего лица видно, как персонаж сидит',

@@ -4,25 +4,32 @@
 //   DRY=1 BUILD=65 node tools/release.mjs   (local check: takes the screenshots into tmp/release/, prints the texts)
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { NOTES } from '../build/notes.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const N = +(process.env.BUILD || JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).n);
+const B = process.env.BUILD || JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).n, N = isNaN(+B) ? B : +B;   // a name instead of a number: a list checked locally (DRY=1 BUILD=readme)
 const DRY = !!process.env.DRY, TAG = 'v' + N, REPO = process.env.GITHUB_REPOSITORY || 'k06a/homy', SHA = process.env.GITHUB_SHA || '';
 const OUT = path.join(ROOT, 'tmp', 'release'); fs.mkdirSync(OUT, { recursive: true });
 const gh = (...a) => { if (DRY) { console.log('gh', a.join(' ').slice(0, 200)); return ''; } return execFileSync('gh', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }); };
 const tryGh = (...a) => { try { return gh(...a); } catch { return null; } };
 
-// 1. screenshots: one browser session, the steps of all shots in a row
+// 1. screenshots: one browser session per scene, the steps of all its shots in a row. A list is one scene ({ start, shots, w, h, dpr })
+// or several ({ scenes: [...] }: other worlds or screen sizes); scenes run two at a time, SCENE=a,b takes only some of them (local checks)
 const file = path.join(ROOT, 'tools', 'shots', N + '.mjs');
 let shots = [];
 if (fs.existsSync(file)) {
-  const d = (await import(pathToFileURL(file))).default, steps = [...(d.start || [])];
-  for (const s of d.shots) steps.push(...s.steps, 'shot:' + path.join(OUT, s.name + '.png'));
-  execFileSync('node', [path.join(ROOT, 'tools', 'shot.mjs'), ...steps], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, W: String(d.w || 1180), H: String(d.h || 820) } });
-  shots = d.shots.filter(s => fs.existsSync(path.join(OUT, s.name + '.png')));
-  if (shots.length < d.shots.length) console.log('missing shots:', d.shots.filter(s => !shots.includes(s)).map(s => s.name).join(', '));
+  const d = (await import(pathToFileURL(file))).default, only = process.env.SCENE ? process.env.SCENE.split(',') : null;
+  const scenes = (d.scenes || [d]).filter(c => !only || only.includes(c.id)), all = scenes.flatMap(c => c.shots), queue = [...scenes];
+  const run = c => new Promise(done => {
+    const steps = [...(c.start || [])];
+    for (const s of c.shots) steps.push(...s.steps, 'shot:' + path.join(OUT, s.name + '.png'));
+    spawn('node', [path.join(ROOT, 'tools', 'shot.mjs'), ...steps], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, W: String(c.w || 1180), H: String(c.h || 820), DPR: String(c.dpr || process.env.DPR || 1) } }).on('exit', done);
+  });
+  const worker = async () => { while (queue.length) await run(queue.shift()); };
+  await Promise.all(Array.from({ length: Math.min(+(process.env.POOL || 2), scenes.length) }, worker));
+  shots = all.filter(s => fs.existsSync(path.join(OUT, s.name + '.png')));
+  if (shots.length < all.length) console.log('missing shots:', all.filter(s => !shots.includes(s)).map(s => s.name).join(', '));
 }
 const url = s => `https://github.com/${REPO}/releases/download/${TAG}/${s.name}.png`;
 const gallery = shots.map(s => `**${s.title}**\n\n![${s.title}](${url(s)})\n`).join('\n');

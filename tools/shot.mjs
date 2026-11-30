@@ -1,5 +1,5 @@
 // Test run in headless Chrome: node tools/shot.mjs <step>...
-// steps: wait:ms (times SLOW, default 1) | shot:/path.png | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
+// steps: wait:ms (times SLOW, default 1) | until:JS condition | shot:/path.png | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,7 @@ for (const s of steps) {
   let m;
   if ((m = /^wait:(\d+)$/.exec(s))) await sleep(+m[1] * SLOW);
   else if ((m = /^shot:(.+)$/.exec(s))) await page.screenshot({ path: m[1] });
+  else if ((m = /^until:(.+)$/.exec(s))) { let ok = false; for (let i = 0; i < 600 && !ok; i++) { ok = await page.evaluate(m[1]).catch(() => false); if (!ok) await sleep(500); } if (!ok) console.log('[until] gave up:', m[1]); }   // wait for a condition (up to 5 min): loading takes as long as the machine needs
   else if ((m = /^size:(\d+),(\d+)$/.exec(s))) { await page.setViewport({ width: +m[1], height: +m[2], deviceScaleFactor: DPR, hasTouch: !process.env.MOUSE, isMobile: false }); await sleep(400); }   // another screen in the same session (a phone turned on its side)
   else if ((m = /^tap:([\d.]+),([\d.]+)$/.exec(s))) { await touch('touchStart', [[+m[1], +m[2]]]); await sleep(40); await touch('touchEnd', []); await sleep(60); }
   else if ((m = /^drag:([\d.]+),([\d.]+),([\d.]+),([\d.]+)(?:,(\d+))?$/.exec(s))) {
