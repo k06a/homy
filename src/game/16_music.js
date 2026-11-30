@@ -163,7 +163,7 @@ const Music = {
   tick() {
     const c = Sfx.ctx; if (!c || c.state !== 'running') return;
     if (!this.g || this.g.c !== c) { this.g = this.graph(c); this.t = 0; }
-    const g = this.g, t = c.currentTime, W = Walk.w, want = this.on && Game.state === 'walk' && W ? 1 : 0;
+    const g = this.g, t = c.currentTime, W = Walk.w, want = this.on && Game.state === 'walk' && W && !Jam.busy() ? 1 : 0;   // somebody plays an instrument: the music waits
     if (want !== g.want) { g.want = want; g.out.gain.setTargetAtTime(want * this.vol, t, want ? .8 : .3); }
     if (!want) return;
     if (this.w !== W) { this.w = W; this.seed = W.seed | 0; this.n = 4 * (Math.floor((Life.T || 0) * 2) & 0xffff); this.t = 0; }   // the piece goes on with the clock of the world

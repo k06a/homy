@@ -149,7 +149,7 @@ const Sit = {
     // the feet under the eyes while walking up; in the seat, the hips on its surface
     const bx = O.x + O.ux * (.1 - h), by = O.y + O.uy * (.1 - h), bz = O.z + O.uz * (.1 - h);
     me.x = p.x + (bx - s[0]) * q; me.y = p.y + (by - s[1]) * q; me.z = p.z + (bz - s[2]) * q;
-    me.inst.legs = sat ? v.s && v.s[4] || 1 : 0; me.inst.arms = sat ? v.s && v.s[5] || 0 : 0; me.gait = sat ? 0 : 1; me.tilt = sat ? O.tilt : 0;
+    me.inst.legs = sat ? v.s && v.s[4] || 1 : 0; me.inst.arms = sat ? Jam.on ? 1 : v.s && v.s[5] || 0 : 0; me.gait = sat ? 0 : 1; me.tilt = sat ? O.tilt : 0;
     me.yaw = sat ? O.yaw : Math.atan2((s[0] - f[0]) * this.dir, (s[2] - f[2]) * this.dir);
   },
 };

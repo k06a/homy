@@ -174,6 +174,8 @@ const Sea = {
   },
   // how far the drawn surface stands above the still water at (x, z): the column of the nearest ring, a whole number of cells
   lift(x, z) { const h = this.h(Math.floor(x) + .5, Math.floor(z) + .5); return Math.round(h); },
+  // how much of the surface motion is left at a depth of d cells under it: the orbits of the water shrink as e^(−k·d), with k of the dominant swell
+  fade(d) { const w = this.wv[0]; return w && d > 0 ? Math.exp(-Math.hypot(w.kx, w.kz) * d) : 1; },
   // the phase of the dominant swell in turns: a whole number at a crest, growing where the crest has not arrived yet
   row(x, z) { const w = this.wv[0]; return (w.kx * x + w.kz * z + w.ph + .35 * Math.sin((-w.kz * x + w.kx * z) * .35)) / TAU; },
   // once per frame: scroll the depth field (around the player, or around the lot on the start screen)

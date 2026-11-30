@@ -2,6 +2,30 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  146: {
+    ru: ['Шторы и жалюзи открываются и закрываются: тапните по ним в режиме 👆. Шторы с подхватами распускаются и плавно съезжаются к середине окна, длинные шторы сдвигаются и раздвигаются, жалюзи поднимаются и опускаются',
+      'Положение штор сохраняется вместе с миром. Тап, как и раньше, ещё и выбирает предмет: его можно переставить или перекрасить'],
+    en: ['Curtains and blinds open and close: tap them in the 👆 mode. Tied-back curtains come loose and glide together to the middle of the window, long curtains draw together and apart, blinds go up and down',
+      'The state of the curtains is saved with the world. As before, the tap also selects the item, so it can be moved or recoloured'],
+  },
+  145: {
+    ru: ['Пловца теперь несёт волна: в море вы поднимаетесь на гребень и опускаетесь во впадину вместе с водой, а не остаётесь на месте, пока волна проходит над головой. Гребень, который дошёл до пояса, считается водой: в нём можно плыть',
+      'Чем глубже, тем слабее качает: у поверхности вас несёт вся волна, а ныряльщика под ней только слегка. По тому же правилу теперь качаются рыбы и медузы в толще воды',
+      'Утки, чайки, морские звери, лошадь со всадником и лодка поднимаются на волну как раньше; озёра и реки остаются спокойными'],
+    en: ['A wave carries the swimmer now: in the sea you rise onto the crest and sink into the trough together with the water instead of staying put while the wave passes over your head. A crest that reaches your hips counts as water: you can swim in it',
+      'The deeper, the weaker the motion: at the surface the whole wave carries you, a diver under it only a little. Fish and jellyfish in the water column sway by the same rule',
+      'Ducks, gulls, sea animals, a horse with its rider and the boat climb the wave as before; lakes and rivers stay calm'],
+  },
+  144: {
+    ru: ['На музыкальных инструментах теперь можно играть. Подойдите к пианино, роялю, синтезатору, гитаре, скрипке, арфе, барабанам или любому другому из 35 инструментов каталога: появится кнопка «Играть». За пианино со стоящей рядом банкеткой вы садитесь, остальные звучат стоя',
+      'Внизу экрана появляются клавиши: у пианино, рояля, синтезатора и аккордеона настоящая клавиатура с чёрными клавишами, у остальных восемь цветных брусков одной гаммы, у барабанов восемь разных ударов. Можно играть несколькими пальцами и вести пальцем по клавишам. На компьютере клавиши это два ряда букв: Z X C… и Q W E…',
+      'Пять картинок над клавишами это песенки: игра один раз играет мелодию сама, подсвечивая клавиши, а потом ждёт, пока вы повторите по огоньку. Каждая нота своего цвета, одинакового на всех инструментах, так что читать уметь не нужно',
+      'Пока вы играете, фоновая музыка замолкает и возвращается, когда вы закончите. Сосед, который «играет на пианино», теперь слышен: у каждого своя мелодия. В шлеме VR клавиши нажимаются пальцами и контроллерами прямо на самом инструменте'],
+    en: ['Musical instruments can be played now. Walk up to a piano, a grand piano, a keyboard, a guitar, a violin, a harp, drums or any other of the 35 instruments of the catalog: the Play music button appears. At a piano with a stool next to it you sit down, the others are played standing',
+      'Keys come up at the bottom of the screen: a real keyboard with black keys for the piano, the grand piano, the keyboard and the accordion, eight coloured bars of one scale for the others, eight different hits for the drums. Play with several fingers and slide a finger along the keys. On a computer the keys are two rows of letters: Z X C… and Q W E…',
+      'The five pictures above the keys are songs: the game plays the tune once by itself, lighting the keys, then waits for you to follow the light. Every note has its own colour, the same on every instrument, so no reading is needed',
+      'While you play, the background music falls silent and comes back when you finish. A neighbour who “is playing the piano” can be heard now: each has a tune of their own. In a VR headset fingers and controllers press the keys on the instrument itself'],
+  },
   143: {
     ru: ['Люди больше не стоят перед преградой, которую не обойти: на уступ в 2 блока они шагают, на преграду в 3 блока запрыгивают, а с высоты до 4 блоков спрыгивают. Прыжок выбирается только там, где обход заметно длиннее: рядом с калиткой никто не лезет через изгородь',
       'Пожарные теперь сами идут к огню: выходят из машины, пробираются через лес между стволами, перепрыгивают корни, упавшие стволы и уступы и встают по обе стороны пожара. Когда огонь потушен, они тем же путём возвращаются к машине',

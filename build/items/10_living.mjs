@@ -126,11 +126,15 @@ item('rug_runner', { name: 'Ковровая дорожка', cat: 'rug', emoji:
   m.fn(3, 0, 4, 10, 1, 40, (i, j, k) => { const a = Math.abs(i - 4.5) + Math.abs((k % 10) - 4.5); return a < 3 ? [1, 5] : a === 5 ? [1, 4] : null; });
 });
 item('curtains', { name: 'Шторы', cat: 'curtain', emoji: '🪟', size: [32, 48, 3], anchor: 'wall', slots: [['Ткань', '#c9785a', 'fabric'], ['Карниз', '#5a3a22', 'wood'], ['Подхваты', '#e8d5a8', 'fabric']] }, m => {
-  for (let y = 0; y < 46; y++) {
-    const w = y >= 20 ? 5 + Math.round((y - 20) / 25 * 5) : 5 + Math.round((20 - y) / 20 * 2);
-    for (let i = 0; i < w; i++) { const f = (i + (y > 20 ? 0 : 1)) % 2; for (const x of [1 + i, 30 - i]) m.box(x, y, 0, 1, 1, f ? 2 : 1, 0, f ? 5 : 3); }
-  }
-  m.box(1, 20, 0, 5, 1, 3, 2); m.box(26, 20, 0, 5, 1, 3, 2);
+  // tied back, as the catalog shows them; a tap lets them down: the tied shape gives way to two straight panels that glide together
+  m.part({ t: 'draw', v: [0, .1] }, () => {
+    for (let y = 0; y < 46; y++) {
+      const w = y >= 20 ? 5 + Math.round((y - 20) / 25 * 5) : 5 + Math.round((20 - y) / 20 * 2);
+      for (let i = 0; i < w; i++) { const f = (i + (y > 20 ? 0 : 1)) % 2; for (const x of [1 + i, 30 - i]) m.box(x, y, 0, 1, 1, f ? 2 : 1, 0, f ? 5 : 3); }
+    }
+    m.box(1, 20, 0, 5, 1, 3, 2); m.box(26, 20, 0, 5, 1, 3, 2);
+  });
+  for (const s of [0, 1]) m.part({ t: 'draw', axis: 'x', p: [s ? 31 : 1, 0, 0], s: [.42, 1], v: [.1, 1] }, () => { for (let i = 0; i < 15; i++) { const f = i % 2; m.box(s ? 30 - i : 1 + i, 0, 0, 1, 46, f ? 2 : 1, 0, f ? 5 : 3); } });
   m.box(1, 46, 1, 30, 1, 1, 1); m.box(0, 45, 0, 1, 3, 3, 1, 3); m.box(31, 45, 0, 1, 3, 3, 1, 3); m.set(5, 46, 0, 1); m.set(26, 46, 0, 1);
 });
 
