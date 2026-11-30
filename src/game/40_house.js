@@ -81,10 +81,13 @@ const HTYPES = {
   china: HT('asia', '🏮', tr('Китайский дом', 'Chinese house'), 'china', ['grey'], ['hip'], { ov: 5, win: 'shoji', fr: 'post', fc: '#a8322a', wg: 'court', up: 2, ridge: 1, eng: 1, band: 1, lamp: '#ff5a3a', pad: 5, big: EAST_T[0], small: EAST_T[1], fence: [MAT.brick, '#8a8c8e'], th: [1, 4] }),
   tropic: HT('asia', '🌴', tr('Бунгало', 'Bungalow'), 'tropic', ['bamboo'], ['hip'], { ov: 5, sl: .9, cap: 26, wg: 'none', eng: 1, band: 1, fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5] }),
   gadang: HT('asia', '🐃', tr('Румах-гаданг', 'Rumah gadang'), 'tropic', ['carved'], ['saddle'], { ov: 3, sl: .8, fr: 'post', fc: '#e8c860', big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#7a3a2a'], th: [1, 5] }),
-  villa: HT('new', '🏙️', tr('Вилла', 'Villa'), 'modern', ['modern'], ['flat'], { w2: .7, win: 'wide', par: 'glass', mull: 1, th: [3, 2, 0] }),
+  villa: HT('new', '🏙️', tr('Вилла', 'Villa'), 'modern', ['modern'], ['flat'], { w2: .7, win: 'wide', par: 'glass', mull: 1, ov: 3, th: [3, 2, 0], vil: { pt: { bar: 3, ell: 3, court: 2, aitch: 2, atrium: 1.5 }, cant: .6, pil: .6 } }),
   barnhouse: HT('new', '⬛', tr('Барнхаус', 'Barnhouse'), 'modern', ['dark'], ['gable'], { ov: 0, sl: .9, cap: 20, dk: .88, wg: 'none', win: 'wide', gglass: 1, mull: 1, th: [3, 2] }),
   farm: HT('new', '🚜', tr('Фермерский дом', 'Farmhouse'), 'west', ['falu', 'wood', 'falu'], ['gambrel'], { ov: 1, gz: 1, cb: 1, ver: 'post', rail: 1, flow: 1, chim: 'brick', th: [0, 1, 5] }),
   victorian: HT('new', '🎩', tr('Викторианский дом', 'Victorian house'), 'west', ['pastel'], ['gable'], { sl: .9, win: 'tall', cb: 1, gx: 1, xg: [1, 9], tw: [[0, 0]], edge: 9, ver: 'post', rail: 1, chim: 'brick', th: [4, 5, 1] }),
+  // villas: the plan is composed of bars around outdoor rooms (41_villa.js); vil — the partis the seed picks from, the glazing, the loggia
+  patio: HT('south', '⛲', tr('Вилла с патио', 'Patio villa'), 'medit', ['stucco'], ['hip'], { sl: .3, win: 'arch', shut: 1, flow: 1, ver: 'arch', big: SOUTH_T[0], small: SOUTH_T[1], th: [1, 5, 0], vil: { pt: { court: 4, atrium: 4, ell: 2, aitch: 1 }, gl: 'arch', log: 'arch', cant: 0 } }),
+  pavilion: HT('asia', '🏝️', tr('Тропическая вилла', 'Tropical villa'), 'tropic', ['bamboo'], ['hip'], { ov: 4, sl: .8, cap: 13, wg: 'none', fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5], vil: { pt: { court: 4, ell: 3, aitch: 2, bar: 2 }, gl: 'open', log: 'post', cant: .3 } }),
 };
 const HTYPE_IDS = Object.keys(HTYPES);
 // groups of the menu: the seed picks inside a group when the option names a group rather than a type
@@ -360,9 +363,9 @@ function genPlan(P, seed, kind, hint) {
     if (b) { b.wings = []; b.wl = b.wr = b.wb = 0; if (Q.wings && !b.cabin) addWings(b, seed, type); }
     return b;
   };
-  let best = null;
+  let best = T.vil && !P.cabin ? villaPlan(P, seed, kind, type) : null;   // a villa has a generator of its own; when its rooms do not fit, the house is an ordinary block
   // P.area — the target floor area in m²: rooms grow or shrink first, then a big house gets extra rooms
-  if (P.area && !P.cabin) {
+  if (!best && P.area && !P.cabin) {
     let am = 1, extra = 0, err = 1e9;
     for (let it = 0; it < 8; it++) {
       const p = gen(Object.assign({}, P, { am, dk: clamp(Math.sqrt(am), .85, 1.3), extra }));
@@ -468,7 +471,7 @@ function bigTree(w, R, x, z, kind, rad) {
 
 function buildHouse(plan, P) {
   const R = RNG(plan.seed * 31 + 7), { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage', K = HTYPES[ht] || HTYPES.cottage;
-  const gar = plan.garage ? 18 : 0;
+  const gar = plan.garage ? 18 : 0, V = plan.vil;   // V — a villa: its storeys, roofs and courts are built by villaBody
   let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden, mF = 32;
   // P.lot — the target lot area in m²: the side margins grow a little with the lot, the rest goes into the depth of the garden.
   // G — garden level 0..2 (as the old "garden" option): it decides the terrace, the pool, how much is planted
@@ -519,7 +522,7 @@ function buildHouse(plan, P) {
   const shut = plan.shutters && K.shut ? B(MAT.siding, K.shut === 1 ? plan.shutters : K.shut) : 0;
   const boxId = B(MAT.wood, '#6e4a2e'), stemId = B(MAT.leaves, '#3f8f3a'), fcols = ['#e43b44', '#feae34', '#fee761', '#f77bba', '#ffffff', '#b55088', '#ff8f3f'];
   let bedN = 0;
-  for (let f = 0; f < F; f++) {
+  for (let f = 0; f < (V ? 0 : F); f++) {
     const fy = GY + f * FH, fl = plan.floors[f], s = plan.stairs, wf = wallOf(f);
     const a0 = s ? (s.flip ? s.x0 + 7 : s.x0 + 1) : 0, b0 = s ? (s.flip ? s.x0 + 1 : s.x0 + 7) : 0, mid = s ? s.x0 + 6 : 0;
     // floor
@@ -612,7 +615,8 @@ function buildHouse(plan, P) {
   const hd = span / 2 + ov, rz = (d, x, z) => { let h = Math.floor(prof(d)); if (sad) { const t = alongX ? Math.abs(x - W / 2) / (W / 2 + ovg) : Math.abs(z - D / 2) / (D / 2 + ovg); h += Math.round(sad * t * t * Math.min(1, d / hd)); } return h; };
   const hgt = (x, z) => rz(rd(x, z), x, z);
   const conc = B(MAT.concrete, '#8d8f92'), inW = (x, z) => x >= 0 && x <= W && z >= 0 && z <= D;
-  if (flat) {
+  if (V) villaBody({ w, plan, P, K, R, hf, hp, hg, B, wallOf, ox, oz, bio, trim, inner, ceil, plinth, glass, stone, conc, rid, snowId, corrFl, stepId, rail, rough });
+  else if (flat) {
     hf(0, ry, 0, W, ry, D, conc);
     if (K.par === 'batt') {   // battlements
       ring(ry, ry + 2, wall2);
@@ -745,7 +749,7 @@ function buildHouse(plan, P) {
     const x0 = -(plan.wl || 0), x1 = W + (plan.wr || 0), z1 = D + (plan.wb || 0);
     for (let y = GY + 1; y < ry + roofH; y++) if ((y - GY) & 1) for (let z = 0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (hg(x, y, z) === wall) hp(x, y, z, lo);
     const tip = (x, y, z) => { if (!inWing(x, z) && !(gar && x > W && y <= GY + 13)) hf(x, y, z, x, y + 1, z, end); };
-    for (let y = GY + 1; y < ry - 1; y += 2) for (const cx of [0, W]) for (const cz of [0, D]) { if ((y - GY) & 2) tip(cx ? W + 1 : -1, y, cz); else tip(cx, y, cz ? D + 1 : -1); }
+    if (!V) for (let y = GY + 1; y < ry - 1; y += 2) for (const cx of [0, W]) for (const cz of [0, D]) { if ((y - GY) & 2) tip(cx ? W + 1 : -1, y, cz); else tip(cx, y, cz ? D + 1 : -1); }
   }
   if (K.stepg) {   // stepped gables on the street and garden fronts: they stand above any roof; a hoist beam with a hook at the top
     const sg = Math.min(slope, 22 / (W / 2));
@@ -818,7 +822,7 @@ function buildHouse(plan, P) {
   }
   // --- porch with a canopy ---
   hf(dr.x - 2, GY, -5, dr.x + 6, GY, -1, stone);
-  if (!K.portal && !K.tiles && !K.cols && !K.ver && !K.kryl && !(K.balc && F > 1)) {
+  if (!V && !K.portal && !K.tiles && !K.cols && !K.ver && !K.kryl && !(K.balc && F > 1)) {
     if (!K.eng) hf(dr.x - 3, GY + 13, -6, dr.x + 7, GY + 13, -1, flat ? trim : rid);
     const pc = K.eng ? frameC : trim, pt = K.eng ? (F > 1 ? GY + FH - 2 : ry) : GY + 12;
     hf(dr.x - 2, GY + 1, -5, dr.x - 2, pt, -5, pc); hf(dr.x + 6, GY + 1, -5, dr.x + 6, pt, -5, pc);
@@ -852,7 +856,7 @@ function buildHouse(plan, P) {
     mark(px - 7, 9, px + 7, 12);
   }
   let backZ = oz + D + wb, terr = null, pool = null;
-  if (P.terrace) {
+  if (P.terrace && !(V && V.deck)) {
     const td = [9, 14, 20][G], x0 = ox + 2, x1 = ox + W - 2;
     hfo(2, GY, D + 1, W - 2, GY, D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = Math.max(backZ, oz + D + td); terr = { x0, z0: oz + D + 1 };
   } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
@@ -863,7 +867,8 @@ function buildHouse(plan, P) {
     if (b - a >= 12) { for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) { const d = Math.hypot(dx, dz); if (d <= 3.6) hp(cx + dx, GY + 1, cz + dz, d > 2.5 ? stone : wat); } hf(cx, GY + 1, cz, cx, GY + 3, cz, stone); hp(cx, GY + 4, cz, wat); }
     mark(ox + a, oz + D + 1, ox + b, oz + zd + 2); backZ = Math.max(backZ, oz + zd);
   }
-  if (P.pool && G) {
+  if (V && V.pool) pool = { x0: ox + V.pool.x0, z0: oz + V.pool.z0, x1: ox + V.pool.x1, z1: oz + V.pool.z1 };   // the pool of a villa lies in its court
+  else if (P.pool && G) {
     const pd = G === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
     const z0 = backZ + 7, z1 = z0 + pd - 1, x0 = clamp(ox + R.int(-6, Math.max(-6, W - pw + 6)), 10, SX - pw - 10), x1 = x0 + pw - 1;
     if (z1 < SZ - 8) {
@@ -1026,6 +1031,7 @@ function buildHouse(plan, P) {
   // doors in the openings (the "door" item from the library, opens when approached)
   const doors = [];
   plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
+  for (const d of plan.xd || []) doors.push(['door_glass', ox + d.x, GY + d.f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
   doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
   for (const d of xdoors) doors.push(d);
   if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }

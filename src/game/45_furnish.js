@@ -53,7 +53,8 @@ function furnishWorld(w, P) {
   plan.floors.forEach((fl, f) => {
     const y = GY + f * FH + 1;
     for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
-    if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + D - 1);
+    if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + (plan.stairs.zs || D) - 1);
+    for (const d of plan.xd || []) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + 4, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + 4);
   });
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + 4, oz + 6);
   if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + 4, oz + D);
@@ -151,7 +152,8 @@ function furnishWorld(w, P) {
   let bedN = 0;
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
-      const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? 1 : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? 1 : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? 1 : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? 1 : 0) };
+      const tk = plan.vil ? 0 : 1;   // the outer walls of a villa are one block thick
+      const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? tk : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? tk : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? tk : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? tk : 0) };
       const t = rm.t, sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1, big = sx * sz > 500, mx = (rm.X0 + rm.X1 + 1) / 2, mz = (rm.Z0 + rm.Z1 + 1) / 2;
       accent = TH.a; const n0 = w.insts.length;
       if (t === 'living') {
