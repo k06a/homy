@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  144: {
+    ru: ['На музыкальных инструментах теперь можно играть. Подойдите к пианино, роялю, синтезатору, гитаре, скрипке, арфе, барабанам или любому другому из 35 инструментов каталога: появится кнопка «Играть». За пианино со стоящей рядом банкеткой вы садитесь, остальные звучат стоя',
+      'Внизу экрана появляются клавиши: у пианино, рояля, синтезатора и аккордеона настоящая клавиатура с чёрными клавишами, у остальных восемь цветных брусков одной гаммы, у барабанов восемь разных ударов. Можно играть несколькими пальцами и вести пальцем по клавишам. На компьютере клавиши это два ряда букв: Z X C… и Q W E…',
+      'Пять картинок над клавишами это песенки: игра один раз играет мелодию сама, подсвечивая клавиши, а потом ждёт, пока вы повторите по огоньку. Каждая нота своего цвета, одинакового на всех инструментах, так что читать уметь не нужно',
+      'Пока вы играете, фоновая музыка замолкает и возвращается, когда вы закончите. Сосед, который «играет на пианино», теперь слышен: у каждого своя мелодия. В шлеме VR клавиши нажимаются пальцами и контроллерами прямо на самом инструменте'],
+    en: ['Musical instruments can be played now. Walk up to a piano, a grand piano, a keyboard, a guitar, a violin, a harp, drums or any other of the 35 instruments of the catalog: the Play music button appears. At a piano with a stool next to it you sit down, the others are played standing',
+      'Keys come up at the bottom of the screen: a real keyboard with black keys for the piano, the grand piano, the keyboard and the accordion, eight coloured bars of one scale for the others, eight different hits for the drums. Play with several fingers and slide a finger along the keys. On a computer the keys are two rows of letters: Z X C… and Q W E…',
+      'The five pictures above the keys are songs: the game plays the tune once by itself, lighting the keys, then waits for you to follow the light. Every note has its own colour, the same on every instrument, so no reading is needed',
+      'While you play, the background music falls silent and comes back when you finish. A neighbour who “is playing the piano” can be heard now: each has a tune of their own. In a VR headset fingers and controllers press the keys on the instrument itself'],
+  },
   143: {
     ru: ['Люди больше не стоят перед преградой, которую не обойти: на уступ в 2 блока они шагают, на преграду в 3 блока запрыгивают, а с высоты до 4 блоков спрыгивают. Прыжок выбирается только там, где обход заметно длиннее: рядом с калиткой никто не лезет через изгородь',
       'Пожарные теперь сами идут к огню: выходят из машины, пробираются через лес между стволами, перепрыгивают корни, упавшие стволы и уступы и встают по обе стороны пожара. Когда огонь потушен, они тем же путём возвращаются к машине',
