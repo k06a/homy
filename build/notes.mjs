@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  169: {
+    ru: ['В мире появился новый рельеф. Столовые горы из красной слоистой породы, которые прорезают извилистые каньоны с рекой на дне. Разломы: одна сторона земли поднялась, а вдоль шва зияет глубокая сухая трещина. Провалы с отвесными стенами и водой внизу и широкие чаши с террасами вокруг круглого озера',
+      'Вулканы: конус с кратером, лавовое озеро, потоки лавы по склонам, чёрный базальт и пепел; в кратере спящего вулкана лежит озеро. Проснувшийся вулкан извергается раз в игровые сутки, каждый в свой час: фонтан лавы, столб пепла, вулканические бомбы, лава уходит вниз по руслам и потом остывает. Жители это замечают: кто-то убегает, кто-то смотрит',
+      'Пещеры и гроты: ходы в склонах в рост человека с ровным полом, залами и ответвлениями, сталактитами, светящимися грибами, кристаллами и подземными озёрами. Гроты у воды, лавовые трубки в вулканах и ход за водопадом',
+      'На экране создания мира новая строка «Рельеф»: каньон, пещеры, вулкан, разлом, провал. Отмеченное встанет в виду дома. Без отметок рядом с домом всё по-прежнему, а дальше в мире эти формы встречаются сами. Выбор входит в сид мира',
+      'По лаве не пройти: она подбрасывает вверх. В разломах и лавовых трубках лава освещает стены'],
+    en: ['The world has new landforms. Table lands of red layered rock, cut by winding canyons with a river at the bottom. Rifts: one side of the land has risen, and a deep dry crack gapes along the seam. Sinkholes with sheer walls and water below, and wide bowls of terraces around a round lake',
+      'Volcanoes: a cone with a crater, a lava lake, lava flows down the flanks, black basalt and ash; a sleeping volcano keeps a lake in its crater. An awake one erupts once a game day, each at an hour of its own: a fountain of lava, a column of ash, volcanic bombs, lava runs down its beds and cools afterwards. People notice: some run away, some stay to watch',
+      'Caves and grottos: passages in the slopes, tall enough to walk, with level floors, halls and side branches, stalactites, glowing mushrooms, crystals and underground lakes. Grottos at the water, lava tubes in volcanoes and a passage behind the waterfall',
+      'The world creation screen has a new row, Relief: canyon, caves, volcano, rift, sinkhole. What you tick will stand in sight of the house. With nothing ticked the land by the house is as before, and farther out the world has these landforms by itself. The choice is a part of the world seed',
+      'Nobody walks on lava: it throws you up. In rifts and lava tubes the lava lights the walls'],
+  },
   168: {
     ru: ['Экран игры перестроен. Справа внизу одна зелёная кнопка: она делает главное с тем, на что вы смотрите или что выбрали (сесть, взять, поставить, играть). Удержите её, и вокруг раскроются остальные действия; можно довести палец до нужного и отпустить',
       'Руки собраны в один ряд из восьми кнопок, а на широком экране в блок у большого пальца: отмена, рука, кирка, кисть, блок, зажигалка, каталог. Меню ☰ переехало в правый верхний угол',
