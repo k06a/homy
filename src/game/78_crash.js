@@ -104,7 +104,7 @@ const Crash = {
     }
     return null;
   },
-  dust(X, Y, Z, id, vx, vy, vz) { if (this.list.length < CRASH.max) this.list.push({ x0: X, y0: Y, z0: Z, vx, vy, vz, t: 0, T: .45 + (vy % 1) * .3, id, cmd: null, s: 1 }); },
+  dust(X, Y, Z, id, vx, vy, vz, T, s0 = 1) { if (this.list.length < CRASH.max) this.list.push({ x0: X, y0: Y, z0: Z, vx, vy, vz, t: 0, T: T || .45 + (vy % 1) * .3, id, cmd: null, s: s0, s0 }); },   // T, s0: its own lifetime and size (droplets of a splash)
   // the command of a crash: the diff grows while the crash goes on (rec: [x, y, z, old id, new id])
   cmd() {
     const C = { e: '💥', n: '', box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: [], on: true,
@@ -121,7 +121,7 @@ const Crash = {
   cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); if (this.cur === cmd) this.cur = null; this.dirty = true; },
   land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) w.set(p.x1, p.y1, p.z1, p.id); } },
   // everything still in the air lands at once (before the world is written)
-  settle() { if (!this.list.length) return; for (const p of this.list) this.land(p); this.list.length = 0; this.res.clear(); this.dirty = true; },
+  settle() { if (!this.list.some(p => p.cmd)) return; for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
   update(dt) {
     if (this.hold) return;   // the flight frozen (for pictures)
     if (this.t > 0) this.t -= dt;
@@ -132,7 +132,7 @@ const Crash = {
       if (p.t >= p.T) { this.land(p); continue; }
       const k = Math.max(0, p.t / p.T);
       if (p.cmd) { p.x = p.x0 + (p.x1 - p.x0) * k; p.z = p.z0 + (p.z1 - p.z0) * k; p.y = p.y0 + (p.y1 - p.y0) * k * k + p.h * 4 * k * (1 - k); }
-      else { p.x = p.x0 + p.vx * p.t; p.z = p.z0 + p.vz * p.t; p.y = p.y0 + p.vy * p.t - 20 * p.t * p.t; p.s = 1 - k; }
+      else { p.x = p.x0 + p.vx * p.t; p.z = p.z0 + p.vz * p.t; p.y = p.y0 + p.vy * p.t - 20 * p.t * p.t; p.s = p.s0 * (p.s0 < 1 ? Math.min(1, 3 * (1 - k)) : 1 - k); }
       L[n++] = p;
     }
     L.length = n; this.dirty = true; if (!n) this.res.clear();

@@ -63,6 +63,8 @@ const Sfx = {
     else if (/cow|horse|unicorn|bear|camel|deer|sheep|goat|pig/.test(id)) this.tone(190, 130, .45, 'sawtooth', .06);
     else this.tone(1200, 1500, .06, 'triangle', .05);
   },
+  // something drops into water: a hiss of spray over a dull thump, both growing with the strength k
+  splash(k) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || k <= 0) return; k = Math.min(k, 1.6); this.noise(.16 + .3 * k, .07 + .16 * k, 2400 - 700 * k); this.noise(.1 + .12 * k, .1 + .2 * k, 500); if (k > .4) this.tone(130, 55, .16 + .1 * k, 'sine', .07 * k); },
   play(k) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     switch (k) {

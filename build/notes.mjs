@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  151: {
+  152: {
     ru: ['Появилась игра вместе: ☰ → «Играть вместе» → «пригласить» показывает QR-код и ссылку. Гость наводит камеру телефона на код или открывает ссылку и попадает в ваш мир. Код можно ввести и вручную: «Войти по коду» на стартовом экране',
       'Каждого гостя впускаете вы сами: пока вы не нажали «Впустить», гость ничего не получает и соединение не создаётся. Гостя можно выставить в списке игроков, а мир закрыть для гостей одной кнопкой',
       'В общем мире видно друг друга с именами над головой и транспорт, на котором едет игрок; блоки, мебель и отмена действий сразу появляются у всех. Время суток общее: его задаёт хозяин мира',
@@ -11,6 +11,14 @@ export const NOTES = {
       'You let every guest in yourself: until you tap Let in, the guest gets nothing and no connection is made. A guest can be shown out in the list of players, and the world is closed for guests with one button',
       'In a shared world players see each other with names above the heads and the vehicle a player rides; blocks, furniture and undo show up for everybody at once. The time of the day is shared: the owner of the world sets it',
       'The game runs directly between the devices (WebRTC). Only the handshake, sealed with the invitation code, goes through free public services. Residents, animals and cars still live on every device in their own way: they will become shared in the next versions'],
+  },
+  151: {
+    ru: ['Прыжок в воду теперь поднимает брызги: вверх взлетает корона из капель-кубиков, по воде расходятся круги, слышен всплеск. Чем выше прыжок, тем больше брызг и громче звук; пловец, который просто держится на воде, брызг не поднимает',
+      'Так же плюхается в воду лошадь со всадником, когда вбегает или прыгает на глубину, и дельфины с рыбами, когда падают обратно после прыжка',
+      'Круги видны на любой воде: в море, на озере, в реке и в бассейне'],
+    en: ['Jumping into water throws up a splash now: a crown of voxel droplets flies up, rings run over the water and you hear it. The higher the jump, the bigger the splash and the louder the sound; a swimmer who just stays afloat makes none',
+      'A horse with its rider splashes the same way when it runs or jumps into deep water, and so do dolphins and fish when they fall back after a leap',
+      'The rings show on any water: the sea, a lake, a river and a pool'],
   },
   150: {
     ru: ['Редактор персонажа: ☰ → 🧍 Персонаж ✏️. Камера сама поворачивается к персонажу, а на панели листаются рост, причёска (11), борода и усы, очки, головной убор (кепка, шляпа, берет, наушники, бантики, шапка с помпоном, корона), рукава, низ (брюки, шорты, юбка) и аксессуар (шарф, рюкзак, галстук, плащ)',
