@@ -12,7 +12,7 @@
 // - one number for all knobs instead of several controllers that could fight each other.
 const Quality = {
   // One real number, q, is the whole quality. Everything else is a smooth formula of it, with no table and no top level:
-  //   err()  — how many pixels a far cube may cover: 12 at q = 0, halves every 3 steps, down to 3. All the far rings follow from it
+  //   err()  — how many pixels a far cube may cover: 12 at q = 0, halves every 3 steps, down to what the eye resolves (fine). All the far rings follow from it
   //            (Land.lodR): a cube twice as big is allowed twice as far, because things shrink as 1/distance;
   //   view() — the view distance: 120 m at q = 0, doubles every 2 steps;
   //   px()   — pixels across the short side of the picture, doubles every 3 steps (every 2 in a headset), up to what the display has.
@@ -26,7 +26,12 @@ const Quality = {
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
   mcap: 99, mT: 0,                   // the quality the memory of the device allows (found the same way, by trying; it holds until the page is closed)
   cur() { return this.lock != null ? this.lock : this.q; },
-  err() { return Math.max(3, 12 * Math.pow(2, -this.cur() / 3)); },   // not below 3: finer cubes would cost four times the memory for a difference the pixel-art picture does not show
+  // The finest cubes worth drawing follow from the eye and the screen, not from a tuned number. The error budget is one game
+  // pixel or one minute of arc (what a sharp eye resolves), whichever is bigger; a level twice as coarse moves a surface by half
+  // a cube at most, so a cube may cover two budgets. Walk.draw measures it every frame (fine); never coarser than 3 pixels.
+  fine: 3,
+  acuity(pa) { this.fine = Math.min(3, 2 * Math.max(1, 2.909e-4 / pa)); },   // pa: the angle of one game pixel as the eye sees it, radians
+  err() { return Math.max(this.fine, 12 * Math.pow(2, -this.cur() / 3)); },
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },
   px() { const q = this.cur(); if (this.lock != null && navigator.webdriver) return 180 * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
     return this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3); },
