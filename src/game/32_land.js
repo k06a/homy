@@ -795,7 +795,28 @@ class Land {
   }
   drawPass(cam, pass) {
     const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse, tk = !!cam.take;   // coarse: the far shadow map takes the 0.8 m tiles even where exact voxels stand
-    if (!coarse) for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
+    // One owner for every place. Exact voxels, the 0.4 m level and every coarser level never draw the same spot, also while
+    // the world is still loading: two surfaces in one place would flicker.
+    // - a tile of exact voxels is drawn when all of it is built (or when there is no 0.4 m tile to stand in for it),
+    //   and the 0.4 m tile of the same place is drawn only until then;
+    // - exact voxels end where the 0.8 m level starts (the same dithered cut as between far levels), once that level is there.
+    const cut = u.uLod != null, r1 = this.lodR(1), l0 = this.lods[0], l1 = this.lods[1], s1 = LODT * 4, own = this._own || (this._own = new Map()); let cu = 1e9;
+    if (!pass) own.clear();
+    const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineReady(tx, tz)); return v; };
+    if (cut) gl.uniform2f(u.uLodO, px, pz);
+    if (!coarse) for (const g of this.groups.values()) {
+      const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
+      const tx = Math.floor(g.x0 / TILE), tz = Math.floor(g.z0 / TILE);
+      if (this.inf && !fine(tx, tz) && l0.has(ckey(tx, tz))) continue;
+      if (cut) {
+        const c = Math.hypot(Math.max(px - g.x0, g.x1 - px), Math.max(pz - g.z0, g.z1 - pz)) > r1 * .94 && l1.has(ckey(Math.floor(g.x0 / s1), Math.floor(g.z0 / s1))) ? r1 : 1e9;
+        if (c < 1e9 && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1 * 1.06) continue;
+        if (c !== cu) gl.uniform2f(u.uLod, 0, cu = c);
+      }
+      if (tk && !cam.take(n)) continue;
+      gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
+    }
+    if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
     // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
     // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
     const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
@@ -809,30 +830,35 @@ class Land {
     };
     if (!pass) this.hid = 0;
     // Each level is drawn inside its own ring. The borders are cut per pixel with one dither pattern for both sides, so two
-    // levels dissolve into each other over a narrow band and never overlap. A cut is used only when the tiles of the other
-    // level behind it are built: until then the level simply stays whole, so loading never leaves a hole.
-    // (A shadow map has no such cut in its shader: there a tile is simply left out when it lies outside its ring.)
-    const top = this.lodTop(); gl.uniform2f(u.uLodO, px, pz);
+    // levels dissolve into each other over a narrow band and never overlap. While tiles are still loading the same holds
+    // per quarter of a tile: where the finer tile exists, it owns everything nearer than the border and the coarse tile is
+    // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
+    // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
+    const top = this.lodTop();
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k]; if (!m.size) continue;
-      const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), fine = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
+      const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), dn = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
       for (const l of m.values()) {
         const n = pass ? l.nt : l.no; if (!n) continue;
-        const dn = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1));
+        const d0 = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1));
         const co = !!up && up.has(ckey(Math.floor(l.x0 / (size * 2)), Math.floor(l.z0 / (size * 2))));
-        if ((co && dn > rout * 1.06) || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
-        let cin = 0;
-        if (!k) { if (!coarse && this.fineReady(l.x0 / TILE, l.z0 / TILE)) continue; }
+        if ((co && d0 > rout * 1.06) || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
+        let cin = 0, mask = 0;
+        if (!k) { if (!coarse && fine(l.x0 / TILE, l.z0 / TILE)) continue; }
         else {
-          cin = rin;
-          for (let j = 0; j < 4 && cin; j++) { const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half; if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) < rin * 1.06 && !fine.has(ckey(x0 / half, z0 / half))) cin = 0; }
-          if (cin && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < cin * .94) continue;
+          for (let j = 0; j < 4; j++) {
+            const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half;
+            if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) > rin * 1.06 || dn.has(ckey(x0 / half, z0 / half)) || (k === 1 && !coarse && fine(x0 / TILE, z0 / TILE))) mask |= 1 << j;
+          }
+          if (mask) cin = rin;
+          if (mask === 15 && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < cin * .94) continue;
         }
         if (tk && !cam.take(n)) continue;
-        gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+        if (cut) { gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, mask); }
+        gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
       }
     }
-    gl.uniform2f(u.uLod, 0, 1e9);
+    if (cut) gl.uniform2f(u.uLod, 0, 1e9);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
