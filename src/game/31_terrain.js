@@ -104,6 +104,14 @@ class Terr {
     // { x, z, R, ring }, rdi0..rdi1 — the lots that can be built up. Everything reads the street through road() / built() / flatAt().
     this.rdk = 'through'; this.rdx0 = -1e9; this.rdx1 = 1e9; this.rdi0 = -1e9; this.rdi1 = 1e9; this.rdc = null; this.rz0 = ROAD.side0; this.rz1 = ROAD.side1; this.gz = Math.max(SLOT, lz);
     this.ed = 0;
+    // The river mouth. With the sea behind the garden the river runs along the far side of the neighbours' lots and falls into the sea right
+    // beside the home: rm = { x, z — where its channel meets the shore line, e — the direction of the flow along x }. The channel widens
+    // into a funnel there, a sand bar lies in the sea in front of it (the swell breaks on it), the water behind the bar is the calm water of the river.
+    this.rm = null;
+    if (this.rs && !cliff && !this.isl) {
+      const e = -this.rs; let x = this.rs < 0 ? -20 : lx + 20; for (let i = 0; i < 300 && this.river(x) > this.coast(x); i++) x -= e;
+      this.rm = { x: x + 14 * e, z: this.river(x), e };
+    }
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
@@ -178,7 +186,7 @@ class Terr {
   brg(x) { if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) { if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x); return lerp(this.lz + (this.shore ? 20 : 58), SLOT + (this.ws && (x < this.lx / 2 ? -1 : 1) === this.ws ? 300 : 66), k) + (fbm(x / 260, 7.7, this.s + 70, 2) - .5) * 60 * this.wind * k; }
-  river(x) { if (this.cliff && !this.rs) return this.cedge(x) + 62; const k = this.kx(x); return lerp(this.lz + (this.shore ? 42 : 74), SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
+  river(x) { if (this.cliff && !this.rs) return this.cedge(x) + 62; const k = this.kx(x); return lerp(this.lz + (this.rs && !this.cliff && !this.isl ? 96 : this.shore ? 42 : 74), SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
   // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
     const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4, this.oc(700, 4, 2.03)), st = this.site;
@@ -241,9 +249,15 @@ class Terr {
       if (d < 225) { const t = lerp(h, d < 150 ? Math.max(wl - 16, wl + 1 - (150 - d) * .22) : wl + 1 + (d - 150) * .06, (1 - sstep(160, 225, d)) * (this.ls ? 1 : ck)); h = this.sea ? Math.min(h, t) : t; if (d < 162) { this.sand = 1; this.sea = 0; } }
     }
     if (this.wR) {   // a river in a wide valley; it fades out in the mountains. Next to the sea it runs on one side only
-      const d = Math.abs(z - this.river(x));
-      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x) * (this.rs ? 1 : ck) * (this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1);
-        const t = lerp(h, d < 20 ? wl - .5 - 7 * (1 - k * k) : wl - .5 + (d - 20) * .07, mk); if (st === 'river' && !isl) h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > wl - 9) this.sand = 1; }
+      const R = this.rm, u = R ? (x - R.x) * R.e : 0, fw = R ? 1 + .9 * sstep(-110, 0, u) : 1;   // u — along the flow from the mouth (seaward > 0); the funnel is up to twice as wide
+      const d = Math.abs(z - this.river(x)) / fw;
+      if (d < 95) { const k = d / 20, mk = (1 - sstep(25, 95, d)) * (1 - sstep(.1, .35, m)) * this.near(x) * (this.rs ? 1 : ck) * (R ? 1 - sstep(20, 80, u) : this.rs ? (this.rs < 0 ? 1 - sstep(-70, 0, x) : sstep(this.lx, this.lx + 70, x)) : 1);
+        const t = lerp(h, d < 20 ? wl - .5 - 7 * (1 - k * k) * (R ? 1 - .45 * sstep(-110, 0, u) : 1) : wl - .5 + (d - 20) * .07, mk); if (st === 'river' && !isl) h = t; else if (t < h) h = t; if (d < 25 && mk > .5 && h > wl - 9) this.sand = 1;
+        if (R && d < 30 && (u < 0 || Math.hypot(u - 4, (z - R.z) * .8) < 46)) this.sea = 0; }   // up to the bar it is river water: no swell
+      if (R) {   // the bar: a crescent of sand under the water around the mouth
+        const r = Math.hypot(u - 4, (z - R.z) * .8), b = (1 - sstep(0, 13, Math.abs(r - 46))) * sstep(-18, 12, u) * (.75 + .25 * vnoise(x / 17, z / 17, s + 74));
+        if (b > 0 && h < wl - 1.6) { h = lerp(h, wl - 1.6, b); if (b > .5) this.sand = 1; }
+      }
     }
     // the water of the world never reaches the cliff edge (it would hang there as a wall): the last metres before the edge stay dry
     if (this.cliff && wl === WL0 && h < WL0 + 3) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * (isl ? 1 : this.near(x))); }

@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  112: {
+    ru: ['Река и море вместе: теперь река впадает в море прямо рядом с домом. Она идёт за участками соседей и выходит к морю через воронку устья в пляже', 'Перед устьем под водой лежит песчаный бар: волны ломаются на нём, а за ним, в самом устье, стоит тихая речная вода с камышами'],
+    en: ['A river and the sea together: the river now falls into the sea right beside the home. It runs behind the neighbours’ lots and reaches the sea through a funnel-shaped mouth in the beach', 'A sand bar lies under the water in front of the mouth: the swell breaks on it, and behind it, in the mouth itself, the calm river water stands with its reeds'],
+  },
   111: {
     ru: ['Исправлено мигание теней на компьютерах и планшетах: когда автоматическое качество колебалось возле порога, карты теней пересоздавались, и освещение всей сцены на мгновение переключалось на упрощённое и обратно'],
     en: ['Fixed blinking shadows on computers and tablets: when the automatic quality hovered around a threshold the shadow maps were created anew, and the lighting of the whole scene switched to the plain one and back for a moment'],
