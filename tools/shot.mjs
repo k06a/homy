@@ -1,13 +1,15 @@
 // Test run in headless Chrome: node tools/shot.mjs <step>...
-// steps: wait:ms (times SLOW, default 1) | until:JS condition | shot:/path.png | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
+// steps: wait:ms (times SLOW, default 1) | until:JS condition | shot:/path.png | audio:/path.mp3=JS giving an AudioBuffer | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const steps = process.argv.slice(2);
 const W = +(process.env.W || 1180), H = +(process.env.H || 820), DPR = +(process.env.DPR || 1);
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new',
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', `--window-size=${W},${H}`],
 });
 const page = await browser.newPage();
@@ -24,6 +26,22 @@ for (const s of steps) {
   let m;
   if ((m = /^wait:(\d+)$/.exec(s))) await sleep(+m[1] * SLOW);
   else if ((m = /^shot:(.+)$/.exec(s))) await page.screenshot({ path: m[1] });
+  else if ((m = /^audio:([^=]+)=(.+)$/.exec(s))) {   // sound rendered in the page (a promise of an AudioBuffer) → a 16-bit WAV, turned into the format of the file name by ffmpeg
+    const b64 = await page.evaluate(async js => {
+      const b = await (0, eval)(js), n = b.length, C = b.numberOfChannels, d = new DataView(new ArrayBuffer(44 + n * C * 2)), ch = [...Array(C)].map((_, i) => b.getChannelData(i));
+      const str = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+      str(0, 'RIFF'); d.setUint32(4, 36 + n * C * 2, true); str(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, C, true);
+      d.setUint32(24, b.sampleRate, true); d.setUint32(28, b.sampleRate * C * 2, true); d.setUint16(32, C * 2, true); d.setUint16(34, 16, true); str(36, 'data'); d.setUint32(40, n * C * 2, true);
+      let peak = 0, sq = 0;
+      for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) { const v = ch[c][i]; peak = Math.max(peak, Math.abs(v)); sq += v * v; d.setInt16(44 + (i * C + c) * 2, Math.max(-1, Math.min(1, v)) * 32767, true); }
+      console.log('audio: ' + (n / b.sampleRate).toFixed(1) + ' s, peak ' + peak.toFixed(3) + ', rms ' + Math.sqrt(sq / n / C).toFixed(4));
+      const u = new Uint8Array(d.buffer); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t);
+    }, m[2]).catch(e => console.log('[audio error]', e.message));
+    if (b64) {
+      const wav = /\.wav$/.test(m[1]) ? m[1] : m[1] + '.wav'; fs.writeFileSync(wav, Buffer.from(b64, 'base64'));
+      if (wav !== m[1]) { execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-b:a', '128k', m[1]]); fs.unlinkSync(wav); }
+    }
+  }
   else if ((m = /^until:(.+)$/.exec(s))) { let ok = false; for (let i = 0; i < 1800 && !ok; i++) { ok = await page.evaluate(m[1]).catch(() => false); if (!ok) await sleep(500); } if (!ok) console.log('[until] gave up:', m[1]); }   // wait for a condition (up to 15 min): loading takes as long as the machine needs
   else if ((m = /^size:(\d+),(\d+)$/.exec(s))) { await page.setViewport({ width: +m[1], height: +m[2], deviceScaleFactor: DPR, hasTouch: !process.env.MOUSE, isMobile: false }); await sleep(400); }   // another screen in the same session (a phone turned on its side)
   else if ((m = /^tap:([\d.]+),([\d.]+)$/.exec(s))) { await touch('touchStart', [[+m[1], +m[2]]]); await sleep(40); await touch('touchEnd', []); await sleep(60); }

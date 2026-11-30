@@ -3,14 +3,15 @@
 // from tools/shots/<build>.mjs and the README points at the assets of that release.
 //   DRY=1 BUILD=readme node tools/release.mjs              (local check, pictures land in tmp/release/)
 //   DRY=1 BUILD=readme SCENE=town,surf node tools/release.mjs
-import { game, TOWN, view as flyTo, READY } from './lib.mjs';
-const view = (fn, secs, settle) => flyTo(fn, secs, settle, true);
+import { game, TOWN, view as flyTo, READY, LOAD } from './lib.mjs';
+const view = (fn, secs) => flyTo(fn, secs, 15000, true);   // a frame at the new place, then LOAD and two more frames
 
-// automated runs are locked to a low quality level; the README shows the game at the top one: the longest view (1 km),
-// the widest rings of exact voxels and the finest pixels. IDLE waits until everything in view has been built at that level.
-const IDLE = 'until:G.Walk.w._idle';
-const Q = (q = 9) => `(()=>{ G.Quality.lock=${q}; return 1 })()`;
-const world = (P, seed, toast, q) => [...game(P, seed, toast), Q(q), 'wait:20000', IDLE];
+// automated runs are locked to a low quality; the README shows the game at the top of the scale: the longest view (12 km),
+// the finest far cubes and native pixels. Software rendering draws a frame of that in seconds and the game builds the world
+// frame by frame, so LOAD builds everything in view directly, with no frames in between, until nothing is left to build.
+const IDLE = LOAD;
+const Q = (q = 16) => `(()=>{ G.Quality.lock=${q}; return 1 })()`;
+const world = (P, seed, toast, q) => [...game(P, seed, toast), Q(q), 'wait:8000', IDLE];
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 const PRE = `const W=G.Walk,p=W.p,T=G.Town,D=G.Drive,F=G.Fire,w=W.w,run=(s,h)=>{for(let i=0;i<s*60;i++){W.update(1/60); h&&h();}};`;
 
@@ -21,7 +22,7 @@ const S = `(()=>{ window.S={ gen(){ Object.assign(G.P, ${JSON.stringify(LAKE)});
   room(t,yaw,pitch){ const w=G.Walk.w,m=w.meta,r=m.rooms.find(r=>r[1]===t&&r[0]===0),p=G.Walk.p; p.fly=false; p.x=m.ox+(r[2]+r[4])/2+.5; p.z=m.oz+(r[3]+r[5])/2+.5; p.y=m.ly+11; p.yaw=yaw; p.pitch=pitch; },
   at(x,y,z,yaw,pitch,fly){ const p=G.Walk.p; p.x=x; p.y=y; p.z=z; p.yaw=yaw; p.pitch=pitch; p.fly=!!fly; p.vy=0; } }; return 1 })()`;
 const VAR1 = `(()=>{const d=G.UIStart.demo; Object.assign(G.P, ${JSON.stringify(LAKE)}); G.UIStart.render(); d.seed=20261129; d.v=0; d.auto=false; d.yaw=3.75; G.UIStart.build(); return 1})()`;
-const VAR7 = `(()=>{const d=G.UIStart.demo; Object.assign(G.P,{site:['sea'],biome:'tropic',lot:1,type:'villa'}); G.UIStart.render(); d.v=6; G.UIStart.build(); d.cut=d.plan.F; d.pitch=.95; d.zoom=.8; d.yaw=3.5; G.Picker.labels(d); return 1})()`;
+const VAR7 = `(()=>{const d=G.UIStart.demo; Object.assign(G.P,{site:['sea'],biome:'tropic',lot:1,type:'villa'}); G.UIStart.render(); d.v=6; G.UIStart.build(); d.cut=d.plan.F; d.pitch=.95; d.zoom=.8; d.yaw=3.5; return 1})()`;
 const AERIAL = `(()=>{const w=G.Walk.w; G.Walk.night=false; S.at(w.lot.sx/2+46,128,-96,-0.22,-0.36,1); return 1})()`;
 const NIGHT = `(()=>{const w=G.Walk.w; S.at(w.meta.spawn.x-10,64,-18,0.18,0.14,0); G.Walk.night=true; return 1})()`;
 const PLANET = `(()=>{const w=G.Walk.w; S.at(w.lot.sx/2+60,330,-330,-0.18,-0.62,1); return 1})()`;
@@ -32,7 +33,7 @@ const lake = (id, w, h, dpr, phone) => ({
   id, w, h, dpr, shots: phone ? [
     { name: id + '-start', title: 'The start screen on a phone', steps: [...begin, VAR1, 'wait:5000'] },
     { name: id + '-living', title: 'The living room on a phone', steps: [...enter, `S.room('living', 2.4, -0.15)`, 'wait:4000'] },
-    { name: id + '-world', title: 'The world on a phone', steps: [`G.Walk.act('clean'); 1`, Q(), AERIAL, 'wait:70000', IDLE, 'wait:3000'] },
+    { name: id + '-world', title: 'The world on a phone', steps: [`G.Walk.act('clean'); 1`, Q(), AERIAL, 'wait:15000', IDLE, 'wait:15000'] },
     { name: id + '-night', title: 'The night on a phone', steps: [NIGHT, 'wait:12000'] },
   ] : [
     { name: 'start', title: 'Options with emoji, a world seed 🌱 with 🎲 and a live house in its world', steps: [...begin, VAR1, 'wait:5000'] },
@@ -40,8 +41,8 @@ const lake = (id, w, h, dpr, phone) => ({
     { name: 'picker', title: 'The house can be rotated, zoomed and cut floor by floor', steps: ['lang:en', VAR7, 'wait:5000'] },
     { name: 'living', title: 'Walking through the house in first person', steps: [...enter, `S.room('living', 2.4, -0.15)`, 'wait:4000'] },
     { name: 'catalog', title: 'The catalog: colours and materials of every part of an item', steps: [`G.Walk.act('cat'); G.Catalog.showItem(G.Lib.byId.sofa_corner); G.Catalog.setColor('#3a5fa8'); 1`, 'wait:1500'] },
-    { name: 'world', title: 'A lakeside house: the street, neighbours, forest and mountains far into the distance', steps: [`G.Catalog.close(); G.Walk.act('clean'); 1`, Q(), AERIAL, 'wait:70000', IDLE, 'wait:3000'] },
-    { name: 'planet', title: 'The endless world from high above: the horizon curves away like a little planet', steps: [PLANET, 'wait:70000', IDLE, 'wait:3000'] },
+    { name: 'world', title: 'A lakeside house: the street, neighbours, forest and mountains far into the distance', steps: [`G.Catalog.close(); G.Walk.act('clean'); 1`, Q(), AERIAL, 'wait:15000', IDLE, 'wait:15000'] },
+    { name: 'planet', title: 'The endless world from high above: the horizon curves away like a little planet', steps: [PLANET, 'wait:15000', IDLE, 'wait:15000'] },
     { name: 'animals', title: 'Pets, farm and wild animals, birds', steps: [ZOO, 'wait:12000'] },
     { name: 'night', title: 'At night lamps and street lights really shine', steps: [NIGHT, 'wait:12000'] },
   ],
@@ -62,7 +63,7 @@ const dragon = { id: 'dragon', shots: [
     ...world(TOWN, 20261129, false),
     `(()=>{${DRG} W.night=false; p.fly=false; p.x=60; p.z=-3; p.y=64; p.yaw=0; p.pitch=.12; run(1); G.Fauna.make(G.Lib.byId.dragon,p.x+2,p.y+3,p.z+13,2.4); run(.3); return 1})()`, 'wait:6000',
     `(()=>{${DRG} G.Fauna.tap(G.Fauna.list.find(c=>c.it.id==='dragon'&&!c.own),'look'); for(let i=0;i<60&&dr()&&dr().pet!=='visit';i++)run(1); const c=dr(); look(c,5.6,0); run(.4); look(c,5.6,0); D.nearT=0; run(.1); return c.pet})()`, 'wait:4000',
-    `(()=>{${DRG} for(let i=0;i<60&&dr()&&dr().pet!=='visit';i++)run(1); const c=dr(); look(c,5.6,0); run(.4); look(c,5.6,0); D.nearT=0; run(.1); W.tp=1; W.syncButtons&&W.syncButtons(); D.enter(D.find(p)); W.keys={KeyW:true,Space:true}; run(1.6); W.keys={KeyW:true}; run(1.5); W.keys={}; p.pitch=-.12; run(.1); return [c.y|0,c.mode,W.tpOn(),W.seat]})()`, 'wait:8000'] },
+    `(()=>{${DRG} for(let i=0;i<60&&dr()&&dr().pet!=='visit';i++)run(1); const c=dr(); look(c,5.6,0); run(.4); look(c,5.6,0); D.nearT=0; run(.1); W.tp=1; W.syncButtons&&W.syncButtons(); D.enter(D.find(p)); W.keys={KeyW:true,Space:true}; run(1.6); W.keys={KeyW:true}; run(1.5); W.keys={}; p.pitch=-.12; run(.1); return [c.y|0,c.mode,W.tpOn(),W.seat]})()`, 'wait:20000'] },
 ] };
 const CAM = `const f=F.list[0],k=F.park(f),cam=(a,b,h)=>()=>{p.x=k.x+k.uz*a+k.ux*b; p.z=k.z-k.ux*a+k.uz*b; p.y=f.y+h; p.vy=0;};`;
 const fire = { id: 'fire', shots: [
@@ -71,10 +72,10 @@ const fire = { id: 'fire', shots: [
     ...world(TOWN, 20261129, false),
     // first stand where the picture will be taken and let the world around refine, the fire starts after that
     `(()=>{${PRE} W.night=false; const ts=w.T.smalls(p.x-300,p.z+40,p.x+300,p.z+400,[]); ts.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)); const t=window.TT=ts[Math.min(5,ts.length-1)];
-      p.fly=true; p.vy=0; p.x=t.x-18; p.z=t.z-18; p.y=t.y+12; p.yaw=Math.atan2(1,1); p.pitch=-.3; return [t.x|0,t.z|0]})()`, 'wait:40000', IDLE,
+      p.fly=true; p.vy=0; p.x=t.x-18; p.z=t.z-18; p.y=t.y+12; p.yaw=Math.atan2(1,1); p.pitch=-.3; return [t.x|0,t.z|0]})()`, 'wait:15000', IDLE,
     `(()=>{${PRE} const t=TT;
       F.tap({x:t.x,z:t.z}); ${CAM} p.fly=true; const h=cam(20,16,12); h(); p.yaw=Math.atan2(k.x-k.ux*4-p.x,k.z-k.uz*4-p.z); p.pitch=-.3; run(14,h); F.call('fire',f.ev,{name:'Anna'}); run(1,h);
-      let c; for(let i=0;i<40&&!(c=T.cars.find(c=>c.mode==='call'));i++) run(.5,h); run(Math.max(0,c.cA-c.ct-1.2)+4,h); h(); p.yaw=Math.atan2((c.x*2+f.x)/3-p.x,(c.z*2+f.z)/3-p.z); return [F.units.length, f.live, f.a|0]})()`, 'wait:3000'] },
+      let c; for(let i=0;i<40&&!(c=T.cars.find(c=>c.mode==='call'));i++) run(.5,h); run(Math.max(0,c.cA-c.ct-1.2)+4,h); h(); p.yaw=Math.atan2((c.x*2+f.x)/3-p.x,(c.z*2+f.z)/3-p.z); return [F.units.length, f.live, f.a|0]})()`, 'wait:20000'] },
 ] };
 
 // ---- a town: residents with lives of their own, shops, streets ----
@@ -88,7 +89,7 @@ const town = { id: 'town', shots: [
     `(()=>{const w=G.Walk.w,p=G.Walk.p,s=G.Settle.cell(w.T,-2,1).s; G.Walk.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; for(let i=0;i<9&&((G.Folk.dayN()%7)+7)%7!==1;i++) G.Life.T+=14; return s.name})()`, 'wait:25000',
     ...who('(v,k,V,ag)=>v.job&&ag.job.k==="staff"&&ag.job.sh.kind==="market"?v.s+.6:null', 9)] },
   { name: 'town', title: 'A half-timbered town from above: streets, zebra crossings and people on the sidewalks', steps: [
-    `(()=>{const P=G.Folk.P,z=P.zeb[P.zeb.length>>1],p=G.Walk.p; G.Who.close(); G.Life.T+=12.5-G.Life.h; G.Life.h=12.5; p.fly=true; p.x=z[0]+34; p.z=z[1]+34; p.y=P.y+70; p.yaw=Math.atan2(-1,-1); p.pitch=-.8; return 1})()`, 'wait:40000', IDLE, 'wait:3000'] },
+    `(()=>{const P=G.Folk.P,z=P.zeb[P.zeb.length>>1],p=G.Walk.p; G.Who.close(); G.Life.T+=12.5-G.Life.h; G.Life.h=12.5; p.fly=true; p.x=z[0]+34; p.z=z[1]+34; p.y=P.y+70; p.yaw=Math.atan2(-1,-1); p.pitch=-.8; return 1})()`, 'wait:15000', IDLE, 'wait:15000'] },
 ] };
 
 // ---- other places for the house ----

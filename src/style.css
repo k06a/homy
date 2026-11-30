@@ -29,17 +29,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start .pvw{flex:1;min-width:0;min-height:0;position:relative;touch-action:none;cursor:grab;border:3px solid var(--line);box-shadow:0 0 0 3px var(--panel2)}
 #start .pvname{position:absolute;left:10px;top:8px;right:10px;font-size:14px;line-height:1.4;text-shadow:1px 1px 0 #000,0 0 6px #000;pointer-events:none}
 #start .pvname b{color:#feae34}
-#start .pvbar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;cursor:default}
-.vars{flex:1;display:flex;height:46px;min-width:0;touch-action:none;cursor:pointer;background:#12131f;border:3px solid var(--line)}
-.vars i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut);border-right:2px solid #2a2f4a;pointer-events:none}
-.vars i:last-child{border-right:0}
-#start .cutbar{position:absolute;right:8px;top:64px;bottom:70px;width:46px;max-height:260px;display:flex;flex-direction:column;touch-action:none;cursor:pointer;background:#12131f;border:3px solid var(--line)}
-.cutbar i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut);border-bottom:2px solid #2a2f4a;pointer-events:none}
-.cutbar i:last-child{border-bottom:0}
-.cutbar i.lo{background:var(--panel2)}
-.cutbar i.on{background:#feae34;color:#181425;font-weight:700}
-.vars i.lo{background:var(--panel2)}
-.vars i.on{background:#feae34;color:#181425;font-weight:700}
+/* strips of small pictures over the preview: the pack of house variants along the bottom, the floor cuts down the right side */
+#start .vstrip{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;cursor:default;scrollbar-width:none;padding:3px}
+#start .vstrip::-webkit-scrollbar{display:none}
+#start .fstrip{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:5px;cursor:default;padding:3px}
+.vt,.ft{flex:none;width:92px;height:63px;padding:2px 5px;font:inherit;font-size:12px;font-weight:700;color:#fff;text-shadow:1px 1px 0 #000,0 0 4px #000;text-align:left;display:flex;align-items:flex-start;background:#12131f center/cover;border:3px solid var(--line);cursor:pointer;image-rendering:pixelated}
+.ft{width:72px;height:49px}
+.vt.on,.ft.on{border-color:#feae34;box-shadow:0 0 0 3px #feae34}
 #start .card{width:min(520px,48%);max-height:100%;display:flex;flex-direction:column;padding:14px 16px;order:-1}
 @media (orientation:portrait){#start{flex-direction:column}#start .card{width:auto;order:1;max-height:58%}}
 #start h1{margin:0 0 2px;font-size:25px;letter-spacing:.5px;text-shadow:3px 3px 0 var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -48,7 +44,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start .seedrow span{white-space:nowrap}
 #start .seedin{flex:1;min-width:0;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.35);border:3px solid var(--line);padding:6px 9px;outline:none;user-select:text;-webkit-user-select:text}
 #start .seedin:focus{border-color:#feae34}
-#start .opts{overflow:auto;-webkit-overflow-scrolling:touch;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
+#start .opts{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:50px}
 .opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
@@ -66,6 +62,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .lab span{display:flex;flex-direction:column;line-height:1.15}
 .opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
 .opt.full{grid-column:1/-1}
+.opt .ctl .brk{flex-basis:100%;height:0}
+.opt .btn.sub{border-style:dashed}
+.opt .btn.sub.on{border-style:solid}
+@media (max-width:480px){.opt.wr{flex-direction:column;align-items:flex-start;gap:4px;padding:4px 0}.opt.wr .lab{flex-basis:auto}.opt.wr .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 .opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
@@ -219,15 +219,29 @@ html.rtl #news ul{padding-left:0;padding-right:20px}
 #hud.clean #tr [data-act=clean]{opacity:.28}
 body.clean #ver,body.clean #upd{display:none!important}
 
-/* list of worlds */
-#worlds{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,11,20,.6);z-index:40;padding:12px}
-.wcard{width:min(620px,100%);max-height:100%;display:flex;flex-direction:column;padding:14px}
-.wlist{overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;min-height:60px}
-.wrow{display:flex;gap:8px;align-items:center;background:var(--panel2);border:3px solid var(--line);padding:6px}
+/* the list of the start screen: "New world" (opens its options in place), then the saved worlds */
+#start.home .new,#start:not(.home) .home{display:none!important}
+#start .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:2px}
+#start .list>*{flex:none}
+#start .foot .go{flex:1}
+.nrow{font:inherit;color:var(--ink);text-align:start;display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:3px solid var(--line);padding:9px 10px;cursor:pointer}
+.nrow b{font-size:17px}
+.nrow small{color:var(--mut);font-size:12px}
+.nrow.on,.wrow.on{border-color:#feae34}
+.nbody{display:flex;flex-direction:column;border:3px solid #feae34;border-top:0;margin-top:-9px;padding:8px 8px 2px}
+.wlist{display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;gap:8px;align-items:center;background:var(--panel2);border:3px solid var(--line);padding:6px;cursor:pointer}
 .wth{width:96px;height:60px;flex:none;background:#12131f center/cover;border:2px solid var(--line);image-rendering:pixelated}
 .wn{flex:1;min-width:0}
 .wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn small{color:var(--mut);font-size:11px}
+.wb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.imp{align-self:flex-start}
+@media (max-width:460px){.wb{display:grid;grid-template-columns:auto auto}.wth{width:80px}}
+#start:not(.home) .pvname{right:96px}
+@media (max-width:700px),(max-height:520px){.vt{width:66px;height:45px}.ft{width:54px;height:37px}#start .fstrip{top:8px}#start:not(.home) .pvname{right:74px}}
+@media (max-height:520px){.nrow small{display:none}.nrow{padding:6px 10px}}
+.mrow .seedv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400}
 
 /* short screens (a phone in landscape) */
 @media (max-height:520px){
@@ -242,6 +256,7 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt.wide .lab{flex-basis:auto}
   .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
   .opt.wide .ctl{flex-wrap:nowrap;align-self:stretch}
+  .opt.wr .ctl{flex-wrap:wrap}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
   .btn.big{font-size:16px;padding:8px 14px;min-height:42px}
