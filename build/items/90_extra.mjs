@@ -50,7 +50,7 @@ item('treadmill', { name: 'Беговая дорожка', cat: 'living', emoji:
   m.box(0, 19, 3, 1, 1, 8, 1); m.box(11, 19, 3, 1, 1, 8, 1);
   [0, 1, 2].forEach(i => m.part({ t: 'frames', n: 3, i, fps: 9 }, () => m.fn(1, 2, 6, 10, 1, 26, (a, b, k) => [2, (k - 2 * i + 6) % 6 === 0 ? 6 : 4])));
 });
-item('exercise_bike', { name: 'Велотренажёр', cat: 'living', emoji: '🚴', size: [8, 22, 18], slots: [['Рама', '#2a2a30', 'metal'], ['Маховик', '#b9bcc4', 'metal'], ['Седло', '#1c1c20', 'leather'], ['Акцент', '#e8564a', 'plain']] }, m => {
+item('exercise_bike', { name: 'Велотренажёр', cat: 'living', emoji: '🚴', size: [8, 22, 18], sit: [[4, 16, 3.5, 0, 2, 4]], slots: [['Рама', '#2a2a30', 'metal'], ['Маховик', '#b9bcc4', 'metal'], ['Седло', '#1c1c20', 'leather'], ['Акцент', '#e8564a', 'plain']] }, m => {
   m.box(0, 0, 0, 8, 1, 2, 0); m.box(0, 0, 13, 8, 1, 2, 0); m.box(3, 0, 0, 2, 2, 15, 0);
   m.box(3, 2, 3, 2, 13, 2, 0); m.box(2, 15, 1, 4, 1, 5, 2); m.box(3, 5, 5, 2, 2, 2, 0, 3);
   m.box(2, 1, 13, 1, 12, 1, 0); m.box(5, 1, 13, 1, 12, 1, 0); m.box(2, 12, 12, 4, 1, 3, 0); m.box(3, 13, 13, 2, 7, 2, 0);
@@ -92,7 +92,7 @@ item('toy_train', { name: 'Игрушечная железная дорога', 
 });
 
 // ---------- garden ----------
-item('hammock', { name: 'Гамак', cat: 'garden', emoji: '🌴', size: [10, 20, 52], slots: [['Ткань', '#f4efe2', 'fabric'], ['Полосы', '#e8704a', 'fabric'], ['Стойка', '#7a5638', 'wood'], ['Верёвки', '#c9b89a', 'fabric']] }, m => {
+item('hammock', { name: 'Гамак', cat: 'garden', emoji: '🌴', size: [10, 20, 52], sit: [[5, 10, 26, 1]], slots: [['Ткань', '#f4efe2', 'fabric'], ['Полосы', '#e8704a', 'fabric'], ['Стойка', '#7a5638', 'wood'], ['Верёвки', '#c9b89a', 'fabric']] }, m => {
   for (const z of [0, 50]) { m.box(0, 0, z, 10, 1, 2, 2, 3); m.box(4, 0, z, 2, 20, 2, 2); }
   m.box(4, 0, 2, 2, 1, 48, 2, 3);
   m.part({ t: 'swing', axis: 'z', p: [5, 18, 26], amp: .12, period: 3.2 }, () => {

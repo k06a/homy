@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  100: {
+    ru: ['Теперь можно сидеть: на диванах, креслах, стульях, пуфах, кроватях, шезлонгах, садовых скамейках, за столом для пикника, на скамье парома. Подойдите, и появится кнопка «🪑 Сесть» (клавиша G, в VR двойной жест), встать можно кнопкой, шагом или прыжком',
+      'Качели, кресло-качалка и гамак качаются вместе с вами, и сильнее, чем пустые. От третьего лица видно, как персонаж сидит',
+      'Сидеть можно и там, где мебель сложена из кубиков: скамейки в посёлках и на автобусных остановках, барные стулья в кафе, любой построенный вами уступ высотой с сиденье, если на него посмотреть'],
+    en: ['You can sit down now: on sofas, armchairs, chairs, poufs, beds, loungers, garden benches, at the picnic table, on the ferry bench. Walk up and the “🪑 Sit down” button appears (key G, the double gesture in VR); stand up with the button, a step or a jump',
+      'The swing, the rocking chair and the hammock swing together with you, and wider than when empty. In the third person you can see your character seated',
+      'You can also sit where furniture is made of blocks: benches in settlements and at bus stops, bar stools in cafés, any ledge of seat height you have built, once you look at it'],
+  },
   99: {
     ru: ['Игра теперь на 27 языках: английский, китайский, хинди, испанский, арабский, французский, бенгальский, португальский, русский, украинский, белорусский, индонезийский, урду, немецкий, японский, маратхи, телугу, турецкий, тамильский, вьетнамский, корейский, персидский, итальянский, суахили, панджаби, тайский и филиппинский',
       'Язык меняется в любой момент прямо в игре: список «Язык» в меню ☰ и на экране создания дома. Всё переводится сразу, без перезагрузки, мир при этом остаётся тем же',

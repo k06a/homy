@@ -120,13 +120,15 @@ function rotL(axis, ang, p) {
   if (axis === 'x') { L[5] = c; L[6] = s; L[9] = -s; L[10] = c; } else if (axis === 'y') { L[0] = c; L[2] = -s; L[8] = s; L[10] = c; } else { L[0] = c; L[1] = s; L[4] = -s; L[5] = c; }
   L[12] = p[0] - (L[0] * p[0] + L[4] * p[1] + L[8] * p[2]); L[13] = p[1] - (L[1] * p[0] + L[5] * p[1] + L[9] * p[2]); L[14] = p[2] - (L[2] * p[0] + L[6] * p[1] + L[10] * p[2]);
 }
+// the angle of a swinging part; a seat with the player on it swings wider (inst.sw, see 78_sit.js)
+function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst.sw && inst.sw.a === a ? inst.sw.k : 1) * Math.sin(TAU * t / a.period + (a.ph || 0)); }
 // returns the brightness (0..1) or -1 if the part is hidden; the part's matrix is in _PM
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
     case 'spin': ang = a.walk ? (inst.roll || 0) : t * a.speed; break;   // walk: wheels roll with the distance driven
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
-    case 'swing': ang = a.amp * (a.walk ? (inst.gait || 0) : 1) * Math.sin(TAU * t / a.period + (a.ph || 0)); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
+    case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
     case 'open': ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js)
     case 'bob': { const k = Math.sin(TAU * t / a.period), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
     case 'seg': lit = SEG7[Anim.dig[a.d]] >> a.s & 1; break;

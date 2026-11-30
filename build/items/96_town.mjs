@@ -295,7 +295,7 @@ item('surfer_lie', { name: 'Серфер гребёт', cat: 'town', emoji: '�
 // ---------- the ferry ----------
 // A flat cable ferry (see 77_ferry.js): a deck 20 voxels above the keel (exactly the level of the quays), bulwarks along the sides, both ends open,
 // a canopy with the wheel at the starboard side where the ferryman stands, a bench along the port side. It looks along +z and never turns around.
-item('ferry', { name: 'Паром', cat: 'town', emoji: '⛴️', size: [88, 60, 192], slots: [['Корпус', '#f4f1ea', 'metal'], ['Палуба', '#a9743f', 'wood'], ['Полоса', '#d8443c', 'plain'], ['Навес', '#3a5fa8', 'metal'], ['Фонарь', '#ffe9a8', 'glow'], ['Железо', '#2a2a30', 'metal']] }, m => {
+item('ferry', { name: 'Паром', cat: 'town', emoji: '⛴️', size: [88, 60, 192], sit: [[9, 27, 60, 1], [9, 27, 78, 1], [9, 27, 96, 1], [9, 27, 114, 1], [9, 27, 132, 1]], slots: [['Корпус', '#f4f1ea', 'metal'], ['Палуба', '#a9743f', 'wood'], ['Полоса', '#d8443c', 'plain'], ['Навес', '#3a5fa8', 'metal'], ['Фонарь', '#ffe9a8', 'glow'], ['Железо', '#2a2a30', 'metal']] }, m => {
   m.shell(0, 0, 0, 88, 20, 192, 0, 4, 2); m.box(0, 4, 0, 88, 4, 192, 2); m.box(2, 4, 2, 84, 4, 188, 0); m.box(0, 4, 0, 88, 4, 2, 2); m.box(0, 4, 190, 88, 4, 2, 2);   // hull with a red waterline
   m.fn(0, 19, 0, 88, 1, 192, (i, j, k) => [1, i % 8 === 0 ? 2 : 3 + ((i >> 3) + (k >> 5)) % 2]);                                                                // deck planks
   m.box(0, 19, 0, 88, 1, 4, 5); m.box(0, 19, 188, 88, 1, 4, 5);                                                                                                   // iron lips of the ramps

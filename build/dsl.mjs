@@ -10,6 +10,9 @@
 //     size: [w, h, d],            // size in voxels; x and z are better multiples of 4 (occupies ceil(size/4) cells)
 //     anchor: 'floor',            // floor (default) | wall (the back face z=0 attaches to a wall) | ceil (the top attaches to the ceiling)
 //     walk: true,                 // optional: the item can be walked over (rugs), no collision
+//     sit: [[x, y, z, face, legs, arms]],   // optional: places to sit (src/game/78_sit.js): the middle of the hips on the seat surface, in voxels;
+//                                 // face — where the sitter looks: 0 front (+z, default), 1 +x, 2 back, 3 −x, 4 front or back, −1 any way;
+//                                 // legs, arms — the pose (see posed() in 76_life.js). A point on a swinging part swings with it
 //     slots: [['Обивка', '#b8443c', 'fabric'], ['Ножки', '#5a3a22', 'wood']],   // recolourable parts: [label, colour, material, (0 = hide from the editor)]
 //   }
 //   Materials: plain wood siding brick tile checker stone concrete marble metal fabric leather glass glow(glows) screen(screen, animated)
@@ -110,7 +113,7 @@ export function finalize() {
     }
     const head = Buffer.from(JSON.stringify({
       name: meta.name, en: meta.en, cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
-      slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, slotEn(id, s[0])]), parts,
+      slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, slotEn(id, s[0])]), parts, ...(meta.sit ? { sit: meta.sit } : {}),
     }), 'utf8');
     const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
     out.push({ id, meta, model: m, bytes: Buffer.concat([len, head, ...chunks]) });

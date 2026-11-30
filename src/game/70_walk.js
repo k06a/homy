@@ -161,7 +161,7 @@ const Walk = {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); this.dayT = 51;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
@@ -218,7 +218,7 @@ const Walk = {
     set(tl, 'maxWidth', innerWidth > innerHeight && trb.length ? Math.max(120, Math.round(Math.min(...trb.map(r => r.left)) - box(tl).left - gap)) + 'px' : '');
   },
   exit() {
-    if (this.ride) Drive.exit(true); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
+    if (this.ride) Drive.exit(true); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Render.day = 1;
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -316,8 +316,9 @@ const Walk = {
       case 'undo': B.undoLast(); break;
       case 'night': this.setNight(!this.night); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
-      case 'ride': Drive.toggle(); break;
-      case 'fly': if (this.ride) Drive.exit(true); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
+      case 'sit': Sit.toggle(); break;
+      case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'tp': this.tp = this.tp ? 0 : 1; store.set('tp', this.tp); this.syncButtons(); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); toast(this.tp ? (VR.two ? tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR') : tr('🎥 Вид со стороны', '🎥 Third person view')) : tr('👤 Вид из глаз', '👤 First person view'), 1500); break;
       case 'm-me': store.set('me', (Math.random() * 0x7fffffff) | 0); this.me = null; break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
@@ -344,7 +345,7 @@ const Walk = {
       case 'r-u': case 'r-d': if (B.reg) { B.reg.ext += a === 'r-u' ? 1 : -1; this.refreshActs(); } break;
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
-      case 'm-home': { if (this.ride) Drive.exit(true); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
+      case 'm-home': { if (this.ride) Drive.exit(true); Sit.end(); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
       case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
       case 'm-help': this.helpOn = !this.helpOn; this.menu(1); break;
       default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); }
@@ -428,15 +429,15 @@ const Walk = {
         (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">${tr('🎯 За прицелом', '🎯 Follow crosshair')}</button>` : '');
     } else if (B.mode === 'look' && B.sel) {
       a.className = 'col';
-      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div><button class="btn" data-act="move">${tr('✋ Переставить', '✋ Move')}</button><button class="btn" data-act="color">${tr('🎨 Цвета', '🎨 Colors')}</button><button class="btn" data-act="copy">${tr('📋 Ещё такой', '📋 Duplicate')}</button><button class="btn red" data-act="del">${tr('🗑️ Убрать', '🗑️ Remove')}</button>`;
+      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div>${Sit.btn()}<button class="btn" data-act="move">${tr('✋ Переставить', '✋ Move')}</button><button class="btn" data-act="color">${tr('🎨 Цвета', '🎨 Colors')}</button><button class="btn" data-act="copy">${tr('📋 Ещё такой', '📋 Duplicate')}</button><button class="btn red" data-act="del">${tr('🗑️ Убрать', '🗑️ Remove')}</button>`;
     } else if (B.mode !== 'look' && B.area && B.reg) {
       const bx = B.regBox(); a.className = 'col';
       a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">${tr('🔼 выше', '🔼 taller')}</button><button class="btn" data-act="r-d">${tr('🔽 ниже', '🔽 shorter')}</button></div>
         <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Repaint') }[B.mode]}</button></div>`;
     } else if (B.mode !== 'look') {
       a.className = 'col';
-      a.innerHTML = Drive.btn() + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
-    } else { a.className = 'col'; a.innerHTML = Drive.btn() + `<button class="btn big" data-hold="jump">⤴️</button>`; }
+      a.innerHTML = (Drive.btn() || Sit.btn()) + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>`;
+    } else { a.className = 'col'; a.innerHTML = (Drive.btn() || Sit.btn()) + `<button class="btn big" data-hold="jump">⤴️</button>`; }
   },
   roomHint() {
     if (Build.mode !== 'look') return;
@@ -457,7 +458,7 @@ const Walk = {
   // does the player intersect a box of cells
   overlaps(x, y, z, w, h, d) { const p = this.p; return p.x + PW > x && p.x - PW < x + w && p.y + PH > y && p.y < y + h && p.z + PW > z && p.z - PW < z + d; },
   hitTest(x, y, z) {
-    if (this.ride) return false;   // seated in a vehicle: it carries the player
+    if (this.ride || Sit.on) return false;   // seated in a vehicle or on a seat: it carries the player
     const w = this.w, x0 = Math.floor(x - PW), x1 = Math.floor(x + PW - 1e-6), y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + PH - 1e-6), z0 = Math.floor(z - PW), z1 = Math.floor(z + PW - 1e-6);
     if (!w.inf && (x0 < 0 || z0 < 0 || x1 >= w.sx || z1 >= w.sz)) return true;
     for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return true;
@@ -488,6 +489,7 @@ const Walk = {
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; }   // seated: the joystick steers the vehicle (see 78_drive.js)
+    if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
     // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace
     const sp = (p.fly ? 26 * this.fspd : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
@@ -534,7 +536,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); if (w.inf) Fire.update(dt, p, w);
+    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); if (w.inf) Fire.update(dt, p, w);
     { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
     Save.tick();
   },
@@ -620,6 +622,7 @@ const Walk = {
     const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z]);
     const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; L[0] = p.x; L[1] = p.z;
     if (!me || this.ride) return;   // in a vehicle the body is seated and drawn by the vehicle code
+    if (Sit.on) return Sit.body(me);   // on a seat (see 78_sit.js)
     me.x = p.x; me.y = p.y; me.z = p.z;
     if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
@@ -640,7 +643,8 @@ const Walk = {
     const P = this.tpP, k = clamp(Math.max(this.tpD, on ? 1 : 0) / 5, 0, 1);
     if (v && on) { P[0] = e[0] + (v.x - e[0]) * sit; P[1] = e[1] + (v.y + (v.ht || 8) - e[1]) * sit; P[2] = e[2] + (v.z - e[2]) * sit; } else { P[0] = e[0]; P[1] = e[1]; P[2] = e[2]; }
     P[0] = e[0] + (P[0] - e[0]) * k; P[1] = e[1] + (P[1] - e[1]) * k; P[2] = e[2] + (P[2] - e[2]) * k;
-    const top = v && on && sit > .5 ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, 0);
+    const skip = Sit.on ? Sit.on.oi || 0 : 0;   // the seat the player sits on does not push the camera in (the frame of a swing, the back of a sofa)
+    const top = v && on && sit > .5 ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, skip);
     P[1] += (top ? Math.max(0, Math.min(up, top.t - .6)) : up) * k;
     // right and up of the view (the camera matrices are not built yet)
     let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
@@ -652,7 +656,7 @@ const Walk = {
       for (let i = 0; i < 5; i++) {
         const a = i === 1 ? -tw : i === 2 ? tw : 0, b = i === 3 ? -th : i === 4 ? th : 0;
         let x = -f[0] * far + rx * a + ux * b, y = -f[1] * far + uy * b, z = -f[2] * far + rz * a + uz * b; const l = Math.hypot(x, y, z); x /= l; y /= l; z /= l;
-        const h = w.raycast(P[0], P[1], P[2], x, y, z, l, 0);
+        const h = w.raycast(P[0], P[1], P[2], x, y, z, l, skip);
         if (h) { hitAny = true; lim = Math.min(lim, Math.max(0, h.t * far / l - .45)); }
       }
     }

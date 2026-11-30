@@ -22,7 +22,7 @@ const Who = {
   },
   follow(on) {
     const p = Walk.p; if (on === this.on) return; if (!p) { this.on = false; return; }
-    if (on) { if (Walk.ride) { toast(tr('Сначала выйдите из машины', 'Leave the vehicle first')); return; } this.fly0 = p.fly; this.tg = null; p.pitch = -.3; }
+    if (on) { if (Walk.ride) { toast(tr('Сначала выйдите из машины', 'Leave the vehicle first')); return; } Sit.end(); this.fly0 = p.fly; this.tg = null; p.pitch = -.3; }
     else { p.fly = this.fly0; this.fast = false; }
     this.on = on; this.draw();
   },
