@@ -18,7 +18,7 @@
 ![WebGL2](https://img.shields.io/badge/WebGL2-GPU%20rendering-990000)
 ![single file](https://img.shields.io/badge/bundle-one%20HTML%20file-1a1c2c)
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
-![Zopfli](https://img.shields.io/badge/resources-Zopfli-blue)
+![items](https://img.shields.io/badge/catalog-generated-blue)
 ![touch](https://img.shields.io/badge/iPad%20%7C%20iPhone%20%7C%20desktop-touch%20%2B%20keyboard-8b9bb4)
 ![languages](https://img.shields.io/badge/UI-27%20languages-feae34)
 [![license](https://img.shields.io/badge/license-MIT-brightgreen)](LICENSE)
@@ -130,7 +130,7 @@ What comes next in the world, as batches of one pull request each: [docs/ROADMAP
 
 ## 🧩 How it works
 
-- **One file.** `index.html` holds the game code first and the catalog resources after it. The resources are Zopfli-compressed and streamed in as the file downloads, so the game starts right away and the catalog shows its loading progress.
+- **One file.** `index.html` holds everything: the minified game code, the descriptions of the catalog items and all the languages. A catalog item is not stored as voxels: the bundle carries the few lines that describe it (boxes, cylinders, moving parts) and the game draws the models from them on start, a few per frame. The 25 language packs are packed by a small text model (`src/game/05_unpack.js`), which beats the server's gzip on short texts in many scripts, and the chosen one is unpacked in the browser.
 - **GPU rendering (WebGL2), no libraries.** Blocks are merged by a greedy mesher with ambient occlusion and drawn in large batches; static furniture is baked into shared buffers. The scene is rendered at a low resolution and upscaled without smoothing, which gives the pixel-art look with outlines and dithering.
 - **The world.** Real blocks in sparse chunks near the player, simplified tiles at two levels of detail further away (from the same terrain function), and fog beyond that. Everything outside your lot comes from the world seed only.
 - **Street life.** Neighbours and cars are lightweight instances of catalog models with animated parts (swinging legs and arms, rolling wheels). Cars brake for whatever is ahead of them in their lane, and people wait at the curb until every approaching car can still stop.
@@ -139,7 +139,8 @@ What comes next in the world, as batches of one pull request each: [docs/ROADMAP
 ## 🛠️ Development
 
 ```bash
-node build/build.mjs          # build index.html (needs zopfli in PATH)
+npm ci                        # once: the minifier (terser) and the headless browser driver
+node build/build.mjs          # build index.html (MINIFY=0 keeps the code readable)
 ./tools/publish.sh "message"  # build + commit + push (GitHub Pages serves main)
 node tools/shot.mjs ...       # run in headless Chrome: steps, touch gestures, screenshots
 ./tools/screens.sh            # refresh preview.png (the link preview picture)
@@ -149,7 +150,7 @@ node tools/icons.mjs          # regenerate the icons
 
 - Game sources live in `src/game/*.js` (concatenated in name order), styles in `src/style.css`.
 - Catalog items are described in a voxel DSL: `build/dsl.mjs` (reference in the file header), the items themselves in `build/items/*.mjs`, English names in `build/i18n.mjs`. Check an item with an ASCII preview: `node build/check.mjs --show <id>`.
-- Interface strings are written as `tr('по-русски', 'in English', ...args)` with two plain string literals; `{0}` puts an argument in, `{0#one|other}` picks a plural form, `{g:he|she}` a form by the gender set with `sexed(sex, text)`. Russian and English live in the code, the other 25 languages in `i18n/<id>.json` keyed by the English text and loaded when the language is chosen. The build fails when a text has no translation in some language: `node build/lang.mjs --missing` lists them as JSON to translate, `node build/lang.mjs --merge file.json` puts translations in, `--prune` drops unused keys (`LANG_WARN=1` turns the failure into a warning while you work). `node tools/i18n.test.mjs` checks the same plus the templates.
+- Interface strings are written as `tr('по-русски', 'in English', ...args)` with two plain string literals; `{0}` puts an argument in, `{0#one|other}` picks a plural form, `{g:he|she}` a form by the gender set with `sexed(sex, text)`. Russian and English live in the code, the other 25 languages in `i18n/<id>.json` keyed by the English text; the build packs them all into the bundle (`build/pack.mjs`), so the language switches offline. The build fails when a text has no translation in some language: `node build/lang.mjs --missing` lists them as JSON to translate, `node build/lang.mjs --merge file.json` puts translations in, `--prune` drops unused keys (`LANG_WARN=1` turns the failure into a warning while you work). `node tools/i18n.test.mjs` checks the same plus the templates.
 - Saves still use the `hsh.` localStorage prefix and the `hsh` IndexedDB database from the game's former name, so existing worlds keep working.
 - Screenshots never go into git. A build that adds `tools/shots/<build>.mjs` gets its pictures taken by the `release` workflow and attached to the GitHub release `v<build>`. The README pictures are the list in `tools/shots/readme.mjs`: to refresh them, re-export it from the `tools/shots/<build>.mjs` of the next build and point the links above at that release.
 

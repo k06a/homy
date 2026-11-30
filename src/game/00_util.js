@@ -81,7 +81,7 @@ const M4 = {
 
 // ---------- UI language ----------
 // 27 languages (the same set as in k06a/pickit). Russian and English live in the code as tr('ру', 'en') pairs; the other 25 are
-// i18n/<id>.json files keyed by the English text, fetched when the language is chosen (a missing key shows English).
+// packs keyed by the English text (i18n/<id>.json in the repository), packed into the bundle and unpacked when the language is chosen (a missing key shows English).
 // tr() does not return the final text: it returns a *marked* string that carries both source texts and the arguments.
 // The marked string is turned into the current language as late as possible: loc() does it, and everything that lands
 // in the DOM is passed through loc() by an observer (see I18N.watch). So a text kept in a constant, in a person's plan
@@ -162,12 +162,20 @@ const I18N = {
     const d = document.documentElement; d.lang = this.lang; d.classList.toggle('rtl', !!LANG_RTL[this.lang]);
     this.pr = null; this.refresh(); for (const f of this.subs) { try { f(this.lang); } catch (e) { console.error(e); } }
   },
-  // a language pack: the copy kept in the browser shows at once, a fresh one is fetched when the build has changed
+  // a language pack: the copy kept in the browser shows at once; after a new build it is unpacked again from the bundle
+  // (LANGZ, see build/pack.mjs: every language is inside the file, so the switch works offline)
   load(l) {
     if (l === 'en' || l === 'ru') return Promise.resolve(null);
     const c = store.get('i18n'); let have = null;
     if (c && c.l === l && c.d) { have = c.d; if (c.n === BUILD.n) return Promise.resolve(have); }
-    return fetch('i18n/' + l + '.json?' + BUILD.n).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { store.set('i18n', { l, n: BUILD.n, d }); return d; }).catch(() => have);
+    return new Promise(res => setTimeout(() => { let d = have; try { d = this.unpack(l) || have; store.set('i18n', { l, n: BUILD.n, d }); } catch (e) { console.error(e); } res(d); }, 0));
+  },
+  unpack(l) {
+    const z = LANGZ[l], k = LANGZ.k; if (!z) return null;
+    const td = new TextDecoder(), kb = cmUnpack(b64bytes(k[1]), k[0], cmModel()), keys = td.decode(kb).split('\n');
+    const lines = td.decode(cmUnpack(b64bytes(z[1]), z[0], cmPrime(cmModel(), kb))).split('\n'), d = {};
+    keys.forEach((en, i) => { const t = lines[i]; d[en] = en.slice(0, t.charCodeAt(0) - 48) + t.slice(1); });
+    return d;
   },
   set(l, keep) {
     if (!LANGS.some(x => x[0] === l)) l = 'en';

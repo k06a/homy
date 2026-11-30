@@ -16,9 +16,9 @@ const CH = '0123456789abcdef';
 for (const id of show) {
   const r = res.find(r => r.id === id); if (!r) { console.log('no such item', id); continue; }
   const [w, h, d] = r.meta.size, get = new Map();
-  r.model.parts.forEach((p, pi) => { for (const [k, v] of p.v) get.set(k, [v, pi]); });
+  r.head.parts.filter(p => p.d[0]).forEach((p, pi) => { const c = r.chunks[pi], [pw, ph, pd] = p.d; for (let y = 0; y < ph; y++) for (let z = 0; z < pd; z++) for (let x = 0; x < pw; x++) { const v = c[(y * pd + z) * pw + x]; if (v) get.set(x + p.o[0] | y + p.o[1] << 8 | z + p.o[2] << 16, [v, p.a ? 1 : 0]); } });
   const at = (x, y, z) => get.get(x | y << 8 | z << 16);
-  console.log(`\n== ${id} «${r.meta.name}» ${w}x${h}x${d} voxels (${Math.ceil(w / 4)}x${Math.ceil(h / 4)}x${Math.ceil(d / 4)} cells), parts: ${r.model.parts.length}, voxels: ${get.size}, ${r.bytes.length} bytes`);
+  console.log(`\n== ${id} «${r.meta.name}» ${w}x${h}x${d} voxels (${Math.ceil(w / 4)}x${Math.ceil(h / 4)}x${Math.ceil(d / 4)} cells), parts: ${r.head.parts.length}, voxels: ${get.size}, ${r.bytes.length} bytes`);
   console.log('front (symbol = slot number, CAPITALS/* = moving part):');
   for (let y = h - 1; y >= 0; y--) { let s = ''; for (let x = 0; x < w; x++) { let c = '.'; for (let z = d - 1; z >= 0; z--) { const v = at(x, y, z); if (v) { c = CH[(v[0] - 1) >> 3]; if (v[1]) c = c >= 'a' ? c.toUpperCase() : '*'; break; } } s += c; } console.log(s); }
   console.log('top (z=0, the back side, is the top row):');
