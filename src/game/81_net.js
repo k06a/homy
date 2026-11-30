@@ -351,6 +351,7 @@ const Net = {
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
+    else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
@@ -373,6 +374,7 @@ const Net = {
     else if (o.t === 'p-') { const pl = this.players.get(o.id); if (pl) { this.players.delete(o.id); this.unbody(pl); if (this.track === o.id) this.track = -1; toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); this.ui(); } }
     else if (o.t === 'lf') this.lifeIn(o.r, o.f | 0);
     else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
+    else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (o.t === 'x') {
@@ -499,7 +501,7 @@ const Net = {
     if (this.role === 'guest' && this.st === 'ver' && this.hostB > BUILD.n) this.autoUpd();
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
-    this.flush(); this.lifeOut(t); this.trOut(t);
+    this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t);
     if (t - this.poseT > 66) {
       this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
       if (lk !== this.lk) { if (this.lk) { const me = JSON.parse(lk); if (this.role === 'host') this.cast({ t: 'lk', id: 0, me }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'lk', me }); } } this.lk = lk; }   // the character was edited
@@ -802,6 +804,52 @@ const Net = {
     const d = Math.hypot(a[2] - c.x, a[4] - c.z), lane = mode === 'lane' && c.mode === 'lane' && c.dir === a[10];
     if (lane && !hard && d < 40) { if (d > 1) c.x += (a[2] - c.x) * .5; c.v = a[6]; return; }
     if (hard || c.mode !== mode || d > 1.5) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; c.v = a[6]; c.dir = a[10] < 0 ? -1 : 1; if (c.mode !== mode) { c.mode = mode; c.stuck = 0; c.rev = 0; c.lost = 0; } if (R && a[8]) R.s = a[8] - 1; if (mode === 'route') Town.placeRoute(c, 0); else Town.place(c, 1); }
+  },
+  // ---- the animals are the same for everybody ----
+  // An animal moves by simple rules towards the place it has chosen; what it chooses is chance. So the choice travels: where it is, where it
+  // goes and how (row [nid, kind, x, y, z, yaw, tx, ty, tz, fl, alt, wait]; fl: 1 going, 2 inside its home, 4 on the nest, 8 heading home,
+  // 16 running, 32 somebody's own). nid: the number an animal got when it appeared (it is kept with the world), for the residents of a home
+  // minus (the key of the home * 16 + the place in it) - 1. As with the traffic: every device moves all its animals, of two versions the one
+  // of the lower player number is right, and while that player tells about an animal the others choose nothing for it (led).
+  faT: 0,
+  nearest(c, p) { if (!this.players.size) return p; let b = p, bd = (p.x - c.x) * (p.x - c.x) + (p.z - c.z) * (p.z - c.z); for (const pl of this.players.values()) { const q = pl.c; if (q && pl.e) { const d = (q.x - c.x) * (q.x - c.x) + (q.z - c.z) * (q.z - c.z); if (d < bd) { bd = d; b = q; } } } return b; },
+  led(c) { return this.role !== '' && c.netT > now() - 8000 && c.netF < this.pid; },
+  faId(c) { return c.home ? -(c.home.key * 16 + c.hi) - 1 : c.nid; },
+  faOut(t) {
+    if (t - this.faT < 300) return; this.faT = t; if (!this.players.size) return;
+    const out = [], q = v => Math.round(v * 10) / 10;
+    for (const c of Fauna.list) {
+      if (c.aq || c.surfer || c.frozen) continue;
+      let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 260 && Math.abs(pl.to[3] - c.z) < 260) { near = true; break; }
+      if (!near) { c.faS = ''; continue; }
+      if (c.netT > t - 8000 && c.netF < this.pid) continue;
+      const g = (c.go ? Math.round(c.tx) + ',' + Math.round(c.tz) : '') + (c.in ? 'i' : '') + (c.perch ? 'p' : '') + (c.run > 1 ? 'r' : '');
+      if (c.faS === g && t - (c.faO || 0) < 4000) continue;
+      c.faS = g; c.faO = t;
+      out.push([this.faId(c), c.it.id, q(c.x), q(c.y), q(c.z), Math.round(_ang(c.yaw) * 100) / 100, q(c.tx), q(c.ty), q(c.tz), (c.go ? 1 : 0) | (c.in ? 2 : 0) | (c.perch ? 4 : 0) | (c.goHome ? 8 : 0) | (c.run > 1 ? 16 : 0) | (c.own ? 32 : 0), q(c.alt || 0), q(Math.max(0, c.wait || 0))]);
+    }
+    for (let i = 0; i < out.length; i += 60) { const o = { t: 'fa', f: this.pid, r: out.slice(i, i + 60) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } }
+  },
+  faIn(rows, from) {
+    const ok = [], t = now(), p = Walk.p; if (!Array.isArray(rows) || rows.length > 80 || from === this.pid || !Fauna.w || Fauna.w !== Walk.w || Fauna.pending) return ok;
+    let by = null;
+    for (const a of rows) {
+      if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 32 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
+      ok.push(a); const nid = a[0], fl = a[9] | 0; let c = null;
+      if (nid < 0) { const k = -nid - 1, h = Fauna.homes.get(Math.floor(k / 16)); c = h && h.c[k % 16] || null; }
+      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq) by.set(k.nid, k); } c = by.get(nid) || null; }
+      if (c && c.it.id !== a[1]) continue;
+      if (!c) {
+        // somebody new: a wild animal another player has near them
+        const it = Lib.byId[a[1]]; if (nid <= 0 || (fl & 32) || !it || it.state !== 2 || !it.meta.animal || it.meta.animal.surf || !Fauna.on(lifeOf(it)) || Math.hypot(a[2] - p.x, a[4] - p.z) > 170 || !Fauna.loaded(a[2], a[4])) continue;
+        c = Fauna.make(it, a[2], a[3], a[4], a[5], null, false); c.nid = nid; by.set(nid, c);
+      } else if (from > this.pid) continue;
+      const d = Math.hypot(a[2] - c.x, a[3] - c.y, a[4] - c.z), inn = !!(fl & 2), per = !!(fl & 4);
+      if (d > 8 || inn !== !!c.in || per !== !!c.perch) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; }
+      c.tx = a[6]; c.ty = a[7]; c.tz = a[8]; c.go = !!(fl & 1); c.in = inn; c.perch = per; c.goHome = !!(fl & 8); c.run = fl & 16 ? 1.8 : 1; c.alt = a[10]; c.wait = a[11]; c.stuck = 0; c.nv = null;
+      c.netT = t; c.netF = from;
+    }
+    return ok;
   },
   // ---- the end of a session ----
   reset() {
