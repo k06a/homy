@@ -119,8 +119,9 @@ and every worker can instantiate the same small module.
 4. A Rust core still makes sense as **shared code**, not as a speed-up: if the native app is built for the GPU (Metal), for memory beyond a
    browser tab and for shared-memory threads, the same crate compiled to WebAssembly can serve the web build, and kernels can move one at a
    time under the byte-exact check shown here. Decide the native app on GPU and memory measurements on real devices, which are still missing.
-5. Not merged into main: a 1.26× faster world build in Chrome and nearly nothing in Safari does not pay for a second toolchain in the
-   release path by itself.
+5. **Decision (Anton, 2026-11-30, after the iPhone run): it pays off, and Safari's WebAssembly is expected to get faster.**
+   The Rust mesher is on by default since build 167; the JS mesher stays as the reference and the fallback. Next kernels move
+   one at a time under the same byte-exact check.
 
 ## How to repeat
 

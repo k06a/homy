@@ -1,7 +1,8 @@
-// ---------- Rust core (an experiment, see docs/WASM_SPIKE.md) ----------
+// ---------- Rust core (see docs/WASM_SPIKE.md) ----------
 // The hottest pure kernels of the game compiled from Rust (wasm/) to WebAssembly and carried inside the bundle as base64.
-// Every kernel is a 1:1 port of its JS twin and gives the same bytes, so either can be used: the JS code stays the reference.
-// Off by default: localStorage hsh.core = 1 (or G.Core.on = true) turns it on; G.Core.verify = true runs both and compares.
+// Every kernel is a 1:1 port of its JS twin and gives the same bytes, so either can be used: the JS code stays the reference
+// and the fallback (no WebAssembly, a failure while loading). On by default; localStorage hsh.core = 0 (or G.Core.on = false)
+// turns it off, G.Core.verify = true runs both and compares.
 const Core = {
   x: null, on: false, verify: false, bad: 0, n: 0, land: null, palN: 0, rec: null,
   init() {
@@ -11,7 +12,7 @@ const Core = {
       const x = new WebAssembly.Instance(new WebAssembly.Module(b), {}).exports, m = x.memory.buffer;   // the memory is static and never grows: the views stay valid
       this.pad = new Uint16Array(m, x.pad_ptr(), 18 * 20 * 18); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m);
       this.oo = x.out_o_ptr(); this.ot = x.out_t_ptr(); this.grid = new Float64Array(m, x.grid_ptr(), 4096); this.x = x;
-      this.on = !IN_WORKER && !!store.get('core', 0);
+      this.on = !IN_WORKER && !!store.get('core', 1);
     } catch (e) { this.x = null; this.on = false; }
   },
   // the palette tables of a land (which blocks are transparent or soft, their colours and materials): copied when the land or its palette changes
