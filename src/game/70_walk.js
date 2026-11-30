@@ -551,6 +551,16 @@ const Walk = {
       else { if (dy < 0) { p.y = Math.ceil(ny - 1e-9); p.ground = true; } p.vy = 0; }
     }
   },
+  // The water at the player: the height of its surface, which is the still level plus the wave standing on it here (see 23_sea.js), or null
+  // on dry land. `wave` keeps the height of that wave.
+  surf(p) {
+    const w = this.w, X = Math.floor(p.x), Z = Math.floor(p.z), at = Y => { const id = w.get(X, Y, Z); return !id ? 0 : w.transp[id] === 2 ? 2 : 1; };
+    let Y = Math.floor(p.y + 3), h = Sea.h(p.x, p.z); this.wave = h;
+    if (at(Y) === 2) { for (let n = 0; n < 96 && at(Y + 1) === 2; n++) Y++; return Y + 1 + h; }
+    if (h <= 0) return null;
+    for (let n = Math.ceil(h), c; n-- > 0 && (c = at(Y)) !== 2;) { if (c) return null; Y--; }   // above the still water: has a crest risen this high?
+    return at(Y) === 2 ? Y + 1 + h : null;
+  },
   update(dt) {
     const p = this.p, k = this.keys, w = this.w;
     let mx = this.joy[0], mz = -this.joy[1];
@@ -558,7 +568,10 @@ const Walk = {
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
-    const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
+    // in the water up to the hips, and the sea counts with its waves: a swimmer rises and falls with the surface. The water moves with the wave
+    // and less so with depth (Sea.fade), so a diver under a crest is carried only a little
+    const top = p.fly || this.ride || Sit.on ? null : this.surf(p), inWater = top != null && p.y + 3 < top;
+    const carry = inWater && this.wet ? clamp((this.wave - this.wave0) * Sea.fade(top - p.y - 3), -1.5, 1.5) : 0; this.wet = inWater; this.wave0 = this.wave;
     // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace
     const sp = (p.fly ? 26 * this.fspd : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
@@ -589,6 +602,7 @@ const Walk = {
     }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
+    if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
     { this.dayT = ((this.dayT || 0) + dt) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 18 minutes of day, 6 minutes of night
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
