@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  120: {
+    ru: ['Музыка стала живее и увереннее: теперь она переливается, как арфа. Ноты аккорда бегут вверх и вниз, бас держит ровный мягкий пульс, темп быстрее, аккорды сменяются каждый такт и ведут вперёд, а мелодия почти не замолкает'],
+    en: ['The music is livelier and more confident: it ripples like a harp now. The notes of the chord run up and down, the bass keeps a steady gentle pulse, the tempo is faster, the chords change every bar and lead forward, and the melody hardly ever falls silent'],
+  },
   119: {
     ru: ['Живые существа больше не ходят сквозь стены, заборы и мебель. Животные, собаки и соседи сами ищут дорогу: упёрлись в препятствие, нашли обход через калитку, дверь или вокруг пруда и пошли по нему. Если пути нет совсем, существо выбирает себе другую цель',
       'Никто не проходит друг сквозь друга: люди, собаки и животные расходятся на тротуаре, держась правой стороны, обходят тех, кто стоит или сидит, вас и припаркованные машины',
