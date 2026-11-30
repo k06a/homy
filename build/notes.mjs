@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  121: {
+    ru: ['Музыка стала тише и ритмичнее: появилась мягкая перкуссия (шейкер, глухой удар, деревянный щелчок), а бас и переборы играют в общем ритме',
+      'Ритм меняется каждые две-три минуты: ровные шестнадцатые, «три-три-два», покачивание триолями, отскок на слабые доли, перебор «низ-верх». Между ритмами музыка делает короткую передышку, а два одинаковых ритма подряд не идут, так что она не приедается'],
+    en: ['The music is quieter and more rhythmic: there is soft percussion now (a shaker, a low thump, a wooden click), and the bass and the ripple play in one rhythm',
+      'The rhythm changes every two or three minutes: running sixteenths, “three-three-two”, a lilt in triplets, a bounce on the off-beats, a low-high figure. Between rhythms the music takes a short breath, and the same rhythm never comes twice in a row, so it does not get tiresome'],
+  },
   120: {
     ru: ['Музыка стала живее и увереннее: теперь она переливается, как арфа. Ноты аккорда бегут вверх и вниз, бас держит ровный мягкий пульс, темп быстрее, аккорды сменяются каждый такт и ведут вперёд, а мелодия почти не замолкает'],
     en: ['The music is livelier and more confident: it ripples like a harp now. The notes of the chord run up and down, the bass keeps a steady gentle pulse, the tempo is faster, the chords change every bar and lead forward, and the melody hardly ever falls silent'],
