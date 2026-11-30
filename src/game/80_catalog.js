@@ -114,7 +114,7 @@ const Catalog = {
       ['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items]), 'x'],
       ['all', `🌈 ${tr('Все', 'All')}`, [['', '', all]], 'x'],
       ['w', tr('🌏 Культуры мира', '🌏 Cultures of the world'), full(CULTS.map(c => [c[0], `${c[1]} ${c[2]}`, all.filter(i => i.cul === c[0])])), 'x'],
-      ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], '' + s[1], all.filter(i => i.cat === s[0])])), CAT_KIND[t[0]] || 'home']),
+      ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], (CAT_E[s[0]] ? CAT_E[s[0]] + ' ' : '') + s[1], all.filter(i => i.cat === s[0])])), CAT_KIND[t[0]] || 'home']),
       ['t', tr('🧰 Инструменты', '🧰 Tools'), [['', '', Object.keys(TOOLS)]], 'tool']];
   },
   // ----- search by name, in every language at once -----

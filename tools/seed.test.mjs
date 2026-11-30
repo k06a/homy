@@ -17,8 +17,12 @@ const GOLD = [
   ["010c5634124800427c1c90a219114a0c01",1193046,{"type":"north","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"gambrel","style":"falu","site":["lake","forest"],"biome":"snow","town":1,"life":["pet","wild","people","alien","magic"]}],
   ["01a9405489800044146020a319114a0c0101",9000000,{"type":"gadang","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":["bath"],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"saddle","style":"carved","site":["island"],"biome":"tropic","town":1,"life":["pet","people"]}],
   ["01570100003000060014861188",1,{"type":"japan","floors":1,"beds":1,"baths":1,"area":0,"extras":[],"lot":0,"water":[],"outs":[],"yard":[],"trees":0,"fence":0,"roof":"hip","style":"wood","site":["sea","cliff"],"biome":"sakura","town":0,"life":[]}],
+  // v172: seeds of the house and of the lot beside the seed of the world
+  ["01833279060800411c0800a019114a0c010080436b0940ec321d",424242,{"type":"villa","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"any","style":"any","site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"hs":1234567,"ls":7654321,"gh":0,"gl":0,"gw":0}],
 ];
-const norm = P => JSON.stringify(Object.keys(P).sort().map(k => [k, P[k]]));
+// rows added after the first layout read as 0 from an older seed ("as it was before"): a golden line made before them does not list them
+const LATE = Seed.F.slice(Seed.F.findIndex(f => f[0] === 'hi') + 1).map(f => f[0]);
+const norm = P => JSON.stringify(Object.keys(P).sort().filter(k => !(LATE.includes(k) && P[k] === 0)).map(k => [k, P[k]]));
 for (const [s, seed, P] of GOLD) {
   const r = Seed.dec(s);
   assert.ok(r.ok && !r.newer, 'golden seed is not read: ' + s);
@@ -56,7 +60,8 @@ const LAYOUT_118 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome
 {
   const hex = b => b.map(x => x.toString(16).padStart(2, '0')).join(''), bytes = s => s.match(/../g).map(h => parseInt(h, 16)), fix = b => { b[1] = Seed.crc(b); return hex(b); };
   const [s, seed, P] = GOLD[1], b = bytes(s);
-  const more = Seed.dec(fix(b.concat([0, 0, 0, 0x40])));
+  const all = Math.ceil((40 + Seed.F.reduce((n, f) => n + f[2], 0)) / 8);   // bytes of a seed with every row this build knows
+  const more = Seed.dec(fix(b.concat(Array(all - b.length + 1).fill(0), [0x40])));
   assert.ok(more.ok && more.newer && more.seed === seed && norm(more.P) === norm(P), 'unknown settings must be ignored and reported');
   const pad = Seed.dec(fix(b.concat([0, 0, 0])));
   assert.ok(pad.ok && !pad.newer, 'zero padding is the same seed');

@@ -10,6 +10,10 @@
 //   4. The version byte changes only for a layout that breaks these rules; this build then still has to read version 1.
 // A newer seed in an older build: unknown bits and list entries are ignored and reported (`newer`), an unknown version is refused.
 // Kinds: 'e' one of a list (its index) · 'n' a number min..max · 's' a set of a list: bit 0 = "the seed decides" ('any'), then one bit per entry.
+// Generator versions per layer: gh the house, gl the lot, gw the world around. A world remembers the numbers it was made with (in its seed and its save).
+// THE RULE: a change that would make an existing world come out differently gets a new number here and is switched on by it in the code
+// (`if ((opt.gw | 0) >= 1) …new rule… else …old rule…`), so an update never rebuilds a world that already exists. A new option whose 0 means "as before" needs no number.
+const GENV = { gh: 0, gl: 0, gw: 0 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
@@ -39,6 +43,13 @@ const Seed = {
     // bits 24..31 of the random part: zero in new worlds (3 bytes are enough), set in worlds made from the old 32-bit number seeds
     ['hi', 'n', 8, 0, 255],
     // ↓ new settings go here, 0 = the old behaviour
+    // three layers, three seeds: the random part above grows the world around; the house and the lot have seeds of their own (0 = the same as the world)
+    ['hs', 'n', 31, 0, 2147483647],
+    ['ls', 'n', 31, 0, 2147483647],
+    // the generator version of each layer the world was made with (see GENV): a later build keeps the old rules for an old number
+    ['gh', 'n', 6, 0, 63],
+    ['gl', 'n', 6, 0, 63],
+    ['gw', 'n', 6, 0, 63],
   ],
   crc(b) { let c = 0; for (let i = 0; i < b.length; i++) { if (i === 1) continue; c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 128 ? (c << 1 ^ 7) & 255 : c << 1; } return c; },
   // options of the start screen (P) + the random number → the seed string

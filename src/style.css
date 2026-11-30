@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .tu{font-size:12px;color:var(--mut);white-space:nowrap}
 .opt.wide .ctl{flex:1;min-width:0}
 .opt .num{min-width:34px;text-align:center;font-size:22px}
-.oh{grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
+.oh{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1;font-size:14px;opacity:.75;border-bottom:2px solid rgba(255,255,255,.14);padding:8px 2px 3px;margin-top:2px;letter-spacing:.5px}
 .opt .lab span{display:flex;flex-direction:column;line-height:1.15}
 .opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
 .opt.full{grid-column:1/-1}
@@ -226,10 +226,15 @@ body.clean #news{display:none!important}
 .it mark{background:var(--acc);color:#2b1d0e}
 .it small{display:block;font-size:10px;line-height:1.15;color:var(--mut);margin-top:2px}
 html.rtl .fd{direction:rtl}
-.fb .fd{flex:none;height:34px;margin:0 0 -3px;border-width:0 0 3px;padding-inline-start:26px;background:var(--panel2)}
-.fb .fd::before{content:'▸';margin-inline-start:-16px;width:10px;color:var(--mut)}
+.fb .fd{flex:none;height:34px;margin:0 0 -3px;border-width:0 0 3px;padding-inline-start:34px;background:var(--panel2);position:relative}
+.fb .fd::before,.fb .fd::after{content:'';position:absolute;inset-inline-start:14px;background:var(--mut);opacity:.7}
+.fb .fd::before{top:-3px;bottom:-3px;width:2px}
+.fb .fd::after{top:50%;width:13px;height:2px;margin-top:-1px}
+.fb .fd:last-of-type::before{bottom:50%}
 .fb .fd.on{position:sticky;top:0;z-index:2;background:#ffd27a;color:#2b1d0e}
-.fb .fd.on::before{content:'▾';color:inherit}
+.fb .fd.on::before,.fb .fd.on::after{background:#2b1d0e}
+.fb .grid3{margin-inline-start:14px;border-inline-start:2px solid var(--mut)}
+.fb .fd:last-of-type~.grid3,.fb .grid3.pics,.fb .grid3:first-child{margin-inline-start:0;border-inline-start:0}
 .fb .grid3{padding:8px;background:var(--panel)}
 .fb .pics{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .fb .pics .it{min-height:0;padding:3px}

@@ -13,7 +13,7 @@ const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], 
 const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
-  { h: tr('🏠 Дом', '🏠 House') },
+  { h: tr('🏠 Дом', '🏠 House'), d: 'h' },
   // the type is a two-level choice: a tradition (the seed picks a house of it) and, inside it, a house type
   { k: 'type', e: '🏘️', n: tr('Тип', 'Type'), t: 'tree', v: [['any', '🎲']].concat(Object.keys(HGROUPS).map(g => [g, HGROUPS[g].e, HGROUPS[g].ids.map(k => [k, HTYPES[k].e])])) },
   { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲']].concat(Object.keys(STYLE_UI).map(k => [k, STYLE_UI[k]])) },
@@ -23,14 +23,14 @@ const OPTS = [
   { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
   { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
   multi('extras', '➕', tr('В доме', 'Extras'), EXTRAS),
-  { h: tr('🌳 Участок', '🌳 Lot') },
+  { h: tr('🌳 Участок', '🌳 Lot'), d: 'l' },
   { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => tr('{0}', '{1}', v / 100, v) },   // Russian counts lots in hundreds of square metres
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
   { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
   multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
   multi('water', '💧', tr('Вода', 'Water'), WATER),
   multi('outs', '🛖', tr('Постройки', 'Outbuildings'), OUTS),
-  { h: tr('🌍 Мир', '🌍 World') },
+  { h: tr('🌍 Мир', '🌍 World'), d: 'w' },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
   { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
@@ -134,7 +134,7 @@ const UIStart = {
     if (this.home) { const e = l.find(e => e.id === this.sel); $('.pvname', this.root).innerHTML = `<b>${esc(e.name)}</b> · ${Worlds.date(e.t)}`; }
   },
   // the seed string of the world on the screen: its random part and every option
-  code() { return Seed.enc(P, this.seed()); },
+  code() { const d = this.demo; return Seed.enc(d.v ? Object.assign({}, P, { hs: this.hseed() }) : P, this.seed()); },
   typed(t) {
     const si = $('.seedin', this.root), d = this.demo, back = () => { si.value = this.code(); };
     if (Seed.looks(t)) {
@@ -163,7 +163,7 @@ const UIStart = {
     this.fth = []; this.cutUI();
     for (let i = 0; i <= d.plan.F; i++) this.tq.push({ make: () => card(d, i), done: u => { this.fth[i] = u; bg(`.ft[data-cut="${i}"]`, u); } });
     if (key !== this.vkey) { this.vkey = key; this.vth = []; for (let v = 0; v < NVAR; v++) bg(`.vt[data-v="${v}"]`, ''); }
-    for (let k = 0; k < NVAR; k++) { const v = (d.v + k) % NVAR; if (!this.vth[v]) this.tq.push({ own: 1, make: () => { const b = this.make((d.seed + v * 1013) >>> 0); furnishWorld(b.world, b.PP); return card(b, 0); }, done: u => { this.vth[v] = u; bg(`.vt[data-v="${v}"]`, u); } }); }
+    for (let k = 0; k < NVAR; k++) { const v = (d.v + k) % NVAR; if (!this.vth[v]) this.tq.push({ own: 1, make: () => { const b = this.make(this.seed(), this.hseed(v)); furnishWorld(b.world, b.PP); return card(b, 0); }, done: u => { this.vth[v] = u; bg(`.vt[data-v="${v}"]`, u); } }); }
   },
   tiles(dt) {
     let j = this.tj;
@@ -181,13 +181,28 @@ const UIStart = {
     if (j.own) j.c.world.free();
   },
   // the world seed of the current variant: variants are neighbouring seeds, so any variant can be reproduced by typing its seed
-  seed() { const d = this.demo; return (d.seed + d.v * 1013) >>> 0; },
-  setSeed(v) { const d = this.demo; d.seed = v >>> 0; d.v = 0; d.auto = true; this.build(); },
+  // Three layers, three seeds. The world around grows from d.seed; the house from P.hs and the lot from P.ls, and 0 there means "the same as the world".
+  // The variants under the house are house seeds next to each other: they change the house only
+  seed() { return this.demo.seed >>> 0; },
+  hseed(v = this.demo.v) { return (((P.hs || this.demo.seed) >>> 0) + v * 1013 & 0x7fffffff) >>> 0; },
+  lseed() { return (P.ls || this.demo.seed) >>> 0; },
+  fresh() { Object.assign(P, GENV); },   // a new world is made by the generators of this build
+  setSeed(v) { const d = this.demo; d.seed = v >>> 0; d.v = 0; d.auto = true; P.hs = P.ls = 0; this.fresh(); this.build(); },
+  // the seed picks the house type by the nature around; before the world changes on its own the type is written down, so the house stays
+  pin() { const d = this.demo; if (!HTYPES[P.type] && d.plan && HTYPES[d.plan.type]) P.type = d.plan.type; },
+  // 🎲 of one layer: another house, another lot or another world, the other two stay as they are
+  dice(k) {
+    const d = this.demo, own = () => 1 + Seed.rnd();
+    if (k === 'h') { P.hs = own(); d.v = 0; }
+    else if (k === 'l') P.ls = own();
+    else { this.pin(); if (!P.hs) P.hs = (d.seed & 0x7fffffff) || 1; if (!P.ls) P.ls = (d.seed & 0x7fffffff) || 1; d.seed = Seed.rnd(); }
+    this.fresh(); d.auto = true; store.set('params', P); this.render(); this.varUI(); this.build();
+  },
   // a house variant: everything comes from the seed: the layout, and with "random" options also the house type, location and nature.
   // The same seed then grows the world around the lot (see Game.enter)
   // the options and a seed → the options as the generator reads them (PP), the plan and the lot with the house
-  make(seed) {
-    const PP = Object.assign({}, P);
+  make(seed, hs = this.hseed()) {
+    const PP = Object.assign({}, P); PP.ls = this.lseed();
     // "random" location: the seed picks a combination of features (at least one)
     if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, mount: .3, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
     PP.wings = 1;   // the house shape (wings) comes from the seed
@@ -199,7 +214,7 @@ const UIStart = {
       PP.hutOut = q.wat || q.island ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
-    const plan = genPlan(PP, seed, (seed >>> 8) & 3), world = buildHouse(plan, PP); PP.garden = world.meta.garden; world.markAll();
+    const plan = genPlan(PP, hs, (hs >>> 8) & 3), world = buildHouse(plan, PP); PP.garden = world.meta.garden; world.markAll();
     return { PP, plan, world };
   },
   build() {
@@ -208,7 +223,7 @@ const UIStart = {
     d.plan = b.plan; d.world = b.world; d.cut = 0;
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
-    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
+    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, gw: PP.gw | 0, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
     // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
@@ -232,7 +247,7 @@ const UIStart = {
     const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
     Object.assign(P, { type: r(HTYPE_IDS.concat(Object.keys(HGROUPS))), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
       lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
-    d.seed = Seed.rnd(); d.v = 0; d.auto = true; store.set('params', P); this.render(); this.build();
+    d.seed = Seed.rnd(); d.v = 0; d.auto = true; P.hs = P.ls = 0; this.fresh(); store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {
     const d = this.demo; if (!d) return; Anim.tick(t);
@@ -242,7 +257,7 @@ const UIStart = {
   },
   render() {
     $('.opts', this.root).innerHTML = OPTS.map(o => {
-      if (o.h) return `<div class="oh">${o.h}</div>`;
+      if (o.h) return `<div class="oh"><span>${o.h}</span><button class="btn sm" data-act="dice-${o.d}" title="${tr('Другой вариант, остальное не меняется', 'Another one, the rest stays')}">🎲</button></div>`;
       let ctl = '';
       if (o.t === 'seg') ctl = o.v.map(([v, l]) => `<button class="btn sm${P[o.k] == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('');
       // two levels: the groups, then the members of the chosen group (the group button itself leaves the member to the seed)
@@ -269,7 +284,7 @@ const UIStart = {
       const o = OPTS.find(o => o.k === k);
       if (o.t === 'num') P[k] = clamp(P[k] + +b.dataset.d, o.min, o.max);
       else if (o.t === 'multi') { const v = b.dataset.v, a = Array.isArray(P[k]) ? P[k] : []; P[k] = v === 'any' ? 'any' : o.v.map(x => x[0]).filter(x => (x === v) !== a.includes(x)); }
-      else { const v = b.dataset.v; P[k] = isNaN(+v) ? v : +v; }
+      else { const v = b.dataset.v; if (k === 'biome' || k === 'site') this.pin(); P[k] = isNaN(+v) ? v : +v; }
       store.set('params', P); this.render(); this.regenT = now() + 350; return;
     }
     if (a === 'gen') Game.play();
@@ -278,6 +293,7 @@ const UIStart = {
     else if (a === 'open') Save.resume(this.sel);
     else if (a === 'copy') Save.copy(this.code());
     else if (a === 'shuffle') { Sfx.init(); Sfx.play('ok'); this.shuffle(); }
-    else if (a === 'seed') { Sfx.play('ui'); this.setSeed(Seed.rnd()); }
+    else if (a === 'seed') { Sfx.play('ui'); this.setSeed(Seed.rnd()); store.set('params', P); }
+    else if (a && a.startsWith('dice-')) { Sfx.play('ui'); this.dice(a.slice(5)); }
   },
 };
