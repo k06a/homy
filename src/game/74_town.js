@@ -46,8 +46,8 @@ const TOWN_SAY = {
 };
 
 const Town = {
-  w: null, ppl: [], cars: [], carT: 0, calls: new Map(),
-  reset(w) { this.w = w; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
+  w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
+  reset(w) { this.w = w; Nav.reset(w); this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Ferry.reset(w);
   },
@@ -185,8 +185,10 @@ const Town = {
       // a vehicle that left its lane (the player drives it, or its driver is on the way back) and stands across this one
       else for (const u of k.units) if (Math.abs(u.y - c.y) < 8 && Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
     }
-    // people on the road: everybody stops in front of a walker, in both lanes
-    for (const n of this.ppl) if (n.z < ROAD.z1 + 1 && n.z > ROAD.z0 - 1) obst((n.x - front) * c.dir, 7, null);
+    // people and animals on the road, or about to step onto it: everybody stops in front of them, in both lanes
+    for (const n of this.road) if (Math.abs(n.y - c.y) < 6) obst((n.x - front) * c.dir, n.no ? 6 : 7, n.no ? n : null);
+    // somebody waits at the kerb to cross: whoever can still stop gently lets them go first
+    for (const x of this.cross) { const d = (x - front) * c.dir; if (d - 7 > c.v * c.v / 60) obst(d, 7, null); }
     // the player on the road in this lane (on foot or flying low); a player who rides on a roof is not in the way
     if (!this.ride && !Walk.ride && p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < (c.edge ? 3 : 9) && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
     // the traffic light at the junction with the road to town
@@ -196,7 +198,7 @@ const Town = {
     if (rc && c.dir === rc.side) vt = Math.min(vt, 8 + Math.sqrt(60 * Math.max(0, -(c.x - rc.x) * rc.side - 10)));   // slowly into the turning circle
     c.v = c.v > vt ? Math.max(vt, c.v - 90 * dt) : Math.min(vt, c.v + 12 * dt);
     c.x += c.dir * c.v * dt; c.dist += c.v * dt; this.place(c, dt);
-    this.beep(c, dt, p, c.v < .5 && why === 'you');
+    this.beep(c, dt, p, c.v < .5 && why === 'you'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
   },
   // ---- emergency calls ----
   // Town.dispatch(call) takes over the vehicle of a call made elsewhere (Fire.callOf): { id, kind, from, to, curb: { x, z, ux, uz }, t0, tArrive, tDone, tBack }
@@ -240,6 +242,31 @@ const Town = {
       if (c.kind === 'rider' || c.kind === 'wagon') { Sfx.animal('horse'); toast(tr('🐎 Тпру! Дайте проехать', '🐎 Whoa! Let us through'), 1500); }
       else if (c.edge) { Sfx.play('bell'); toast(tr('🚲 Дзынь-дзынь! Дайте проехать', '🚲 Ring ring! Let me through'), 1500); }
       else { Sfx.play('honk'); toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Дайте проехать', ' Beep beep! Let me through'), 1500); }
+    }
+  },
+  // an animal stands in the way: the driver waits a little, then sounds the horn and the animal trots off the road
+  shoo(c, dt, p, a) {
+    if (!a) { c.shooT = 0; return; }
+    if ((c.shooT = (c.shooT || 0) + dt) < 1.6) return; c.shooT = 0;
+    const u = c.units[0]; Fauna.shoo(a, u.x, u.z, u.yaw);
+    if (Math.hypot(c.x - p.x, c.z - p.z) < 90) { if (c.kind === 'rider' || c.kind === 'wagon') Sfx.animal('horse'); else Sfx.play(c.edge ? 'bell' : 'honk'); }
+  },
+  // ---- everybody who has a body, for Nav.crowd: walkers give way to each other, to those who stand or sit, to the player and to vehicles ----
+  gather(p) {
+    const road = this.road; road.length = 0;
+    const walk = (a, dx, dz) => { const x = a.x + dx, z = a.z + dz, L = Life.lotAt(x, z); if (L ? L.ok[Life.cell(L, x, z)] : Nav.free(x, z, a.y, Nav.MAN)) { a.x = x; a.z = z; } };
+    const trot = (a, dx, dz) => { if (Nav.free(a.x + dx, a.z + dz, a.y, Nav.DOG)) { a.x += dx; a.z += dz; } };
+    const hop = (a, dx, dz) => { if (Fauna.foot(a, a.x + dx, a.z + dz) !== null) { a.x += dx; a.z += dz; } };
+    const onRoad = q => { const z = q.z + (q.vz || 0) * .7; if (q.z < ROAD.z1 + 1 && q.z > ROAD.z0 - 1 || z < ROAD.z1 && z > ROAD.z0) road.push(q); };
+    for (const a of this.ppl) { const s = a.steps[0]; Nav.add(a, 1.1, !(s && s.on && (s.t === 'go' || s.t === 'roam') && a.gait > .3), walk); onRoad(a); }
+    for (const d of Life.dogs) { Nav.add(d, .8, d.gait < .3, trot); onRoad(d); }
+    for (const c of Folk.list) if (c.ag) Nav.add(c, 1.1, !c.mob, Folk.aside); else if (c.dog) Nav.add(c, .8, true, null);
+    for (const c of Fauna.list) if (!c.in && !c.surfer && (c.mv === 'walk' || c.mv === 'hop')) { Nav.add(c, c.cr, !c.go || c.frozen, hop); onRoad(c); }
+    if (!Walk.ride && !p.fly) Nav.add(p, 1.1, true, null);
+    // vehicles: a row of discs along each unit
+    for (const k of this.cars) if (k.mode !== 'call' && k.mode !== 'ferry' && k.kind !== 'dragon' && k.kind !== 'boat' && Math.hypot(k.x - p.x, k.z - p.z) < Sim.R + 60) for (const u of k.units) {
+      const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
+      for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2, e = u.nb || (u.nb = []), b = e[j] || (e[j] = {}); b.x = u.x + fx * o; b.z = u.z + fz * o; b.y = u.y; Nav.add(b, u.wid / 2 + .2, true, null); Nav.bodies[Nav.bn - 1].car = 1; }
     }
   },
   // ---- the road to town: routes ----
@@ -432,7 +459,8 @@ const Town = {
       for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), dx = P.x[j] - x, dz = P.z[j] - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
     };
     for (const k of this.cars) if (k !== c && !k.edge) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
-    for (const list of [this.ppl, Life.dogs, Folk.list]) for (const q of list) if (!q.hide && Math.abs(q.y - c.y) < 6) probe(q.x, q.z, .5, null);
+    // people and animals: where they are, and where they will be in a moment (so the vehicle brakes for somebody who is stepping onto the road)
+    for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     if (gap - 3 < lim) lim = Math.max(0, gap - 3); else why = null;
     const vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(c.vmax, P.vm[Math.min(P.n - 1, R.s | 0)], Math.sqrt(24 * lim));
@@ -446,7 +474,7 @@ const Town = {
     R.s += c.v * dt; c.dist += c.v * dt;
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; }   // a closed loop: the next round
     if (R.s >= P.n - 30) return false;
-    this.placeRoute(c, dt); this.beep(c, dt, p, c.v < .5 && why === 'you');
+    this.placeRoute(c, dt); this.beep(c, dt, p, c.v < .5 && why === 'you'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
     return true;
   },
   // every unit lies on the path as a chord (from near its tail to its front axle), so long vehicles and trailers swing through the bends
@@ -482,11 +510,13 @@ const Town = {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
     if (this.pend) { const rows = this.pend; this.pend = null; for (const r of rows) this.revive(r, p); }
+    this.cross.length = 0;
     // neighbours live their own lives (see Life); here is the list of those who can be seen
     if (lifeOn(w.opt, 'people')) Life.update(dt, p); else if (Life.fams.size) Life.reset(w);   // the "people" switch of the world
     this.ppl = Life.vis;
     Evt.tick(dt, p);   // events and the reactions of people to them (79_evt.js)
     Folk.update(dt, p, w, lifeOn(w.opt, 'people'));   // the people of cities and villages (77_folk.js)
+    this.gather(p); Nav.crowd(dt);   // nobody walks through anybody (71_nav.js)
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && !c.own && c.kind !== 'dragon' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);

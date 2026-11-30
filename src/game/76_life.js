@@ -470,10 +470,18 @@ const Life = {
     const q = s.p[s.i]; if (!q) return false;
     const dx = q[0] - a.x, dz = q[1] - a.z, d = Math.hypot(dx, dz);
     // waiting at the curb for a gap in the traffic
-    if (q[2] && !s.cross && d < .6) { if (!Town.safe(a.x)) { a.gait += (0 - a.gait) * Math.min(1, dt * 9); a.yaw = _turn(a.yaw, q[1] < a.z ? Math.PI : 0, dt * 6); return true; } s.cross = true; s.i++; return true; }
-    if (d < .45) { s.i++; s.cross = false; return s.i < s.p.length; }
-    a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8);
-    const k = Math.min(d, sp * dt); a.x += dx / d * k; a.z += dz / d * k;
+    if (q[2] && !s.cross && d < .6) { Town.cross.push(a.x); if (!Town.safe(a.x)) { a.gait += (0 - a.gait) * Math.min(1, dt * 9); a.yaw = _turn(a.yaw, q[1] < a.z ? Math.PI : 0, dt * 6); return true; } s.cross = true; s.i++; return true; }
+    if (d < .45 || a.jam > .6 && d < 2.4) { s.i++; s.cross = false; a.nv = null; return s.i < s.p.length; }   // (somebody stands on the very point: near enough)
+    const k = Math.min(d, sp * dt);
+    // inside a lot the points come from its walking grid; on the street the way is checked against the world itself, and whatever
+    // stands there (a lamp, a bench, something the player has built) is walked around
+    if (this.lotAt(a.x, a.z) || !Town.loaded(a.x, a.z)) { a.x += dx / d * k; a.z += dz / d * k; a.nv = null; a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); }
+    else {
+      const r = Nav.go(a, q[0], q[1], k, Nav.MAN);
+      if (r > 0) { a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(a.nx, a.nz), dt * 8); }
+      else if (r < 0 && (a.block = (a.block || 0) + dt) > 8) { a.x += dx / d * k; a.z += dz / d * k; }   // walled in for good: the day has to go on
+      else { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return true; }
+    }
     const g = this.floor(a); if (g != null) a.y = g > a.y ? Math.min(g, a.y + dt * 10) : Math.max(g, a.y - dt * 16);
     a.gait += (1 - a.gait) * Math.min(1, dt * 9);
     return true;
@@ -490,9 +498,12 @@ const Life = {
     else if (Math.hypot(d.tx - d.x, d.tz - d.z) < .6) { const c = this.freeCell(f, d.hx - 12, Math.max(1, d.hz - 10), d.hx + 12, d.hz + 10, f.R, false); if (c) { d.tx = c[0]; d.tz = c[1]; } d.wait = 1 + Math.random() * 6; }
     const dx = d.tx - d.x, dz = d.tz - d.z, dist = Math.hypot(dx, dz);
     if (dist > near && (o || d.wait <= 0 || dist > 3)) {
-      d.yaw = _turn(d.yaw, Math.atan2(dx, dz), dt * 9); const k = Math.min(dist - near * .5, Math.min(sp, 2 + dist * 2.2) * dt); d.x += dx / dist * k; d.z += dz / dist * k;
+      // the dog finds its own way round fences and walls (Nav.go); where the world is not loaded in detail it simply trots
+      const k = Math.min(dist - near * .5, Math.min(sp, 2 + dist * 2.2) * dt), r = Town.loaded(d.x, d.z) ? Nav.go(d, d.tx, d.tz, k, Nav.DOG) : (d.x += dx / dist * k, d.z += dz / dist * k, d.nx = dx / dist, d.nz = dz / dist, 1);
+      if (r < 0 && !o) { d.tx = d.x; d.tz = d.z; d.wait = 1; }   // no way to that spot: another one
+      if (d.nx != null) d.yaw = _turn(d.yaw, Math.atan2(d.nx, d.nz), dt * 9);
       const g = this.floor(d); if (g != null) d.y = g > d.y ? Math.min(g, d.y + dt * 10) : Math.max(g, d.y - dt * 16);
-      d.gait += (1 - d.gait) * Math.min(1, dt * 9);
+      d.gait += ((r > 0 ? 1 : 0) - d.gait) * Math.min(1, dt * 9);
     } else { d.gait += (0 - d.gait) * Math.min(1, dt * 9); if (o) d.yaw = _turn(d.yaw, o.yaw, dt * 3); }
   },
   // two neighbours who meet on the sidewalk stop for a chat
