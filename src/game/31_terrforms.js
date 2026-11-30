@@ -1,0 +1,197 @@
+// ---------- landforms: table lands cut by canyons, rifts, sinkholes, volcanoes and caves ----------
+// Each landform is a small rule over the height function of Terr (see Terr.nat), so every scale of the world gets it for free: the exact
+// voxels, the far cubes, the minimap. Noise fields give what runs on for kilometres (plateaus and the canyons that cut them); what has a place
+// and a size (a rift, a sinkhole, a volcano) comes from a sparse grid, one roll of the dice per cell; caves are lists of spheres strung on a
+// wandering line (flat-floored, tall enough to walk), found per cell from the slopes around, and carved by Land.gen (the only landform that is not a height).
+// Around the home nothing of this appears by itself: the "Relief" option of a new world puts the chosen landforms in sight of the house.
+// What a landform tells the rest of the generator about a point (set by Terr.form, read after Terr.nat / Terr.at):
+//   lf — the ground: 0 as usual, 1 red rock of the table lands, 2 basalt, 3 ash, 4 a lava flow; lq — how far down the flow the point is
+//   (0..1; the lava reaches as far as the volcano is awake, see Volc.reach), vq — that volcano, cl — the level of a crater lake.
+const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
+const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
+const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
+// the profile of a volcano from its axis (0) to its foot (1): a broad body that steepens towards the top
+const vcone = rr => .5 * Math.pow(1 - rr, 1.3) + .5 * (Math.exp(-3.4 * rr) - .03337) / .96663;
+Object.assign(Terr.prototype, {
+  // before the road to town is laid out: nothing is forced yet, so the road and the settlements see the land as the seed made it
+  formInit(rel) {
+    this.rel = Array.isArray(rel) ? rel.filter(k => RELIEF.includes(k)) : [];
+    this.fc = new Map(); this.fl0 = null; this.cvc = new Map(); this.hp = null; this.hfm = []; this.hcv = 0;
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.vo = 0;
+  },
+  // The landforms of the "Relief" option, in sight of the house. They are placed once the road to town is known and keep clear of it:
+  // a volcano behind the garden on the side away from the home mountain (an island when the sea lies there), a sinkhole in the forest
+  // across the road, a rift beyond it, a table land with its canyon further on.
+  formHome() {
+    const R = this.rel; if (!R.length) return;
+    const v = k => hash2(this.s, k, 1977), hx = this.lx / 2, ms = this.ms, k = this.link, D = this.isl ? this.iw + 330 : 0;
+    const off = (x, m) => k && Math.abs(x - k.x) < m ? k.x + (x >= k.x ? m : -m) : x;   // step aside from the road to town
+    if (R.includes('volcano')) this.hfm.push(this.mkVolc(Math.round(hx - ms * (390 + v(1) * 80 + D)), Math.round(this.lz + 530 + v(2) * 80 + D), 1, v(3), 1));
+    if (R.includes('sink')) {
+      // on dry land when there is some near: the first of a few spots whose whole knoll stands above the water
+      const r = 30 + v(4) * 12, x0 = Math.round(off(this.fx, r + 150)), z0 = Math.round(Math.min(this.fz, -230) - D), dry = (x, z) => { for (let i = 0; i < 5; i++) { const h = this.at(x + [0, 2, -2, 0, 0][i] * r, z + [0, 0, 0, 2, -2][i] * r); if (h < this.wl + 2 || this.pool || this.flat > 0) return false; } return true; };
+      let x = x0, z = z0;
+      find: for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { const cx = Math.round(off(x0 + (i & 1 ? -1 : 1) * ((i + 1) >> 1) * 85, r + 150)), cz = z0 - j * 70; if (dry(cx, cz)) { x = cx; z = cz; break find; } }
+      this.hfm.push({ t: 1, x, z, R: r, kind: 0, sd: (v(5) * 1e6) | 0, home: 1 });
+    }
+    if (R.includes('rift')) { const a = (v(6) - .5) * .7; this.hfm.push({ t: 2, x: Math.round(hx - ms * 420), z: Math.round(-640 - v(7) * 80 - D), ax: Math.cos(a), az: Math.sin(a), L: 360 + v(8) * 80, up: 8 + v(9) * 8, hot: R.includes('volcano') || v(10) < .5 ? 1 : 0, sd: (v(11) * 1e6) | 0, home: 1 }); }
+    if (R.includes('canyon')) { const x = Math.round(hx + ms * (560 + v(12) * 120)), z = Math.round(-1050 - v(13) * 120 - D); this.hp = { x, z, r: 640, o: .5 - fbm(x / 1500, z / 1500, this.s + 112, 3) }; }
+    this.hcv = R.includes('cave') ? 1 : 0;
+    this.fc.clear(); this.fl0 = null; this.cvc.clear();
+  },
+  mkVolc(x, z, act, r, home) {
+    const sd = (hash2(x, z, this.s + 131) * 1e6) | 0, h = i => hash2(sd, i, 7), R = home ? 400 + r * 40 : 430 + r * 130, H = home ? 235 + h(1) * 30 : 225 + h(1) * 60, rc = 34 + h(2) * 14;
+    const a0 = home ? Math.atan2(this.lz / 2 - z, this.lx / 2 - x) + (h(3) - .5) * 1.2 : h(3) * TAU, n = act ? 2 + Math.floor(h(4) * 3) : 0, fl = [];
+    for (let i = 0; i < n; i++) fl.push({ a: a0 + (i ? (i * TAU / n) + (h(10 + i) - .5) * .9 : 0), len: R * (i ? .45 + h(20 + i) * .5 : .8 + h(20) * .25), w: 3 + h(30 + i) * 2.5 });
+    const rim = LG + 6 + H * vcone(rc / R);
+    // h0 — the hour of the day at which it erupts (see Volc)
+    return { t: 0, x, z, R, H, rc, act, a0, fl, sd, rim, lv: Math.round(rim - 15), h0: Math.floor(h(5) * 24), home: home ? 1 : 0, y: Math.round(rim) };
+  },
+  // the landforms that reach into a cell of the sparse grid (its own and those of the cells around), cached
+  forms(gx, gz) {
+    const c = this.fl0; if (c && c.gx === gx && c.gz === gz) return c.a;
+    const key = (gx + 32768) * 65536 + (gz + 32768); let a = this.fc.get(key);
+    if (!a) {
+      a = []; const G = FORM_G, x0 = gx * G, z0 = gz * G, hx = this.lx / 2, hz = this.lz / 2;
+      const add = (f, r) => { if (f.x + r >= x0 && f.x - r < x0 + G && f.z + r >= z0 && f.z - r < z0 + G) a.push(f); };
+      for (const f of this.hfm) add(f, f.t === 0 ? f.R : f.t === 1 ? f.R * 2.7 : f.L + 300);
+      for (let j = gz - 1; j <= gz + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) {
+        const h = k => hash2(i, j, this.s + 120 + k), x = Math.round((i + .2 + h(1) * .6) * G), z = Math.round((j + .2 + h(2) * .6) * G), d = Math.hypot(x - hx, z - hz);
+        if (h(0) < .035) { const k = this.link; if (d > 1700 && Math.abs(z + 20) > 900 && !(k && Math.abs(x - k.x) < 900 && z < k.z0 + 900 && z > k.z1 - 900)) add(this.mkVolc(x, z, h(3) < .62 ? 1 : 0, h(4), 0), 570); continue; }   // a volcano has the cell to itself
+        if (h(5) < .26) { const kind = h(6) < .6 ? 0 : 1, R = kind ? 150 + h(7) * 130 : 26 + h(7) * 30; if (d > 1050 + R) add({ t: 1, x, z, R, kind, sd: (h(8) * 1e6) | 0 }, R + 12); }
+        if (h(9) < .2) { const an = h(10) * Math.PI, L = 330 + h(11) * 200, x2 = Math.round((i + .25 + h(12) * .5) * G), z2 = Math.round((j + .25 + h(13) * .5) * G); if (Math.hypot(x2 - hx, z2 - hz) > 1050 + L) add({ t: 2, x: x2, z: z2, ax: Math.cos(an), az: Math.sin(an), L, up: 6 + h(14) * 12, hot: h(15) < .3 ? 1 : 0, sd: (h(16) * 1e6) | 0 }, L + 260); }
+      }
+      if (this.fc.size > 600) this.fc.clear(); this.fc.set(key, a);
+    }
+    this.fl0 = { gx, gz, a }; return a;
+  },
+  // Terr.nat hook: the height with the landforms on it. m — "mountainness" so far (the result goes to this.fm), wl — the water level here
+  form(x, z, h, m, wl) {
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0;
+    const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180) return h;
+    // the endless street and the road to town keep their own level: the landforms stop short of them
+    let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
+    if (k && z < k.z0 + 260 && z > k.z1 - 260) mk *= sstep(90, 300, Math.abs(x - k.x));
+    if (mk <= 0) return h;
+    const far = sstep(1000, 1600, dh), H = this.hp;
+    // ---- table lands: the land rises in two steps to a level top, and winding canyons cut it down to a river ----
+    let pl = far > 0 ? sstep(.62, .68, this._c[4]) * far : 0, hb = 0;   // _c[4]: a slow noise kept with the climate (Terr.cnode)
+    if (H) { hb = this.bump(x, z, H.x, H.z, H.r); if (hb > 0) pl = Math.max(pl, sstep(0, .3, hb)); }
+    if (pl > 0) {
+      const e = pl * mk + (vnoise(x / 60, z / 60, s + 114) - .5) * .1 * sstep(0, .2, pl), top = 58 + 50 * vnoise(x / 900, z / 900, s + 113);
+      const st = e < .5 ? .45 * sstep(.08, .17, e) : .45 + .55 * sstep(.5, .59, e);
+      if (st > 0) {
+        let t = h + top * st - (h - LG - 6) * .7 * sstep(.08, .3, e), wall = (e > .08 && e < .17) || (e > .5 && e < .59);
+        const n = fbm(x / 1500, z / 1500, s + 112, 3, this.oc(1500, 3, 2.03)) + (hb > 0 ? H.o * sstep(0, .5, hb) : 0), kk = Math.abs(n - .5) * 2 / .085 + (vnoise(x / 24, z / 24, s + 116) - .5) * .12;
+        const cf = sstep(.04, .14, e);
+        if (kk < 1 && cf > 0) {   // across the canyon: the river, a bank, a wall, a bench half way up, the upper wall
+          const p = kk < .2 ? 0 : kk < .3 ? .001 : kk < .43 ? .5 * sstep(.3, .43, kk) : kk < .62 ? .5 : .5 + .5 * sstep(.62, .78, kk);
+          const fl = kk < .2 ? wl - 1.5 - 5 * (1 - kk * kk * 25) : wl + 2;
+          t = lerp(t, fl + (t - fl) * p, cf); wall = (kk > .3 && kk < .43) || (kk > .62 && kk < .78) || wall;
+        } else if (st > .9) {   // slot canyons: narrow, with a dry floor part of the way down
+          const c2 = Math.abs(fbm(x / 420, z / 420, s + 115, 2, this.oc(420, 2, 2.03)) - .5) * 2 / .05;
+          if (c2 < 1) { t -= 30 * (1 - sstep(.45, 1, c2)); if (c2 > .45) wall = true; }
+        }
+        h = t; this.lf = 1; if (wall) this.fk = 1; m = Math.max(m, st * .45);
+      }
+    }
+    const a = this.forms(Math.floor(x / FORM_G), Math.floor(z / FORM_G));
+    for (let i = 0; i < a.length; i++) {
+      const f = a[i], dx = x - f.x, dz = z - f.z;
+      if (f.t === 0) {   // ---- a volcano: a cone that steepens towards the top, a crater with a lava lake (or water in a sleeping one), lava flows down the flanks ----
+        const d0 = Math.hypot(dx, dz); if (d0 >= f.R) continue; this.vo = 1;
+        const an = Math.atan2(dz, dx), ca = dx / (d0 || 1), sa = dz / (d0 || 1), d = d0 + (vnoise(ca * 2.4 + 9, sa * 2.4 + 9, f.sd) - .5) * 14 * sstep(0, 60, d0), rr = Math.min(1, d / f.R);
+        let cone = f.H * vcone(rr);
+        cone *= 1 - .13 * vnoise(ca * 5 + rr * 2 + 9, sa * 5 - rr * 2 + 9, f.sd + 3) * sstep(.14, .3, rr);   // gullies
+        cone += (ridged(x / 90, z / 90, s + 121, 2, this.oc(90, 2, 2.1)) - .4) * 12 * (1 - rr) * sstep(.1, .2, rr);
+        let t = LG + 6 + cone * mk; const da = Math.abs(((an - f.a0) % TAU + TAU + Math.PI) % TAU - Math.PI);
+        if (d < f.rc) {   // the crater: a bowl below the rim (the rim is lower at the notch the main flow leaves through)
+          const bowl = f.rim - (da < .5 ? 9 * (1 - da * 2) : 0) - 38 * Math.pow(1 - (d / f.rc) * (d / f.rc), .7);
+          if (bowl < f.lv) { if (f.act) { t = f.lv; this.lf = 4; this.lq = .001; } else { t = bowl; this.cl = f.lv; this.lf = 2; } }
+          else { t = bowl; this.lf = 2; }
+          h = t; m = 1; this.vq = f; this.fk = 0; continue;
+        }
+        if (t <= h) { if (rr < .9) m = Math.max(m, sstep(0, .5, 1 - rr)); continue; }
+        h += (t - h) * sstep(0, .12, 1 - rr); m = Math.max(m, sstep(0, .5, 1 - rr)); this.fk = 0;
+        if (f.act) {
+          this.lf = rr < .5 || hash2(x, z, 23) < (.82 - rr) / .32 ? (rr < .34 || hash2(x >> 1, z >> 1, 29) < .5 ? 2 : 3) : this.lf;
+          for (let j = 0; j < f.fl.length; j++) {
+            const q = f.fl[j], t01 = (d0 - f.rc * .8) / q.len; if (t01 <= 0 || t01 >= 1) continue;
+            const pa = q.a + (vnoise(d0 / 130, j * 7.7, f.sd + 5) - .5) * 1.5 * sstep(f.rc, f.rc + 160, d0), lat = Math.abs(((an - pa) % TAU + TAU + Math.PI) % TAU - Math.PI) * d0, w = q.w * (1 + 2.5 * sstep(.8, 1, t01)) * (1 - sstep(.96, 1, t01));
+            if (lat < w) { h -= 2.6 * (1 - (lat / w) * (lat / w)); this.lf = 4; this.lq = Math.max(.02, t01); this.vq = f; }
+            else if (lat < w + 2.5) { h += 1; this.lf = 2; }
+          }
+        } else if (rr < .2) this.lf = 2;
+      } else if (f.t === 1) {   // ---- a sinkhole: a shaft with sheer walls and water at the bottom; the wide kind is a bowl of terraces around a round lake ----
+        const B = f.home ? f.R * 2.7 : f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
+        const d = Math.hypot(dx, dz) + (vnoise(x / 17, z / 17, f.sd) - .5) * f.R * .16, t = d / f.R;
+        if (f.home && h < wl + 28) { h += (wl + 28 - h) * sstep(2.6, 1.2, t) * mk; m = Math.max(m, .3 * sstep(2.2, 1.3, t)); }   // the one by the house stands in a rocky knoll: a deep shaft even on low ground
+        if (t >= 1) continue; const k2 = sstep(wl + 4, wl + 11, h) * mk; if (k2 <= 0) continue;
+        if (f.kind) { const p = t < .34 ? 0 : t < .5 ? .3 * sstep(.4, .46, t) : t < .72 ? .3 + .33 * sstep(.6, .66, t) : .63 + .37 * sstep(.82, .9, t), fl = wl - 2 - 5 * sstep(.34, .1, t); h = lerp(h, fl + (h - fl) * p, k2); if ((t > .4 && t < .46) || (t > .6 && t < .66) || (t > .82 && t < .9)) this.fk = 1; }
+        else { const lg = vnoise(x / 23, z / 23, f.sd + 1) > .5, fl = wl - 4 - 5 * (1 - t * t); h = lerp(h, t < .8 ? fl : t < .9 && lg ? wl + 1.5 : fl + (h - fl) * (t < .9 ? .0 : .55), k2); this.fk = 1; }
+      } else {   // ---- a rift: one side of the land has risen along a fault, and the fault itself gapes as a deep narrow crack ----
+        const u = dx * f.ax + dz * f.az, au = Math.abs(u) / f.L; if (au >= 1) continue;
+        let v = dz * f.ax - dx * f.az; if (v > 300 || v < -70) continue;
+        v -= (vnoise(u / 170, 3.3, f.sd) - .5) * 90;
+        if (f.home && h < wl + 9) h += (wl + 9 - h) * (1 - au * au) * (1 - sstep(40, 110, Math.abs(v))) * mk;   // the one by the house crosses low ground on a rise of dry land
+        const tp = (1 - au * au) * mk * sstep(wl + 2, wl + 7, h); if (tp <= 0) continue;
+        if (v > 0) h += f.up * (1 - sstep(0, 240, v)) * Math.sqrt(tp);
+        const w = (8 + 12 * vnoise(u / 70, 1.1, f.sd + 1)) * Math.sqrt(tp), av = Math.abs(v); if (av >= w) continue;
+        const tj = av / w + (vnoise(x / 9, z / 9, f.sd + 2) - .5) * .22, fl = 14 + 10 * vnoise(u / 120, 9.9, f.sd + 3);
+        if (fl < h) { h = fl + (h - fl) * (tj < .58 ? 0 : tj < .8 ? .4 : 1) * 1; this.fk = 1; this.dry = 1; if (f.hot && tj < .3) { this.lf = 4; this.lq = .001; } else if (tj < .58) this.lf = 2; }
+      }
+    }
+    this.fm = m; return h;
+  },
+  // ---- caves ----
+  // The caves whose spheres may reach into a rectangle. A cave: { n: [x, y, z, r, …] — spheres along its tunnels, x0..z1 — its box, wet — a grotto
+  // at the water, hot — a lava tube, ex, ey, ez — the mouth }
+  caves(x0, z0, x1, z1, out) {
+    const G = CAVE_G, R = CAVE_R;
+    for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
+      const key = (gx + 32768) * 65536 + (gz + 32768); let l = this.cvc.get(key);
+      if (l === undefined) { const q = this.q; this.q = 0; l = this.cave(gx, gz); this.q = q; if (this.cvc.size > 3000) this.cvc.clear(); this.cvc.set(key, l); }
+      for (const c of l) if (c.x1 >= x0 && c.x0 <= x1 && c.z1 >= z0 && c.z0 <= z1) out.push(c);
+    }
+    return out;
+  },
+  cave(gx, gz) {
+    const G = CAVE_G, s = this.s, H = k => hash2(gx, gz, s + 500 + k), out = [], hx = this.lx / 2, hz = this.lz / 2;
+    // a tunnel: from a point, a heading and a pitch, sphere by sphere; it ends where it would come out into a town, a road or the home lot
+    const dig = (c, x, y, z, yaw, n, r0, seed, wet, depth) => {
+      let pit = wet ? 0 : -.12, r = r0; const x0 = x, z0 = z;
+      for (let i = 0; i < n; i++) {
+        const R = k => hash2(seed + i * 7, k, s + 510), big = !wet && depth === 0 && i === (n >> 1), rr = big ? 13 + R(0) * 8 : r;
+        if (i > 1) { const hs = this.at(x, z); if (this.flat > 0 || this.pool || this.lf === 4 || dRect(x, z, -30, -60, this.lx + 30, this.lz + 30) < 40 || Math.hypot(x - x0, z - z0) > CAVE_R - 24) break; if (y - rr < hs - 60 - 90 * R(5) && pit < 0) pit = .1; }
+        const lo = WL0 + (wet ? rr * .55 - 3 : rr * .55 - (big ? 3 : 1)), yy = Math.min(LSY - 8 - rr, Math.max(5 + rr, lo, y));
+        c.n.push(x, yy, z, rr); y = yy;
+        if (x - rr < c.x0) c.x0 = x - rr; if (x + rr > c.x1) c.x1 = x + rr; if (z - rr < c.z0) c.z0 = z - rr; if (z + rr > c.z1) c.z1 = z + rr;
+        if (!wet && depth === 0 && i === Math.floor(n * .6) && R(1) < .6) dig(c, x, y, z, yaw + (R(2) < .5 ? 1.1 : -1.1), Math.floor(n * .5), r0 * .9, seed + 977, false, 1);
+        yaw += (R(3) - .5) * (i < 2 ? .1 : .8); if (!wet && i > 1) pit = clamp(pit + (R(4) - .5) * .2, -.28, .18); r = clamp(r + (R(6) - .5) * 1.2, r0 * .75, r0 * 1.35);
+        const st = Math.max(4, rr * .8); x += Math.cos(yaw) * st; z += Math.sin(yaw) * st; y += pit * st;
+      }
+    };
+    const mk = (x, y, z, wet, hot) => ({ n: [], x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, wet, hot, ex: x, ey: y, ez: z, sd: (H(9) * 1e6) | 0 });
+    // 1. on a steep slope: the steepest of a few random spots of the cell; when the foot of the slope stands in water it is a grotto
+    if (H(0) < .7) {
+      let best = null, bd = 6.5;
+      for (let i = 0; i < 8; i++) {
+        const x = Math.floor((gx + H(10 + i)) * G), z = Math.floor((gz + H(20 + i)) * G); if (Math.hypot(x - hx, z - hz) < 170) continue;
+        const h = this.at(x, z); if (this.flat > 0 || h < WL + 5 || this.pool || this.lf === 4 || this.cl) continue; const hot = this.lf === 2 || this.lf === 3;
+        for (let d = 0; d < 4; d++) { const dx = [1, -1, 0, 0][d], dz = [0, 0, 1, -1][d], h2 = this.at(x + dx * 9, z + dz * 9), wl = this.wl; if (this.flat > 0 || this.pool || this.lf === 4) continue; if (h - h2 > bd) { bd = h - h2; best = { x, z, h, dx, dz, h2, wet: h2 < wl + 1.5 && wl > 0, wl, hot }; } }
+      }
+      if (best) {
+        const b = best, r = b.wet ? 9 + H(1) * 3 : 6 + H(1) * 3, c = mk(b.x + b.dx * 5, 0, b.z + b.dz * 5, b.wet, b.hot), y = b.wet ? b.wl + r * .55 - 3 : Math.max(b.h2, WL0) + r * .55 + .5; c.ey = y;
+        dig(c, b.x + b.dx * 7, y, b.z + b.dz * 7, Math.atan2(-b.dz, -b.dx) + (H(2) - .5) * .5, b.wet ? 3 + Math.floor(H(3) * 4) : 8 + Math.floor(H(3) * 22), r, (H(4) * 1e6) | 0, b.wet, 0);
+        if (c.n.length >= 12) out.push(c);
+      }
+    }
+    // 2. behind a waterfall: a passage into the rock from under the falling water
+    for (const w of [this.home, this.fall(Math.floor((gx + .5) * G / 900), Math.floor((gz + .5) * G / 900), false)]) {
+      if (!w || Math.floor(w.x / G) !== gx || Math.floor(w.z / G) !== gz || !(w === this.home ? this.hcv || hash2(w.x, w.z, s + 530) < .5 : hash2(w.x, w.z, s + 530) < .5)) continue;
+      const c = mk(w.x, w.base + 3, w.z, false, false); dig(c, w.x, w.base + 3, w.z + 2, Math.PI / 2, 12 + Math.floor(H(5) * 14), 6, (H(6) * 1e6) | 0, false, 0);
+      if (c.n.length >= 12) out.push(c);
+    }
+    return out;
+  },
+});

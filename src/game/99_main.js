@@ -15,7 +15,7 @@ const Game = {
     card.world = null; UIStart.hide(); lot.free();
     // the lot is stitched into the endless world; the furniture moves along with it
     // the same seed that shaped the house grows the world around it
-    const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, road: PP.road, ferry: PP.ferry, hut: PP.hutOut });
+    const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, road: PP.road, ferry: PP.ferry, hut: PP.hutOut, relief: (PP.relief || []).slice() });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
     land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
   },
@@ -122,7 +122,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Core, Mem, Cars, CAR, LodPool, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Boat, Drive, Crash, Splash, Sit, Jam, Use, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Stock, Folk, Who, Me, Fp, Ppl, RNG, Fire, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Core, Tool, Mem, Cars, CAR, LodPool, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Boat, Drive, Crash, Splash, Sit, Jam, Use, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Stock, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

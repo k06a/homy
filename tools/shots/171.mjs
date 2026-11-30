@@ -1,11 +1,14 @@
-// v171: the traffic is shared when playing together (src/game/81_net.js, trOut / trIn). One page cannot show two devices: the picture is the
-// street with the traffic and another player on the road, whom the vehicles wait for; two browsers that compare their traffic are tools/net.test.mjs
+// v171: the catalog by kinds, tools (src/game/79_fire.js Tool), three view buttons instead of the slider
 import { game, TOWN } from './lib.mjs';
+const SOFA = `(()=>{ const W=G.Walk,p=W.p; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); W.setZoom(0); p.fly=false; p.x=27; p.z=57; p.y=65; p.yaw=-1.57; p.pitch=-.3; return 1 })()`;
+const CLOSE = `(()=>{ if (G.Catalog.isOpen()) G.Catalog.close(); return 1 })()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), 'wait:4000'],
+  start: [...game(TOWN, 20261129), SOFA, 'wait:4000'],
   shots: [
-    { name: 'traffic-waits-for-a-player', title: 'Playing together: the traffic is the same on every device and waits for the other players too', steps: ['G.Net.open(); 1', 'until:G.Net.role === "host"', 'G.Net.close(); 1',
-      `(()=>{ const N=G.Net,W=G.Walk,p=W.p; p.fly=true; p.x=60; p.z=10; p.y=84; p.yaw=Math.atan2(-30,-30); p.pitch=-.45; N.addPlayer({id:1,u:'U1',n:'Mila',z:'🐼',me:{h:1}}); const a=new Float32Array(9); a[1]=36; a[2]=64; a[3]=-27; N.players.get(1).to=a; N.ui(); return 1 })()`,
-      'until:G.Town.cars.some(c => c.mode === "lane" && c.v < .5 && Math.abs(c.x - 36) < 30) || (window._t = (window._t || 0) + 1) > 240', 'wait:3000'] },
+    { name: 'view-phone', title: 'A phone held upright: three view buttons on a translucent plate, bigger fly and crouch buttons', steps: ['size:393,852', SOFA, 'wait:6000'] },
+    { name: 'catalog-phone', title: 'The catalog on a phone: kinds in a row on top, it opens on the things for the room you stand in', steps: [`G.Walk.act('cat'); 1`, 'wait:9000'] },
+    { name: 'tools-phone', title: 'The tools kind: a lighter, a flamethrower, a bucket of water', steps: [`G.Catalog.kind('tool'); 1`, 'wait:3000'] },
+    { name: 'view-wide', title: 'A phone held sideways: the view buttons become a row at the top, a tool sits on the seventh hand', steps: [CLOSE, 'size:852,393', SOFA, `G.Walk.setSlot({ t: 'flame' }); 1`, 'wait:6000'] },
+    { name: 'view-third', title: 'The 🎥 view on a tablet: the camera leaves the head', steps: ['size:1180,820', SOFA, `(()=>{ const W=G.Walk,p=W.p; p.x=30; p.z=-6; p.y=64; p.yaw=0; p.pitch=-.1; W.setZoom(.6); return 1 })()`, 'wait:9000'] },
   ],
 };
