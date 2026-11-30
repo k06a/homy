@@ -32,7 +32,7 @@ function buildShop(seed, kind) {
 function furnishShop(w) {
   const m = w.meta; if (m.furn) return; m.furn = 1; w.initOcc();
   const kind = m.shop, y = GY + 1, x0 = 21, x1 = 99, z0 = 31, z1 = 89, R = RNG(kind.length * 977 + w.sx);
-  const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
+  const L = id => Lib.get(id);
   const put = (id, x, z, r, yy) => { const it = L(id); if (!it) return null; if (!w.canPlace(it, x, yy == null ? y : yy, z, r || 0, 0)) return null; const i = makeInst(it, x, yy == null ? y : yy, z, r || 0); i.inside = true; w.addInst(i); return i; };
   for (const d of m.doors) { const it = L(d[0]); if (it) w.addInst(makeInst(it, d[1], d[2], d[3], d[4])); }
   // a row of items along the back wall (backs to the wall) and along the sides
