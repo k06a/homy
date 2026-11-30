@@ -14,6 +14,8 @@ const Q = (q = 16) => `(()=>{ G.Quality.lock=${q}; return 1 })()`;
 const world = (P, seed, toast, q) => [...game(P, seed, toast), Q(q), 'wait:8000', IDLE];
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 const PRE = `const W=G.Walk,p=W.p,T=G.Town,D=G.Drive,F=G.Fire,w=W.w,run=(s,h)=>{for(let i=0;i<s*60;i++){W.update(1/60); h&&h();}};`;
+// the clock follows the sun (Walk.dayT): the hour is set by moving the sun, the day counter (Life.T) moves with it
+const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
 
 // ---- the lake house: the start screen, the rooms, the catalog, the world around, animals, the night ----
 const HOUSE = { floors: 2, beds: 3, baths: 2, area: 3, extras: ['garage', 'furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 2, fence: 1, roof: 'any', style: 'any', town: 1, life: ['pet', 'wild', 'people', 'alien', 'magic'] };
@@ -34,7 +36,7 @@ const lake = (id, w, h, dpr, phone) => ({
     { name: id + '-start', title: 'The start screen on a phone', steps: [...begin, VAR1, 'wait:5000'] },
     { name: id + '-living', title: 'The living room on a phone', steps: [...enter, `S.room('living', 2.4, -0.15)`, 'wait:4000'] },
     { name: id + '-world', title: 'The world on a phone', steps: [`G.Walk.act('clean'); 1`, Q(), AERIAL, 'wait:15000', IDLE, 'wait:15000'] },
-    { name: id + '-night', title: 'The night on a phone', steps: [NIGHT, 'wait:12000'] },
+    { name: id + '-night', title: 'The night on a phone', steps: [NIGHT, 'wait:15000', IDLE, 'wait:15000'] },
   ] : [
     { name: 'start', title: 'Options with emoji, a world seed 🌱 with 🎲 and a live house in its world', steps: [...begin, VAR1, 'wait:5000'] },
     { name: 'start-japanese', title: '27 languages, switched at any moment with no reload', steps: ['lang:ja', 'wait:1500'] },
@@ -43,8 +45,8 @@ const lake = (id, w, h, dpr, phone) => ({
     { name: 'catalog', title: 'The catalog: colours and materials of every part of an item', steps: [`G.Walk.act('cat'); G.Catalog.showItem(G.Lib.byId.sofa_corner); G.Catalog.setColor('#3a5fa8'); 1`, 'wait:1500'] },
     { name: 'world', title: 'A lakeside house: the street, neighbours, forest and mountains far into the distance', steps: [`G.Catalog.close(); G.Walk.act('clean'); 1`, Q(), AERIAL, 'wait:15000', IDLE, 'wait:15000'] },
     { name: 'planet', title: 'The endless world from high above: the horizon curves away like a little planet', steps: [PLANET, 'wait:15000', IDLE, 'wait:15000'] },
-    { name: 'animals', title: 'Pets, farm and wild animals, birds', steps: [ZOO, 'wait:12000'] },
-    { name: 'night', title: 'At night lamps and street lights really shine', steps: [NIGHT, 'wait:12000'] },
+    { name: 'animals', title: 'Pets, farm and wild animals, birds', steps: [ZOO, 'wait:15000', IDLE, 'wait:15000'] },
+    { name: 'night', title: 'At night lamps and street lights really shine', steps: [NIGHT, 'wait:15000', IDLE, 'wait:15000'] },
   ],
 });
 
@@ -80,16 +82,16 @@ const fire = { id: 'fire', shots: [
 
 // ---- a town: residents with lives of their own, shops, streets ----
 const who = (pick, d = 13, yaw = 2.5) => [
-  `(()=>{const F=G.Folk,P=F.P,D=F.dayN(); for(const ag of P.folk){const day=F.day(P,ag,D),V=day.V; for(let k=0;k<V.length;k++){const t=(${pick})(V[k],k,V,ag,day); if(t!=null){G.Life.T+=t-G.Life.h; G.Life.h=t; G.Who.open(P,ag); G.Who.on=false; G.Who.follow(true); G.Who.d=${d}; G.__a=ag; return ag.full}}} return 'nobody'})()`,
-  'wait:9000', `(()=>{const c=G.Folk.act.get(G.__a.i); if(c){G.Walk.p.yaw=c.yaw+${yaw}; G.Walk.p.pitch=-.25} return !!c})()`, 'wait:15000'];
+  `(()=>{${SETH} const F=G.Folk,P=F.P,D=F.dayN(); for(const ag of P.folk){const day=F.day(P,ag,D),V=day.V; for(let k=0;k<V.length;k++){const t=(${pick})(V[k],k,V,ag,day); if(t!=null){setH(t); G.Who.open(P,ag); G.Who.on=false; G.Who.follow(true); G.Who.d=${d}; G.__a=ag; return ag.full}}} return 'nobody'})()`,
+  'wait:9000', IDLE, `(()=>{const W=G.Walk,run=s=>{for(let i=0;i<s*60;i++)W.update(1/60)}; run(2); const c=G.Folk.act.get(G.__a.i); if(c){W.p.yaw=c.yaw+${yaw}; W.p.pitch=-.25} run(.5); return !!c})()`, 'wait:15000'];
 const town = { id: 'town', shots: [
   { name: 'city', title: 'A city avenue: skyscrapers, buses at their bays, cars parked at the kerb', steps: [
     ...world(TOWN, 20261129, false), ...view('G=>{const N=G.Town.net(); return [N.kx-3,N.a.z1+30,N.y+55,Math.PI,-.5]}', 70, 60000)] },
   { name: 'resident', title: 'Every resident has a name, a family, a job and a plan for the day; tap one to see the card and follow them', steps: [
-    `(()=>{const w=G.Walk.w,p=G.Walk.p,s=G.Settle.cell(w.T,-2,1).s; G.Walk.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; for(let i=0;i<9&&((G.Folk.dayN()%7)+7)%7!==1;i++) G.Life.T+=14; return s.name})()`, 'wait:25000',
+    `(()=>{const w=G.Walk.w,p=G.Walk.p,s=G.Settle.cell(w.T,-2,1).s; G.Walk.night=false; p.fly=true; p.x=s.x+20; p.z=s.z+20; p.y=s.y+30; for(let i=0;i<9&&((G.Folk.dayN()%7)+7)%7!==1;i++) G.Life.T+=24; return s.name})()`, 'wait:25000',
     ...who('(v,k,V,ag)=>v.job&&ag.job.k==="staff"&&ag.job.sh.kind==="market"?v.s+.6:null', 9)] },
   { name: 'town', title: 'A half-timbered town from above: streets, zebra crossings and people on the sidewalks', steps: [
-    `(()=>{const P=G.Folk.P,z=P.zeb[P.zeb.length>>1],p=G.Walk.p; G.Who.close(); G.Life.T+=12.5-G.Life.h; G.Life.h=12.5; p.fly=true; p.x=z[0]+34; p.z=z[1]+34; p.y=P.y+70; p.yaw=Math.atan2(-1,-1); p.pitch=-.8; return 1})()`, 'wait:15000', IDLE, 'wait:15000'] },
+    `(()=>{${SETH} const P=G.Folk.P,z=P.zeb[P.zeb.length>>1],p=G.Walk.p; G.Who.close(); setH(12.5); p.fly=true; p.x=z[0]+34; p.z=z[1]+34; p.y=P.y+70; p.yaw=Math.atan2(-1,-1); p.pitch=-.8; return 1})()`, 'wait:15000', IDLE, 'wait:15000'] },
 ] };
 
 // ---- other places for the house ----
@@ -102,7 +104,7 @@ const island = { id: 'island', shots: [
     ...world({ site: ['island', 'lake', 'forest'], outs: ['hut'], biome: 'meadow' }, 21), ...view(`G=>{const T=G.Walk.w.T; return [T.lx/2-110, -90, 104, .86, -.5]}`, 0, 70000)] },
   { name: 'jetty', title: 'The jetty behind the garden with a rowing boat and the fishing hut', steps: view(`G=>{const T=G.Walk.w.T,w=T.walk; return [w.x-34, w.z1+16, 78, Math.PI-.75, -.3]}`, 0, 40000) },
 ] };
-const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 1080; return 1 })()`;
+const hour = h => `(()=>{ ${SETH} setH(${h}); return 1 })()`;
 const ferry = { id: 'ferry', shots: [
   { name: 'ferry', title: 'Or a ferry instead of the bridge: it runs on a timetable, with two ferrymen in shifts', steps: [
     ...world({ site: ['island'], biome: 'meadow', ferry: 1 }, 3), hour(9.1), ...view(`G=>{const F=G.Walk.w.T.fer; return [F.xm+F.e*12, -22, 69, -F.e*Math.PI/2, -.15]}`, 0, 60000)] },
