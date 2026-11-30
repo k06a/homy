@@ -773,7 +773,7 @@ const Walk = {
     // right and up of the view (the camera matrices are not built yet)
     let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
     const ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1];
-    if (ed && !port) { P[0] += rx * 3.2 * k; P[2] += rz * 3.2 * k; }   // … and to the left of the sheet on a wide one
+    if (ed && !port) { const sh = w.raycast(P[0], P[1], P[2], rx, 0, rz, 4.4, 0), d = (sh ? Math.max(0, sh.t - 1.2) : 3.2) * k; P[0] += rx * d; P[2] += rz * d; }   // … and to the left of the sheet on a wide one (as far as a wall lets it)
     const th = Math.tan(cam.fov / 2) * cam.near * 1.6 + .25, tw = th * Math.max(1, innerWidth / innerHeight);
     let lim = want, hitAny = false;
     if (want > 0 || this.tpD > 0) {
@@ -791,7 +791,7 @@ const Walk = {
     if (!on && this.tpD < .1) this.tpD = 0;
     const d = this.tpD;
     e[0] = P[0] - f[0] * d; e[1] = P[1] - f[1] * d; e[2] = P[2] - f[2] * d;
-    this.body = d > 3.4;   // closer than that the camera would sit inside the head: the body is not drawn
+    this.body = d > (ed ? 1.6 : 3.4);   // closer than that the camera would sit inside the head: the body is not drawn
   },
   // the player's view with its overlays (the ghost, highlights); called once per eye in VR
   eye(cam, t, hit) {
