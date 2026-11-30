@@ -21,6 +21,10 @@ function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLeng
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
 const GEN = 17;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+// World file (.homy): gzip of JSON { hsh: FILE_VER, build, name, pl: player, data: the world record as stored (Save.pack) }.
+// It grows by new keys only, so a newer game reads every older file (missing keys = old behaviour, `gen` rebuilds outdated surroundings);
+// FILE_VER and data.v change only when an older game could misread the file, and such a file is refused there.
+const FILE_VER = 2;
 const GEN_OPT = 3;   // since this version the world options (location, nature, neighbours) are kept in the save
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
@@ -40,6 +44,13 @@ const Save = {
   },
   // the player position: synchronously and often, so a page reload returns exactly to the same spot
   pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; const s = Sit.on ? Sit.from : null; store.set('pl.' + this.id, { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
+  // the seed string of a world: the settings it was created with, plus the creatures as they are switched now.
+  // null for worlds made before the seed string existed (their house settings were never stored)
+  code(w) { return w.code ? Seed.patch(w.code, { life: LIFE.filter(k => lifeOn(w.opt, k)) }) : null; },
+  copy(v) {
+    const no = () => { toast('🌱 ' + v, 8000); try { prompt(loc(tr('Сид мира', 'World seed')), v); } catch (e) {} };
+    try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v, 3000), no); } catch (e) { no(); }
+  },
   pack(w) {
     const g = Build.ghost, insts = [], row = i => [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h];
     for (const i of w.insts) if (i) insts.push(row(i));
@@ -49,13 +60,13 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, opt: w.opt, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
+    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; w.code = d.code || null; if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
     // a world from an older generator version: the surroundings are rebuilt, the lot with the house and the furniture stays as it was
     const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.regen = true; }
@@ -72,7 +83,7 @@ const Save = {
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
     this.dirty = false; this.pos(); this.ent();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
-    const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0 }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
+    const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0, code: data.code }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
     if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
   },
   // world thumbnail for the list: a frame from the screen
@@ -84,7 +95,7 @@ const Save = {
   create(w) {
     const n = this.list().length + 1;
     this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом {0}', '🏡 Home {0}', n);
-    store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0 }); this.thumbT = 0; this.touch(); this.t = 0;
+    store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0, code: w.code }); this.thumbT = 0; this.touch(); this.t = 0;
   },
   async resume(id) {
     if (this.busy) return; this.busy = true;
@@ -93,8 +104,8 @@ const Save = {
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
       // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
       let ent = null; if (!w.regen) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
-      this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && e.seed == null) this.index({ seed: w.seed >>> 0 }, id);
-      UIStart.hide(); Worlds.close(); Picker.close();
+      this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
+      UIStart.hide(); Picker.close();
       Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
       if (pl) { if (pl.night && !(Walk.dayT > 360)) Walk.dayT = 360.01;   // a save from before the cycle became permanent: its night stays a night
         Walk._night = Walk.dayT > 360; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
@@ -113,7 +124,7 @@ const Save = {
       if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
       const d = await DB.get(id), ent = await DB.get(id + '.e').catch(() => null); if (d && ent) d.ent = ent;
       const e = this.list().find(x => x.id === id) || { name: 'world' };
-      let blob = new Blob([this.enc({ hsh: 2, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
+      let blob = new Blob([this.enc({ hsh: FILE_VER, build: BUILD.n, name: e.name, pl: store.get('pl.' + id) || null, data: d })], { type: 'application/json' });
       if (typeof CompressionStream !== 'undefined') blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
       const a = document.createElement('a'), safe = loc(e.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'world';
       a.href = URL.createObjectURL(blob); a.download = 'homy-' + safe + '.homy'; document.body.appendChild(a); a.click(); a.remove();
@@ -129,9 +140,11 @@ const Save = {
         text = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
       } else text = new TextDecoder().decode(buf);
       const o = this.dec(text); if (!o || !o.data || !o.data.lot) throw new Error(tr('это не файл мира', 'not a world file'));
+      // a file written by a newer game is refused as a whole: reading it half way could lose what it holds
+      if (o.hsh > FILE_VER || o.data.v > 2) throw new Error(tr('файл из более новой версии игры, обновите игру', 'the file comes from a newer version of the game, update the game'));
       const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
       await DB.put(id, o.data); if (o.pl) store.set('pl.' + id, o.pl);
-      const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now() }); store.set('worlds', l);
+      const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now(), seed: o.data.seed >>> 0, code: o.data.code || undefined }); store.set('worlds', l);
       toast(tr('📥 Мир импортирован', '📥 World imported')); return id;
     } catch (e) { console.error(e); toast(tr('⚠️ Не получилось импортировать: ', '⚠️ Import failed: ') + (e && e.message || e), 5000); return null; }
   },
@@ -150,31 +163,20 @@ const Save = {
   },
 };
 
-// ---------- list of worlds ----------
+// ---------- list of worlds: the home side of the start screen (90_ui_start.js) ----------
 const Worlds = {
-  root: null,
-  close() { if (this.root) this.root.classList.add('hidden'); },
-  open() {
-    if (!this.root) {
-      this.root = el('<div id="worlds" class="hidden"><div class="wcard px"></div></div>'); $('#ui').appendChild(this.root);
-      this.root.addEventListener('click', e => { if (e.target === this.root) return this.close(); const b = e.target.closest('button'); if (b) this.act(b.dataset.act, b.dataset.id); });
-      this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { await Save.import(e.target.files[0]); e.target.value = ''; this.render(); UIStart.refresh(); } });
-    }
-    this.root.classList.remove('hidden'); this.render();
-  },
-  render() {
+  open() { UIStart.mode(true); },
+  html() {
     const l = Save.list(), d = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
-    $('.wcard', this.root).innerHTML = `<div class="dhd"><div class="dn">${tr('💾 Мои миры', '💾 My worlds')}<small>${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</small></div><button class="btn sm" data-act="x">✖</button></div>
-      <div class="wlist scroll">${l.length ? l.map(e => `<div class="wrow"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}${e.seed != null ? ' · 🌱 ' + e.seed : ''}</small></div>
-        <button class="btn sm go" data-act="play" data-id="${e.id}">▶️</button><button class="btn sm" data-act="ren" data-id="${e.id}">✏️</button><button class="btn sm" data-act="exp" data-id="${e.id}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>`).join('') : `<div class="empty">${tr('Пока нет сохранённых миров — сгенерируй дом ✨', 'No saved worlds yet — generate a house ✨')}</div>`}</div>
-      <div class="dact"><label class="btn">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label></div>`;
+    return l.map(e => `<div class="wrow"><button class="wth" data-act="play" data-id="${e.id}"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}>▶️</button><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
+      <div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div></div>`).join('');
   },
   async act(a, id) {
-    const e = Save.list().find(x => x.id === id);
-    if (a === 'x') this.close();
-    else if (a === 'play') Save.resume(id);
+    const e = Save.list().find(x => x.id === id); if (!e) return;
+    if (a === 'play') Save.resume(id);
     else if (a === 'exp') Save.export(id);
-    else if (a === 'ren' && e) { const n = prompt(loc(tr('Название мира', 'World name')), loc(e.name)); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); this.render(); } }
-    else if (a === 'del' && e && confirm(loc(tr('Удалить мир «{0}»? Это нельзя отменить.', 'Delete the world “{0}”? This cannot be undone.', e.name)))) { await Save.remove(id); this.render(); UIStart.refresh(); }
+    else if (a === 'code') Save.copy(e.code);
+    else if (a === 'ren') { const n = prompt(loc(tr('Название мира', 'World name')), loc(e.name)); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); UIStart.refresh(); } }
+    else if (a === 'del' && confirm(loc(tr('Удалить мир «{0}»? Это нельзя отменить.', 'Delete the world “{0}”? This cannot be undone.', e.name)))) { await Save.remove(id); UIStart.refresh(); }
   },
 };
