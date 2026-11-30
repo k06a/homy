@@ -79,7 +79,7 @@ const VR = {
   IPD: .064 * 5,     // between the eyes, in cells (a cell is 20 cm)
   // a headset: the player's size (1 — an adult, .5 — a child, 2 — a giant): eye height and the distance between the eyes grow together
   scale: clamp(+store.get('vrs', 1) || 1, .5, 2), hands: { left: null, right: null }, s0: 1, floor: false, hy: 0, yCal: null, yoff: 0,
-  gest: null, q: 0, fw: null,   // gesture recognizers; how fine the pixels are now (an index into QPX), the frame rate window
+  gest: null, ref: null, q: 0,   // gesture recognizers; how fine the pixels are now (an index into QPX, set by Quality)
   boxes: [], ctl: { left: null, right: null }, fl: null, hp: null, jp: { left: null, right: null }, selSeen: false, M4a: new Float32Array(16), M4b: { vp: new Float32Array(16) },
 
   init() {
@@ -174,7 +174,7 @@ const VR = {
       s.updateRenderState({ baseLayer: this.layer, depthNear: cam.near / 5 / this.scale, depthFar: this.far / 5 / this.scale });
       this.dbg = { t: now(), frames: 0, noPose: 0, eyes: 0, err: '', gl: '', fb: '', size: '', vp: '', aa: this.layer.antialias, src: '', grabs: 0, hin: '' };
       // the floor as the origin gives the player's real height; without it the head starts at the origin
-      this.floor = true; this.yCal = null; this.hands.left = this.hands.right = null; this.gestures().reset(); this.q = 0; this.fw = null;
+      this.floor = true; this.yCal = null; this.hands.left = this.hands.right = null; this.gestures().reset(); this.q = 0;
       try { this.space = await s.requestReferenceSpace('local-floor'); } catch (e) { this.floor = false; this.space = await s.requestReferenceSpace('local'); }
       // a controller with a stick: its buttons are read every frame, see pads. Bare hands (pinches): the left hand walks, the right one turns, see handsTick.
       // A source without a hand (a tap on a phone screen): tap — act, hold — walk
@@ -210,27 +210,9 @@ const VR = {
     if (!t || t.w !== L.framebufferWidth || t.h !== L.framebufferHeight || t.px !== px) Render.tgt = { w: L.framebufferWidth, h: L.framebufferHeight, px };
   },
   QPX: [1.6, 2, 2.6, 3.3, 4.2, 6.8, 13.6],   // game pixels across the short side of the headset's picture, in units of the flat screen's setting
-  // The frame rate comes first, the pixels get as fine as it allows. Every second is one measurement. The first one only settles, the second
-  // (with the coarsest pixels) shows what the headset can do. Then: a second at 93% of the best rate or more — one step finer;
-  // two in a row below 85% — one step coarser, and that finer level stays closed for a while (30 s, twice as long after every new failure).
-  // The second right after a change is not counted: a new render target makes a hitch of its own
-  pace() {
-    if (Quality.own) return;   // one controller for all displays: Quality sets this.q
-    const t = now(), F = this.fw || (this.fw = { t, n: 0, w: 0, max: 0, good: 0, bad: 0, fps: 0, cap: this.QPX.length - 1, capT: 0, wait: 30000, skip: false }), D = this.dbg; F.n++;
-    if (t - F.t < 1000) return;
-    const fps = F.fps = F.n * 1000 / (t - F.t); F.t = t; F.n = 0; F.w++;
-    if (D) { D.fps = Math.round(fps); D.q = this.q; D.qmax = Math.max(D.qmax || 0, this.q); }
-    if (F.w < 2) return;
-    if (F.skip) { F.skip = false; return; }
-    F.max = Math.max(F.max, fps); if (D) D.fmax = Math.round(F.max);
-    if (fps < F.max * .85) { F.good = 0; F.bad++; } else { F.bad = 0; F.good = fps >= F.max * .93 ? F.good + 1 : 0; }
-    if (F.cap < this.QPX.length - 1 && t > F.capT) F.cap++;   // time to try the closed level again
-    if (F.bad >= 2 && this.q > 0) { F.cap = this.q - 1; F.capT = t + F.wait; F.wait *= 2; this.q--; F.bad = 0; F.skip = true; if (D) D.downs = (D.downs || 0) + 1; }
-    else if (F.good >= 1 && this.q < F.cap) { this.q++; F.good = 0; F.skip = true; }
-  },
   xrPose() {
     this.views = null; const xf = this.xf; if (!xf || !this.space) return;
-    this.pace(); this.size();
+    this.size();
     const pose = xf.getViewerPose(this.space), D = this.dbg; if (!pose) { if (D) D.noPose++; return; }
     const m = pose.transform.matrix, H = this.H, hy = this.hy = m[13]; this.hp = [m[12], m[13], m[14]];
     // eye height: standing — the real one above the floor; seated (or no floor known) — lifted to a standing adult's 1.6 m
@@ -246,7 +228,7 @@ const VR = {
     if (this.mode === 'xr') this.xrPose();
     const t = now(), dt = Math.min(.05, (t - this.padT) / 1000); this.padT = t;
     this.pads(p, dt);
-    if (this.mode === 'xr') { this.joints(); this.handsTick(p, dt); }
+    if (this.mode === 'xr') { this.joints(); this.handsTick(p, dt); this.steer(p, dt); }
     if (this.two) {   // a finger (or a pinch) held down walks where the eyes look; while flying, looking up or down climbs or sinks
       const go = this.held && t - this.pt > 300, k = Walk.keys;
       if (go) { Walk.joy[0] = 0; Walk.joy[1] = -1; k.hold_up = p.fly && p.pitch > .45; k.hold_down = p.fly && p.pitch < -.45; this.going = true; }
@@ -260,6 +242,22 @@ const VR = {
       this.yaw0 += p.yaw - this.ly; if (this.mode === 'gyro') this.pit0 = clamp(this.pit0 + p.pitch - this.lp, -1.5, 1.5);
     }
     p.yaw = this.ly = hy + this.yaw0; p.pitch = this.lp = clamp(hp + this.pit0, -1.5, 1.5);
+  },
+  // --- flying in a headset: the head steers (the scheme of k06a/shader-xyz's FlightController) ---
+  // While the player hangs still, where the head looks is the centre. In flight the head works like a stick: turned away from the centre by
+  // some angle, it keeps turning the world towards the gaze at a rate proportional to that angle, until the head comes back to the centre.
+  // So a full turn needs no swivel chair: look aside, wait, look ahead again. Looking up or down climbs or sinks along the gaze (climb)
+  STEER: 1.6, STEER0: .07,   // turn rate per radian of head turn, 1 / s; the dead zone around the centre, radians
+  steer(p, dt) {
+    const H = this.H, hy = Math.atan2(-H[6], -H[8]), go = p.fly && !Walk.ride && Game.state === 'walk' && Math.hypot(Walk.joy[0], Walk.joy[1]) > .15;
+    if (!go || !this.have || this.ref == null) { this.ref = hy; return; }
+    let d = hy - this.ref; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+    const a = Math.abs(d) - this.STEER0; if (a > 0) p.yaw += Math.sign(d) * a * Math.min(1, this.STEER * dt);   // sync() folds this turn into yaw0
+  },
+  // the vertical speed of a flight along the gaze: fwd — the forward speed, cells / s; a few degrees around the horizon fly level
+  climb(p, fwd) {
+    if (this.mode !== 'xr' || !fwd) return 0;
+    const a = Math.abs(p.pitch) - .1; return a > 0 ? Math.sign(p.pitch) * clamp(fwd * Math.tan(Math.min(a, 1.2)), -Math.abs(fwd) * 2, Math.abs(fwd) * 2) : 0;
   },
   // a held controller (a stick and buttons), as opposed to a tracked bare hand
   isCtl(s) { return !!(s && s.gamepad && s.gamepad.axes.length >= 4 && !s.hand); },
@@ -349,16 +347,21 @@ const VR = {
       if (p.hand === 'right') { const o = ['look', 'add', 'del', 'paint'], n = o[(o.indexOf(B.mode) + 1) % 4]; Walk.setMode(n); this.flash({ look: '👆', add: '🧱', del: '⛏️', paint: '🎨' }[n]); }
       else { B.setDig(B.dig % 8 + 1); this.flash('⛏️', B.dig); }
     };
-    // the hand's offset from where the pinch began, in the head's own left-right / forward axes; 7 cm is a full deflection
+    // How far the hand was dragged, sideways and forward, in units of a full deflection (7 cm). A drag is a move of the hand both in the room
+    // and against the head: measured in the room alone, turning the whole body carries the hand along and reads as a drag; measured against
+    // the head alone, looking around with a still hand does. So both are taken (see handsTick) and the smaller one counts, when they agree in sign
     const ax = p => {
-      const H = this.H; let rx = H[0], rz = H[2], fx = -H[6], fz = -H[8]; const rl = Math.hypot(rx, rz) || 1, fl = Math.hypot(fx, fz) || 1, dx = p.p[0] - p.o[0], dz = p.p[2] - p.o[2];
-      return [(dx * rx + dz * rz) / rl / .07, (dx * fx + dz * fz) / fl / .07];
+      if (!p.a0) return [0, 0];
+      const dx = p.p[0] - p.o[0], dz = p.p[2] - p.o[2], a = p.a0, pick = (u, v) => u * v <= 0 ? 0 : Math.abs(u) < Math.abs(v) ? u : v;
+      // forward is simpler: how much farther from the head the hand is now. Neither a turn of the head nor one of the body changes that,
+      // so the push holds while the head steers the flight (see steer)
+      return [pick(dx * a[0] + dz * a[1], p.l[0] - p.l0[0]) / .07, (p.r - p.r0) / .07];
     };
     walk.onChanged = p => { let [jx, jf] = ax(p); const l = Math.hypot(jx, jf); if (l < .2) jx = jf = 0; else if (l > 1) { jx /= l; jf /= l; } Walk.joy[0] = jx; Walk.joy[1] = -jf; };
     walk.onEnded = walk.onCancelled = () => { Walk.joy[0] = Walk.joy[1] = 0; };
     turn.onChanged = (p, dt) => {
       const tx = clamp(ax(p)[0], -1, 1), vy = p.p[1] - p.o[1], pl = Walk.p;
-      if (Math.abs(tx) > .2) pl.yaw -= tx * dt * 1.7;   // a smooth turn, up to about 100° a second
+      if (Math.abs(tx) > .3) pl.yaw -= (tx - Math.sign(tx) * .3) / .7 * dt * 1.7;   // a smooth turn past a 2 cm dead zone, up to about 100° a second
       k.hold_up = pl.fly && vy > .04; k.hold_down = pl.fly && vy < -.04;
     };
     turn.onEnded = turn.onCancelled = () => { k.hold_up = k.hold_down = false; };
@@ -496,7 +499,12 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
       if (h.ctl) { for (const s of this.session.inputSources) if (this.isCtl(s) && s.handedness === hd) try { const po = xf && xf.getPose(s.gripSpace || s.targetRaySpace, this.space); if (po) ps = po.transform.position; } catch (e) {} }
       else if (!h.src) { const j = this.jp[hd]; if (j) ps = { x: j[0], y: j[1], z: j[2] }; }   // a pinch seen in the finger joints
       else try { const sp = h.src.gripSpace || h.src.targetRaySpace, po = sp && xf && xf.getPose(sp, this.space); if (po) ps = po.transform.position; } catch (e) {}
-      if (ps) G.move(h, [ps.x, ps.y, ps.z]);
+      if (!ps) continue;
+      G.move(h, [ps.x, ps.y, ps.z]);
+      // the head's level left-right / forward axes: those of the moment the pinch began (a0), and the hand against the head in today's ones (l)
+      const H = this.H, hp = this.hp || [0, 0, 0], rl = Math.hypot(H[0], H[2]) || 1, fl = Math.hypot(H[6], H[8]) || 1, rx = H[0] / rl, rz = H[2] / rl, fx = -H[6] / fl, fz = -H[8] / fl;
+      const dx = ps.x - hp[0], dz = ps.z - hp[2];
+      h.l = [dx * rx + dz * rz, dx * fx + dz * fz]; h.r = Math.hypot(dx, dz); if (!h.a0) { h.a0 = [rx, rz, fx, fz]; h.l0 = h.l; h.r0 = h.r; }
     }
     G.tick(dt);
   },

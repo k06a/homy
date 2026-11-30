@@ -1,22 +1,21 @@
-// climbing with jumps in a row: holds are found by the shape of the voxels (fence tops, hedges, bushes)
-import { game, TOWN } from './lib.mjs';
-// spot(): a free place in the yard right at the left fence, facing it. climb(n, top): walk into the fence and jump n times;
-// top = false stops at the moment the hands hold on and keeps the player hanging there for the picture.
-// side(a, pitch): third-person camera turned by a around the player.
-const LIB = `window.spot = () => { const W = G.Walk, w = W.w, p = W.p; if (p.fly) W.act('fly'); W.night = false; clearInterval(window.pin);
-  for (let i = 0; i < 70; i++) { const z = 40 + (i & 1 ? i >> 1 : -(i >> 1)) + .5; let y = Math.floor(w.meta.spawn.y) + 6; while (y > 0 && !w.solid(4, y - 1, Math.floor(z))) y--;
-    if (w.solid(0, y + 3, Math.floor(z)) && !w.solid(0, y + 8, Math.floor(z)) && !W.hitTest(4.5, y, z) && !W.hitTest(3, y, z)) { Object.assign(p, { x: 4.5, y, z, vy: 0, yaw: Math.PI / 2, pitch: -.15, ground: true }); return z; } }
-  return 'no spot'; };
-window.climb = (n, top) => { const W = G.Walk, p = W.p; let k = 0, xb = 0; W.joy = [0, 1];
-  for (let i = 0; i < 600; i++) { if (k < n && (p.ground && i > 20 || p.hung && p.vy <= 0)) { W.jumpQ = true; k++; } W.update(1 / 60); if (!top && k === n && p.hung && p.vy <= 0) break; if (p.hung && !xb) xb = p.x; if (top && xb && p.x < xb - .1) { W.joy = [0, 0]; if (p.ground) break; } }
-  W.joy = [0, 0]; const y = p.y; if (!top) window.pin = setInterval(() => { p.y = y; p.vy = 0; p.hang = 1; }, 4); return [p.x, p.y, p.hung, p.ground].join(' '); };
-window.side = (a, pt) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = Math.PI / 2 + a; p.pitch = pt == null ? -.2 : pt; return 1; }; 1`.replace(/\n/g, ' ');
-const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
-const scene = (id, fence, what) => ({
-  id, start: [...game({ ...TOWN, fence }, 20261129), LIB, Q, 'wait:60000'],
-  shots: [
-    { name: id + '-hold', title: `One jump: the hands hold on to the top of the ${what}`, steps: ['spot()', 'wait:2000', 'climb(1, false)', 'side(.8, -.25)', 'wait:6000'] },
-    { name: id + '-top', title: `The second jump lifts the player onto the ${what}`, steps: ['spot()', 'wait:1000', 'climb(2, true)', 'side(2.2, -.3)', 'wait:6000'] },
+// the sea with real waves: a steep stepped swell, breakers at the beach, the rowing boat on a wave, and the calm water of a lake
+import { game, view } from './lib.mjs';
+// automated runs are locked to a low quality level and draw three rings of waves: the pictures show the sea as a fast device draws it
+const Q = `(()=>{ G.Quality.lock=6; G.Sea.max=5; return 1 })()`;
+const sea = fn => `G=>{const T=G.Walk.w.T, x=T.lx/2, z=T.coast(x); return (${fn})(x, z)}`;
+// the rowing boat is taken out to the open sea, the camera hangs beside it
+const BOAT = `(()=>{ const W=G.Walk,p=W.p,T=W.w.T,c=G.Boat.c; if(!c) return 'no boat'; W.night=false; p.fly=true; c.x=T.lx/2+10; c.z=T.coast(c.x)+260; c.yaw=.6; p.x=c.x+13; p.z=c.z-17; p.y=T.wl+11; p.vy=0; p.yaw=-.62; p.pitch=-.3; return 1 })()`;
+export default {
+  scenes: [
+    { id: 'sea', start: [...game({ site: ['sea'], biome: 'meadow' }, 42), Q, 'wait:15000'], shots: [
+      { name: 'breakers-at-the-beach', title: 'The beach: the swell rises over the shallows, leans forward and breaks into lines of foam', steps: view(sea(`(x,z)=>[x, z-20, 75, 0, -.25]`), 0, 45000) },
+      { name: 'steep-swell', title: 'The open sea at eye level: steep waves made of voxel steps, sharp crests and long flat troughs', steps: view(sea(`(x,z)=>[x, z+300, 66, .5, -.05]`), 0, 40000) },
+      { name: 'swell-from-above', title: 'From above: lines of swell roll to the beach and break there; deep blue troughs lie between the crests', steps: view(sea(`(x,z)=>[x, z+200, 120, 2.6, -.6]`), 0, 30000) },
+      { name: 'rowboat-on-a-wave', title: 'The rowing boat rides the swell: it rises with the wave and pitches along its slope', steps: [...view(sea(`(x,z)=>[x, z-10, 70, 0, -.2]`), 0, 8000), BOAT, 'wait:30000'] },
+      { name: 'sea-at-night', title: 'The surf at night', steps: [...view(sea(`(x,z)=>[x, z-20, 75, 0, -.25]`), 0, 8000), `(()=>{ G.Walk.night=true; return 1 })()`, 'wait:30000'] },
+    ] },
+    { id: 'lake', start: [...game({ site: ['lake'], biome: 'meadow' }, 42), Q, 'wait:15000'], shots: [
+      { name: 'calm-lake', title: 'A lake stays calm: clear at your feet, mirroring the sky further away, with a path of sun sparks', steps: view(`G=>{const T=G.Walk.w.T; return [T.lx/2, T.lz+40, 80, 0, -.3]}`, 0, 40000) },
+    ] },
   ],
-});
-export default { scenes: [scene('fence', 1, 'fence'), scene('hedge', 2, 'hedge')] };
+};

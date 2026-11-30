@@ -2,6 +2,32 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  106: {
+    ru: ['Прыжками теперь можно карабкаться: игрок сам находит, за что зацепиться, по форме препятствия. Верх забора или живой изгороди, перила, ветка, уступ куста, подоконник: всё, где над твёрдым кубиком есть свободное место',
+      'Низкий заборчик, перила или куст берутся одним прыжком. Если зацеп выше, руки держатся за него, падение превращается в медленное сползание, и следующий прыжок начинается уже с этой высоты: два-три прыжка подряд, и вы наверху или на той стороне. Можно просто держать прыжок и идти на препятствие',
+      'Гладкая стена остаётся стеной: если в пределах рук зацепиться не за что, залезть нельзя. От третьего лица видно, как персонаж повисает, подняв руки'],
+    en: ['Jumps now let you climb: the player finds what to hold on to by the shape of the obstacle. The top of a fence or a hedge, a railing, a branch, a step of a bush, a window sill: anything where there is free space above a solid block',
+      'A low fence, a railing or a bush takes one jump. When the hold is higher, the hands grab it, the fall turns into a slow slide and the next jump starts from that height: two or three jumps in a row and you are on top or on the other side. You can also just keep jump pressed and walk into the obstacle',
+      'A smooth wall stays a wall: with nothing to hold within the reach of the hands there is no way up. In the third person you can see the character hang with the hands up'],
+  },
+  105: {
+    ru: ['Полёт в VR управляется головой: посмотрите в сторону, и мир плавно поворачивается туда, пока вы не вернёте голову в центр. Чем сильнее поворот головы, тем быстрее разворот', 'Центр задаётся сам: это направление, куда вы смотрели, когда начали движение', 'Взгляд вверх или вниз в полёте набирает высоту или снижает вдоль взгляда', 'Толчок левой рукой вперёд теперь меряется расстоянием от головы до руки, так что повороты головы в полёте не сбивают тягу'],
+    en: ['Flying in VR is steered with the head: look aside and the world turns smoothly that way until the head is back at the centre. The further the head is turned, the faster the turn', 'The centre sets itself: it is where you were looking when you started to move', 'Looking up or down in flight climbs or sinks along the gaze', 'The forward push of the left hand is now measured as the distance from the head to the hand, so turning the head in flight does not break the thrust'],
+  },
+  104: {
+    ru: ['VR, голые руки: поворот головы или всего корпуса при сжатых пальцах больше не считается движением руки. Раньше он включал поворот или ходьбу, и это вращение складывалось с поворотом головы', 'Поворот правой рукой начинается после 2 см хода, случайное дрожание руки его не запускает'],
+    en: ['VR, bare hands: turning the head or the whole body with the fingers pinched no longer counts as a move of the hand. It used to start turning or walking, and that spin added itself to the turn of the head', 'Turning with the right hand starts after 2 cm of travel, a small tremble of the hand does not trigger it'],
+  },
+  103: {
+    ru: ['В море теперь настоящие волны: крупная крутая зыбь из воксельных ступеней, с острыми гребнями и длинными пологими впадинами. Волны приходят сериями: несколько высоких, потом затишье. Высота и направление зыби свои в каждом мире, а ветер добавляет короткую рябь',
+      'У берега волна растёт, заваливается вперёд и рушится пеной. В проливах, бухтах и у парома море спокойное; озёра и реки остаются тихими',
+      'Сёрферы ловят настоящий гребень и едут по нему к пляжу, вёсельная лодка поднимается на волну и качается на её склоне, утки и чайки плавают по ней',
+      'Вся вода стала живее: под пологим углом она отражает небо и скрывает дно, а у ног остаётся прозрачной; напротив солнца по воде бежит дорожка из бликов'],
+    en: ['The sea has real waves now: a big steep swell made of voxel steps, with sharp crests and long flat troughs. Waves come in sets: a few tall ones, then a lull. Every world has its own swell height and direction, and the wind adds short chop on top',
+      'Near the shore a wave grows, leans forward and breaks into foam. Straits, bays and the ferry crossing stay calm; lakes and rivers are as quiet as before',
+      'Surfers catch a real crest and ride it to the beach, the rowing boat climbs the wave and pitches on its slope, ducks and gulls float over it',
+      'All water looks more alive: at a low angle it mirrors the sky and hides the bottom, at your feet it stays clear; a path of sun sparks runs across it towards the sun'],
+  },
   102: {
     ru: ['Ночью мир светится: появились биолюминесцентные растения. В лесу это гнилушки и подушки мха, на лугу лунные цветы, в тропиках орхидеи и соцветия в кронах, в осеннем лесу янтарные опята, под сакурой розовые ночные цветы, в саванне янтарные колоски, в снегах ледяные колокольчики, в пустыне ночные цветы кактусов',
       'У воды светятся камыши и кувшинки, на болоте блуждающие огоньки и кончики свисающих лиан, в море верхушки водорослей. В грибном лесу светятся пластинки и пятна гигантских грибов',
