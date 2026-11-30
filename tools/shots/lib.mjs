@@ -2,8 +2,10 @@
 // A list is { start: [...steps], shots: [{ name, title, steps: [...] }] }; steps are tools/shot.mjs steps,
 // a picture is taken after the steps of each shot.
 const HIDE = toast => `(()=>{const s=document.createElement('style'); s.textContent='${toast ? '' : '#toast,'}#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// the catalog library has streamed in: Create works from here on
+export const READY = 'until:G.Lib.done && G.Lib.loaded >= G.Lib.total';
 // a new game with the given start-screen parameters and seed, standing in the house; toast: keep the game messages visible
-export const game = (P, seed, toast) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); 1`, 'wait:25000', 'G.Game.play(); 1', 'wait:12000', HIDE(toast)];
+export const game = (P, seed, toast) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE(toast)];
 // the house in a town used for street and traffic pictures
 export const TOWN = { type: 'cottage', floors: 2, beds: 3, baths: 2, size: 1, garage: 1, garden: 2, pool: 0, trees: 2, flowers: 1, terrace: 1, fence: 1, furnish: 1, roof: 'any', style: 'any', site: 'town', biome: 'meadow', town: 2, pets: 1 };
 // fly the camera to [x, z, y, yaw, pitch] = view(G) (a JS arrow function as text), run the world for secs of game time, then let the picture settle

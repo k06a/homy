@@ -20,7 +20,8 @@
 ![dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![Zopfli](https://img.shields.io/badge/resources-Zopfli-blue)
 ![touch](https://img.shields.io/badge/iPad%20%7C%20iPhone%20%7C%20desktop-touch%20%2B%20keyboard-8b9bb4)
-![languages](https://img.shields.io/badge/UI-EN%20%7C%20RU-feae34)
+![languages](https://img.shields.io/badge/UI-27%20languages-feae34)
+[![license](https://img.shields.io/badge/license-MIT-brightgreen)](LICENSE)
 
 **A voxel, pixel-art house builder that runs in the browser as a single HTML file.**
 Pick a house type, a location (street, river, lake, sea, cliff, forest or island) and the nature around it, browse house variants with a slider or type a world seed, hit Create, move in and walk through the house in first person, rebuild it from 20 cm blocks, furnish it from the catalog, adopt animals, chat with the neighbours and explore an endless world.
@@ -31,31 +32,53 @@ Pick a house type, a location (street, river, lake, sea, cliff, forest or island
 
 ## 📸 Screenshots
 
-### iPad (2360×1640)
+Fresh from the current build, on an iPad (2360×1640). The pictures are assets of a [GitHub release](https://github.com/k06a/homy/releases/tag/v101), taken by `tools/shots/readme.mjs`.
+
+### The house
 
 | | |
 |---|---|
-| ![House options and a live preview](docs/screens/ipad-1-start.png) | ![Browsing the variants](docs/screens/ipad-2-picker.png) |
-| Options with emoji, 🎲 shuffle, a world seed 🌱 and a live house in its world | 🎲 next to the seed gives new variants; the house can be rotated, zoomed and cut floor by floor |
-| ![First-person living room](docs/screens/ipad-3-living.png) | ![Catalog and colour editor](docs/screens/ipad-4-catalog.png) |
-| Walking through the house in first person | The catalog: colours and materials of every part of an item |
-| ![Placing an item on the grid](docs/screens/ipad-5-place.png) | ![The endless world](docs/screens/ipad-6-world.png) |
-| An item being placed is translucent, the grid is shown on floors and walls | A lakeside house: the street, neighbours, shops, forest and mountains far into the distance |
-| ![Night](docs/screens/ipad-7-night.png) | ![Waterfall](docs/screens/ipad-8-waterfall.png) |
-| At night lamps and street lights really shine | A waterfall on the mountainside behind the house |
-| ![Animals](docs/screens/ipad-9-animals.png) | ![Seaside villa](docs/screens/ipad-10-sea.png) |
-| Pets, farm and wild animals, birds | A tropical villa by the sea: a beach, palms and a pier |
-| ![Snowy chalet](docs/screens/ipad-11-snow.png) | ![Minka under sakura](docs/screens/ipad-12-sakura.png) |
-| A chalet by a frozen lake | A minka by a cliff with a waterfall, among sakura trees |
-| ![Street life](docs/screens/ipad-13-street.png) | |
-| Neighbours on their errands, and a minivan waiting for them to cross | |
+| ![House options and a live preview](https://github.com/k06a/homy/releases/download/v101/start.png) | ![The house cut floor by floor](https://github.com/k06a/homy/releases/download/v101/picker.png) |
+| Options with emoji, a world seed 🌱 with 🎲 for new variants and a live house in its world | The house can be rotated, zoomed and cut floor by floor, with every room labelled |
+| ![First-person living room](https://github.com/k06a/homy/releases/download/v101/living.png) | ![Catalog and colour editor](https://github.com/k06a/homy/releases/download/v101/catalog.png) |
+| Walking through the house in first person | The catalog of 200+ items: colours and materials of every part of an item |
+| ![Night](https://github.com/k06a/homy/releases/download/v101/night.png) | ![The start screen in Japanese](https://github.com/k06a/homy/releases/download/v101/start-japanese.png) |
+| At night lamps and street lights really shine | 27 languages, switched at any moment with no reload |
+
+### Places to live
+
+| | |
+|---|---|
+| ![A lakeside house](https://github.com/k06a/homy/releases/download/v101/world.png) | ![A house on a cliff above the sea](https://github.com/k06a/homy/releases/download/v101/cliff.png) |
+| A lakeside house: the street, neighbours, forest and mountains far into the distance | On a cliff top above the sea among sakura trees: a fishing hut on stilts at the foot, a stair down from the lookout deck |
+| ![A house on an island](https://github.com/k06a/homy/releases/download/v101/island.png) | ![The ferry at the quay](https://github.com/k06a/homy/releases/download/v101/ferry.png) |
+| On an island in a forest lake: the street crosses the water on a bridge | Or a ferry instead of the bridge: it runs on a timetable, with two ferrymen in shifts |
+| ![The jetty with a rowing boat](https://github.com/k06a/homy/releases/download/v101/jetty.png) | ![Waves and surfers](https://github.com/k06a/homy/releases/download/v101/surf.png) |
+| The jetty behind the garden with a rowing boat you can row and a fishing hut | A house on the beach: the surf rolls onto the sand in sets of waves |
+| ![A tropical villa by the sea](https://github.com/k06a/homy/releases/download/v101/tropics.png) | ![A snowy chalet](https://github.com/k06a/homy/releases/download/v101/snow.png) |
+| A tropical villa by the sea: a beach, a pier and a boat | A chalet by a frozen lake |
+| ![An autumn forest](https://github.com/k06a/homy/releases/download/v101/autumn.png) | ![The world from high above](https://github.com/k06a/homy/releases/download/v101/planet.png) |
+| An autumn forest of giants: every tree is grown branch by branch, with roots snaking over the ground | The endless world from high above: the horizon curves away like a little planet |
+
+### A living world
+
+| | |
+|---|---|
+| ![A city avenue](https://github.com/k06a/homy/releases/download/v101/city.png) | ![A half-timbered town](https://github.com/k06a/homy/releases/download/v101/town.png) |
+| Cities with skyscrapers, avenues, buses and cars parked at the kerb | Towns and villages in nine architectural styles, with shops, schools and people in the streets |
+| ![A resident with the card](https://github.com/k06a/homy/releases/download/v101/resident.png) | ![Animals](https://github.com/k06a/homy/releases/download/v101/animals.png) |
+| Every resident has a name, a family, a job and a plan for the day: tap one to see the card and follow them | Pets, farm and wild animals, birds: 28 species |
+| ![Driving in third person](https://github.com/k06a/homy/releases/download/v101/driving.png) | ![Riding a dragon](https://github.com/k06a/homy/releases/download/v101/dragon.png) |
+| Hail a car, take the wheel and drive; third person 🎥 works on foot and in any vehicle | Touch a wild dragon to tame it: it comes to visit and takes you flying |
+| ![A forest fire and the fire engine](https://github.com/k06a/homy/releases/download/v101/fire.png) | |
+| A forest fire set with the lighter 🔥: a neighbour phones, the fire engine arrives and the crew puts it out | |
 
 ### iPhone (2556×1179)
 
 | | |
 |---|---|
-| ![Start](docs/screens/iphone-1-start.png) | ![Living room](docs/screens/iphone-3-living.png) |
-| ![World](docs/screens/iphone-6-world.png) | ![Night](docs/screens/iphone-7-night.png) |
+| ![Start](https://github.com/k06a/homy/releases/download/v101/iphone-start.png) | ![Living room](https://github.com/k06a/homy/releases/download/v101/iphone-living.png) |
+| ![World](https://github.com/k06a/homy/releases/download/v101/iphone-world.png) | ![Night](https://github.com/k06a/homy/releases/download/v101/iphone-night.png) |
 
 ## ✨ Features
 
@@ -118,7 +141,8 @@ What comes next in the world, as batches of one pull request each: [docs/ROADMAP
 node build/build.mjs          # build index.html (needs zopfli in PATH)
 ./tools/publish.sh "message"  # build + commit + push (GitHub Pages serves main)
 node tools/shot.mjs ...       # run in headless Chrome: steps, touch gestures, screenshots
-./tools/screens.sh            # refresh the README screenshots and preview.png
+./tools/screens.sh            # refresh preview.png (the link preview picture)
+DRY=1 BUILD=readme node tools/release.mjs   # take the README screenshots into tmp/release/ to look at them
 node tools/icons.mjs          # regenerate the icons
 ```
 
@@ -126,3 +150,8 @@ node tools/icons.mjs          # regenerate the icons
 - Catalog items are described in a voxel DSL: `build/dsl.mjs` (reference in the file header), the items themselves in `build/items/*.mjs`, English names in `build/i18n.mjs`. Check an item with an ASCII preview: `node build/check.mjs --show <id>`.
 - Interface strings are written as `tr('по-русски', 'in English', ...args)` with two plain string literals; `{0}` puts an argument in, `{0#one|other}` picks a plural form, `{g:he|she}` a form by the gender set with `sexed(sex, text)`. Russian and English live in the code, the other 25 languages in `i18n/<id>.json` keyed by the English text and loaded when the language is chosen. The build fails when a text has no translation in some language: `node build/lang.mjs --missing` lists them as JSON to translate, `node build/lang.mjs --merge file.json` puts translations in, `--prune` drops unused keys (`LANG_WARN=1` turns the failure into a warning while you work). `node tools/i18n.test.mjs` checks the same plus the templates.
 - Saves still use the `hsh.` localStorage prefix and the `hsh` IndexedDB database from the game's former name, so existing worlds keep working.
+- Screenshots never go into git. A build that adds `tools/shots/<build>.mjs` gets its pictures taken by the `release` workflow and attached to the GitHub release `v<build>`. The README pictures are the list in `tools/shots/readme.mjs`: to refresh them, re-export it from the `tools/shots/<build>.mjs` of the next build and point the links above at that release.
+
+## 📄 License
+
+[MIT](LICENSE)
