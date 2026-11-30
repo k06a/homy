@@ -8,7 +8,8 @@
 // Getting in and out takes a moment and nothing around is touched: the door swings open, the player climbs from where they stand to the seat
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, unicorn: 38, cart_hay: 20, bicycle: 26, dragon: 70 };
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, unicorn: 38, cart_hay: 20, bicycle: 26, dragon: 70, motorcycle: 62, quad: 40, golf_cart: 18, kick_scooter: 15, escooter: 26, scooter: 40, car_sport: 66 };
+for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!DRIVE_TOP[id]) DRIVE_TOP[id] = DRIVE_TOP[k]; if (!CRASH_M[id]) CRASH_M[id] = CRASH_M[k]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
 const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;   // cells: a ledge the horse steps over, how high its jump lifts it, how deep it sits in the water when it swims; and its speed there
@@ -21,7 +22,7 @@ const Drive = {
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
   steed(u) { return (u.id === 'horse' || u.id === 'unicorn') && u.car.units.length === 1; },   // a horse or a unicorn under a rider, not in front of a wagon
-  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'dragon' || u.id === 'rowboat'; },
+  solo(u) { return u.id === 'bicycle' || u.id === 'kick_scooter' || u.id === 'escooter' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'dragon' || u.id === 'rowboat'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -76,7 +77,8 @@ const Drive = {
     return it.doors >> d & 1 ? d : -1;
   },
   // somebody inside moves to another seat: they slide there instead of jumping
-  move(u, o, n) { const x = o.sx, y = o.sy, z = o.sz; Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
+  // (up: to standing place n instead)
+  move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
   seatP(u, seat) { const [a, b] = this.seatAB(u, seat), [x, z] = this.world(u, a, b); return [x, u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE, z]; },
   // The first person view rides along with what carries the player: the nose going up or down pitches it, a banking dragon rolls it.
@@ -102,7 +104,9 @@ const Drive = {
     if (o) {   // somebody sits here: they move over to the nearest free seat
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
       for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
-      if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
+      const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
+      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); toast(tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200); }   // a full bus: they stand up next to the seat
+      else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
         const i = u.crew.indexOf(o); if (i < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
         // they wait next to the vehicle, a step behind the door
@@ -292,7 +296,7 @@ const Drive = {
   step(c, dt, p) {
     if (c.kind === 'dragon') return this.fly(c, dt, p);
     if (c.kind === 'boat') return Boat.step(c, dt, p);   // the rowing boat (77_ferry.js)
-    if (this.steed(c) && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // ridden by the player (or still in the air after them)
+    if ((this.steed(c) || c.veh.off && c.units.length === 1) && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // (a quad bike goes the same way: veh.off)   // ridden by the player (or still in the air after them)
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
     const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
@@ -303,6 +307,7 @@ const Drive = {
     const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / 120 + 1.5;
     if (!you && Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
     const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45), ny = c.yaw + rate * dt, d = c.v * dt;
+    this.turn(c, st, rate, dt);
     if (you) { this.glide(c, ny, d, dt); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }
     else if (d || rate) {
       if (this.free(c, c.x + Math.sin(ny) * d, c.z + Math.cos(ny) * d, ny)) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x += fx * d; c.z += fz * d; }
@@ -326,6 +331,11 @@ const Drive = {
     } else c.jy = 0;
     Town.place(c, dt);
   },
+  // the steering wheel or the handlebars follow the hands; a two-wheeler leans into the turn, and the view of its rider with it (see up)
+  turn(c, st, rate, dt) {
+    c.steer = (c.steer || 0) + (clamp(st, -1, 1) - (c.steer || 0)) * Math.min(1, dt * 7);
+    if (c.veh.lean) c.bank = (c.bank || 0) + (clamp(Math.atan(rate * c.v / 62), -.6, .6) - (c.bank || 0)) * Math.min(1, dt * 5);
+  },
   // ---- the horse under the player: a rider goes where a car cannot ----
   // It has the physics of a walker, not of a vehicle: a body of a few squares along its length that fits or does not fit among the cells,
   // gravity, and three ways up. A ledge up to HORSE_STEP cells is simply stepped over at a walk or a gallop (the high ones cost some speed:
@@ -343,29 +353,32 @@ const Drive = {
   // the water surface over the feet at (x, z): the top of the highest water cell within the height of the body and a little above, or null
   horseSurf(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 12; Y >= Math.floor(y); Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) { const h = Sea.h(x, z); return Y + 1 + (h > 0 ? h : 0); } } return null; },
   horse(c, dt) {
-    const w = Walk.w, you = c.mode === 'you', top = DRIVE_TOP.horse, v0 = c.v; let st = 0, thr = 0;
+    const w = Walk.w, you = c.mode === 'you', O = c.veh.off, top = O ? DRIVE_TOP[c.id] : DRIVE_TOP.horse, v0 = c.v; let st = 0, thr = 0;   // O: a quad bike: lower ledges, no jump, and deep water stops it
     if (you) { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } }
     if (thr > .05) c.v += (c.v < 0 ? 70 : 22 * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 70 : 14 * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
     c.v = clamp(c.v, -top * .3, top);
     if (!this.horseFits(c, c.x, c.z, c.yaw, c.y)) { for (let i = 1; i < 40; i++) if (this.horseFits(c, c.x, c.z, c.yaw, Math.floor(c.y) + i)) { c.y = Math.floor(c.y) + i; break; } }   // inside something (a block put there): up and out
     // swimming: deep water carries the horse (it starts a little deeper than it ends, so the state does not flicker at the shore)
-    const surf = this.horseSurf(c.x, c.z, c.y), swim = surf != null && surf - c.y > HORSE_DRAFT - (c.swim ? 1 : 0);
+    const surf = this.horseSurf(c.x, c.z, c.y), swim = !O && surf != null && surf - c.y > HORSE_DRAFT - (c.swim ? 1 : 0);
     if (swim && !c.swim && Math.abs(c.v) + Math.abs(c.vy || 0) > 6) Splash.at(c.x, surf, c.z, .35 + (Math.abs(c.v) + Math.abs(c.vy || 0)) / 45); c.swim = swim;   // a horse runs or jumps into deep water
     if (swim) { c.v = clamp(c.v, -5, HORSE_SWIM); c.gnd = false; }
     this.jq = Math.max(0, (this.jq || 0) - dt);
-    if (you && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step'); }
+    if (you && !O && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step'); }
     if (swim) c.vy = (c.vy || 0) + (clamp((surf - HORSE_DRAFT - c.y) * 7, -12, 12) - (c.vy || 0)) * Math.min(1, dt * 5); else c.vy = Math.max(-90, (c.vy || 0) - 62 * dt);
     c.hv = c.hv || 0;
     // unlike a car it turns on the spot: the steering does not wait for speed (and is not mirrored when it backs up)
-    const rate = -st * 2.3 / (1 + Math.abs(c.v) / 45) * (c.gnd || swim ? 1 : .5), ny = c.yaw + rate * dt;
+    const rate = -st * 2.3 / (1 + Math.abs(c.v) / 45) * (c.gnd || swim ? 1 : .5) * (O ? clamp(c.v / 7, -1, 1) : 1), ny = c.yaw + rate * dt;
+    this.turn(c, st, rate, dt);
     if (this.horseFits(c, c.x, c.z, ny, c.y)) c.yaw = ny;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), n = Math.max(1, Math.ceil(Math.max(Math.abs(c.v), Math.abs(c.vy)) * dt / .4)), h = dt / n, hl = c.len / 2 - 1.5, sg = c.v < 0 ? -1 : 1;
     for (let i = 0; i < n; i++) {
       const d = c.v * h, nx = c.x + fx * d, nz = c.z + fz * d;
       if (d) {
         let ok = false;
-        if (this.horseFits(c, nx, nz, c.yaw, c.y)) { c.x = nx; c.z = nz; ok = true; }
-        else for (let s = 1, lim = swim ? HORSE_DRAFT + 2 : c.gnd ? HORSE_STEP : 2; s <= lim && !ok; s++) {
+        const s2 = O ? this.horseSurf(nx + fx * sg * hl, nz + fz * sg * hl, c.y) : null;
+        if (s2 != null && s2 - c.y > O.wade) { c.v *= 1 - Math.min(1, h * 8); ok = true; }   // water too deep for the wheels ahead: it stops at the edge
+        else if (this.horseFits(c, nx, nz, c.yaw, c.y)) { c.x = nx; c.z = nz; ok = true; }
+        else for (let s = 1, lim = swim ? HORSE_DRAFT + 2 : c.gnd ? (O ? O.step : HORSE_STEP) : 2; s <= lim && !ok; s++) {
           if (!this.horseFits(c, c.x, c.z, c.yaw, c.y + s)) break;   // no headroom
           if (this.horseFits(c, nx, nz, c.yaw, c.y + s)) { c.x = nx; c.z = nz; c.y = Math.floor(c.y + 1e-6) + s; c.hv -= s; c.vy = clamp(c.vy, 0, 10); if (s > 2 && !swim) c.v *= .8; ok = true; }
         }

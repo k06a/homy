@@ -472,7 +472,7 @@ const Net = {
     else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) pl.to = a.subarray(i, i + n); i += n; }
   },
   // what I ride, for the others to draw: the models and colours of its units (sent when it changes)
-  rideNow() { const v = Walk.ride; return v && v.car ? v.car.units.map(u => [u.it.id, u.inst.slots, u.bp || 0]) : null; },
+  rideNow() { const v = Walk.ride; return v && v.car ? v.car.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0]) : null; },
   rideIn(pl, u) { pl.vd = Array.isArray(u) && u.length <= 8 ? u : null; pl.vu = null; },
   units(pl) {
     if (pl.vu || !pl.vd) return pl.vu; const out = [];

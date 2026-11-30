@@ -2,6 +2,26 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  157: {
+    ru: ['Машины на улице теперь собираются из частей, как жители: седаны, хэтчбеки, универсалы, купе, кабриолеты, спорткары, внедорожники, малолитражки, минивэны, фургоны, микроавтобусы и пикапы. У каждой свои пропорции, фары, решётка, диски, бамперы, полосы и груз на крыше: багажник с чемоданами, бокс, доска для сёрфинга, шашечки такси',
+      'В каждой машине настоящий салон: сиденья с подголовниками, приборная панель с циферблатами, рычаг передач, зеркала, а руль поворачивается вместе с джойстиком. Руль появился и в автобусе, пожарной машине, тракторе',
+      'Новый транспорт, на котором можно ездить: мотоцикл, квадроцикл, гольф-кар и электросамокат. Мотороллер и самокат из каталога тоже поехали. На самокате вы стоите, мотоцикл и самокаты наклоняются в повороте вместе с видом от первого лица, а квадроцикл переезжает уступы и идёт там, где нет дороги',
+      'Всё это встречается в потоке на улице, и любого можно остановить и сесть. В каталоге новые машины: универсал, кабриолет, спорткар и внедорожник'],
+    en: ['Cars on the street are now put together from parts, like the residents: saloons, hatchbacks, estates, coupes, convertibles, sports cars, off-roaders, city cars, minivans, panel vans, microbuses and pickups. Each has its own proportions, lights, grille, rims, bumpers, stripes and a load on the roof: a rack with suitcases, a box, a surfboard, a taxi lamp',
+      'Every car has a real interior: seats with head restraints, a dashboard with dials, a gear lever, mirrors, and a steering wheel that turns with the joystick. The bus, the fire engine and the tractor got steering wheels too',
+      'New vehicles to ride: a motorcycle, a quad bike, a golf cart and an electric scooter. The moped and the kick scooter from the catalog can be ridden now as well. You stand on a scooter, the motorcycle and the scooters lean into a turn together with the first person view, and the quad bike climbs ledges and goes where there is no road',
+      'All of them show up in the street traffic, and any of them can be waved down and boarded. New cars in the catalog: an estate, a convertible, a sports car and an off-roader'],
+  },
+  156: {
+    ru: ['В автобусе у каждого пассажира теперь своё место: по одному сиденью у каждого окна и проход между ними. Люди больше не сидят друг в друге и не торчат сквозь стены, для этого салон стал на один блок шире',
+      'Когда сидячие места заняты, пассажиры стоят в проходе и у средней двери, а как только место освобождается, садятся. В часы пик едет больше людей; кто не поместился, ждёт на остановке следующий автобус',
+      'Если вы садитесь в полный автобус, пассажир уступает вам место и встаёт рядом в проходе, а не выходит на улицу',
+      'На лавочках в городах тоже один человек на место: двое сидят рядом, не задевая друг друга, а кому места не хватило, садится на соседнюю лавочку или стоит перед ней. В телеге и на тракторе места раздвинуты на ширину человека'],
+    en: ['Every bus passenger has a place of their own now: one seat at each window and an aisle between them. People no longer sit inside each other or stick out through the walls; for that the cabin became one block wider',
+      'When the seats are taken, passengers stand in the aisle and at the middle door, and sit down as soon as a seat gets free. More people travel in the rush hours; whoever does not fit waits at the stop for the next bus',
+      'When you board a full bus, a passenger gives you the seat and stands next to it in the aisle instead of getting off',
+      'Benches in towns hold one person per place too: two sit side by side without touching, and whoever finds no place takes the next bench or stands in front of it. On the hay cart and the tractor the places are a person apart'],
+  },
   155: {
     ru: ['Игра вместе: слева сверху, под картой, появился список игроков: те, кто сейчас в мире, и те, кто бывал раньше. Тап по игроку открывает меню: переместиться к нему, показать путь к нему на карте (линия вдоль дорог, стрелка на краю карты и расстояние)',
       'Хозяин мира в том же меню может перенести игрока к себе, отменить его последнее действие или, зажав ↩️, открыть список всех его действий и откатить мир до любого шага. Разрушения от машины идут одним действием 💥 и отменяются так же. Отмена не трогает то, что уже изменил кто-то другой',
