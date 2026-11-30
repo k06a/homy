@@ -429,11 +429,11 @@ const Net = {
     try {
       if (o.a === 1) {
         this.gone.delete(key); if (i) return; const it = Lib.byId[r[0]]; if (!it) return;
-        if (it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) q.on = q.use = 1; w.addInst(q); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
+        if (it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) { q.on = q.use = 1; instColors(q); } w.addInst(q); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
       } else if (o.a === 0) {
         if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); } else { this.gone.add(key); if (Walk.pending) Walk.pending = Walk.pending.filter(s => this.ik(s[0], s[1], s[2], s[3], s[4], s[7]) !== key); }
       } else if (o.a === 2 && i && Array.isArray(r[5])) { i.slots = r[5].map(x => x.slice()); instColors(i); w.markInst(i); }
-      else if (o.a === 3 && i && !i.on !== !r[8]) { i.on = r[8] ? 1 : 0; if (Use.act.indexOf(i) < 0) Use.act.push(i); }
+      else if (o.a === 3 && i && !i.on !== !r[8]) Use.set(i, r[8]);
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----
@@ -570,7 +570,7 @@ const Net = {
   logOp(op, back) {
     const w = Walk.w, r = op.r, i = this.find(r);
     if (op.a === 2) { const sl = back ? op.was : r[5]; if (i && Array.isArray(sl)) { i.slots = sl.map(x => x.slice()); instColors(i); w.markInst(i); this.inst(2, i); } }
-    else if (back ? op.a === 0 : op.a === 1) { const it = Lib.byId[r[0]]; if (!i && it && it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) q.on = q.use = 1; w.addInst(q); } }
+    else if (back ? op.a === 0 : op.a === 1) { const it = Lib.byId[r[0]]; if (!i && it && it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) { q.on = q.use = 1; instColors(q); } w.addInst(q); } }
     else if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); }
   },
   logStep(e, back) {

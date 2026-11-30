@@ -82,7 +82,7 @@ const Build = {
     const w = Walk.w;
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
-    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains and blinds also open and close at a tap
+    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains, blinds, lamps and light switches also answer a tap
     if (this.mode === 'fire') return Fire.tap(hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
@@ -642,7 +642,7 @@ const Walk = {
     // furniture from the save waiting for the library to load
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) { const q = makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) q.on = q.use = 1; Net.mute++; try { w.addInst(q); } finally { Net.mute--; } } return false;
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) { const q = makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) { q.on = q.use = 1; instColors(q); } Net.mute++; try { w.addInst(q); } finally { Net.mute--; } } return false;
       });
     }
     // doors open when approached

@@ -111,7 +111,8 @@ function topVoxel(inst, X, Z) {
   return inst.y * 4 + m.hmap[k * m.cw + i] + inst.vo;
 }
 function instColors(inst) {
-  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]); inst.cols[i * 3] = c[0] / 255; inst.cols[i * 3 + 1] = c[1] / 255; inst.cols[i * 3 + 2] = c[2] / 255; inst.mats[i] = s[1]; });
+  const off = inst.on && inst.it.model && !inst.it.model.use;   // a lamp switched off (78_use.js): its glowing parts turn dim and plain
+  inst.slots.forEach((s, i) => { const c = hex2rgb(s[0]), g = off && s[1] === MAT.glow, k = g ? .42 / 255 : 1 / 255; inst.cols[i * 3] = c[0] * k; inst.cols[i * 3 + 1] = c[1] * k; inst.cols[i * 3 + 2] = c[2] * k; inst.mats[i] = g ? MAT.plain : s[1]; });
 }
 
 // --- animation of the moving parts ---
