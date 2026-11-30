@@ -140,7 +140,9 @@ const Settle = {
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
-    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
+    const RW = (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
+      blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
+      SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
@@ -165,6 +167,7 @@ const Settle = {
         if (w >= RW[1] && len > 150 && Math.abs(Math.abs(bx - ax) - Math.abs(bz - az)) > len * .5) stops.push(at(len * rnd.range(.35, .65), rnd() < .5 ? 1 : -1));
         else if (w >= RW[0] && len < 20 && rnd() < .12) stops.push(at(len / 2, rnd() < .5 ? 1 : -1));   // winding main streets are drawn in short pieces
       }
+      if (blvd && sw && sf === ROAD && w >= RW[1]) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + 1.2; for (let t = 12 + rnd() * 8; t < len - 6; t += 26) for (const sd of [1, -1]) stTrees.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); }
       if (kind > 0) { const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + (sw ? 1.5 : -1); for (let t = 26 + rnd() * 20, i = 0; t < len - 10; t += 62, i++) { const sd = i & 1 ? 1 : -1; lamps.push([Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd)]); } }
     };
     const isRoad = (x, z) => { x = Math.round(x); z = Math.round(z); if (x < 0 || z < 0 || x >= S || z >= S) return false; const v = m[z * S + x]; return v === ROAD || v === PATH || v === LINE; };
@@ -406,6 +409,7 @@ const Settle = {
       for (let t = 2; t <= len; t += 2) { const j = jn(t); if (j && !was) put(t - 7); else if (!j && was) put(t + 5); else if (!j && t - free > 150) put(t - 60); if (j) free = t; was = j; }
     }
     // --- street lamps ---
+    { const got = []; for (const t of stTrees) { const x = t[0], z = t[1]; if (x < 3 || z < 3 || x >= S - 3 || z >= S - 3 || m[z * S + x] !== WALK || got.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 18) || lamps.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 6) || aveStops.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - z) < 26)) continue; got.push(t); A.K.tree(ox + x, oz + z, rnd.int(13, 17)); } }
     for (const l of lamps) { const x = l[0], z = l[1]; if (x < 2 || z < 2 || x >= S - 2 || z >= S - 2) continue; const v = m[z * S + x]; if (v === WALK || v === PLAZA || (!SW && v === 0)) A.lamp(ox + x, oz + z); }
     P.stops = [];   // bus stops: { x, z, hz (the street runs along x), sg (the side of the shelter's back: ±1 along the other axis) }
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }

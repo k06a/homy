@@ -176,7 +176,7 @@ const Arch = {
       T.rid = rid; T.k = o.k || st.k; T.o = o.ov == null ? st.o : o.ov;
       if (rf === 'gf' || rf === 'ef') { T.rt = 'gable'; T.gx = (rf === 'gf') === !!(dir & 1) ? 1 : 0; T.ge = o.ge | 0; if (T.ge) T.o = 0; T.gw = o.gw; }
       else if (rf === 'hip') { T.rt = 'hip'; T.lift = st.lift || 0; if (o.cap) T.cap = o.cap; }
-      else if (rf === 'man') { T.rt = 'flat'; T.par = 0; T.sl = rid; const c = vol(T.x0 + 1, T.z0 + 1, T.x1 - 1, T.z1 - 1, top, 1, { wl: rid, rid, rt: 'hip', k: .34, o: 1, gl: 0, slab: 0, fl: 0, cap: 5 }); vols.push(c); }
+      else if (rf === 'man') { T.rt = 'flat'; T.par = 0; T.sl = rid; const c = vol(T.x0 + 1, T.z0 + 1, T.x1 - 1, T.z1 - 1, top, 1, { wl: rid, rid, rt: 'hip', k: .34, o: 1, gl: 0, slab: 0, fl: rid, cap: 5 }); vols.push(c); }
       else { T.rt = 'flat'; T.par = o.par == null ? 2 : o.par; T.mer = o.mer; T.o = 0; if (o.pid) T.pid = o.pid; if (rid === o.wl) T.sl = o.wl; }
       // dormers along the eaves over the street (and the garden)
       if (rf === 'ef' && o.dorm && T.k >= .7) {
@@ -195,7 +195,7 @@ const Arch = {
     const cols = o => { const wl = rnd.pick(TH.walls), c = { wl, w2: rnd.pick(TH.tr), ac: rnd.pick(TH.ac), gm: o.gm && TH.gm.length ? rnd.pick(TH.gm) : 0, aw: rnd.pick(I.awn), pl: TH.pl }; if (o.tint) c.gl = rnd.pick(I.tints); if (o.wr) c.rid = wl; return c; };
     const storeys = (o, z) => clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 && o.n[1] > 2 ? 1 : 0), 1, Math.floor(LIM / fh) - 3);
     const K = {
-      TH, fa, fm, mass,
+      TH, fa, fm, mass, tree: H.tree,
       // a row of houses wall to wall, each with its own colour, height and gable
       row(r0, r, dir, z, o) {
         const f = fm(r, dir), nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), n0 = storeys(o, z); let last = 0;
@@ -277,7 +277,7 @@ const Arch = {
           T = m.T;
         }
         if (vs.length) build(vs);
-        if (o.dome && T && rnd() < o.dome) { const d = Math.min(T.x1 - T.x0, T.z1 - T.z0, 14) - 2, cx = (T.x0 + T.x1) >> 1, cz = (T.z0 + T.z1) >> 1, h = d >> 1; if (d >= 8) build([vol(cx - h, cz - h, cx + h, cz + h, T.y0 + T.h, 2, { wl: c.wl, rt: 'dome', rid: c.ac, gl: 0, slab: 0, fl: 0, sl: c.wl })]); }
+        if (o.dome && T && rnd() < o.dome) { const d = Math.min(T.x1 - T.x0, T.z1 - T.z0, 14) - 2, cx = (T.x0 + T.x1) >> 1, cz = (T.z0 + T.z1) >> 1, h = d >> 1; if (d >= 8) build([vol(cx - h, cz - h, cx + h, cz + h, T.y0 + T.h, 2, { wl: c.wl, rt: 'dome', rid: c.ac, gl: 0, slab: 0, fl: c.wl, sl: c.wl })]); }
         return 0;
       },
     };
@@ -328,7 +328,7 @@ Arch.G = {
         [['house', 1, { n: [1, 2], fa: 'it', roof: 'hip', k: [.4, .5], fg: [5, 9], hw: [28, 38], hd: [24, 32], gard: 3, porch: .4, porchF: 'arc', wing: .4 }]],
       ] },
     // an island town: white cubes piled up the slope, blue doors, shutters and domes, roof terraces
-    { st: { roofs: [], rt: ['flat'], road: [5, '#d8d4c8'], walk: [5, '#e4e0d4'], plaza: [5, '#e4e0d4'], wallP: 0 }, walls: [[0, '#ffffff'], [0, '#f7f3ea'], [0, '#f4f1e8'], [0, '#fbf6ee']], tr: [[0, '#ffffff']], ac: [[0, '#2f6fb0'], [0, '#1f5a9a'], [0, '#3a8ab0'], [0, '#2f6fb0'], [0, '#b0503a']], arcT: 0,
+    { st: { rt: ['flat'], road: [5, '#d8d4c8'], walk: [5, '#e4e0d4'], plaza: [5, '#e4e0d4'], wallP: 0 }, walls: [[0, '#ffffff'], [0, '#f7f3ea'], [0, '#f4f1e8'], [0, '#fbf6ee']], tr: [[0, '#ffffff']], ac: [[0, '#2f6fb0'], [0, '#1f5a9a'], [0, '#3a8ab0'], [0, '#2f6fb0'], [0, '#b0503a']], arcT: 0,
       fa: { cy: { wp: 8, ww: 2, ws: 4, wh: 6, sh: 1, cm: 3, fb: .25 }, post: { pr: 1, ap: 8, ar: 1 } },
       ty: [
         [['stack', 4, { n: [2, 4], fa: 'cy', shop: .6, aw: 1, wr: 1, dome: .2 }], ['row', 2, { n: [2, 3], uw: [18, 26], fa: 'cy', roof: 'flat', par: 2, shop: .5, aw: 1, wr: 1 }]],
@@ -400,7 +400,7 @@ Arch.G = {
         [['row', 1, { n: [2, 3], uw: [20, 26], fa: 'th', roof: 'flat', par: 1, gm: 1 }], ['house', 2, { n: [1, 2], fa: 'th', roof: 'flat', par: 1, fg: [5, 9], hw: [28, 38], hd: [22, 30], gard: 1 }]],
       ] },
     // a district of panel blocks: long slabs with rows of balconies standing in green yards, a few shops in the ground floors
-    { st: { roofs: [], lm: 'tower' }, walls: [[6, '#d8d4c8'], [6, '#c8ccd0'], [6, '#e0d8c0'], [6, '#c9d2c4'], [6, '#d8c8c0'], [6, '#bcc4cc']], tr: [[6, '#f1ece0'], [6, '#a8aab0']], ac: [[0, '#6a9ab8'], [0, '#c8a04a'], [0, '#8ab08a'], [0, '#c87a5a']], gm: [[6, '#8d8f92']],
+    { st: { lm: 'tower' }, walls: [[6, '#d8d4c8'], [6, '#c8ccd0'], [6, '#e0d8c0'], [6, '#c9d2c4'], [6, '#d8c8c0'], [6, '#bcc4cc']], tr: [[6, '#f1ece0'], [6, '#a8aab0']], ac: [[0, '#6a9ab8'], [0, '#c8a04a'], [0, '#8ab08a'], [0, '#c87a5a']], gm: [[6, '#8d8f92']],
       fa: { pn: { wp: 7, ww: 4, ws: 4, wh: 6, bk: 2, bc: 2, bd2: 2, bd: 1, cm: 2 }, pt: { wp: 7, ww: 3, ws: 4, wh: 6, bd: 1, cm: 3, bk: 2, bp: .5 } },
       ty: [
         [['block', 3, { n: [5, 9], fa: 'pn', roof: 'flat', par: 1, shop: .6, aw: 1, rooft: 2, g: 3, lw: [64, 96], ld: [30, 36] }], ['tower', 1, { n: [9, 16], fa: 'pt', pod: 1, shop: .5 }]],

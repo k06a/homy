@@ -75,7 +75,28 @@ export function drawView(X, L, s, file, cx, cz, size, dir = 0, S = 4) {
   } }
   ppm(file, IW, IH, img); return { P, ms };
 }
+
+// node tools/city.mjs test: every character of every style in every size and layout — the plan is made twice and must come out the same, every
+// column of the town is drawn (nothing may throw or leave the height of the world), the avenue of a linked town gets its car parks
+function test() {
+  const X = load(); let n = 0, lots = 0, linked = 0, worst = 0;
+  X.Settle.tree = () => {};   // the trees are the terrain's business
+  const sig = P => { let h = 2166136261; for (let i = 0; i < P.m.length; i++) h = Math.imul(h ^ P.m[i], 16777619); for (const b of P.bld) for (const v of b.vols) h = Math.imul(h ^ (v.x0 * 31 + v.z0 * 17 + v.h * 7 + v.wl + (v.seed | 0)), 16777619); return (h ^ P.boxes.length * 977 ^ P.trees.length * 131) >>> 0; };
+  for (const style of Object.keys(X.ST_STYLES)) for (let va = 0; va < X.Arch.G[style].length; va++) for (const kind of [0, 1, 2]) if (X.ST_STYLES[style].kinds[kind]) for (const layout of X.ST_LAYOUTS[kind]) for (const seed of [3, 11]) {
+    X.Arch.force = va; const link = kind > 0 && seed === 3, id = [style, va, kind, layout, seed].join(' ');
+    const mk = () => { const L = fakeLand(X, link || null), s = town(X, L, { style, kind, layout, seed }), t = performance.now(), P = X.Settle.plan(L, s); worst = Math.max(worst, performance.now() - t); return { L, s, P }; };
+    const a = mk(), b = mk(); if (sig(a.P) !== sig(b.P)) throw new Error('not deterministic: ' + id);
+    if (!a.P.gw) throw new Error('no grammar: ' + id); if (a.P.bld.length < (kind ? 30 : 8)) throw new Error('an empty town: ' + id + ' ' + a.P.bld.length);
+    if (link) { linked++; if (a.P.parking.some(l => l.ave)) lots++; for (const q of a.P.ave.spots) if (q.lot && !(q.dx > a.P.ave.w)) throw new Error('a place inside the avenue: ' + id); }
+    const { L, s } = b, R = s.R, top = X.LSY; let cells = 0;   // (Settle.at answers with the town made last)
+    const put = (x, y, z, bk) => { if (!(y >= 0 && y < top) || !L.pal[bk]) throw new Error('a block out of the world: ' + bk + ' at ' + [x, y - s.y, z] + ' in ' + id); cells++; };
+    for (let Z0 = Math.floor((s.z - R) / 16) * 16; Z0 <= s.z + R; Z0 += 16) for (let X0 = Math.floor((s.x - R) / 16) * 16; X0 <= s.x + R; X0 += 16) if (((X0 + Z0) >> 4) % (kind === 2 ? 5 : 2) === 0) X.Settle.draw(L, X0, Z0, put);
+    if (!cells) throw new Error('nothing drawn: ' + id); n++;
+  }
+  console.log('ok:', n, 'towns,', lots + '/' + linked, 'linked towns with a car park beside the avenue, slowest plan', Math.round(worst), 'ms');
+}
 const cmd = process.argv[2];
+if (cmd === 'test') test();
 if (cmd === 'map' || cmd === 'view') {
   const X = load(); if (process.env.VAR) X.Arch.force = +process.env.VAR; const  dir = process.argv[3], a = process.argv.slice(4); fs.mkdirSync(dir, { recursive: true });
   if (cmd === 'map') {
