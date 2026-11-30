@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  180: {
+    ru: ['Тап по миникарте открывает карту на весь экран: север сверху, карту можно двигать пальцем, масштаб меняют + и −, щипок или колесо, 🎯 возвращает к вам',
+      'Тап по карте ставит точку 📍: миникарта показывает стрелку к ней и расстояние, пока вы не дойдёте или не уберёте точку. Точка сохраняется вместе с миром',
+      'Кнопки + и − под миникартой меняют её размер, как раньше. На компьютере карта открывается клавишей M'],
+    en: ['A tap on the minimap opens the map over the whole screen: north is up, drag to move it, + and −, pinch or the wheel change the scale, 🎯 returns to you',
+      'A tap on the map sets a point 📍: the minimap shows an arrow to it and the distance until you get there or remove the point. The point is saved with the world',
+      'The + and − buttons under the minimap change its size as before. On a computer the M key opens the map'],
+  },
   179: {
     ru: ['Друзья: игра запоминает тех, с кем вы были в одном мире. Кнопка «👥 Друзья» на первом экране и в меню игры вместе показывает, кто из них сейчас в игре и в каком мире',
       'К другу можно попроситься: у него появится карточка «просится к вам в мир». Если он впускает, его мир открывается для гостей, а вы входите без кода и без второго вопроса у двери',
