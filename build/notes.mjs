@@ -3,8 +3,19 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   119: {
+<<<<<<< HEAD
     ru: ['Музыка стала живее и увереннее: теперь она переливается, как арфа. Ноты аккорда бегут вверх и вниз, бас держит ровный мягкий пульс, темп быстрее, аккорды сменяются каждый такт и ведут вперёд, а мелодия почти не замолкает'],
     en: ['The music is livelier and more confident: it ripples like a harp now. The notes of the chord run up and down, the bass keeps a steady gentle pulse, the tempo is faster, the chords change every bar and lead forward, and the melody hardly ever falls silent'],
+=======
+    ru: ['Живые существа больше не ходят сквозь стены, заборы и мебель. Животные, собаки и соседи сами ищут дорогу: упёрлись в препятствие, нашли обход через калитку, дверь или вокруг пруда и пошли по нему. Если пути нет совсем, существо выбирает себе другую цель',
+      'Никто не проходит друг сквозь друга: люди, собаки и животные расходятся на тротуаре, держась правой стороны, обходят тех, кто стоит или сидит, вас и припаркованные машины',
+      'Машины пропускают живых: тормозят перед человеком, собакой или животным на дороге и перед тем, кто только шагает на неё. Сосед подошёл к краю тротуара, и машины, которые успевают плавно остановиться, пропускают его',
+      'Если животное встало на дороге, водитель ждёт, потом сигналит, и оно убегает на обочину. Животные сами пережидают проезжающую машину. Ваша собственная машина по-прежнему может расталкивать всех'],
+    en: ['Living creatures no longer walk through walls, fences and furniture. Animals, dogs and neighbours find the way themselves: when something is in the way they look for a way round it, through a gate, a door or round a pond, and take it. When there is no way at all, the creature picks another goal',
+      'Nobody walks through anybody: people, dogs and animals pass each other on the sidewalk keeping to the right, and walk round those who stand or sit, round you and round parked cars',
+      'Vehicles give way to the living: they brake for a person, a dog or an animal on the road and for somebody who is just stepping onto it. A neighbour comes to the kerb, and the cars that can still stop gently let them cross first',
+      'When an animal stands on the road, the driver waits, then sounds the horn and it runs off to the side. Animals let a passing vehicle go by on their own. Your own vehicle can still push everybody aside'],
+>>>>>>> origin/main
   },
   118: {
     ru: ['Главный экран открывается списком сохранённых миров: картинка с ▶️ продолжает игру, ✏️ переименовывает, 📤 сохраняет в файл, 🗑️ удаляет. Кнопка «Новый мир» ведёт к настройкам дома и мира', 'Сид мира теперь одна hex-строка, в которой упакованы все настройки мира и дома: вставьте её в поле сида, и получите тот же мир. Сид копируется кнопкой 🌱 в списке миров, 📋 рядом с полем и в меню ☰', 'В сиде есть контрольная сумма: опечатка будет замечена. Формат рассчитан на будущие обновления: новые настройки дописываются в конец, старые сиды продолжают читаться', 'Числовые сиды и слова по-прежнему работают как случайная часть. Файл мира из более новой версии игры не импортируется наполовину, а просит обновить игру'],
