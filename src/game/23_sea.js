@@ -180,7 +180,7 @@ const Sea = {
   tick(w, cx, cz, ms) {
     this.bind(w); this.clock(Render.time); this.cx = cx; this.cz = cz;
     // how far the rings go follows the view distance the device holds: 3 rings (26 m) on the two weakest levels, 4 (51 m) in the middle, 5 (102 m) on the upper ones
-    this.pc = !!(w.opt && w.opt.hole); this.nr = Math.min(this.max || (navigator.webdriver && !this.pc ? 3 : 5), this.pc ? 5 : (v => v < 1400 ? 3 : v < 3000 ? 4 : 5)(Quality.cur()[4])); this.R = SEA_NR / 2 << (this.nr - 1);
+    this.pc = !!(w.opt && w.opt.hole); this.nr = Math.min(this.max || (navigator.webdriver && !this.pc ? 3 : 5), this.pc ? 5 : (v => v < 1400 ? 3 : v < 3000 ? 4 : 5)(Quality.view())); this.R = SEA_NR / 2 << (this.nr - 1);
     // (an automated run draws with a software renderer, where every vertex is dear: three rings there, unless the recipe asks for more through Sea.max)
     if (!w.T.wS) return;
     this.fill(cx, cz, ms); this.upload(Render.time);

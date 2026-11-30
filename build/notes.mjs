@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  106: {
+    ru: ['Даль переделана: кубы грубеют постепенно, каждый следующий уровень вдвое крупнее и начинается вдвое дальше (0,4 м, 0,8 м, 1,6 м … 51 м), поэтому на экране куб всегда примерно одного размера',
+      'Границы между уровнями больше не видны: соседние уровни растворяются друг в друге через пиксельный дизеринг',
+      'Все радиусы считаются одной формулой из угла обзора и разрешения, в том числе для каждого глаза в шлеме',
+      'Качество теперь одно плавное число без потолка: пока держится FPS, растут дальность вида (до 12 км), дальность точных вокселей и чёткость',
+      'Дальних плиток стало в 2,5 раза меньше при той же картинке, вид на километр доступен уже на средних устройствах'],
+    en: ['The distance is rebuilt: cubes get coarser gradually, every next level is twice as big and starts twice as far (0.4 m, 0.8 m, 1.6 m … 51 m), so a cube always looks about the same size on screen',
+      'The borders between levels are no longer visible: neighbouring levels dissolve into each other through a pixel dither',
+      'All radii come from one formula of the field of view and the resolution, per eye in a headset too',
+      'Quality is one smooth number with no ceiling now: while the FPS holds, the view distance (up to 12 km), the reach of exact voxels and the sharpness keep growing',
+      'There are 2.5 times fewer far tiles for the same picture, and a one kilometre view is within reach of mid-range devices'],
+  },
   105: {
     ru: ['Полёт в VR управляется головой: посмотрите в сторону, и мир плавно поворачивается туда, пока вы не вернёте голову в центр. Чем сильнее поворот головы, тем быстрее разворот', 'Центр задаётся сам: это направление, куда вы смотрели, когда начали движение', 'Взгляд вверх или вниз в полёте набирает высоту или снижает вдоль взгляда', 'Толчок левой рукой вперёд теперь меряется расстоянием от головы до руки, так что повороты головы в полёте не сбивают тягу'],
     en: ['Flying in VR is steered with the head: look aside and the world turns smoothly that way until the head is back at the centre. The further the head is turned, the faster the turn', 'The centre sets itself: it is where you were looking when you started to move', 'Looking up or down in flight climbs or sinks along the gaze', 'The forward push of the left hand is now measured as the distance from the head to the hand, so turning the head in flight does not break the thrust'],
