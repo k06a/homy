@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  127: {
+    ru: ['Мир строится на нескольких ядрах: дальние плитки теперь считают фоновые потоки, а главный поток только загружает готовое в видеокарту. Даль прогружается в разы быстрее, и её постройка больше не отнимает время у кадров', 'Число потоков подбирается под устройство: от одного на телефоне до шести на многоядерном компьютере', 'Игра по-прежнему один файл: потоки запускаются из того же кода'],
+    en: ['The world is built on several cores: far tiles are now computed by background threads, and the main thread only uploads the result to the graphics card. The distance loads several times faster, and building it no longer takes time from the frames', 'The number of threads follows the device: from one on a phone to six on a many-core computer', 'The game is still one file: the threads start from the same code'],
+  },
   126: {
     ru: ['Лодочный домик: у воды рядом с домом теперь всегда стоит домик на сваях с рыбацким крыльцом и крытым причалом, где лежит вёсельная лодка. Переключатель для него больше не нужен: есть море, озеро или река, есть и домик', 'Он стоит у ближайшей к дому воды: у мостков за садом, под утёсом у подножия лестницы, а если река идёт вдоль бокового забора, к нему с берега ведут мостки'],
     en: ['The boathouse: by the water next to the home there is now always a hut on stilts with a fishing porch and a covered berth where the rowing boat lies. It needs no switch any more: where there is a sea, a lake or a river, there is a boathouse', 'It stands on the water nearest to the house: at the boardwalk behind the garden, under the cliff at the foot of the stair, and when the river runs past the side fence a walkway leads to it from the bank'],
