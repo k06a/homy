@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  178: {
+    ru: ['Новый пробный режим «Горизонт лучом» (☰ → 🔭, по умолчанию выключен). Дальний мир рисуется без мешей: один проход по экрану ведёт луч по полю высот. Вид вдаль становится вдвое длиннее, а памяти под дальние тайлы нужно меньше',
+      'В этом режиме дальние леса хранятся отдельным слоем крон: под кронами видны стволы и просветы, как вблизи'],
+    en: ['A new trial mode, "Ray-traced horizon" (☰ → 🔭, off by default). The far world is drawn without meshes: one pass over the screen walks a ray across a field of heights. The view reaches twice as far and the far tiles take less memory',
+      'In this mode far forests are kept as a separate layer of crowns: trunks and gaps show under them, as they do up close'],
+  },
   177: {
     ru: ['Три независимых генератора: дом, участок и мир вокруг растут каждый из своего сида. На экране создания у каждого раздела свой 🎲: другой дом на том же участке в том же мире, другой участок вокруг того же дома или другой мир вокруг того же дома и участка',
       'Варианты под домом теперь меняют только дом. Размер участка зависит только от настроек, а бассейн, пруд, постройки и деревья держатся своих мест, когда дом меняется',
