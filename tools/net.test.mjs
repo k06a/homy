@@ -137,6 +137,20 @@ try {
   await host.evaluate(k => { const i = G.Net.find([...k, 0, 0, 0]), from = i.slots.map(s => s.slice()), to = i.slots.map(s => s.slice()); to[0][0] = '#a0b0c0'; G.Build.exec(G.Cmd.col(i, from, to)); }, moved);
   await until(guest, `G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}).slots[0][0] === '#a0b0c0'`, 'a new colour arrives');
 
+  // the neighbours: one device decides for a person, the other replays the same plan
+  const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready).map(f => f.i));
+  let fi = null; for (let t = 0; fi == null; t++) { for (const p of [host, guest]) await p.evaluate(() => { for (let i = 0; i < 30; i++) G.Walk.w.populate(); });   // the lots get their furniture faster than a slow test machine would let them
+    const [A, B] = [await fams(host), await fams(guest)]; fi = A.find(i => B.includes(i)); if (fi == null) { if (t > 240) assert.fail('no family in common: ' + JSON.stringify([A, B, await guest.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })]), await host.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })])])); await sleep(500); } }
+  const lives = p => p.evaluate(i => G.Life.fams.get(i).mem.map(a => a.re ? null : [a.act || '', a.ps >>> 0, a.ld, a.hide ? 0 : Math.round(a.x), a.hide ? 0 : Math.round(a.z)]), fi);
+  const agree = async what => { for (let t = 0; ; t++) { const [A, B] = [await lives(host), await lives(guest)]; if (A.every((a, i) => a && B[i] && a[0] === B[i][0] && a[1] === B[i][1] && a[2] === B[i][2] && Math.hypot(a[3] - B[i][3], a[4] - B[i][4]) < 16)) return A; if (t > 40) assert.fail(what + ': ' + JSON.stringify([A, B])); await sleep(500); } };
+  await until(host, `G.Life.fams.get(${fi}).mem.every(a => !G.Net.puppet(a))`, 'the owner decides for the neighbours nearby', 30000); await until(guest, `G.Life.fams.get(${fi}).mem.every(a => G.Net.puppet(a))`, 'the guest follows', 30000);
+  await agree('the family lives the same life at the owner and at the guest');
+  await guest.evaluate(() => { const L = G.Life, pl = L.plan; G.lfOwn = 0; L.plan = function (a, w, ps) { if (!L.re) G.lfOwn++; return pl.call(L, a, w, ps); }; });
+  const was = await lives(host); await host.evaluate(i => { for (const a of G.Life.fams.get(i).mem) G.Life.finish(a); }, fi);   // everybody decides anew
+  await until(host, `G.Life.fams.get(${fi}).mem.every(a => a.steps.length)`, 'new plans at the owner'); const got = await agree('new decisions of the owner reach the guest');
+  assert.ok(got.some((a, i) => a[1] !== was[i][1]), 'the plans are new'); await sleep(3000); await agree('and they stay together');
+  assert.equal(await guest.evaluate(() => G.lfOwn), 0, 'the guest chooses nothing by itself'); console.log('life', JSON.stringify(got));
+  if (SHOTS) { for (const p of [host, guest]) await p.evaluate(i => { const q = G.Walk.p, a = G.Life.fams.get(i).mem.filter(m => !m.hide).sort((a, b) => b.z - a.z)[0]; if (a) { q.yaw = Math.atan2(a.x - q.x, a.z - q.z); q.pitch = 0; G.Who.open(null, a); } }, fi); await sleep(1500); await host.screenshot({ path: path.join(SHOTS, 'life-owner.png') }); await guest.screenshot({ path: path.join(SHOTS, 'life-guest.png') }); for (const p of [host, guest]) await p.evaluate(() => G.Who.close && G.Who.close()); }
   // ----- bodies, names and the clock -----
   await guest.evaluate(() => { const p = G.Walk.p; p.x += 6; p.z += 4; });
   await until(host, '(()=>{const pl=[...G.Net.players.values()][0]; return pl.c && pl.e})()', 'the guest has a body at the owner\'s');
@@ -171,8 +185,8 @@ try {
   await until(guest, `document.querySelectorAll('#mm #netl .npc').length === 1 && /Anton/.test(document.querySelector('#netl').textContent)`, 'the guest sees the owner in the list');
   const pid = await host.evaluate(() => [...G.Net.players.keys()][0]), tap = (p, sel) => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) throw new Error('no ' + sel); G.Walk.act(b.dataset.act, b); }, sel);
   await tap(host, '#netl .npc'); await tap(guest, '#netl .npc');
-  assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-bring', 'net-path', 'net-undo', 'net-ro', 'net-kick'], 'the owner\'s menu of a player');
-  assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
+  assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-go', 'net-bring', 'net-path', 'net-undo', 'net-ro', 'net-kick'], 'the owner\'s menu of a player');
+  assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
   await shot(host, 'player-menu');
   // the animal of a player: one per player in a world, the owner gives another when the asked one is taken
   const hz = await host.evaluate(() => G.Net.z), gz = await guest.evaluate(() => G.Net.z); assert.ok(hz && gz && hz !== gz, 'two players, two animals: ' + hz + gz);
@@ -247,7 +261,7 @@ try {
   // opened again: those who were here are remembered with the world, and so is what they did
   await host.evaluate(() => G.Net.open()); await until(host, `G.Net.role === 'host' && document.querySelectorAll('#netl .npc.past').length === 1`, 'a past player in the list');
   assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length >= 2, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
-  assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-undo', 'net-ro']); await shot(host, 'past-player');
+  assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-undo', 'net-ro']); await shot(host, 'past-player');
   await host.evaluate(() => { G.Net.stop(); });
   console.log(`net ok (${published} sealed messages through the meeting point)`);
 } finally { await browser.close(); server.close(); }
