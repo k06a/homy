@@ -1,0 +1,148 @@
+//! Greedy mesher of one chunk: a 1:1 port of greedyQuads + quadsToVerts (src/game/10_vox.js) as Land.meshChunk calls them.
+//! Input: an 18×20×18 copy of the chunk with a border (1 cell at the sides and on top, 3 below), index (y·18 + z)·18 + x.
+//! Output: 4 vertices of 16 bytes per quad (int16 x,y,z,_ | u8 r,g,b,ao | u8 dir,mat,slot,sway), opaque and transparent apart.
+
+pub const SX: usize = 18;
+pub const SY: usize = 20;
+pub const SZ: usize = 18;
+pub const PAD_LEN: usize = SX * SY * SZ;
+/// the worst case: every voxel of the chunk shows all six faces
+pub const MAX_QUADS: usize = 4096 * 6;
+
+#[repr(C)]
+pub struct Tables {
+    pub transp: [u8; 65536],
+    pub soft: [u8; 65536],
+    pub r: [u8; 65536],
+    pub g: [u8; 65536],
+    pub b: [u8; 65536],
+    pub mat: [u8; 65536],
+    pub wave: [u8; 65536],
+}
+impl Tables {
+    pub const fn new() -> Self { Tables { transp: [0; 65536], soft: [0; 65536], r: [0; 65536], g: [0; 65536], b: [0; 65536], mat: [0; 65536], wave: [0; 65536] } }
+}
+
+const AO_LIGHT: [u8; 4] = [150, 190, 225, 255];
+const DIMS: [i32; 3] = [SX as i32, SY as i32, SZ as i32];
+const LO: [i32; 3] = [1, 3, 1];
+const HI: [i32; 3] = [17, 19, 17];
+const STRIDES: [i32; 3] = [1, (SX * SZ) as i32, SX as i32];
+const S_Y: i32 = (SX * SZ) as i32;
+
+/// one quad → four vertices (quadsToVerts with scale 4)
+#[inline(always)]
+unsafe fn emit(out: *mut u8, k: usize, t: &Tables, p: [i32; 3], dir: i32, w: i32, h: i32, id: usize, aoi: i32) {
+    let ax = (dir >> 1) as usize; let side = dir & 1; let u = (ax + 1) % 3; let v = (ax + 2) % 3;
+    let ao4 = aoi & 255; let lv = if aoi & 256 != 0 { aoi >> 9 & 3 } else { 3 };
+    let a00 = ao4 & 3; let a10 = ao4 >> 2 & 3; let a01 = ao4 >> 4 & 3; let a11 = ao4 >> 6 & 3;
+    let mut ord: [i32; 4] = if side != 0 { [0, 3, 2, 1] } else { [0, 1, 2, 3] };
+    if a00 + a11 < a10 + a01 { ord = [ord[1], ord[2], ord[3], ord[0]]; }
+    let (r, g, b, m) = (*t.r.get_unchecked(id), *t.g.get_unchecked(id), *t.b.get_unchecked(id), *t.mat.get_unchecked(id));
+    let sf = *t.soft.get_unchecked(id); let sw = if sf != 0 { sf } else { *t.wave.get_unchecked(id) };
+    for i in 0..4 {
+        let cn = ord[i]; let mut c = p;
+        if side == 0 { c[ax] += 1; }
+        if cn == 1 || cn == 2 { c[u] += w; }
+        if cn >= 2 { c[v] += h; }
+        let o = out.add((k * 4 + i) * 16);
+        let o16 = o as *mut i16;
+        o16.write_unaligned((c[0] * 4) as i16); o16.add(1).write_unaligned((c[1] * 4) as i16); o16.add(2).write_unaligned((c[2] * 4) as i16); o16.add(3).write_unaligned(0);
+        *o.add(8) = r; *o.add(9) = g; *o.add(10) = b;
+        *o.add(11) = AO_LIGHT[(match cn { 0 => a00, 1 => a10, 2 => a11, _ => a01 }) as usize];
+        *o.add(12) = dir as u8; *o.add(13) = m; *o.add(14) = 255;
+        *o.add(15) = if sw == 2 { let e = lv + c[1] - p[1]; (2 + if e > 3 { 3 } else { e }) as u8 } else { sw };
+    }
+}
+
+pub fn mesh_chunk(data: &[u16; PAD_LEN], t: &Tables, ax: i32, ay: i32, az: i32, out_o: &mut [u8; MAX_QUADS * 64], out_t: &mut [u8; MAX_QUADS * 64]) -> (usize, usize) {
+    let mut mask = [0i32; 256];
+    let (mut no, mut nt) = (0usize, 0usize);
+    let d = data.as_ptr(); let tr = t.transp.as_ptr(); let soft = t.soft.as_ptr();
+    unsafe {
+        let at = |i: i32| -> usize { *d.offset(i as isize) as usize };
+        let solid = |i: i32| -> i32 { let o = at(i); (o != 0 && *tr.add(o) == 0) as i32 };
+        for a in 0..3usize {
+            let u = (a + 1) % 3; let v = (a + 2) % 3;
+            let nu = HI[u] - LO[u]; let nv = HI[v] - LO[v];
+            let (sa, su, sv, du, dv) = (STRIDES[a], STRIDES[u], STRIDES[v], DIMS[u], DIMS[v]);
+            for side in 0..2i32 {
+                let dir = a as i32 * 2 + side; let nrm = if side != 0 { -1 } else { 1 };
+                for l in LO[a]..HI[a] {
+                    let ln = l + nrm; let ln_in = ln >= 0 && ln < DIMS[a];
+                    let mut any = false;
+                    for j in 0..nv {
+                        let cv = LO[v] + j;
+                        for i in 0..nu {
+                            let cu = LO[u] + i; let idx = l * sa + cu * su + cv * sv; let id = at(idx);
+                            let mut m = 0i32;
+                            if id != 0 {
+                                let nb = if ln_in { at(idx + nrm * sa) } else { 0 }; let t_a = *tr.add(id);
+                                if nb == 0 || (t_a == 0 && *tr.add(nb) != 0) || (*soft.add(nb) != 0 && *soft.add(id) == 0) {
+                                    let mut ao4 = 255i32;
+                                    if t_a == 0 && ln_in {
+                                        let b = idx + nrm * sa;
+                                        let (um, up, vm, vp) = (cu > 0, cu < du - 1, cv > 0, cv < dv - 1);
+                                        let n_m0 = if um { solid(b - su) } else { 0 };
+                                        let n_p0 = if up { solid(b + su) } else { 0 };
+                                        let n_0m = if vm { solid(b - sv) } else { 0 };
+                                        let n_0p = if vp { solid(b + sv) } else { 0 };
+                                        let n_mm = if um && vm { solid(b - su - sv) } else { 0 };
+                                        let n_pm = if up && vm { solid(b + su - sv) } else { 0 };
+                                        let n_mp = if um && vp { solid(b - su + sv) } else { 0 };
+                                        let n_pp = if up && vp { solid(b + su + sv) } else { 0 };
+                                        let a00 = if n_m0 != 0 && n_0m != 0 { 0 } else { 3 - n_m0 - n_0m - n_mm };
+                                        let a10 = if n_p0 != 0 && n_0m != 0 { 0 } else { 3 - n_p0 - n_0m - n_pm };
+                                        let a01 = if n_m0 != 0 && n_0p != 0 { 0 } else { 3 - n_m0 - n_0p - n_mp };
+                                        let a11 = if n_p0 != 0 && n_0p != 0 { 0 } else { 3 - n_p0 - n_0p - n_pp };
+                                        ao4 = a00 | a10 << 2 | a01 << 4 | a11 << 6;
+                                    }
+                                    let mut lv = 0i32;
+                                    if *soft.add(id) != 0 {
+                                        let yy = if a == 1 { l } else if u == 1 { cu } else { cv };
+                                        lv = 3;
+                                        let mut k = 1;
+                                        while k <= 3 && yy - k >= 0 {
+                                            let bb = at(idx - k * S_Y);
+                                            if bb == 0 || *tr.add(bb) == 2 { break; }
+                                            if *soft.add(bb) == 0 { lv = k - 1; break; }
+                                            k += 1;
+                                        }
+                                    }
+                                    m = id as i32 | ao4 << 16 | 1 << 24 | lv << 25; any = true;
+                                }
+                            }
+                            *mask.get_unchecked_mut((i + j * nu) as usize) = m;
+                        }
+                    }
+                    if !any { continue; }
+                    for j in 0..nv {
+                        let mut i = 0;
+                        while i < nu {
+                            let m = *mask.get_unchecked((i + j * nu) as usize);
+                            if m == 0 { i += 1; continue; }
+                            let ao4 = (m >> 16) & 255;
+                            let (mut w, mut h) = (1i32, 1i32);
+                            if ao4 == 0 || ao4 == 0x55 || ao4 == 0xAA || ao4 == 0xFF {
+                                while i + w < nu && *mask.get_unchecked((i + w + j * nu) as usize) == m { w += 1; }
+                                'outer: while j + h < nv {
+                                    for k in 0..w { if *mask.get_unchecked((i + k + (j + h) * nu) as usize) != m { break 'outer; } }
+                                    h += 1;
+                                }
+                            }
+                            for b in 0..h { for k in 0..w { *mask.get_unchecked_mut((i + k + (j + b) * nu) as usize) = 0; } }
+                            let mut p = [0i32; 3];
+                            p[a] = l; p[u] = LO[u] + i; p[v] = LO[v] + j;
+                            p[0] += ax; p[1] += ay; p[2] += az;
+                            let id = (m & 0xffff) as usize; let aoi = (m >> 16) & 0x7ff;
+                            if *tr.add(id) != 0 { emit(out_t.as_mut_ptr(), nt, t, p, dir, w, h, id, aoi); nt += 1; }
+                            else { emit(out_o.as_mut_ptr(), no, t, p, dir, w, h, id, aoi); no += 1; }
+                            i += w;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    (no, nt)
+}
