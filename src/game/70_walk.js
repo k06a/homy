@@ -678,6 +678,7 @@ const Walk = {
     Render.main(cam, ro); Feed.bind(u);
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);   // all static furniture in a few batches
+    Stock.draw(cam, 0);   // the goods of the shops
     // only the moving parts are drawn separately (clock hands, fan blades, flames, door leaves)
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
@@ -685,7 +686,7 @@ const Walk = {
     Fauna.draw(cam); Town.draw(cam, 0); Crash.draw();
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
-    w.drawTransp(cam); w.drawFurn(cam, 1, true); Town.draw(cam, 1);
+    w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Town.drawLines(cam);
@@ -719,7 +720,7 @@ const Walk = {
     // Not below 40: the rings are cheap, and the exact voxels of the 3×3 tiles must end before the second ring starts.
     // Not above 150: the number of tiles in every ring grows with its square (about 240 tiles a ring there).
     if (w.inf) { const c = clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 240); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); }
-    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);

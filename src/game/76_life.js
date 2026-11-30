@@ -100,6 +100,37 @@ function posed(a, inst, ang, t) {
   return ang;
 }
 
+// ---- people are put together from parts (PPL in build/items/96_town.mjs), like the player's own character (79_me.js) ----
+// Eight kinds of people (kid, teenager, adult, grandparent; he and she), PPL_N shapes of each: a shape follows from its number
+// alone, so it is the same in every world, and its model is drawn the first time somebody wears it (about a millisecond).
+const PPL_N = 40, PPL_GREY = ['#e6e2d6', '#c8c4bc', '#9a968e'];
+const PPL_KIND = [   // build, hair, face, glasses (chance), hat, top, bottom, extra
+  [[0], [1, 1, 5, 9, 1, 5], [0], .1, [0, 0, 1, 1, 6, 4], [0, 1, 1], [0, 1, 1], [0, 0, 2, 1]],
+  [[0], [4, 4, 2, 3, 8, 9, 6], [0], .1, [0, 0, 5, 5, 6, 1], [0, 1], [2, 2, 1, 0], [0, 0, 2, 1]],
+  [[1], [1, 5, 5, 9, 8, 10], [0], .2, [0, 0, 4, 4, 1, 6], [0, 1], [0, 0, 1], [0, 2, 2, 1]],
+  [[1], [2, 3, 8, 9, 4, 5, 6], [0], .2, [0, 0, 4, 5, 6, 3], [0, 1], [0, 2, 1], [0, 2, 2, 1]],
+  [[2, 2, 2, 3], [1, 1, 5, 9, 0, 7, 8, 1], [0, 0, 0, 1, 2, 3, 4], .25, [0, 0, 0, 1, 1, 2, 6], [0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1, 2, 3]],
+  [[2, 2, 2, 3], [2, 2, 3, 3, 8, 6, 9, 4], [0], .25, [0, 0, 0, 3, 3, 2, 6, 1], [0, 1], [2, 2, 0, 0, 1], [0, 0, 0, 1, 2]],
+  [[2], [7, 7, 0, 1], [3, 3, 1, 2, 0], .5, [0, 2, 2, 1, 6], [0], [0], [0, 0, 3, 1]],
+  [[2], [6, 6, 3, 9, 2], [0], .6, [0, 0, 3, 6, 2], [0], [2, 2, 0], [1, 1, 0]],
+];
+const Ppl = {
+  m: new Map(), show: [],   // show: a line-up for the screenshots (tools/shots)
+  // the shape number n of a kind
+  look(k, n) {
+    const K = PPL_KIND[k], R = RNG((k * 7919 + n * 104729 + 77) >>> 0), g = R.chance(K[3]) ? (k > 5 || R.chance(.8) ? 1 : 2) : 0;
+    return { b: R.pick(K[0]), h: R.pick(K[1]), f: R.pick(K[2]), g, t: R.pick(K[4]), s: R.pick(K[5]), o: R.pick(K[6]), x: R.pick(K[7]) };
+  },
+  // draws the model of a look into a catalog-like item (it: an item to redraw, as the character editor does)
+  bake(q, it) {
+    const mk = PPL.make(q); it = it || { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, meta: null, model: null, thumb: null };
+    if (it.model) it.model.mesh.free();
+    const b = bakeItem({ id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) });
+    decodeItem(it, b.meta, b.chunks); it.hip = mk.hip;
+    return it;
+  },
+  it(k, n) { const key = k * 1000 + n; let it = this.m.get(key); if (!it) this.m.set(key, it = this.bake(this.look(k, n))); return it; },
+};
 const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], bags: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
   reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.bags = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
@@ -108,15 +139,20 @@ const Life = {
   hourOf(d) { return d < DAY_S ? 7 + d / DAY_S * 14 : (21 + (d - DAY_S) / NIGHT_S * 10) % 24; },
   clock(dt) { const d = Walk.dayT || 0; this.h = this.hourOf(d); this.T += dt * (d > DAY_S ? 10 / NIGHT_S : 14 / DAY_S); },
   time() { const m = Math.floor(this.h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); },
-  // ---- a person: age (a — adult, k — kid or teenager, o — grandparent), one of the looks for it, and clothes of random colours ----
+  // ---- a person: age (a — adult, k — kid or teenager, o — grandparent), a look put together from parts, and clothes of random colours ----
+  // The random draws are the ones the nine ready-made models used to take (the rest of a family follows from the same stream),
+  // the look itself is chosen by what they gave: no further draws.
   person(R, role, sex, skin, x, z) {
-    const C = TOWN_COL, id = role === 'k' ? (R.chance(.3) ? 'npc_teen' : sex === 'f' ? 'npc_girl' : 'npc_kid') : role === 'o' ? (sex === 'f' ? 'npc_gran' : 'npc_old') : sex === 'f' ? (R.chance(.4) ? 'npc_beret' : 'npc_long') : R.chance(.4) ? 'npc_beard' : 'npc_short';
-    const it = Town.it(id); if (!it) return null;
-    const sl = defSlots(it); sl[0][0] = R.chance(.75) ? skin : R.pick(C.skin); if (role !== 'o') sl[1][0] = R.pick(C.hair);
-    sl[2][0] = R.pick(C.top); sl[3][0] = R.pick(C.legs); if (sl[4] && R.chance(.5)) sl[4][0] = R.pick(C.shoes); if (sl[6]) sl[6][0] = R.pick(role === 'o' ? C.legs : C.top);
-    const c = Town.make(it, sl, x, LG, z, 0); c.role = role; c.sex = sex;
-    c.inst.hip = id === 'npc_kid' || id === 'npc_girl' ? 5 : id === 'npc_teen' ? 7 : 8; c.inst.legs = 0; c.inst.arms = 0;
-    return c;
+    const C = TOWN_COL, alt = role === 'k' ? R.chance(.3) : role === 'o' ? false : R.chance(.4), old = role === 'o', seven = old || role === 'k' || alt;
+    const c = [R.chance(.75) ? skin : R.pick(C.skin), old ? '' : R.pick(C.hair), R.pick(C.top), R.pick(C.legs), role === 'k' ? '#f4f4f0' : '#3a2a22', '#1b1b1f', '', '#1b1b1f', ''];
+    if (R.chance(.5)) c[4] = R.pick(C.shoes);
+    if (seven) c[6] = R.pick(old ? C.legs : C.top);
+    let h = 2166136261; for (const ch of role + sex + (alt ? 1 : 0) + c.join('')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    if (old) c[1] = PPL_GREY[h % 3]; if (!c[6]) c[6] = C.top[(h >>> 8) % C.top.length]; c[8] = C.top[(h >>> 14) % C.top.length];
+    const k = (role === 'k' ? (alt ? 2 : 0) : old ? 6 : 4) + (sex === 'f' ? 1 : 0), it = Ppl.it(k, (h >>> 3) % PPL_N);
+    const o = Town.make(it, c.map((v, i) => [v, MAT[PPL.slots[i][2]]]), x, LG, z, 0); o.role = role; o.sex = sex;
+    o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0;
+    return o;
   },
   // ---- a family: follows from the world seed and the number of the lot ----
   makeFam(s) {
