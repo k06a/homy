@@ -66,7 +66,7 @@ const Town = {
     for (const k of this.cars) {
       const d = (x - k.x) * k.dir - k.len / 2 - k.head;   // distance from the car's front to the crossing
       if (d < -2 || d > 90) continue;
-      if (d < 3 || d < k.v * k.v / (2 * 30) + 6) return false;
+      if (d < 1.5 || k.v > .5 && (d < 3 || d < k.v * k.v / (2 * 30) + 6)) return false;   // a vehicle that stands and waits is no danger
     }
     return true;
   },
@@ -188,7 +188,7 @@ const Town = {
     // people and animals on the road, or about to step onto it: everybody stops in front of them, in both lanes
     for (const n of this.road) if (Math.abs(n.y - c.y) < 6) obst((n.x - front) * c.dir, n.no ? 6 : 7, n.no ? n : null);
     // somebody waits at the kerb to cross: whoever can still stop gently lets them go first
-    for (const x of this.cross) { const d = (x - front) * c.dir; if (d - 7 > c.v * c.v / 60) obst(d, 7, null); }
+    { let y = null; for (const x of this.cross) { const d = (x - front) * c.dir; if (d > 1.5 && (c.yx === x || d - 7 > c.v * c.v / 60 || c.v < 1)) { obst(d, Math.min(7, d), null); y = x; } } c.yx = y; }   // (once it has decided to let them go, it does)
     // the player on the road in this lane (on foot or flying low); a player who rides on a roof is not in the way
     if (!this.ride && !Walk.ride && p.z < ROAD.z1 + 2 && p.z > ROAD.z0 - 2 && Math.abs(p.z - lane) < (c.edge ? 3 : 9) && p.y < LG + 10) obst((p.x - front) * c.dir, 6, 'you');
     // the traffic light at the junction with the road to town
@@ -266,7 +266,7 @@ const Town = {
     // vehicles: a row of discs along each unit
     for (const k of this.cars) if (k.mode !== 'call' && k.mode !== 'ferry' && k.kind !== 'dragon' && k.kind !== 'boat' && Math.hypot(k.x - p.x, k.z - p.z) < Sim.R + 60) for (const u of k.units) {
       const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
-      for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2, e = u.nb || (u.nb = []), b = e[j] || (e[j] = {}); b.x = u.x + fx * o; b.z = u.z + fz * o; b.y = u.y; Nav.add(b, u.wid / 2 + .2, true, null); Nav.bodies[Nav.bn - 1].car = 1; }
+      for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2, e = u.nb || (u.nb = []), b = e[j] || (e[j] = {}); b.x = u.x + fx * o; b.z = u.z + fz * o; b.y = u.y; Nav.add(b, u.wid * .62 + .3, true, null); Nav.bodies[Nav.bn - 1].car = 1; }
     }
   },
   // ---- the road to town: routes ----
