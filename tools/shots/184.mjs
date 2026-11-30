@@ -1,8 +1,11 @@
-// v184: the way to the house (the Road row of the World section): none, a track, a street, a highway
-import { game, view } from './lib.mjs';
-const P = way => ({ type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: [], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: ['forest'], biome: 'meadow', town: 1, life: ['people'], relief: [], way });
-const above = view('G => [G.Walk.w.lot.sx / 2, -150, 135, 0, -.5]', 6, 30000, true);
-const TITLE = { none: 'No road: the house stands in the wild', track: 'A dirt track through the trees', road: 'A street with sidewalks and neighbours', highway: 'A highway: shoulders, solid edge lines, fast traffic' };
+// v184: far trees in the cubes of their level (Land.lodTrees) and far woods as part of the ground
+import { game, view, LOAD } from './lib.mjs';
+const LAKE = { site: ['lake'], biome: 'meadow', trees: 2, town: 1 };
+const at = (y, yaw, pitch) => [...view(`G => [40, -60, ${y}, ${yaw}, ${pitch}]`, 0, 15000), LOAD, 'wait:20000', LOAD, 'wait:15000'];
 export default {
-  scenes: ['none', 'track', 'road', 'highway'].map(way => ({ id: way, start: ['size:1180,820', ...game(P(way), 4242)], shots: [{ name: 'way-' + way, title: TITLE[way], steps: above }] })),
+  start: [...game(LAKE, 323441721), '(()=>{ G.Quality.lock=5; return 1 })()'],
+  shots: [
+    { name: 'trees-far', title: 'Trees past the near circle keep their crowns and branches', steps: at(110, 2.6, -.05) },
+    { name: 'trees-woods', title: 'From above: the far wood is part of the ground', steps: at(190, 2.6, -.3) },
+  ],
 };

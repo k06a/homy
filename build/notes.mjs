@@ -2,11 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  184: {
+  186: {
     ru: ['Новый мир: строка «Дорога» в разделе «Мир». Нет: дом стоит в глуши, без улицы, соседей вдоль неё и дороги в город. Тропа: грунтовая колея через деревья. Улица: асфальт с тротуарами, форму (сквозная, тупик, кольцо, кварталы) выбирает сид. Трасса: широкая дорога с обочинами и быстрым плотным движением',
       '🎲 в этой строке оставляет выбор сиду, как раньше. Выбор записан в сид мира; уже созданные миры не меняются'],
     en: ['New world: a "Road" row in the World section. None: the house stands in the wild, with no street, no neighbours along it and no road to town. Track: dirt ruts through the trees. Street: asphalt with sidewalks, the seed picks its form (through, dead end, ring, blocks). Highway: a wide road with shoulders and fast, dense traffic',
       '🎲 in this row leaves the choice to the seed, as before. The choice is written into the world seed; worlds that already exist do not change'],
+  },
+  185: {
+    ru: ['Самые мелкие дальние кубы теперь считаются от зрения и экрана, а не от подобранного числа: бюджет ошибки равен одному игровому пикселю или одной угловой минуте, что больше. На мониторах и в шлеме, где пиксель крупный для глаза, детали вдали стало больше'],
+    en: ['The finest far cubes now follow from the eye and the screen instead of a tuned number: the error budget is one game pixel or one minute of arc, whichever is bigger. On monitors and in a headset, where a pixel is big for the eye, far detail is finer'],
+  },
+  184: {
+    ru: ['Деревья вдали сохраняют свою форму. Раньше за ближним кругом дерево превращалось в ствол и коробку, теперь тот же генератор рисует его кубами своего уровня: настоящая крона и ветви видны вчетверо дальше',
+      'Дальний лес не исчезает: там, где дерево уже меньше куба, лес становится частью рельефа, куб за кубом так же часто, как кроны покрывают землю'],
+    en: ['Far trees keep their shape. Past the near circle a tree used to turn into a trunk and a box; now the same generator draws it in the cubes of its level: the real crown and branches show four times farther',
+      'A far wood no longer vanishes: where a tree is already smaller than a cube, the wood becomes part of the ground, cube by cube as often as crowns cover it'],
   },
   183: {
     ru: ['У каждого города свой характер: 9 стилей, в каждом по два разных города. Фахверковый город и город кирпичных щипцов, белые кубики на склоне и итальянские улицы с аркадами, стеклянный центр с башнями и панельный район, медина и дома-башни, деревня на сваях и колониальный порт',

@@ -11,6 +11,8 @@ const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf =
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
 const _lq = new QuadBuf(), _lt = new QuadBuf();
+// the coarse grid of lodTrees (32×32 cubes, the whole height): leaf voxels and their id, wood voxels, their id and their extent inside the cube
+const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256), _tb = new Uint8Array(32 * 32 * 256), _tw = new Uint16Array(32 * 32 * 256), _tx = new Uint8Array(32 * 32 * 256 * 4);
 
 // ---------- far tiles on several cores ----------
 // A far tile is a pure function of the seed and of the place, so it can be built anywhere. A pool of worker threads runs
@@ -540,67 +542,7 @@ class Land {
       }
     }
     made = false; wild = true;
-    // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
-    for (const t of T.giants(X0, Z0, X1, Z1, [])) {
-      if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
-        const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th, gl = (t.seed >>> 6) % 5 < 3 ? B.bio[[0, 3, 2][(t.seed >>> 6) % 5]] : 0;   // three giants out of five glow at night: gills and spots
-        for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
-          const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
-          for (let y = t.y - 3; y < cy0 + 4; y++) { const k = (y - t.y) / th; if (d <= t.r * (.9 - k * .25) + (k < .1 ? (.1 - k) * 20 : 0)) put(x, y, z, B.dot); }
-        }
-        for (let my = cy0 >> 2; my <= Math.floor((cy0 + hc) / 4); my++) for (let mz = Math.max(Z0 >> 2, Math.floor((t.z - rc) / 4)); mz <= Math.min(Z1 >> 2, Math.floor((t.z + rc) / 4)); mz++) for (let mx = Math.max(X0 >> 2, Math.floor((t.x - rc) / 4)); mx <= Math.min(X1 >> 2, Math.floor((t.x + rc) / 4)); mx++) {
-          const ex = (mx * 4 + 2 - t.x) / rc, ey = (my * 4 + 2 - cy0) / hc, ez = (mz * 4 + 2 - t.z) / rc, d2 = ex * ex + ey * ey + ez * ez;
-          if (d2 > 1 || (d2 < .5 && ey > .22)) continue;
-          const id = ey < .22 ? (gl ? gl : B.gill) : hash2(mx * 5 + my, mz, t.seed) < .14 ? (gl ? gl : B.dot) : cap;
-          for (let y = my * 4; y < my * 4 + 4; y++) for (let z = mz * 4; z < mz * 4 + 4; z++) for (let x = mx * 4; x < mx * 4 + 4; x++) put(x, y, z, id, true);
-        }
-        continue;
-      }
-      // a branching giant: trunk, limbs, twigs and leaf clumps from the space colonization model, roots along the ground (see 33_flora.js)
-      const lf = this.gleaf(t), lf2 = this.gleaf({ b: t.b, kind: t.kind, seed: t.seed + 8 }), sd = t.seed;
-      Flora.draw(T.giant(t), X0, Z0, X1, Z1, put, this.gbark(t), (x, y, z) => hash2(x, y * 3 + z, sd) < .22 ? lf2 : lf, 2);
-    }
-    // --- ordinary trees: the kind depends on the biome ---
-    const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
-      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
-        const k = (y - cy) / ry, rr = cone ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - cx) / rr, ez = (z + .5 - cz) / rr;
-        if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
-      }
-    };
-    const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
-    for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
-      const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
-      if (Fire.list.length) { const fs = Fire.of(Math.floor(t.x / 30), Math.floor(t.z / 30)); if (fs) { Fire.draw(this, t, fs, X0, Z0, X1, Z1, put); continue; } }   // a burning or a charred tree (79_fire.js)
-      if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
-        const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
-        for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
-        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, B.tleaf[i & 1], true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), B.tleaf[i & 1], true); } }
-        put(X, t.y + hh + 1, Z, B.tleaf[0], true);
-      } else if (b === 2) {
-        if (k < 3) { // a cactus
-          const hh = 5 + (H & 7); trunk(t, hh, B.cactus, hh > 9 ? 2 : 1);
-          if (hh > 6) { const s = k & 1 ? 1 : -1, ay = t.y + 3 + (H & 1); put(t.x + s, ay, t.z, B.cactus); put(t.x + 2 * s, ay, t.z, B.cactus); for (let y = 1; y <= 3; y++) put(t.x + 2 * s, ay + y, t.z, B.cactus); if (hh > 8) { put(t.x, ay + 2, t.z - s, B.cactus); put(t.x, ay + 2, t.z - 2 * s, B.cactus); put(t.x, ay + 3, t.z - 2 * s, B.cactus); put(t.x, ay + 4, t.z - 2 * s, B.cactus); } }
-          if (H & 2) put(t.x, t.y + hh, t.z, H & 4 ? B.bio[5] : B.flower[3], true);   // some cacti bloom at night
-        } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // a dry bush
-      } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // a snowy fir
-      else if (b === 6) Flora.draw(T.tree(t, 'acacia'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .3 ? B.sleaf : B.dry2, 1);   // an acacia: a flat umbrella
-      else if (b === 7) {   // a swamp tree with hanging strands
-        Flora.draw(T.tree(t, 'swamp'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .4 ? B.wleaf[1] : B.wleaf[0], 1); const rx = Math.max(4, H * .3), cy = t.y + H * .66;
-        for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, j === L - 1 && i % 3 === 0 ? B.bio[1] : B.wleaf[1], true); }   // every third strand ends in a glowing tip
-      } else if (b === 8) {   // a mushroom
-        const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
-        for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
-          const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
-          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? (k & 1 ? B.bio[k === 1 ? 0 : 3] : B.gill) : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
-        }
-      } else if (b === 3) Flora.draw(T.tree(t, 'jungle'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => { const q = hash2(x, y + z * 5, t.seed); return q < .02 && k > 2 ? B.bio[3 + (t.seed & 1)] : q < .35 ? B.tleaf[1] : B.tleaf[0]; }, 1);   // a tall jungle tree, some with blossoms that glow at night
-      else {
-        const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
-        const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
-        if (pine) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, lf, lf2, true); }
-        else Flora.draw(T.tree(t, birch ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, birch ? B.bark2 : B.bark, (x, y, z) => lf2 && hash2(x, y + z * 5, t.seed) < .3 ? lf2 : lf, 1);   // oaks, maples, birches, sakuras
-      }
-    }
+    this.trees(X0, Z0, X1, Z1, put);
     // --- homes of wild animals and landscape props ---
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
@@ -747,6 +689,116 @@ class Land {
     return !this.dirty.size;
   }
 
+  // ---- trees of the columns X0..X1 × Z0..Z1 (inclusive) written voxel by voxel through put(x, y, z, id, soft): the exact
+  // columns use it, and so do the nearest far levels, which keep the same trees in bigger cubes (see lodTrees) ----
+  trees(X0, Z0, X1, Z1, put, what = 3) {   // what: 1 the giants, 2 the ordinary trees
+    const T = this.T, B = this.B;
+    // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
+    if (what & 1) for (const t of T.giants(X0, Z0, X1, Z1, [])) {
+      if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
+        const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th, gl = (t.seed >>> 6) % 5 < 3 ? B.bio[[0, 3, 2][(t.seed >>> 6) % 5]] : 0;   // three giants out of five glow at night: gills and spots
+        for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
+          const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
+          for (let y = t.y - 3; y < cy0 + 4; y++) { const k = (y - t.y) / th; if (d <= t.r * (.9 - k * .25) + (k < .1 ? (.1 - k) * 20 : 0)) put(x, y, z, B.dot); }
+        }
+        for (let my = cy0 >> 2; my <= Math.floor((cy0 + hc) / 4); my++) for (let mz = Math.max(Z0 >> 2, Math.floor((t.z - rc) / 4)); mz <= Math.min(Z1 >> 2, Math.floor((t.z + rc) / 4)); mz++) for (let mx = Math.max(X0 >> 2, Math.floor((t.x - rc) / 4)); mx <= Math.min(X1 >> 2, Math.floor((t.x + rc) / 4)); mx++) {
+          const ex = (mx * 4 + 2 - t.x) / rc, ey = (my * 4 + 2 - cy0) / hc, ez = (mz * 4 + 2 - t.z) / rc, d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 > 1 || (d2 < .5 && ey > .22)) continue;
+          const id = ey < .22 ? (gl ? gl : B.gill) : hash2(mx * 5 + my, mz, t.seed) < .14 ? (gl ? gl : B.dot) : cap;
+          for (let y = my * 4; y < my * 4 + 4; y++) for (let z = mz * 4; z < mz * 4 + 4; z++) for (let x = mx * 4; x < mx * 4 + 4; x++) put(x, y, z, id, true);
+        }
+        continue;
+      }
+      // a branching giant: trunk, limbs, twigs and leaf clumps from the space colonization model, roots along the ground (see 33_flora.js)
+      const lf = this.gleaf(t), lf2 = this.gleaf({ b: t.b, kind: t.kind, seed: t.seed + 8 }), sd = t.seed;
+      Flora.draw(T.giant(t), X0, Z0, X1, Z1, put, this.gbark(t), (x, y, z) => hash2(x, y * 3 + z, sd) < .22 ? lf2 : lf, 2);
+    }
+    // --- ordinary trees: the kind depends on the biome ---
+    const blob = (t, cx, cy, cz, rx, ry, lf, lf2, cone) => {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let z = Math.max(Z0, Math.floor(cz - rx)); z <= Math.min(Z1, Math.ceil(cz + rx)); z++) for (let x = Math.max(X0, Math.floor(cx - rx)); x <= Math.min(X1, Math.ceil(cx + rx)); x++) {
+        const k = (y - cy) / ry, rr = cone ? rx * (1 - (k + 1) / 2) + ((y & 3) < 2 ? 1 : 0) : rx, ex = (x + .5 - cx) / rr, ez = (z + .5 - cz) / rr;
+        if ((cone ? ex * ex + ez * ez : ex * ex + k * k + ez * ez) < 1 - hash2(x + y * 31, z, t.seed) * .3) put(x, y, z, lf2 && (cone ? (y & 3) === 3 : k > .2 && hash2(x, y * 7 + z, t.seed) < .5) ? lf2 : lf, true);
+      }
+    };
+    const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
+    if (what & 2) for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
+      const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
+      if (Fire.list.length) { const fs = Fire.of(Math.floor(t.x / 30), Math.floor(t.z / 30)); if (fs) { Fire.draw(this, t, fs, X0, Z0, X1, Z1, put); continue; } }   // a burning or a charred tree (79_fire.js)
+      if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
+        const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
+        for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + a0, L = 6 + (i & 1) * 2; for (let j = 1; j <= L; j++) { const yy = t.y + hh + 1 - Math.round(j * j * .09), px = X + Math.round(Math.cos(a) * j), pz = Z + Math.round(Math.sin(a) * j); put(px, yy, pz, B.tleaf[i & 1], true); put(px + (i & 1 ? 1 : 0), yy, pz + (i & 1 ? 0 : 1), B.tleaf[i & 1], true); } }
+        put(X, t.y + hh + 1, Z, B.tleaf[0], true);
+      } else if (b === 2) {
+        if (k < 3) { // a cactus
+          const hh = 5 + (H & 7); trunk(t, hh, B.cactus, hh > 9 ? 2 : 1);
+          if (hh > 6) { const s = k & 1 ? 1 : -1, ay = t.y + 3 + (H & 1); put(t.x + s, ay, t.z, B.cactus); put(t.x + 2 * s, ay, t.z, B.cactus); for (let y = 1; y <= 3; y++) put(t.x + 2 * s, ay + y, t.z, B.cactus); if (hh > 8) { put(t.x, ay + 2, t.z - s, B.cactus); put(t.x, ay + 2, t.z - 2 * s, B.cactus); put(t.x, ay + 3, t.z - 2 * s, B.cactus); put(t.x, ay + 4, t.z - 2 * s, B.cactus); } }
+          if (H & 2) put(t.x, t.y + hh, t.z, H & 4 ? B.bio[5] : B.flower[3], true);   // some cacti bloom at night
+        } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // a dry bush
+      } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // a snowy fir
+      else if (b === 6) Flora.draw(T.tree(t, 'acacia'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .3 ? B.sleaf : B.dry2, 1);   // an acacia: a flat umbrella
+      else if (b === 7) {   // a swamp tree with hanging strands
+        Flora.draw(T.tree(t, 'swamp'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .4 ? B.wleaf[1] : B.wleaf[0], 1); const rx = Math.max(4, H * .3), cy = t.y + H * .66;
+        for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, j === L - 1 && i % 3 === 0 ? B.bio[1] : B.wleaf[1], true); }   // every third strand ends in a glowing tip
+      } else if (b === 8) {   // a mushroom
+        const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
+        for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
+          const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? (k & 1 ? B.bio[k === 1 ? 0 : 3] : B.gill) : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
+        }
+      } else if (b === 3) Flora.draw(T.tree(t, 'jungle'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => { const q = hash2(x, y + z * 5, t.seed); return q < .02 && k > 2 ? B.bio[3 + (t.seed & 1)] : q < .35 ? B.tleaf[1] : B.tleaf[0]; }, 1);   // a tall jungle tree, some with blossoms that glow at night
+      else {
+        const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
+        const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
+        if (pine) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, lf, lf2, true); }
+        else Flora.draw(T.tree(t, birch ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, birch ? B.bark2 : B.bark, (x, y, z) => lf2 && hash2(x, y + z * 5, t.seed) < .3 ? lf2 : lf, 1);   // oaks, maples, birches, sakuras
+      }
+    }
+  }
+  // The trees of a far tile in the cubes of its level: the same generator as up close fills a coarse grid, a cube is kept
+  // where enough of its voxels are leaves, wood keeps its real thickness inside its cube. Only the faces that show are made.
+  lodTrees(X0, Z0, size, step, hs, N, qb) {
+    const n = size / step, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
+    let j0 = NY, j1 = -1;
+    const put = (x, y, z, id, soft) => {
+      const lx = x - X0, lz = z - Z0; if (lx < 0 || lx >= size || lz < 0 || lz >= size || y < 0 || y >= LSY) return;
+      const j = y >> sh, c = (j * n + (lz >> sh)) * n + (lx >> sh); if (j < j0) j0 = j; if (j > j1) j1 = j;
+      if (soft) { if (lc[c] < 65535) lc[c]++; li[c] = id; return; }
+      const sx = lx & step - 1, sz = lz & step - 1, o = c * 4;
+      if (!bc[c]) { bb[o] = bb[o + 1] = sx; bb[o + 2] = bb[o + 3] = sz; } else { if (sx < bb[o]) bb[o] = sx; if (sx > bb[o + 1]) bb[o + 1] = sx; if (sz < bb[o + 2]) bb[o + 2] = sz; if (sz > bb[o + 3]) bb[o + 3] = sz; }
+      if (bc[c] < 255) bc[c]++; bi[c] = id;
+    };
+    this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, step > 4 ? 2 : 3);   // the crowns of the giants are made of 4-cell blocks, so the first two levels show them exactly; farther they are a few boxes
+    if (j1 < 0) return -1e9;
+    const lo = j0 * n * n, hi = (j1 + 1) * n * n, nn = n * n;
+    // cubes under the ground are dropped (roots, the foot of a trunk on a slope)
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const g = hs[(k + 1) * N + i + 1] + 1; for (let j = j0; j <= j1 && (j + 1) * step <= g; j++) { const c = (j * n + k) * n + i; lc[c] = 0; bc[c] = 0; } }
+    const L = c => lc[c] >= thr;
+    for (let j = j0; j <= j1; j++) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+      const c = (j * n + k) * n + i; if (!L(c)) continue;
+      const id = li[c], x = i * step, y = j * step, z = k * step;
+      // sides along x: runs along z; tops, bottoms and sides along z: runs along x
+      if ((i === n - 1 || !L(c + 1)) && !(k && L(c - n) && li[c - n] === id && (i === n - 1 || !L(c - n + 1)))) { let m = 1; while (k + m < n && L(c + m * n) && li[c + m * n] === id && (i === n - 1 || !L(c + m * n + 1))) m++; qb.push(x + step - 1, y, z, 0, step, m * step, id, 255); }
+      if ((!i || !L(c - 1)) && !(k && L(c - n) && li[c - n] === id && (!i || !L(c - n - 1)))) { let m = 1; while (k + m < n && L(c + m * n) && li[c + m * n] === id && (!i || !L(c + m * n - 1))) m++; qb.push(x, y, z, 1, step, m * step, id, 255); }
+      if ((j === j1 || !L(c + nn)) && !(i && L(c - 1) && li[c - 1] === id && (j === j1 || !L(c - 1 + nn)))) { let m = 1; while (i + m < n && L(c + m) && li[c + m] === id && (j === j1 || !L(c + m + nn))) m++; qb.push(x, y + step - 1, z, 2, step, m * step, id, 255); }
+      if ((j === j0 || !L(c - nn)) && !(i && L(c - 1) && li[c - 1] === id && (j === j0 || !L(c - 1 - nn)))) { let m = 1; while (i + m < n && L(c + m) && li[c + m] === id && (j === j0 || !L(c + m - nn))) m++; qb.push(x, y, z, 3, step, m * step, id, 255); }
+      if ((k === n - 1 || !L(c + n)) && !(i && L(c - 1) && li[c - 1] === id && (k === n - 1 || !L(c - 1 + n)))) { let m = 1; while (i + m < n && L(c + m) && li[c + m] === id && (k === n - 1 || !L(c + m + n))) m++; qb.push(x, y, z + step - 1, 4, m * step, step, id, 255); }
+      if ((!k || !L(c - n)) && !(i && L(c - 1) && li[c - 1] === id && (!k || !L(c - 1 - n)))) { let m = 1; while (i + m < n && L(c + m) && li[c + m] === id && (!k || !L(c + m - n))) m++; qb.push(x, y, z, 5, m * step, step, id, 255); }
+    }
+    // wood: a box of its real width per cube, the same boxes one over another become one
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = j0; j <= j1; j++) {
+      const c = (j * n + k) * n + i; if (bc[c] < step || L(c)) continue;
+      const o = c * 4, id = bi[c]; let m = 1;
+      for (; j + m <= j1; m++) { const d = c + m * nn, e = d * 4; if (bc[d] < step || L(d) || bi[d] !== id || bb[e] !== bb[o] || bb[e + 1] !== bb[o + 1] || bb[e + 2] !== bb[o + 2] || bb[e + 3] !== bb[o + 3]) break; }
+      const x0 = i * step + bb[o], x1 = i * step + bb[o + 1] + 1, z0 = k * step + bb[o + 2], z1 = k * step + bb[o + 3] + 1, y0 = j * step, y1 = (j + m) * step;
+      if (j + m > j1 || !L(c + m * nn)) qb.push(x0, y1 - 1, z0, 2, z1 - z0, x1 - x0, id, 255);
+      qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
+      qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
+      j += m - 1;
+    }
+    lc.fill(0, lo, hi); bc.fill(0, lo, hi);
+    return (j1 + 1) * step;
+  }
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant, k) { return this.lodTile(this.lodData(tx, tz, size, step, quant, this.rayK(k)), k); }
   // is level k drawn by the ray (see 33_ray.js): then its tiles are fields of columns, not meshes
@@ -773,6 +825,17 @@ class Land {
     let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     T.q = 0;
+    // Ordinary trees are smaller than a cube of the coarse levels, so there a wood is part of the ground: a cube turns into
+    // a crown as often as crowns cover its cell (the same wood up close and from afar, cube for cube in neighbouring tiles).
+    if (step > 8 && step <= 64 && !this.opt.hole) {
+      const acc = new Float32Array(N * N), tp = new Int16Array(N * N), lid = new Uint16Array(N * N);
+      for (const t of T.smalls(X0 - step, Z0 - step, X0 + size + step - 1, Z0 + size + step - 1, [])) {
+        if (t.b === 2 && !t.palm) continue;
+        const i = Math.floor((t.x - X0) / step) + 1, k = Math.floor((t.z - Z0) / step) + 1; if (i < 0 || k < 0 || i >= N || k >= N) continue;
+        const q = k * N + i, r = Math.max(3, t.H * .26), y = t.y + t.H * .8; acc[q] += 4 * r * r; if (y > tp[q]) { tp[q] = y; lid[q] = this.sleaf(t); }
+      }
+      for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const q = k * N + i; if (acc[q] && !wsf[q] && acc[q] / (step * step) > hash2(X0 / step + i, Z0 / step + k, 4177) && tp[q] > hs[q]) { hs[q] = Math.floor(tp[q] / quant) * quant; sf[q] = lid[q]; } }
+    }
     _lq.n = 0; _lt.n = 0;
     const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
     // Every level is made of cubes: coarse levels are the same stepped boxes with a bigger cell, never a sloped surface.
@@ -838,14 +901,17 @@ class Land {
       qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
       qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
     };
-    if (!vast) for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
+    // the nearest levels keep the real shape of every tree in their own cubes; farther the giants are a few boxes and the
+    // ordinary trees are part of the ground (see above)
+    const vox = !fld && step <= 8; if (vox) ymax = Math.max(ymax, this.lodTrees(X0, Z0, size, step, hs, N, _lq));
+    if (!vast && (!vox || step > 4)) for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
       const x = t.x - X0, z = t.z - Z0, lf = this.gleaf(t);
       if (!huge && x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * (t.b === 8 ? .62 : .8), z + t.r * .8, t.b === 8 ? B.dot : this.gbark(t));
       if (t.b === 8) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .62, z - r, x + r, t.y + t.H * .86, z + r, lf); }
       else if (huge) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
       else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
     }
-    if (step <= 8) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
+    if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
