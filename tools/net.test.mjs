@@ -1,0 +1,184 @@
+// Playing together (src/game/81_net.js): node tools/net.test.mjs
+// 1. the QR code of an invitation link (a golden picture that a decoder has read); 2. the built game in headless Chrome, three
+// players in separate browser profiles, with a small MQTT broker of this test as the meeting point: a guest knocks and nothing
+// connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
+// follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
+// SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
+import fs from 'node:fs';
+import http from 'node:http';
+import assert from 'node:assert';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+{ // ----- 1. the QR code -----
+  const src = fs.readFileSync(path.join(ROOT, 'src/game/81_net.js'), 'utf8');
+  const QR = new Function(src.slice(src.indexOf('const QR = {'), src.indexOf('// A minimal MQTT')) + '; return QR;')();
+  const q = QR.make('https://k06a.github.io/homy/#j=ABCDEF'), h = crypto.createHash('sha1').update(q.m).digest('hex');
+  assert.equal(q.n, 29); assert.equal(h, process.env.QR_GOLD || GOLD(), 'the QR picture of a known link has changed: check it with a decoder before accepting');
+  assert.equal(QR.make('x'.repeat(107)), null); assert.equal(QR.make('x'.repeat(106)).n, 41);
+  assert.ok(QR.svg('abc').startsWith('<svg'));
+  console.log('qr ok');
+}
+function GOLD() { return '5bf45ea444b3d1e360a2eeee750ddcd0ca8b8400'; }
+if (process.env.NO_BROWSER) process.exit(0);
+
+// ----- a meeting point for the test: MQTT 3.1.1 at QoS 0 over a WebSocket, nothing more -----
+const page = fs.readFileSync(path.join(ROOT, 'index.html'));
+const subs = new Map(); let published = 0; const seenTopics = new Set();
+const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page); });
+server.on('upgrade', (req, sock) => {
+  const key = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${key}\r\nSec-WebSocket-Protocol: mqtt\r\n\r\n`);
+  let buf = Buffer.alloc(0), mq = Buffer.alloc(0);
+  const send = b => { const h = b.length < 126 ? Buffer.from([0x82, b.length]) : Buffer.from([0x82, 126, b.length >> 8, b.length & 255]); try { sock.write(Buffer.concat([h, b])); } catch (e) {} };
+  const packet = (type, flags, body) => {
+    if (type === 1) send(Buffer.from([0x20, 2, 0, 0]));
+    else if (type === 8) { const tl = body.readUInt16BE(2), t = body.subarray(4, 4 + tl).toString(); if (!subs.has(t)) subs.set(t, new Set()); subs.get(t).add(send); send(Buffer.from([0x90, 3, body[0], body[1], 0])); }
+    else if (type === 3) { const tl = body.readUInt16BE(0), t = body.subarray(2, 2 + tl).toString(); published++; seenTopics.add(t); payloads.push(body.subarray(2 + tl)); const len = []; let r = body.length; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r); for (const s of subs.get(t) || []) s(Buffer.concat([Buffer.from([0x30, ...len]), body])); }
+    else if (type === 12) send(Buffer.from([0xd0, 0]));
+  };
+  sock.on('data', d => {
+    buf = Buffer.concat([buf, d]);
+    for (;;) {
+      if (buf.length < 2) return; let len = buf[1] & 127, at = 2; if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); at = 4; } else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); at = 10; }
+      if (buf.length < at + 4 + len) return; const mask = buf.subarray(at, at + 4), pl = Buffer.from(buf.subarray(at + 4, at + 4 + len)), op = buf[0] & 15; buf = buf.subarray(at + 4 + len);
+      for (let i = 0; i < pl.length; i++) pl[i] ^= mask[i & 3];
+      if (op === 8) { sock.end(); return; } if (op !== 2) continue;
+      mq = Buffer.concat([mq, pl]);
+      for (;;) { if (mq.length < 2) break; let l = 0, sh = 0, i = 1, more = true; while (more && i < mq.length) { l |= (mq[i] & 127) << sh; sh += 7; more = (mq[i++] & 128) !== 0; } if (more || mq.length < i + l) break; const type = mq[0] >> 4, fl = mq[0] & 15, body = mq.subarray(i, i + l); mq = mq.subarray(i + l); packet(type, fl, body); }
+    }
+  });
+  sock.on('close', () => { for (const s of subs.values()) s.delete(send); }); sock.on('error', () => {});
+});
+const payloads = [];
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const PORT = server.address().port, URL0 = `http://127.0.0.1:${PORT}/`;
+
+const puppeteer = (await import('puppeteer-core')).default;
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=900,700',
+    '--disable-features=WebRtcHideLocalIpsWithMdns', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+});
+const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const open = async (url, name, w = 900, h = 700) => {
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
+  p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
+  p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
+  await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
+  await p.goto(url); return p;
+};
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js)); await sleep(300); } };
+const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+
+try {
+  // ----- the owner makes a world and opens it -----
+  const host = await open(URL0, 'host');
+  await until(host, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'library');
+  await host.evaluate(() => { Object.assign(G.P, { site: ['town'], biome: 'meadow', town: 2 }); G.UIStart.setSeed(20261129); });
+  await sleep(1500); await host.evaluate(() => { G.Game.play(); }); await until(host, '!!G.Walk.w && G.Game.state === "walk"', 'host world');
+  await sleep(3000);
+  assert.equal(await host.evaluate(() => G.Net.role), '');
+  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
+  const code = await host.evaluate(() => G.Net.code), link = await host.evaluate(() => G.Net.link());
+  assert.match(code, /^[2-9A-HJ-NP-Z]{6}$/); assert.equal(link, URL0 + '#j=' + code);
+  assert.ok(await host.evaluate(() => !!document.querySelector('#net .nqr svg path')), 'the panel shows a QR code');
+  await shot(host, 'invite-panel');
+
+  // ----- a guest opens the link: a knock, and nothing else before the owner answers -----
+  const guest = await open(link, 'guest');
+  await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner');
+  await until(host, 'G.Net.knocks.size === 1', 'the knock reaches the owner');
+  await sleep(4000);   // a few more knocks: still one request, still no connection
+  assert.deepEqual(await host.evaluate(() => [G.Net.knocks.size, G.Net.peers.size, G.Net.players.size]), [1, 0, 0]);
+  assert.deepEqual(await guest.evaluate(() => [G.Net.peers.size, G.Net.inWorld, G.Game.state]), [0, false, 'start']);
+  assert.ok(await host.evaluate(() => /Mila/.test(document.querySelector('#netk').textContent)), 'the owner sees who knocks');
+  assert.ok(!payloads.some(b => /sdp|Mila|"t"/.test(b.toString('latin1'))), 'what goes through the meeting point is sealed');
+  for (const t of seenTopics) assert.ok(/^homy\/[0-9a-f]{20}\/(h|g\/[a-z0-9]+)$/.test(t) && !t.includes(code), 'the topic does not show the code: ' + t);
+  await host.evaluate(() => { G.Net.close(); }); await shot(host, 'knock'); await shot(guest, 'guest-waiting');
+  await host.evaluate(() => document.querySelector('#netk [data-act=net-yes]').click());
+  await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world');
+  await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
+
+  // ----- the same world on both sides -----
+  const sum = `(()=>{ const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
+    for (let cx = -3; cx <= 3; cx++) for (let cz = -3; cz <= 3; cz++) for (const a of w.col(cx, cz).ch) { if (typeof a === 'number') h = Math.imul(h ^ pk(a), 16777619); else for (let i = 0; i < 4096; i += 3) h = Math.imul(h ^ pk(a[i]), 16777619) ^ (h >>> 13); }
+    return [w.seed, h, w.insts.filter(Boolean).length + (G.Walk.pending || []).length]; })()`;
+  const wh = await host.evaluate(sum), wg = await guest.evaluate(sum);
+  assert.deepEqual(wg, wh, 'seed, voxels around the house and furniture match');
+  assert.equal(await guest.evaluate(() => G.Save.id), null, 'a guest world is not written among the guest\'s own worlds');
+
+  // ----- blocks both ways, in colours the other side has never seen -----
+  const at = await host.evaluate(() => { const p = G.Walk.p; return [Math.floor(p.x) + 3, Math.floor(p.y) + 1, Math.floor(p.z) + 3]; });
+  const cell = (p, x, y, z) => p.evaluate((x, y, z) => { const w = G.Walk.w, id = w.get(x, y, z); return id ? w.pal[id].join() : ''; }, x, y, z);
+  await host.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Build.mode = 'add'; G.Build.setBlocks([[x, y, z, w.bid(1, '#12ab34')], [x, y + 1, z, w.bid(2, '#fe01dc')]]); G.Build.mode = 'look'; }, at);
+  await until(guest, `(()=>{const w=G.Walk.w,id=w.get(${at[0]},${at[1] + 1},${at[2]}); return id && w.pal[id].join()==='2,#fe01dc'})()`, 'the owner\'s blocks reach the guest');
+  assert.equal(await cell(guest, ...at), '1,#12ab34');
+  await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Build.mode = 'del'; G.Build.setBlocks([[x, y, z, 0]]); G.Build.mode = 'add'; G.Build.setBlocks([[x + 1, y, z, w.bid(1, '#778899')]]); G.Build.mode = 'look'; }, at);
+  await until(host, `(()=>{const w=G.Walk.w,id=w.get(${at[0] + 1},${at[1]},${at[2]}); return id && w.pal[id].join()==='1,#778899'})()`, 'the guest\'s blocks reach the owner');
+  assert.equal(await cell(host, ...at), '');
+  await guest.evaluate(() => { G.Build.undoLast(); G.Build.undoLast(); });   // the guest takes both steps back
+  await until(host, `(()=>{const w=G.Walk.w; return !w.get(${at[0] + 1},${at[1]},${at[2]}) && w.get(${at[0]},${at[1]},${at[2]})})()`, 'an undo travels too');
+  assert.equal(await cell(guest, ...at), '1,#12ab34'); assert.equal(await cell(host, ...at), '1,#12ab34');
+
+  // ----- furniture: taken away by one, back by undo, moved and recoloured by the other -----
+  const n0 = wh[2], count = p => p.evaluate(() => G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length);
+  const key = await host.evaluate(() => { const w = G.Walk.w, i = w.insts.find(i => i && !i.it.meta.walk && i.id.slice(0, 4) !== 'door'); G.Build.exec(G.Cmd.del(i)); return [i.id, i.x, i.y, i.z, i.r]; });
+  const has = (p, k) => p.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), k);
+  await until(guest, `G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length === ${n0 - 1}`, 'the guest loses the piece too'); assert.equal(await has(guest, key), false);
+  await host.evaluate(() => G.Build.undoLast()); await until(guest, `G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length === ${n0}`, 'undo brings it back'); assert.equal(await has(guest, key), true);
+  const moved = await guest.evaluate(k => { const w = G.Walk.w, i = G.Net.find([...k, 0, 0, 0]), slots = i.slots.map(s => s.slice()); slots[0][0] = '#010203'; w.removeInst(i); const j = G.dbg.makeInst(i.it, i.x, i.y + 40, i.z, i.r, slots, i.vo, i.h); w.addInst(j); G.Build.push(G.Cmd.mov(j, i)); return [j.id, j.x, j.y, j.z, j.r]; }, key);
+  await until(host, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'a moved piece arrives'); assert.equal(await has(host, key), false); assert.equal(await count(host), n0);
+  assert.equal(await host.evaluate(k => G.Net.find([...k, 0, 0, 0]).slots[0][0], moved), '#010203');
+  await host.evaluate(k => { const i = G.Net.find([...k, 0, 0, 0]), from = i.slots.map(s => s.slice()), to = i.slots.map(s => s.slice()); to[0][0] = '#a0b0c0'; G.Build.exec(G.Cmd.col(i, from, to)); }, moved);
+  await until(guest, `G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}).slots[0][0] === '#a0b0c0'`, 'a new colour arrives');
+
+  // ----- bodies, names and the clock -----
+  await guest.evaluate(() => { const p = G.Walk.p; p.x += 6; p.z += 4; });
+  await until(host, '(()=>{const pl=[...G.Net.players.values()][0]; return pl.c && pl.e})()', 'the guest has a body at the owner\'s');
+  const gp = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
+  await until(host, `(()=>{const c=[...G.Net.players.values()][0].c; return Math.hypot(c.x-${gp[0]},c.z-${gp[1]})<1.5})()`, 'the body follows the guest');
+  await until(guest, '(()=>{const pl=G.Net.players.get(0); return pl && pl.c && Math.hypot(pl.c.x-G.Walk.p.x,pl.c.z-G.Walk.p.z)<30})()', 'the owner has a body at the guest\'s');
+  assert.ok(await guest.evaluate(() => [...document.querySelectorAll('#nett .ntag')].length >= 0));
+  assert.equal(await host.evaluate(() => G.Net.bodies().length), 1);
+  assert.match(await host.evaluate(() => G.loc(G.Net.label([...G.Net.players.values()][0]))), /Mila/);
+  // what a player rides is drawn for the others: its units travel with the pose
+  await host.evaluate(() => { const T = G.Town; let c = T.cars.find(c => c.units && c.units.length); if (!c) { T.force = 'car'; for (let i = 0; i < 40 && !c; i++) c = T.spawnCar(G.Walk.p); T.force = null; } window.RC = c; G.Walk.ride = c.units[0]; });
+  await until(guest, '(()=>{const pl=G.Net.players.get(0); return pl.vn>=1 && Math.hypot(pl.vu[0].x-pl.to[9],pl.vu[0].z-pl.to[11])<2})()', 'the owner\'s vehicle is drawn at the guest\'s');
+  assert.equal(await guest.evaluate(() => G.Net.bodies().length), 1 + await host.evaluate(() => RC.units.length));
+  await host.evaluate(() => { G.Walk.ride = null; }); await until(guest, 'G.Net.players.get(0).vn === 0', 'and gone when the owner gets out');
+  await guest.evaluate(() => G.Walk.act('night'));   // a guest asks, the owner's clock jumps, everybody follows
+  await until(host, 'G.Walk.dayT > 1080', 'the owner\'s clock jumps to the night'); await until(guest, 'G.Walk.dayT > 1080', 'the guest\'s clock follows');
+  await host.evaluate(() => G.Walk.setNight(false)); await until(guest, 'G.Walk.dayT < 1080', 'and back to the day');
+  const dc = await Promise.all([host.evaluate(() => G.Walk.dayT), guest.evaluate(() => G.Walk.dayT)]); assert.ok(Math.abs(dc[0] - dc[1]) < 3, 'clocks agree: ' + dc);
+  if (SHOTS) {   // the two look at each other in the street
+    await host.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.setNight(false); Object.assign(p, { x: s.x, y: s.y, z: s.z - 14, yaw: 0, pitch: -.05, fly: false, vy: 0 }); });
+    await guest.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; Object.assign(p, { x: s.x + 1.5, y: s.y, z: s.z - 2, yaw: Math.PI, pitch: -.05, fly: false, vy: 0 }); });
+    await sleep(9000); await shot(host, 'host-sees-guest'); await shot(guest, 'guest-sees-host');
+  }
+
+  // ----- a second guest is refused; then let in on another try only after a new knock is answered -----
+  const third = await open(link, 'third');
+  await until(host, 'G.Net.knocks.size === 1', 'the second knock');
+  await host.evaluate(() => document.querySelector('#netk [data-act=net-no]').click());
+  await until(third, 'G.Net.st === "no"', 'the refused guest is told'); await sleep(3000);
+  assert.deepEqual(await host.evaluate(() => [G.Net.peers.size, G.Net.players.size, G.Net.knocks.size]), [1, 1, 0]);
+  assert.equal(await third.evaluate(() => G.Net.peers.size), 0);
+  await third.close();
+
+  // ----- the guest reloads the page: the link brings them back without a new question -----
+  await guest.reload(); await until(guest, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'back after a reload');
+  await until(host, 'G.Net.players.size === 1 && G.Net.knocks.size === 0', 'the owner was not asked twice');
+  assert.equal(await cell(guest, ...at), '1,#12ab34', 'the reloaded guest gets the edits made so far');
+  assert.equal(await guest.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), moved) || await guest.evaluate(k => (G.Walk.pending || []).some(s => s[0] === k[0] && s[1] === k[1] && s[2] === k[2]), moved), true);
+
+  // ----- the owner closes the world -----
+  await host.evaluate(() => { G.Net.stop(); }); await until(guest, 'G.Net.st === "lost"', 'the guest is told the world is closed');
+  assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.peers.size, G.Net.linked()]), ['', 0, 0]);
+  console.log(`net ok (${published} sealed messages through the meeting point)`);
+} finally { await browser.close(); server.close(); }
+process.exit(0);

@@ -350,7 +350,7 @@ const Drive = {
     if (!this.horseFits(c, c.x, c.z, c.yaw, c.y)) { for (let i = 1; i < 40; i++) if (this.horseFits(c, c.x, c.z, c.yaw, Math.floor(c.y) + i)) { c.y = Math.floor(c.y) + i; break; } }   // inside something (a block put there): up and out
     // swimming: deep water carries the horse (it starts a little deeper than it ends, so the state does not flicker at the shore)
     const surf = this.horseSurf(c.x, c.z, c.y), swim = surf != null && surf - c.y > HORSE_DRAFT - (c.swim ? 1 : 0);
-    if (swim && !c.swim && Math.abs(c.v) > 6) Sfx.play('step'); c.swim = swim;
+    if (swim && !c.swim && Math.abs(c.v) + Math.abs(c.vy || 0) > 6) Splash.at(c.x, surf, c.z, .35 + (Math.abs(c.v) + Math.abs(c.vy || 0)) / 45); c.swim = swim;   // a horse runs or jumps into deep water
     if (swim) { c.v = clamp(c.v, -5, HORSE_SWIM); c.gnd = false; }
     this.jq = Math.max(0, (this.jq || 0) - dt);
     if (you && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step'); }

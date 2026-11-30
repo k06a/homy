@@ -72,7 +72,7 @@ const UIStart = {
             <div class="opts"></div>
           </div>
           <div class="wlist"></div>
-          <label class="btn sm imp">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label>
+          <div class="improw"><label class="btn sm imp">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label><button class="btn sm" data-act="join">${tr('🔗 Войти по коду', '🔗 Join by code')}</button></div>
         </div>
         <div class="foot"><button class="btn big go new" data-act="gen">${tr('🏡 Создать', '🏡 Create')}</button><button class="btn big go home" data-act="open">${tr('▶️ Открыть', '▶️ Open')}</button></div></div></div>`);
       this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { const id = await Save.import(e.target.files[0]); e.target.value = ''; if (id) this.pick(id); } });
@@ -274,6 +274,7 @@ const UIStart = {
     }
     if (a === 'gen') Game.play();
     else if (a === 'new') this.pick('new');
+    else if (a === 'join') Net.ask();
     else if (a === 'open') Save.resume(this.sel);
     else if (a === 'copy') Save.copy(this.code());
     else if (a === 'shuffle') { Sfx.init(); Sfx.play('ok'); this.shuffle(); }
