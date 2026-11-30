@@ -662,8 +662,9 @@ const Walk = {
     Who.tick(dt, p);   // the card of a resident and the camera that follows them (79_who.js)
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const pt = this.tpOn() ? this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch : clamp(p.pitch + Sit.lean(p.yaw), -1.5, 1.5), cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
+    const pt = this.tpOn() ? this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch : clamp(p.pitch + Sit.lean(p.yaw) + Drive.lean(p.yaw), -1.5, 1.5), cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
+    cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0; Render.fogD = w.inf ? w.farR() : 0;
     cam.update(asp);

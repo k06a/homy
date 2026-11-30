@@ -432,12 +432,15 @@ const Cube = (() => {
 })();
 
 class Camera {
-  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; }
+  constructor() { this.eye = [0, 0, 0]; this.f = [0, 0, 1]; this.fov = 1.3; this.near = .35; this.far = 1200; this.p = M4.create(); this.v = M4.create(); this.vp = M4.create(); this.aspect = 1; this.r = [1, 0, 0]; this.u = [0, 1, 0]; this.bk = 0; this.bx = 0; this.bz = 0; this.bw = 0; this.roll = 0; }
   update(aspect) {
     this.aspect = aspect; M4.persp(this.p, this.fov, aspect, this.near, this.far);
-    M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]); M4.mul(this.vp, this.p, this.v);
+    M4.view(this.v, this.eye[0], this.eye[1], this.eye[2], this.f[0], this.f[1], this.f[2]);
     const f = this.f; let rx = -f[2], rz = f[0]; const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
     const r = this.r, u = this.u; r[0] = rx; r[1] = 0; r[2] = rz; u[0] = -rz * f[1]; u[1] = rz * f[0] - rx * f[2]; u[2] = rx * f[1];
+    // roll around the line of sight (the view from a banking dragon): the right and up axes turn together, in the matrix and for the sky
+    if (this.roll) { const c = Math.cos(this.roll), s = Math.sin(this.roll), v = this.v; for (let i = 0; i < 16; i += 4) { const a = v[i], b = v[i + 1]; v[i] = a * c + b * s; v[i + 1] = b * c - a * s; } for (let i = 0; i < 3; i++) { const a = r[i], b = u[i]; r[i] = a * c + b * s; u[i] = b * c - a * s; } }
+    M4.mul(this.vp, this.p, this.v);
     // frustum planes (for culling invisible chunks and items)
     const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
     for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
