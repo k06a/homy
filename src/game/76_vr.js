@@ -263,7 +263,7 @@ const VR = {
   isCtl(s) { return !!(s && s.gamepad && s.gamepad.axes.length >= 4 && !s.hand); },
   // controllers: XR ones and ordinary gamepads paired with a phone or a tablet. XR controllers carry the full set of actions:
   //   left:  stick — walk (or drive); trigger — the suggested action (get in / out, otherwise jump); grip — pickaxe size; X — undo; Y — day / night
-  //   right: stick — turn in steps, up / down while flying; trigger — act where the controller points; grip — next tool; A — jump; B — fly
+  //   right: stick — turn in steps, up / down while flying; trigger — act where the controller points; grip — next tool; A — jump; B — fly; a click of the stick — crouch / stand up
   //   both grips held — move the hands apart / together to scale the world
   pads(p, dt) {
     let mx = 0, mz = 0, tx = 0, ty = 0, btn = 0, xr = false;
@@ -274,14 +274,14 @@ const VR = {
         const g = s.gamepad, L = s.handedness === 'left', o = L ? 0 : 8, B = i => g.buttons[i] && g.buttons[i].pressed;
         xr = true;
         if (L) { mx += dz(g.axes[2]); mz += dz(g.axes[3]); } else { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
-        if (B(0)) btn |= 1 << o; if (B(1)) btn |= 2 << o; if (B(4)) btn |= 4 << o; if (B(5)) btn |= 8 << o;
+        if (B(0)) btn |= 1 << o; if (B(1)) btn |= 2 << o; if (B(4)) btn |= 4 << o; if (B(5)) btn |= 8 << o; if (B(3)) btn |= 16 << o;
       }
     } else if (navigator.getGamepads) {
       for (const g of navigator.getGamepads()) {
         if (!g || !g.connected || g.axes.length < 2) continue;
         mx += dz(g.axes[0]); mz += dz(g.axes[1]); if (g.axes.length >= 4) { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
         const B = i => g.buttons[i] && g.buttons[i].pressed;
-        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16;
+        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16; if (B(1)) btn |= 8 << 16;
       }
     }
     if (mx || mz) { const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } Walk.joy[0] = mx; Walk.joy[1] = mz; this.padJoy = true; }
@@ -293,7 +293,7 @@ const VR = {
     if (p.fly && Math.abs(ty) > .5) { k.hold_up = ty < 0; k.hold_down = ty > 0; this.padV = true; } else if (this.padV) { this.padV = false; k.hold_up = k.hold_down = false; }
     const hit = btn & ~this.btn0, rel = this.btn0 & ~btn; this.btn0 = btn;
     if (Game.state !== 'walk') return;
-    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap();
+    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap(); if (hit & (8 << 16)) Walk.act('duck');
     if (!xr && !rel) return;
     const B = Build, C = this.ctl;
     if (hit & 1) this.ctx();
@@ -301,6 +301,7 @@ const VR = {
     if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
     if (hit & (4 << 8)) Walk.jumpQ = true;
+    if (hit & (16 << 8)) { Walk.act('duck'); this.flash(Walk.duck ? '⤵️' : '⤴️'); }
     if (hit & (8 << 8)) { Walk.act('fly'); this.flash(p.fly ? '🪽' : '🚶'); }
     // grips: both held scale the world (see handsTick); a short press of one changes the tool or the pickaxe size
     for (const [hd, m] of [['left', 2], ['right', 2 << 8]]) {
@@ -374,10 +375,11 @@ const VR = {
   // --- pixel hands: tracked finger joints become little boxes in the player's own colours ---
   // (needs the "hand-tracking" permission; without it the headset just keeps showing the real hands)
   joints() {
-    const B = this.boxes, xf = this.xf, D = this.dbg; B.length = 0; let nj = 0;
+    const B = this.boxes, xf = this.xf, D = this.dbg, T = this.tips || (this.tips = []); B.length = 0; T.length = 0; let nj = 0;
     this.ctl.left = this.ctl.right = null;
     if (!xf || !this.session) return;
     const rc = Math.cos(this.yaw0), rs = Math.sin(this.yaw0), M = 5 * this.scale, e = Walk.cam.eye;
+    const W = c => [e[0] + (c[0] * rc + c[2] * rs) * M, e[1] - EYE + (c[1] + this.yoff) * M, e[2] + (-c[0] * rs + c[2] * rc) * M];   // tracking space → world cells
     for (const src of this.session.inputSources) {   // a held controller: a mitten with a sleeve, and a ray of the tool's colour
       const hd = src.handedness; if (!this.isCtl(src) || (hd !== 'left' && hd !== 'right')) continue;
       try {
@@ -388,12 +390,12 @@ const VR = {
           B.push({ c: [c[0] + z[0] * .075, c[1] + z[1] * .075, c[2] + z[2] * .075], x, y, z, s: [.068, .05, .07], sh: 1, cuff: 1 }); }
         if (rp) { const m = rp.transform.matrix, x = ax(m, 0), y = ax(m, 4), z = ax(m, 8), c = ax(m, 12), d = [-z[0], -z[1], -z[2]];
           // the ray in world cells, for acting where the controller points
-          this.ctl[hd] = { d: [d[0] * rc + d[2] * rs, d[1], -d[0] * rs + d[2] * rc], o: [e[0] + (c[0] * rc + c[2] * rs) * M, e[1] - EYE + (c[1] + this.yoff) * M, e[2] + (-c[0] * rs + c[2] * rc) * M] };
+          this.ctl[hd] = { d: [d[0] * rc + d[2] * rs, d[1], -d[0] * rs + d[2] * rc], o: W(c) }; T.push([hd, W([c[0] + d[0] * .05, c[1] + d[1] * .05, c[2] + d[2] * .05])]);   // the tip of a controller plays instruments (78_jam.js)
           const col = { add: [.35, .9, .4], del: [1, .4, .3], paint: [.4, .65, 1] }[Build.mode];
           if (hd === 'right' && col) B.push({ c: [c[0] + d[0] * .45, c[1] + d[1] * .45, c[2] + d[2] * .45], x, y, z, s: [.004, .004, .8], sh: 1, col }); }
       } catch (e2) {}
     }
-    if (!xf.getJointPose) return;
+    if (!xf.getJointPose) return Jam.touch(T);
     const F = [['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip']];
     for (const f of ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) F.push([f + '-phalanx-proximal', f + '-phalanx-intermediate', f + '-phalanx-distal', f + '-tip']);
     for (const src of this.session.inputSources) {
@@ -411,6 +413,7 @@ const VR = {
         B.push({ c: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2], x, y, z, s: [w, w * .85, l + w * .25], sh });
       };
       for (let fi = 0; fi < F.length; fi++) for (let i = 0; i < 3; i++) { const a = get(F[fi][i]), b = get(F[fi][i + 1]); if (a && b) bone(a, b, 1, i === 2 ? 1.06 : 1 - i * .04); }
+      for (let fi = 0; fi < F.length; fi++) { const j = get(F[fi][3]); if (j) T.push([hd + fi, W(P(j))]); }   // fingertips play instruments
       // the palm: from the wrist to the knuckles, as wide as the knuckle row; and a cuff of the sleeve behind the wrist
       const ip = get('index-finger-phalanx-proximal'), pp = get('pinky-finger-phalanx-proximal'), mp = get('middle-finger-phalanx-proximal');
       if (ip && pp && mp) {
@@ -432,6 +435,7 @@ const VR = {
       }
     }
     if (D && nj > (D.joints || 0)) D.joints = nj;
+    Jam.touch(T);
   },
   // the colours of the player's own character (third person view): skin and sleeve
   handCols() {
