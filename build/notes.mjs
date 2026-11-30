@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  139: {
+    ru: ['Машина на скорости пробивает заборы, живые изгороди и стены домов: кубики разлетаются и остаются лежать рядом как обычные блоки. Чем тяжелее машина и чем выше скорость, тем прочнее преграда, которую она берёт: забор ломает и легковушка, кирпичной стене нужен хороший разгон. На малой скорости всё по-прежнему: машина скользит вдоль препятствия',
+      'То, что лишилось опоры, тоже падает: сбитое дерево рушится целиком, а стена с дырой стоит. Стекло, листва и ткань рассыпаются в пыль. Землю, скалы и мебель машина не ломает',
+      'Авария попадает в историю действий одним шагом 💥: ↩️ возвращает стену и убирает обломки. Разрушения сохраняются вместе с миром, а соседи сбегаются посмотреть на аварию'],
+    en: ['A vehicle at speed breaks through fences, hedges and house walls: the cubes fly apart and stay lying nearby as ordinary blocks. The heavier the vehicle and the higher the speed, the stronger the obstacle it takes: a small car breaks a fence, a brick wall needs a good run-up. At low speed nothing has changed: the vehicle slides along the obstacle',
+      'Whatever loses its footing comes down too: a tree that was hit falls as a whole, while a wall with a hole in it stands. Glass, leaves and cloth burst into dust. The ground, rocks and furniture do not break',
+      'A crash goes into the history as one step 💥: ↩️ puts the wall back and takes the rubble away. The damage is saved with the world, and the neighbours come running to look at the crash'],
+  },
   138: {
     ru: ['Конь и единорог больше не бегают по дну: на глубине они плывут. Спина и всадник остаются над водой, скорость в воде меньше, а на морских волнах коня качает вместе с ними',
       'Конь и единорог разворачиваются на месте: стрелки влево и вправо (или джойстик в сторону) поворачивают их без разгона, в отличие от машины',

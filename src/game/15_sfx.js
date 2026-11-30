@@ -66,6 +66,7 @@ const Sfx = {
       case 'place': this.tone(260, 520, .09, 'square', .07); break;
       case 'block': this.noise(.07, .25, 900); this.tone(180, 120, .06, 'triangle', .12); break;
       case 'break': this.noise(.12, .3, 500); break;
+      case 'crash': this.noise(.28, .4, 320); this.tone(110, 45, .22, 'triangle', .16); break;
       case 'paint': this.tone(600, 900, .07, 'triangle', .08); break;
       case 'ui': this.tone(880, 880, .03, 'square', .03); break;
       case 'err': this.tone(170, 110, .14, 'square', .06); break;
