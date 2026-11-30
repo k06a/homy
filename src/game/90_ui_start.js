@@ -14,9 +14,10 @@ const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: [
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
-  { k: 'type', e: '🏘️', n: tr('Тип', 'Type'), t: 'seg', v: [['any', '🎲']].concat(HTYPE_IDS.map(k => [k, HTYPES[k].e])) },
-  { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲'], ['brick', '🧱'], ['modern', '⬜'], ['wood', '🪵'], ['stone', '🪨']] },
-  { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲'], ['flat', '▬'], ['gable', '⛺'], ['hip', '🔺']] },
+  // the type is a two-level choice: a tradition (the seed picks a house of it) and, inside it, a house type
+  { k: 'type', e: '🏘️', n: tr('Тип', 'Type'), t: 'tree', v: [['any', '🎲']].concat(Object.keys(HGROUPS).map(g => [g, HGROUPS[g].e, HGROUPS[g].ids.map(k => [k, HTYPES[k].e])])) },
+  { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲']].concat(Object.keys(STYLE_UI).map(k => [k, STYLE_UI[k]])) },
+  { k: 'roof', e: '🏠', n: tr('Крыша', 'Roof'), t: 'seg', v: [['any', '🎲']].concat(Object.keys(ROOFS).map(k => [k, ROOFS[k].e])) },
   { k: 'floors', e: '🏢', n: tr('Этажи', 'Floors'), t: 'seg', v: [[1, '1'], [2, '2'], [3, '3']] },
   { k: 'area', e: '📐', n: tr('Площадь', 'Floor area'), t: 'rng', v: AREA_TICKS, u: tr('м²', 'm²') },
   { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
@@ -36,7 +37,7 @@ const OPTS = [
   { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
 ];
 // label of the chosen option (for emoji options): house type, nature
-const OPT_NAME = { type: v => HTYPES[v] && HTYPES[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
+const OPT_NAME = { type: v => (HTYPES[v] || HGROUPS[v] || {}).n, style: v => STYLES[v] && STYLES[v].n, roof: v => ROOFS[v] && ROOFS[v].n, biome: v => BIOME_UI[v] && BIOME_UI[v][1] };
 const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 // options saved by older versions: one location instead of a list, separate yes/no options instead of the lists, a garden house as "0 floors"
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
@@ -81,7 +82,7 @@ const UIStart = {
       for (const ev of ['pointerup', 'pointercancel']) opts.addEventListener(ev, () => { sdrag = null; });
       // live preview: the house for the current options, it can be rotated and zoomed
       const v = $('.pvw', this.root), pv = store.get('pv', null);
-      this.demo = { seed: pv ? pv.seed | 0 : (Math.random() * 1e9) | 0, v: pv ? clamp(pv.v | 0, 0, NVAR - 1) : 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, el: v, lbl: [] };
+      this.demo = { seed: pv ? pv.seed | 0 : (Math.random() * 1e9) | 0, v: pv ? clamp(pv.v | 0, 0, NVAR - 1) : 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, el: v };
       Picker.bind(v, () => this.demo);
       // discrete variant slider: tap or drag a finger along the ticks
       const bar = $('.pvbar', this.root), vars = $('.vars', this.root); let drag = false;
@@ -96,7 +97,7 @@ const UIStart = {
       si.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') si.blur(); });
       // vertical cut bar: the top cell is the whole house, then one cell per floor from the top; tap or drag
       const cb = $('.cutbar', this.root); let cdrag = false;
-      const cpick = e => { const d = this.demo; if (!d.plan) return; const r = cb.getBoundingClientRect(), n = d.plan.F + 1, i = clamp(Math.floor((e.clientY - r.top) / r.height * n), 0, n - 1); if (i !== d.cut) { d.cut = i; d.auto = false; Picker.labels(d); this.cutUI(); } };
+      const cpick = e => { const d = this.demo; if (!d.plan) return; const r = cb.getBoundingClientRect(), n = d.plan.F + 1, i = clamp(Math.floor((e.clientY - r.top) / r.height * n), 0, n - 1); if (i !== d.cut) { d.cut = i; d.auto = false; this.cutUI(); } };
       for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) cb.addEventListener(ev, e => e.stopPropagation());
       cb.addEventListener('pointerdown', e => { cdrag = true; cb.setPointerCapture(e.pointerId); cpick(e); });
       cb.addEventListener('pointermove', e => { if (cdrag) cpick(e); });
@@ -133,10 +134,14 @@ const UIStart = {
       PP.hutOut = PP.outs.includes('hut') && (q.wat || q.island) ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
-    d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; Picker.labels(d); this.cutUI();
+    d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; this.cutUI();
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
     d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
+    // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
+    { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
+      for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
+      L.lodC = Math.min(r, 300) / 2; }
     store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = seed;
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
     // the scene in words, then what else is around
@@ -152,7 +157,7 @@ const UIStart = {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
     const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : k === 'island' ? .15 : .3));
     const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
-    Object.assign(P, { type: r(HTYPE_IDS), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
+    Object.assign(P, { type: r(HTYPE_IDS.concat(Object.keys(HGROUPS))), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
       lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
     d.seed = (Math.random() * 1e9) | 0; d.v = 0; d.auto = true; store.set('params', P); this.render(); this.build();
   },
@@ -166,6 +171,8 @@ const UIStart = {
       if (o.h) return `<div class="oh">${o.h}</div>`;
       let ctl = '';
       if (o.t === 'seg') ctl = o.v.map(([v, l]) => `<button class="btn sm${P[o.k] == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('');
+      // two levels: the groups, then the members of the chosen group (the group button itself leaves the member to the seed)
+      else if (o.t === 'tree') { const cur = P[o.k], g = HTYPES[cur] ? HTYPES[cur].g : cur, sub = o.v.find(x => x[0] === g && x[2]); ctl = o.v.map(([v, l]) => `<button class="btn sm${g == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('') + (sub ? '<i class="brk"></i>' + sub[2].map(([v, l]) => `<button class="btn sm sub${cur == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('') : ''); }
       // independent on/off switches; with `any` the 🎲 leaves the choice to the seed
       else if (o.t === 'multi') ctl = (o.any ? `<button class="btn sm${P[o.k] === 'any' ? ' on' : ''}" data-k="${o.k}" data-v="any">🎲</button>` : '') + o.v.map(([v, l, n]) => `<button class="btn sm${Array.isArray(P[o.k]) && P[o.k].includes(v) ? ' on' : ''}" data-k="${o.k}" data-v="${v}" title="${n}">${l}</button>`).join('');
       // a discrete slider: one cell per tick, tap or drag along it (see slide())
@@ -174,7 +181,7 @@ const UIStart = {
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
       // switches: the names of what is on (emoji alone do not say enough)
       if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2]).join(', ') || tr('нет', 'none');
-      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small${o.names ? ' class="lc"' : ''}>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
+      return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}${o.t === 'tree' ? ' full wr' : o.v && o.v.length > 6 && o.t === 'seg' ? ' wr' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small${o.names ? ' class="lc"' : ''}>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
   click(e) {

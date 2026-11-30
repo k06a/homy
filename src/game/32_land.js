@@ -116,6 +116,8 @@ class Land {
   }
 
   // ---- town: lots along the street (neighbours' houses and shops), each one deterministic from its slot number ----
+  // the building tradition of the street: most neighbours build in it, so a street reads as one place; it follows the seed and the nature at home
+  streetG() { return this._sg || (this._sg = pickGroup(this.T.biome(88, 60), hash2(7, 13, this.seed + 300))[0]); }
   slot(i) {
     let s = this.slots.get(i); if (s) return s;
     const h = k => hash2(i, k, this.seed + 300), sd = (h(3) * 1e9) | 0;
@@ -124,11 +126,11 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       const hx = 20 + plan.wl, sx = hx + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
-      s = { i, shop: null, P: P2, plan, sx, x0, hx, box: { x0: x0 + hx, z0: 32, x1: x0 + hx + 1 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
+      s = { i, shop: null, P: P2, plan, sx, x0, hx, box: { x0: x0 + hx, z0: 32, x1: x0 + hx + 1 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
     }
     // where neighbours come out of and go into: the front door of a house (see buildHouse: the house starts at x 20, z 32) or the shop entrance
     s.door = s.shop ? { x: s.x0 + 60, z: 28, shop: s.shop } : { x: s.x0 + s.hx + s.plan.door.x + 2.5, z: 31, shop: null };
@@ -744,6 +746,9 @@ class Land {
       const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
       const dn = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)), df = Math.hypot(Math.max(px - x0, x0 + TILE - px), Math.max(pz - z0, z0 + TILE - pz));
       if (df > rm || dn > r * 1.2) continue;
+      // the start-screen preview looks at the lot from outside: beyond the lot only the neighbours' lots get exact voxels (their houses are
+      // seen as they are, with furniture), nearest first; the nature around stays in the 0.4 m cubes, which look the same from that far
+      if (this.opt.hole) { if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]); continue; }
       const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
     }
     list.sort((a, b) => a[2] - b[2]);
@@ -793,7 +798,28 @@ class Land {
   }
   drawPass(cam, pass) {
     const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse, tk = !!cam.take;   // coarse: the far shadow map takes the 0.8 m tiles even where exact voxels stand
-    if (!coarse) for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
+    // One owner for every place. Exact voxels, the 0.4 m level and every coarser level never draw the same spot, also while
+    // the world is still loading: two surfaces in one place would flicker.
+    // - a tile of exact voxels is drawn when all of it is built (or when there is no 0.4 m tile to stand in for it),
+    //   and the 0.4 m tile of the same place is drawn only until then;
+    // - exact voxels end where the 0.8 m level starts (the same dithered cut as between far levels), once that level is there.
+    const cut = u.uLod != null, r1 = this.lodR(1), l0 = this.lods[0], l1 = this.lods[1], s1 = LODT * 4, own = this._own || (this._own = new Map()); let cu = 1e9;
+    if (!pass) own.clear();
+    const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineReady(tx, tz)); return v; };
+    if (cut) gl.uniform2f(u.uLodO, px, pz);
+    if (!coarse) for (const g of this.groups.values()) {
+      const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
+      const tx = Math.floor(g.x0 / TILE), tz = Math.floor(g.z0 / TILE);
+      if (this.inf && !fine(tx, tz) && l0.has(ckey(tx, tz))) continue;
+      if (cut) {
+        const c = Math.hypot(Math.max(px - g.x0, g.x1 - px), Math.max(pz - g.z0, g.z1 - pz)) > r1 * .94 && l1.has(ckey(Math.floor(g.x0 / s1), Math.floor(g.z0 / s1))) ? r1 : 1e9;
+        if (c < 1e9 && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1 * 1.06) continue;
+        if (c !== cu) gl.uniform2f(u.uLod, 0, cu = c);
+      }
+      if (tk && !cam.take(n)) continue;
+      gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n);
+    }
+    if (cut && cu !== 1e9) gl.uniform2f(u.uLod, 0, 1e9);
     // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
     // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
     const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
@@ -807,30 +833,35 @@ class Land {
     };
     if (!pass) this.hid = 0;
     // Each level is drawn inside its own ring. The borders are cut per pixel with one dither pattern for both sides, so two
-    // levels dissolve into each other over a narrow band and never overlap. A cut is used only when the tiles of the other
-    // level behind it are built: until then the level simply stays whole, so loading never leaves a hole.
-    // (A shadow map has no such cut in its shader: there a tile is simply left out when it lies outside its ring.)
-    const top = this.lodTop(); gl.uniform2f(u.uLodO, px, pz);
+    // levels dissolve into each other over a narrow band and never overlap. While tiles are still loading the same holds
+    // per quarter of a tile: where the finer tile exists, it owns everything nearer than the border and the coarse tile is
+    // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
+    // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
+    const top = this.lodTop();
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k]; if (!m.size) continue;
-      const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), fine = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
+      const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), dn = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
       for (const l of m.values()) {
         const n = pass ? l.nt : l.no; if (!n) continue;
-        const dn = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1));
+        const d0 = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1));
         const co = !!up && up.has(ckey(Math.floor(l.x0 / (size * 2)), Math.floor(l.z0 / (size * 2))));
-        if ((co && dn > rout * 1.06) || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
-        let cin = 0;
-        if (!k) { if (!coarse && this.fineReady(l.x0 / TILE, l.z0 / TILE)) continue; }
+        if ((co && d0 > rout * 1.06) || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
+        let cin = 0, mask = 0;
+        if (!k) { if (!coarse && fine(l.x0 / TILE, l.z0 / TILE)) continue; }
         else {
-          cin = rin;
-          for (let j = 0; j < 4 && cin; j++) { const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half; if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) < rin * 1.06 && !fine.has(ckey(x0 / half, z0 / half))) cin = 0; }
-          if (cin && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < cin * .94) continue;
+          for (let j = 0; j < 4; j++) {
+            const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half;
+            if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) > rin * 1.06 || dn.has(ckey(x0 / half, z0 / half)) || (k === 1 && !coarse && fine(x0 / TILE, z0 / TILE))) mask |= 1 << j;
+          }
+          if (mask) cin = rin;
+          if (mask === 15 && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < cin * .94) continue;
         }
         if (tk && !cam.take(n)) continue;
-        gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+        if (cut) { gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, mask); }
+        gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
       }
     }
-    gl.uniform2f(u.uLod, 0, 1e9);
+    if (cut) gl.uniform2f(u.uLod, 0, 1e9);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
