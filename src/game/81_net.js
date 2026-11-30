@@ -694,7 +694,7 @@ const Net = {
     for (const pl of this.players.values()) { const a = pl.to; if (a && (b < 0 || pl.id < b) && (a[1] - x) * (a[1] - x) + (a[3] - z) * (a[3] - z) < r) b = pl.id; }
     return b;
   },
-  puppet(a) { return this.players.size > 0 && this.live() && this.boss(a.x, a.z) !== this.pid; },
+  puppet(a) { if (!this.players.size || !this.live()) return false; const b = this.boss(a.x, a.z); return b >= 0 && b !== this.pid; },
   lifeOut(t) {
     if (t - this.lfT < 300) return; this.lfT = t;
     if (!this.players.size) { if (this.lfSig.size) this.lfSig.clear(); return; }
