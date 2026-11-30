@@ -128,6 +128,7 @@ class Land {
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; col.mod |= 1 << cy; this.ltDirty = true;
+    if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
   }
@@ -145,10 +146,13 @@ class Land {
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1), inst.h);
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
-    inst.fk = this.fkey(inst); this.fdirty.add(inst.fk); return idx;
+    inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
+    if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(1, inst);
+    return idx;
   }
   removeInst(inst) {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
+    if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
   }
@@ -226,7 +230,8 @@ class Land {
       let gen = 0;
       for (let cz = 0; cz <= (s.w.sz - 1) >> 4; cz++) for (let cx = s.x0 >> 4; cx <= (s.x0 + s.sx - 1) >> 4; cx++) if (!this.cols.has(ckey(cx, cz))) { if (gen >= 2) return; this.col(cx, cz); gen++; }
       if (gen) return;
-      for (const i of s.w.insts) if (i) this.addInst(makeInst(i.it, i.x + s.x0, i.y + this.ly, i.z, i.r, i.slots, i.vo, i.h));
+      // (the furniture of a lot follows from the seed on every device: it is not sent, and what another player has already taken away stays away)
+      Net.mute++; try { for (const i of s.w.insts) if (i && !(Net.gone.size && Net.gone.has(Net.ik(i.id, i.x + s.x0, i.y + this.ly, i.z, i.r, i.h)))) this.addInst(makeInst(i.it, i.x + s.x0, i.y + this.ly, i.z, i.r, i.slots, i.vo, i.h)); } finally { Net.mute--; }
       s.pop = true; this.popped.add(s.i); if (typeof Save !== 'undefined') Save.touch();
       return;
     }
