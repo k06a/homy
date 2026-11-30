@@ -188,7 +188,7 @@ const Drive = {
         if (Math.hypot(o.x - ux, o.z - uz) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8) continue;
         if (this.rects(u, ux, uz, yaw, o) && !this.rects(u, vx, vz, c.yaw, o)) return false;
       }
-      for (const list of [Town.ppl, Life.dogs, Fauna.list]) for (const q of list) {
+      for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
         if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - ux) > u.len || Math.abs(q.z - uz) > u.len) continue;
         if (this.inside(u, ux, uz, yaw, q.x, q.z, 1.1) && !this.inside(u, vx, vz, c.yaw, q.x, q.z, 1.1)) { this.who = q; return false; }
       }

@@ -1,3 +1,19 @@
+// ---------- the same code also runs inside worker threads (see LodPool in 32_land.js) ----------
+// A worker has no page, no canvas and no graphics. There everything of the page is replaced by one "hole": an object that
+// accepts any call and any property and stands for 0 in arithmetic. The game code loads as usual, nothing is drawn, and
+// the worker only answers requests to build far tiles from the same deterministic generators.
+const IN_WORKER = typeof document === 'undefined';
+if (IN_WORKER) {
+  const g = globalThis, hole = new Proxy(function () {}, {
+    get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : hole,
+    apply: () => hole, construct: () => hole, set: () => true, has: () => false, deleteProperty: () => true,
+  });
+  for (const k of ['document', 'window', 'localStorage', 'requestAnimationFrame', 'cancelAnimationFrame', 'matchMedia', 'AudioContext', 'webkitAudioContext', 'Image', 'history', 'screen', 'visualViewport', 'ResizeObserver', 'alert', 'confirm', 'getComputedStyle', 'DeviceOrientationEvent', 'DeviceMotionEvent', 'MutationObserver', 'location', 'XRWebGLLayer', 'XRRigidTransform']) if (!(k in g)) g[k] = hole;
+  for (const k of ['innerWidth', 'innerHeight', 'devicePixelRatio']) if (!(k in g)) g[k] = 1;
+  if (!g.addEventListener) g.addEventListener = () => {};
+}
+// the text of this very script: worker threads are started from it, so the game stays one file
+const SELF_SRC = !IN_WORKER && document.currentScript ? document.currentScript.textContent : '';
 // ---------- utilities ----------
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];

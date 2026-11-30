@@ -1,0 +1,82 @@
+// ---------- world seed: one hex string that holds every setting of a new world ----------
+// Layout (bytes, written as lowercase hex):
+//   [0] format version · [1] CRC-8 of all the other bytes (catches typos) · [2..4] 24 bits of randomness, low byte first ·
+//   [5..] the settings, bit-packed in the order of Seed.F, low bit first. Trailing zero bytes are cut and read back as zeros.
+//
+// RULES THAT KEEP OLD SEEDS WORKING FOR EVER (tools/seed.test.mjs holds golden seeds that every future build must read the same way):
+//   1. Seed.F is append-only. A field never moves, never changes its width and is never removed (a setting that is gone keeps its row).
+//   2. Lists inside a field are append-only too: a new house type or biome goes to the END of its list. The UI order is free, this order is not.
+//   3. A new setting is a new row at the end whose value 0 means "as it was before": an old seed has zeros there (cut tail), so it keeps its world.
+//   4. The version byte changes only for a layout that breaks these rules; this build then still has to read version 1.
+// A newer seed in an older build: unknown bits and list entries are ignored and reported (`newer`), an unknown version is refused.
+// Kinds: 'e' one of a list (its index) · 'n' a number min..max · 's' a set of a list: bit 0 = "the seed decides" ('any'), then one bit per entry.
+const Seed = {
+  VER: 1,
+  MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
+  F: [
+    // the world around
+    ['site', 's', 16, ['town', 'river', 'lake', 'sea', 'cliff', 'forest', 'island', 'mount']],
+    ['biome', 'e', 6, ['any', 'meadow', 'snow', 'desert', 'tropic', 'autumn', 'sakura', 'savanna', 'swamp', 'mushroom']],
+    ['town', 'n', 3, 0, 2],
+    ['life', 's', 9, ['pet', 'wild', 'people', 'alien', 'magic']],
+    // the house
+    // a house type or a tradition (the seed picks a house of it): both live in one list
+    ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian']],
+    ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved']],
+    ['roof', 'e', 5, ['any', 'flat', 'gable', 'hip', 'mansard', 'gambrel', 'saddle']],
+    ['floors', 'n', 3, 1, 3],
+    ['area', 'n', 4, 0, 7],
+    ['beds', 'n', 4, 1, 6],
+    ['baths', 'n', 3, 1, 3],
+    ['extras', 's', 5, ['garage', 'furnish']],
+    // the lot
+    ['lot', 'n', 4, 0, 7],
+    ['fence', 'n', 3, 0, 2],
+    ['trees', 'n', 3, 0, 2],
+    ['yard', 's', 6, ['terrace', 'flowers']],
+    ['water', 's', 6, ['pool', 'pond']],
+    ['outs', 's', 10, ['shed', 'hut', 'bath', 'green', 'gazebo']],
+    // bits 24..31 of the random part: zero in new worlds (3 bytes are enough), set in worlds made from the old 32-bit number seeds
+    ['hi', 'n', 8, 0, 255],
+    // ↓ new settings go here, 0 = the old behaviour
+  ],
+  crc(b) { let c = 0; for (let i = 0; i < b.length; i++) { if (i === 1) continue; c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 128 ? (c << 1 ^ 7) & 255 : c << 1; } return c; },
+  // options of the start screen (P) + the random number → the seed string
+  enc(P, seed) {
+    seed >>>= 0; const b = [this.VER, 0, seed & 255, seed >>> 8 & 255, seed >>> 16 & 255]; let pos = 40;
+    for (const [k, t, n, a, hi] of this.F) {
+      const v = k === 'hi' ? seed >>> 24 : P[k]; let x = 0;
+      if (t === 'e') x = Math.max(0, a.indexOf(v));
+      else if (t === 'n') x = Math.min(hi, Math.max(a, v | 0));
+      else if (v === 'any') x = 1;
+      else if (Array.isArray(v)) a.forEach((id, i) => { if (v.includes(id)) x |= 2 << i; });
+      for (let i = 0; i < n; i++, pos++) { if (b.length <= pos >> 3) b.push(0); b[pos >> 3] |= (x >>> i & 1) << (pos & 7); }
+    }
+    while (b.length > 5 && !b[b.length - 1]) b.pop();
+    b[1] = this.crc(b);
+    return b.map(x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+  },
+  // does the text look like a seed string (and not like an old number seed or a word)?
+  looks(s) { s = this.clean(s); return /^[0-9a-f]+$/.test(s) && s.length >= this.MIN && s.length % 2 === 0 && (s.length > this.MIN || /[a-f]/.test(s) || this.dec(s).ok === true); },
+  clean(s) { return String(s || '').trim().toLowerCase().replace(/[\s\-_.:]+/g, ''); },
+  // the seed string → { ok, P, seed, newer } or { err: 'bad' (not a seed) | 'typo' (checksum) | 'new' (made by a newer game) }
+  dec(s) {
+    s = this.clean(s); if (!/^[0-9a-f]+$/.test(s) || s.length < this.MIN || s.length % 2) return { err: 'bad' };
+    const b = []; for (let i = 0; i < s.length; i += 2) b.push(parseInt(s.substr(i, 2), 16));
+    if (b[1] !== this.crc(b)) return { err: 'typo' };
+    if (b[0] !== this.VER) return { err: b[0] > this.VER ? 'new' : 'bad' };
+    const P = {}; let pos = 40, newer = false, hiB = 0;
+    for (const [k, t, n, a, hi] of this.F) {
+      let x = 0; for (let i = 0; i < n; i++, pos++) x |= ((b[pos >> 3] || 0) >> (pos & 7) & 1) << i;
+      if (t === 'e') { if (x >= a.length) { x = 0; newer = true; } P[k] = a[x]; }
+      else if (t === 'n') { if (x > hi) { x = hi; newer = true; } if (x < a) x = a; if (k === 'hi') hiB = x; else P[k] = x; }
+      else { if (x >> a.length + 1 || (x & 1 && k !== 'site')) newer = true; P[k] = x & 1 && k === 'site' ? 'any' : a.filter((id, i) => x >> i + 1 & 1); }   // only the location knows "the seed decides" so far
+    }
+    for (let i = pos >> 3; i < b.length; i++) if (i > pos >> 3 ? b[i] : b[i] >> (pos & 7)) newer = true;   // settings this build does not know yet
+    return { ok: true, P, seed: (b[2] | b[3] << 8 | b[4] << 16 | hiB << 24) >>> 0, newer };
+  },
+  // the same seed with some settings replaced (the creatures switched in the game menu)
+  patch(s, o) { const r = this.dec(s); return r.ok ? this.enc(Object.assign(r.P, o), r.seed) : s; },
+  // a new random part: 3 bytes, with room for the house variants (neighbouring seeds) to stay within them
+  rnd() { return Math.floor(Math.random() * (16777216 - 16384)); },
+};

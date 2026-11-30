@@ -14,20 +14,24 @@ const Lib = {
   listeners: [],
   onChange(fn) { this.listeners.push(fn); },
   emit(it) { for (const f of this.listeners) f(it); },
+  // draw one model from its description
+  bake(it) {
+    if (it.state !== 1) return;
+    try {
+      const b = bakeItem(it.def);
+      if (typeof decodeItem === 'function') decodeItem(it, b.meta, b.chunks);
+      it.state = 2;
+    } catch (e) { it.state = 3; console.error('item', it.id, e); }
+    it.def = null; this.loaded++;
+    this.emit(it);
+  },
   // draw a few models per frame, so the loading is visible and there are no freezes
   pump(budgetMs) {
     const t = now();
-    while (this.next < this.total && now() - t < budgetMs) {
-      const it = this.items[this.next++];
-      try {
-        const b = bakeItem(it.def);
-        if (typeof decodeItem === 'function') decodeItem(it, b.meta, b.chunks);
-        it.state = 2;
-      } catch (e) { it.state = 3; console.error('item', it.id, e); }
-      it.def = null; this.loaded++;
-      this.emit(it);
-    }
+    while (this.next < this.total && now() - t < budgetMs) this.bake(this.items[this.next++]);
   },
+  // an item that is needed right now (the furniture of a house on the screen): drawn out of turn, so nothing waits for the whole library
+  get(id) { const it = this.byId[id]; if (!it) return null; if (it.state === 1) this.bake(it); return it.state === 2 ? it : null; },
   text() { return this.total ? `📦 ${this.loaded}/${this.total}` : '📦 —'; },
   frac() { return this.total ? this.loaded / this.total : 1; },
 };

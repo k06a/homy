@@ -8,7 +8,6 @@ const Game = {
     if (UIStart.regenT || !d.world) UIStart.build();
     this.enter(d);
   },
-  resume() { const l = Save.list(); if (l.length) Save.resume(l[0].id); },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
     const lot = card.world, PP = UIStart.PP || P;
@@ -18,7 +17,7 @@ const Game = {
     // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, road: PP.road, ferry: PP.ferry, hut: PP.hutOut });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
-    Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
+    land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -110,6 +109,7 @@ function frame() {
   Wind.tick(dt); Quality.tick(t, dt);
   Render.frame(t / 1000, dt);
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
+  if (Game.state === 'start') UIStart.snap();   // a finished small picture of the start screen is copied off the canvas
   // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())}`; fpsT = t; fpsN = 0; fpsMs = 0; }
@@ -121,17 +121,19 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, Thumb, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Sit, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { LodPool, Game, Seed, Lib, Thumb, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Sit, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
 addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); } });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+// a worker thread only answers requests (see LodPool); the page starts the game
+if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.d ? [r.d.buf] : []); };
 // start: if the player was in a world, return them right there (a page reload loses nothing)
-(async () => {
+if (!IN_WORKER) (async () => {
   await Save.legacy();
   const cur = store.get('cur');
   if (cur && Save.list().some(e => e.id === cur)) { toast(tr('⏳ Загружаем мир…', '⏳ Loading the world…'), 4000); if (await Save.resume(cur)) return; }
   Game.toStart();
 })();
-requestAnimationFrame(frame);
+if (!IN_WORKER) requestAnimationFrame(frame);
