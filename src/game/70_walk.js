@@ -624,7 +624,7 @@ const Walk = {
     // It follows the field of view and the real size of the picture (per eye in a headset); all far rings scale with it.
     // Not below 40: the rings are cheap, and the exact voxels of the 3×3 tiles must end before the second ring starts.
     // Not above 150: the number of tiles in every ring grows with its square (about 240 tiles a ring there).
-    if (w.inf) { const c = clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 40, 150); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); }
+    if (w.inf) { const c = clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 240); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); }
     if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
