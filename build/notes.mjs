@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  142: {
+    ru: ['В каталоге появился поиск: первая строка 🔎. Ищет по названию сразу на всех 27 языках, найденные буквы подсвечены в названиях. Если совпало название на другом языке, оно показано под обычным',
+      'Несколько слов через пробел сужают поиск: в названии должно быть каждое'],
+    en: ['The catalog has search: the first row, 🔎. It looks through the names in all 27 languages at once and marks the found letters in the names. When the match is in another language, that name shows under the usual one',
+      'Several words separated by spaces narrow the search: the name must hold each of them'],
+  },
   141: {
     ru: ['В каталоге появилась первая папка «Все»: одни картинки всех предметов подряд, без названий и подпапок. Удобно тем, кто ещё не читает: листай и тыкай в то, что нравится'],
     en: ['The catalog has a new first folder, All: nothing but pictures of every item in a row, no names and no subfolders. Handy for those who cannot read yet: scroll and tap what you like'],

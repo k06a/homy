@@ -175,6 +175,17 @@ body.clean #news{display:none!important}
 .fd.on{background:var(--acc);color:#2b1d0e}
 .fd.on small{color:inherit;opacity:.7}
 .fb{flex:1 1 0;min-height:38%;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;background:var(--bg);border:3px solid var(--line);margin-top:-3px}
+.fd.q{gap:8px;cursor:text}
+.fd.q span{flex:none}
+.fd.q input{flex:1;min-width:0;height:100%;font:inherit;color:inherit;background:none;border:0;outline:0;padding:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.fd.q input::placeholder{color:var(--mut)}
+.fd.q.on input::placeholder{color:inherit;opacity:.6}
+.fd.q input::-webkit-search-cancel-button{display:none}
+.fd.q button{flex:none;font:inherit;font-size:12px;color:inherit;background:none;border:0;padding:0 2px;display:none}
+.fd.q.has button{display:block}
+.it mark{background:var(--acc);color:#2b1d0e}
+.it small{display:block;font-size:10px;line-height:1.15;color:var(--mut);margin-top:2px}
+html.rtl .fd{direction:rtl}
 .fb .fd{flex:none;height:34px;margin:0 0 -3px;border-width:0 0 3px;padding-inline-start:26px;background:var(--panel2)}
 .fb .fd::before{content:'▸';margin-inline-start:-16px;width:10px;color:var(--mut)}
 .fb .fd.on{position:sticky;top:0;z-index:2;background:#ffd27a;color:#2b1d0e}
