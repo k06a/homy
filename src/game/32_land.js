@@ -330,7 +330,7 @@ class Land {
       put(x, LG + 22, z + 4, B.glow); put(x, LG + 22, z + 3, B.glow);
     }
     // --- the bridge of the street over the water around an island: a deck on piles with railings ---
-    if (T.isl && Z1 >= ROAD.side0 - 1 && Z0 <= ROAD.side1 + 1 && (T.brg(X0) || T.brg(X1))) {
+    if ((T.isl || T.rv) && Z1 >= ROAD.side0 - 1 && Z0 <= ROAD.side1 + 1 && (T.brg(X0) || T.brg(X1))) {
       for (let x = X0; x <= X1; x++) { if (!T.brg(x)) continue;
         for (let z = Math.max(Z0, ROAD.side0 - 1); z <= Math.min(Z1, ROAD.side1 + 1); z++) {
           const q = (z - Z0 + 1) * 18 + x - X0 + 1; if (_fl[q]) continue;
@@ -610,7 +610,7 @@ class Land {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
-      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = T.isl && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
+      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
       let s;
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
