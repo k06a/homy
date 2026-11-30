@@ -129,6 +129,7 @@
 "👀 View": "👀 వీక్షణ",
 "Field of view": "వీక్షణ కోణం",
 "Hold FPS": "FPS నిలుపు",
+"Realistic light": "వాస్తవిక కాంతి",
 "Character": "పాత్ర",
 "Another character": "మరో పాత్ర",
 "🕹️ Controls": "🕹️ నియంత్రణలు",
@@ -625,8 +626,6 @@
 "Animals": "జంతువులు",
 "⭐ Favorites": "⭐ ఇష్టమైనవి",
 "📦 Loading library…": "📦 లైబ్రరీ లోడ్ అవుతోంది…",
-"of": "లో",
-"KB": "KB",
 "List": "జాబితా",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "ఇక్కడ ఇంకా ఏమీ లేదు. కేటలాగ్‌లో ఒక వస్తువును తెరిచి ⭐ నొక్కండి — అది దాని రంగులు, మెటీరియల్‌లతో సహా సేవ్ అవుతుంది.",
 "Items are coming soon 🚧": "వస్తువులు త్వరలో వస్తాయి 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "పడవ బాడీ",
 "Benches": "బెంచీలు",
 "Oars": "తెడ్లు",
-"Shopping bag": "షాపింగ్ బ్యాగ్"
+"Shopping bag": "షాపింగ్ బ్యాగ్",
+"of": "లో",
+"KB": "KB"
 }

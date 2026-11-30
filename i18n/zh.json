@@ -129,6 +129,7 @@
 "👀 View": "👀 视角",
 "Field of view": "视野",
 "Hold FPS": "保持帧率",
+"Realistic light": "真实光照",
 "Character": "角色",
 "Another character": "换一个角色",
 "🕹️ Controls": "🕹️ 操控",
@@ -625,8 +626,6 @@
 "Animals": "动物",
 "⭐ Favorites": "⭐ 收藏",
 "📦 Loading library…": "📦 正在加载素材库…",
-"of": "/",
-"KB": "KB",
 "List": "列表",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "这里还什么都没有。在目录中打开一件物品并点按 ⭐：它会连同颜色和材质一起保存。",
 "Items are coming soon 🚧": "物品即将推出 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "船舷",
 "Benches": "坐板",
 "Oars": "船桨",
-"Shopping bag": "购物袋"
+"Shopping bag": "购物袋",
+"of": "/",
+"KB": "KB"
 }

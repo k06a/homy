@@ -129,6 +129,7 @@
 "👀 View": "👀 มุมมอง",
 "Field of view": "ระยะการมองเห็น",
 "Hold FPS": "รักษา FPS",
+"Realistic light": "แสงสมจริง",
 "Character": "ตัวละคร",
 "Another character": "ตัวละครอื่น",
 "🕹️ Controls": "🕹️ การควบคุม",
@@ -625,8 +626,6 @@
 "Animals": "สัตว์",
 "⭐ Favorites": "⭐ รายการโปรด",
 "📦 Loading library…": "📦 กำลังโหลดคลัง…",
-"of": "จาก",
-"KB": "KB",
 "List": "รายการ",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "ยังไม่มีอะไรที่นี่ เปิดของในแค็ตตาล็อกแล้วแตะ ⭐ — จะบันทึกพร้อมสีและวัสดุ",
 "Items are coming soon 🚧": "ของจะมาเร็ว ๆ นี้ 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "ลำเรือ",
 "Benches": "ม้านั่งหลายตัว",
 "Oars": "ไม้พาย",
-"Shopping bag": "ถุงช้อปปิ้ง"
+"Shopping bag": "ถุงช้อปปิ้ง",
+"of": "จาก",
+"KB": "KB"
 }

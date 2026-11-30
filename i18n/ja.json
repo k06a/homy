@@ -129,6 +129,7 @@
 "👀 View": "👀 視点",
 "Field of view": "視野角",
 "Hold FPS": "FPS を維持",
+"Realistic light": "リアルな光",
 "Character": "キャラクター",
 "Another character": "別のキャラクター",
 "🕹️ Controls": "🕹️ 操作",
@@ -625,8 +626,6 @@
 "Animals": "動物",
 "⭐ Favorites": "⭐ お気に入り",
 "📦 Loading library…": "📦 ライブラリを読み込み中…",
-"of": "/",
-"KB": "KB",
 "List": "リスト",
 "Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.": "まだ何もありません。カタログでアイテムを開いて ⭐ をタップ：色と素材も一緒に保存されます。",
 "Items are coming soon 🚧": "アイテムは近日公開 🚧",
@@ -1229,5 +1228,7 @@
 "Hull": "船べり",
 "Benches": "腰掛け板",
 "Oars": "オール",
-"Shopping bag": "買い物袋"
+"Shopping bag": "買い物袋",
+"of": "/",
+"KB": "KB"
 }
