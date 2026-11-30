@@ -472,7 +472,7 @@ const Folk = {
     if (s) { st.x = s.x; st.z = s.z; st.yaw = s.yaw; }
     else if (q) {   // nowhere to sit: a free spot in the row of those who stand in front of this bench (c.sk: 0 in the middle, then right, left…)
       if (c.sk == null) { let m = 0; for (const b of this.act.values()) if (b !== c && b.for === q && b.sk != null) m |= 1 << b.sk; c.sk = 0; while (m >> c.sk & 1) c.sk++; }
-      const k = (c.sk + 1 >> 1) * (c.sk & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 2.6 + cs * k; st.z = q.z + cs * 2.6 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
+      const k = (c.sk + 1 >> 1) * (c.sk & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 4 + cs * k; st.z = q.z + cs * 4 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
     }
   },
   // ---- every frame: give bodies to those near the player, put them where they are now, drop the far ones ----

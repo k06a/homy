@@ -21,8 +21,8 @@ export default {
     { name: 'bus-side', title: 'A full bus from the side: every passenger at a window of their own, the rest stand in the aisle, nothing sticks out of the walls', steps: ['bus(7, 20)', 'look(HC.x + 2, HC.y + 7.5, HC.z + 25, Math.PI, -.1)', 'wait:20000'] },
     { name: 'bus-front', title: 'Through the windscreen: the driver, a seat at each window and people standing between them', steps: ['look(HC.x + 29, HC.y + 7, HC.z + 1.2, -Math.PI / 2 - .04, -.1)', 'wait:15000'] },
     { name: 'bus-rear-corner', title: 'The rear corner from outside: heads stay inside the windows', steps: ['look(HC.x - 27, HC.y + 9, HC.z + 9, Math.PI * .72, -.28)', 'wait:15000'] },
-    { name: 'bench', title: 'Five people wanted the same place on a bench: two sit side by side, three stand in front of it', steps: [
+    { name: 'bench', title: 'Five people wanted the same place on a bench: two sit side by side, three stand in front of it (seen from above, the bench is under the two who sit)', steps: [
       `(()=>{ const p = G.Walk.p, s = G.Walk.w.T.link.s; look(s.x, s.y + 30, s.z, 0, -1); return 1 })()`, 'wait:40000', 'bench(5)',
-      `(()=>{ const q = BQ, f = [Math.sin(q.yaw), Math.cos(q.yaw)], x = q.x + f[0] * 11 + f[1] * 6, z = q.z + f[1] * 11 - f[0] * 6; return look(x, BY + 9, z, Math.atan2(q.x - x, q.z + 1.5 - z), -.6) })()`, 'wait:30000'] },
+      `(()=>{ const q = BQ, f = [Math.sin(q.yaw), Math.cos(q.yaw)], x = q.x + f[0] * 9 + 1.5 * Math.abs(f[1]), z = q.z + f[1] * 9 + 1.5 * Math.abs(f[0]); return look(x, BY + 13, z, q.yaw + Math.PI, -1.05) })()`, 'wait:30000'] },
   ],
 };
