@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  158: {
+    ru: ['В доме появились выключатели света: у двери каждой комнаты, где есть лампы, висит клавиша. Тап по ней в режиме 👆 гасит или зажигает сразу все светильники этой комнаты, а ночью комната по-настоящему темнеет',
+      'Любую лампу можно выключить и отдельно: тап по люстре, торшеру, бра или настольной лампе',
+      'Комнату выключатель находит сам: свет гаснет в пределах стен, даже если проём без двери, поэтому он работает и в комнатах, которые вы построили сами. «Выключатель» есть в каталоге: 💡 Свет → Настенные',
+      'Что включено и что выключено, запоминается вместе с миром, а в игре вместе видно всем. В мирах, сохранённых раньше, выключатели сами не появятся: повесьте их из каталога'],
+    en: ['The house has light switches now: a rocker hangs by the door of every room that has lamps. A tap on it in the 👆 mode turns all the lights of that room off or on at once, and at night the room really goes dark',
+      'Any lamp can be switched on its own too: tap a chandelier, a floor lamp, a sconce or a table lamp',
+      'The switch finds its room by itself: the light goes out within the walls, even where an opening has no door, so it works in rooms you have built yourself as well. The Light switch is in the catalog: 💡 Lighting → Wall',
+      'What is on and what is off is remembered with the world, and in a shared game everybody sees it. Worlds saved earlier get no switches by themselves: hang them from the catalog'],
+  },
   157: {
     ru: ['Машины на улице теперь собираются из частей, как жители: седаны, хэтчбеки, универсалы, купе, кабриолеты, спорткары, внедорожники, малолитражки, минивэны, фургоны, микроавтобусы и пикапы. У каждой свои пропорции, фары, решётка, диски, бамперы, полосы и груз на крыше: багажник с чемоданами, бокс, доска для сёрфинга, шашечки такси',
       'В каждой машине настоящий салон: сиденья с подголовниками, приборная панель с циферблатами, рычаг передач, зеркала, а руль поворачивается вместе с джойстиком. Руль появился и в автобусе, пожарной машине, тракторе',
