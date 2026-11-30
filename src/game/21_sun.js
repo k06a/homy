@@ -127,7 +127,10 @@ const Shadow = {
   // casters(cam, i) draws what casts: i = 0..2 — the still world for that map, 3 — the movers
   update(t, c, far, casters) {
     if (!this.on) { this.off(); return; }
-    const size = Quality.px() >= 360 ? 2048 : 1024; if (size !== this.size) this.alloc(size);
+    // The size is chosen once and may only grow, and only well above the threshold: the quality number moves all the time, and a new
+    // texture means every map is drawn anew while the light falls back to the plain one (the whole picture would blink at the threshold)
+    const px = Quality.px(); if (!this.size) this.alloc(px >= 360 ? 2048 : 1024); else if (this.size < 2048 && px >= 440) this.alloc(2048);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.def); gl.activeTexture(gl.TEXTURE0);   // no program may read the maps while they are drawn
     const L = Sky.L, st = this.st;
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.enable(gl.CULL_FACE);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);
