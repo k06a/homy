@@ -105,7 +105,7 @@ const Crash = {
     }
     return null;
   },
-  dust(X, Y, Z, id, vx, vy, vz, T, s0 = 1) { if (this.list.length < CRASH.max) this.list.push({ x0: X, y0: Y, z0: Z, vx, vy, vz, t: 0, T: T || .45 + (vy % 1) * .3, id, cmd: null, s: s0, s0 }); },   // T, s0: its own lifetime and size (droplets of a splash)
+  dust(X, Y, Z, id, vx, vy, vz, T, s0 = 1, g = 20) { if (this.list.length < CRASH.max) this.list.push({ x0: X, y0: Y, z0: Z, vx, vy, vz, t: 0, T: T || .45 + (vy % 1) * .3, id, cmd: null, s: s0, s0, g }); },   // T, s0: its own lifetime and size (droplets of a splash)
   // the command of a crash: the diff grows while the crash goes on (rec: [x, y, z, old id, new id])
   cmd() {
     const C = { e: '💥', n: '', box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: [], on: true,
@@ -133,7 +133,7 @@ const Crash = {
       if (p.t >= p.T) { this.land(p); continue; }
       const k = Math.max(0, p.t / p.T);
       if (p.cmd) { p.x = p.x0 + (p.x1 - p.x0) * k; p.z = p.z0 + (p.z1 - p.z0) * k; p.y = p.y0 + (p.y1 - p.y0) * k * k + p.h * 4 * k * (1 - k); }
-      else { p.x = p.x0 + p.vx * p.t; p.z = p.z0 + p.vz * p.t; p.y = p.y0 + p.vy * p.t - 20 * p.t * p.t; p.s = p.s0 * (p.s0 < 1 ? Math.min(1, 3 * (1 - k)) : 1 - k); }
+      else { p.x = p.x0 + p.vx * p.t; p.z = p.z0 + p.vz * p.t; p.y = p.y0 + p.vy * p.t - p.g * p.t * p.t; p.s = p.s0 * (p.s0 < 1 ? Math.min(1, 3 * (1 - k)) : 1 - k); }
       L[n++] = p;
     }
     L.length = n; this.dirty = true; if (!n) this.res.clear();
