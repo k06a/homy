@@ -49,7 +49,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Ferry.reset(w);
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Ferry.reset(w); Crash.reset();
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   it(id) { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
@@ -208,7 +208,7 @@ const Town = {
     if (this.calls.has(q.id)) return true;
     if (q.kind !== 'fire' || !this.it('car_fire')) return false;
     const seed = (hash2(q.to.x | 0, q.to.z | 0, 71) * 4294967296) >>> 0, c = this.build('car_fire', q.from.x, q.from.z, 0, { R: RNG(seed), seed, solo: true, col: '#c8281e' }); if (!c) return false;
-    const T = Life.T, sec = h => (h - T) * 25.7;   // the clock of the call in seconds from now
+    const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
     Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, ghost: true, v: 0, edge: false, dir: 1 });
     const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c); return true;
@@ -552,6 +552,10 @@ const Town = {
       const M = c.inst.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2, tc = c.tilt ? Math.cos(c.tilt) : 1, ts = c.tilt ? Math.sin(c.tilt) : 0;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = sn * ts; M[5] = .25 * tc; M[6] = cs * ts; M[7] = 0; M[8] = sn * tc; M[9] = -.25 * ts; M[10] = cs * tc; M[11] = 0;
       M[12] = c.x - (M[0] * hx + M[8] * hz); M[13] = y - M[9] * hz; M[14] = c.z - (M[2] * hx + M[10] * hz); M[15] = 1;
+      // banking in a turn (a dragon in the air): a roll around the line through the rider's seat, bp voxels above the feet
+      if (c.bank) { const bc = Math.cos(c.bank), bs = Math.sin(c.bank), py = c.bp || 0, x0 = M[0], x2 = M[2], y0 = M[4], y1 = M[5], y2 = M[6];
+        M[0] = x0 * bc + y0 * bs; M[1] = y1 * bs; M[2] = x2 * bc + y2 * bs; M[4] = y0 * bc - x0 * bs; M[5] = y1 * bc; M[6] = y2 * bc - x2 * bs;
+        M[12] = c.x + y0 * py - (M[0] * hx + M[4] * py + M[8] * hz); M[13] = y + y1 * py - (M[1] * hx + M[5] * py + M[9] * hz); M[14] = c.z + y2 * py - (M[2] * hx + M[6] * py + M[10] * hz); }
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); }
@@ -569,7 +573,7 @@ const Town = {
       if (!pass && Walk.ride === c && Walk.me && Walk.tpOn && Walk.tpOn()) {
         const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
         o.x = P.x; o.z = P.z; o.y = P.y + s * (EYE - (o.inst.hip + 17) / 4); o.inst.legs = s > .75 ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
-        o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); one(o);
+        o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = 0; one(o); o.bank = 0;
       }
     }
     Anim.t = t0;

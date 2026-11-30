@@ -178,7 +178,7 @@ const Walk = {
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.eyeY = this.p.y + EYE; this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Wind.world(w.seed); this.dayT = 51;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
+    Wind.world(w.seed); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.refreshHist(); this.setMode('look');
     this._night = false; this.syncButtons();
@@ -187,7 +187,7 @@ const Walk = {
   },
   // 🌙 / 🌞: the clock jumps forward to the next nightfall or morning (the day and night cycle itself never stops)
   setNight(n) {
-    const h0 = Life.hourOf(this.dayT); this.dayT = n ? 360.01 : 0; Life.T += (Life.hourOf(this.dayT) - h0 + 24) % 24;
+    const h0 = Life.hourOf(this.dayT); this.dayT = n ? DAY_S + .01 : 0; Life.T += (Life.hourOf(this.dayT) - h0 + 24) % 24;
     this._night = !!n; this.dayK = 2.5; if (this.hud) this.syncButtons();
   },
   get night() { return this._night; }, set night(v) { if (!!v !== this._night) this.setNight(v); },   // assigning it (tools, old code) is the same jump
@@ -354,7 +354,7 @@ const Walk = {
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
       case 'night': this.setNight(!this.night); break;
-      case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < 360 ? 1 : 0; this.menu(1); break;
+      case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
@@ -589,7 +589,7 @@ const Walk = {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
-    { this.dayT = ((this.dayT || 0) + dt) % 540; const n = this.dayT > 360; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 6 minutes of day, 3 minutes of night
+    { this.dayT = ((this.dayT || 0) + dt) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 18 minutes of day, 6 minutes of night
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     this.stepY = (this.stepY || 0) * Math.exp(-dt * 14); if (this.stepY > -.01) this.stepY = 0;
@@ -606,7 +606,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); if (w.inf) Fire.update(dt, p, w);
+    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); if (w.inf) Fire.update(dt, p, w); Crash.update(dt);
     { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
     Save.tick();
   },
@@ -638,7 +638,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Town.draw(cam, 0);
+    Fauna.draw(cam); Town.draw(cam, 0); Crash.draw();
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true);
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Town.draw(cam, 1);
@@ -662,8 +662,9 @@ const Walk = {
     Who.tick(dt, p);   // the card of a resident and the camera that follows them (79_who.js)
     Feed.frame(dt, w, p, cam);   // the neighbour's view for the screens (a small separate render, a few times a second)
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const pt = this.tpOn() ? this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch : clamp(p.pitch + Sit.lean(p.yaw), -1.5, 1.5), cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
+    const pt = this.tpOn() ? this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch : clamp(p.pitch + Sit.lean(p.yaw) + Drive.lean(p.yaw), -1.5, 1.5), cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
+    cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0; Render.fogD = w.inf ? w.farR() : 0;
     cam.update(asp);

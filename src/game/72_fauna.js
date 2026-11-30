@@ -296,9 +296,9 @@ const Fauna = {
     if (this.pending && ready) {
       this.pending = this.pending.filter(s => {
         const it = Lib.byId[s.sp], own = s.fl & 1; if (!it || it.state !== 2 || !it.meta.animal || !(own || this.on(lifeOf(it)))) return false;
-        if (!own && !this.loaded(s.x, s.z)) return Math.hypot(s.x - p.x, s.z - p.z) < 185;
+        if (!own && !(s.fl & 8) && !this.loaded(s.x, s.z)) return Math.hypot(s.x - p.x, s.z - p.z) < 185;
         const c = this.make(it, s.x, s.y, s.z, s.yaw, s.sl ? JSON.parse(s.sl) : null, own);
-        if (s.hx != null) { c.hx = s.hx; c.hy = s.hy; c.hz = s.hz; } if (s.fl & 2) c.den = 1; this.aim(c, s.fl & 4, s.tx, s.ty, s.tz, s.alt);
+        if (s.hx != null) { c.hx = s.hx; c.hy = s.hy; c.hz = s.hz; } if (s.fl & 2) c.den = 1; this.aim(c, s.fl & 4, s.tx, s.ty, s.tz, s.alt); if (s.fl & 8) Drive.back = c;
         return false;
       });
       if (!this.pending.length) this.pending = null;
@@ -366,11 +366,17 @@ const Fauna = {
 };
 
 // ---- between sessions (see Ent) ----
-// 'fauna': own animals and the ambient ones around the player. fl: 1 — own, 2 — has a kennel, 4 — on the way to (tx, ty, tz); alt — the height a flyer keeps; hx, hy, hz — the spot it lives around; sl — custom colours of own ones
+// 'fauna': own animals and the ambient ones around the player. fl: 1 — own, 2 — has a kennel, 4 — on the way to (tx, ty, tz), 8 — a dragon the player was riding; alt — the height a flyer keeps; hx, hy, hz — the spot it lives around; sl — custom colours of own ones
 Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx: 2, ty: 2, tz: 2 },
   save() {
     const out = (Fauna.pending || []).slice();
+<<<<<<< HEAD
     for (const c of Fauna.list) if (!c.home && !c.aq) out.push({ sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+=======
+    // a dragon the player rides right now is out of the list (see Drive.mount): it is saved where it flies, fl 8 puts the player back on it
+    { const u = Walk.ride, c = u && u.fa; if (c) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
+    for (const c of Fauna.list) if (!c.home) out.push({ sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+>>>>>>> origin/main
     return out;
   },
   load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list

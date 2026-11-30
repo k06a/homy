@@ -102,7 +102,7 @@ const island = { id: 'island', shots: [
     ...world({ site: ['island', 'lake', 'forest'], outs: ['hut'], biome: 'meadow' }, 21), ...view(`G=>{const T=G.Walk.w.T; return [T.lx/2-110, -90, 104, .86, -.5]}`, 0, 70000)] },
   { name: 'jetty', title: 'The jetty behind the garden with a rowing boat and the fishing hut', steps: view(`G=>{const T=G.Walk.w.T,w=T.walk; return [w.x-34, w.z1+16, 78, Math.PI-.75, -.3]}`, 0, 40000) },
 ] };
-const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 360; return 1 })()`;
+const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 1080; return 1 })()`;
 const ferry = { id: 'ferry', shots: [
   { name: 'ferry', title: 'Or a ferry instead of the bridge: it runs on a timetable, with two ferrymen in shifts', steps: [
     ...world({ site: ['island'], biome: 'meadow', ferry: 1 }, 3), hour(9.1), ...view(`G=>{const F=G.Walk.w.T.fer; return [F.xm+F.e*12, -22, 69, -F.e*Math.PI/2, -.15]}`, 0, 60000)] },

@@ -104,9 +104,9 @@ const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], bags: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
   reset(w) { this.w = w; this.saved = new Map(); this.re = false; this.near = null; this.fams = new Map(); this.vis = []; this.dogs = []; this.bags = []; this.props = []; this.T = 0; this.h = Walk.night ? 22 : 9; this.scanT = 0; this.cam = null; },
   live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
-  // the clock follows the day and night cycle: 6 minutes are 7:00 → 21:00 and 3 minutes are the night
-  hourOf(d) { return d < 360 ? 7 + d / 360 * 14 : (21 + (d - 360) / 180 * 10) % 24; },
-  clock(dt) { const d = Walk.dayT || 0; this.h = this.hourOf(d); this.T += dt * (d > 360 ? 10 / 180 : 14 / 360); },
+  // the clock follows the day and night cycle: 18 minutes are 7:00 → 21:00 and 6 minutes are the night
+  hourOf(d) { return d < DAY_S ? 7 + d / DAY_S * 14 : (21 + (d - DAY_S) / NIGHT_S * 10) % 24; },
+  clock(dt) { const d = Walk.dayT || 0; this.h = this.hourOf(d); this.T += dt * (d > DAY_S ? 10 / NIGHT_S : 14 / DAY_S); },
   time() { const m = Math.floor(this.h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); },
   // ---- a person: age (a — adult, k — kid or teenager, o — grandparent), one of the looks for it, and clothes of random colours ----
   person(R, role, sex, skin, x, z) {
@@ -553,9 +553,10 @@ const Life = {
 
 // ---- between sessions (see Ent) ----
 // 'clock': the time of the day h, the running time T (game hours; all "until" moments of the plans are measured by it) and the phase of the automatic day
-Ent.reg('clock', { v: 1, q: { h: 1000, T: 1000, day: 10 },
+Ent.reg('clock', { v: 2, q: { h: 1000, T: 1000, day: 10 },
   save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0 }],
-  load(rows) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = r.day; } },
+  // v1 kept the phase on the old scale (a day of 360 s and a night of 180 s): the same hour of the same day is restored
+  load(rows, v) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = v < 2 ? (r.day < 360 ? r.day / 360 * DAY_S : DAY_S + (r.day - 360) / 180 * NIGHT_S) : r.day; } },
 });
 // 'people': the neighbours (and their dogs: n = 15). Who they are follows from the seed and the number of the lot f; kept is only what happened since:
 // the place, the thing they do (act), the seed of its plan (ps), how many steps of the plan are done (pi), the point of a walk (wi), the game hours left
