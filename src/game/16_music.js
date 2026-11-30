@@ -1,72 +1,78 @@
-// ---------- music: an endless calm score composed on the fly (WebAudio synthesis, no files) ----------
+// ---------- music: an endless, calm and flowing score composed on the fly (WebAudio synthesis, no files) ----------
 // The piece is a function of the world seed and the number of the phrase:
-//   key block (16 phrases) → section (4 phrases: a chord progression, a motif, a plan of the melody) → phrase (2 bars, one chord) → notes.
+//   key block (16 phrases) → section (4 phrases: a chord progression, a motif, a plan of the melody) → phrase (2 bars, a chord a bar) → notes.
 // Every level is drawn from its own hash, so the score never repeats and the same world always sings the same piece.
 // The mood (home, night, flight, settlement, biome) is read once per phrase and picks the tempo, the layers, the register
-// and how often the rising "call" motif sounds: a lullaby at home, more open air and more calls outdoors, weightless in flight.
+// and how often the rising "call" motif sounds. A harp-like ripple of chord notes and a steady bass pulse carry it forward:
+// gentler at home and at night, running in sixteenths outdoors, higher and lighter in flight.
 const MU_PENT = [0, 2, 4, 7, 9], MU_LYD = [2, 4, 6, 9, 11];
 // chords of the key as pitch classes: [bass, tones (triad first, then the colour)]; 7 is the lydian II over the tonic, the "far away" chord
 const MU_CH = { 0: [0, [0, 4, 7, 2]], 1: [2, [2, 5, 9, 0]], 2: [4, [4, 7, 11, 2]], 3: [5, [5, 9, 0, 7]], 4: [7, [7, 11, 2, 9]], 5: [9, [9, 0, 4, 7]], 7: [0, [2, 6, 9, 4]] };
+// a progression is four chords, one a bar: plain and sure of itself, with a cadence that leads back to the start
 const MU_PROG = {
-  home: [[0, 3, 0, 4], [0, 5, 3, 4], [0, 3, 5, 4], [0, 4, 5, 3], [0, 2, 3, 4], [0, 5, 1, 4]],
-  open: [[3, 4, 5, 0], [0, 7, 0, 4], [3, 0, 4, 5], [0, 4, 1, 3], [0, 7, 3, 0], [5, 3, 0, 4]],
-  night: [[5, 3, 0, 4], [0, 5, 3, 3], [3, 0, 5, 4], [0, 3, 0, 3], [5, 3, 0, 0]],
+  home: [[0, 4, 5, 3], [0, 3, 0, 4], [0, 5, 3, 4], [0, 3, 5, 4], [0, 2, 3, 4], [3, 0, 3, 4]],
+  open: [[0, 4, 5, 3], [3, 4, 5, 0], [0, 2, 3, 4], [0, 7, 3, 4], [3, 0, 4, 5], [0, 3, 1, 4], [0, 4, 3, 4]],
+  night: [[0, 5, 3, 4], [5, 3, 0, 4], [0, 3, 0, 4], [3, 0, 5, 4]],
 };
 // melody shapes in steps of the pentatonic scale: calls rise (sol do re mi…), answers come back home
 const MU_CALL = [[-2, 0, 1, 2], [0, 2, 3], [-2, 0, 2, 1], [0, 3, 4, 5], [-2, 0, 1, 3], [0, 1, 2, 4]];
 const MU_ANS = [[2, 1, 0], [4, 3, 2, 0], [1, 0, -2, 0], [3, 2, 1, 0], [2, 0, 1, 0], [4, 2, 1, 0]];
 // what the melody does in the four phrases of a section: c call, a answer, w wandering, e echo of the call, . silence
-const MU_PLAN = ['c.ca', 'ca.a', 'w.wa', '.c.a', 'cewa', 'c.w.', 'ce.a', '.w.a'];
-const MU_ARP = [[0, 1, 2, 1, 0, 1, 3, 2], [0, 2, 1, 2, 0, 2, 3, 2], [0, 1, 2, 3, 2, 1, 2, 1], [0, 1, 2, 4, 3, 2, 1, 2]];
+const MU_PLAN = ['caca', 'cawa', 'cwca', 'cewa', 'wcwa', 'ca.a', 'ceca', 'cawc'];
 const MU_WAVE = { snow: 'bell', tropic: 'kal', savanna: 'kal', desert: 'kal', sakura: 'kal' };
 const mod = (a, n) => ((a % n) + n) % n;
 const Music = {
   on: store.get('mus', 1), g: null, n: 0, t: 0, seed: 1, w: null, vol: 1,
   m: { home: 1, night: 0, fly: 0, town: 0, bio: 'meadow' },
   rng(level, i) { return RNG((this.seed ^ Math.imul(level + 1, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0); },
-  // phrase n in mood m as a list of notes: { l: layer (0 pad, 1 melody, 2 broken chords, 3 bass, 4 sparkles), p: midi pitch, t: beat, v: loudness, d: length }
+  // phrase n in mood m as a list of notes: { l: layer (0 pad, 1 melody, 2 ripple, 3 bass, 4 sparkles), b: bar, p: midi pitch, t: beat, v: loudness, d: length }
   phrase(n, m) {
     const sec = Math.floor(n / 4), k = n & 3, S = this.rng(1, sec), R = this.rng(3, n), d = [S(), S(), S(), S(), S()];
     const key = 55 + mod([0, 2, 3, 5, 7, 9, 10][this.rng(9, 0).int(0, 6)] + [0, 0, 5, 7, 2, 9][this.rng(0, sec >> 2).int(0, 5)], 12);   // the tonic, G3…F#4
-    const night = m.night > .5, pool = MU_PROG[night ? 'night' : m.home ? 'home' : 'open'], ci = pool[Math.floor(d[0] * pool.length)][k], ch = MU_CH[ci];
-    const arc = [.35, .6, .85, .55][sec & 3] + (d[1] - .5) * .3;   // how full this section sounds: the piece breathes in and out
-    const bpm = 62 - 6 * m.night + 4 * m.fly + 2 * m.town - (m.bio === 'snow' ? 3 : 0), ev = [];
+    const night = m.night > .5, pool = MU_PROG[night ? 'night' : m.home ? 'home' : 'open'], prog = pool[Math.floor(d[0] * pool.length)];
+    const chs = [prog[(2 * k) & 3], prog[(2 * k + 1) & 3]];   // a chord a bar: the progression goes round twice in a section
+    const arc = [.5, .7, .95, .7][sec & 3] + (d[1] - .5) * .2;   // how full this section sounds: the piece breathes in and out
+    const bpm = 84 - 10 * m.night + 6 * m.fly - 4 * m.home + 2 * m.town - (m.bio === 'snow' ? 3 : 0), ev = [];
     const at = (pc, lo) => lo + mod(key + pc - lo, 12);   // the lowest pitch of a pitch class from lo up
-    // pad: the chord in close position around middle C, one more voice on top in flight
-    for (const pc of ch[1]) ev.push({ l: 0, p: at(pc, 56 + (m.fly ? 5 : 0)), t: 0, v: .0085, d: 8 });
-    if (m.fly) ev.push({ l: 0, p: at(ch[1][0], 73), t: 0, v: .0055, d: 8 });
-    // bass: one long note, silent in flight (nothing holds you to the ground)
-    if (arc > .45 && !m.fly) { ev.push({ l: 3, p: at(ch[0], 36), t: 0, v: .04, d: 1.4 }); if (d[3] > .5) ev.push({ l: 3, p: at(ch[0], 36), t: 4, v: .024, d: 1.1 }); }
-    // broken chords of the left hand: quarter notes at home (a lullaby), half notes outdoors and at night
-    const a0 = at(ch[0], 43), lad = [a0].concat(ch[1].flatMap(pc => [at(pc, a0 + 3), at(pc, a0 + 15)]).sort((x, y) => x - y).slice(0, 4));   // the bass note and the chord climbing above it
-    if (!m.fly && arc > (m.home || m.town ? .3 : .6)) {
-      const pat = MU_ARP[Math.floor(d[2] * MU_ARP.length)], half = !m.home || night;
-      for (let i = 0; i < 8; i += half ? 2 : 1) ev.push({ l: 2, p: lad[pat[i]], t: i + (R() - .5) * .03, v: (i ? .024 : .03) * (.85 + R() * .3) * (night ? .8 : 1), d: half ? 1.5 : 1 });
+    const fine = !night && (!m.home || arc > .8), step = fine ? .25 : .5, wav = [[0, 1, 2, 3, 4, 3, 2, 1], [0, 1, 2, 3, 2, 1], [0, 2, 1, 3, 2, 4, 3, 5], [0, 1, 2, 3, 4, 5, 4, 3, 2, 1]][Math.floor(d[2] * 4)];
+    for (let b = 0; b < 2; b++) {
+      const ch = MU_CH[chs[b]], t0 = b * 4;
+      // pad: a quiet glue under everything, the chord in close position
+      for (const pc of ch[1]) ev.push({ l: 0, b, p: at(pc, 56 + (m.fly ? 5 : 0)), t: t0, v: .0045, d: 4 });
+      // bass: a steady gentle pulse, the root on one and a lighter note on three; an octave higher and lighter in flight
+      const lo = m.fly ? 48 : 36;
+      ev.push({ l: 3, b, p: at(ch[0], lo), t: t0, v: m.fly ? .02 : .03, d: 1 }, { l: 3, b, p: at(d[3] > .5 ? ch[1][2] : ch[0], lo + (d[3] > .5 ? 0 : 12)), t: t0 + 2, v: m.fly ? .012 : .017, d: .8 });
+      // the ripple: the notes of the chord run up and down like a harp, in sixteenths by day and in eighths at home and at night
+      const base = (m.fly ? 67 : m.home ? 57 : 60) + (m.bio === 'snow' ? 5 : 0), lad = ch[1].flatMap(pc => [at(pc, base), at(pc, base + 12)]).sort((x, y) => x - y);
+      for (let i = 0; i < 4 / step; i++) {
+        const q = i * step, acc = q % 1 === 0 ? 1 : q % .5 === 0 ? .72 : .5;
+        ev.push({ l: 2, b, p: i ? lad[wav[(i + (b ? 3 : 0)) % wav.length]] : lad[0], t: t0 + q + (i ? (R() - .5) * .02 : 0), v: .032 * acc * (.75 + arc * .35) * (.9 + R() * .2) * (night ? .8 : 1) * (fine ? 1 : 1.25), d: fine ? .4 : .6 });
+      }
     }
-    // melody: the section has one call and one answer; phrases state them, vary them, echo them or stay silent
-    const M = this.rng(2, sec), call = M.pick(MU_CALL), ans = M.pick(MU_ANS), gaps = [0, 1, 2, 3, 4].map(() => M.pick([2, 2, 2, 1, 3, 4])), s0 = M.pick([0, 0, 2, 4]);
-    let what = (arc < .32 ? '...a' : MU_PLAN[Math.floor(d[4] * MU_PLAN.length)])[k];
-    if (what === 'c' && R() > (m.fly ? .9 : m.home ? .45 : night ? .35 : .8)) what = 'w';   // outdoors the call sounds more often
-    const sc = ci === 7 ? MU_LYD : MU_PENT, pit = i => key + 12 * Math.floor(i / 5) + sc[mod(i, 5)], reg = (m.fly ? 77 : night ? 67 : m.home ? 70 : 72) + (m.bio === 'snow' ? 3 : 0);
+    // melody: the section has one call and one answer; phrases state them, vary them and echo them, and seldom stay silent
+    const M = this.rng(2, sec), call = M.pick(MU_CALL), ans = M.pick(MU_ANS), gaps = [0, 1, 2, 3, 4].map(() => M.pick([2, 2, 1, 1, 3, 2])), s0 = M.pick([0, 0, 2, 4]);
+    let what = (arc < .47 ? 'c..a' : MU_PLAN[Math.floor(d[4] * MU_PLAN.length)])[k];
+    if (what === 'c' && R() > (m.home ? .75 : night ? .6 : .92)) what = 'w';   // outdoors the call sounds more often
+    const pit = (i, b) => key + 12 * Math.floor(i / 5) + (chs[b] === 7 ? MU_LYD : MU_PENT)[mod(i, 5)], reg = (m.fly ? 77 : night ? 68 : m.home ? 71 : 73) + (m.bio === 'snow' ? 3 : 0);
     let shape = what === 'c' || what === 'e' ? call : what === 'a' ? ans : null;
-    if (what === 'w') { shape = [R.int(0, 2)]; for (let i = R.int(2, 4); i--;) shape.push(shape[shape.length - 1] + R.pick([-1, -1, 1, 1, 1, -2, 2])); }
+    if (what === 'w') { shape = [R.int(0, 2)]; for (let i = R.int(3, 5); i--;) shape.push(clamp(shape[shape.length - 1] + R.pick([-1, -1, 1, 1, 1, -2, 2]), -3, 4)); }
     if (shape) {
-      let i0 = 0; for (let i = -10; i < 30; i++) if (Math.abs(pit(i) - reg) < Math.abs(pit(i0) - reg)) i0 = i;
-      // slide the shape along the scale so that it ends on a note of the chord (a calm landing)
-      const tri = ch[1].slice(0, 3), last = shape[shape.length - 1]; let sh = 0;
-      for (const s of [0, 1, -1, 2, -2]) if (tri.includes(mod(pit(i0 + s + last) - key, 12))) { sh = s; break; }
-      const echo = what === 'e', ns = echo ? shape.slice(-2) : shape, g = what === 'a' ? gaps.slice().reverse() : gaps;
+      let i0 = 0; for (let i = -10; i < 30; i++) if (Math.abs(pit(i, 0) - reg) < Math.abs(pit(i0, 0) - reg)) i0 = i;
+      const echo = what === 'e', ns = echo ? shape.slice(-2) : shape, g = what === 'a' ? gaps.slice().reverse() : gaps, slots = [];
       let slot = echo ? 3 : what === 'a' ? Math.min(4, s0 + 2) : s0;
+      ns.forEach((o, j) => { slots.push(slot); slot += Math.min(g[j % 5], Math.max(1, Math.floor((13 - slot) / (ns.length - j)))); });
+      // slide the shape along the scale so that it ends on a note of the chord that sounds there (a firm landing)
+      const lb = slots[ns.length - 1] >> 3, tri = MU_CH[chs[lb]][1].slice(0, 3), last = shape[shape.length - 1]; let sh = 0;
+      for (const s of [0, 1, -1, 2, -2]) if (tri.includes(mod(pit(i0 + s + last, lb) - key, 12))) { sh = s; break; }
       ns.forEach((o, j) => {
-        const end = j === ns.length - 1;
-        ev.push({ l: echo ? 4 : 1, p: pit(i0 + sh + o + (echo && !m.fly ? 5 : 0)), t: slot / 2 + (R() - .5) * .04, v: (echo ? .02 : .065) * (.8 + R() * .3) * (end ? .9 : 1) * (night ? .8 : 1), d: end ? 2.2 : 1.1 });
-        slot += Math.min(g[j], Math.max(1, Math.floor((13 - slot) / (ns.length - j))));
+        const end = j === ns.length - 1, b = slots[j] >> 3;
+        ev.push({ l: echo ? 4 : 1, b, p: pit(i0 + sh + o + (echo && !m.fly ? 5 : 0), b), t: slots[j] / 2 + (R() - .5) * .03, v: (echo ? .022 : .06) * (.85 + R() * .25) * (night ? .8 : 1), d: end ? 1.8 : .9 });
       });
     }
-    // sparkles: stars at night, glints of light in flight, rare ones on a bright day outdoors
-    const q = m.fly ? .3 : night && !m.home ? .09 : !m.home && arc > .7 ? .1 : 0;
-    if (q) for (let i = 0; i < 16; i++) if (R() < q) ev.push({ l: 4, p: 76 + mod(pit(R.int(0, 4)) - 76, 12) + 12 * R.int(0, 1), t: i / 2 + (R() - .5) * .05, v: .012 + R() * .012, d: .5 });
-    return { bpm, ev, key, ch: ci, wave: MU_WAVE[m.bio] || 'felt', wet: m.fly ? .6 : m.home ? .28 : .45 };
+    // sparkles: stars at night, glints of light in flight and on a bright day outdoors
+    const q = m.fly ? .22 : night && !m.home ? .08 : !m.home && arc > .7 ? .1 : 0;
+    if (q) for (let i = 0; i < 16; i++) if (R() < q) ev.push({ l: 4, b: i >> 3, p: 76 + mod(pit(R.int(0, 4), i >> 3) - 76, 12) + 12 * R.int(0, 1), t: i / 2 + (R() - .5) * .05, v: .012 + R() * .012, d: .5 });
+    return { bpm, ev, key, chs, wave: MU_WAVE[m.bio] || 'felt', wet: m.fly ? .5 : m.home ? .25 : .36 };
   },
   // the instruments: per layer a bus with a soft low-pass and a send to one shared reverb, then a gentle compressor
   graph(c) {

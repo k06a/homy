@@ -9,7 +9,7 @@ export default {
   shots: [
     { name: 'menu-music-and-sounds', title: 'The ☰ menu: music and sounds have a switch each', steps: [] },
     { name: 'menu-music-off', title: 'Music off, sounds stay on (both choices are remembered)', steps: click('m-mus') },
-    { name: 'music-journey', file: 'music-journey.mp3', title: 'A sample of the score, 100 seconds of one world: at home, then out in the garden, then in flight, then the night', steps: [...click('m-mus'), sample(100, `n => MOOD[n < 4 ? 'home' : n < 7 ? 'out' : n < 10 ? 'fly' : 'night']`, 20261129)] },
+    { name: 'music-journey', file: 'music-journey.mp3', title: 'A sample of the score, 100 seconds of one world: at home, then out in the garden, then in flight, then the night', steps: [...click('m-mus'), sample(100, `n => MOOD[n < 5 ? 'home' : n < 10 ? 'out' : n < 14 ? 'fly' : 'night']`, 20261129)] },
     { name: 'music-another-world', file: 'music-another-world.mp3', title: 'Another world sings another piece (seed 7, outdoors by day, in the snow)', steps: [sample(60, `Object.assign({}, MOOD.out, { bio: 'snow' })`, 7, 8)] },
   ],
 };
