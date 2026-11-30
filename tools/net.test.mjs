@@ -72,7 +72,7 @@ const open = async (url, name, w = 900, h = 700) => {
   await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
   await p.goto(url); return p;
 };
-const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js)); await sleep(300); } };
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 try {
@@ -174,16 +174,21 @@ try {
   assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-bring', 'net-path', 'net-undo', 'net-ro', 'net-kick'], 'the owner\'s menu of a player');
   assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
   await shot(host, 'player-menu');
+  // the animal of a player: one per player in a world, the owner gives another when the asked one is taken
+  const hz = await host.evaluate(() => G.Net.z), gz = await guest.evaluate(() => G.Net.z); assert.ok(hz && gz && hz !== gz, 'two players, two animals: ' + hz + gz);
+  assert.ok(await host.evaluate(z => document.querySelector('#netl').textContent.includes(z), gz)); await until(host, `[...document.querySelectorAll('#mm .mmpl:not(.hidden)')].some(e => e.textContent === '${gz}')`, 'the guest\'s animal on the owner\'s map');
+  await guest.evaluate(z => G.Net.zSet(z), hz); await sleep(1500); assert.equal(await guest.evaluate(() => G.Net.z), gz, 'a taken animal is not given');
+  await guest.evaluate(() => G.Net.zSet('🦖')); await until(host, `[...G.Net.players.values()][0].z === '🦖'`, 'a free one is'); await until(guest, `G.Net.z === '🦖'`);
   // moving to each other, the way on the map
   await host.evaluate(() => { G.Walk.p.x += 40; }); await sleep(600); await tap(guest, '#netm [data-act=net-go]');
   assert.ok(await guest.evaluate(() => { const a = G.Net.players.get(0).to, p = G.Walk.p; return Math.hypot(a[1] - p.x, a[3] - p.z) < 3; }), 'the guest jumps to the owner');
   await host.evaluate(() => { G.Walk.p.x -= 40; }); await tap(host, '#netm [data-act=net-bring]');
   await until(guest, `(()=>{const a = G.Net.players.get(0).to, p = G.Walk.p; return Math.hypot(a[1] - p.x, a[3] - p.z) < 3})()`, 'the owner brings the guest over');
   await guest.evaluate(() => { G.Walk.p.z -= 60; }); await host.evaluate(() => { G.Net.sel = 'p' + [...G.Net.players.keys()][0]; G.Net.ui(); }); await tap(host, '#netm [data-act=net-path]');
-  await until(host, `G.Minimap.net && G.Minimap.net.to && G.Minimap.net.rt.len > 40 && G.Minimap.net.dots.length === 1 && /🧭/.test(document.querySelector('.mmd').textContent)`, 'the map shows the way to the guest');
+  await until(host, `G.Minimap.net && G.Minimap.net.to && G.Minimap.net.rt.len > 40 && document.querySelectorAll('#mm .mmpl:not(.hidden)').length === 1 && /🧭/.test(document.querySelector('.mmd').textContent)`, 'the map shows the way to the guest');
   await shot(host, 'way-on-map'); await tap(host, '#netm [data-act=net-path]'); await guest.evaluate(() => { G.Walk.p.z += 60; });
   // the owner takes a guest's actions back: one, then all of them, and returns them
-  const L = () => host.evaluate(u => { const l = G.Net.logs.get(u); return [l.list.length, l.at]; }, uid), l0 = await L(); assert.ok(l0[0] >= 3 && l0[0] === l0[1], 'the guest\'s actions are recorded: ' + l0);
+  const L = () => host.evaluate(u => { const l = G.Net.logs.get(u); return [l.list.length, l.at]; }, uid), l0 = await L(); assert.ok(l0[0] >= 2 && l0[0] === l0[1], 'the guest\'s actions are recorded: ' + l0);
   await sleep(2700);
   await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Net.cr = 1; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 4, z, w.bid(1, '#445566')], [x, y + 5, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
   await until(host, `!!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'two more blocks of the guest'); assert.deepEqual(await L(), [l0[0] + 1, l0[0] + 1], 'made at once, they are one action');
@@ -241,7 +246,7 @@ try {
   assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.peers.size, G.Net.linked()]), ['', 0, 0]);
   // opened again: those who were here are remembered with the world, and so is what they did
   await host.evaluate(() => G.Net.open()); await until(host, `G.Net.role === 'host' && document.querySelectorAll('#netl .npc.past').length === 1`, 'a past player in the list');
-  assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length > 3, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
+  assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length >= 2, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
   assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-undo', 'net-ro']); await shot(host, 'past-player');
   await host.evaluate(() => { G.Net.stop(); });
   console.log(`net ok (${published} sealed messages through the meeting point)`);

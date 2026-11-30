@@ -97,7 +97,7 @@ class Mq {
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
 const NET_COL = ['#2ce8f5', '#feae34', '#63c74d', '#ff5ad2', '#f77622', '#b55088', '#fee761', '#0099db'];   // a colour per player: the dot in the list and on the map
 const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'r-ok', 'blk', 'pick', 'fill', 'area']);   // what a guest who may only look cannot press (Walk.act)
-const NET_ZOO = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🐯', '🐨', '🐧', '🦁', '🐰', '🐻', '🐵', '🐺', '🦝', '🐹'];
+const NET_ZOO = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🐯', '🐨', '🐧', '🦁', '🐰', '🐻', '🐵', '🐺', '🦝', '🐹', '🐱', '🐶', '🐷', '🐮', '🐔', '🦆', '🐢', '🐝', '🦋', '🐬', '🦈', '🦖', '🦔', '🦩', '🐘', '🦒'];   // the animal of a player: before the name, on the map; one per player in a world
 const Net = {
   role: '',   // '' | 'host' | 'guest'
   code: '', gid: '', pid: 0, mute: 0, st: '', stT: 0,
@@ -118,7 +118,13 @@ const Net = {
   lookIn(q) { return Me.fix(q && typeof q === 'object' ? q : {}); },
   zoo(q) { let h = 7; for (const c of JSON.stringify(q || 0)) h = h * 31 + c.charCodeAt(0) | 0; return NET_ZOO[(h >>> 0) % NET_ZOO.length]; },
   nick() { return String(store.get('nick', '') || '').slice(0, 24); },
-  label(p, raw) { return p.n ? (raw ? p.n : esc(p.n)) : tr('Гость {0}', 'Guest {0}', this.zoo(p.me)); },
+  label(p, raw) { const z = p.z || this.zoo(p.me); return p.n ? z + ' ' + (raw ? p.n : esc(p.n)) : tr('Гость {0}', 'Guest {0}', z); },
+  // the animal of this player: the chosen one, else one that follows from the look. In a world no two players have the same:
+  // the owner gives the asked one when it is free, else the first free one
+  myZ() { const z = store.get('netz', ''); return NET_ZOO.includes(z) ? z : this.zoo(this.look()); },
+  zFree(want, pid) { const used = new Set(); if (pid) used.add(this.z); for (const pl of this.players.values()) if (pl.id !== pid) used.add(pl.z); return NET_ZOO.includes(want) && !used.has(want) ? want : NET_ZOO.find(z => !used.has(z)) || NET_ZOO[0]; },
+  zSet(z) { if (!NET_ZOO.includes(z)) return; store.set('netz', z); if (this.role === 'host') { if (this.zFree(z, 0) === z) { this.z = z; this.cast({ t: 'zz', id: 0, z }); } this.ui(); } else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'zz', z }); } },
+  marks() { const out = []; for (const pl of this.players.values()) if (pl.to) out.push({ id: pl.id, e: pl.z || this.zoo(pl.me), x: pl.c && pl.e ? pl.c.x : pl.to[1], z: pl.c && pl.e ? pl.c.z : pl.to[3] }); return out; },
   link(code) { return location.href.split('#')[0].split('?')[0] + '#j=' + (code || this.code); },
   linkCode() { const m = /[#&]j=([0-9A-Za-z]{4,12})/.exec(location.hash || ''); return m ? m[1].toUpperCase() : ''; },
   clean(s) { return String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); },
@@ -179,10 +185,10 @@ const Net = {
     if (this.role || !Save.id || !Walk.w || !Walk.w.inf) return false;
     if (typeof RTCPeerConnection === 'undefined') { toast(tr('📡 Этот браузер не умеет соединять устройства напрямую', '📡 This browser cannot connect devices directly'), 4000); return false; }
     let code = store.get('net.' + Save.id, ''); if (!code) { code = this.newCode(); store.set('net.' + Save.id, code); }   // a world keeps its code, so an invitation that was sent once works again later
-    this.reset(); this.role = 'host'; this.code = code; this.pid = 0; store.set('neton', Save.id);
+    this.reset(); this.role = 'host'; this.code = code; this.pid = 0; this.z = this.myZ(); store.set('neton', Save.id);
     const was = store.get('neth.' + Save.id, null); if (was && Array.isArray(was.u) && Date.now() - was.t < 600000) for (const u of was.u) this.back.set(String(u), Date.now() + 600000);
     if (this.logW !== Save.id) { this.logs.clear(); this.logW = Save.id; this.logLoad(); }   // what the guests changed is remembered until the owner leaves the world
-    for (const r of store.get('netr.' + Save.id, [])) if (r && r.u) this.roster.set(r.u, { u: String(r.u), n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: 0 });
+    for (const r of store.get('netr.' + Save.id, [])) if (r && r.u) this.roster.set(r.u, { u: String(r.u), z: NET_ZOO.includes(r.z) ? r.z : '', n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: 0 });
     await this.keys(code); if (this.role !== 'host') return false; this.meet('h'); this.ui(); return true;
   },
   hostSig(o) {
@@ -192,7 +198,7 @@ const Net = {
       if (this.no.has(g)) return this.sig(to, { t: 'no' });
       if (this.ok.has(g)) return this.sig(to, { t: 'ok', c: this.nonce.get(g) });
       if (!this.knocks.has(g) && !this.vq.has(g)) {
-        if (this.knocks.size >= 8) return; const ask = u => { this.knocks.set(g, { g, n: String(o.n || '').slice(0, 24), me: this.lookIn(o.me), u }); Sfx.play('ok'); this.ui(); };
+        if (this.knocks.size >= 8) return; const ask = u => { this.knocks.set(g, { g, z: NET_ZOO.includes(o.z) ? o.z : '', n: String(o.n || '').slice(0, 24), me: this.lookIn(o.me), u }); Sfx.play('ok'); this.ui(); };
         // a signed knock: the owner sees whether this key has been here before. A key that was in the world when the owner's page
         // was reloaded (an update of the game) comes back without a question; whether the key is really theirs is proved in 'hi'
         if (o.pk && o.sg) {
@@ -253,7 +259,7 @@ const Net = {
     if (P && now() - P.t0 > 20000) { this.drop(P); this.tries++; if (!this.inWorld && this.tries >= 2) this.setSt('fail'); return; }
     if (this.st === 'no' || !this.mqs.length) return;
     if (P) { if (P.offer && !P.got) this.sig('h', { t: 'o', g: this.gid, sdp: P.offer }); }
-    else this.sig('h', { t: 'k', g: this.gid, n: this.nick(), me: this.look(), b: BUILD.n, pk: this.kpk, sg: this.ksg });
+    else this.sig('h', { t: 'k', g: this.gid, n: this.nick(), me: this.look(), z: this.myZ(), b: BUILD.n, pk: this.kpk, sg: this.ksg });
   },
   // ---- connections ----
   mkPeer(k, pc) {
@@ -273,7 +279,7 @@ const Net = {
   // the first words of a guest: who it is, with the owner's one-time number signed by the key of this device
   async hello(P) {
     const me = await this.ident(), c = this.myc = this.rnd(16), sg = await this.sign('homy-id-1|hi|' + this.code + '|' + this.gid + '|' + this.hc);
-    if (this.peers.get(P.k) === P) this.tx(P, { t: 'hi', n: this.nick(), me: this.look(), b: BUILD.n, pk: me.pk, sg, u: me.uid, c });
+    if (this.peers.get(P.k) === P) this.tx(P, { t: 'hi', n: this.nick(), me: this.look(), z: this.myZ(), b: BUILD.n, pk: me.pk, sg, u: me.uid, c });
   },
   drop(P, quiet) {
     if (this.peers.get(P.k) !== P) return; this.peers.delete(P.k); const was = P.ready;
@@ -318,11 +324,11 @@ const Net = {
       for (const Q of [...this.peers.values()]) if (Q !== P && Q.uid === uid) this.drop(Q, true);   // one key is one player: its older connection gives way
       let r = this.roster.get(uid); if (!r) { r = { u: uid, ro: false }; this.roster.set(uid, r); }
       P.uid = uid; P.pid = this.nextPid++; P.ro = !!r.ro; r.n = String(o.n || '').slice(0, 24); r.me = this.lookIn(o.me); r.t = Date.now(); r.id = P.pid;
-      const pl = { id: P.pid, n: r.n, me: r.me, u: uid };
+      r.z = this.zFree(o.z, P.pid); const pl = { id: P.pid, n: r.n, me: r.me, u: uid, z: r.z };
       // the world as it would be written to the disk, with everybody who lives in it
       Crash.settle(); const p = Walk.p, s = Sit.on ? Sit.from : null, z = typeof CompressionStream !== 'undefined';
       const at = Walk.ride || p.fly ? w.meta.spawn : { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw };
-      const head = { t: 'w', id: P.pid, z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), u: mine.uid }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, u: q.u }))] };
+      const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), u: mine.uid, z: this.z }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, u: q.u, z: q.z }))] };
       let data = new TextEncoder().encode(Save.enc(Save.pack(w)));
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
@@ -340,7 +346,8 @@ const Net = {
       if (P.ro && a !== 3) { if (!i) { if (a === 1) this.tx(P, { t: 'i', f: 0, a: 0, r }); } else this.tx(P, { t: 'i', f: 0, a: a ? 2 : 1, r: this.row(i) }); return; }
       if (a === 1 ? !i : i && a !== 3) { const L = this.logFor(P.uid); this.logEnt(L, false).ops.push({ a, r: a ? r.slice(0, 9) : this.row(i), was: a === 2 ? i.slots.map(x => x.slice()) : null }); this.logTrim(L); }
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
-    } else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
+    } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
+    else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
@@ -354,6 +361,7 @@ const Net = {
     else if (o.t === 'i') this.instIn(o);
     else if (o.t === 'c') this.clockIn(o.c);
     else if (o.t === 'rs') { this.rosterIn(o.l); this.ui(); }
+    else if (o.t === 'zz') { if (o.id === this.pid) this.z = o.z; else { const pl = this.players.get(o.id); if (pl) pl.z = NET_ZOO.includes(o.z) ? o.z : ''; } this.ui(); }
     else if (o.t === 'ro') this.setRo(!!o.v);
     else if (o.t === 'tp') { const q = o.p; if (Array.isArray(q) && q.length >= 4 && q.every(Number.isFinite)) { this.jump(q[0], q[1], q[2], q[3]); toast(tr('🧲 Хозяин мира перенёс вас к себе', '🧲 The owner of the world brought you over'), 3000); } }
     else if (o.t === 'v') { const pl = this.players.get(o.id); if (pl) this.rideIn(pl, o.u); }
@@ -375,7 +383,7 @@ const Net = {
     const w = Save.unpack(d), re = this.inWorld && Game.state === 'walk' && Walk.p, pl = re ? { x: Walk.p.x, y: Walk.p.y, z: Walk.p.z, yaw: Walk.p.yaw, pitch: Walk.p.pitch } : kept ? { x: kept.p[0], y: kept.p[1], z: kept.p[2], yaw: kept.p[3], pitch: kept.p[4] } : o.pl, fly = re ? Walk.p.fly : kept && kept.f;
     this.swap = true; try { if (Game.state === 'walk') Walk.exit(); } finally { this.swap = false; }
     UIStart.hide(); Picker.close(); Save.id = null; Save.name = o.name || '';
-    this.pid = o.id; this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
+    this.pid = o.id; this.z = o.zz || this.myZ(); this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
     Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent });
     if (fly) { Walk.p.fly = true; Walk.syncButtons(); }
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
@@ -447,7 +455,7 @@ const Net = {
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----
-  addPlayer(p) { if (p && p.id !== this.pid) { const pl = { id: p.id, u: String(p.u || ''), n: String(p.n || '').slice(0, 24), me: this.lookIn(p.me), c: null, to: null, e: null, vd: null, vu: null, vn: 0 }; this.players.set(p.id, pl); if (p.v) this.rideIn(pl, p.v); } },
+  addPlayer(p) { if (p && p.id !== this.pid) { const pl = { id: p.id, u: String(p.u || ''), z: NET_ZOO.includes(p.z) ? p.z : '', n: String(p.n || '').slice(0, 24), me: this.lookIn(p.me), c: null, to: null, e: null, vd: null, vu: null, vn: 0 }; this.players.set(p.id, pl); if (p.v) this.rideIn(pl, p.v); } },
   // the body of another player: put together by the character editor's own code from that player's look
   body(pl) {
     if (pl.c || !Town.ready()) return pl.c; const q0 = Me.q, it0 = Me.it; let c = null;
@@ -526,7 +534,7 @@ const Net = {
       const sx = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / cw * .5 + .5) * W, sy = (.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw * .5) * H; if (sx < -80 || sy < -30 || sx > W + 80 || sy > H + 30) continue;
       let t = box.children[i++]; if (!t) { t = el('<div class="ntag"><span></span><small></small></div>'); box.appendChild(t); }
       const d = Math.hypot(x - e[0], y - e[1], z - e[2]) / 5, far = d > 25 ? Math.round(d) + ' m' : '';
-      if (t._p !== pl || t._n !== pl.n) { t._p = pl; t._n = pl.n; t.firstChild.innerHTML = this.label(pl); }
+      if (t._p !== pl || t._n !== pl.n + pl.z) { t._p = pl; t._n = pl.n + pl.z; t.firstChild.innerHTML = this.label(pl); }
       if (t._f !== far) { t._f = far; t.lastChild.textContent = far; }
       t.style.transform = `translate(${Math.round(sx)}px,${Math.round(sy)}px) translate(-50%,-100%)`; t.style.display = '';
     }
@@ -550,15 +558,15 @@ const Net = {
     News.leaving = true; try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} setTimeout(() => location.reload(), 300);
   },
   // ---- everybody who has been here ----
-  rosterList() { return [...this.roster.values()].sort((a, b) => b.t - a.t).slice(0, 40).map(r => ({ u: r.u, n: r.n, me: r.me, t: r.t, ro: r.ro ? 1 : 0, id: r.id || 0 })); },
+  rosterList() { return [...this.roster.values()].sort((a, b) => b.t - a.t).slice(0, 40).map(r => ({ u: r.u, z: r.z || '', n: r.n, me: r.me, t: r.t, ro: r.ro ? 1 : 0, id: r.id || 0 })); },
   // the owner: the list is written next to the world and told to the guests
-  rosterPut() { if (this.role !== 'host') return; this.hereNote(); const l = this.rosterList(); store.set('netr.' + Save.id, l.map(r => ({ u: r.u, n: r.n, me: r.me, t: r.t, ro: r.ro }))); this.cast({ t: 'rs', l }); this.ui(); },
-  rosterIn(l) { this.roster.clear(); if (Array.isArray(l)) for (const r of l.slice(0, 40)) if (r && r.u) this.roster.set(String(r.u), { u: String(r.u), n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: r.id | 0 }); },
+  rosterPut() { if (this.role !== 'host') return; this.hereNote(); const l = this.rosterList(); store.set('netr.' + Save.id, l.map(r => ({ u: r.u, z: r.z, n: r.n, me: r.me, t: r.t, ro: r.ro }))); this.cast({ t: 'rs', l }); this.ui(); },
+  rosterIn(l) { this.roster.clear(); if (Array.isArray(l)) for (const r of l.slice(0, 40)) if (r && r.u) this.roster.set(String(r.u), { u: String(r.u), z: NET_ZOO.includes(r.z) ? r.z : '', n: String(r.n || '').slice(0, 24), me: this.lookIn(r.me), t: +r.t || 0, ro: !!r.ro, id: r.id | 0 }); },
   // the rows of the list at the top left: those who are here, then those who were
   people() {
     const out = [], here = new Set();
-    for (const pl of this.players.values()) { out.push({ k: 'p' + pl.id, pl, u: pl.u, n: pl.n, me: pl.me }); if (pl.u) here.add(pl.u); }
-    for (const r of [...this.roster.values()].sort((a, b) => b.t - a.t)) if (!here.has(r.u) && r.u !== this.uid) out.push({ k: 'u' + r.u, pl: null, u: r.u, n: r.n, me: r.me });
+    for (const pl of this.players.values()) { out.push({ k: 'p' + pl.id, pl, u: pl.u, z: pl.z, n: pl.n, me: pl.me }); if (pl.u) here.add(pl.u); }
+    for (const r of [...this.roster.values()].sort((a, b) => b.t - a.t)) if (!here.has(r.u) && r.u !== this.uid) out.push({ k: 'u' + r.u, pl: null, u: r.u, z: r.z, n: r.n, me: r.me });
     return out;
   },
   col(id) { return NET_COL[id % NET_COL.length]; },
@@ -658,7 +666,7 @@ const Net = {
     const host = this.role === 'host', pl = q.pl, r = this.roster.get(q.u), L = host && q.u ? this.logs.get(q.u) : null, n = L ? L.at : 0, ro = !!(r && r.ro), boss = pl && pl.id === 0, bt = (act, txt, more) => `<button class="btn sm${more || ''}" data-act="${act}">${txt}</button>`;
     const d = pl && pl.to ? Math.hypot(pl.to[1] - Walk.p.x, pl.to[3] - Walk.p.z) / 5 : -1;
     const st = (boss ? tr('⭐ хозяин мира', '⭐ owner of the world') : pl ? tr('🟢 в игре', '🟢 in the game') : tr('⚪ не в игре', '⚪ not in the game')) + (d >= 0 ? ' · ' + (d < 1000 ? tr('{0} м', '{0} m', Math.round(d)) : tr('{0} км', '{0} km', (d / 1000).toFixed(1))) : '') + (ro ? ' · 👁️' : '');
-    const html = `<div class="dhd"><div class="dn"><i class="npd" style="background:${pl ? this.col(pl.id) : '#8b9bb4'}"></i>${this.label(q)}</div><button class="btn sm" data-act="net-p" data-k="">✖</button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}</div>` +
+    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="btn sm" data-act="net-p" data-k="">✖</button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}</div>` +
       (pl ? bt('net-go', tr('🚀 Переместиться к игроку', '🚀 Go to the player')) + (host ? bt('net-bring', tr('🧲 Переместить ко мне', '🧲 Bring to me')) : '') + bt('net-path', tr('🧭 Путь на карте', '🧭 Way on the map'), this.track === pl.id ? ' on' : '') : '') +
       (host ? `<button class="btn sm${n ? '' : ' dim'}" data-act="net-undo" data-long="net-log">${tr('↩️ Отменить действие', '↩️ Undo an action')}${n ? ' · ' + n : ''}</button><div class="hn">${tr('Зажмите ↩️, чтобы увидеть все действия игрока', 'Hold ↩️ to see all the actions of the player')}</div>` +
         bt('net-ro', tr('👁️ Только смотреть', '👁️ Looking only'), ro ? ' on' : '') + (pl ? bt('net-kick', tr('🚪 Выставить', '🚪 Show out'), ' red') : '') : '');
@@ -709,8 +717,9 @@ const Net = {
     else if (a === 'net-kick') { const q = this.cur(); this.kick(b.dataset.id ? +b.dataset.id : q && q.pl ? q.pl.id : -1); }
     else if (a === 'net-p') { const k = b.dataset.k || ''; this.sel = this.sel === k ? '' : k; this.ui(); }
     else if (a === 'net-lx') this.logClose();
+    else if (a === 'net-z') this.zSet(b.dataset.z);
     else if (a === 'net-lgo') this.logGo(this.logU, +b.dataset.k);
-    else if (a !== 'net-name') {
+    else if (a !== 'net-name' && a !== 'net-z') {
       const q = this.cur(); if (!q) return;
       if (a === 'net-go') { this.goTo(q.pl); this.sel = ''; this.ui(); }
       else if (a === 'net-bring') { if (q.pl) { this.bring(q.pl.id); toast(tr('🧲 {0} переносится к вам', '🧲 {0} is being brought to you', this.label(q, 1)), 2000); } this.sel = ''; this.ui(); }
@@ -735,7 +744,7 @@ const Net = {
     if (hud) {
       const mm = $('#mm', hud), ppl = this.role && walk && (this.role === 'host' || this.inWorld) ? this.people() : [];
       if (!this.lbox) this.lbox = el('<div id="netl"></div>'); if (mm && this.lbox.parentNode !== mm) mm.appendChild(this.lbox);
-      const html = ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><i class="npd" style="background:${q.pl ? this.col(q.pl.id) : '#8b9bb4'}"></i><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}</button>`; }).join('');
+      const html = ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}</button>`; }).join('');
       if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 16 : 0) + 'px'); }
       hud.classList.toggle('ro', this.role === 'guest' && this.ro && this.inWorld);
       this.menuUi(); if (!this.role) this.logClose();
@@ -749,12 +758,12 @@ const Net = {
     if (this.isOpen()) {
       if (!this.role) this.close();
       else {
-        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.look() }, row = (p, mine, kick) => `<div class="npl"><span>${mine ? '⭐' : '🧍'} ${this.label(p)}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="btn sm red" data-act="net-kick" data-id="${p.id}">✖</button>` : ''}</div>`;
+        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.look(), z: this.z }, took = new Set([...this.players.values()].map(p => p.z)), row = (p, mine, kick) => `<div class="npl"><span>${this.label(p)}${mine ? ' ⭐' : ''}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="btn sm red" data-act="net-kick" data-id="${p.id}">✖</button>` : ''}</div>`;
         this.root.innerHTML = `<div class="dhd"><div class="dn">👥 ${tr('Играть вместе', 'Play together')}</div><button class="btn sm" data-act="net-x">✖</button></div>` +
           (host ? `<div class="nqr">${QR.svg(link)}</div><div class="nhint">${tr('Наведите камеру телефона на код или отправьте ссылку. Каждого гостя вы впускаете сами', 'Point a phone camera at the code or send the link. You let every guest in yourself')}</div>
             <div class="ncode"><b>${this.code}</b><button class="btn sm" data-act="net-copy">${tr('📋 Ссылка', '📋 Link')}</button>${navigator.share ? `<button class="btn sm" data-act="net-share">📤</button>` : ''}</div>
             <div class="nst">${this.linked() ? tr('📡 Ждём гостей', '📡 Waiting for guests') : tr('📡 Нет связи с сервисом приглашений…', '📡 No link to the invitation service…')}</div>` : '') +
-          `<div class="npls">${row(me, true)}${[...this.players.values()].map(p => row(p, false, host)).join('')}</div>` +
+          `<div class="npls">${row(me, true)}<div class="nzoo">${NET_ZOO.map(z => `<button class="${z === this.z ? 'on' : took.has(z) ? 'dim' : ''}" data-act="net-z" data-z="${z}">${z}</button>`).join('')}</div>${[...this.players.values()].map(p => row(p, false, host)).join('')}</div>` +
           `<div class="nf"><button class="btn sm" data-act="net-stop">${host ? tr('🚪 Закрыть для гостей', '🚪 Close for guests') : tr('🚪 Выйти из мира', '🚪 Leave the world')}</button></div>`;
       }
     }
