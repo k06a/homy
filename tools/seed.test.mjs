@@ -9,7 +9,7 @@ const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/game
 const read = f => fs.readFileSync(dir + f, 'utf8');
 const { Seed } = new Function(read('75_seed.js') + '; return { Seed };')();
 const GOLD = [
-  // v117 (the first build with seed strings)
+  // v118 (the first build with seed strings)
   ["01bc0000000100407c0000a019114a0c01",0,{"type":"any","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"any","style":"any","site":"any","biome":"any","town":1,"life":["pet","wild","people","alien","magic"]}],
   ["0136efcdab0100407c0000a019114a0c01",11259375,{"type":"any","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"any","style":"any","site":"any","biome":"any","town":1,"life":["pet","wild","people","alien","magic"]}],
   ["01f1dae6070100407c0000a019114a0c01800f",520611546,{"type":"any","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"any","style":"any","site":"any","biome":"any","town":1,"life":["pet","wild","people","alien","magic"]}],
@@ -28,9 +28,9 @@ for (const [s, seed, P] of GOLD) {
   if (Seed.enc(P, seed).length === s.length) assert.equal(Seed.enc(P, seed), s);
 }
 // the layout itself: rows never move or change (the rows known when a golden build was made)
-const LAYOUT_117 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome:e6:any,meadow,snow,desert,tropic,autumn,sakura,savanna,swamp,mushroom|town:n3:0,2|life:s9:pet,wild,people,alien,magic|type:e7:any,cottage,villa,chalet,castle,japan,west,north,south,asia,new,tudor,french,dutch,manor,nordic,izba,terem,medit,greek,riad,adobe,china,tropic,gadang,barnhouse,farm,victorian|style:e6:any,brick,modern,wood,stone,log,paper,stucco,falu,dark,clay,timber,white,pastel,grey,bamboo,carved|roof:e5:any,flat,gable,hip,mansard,gambrel,saddle|floors:n3:1,3|area:n4:0,7|beds:n4:1,6|baths:n3:1,3|extras:s5:garage,furnish|lot:n4:0,7|fence:n3:0,2|trees:n3:0,2|yard:s6:terrace,flowers|water:s6:pool,pond|outs:s10:shed,hut,bath,green,gazebo|hi:n8:0,255';
+const LAYOUT_118 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome:e6:any,meadow,snow,desert,tropic,autumn,sakura,savanna,swamp,mushroom|town:n3:0,2|life:s9:pet,wild,people,alien,magic|type:e7:any,cottage,villa,chalet,castle,japan,west,north,south,asia,new,tudor,french,dutch,manor,nordic,izba,terem,medit,greek,riad,adobe,china,tropic,gadang,barnhouse,farm,victorian|style:e6:any,brick,modern,wood,stone,log,paper,stucco,falu,dark,clay,timber,white,pastel,grey,bamboo,carved|roof:e5:any,flat,gable,hip,mansard,gambrel,saddle|floors:n3:1,3|area:n4:0,7|beds:n4:1,6|baths:n3:1,3|extras:s5:garage,furnish|lot:n4:0,7|fence:n3:0,2|trees:n3:0,2|yard:s6:terrace,flowers|water:s6:pool,pond|outs:s10:shed,hut,bath,green,gazebo|hi:n8:0,255';
 {
-  const old = LAYOUT_117.split('|').map(r => r.split(':'));
+  const old = LAYOUT_118.split('|').map(r => r.split(':'));
   assert.ok(Seed.F.length >= old.length, 'a row was removed from Seed.F');
   old.forEach(([k, tn, list], i) => {
     const f = Seed.F[i], now = f[1] === 'n' ? [f[3], f[4]].join(',') : f[3].join(',');

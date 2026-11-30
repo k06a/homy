@@ -19,7 +19,7 @@ function mixHex(a, b, t) { const x = hex2rgb(a), y = hex2rgb(b); return rgb2hex(
 function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
-  const L = id => { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; };
+  const L = id => Lib.get(id);
   const th = (HTYPES[plan.type] || {}).th, TH = THEMES[th ? th[plan.seed % th.length] : plan.seed % THEMES.length];   // interior themes follow the house type
   let accent = TH.a;   // fabric colour of the current room
   // an item's colours within the house scheme: wood, upholstery, rugs, kitchen fronts
