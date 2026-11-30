@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Homy: генератор в шейдере</title>
+<style>
+html,body{margin:0;height:100%;background:#111;color:#eee;font:13px/1.35 -apple-system,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+#ui{position:fixed;left:8px;top:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:env(safe-area-inset-top)}
+select,button{font:inherit;padding:6px 8px;border-radius:8px;border:0;background:#222c;color:#fff}
+button{background:#2a7}
+#fps{background:#000a;padding:4px 8px;border-radius:8px}
+#out{position:fixed;left:8px;right:8px;bottom:8px;max-height:55%;overflow:auto;background:#000c;padding:8px;border-radius:8px;white-space:pre;font:11px/1.3 ui-monospace,Menlo,monospace;display:none;user-select:text;-webkit-user-select:text}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui">
+<select id="mode"></select>
+<select id="res"><option value="360">360p</option><option value="540">540p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select>
+<select id="lv"><option value="8">3 км</option><option value="9">6.5 км</option><option value="10" selected>13 км</option><option value="11">26 км</option><option value="12">52 км</option></select>
+<select id="nn"><option value="128">сетка 128</option><option value="256" selected>сетка 256</option></select>
+<button id="run">Замер</button><button id="copy" style="background:#357">Копировать</button>
+<span id="fps"></span>
+</div>
+<div id="out"></div>
+<script>
+'use strict';
+// A stand-alone test page: the far landscape of Homy computed and drawn on the GPU in several ways, with timings.
+// The height function is the seed-only core of Terr.nat (relief, detail, mountains, forest density); the scene around the home is left out.
+const MODES = [
+  ['ray_gen_full', 'Луч + генератор (все октавы)'],
+  ['ray_gen', 'Луч + генератор (октавы по дальности)'],
+  ['ray_clip', 'Луч + клипмапа высот'],
+  ['ray_clip_max', 'Луч + клипмапа + пропуск по максимумам'],
+  ['ray_clip_max2', 'Луч + клипмапа + два уровня максимумов'],
+  ['mesh', 'Меш тайлов с CPU, как в игре сейчас'],
+  ['points', 'Кубы-точки (луч в коробку столбика)'],
+  ['grid_gen', 'Сетка в вершинном шейдере + генератор'],
+  ['grid_clip', 'Сетка в вершинном шейдере + клипмапа'],
+];
+const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
+const cv = $('c'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance' });
+const out = $('out'); function log(s) { out.style.display = 'block'; out.textContent += s + '\n'; out.scrollTop = 1e9; }
+if (!gl) { log('Нет WebGL2'); throw 0; }
+for (const [k, n] of MODES) $('mode').add(new Option(n, k));
+if (Q.get('mode')) $('mode').value = Q.get('mode'); if (Q.get('res')) $('res').value = Q.get('res'); if (Q.get('lv')) $('lv').value = Q.get('lv'); if (Q.get('n')) $('nn').value = Q.get('n');
+
+// ---------- the generator, exactly as in src/game/31_terrain.js (JS reference) ----------
+const SEED = (Q.get('seed') | 0) || 323441721, LG = 64, WL = 60;
+function hash2(x, z, s) { let h = Math.imul(x | 0, 374761393) ^ Math.imul(z | 0, 668265263) ^ Math.imul(s | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function vnoise(x, z, s) { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); const a = hash2(xi, zi, s), b = hash2(xi + 1, zi, s), c = hash2(xi, zi + 1, s), d = hash2(xi + 1, zi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { sum += a * (i >= keep ? .5 : vnoise(x, z, s + i * 17)); n += a; a *= .5; x *= 2.03; z *= 2.03; } return sum / n; }
+function ridged(x, z, s, oct, keep) { let a = .5, sum = 0, n = 0; for (let i = 0; i < oct; i++) { if (i >= keep) { sum += a / 3; n += a; a *= .5; continue; } const v = 1 - Math.abs(2 * vnoise(x, z, s + i * 17) - 1); sum += a * v * v; n += a; a *= .5; x *= 2.1; z *= 2.1; } return sum / n; }
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const WET = .41 + hash2(SEED, 10, 977) * .08, AMP = 80 + hash2(SEED, 9, 977) * 70;
+function ocJ(scale, oct, mul, q) { if (!q) return oct; let k = 0; for (let w = scale; k < oct && w >= 2 * q; w /= mul) k++; return k; }
+function genJ(x, z, q) {
+  const s = SEED, e = fbm(x / 700, z / 700, s + 1, 4, ocJ(700, 4, 2.03, q));
+  let h = LG + (e - WET) * AMP + (fbm(x / 64, z / 64, s + 7, 3, ocJ(64, 3, 2.03, q)) - .5) * 8;
+  const m = sstep(.56, .76, fbm(x / 2200, z / 2200, s + 20, 3, 3)) * sstep(500, 1100, Math.hypot(x, z));
+  if (m > 0) h += Math.pow(m, 1.4) * (40 + ridged(x / 420, z / 420, s + 30, 4, ocJ(420, 4, 2.1, q)) * 290);
+  return clamp(Math.floor(h), 1, 383);
+}
+
+// ---------- shaders ----------
+const GEN = `
+precision highp float; precision highp int; precision highp sampler2DArray;
+uniform int uSeed; uniform vec2 uP;
+const float LG=64., WL=60.;
+float h2(ivec2 p,int s){uint h=uint(p.x)*374761393u^uint(p.y)*668265263u^uint(s)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h)*2.3283064365386963e-10;}
+float vn(vec2 p,int s){vec2 i=floor(p),f=p-i,u=f*f*(3.-2.*f);ivec2 c=ivec2(i);float a=h2(c,s),b=h2(c+ivec2(1,0),s),cc=h2(c+ivec2(0,1),s),d=h2(c+ivec2(1,1),s);return a+(b-a)*u.x+(cc-a)*u.y+(a-b-cc+d)*u.x*u.y;}
+int oc(float scale,int oct,float mul,float q){if(q<=0.)return oct;int k=0;float w=scale;for(int i=0;i<4;i++){if(k<oct&&w>=2.*q){k++;w/=mul;}}return k;}
+float fbm(vec2 p,int s,int oct,int keep){float a=.5,sum=0.,n=0.;for(int i=0;i<4;i++){if(i>=oct)break;sum+=a*(i>=keep?.5:vn(p,s+i*17));n+=a;a*=.5;p*=2.03;}return sum/n;}
+float rdg(vec2 p,int s,int oct,int keep){float a=.5,sum=0.,n=0.;for(int i=0;i<4;i++){if(i>=oct)break;if(i>=keep){sum+=a/3.;n+=a;a*=.5;continue;}float v=1.-abs(2.*vn(p,s+i*17)-1.);sum+=a*v*v;n+=a;a*=.5;p*=2.1;}return sum/n;}
+float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+// height in cells, mountain, forest
+vec3 gen(vec2 p,float q){
+  float e=fbm(p/700.,uSeed+1,4,oc(700.,4,2.03,q));
+  float h=LG+(e-uP.x)*uP.y+(fbm(p/64.,uSeed+7,3,oc(64.,3,2.03,q))-.5)*8.;
+  float m=ss(.56,.76,fbm(p/2200.,uSeed+20,3,3))*ss(500.,1100.,length(p));
+  if(m>0.)h+=pow(m,1.4)*(40.+rdg(p/420.,uSeed+30,4,oc(420.,4,2.1,q))*290.);
+  float f=ss(.5,.62,fbm(p/800.,uSeed+40,3,oc(800.,3,2.03,q)))*(1.-ss(.3,.7,m));
+  return vec3(clamp(floor(h),1.,383.),m,f);
+}`;
+const LEVELS = `
+uniform ivec2 uCamI; uniform int uN, uL; uniform float uView;
+ivec2 lorg(int k){return ((uCamI>>(k+1))<<(k+1))-ivec2((uN/2)<<k);}
+vec3 paint(float h,float m,float f,bool top,int ax,float dist,ivec2 lc){
+  bool water=h<WL; vec3 c;
+  if(water){c=mix(vec3(.25,.55,.8),vec3(.08,.22,.5),clamp((WL-h)/14.,0.,1.));}
+  else{
+    c=mix(vec3(.38,.63,.26),vec3(.13,.36,.17),f);
+    if(h<WL+2.)c=vec3(.86,.79,.56);
+    c=mix(c,vec3(.56,.54,.52),ss(.2,.5,m));
+    if(!top)c=mix(vec3(.44,.34,.25),vec3(.42,.4,.39),ss(.15,.4,m));
+    if(h>215.+30.*h2(lc,7))c=vec3(.95,.96,.98);
+    c*=.94+.1*h2(lc,3);
+    c*=top?1.:ax==0?.8:.64;
+  }
+  float fg=ss(.45,1.,dist/uView);
+  return mix(c,vec3(.82,.89,.96),fg*fg);
+}`;
+const VS_QUAD = `#version 300 es
+void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}`;
+const FS_BAKE = `#version 300 es
+${GEN}
+uniform ivec2 uOrg; uniform int uK; out vec4 o;
+void main(){float sz=float(1<<uK);ivec2 lc=ivec2(gl_FragCoord.xy);vec3 g=gen(vec2(uOrg+(lc<<uK))+.5*sz,sz);
+  o=vec4(mod(g.x,256.)/255.,floor(g.x/256.)/255.,g.y,g.z);}`;
+const FS_MAX = `#version 300 es
+precision highp float; precision highp sampler2DArray;
+uniform sampler2DArray uClip; uniform int uK; out vec4 o;
+void main(){ivec2 b=ivec2(gl_FragCoord.xy)<<3;float m=0.;for(int j=0;j<8;j++)for(int i=0;i<8;i++){vec4 t=texelFetch(uClip,ivec3(b+ivec2(i,j),uK),0);m=max(m,floor(t.x*255.+.5)+256.*floor(t.y*255.+.5));}
+  o=vec4(mod(m,256.)/255.,floor(m/256.)/255.,0,1);}`;
+// MODE: 0 generator with all octaves, 1 generator with octaves by distance, 2 clipmap, 3 clipmap + max over 8x8 blocks, 4 the same + max over 64x64 blocks
+const fsRay = MODE => `#version 300 es
+${GEN}${LEVELS}
+uniform sampler2DArray uClip, uMax, uMax2; uniform vec3 uRo; uniform mat3 uB; uniform vec2 uTan, uRes;
+out vec4 o;
+vec3 cell(ivec2 lc,int k,ivec2 org){
+#if ${MODE}>=2
+  vec4 t=texelFetch(uClip,ivec3(lc,k),0);return vec3(floor(t.x*255.+.5)+256.*floor(t.y*255.+.5),t.z,t.w);
+#else
+  float sz=float(1<<k);return gen(vec2(org+(lc<<k))+.5*sz,${MODE === 0 ? '0.' : 'sz'});
+#endif
+}
+void main(){
+  vec2 ndc=gl_FragCoord.xy/uRes*2.-1.;
+  vec3 rd=normalize(uB*vec3(ndc*uTan,1.));
+  if(abs(rd.x)<1e-6)rd.x=1e-6; if(abs(rd.z)<1e-6)rd.z=1e-6;
+  vec3 ro=uRo; vec2 inv=1./rd.xz, sg=step(0.,rd.xz);
+  float t=0.; int k=0, ax=0; vec3 col=vec3(.82,.89,.96); ivec2 lastB=ivec2(-9), lastC=ivec2(-9); int lastK=-1, lastK2=-1;
+  ivec2 org=lorg(0);
+  for(int i=0;i<1800;i++){
+    float sz=float(1<<k), yin=ro.y+rd.y*t;
+    if(rd.y>=0.&&yin>384.)break;
+    vec2 pm=ro.xz+rd.xz*(t+max(1e-4*sz,t*4e-6));
+    ivec2 lc=(uCamI+ivec2(floor(pm))-org)>>k;
+    if(any(lessThan(lc,ivec2(0)))||any(greaterThanEqual(lc,ivec2(uN)))){k++;if(k>=uL)break;org=lorg(k);continue;}
+#if ${MODE}==4
+    ivec2 cc=lc>>6;
+    if(cc!=lastC||k!=lastK2){lastC=cc;lastK2=k;
+      vec4 mt=texelFetch(uMax2,ivec3(cc,k),0);float mh=max(WL,floor(mt.x*255.+.5)+256.*floor(mt.y*255.+.5));
+      vec2 b0=vec2(org+((cc<<6)<<k)-uCamI);vec2 tbb=(b0+sg*64.*sz-ro.xz)*inv;float tbe=min(tbb.x,tbb.y);
+      if(min(yin,ro.y+rd.y*tbe)>mh){ax=tbb.x<tbb.y?0:1;t=tbe;continue;}
+    }
+#endif
+#if ${MODE}>=3
+    ivec2 bc=lc>>3;
+    if(bc!=lastB||k!=lastK){lastB=bc;lastK=k;
+      vec4 mt=texelFetch(uMax,ivec3(bc,k),0);float mh=max(WL,floor(mt.x*255.+.5)+256.*floor(mt.y*255.+.5));
+      vec2 b0=vec2(org+((bc<<3)<<k)-uCamI);vec2 tbb=(b0+sg*8.*sz-ro.xz)*inv;float tbe=min(tbb.x,tbb.y);
+      if(min(yin,ro.y+rd.y*tbe)>mh){ax=tbb.x<tbb.y?0:1;t=tbe;continue;}
+    }
+#endif
+    vec2 c0=vec2(org+(lc<<k)-uCamI);vec2 tb=(c0+sg*sz-ro.xz)*inv;float te=min(tb.x,tb.y);
+    vec3 g=cell(lc,k,org);float h=max(g.x,WL);
+    if(yin<h){col=paint(g.x,g.y,g.z,false,ax,t,lc);break;}
+    if(ro.y+rd.y*te<h){col=paint(g.x,g.y,g.z,true,ax,(h-ro.y)/rd.y,lc);break;}
+    ax=tb.x<tb.y?0:1;t=te;
+  }
+  o=vec4(col,1);
+}`;
+const vsGrid = MODE => `#version 300 es
+${GEN}${LEVELS}
+uniform sampler2DArray uClip; uniform vec3 uRo; uniform mat3 uB; uniform mat4 uPV; uniform int uK;
+flat out vec4 vG; flat out ivec3 vC; out float vD;
+vec3 cell(ivec2 lc,ivec2 org){
+#if ${MODE}==1
+  vec4 t=texelFetch(uClip,ivec3(clamp(lc,ivec2(0),ivec2(uN-1)),uK),0);return vec3(floor(t.x*255.+.5)+256.*floor(t.y*255.+.5),t.z,t.w);
+#else
+  float sz=float(1<<uK);return gen(vec2(org+(lc<<uK))+.5*sz,sz);
+#endif
+}
+void main(){
+  gl_Position=vec4(2,2,2,1);
+  ivec2 lc=ivec2(gl_InstanceID%uN,gl_InstanceID/uN), org=lorg(uK), wc=org+(lc<<uK);
+  if(uK>0){ivec2 po=lorg(uK-1);ivec2 d=wc-po;int w=uN<<(uK-1);if(d.x>=0&&d.y>=0&&d.x<w&&d.y<w)return;}
+  float sz=float(1<<uK);vec2 c0=vec2(wc-uCamI);
+  vec3 ctr=vec3(c0.x+.5*sz,0.,c0.y+.5*sz)-vec3(uRo.x,0.,uRo.z);
+  if(dot(ctr,vec3(uB[2].x,0.,uB[2].z))<-2.*sz-.3*length(ctr))return;
+  int q=gl_VertexID/6,v=gl_VertexID%6;vec2 uv=vec2(v==1||v==2||v==4?1.:0.,v==2||v==4||v==5?1.:0.);
+  vec3 g=cell(lc,org);float h=max(g.x,WL);vec3 p;
+  if(q==0)p=vec3(c0.x+uv.x*sz,h,c0.y+uv.y*sz);
+  else{
+    bool xs=q==1;float s=(xs?c0.x+.5*sz<uRo.x:c0.y+.5*sz<uRo.z)?1.:0.;
+    ivec2 nb=lc+(xs?ivec2(1,0):ivec2(0,1))*(s>.5?1:-1);float hn=max(cell(nb,org).x,WL);
+    if(hn>=h)return;
+    p=xs?vec3(c0.x+s*sz,mix(hn,h,uv.y),c0.y+uv.x*sz):vec3(c0.x+uv.x*sz,mix(hn,h,uv.y),c0.y+s*sz);
+  }
+  vG=vec4(g,0.);vC=ivec3(lc,q);vD=length(p-uRo);
+  gl_Position=uPV*vec4(p-uRo,1.);
+}`;
+// the way the game draws far tiles today: a mesh built on the CPU, 16 bytes per vertex, tiles of 32x32 cells culled by the frustum
+const VS_MESH = `#version 300 es
+precision highp float; precision highp int;
+layout(location=0) in ivec4 a0; layout(location=1) in ivec4 a1;
+uniform vec2 uOrgRel; uniform float uSz; uniform vec3 uRo; uniform mat4 uPV;
+flat out vec4 vG; flat out ivec3 vC; out float vD;
+void main(){vec3 p=vec3(uOrgRel.x+float(a0.x)*uSz,float(a0.y),uOrgRel.y+float(a0.z)*uSz);int mf=a1.y&65535;
+  vG=vec4(float(a1.x),float(mf&255)/255.,float(mf>>8)/255.,0.);vC=ivec3(a1.zw,a0.w);vD=length(p-uRo);gl_Position=uPV*vec4(p-uRo,1.);}`;
+// a column as one point: the vertex shader sizes the sprite, the fragment shader intersects the ray with the box and writes the depth
+const VS_PTS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DArray;
+uniform ivec2 uCamI; uniform int uN, uK; uniform sampler2DArray uClip; uniform vec3 uRo; uniform mat3 uB; uniform mat4 uPV; uniform float uPs;
+const float WL=60.;
+flat out vec4 vG; flat out ivec3 vC; flat out vec3 vMin, vMax;
+ivec2 lorg(int k){return ((uCamI>>(k+1))<<(k+1))-ivec2((uN/2)<<k);}
+vec4 tx(ivec2 c){return texelFetch(uClip,ivec3(clamp(c,ivec2(0),ivec2(uN-1)),uK),0);}
+float hh(ivec2 c){vec4 t=tx(c);return max(WL,floor(t.x*255.+.5)+256.*floor(t.y*255.+.5));}
+void main(){
+  gl_Position=vec4(2,2,2,1);gl_PointSize=1.;
+  ivec2 lc=ivec2(gl_VertexID%uN,gl_VertexID/uN),org=lorg(uK),wc=org+(lc<<uK);
+  if(uK>0){ivec2 po=lorg(uK-1);ivec2 d=wc-po;int w=uN<<(uK-1);if(d.x>=0&&d.y>=0&&d.x<w&&d.y<w)return;}
+  float sz=float(1<<uK);vec2 c0=vec2(wc-uCamI);
+  vec3 ctr=vec3(c0.x+.5*sz,0.,c0.y+.5*sz)-vec3(uRo.x,0.,uRo.z);
+  if(dot(ctr,vec3(uB[2].x,0.,uB[2].z))<-2.*sz-.3*length(ctr))return;
+  vec4 t=tx(lc);float h0=floor(t.x*255.+.5)+256.*floor(t.y*255.+.5),h=max(h0,WL);
+  float hb=min(min(hh(lc+ivec2(1,0)),hh(lc-ivec2(1,0))),min(hh(lc+ivec2(0,1)),hh(lc-ivec2(0,1))));hb=min(hb,h-1.);
+  vMin=vec3(c0.x,hb,c0.y)-uRo;vMax=vec3(c0.x+sz,h,c0.y+sz)-uRo;
+  vec3 c=(vMin+vMax)*.5;vec4 cp=uPV*vec4(c,1.);
+  vG=vec4(h0,t.z,t.w,0.);vC=ivec3(lc,0);gl_Position=cp;gl_PointSize=min(length(vMax-vMin)*uPs/max(cp.w,.01)*1.15+2.,2048.);
+}`;
+const FS_PTS = `#version 300 es
+${GEN}${LEVELS}
+uniform mat3 uB; uniform mat4 uPV; uniform vec2 uTan, uRes;
+flat in vec4 vG; flat in ivec3 vC; flat in vec3 vMin, vMax; out vec4 o;
+void main(){
+  vec3 rd=normalize(uB*vec3((gl_FragCoord.xy/uRes*2.-1.)*uTan,1.));
+  if(abs(rd.x)<1e-6)rd.x=1e-6;if(abs(rd.y)<1e-6)rd.y=1e-6;if(abs(rd.z)<1e-6)rd.z=1e-6;
+  vec3 inv=1./rd,t0=vMin*inv,t1=vMax*inv,tn=min(t0,t1),tf=max(t0,t1);
+  float a=max(max(tn.x,tn.y),tn.z),b=min(min(tf.x,tf.y),tf.z);if(a>b||b<0.)discard;a=max(a,0.);
+  vec4 cp=uPV*vec4(rd*a,1.);gl_FragDepth=clamp(cp.z/cp.w*.5+.5,0.,1.);
+  o=vec4(paint(vG.x,vG.y,vG.z,tn.y>=tn.x&&tn.y>=tn.z,tn.x>tn.z?0:1,a,vC.xy),1);
+}`;
+const FS_GRID = `#version 300 es
+${GEN}${LEVELS}
+flat in vec4 vG; flat in ivec3 vC; in float vD; out vec4 o;
+void main(){o=vec4(paint(vG.x,vG.y,vG.z,vC.z==0,vC.z==1?0:1,vD,vC.xy),1);}`;
+
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { log(gl.getShaderInfoLog(sh)); throw new Error('shader'); } gl.attachShader(p, sh); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { log(gl.getProgramInfoLog(p)); throw new Error('link'); }
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+const P = {}, getP = k => P[k] || (P[k] = k === 'bake' ? prog(VS_QUAD, FS_BAKE) : k === 'max' ? prog(VS_QUAD, FS_MAX) : k === 'ray_gen_full' ? prog(VS_QUAD, fsRay(0)) : k === 'ray_gen' ? prog(VS_QUAD, fsRay(1)) : k === 'ray_clip' ? prog(VS_QUAD, fsRay(2)) : k === 'ray_clip_max' ? prog(VS_QUAD, fsRay(3)) : k === 'ray_clip_max2' ? prog(VS_QUAD, fsRay(4)) : k === 'mesh' ? prog(VS_MESH, FS_GRID) : k === 'points' ? prog(VS_PTS, FS_PTS) : k === 'grid_gen' ? prog(vsGrid(0), FS_GRID) : prog(vsGrid(1), FS_GRID));
+
+// ---------- clipmap textures ----------
+let bakeGen = 0, N = 0, L = 0, clip, maxT, maxT2, fbo = gl.createFramebuffer(), orgs = [];
+function alloc(lf) {
+  N = +$('nn').value; L = lf || +$('lv').value + (N === 128 ? 1 : 0);
+  for (const t of [clip, maxT, maxT2]) if (t) gl.deleteTexture(t);
+  const mk = n => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, n, n, L); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; };
+  clip = mk(N); maxT = mk(N / 8); maxT2 = mk(N / 64); orgs = [];
+}
+const lorg = (c, k) => ((c >> (k + 1)) << (k + 1)) - ((N / 2) << k);
+function common(p, cam) { gl.uniform1i(p.u.uSeed, SEED); gl.uniform2f(p.u.uP, WET, AMP); if (p.u.uCamI) gl.uniform2i(p.u.uCamI, cam.ix, cam.iz); gl.uniform1i(p.u.uN, N); gl.uniform1i(p.u.uL, L); gl.uniform1f(p.u.uView, (N / 2) * 2 ** (L - 1)); }
+// bakes the levels whose snapped origin moved; returns how many were baked
+function bake(cam, force) {
+  let n = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.disable(gl.DEPTH_TEST);
+  for (let k = 0; k < L; k++) {
+    const ox = lorg(cam.ix, k), oz = lorg(cam.iz, k), o = orgs[k]; if (!force && o && o[0] === ox && o[1] === oz) continue;
+    orgs[k] = [ox, oz, ++bakeGen]; n++;
+    let p = getP('bake'); gl.useProgram(p.p); common(p, cam); gl.uniform2i(p.u.uOrg, ox, oz); gl.uniform1i(p.u.uK, k);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, clip, 0, k); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    p = getP('max'); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, clip); gl.uniform1i(p.u.uClip, 0); gl.uniform1i(p.u.uK, k);
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, maxT, 0, k); gl.viewport(0, 0, N / 8, N / 8); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, maxT); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, maxT2, 0, k); gl.viewport(0, 0, N / 64, N / 64); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); return n;
+}
+
+// ---------- camera and drawing ----------
+const FOV = 70 * Math.PI / 180;
+function mkCam(x, y, z, yaw, pitch) {
+  const ix = Math.floor(x), iz = Math.floor(z), cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const f = [sy * cp, sp, cy * cp], r = [cy, 0, -sy], u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
+  return { ix, iz, ro: [x - ix, y, z - iz], B: [...r, ...u, ...f], r, u, f };
+}
+function draw(mode, cam, W, H) {
+  const p = getP(mode), ty = Math.tan(FOV / 2), tx = ty * W / H;
+  gl.viewport(0, 0, W, H); gl.useProgram(p.p); common(p, cam);
+  gl.uniform3fv(p.u.uRo, cam.ro); gl.uniformMatrix3fv(p.u.uB, false, cam.B);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, clip); if (p.u.uClip) gl.uniform1i(p.u.uClip, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, maxT); if (p.u.uMax) gl.uniform1i(p.u.uMax, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, maxT2); if (p.u.uMax2) gl.uniform1i(p.u.uMax2, 2);
+  if (mode.startsWith('ray')) { gl.disable(gl.DEPTH_TEST); gl.uniform2f(p.u.uTan, tx, ty); gl.uniform2f(p.u.uRes, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); return; }
+  const n = 1, fa = 4e5, { r, u, f } = cam;   // projection * view, the camera sits at the origin of the relative frame
+  const V = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, 0, 0, 0, 1], Pm = [1 / tx, 0, 0, 0, 0, 1 / ty, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0], M = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + j] * V[i * 4 + k]; M[i * 4 + j] = s; }
+  gl.uniformMatrix4fv(p.u.uPV, false, M);
+  gl.enable(gl.DEPTH_TEST); gl.clearColor(.82, .89, .96, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (mode === 'points') { gl.uniform2f(p.u.uTan, tx, ty); gl.uniform2f(p.u.uRes, W, H); gl.uniform1f(p.u.uPs, H / (2 * ty)); for (let k = 0; k < L; k++) { gl.uniform1i(p.u.uK, k); gl.drawArrays(gl.POINTS, 0, N * N); } return; }
+  if (mode === 'mesh') {
+    const fl = Math.hypot(f[0], f[2]), den = fl - ty * Math.abs(f[1]), tH = den > .05 ? tx / den : 0, fx = f[0] / (fl || 1), fz = f[2] / (fl || 1); let dc = 0;
+    for (let k = 0; k < L; k++) {
+      const m = meshLevel(k), sz = 2 ** k, ox = orgs[k][0] - cam.ix, oz = orgs[k][1] - cam.iz, rr = 23 * sz;
+      gl.bindVertexArray(m.vao); gl.uniform2f(p.u.uOrgRel, ox, oz); gl.uniform1f(p.u.uSz, sz);
+      for (const t of m.tiles) {
+        if (!t[1]) continue;
+        if (tH) { const dx = ox + t[2] * sz - cam.ro[0], dz = oz + t[3] * sz - cam.ro[2], a = dx * fx + dz * fz; if (a < -rr || Math.abs(dx * fz - dz * fx) > a * tH + rr * Math.sqrt(1 + tH * tH)) continue; }
+        gl.drawElements(gl.TRIANGLES, t[1], gl.UNSIGNED_INT, t[0] * 4); dc++;
+      }
+    }
+    gl.bindVertexArray(null); draw.calls = dc; return;
+  }
+  for (let k = 0; k < L; k++) { gl.uniform1i(p.u.uK, k); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, N * N); }
+}
+// the CPU mesh of one clipmap level, rebuilt when the level was baked again: top faces and the walls down to lower neighbours
+let meshes = [], mStat = { tris: 0, bytes: 0, ms: 0 }, mV = null, mI = null, mB = null;
+function meshLevel(k) {
+  let m = meshes[k]; const o = orgs[k]; if (m && m.n === N && m.ox === o[0] && m.oz === o[1] && m.gen === o[2]) return m;
+  const t0 = performance.now();
+  if (!mV || mB.length !== N * N * 4) { mV = new Int16Array(N * N * 20 * 8); mI = new Uint32Array(N * N * 30); mB = new Uint8Array(N * N * 4); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, clip, 0, k); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, mB); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let hx0 = N, hz0 = N, hw = 0; if (k > 0) { hx0 = (orgs[k - 1][0] - o[0]) >> k; hz0 = (orgs[k - 1][1] - o[1]) >> k; hw = N / 2; }
+  const b = mB, V = mV, I = mI, hAt = (i, j) => { const q = (j * N + i) * 4, h = b[q] + 256 * b[q + 1]; return h < WL ? WL : h; }; let nv = 0, ni = 0; const tiles = [];
+  const quad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, face, h, mf, i, j) => {
+    const c = [x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3]; for (let a = 0; a < 4; a++) { const q = (nv + a) * 8; V[q] = c[a * 3]; V[q + 1] = c[a * 3 + 1]; V[q + 2] = c[a * 3 + 2]; V[q + 3] = face; V[q + 4] = h; V[q + 5] = mf; V[q + 6] = i; V[q + 7] = j; }
+    I[ni++] = nv; I[ni++] = nv + 1; I[ni++] = nv + 2; I[ni++] = nv; I[ni++] = nv + 2; I[ni++] = nv + 3; nv += 4; };
+  for (let tz = 0; tz < N; tz += 32) for (let tx = 0; tx < N; tx += 32) {
+    const st = ni;
+    for (let j = tz; j < tz + 32; j++) for (let i = tx; i < tx + 32; i++) {
+      if (i >= hx0 && i < hx0 + hw && j >= hz0 && j < hz0 + hw) continue;
+      const q = (j * N + i) * 4, hr = b[q] + 256 * b[q + 1], h = hr < WL ? WL : hr, mf = b[q + 2] | b[q + 3] << 8;
+      quad(i, h, j, i + 1, h, j, i + 1, h, j + 1, i, h, j + 1, 0, hr, mf, i, j);
+      let n;
+      if (i > 0 && (n = hAt(i - 1, j)) < h) quad(i, n, j, i, n, j + 1, i, h, j + 1, i, h, j, 1, hr, mf, i, j);
+      if (i < N - 1 && (n = hAt(i + 1, j)) < h) quad(i + 1, n, j, i + 1, n, j + 1, i + 1, h, j + 1, i + 1, h, j, 1, hr, mf, i, j);
+      if (j > 0 && (n = hAt(i, j - 1)) < h) quad(i, n, j, i + 1, n, j, i + 1, h, j, i, h, j, 2, hr, mf, i, j);
+      if (j < N - 1 && (n = hAt(i, j + 1)) < h) quad(i, n, j + 1, i + 1, n, j + 1, i + 1, h, j + 1, i, h, j + 1, 2, hr, mf, i, j);
+    }
+    tiles.push([st, ni - st, tx + 16, tz + 16]);
+  }
+  if (!m) { m = meshes[k] = { vao: gl.createVertexArray(), vb: gl.createBuffer(), ib: gl.createBuffer(), tris: 0, bytes: 0 }; }
+  gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, V.subarray(0, nv * 8), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.SHORT, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribIPointer(1, 4, gl.SHORT, 16, 8);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I.subarray(0, ni), gl.STATIC_DRAW); gl.bindVertexArray(null);
+  mStat.tris += ni / 3 - m.tris; mStat.bytes += nv * 16 + ni * 4 - m.bytes; mStat.ms += performance.now() - t0;
+  Object.assign(m, { n: N, ox: o[0], oz: o[1], gen: o[2], tiles, tris: ni / 3, bytes: nv * 16 + ni * 4 }); return m;
+}
+function size(h) { const a = innerWidth / innerHeight, H = h || +(Q.get('h')||$('res').value), W = Math.round(H * a / 2) * 2; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return [W, H]; }
+const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+
+// ---------- live view ----------
+const fly = { x: -7200.5, z: -1800.5, y: 0, yaw: .7, pitch: -.12, sp: 60, on: true };
+let busy = false, last = performance.now(), fN = 0, fT = 0;
+function ground(x, z) { let m = WL; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) m = Math.max(m, genJ(x + i * 6, z + j * 6, 0)); return m; }
+function frame(now) {
+  requestAnimationFrame(frame); if (busy) return;
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (fly.on) { fly.x += Math.sin(fly.yaw) * fly.sp * dt; fly.z += Math.cos(fly.yaw) * fly.sp * dt; }
+  const want = ground(fly.x, fly.z) + 28; fly.y += (want - fly.y) * Math.min(1, dt * 2) || 0; if (!fly.y) fly.y = want;
+  const cam = mkCam(fly.x, fly.y, fly.z, fly.yaw, fly.pitch), [W, H] = size();
+  if (!N || N !== +$('nn').value || lvSel !== $('lv').value) { lvSel = $('lv').value; alloc(); }
+  bake(cam); draw($('mode').value, cam, W, H);
+  fN++; fT += dt; if (fT > .5) { $('fps').textContent = (fN / fT).toFixed(0) + ' fps · ' + W + '×' + H + ' · ' + (N / 2 * 2 ** (L - 1) / 5000).toFixed(1) + ' км'; fN = 0; fT = 0; }
+}
+let lvSel = '', drag = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; fly.yaw += (e.clientX - drag[0]) * .005; fly.pitch = clamp(fly.pitch - (e.clientY - drag[1]) * .005, -1.4, 1.2); drag = [e.clientX, e.clientY]; });
+cv.addEventListener('pointerup', () => drag = null);
+cv.addEventListener('wheel', e => { fly.sp = clamp(fly.sp * (e.deltaY < 0 ? 1.3 : .77), 0, 4000); });
+cv.addEventListener('dblclick', () => fly.on = !fly.on);
+
+// ---------- benchmark ----------
+const nap = ms => new Promise(r => setTimeout(r, ms));
+function timeIt(fn, budget, rp) { rp = rp || 1; fn(); sync(); let n = 0; const t0 = performance.now(); let t = t0; if (rp > 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); } while ((t - t0 < budget || n < 3) && n < 60) { for (let i = 0; i < rp; i++) fn(); sync(); n++; t = performance.now(); } gl.disable(gl.BLEND); return (t - t0) / n / rp; }
+async function bench() {
+  busy = true; out.textContent = ''; let note = ''; const R = { ua: navigator.userAgent, rows: [] };
+  const di = gl.getExtension('WEBGL_debug_renderer_info'); R.gpu = di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : '?';
+  alloc(); const [W, H] = size(), view = N / 2 * 2 ** (L - 1);
+  log(`GPU: ${R.gpu}\n${W}×${H}, сетка ${N}, уровней ${L}, обзор ${(view / 5000).toFixed(1)} км (${view} клеток), сид ${SEED}`);
+  const bx = -7200.5, bz = -1800.5, g = ground(bx, bz);
+  const poses = [['горизонт', mkCam(bx, g + 28, bz, .7, -.06)], ['вниз 30°', mkCam(bx, g + 28, bz, .7, -.52)], ['с высоты', mkCam(bx, g + 260, bz, .7, -.3)]];
+  // correctness of the GLSL port against the JS generator
+  bake(poses[0][1], true); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  for (const k of [0, Math.min(5, L - 1)]) {
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, clip, 0, k); const b = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, b);
+    let bad = 0, mx = 0; const [ox, oz] = orgs[k], sz = 1 << k;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const hg = b[(j * N + i) * 4] + 256 * b[(j * N + i) * 4 + 1], hj = genJ(ox + i * sz + .5 * sz, oz + j * sz + .5 * sz, sz), d = Math.abs(hg - hj); if (d) { bad++; if (d > mx) mx = d; } }
+    log(`Сверка GLSL с JS, уровень ${k}: расходятся ${bad} из ${N * N} клеток (${(100 * bad / N / N).toFixed(2)}%), максимум ${mx}`); R['diff' + k] = [bad, mx];
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); await nap(30);
+  const tb = timeIt(() => { bake(poses[0][1], true); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); sync(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }, 200); R.bake = tb;
+  log(`Запекание всех ${L} уровней клипмапы: ${tb.toFixed(2)} мс (${(tb / L).toFixed(2)} мс на уровень; в полёте уровень k перепекается раз в ${'2^(k+1)'} клеток)`);
+  log('\nВариант'.padEnd(46) + poses.map(p => p[0].padStart(11)).join('') + '    среднее     fps');
+  for (const [mode, name] of MODES) {
+    await nap(30); let row = [], line = name.padEnd(45);
+    try { getP(mode); } catch (e) { log(line + ' не скомпилировался'); continue; }
+    for (const [, cam] of poses) {
+      bake(cam, true); await nap(10);
+      // a quick probe at 1/16 of the pixels: a variant that would take over a second per frame is extrapolated instead of run (ray variants scale with pixels)
+      const w4 = Math.max(2, W >> 2), h4 = Math.max(2, H >> 2); cv.width = w4; cv.height = h4;
+      const t4 = timeIt(() => draw(mode, cam, w4, h4), 60); cv.width = W; cv.height = H;
+      let t, est = false;
+      if (mode.startsWith('ray') && t4 * 16 > 700) { t = t4 * 16; est = true; } else if (!mode.startsWith('ray') && t4 > 700) { t = t4; est = true; } else { t = timeIt(() => draw(mode, cam, W, H), 250); if (t < 4 && mode.startsWith('ray')) t = timeIt(() => draw(mode, cam, W, H), 250, 16); }
+      row.push(t); line += ((est ? '≈' : '') + t.toFixed(1)).padStart(11); await nap(10);
+    }
+    const avg = row.reduce((a, b) => a + b, 0) / row.length; R.rows.push({ mode, ms: row, avg });
+    if (mode === 'mesh') { mStat.ms = 0; for (let k = 0; k < L; k++) { meshes[k].gen = -1; meshLevel(k); } R.mesh = { ...mStat }; note = `Меш: ${(mStat.tris / 1e6).toFixed(2)} млн треугольников, ${(mStat.bytes / 1048576).toFixed(0)} МБ буферов, сборка всех уровней на CPU ${mStat.ms.toFixed(0)} мс. Клипмапа для остальных вариантов: ${(N * N * L * 4 / 1048576).toFixed(1)} МБ.`; }
+    log(line + avg.toFixed(1).padStart(11) + (1000 / avg).toFixed(0).padStart(8));
+  }
+  if (note) log('\n' + note);
+  log('\nмс на кадр, меньше лучше. ≈ значит оценка по кадру в 1/16 пикселей. Быстрые лучевые варианты меряются пачкой по 16 кадров.');
+  // how the best variant scales with the view distance and with the resolution
+  log('\nЛуч + клипмапа + два уровня максимумов: дальность и разрешение');
+  R.sweep = [];
+  for (const hh of Q.get('sw') ? [H] : [H, 1080, 1440]) for (const lf of Q.get('sw') ? [10, 12] : [10, 11, 12, 13, 14]) {
+    await nap(20); alloc(lf); const [w2, h2] = size(hh), g2 = ground(bx, bz), row = [];
+    for (const c of [mkCam(bx, g2 + 28, bz, .7, -.06), mkCam(bx, g2 + 260, bz, .7, -.3)]) { bake(c, true); await nap(5); row.push(timeIt(() => draw('ray_clip_max2', c, w2, h2), 150, 16)); }
+    const tb2 = timeIt(() => { bake(mkCam(bx, g2 + 28, bz, .7, -.06), true); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); sync(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }, 100);
+    R.sweep.push([w2, h2, lf, ...row, tb2]);
+    log(`${(w2 + '×' + h2).padEnd(11)} ${(N / 2 * 2 ** (lf - 1) / 5000).toFixed(0).padStart(4)} км   горизонт ${row[0].toFixed(2).padStart(6)}   с высоты ${row[1].toFixed(2).padStart(6)}   запекание всех уровней ${tb2.toFixed(2).padStart(6)} мс`);
+  }
+  size(H); alloc();
+  window.RESULT = R; orgs = []; busy = false; last = performance.now();
+}
+$('run').onclick = bench;
+$('copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(out.textContent);
+requestAnimationFrame(frame);
+if (Q.get('auto')) setTimeout(bench, 300);
+</script></body></html>
