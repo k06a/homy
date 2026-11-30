@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  149: {
+    ru: ['Пианино и рояль зазвучали как настоящие: звук каждой клавиши теперь рассчитывается как звук струны, по которой ударил молоточек. У струны слегка растянутые обертоны, быстрый спад после удара и долгий певучий хвост, две-три струны одной клавиши настроены на волосок врозь и мягко «дышат», слышен стук молоточка и отклик деки',
+      'Басы звучат долго, верхние ноты коротко и звонко, отпущенную клавишу глушит демпфер. Рояль ярче и длиннее пианино. Сосед за пианино играет тем же звуком'],
+    en: ['The piano and the grand piano sound like real ones: the sound of every key is now computed as a string struck by a hammer. The string has slightly stretched overtones, a quick drop after the blow and a long singing tail, the two or three strings of a key are tuned a hair apart and gently beat, and you hear the knock of the hammer and the answer of the soundboard',
+      'Bass notes ring long, top notes are short and bright, and a released key is damped. The grand piano is brighter and longer than the upright. A neighbour at a piano plays with the same sound'],
+  },
   148: {
     ru: ['Мебель из каталога больше не предлагается за стеной: если предмет не помещается там, куда вы целитесь, игра ищет ближайшее свободное место только с вашей стороны и только то, которое вам видно. За стеной, под крышей или за забором место больше не предлагается',
       'Свободное место теперь ищется от ближнего к дальнему, поэтому предмет встаёт ближе к прицелу. Если рядом с вашей стороны места нет, призрак краснеет: подвиньте его стрелками или выберите другое место'],
