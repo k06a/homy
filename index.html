@@ -313,8 +313,8 @@ body.vr #who,body.clean #who{display:none!important}
 <canvas id="c"></canvas>
 <div id="ui"></div>
 <script>(()=>{'use strict';
-const BUILD={"n":103,"t":1796029022933};
-const NOTES=[[103,["VR, голые руки: поворот головы или всего корпуса при сжатых пальцах больше не считается движением руки. Раньше он включал поворот или ходьбу, и это вращение складывалось с поворотом головы","Поворот правой рукой начинается после 2 см хода, случайное дрожание руки его не запускает"],["VR, bare hands: turning the head or the whole body with the fingers pinched no longer counts as a move of the hand. It used to start turning or walking, and that spin added itself to the turn of the head","Turning with the right hand starts after 2 cm of travel, a small tremble of the hand does not trigger it"]],[102,["Ночью мир светится: появились биолюминесцентные растения. В лесу это гнилушки и подушки мха, на лугу лунные цветы, в тропиках орхидеи и соцветия в кронах, в осеннем лесу янтарные опята, под сакурой розовые ночные цветы, в саванне янтарные колоски, в снегах ледяные колокольчики, в пустыне ночные цветы кактусов","У воды светятся камыши и кувшинки, на болоте блуждающие огоньки и кончики свисающих лиан, в море верхушки водорослей. В грибном лесу светятся пластинки и пятна гигантских грибов","Днём эти растения бледные и неприметные, а в темноте каждое мерцает в своём ритме и мягко подсвечивает землю и стволы вокруг. Растут они полянами, гуще всего в глухом лесу"],["The world glows at night: bioluminescent plants have appeared. Foxfire mushrooms and moss cushions in the forest, moon flowers in the meadow, orchids and blossoms in the crowns of the tropics, amber honey fungus in the autumn forest, pink night blossoms under the sakura, amber grass ears in the savanna, frost bells in the snow, night flowers on desert cacti","By the water the reeds and water lilies glow, in the swamp will-o’-the-wisps and the tips of hanging strands, in the sea the tops of the kelp. In the mushroom forest the gills and spots of the giant mushrooms shine","By day these plants are pale and plain; in the dark each one pulses in a rhythm of its own and softly lights the ground and the trunks around it. They grow in glades, thickest in the deep forest"]],[101,["Свежие скриншоты игры на странице проекта: дом на утёсе над морем, остров с мостом и паромом, пляж с прибоем, город, жители со своей жизнью, поездка за рулём, полёт на драконе, лесной пожар с пожарной машиной","Игра теперь под лицензией MIT"],["Fresh screenshots of the game on the project page: a house on a cliff above the sea, an island with a bridge and a ferry, a beach with surf, a city, residents with lives of their own, driving, a dragon flight, a forest fire with the fire engine","The game is now under the MIT license"]],[100,["Теперь можно сидеть: на диванах, креслах, стульях, пуфах, кроватях, шезлонгах, садовых скамейках, за столом для пикника, на скамье парома. Подойдите, и появится кнопка «🪑 Сесть» (клавиша G, в VR двойной жест), встать можно кнопкой, шагом или прыжком","Качели, кресло-качалка и гамак качаются вместе с вами, и сильнее, чем пустые. От третьего лица видно, как персонаж сидит","Сидеть можно и там, где мебель сложена из кубиков: скамейки в посёлках и на автобусных остановках, барные стулья в кафе, любой построенный вами уступ высотой с сиденье, если на него посмотреть"],["You can sit down now: on sofas, armchairs, chairs, poufs, beds, loungers, garden benches, at the picnic table, on the ferry bench. Walk up and the “🪑 Sit down” button appears (key G, the double gesture in VR); stand up with the button, a step or a jump","The swing, the rocking chair and the hammock swing together with you, and wider than when empty. In the third person you can see your character seated","You can also sit where furniture is made of blocks: benches in settlements and at bus stops, bar stools in cafés, any ledge of seat height you have built, once you look at it"]],[99,["Игра теперь на 27 языках: английский, китайский, хинди, испанский, арабский, французский, бенгальский, португальский, русский, украинский, белорусский, индонезийский, урду, немецкий, японский, маратхи, телугу, турецкий, тамильский, вьетнамский, корейский, персидский, итальянский, суахили, панджаби, тайский и филиппинский","Язык меняется в любой момент прямо в игре: список «Язык» в меню ☰ и на экране создания дома. Всё переводится сразу, без перезагрузки, мир при этом остаётся тем же","Переведено всё: меню, подсказки, каталог мебели, карточки жителей с их занятиями и планами на день, вывески, расписание парома, сообщения о событиях. При первом запуске язык берётся из настроек браузера"],["The game now speaks 27 languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Ukrainian, Belarusian, Indonesian, Urdu, German, Japanese, Marathi, Telugu, Turkish, Tamil, Vietnamese, Korean, Persian, Italian, Swahili, Punjabi, Thai and Filipino","The language can be changed at any moment right in the game: the “Language” list in the ☰ menu and on the house creation screen. Everything is translated at once, with no reload, and the world stays the same","Everything is translated: menus, hints, the furniture catalog, the cards of the residents with what they are doing and their plans for the day, shop signs, the ferry timetable, event messages. On the first start the language comes from the browser settings"]],[98,["На телефоне кнопка прыжка больше не закрывает нижний ряд: она сама поднимается над ним. Вместе с ней поднимаются кнопка действия, «За руль» и панель расстановки мебели","Нижний ряд на узком экране переносится на вторую строку и больше не уходит за края","Кнопки полёта 🔼 🔽 сами уступают место соседним кнопкам, а подсказка у ☰ не заезжает под кнопки справа"],["On a phone the jump button no longer covers the bottom row: it rises above it by itself. The action button, Drive and the furniture placing pad rise with it","On a narrow screen the bottom row wraps to a second line and no longer runs off the edges","The fly buttons 🔼 🔽 make way for their neighbours, and the hint next to ☰ no longer slips under the buttons on the right"]]];
+const BUILD={"n":104,"t":1796029242458};
+const NOTES=[[104,["VR, голые руки: поворот головы или всего корпуса при сжатых пальцах больше не считается движением руки. Раньше он включал поворот или ходьбу, и это вращение складывалось с поворотом головы","Поворот правой рукой начинается после 2 см хода, случайное дрожание руки его не запускает"],["VR, bare hands: turning the head or the whole body with the fingers pinched no longer counts as a move of the hand. It used to start turning or walking, and that spin added itself to the turn of the head","Turning with the right hand starts after 2 cm of travel, a small tremble of the hand does not trigger it"]],[103,["В море теперь настоящие волны: крупная крутая зыбь из воксельных ступеней, с острыми гребнями и длинными пологими впадинами. Волны приходят сериями: несколько высоких, потом затишье. Высота и направление зыби свои в каждом мире, а ветер добавляет короткую рябь","У берега волна растёт, заваливается вперёд и рушится пеной. В проливах, бухтах и у парома море спокойное; озёра и реки остаются тихими","Сёрферы ловят настоящий гребень и едут по нему к пляжу, вёсельная лодка поднимается на волну и качается на её склоне, утки и чайки плавают по ней","Вся вода стала живее: под пологим углом она отражает небо и скрывает дно, а у ног остаётся прозрачной; напротив солнца по воде бежит дорожка из бликов"],["The sea has real waves now: a big steep swell made of voxel steps, with sharp crests and long flat troughs. Waves come in sets: a few tall ones, then a lull. Every world has its own swell height and direction, and the wind adds short chop on top","Near the shore a wave grows, leans forward and breaks into foam. Straits, bays and the ferry crossing stay calm; lakes and rivers are as quiet as before","Surfers catch a real crest and ride it to the beach, the rowing boat climbs the wave and pitches on its slope, ducks and gulls float over it","All water looks more alive: at a low angle it mirrors the sky and hides the bottom, at your feet it stays clear; a path of sun sparks runs across it towards the sun"]],[102,["Ночью мир светится: появились биолюминесцентные растения. В лесу это гнилушки и подушки мха, на лугу лунные цветы, в тропиках орхидеи и соцветия в кронах, в осеннем лесу янтарные опята, под сакурой розовые ночные цветы, в саванне янтарные колоски, в снегах ледяные колокольчики, в пустыне ночные цветы кактусов","У воды светятся камыши и кувшинки, на болоте блуждающие огоньки и кончики свисающих лиан, в море верхушки водорослей. В грибном лесу светятся пластинки и пятна гигантских грибов","Днём эти растения бледные и неприметные, а в темноте каждое мерцает в своём ритме и мягко подсвечивает землю и стволы вокруг. Растут они полянами, гуще всего в глухом лесу"],["The world glows at night: bioluminescent plants have appeared. Foxfire mushrooms and moss cushions in the forest, moon flowers in the meadow, orchids and blossoms in the crowns of the tropics, amber honey fungus in the autumn forest, pink night blossoms under the sakura, amber grass ears in the savanna, frost bells in the snow, night flowers on desert cacti","By the water the reeds and water lilies glow, in the swamp will-o’-the-wisps and the tips of hanging strands, in the sea the tops of the kelp. In the mushroom forest the gills and spots of the giant mushrooms shine","By day these plants are pale and plain; in the dark each one pulses in a rhythm of its own and softly lights the ground and the trunks around it. They grow in glades, thickest in the deep forest"]],[101,["Свежие скриншоты игры на странице проекта: дом на утёсе над морем, остров с мостом и паромом, пляж с прибоем, город, жители со своей жизнью, поездка за рулём, полёт на драконе, лесной пожар с пожарной машиной","Игра теперь под лицензией MIT"],["Fresh screenshots of the game on the project page: a house on a cliff above the sea, an island with a bridge and a ferry, a beach with surf, a city, residents with lives of their own, driving, a dragon flight, a forest fire with the fire engine","The game is now under the MIT license"]],[100,["Теперь можно сидеть: на диванах, креслах, стульях, пуфах, кроватях, шезлонгах, садовых скамейках, за столом для пикника, на скамье парома. Подойдите, и появится кнопка «🪑 Сесть» (клавиша G, в VR двойной жест), встать можно кнопкой, шагом или прыжком","Качели, кресло-качалка и гамак качаются вместе с вами, и сильнее, чем пустые. От третьего лица видно, как персонаж сидит","Сидеть можно и там, где мебель сложена из кубиков: скамейки в посёлках и на автобусных остановках, барные стулья в кафе, любой построенный вами уступ высотой с сиденье, если на него посмотреть"],["You can sit down now: on sofas, armchairs, chairs, poufs, beds, loungers, garden benches, at the picnic table, on the ferry bench. Walk up and the “🪑 Sit down” button appears (key G, the double gesture in VR); stand up with the button, a step or a jump","The swing, the rocking chair and the hammock swing together with you, and wider than when empty. In the third person you can see your character seated","You can also sit where furniture is made of blocks: benches in settlements and at bus stops, bar stools in cafés, any ledge of seat height you have built, once you look at it"]],[99,["Игра теперь на 27 языках: английский, китайский, хинди, испанский, арабский, французский, бенгальский, португальский, русский, украинский, белорусский, индонезийский, урду, немецкий, японский, маратхи, телугу, турецкий, тамильский, вьетнамский, корейский, персидский, итальянский, суахили, панджаби, тайский и филиппинский","Язык меняется в любой момент прямо в игре: список «Язык» в меню ☰ и на экране создания дома. Всё переводится сразу, без перезагрузки, мир при этом остаётся тем же","Переведено всё: меню, подсказки, каталог мебели, карточки жителей с их занятиями и планами на день, вывески, расписание парома, сообщения о событиях. При первом запуске язык берётся из настроек браузера"],["The game now speaks 27 languages: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Ukrainian, Belarusian, Indonesian, Urdu, German, Japanese, Marathi, Telugu, Turkish, Tamil, Vietnamese, Korean, Persian, Italian, Swahili, Punjabi, Thai and Filipino","The language can be changed at any moment right in the game: the “Language” list in the ☰ menu and on the house creation screen. Everything is translated at once, with no reload, and the world stays the same","Everything is translated: menus, hints, the furniture catalog, the cards of the residents with what they are doing and their plans for the day, shop signs, the ferry timetable, event messages. On the first start the language comes from the browser settings"]]];
 const MANIFEST=[["sofa3","Диван","living","🛋️",504,"Sofa"],["armchair","Кресло","living","💺",452,"Armchair"],["coffee_table","Журнальный столик","living","☕",368,"Coffee table"],["tv_stand","Телевизор на тумбе","living","📺",452,"TV on stand"],["bookshelf","Книжный шкаф","living","📚",384,"Bookcase"],["rug","Ковёр","living","🟥",324,"Rug"],["sofa2","Диван двухместный","living","🛋️",592,"Loveseat"],["sofa_corner","Диван угловой","living","🛋️",648,"Corner sofa"],["pouf","Пуф","living","🟤",408,"Pouf"],["floor_cushion","Напольная подушка","living","🟪",384,"Floor cushion"],["piano_stool","Банкетка","living","🪑",376,"Piano bench"],["rocking_chair","Кресло-качалка","living","🪑",524,"Rocking chair"],["side_table","Приставной столик","living","🪵",412,"Side table"],["console_table","Консоль","living","🪵",400,"Console table"],["tv_console","Тумба под ТВ","living","🗄️",468,"TV console"],["bookcase_low","Стеллаж низкий","living","📚",456,"Low shelving unit"],["display_cabinet","Сервант","living","🏺",660,"Display cabinet"],["fireplace","Камин","living","🔥",724,"Fireplace"],["piano","Пианино","living","🎹",520,"Piano"],["record_player","Проигрыватель пластинок","living","💿",644,"Record player"],["tv_wall","Телевизор настенный","living","📺",420,"Wall TV"],["rug_round","Ковёр круглый","living","🟠",492,"Round rug"],["rug_runner","Ковровая дорожка","living","🟫",372,"Runner rug"],["curtains","Шторы","living","🪟",492,"Curtains"],["grandfather_clock","Напольные часы","living","🕰️",732,"Grandfather clock"],["aquarium","Аквариум","living","🐠",772,"Aquarium"],["coat_rack","Вешалка напольная","living","🧥",512,"Coat rack"],["coat_hooks","Крючки с одеждой","living","🧥",460,"Coat hooks"],["shoe_rack","Обувница","living","👟",420,"Shoe rack"],["doormat","Придверный коврик","living","🟫",332,"Doormat"],["radiator","Батарея","living","♨️",328,"Radiator"],["air_conditioner","Кондиционер","living","❄️",472,"Air conditioner"],["treadmill","Беговая дорожка","living","🏃",564,"Treadmill"],["exercise_bike","Велотренажёр","living","🚴",644,"Exercise bike"],["dumbbell_rack","Стойка с гантелями","living","🏋️",484,"Dumbbell rack"],["punching_bag","Боксёрская груша","living","🥊",508,"Punching bag"],["yoga_mat","Коврик для йоги","living","🧘",320,"Yoga mat"],["arcade_machine","Игровой автомат","living","🕹️",612,"Arcade machine"],["bed_double","Кровать двуспальная","bed","🛏️",552,"Double bed"],["nightstand","Тумбочка","bed","🗄️",328,"Nightstand"],["wardrobe","Шкаф","bed","🚪",424,"Wardrobe"],["bed_single","Кровать односпальная","bed","🛏️",536,"Single bed"],["bunk_bed","Двухъярусная кровать","bed","🛏️",768,"Bunk bed"],["crib","Детская кроватка","bed","🍼",672,"Crib"],["dresser","Комод","bed","🗄️",408,"Dresser"],["wardrobe_wide","Шкаф трёхстворчатый","bed","🚪",648,"Three-door wardrobe"],["wall_shelf","Полка настенная","bed","📏",324,"Wall shelf"],["toy_box","Ящик с игрушками","bed","🧸",504,"Toy box"],["desk","Письменный стол","bed","📝",440,"Desk"],["office_chair","Офисное кресло","bed","💺",500,"Office chair"],["computer","Компьютер","bed","🖥️",400,"Computer"],["vanity","Туалетный столик","bed","💄",556,"Vanity table"],["mirror_floor","Зеркало напольное","bed","🪞",432,"Floor mirror"],["bean_bag","Кресло-мешок","bed","🍊",508,"Bean bag"],["rocking_horse","Лошадка-качалка","bed","🐴",568,"Rocking horse"],["dining_table","Обеденный стол","kitchen","🍽️",408,"Dining table"],["chair","Стул","kitchen","🪑",356,"Chair"],["counter","Кухонная тумба","kitchen","🧰",416,"Kitchen cabinet"],["fridge","Холодильник","kitchen","🧊",372,"Fridge"],["counter_drawers","Тумба с ящиками","kitchen","🗄️",424,"Drawer cabinet"],["counter_sink","Тумба с мойкой","kitchen","🚰",508,"Sink cabinet"],["stove","Плита","kitchen","🍳",488,"Stove"],["dishwasher","Посудомойка","kitchen","🧼",464,"Dishwasher"],["kitchen_island","Кухонный остров","kitchen","🏝️",492,"Kitchen island"],["wall_cabinet","Навесной шкафчик","kitchen","🗄️",348,"Wall cabinet"],["wall_cabinet_glass","Шкафчик со стеклом","kitchen","🥂",504,"Glass wall cabinet"],["range_hood","Вытяжка","kitchen","🌫️",412,"Range hood"],["tile_panel","Фартук из плитки","kitchen","🔲",308,"Tile backsplash"],["round_table","Стол круглый","kitchen","🍽️",524,"Round table"],["bench_seat","Скамья обеденная","kitchen","🪑",380,"Dining bench"],["bar_stool","Барный стул","kitchen","🪑",404,"Bar stool"],["high_chair","Детский стульчик","kitchen","👶",436,"High chair"],["microwave","Микроволновка","kitchen","📦",388,"Microwave"],["kettle","Чайник","kitchen","🫖",344,"Kettle"],["toaster","Тостер","kitchen","🍞",340,"Toaster"],["coffee_machine","Кофемашина","kitchen","☕",424,"Coffee machine"],["cooking_pot","Кастрюля","kitchen","🍲",344,"Cooking pot"],["fruit_bowl","Ваза с фруктами","kitchen","🍎",448,"Fruit bowl"],["herb_pot","Зелень в горшке","kitchen","🌿",408,"Potted herbs"],["trash_bin","Мусорное ведро","kitchen","🗑️",372,"Trash bin"],["toilet","Унитаз","bath","🚽",356,"Toilet"],["bathtub","Ванна","bath","🛁",380,"Bathtub"],["sink_vanity","Раковина с тумбой","bath","🚰",476,"Sink with vanity"],["shower_cabin","Душевая кабина","bath","🚿",552,"Shower cabin"],["washing_machine","Стиральная машина","bath","🧺",640,"Washing machine"],["towel_rail","Вешалка с полотенцем","bath","🧻",396,"Towel rail"],["mirror_cabinet","Зеркальный шкафчик","bath","🪞",460,"Mirror cabinet"],["tp_holder","Держатель для бумаги","bath","🧻",344,"Toilet paper holder"],["laundry_basket","Корзина для белья","bath","🧺",468,"Laundry basket"],["bath_mat","Коврик для ванной","bath","🟦",328,"Bath mat"],["rubber_duck","Резиновая уточка","bath","🦆",416,"Rubber duck"],["ceiling_fan","Потолочный вентилятор","light","🌀",468,"Ceiling fan"],["floor_lamp","Торшер","light","💡",360,"Floor lamp"],["ceiling_lamp","Люстра","light","🔆",384,"Ceiling light"],["table_lamp","Настольная лампа","light","💡",468,"Table lamp"],["desk_lamp","Лампа на шарнирах","light","🔦",408,"Desk lamp"],["arc_lamp","Дуговой торшер","light","🌙",556,"Arc floor lamp"],["lava_lamp","Лава-лампа","light","🧪",404,"Lava lamp"],["candle","Свеча","light","🕯️",420,"Candle"],["garden_lantern","Садовый фонарь","light","🏮",376,"Garden lantern"],["wall_sconce","Бра","light","🕯️",328,"Wall sconce"],["neon_sign","Неоновая вывеска","light","💖",392,"Neon sign"],["garland","Гирлянда","light","🎊",588,"String lights"],["pendant_lamp","Подвесной светильник","light","💡",444,"Pendant light"],["spot_track","Трековые споты","light","🔦",360,"Track spotlights"],["chandelier","Люстра большая","light","✨",656,"Chandelier"],["disco_ball","Диско-шар","light","🔮",580,"Disco ball"],["wall_clock","Часы настенные","decor","🕰️",540,"Wall clock"],["led_clock","Электронные часы","decor","⏰",592,"Digital clock"],["plant","Фикус в горшке","decor","🪴",600,"Potted ficus"],["painting","Картина","decor","🖼️",400,"Painting"],["vase_flowers","Ваза с цветами","decor","💐",484,"Vase of flowers"],["cactus","Кактус","decor","🌵",412,"Cactus"],["hanging_plant","Подвесное кашпо","decor","🌿",548,"Hanging planter"],["books_stack","Стопка книг","decor","📚",396,"Stack of books"],["globe","Глобус","decor","🌍",540,"Globe"],["trophy","Кубок","decor","🏆",340,"Trophy"],["gift_boxes","Подарки","decor","🎁",428,"Gifts"],["chess_table","Шахматный столик","decor","♟️",464,"Chess table"],["guitar_stand","Гитара на стойке","decor","🎸",520,"Guitar on stand"],["picture_set","Набор картин","decor","🖼️",508,"Picture set"],["mirror_round","Зеркало круглое","decor","🪞",380,"Round mirror"],["wall_shelf_decor","Полка с декором","decor","🪴",472,"Decor shelf"],["cuckoo_clock","Часы с кукушкой","decor","🐦",704,"Cuckoo clock"],["alarm_clock","Будильник","decor","⏰",516,"Alarm clock"],["table_fan","Вентилятор настольный","decor","🌬️",552,"Table fan"],["teddy_bear","Плюшевый мишка","decor","🧸",480,"Teddy bear"],["cat","Кот","decor","🐈",456,"Cat"],["dog","Пёс","decor","🐕",540,"Dog"],["christmas_tree","Новогодняя ёлка","decor","🎄",1252,"Christmas tree"],["toy_train","Игрушечная железная дорога","decor","🚂",716,"Toy train set"],["bench","Скамейка","garden","🪑",388,"Bench"],["lounger","Шезлонг","garden","🏖️",400,"Sun lounger"],["garden_table","Садовый стол","garden","🪵",480,"Garden table"],["garden_chair","Садовый стул","garden","🪑",384,"Garden chair"],["picnic_table","Стол для пикника","garden","🧺",488,"Picnic table"],["parasol","Зонт от солнца","garden","⛱️",1352,"Parasol"],["bbq_grill","Мангал-гриль","garden","🍖",760,"BBQ grill"],["fire_pit","Костровище","garden","🔥",696,"Fire pit"],["swing_set","Качели","garden","🎠",756,"Swing set"],["slide","Горка","garden","🎢",592,"Slide"],["sandbox","Песочница","garden","🏖️",624,"Sandbox"],["trampoline","Батут","garden","🤸",824,"Trampoline"],["flower_pot_big","Вазон с цветами","garden","🌺",808,"Flower urn"],["planter_box","Ящик с цветами","garden","🌷",568,"Planter box"],["garden_gnome","Садовый гном","garden","🧙",460,"Garden gnome"],["fountain","Фонтан","garden","⛲",824,"Fountain"],["mailbox","Почтовый ящик","garden","📬",400,"Mailbox"],["dog_house","Собачья будка","garden","🐶",592,"Dog house"],["wheelbarrow","Тачка","garden","🛒",480,"Wheelbarrow"],["pinwheel","Вертушка","garden","🎡",452,"Pinwheel"],["flag_pole","Флагшток","garden","🚩",432,"Flagpole"],["garden_tree","Яблоня","garden","🌳",2188,"Apple tree"],["bush","Куст","garden","🌳",636,"Bush"],["hedge","Живая изгородь","garden","🌲",428,"Hedge"],["stepping_stone","Камень для дорожки","garden","🪨",348,"Stepping stone"],["fence","Забор","garden","🚧",328,"Fence"],["gate","Калитка","garden","🚪",436,"Gate"],["street_lamp","Уличный фонарь","garden","🏮",432,"Street lamp"],["bicycle","Велосипед","garden","🚲",564,"Bicycle"],["car","Автомобиль","garden","🚗",1548,"Car"],["pool_float","Надувной круг","garden","🍩",436,"Pool ring"],["kiddie_pool","Надувной бассейн","garden","🏊",904,"Kiddie pool"],["hammock","Гамак","garden","🌴",676,"Hammock"],["well","Колодец","garden","🪣",892,"Well"],["bird_house","Скворечник","garden","🐦",492,"Birdhouse"],["car_mini","Малолитражка","garden","🚙",1472,"City car"],["car_van","Минивэн","garden","🚐",1760,"Minivan"],["car_fire","Пожарная машина","garden","🚒",1944,"Fire engine"],["car_pickup","Пикап","garden","🛻",1492,"Pickup truck"],["car_bus","Автобус","garden","🚌",3184,"Bus"],["trailer_horse","Коневозка","garden","🐴",1504,"Horse trailer"],["tractor","Трактор","garden","🚜",1236,"Tractor"],["cart_hay","Телега с сеном","garden","🌾",864,"Hay cart"],["traffic_light","Светофор","garden","🚦",456,"Traffic light"],["door","Дверь","struct","🚪",460,"Door"],["door_glass","Дверь стеклянная","struct","🚪",524,"Glass door"],["door_double","Дверь двустворчатая","struct","🚪",612,"Double door"],["window","Окно","struct","🪟",364,"Window"],["window_wide","Окно широкое","struct","🪟",416,"Wide window"],["window_shutters","Окно со ставнями","struct","🪟",480,"Window with shutters"],["steps","Ступеньки","struct","🪜",360,"Steps"],["stairs","Лестница на этаж","struct","🪜",584,"Staircase"],["ladder","Приставная лестница","struct","🪜",384,"Ladder"],["column","Колонна","struct","🏛️",404,"Column"],["railing","Перила","struct","🚧",320,"Railing"],["pet_cat","Кошка","animal","🐈",592,"Pet cat"],["pet_dog","Собака","animal","🐕",692,"Pet dog"],["cow","Корова","animal","🐄",1204,"Cow"],["horse","Лошадь","animal","🐎",824,"Horse"],["sheep","Овца","animal","🐑",628,"Sheep"],["goat","Коза","animal","🐐",664,"Goat"],["pig","Свинья","animal","🐖",616,"Pig"],["chicken","Курица","animal","🐔",592,"Chicken"],["duck","Утка","animal","🦆",508,"Duck"],["swan","Лебедь","animal","🦢",476,"Swan"],["deer","Олень","animal","🦌",784,"Deer"],["fox","Лиса","animal","🦊",648,"Fox"],["wolf","Волк","animal","🐺",640,"Wolf"],["bear","Медведь","animal","🐻",684,"Bear"],["rabbit","Заяц","animal","🐇",596,"Hare"],["squirrel","Белка","animal","🐿️",576,"Squirrel"],["hedgehog","Ёж","animal","🦔",552,"Hedgehog"],["frog","Лягушка","animal","🐸",504,"Frog"],["fish","Рыба","animal","🐟",484,"Fish"],["sparrow","Воробей","animal","🐦",528,"Sparrow"],["eagle","Орёл","animal","🦅",580,"Eagle"],["seagull","Чайка","animal","🕊️",524,"Seagull"],["butterfly","Бабочка","animal","🦋",468,"Butterfly"],["bee","Пчела","animal","🐝",444,"Bee"],["camel","Верблюд","animal","🐪",720,"Camel"],["penguin","Пингвин","animal","🐧",580,"Penguin"],["crab","Краб","animal","🦀",528,"Crab"],["turtle","Черепаха","animal","🐢",560,"Turtle"],["alien","Инопланетянин","animal","👽",708,"Alien"],["ufo","Летающая тарелка","animal","🛸",1444,"Flying saucer"],["dragon","Дракон","animal","🐉",1436,"Dragon"],["unicorn","Единорог","animal","🦄",860,"Unicorn"],["fairy","Фея","animal","🧚",548,"Fairy"],["npc_short","Сосед","town","🧑",664,"Neighbour"],["npc_long","Соседка","town","🧑",700,"Neighbour"],["npc_kid","Ребёнок","town","🧑",688,"Kid"],["npc_old","Дедушка","town","🧑",744,"Grandpa"],["npc_girl","Девочка","town","🧑",716,"Girl"],["npc_teen","Подросток","town","🧑",736,"Teenager"],["npc_gran","Бабушка","town","🧑",748,"Grandma"],["npc_beard","Сосед в кепке","town","🧑",744,"Neighbour in a cap"],["npc_beret","Соседка в берете","town","🧑",732,"Neighbour in a beret"],["surfer","Серфер","town","🏄",816,"Surfer"],["surfer_lie","Серфер гребёт","town","🏄",752,"Surfer paddling"],["ferry","Паром","town","⛴️",4364,"Ferry"],["rowboat","Лодка","town","🚣",916,"Rowing boat"],["bag","Сумка с покупками","town","🛍️",312,"Shopping bag"]];
 
 // ---- 00_util.js ----
@@ -841,13 +841,13 @@ if (gl) {
   gl.drawArrays = (m, f, n) => { Stats.draws++; Stats.tris += n / 3; da(m, f, n); };
 }
 
-function compile(vs, fs) {
+function compile(vs, fs, tf) {   // tf — the outputs of the vertex shader to capture (transform feedback)
   const mk = (type, src) => {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n'));
     return s;
   };
-  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); if (tf) gl.transformFeedbackVaryings(p, tf, gl.INTERLEAVED_ATTRIBS); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
@@ -869,10 +869,12 @@ out vec2 vUV;
 out float vAO;
 flat out vec3 vN, vWN;
 flat out float vMat, vRot, vSm;
+flat out vec3 vSea;
+flat out vec2 vSg;
 const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
 void main(){
   int ni = int(aMisc.x + .5); vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
-  vec3 n = NRM[ni > 5 ? 2 : ni];
+  vec3 n = NRM[ni > 5 ? 2 : ni]; vSea = vec3(0.); vSg = vec2(0.);
   int slot = int(aMisc.z + .5);
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
@@ -913,6 +915,9 @@ in vec2 vUV;
 in float vAO;
 flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
+flat in vec3 vSea;
+flat in vec2 vSg;
+uniform vec4 uSw, uSw2, uSeaZ;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg;
@@ -933,7 +938,7 @@ void main(){
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
-  vec3 c = vCol; float al = 1., em = 0., gw = 0.;
+  vec3 c = vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0.;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -968,22 +973,49 @@ void main(){
     if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
     if (an.y > .5 && vRot > 7.5) {   // 8..11 — a lake by depth, 12..15 — the sea: pixel surf
       float k = mod(vRot - 8., 4.); vec2 q = floor(vWorld.xz*2.)*.5;   // 10 cm "pixels"
-      if (vRot > 11.5) {
-        // swell lines roll towards the shore (−z); in the shallows they grow, turn white and break into foam
-        float u = q.y/21. + uTime*.13 + .16*sin(q.x*.045 + uTime*.17) + .07*sin(q.x*.13 - uTime*.1);
+      // inside the sheet of real waves the still surface is their trough: no painted lines on deep water, the tone of a trough
+      float zn = vRot > 11.5 ? uSeaZ.w*(1. - smoothstep(uSeaZ.z*.7, uSeaZ.z*.94, max(abs(vWorld.x - uSeaZ.x), abs(vWorld.z - uSeaZ.y)))) : 0.;
+      if (vSea.x < .5 && zn > 0.) { c *= mix(1., .9, zn); c = mix(c, c*vec3(.72,.9,1.12), .5*zn); al = max(al, .66 + .04*zn); }
+      if (vRot > 11.5 && (k < 1.5 || (vSea.x < .5 && zn < .5))) {
+        // Swell lines of the dominant swell (the same phase as the sea sheet of 23_sea.js, which lifts the real waves): painted where
+        // the waves have no height: far away beyond the sheet, and in the shallows, where they turn white and run up the beach as foam.
+        float bn = .35*sin(dot(vec2(-uSw.y, uSw.x), q)*.35), bn2 = .35*sin(dot(vec2(-uSw2.y, uSw2.x), q)*.35 + 1.7);
+        float u = -(dot(uSw.xy, q) + uSw.z + bn)/6.2832;
         float f = fract(u), row = floor(u);
-        float big = step(mod(row, 5.), 1.5);   // waves come in sets: two tall ones out of five (surfers ride exactly these, see Fauna.surf)
-        float wd = (k < .5 ? .36 : k < 1.5 ? .18 : k < 2.5 ? .1 : .06)*(1. + big*.9);
+        float big = smoothstep(-.2, .7, cos(dot(uSw.xy - uSw2.xy, q) + uSw.z - uSw2.z + bn - bn2));   // sets: where the two swells add up
+        float wd = (k < .5 ? .3 : k < 1.5 ? .16 : k < 2.5 ? .08 : .05)*(.6 + big*.9);
         float seg = step((k < 1.5 ? .1 : .38)*(1. - big*.75), h3(vec3(floor(q.x/(3. + k*2.)), row, 3.)));   // crests are broken into dashes
-        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .5 + big*.3 : .28 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
-        else if (f < wd*2.3 && k < 2.5 + big) c *= .92 - big*.06;   // the darker back of the wave
+        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .35 + big*.35 : .2 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
+        else if (f < wd*2.3 && k < 2.5 + big) c *= .93 - big*.05;   // the darker back of the wave
         else if (big > .5 && k < 2.5 && f < wd*4. && h3(vec3(q, row + floor(uTime*3.))) > .8) { c = mix(c, vec3(1.), .5); al = .8; }   // foam left behind a tall wave
-      } else if (k < .5) {
+      } else if (vRot < 11.5 && k < .5) {
         float lap = sin(uTime*1.2 + h3(vec3(floor(q/2.), 1.))*6.28 + q.x*.2);
         if (lap > .5) { c = mix(c, vec3(1.), .32); al = .75; }   // lakes: a quietly lapping edge
       }
     }
-    if (an.y < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
+    if (vSea.x > .5) {   // the sea sheet (23_sea.js): vSea = (1, height of the wave −1..1, how much it breaks)
+      float cr = vSea.y, br = vSea.z; vec2 q = floor(vWorld.xz*2.)*.5;
+      if (an.y > .5) {
+        sn = normalize(vec3(-vSg.x*1.8, 1., -vSg.y*1.8));   // a top is flat, but it is lit as the slope of the wave it belongs to
+        float lv = floor(clamp(cr*.55 + .5, 0., .99)*5.);
+        c *= lv < .5 ? .9 : .92 + .07*lv; c = mix(c, c*vec3(.72,.9,1.12), clamp(.5 - cr, 0., 1.)*.5);   // deep blue in the troughs                                         // troughs are darker, crests lighter: five flat tones
+        if (cr > .4) c = mix(c, vec3(.45,.95,.86), .26);                             // light shines through a thin crest
+        float fo = max((cr - .3)*br*1.6, (cr - .52)*2.2);                          // foam: breaking water near the shore, whitecaps on the tallest crests
+        if (fo > 0. && h3(vec3(q*2., floor(uTime*2.5))) < fo) { c = mix(c, vec3(1.), .88); al = .96; }
+        else if (br > .2 && h3(vec3(q, floor(uTime*1.5) + 5.)) < br*.1) { c = mix(c, vec3(1.), .4); al = .85; }   // foam left behind in the surf zone
+        al = max(al, .7 + .05*lv);
+      } else {   // the face of the wave: white water runs down a breaking one
+        c *= .95; float fl = h3(vec3(ab.x, floor((ab.y + uTime*7.)/2.), 3.)); al = .84;
+        if (fl < br*clamp(cr*1.6, 0., 1.)*.9 + max(0., cr - .75)) { c = mix(c, vec3(1.3), .8); al = .95; }
+      }
+    }
+    if (an.y < .5 && vSea.x < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
+    if (an.y > .5) {   // every water surface: seen at a low angle it mirrors the sky and hides the bottom (Fresnel, in flat steps); the sun leaves a path of sparks
+      vec3 V = normalize(uEye - vWorld); float fr = 1. - clamp(dot(V, sn), 0., 1.); fr = floor(fr*fr*fr*5. + .5)/5.;
+      c = mix(c, vec3(.74,.88,1.), fr*.42); al = mix(al, max(al, .94), fr);
+      vec2 gq = floor(vWorld.xz*2.); float gl = dot(normalize(vec3(-V.x, V.y, -V.z)), uSun);
+      if (gl > .95 && h3(vec3(gq, floor(uTime*5.))) > 1.03 - (gl - .95)*3.) { c = mix(c, vec3(1.5,1.45,1.25), uDay*.8); al = 1.; }
+    }
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
   else if (m == 11) { // roof tiles
     float row = floor(ab.y/3.), xx = ab.x + mod(row,2.)*2.;
@@ -1022,9 +1054,9 @@ void main(){
       vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
       lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rgb, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
-    vec3 wn = vWN;
+    vec3 wn = sn.y < .999 ? sn : vWN;
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
-    float sun = wn.y < -.5 ? .9 : .72 + .32*dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x;
+    float sun = wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x;
     c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
     c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
@@ -1248,8 +1280,8 @@ const Render = {
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
   // set up the main shader
-  main(cam, o) {
-    o = o || {}; gl.useProgram(PM.p); const u = PM.u;
+  // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
+  uni(u, cam, o) {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
@@ -1263,6 +1295,10 @@ const Render = {
     if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
+    gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0);
+  },
+  main(cam, o) {
+    o = o || {}; gl.useProgram(PM.p); const u = PM.u; this.lcam = cam; this.lo = o; this.uni(u, cam, o);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
     LightTex.bind(o.light, o.light ? 1 : 0);
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
@@ -1302,6 +1338,247 @@ const Wind = {
     this.ph[0] = (this.ph[0] + dt * (.45 + s * 1.5)) % W; this.ph[1] = (this.ph[1] + dt * (1.1 + s * 3.4)) % W;
     this.cl[0] += dx * dt * (.1 + s * .45); this.cl[1] += dz * dt * (.1 + s * .45);
     this.u[0] = dx; this.u[1] = dz; this.u[2] = s; this.u[3] = t % 4096;
+  },
+};
+
+
+// ---- 23_sea.js ----
+// ---------- the sea: real waves ----------
+// The open sea is a swell made of a few wave trains, and every formula here is the textbook one (lengths in cells, 5 cells = 1 m):
+//
+// - Shape: the trochoidal (Gerstner) wave, the exact steep-wave solution: a water particle circles, x = a − s/k·sin θ, y = A·cos θ,
+//   which gives a narrow peaked crest and a long flat trough. The game needs the height above a fixed column, so the profile is
+//   inverted: θ' = θ + s·sin θ' is Kepler's equation, solved by two fixed-point steps; s = k·A is the steepness (0 — a sine,
+//   1 — a cusp; the tallest stable wave, the Stokes limit, has H/λ = 1/7).
+// - Speed: deep-water dispersion ω² = g·k: a long wave runs faster than a short one. Gravity is taken a third of the real one,
+//   so a 40 m swell rolls majestically at 4.5 m/s, in step with the slow clock of the game.
+// - Sets: two swells of close lengths beat against each other: several tall waves, then a lull (the groups travel at half the speed).
+// - Wind sea: two short trains along the prevailing wind of the world; their height follows the wind of the moment (22_wind.js).
+// - Shoaling: Green's law, the height grows as depth^(−1/4) when the bottom rises.
+// - Breaking: McCowan's criterion, a wave cannot be taller than 0.78 of the depth. Where it hits that limit it leans forward,
+//   its crest sharpens and it turns into white water; at the waterline nothing is left of it.
+// - Shelter: the swell needs room. The mean depth over a few hundred cells around (a coarse mip level of the depth field) scales it,
+//   so straits, harbours and the lee of rocks stay calm. Lakes and rivers are not the sea at all.
+//
+// The look stays voxel: the surface is a sheet of water columns, one per cell, each lifted by a whole number of cells above the
+// still water (which keeps its own flat surface below, so there are never holes at the shore). Rings of coarser columns go further
+// out (1, 2, 4, 8, 16 cells, switching where a cube shrinks to a few pixels, as the land does). Everything is computed in the vertex
+// shader from the position alone: no mesh is ever rebuilt. The only data is the depth field: a 256×256 texture that scrolls with
+// the player (a texel is 8 cells, filled from Terr.at by a time budget, nearest texels first).
+// Sea.h(x, z) is the same formula in JS: surfers, boats and swimming animals sit exactly on the drawn surface.
+const SEA_G = 16, SEA_TX = 8, SEA_N = 256, SEA_NR = 64, SEA_IN = 900, SEA_OFF = .7, SEA_LEAN = -.9;
+// wave trains: [direction offset (rad), length, height amplitude, steepness s, 0 — swell (towards the shore, −z) | 1 — wind sea]
+const SEA_W = [[0, 112, 6, .72, 0], [.14, 90, 4.2, .68, 0], [-.32, 54, 1.6, .5, 0], [0, 31, .9, .5, 1], [.55, 17, .5, .45, 1]];
+
+// Pass 1 (transform feedback, once per frame): the height of every column of every ring → a buffer. A column costs one evaluation,
+// whatever the number of its vertices, of views (the two eyes of a headset, the screens with a neighbour's camera) and of faces.
+const VS_SEAC = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aCell;
+uniform vec4 uSeaP, uRing, uHole;
+uniform vec4 uSeaK[5];
+uniform float uSeaA[5];
+uniform vec3 uSeaC;
+uniform highp sampler2D uSeaT;
+out vec4 oA, oB;   // oA: height above the still water (−1 — no column), still water level, the wave −1..1, how much it breaks; oB: slope x, z, colour band
+const float SH[5] = float[5](${SEA_W.map(w => w[3].toFixed(3)).join(',')});
+void main(){
+  vec2 p = uRing.xy + (aCell + .5)*uRing.z;   // the middle of the column
+  oA = vec4(-1., 0., 0., 0.); oB = vec4(0.); gl_Position = vec4(0., 0., 0., 1.);
+  if (p.x > uHole.x && p.x < uHole.z && p.y > uHole.y && p.y < uHole.w) return;   // the finer ring draws here
+  vec2 uv = p*uSeaP.z;
+  vec4 tx = textureLod(uSeaT, uv, 0.); float d = tx.r*63.75; if (d < .5) return;
+  float e = textureLod(uSeaT, uv, 5.).r*63.75;
+  float F = tx.b*smoothstep(2., 11., e)*(1. - smoothstep(uSeaP.y*.7, uSeaP.y*.94, max(abs(p.x - uSeaC.x), abs(p.y - uSeaC.y))));
+  if (F < .01) return;
+  float G = clamp(pow(42./d, .25), 1., 1.45), S = uSeaP.x*F*G, b = min(1., .39*d/(.6*S)), br = clamp((1. - b)*1.6, 0., 1.), M = F*G*b, n = 0.; vec2 g = vec2(0.);
+  for (int i = 0; i < 5; i++) {
+    vec4 w = uSeaK[i]; float th = dot(w.xy, p) + w.z + .35*sin(dot(vec2(-w.y, w.x), p)*.35 + float(i)*1.7), s = mix(SH[i], .93, br), ln = ${SEA_LEAN.toFixed(2)}*br;
+    float a = th + s*sin(th + ln); a = th + s*sin(a + ln); n += w.w*uSeaA[i]*cos(a);
+    g -= w.xy*(w.w*uSeaA[i]*sin(a)/max(.25, 1. - s*cos(a + ln)));   // the slope of the smooth surface: it lights the flat tops
+  }
+  float q = max(1., uRing.z*.25), h = floor(M*(n + ${SEA_OFF.toFixed(2)}*uSeaP.x)/q + .5)*q;   // 0 — a trough: the still water
+  float wl = floor(textureLod(uSeaT, (floor(p*uSeaP.z*${SEA_N}.) + .5)/${SEA_N}., 0.).g*255. + .5);
+  oA = vec4(h, wl, n/uSeaP.x, br); oB = vec4(g*M, d <= 1. ? 0. : d <= 3. ? 1. : d <= 8. ? 2. : 3., 0.);
+}`;
+// Pass 2: a column is a top and its two sides turned to the eye, down to the still water
+const VS_SEA = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aCell;
+layout(location=1) in vec4 aA;
+layout(location=2) in vec4 aB;
+uniform mat4 uVP;
+uniform vec4 uPlanet, uRing;
+uniform vec3 uSeaCol[4], uEye;
+out vec3 vPos, vWorld, vCol;
+out vec2 vUV;
+out float vAO;
+flat out vec3 vN, vWN;
+flat out float vMat, vRot, vSm;
+flat out vec3 vSea;
+flat out vec2 vSg;
+const vec3 FO[5] = vec3[5](vec3(0,1,0), vec3(1,0,0), vec3(0,0,0), vec3(0,0,1), vec3(0,0,0));
+const vec3 FU[5] = vec3[5](vec3(0,0,1), vec3(0,1,0), vec3(0,0,1), vec3(1,0,0), vec3(0,1,0));
+const vec3 FV[5] = vec3[5](vec3(1,0,0), vec3(0,0,1), vec3(0,1,0), vec3(0,1,0), vec3(1,0,0));
+const vec3 FN[5] = vec3[5](vec3(0,1,0), vec3(1,0,0), vec3(-1,0,0), vec3(0,0,1), vec3(0,0,-1));
+const vec2 QC[4] = vec2[4](vec2(0,0), vec2(1,0), vec2(1,1), vec2(0,1));
+void main(){
+  gl_Position = vec4(0., 0., 2., 1.);
+  if (aA.x < .5) return;   // a trough: the still water itself shows there, in the same tone (see FS_MAIN)
+  int f = gl_VertexID/4; vec2 c0 = uRing.xy + aCell*uRing.z, qc = QC[gl_VertexID - f*4];
+  if (f > 0) { f = f == 1 ? (uEye.x > c0.x ? 1 : 2) : (uEye.z > c0.y ? 3 : 4); }   // of the four sides only the two turned to the eye can be seen
+  vec3 o = FO[f] + qc.x*FU[f] + qc.y*FV[f];
+  vec3 w = vec3(c0.x + o.x*uRing.z, aA.y + o.y*aA.x, c0.y + o.z*uRing.z);
+  vWorld = w; vPos = w; vN = FN[f]; vWN = vN; vMat = 9.; vSm = 0.; vAO = 1.; vUV = vec2(-1.);
+  vCol = uSeaCol[int(aB.z + .5)]; vRot = 12. + aB.z; vSea = vec3(1., aA.zw); vSg = aB.xy;
+  if (uPlanet.z > 0.) { float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w); w.y -= pd*pd*uPlanet.z; }
+  gl_Position = uVP*vec4(w, 1.);
+}`;
+const PSEA = compile(VS_SEA, FS_MAIN), PSEAC = compile(VS_SEAC, `#version 300 es
+precision lowp float; out vec4 o; void main(){ o = vec4(0.); }`, ['oA', 'oB']);
+
+const Sea = {
+  w: null, tex: null, vao: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N),
+  m5: new Float32Array(64), order: null, cur: 0, ci: 1e9, ck: 1e9, dirty: false, upT: 0, nsea: 0, frame: -1, on: 1,
+  cx: 0, cz: 0, R: 512, max: 0, nr: 5, cnr: 0, pc: false, fb: null, vaoC: null, ro: new Float32Array(10), K: new Float32Array(20), ra: new Float32Array(5), wv: [], sum: 1, sw: new Float32Array([0, -.03, 0, 1]), sw2: new Float32Array([0, -.037, 0, 1]), col: new Float32Array(12), state: 1, t: 0,
+  // every world has its own sea: where the swell comes from, how heavy it is; the wind sea runs along the prevailing wind
+  world(seed) {
+    const s = seed | 0, a0 = (hash2(s, 81, 9) - .5) * .5, k0 = .8 + .45 * hash2(s, 82, 9); this.wv.length = 0;
+    for (const [da, L, A, sh, wind] of SEA_W) {
+      const k = TAU / L, a = wind ? hash2(s, 72, 9) * TAU + da : a0 + da, dx = wind ? Math.cos(a) : Math.sin(a), dz = wind ? Math.sin(a) : -Math.cos(a);
+      this.wv.push({ kx: k * dx, kz: k * dz, om: Math.sqrt(SEA_G * k), A: A * (wind ? 1 : k0), sh, wind, ph: 0, a: 0 });
+    }
+    this.state = k0; this.clock(Render.time || 0);
+  },
+  // the phases and heights of the moment (once per frame)
+  clock(t) {
+    this.t = t; const K = this.K, wn = clamp(Wind.s, 0, 1.7), slow = .82 + .18 * Math.sin(t * .011 + this.state * 9);   // the swell breathes over minutes
+    let sum = 0;
+    this.wv.forEach((w, i) => { w.ph = -((w.om * t) % TAU); w.a = w.A * (w.wind ? .25 + wn * .9 : slow); sum += w.a; K[i * 4] = w.kx; K[i * 4 + 1] = w.kz; K[i * 4 + 2] = w.ph; K[i * 4 + 3] = w.a; });
+    this.sum = sum || 1;
+    const a = this.wv[0], b = this.wv[1]; if (a) { this.sw[0] = a.kx; this.sw[1] = a.kz; this.sw[2] = a.ph; this.sw2[0] = b.kx; this.sw2[1] = b.kz; this.sw2[2] = b.ph; }
+  },
+  bind(w) {
+    if (this.w === w) return; this.w = w; this.cnr = 0; this.wx.fill(1e9); this.data.fill(0); this.m5.fill(0); this.ci = 1e9; this.nsea = 0; this.dirty = true; this.world(w.seed);
+    const B = w.B.sea; for (let i = 0; i < 4; i++) { this.col[i * 3] = w.pr[B[i]] / 255; this.col[i * 3 + 1] = w.pg[B[i]] / 255; this.col[i * 3 + 2] = w.pb[B[i]] / 255; }
+  },
+  // the depth field around (cx, cz): texels that scrolled into the window are sampled from the terrain, nearest first
+  fill(cx, cz, ms) {
+    const w = this.w, T = w.T, N = SEA_N, ci = Math.floor(cx / SEA_TX), ck = Math.floor(cz / SEA_TX);
+    if (!this.order) { const o = []; for (let k = -N / 2; k < N / 2; k++) for (let i = -N / 2; i < N / 2; i++) o.push([i, k, (i + .5) * (i + .5) + (k + .5) * (k + .5)]); o.sort((a, b) => a[2] - b[2]); this.order = new Int16Array(N * N * 2); o.forEach((e, j) => { this.order[j * 2] = e[0]; this.order[j * 2 + 1] = e[1]; }); }
+    if (ci !== this.ci || ck !== this.ck) { this.ci = ci; this.ck = ck; this.cur = 0; }
+    if (this.cur >= N * N) return;
+    const t0 = now(), O = this.order, D = this.data, wx = this.wx, wz = this.wz, wl0 = WL, tq = T.q, F = T.fer; T.q = 0; let n = 0;
+    for (; this.cur < N * N; this.cur++) {
+      const j = this.cur * 2, i = ci + O[j], k = ck + O[j + 1], q = (k & (N - 1)) * N + (i & (N - 1));
+      if (wx[q] === i && wz[q] === k) continue;
+      if ((++n & 63) === 0 && now() - t0 > ms) break;
+      const h = T.at((i + .5) * SEA_TX, (k + .5) * SEA_TX), was = D[q * 4], v = T.sea && !T.pool ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0;
+      wx[q] = i; wz[q] = k; D[q * 4] = v; D[q * 4 + 1] = clamp(T.wl, 0, 255);
+      // the fairway of a ferry is sheltered water: its deck lies level with the quays and must stay dry
+      const x = (i + .5) * SEA_TX, z = (k + .5) * SEA_TX; D[q * 4 + 2] = F && x > Math.min(F.xm, F.xi) - 90 && x < Math.max(F.xm, F.xi) + 90 ? 255 * clamp(.22 + (Math.abs(z - F.z) - 30) / 70, .22, 1) : 255; this.nsea += (v ? 1 : 0) - (was ? 1 : 0);
+    }
+    T.q = tq; WL = wl0; if (n) this.dirty = true;
+  },
+  upload(t) {
+    if (!this.dirty || (this.cur < SEA_N * SEA_N && t - this.upT < .25)) return;   // while the field is filling: four times a second is enough
+    this.dirty = false; this.upT = t; const N = SEA_N, D = this.data, m = this.m5; m.fill(0);
+    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) m[(k >> 5) * 8 + (i >> 5)] += D[(k * N + i) * 4];
+    for (let i = 0; i < 64; i++) m[i] /= 1024 * 4;   // the same box filter as the mip level 5 of the texture, in cells
+    if (!this.tex) {
+      this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    } else gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, D); gl.generateMipmap(gl.TEXTURE_2D);
+  },
+  // bilinear samples of the field, as the texture gives them: the depth of the sea at a point and the mean depth far around it
+  depth(x, z, ch = 0) {
+    const N = SEA_N, M = N - 1, D = this.data, fx = x / SEA_TX - .5, fz = z / SEA_TX - .5, i = Math.floor(fx), k = Math.floor(fz), a = fx - i, b = fz - k;
+    const g = (i, k) => D[((k & M) * N + (i & M)) * 4 + ch];
+    return lerp(lerp(g(i, k), g(i + 1, k), a), lerp(g(i, k + 1), g(i + 1, k + 1), a), b) / (ch ? 255 : 4);
+  },
+  room(x, z) {
+    const m = this.m5, S = SEA_TX * 32, fx = x / S - .5, fz = z / S - .5, i = Math.floor(fx), k = Math.floor(fz), a = fx - i, b = fz - k, g = (i, k) => m[(k & 7) * 8 + (i & 7)];
+    return lerp(lerp(g(i, k), g(i + 1, k), a), lerp(g(i, k + 1), g(i + 1, k + 1), a), b);
+  },
+  // The height of the sea above its still level at (x, z), in cells: the same formula as VS_SEA, not rounded to whole cells.
+  // out (optional): [0] — the wave −1..1, [1] — how much it breaks 0..1
+  h(x, z, out) {
+    if (out) out[0] = out[1] = 0;
+    if (!this.nsea || !this.on) return 0;
+    const d = this.depth(x, z); if (d < .5) return 0;
+    const F = this.depth(x, z, 2) * sstep(2, 11, this.room(x, z)) * (1 - sstep(this.R * .7, this.R * .94, Math.max(Math.abs(x - this.cx), Math.abs(z - this.cz)))); if (F < .01) return 0;
+    const G = clamp(Math.pow(42 / d, .25), 1, 1.45), S = this.sum * F * G, b = Math.min(1, .39 * d / (.6 * S)), br = clamp((1 - b) * 1.6, 0, 1), M = F * G * b, ln = SEA_LEAN * br; let n = 0;
+    for (let i = 0; i < this.wv.length; i++) {
+      const w = this.wv[i], th = w.kx * x + w.kz * z + w.ph + .35 * Math.sin((-w.kz * x + w.kx * z) * .35 + i * 1.7), s = lerp(w.sh, .93, br);
+      let a = th + s * Math.sin(th + ln); a = th + s * Math.sin(a + ln); n += w.a * Math.cos(a);
+    }
+    if (out) { out[0] = n / this.sum; out[1] = br; }
+    return Math.max(0, M * (n + SEA_OFF * this.sum));
+  },
+  // how far the drawn surface stands above the still water at (x, z): the column of the nearest ring, a whole number of cells
+  lift(x, z) { const h = this.h(Math.floor(x) + .5, Math.floor(z) + .5); return Math.round(h); },
+  // the phase of the dominant swell in turns: a whole number at a crest, growing where the crest has not arrived yet
+  row(x, z) { const w = this.wv[0]; return (w.kx * x + w.kz * z + w.ph + .35 * Math.sin((-w.kz * x + w.kx * z) * .35)) / TAU; },
+  // once per frame: scroll the depth field (around the player, or around the lot on the start screen)
+  tick(w, cx, cz, ms) {
+    this.bind(w); this.clock(Render.time); this.cx = cx; this.cz = cz;
+    // how far the rings go follows the view distance the device holds: 3 rings (26 m) on the two weakest levels, 4 (51 m) in the middle, 5 (102 m) on the upper ones
+    this.pc = !!(w.opt && w.opt.hole); this.nr = Math.min(this.max || (navigator.webdriver && !this.pc ? 3 : 5), this.pc ? 5 : (v => v < 1400 ? 3 : v < 3000 ? 4 : 5)(Quality.cur()[4])); this.R = SEA_NR / 2 << (this.nr - 1);
+    // (an automated run draws with a software renderer, where every vertex is dear: three rings there, unless the recipe asks for more through Sea.max)
+    if (!w.T.wS) return;
+    this.fill(cx, cz, ms); this.upload(Render.time);
+    if (this.tex && this.nsea && this.on) this.compute(); else this.cnr = 0;
+  },
+  // pass 1: the heights of the columns of all rings, once per frame
+  compute() {
+    const n = SEA_NR, N = n * n, nr = this.nr, u = PSEAC.u, cx = this.cx, cz = this.cz;
+    if (!this.vao) {
+      // nearest columns first: with the depth written, what lies behind is not drawn at all. The order is by square rings, so the
+      // middle SEA_IN columns, which in an outer ring always lie under the finer ring, are the head of the list and are simply left out
+      const o = []; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) o.push([i, k, Math.max(Math.abs(i - n / 2 + .5), Math.abs(k - n / 2 + .5)) * 1e3 + Math.abs(i - n / 2 + .5) + Math.abs(k - n / 2 + .5)]); o.sort((a, b) => a[2] - b[2]);
+      const a = new Uint8Array(N * 2); o.forEach((e, j) => { a[j * 2] = e[0]; a[j * 2 + 1] = e[1]; });
+      const cells = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cells); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+      this.fb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); gl.bufferData(gl.ARRAY_BUFFER, N * 5 * 32, gl.DYNAMIC_COPY);
+      this.vaoC = gl.createVertexArray(); gl.bindVertexArray(this.vaoC); gl.bindBuffer(gl.ARRAY_BUFFER, cells); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 2, 0);
+      this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 2, 0); gl.vertexAttribDivisor(0, 1);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); for (let i = 1; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11]), gl.STATIC_DRAW);
+      gl.bindVertexArray(null); this.cells = cells;
+    }
+    gl.useProgram(PSEAC.p); gl.bindVertexArray(this.vaoC); gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u.uSeaT, 5); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform4fv(u.uSeaK, this.K); gl.uniform4f(u.uSeaP, this.sum, this.R, 1 / (SEA_TX * SEA_N), SEA_TX); gl.uniform3f(u.uSeaC, cx, cz, 0);
+    gl.enable(gl.RASTERIZER_DISCARD);
+    let hx0 = 0, hz0 = 0, hx1 = 0, hz1 = 0; const ro = this.ro;
+    for (let r = 0, s = 1; r < nr; r++, s *= 2) {
+      const ox = Math.round(cx / (2 * s)) * 2 * s - n / 2 * s, oz = Math.round(cz / (2 * s)) * 2 * s - n / 2 * s; ro[r * 2] = ox; ro[r * 2 + 1] = oz;
+      for (let i = 0; i < 5; i++) this.ra[i] = clamp((SEA_W[i][1] / s - 3) / 3, 0, 1);   // a train shorter than a few columns of this ring cannot be shown by it
+      gl.uniform4f(u.uRing, ox, oz, s, 0); gl.uniform4f(u.uHole, hx0, hz0, hx1, hz1); gl.uniform1fv(u.uSeaA, this.ra);
+      const i0 = r ? SEA_IN : 0;
+      gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, this.fb, (r * N + i0) * 32, (N - i0) * 32);
+      gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, i0, N - i0); gl.endTransformFeedback(); Stats.draws--; Stats.tris -= (N - i0) / 3;
+      hx0 = ox; hz0 = oz; hx1 = ox + n * s; hz1 = oz + n * s;
+    }
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null); gl.disable(gl.RASTERIZER_DISCARD); gl.bindVertexArray(null); this.cnr = nr;
+  },
+  // pass 2: the sheet of waves; called first in the translucent pass of the land, with blending on
+  draw(cam, w) {
+    if (this.w !== w || !this.cnr || !this.nsea || !this.on) return;
+    const o = Render.lo || {}, u = PSEA.u, n = SEA_NR, N = n * n;
+    gl.useProgram(PSEA.p); Render.uni(u, cam, o);
+    gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, 0); gl.uniform3f(u.uLSize, 1, 1, 1); gl.uniform3f(u.uLOrg, 0, 0, 0); gl.uniform3fv(u.uSeaCol, this.col);
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+    for (let r = 0, s = 1; r < this.cnr; r++, s *= 2) {
+      const i0 = r ? SEA_IN : 0, b = (r * N + i0) * 32;
+      if (r < 2) { gl.bindBuffer(gl.ARRAY_BUFFER, this.cells); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 2, i0 * 2); gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); }
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, b); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, b + 16);
+      gl.uniform4f(u.uRing, this.ro[r * 2], this.ro[r * 2 + 1], s, 0);
+      gl.drawElementsInstanced(gl.TRIANGLES, 18, gl.UNSIGNED_BYTE, 0, N - i0); Stats.draws++; Stats.tris += (N - i0) * 6;
+    }
+    gl.depthMask(false); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.useProgram(PM.p);
+    if (o.clipY != null) gl.disable(gl.CULL_FACE);
   },
 };
 
@@ -2727,6 +3004,7 @@ class Land {
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
+    Sea.tick(this, px, pz, 1);
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
     if (fx != null) { this.fx = fx; this.fz = fz; }
     if (!(this.xtick = (this.xtick + 1) % 20)) this.extra(tx, tz);
@@ -2823,7 +3101,7 @@ class Land {
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
-  drawTransp(cam) { this.drawPass(cam, 1); }
+  drawTransp(cam) { Sea.draw(cam, this); this.drawPass(cam, 1); }   // the waves first: they write depth, so the still water under them is not drawn twice
 
   // ---- light: a dense window around the player ----
   lightTick(ms) {
@@ -6840,25 +7118,24 @@ const Fauna = {
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
   },
   // ---- surfers (the sea with a beach) ----
-  // The swell is the same formula as in the water shader (20_gl.js), so a surfer sits exactly on a crest: lies on the board at the line-up looking out to sea,
-  // catches a tall "set" wave, stands up and rides it across towards the beach, and in the shallows lies down again and paddles back.
-  swell(x, z, t) { return z / 21 + t * .13 + .16 * Math.sin(x * .045 + t * .17) + .07 * Math.sin(x * .13 - t * .1); },
+  // The waves are the real ones of the sea (23_sea.js), so a surfer sits exactly on the drawn surface: lies on the board at the line-up
+  // beyond the breakers looking out to sea, catches a tall wave of a set as its crest arrives, stands up and rides along it towards
+  // the beach, and where it has broken lies down again and paddles back.
   surf(c, dt) {
     this.w.T.at(c.x, c.z);   // sets WL to the water level of this place
-    const t = Render.time, deep = (x, z, d) => this.loaded(x, z) && this.water(x, WL - d, z);
-    if (c.sf < 0) {   // the line-up: where the water is about 1.2 m deep, straight towards the beach (−z) or out from it
+    const t = Render.time, deep = (x, z, d) => this.loaded(x, z) && this.water(x, WL - d, z), W = Sea.wv[0], o = this._so || (this._so = [0, 0]);
+    if (c.sf < 0) {   // the line-up: where the water is about 3 m deep, straight towards the beach (−z) or out from it
       let z = c.z, n = 0; c.y = WL - .12;
-      if (deep(c.x, z, 8)) while (n++ < 70 && deep(c.x, z - 2, 8)) z -= 2; else while (n++ < 40 && this.loaded(c.x, z + 2) && !deep(c.x, z, 8)) z += 2;
+      if (deep(c.x, z, 15)) while (n++ < 70 && deep(c.x, z - 2, 15)) z -= 2; else while (n++ < 60 && this.loaded(c.x, z + 2) && !deep(c.x, z, 15)) z += 2;
       c.hx = c.x; c.hz = z + 4; c.sf = 0; c.yaw = 0;
     }
     if (!c.lie) { const it = Lib.byId.surfer_lie; c.lie = it && it.state === 2 ? makeInst(it, 0, 0, 0, 0, c.inst.slots) : c.inst; }
     let moving = false;
     if (c.sf === 2) {   // riding: z follows the crest, x runs along it
-      const zc = 21 * (c.row + .07 - t * .13 - .16 * Math.sin(c.x * .045 + t * .17) - .07 * Math.sin(c.x * .13 - t * .1));
       if (!deep(c.x + c.dir * 4, c.z, 2)) c.dir = -c.dir;
-      c.x += c.dir * c.sp * dt; c.z += clamp(zc - c.z, -dt * 9, dt * 9);
-      c.yaw = _turn(c.yaw, Math.atan2(c.dir * c.sp, -2.7), dt * 4); c.hop = .3 + .08 * Math.sin((t + c.ph) * 5);
-      if (!deep(c.x, c.z - 3, 2) || (c.rt -= dt) < 0) { c.sf = 0; c.hx += (Math.random() - .5) * 30; c.wait = 1; }   // the shallows: off the wave
+      c.x += c.dir * c.sp * dt; c.z += clamp((c.row + .04 - Sea.row(c.x, c.z)) * TAU / W.kz, -dt * 40, dt * 40);   // a step of Newton's method onto the crest line
+      c.yaw = _turn(c.yaw, Math.atan2(c.dir * c.sp, -W.om / Math.hypot(W.kx, W.kz)), dt * 4); c.hop = .3 + .08 * Math.sin((t + c.ph) * 5);
+      if (!deep(c.x, c.z - 3, 3) || Sea.h(c.x, c.z) < 1.2 || (c.rt -= dt) < 0) { c.sf = 0; c.hx += (Math.random() - .5) * 30; c.wait = 1; }   // the shallows, or the wave has died: off it
     } else {
       c.hop = .05 * Math.sin((t + c.ph) * 2.2);
       if (c.sf === 0) {   // paddling to the line-up
@@ -6872,10 +7149,11 @@ const Fauna = {
         }
       } else {   // waiting for a tall wave, the nose of the board out to sea
         c.yaw = _turn(c.yaw, 0, dt * 1.5);
-        const u = this.swell(c.x, c.z, t), row = Math.floor(u);
-        if (((row % 5) + 5) % 5 < 1.5 && u - row < .14 && !Walk.night && deep(c.x, c.z - 6, 2)) { c.sf = 2; c.row = row; c.dir = Math.random() < .5 ? -1 : 1; c.rt = 40; }
+        const u = Sea.row(c.x, c.z), row = Math.ceil(u); Sea.h(c.x, c.z, o);
+        if (row - u < .1 && o[0] > .42 && !Walk.night && deep(c.x, c.z - 6, 3)) { c.sf = 2; c.row = row; c.dir = Math.random() < .5 ? -1 : 1; c.rt = 40; }
       }
     }
+    c.y += (WL - .12 + Sea.lift(c.x, c.z) - c.y) * Math.min(1, dt * 14);   // on the water, whatever its height here
     c.gait += ((moving ? 1 : 0) - c.gait) * Math.min(1, dt * 6);
   },
   // ---- wild ones: spawning around the player by biome ----
@@ -6956,7 +7234,7 @@ const Fauna = {
       if (c.in || d > 70 + c.rad * 45 || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
-      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop; M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
+      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv === 'swim' && !c.surfer && c.it.id !== 'fish' ? Sea.lift(c.x, c.z) : 0); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
       I.gait = c.gait; Anim.t = t0 + c.ph; drawInst(I, 0);
     }
     Anim.t = t0;
@@ -9489,8 +9767,12 @@ const Boat = {
     if (wl) { c.x = nx; c.z = nz; c.yaw = ny; }
     else if (d && (wl = this.free(c, c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d, c.yaw))) { c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; }
     else { c.v *= -.2; wl = this.wet(c.x, c.z); }
-    if (wl) c.y = wl - .45;   // the floor planks lie just above the water
-    c.dist += d; c.jy = .04 * Math.sin(Render.time * 1.7 + 1); c.tilt = 0;
+    if (wl) {   // the floor planks lie just above the water; on a swell the hull rises with it and pitches along the slope under bow and stern
+      const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = c.len * .4, hb = Sea.h(c.x + s * L, c.z + k * L), hs = Sea.h(c.x - s * L, c.z - k * L), e = dt ? Math.min(1, dt * 8) : 1;
+      let top = Sea.lift(c.x, c.z); for (const [a, b] of [[L, 0], [-L, 0], [L * .5, 2], [L * .5, -2], [-L * .5, 2], [-L * .5, -2]]) top = Math.max(top, Sea.lift(c.x + s * a + k * b, c.z + k * a - s * b));   // no column of water stands higher than the floor planks
+      c.y += (wl - .45 + top - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(hs - hb, L * 2), -.4, .4) - (c.tilt || 0)) * e;
+    }
+    c.dist += d; c.jy = .04 * Math.sin(Render.time * 1.7 + 1);
     Town.place(c, dt); if (you && Math.abs(st) > .2) c.gait = Math.max(c.gait, .6);   // the oars work in a turn on the spot too
   },
 };
@@ -11410,7 +11692,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Sit, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Quality, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { Game, Lib, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Sit, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Quality, Sea, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

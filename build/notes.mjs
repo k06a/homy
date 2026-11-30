@@ -2,9 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  103: {
+  104: {
     ru: ['VR, голые руки: поворот головы или всего корпуса при сжатых пальцах больше не считается движением руки. Раньше он включал поворот или ходьбу, и это вращение складывалось с поворотом головы', 'Поворот правой рукой начинается после 2 см хода, случайное дрожание руки его не запускает'],
     en: ['VR, bare hands: turning the head or the whole body with the fingers pinched no longer counts as a move of the hand. It used to start turning or walking, and that spin added itself to the turn of the head', 'Turning with the right hand starts after 2 cm of travel, a small tremble of the hand does not trigger it'],
+  },
+  103: {
+    ru: ['В море теперь настоящие волны: крупная крутая зыбь из воксельных ступеней, с острыми гребнями и длинными пологими впадинами. Волны приходят сериями: несколько высоких, потом затишье. Высота и направление зыби свои в каждом мире, а ветер добавляет короткую рябь',
+      'У берега волна растёт, заваливается вперёд и рушится пеной. В проливах, бухтах и у парома море спокойное; озёра и реки остаются тихими',
+      'Сёрферы ловят настоящий гребень и едут по нему к пляжу, вёсельная лодка поднимается на волну и качается на её склоне, утки и чайки плавают по ней',
+      'Вся вода стала живее: под пологим углом она отражает небо и скрывает дно, а у ног остаётся прозрачной; напротив солнца по воде бежит дорожка из бликов'],
+    en: ['The sea has real waves now: a big steep swell made of voxel steps, with sharp crests and long flat troughs. Waves come in sets: a few tall ones, then a lull. Every world has its own swell height and direction, and the wind adds short chop on top',
+      'Near the shore a wave grows, leans forward and breaks into foam. Straits, bays and the ferry crossing stay calm; lakes and rivers are as quiet as before',
+      'Surfers catch a real crest and ride it to the beach, the rowing boat climbs the wave and pitches on its slope, ducks and gulls float over it',
+      'All water looks more alive: at a low angle it mirrors the sky and hides the bottom, at your feet it stays clear; a path of sun sparks runs across it towards the sun'],
   },
   102: {
     ru: ['Ночью мир светится: появились биолюминесцентные растения. В лесу это гнилушки и подушки мха, на лугу лунные цветы, в тропиках орхидеи и соцветия в кронах, в осеннем лесу янтарные опята, под сакурой розовые ночные цветы, в саванне янтарные колоски, в снегах ледяные колокольчики, в пустыне ночные цветы кактусов',
