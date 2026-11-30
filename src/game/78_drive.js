@@ -11,7 +11,7 @@
 const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, unicorn: 38, cart_hay: 20, bicycle: 26, dragon: 70 };
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
-const HORSE_STEP = 4, HORSE_JUMP = 6.2;   // cells: a ledge the horse steps over, and how high its jump lifts it
+const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;   // cells: a ledge the horse steps over, how high its jump lifts it, how deep it sits in the water when it swims; and its speed there
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
   dr: { tame: 0, t: 0 }, in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null, tr: null, sit: 0, slid: [], halt: 0, back: null,
@@ -328,7 +328,7 @@ const Drive = {
   // It has the physics of a walker, not of a vehicle: a body of a few squares along its length that fits or does not fit among the cells,
   // gravity, and three ways up. A ledge up to HORSE_STEP cells is simply stepped over at a walk or a gallop (the high ones cost some speed:
   // that is the scramble up a steep slope, ledge after ledge); a jump (the same button and keys as on foot) lifts it HORSE_JUMP cells,
-  // enough to clear 5 to 6; and in the air two more cells are scrambled onto with the front legs. Only deep water turns it back.
+  // enough to clear 5 to 6; and in the air two more cells are scrambled onto with the front legs. In water deeper than HORSE_DRAFT it swims: it floats with its back and its rider above the surface, rides the sea waves, goes slower and climbs out onto a bank.
   // The cells give whole heights; c.hv is how far the drawn horse is from them (it eases, so neither the horse nor the view on its back jerks).
   horseFits(c, x, z, yaw, y) {
     const w = Walk.w, fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len / 2 - 1.5, y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + 8 - 1e-6);
@@ -338,29 +338,34 @@ const Drive = {
     }
     return true;
   },
-  horseDeep(c, x, z, y) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y) + 3, Math.floor(z)); return !!id && w.transp[id] === 2; },
+  // the water surface over the feet at (x, z): the top of the highest water cell within the height of the body and a little above, or null
+  horseSurf(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 12; Y >= Math.floor(y); Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) { const h = Sea.h(x, z); return Y + 1 + (h > 0 ? h : 0); } } return null; },
   horse(c, dt) {
     const w = Walk.w, you = c.mode === 'you', top = DRIVE_TOP.horse, v0 = c.v; let st = 0, thr = 0;
     if (you) { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } }
     if (thr > .05) c.v += (c.v < 0 ? 70 : 22 * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 70 : 14 * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
     c.v = clamp(c.v, -top * .3, top);
     if (!this.horseFits(c, c.x, c.z, c.yaw, c.y)) { for (let i = 1; i < 40; i++) if (this.horseFits(c, c.x, c.z, c.yaw, Math.floor(c.y) + i)) { c.y = Math.floor(c.y) + i; break; } }   // inside something (a block put there): up and out
+    // swimming: deep water carries the horse (it starts a little deeper than it ends, so the state does not flicker at the shore)
+    const surf = this.horseSurf(c.x, c.z, c.y), swim = surf != null && surf - c.y > HORSE_DRAFT - (c.swim ? 1 : 0);
+    if (swim && !c.swim && Math.abs(c.v) > 6) Sfx.play('step'); c.swim = swim;
+    if (swim) { c.v = clamp(c.v, -5, HORSE_SWIM); c.gnd = false; }
     this.jq = Math.max(0, (this.jq || 0) - dt);
     if (you && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step'); }
-    c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.hv = c.hv || 0;
-    const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45) * (c.gnd ? 1 : .5), ny = c.yaw + rate * dt;
+    if (swim) c.vy = (c.vy || 0) + (clamp((surf - HORSE_DRAFT - c.y) * 7, -12, 12) - (c.vy || 0)) * Math.min(1, dt * 5); else c.vy = Math.max(-90, (c.vy || 0) - 62 * dt);
+    c.hv = c.hv || 0;
+    // unlike a car it turns on the spot: the steering does not wait for speed (and is not mirrored when it backs up)
+    const rate = -st * 2.3 / (1 + Math.abs(c.v) / 45) * (c.gnd || swim ? 1 : .5), ny = c.yaw + rate * dt;
     if (this.horseFits(c, c.x, c.z, ny, c.y)) c.yaw = ny;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), n = Math.max(1, Math.ceil(Math.max(Math.abs(c.v), Math.abs(c.vy)) * dt / .4)), h = dt / n, hl = c.len / 2 - 1.5, sg = c.v < 0 ? -1 : 1;
-    const wet = this.horseDeep(c, c.x + fx * hl * sg, c.z + fz * hl * sg, c.y);
     for (let i = 0; i < n; i++) {
       const d = c.v * h, nx = c.x + fx * d, nz = c.z + fz * d;
       if (d) {
         let ok = false;
-        if (!wet && this.horseDeep(c, nx + fx * hl * sg, nz + fz * hl * sg, c.y)) ok = false;
-        else if (this.horseFits(c, nx, nz, c.yaw, c.y)) { c.x = nx; c.z = nz; ok = true; }
-        else for (let s = 1, lim = c.gnd ? HORSE_STEP : 2; s <= lim && !ok; s++) {
+        if (this.horseFits(c, nx, nz, c.yaw, c.y)) { c.x = nx; c.z = nz; ok = true; }
+        else for (let s = 1, lim = swim ? HORSE_DRAFT + 2 : c.gnd ? HORSE_STEP : 2; s <= lim && !ok; s++) {
           if (!this.horseFits(c, c.x, c.z, c.yaw, c.y + s)) break;   // no headroom
-          if (this.horseFits(c, nx, nz, c.yaw, c.y + s)) { c.x = nx; c.z = nz; c.y = Math.floor(c.y + 1e-6) + s; c.hv -= s; c.vy = clamp(c.vy, 0, 10); if (s > 2) c.v *= .8; ok = true; }
+          if (this.horseFits(c, nx, nz, c.yaw, c.y + s)) { c.x = nx; c.z = nz; c.y = Math.floor(c.y + 1e-6) + s; c.hv -= s; c.vy = clamp(c.vy, 0, 10); if (s > 2 && !swim) c.v *= .8; ok = true; }
         }
         if (!ok) c.v *= 1 - Math.min(1, h * (c.gnd ? 8 : 2));
       }
@@ -372,10 +377,12 @@ const Drive = {
     // drawing: on the ground the body lies on what is under the front and the hind legs; in the air it follows the arc of the jump
     const gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
     let vo = 0, tilt = -Math.atan2(c.vy, Math.max(20, Math.abs(c.v))) * .8;
-    if (c.gnd) { const a = gf == null ? c.y - 4 : Math.min(gf, c.y), b = gr == null ? c.y - 4 : Math.min(gr, c.y); vo = clamp((a + b) / 2 - c.y, -2, 0); tilt = Math.atan2(b - a, hl * 2); }
+    if (swim) tilt = -.1 + Math.sin(Anim.t * 3) * .04;
+    else if (c.gnd) { const a = gf == null ? c.y - 4 : Math.min(gf, c.y), b = gr == null ? c.y - 4 : Math.min(gr, c.y); vo = clamp((a + b) / 2 - c.y, -2, 0); tilt = Math.atan2(b - a, hl * 2); }
     c.hv += (vo - c.hv) * Math.min(1, dt * 9); c.tilt = (c.tilt || 0) + (clamp(tilt, -.6, .6) - (c.tilt || 0)) * Math.min(1, dt * 7);
     c.jy = c.hv; c.hq = !c.gnd || you ? 1 : 0; if (!c.hq) { c.jy = 0; c.hv = 0; }
     Town.place(c, dt);
+    if (Math.abs(rate) > .3 && Math.abs(c.v) <= .5) c.gait += (.7 - c.gait) * Math.min(1, dt * 12);   // turning on the spot: the legs step
   },
   // everybody inside throws their hands up and says something; horses and dogs join in
   scream(c) {

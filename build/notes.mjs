@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  137: {
+    ru: ['Конь и единорог больше не бегают по дну: на глубине они плывут. Спина и всадник остаются над водой, скорость в воде меньше, а на морских волнах коня качает вместе с ними',
+      'Конь и единорог разворачиваются на месте: стрелки влево и вправо (или джойстик в сторону) поворачивают их без разгона, в отличие от машины',
+      'Из воды конь выходит сам: на отмели встаёт на дно, а на крутой берег или причал выбирается, если край не выше двух блоков над водой'],
+    en: ['The horse and the unicorn no longer run along the bottom: in deep water they swim. The back and the rider stay above the surface, the pace in the water is slower, and on sea waves the horse rides up and down with them',
+      'The horse and the unicorn turn on the spot: the left and right arrows (or the joystick sideways) turn them with no run-up, unlike a car',
+      'The horse leaves the water by itself: in the shallows it stands on the bottom, and it climbs onto a steep bank or a pier when the edge is no more than two blocks above the water'],
+  },
   136: {
     ru: ['На любого дракона теперь можно сесть: рядом с ним или под ним появляется кнопка 🐉 Верхом, и приручать его заранее не нужно. Первый дикий дракон после посадки становится вашим, а чужой или поселённый из каталога возвращается к своей жизни, когда вы сходите',
       'Дракон летит туда, куда вы смотрите: толкните джойстик вперёд (или W), и он поворачивает за взглядом, набирает высоту и снижается вдоль него. Так же им правит мышь и поворот головы в шлеме. Джойстик в стороны и кнопки 🔼 🔽 работают как раньше',
