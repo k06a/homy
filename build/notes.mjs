@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  135: {
+    ru: ['На единороге теперь можно кататься: подойдите к нему и нажмите «🦄 В седло». Он скачет, перешагивает уступы в 3-4 блока и прыгает через 5-6, как конь, только чуть быстрее',
+      'В седло можно сесть и на любую лошадь, которая живёт в мире: дикую, из конюшни или поселённую из каталога. Когда вы слезаете, животное остаётся жить там, где вы его оставили'],
+    en: ['The unicorn can be ridden now: walk up to it and press “🦄 Mount”. It gallops, steps over ledges of 3 to 4 blocks and jumps 5 to 6 like a horse, only a little faster',
+      'Any horse that lives in the world can be mounted too: a wild one, one from a stable or one settled from the catalog. When you get off, the animal stays to live where you left it'],
+  },
   134: {
     ru: ['Верхом на коне теперь можно смело скакать по бездорожью: уступ в 3-4 блока конь просто перешагивает, даже на скаку, так что крутые склоны, канавы и камни ему не помеха',
       'Конь прыгает: кнопка ⤴️ или пробел. Прыжок берёт препятствие в 5-6 блоков: забор, живую изгородь, обрыв. В воздухе конь ещё и подтягивается передними ногами на край',
