@@ -66,6 +66,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .lab span{display:flex;flex-direction:column;line-height:1.15}
 .opt .lab small{font-size:11px;color:#feae34;white-space:nowrap}
 .opt.full{grid-column:1/-1}
+.opt .ctl .brk{flex-basis:100%;height:0}
+.opt .btn.sub{border-style:dashed}
+.opt .btn.sub.on{border-style:solid}
+@media (max-width:480px){.opt.wr{flex-direction:column;align-items:flex-start;gap:4px;padding:4px 0}.opt.wr .lab{flex-basis:auto}.opt.wr .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 .opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
@@ -247,6 +251,7 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt.wide .lab{flex-basis:auto}
   .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
   .opt.wide .ctl{flex-wrap:nowrap;align-self:stretch}
+  .opt.wr .ctl{flex-wrap:wrap}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
   .btn.big{font-size:16px;padding:8px 14px;min-height:42px}

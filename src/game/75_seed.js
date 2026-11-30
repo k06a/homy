@@ -15,14 +15,15 @@ const Seed = {
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
   F: [
     // the world around
-    ['site', 's', 11, ['town', 'river', 'lake', 'sea', 'cliff', 'forest', 'island']],
+    ['site', 's', 16, ['town', 'river', 'lake', 'sea', 'cliff', 'forest', 'island', 'mount']],
     ['biome', 'e', 6, ['any', 'meadow', 'snow', 'desert', 'tropic', 'autumn', 'sakura', 'savanna', 'swamp', 'mushroom']],
     ['town', 'n', 3, 0, 2],
     ['life', 's', 9, ['pet', 'wild', 'people', 'alien', 'magic']],
     // the house
-    ['type', 'e', 5, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan']],
-    ['style', 'e', 4, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper']],
-    ['roof', 'e', 3, ['any', 'flat', 'gable', 'hip']],
+    // a house type or a tradition (the seed picks a house of it): both live in one list
+    ['type', 'e', 7, ['any', 'cottage', 'villa', 'chalet', 'castle', 'japan', 'west', 'north', 'south', 'asia', 'new', 'tudor', 'french', 'dutch', 'manor', 'nordic', 'izba', 'terem', 'medit', 'greek', 'riad', 'adobe', 'china', 'tropic', 'gadang', 'barnhouse', 'farm', 'victorian']],
+    ['style', 'e', 6, ['any', 'brick', 'modern', 'wood', 'stone', 'log', 'paper', 'stucco', 'falu', 'dark', 'clay', 'timber', 'white', 'pastel', 'grey', 'bamboo', 'carved']],
+    ['roof', 'e', 5, ['any', 'flat', 'gable', 'hip', 'mansard', 'gambrel', 'saddle']],
     ['floors', 'n', 3, 1, 3],
     ['area', 'n', 4, 0, 7],
     ['beds', 'n', 4, 1, 6],
