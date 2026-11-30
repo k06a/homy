@@ -693,7 +693,7 @@ const Net = {
       const mm = $('#mm', hud), ppl = this.role && walk && (this.role === 'host' || this.inWorld) ? this.people() : [];
       if (!this.lbox) this.lbox = el('<div id="netl"></div>'); if (mm && this.lbox.parentNode !== mm) mm.appendChild(this.lbox);
       const html = ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><i class="npd" style="background:${q.pl ? this.col(q.pl.id) : '#8b9bb4'}"></i><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}</button>`; }).join('');
-      if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 6 : 0) + 'px'); }
+      if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 16 : 0) + 'px'); }
       hud.classList.toggle('ro', this.role === 'guest' && this.ro && this.inWorld);
       this.menuUi(); if (!this.role) this.logClose();
     }

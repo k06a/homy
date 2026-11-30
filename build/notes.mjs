@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  155: {
+    ru: ['Игра вместе: слева сверху, под картой, появился список игроков: те, кто сейчас в мире, и те, кто бывал раньше. Тап по игроку открывает меню: переместиться к нему, показать путь к нему на карте (линия вдоль дорог, стрелка на краю карты и расстояние)',
+      'Хозяин мира в том же меню может перенести игрока к себе, отменить его последнее действие или, зажав ↩️, открыть список всех его действий и откатить мир до любого шага. Разрушения от машины идут одним действием 💥 и отменяются так же. Отмена не трогает то, что уже изменил кто-то другой',
+      'Права «Только смотреть»: хозяин включает их любому игроку, и тот больше не может менять мир, инструменты у него убраны. Право запоминается вместе с миром',
+      'У каждого устройства теперь свой ключ: игрок узнаётся по нему, а не по имени, поэтому выдать себя за другого нельзя. Когда гость стучится, хозяин видит, бывал ли этот игрок в мире раньше'],
+    en: ['Playing together: at the top left, under the map, there is a list of players now: those who are in the world and those who were here before. A tap on a player opens a menu: go to that player, show the way on the map (a line along the roads, an arrow on the rim of the map and the distance)',
+      'In the same menu the owner of the world can bring a player over, undo that player\'s last action or, holding ↩️, open the list of all their actions and roll the world back to any step. What a car knocks down is one 💥 action and is undone the same way. An undo leaves alone what somebody else has changed since',
+      'The Looking only right: the owner switches it on for any player, who then cannot change the world and has the tools put away. The right is remembered with the world',
+      'Every device has its own key now: a player is known by it and not by the name, so nobody can pass for somebody else. When a guest knocks, the owner sees whether this player has been in the world before'],
+  },
   154: {
     ru: ['В магазинах теперь настоящая еда: 170 видов продуктов по отделам, как в супермаркете. Фрукты и овощи лежат горками в ящиках, хлеб и выпечка на своих полках, молочное, мясо и рыба в холодильниках, заморозка и мороженое в ларях, а в рядах стоят напитки, консервы, крупы, сладости и снеки',
       'Каждый магазин торгует своим: в пекарне хлеб, у мясника мясо, в рыбной лавке рыба, у зеленщика овощи и фрукты. Полки заполнены рядами в глубину, товар на них разный в каждом магазине, а кое-где что-то уже раскупили',
