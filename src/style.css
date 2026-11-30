@@ -379,6 +379,35 @@ body.vr #who,body.clean #who{display:none!important}
 #hist .hf .btn{flex:1}
 #hist .hn{font-size:13px;opacity:.8}
 
+/* playing together (81_net.js): the invitation panel, the knock of a guest, the card of a guest on the way in, names above the heads */
+#net{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%);width:min(330px,94vw);max-height:calc(100% - 70px - var(--sat) - var(--sab));overflow-y:auto;padding:10px;z-index:30;display:flex;flex-direction:column;gap:8px}
+#net .dhd{margin-bottom:0}
+#net .nqr{align-self:center;width:min(230px,70vw);border:3px solid var(--line);background:#fff;line-height:0}
+#net .nqr svg{width:100%;height:auto;display:block}
+#net .nhint,#net .nst{font-size:13px;opacity:.85;text-align:center}
+#net .ncode{display:flex;gap:6px;align-items:center;justify-content:center}
+#net .ncode b{font-size:22px;letter-spacing:3px;color:#feae34;flex:1;text-align:center;user-select:all;-webkit-user-select:all}
+#net .npls{display:flex;flex-direction:column;gap:4px}
+#net .npl{display:flex;align-items:center;gap:6px;background:var(--panel2);border:2px solid var(--line);padding:4px 8px;min-height:36px}
+#net .npl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#net .nf,#netj .nf{display:flex;gap:8px;justify-content:flex-end}
+#netk{position:absolute;left:50%;top:calc(58px + var(--sat));transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:6px;width:min(360px,94vw)}
+#netk:empty{display:none}
+#netk .nk{padding:10px;display:flex;flex-direction:column;gap:8px;border-color:#feae34}
+#netk .nkb{display:flex;gap:8px}
+#netk .nkb .btn{flex:1}
+#netj{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;width:min(420px,calc(100vw - 24px));padding:14px;display:flex;flex-direction:column;gap:12px}
+#netj .nh{display:flex;justify-content:space-between;gap:10px;font-size:17px}
+#netj .njc{color:#feae34;letter-spacing:2px}
+#netj .njs{font-size:15px;line-height:1.35;min-height:40px}
+#nett{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.ntag{position:absolute;left:0;top:0;padding:1px 7px;background:rgba(24,20,37,.72);border:2px solid var(--line);font-size:13px;white-space:nowrap;pointer-events:none;will-change:transform}
+.ntag small{margin-left:5px;opacity:.75;font-size:11px}
+.netb.on{animation:updp 1.2s ease-in-out infinite}
+.improw{display:flex;gap:6px;flex-wrap:wrap}
+html.rtl #net,html.rtl #netk,html.rtl #netj{direction:rtl}
+body.clean #netj{display:none!important}
+#hud.clean #netk{display:flex!important}
 /* character editor: a sheet beside the character (to the right on a wide screen, at the bottom of a portrait one); the rest of the HUD steps aside */
 #hud.med>:not(#look):not(#mee):not(#joyb){display:none!important}
 #mee{position:absolute;right:calc(8px + var(--sar));top:calc(8px + var(--sat));width:min(310px,46vw);max-height:calc(100% - 16px - var(--sat) - var(--sab));overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;z-index:30}
