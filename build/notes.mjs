@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  167: {
+    ru: ['Мир вокруг строится быстрее: самая тяжёлая часть, превращение блоков в поверхности, теперь работает на ядре, написанном на Rust и собранном в WebAssembly. На iPhone она стала быстрее на треть, в Chrome в два с лишним раза',
+      'Результат совпадает с прежним байт в байт (проверено на 24 мирах и 107 тысячах участков), а если WebAssembly недоступен, игра сама работает по-старому'],
+    en: ['The world around you is built faster: the heaviest part, turning blocks into surfaces, now runs on a core written in Rust and compiled to WebAssembly. On an iPhone it is a third faster, in Chrome more than twice',
+      'The result is the same byte for byte (checked on 24 worlds and 107 thousand chunks), and where WebAssembly is not available the game works the old way by itself'],
+  },
   166: {
     ru: ['В игре вместе соседи живут одну жизнь на всех устройствах: кто куда пошёл, чем занят и с кем, все игроки видят одинаково',
       'По сети идут только решения: за каждого жителя решает одно устройство (игрок, который рядом), остальные сами проигрывают тот же план из его зерна. Пути, места и минуты не передаются, так что это почти ничего не стоит'],

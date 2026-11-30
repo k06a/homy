@@ -645,7 +645,7 @@ class Land {
       if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) return;
     }
     // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, 3 below, to see the support under the stems) → the usual greedy mesher
-    const P = _pad, y0 = cy * 16, bed = this.B.stone;
+    const P = Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
       for (let py = 0; py < 20; py++) {
@@ -654,14 +654,26 @@ class Land {
         else for (let pz = pz0; pz <= pz1; pz++) { const lz = ((pz + 15) & 15) << 4; for (let px = px0; px <= px1; px++) P[(py * 18 + pz) * 18 + px] = src[ly | lz | ((px + 15) & 15)]; }
       }
     }
+    const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
+    if (Core.rec) Core.rec.push(P.slice());
+    if (Core.on) {
+      let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }   // any failure: back to JS for good, the copy in P is still there
+      if (Core.verify) { const j = this.meshJs(P, ax, ay, az), eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) Core.bad++; }
+      if (m) col.mesh[cy] = m;
+      return;
+    }
+    const m = this.meshJs(P, ax, ay, az); if (m) col.mesh[cy] = m;
+  }
+  // the mesh of a padded chunk copy in JS (the reference for the Rust core)
+  meshJs(P, ax, ay, az) {
+    const tr = this.transp;
     _qo.n = 0; _qt.n = 0;
     greedyQuads(P, 18, 20, 18, 1, 3, 1, 17, 19, 17, tr, _qo, _qt, this.soft);
-    if (!_qo.n && !_qt.n) return;
-    const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
+    if (!_qo.n && !_qt.n) return null;
     for (const q of [_qo, _qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += ax; q.a[i * 8 + 1] += ay; q.a[i * 8 + 2] += az; }
     const bo = new ArrayBuffer(_qo.n * 64), bt = new ArrayBuffer(_qt.n * 64);
     quadsToVerts(_qo, 4, this._fill, new Int16Array(bo), new Uint8Array(bo), 0); quadsToVerts(_qt, 4, this._fill, new Int16Array(bt), new Uint8Array(bt), 0);
-    col.mesh[cy] = { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
+    return { vo: new Uint8Array(bo), vt: new Uint8Array(bt), no: _qo.n, nt: _qt.n };
   }
   buildGroup(gk) {
     const gx = Math.floor(gk / 65536) - 32768, gz = gk % 65536 - 32768, list = []; let no = 0, nt = 0, y0 = 1e9, y1 = -1;
