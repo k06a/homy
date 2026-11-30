@@ -1,4 +1,4 @@
-// v128: the catalog is a tree (sections → shelves → items) with a "Cultures of the world" entrance; its button sits top left
+// v130: the catalog is a tree (sections → shelves → items) with a "Cultures of the world" entrance; its button sits top left
 import { game } from './lib.mjs';
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, biome: 'meadow', town: 1, roof: 'any', style: 'any', site: [] };
 const open = nav => `(()=>{ G.Catalog.open(); G.Catalog.go('${nav}'); return 1 })()`;

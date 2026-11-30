@@ -1,0 +1,104 @@
+// The history of edits (src/game/68_hist.js) and its buttons: node tools/undo.test.mjs
+// 1. the Command model on a fake world; 2. the built game in headless Chrome: ↩️ ↪️ sit in the bottom row of world tools on a phone
+// screen (upright and on its side), a tap undoes exactly one step, a hold opens the history panel, a tap on a step shows the world
+// right after it, "as it was" puts everything back. NO_BROWSER=1 runs only the first part.
+import fs from 'node:fs';
+import assert from 'node:assert';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+{ // ----- 1. the model -----
+  const src = fs.readFileSync(path.join(ROOT, 'src/game/68_hist.js'), 'utf8');
+  const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {};
+  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', src + '; return { Cmd, Hist };')(tr, instDims, instColors);
+  const cells = new Map(), insts = new Set(), key = (x, y, z) => x + ',' + y + ',' + z;
+  const w = { set: (x, y, z, id) => { id ? cells.set(key(x, y, z), id) : cells.delete(key(x, y, z)); }, get: (x, y, z) => cells.get(key(x, y, z)) || 0, addInst: i => insts.add(i), removeInst: i => insts.delete(i), markInst() {} };
+  const state = () => [...cells].sort().join(' ') + ' | ' + [...insts].map(i => i.id + ':' + i.slots).sort().join(' ');
+  const sofa = { id: 'sofa', x: 5, y: 0, z: 5, r: 0, slots: [['a']], it: { name: 'Sofa', meta: { emoji: '🛋️' } } }, sofa2 = { ...sofa, id: 'sofa2', x: 9 };
+  const steps = [
+    Cmd.blocks('add', [[1, 0, 1, 0, 7], [1, 1, 1, 0, 7], [2, 0, 1, 0, 7]]),
+    Cmd.blocks('paint', [[1, 0, 1, 7, 9]]),
+    Cmd.add(sofa),
+    Cmd.col(sofa, [['a']], [['b']]),
+    Cmd.blocks('del', [[1, 1, 1, 7, 0]]),
+    Cmd.del(sofa),
+  ];
+  const seen = [state()];
+  for (const c of steps) { Hist.exec(w, c); seen.push(state()); }
+  assert.equal(new Set(seen).size, seen.length, 'every step changes the world');
+  assert.equal(steps[0].n, 'Blocks placed: 3'); assert.deepEqual(steps[0].box, [1, 0, 1, 2, 1, 1]); assert.equal(steps[2].n, 'Placed: 🛋️ Sofa'); assert.deepEqual(steps[2].box, [5, 0, 5, 6, 2, 5]);
+  for (let k = steps.length; k--;) { Hist.undo(w); assert.equal(state(), seen[k], 'undo to step ' + k); }
+  assert.equal(Hist.undo(w), null);
+  for (let k = 1; k <= steps.length; k++) { Hist.redo(w); assert.equal(state(), seen[k], 'redo to step ' + k); }
+  assert.equal(Hist.redo(w), null);
+  for (const k of [2, 5, 0, 6, 3, 3, 1]) { Hist.go(w, k); assert.equal(state(), seen[k], 'jump to step ' + k); assert.equal(Hist.at, k); }
+  // a new edit after going back forgets the undone tail
+  Hist.exec(w, Cmd.blocks('add', [[4, 0, 4, 0, 3]])); assert.equal(Hist.list.length, 2); assert.equal(Hist.redo(w), null);
+  // a move is recorded after it has been done by hand
+  Hist.go(w, 0); Hist.reset(); insts.clear(); insts.add(sofa2); Hist.push(Cmd.mov(sofa2, sofa));
+  Hist.undo(w); assert.deepEqual([...insts], [sofa]); Hist.redo(w); assert.deepEqual([...insts], [sofa2]);
+  // the budget: the oldest steps leave, the position follows
+  Hist.reset(); for (let i = 0; i < Hist.MAX + 20; i++) Hist.exec(w, Cmd.blocks('add', [[i, 9, 9, 0, 1]]));
+  assert.equal(Hist.list.length, Hist.MAX); assert.equal(Hist.at, Hist.MAX); assert.equal(Hist.cells, Hist.MAX);
+  Hist.reset(); const big = n => Cmd.blocks('add', Array.from({ length: n }, (_, i) => [i, 20, 0, 0, 1]));
+  Hist.exec(w, big(Hist.MAXC - 10)); Hist.exec(w, big(20)); assert.equal(Hist.list.length, 1); assert.equal(Hist.cells, 20);
+  console.log('ok: history model');
+}
+
+if (!process.env.NO_BROWSER) { // ----- 2. the game -----
+  const puppeteer = (await import('puppeteer-core')).default;
+  const browser = await puppeteer.launch({
+    executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new',
+    args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+  });
+  try {
+    const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    const size = async (w, h) => { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(600); };
+    await size(393, 852);
+    await page.goto('file://' + path.join(ROOT, 'index.html'));
+    const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+    await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
+    await page.evaluate('G.UIStart.setSeed(20261129); G.Game.play(); 1'); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(3000);
+    const cdp = await page.createCDPSession();
+    // the finger goes down and up on the clock of the test, not of the page: software rendering stalls for longer than a tap lasts
+    const press = async ([x, y], ms) => { const a = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] }); await sleep(ms); await Promise.all([a, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]); await sleep(1200); };
+    const tap = at => press(at, 40), hold = at => press(at, 800);
+    const mid = async q => { const at = await page.evaluate(q => { const e = document.querySelector(q); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; }, q); assert.ok(at, 'on the screen: ' + q); return at; };
+    // three edits through the same door the tools use
+    await page.evaluate(`(() => { const W = G.Walk, B = G.Build, w = W.w, p = W.p, x = Math.round(p.x + Math.sin(p.yaw) * 12), z = Math.round(p.z + Math.cos(p.yaw) * 12), y = Math.round(p.y) + 1, id = w.bid(0, '#ff0000');
+      window.T = [x, y, z]; W.setMode('add'); B.setBlocks([[x, y, z, id], [x, y + 1, z, id]]); B.setBlocks([[x + 2, y, z, id]]); W.setMode('del'); B.setBlocks([[x, y + 1, z, 0]]); W.setMode('look'); })()`);
+    const st = () => page.evaluate(`(() => { const w = G.Walk.w, [x, y, z] = window.T; return { at: G.Hist.at, n: G.Hist.list.length, blk: [w.get(x, y, z), w.get(x, y + 1, z), w.get(x + 2, y, z)].map(v => v ? 1 : 0).join(''), open: G.HistPanel.isOpen(), box: !!G.Walk.histBox } })()`);
+    assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: false, box: false });
+    for (const [w, h] of [[393, 852], [852, 393], [375, 667]]) {   // the buttons are in the bottom row on every phone screen and nothing covers them
+      await size(w, h);
+      for (const a of ['undo', 'redo']) {
+        const q = `#tools [data-act=${a}]`, at = await mid(q); assert.ok(at, `${a} button is shown in the bottom row at ${w}×${h}`);
+        assert.ok(at[0] > 0 && at[0] < w && at[1] > h / 2 && at[1] < h, `${a} button is on the lower half of the screen at ${w}×${h}`);
+        assert.equal(await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.dataset.act; }, at), a, `${a} button is not covered at ${w}×${h}`);
+      }
+    }
+    await size(393, 852);
+    await tap(await mid('[data-act=undo]')); assert.deepEqual(await st(), { at: 2, n: 3, blk: '111', open: false, box: false }, 'one tap undoes one step');
+    await tap(await mid('[data-act=undo]')); assert.equal((await st()).blk, '110');
+    await tap(await mid('[data-act=redo]')); await tap(await mid('[data-act=redo]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: false, box: false }, 'redo returns the steps');
+    await hold(await mid('[data-act=undo]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: true, box: false }, 'a hold opens the history and undoes nothing');
+    assert.equal(await page.evaluate('document.querySelectorAll("#hist .hr").length'), 4);
+    await tap(await mid('#hist [data-k="1"]')); assert.deepEqual(await st(), { at: 1, n: 3, blk: '110', open: true, box: true }, 'a tap on a step shows the world right after it');
+    // the view turns so that the change is seen in the part of the screen the panel leaves free: above it on an upright screen
+    const seen = () => page.evaluate(`(() => { const W = G.Walk, c = W.cam, p = W.p, [x, y, z] = window.T, d = [x + .5 - p.x, y + 1 - W.eyeY, z + .5 - p.z], dot = v => v[0] * d[0] + v[1] * d[1] + v[2] * d[2], t = Math.tan(c.fov / 2), R = document.querySelector('#hist').getBoundingClientRect();
+      return { front: dot(c.f) > 0, x: (1 + dot(c.r) / dot(c.f) / t / (innerWidth / innerHeight)) / 2 * innerWidth, y: (1 - dot(c.u) / dot(c.f) / t) / 2 * innerHeight, left: R.left, top: R.top } })()`);
+    let s = await seen(); assert.ok(s.front && s.y > 60 && s.y < s.top - 30 && Math.abs(s.x - 196) < 60, 'the change is in sight above the panel: ' + JSON.stringify(s));
+    await size(852, 393); await tap(await mid('#hist [data-k="2"]')); await tap(await mid('#hist [data-k="1"]'));
+    s = await seen(); assert.ok(s.front && s.x > 40 && s.x < s.left - 40 && Math.abs(s.y - 196) < 90, 'on a screen lying on its side the change is in sight to the left of the panel: ' + JSON.stringify(s));
+    await size(393, 852);
+    await tap(await mid('#hist [data-k="0"]')); assert.equal((await st()).blk, '000');
+    await tap(await mid('#hist .hf [data-act=h-back]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: false, box: false }, '"as it was" puts the world back');
+    await hold(await mid('[data-act=undo]')); await tap(await mid('#hist [data-k="2"]')); await tap(await mid('#hist [data-act=h-keep]'));
+    assert.deepEqual(await st(), { at: 2, n: 3, blk: '111', open: false, box: false }, '"keep this" leaves the chosen step');
+    await page.keyboard.press('KeyZ'); assert.equal((await st()).at, 1); await page.keyboard.press('KeyY'); assert.equal((await st()).at, 2);
+    assert.deepEqual(errs, []);
+    console.log('ok: history buttons and panel in the game');
+  } finally { await browser.close(); }
+}

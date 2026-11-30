@@ -128,7 +128,7 @@ const Catalog = {
   // closing the editor of a placed item: an undo record
   commitEdit() {
     const d = this.det; if (!d || !d.inst) return;
-    if (Favs.key('', d.before) !== Favs.key('', d.inst.slots)) { Build.push({ t: 'col', inst: d.inst, from: d.before }); Save.touch(); }
+    if (Favs.key('', d.before) !== Favs.key('', d.inst.slots)) Build.push(Cmd.col(d.inst, d.before, d.inst.slots.map(x => x.slice())));
   },
   renderDetail() {
     const r = this.root, b = $('.cbody', r), d = this.det, it = d.it, m = it.meta, sz = m.size;
