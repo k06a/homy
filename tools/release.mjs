@@ -17,7 +17,7 @@ const tryGh = (...a) => { try { return gh(...a); } catch { return null; } };
 // 1. screenshots: one browser session per scene, the steps of all its shots in a row. A list is one scene ({ start, shots, w, h, dpr })
 // or several ({ scenes: [...] }: other worlds or screen sizes); scenes run two at a time, SCENE=a,b takes only some of them (local checks)
 const file = path.join(ROOT, 'tools', 'shots', N + '.mjs');
-let shots = [];
+let shots = [], taken = [];
 if (fs.existsSync(file)) {
   const d = (await import(pathToFileURL(file))).default, only = process.env.SCENE ? process.env.SCENE.split(',') : null;
   const scenes = (d.scenes || [d]).filter(c => !only || only.includes(c.id)), all = scenes.flatMap(c => c.shots), queue = [...scenes];
@@ -28,8 +28,9 @@ if (fs.existsSync(file)) {
   });
   const worker = async () => { while (queue.length) await run(queue.shift()); };
   await Promise.all(Array.from({ length: Math.min(+(process.env.POOL || 2), scenes.length) }, worker));
-  shots = all.filter(s => fs.existsSync(path.join(OUT, s.name + '.png')));
-  if (shots.length < all.length) console.log('missing shots:', all.filter(s => !shots.includes(s)).map(s => s.name).join(', '));
+  taken = all.filter(s => fs.existsSync(path.join(OUT, s.name + '.png')));
+  if (taken.length < all.length) console.log('missing shots:', all.filter(s => !taken.includes(s)).map(s => s.name).join(', '));
+  shots = only ? (d.scenes || [d]).flatMap(c => c.shots) : taken;   // a partial retake: the texts still list every picture of the build
 }
 const url = s => `https://github.com/${REPO}/releases/download/${TAG}/${s.name}.png`;
 const gallery = shots.map(s => `**${s.title}**\n\n![${s.title}](${url(s)})\n`).join('\n');
@@ -39,11 +40,11 @@ const n = NOTES[N], list = a => (a || []).map(t => '- ' + t).join('\n');
 const body = (n ? `${list(n.en)}\n\n---\n\n${list(n.ru)}\n` : '') + (gallery ? `\n## Screenshots\n\n${gallery}` : '');
 const notes = path.join(OUT, 'notes.md'); fs.writeFileSync(notes, body || TAG);
 if (tryGh('release', 'view', TAG, '--json', 'tagName') == null) gh('release', 'create', TAG, '--title', TAG, '--notes-file', notes, ...(SHA && !process.env.BUILD ? ['--target', SHA] : []));
-if (shots.length) gh('release', 'upload', TAG, '--clobber', ...shots.map(s => path.join(OUT, s.name + '.png')));
+if (taken.length) gh('release', 'upload', TAG, '--clobber', ...taken.map(s => path.join(OUT, s.name + '.png')));
 gh('release', 'edit', TAG, '--notes-file', notes);
 
 // 3. a comment with the pictures in the pull request this build came from
-if (shots.length) {
+if (shots.length && !process.env.SCENE) {
   let pr = process.env.PR || '';
   if (!pr && SHA) pr = (tryGh('api', `repos/${REPO}/commits/${SHA}/pulls`, '--jq', '.[0].number') || '').trim();
   const c = path.join(OUT, 'comment.md');
