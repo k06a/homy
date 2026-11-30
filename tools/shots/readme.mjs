@@ -65,7 +65,7 @@ const dragon = { id: 'dragon', shots: [
     ...world(TOWN, 20261129, false),
     `(()=>{${DRG} W.night=false; p.fly=false; p.x=60; p.z=-3; p.y=64; p.yaw=0; p.pitch=.12; run(1); G.Fauna.make(G.Lib.byId.dragon,p.x+2,p.y+3,p.z+13,2.4); run(.3); return 1})()`, 'wait:6000',
     `(()=>{${DRG} G.Fauna.tap(G.Fauna.list.find(c=>c.it.id==='dragon'&&!c.own),'look'); for(let i=0;i<60&&dr()&&dr().pet!=='visit';i++)run(1); const c=dr(); look(c,5.6,0); run(.4); look(c,5.6,0); D.nearT=0; run(.1); return c.pet})()`, 'wait:4000',
-    `(()=>{${DRG} for(let i=0;i<60&&dr()&&dr().pet!=='visit';i++)run(1); const c=dr(); look(c,5.6,0); run(.4); look(c,5.6,0); D.nearT=0; run(.1); W.tp=1; W.syncButtons&&W.syncButtons(); D.enter(D.find(p)); W.keys={KeyW:true,Space:true}; run(1.6); W.keys={KeyW:true}; run(1.5); W.keys={}; p.pitch=-.12; run(.1); return [c.y|0,c.mode,W.tpOn(),W.seat]})()`, 'wait:20000'] },
+    `(()=>{${DRG} for(let i=0;i<60&&dr()&&dr().pet!=='visit';i++)run(1); const c=dr(); look(c,5.6,0); run(.4); look(c,5.6,0); D.nearT=0; run(.1); W.tp=1; W.syncButtons&&W.syncButtons(); D.enter(D.find(p)); W.keys={KeyW:true,Space:true}; run(3.2); p.pitch=-.12; run(.1);   /* the keys stay held: frames are slow here and a dragon left alone lands before the picture */ return [c.y|0,c.mode,W.tpOn(),W.seat]})()`, 'wait:20000'] },
 ] };
 const CAM = `const f=F.list[0],k=F.park(f),cam=(a,b,h)=>()=>{p.x=k.x+k.uz*a+k.ux*b; p.z=k.z-k.ux*a+k.uz*b; p.y=f.y+h; p.vy=0;};`;
 const fire = { id: 'fire', shots: [
