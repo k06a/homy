@@ -2,15 +2,29 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  174: {
+  175: {
     ru: ['Три независимых генератора: дом, участок и мир вокруг растут каждый из своего сида. На экране создания у каждого раздела свой 🎲: другой дом на том же участке в том же мире, другой участок вокруг того же дома или другой мир вокруг того же дома и участка',
       'Варианты под домом теперь меняют только дом. Размер участка зависит только от настроек, а бассейн, пруд, постройки и деревья держатся своих мест, когда дом меняется',
       'Код сида хранит все три сида и версию генератора каждого слоя; старые коды читаются как раньше',
-      'Каталог: подпункты открытой папки показаны деревом с направляющими линиями, у каждого подпункта своя картинка'],
+      'Каталог: подпункты открытой папки показаны деревом с направляющими линиями, у каждого подпункта своя картинка',
+      'Полёт, присед и прыжок стоят в один ряд тремя одинаковыми кнопками'],
     en: ['Three independent generators: the house, the lot and the world around each grow from a seed of their own. On the creation screen every section has its own 🎲: another house on the same lot in the same world, another lot around the same house, or another world around the same house and lot',
       'The variants under the house now change the house only. The size of the lot follows the options only, and the pool, the pond, the outbuildings and the trees keep their places when the house changes',
       'The seed string holds all three seeds and the generator version of each layer; old strings read as before',
-      'Catalog: the shelves of the open folder are drawn as a tree with guide lines, and every shelf has a picture of its own'],
+      'Catalog: the shelves of the open folder are drawn as a tree with guide lines, and every shelf has a picture of its own',
+      'Fly, crouch and jump stand in one row as three equal buttons'],
+  },
+  174: {
+    ru: ['Исправлен вход по приглашению: код с буквой L у гостя превращался в 1, и гость бесконечно искал хозяина. Теперь любая ссылка, QR и набранный код ведут в мир',
+      'В игре вместе машины общие для всех: один и тот же поток, автобусы и припаркованные машины на одних и тех же местах у каждого игрока',
+      'Машина, которую остановил взмахом один игрок, останавливается у всех. Кто сел в машину, везёт её с собой, а когда вышел, она возвращается в общий поток',
+      'Машины ждут и объезжают других игроков так же, как тебя самого; жители обходят их',
+      'По сети идёт короткая строка на машину раз в пару секунд: зерно и состояние, остальное каждое устройство считает само'],
+    en: ['Joining by invitation is fixed: a code with the letter L turned into 1 on the guest\'s side, and the guest looked for the owner forever. Now every link, QR code and typed code leads into the world',
+      'When playing together the traffic is shared: the same stream, buses and parked cars at the same places for every player',
+      'A vehicle one player waved down stops for everybody. Whoever gets into a vehicle takes it along, and when they get out it returns to the shared traffic',
+      'Vehicles wait for the other players and people walk around them, the same as with you',
+      'A short row per vehicle travels over the network once in a couple of seconds: the seed and the state, everything else each device works out by itself'],
   },
   173: {
     ru: ['В мире появился новый рельеф. Столовые горы из красной слоистой породы, которые прорезают извилистые каньоны с рекой на дне. Разломы: одна сторона земли поднялась, а вдоль шва зияет глубокая сухая трещина. Провалы с отвесными стенами и водой внизу и широкие чаши с террасами вокруг круглого озера',

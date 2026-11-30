@@ -1,12 +1,11 @@
-// v174: three seeds (house, lot, world) with a 🎲 per section on the start screen; the catalog tree with guide lines and shelf pictures
+// v174: the traffic is shared when playing together (src/game/81_net.js, trOut / trIn). One page cannot show two devices: the picture is the
+// street with the traffic and another player on the road, whom the vehicles wait for; two browsers that compare their traffic are tools/net.test.mjs
 import { game, TOWN } from './lib.mjs';
-const G0 = game(TOWN, 20261129), DICE = k => `(()=>{ G.UIStart.dice('${k}'); const d = G.UIStart.demo; d.auto = false; d.yaw = 3.75; return 1 })()`;
 export default {
-  start: [...G0.slice(0, 4), G0[G0.length - 1], `(()=>{ const d = G.UIStart.demo; d.auto = false; d.yaw = 3.75; return 1 })()`],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), 'wait:4000'],
   shots: [
-    { name: 'layers-start', title: 'The creation screen: a 🎲 beside House, Lot and World changes that layer only', steps: ['wait:20000'] },
-    { name: 'layers-house', title: 'The 🎲 of the house: another house, the same lot and the same world', steps: [DICE('h'), 'wait:25000'] },
-    { name: 'layers-world', title: 'The 🎲 of the world: another world around the same house and lot', steps: [DICE('w'), 'wait:25000'] },
-    { name: 'catalog-tree', title: 'The catalog: the shelves of the open folder hang on guide lines, each with its own picture', steps: ['size:393,852', ...G0.slice(4, 7), `G.Walk.act('cat'); 1`, 'wait:9000'] },
+    { name: 'traffic-waits-for-a-player', title: 'Playing together: the traffic is the same on every device and waits for the other players too', steps: ['G.Net.open(); 1', 'until:G.Net.role === "host"', 'G.Net.close(); 1',
+      `(()=>{ const N=G.Net,W=G.Walk,p=W.p; p.fly=true; p.x=60; p.z=10; p.y=84; p.yaw=Math.atan2(-30,-30); p.pitch=-.45; N.addPlayer({id:1,u:'U1',n:'Mila',z:'🐼',me:{h:1}}); const a=new Float32Array(9); a[1]=36; a[2]=64; a[3]=-27; N.players.get(1).to=a; N.ui(); return 1 })()`,
+      'until:G.Town.cars.some(c => c.mode === "lane" && c.v < .5 && Math.abs(c.x - 36) < 30) || (window._t = (window._t || 0) + 1) > 240', 'wait:3000'] },
   ],
 };

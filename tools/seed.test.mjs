@@ -21,7 +21,7 @@ const GOLD = [
   ["01630903000100407c0000a019114a0c01000004",777,{"site":"any","biome":"any","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["volcano"]}],
   ["01710a29351200447c0000a019114a0c0180001f",20261130,{"site":["town","sea"],"biome":"tropic","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["canyon","cave","volcano","rift","sink"]}],
   ["01bc0500000001407c0000a019114a0c01000012",5,{"site":["mount"],"biome":"any","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave","sink"]}],
-  // v174: seeds of the house and of the lot beside the seed of the world
+  // v175: seeds of the house and of the lot beside the seed of the world
   ["01f63279060800411c0800a019114a0c0100000238b49600c42ed301",424242,{"site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"type":"villa","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave"],"hs":1234567,"ls":7654321,"gh":0,"gl":0,"gw":0}],
 ];
 const norm = P => JSON.stringify(Object.keys(P).sort().map(k => [k, P[k]]));
