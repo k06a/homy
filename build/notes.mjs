@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  153: {
+    ru: ['Игра берёт намного меньше памяти и больше не должна перезагружать страницу на телефоне. Модели каталога (их 766) рисуются в тот момент, когда они нужны, а не все сразу при запуске: полоса «Библиотека» исчезла, «Создать» доступно сразу',
+      'У каждого устройства свой бюджет памяти, и качество картинки подстраивается под него так же плавно, как под частоту кадров. Если страницу всё же закрыла система, следующий запуск будет легче, и игра об этом скажет',
+      'То, что осталось далеко, освобождается сразу: мебель чужих домов, участки улицы, модели, которые давно никто не видел. Долгая прогулка больше не копит память',
+      'В меню ☰ в строке со счётчиком кадров видно, сколько памяти занято и какой у устройства бюджет'],
+    en: ['The game takes far less memory and should no longer reload the page on a phone. The models of the catalog (766 of them) are drawn at the moment they are needed, not all at once at the start: the Library strip is gone and Create works right away',
+      'Every device has a memory budget of its own, and the picture quality follows it as smoothly as it follows the frame rate. If the system still closes the page, the next start is lighter and the game says so',
+      'What is left far behind is freed at once: the furniture of other houses, the lots of the street, models nobody has seen for a while. A long walk no longer piles up memory',
+      'The ☰ menu shows, in the line with the frame counter, how much memory is taken and what the budget of the device is'],
+  },
   152: {
     ru: ['Появилась игра вместе: ☰ → «Играть вместе» → «пригласить» показывает QR-код и ссылку. Гость наводит камеру телефона на код или открывает ссылку и попадает в ваш мир. Код можно ввести и вручную: «Войти по коду» на стартовом экране',
       'Каждого гостя впускаете вы сами: пока вы не нажали «Впустить», гость ничего не получает и соединение не создаётся. Гостя можно выставить в списке игроков, а мир закрыть для гостей одной кнопкой',

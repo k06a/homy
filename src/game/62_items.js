@@ -1,7 +1,7 @@
 // ---------- item models: decoding, instances, animation, thumbnails ----------
 const _mt = new Uint8Array(256);
 // meta and chunks come from bakeItem (59_dsl.js): the description and the voxels of every non-empty part
-function decodeItem(it, meta, chunks) {
+function decodeItem(it, meta, chunks, keep) {
   let ci = 0, total = 0;
   _mt.fill(0);
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
@@ -28,10 +28,19 @@ function decodeItem(it, meta, chunks) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
-  const mesh = new Mesh(); mesh.upload(buf, total);
-  meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]);
-  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
-  it.thumb = null;   // drawn when the catalog first shows the item (Catalog.thumbOf)
+  // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
+  if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
+  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+}
+// the names of an item and of its colour slots in the language of the player
+function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
+// The drawn model of an item: its vertices (kept on this side, furniture that stands still is copied from them into the
+// mesh of its surroundings), the cells it takes, its moving parts. Its own buffer on the graphics card is made only when
+// the item is drawn by itself (a moving thing, an animal, the ghost in the hand, a thumbnail): most furniture never is.
+class ItemModel {
+  constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + o.hmap.length; Mem.cpu += this.bytes; }
+  get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); m.upload(this.buf, this.nq); } return m; }
+  free() { if (this._mesh) { this._mesh.free(); this._mesh = null; } if (this.bytes) { Mem.cpu -= this.bytes; this.bytes = 0; } }
 }
 
 // Screens show a picture (the live view of a neighbour, see Feed): every vertex of a screen face gets texture coordinates in the spare

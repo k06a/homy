@@ -45,7 +45,7 @@ const Me = {
   // draws the model of the look (again after a part has changed: a few thousand voxels, about a millisecond)
   bake() {
     const mk = PPL.make(this.look()), it = this.it || (this.it = { i: -1, id: 'npc_me', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, meta: null, model: null, thumb: null });
-    if (it.model) it.model.mesh.free();
+    if (it.model) it.model.free();
     const b = bakeItem({ id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) });
     decodeItem(it, b.meta, b.chunks); it.hip = mk.hip;
     return it;

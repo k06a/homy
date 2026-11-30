@@ -102,17 +102,17 @@ if (I18N.lang !== 'en' && I18N.lang !== 'ru') I18N.set(I18N.lang, true);
 addEventListener('error', e => toast('⚠️ ' + (e.message || tr('ошибка', 'error')) + (e.lineno ? ' @' + e.lineno : ''), 6000));
 addEventListener('unhandledrejection', e => toast('⚠️ ' + (e.reason && e.reason.message || e.reason), 6000));
 
-let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0;
+let lastT = now(), fpsT = 0, fpsN = 0, fpsMs = 0, memT = 0;
 function frame() {
   const t = now(), dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
-  Lib.pump(6);
+  if (t - memT > 1000) { memT = t; Lib.trim(t / 1000); }
   Wind.tick(dt); Quality.tick(t, dt);
   Render.frame(t / 1000, dt);
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
   if (Game.state === 'start') UIStart.snap();   // a finished small picture of the start screen is copied off the canvas
   // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
-  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())}`; fpsT = t; fpsN = 0; fpsMs = 0; }
+  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())} · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
   VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
@@ -121,12 +121,14 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { LodPool, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Boat, Drive, Crash, Splash, Sit, Jam, Use, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Folk, Who, Me, Fire, Evt, News, Net, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { Mem, LodPool, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Boat, Drive, Crash, Splash, Sit, Jam, Use, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Folk, Who, Me, Fire, Evt, News, Net, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
 addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); } });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+// (a lost context nearly always means the graphics memory ran out: Mem.fail makes the next start lighter, so the reloads do not go in a circle)
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; Mem.fail(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
 if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.d ? [r.d.buf] : []); };
 // start: if the player was in a world, return them right there (a page reload loses nothing)
