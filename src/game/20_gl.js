@@ -92,7 +92,7 @@ flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
-uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg;
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay, uShOn, uFeedOn;
 uniform highp sampler2DArray uShT;
@@ -137,6 +137,10 @@ float shadow(vec3 p, vec3 n, float rnd){
 }
 void main(){
   if (vWorld.y > uClipY) discard;
+  if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
+    ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float ld = distance(vWorld.xz, uLodO)*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
+    if (ld < uLod.x || ld >= uLod.y) discard;
+  }
   if (uCut.w > 0. && vWorld.y > uCut.z && distance(vWorld.xz, uCut.xy) < uCut.w) discard;   // preview: tall things between the camera and the lot are cut away
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
@@ -523,6 +527,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
+    gl.uniform2f(u.uLod, 0, 1e9);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh) ? 1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);

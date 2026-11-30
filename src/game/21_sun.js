@@ -127,7 +127,7 @@ const Shadow = {
   // casters(cam, i) draws what casts: i = 0..2 — the still world for that map, 3 — the movers
   update(t, c, far, casters) {
     if (!this.on) { this.off(); return; }
-    const size = Quality.cur()[0] >= 360 ? 2048 : 1024; if (size !== this.size) this.alloc(size);
+    const size = Quality.px() >= 360 ? 2048 : 1024; if (size !== this.size) this.alloc(size);
     const L = Sky.L, st = this.st;
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.enable(gl.CULL_FACE);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2.5, 4);

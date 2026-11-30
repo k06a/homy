@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  109: {
+    ru: ['Даль переделана: кубы грубеют постепенно, каждый следующий уровень вдвое крупнее и начинается вдвое дальше (0,4 м, 0,8 м, 1,6 м … 51 м), поэтому на экране куб всегда примерно одного размера',
+      'Границы между уровнями больше не видны: соседние уровни растворяются друг в друге через пиксельный дизеринг',
+      'Все радиусы считаются одной формулой из угла обзора и разрешения, в том числе для каждого глаза в шлеме',
+      'Качество теперь одно плавное число без потолка: пока держится FPS, растут дальность вида (до 12 км), дальность точных вокселей и чёткость',
+      'Дальних плиток стало в 2,5 раза меньше при той же картинке, вид на километр доступен уже на средних устройствах'],
+    en: ['The distance is rebuilt: cubes get coarser gradually, every next level is twice as big and starts twice as far (0.4 m, 0.8 m, 1.6 m … 51 m), so a cube always looks about the same size on screen',
+      'The borders between levels are no longer visible: neighbouring levels dissolve into each other through a pixel dither',
+      'All radii come from one formula of the field of view and the resolution, per eye in a headset too',
+      'Quality is one smooth number with no ceiling now: while the FPS holds, the view distance (up to 12 km), the reach of exact voxels and the sharpness keep growing',
+      'There are 2.5 times fewer far tiles for the same picture, and a one kilometre view is within reach of mid-range devices'],
+  },
   108: {
     ru: ['Солнце и луна теперь идут по небу по дуге: утром солнце встаёт на востоке, в полдень стоит высоко, вечером садится. Свет меняется вместе с ним: тёплый и низкий на рассвете и закате, белый днём; небо у горизонта розовеет и желтеет, облака подсвечиваются', 'Настоящие тени: дома, деревья, заборы, мебель, люди, звери и машины отбрасывают тени по направлению солнца. У основания предмета тень чёткая, чем дальше от него, тем мягче; за день тени поворачиваются и удлиняются к вечеру. Ночью тени даёт луна', 'В густом лесу под кронами теперь темно: свет пробивается пятнами сквозь листву, пятна дрожат на ветру, а в воздухе видны лучи солнца, особенно утром и вечером, если смотреть против света', 'Качество теней подстраивается само вместе с остальной графикой, новых настроек нет'],
     en: ['The sun and the moon now cross the sky along an arc: the sun rises in the east, stands high at noon and sets in the evening. The light follows it: warm and low at dawn and dusk, white by day; the sky turns pink and yellow at the horizon and the clouds catch the colour', 'Real shadows: houses, trees, fences, furniture, people, animals and cars cast shadows away from the sun. A shadow is crisp at the foot of a thing and softer further away; shadows turn through the day and grow long by the evening. At night the moon casts them', 'A dense forest is dark under the crowns now: light breaks through the leaves in patches that tremble in the wind, and shafts of sunlight hang in the air, best seen in the morning and evening when you look towards the sun', 'Shadow quality adapts by itself together with the rest of the graphics; there are no new settings'],

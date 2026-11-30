@@ -112,7 +112,7 @@ function frame() {
   if (Save.wantThumb && Game.state === 'walk') Save.grab();
   // frame counter (shown in the ☰ menu)
   fpsN++; fpsMs += now() - t;
-  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.lvl + 1}/10 → ${Math.round(Quality.target())}`; fpsT = t; fpsN = 0; fpsMs = 0; }
+  if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())}`; fpsT = t; fpsN = 0; fpsMs = 0; }
   VR.raf(frame);   // inside an XR session the frames come from the headset
 }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms

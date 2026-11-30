@@ -365,7 +365,7 @@ const Walk = {
   rng(k, v, fin) {
     switch (k) {
       case 'fov': this.fov = v; if (fin) store.set('fov', v); break;
-      case 'fps': Quality.min = Quality.stops()[v] || 0; Quality.cap = 9; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fpsmin', Quality.min); break;
+      case 'fps': Quality.min = Quality.stops()[v] || 0; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fpsmin', Quality.min); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
     }
@@ -618,9 +618,11 @@ const Walk = {
     cam.update(asp);
     // the shadow maps of this frame (see 21_sun.js), then back to the picture
     { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = p.x; sc[1] = this.eyeY; sc[2] = p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
-    // The near ring ends where a cell of the next, coarser level (16 cells = 3.2 m) shrinks to about 8 screen pixels:
-    // r = cell / (8 · angle of one pixel). So it follows the field of view, the sharpness setting and the screen.
-    if (w.inf) w.nearR = clamp(16 / (8 * 2 * Math.tan(cam.fov / 2) / Render.rt.h), 256, 512) + Quality.cur()[3];   // a fast device pushes the 3.2 m cubes further away
+    // How far a cube of one cell may go before it covers fewer pixels than allowed: 1 / (pixels · angle of one pixel).
+    // It follows the field of view and the real size of the picture (per eye in a headset); all far rings scale with it.
+    // Not below 40: the rings are cheap, and the exact voxels of the 3×3 tiles must end before the second ring starts.
+    // Not above 150: the number of tiles in every ring grows with its square (about 240 tiles a ring there).
+    if (w.inf) { const c = clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 40, 150); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); }
     if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);

@@ -1,9 +1,10 @@
 // ---------- endless world: sparse chunk columns (16×16 in plan, 24 chunks high) ----------
 // Near the player there are real 20 cm blocks (they can be changed), further away simplified tiles from the same landscape function,
 // and further still the fog. The lot with the house (a dense World) is stitched in at the origin.
-const TILE = 64, LOD2 = 256, LOD3 = 512, R2 = 1536,   // far tiles: 64 cells (0.8 m steps), 256 (3.2 m), 512 (6.4 m); second-level tiles reach R2 cells
+const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   FOG_MIN = 500, FOG_MAX = 5000,                         // view distance: 100 m .. 1 km
   LW = 160, LH = 128;
+const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18);
 const _lq = new QuadBuf(), _lt = new QuadBuf();
@@ -45,10 +46,9 @@ class Land {
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
-    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lod1 = new Map(); this.lod2 = new Map(); this.lod3 = new Map(); this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
-    // Two rings of detail. fogR (the "view distance" slider) is where the middle ring ends, in the fog of war. A far ring of
-    // third-level tiles would reach farK times further; it is switched off (farK = 1): the fog hides the distance instead. nearR — the radius of the near ring of 0.8 m tiles, see Walk.draw.
-    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.farK = 1; this.nearR = 384; this.xN = 0; this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
+    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    // fogR — the view distance (set by Quality); lods — the far levels, see lodR
+    this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
@@ -607,7 +607,7 @@ class Land {
 
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = T.isl && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
@@ -633,6 +633,18 @@ class Land {
       d = hs[q + N]; if (d < h) _lq.push(x, d + 1, z + step - 1, 4, step, h - d, h - d > lim ? sd : id, 255);
       d = hs[q - N]; if (d < h) _lq.push(x, d + 1, z, 5, step, h - d, h - d > lim ? sd : id, 255);
     }
+    // Skirts: where the border of the tile has no side face of its own, a short wall goes down from the surface. A tile next
+    // to exact voxels or to another level rarely meets it at the same height, and the slit would show the sky.
+    { const sk = Math.max(2, step);
+      for (let e = 0; e < 4; e++) for (let i = 1; i <= n;) {
+        const q0 = e === 0 ? N + i : e === 1 ? n * N + i : e === 2 ? i * N + 1 : i * N + n, out = e === 0 ? -N : e === 1 ? N : e === 2 ? -1 : 1, dq = e < 2 ? 1 : N, h = hs[q0], id = sf[q0];
+        if (hs[q0 + out] < h) { i++; continue; }
+        let j = i + 1; while (j <= n && hs[q0 + (j - i) * dq] === h && sf[q0 + (j - i) * dq] === id && hs[q0 + (j - i) * dq + out] >= h) j++;
+        const a0 = (i - 1) * step, len = (j - i) * step, y = h + 1 - sk;
+        if (e === 0) _lq.push(a0, y, 0, 5, len, sk, id, 255); else if (e === 1) _lq.push(a0, y, size - 1, 4, len, sk, id, 255);
+        else if (e === 2) _lq.push(0, y, a0, 1, sk, len, id, 255); else _lq.push(size - 1, y, a0, 0, sk, len, id, 255);
+        i = j;
+      } }
     // tops and water: equal neighbours merge into big rectangles (greedy), so plains and the sea cost a few quads per tile
     const key = new Int32Array(n * n), top = (y, f) => {
       for (let k = 0; k < n; k++) for (let i = 0; i < n;) {
@@ -656,14 +668,14 @@ class Land {
       qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
       qb.push(x0, y0, z1 - 1, 4, x1 - x0, y1 - y0, id, 255); qb.push(x0, y0, z0, 5, x1 - x0, y1 - y0, id, 255);
     };
-    for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
+    if (!vast) for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
       const x = t.x - X0, z = t.z - Z0, lf = this.gleaf(t);
       if (!huge && x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * (t.b === 8 ? .62 : .8), z + t.r * .8, t.b === 8 ? B.dot : this.gbark(t));
       if (t.b === 8) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .62, z - r, x + r, t.y + t.H * .86, z + r, lf); }
       else if (huge) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
       else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
     }
-    if (!big) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
+    if (step <= 8) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
@@ -689,22 +701,55 @@ class Land {
     return { mesh, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2), M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, X0, 0, Z0, 1]) };
   }
 
-  farR() { return this.fogR * this.farK; }
-  midR() { return this.fogR; }
+  farR() { return this.fogR; }
+  // ---- far levels ----
+  // Things shrink on screen in proportion to 1/distance, so a cube twice as big looks the same from twice as far.
+  // Level k is made of cubes of 2^(k+1) cells and takes over at the distance where such a cube covers the allowed number
+  // of pixels: r_k = 2^(k+1)·lodC, lodC = 1 / (pixels allowed · angle of one pixel), see Walk.draw. It lasts up to 2·r_k,
+  // where the next level starts. Every ring holds about the same number of cubes, so the cost of the whole view grows
+  // with the logarithm of its distance, and one number (the pixels allowed) sets all the radii at once.
+  lodR(k) { return (2 << k) * this.lodC; }
+  lodTop() { let k = 0; while (k < LODN - 1 && this.lodR(k + 1) < this.farR()) k++; return k; }
+  // what to build and what to drop: tiles of every level that touch its ring (with a margin: no thrash at the borders).
+  // The order is by distance measured in the level's own cubes, so near detail and a coarse horizon come in together.
+  lodPlan() {
+    const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz;
+    for (let k = 0; k < LODN; k++) {
+      const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
+      const dn = (x0, z0) => Math.hypot(Math.max(x0 - px, 0, px - x0 - size), Math.max(z0 - pz, 0, pz - z0 - size)), df = (x0, z0) => Math.hypot(Math.max(px - x0, x0 + size - px), Math.max(pz - z0, z0 + size - pz));
+      for (const [key, l] of m) if (k > top || dn(l.x0, l.z0) > rout * 1.3 + size * .5 || df(l.x0, l.z0) < rin * .6) { l.mesh.free(); m.delete(key); }
+      if (k > top) continue;
+      const lo = rin * .92, hi = rout * 1.08, n = Math.ceil(hi / size) + 1, cx = Math.floor(px / size), cz = Math.floor(pz / size);
+      for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) {
+        const tx = cx + a, tz = cz + b, x0 = tx * size, z0 = tz * size, d = dn(x0, z0);
+        if (d > hi || m.has(ckey(tx, tz)) || df(x0, z0) < lo) continue;
+        const ex = x0 + size / 2 - px, ez = z0 + size / 2 - pz;
+        todo.push([k, tx, tz, d / st * (d < size || ex * fx + ez * fz > 0 ? 1 : 1.8) - k * .01]);
+      }
+    }
+    todo.sort((a, b) => b[3] - a[3]); this.ltodo = todo; this.lplan = [px, pz, this.lodC, R, 0];
+  }
+  lodStep() {
+    const T = this.ltodo;
+    while (T.length) { const t = T.pop(), m = this.lods[t[0]], key = ckey(t[1], t[2]); if (m.has(key)) continue; const st = 2 << t[0], t0 = now(); m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1))); this.lodMs += now() - t0; this.lodCnt++; return true; }
+    return false;
+  }
   // ---- loading around the player ----
   // Which tiles beyond the 3×3 get exact voxels: the nearest ones, and those in front of the player count as nearer.
   // xkeep is a little wider than the wanted set, so turning the head back and forth does not unload and rebuild.
   extra(tx, tz) {
-    const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz;
-    if (this.xN) for (let k = -3; k <= 3; k++) for (let i = -3; i <= 3; i++) {
+    const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;   // exact voxels are wanted up to r and must end before the second far level starts
+    for (let k = -4; k <= 4; k++) for (let i = -4; i <= 4; i++) {
       if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
-      const dx = (tx + i + .5) * TILE - px, dz = (tz + k + .5) * TILE - pz, d = Math.hypot(dx, dz); if (d > TILE * 3.7) continue;
-      const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2)]);
+      const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
+      const dn = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)), df = Math.hypot(Math.max(px - x0, x0 + TILE - px), Math.max(pz - z0, z0 + TILE - pz));
+      if (df > rm || dn > r * 1.2) continue;
+      const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
     }
     list.sort((a, b) => a[2] - b[2]);
-    const keep = new Set(); for (let j = 0; j < list.length && j < this.xN + 4; j++) keep.add(ckey(list[j][0], list[j][1]));
+    const keep = new Set(); for (const t of list) keep.add(ckey(t[0], t[1]));
     if (this.xkeep) for (const k of this.xkeep) if (!keep.has(k)) { this.xdrop = true; break; }
-    this.xt = list.slice(0, this.xN); this.xkeep = keep;
+    this.xt = list.filter(t => t[3]); this.xkeep = keep;
   }
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
@@ -724,8 +769,6 @@ class Land {
         if (!c.mod && !c.occ) this.cols.delete(k);
       }
       this.lastCol = null;
-      const lim = Math.min(this.nearR, this.midR() * .6) + 500;
-      for (const [k, l] of this.lod1) if (Math.hypot((Math.floor(l.x0 / LOD2) + .5) * LOD2 - px, (Math.floor(l.z0 / LOD2) + .5) * LOD2 - pz) > lim) { l.mesh.free(); this.lod1.delete(k); }
     }
     // first generate and queue the nearest columns
     while (this.queue.length && now() - t0 < ms && this.dirty.size < 400) {
@@ -736,7 +779,8 @@ class Land {
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
-    let n = 0; { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep(px, pz, 1)) n++; }
+    { const P = this.lplan; if (!P || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && ++P[4] > 40)) this.lodPlan(); }
+    let n = 0; { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep()) n++; }
     // exact voxels grow outwards one tile at a time, where the player looks first
     let more = false;
     if (done && !this.queue.length) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
@@ -747,39 +791,6 @@ class Land {
     if (done) this.populate();
     return done && !this.queue.length;
   }
-  // Far tiles get coarser with the distance: level 1 around the player, level 2 up to R2, level 3 up to the view distance.
-  // Each step builds the tile that matters most: near ones first, but a coarse far tile beats a fine one a little closer,
-  // so the horizon fills in quickly.
-  lodStep(px, pz, max) {
-    const R = this.farR(), r2 = this.midR() + 362, r1 = Math.min(this.nearR, this.midR() * .6) + 181, nb = Math.ceil(r1 / LOD2), L2x = Math.floor(px / LOD2), L2z = Math.floor(pz / LOD2), n2 = Math.ceil(r2 / LOD2) + 2;
-    const L3x = Math.floor(px / LOD3), L3z = Math.floor(pz / LOD3), n3 = Math.ceil(R / LOD3) + 1;
-    let best = null, bd = 1e9, kind = 0;
-    for (let k = -nb; k <= nb; k++) for (let i = -nb; i <= nb; i++) if ((!i && !k) || Math.hypot((L2x + i + .5) * LOD2 - px, (L2z + k + .5) * LOD2 - pz) < r1) for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
-      const tx = (L2x + i) * 4 + a, tz = (L2z + k) * 4 + b, d = Math.hypot(tx * TILE + 32 - px, tz * TILE + 32 - pz);
-      if (d < bd && d < R + 96 && !this.lod1.has(ckey(tx, tz))) { best = [tx, tz]; bd = d; kind = 1; }
-    }
-    if (!best || bd > 200) for (let k = -n2; k <= n2; k++) for (let i = -n2; i <= n2; i++) {
-      const tx = L2x + i, tz = L2z + k, d = Math.hypot(tx * LOD2 + 128 - px, tz * LOD2 + 128 - pz) * .5;
-      if (d < bd && !this.lod2.has(ckey(tx, tz)) && Math.hypot((tx >> 1) * LOD3 + 256 - px, (tz >> 1) * LOD3 + 256 - pz) < r2) { best = [tx, tz]; bd = d; kind = 2; }   // all four children of a third-level tile together
-    }
-    if (!best || bd > 200) for (let k = -n3; k <= n3; k++) for (let i = -n3; i <= n3; i++) {
-      const tx = L3x + i, tz = L3z + k, d = Math.hypot(tx * LOD3 + 256 - px, tz * LOD3 + 256 - pz);
-      if (this.farK > 1 && d < R + 400 && d * .25 < bd && !this.lod3.has(ckey(tx, tz))) { best = [tx, tz]; bd = d * .25; kind = 3; }
-    }
-    if (best) {
-      const k = ckey(best[0], best[1]);
-      if (kind === 1) this.lod1.set(k, this.buildLod(best[0], best[1], TILE, 4, 2)); else if (kind === 2) this.lod2.set(k, this.buildLod(best[0], best[1], LOD2, 16, 8)); else this.lod3.set(k, this.buildLod(best[0], best[1], LOD3, 32, 16));
-      if (max > 1) this.lodStep(px, pz, max - 1);
-      return true;
-    } else {
-      for (const [k, l] of this.lod2) if (Math.hypot(l.x0 + 128 - px, l.z0 + 128 - pz) > r2 + 800) { l.mesh.free(); this.lod2.delete(k); }
-      for (const [k, l] of this.lod3) if (Math.hypot(l.x0 + 256 - px, l.z0 + 256 - pz) > R + 1200) { l.mesh.free(); this.lod3.delete(k); }
-    }
-  }
-  // a coarse tile is replaced by its finer children once they are all built (16 first-level tiles, 4 second-level ones)
-  refined(l) { const tx = l.x0 / TILE, tz = l.z0 / TILE; for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if (!this.lod1.has(ckey(tx + i, tz + k))) return false; return true; }
-  refined3(l) { const tx = l.x0 / LOD2, tz = l.z0 / LOD2; return this.lod2.has(ckey(tx, tz)) && this.lod2.has(ckey(tx + 1, tz)) && this.lod2.has(ckey(tx, tz + 1)) && this.lod2.has(ckey(tx + 1, tz + 1)); }
-  shown2(l) { const p = this.lod3.get(ckey(Math.floor(l.x0 / LOD3), Math.floor(l.z0 / LOD3))); return !p || this.refined3(p); }
   drawPass(cam, pass) {
     const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse, tk = !!cam.take;   // coarse: the far shadow map takes the 0.8 m tiles even where exact voxels stand
     if (!coarse) for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
@@ -795,15 +806,31 @@ class Land {
       return false;
     };
     if (!pass) this.hid = 0;
-    for (const l of this.lod1.values()) {
-      const n = pass ? l.nt : l.no; if (!n || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
-      const p2 = this.lod2.get(ckey(Math.floor(l.x0 / LOD2), Math.floor(l.z0 / LOD2)));
-      if ((p2 && !(this.refined(p2) && this.shown2(p2))) || (!coarse && this.fineReady(l.x0 / TILE, l.z0 / TILE))) continue;
-      if (tk && !cam.take(n)) continue;
-      gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+    // Each level is drawn inside its own ring. The borders are cut per pixel with one dither pattern for both sides, so two
+    // levels dissolve into each other over a narrow band and never overlap. A cut is used only when the tiles of the other
+    // level behind it are built: until then the level simply stays whole, so loading never leaves a hole.
+    // (A shadow map has no such cut in its shader: there a tile is simply left out when it lies outside its ring.)
+    const top = this.lodTop(); gl.uniform2f(u.uLodO, px, pz);
+    for (let k = 0; k < LODN; k++) {
+      const m = this.lods[k]; if (!m.size) continue;
+      const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), fine = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
+      for (const l of m.values()) {
+        const n = pass ? l.nt : l.no; if (!n) continue;
+        const dn = Math.hypot(Math.max(l.x0 - px, 0, px - l.x1), Math.max(l.z0 - pz, 0, pz - l.z1));
+        const co = !!up && up.has(ckey(Math.floor(l.x0 / (size * 2)), Math.floor(l.z0 / (size * 2))));
+        if ((co && dn > rout * 1.06) || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
+        let cin = 0;
+        if (!k) { if (!coarse && this.fineReady(l.x0 / TILE, l.z0 / TILE)) continue; }
+        else {
+          cin = rin;
+          for (let j = 0; j < 4 && cin; j++) { const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half; if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) < rin * 1.06 && !fine.has(ckey(x0 / half, z0 / half))) cin = 0; }
+          if (cin && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < cin * .94) continue;
+        }
+        if (tk && !cam.take(n)) continue;
+        gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+      }
     }
-    for (const l of this.lod2.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined(l) && this.shown2(l) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
-    for (const l of this.lod3.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined3(l) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
+    gl.uniform2f(u.uLod, 0, 1e9);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
@@ -833,8 +860,8 @@ class Land {
     return lv.tick(ms, this);
   }
   free() {
-    for (const g of this.groups.values()) g.mesh.free(); for (const l of this.lod1.values()) l.mesh.free(); for (const l of this.lod2.values()) l.mesh.free(); for (const l of this.lod3.values()) l.mesh.free(); for (const b of this.fb.values()) b.mesh.free();
-    this.groups.clear(); this.lod1.clear(); this.lod2.clear(); this.lod3.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; }
+    for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
+    this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; }
   }
 }
 Land.prototype.bid = World.prototype.bid;
