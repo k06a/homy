@@ -17,7 +17,7 @@ export default {
     { id: 'lake', start: [...game({ site: ['lake'], biome: 'meadow' }, 42), Q, 'wait:8000'], shots: [
       { name: 'duck-with-ducklings', title: 'A duck leads her ducklings across the lake: each of them swims the same route a moment later', steps: [find('duck', `${moving} && c.length>3 && Math.hypot(c[0].x-c[c.length-1].x, c[0].z-c[c.length-1].z)>5`), ...cam(9, 4, 1.7, 2)] },
       { name: 'duck-upending', title: 'At a stop the duck up-ends to feed, tail in the air', steps: [find('duck', `c[0].pit<-1`), ...cam(6, 2.5, 1.6, 0)] },
-      { name: 'heron-in-the-shallows', title: 'A heron stands in the shallows for a long time and strikes at the minnows', steps: [find('heron', `c[0].pit<-.8`), ...cam(4, 5, 'w', 0)] },
+      { name: 'heron-in-the-shallows', title: 'A heron stands in the shallows for a long time and strikes at the minnows', steps: [find('heron', `c[0].pit<-.45`), ...cam(4, 5, 'w', 0)] },
       { name: 'minnow-school', title: 'A school of minnows in the shallows, seen from above', steps: [find('minnow', `c.length>3 && ${moving}`), ...cam(1.5, 6, 1.6, 0)] },
       { name: 'otter', title: 'An otter swims with its head above the water and dives now and then', steps: [find('otter', `${moving} && c[0].pit>-.05 && c[0].y>wl-.7`), ...cam(7, 3, 1.8, 0)] },
       { name: 'dragonflies', title: 'Dragonflies dart over the water by day', steps: [find('dragonfly', `1`), ...cam(2.5, 2.5, 'w', 0)] },

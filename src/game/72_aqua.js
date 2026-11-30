@@ -187,7 +187,7 @@ const Aqua = {
         if (A[0] === 'leap') { if (!c.al) { y += A[3] * 4 * u * (1 - u); pit = (1 - 2 * u) * .9; } }
         else if (A[0] === 'dab') { if (stop) { pit = -1.2 * bell; y -= .3 * bell; } }
         else if (A[0] === 'dive') { y = Math.max(o.h + .3, y - A[3] * bell); pit = .7 * (Math.sin(Math.PI * clamp((u - .8) / .2, 0, 1)) - Math.sin(Math.PI * clamp(u / .2, 0, 1))); }
-        else if (A[0] === 'peck' && idle) pit = -.95 * Math.sin(Math.PI * u);
+        else if (A[0] === 'peck' && idle) pit = -.55 * Math.sin(Math.PI * u);
       }
       c.at = tt;
     } else c.at = tm;
