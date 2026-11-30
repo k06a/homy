@@ -79,7 +79,7 @@ const Build = {
     const w = Walk.w;
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
-    if (this.mode === 'look') { this.select(hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null); return; }
+    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains and blinds also open and close at a tap
     if (this.mode === 'fire') return Fire.tap(hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
@@ -599,7 +599,7 @@ const Walk = {
     // furniture from the save waiting for the library to load
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) w.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7])); return false;
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) { const q = makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) q.on = q.use = 1; w.addInst(q); } return false;
       });
     }
     // doors open when approached
@@ -607,7 +607,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); if (w.inf) Fire.update(dt, p, w); Crash.update(dt);
+    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) Fire.update(dt, p, w); Crash.update(dt);
     { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
     Save.tick();
   },
