@@ -59,7 +59,7 @@ const Fire = {
     return true;
   },
   // the call of this fire in the shape the vehicles understand (Town.dispatch): ages turned into the hours of the world clock
-  callOf(f) { const k = 1 / 25.7, T = Life.T; return { id: 'fire' + f.gx + '_' + f.gz, kind: 'fire', from: { x: f.fx, z: f.fz }, to: { x: f.x, z: f.z }, curb: this.park(f), t0: T + (f.c0 - f.a) * k, tArrive: T + (f.cA - f.a) * k, tDone: T + (f.o - f.a) * k, tBack: T + (f.o + 6 - f.a) * k }; },
+  callOf(f) { const k = 1 / HOUR_S, T = Life.T; return { id: 'fire' + f.gx + '_' + f.gz, kind: 'fire', from: { x: f.fx, z: f.fz }, to: { x: f.x, z: f.z }, curb: this.park(f), t0: T + (f.c0 - f.a) * k, tArrive: T + (f.cA - f.a) * k, tDone: T + (f.o - f.a) * k, tBack: T + (f.o + 6 - f.a) * k }; },
   park(f) { const d = Math.hypot(f.fx - f.x, f.fz - f.z) || 1; return { x: f.x + (f.fx - f.x) / d * 34, z: f.z + (f.fz - f.z) / d * 34, ux: (f.fx - f.x) / d, uz: (f.fz - f.z) / d }; },
   update(dt, p, w) {
     if (!this.list.length) { this.units.length = 0; return; } this.w = w;

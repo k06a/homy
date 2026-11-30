@@ -1,6 +1,6 @@
 // an island with a ferry instead of the bridge: quays, the timetable, two ferrymen in shifts
 import { game, view } from './lib.mjs';
-const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 360; return 1 })()`;
+const hour = h => `(()=>{ G.Walk.dayT = (${h} - 7) / 14 * 1080; return 1 })()`;
 export default {
   start: game({ site: ['island'], biome: 'meadow', ferry: 1 }, 3),
   shots: [

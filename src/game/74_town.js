@@ -208,7 +208,7 @@ const Town = {
     if (this.calls.has(q.id)) return true;
     if (q.kind !== 'fire' || !this.it('car_fire')) return false;
     const seed = (hash2(q.to.x | 0, q.to.z | 0, 71) * 4294967296) >>> 0, c = this.build('car_fire', q.from.x, q.from.z, 0, { R: RNG(seed), seed, solo: true, col: '#c8281e' }); if (!c) return false;
-    const T = Life.T, sec = h => (h - T) * 25.7;   // the clock of the call in seconds from now
+    const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
     Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, ghost: true, v: 0, edge: false, dir: 1 });
     const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c); return true;
