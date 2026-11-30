@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  164: {
+  166: {
     ru: ['В игре вместе соседи живут одну жизнь на всех устройствах: кто куда пошёл, чем занят и с кем, все игроки видят одинаково',
       'По сети идут только решения: за каждого жителя решает одно устройство (игрок, который рядом), остальные сами проигрывают тот же план из его зерна. Пути, места и минуты не передаются, так что это почти ничего не стоит'],
     en: ['When playing together the neighbours live one life on every device: where they go, what they do and with whom looks the same to all players',
