@@ -33,7 +33,7 @@ const Sit = {
   // somebody already sits there
   taken(x, y, z) { for (const L of [Town.ppl, Folk.list]) for (const c of L) if (Math.abs(c.x - x) < 1.3 && Math.abs(c.z - z) < 1.3 && Math.abs(c.y + 2 - y) < 4) return true; return false; },
   // ---- a voxel as a seat: something firm with room above it and room for the knees on one side; null — not a seat ----
-  firm(w, x, y, z) { const id = w.get(x, y, z), m = id ? w.pm[id] : -1; return id && w.transp[id] !== 2 && m !== MAT.leaves && m !== MAT.petal && m !== MAT.flame ? id : 0; },
+  firm(w, x, y, z) { const id = w.get(x, y, z), m = id ? w.pm[id] : -1; return id && w.transp[id] !== 2 && m !== MAT.leaves && m !== MAT.petal && m !== MAT.biolum && m !== MAT.flame ? id : 0; },
   ledge(w, X, Y, Z, p) {
     if (!this.firm(w, X, Y, Z)) return null;
     for (let j = 1; j <= 5; j++) if (w.solid(X, Y + j, Z)) return null;

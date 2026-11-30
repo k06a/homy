@@ -110,7 +110,7 @@ void main(){
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
-  vec3 c = vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0.;
+  vec3 c = vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0.;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -214,18 +214,23 @@ void main(){
     c = mix(vec3(1.,.32,.05), vec3(1.,.9,.35), fl);
   } else if (m == 22) { // checkers
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
+  } else if (m == 24) { // bioluminescent plants: pale by day; at night every plant glows with a slow pulse of its own and brighter specks
+    float ph = h3(floor(vWorld/5.) + 2.);
+    gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
+    c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
   }
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
-    vec2 lg = vec2(1., 0.);
+    vec3 lg = vec3(1., 0., 0.), alb = c;
     if (uLMix > .5) { // light from the volume around the player; near its borders blend smoothly into "open sky"
       vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
-      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rg, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
+      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rgb, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
     vec3 wn = sn.y < .999 ? sn : vWN;
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
     float sun = wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x;
     c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+    c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
   if (uGrid.w > 0.) { // build grid: lines along cell borders on any surface (floor, walls, ceiling)
