@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  162: {
+    ru: ['Под водой теперь свой мир. Над головой видна поверхность воды: прямо вверху светлое круглое окно с небом и солнцем, а за его краем вода становится зеркалом и отражает глубину. Так свет преломляется на границе воды и воздуха',
+      'По дну и по всему, что обращено вверх, бегает сетка солнечных бликов; чем глубже, тем она слабее. Сама вода видна как синяя толща: вдаль всё тонет в ней, а красные тона гаснут первыми. На глубине и ночью темнее',
+      'Когда голова под водой, от человечка поднимаются пузырьки: облачко на каждом выдохе и редкая цепочка между выдохами. После прыжка в воду вверх уходит воздух, затянутый вместе с вами'],
+    en: ['There is a world of its own under water now. The surface is seen overhead: straight above, a bright round window with the sky and the sun, and beyond its edge the water turns into a mirror of the deep. This is how light bends where water meets air',
+      'A net of sun flecks runs over the bottom and over everything that faces up; the deeper, the fainter. The water itself is seen as a blue haze: things sink into it with distance, and red tones go first. It is darker at depth and at night',
+      'With your head under water, bubbles rise from the character: a puff with every breath out and a thin trickle in between. After a jump into water the air dragged under with you goes back up'],
+  },
   161: {
     ru: ['Игра вместе переживает обновление версии. Когда хозяин мира обновляет игру, гости обновляются сами и возвращаются в тот же мир: без нового вопроса хозяину и на то же место, где стояли',
       'То же при обычной перезагрузке страницы хозяина: те, кто был в мире, в течение десяти минут возвращаются без стука. Незнакомый ключ по-прежнему ждёт разрешения хозяина',

@@ -89,7 +89,7 @@ flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
 flat in vec3 vSea;
 flat in vec2 vSg;
-uniform vec4 uSw, uSw2, uSeaZ, uRip[4];
+uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -271,6 +271,7 @@ void main(){
       vec3 lp = sp + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
       lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
+    if (uUW.w > 0. && vWorld.y < uUW.x) lg.r = max(lg.r, .8);   // seen from under water: water lets the light of the sky through (the volume counts it as a roof)
     vec3 wn = sn.y < .999 ? sn : vWN;
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
@@ -284,7 +285,21 @@ void main(){
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
     c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
-  if (!gl_FrontFacing) c = vec3(.1,.09,.16);
+  if (!gl_FrontFacing) {
+    if (uUW.w > 0.) {   // from under water only the water surface is drawn from behind: its underside
+      if (m != 9 || an.y < .5) discard;
+      // Snell's window: all the sky above squeezes into a cone of 48.6° around the vertical (cos = .66 for n = 1.33);
+      // beyond it the surface is a mirror of the deep (total internal reflection). The edge wobbles cell by cell with the ripples
+      vec3 V = normalize(vWorld - uEye);
+      float cw = V.y + (h3(vec3(floor(vWorld.xz*.5), floor(uTime*4.))) - .5)*.07 + .03*sin(dot(uSw.xy, vWorld.xz) + uSw.z);
+      if (cw > .66) {
+        float k = floor(clamp((cw - .66)/.34, 0., .99)*4.)/4.; c = mix(vec3(.5,.78,.95), vec3(.92,.98,1.), k)*(.2 + .8*uDay); al = .86;
+        vec2 a2 = V.xz*1.33; vec3 A = vec3(a2.x, sqrt(max(0., 1. - dot(a2, a2))), a2.y);   // the ray after it leaves the water: the sun is seen where it points at it
+        if (dot(A, uSun) > .985) c = mix(c, vec3(1.6,1.5,1.2), uDay);
+        if (cw < .69) c *= 1.15;
+      } else { float k = floor(clamp(cw/.66, 0., .99)*4.)/4.; c = mix(uUWC*1.25 + vec3(0.,.04,.06)*uDay, uUWC*.7, k); al = .95; }
+    } else c = vec3(.1,.09,.16);
+  }
   if (uGrid.w > 0.) { // build grid: lines along cell borders on any surface (floor, walls, ceiling)
     vec3 fw = fwidth(vWorld), g = abs(fract(vWorld + .5) - .5);
     vec3 ln = step(g, max(fw*.5, vec3(.03)))*(1. - step(.5, abs(vWN)));
@@ -297,6 +312,19 @@ void main(){
   float fN = uFogR < 1e8 ? fogN(normalize(vWorld - uEye), uTime) : .5;   // the edge of the fog billows: puffs reach in and out
   float fw2 = smoothstep(uFogR*.45, uFogR*.8, distance(vWorld, uFogO)*(1. + .3*(fN - .5)));   // measured from the player; on the start screen from the lot
   if (fw2 > 0. && fw2 < 1.) { ivec2 fp = ivec2(gl_FragCoord.xy) >> 1; fw2 = clamp(floor(fw2*6. + (FOGB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.); }
+  if (uUW.w > 0.) {   // the eye is under water: the water itself is seen, and the light in it
+    float dw = uUW.x - vWorld.y;
+    if (gl_FrontFacing && dw > 0.) {
+      if (vWN.y > .5 && m != 9) {   // caustics: the ripples of the surface focus the sunlight into a net of bright lines on whatever faces up; it fades with depth
+        vec2 q = floor(vWorld.xz*2.)*.5 + vWorld.y*.37; float tq = floor(uTime*8.)*.1;
+        float a = sin(q.x*.55 + 1.7*sin(q.y*.31 + tq)) + sin(q.y*.6 + 1.7*sin(q.x*.27 - tq*.8));
+        c += vec3(.85,1.,.8)*floor(smoothstep(.42, 0., abs(a))*3. + .5)/3.*uDay*.45*exp(-dw*.022);
+      }
+      c *= exp(-dw*vec3(.02,.006,.003));   // Beer–Lambert on the way down from the surface: red goes first
+    }
+    c *= exp(-fd*vec3(.012,.003,.001));   // and on the way to the eye
+    c = mix(uUWC, c, exp(-fd*uUW.y));
+  } else
   c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(1. - exp(-fd*uFogK), fw2));
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, al*uAlpha);
@@ -530,6 +558,7 @@ const Render = {
     return r[2] / r[3];
   },
   sky(cam) {
+    if (this.uw) { const c = this.uw; gl.clearColor(c[2], c[3], c[4], 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // under water there is no sky: the water itself is the background (the view is scissored)
     gl.useProgram(PSKY.p); const u = PSKY.u, t = Math.tan(cam.fov / 2), r = this.cur;
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
@@ -556,6 +585,7 @@ const Render = {
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
     gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0); gl.uniform4fv(u.uRip, Splash.rip);
+    if (o.uw) { gl.uniform4f(u.uUW, o.uw[0], o.uw[1], 0, 1); gl.uniform3f(u.uUWC, o.uw[2], o.uw[3], o.uw[4]); } else gl.uniform4f(u.uUW, 0, 0, 0, 0);
   },
   main(cam, o) {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u; this.lcam = cam; this.lo = o; this.uni(u, cam, o);

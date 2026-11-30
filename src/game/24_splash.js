@@ -13,8 +13,15 @@ const Splash = {
       const a = (i + Math.random()) / n * TAU, up = i % 3 === 0, v = (up ? 1.5 : 5 + 6 * Math.random()) * q, vy = (up ? 15 + 9 * Math.random() : 7 + 8 * Math.random()) * q;
       Crash.dust(x + Math.cos(a) * .6 - .5, y - .4, z + Math.sin(a) * .6 - .5, ids[i % 3], Math.cos(a) * v, vy, Math.sin(a) * v, vy / 20 + .06, .35 + .35 * Math.random());   // it lives until it is back on the water
     }
+    if (d < 90) for (let i = 0, m = Math.round(4 + 8 * k); i < m; i++) this.bubbles(x, y - 1 - Math.random() * (2 + 7 * k), z, y, 1, 1 + k);   // the air dragged under comes back up
     this.src.push([x, z, 0, Math.min(1, .35 + .65 * k)]); if (this.src.length > SPLASH.n) this.src.shift();
     if (d < 120) Sfx.splash(k * (1 - d / 150));
+  },
+  bids(L) { return L._bub || (L._bub = [L.bid(MAT.glow, '#d9f3ff'), L.bid(MAT.glow, '#a8dcf2')]); },   // bubbles shine by themselves: seen from below, a small cube would show only its unlit faces
+  // n bubbles from around (x, y, z) rise to the surface at height top and are gone there: the same flying cubes, without gravity
+  bubbles(x, y, z, top, n, r = .5) {
+    if (!Walk.w || top - y < .5) return; const ids = this.bids(Walk.w);
+    for (let i = 0; i < n; i++) { const vy = 4.5 + 3.5 * Math.random(), s = .28 + .32 * Math.random(), by = y + (Math.random() - .5) * r; Crash.dust(x + (Math.random() - .5) * r * 2 - .5, by - .5, z + (Math.random() - .5) * r * 2 - .5, ids[i % 2], (Math.random() - .5) * .8, vy, (Math.random() - .5) * .8, Math.min(5, (top - by) / vy), s, 0); }
   },
   tick(dt) {
     const S = this.src, R = this.rip; if (!S.length) return; R.fill(0);
