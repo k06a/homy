@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  158: {
+  159: {
     ru: ['У части предметов теперь настраивается размер. Выберите предмет в режиме 👆: если его можно менять, под названием появятся строки ➖ размер ➕ для ширины ↔️, высоты ↕️ и глубины ↗️. Шаг 20 см, размер показан в сантиметрах',
       'Шторы и жалюзи подгоняются под любое окно по ширине и длине и по-прежнему открываются и закрываются тапом. Диваны растут по одному месту: подушек и мест, куда можно сесть, становится больше',
       'Так же меняются ковры и дорожки, обеденные и журнальные столы, письменный стол, книжные шкафы, стеллаж, буфет и настенная полка, кухонные тумбы, навесные шкафчики и фартук из плитки, кровати, скамейка, заборы, перила и балюстрада, ступеньки, лестницы и колонны: всего 53 предмета',
@@ -11,6 +11,16 @@ export const NOTES = {
       'Curtains and blinds fit any window in width and length and still open and close at a tap. Sofas grow a seat at a time: there are more cushions and more places to sit',
       'The same goes for rugs and runners, dining and coffee tables, the desk, bookcases, the shelving unit, the sideboard and the wall shelf, kitchen units, wall cabinets and the tile panel, beds, the bench, fences, railings and the balustrade, steps, stairs, ladders and columns: 53 items in all',
       'An item grows to both sides from its middle, and on a wall or under a ceiling from its top down; when there is no room, it looks for it on one side. The size is saved with the world, copied by Duplicate, undone as one ↩️ step and seen by guests in a shared game'],
+  },
+  158: {
+    ru: ['Игра берёт намного меньше памяти и больше не должна перезагружать страницу на телефоне. Модели каталога (их 766) рисуются в тот момент, когда они нужны, а не все сразу при запуске: полоса «Библиотека» исчезла, «Создать» доступно сразу',
+      'У каждого устройства свой бюджет памяти, и качество картинки подстраивается под него так же плавно, как под частоту кадров. Если страницу всё же закрыла система, следующий запуск будет легче, и игра об этом скажет',
+      'То, что осталось далеко, освобождается сразу: мебель чужих домов, участки улицы, модели, которые давно никто не видел. Долгая прогулка больше не копит память',
+      'В меню ☰ в строке со счётчиком кадров видно, сколько памяти занято и какой у устройства бюджет'],
+    en: ['The game takes far less memory and should no longer reload the page on a phone. The models of the catalog (766 of them) are drawn at the moment they are needed, not all at once at the start: the Library strip is gone and Create works right away',
+      'Every device has a memory budget of its own, and the picture quality follows it as smoothly as it follows the frame rate. If the system still closes the page, the next start is lighter and the game says so',
+      'What is left far behind is freed at once: the furniture of other houses, the lots of the street, models nobody has seen for a while. A long walk no longer piles up memory',
+      'The ☰ menu shows, in the line with the frame counter, how much memory is taken and what the budget of the device is'],
   },
   157: {
     ru: ['Машины на улице теперь собираются из частей, как жители: седаны, хэтчбеки, универсалы, купе, кабриолеты, спорткары, внедорожники, малолитражки, минивэны, фургоны, микроавтобусы и пикапы. У каждой свои пропорции, фары, решётка, диски, бамперы, полосы и груз на крыше: багажник с чемоданами, бокс, доска для сёрфинга, шашечки такси',

@@ -209,7 +209,7 @@ const Walk = {
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
   fov: store.get('fov', 84), sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
-    this.w = w; w.initOcc(); Game.state = 'walk'; Lib.forget();
+    this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;

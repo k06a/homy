@@ -84,9 +84,8 @@ class Model {
   part(anim, f) { const p = { g: null, anim }; this.parts.push(p); const prev = this.cur; this.cur = p; f(); this.cur = prev; return this; }
 }
 // draws one item: { meta — everything the game keeps about it, chunks — the voxels of each non-empty part, cropped to its box }
-// size — another size for an item that can be resized (meta.rs): the same drawing code, which reads m.W, m.H and m.D
-function bakeItem(def, size) {
-  const id = def.id, meta = size ? Object.assign({}, def.meta, { size }) : def.meta, m = new Model(id, meta); def.fn(m);
+function bakeItem(def) {
+  const id = def.id, meta = def.meta, m = new Model(id, meta); def.fn(m);
   const W = m.W, H = m.H, D = m.D, parts = [], chunks = [];
   for (const p of m.parts) {
     let x0 = W, y0 = H, z0 = D, x1 = -1, y1 = -1, z1 = -1;
@@ -96,14 +95,16 @@ function bakeItem(def, size) {
     for (let y = 0; y < h; y++) for (let z = 0; z < d; z++) { const s = ((y + y0) * D + z + z0) * W + x0; buf.set(p.g.subarray(s, s + w), (y * d + z) * w); }
     parts.push({ o: [x0, y0, z0], d: [w, h, d], a: p.anim }); chunks.push(buf);
   }
-  // through JSON, so the game gets its own plain copy of the description
-  return {
-    meta: JSON.parse(JSON.stringify(Object.assign({
-      name: meta.name, en: itemEn(id, meta), cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
-      slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, SLOT_EN[s[0]] || s[0]]), parts,
-    }, meta.sit ? { sit: typeof meta.sit === 'function' ? meta.sit(W, H, D) : meta.sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {}))),
-    chunks,
-  };
+  return { meta: itemMeta(def, parts), chunks };
+}
+// everything the game keeps about an item, taken from its description alone (no voxels are drawn for it); `parts` is added
+// when the model is drawn. Through JSON, so the game gets its own plain copy of the description
+function itemMeta(def, parts) {
+  const id = def.id, meta = def.meta;
+  return JSON.parse(JSON.stringify(Object.assign({
+    name: meta.name, en: itemEn(id, meta), cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
+    slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, SLOT_EN[s[0]] || s[0]]), parts: parts || null,
+  }, meta.sit ? { sit: typeof meta.sit === 'function' ? meta.sit(meta.size[0], meta.size[1], meta.size[2]) : meta.sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {})));
 }
 // the English name of an item (meta.en or the table in build/i18n.mjs); one without a translation gets it from the id (the build warns)
 function itemEn(id, meta) { return meta && meta.en || ITEM_EN[id] || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()); }
@@ -114,3 +115,5 @@ function fitSize(meta, sz) {
   const rs = meta.rs, s0 = meta.size;
   return [0, 1, 2].map(k => { const q = rs['whd'[k]], v = Math.round(+sz[k]); if (!q || !(v > 0)) return s0[k]; const st = q[2] || 4; return Math.max(q[0], Math.min(q[1], s0[k] + Math.round((v - s0[k]) / st) * st)); });
 }
+// the description of an item at another size: the same drawing code, which reads the size from m.W, m.H and m.D
+function sizedDef(def, size) { return { id: def.id, meta: Object.assign({}, def.meta, { size }), fn: def.fn }; }

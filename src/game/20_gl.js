@@ -408,16 +408,16 @@ const QuadIdx = {
 };
 class Mesh {
   constructor() {
-    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.nq = 0;
+    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); this.nq = 0; this.bytes = 0;   // bytes — what the buffer takes on the graphics card (counted in Mem)
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, QuadIdx.buf); gl.bindVertexArray(null);
   }
-  upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; }
+  upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; } }
   draw(q0, n) { if (n > 0) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
-  free() { gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); }
+  free() { if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0; }
 }
 
 // unit cube (edges as lines and faces) for block highlights and ghosts
@@ -483,7 +483,7 @@ const Render = {
     const tg = this.tgt, dpr = Math.min(window.devicePixelRatio || 1, 3), cw = tg && tg.w || Math.max(2, Math.round(innerWidth * dpr)), ch = tg && tg.h || Math.max(2, Math.round(innerHeight * dpr));
     const k = Math.max(1, Math.round(Math.min(cw, ch) / (tg && tg.px || this.pixel))), rt = this.rt, w = Math.ceil(cw / k), h = Math.ceil(ch / k);
     if (rt.fbo && rt.w === w && rt.h === h && rt.k === k && this.dpr === dpr && this.vh === ch) return;
-    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h;
+    this.dpr = dpr; this.vh = ch; rt.k = k; rt.w = w; rt.h = h; if (!(tg && tg.w)) Mem.setTex('rt', w * h * 12 + cw * ch * 8);   // two colour targets and the depth, plus the canvas itself with its copy for the compositor
     if (!(tg && tg.w)) { canvas.width = cw; canvas.height = ch; }
     if (rt.fbo) { gl.deleteFramebuffer(rt.fbo); gl.deleteFramebuffer(rt.fbo2); gl.deleteTexture(rt.col); gl.deleteTexture(rt.dep); gl.deleteTexture(rt.out); }
     const tex = (ifmt, fmt, type) => {

@@ -1,7 +1,7 @@
 // ---------- item models: decoding, instances, animation, thumbnails ----------
 const _mt = new Uint8Array(256);
 // meta and chunks come from bakeItem (59_dsl.js): the description and the voxels of every non-empty part
-function decodeItem(it, meta, chunks) {
+function decodeItem(it, meta, chunks, keep) {
   let ci = 0, total = 0;
   _mt.fill(0);
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
@@ -28,10 +28,21 @@ function decodeItem(it, meta, chunks) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
-  let mesh = null; if (!it.base) { mesh = new Mesh(); mesh.upload(buf, total); }   // a size variant gets its mesh when it is first drawn on its own (Lib.need)
-  meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]);
-  it.meta = meta; it.name = meta.name; it.model = { mesh, nq: total, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
-  it.thumb = null;   // drawn when the catalog first shows the item (Catalog.thumbOf)
+  // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
+  if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
+  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+}
+// the names of an item and of its colour slots in the language of the player
+function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
+// The drawn model of an item: its vertices (kept on this side, furniture that stands still is copied from them into the
+// mesh of its surroundings), the cells it takes, its moving parts. Its own buffer on the graphics card is made only when
+// the item is drawn by itself (a moving thing, an animal, the ghost in the hand, a thumbnail): most furniture never is.
+class ItemModel {
+  constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + o.hmap.length; Mem.cpu += this.bytes; }
+  get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); m.upload(this.buf, this.nq); } return m; }
+  // for a thing that is only ever drawn by itself (a person, a car on the road): its buffer is made now and the copy on this side is dropped
+  own() { if (!this.buf) return; this.mesh; Mem.cpu -= this.buf.byteLength; this.bytes -= this.buf.byteLength; this.buf = this.i16 = this.u8 = null; }
+  free() { if (this._mesh) { this._mesh.free(); this._mesh = null; } if (this.bytes) { Mem.cpu -= this.bytes; this.bytes = 0; } }
 }
 
 // Screens show a picture (the live view of a neighbour, see Feed): every vertex of a screen face gets texture coordinates in the spare
@@ -87,7 +98,7 @@ function maskCells(it, r, fn, h) {
 }
 // an instance as a row of the save and of the network: [id, x, y, z, r, slots, vo, h, on (see Use), size (only when it is not the catalog one)]
 function instRow(i) { const r = [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; if (i.it.sz) r.push(i.it.sz); return r; }
-// … and back; it — the catalog item of the row, its model drawn
+// … and back; it — the catalog item of the row
 function rowInst(it, s) { const q = makeInst(Array.isArray(s[9]) ? Lib.sized(it, s[9]) : it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) q.on = q.use = 1; return q; }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo, h) {
@@ -148,7 +159,6 @@ function partState(a, inst) {
 }
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
-  if (inst.it.base) Lib.need(inst.it);
   const mdl = inst.it.model, u = PM.u;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
   for (const p of mdl.parts) {
@@ -162,7 +172,6 @@ function drawInst(inst, pass) {
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false;
-  if (inst.it.base && mdl.anim) Lib.need(inst.it);
   for (const p of mdl.parts) {
     if (!p.a) continue;
     const n = pass ? p.nt : p.no; if (!n) continue;

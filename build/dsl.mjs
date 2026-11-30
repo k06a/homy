@@ -56,7 +56,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const game = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
 export const MAT = new Function(game('08_mats.js') + '; return MAT;')();
 // the generator itself is a part of the game (the models are drawn in the browser): the build runs the very same code
-export const { Model, bakeItem, fitSize, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, fitSize, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
+export const { Model, bakeItem, sizedDef, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, sizedDef, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
 export const tables = { ITEM_EN, SLOT_EN };
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
@@ -71,7 +71,7 @@ function sizes(def) {
   const rs = def.meta.rs, s0 = def.meta.size; if (!rs) return 0;
   const ax = [0, 1, 2].map(k => { const q = rs['whd'[k]]; if (!q) return [s0[k]]; const st = q[2] || 4, a = []; if (q[0] > s0[k] || q[1] < s0[k] || (s0[k] - q[0]) % st || q[1] > 250) throw new Error(`${def.id}: rs.${'whd'[k]} does not hold the size ${s0[k]} on its steps`); for (let v = q[0]; v <= q[1]; v += st) a.push(v); return a; });
   const ends = k => [ax[k][0], s0[k], ax[k][ax[k].length - 1]], seen = new Set();
-  const one = sz => { const key = sz.join('x'); if (seen.has(key)) return; seen.add(key); try { const b = bakeItem(def, sz); for (const p of b.meta.sit || []) if (!(p[0] >= 0 && p[0] <= sz[0] && p[2] >= 0 && p[2] <= sz[2])) throw new Error('a seat outside'); } catch (e) { throw new Error(`${def.id} at ${key}: ${e.message}`); } };
+  const one = sz => { const key = sz.join('x'); if (seen.has(key)) return; seen.add(key); try { const b = bakeItem(sizedDef(def, sz)); for (const p of b.meta.sit || []) if (!(p[0] >= 0 && p[0] <= sz[0] && p[2] >= 0 && p[2] <= sz[2])) throw new Error('a seat outside'); } catch (e) { throw new Error(`${def.id} at ${key}: ${e.message}`); } };
   for (let k = 0; k < 3; k++) { const a = (k + 1) % 3, b = (k + 2) % 3; for (const v of ax[k]) for (const p of ends(a)) for (const q of ends(b)) { const sz = [0, 0, 0]; sz[k] = v; sz[a] = p; sz[b] = q; one(sz); } }
   return seen.size;
 }

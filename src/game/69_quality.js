@@ -21,9 +21,10 @@ const Quality = {
   // q stops growing only where all three have nothing more to give (sub-pixel cubes, native pixels, the far limit).
   QMAX: 16,
   STOPS: [0, 30, 45, 60, 90, 120],   // 0 — automatic: 60 on a flat screen (or all the display can do, if less), the headset's own rate in VR
-  min: store.get('fpsmin', 0), q: clamp(+store.get('qv', 5) || 0, 0, 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
+  min: store.get('fpsmin', 0), q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
   own: true,                         // VR.pace() stands down: the pixels of the headset are set from here
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
+  mcap: 99, mT: 0,                   // the quality the memory of the device allows (found the same way, by trying; it holds until the page is closed)
   cur() { return this.lock != null ? this.lock : this.q; },
   err() { return Math.max(3, 12 * Math.pow(2, -this.cur() / 3)); },   // not below 3: finer cubes would cost four times the memory for a difference the pixel-art picture does not show
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },
@@ -40,7 +41,7 @@ const Quality = {
     const vr = VR.mode === 'xr', w = Game.state === 'walk' && Walk.w && Walk.w.inf ? Walk.w : null;
     if (vr !== this.vr) {   // another display: its own best rate and its own remembered quality; a headset starts low for three seconds to show its real rate
       this.vr = vr; this.best = 0; this.w = 0; this.t = t; this.n = 0; this.cap = 99; this.capT = 0; this.wait = 30000;
-      this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', vr ? 4 : 5) || 0, 0, this.QMAX); this.q = vr ? Math.min(this.keep, 2) : this.keep; this.skip = true; this.good = this.bad = 0;
+      this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', vr ? 4 : 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : this.QMAX); this.q = vr ? Math.min(this.keep, 2) : this.keep; this.skip = true; this.good = this.bad = 0;
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
     if (w) { const v = this.view(), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the fog moves to its new distance smoothly
@@ -48,7 +49,14 @@ const Quality = {
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;
     if (VR.dbg) { const D = VR.dbg; D.fps = Math.round(fps); D.q = +this.q.toFixed(1); D.qmax = Math.max(D.qmax || 0, D.q); D.fmax = Math.round(this.best); D.downs = this.downs; }
-    if (this.lock != null || !w || document.hidden || fps > 250) return;
+    if (!w) Mem.world = 0;
+    if (this.lock != null && !this.memTest || !w || document.hidden) return;
+    // Memory comes before the frame rate: a fast phone would otherwise raise the quality until the browser kills the page.
+    // Over the budget the quality steps down at once (and again every three seconds while the far tiles are being dropped),
+    // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
+    Mem.world = w.mem(); const mo = Mem.over();
+    if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
+    if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
     if (vr && this.w === 3 && this.q < this.keep - .75) { this.set(this.keep - .75); return; }   // the rate of the headset is known: back near the quality it held last time
@@ -60,6 +68,6 @@ const Quality = {
     if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 ? this.good + (idle ? 2 : 1) : 0; }
     if (this.cap < 99 && t > this.capT) this.cap = 99;   // time to try again
     if (this.bad >= (idle ? 2 : 3) && this.q > 0) { this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
-    else if (this.good >= 4) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.QMAX); if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); }
+    else if (this.good >= 4 && mo < .85) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX); if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); }
   },
 };

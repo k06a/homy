@@ -124,12 +124,19 @@ const Ppl = {
   // draws the model of a look into a catalog-like item (it: an item to redraw, as the character editor does)
   bake(q, it) {
     const mk = PPL.make(q); it = it || { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, meta: null, model: null, thumb: null };
-    if (it.model) it.model.mesh.free();
+    if (it._model || !('_model' in it) && it.model) (it._model || it.model).free();
     const b = bakeItem({ id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) });
-    decodeItem(it, b.meta, b.chunks); it.hip = mk.hip;
+    decodeItem(it, b.meta, b.chunks); it.hip = mk.hip; it.model.own();   // a person is never placed as furniture: no copy of the vertices is kept
     return it;
   },
-  it(k, n) { const key = k * 1000 + n; let it = this.m.get(key); if (!it) this.m.set(key, it = this.bake(this.look(k, n))); return it; },
+  // The model of a look is drawn when a person first wears it and, like a model of the catalog, may be freed when nobody
+  // has been seen in it for a while (Lib.trim); it is drawn again the next time it is needed (`redo`, see ItemProto).
+  it(k, n) {
+    const key = k * 1000 + n; let it = this.m.get(key); if (it) return it;
+    it = Object.assign(Object.create(ItemProto), { i: -1, id: 'npc', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, _meta: null, _model: null, thumb: null });
+    it.redo = () => { this.bake(this.look(k, n), it); Lib.live.push(it); }; it.redo();
+    this.m.set(key, it); return it;
+  },
 };
 const Life = {
   w: null, fams: new Map(), vis: [], dogs: [], bags: [], props: [], h: 9, T: 0, scanT: 0, cam: null, camT: 0,
