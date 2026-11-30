@@ -10,7 +10,7 @@ const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑',
 const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
 const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
 const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')], glass: ['🪟', tr('панорамный домик', 'panoramic house')] };
-const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice() };
+const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice(), relief: [] };
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House') },
@@ -33,6 +33,7 @@ const OPTS = [
   { h: tr('🌍 Мир', '🌍 World') },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
   { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
+  multi('relief', '⛰️', tr('Рельеф', 'Relief'), RELIEF_UI),
   { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
   { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
 ];
@@ -42,6 +43,7 @@ const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 // options saved by older versions: one location instead of a list, separate yes/no options instead of the lists, a garden house as "0 floors"
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
+if (!Array.isArray(P.relief)) P.relief = [];
 if ('pool' in P || 'furnish' in P) { const pick = ks => ks.filter(k => P[k]); P.water = pick(['pool']); P.yard = pick(['terrace', 'flowers']); P.extras = pick(['garage', 'furnish']); }
 for (const k of ['extras', 'yard', 'water', 'outs']) if (!Array.isArray(P[k])) P[k] = DEFAULTS[k].slice();
 for (const k of ['area', 'lot']) P[k] = clamp(P[k] | 0, 0, 7);
@@ -208,7 +210,7 @@ const UIStart = {
     d.plan = b.plan; d.world = b.world; d.cut = 0;
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
-    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
+    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut, relief: PP.relief }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
     // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
@@ -231,7 +233,7 @@ const UIStart = {
     const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : k === 'island' ? .15 : .3));
     const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
     Object.assign(P, { type: r(HTYPE_IDS.concat(Object.keys(HGROUPS))), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
-      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]) });
+      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]), relief: RELIEF.filter(() => Math.random() < .2) });
     d.seed = Seed.rnd(); d.v = 0; d.auto = true; store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {

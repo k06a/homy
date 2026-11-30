@@ -1,7 +1,7 @@
 // ---------- materials (shared by house blocks and furniture slots; the ids are used in the shader and in the resource build) ----------
 const MAT = {
   plain: 0, brick: 1, wood: 2, tile: 3, grass: 4, stone: 5, concrete: 6, metal: 7, glass: 8, water: 9, fabric: 10, roof: 11,
-  dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22, petal: 23, biolum: 24,
+  dirt: 12, sand: 13, leaves: 14, glow: 15, marble: 16, leather: 17, screen: 18, siding: 19, books: 20, flame: 21, checker: 22, petal: 23, biolum: 24, lava: 25,
 };
 // materials the player can pick in the editor: [id, emoji, ru label, en label]
 const MAT_UI = [

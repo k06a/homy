@@ -1,0 +1,62 @@
+// ---------- volcanoes that erupt ----------
+// An awake volcano (see 31_terrforms.js) erupts once a day of the world clock, at an hour of its own. Nothing is stored and nothing is
+// simulated: how far the lava has run down the flanks, how hard the crater throws fire and ash, whether the flows are cooling again are
+// all read off one number, the hours since its eruption began. So an eruption survives a reload, looks the same to every player of a
+// shared world, and a volcano nobody is looking at costs nothing. Land.gen asks Volc.reach while it draws a lava flow; when the reach
+// changes, only the loaded columns that the flows cross are drawn again.
+const VOLC = { dur: 2.2, cool: 5, see: 1800, base: .3 };   // hours an eruption lasts, hours the fresh lava takes to cool, how far it is seen and heard (cells), the reach of the lava while the volcano rests
+const Volc = {
+  w: null, cur: null, shift: 0, tick: 0, acc: 0, snd: 0, q: [], rs: new Map(), told: -1, evt: 0, hot: 0,
+  reset(w) { this.w = w; this.cur = null; this.q.length = 0; this.rs.clear(); this.told = -1; this.shift = 0; },
+  // hours since the last eruption of v began
+  age(v) { return (((Life.T + this.shift - v.h0) % 24) + 24) % 24; },
+  // how far down their beds the lava flows run now (0..1 of their length); a sleeping volcano has none
+  reach(v) { if (!v.act) return 0; if (IN_WORKER) return VOLC.base; const a = this.age(v); return VOLC.base + (1 - VOLC.base) * sstep(.1 * VOLC.dur, .75 * VOLC.dur, a) * (1 - sstep(VOLC.dur, VOLC.dur + VOLC.cool, a)); },
+  // how hard the crater works right now: 0 at rest, 1 at the height of an eruption
+  power(v) { if (!v.act) return 0; const a = this.age(v); return a < VOLC.dur ? sstep(0, .1 * VOLC.dur, a) * (1 - sstep(.8 * VOLC.dur, VOLC.dur, a)) : 0; },
+  // the volcanoes within sight of a point, the nearest first
+  around(T, x, z, r) {
+    const out = [], g0x = Math.floor((x - r) / FORM_G), g1x = Math.floor((x + r) / FORM_G), g0z = Math.floor((z - r) / FORM_G), g1z = Math.floor((z + r) / FORM_G);
+    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) for (const f of T.forms(gx, gz)) if (f.t === 0 && !out.some(o => o.sd === f.sd) && Math.hypot(f.x - x, f.z - z) < r) out.push(f);
+    return out.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+  },
+  // for tests and pictures: the nearest awake volcano starts to erupt now (h — hours into the eruption)
+  go(h) { const v = this.cur || this.around(this.w.T, Walk.p.x, Walk.p.z, 6000).find(v => v.act); if (!v) return null; this.shift += (h || 0) - this.age(v); this.tick = 0; return v; },
+  update(dt, p, w) {
+    this.w = w; const T = w.T;
+    if ((this.tick -= dt) <= 0) {
+      this.tick = .7; this.cur = this.around(T, p.x, p.z, VOLC.see).find(v => v.act) || null;
+      // the lava has moved: the columns its flows cross are drawn again, a couple per frame
+      const v = this.cur;
+      if (v) { const r = Math.round(this.reach(v) * 60) / 60, r0 = this.rs.get(v.sd);
+        if (r0 == null) this.rs.set(v.sd, r);
+        else if (r !== r0) { this.rs.set(v.sd, r); const lo = Math.min(r, r0) - .02, hi = Math.max(r, r0) + .02; for (const c of w.cols.values()) if (c.vq && c.vq.sd === v.sd && c.lq1 >= lo && c.lq0 <= hi && !this.q.includes(c.key)) this.q.push(c.key); } }
+    }
+    for (let i = 0; i < 2 && this.q.length; i++) { const k = this.q.shift(); w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768); }
+    const v = this.cur;
+    if (v) {
+      const pw = this.power(v), d = Math.hypot(v.x - p.x, v.z - p.z), R = w.rfx(), k = clamp(1.15 - d / VOLC.see, 0, 1), rn = Math.random;
+      // the crater: a fountain of lava and a column of ash while it erupts, a thin smoke when it rests
+      this.acc += dt * (pw > 0 ? 55 * pw : d < 1300 ? 4 : 0);
+      for (; this.acc >= 1; this.acc--) {
+        const a = rn() * TAU, r = rn() * v.rc * .55, x = v.x + Math.cos(a) * r, z = v.z + Math.sin(a) * r, u = rn();
+        if (pw <= 0) Crash.dust(x, v.lv + 2, z, R.ash, (rn() - .5) * 3 + 3, 10 + rn() * 6, (rn() - .5) * 3, 9, 5 + rn() * 5, -.5);
+        else if (u < .68) Crash.dust(x, v.lv + 1, z, u < .2 ? R.crys[2] : R.lava, Math.cos(a) * (4 + rn() * 16), (48 + rn() * 62) * (.6 + .4 * pw), Math.sin(a) * (4 + rn() * 16), 2.6 + rn() * 2.4, 2 + rn() * 3, 13);
+        else if (u < .95) Crash.dust(x, v.lv + 6, z, rn() < .5 ? R.ash : R.bas[1], (rn() - .5) * 8 + 5, 26 + rn() * 26, (rn() - .5) * 8, 8 + rn() * 4, 7 + rn() * 9, -1.2);
+        else Crash.dust(x, v.lv + 2, z, R.cool, Math.cos(a) * (25 + rn() * 35), 60 + rn() * 40, Math.sin(a) * (25 + rn() * 35), 6, 3 + rn() * 2, 11);   // a bomb: a block of half-cooled lava thrown far out
+      }
+      if (pw > 0) {
+        if ((this.snd -= dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && k > 0) { this.snd = .9 + rn() * 1.6; Sfx.noise(.9 + rn() * .6, .3 * pw * k, 120 + rn() * 80); Sfx.tone(62, 34, .9, 'sine', .22 * pw * k); }
+        if ((this.evt -= dt) <= 0) { this.evt = 8; Evt.emit({ k: 'erupt', x: v.x, y: v.y, z: v.z, r: 900, life: 12 }); }
+        const day = Math.floor((Life.T + this.shift - v.h0) / 24);
+        if (this.told !== day) { this.told = day; toast(tr('🌋 Вулкан проснулся: над кратером столб огня и пепла, по склонам пошла лава', '🌋 The volcano is awake: fire and ash rise over the crater, lava runs down its flanks'), 4200); }
+      }
+    }
+    // lava underfoot: it throws you back up
+    if (!p.fly && p.ground && (this.hot -= dt) < 0) {
+      const id = w.get(Math.floor(p.x), Math.floor(p.y - .5), Math.floor(p.z));
+      if (id && w.pm[id] === MAT.lava) { p.vy = 22; p.ground = false; p.air = 1; this.hot = .3; Sfx.play('break'); for (let i = 0; i < 8; i++) Crash.dust(p.x - .5, p.y, p.z - .5, id, (Math.random() - .5) * 8, 6 + Math.random() * 6, (Math.random() - .5) * 8, .7, .5);
+        if (!(this.warn > Life.T)) { this.warn = Life.T + .3; toast(tr('🔥 Горячо! По лаве не пройти', '🔥 Hot! Nobody walks on lava'), 2400); } }
+    }
+  },
+};

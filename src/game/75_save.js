@@ -20,7 +20,7 @@ function unrle16(u, a) { let o = 0; for (let i = 0; i < u.length; i += 2) { a.fi
 function u16b64(u) { const b = new Uint8Array(u.buffer, u.byteOffset, u.byteLength); let s = ''; for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode.apply(null, b.subarray(k, k + 0x8000)); return btoa(s); }
 function b64u16(s) { const b = b64bytes(s); return new Uint16Array(b.buffer, 0, b.length >> 1); }
 
-const GEN = 23;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
+const GEN = 24;   // world generator version: when it changes, the neighbouring lots and the landscape of old saves are rebuilt
 // World file (.homy): gzip of JSON { hsh: FILE_VER, build, name, pl: player, data: the world record as stored (Save.pack) }.
 // It grows by new keys only, so a newer game reads every older file (missing keys = old behaviour, `gen` rebuilds outdated surroundings);
 // FILE_VER and data.v change only when an older game could misread the file, and such a file is refused there.

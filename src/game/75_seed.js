@@ -38,6 +38,8 @@ const Seed = {
     ['outs', 's', 10, ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass']],
     // bits 24..31 of the random part: zero in new worlds (3 bytes are enough), set in worlds made from the old 32-bit number seeds
     ['hi', 'n', 8, 0, 255],
+    // landforms in sight of the house (31_terrforms.js): none = the land around the home as it was before
+    ['relief', 's', 12, ['canyon', 'cave', 'volcano', 'rift', 'sink']],
     // ↓ new settings go here, 0 = the old behaviour
   ],
   crc(b) { let c = 0; for (let i = 0; i < b.length; i++) { if (i === 1) continue; c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 128 ? (c << 1 ^ 7) & 255 : c << 1; } return c; },

@@ -259,6 +259,10 @@ void main(){
     c = mix(vec3(1.,.32,.05), vec3(1.,.9,.35), fl);
   } else if (m == 22) { // checkers
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
+  } else if (m == 25) { // lava: plates of dark crust that drift and break, the glowing melt between them
+    em = 1.; vec3 q = floor(t/3.); float pl = h3(q), heat = .5 + .5*sin(uTime*(.25 + pl*.5) + pl*40.);
+    c = mix(vec3(1.,.62,.12), vec3(.62,.1,.03), smoothstep(.3, .8, pl*.55 + heat*.5))*(.86 + .28*n1);
+    if (h3(t + floor(uTime*2.)) > .96) c = vec3(1.,.9,.5);
   } else if (m == 24) { // bioluminescent plants: pale by day; at night every plant glows with a slow pulse of its own and brighter specks
     float ph = h3(floor(vWorld/5.) + 2.);
     gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);

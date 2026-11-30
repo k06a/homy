@@ -6,7 +6,7 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   LW = 160, LH = 128;
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
@@ -242,9 +242,21 @@ class Land {
     }
   }
 
-  // surface block (and this._u — the layer below): biome b, mountains m, forest f, height h, slope sl; rk — rock, sd — beach
-  surf(x, z, h, sl, b, m, f, rk, sd, lod) {
+  // blocks of the landforms (31_terrforms.js), made on first use so that the palettes of old worlds keep their order
+  rfx() {
+    return this._rf || (this._rf = { red: ['#b5673f', '#c8794a', '#a4552f', '#d9a066', '#b5673f', '#8f4a2c', '#c8794a', '#e0b47a', '#a4552f', '#c8794a', '#d9a066', '#8f4a2c'].map(c => this.bid(MAT.stone, c)),
+      bas: ['#3a3836', '#2e2c2b', '#45413e'].map(c => this.bid(MAT.stone, c)), ash: this.bid(MAT.sand, '#5d5754'), lava: this.bid(MAT.lava, '#ff6a1e'), cool: this.bid(MAT.stone, '#241f1e'),
+      crys: ['#c58bff', '#7fe8ff', '#ffd27a'].map(c => this.bid(MAT.glow, c)) });
+  }
+  // surface block (and this._u — the layer below): biome b, mountains m, forest f, height h, slope sl; rk — rock, sd — beach;
+  // lf — the ground of a landform (1 red rock, 2 basalt, 3 ash, 4 a lava flow: hot — the lava is running, otherwise it has cooled)
+  surf(x, z, h, sl, b, m, f, rk, sd, lod, lf, hot) {
     const B = this.B; let s, u = B.dirt;
+    if (lf) { const R = this.rfx();
+      if (lf === 4) return this._u = hot ? R.lava : R.cool;
+      if (lf === 2) return this._u = R.bas[(hash2(x >> 1, z >> 1, 31) * 3) | 0];
+      if (lf === 3) { this._u = R.bas[0]; return R.ash; }
+      if (rk) return this._u = R.red[1]; }
     if (rk) s = u = B.rock;
     else if (sd || h <= WL + 1) { if (b === 1 && h >= WL) s = B.snow; else s = u = b === 7 && !sd ? B.mud : B.sand; }
     else if (m > .22 && (sl >= 2 || h > LG + 110)) { s = h > LG + (b === 1 ? 40 : 236) && sl < 3 ? B.snow : B.rock; u = B.stone; }
@@ -331,13 +343,14 @@ class Land {
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false };
-    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0;
+    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea;
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq;
+      if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
-    const top = Math.max(hmax, wmax, pmax); let rocky = false; for (let q = 0; q < 324; q++) if (_rk[q]) { rocky = true; break; }
+    const top = Math.max(hmax, wmax, pmax), reach = vol ? Volc.reach(vol) : 1; if (vol) { col.vq = vol; col.lq0 = lq0; col.lq1 = lq1; }   // lava flows of a volcano cross the column: how far down they run now
     // the surface of every cell of the column
     const surf = new Uint16Array(256), under = new Uint16Array(256), lk = T.link, lkx = lk && X0 + 15 >= lk.x - lk.w && X0 < lk.x + lk.w && Z0 <= ROAD.z0 && Z0 + 15 >= lk.z1;   // the road to town crosses this column
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
@@ -350,22 +363,52 @@ class Land {
       else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
-      } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
+      } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs ? h + KEEP : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
-      if (y0 + 16 <= hmin - 6 && !rocky) { col.ch[cy] = B.stone; continue; }
+      if (y0 + 16 <= hmin - 6) { col.ch[cy] = B.stone; continue; }   // below the lowest ground of the column and its neighbours nothing is ever seen
       if (y0 >= top) { col.ch[cy] = 0; continue; }
       const a = col.ch[cy] = new Uint16Array(4096);
       for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
         const q = (k + 1) * 18 + i + 1, h = _hs[q], wl = Math.max(_pl[q], _wl[q]), s = surf[k * 16 + i], u = under[k * 16 + i], o = k << 4 | i, bi = _bi[q];
         const deep = u === B.rock ? B.rock : B.stone, wat = bi === 7 ? B.swater : _pl[q] ? B.water : this.wid(_se[q], wl - h), ice = bi === 1 && !_pl[q] ? wl - 1 : -1;
         if (_rk[q]) {   // rock shows its layers: bands a few cells thick that dip and rise along the face
-          const x = X0 + i, z = Z0 + k, off = 64 + Math.floor(vnoise(x / 37, z / 37, this.seed + 91) * 14 + hash2(x, z, 9) * 1.3), S = B.strata;
+          const x = X0 + i, z = Z0 + k, off = 64 + Math.floor(vnoise(x / 37, z / 37, this.seed + 91) * 14 + hash2(x, z, 9) * 1.3), S = _lf[q] === 1 ? this.rfx().red : B.strata;
           for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 1 ? S[((y + off) / 3 | 0) % 12] : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
         } else
         for (let ly = 0; ly < 16; ly++) { const y = y0 + ly; a[ly << 8 | o] = y < h - 6 ? deep : y < h - 1 ? u : y < h ? s : y < wl ? (y === ice ? B.ice : wat) : 0; }
+      }
+    }
+    // --- caves: the spheres of every tunnel that reaches the column are cut out of the ground (flat-floored: the lower part of a sphere stays);
+    // below the water level of the column they fill with water. Then what grows and glows inside: stalagmites, stalactites, glowing mushrooms, crystals ---
+    const cvs = T.caves(X0, Z0, X0 + 15, Z0 + 15, []);
+    if (cvs.length) {
+      const R = this.rfx(), wtr = B.lake[2], tr = this.transp; let c0 = LSY, c1 = 0, hot = 0;
+      for (const c of cvs) { const n = c.n; if (c.hot) hot = 1;
+        for (let j = 0; j < n.length; j += 4) { const x = n[j], y = n[j + 1], z = n[j + 2], r = n[j + 3], fy = y - r * .55;
+          if (x + r + 1 < X0 || x - r > X0 + 16 || z + r + 1 < Z0 || z - r > Z0 + 16) continue;
+          for (let Z = Math.max(Z0, Math.floor(z - r - 1)); Z <= Math.min(Z0 + 15, Math.ceil(z + r)); Z++) for (let X = Math.max(X0, Math.floor(x - r - 1)); X <= Math.min(X0 + 15, Math.ceil(x + r)); X++) {
+            const q = (Z - Z0 + 1) * 18 + X - X0 + 1, o = (Z - Z0) << 4 | (X - X0); if (_fl[q] || _pl[q] || _lf[q] === 4 || (_kp[o] && _kp[o] < LSY)) continue;
+            const rr = r * (.86 + .28 * hash2(X, Z, c.sd + (j >> 2))), v = rr * rr - (X + .5 - x) * (X + .5 - x) - (Z + .5 - z) * (Z + .5 - z); if (v <= 0) continue;
+            const dy = Math.sqrt(v), h = _hs[q], wl = _wl[q], ya = Math.max(1, Math.ceil(Math.max(fy, y - dy))), yb = Math.min(h - 1, Math.floor(y + dy));
+            for (let Y = ya; Y <= yb; Y++) { const ch = col.ch[Y >> 4]; if (ch === 0) continue; const a = typeof ch === 'number' ? this.arr(col, Y >> 4) : ch, i = (Y & 15) << 8 | o, id = a[i]; if (!id || tr[id] === 2) continue; a[i] = Y < wl ? wtr : 0; }
+            if (yb >= ya) { if (ya < c0) c0 = ya; if (yb > c1) c1 = yb; if (yb >= h - 2) _kp[o] = LSY; }   // an opening to the sky: nothing wild grows over it
+          }
+        }
+      }
+      const at = (o, Y) => { const ch = col.ch[Y >> 4]; return typeof ch === 'number' ? ch : ch[(Y & 15) << 8 | o]; }, wr = (o, Y, id) => { this.arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
+      if (c1 >= c0) for (let o = 0; o < 256; o++) { const q = ((o >> 4) + 1) * 18 + (o & 15) + 1, h = _hs[q], x = X0 + (o & 15), z = Z0 + (o >> 4);
+        for (let Y = Math.max(2, c0); Y <= Math.min(c1, h - 3); Y++) {
+          if (at(o, Y)) continue; const dn = at(o, Y - 1), up = at(o, Y + 1), r = hash2(x + Y * 57, z, this.seed + 601);
+          if (dn && tr[dn] !== 2) {   // a floor
+            if (r < .012) { wr(o, Y, B.bio[(hash2(x >> 3, z >> 3, this.seed + 602) * 8) | 0]); if (r < .004 && !up) wr(o, Y + 1, B.bio[(r * 2000) | 0]); }
+            else if (r < .02) { const id = R.crys[(hash2(x >> 4, z >> 4, this.seed + 603) * 3) | 0], n = 1 + ((r * 1e4) % 3 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, id); }
+            else if (r < .045) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y + k); k++) wr(o, Y + k, B.stone); }
+            else if (hot && r < .07) wr(o, Y - 1, R.lava);
+          } else if (up && tr[up] !== 2 && r > .95) { const n = 1 + ((r * 1e4) % 4 | 0); for (let k = 0; k < n && !at(o, Y - k) && Y - k > c0; k++) wr(o, Y - k, B.rock); }   // a stalactite
+        }
       }
     }
     // write within the column (soft — only into empty space)
@@ -711,7 +754,7 @@ class Land {
   // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
   lodLocal(k, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0; }
   lodData(tx, tz, size, step, quant) {
-    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
+    const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
       const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
@@ -719,8 +762,9 @@ class Land {
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
-      else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
-      hs[k * N + i] = T.pool ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = WL; wsf[k * N + i] = h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
+      else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
+      const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
+      hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
     let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     Settle.lodSurf(this, X0, Z0, step, N, sf);
@@ -730,7 +774,7 @@ class Land {
     // Every level is made of cubes: coarse levels are the same stepped boxes with a bigger cell, never a sloped surface.
     const sm = []; let ymax = -1e9;
     for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
-      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = side(id);
+      const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
       let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
       d = hs[q - 1]; if (d < h) _lq.push(x, d + 1, z, 1, h - d, step, h - d > lim ? sd : id, 255);
