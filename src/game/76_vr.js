@@ -438,9 +438,7 @@ const VR = {
     if (this.hc && this.hcMe === (Walk.me || null)) return this.hc;
     let skin = '#f2c9a0', top = '#3a5fa8';
     try {
-      const me = this.hcMe = Walk.me || null, sl = me && me.inst && me.inst.slots, sd = store.get('me', 0);
-      if (sl && sl[0] && sl[2]) { skin = sl[0][0]; top = sl[2][0]; }
-      else if (sd) { const R = RNG(sd >>> 0); R.chance(.5); skin = R.pick(TOWN_COL.skin); }
+      this.hcMe = Walk.me || null; const c = Me.look().c; skin = c[0]; top = c[2];
     } catch (e) {}
     const f = h => hex2rgb(h).map(v => v / 255);
     return this.hc = [f(skin), f(top)];
