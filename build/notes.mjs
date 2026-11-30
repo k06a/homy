@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  163: {
+    ru: ['Игра вместе: появился голос. Над списком игроков два переключателя: 🎙️ микрофон (слышат ли вас) и 🔊 звук (слышите ли вы других). Микрофон выключен, пока вы сами его не включите',
+      'Голос звучит из того места, где стоит игрок: слева, справа, ближе, дальше. Стены между вами приглушают его, а издалека он превращается в тихий голос «по рации», так что договориться можно из любых концов мира',
+      'В меню игрока новая строка «🔇 Не слышать игрока»: выбор запоминается на устройстве. Кто говорит, подсвечен зелёным в списке и над головой',
+      'Голос сжат кодеком Opus в речевом режиме: около 24 кбит/с, пока вы говорите, и почти ничего в тишине; потерянные пакеты восстанавливаются. Тех, кого вы заглушили или не слушаете, вам и не присылают'],
+    en: ['Playing together: there is voice now. Two switches stand above the list of players: 🎙️ the microphone (whether the others hear you) and 🔊 the sound (whether you hear them). The microphone is off until you switch it on yourself',
+      'A voice comes from where the player stands: left, right, nearer, farther. Walls between you muffle it, and from far away it turns into a quiet "radio" voice, so you can talk from any corners of the world',
+      'The menu of a player has a new row, 🔇 Do not hear the player: the choice is remembered on the device. Whoever talks is lit green in the list and above the head',
+      'The voice is packed by the Opus codec in its speech mode: about 24 kbit/s while you talk and next to nothing in silence; lost packets are restored. Those you have muted or do not listen to are not even sent to you'],
+  },
   162: {
     ru: ['Под водой теперь свой мир. Над головой видна поверхность воды: прямо вверху светлое круглое окно с небом и солнцем, а за его краем вода становится зеркалом и отражает глубину. Так свет преломляется на границе воды и воздуха',
       'По дну и по всему, что обращено вверх, бегает сетка солнечных бликов; чем глубже, тем она слабее. Сама вода видна как синяя толща: вдаль всё тонет в ней, а красные тона гаснут первыми. На глубине и ночью темнее',
