@@ -1,16 +1,15 @@
 // ---------- item models: decoding, instances, animation, thumbnails ----------
-const _mt = new Uint8Array(256), _td = new TextDecoder();
-function decodeItem(it, raw) {
-  const hl = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0, true);
-  const meta = JSON.parse(_td.decode(raw.subarray(4, 4 + hl)));
-  let off = 4 + hl, total = 0;
+const _mt = new Uint8Array(256);
+// meta and chunks come from bakeItem (59_dsl.js): the description and the voxels of every non-empty part
+function decodeItem(it, meta, chunks) {
+  let ci = 0, total = 0;
   _mt.fill(0);
   meta.slots.forEach((s, i) => { if (s[2] === MAT.glass || s[2] === MAT.water) for (let k = 0; k < 8; k++) _mt[1 + i * 8 + k] = 1; });
   const cw = Math.ceil(meta.size[0] / 4), ch = Math.ceil(meta.size[1] / 4), cd = Math.ceil(meta.size[2] / 4);
   const mask = new Uint8Array(cw * ch * cd), hmap = new Uint8Array(cw * cd), parts = [], sums = meta.slots.map(() => [0, 0, 0, 0]);
   let any = false;
   for (const p of meta.parts) {
-    const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = raw.subarray(off, off + n); off += n;
+    const w = p.d[0], h = p.d[1], d = p.d[2], n = w * h * d, data = n ? chunks[ci++] : null;
     const qo = new QuadBuf(), qt = new QuadBuf();
     if (n) greedyQuads(data, w, h, d, 0, 0, 0, w, h, d, _mt, qo, qt);
     for (const q of [qo, qt]) for (let i = 0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }

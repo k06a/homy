@@ -51,9 +51,8 @@ for (const s of steps) {
     await touch('touchStart', [[xb, yb, 0], [x2, y2, 1]]); await sleep(60); await touch('touchEnd', [[xb, yb, 0]]); await sleep(ms / 2);
     await touch('touchEnd', []); await sleep(60);
   }
-  else if ((m = /^lang:([a-z]+)$/.exec(s))) { // a language without the network: the pack is read from i18n/ here (a file:// page cannot fetch it)
-    const l = m[1], d = l === 'en' || l === 'ru' ? null : JSON.parse((await import('node:fs')).readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'));
-    await page.evaluate((l, d) => { G.I18N.lang = l; G.I18N.pack = d; G.I18N.apply(); }, l, d); await sleep(300);
+  else if ((m = /^lang:([a-z]+)$/.exec(s))) { // a language: its pack is unpacked from the bundle, as in the game (the choice is not saved)
+    await page.evaluate(l => G.I18N.set(l, true), m[1]); await sleep(300);
   }
   else if ((m = /^key:(\w+),(\d+)$/.exec(s))) { await page.keyboard.down(m[1]); await sleep(+m[2]); await page.keyboard.up(m[1]); }
   else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message); } }

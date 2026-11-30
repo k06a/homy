@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  107: {
+    ru: ['Игра стала легче на 37%: код теперь сжимается при сборке, а мебель, машины, животные и люди из каталога больше не хранятся как готовые модели. Игра хранит их описания и рисует модели сама при запуске',
+      'Все 27 языков теперь внутри игры: язык переключается без интернета. Вместе с языками игра весит примерно столько же, сколько раньше весила без них'],
+    en: ['The game is 37% lighter: the code is now minified by the build, and the furniture, cars, animals and people of the catalog are no longer stored as finished models. The game keeps their descriptions and draws the models itself on start',
+      'All 27 languages are now inside the game: the language switches without the internet. With the languages the game weighs about what it used to weigh without them'],
+  },
   106: {
     ru: ['Прыжками теперь можно карабкаться: игрок сам находит, за что зацепиться, по форме препятствия. Верх забора или живой изгороди, перила, ветка, уступ куста, подоконник: всё, где над твёрдым кубиком есть свободное место',
       'Низкий заборчик, перила или куст берутся одним прыжком. Если зацеп выше, руки держатся за него, падение превращается в медленное сползание, и следующий прыжок начинается уже с этой высоты: два-три прыжка подряд, и вы наверху или на той стороне. Можно просто держать прыжок и идти на препятствие',
