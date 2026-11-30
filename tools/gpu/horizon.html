@@ -31,6 +31,8 @@ const MODES = [
   ['ray_clip', 'Луч + клипмапа высот'],
   ['ray_clip_max', 'Луч + клипмапа + пропуск по максимумам'],
   ['ray_clip_max2', 'Луч + клипмапа + два уровня максимумов'],
+  ['mesh', 'Меш тайлов с CPU, как в игре сейчас'],
+  ['points', 'Кубы-точки (луч в коробку столбика)'],
   ['grid_gen', 'Сетка в вершинном шейдере + генератор'],
   ['grid_clip', 'Сетка в вершинном шейдере + клипмапа'],
 ];
@@ -187,6 +189,48 @@ void main(){
   vG=vec4(g,0.);vC=ivec3(lc,q);vD=length(p-uRo);
   gl_Position=uPV*vec4(p-uRo,1.);
 }`;
+// the way the game draws far tiles today: a mesh built on the CPU, 16 bytes per vertex, tiles of 32x32 cells culled by the frustum
+const VS_MESH = `#version 300 es
+precision highp float; precision highp int;
+layout(location=0) in ivec4 a0; layout(location=1) in ivec4 a1;
+uniform vec2 uOrgRel; uniform float uSz; uniform vec3 uRo; uniform mat4 uPV;
+flat out vec4 vG; flat out ivec3 vC; out float vD;
+void main(){vec3 p=vec3(uOrgRel.x+float(a0.x)*uSz,float(a0.y),uOrgRel.y+float(a0.z)*uSz);int mf=a1.y&65535;
+  vG=vec4(float(a1.x),float(mf&255)/255.,float(mf>>8)/255.,0.);vC=ivec3(a1.zw,a0.w);vD=length(p-uRo);gl_Position=uPV*vec4(p-uRo,1.);}`;
+// a column as one point: the vertex shader sizes the sprite, the fragment shader intersects the ray with the box and writes the depth
+const VS_PTS = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DArray;
+uniform ivec2 uCamI; uniform int uN, uK; uniform sampler2DArray uClip; uniform vec3 uRo; uniform mat3 uB; uniform mat4 uPV; uniform float uPs;
+const float WL=60.;
+flat out vec4 vG; flat out ivec3 vC; flat out vec3 vMin, vMax;
+ivec2 lorg(int k){return ((uCamI>>(k+1))<<(k+1))-ivec2((uN/2)<<k);}
+vec4 tx(ivec2 c){return texelFetch(uClip,ivec3(clamp(c,ivec2(0),ivec2(uN-1)),uK),0);}
+float hh(ivec2 c){vec4 t=tx(c);return max(WL,floor(t.x*255.+.5)+256.*floor(t.y*255.+.5));}
+void main(){
+  gl_Position=vec4(2,2,2,1);gl_PointSize=1.;
+  ivec2 lc=ivec2(gl_VertexID%uN,gl_VertexID/uN),org=lorg(uK),wc=org+(lc<<uK);
+  if(uK>0){ivec2 po=lorg(uK-1);ivec2 d=wc-po;int w=uN<<(uK-1);if(d.x>=0&&d.y>=0&&d.x<w&&d.y<w)return;}
+  float sz=float(1<<uK);vec2 c0=vec2(wc-uCamI);
+  vec3 ctr=vec3(c0.x+.5*sz,0.,c0.y+.5*sz)-vec3(uRo.x,0.,uRo.z);
+  if(dot(ctr,vec3(uB[2].x,0.,uB[2].z))<-2.*sz-.3*length(ctr))return;
+  vec4 t=tx(lc);float h0=floor(t.x*255.+.5)+256.*floor(t.y*255.+.5),h=max(h0,WL);
+  float hb=min(min(hh(lc+ivec2(1,0)),hh(lc-ivec2(1,0))),min(hh(lc+ivec2(0,1)),hh(lc-ivec2(0,1))));hb=min(hb,h-1.);
+  vMin=vec3(c0.x,hb,c0.y)-uRo;vMax=vec3(c0.x+sz,h,c0.y+sz)-uRo;
+  vec3 c=(vMin+vMax)*.5;vec4 cp=uPV*vec4(c,1.);
+  vG=vec4(h0,t.z,t.w,0.);vC=ivec3(lc,0);gl_Position=cp;gl_PointSize=min(length(vMax-vMin)*uPs/max(cp.w,.01)*1.15+2.,2048.);
+}`;
+const FS_PTS = `#version 300 es
+${GEN}${LEVELS}
+uniform mat3 uB; uniform mat4 uPV; uniform vec2 uTan, uRes;
+flat in vec4 vG; flat in ivec3 vC; flat in vec3 vMin, vMax; out vec4 o;
+void main(){
+  vec3 rd=normalize(uB*vec3((gl_FragCoord.xy/uRes*2.-1.)*uTan,1.));
+  if(abs(rd.x)<1e-6)rd.x=1e-6;if(abs(rd.y)<1e-6)rd.y=1e-6;if(abs(rd.z)<1e-6)rd.z=1e-6;
+  vec3 inv=1./rd,t0=vMin*inv,t1=vMax*inv,tn=min(t0,t1),tf=max(t0,t1);
+  float a=max(max(tn.x,tn.y),tn.z),b=min(min(tf.x,tf.y),tf.z);if(a>b||b<0.)discard;a=max(a,0.);
+  vec4 cp=uPV*vec4(rd*a,1.);gl_FragDepth=clamp(cp.z/cp.w*.5+.5,0.,1.);
+  o=vec4(paint(vG.x,vG.y,vG.z,tn.y>=tn.x&&tn.y>=tn.z,tn.x>tn.z?0:1,a,vC.xy),1);
+}`;
 const FS_GRID = `#version 300 es
 ${GEN}${LEVELS}
 flat in vec4 vG; flat in ivec3 vC; in float vD; out vec4 o;
@@ -199,12 +243,12 @@ function prog(vs, fs) {
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
   return { p, u };
 }
-const P = {}, getP = k => P[k] || (P[k] = k === 'bake' ? prog(VS_QUAD, FS_BAKE) : k === 'max' ? prog(VS_QUAD, FS_MAX) : k === 'ray_gen_full' ? prog(VS_QUAD, fsRay(0)) : k === 'ray_gen' ? prog(VS_QUAD, fsRay(1)) : k === 'ray_clip' ? prog(VS_QUAD, fsRay(2)) : k === 'ray_clip_max' ? prog(VS_QUAD, fsRay(3)) : k === 'ray_clip_max2' ? prog(VS_QUAD, fsRay(4)) : k === 'grid_gen' ? prog(vsGrid(0), FS_GRID) : prog(vsGrid(1), FS_GRID));
+const P = {}, getP = k => P[k] || (P[k] = k === 'bake' ? prog(VS_QUAD, FS_BAKE) : k === 'max' ? prog(VS_QUAD, FS_MAX) : k === 'ray_gen_full' ? prog(VS_QUAD, fsRay(0)) : k === 'ray_gen' ? prog(VS_QUAD, fsRay(1)) : k === 'ray_clip' ? prog(VS_QUAD, fsRay(2)) : k === 'ray_clip_max' ? prog(VS_QUAD, fsRay(3)) : k === 'ray_clip_max2' ? prog(VS_QUAD, fsRay(4)) : k === 'mesh' ? prog(VS_MESH, FS_GRID) : k === 'points' ? prog(VS_PTS, FS_PTS) : k === 'grid_gen' ? prog(vsGrid(0), FS_GRID) : prog(vsGrid(1), FS_GRID));
 
 // ---------- clipmap textures ----------
-let N = 0, L = 0, clip, maxT, maxT2, fbo = gl.createFramebuffer(), orgs = [];
-function alloc() {
-  N = +$('nn').value; L = +$('lv').value + (N === 128 ? 1 : 0);
+let bakeGen = 0, N = 0, L = 0, clip, maxT, maxT2, fbo = gl.createFramebuffer(), orgs = [];
+function alloc(lf) {
+  N = +$('nn').value; L = lf || +$('lv').value + (N === 128 ? 1 : 0);
   for (const t of [clip, maxT, maxT2]) if (t) gl.deleteTexture(t);
   const mk = n => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, n, n, L); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST); return t; };
   clip = mk(N); maxT = mk(N / 8); maxT2 = mk(N / 64); orgs = [];
@@ -216,7 +260,7 @@ function bake(cam, force) {
   let n = 0; gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.disable(gl.DEPTH_TEST);
   for (let k = 0; k < L; k++) {
     const ox = lorg(cam.ix, k), oz = lorg(cam.iz, k), o = orgs[k]; if (!force && o && o[0] === ox && o[1] === oz) continue;
-    orgs[k] = [ox, oz]; n++;
+    orgs[k] = [ox, oz, ++bakeGen]; n++;
     let p = getP('bake'); gl.useProgram(p.p); common(p, cam); gl.uniform2i(p.u.uOrg, ox, oz); gl.uniform1i(p.u.uK, k);
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, clip, 0, k); gl.viewport(0, 0, N, N); gl.drawArrays(gl.TRIANGLES, 0, 3);
     p = getP('max'); gl.useProgram(p.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, clip); gl.uniform1i(p.u.uClip, 0); gl.uniform1i(p.u.uK, k);
@@ -246,9 +290,56 @@ function draw(mode, cam, W, H) {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += Pm[k * 4 + j] * V[i * 4 + k]; M[i * 4 + j] = s; }
   gl.uniformMatrix4fv(p.u.uPV, false, M);
   gl.enable(gl.DEPTH_TEST); gl.clearColor(.82, .89, .96, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (mode === 'points') { gl.uniform2f(p.u.uTan, tx, ty); gl.uniform2f(p.u.uRes, W, H); gl.uniform1f(p.u.uPs, H / (2 * ty)); for (let k = 0; k < L; k++) { gl.uniform1i(p.u.uK, k); gl.drawArrays(gl.POINTS, 0, N * N); } return; }
+  if (mode === 'mesh') {
+    const fl = Math.hypot(f[0], f[2]), den = fl - ty * Math.abs(f[1]), tH = den > .05 ? tx / den : 0, fx = f[0] / (fl || 1), fz = f[2] / (fl || 1); let dc = 0;
+    for (let k = 0; k < L; k++) {
+      const m = meshLevel(k), sz = 2 ** k, ox = orgs[k][0] - cam.ix, oz = orgs[k][1] - cam.iz, rr = 23 * sz;
+      gl.bindVertexArray(m.vao); gl.uniform2f(p.u.uOrgRel, ox, oz); gl.uniform1f(p.u.uSz, sz);
+      for (const t of m.tiles) {
+        if (!t[1]) continue;
+        if (tH) { const dx = ox + t[2] * sz - cam.ro[0], dz = oz + t[3] * sz - cam.ro[2], a = dx * fx + dz * fz; if (a < -rr || Math.abs(dx * fz - dz * fx) > a * tH + rr * Math.sqrt(1 + tH * tH)) continue; }
+        gl.drawElements(gl.TRIANGLES, t[1], gl.UNSIGNED_INT, t[0] * 4); dc++;
+      }
+    }
+    gl.bindVertexArray(null); draw.calls = dc; return;
+  }
   for (let k = 0; k < L; k++) { gl.uniform1i(p.u.uK, k); gl.drawArraysInstanced(gl.TRIANGLES, 0, 18, N * N); }
 }
-function size(h) { const a = innerWidth / innerHeight, H = h || +$('res').value, W = Math.round(H * a / 2) * 2; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return [W, H]; }
+// the CPU mesh of one clipmap level, rebuilt when the level was baked again: top faces and the walls down to lower neighbours
+let meshes = [], mStat = { tris: 0, bytes: 0, ms: 0 }, mV = null, mI = null, mB = null;
+function meshLevel(k) {
+  let m = meshes[k]; const o = orgs[k]; if (m && m.n === N && m.ox === o[0] && m.oz === o[1] && m.gen === o[2]) return m;
+  const t0 = performance.now();
+  if (!mV || mB.length !== N * N * 4) { mV = new Int16Array(N * N * 20 * 8); mI = new Uint32Array(N * N * 30); mB = new Uint8Array(N * N * 4); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, clip, 0, k); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, mB); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  let hx0 = N, hz0 = N, hw = 0; if (k > 0) { hx0 = (orgs[k - 1][0] - o[0]) >> k; hz0 = (orgs[k - 1][1] - o[1]) >> k; hw = N / 2; }
+  const b = mB, V = mV, I = mI, hAt = (i, j) => { const q = (j * N + i) * 4, h = b[q] + 256 * b[q + 1]; return h < WL ? WL : h; }; let nv = 0, ni = 0; const tiles = [];
+  const quad = (x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3, face, h, mf, i, j) => {
+    const c = [x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3]; for (let a = 0; a < 4; a++) { const q = (nv + a) * 8; V[q] = c[a * 3]; V[q + 1] = c[a * 3 + 1]; V[q + 2] = c[a * 3 + 2]; V[q + 3] = face; V[q + 4] = h; V[q + 5] = mf; V[q + 6] = i; V[q + 7] = j; }
+    I[ni++] = nv; I[ni++] = nv + 1; I[ni++] = nv + 2; I[ni++] = nv; I[ni++] = nv + 2; I[ni++] = nv + 3; nv += 4; };
+  for (let tz = 0; tz < N; tz += 32) for (let tx = 0; tx < N; tx += 32) {
+    const st = ni;
+    for (let j = tz; j < tz + 32; j++) for (let i = tx; i < tx + 32; i++) {
+      if (i >= hx0 && i < hx0 + hw && j >= hz0 && j < hz0 + hw) continue;
+      const q = (j * N + i) * 4, hr = b[q] + 256 * b[q + 1], h = hr < WL ? WL : hr, mf = b[q + 2] | b[q + 3] << 8;
+      quad(i, h, j, i + 1, h, j, i + 1, h, j + 1, i, h, j + 1, 0, hr, mf, i, j);
+      let n;
+      if (i > 0 && (n = hAt(i - 1, j)) < h) quad(i, n, j, i, n, j + 1, i, h, j + 1, i, h, j, 1, hr, mf, i, j);
+      if (i < N - 1 && (n = hAt(i + 1, j)) < h) quad(i + 1, n, j, i + 1, n, j + 1, i + 1, h, j + 1, i + 1, h, j, 1, hr, mf, i, j);
+      if (j > 0 && (n = hAt(i, j - 1)) < h) quad(i, n, j, i + 1, n, j, i + 1, h, j, i, h, j, 2, hr, mf, i, j);
+      if (j < N - 1 && (n = hAt(i, j + 1)) < h) quad(i, n, j + 1, i + 1, n, j + 1, i + 1, h, j + 1, i, h, j + 1, 2, hr, mf, i, j);
+    }
+    tiles.push([st, ni - st, tx + 16, tz + 16]);
+  }
+  if (!m) { m = meshes[k] = { vao: gl.createVertexArray(), vb: gl.createBuffer(), ib: gl.createBuffer(), tris: 0, bytes: 0 }; }
+  gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, V.subarray(0, nv * 8), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.SHORT, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribIPointer(1, 4, gl.SHORT, 16, 8);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I.subarray(0, ni), gl.STATIC_DRAW); gl.bindVertexArray(null);
+  mStat.tris += ni / 3 - m.tris; mStat.bytes += nv * 16 + ni * 4 - m.bytes; mStat.ms += performance.now() - t0;
+  Object.assign(m, { n: N, ox: o[0], oz: o[1], gen: o[2], tiles, tris: ni / 3, bytes: nv * 16 + ni * 4 }); return m;
+}
+function size(h) { const a = innerWidth / innerHeight, H = h || +(Q.get('h')||$('res').value), W = Math.round(H * a / 2) * 2; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } return [W, H]; }
 const px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
 
 // ---------- live view ----------
@@ -274,9 +365,9 @@ cv.addEventListener('dblclick', () => fly.on = !fly.on);
 
 // ---------- benchmark ----------
 const nap = ms => new Promise(r => setTimeout(r, ms));
-function timeIt(fn, budget) { fn(); sync(); let n = 0; const t0 = performance.now(); let t = t0; while ((t - t0 < budget || n < 3) && n < 60) { fn(); sync(); n++; t = performance.now(); } return (t - t0) / n; }
+function timeIt(fn, budget, rp) { rp = rp || 1; fn(); sync(); let n = 0; const t0 = performance.now(); let t = t0; if (rp > 1) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); } while ((t - t0 < budget || n < 3) && n < 60) { for (let i = 0; i < rp; i++) fn(); sync(); n++; t = performance.now(); } gl.disable(gl.BLEND); return (t - t0) / n / rp; }
 async function bench() {
-  busy = true; out.textContent = ''; const R = { ua: navigator.userAgent, rows: [] };
+  busy = true; out.textContent = ''; let note = ''; const R = { ua: navigator.userAgent, rows: [] };
   const di = gl.getExtension('WEBGL_debug_renderer_info'); R.gpu = di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : '?';
   alloc(); const [W, H] = size(), view = N / 2 * 2 ** (L - 1);
   log(`GPU: ${R.gpu}\n${W}×${H}, сетка ${N}, уровней ${L}, обзор ${(view / 5000).toFixed(1)} км (${view} клеток), сид ${SEED}`);
@@ -291,7 +382,7 @@ async function bench() {
     log(`Сверка GLSL с JS, уровень ${k}: расходятся ${bad} из ${N * N} клеток (${(100 * bad / N / N).toFixed(2)}%), максимум ${mx}`); R['diff' + k] = [bad, mx];
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); await nap(30);
-  const tb = timeIt(() => bake(poses[0][1], true), 200); R.bake = tb;
+  const tb = timeIt(() => { bake(poses[0][1], true); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); sync(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }, 200); R.bake = tb;
   log(`Запекание всех ${L} уровней клипмапы: ${tb.toFixed(2)} мс (${(tb / L).toFixed(2)} мс на уровень; в полёте уровень k перепекается раз в ${'2^(k+1)'} клеток)`);
   log('\nВариант'.padEnd(46) + poses.map(p => p[0].padStart(11)).join('') + '    среднее     fps');
   for (const [mode, name] of MODES) {
@@ -303,13 +394,26 @@ async function bench() {
       const w4 = Math.max(2, W >> 2), h4 = Math.max(2, H >> 2); cv.width = w4; cv.height = h4;
       const t4 = timeIt(() => draw(mode, cam, w4, h4), 60); cv.width = W; cv.height = H;
       let t, est = false;
-      if (mode.startsWith('ray') && t4 * 16 > 700) { t = t4 * 16; est = true; } else if (!mode.startsWith('ray') && t4 > 700) { t = t4; est = true; } else t = timeIt(() => draw(mode, cam, W, H), 250);
+      if (mode.startsWith('ray') && t4 * 16 > 700) { t = t4 * 16; est = true; } else if (!mode.startsWith('ray') && t4 > 700) { t = t4; est = true; } else { t = timeIt(() => draw(mode, cam, W, H), 250); if (t < 4 && mode.startsWith('ray')) t = timeIt(() => draw(mode, cam, W, H), 250, 16); }
       row.push(t); line += ((est ? '≈' : '') + t.toFixed(1)).padStart(11); await nap(10);
     }
     const avg = row.reduce((a, b) => a + b, 0) / row.length; R.rows.push({ mode, ms: row, avg });
+    if (mode === 'mesh') { mStat.ms = 0; for (let k = 0; k < L; k++) { meshes[k].gen = -1; meshLevel(k); } R.mesh = { ...mStat }; note = `Меш: ${(mStat.tris / 1e6).toFixed(2)} млн треугольников, ${(mStat.bytes / 1048576).toFixed(0)} МБ буферов, сборка всех уровней на CPU ${mStat.ms.toFixed(0)} мс. Клипмапа для остальных вариантов: ${(N * N * L * 4 / 1048576).toFixed(1)} МБ.`; }
     log(line + avg.toFixed(1).padStart(11) + (1000 / avg).toFixed(0).padStart(8));
   }
-  log('\nмс на кадр, меньше лучше. ≈ значит оценка по кадру в 1/16 пикселей.');
+  if (note) log('\n' + note);
+  log('\nмс на кадр, меньше лучше. ≈ значит оценка по кадру в 1/16 пикселей. Быстрые лучевые варианты меряются пачкой по 16 кадров.');
+  // how the best variant scales with the view distance and with the resolution
+  log('\nЛуч + клипмапа + два уровня максимумов: дальность и разрешение');
+  R.sweep = [];
+  for (const hh of Q.get('sw') ? [H] : [H, 1080, 1440]) for (const lf of Q.get('sw') ? [10, 12] : [10, 11, 12, 13, 14]) {
+    await nap(20); alloc(lf); const [w2, h2] = size(hh), g2 = ground(bx, bz), row = [];
+    for (const c of [mkCam(bx, g2 + 28, bz, .7, -.06), mkCam(bx, g2 + 260, bz, .7, -.3)]) { bake(c, true); await nap(5); row.push(timeIt(() => draw('ray_clip_max2', c, w2, h2), 150, 16)); }
+    const tb2 = timeIt(() => { bake(mkCam(bx, g2 + 28, bz, .7, -.06), true); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); sync(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }, 100);
+    R.sweep.push([w2, h2, lf, ...row, tb2]);
+    log(`${(w2 + '×' + h2).padEnd(11)} ${(N / 2 * 2 ** (lf - 1) / 5000).toFixed(0).padStart(4)} км   горизонт ${row[0].toFixed(2).padStart(6)}   с высоты ${row[1].toFixed(2).padStart(6)}   запекание всех уровней ${tb2.toFixed(2).padStart(6)} мс`);
+  }
+  size(H); alloc();
   window.RESULT = R; orgs = []; busy = false; last = performance.now();
 }
 $('run').onclick = bench;

@@ -480,8 +480,8 @@ function buildHouse(plan, P) {
     mB = clamp(Math.round(P.lot / .04 / (fw + mL + mR - gar)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
   }
   // outbuildings and a pond need a back yard: a lot that is too shallow for them gets a little deeper
-  const nOut = (P.outs || []).length + (P.pond ? 1 : 0);
-  if (P.lot && nOut) { mB = Math.max(mB, [0, 40, 54, 66, 78, 90, 100][Math.min(6, nOut)]); G = mB < 34 ? 0 : mB < 70 ? 1 : 2; }
+  const nOut = (P.outs || []).length + (P.pond ? 1 : 0) + ((P.outs || []).includes('glass') ? (P.pool ? 2 : 1) : 0);   // the panoramic house is big: it counts as two, as three beside a pool
+  if (P.lot && nOut) { mB = Math.max(mB, [0, 40, 54, 66, 78, 90, 100, 114, 128, 142][Math.min(9, nOut)]); G = mB < 34 ? 0 : mB < 70 ? 1 : 2; }
   const lotK = P.lot ? Math.floor(Math.max(0, mB - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
@@ -896,11 +896,25 @@ function buildHouse(plan, P) {
     }
     mark(cx - ex, cz - ez, cx + ex, cz + ez); pond = { x0: cx - ex + 2, z0: cz - ez + 2, x1: cx + ex - 2, z1: cz + ez - 2, cx, cz };
   };
-  // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo. The door looks at the street side (-z) ---
-  const outs = [], xdoors = [], OUT_SIZE = { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14] };
+  // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo, a panoramic house. The door looks at the street side (-z) ---
+  const outs = [], xdoors = [], OUT_SIZE = { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14], glass: [30, 18] };
   const plank = B(MAT.wood, '#a47b52');
-  const mkOut = (k, x0, z0) => {
-    const bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1], x1 = x0 + bw, z1 = z0 + bd, wh = 12, yt = GY + wh;
+  const mkOut = (k, x0, z0, bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1]) => {
+    const x1 = x0 + bw, z1 = z0 + bd, wh = 12, yt = GY + wh;
+    if (k === 'glass') {
+      // A panoramic house: every wall is glass from the floor to the ceiling. Thin dark posts stand PANE cells apart (the sizes are multiples of it),
+      // a flat slab with an overhang floats on top, a deck runs around; the glass door sits in the middle bay of the street side.
+      const PANE = 6, fr = B(MAT.plain, '#2f343c'), slab = B(MAT.plain, '#f1eee6'), deck = B(MAT.wood, '#8f6a48'), fl = B(MAT.wood, '#d9c3a0'), top = yt + 1, dx = x0 + (Math.floor(bw / PANE / 2) * PANE) + 1;
+      w.fill(x0 - 2, GY, z0 - 4, x1 + 2, GY, z1 + 2, deck); w.fill(x0, GY, z0, x1, GY, z1, fl);
+      for (const [a, b, c, d] of [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]]) { w.fill(a, GY + 1, b, c, top, d, glass); w.fill(a, top, b, c, top, d, fr); }
+      for (let x = x0; x <= x1; x += PANE) for (const z of [z0, z1]) w.fill(x, GY + 1, z, x, top, z, fr);
+      for (let z = z0; z <= z1; z += PANE) for (const x of [x0, x1]) w.fill(x, GY + 1, z, x, top, z, fr);
+      w.fill(x0 - 3, top + 1, z0 - 4, x1 + 3, top + 1, z1 + 3, slab);
+      for (const [a, b, c, d] of [[x0 - 3, z0 - 4, x1 + 3, z0 - 4], [x0 - 3, z1 + 3, x1 + 3, z1 + 3], [x0 - 3, z0 - 4, x0 - 3, z1 + 3], [x1 + 3, z0 - 4, x1 + 3, z1 + 3]]) w.fill(a, top + 1, b, c, top + 1, d, fr);
+      w.fill(dx, GY + 1, z0, dx + 4, GY + 11, z0, 0); xdoors.push(['door_glass', dx, GY + 1, z0, 0]);
+      w.fill(dx - 1, GY, z0 - 6, dx + 5, GY, z0 - 5, stone);
+      mark(x0 - 4, z0 - 7, x1 + 4, z1 + 4); outs.push({ k, x0, z0, x1, z1, h: wh + 1, rh: 1, wm: MAT.glass, wc: '#c4ecfa', rm: MAT.plain, rc: '#f1eee6' }); return;
+    }
     if (k === 'gazebo') {
       const wd = B(MAT.wood, '#f1ece0'), rf = B(MAT.roof, plan.roofColor), mx = (x0 + x1) >> 1;
       w.fill(x0, GY, z0, x1, GY, z1, plank); w.fill(mx - 2, GY, z0 - 2, mx + 2, GY, z0 - 1, plank);
@@ -960,6 +974,8 @@ function buildHouse(plan, P) {
     return null;
   };
   const want = k => (P.outs || []).includes(k);
+  // the panoramic house is the biggest, so it picks its place first, before the pond (worlds without it stay as they were); on a tight lot it shrinks to a cube of three bays
+  if (want('glass')) for (const [bw, bd] of [OUT_SIZE.glass, [18, 18]]) { const q = spot(bw + 2, bd + 2, true); if (q) { mkOut('glass', q[0] + 1, q[1] + 1, bw, bd); break; } }
   if (P.pond) {
     // with a fishing hut the pond lies right in front of it, with a jetty from the porch over the water
     const hutW = want('hut');
