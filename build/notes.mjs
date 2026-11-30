@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  134: {
+    ru: ['Верхом на коне теперь можно смело скакать по бездорожью: уступ в 3-4 блока конь просто перешагивает, даже на скаку, так что крутые склоны, канавы и камни ему не помеха',
+      'Конь прыгает: кнопка ⤴️ или пробел. Прыжок берёт препятствие в 5-6 блоков: забор, живую изгородь, обрыв. В воздухе конь ещё и подтягивается передними ногами на край',
+      'На крутом подъёме конь карабкается уступ за уступом и немного теряет скорость. Корпус наклоняется по рельефу и по дуге прыжка, а вид из седла идёт плавно, без рывков. В глубокую воду конь не заходит'],
+    en: ['On horseback you can now ride boldly off the road: the horse simply steps over a ledge of 3 to 4 blocks, even at a gallop, so steep slopes, ditches and rocks do not stop it',
+      'The horse jumps: the ⤴️ button or the space bar. A jump clears an obstacle of 5 to 6 blocks: a fence, a hedge, a drop. In the air the horse also pulls itself onto an edge with its front legs',
+      'On a steep climb the horse scrambles up ledge by ledge and loses a little speed. Its body leans with the ground and along the arc of a jump, and the view from the saddle moves smoothly with no jerks. The horse does not go into deep water'],
+  },
   133: {
     ru: ['Дороги больше не зарастают: камыш с воды не прорастает сквозь настил мостов и мостков, а корни и нижние ветви гигантских деревьев не ложатся на трассу в город и на улицы посёлков',
       'На мостах и рядом с ними больше не появляются деревья, коряги и норы'],
