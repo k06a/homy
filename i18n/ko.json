@@ -267,6 +267,7 @@
 "Placed: {0}": "배치함: {0}",
 "Removed: {0}": "제거함: {0}",
 "Moved: {0}": "옮김: {0}",
+"Resized: {0}": "크기 변경: {0}",
 "Recoloured: {0}": "색 변경: {0}",
 "Before all these actions": "이 모든 작업 이전",
 "🕘 Action history": "🕘 작업 기록",

@@ -96,7 +96,7 @@ class Mq {
 
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
 const NET_COL = ['#2ce8f5', '#feae34', '#63c74d', '#ff5ad2', '#f77622', '#b55088', '#fee761', '#0099db'];   // a colour per player: the dot in the list and on the map
-const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'r-ok', 'blk', 'pick', 'fill', 'area']);   // what a guest who may only look cannot press (Walk.act)
+const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'sz0-', 'sz0+', 'sz1-', 'sz1+', 'sz2-', 'sz2+', 'r-ok', 'blk', 'pick', 'fill', 'area']);   // what a guest who may only look cannot press (Walk.act)
 const NET_ZOO = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🐯', '🐨', '🐧', '🦁', '🐰', '🐻', '🐵', '🐺', '🦝', '🐹'];
 const Net = {
   role: '',   // '' | 'host' | 'guest'
@@ -415,7 +415,7 @@ const Net = {
     } finally { this.mute--; }
   },
   ik(id, x, y, z, r, h) { return id + '|' + x + '|' + y + '|' + z + '|' + r + '|' + (h ? 1 : 0); },
-  row(i) { return [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; },
+  row(i) { return instRow(i); },
   find(r) { const w = Walk.w; for (const i of w.insts) if (i && i.id === r[0] && i.x === r[1] && i.y === r[2] && i.z === r[3] && i.r === r[4] && !i.h === !r[7]) return i; return null; },
   // a piece of furniture put (a = 1), taken away (0), recoloured (2) or opened / closed (3, see Use) by this player (called from Land.addInst / removeInst)
   inst(a, i) {
@@ -429,7 +429,7 @@ const Net = {
     try {
       if (o.a === 1) {
         this.gone.delete(key); if (i) return; const it = Lib.byId[r[0]]; if (!it) return;
-        if (it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) { q.on = q.use = 1; instColors(q); } w.addInst(q); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
+        if (it.state === 2) { w.addInst(rowInst(it, r)); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
       } else if (o.a === 0) {
         if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); } else { this.gone.add(key); if (Walk.pending) Walk.pending = Walk.pending.filter(s => this.ik(s[0], s[1], s[2], s[3], s[4], s[7]) !== key); }
       } else if (o.a === 2 && i && Array.isArray(r[5])) { i.slots = r[5].map(x => x.slice()); instColors(i); w.markInst(i); }
@@ -570,7 +570,7 @@ const Net = {
   logOp(op, back) {
     const w = Walk.w, r = op.r, i = this.find(r);
     if (op.a === 2) { const sl = back ? op.was : r[5]; if (i && Array.isArray(sl)) { i.slots = sl.map(x => x.slice()); instColors(i); w.markInst(i); this.inst(2, i); } }
-    else if (back ? op.a === 0 : op.a === 1) { const it = Lib.byId[r[0]]; if (!i && it && it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) { q.on = q.use = 1; instColors(q); } w.addInst(q); } }
+    else if (back ? op.a === 0 : op.a === 1) { const it = Lib.byId[r[0]]; if (!i && it && it.state === 2) { w.addInst(rowInst(it, r)); } }
     else if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); }
   },
   logStep(e, back) {

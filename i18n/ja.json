@@ -267,6 +267,7 @@
 "Placed: {0}": "設置：{0}",
 "Removed: {0}": "撤去：{0}",
 "Moved: {0}": "移動：{0}",
+"Resized: {0}": "サイズ変更：{0}",
 "Recoloured: {0}": "色を変更：{0}",
 "Before all these actions": "これらすべての操作の前",
 "🕘 Action history": "🕘 操作の履歴",
