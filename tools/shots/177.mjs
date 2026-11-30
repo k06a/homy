@@ -1,4 +1,4 @@
-// v175: three seeds (house, lot, world) with a 🎲 per section on the start screen; the catalog tree with guide lines and shelf pictures
+// v177: three seeds (house, lot, world) with a 🎲 per section on the start screen; the catalog tree with guide lines and shelf pictures
 import { game, TOWN } from './lib.mjs';
 const G0 = game(TOWN, 20261129), DICE = k => `(()=>{ G.UIStart.dice('${k}'); const d = G.UIStart.demo; d.auto = false; d.yaw = 3.75; return 1 })()`;
 export default {
