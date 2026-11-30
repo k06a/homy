@@ -143,10 +143,10 @@ class Terr {
       this.rm = { x: x + 14 * e, z: this.river(x), e };
     }
     if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
-    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0];
+    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
-    this.fer = null; this.roadPlan(opt.road, opt.ferry);
+    this.formInit(opt.relief); this.fer = null; this.roadPlan(opt.road, opt.ferry); this.formHome();
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
     const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
@@ -200,7 +200,7 @@ class Terr {
   cnode(gx, gz) {
     const k = (gx + 32768) * 65536 + (gz + 32768); let n = this.cn.get(k);
     if (!n) {
-      const x = gx * 48, z = gz * 48, s = this.s; n = [fbm(x / 2600, z / 2600, s + 50, 3), fbm(x / 2300, z / 2300, s + 51, 3), fbm(x / 1700, z / 1700, s + 52, 2), fbm(x / 1500, z / 1500, s + 53, 2)];
+      const x = gx * 48, z = gz * 48, s = this.s; n = [fbm(x / 2600, z / 2600, s + 50, 3), fbm(x / 2300, z / 2300, s + 51, 3), fbm(x / 1700, z / 1700, s + 52, 2), fbm(x / 1500, z / 1500, s + 53, 2), fbm(x / 3200, z / 3200, s + 110, 3)];   // the last one: where the table lands rise (31_terrforms.js)
       if (this.cn.size > 40000) this.cn.clear(); this.cn.set(k, n);
     }
     return n;
@@ -209,7 +209,7 @@ class Terr {
   biome(x, z) {
     const G = 48, gx = Math.floor(x / G), gz = Math.floor(z / G), fx = x / G - gx, fz = z / G - gz;
     const a = this.cnode(gx, gz), b = this.cnode(gx + 1, gz), c = this.cnode(gx, gz + 1), d = this.cnode(gx + 1, gz + 1), o = this._c;
-    for (let i = 0; i < 4; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
+    for (let i = 0; i < 5; i++) o[i] = (a[i] * (1 - fx) + b[i] * fx) * (1 - fz) + (c[i] * (1 - fx) + d[i] * fx) * fz;
     const j = (vnoise(x / 70, z / 70, this.s + 54) - .5) * .045, t = o[0] + j, w = o[1] - j, v = o[2] + j, u = o[3] - j;
     const hd = Math.hypot(x - this.lx / 2, z - this.lz / 2) + (vnoise(x / 130, z / 130, this.s + 55) - .5) * 240, far = sstep(840, 980, hd);
     let bi;
@@ -303,6 +303,8 @@ class Terr {
         const rim = 1 - sstep(.08, .2, Math.abs(ck - .5)); if (rim > 0 && h < WL0 + 3) h += (WL0 + 3 - h) * rim;
       }
     }
+    { const h1 = this.form(x, z, h, m, wl); if (h1 !== h || this.fm !== m) { h = h1; if (this.fm > m) { m = this.fm; f *= 1 - sstep(.3, .7, m); } if (this.fk) this.crk = 1; if (this.lf > 1) f = 0; } }   // landforms (31_terrforms.js)
+    const hd = this.dry ? h : -1;
     this.wl = wl; WL = wl;
     this.m = m; this.f = f; this.sand = 0; this.sea = 0; this.ed = ed;
     if (this.beach && z > 2 && dRect(x, z, -70, 2, this.lx + 70, this.lz + 20) < 30) this.sand = 1;
@@ -343,6 +345,7 @@ class Terr {
     if (this.cliff && wl === WL0 && h < WL0 + 3) { const d = isl ? di : z - this.cedge(x); if (d > -34 && d < 12) h = lerp(h, WL0 + 3, sstep(-34, -14, d) * (isl ? 1 : this.near(x))); }
     const F = this.fer;   // the fairway of the ferry between its two quays: deep enough everywhere
     if (F && (x - F.xi) * F.e > 0 && (x - F.xm) * F.e < 0) { const k = 1 - sstep(15, 22, Math.abs(z - F.z)); if (k > 0 && h > WL0 - 6) h = lerp(h, WL0 - 6, k); }
+    if (hd === h) { this.wl = 0; WL = 0; } else if (hd >= 0) { this.lf = 0; this.lq = 0; }   // the crack of a rift is dry, unless other water took its place
     return h;
   }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
@@ -464,7 +467,7 @@ class Terr {
     if (home) { const st = this.site; x = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
     else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
     const q = this.q; this.q = 0; const base = Math.max(WL0, Math.round(this.nat(x, z))); this.q = q;   // cached: always at full detail
-    w = !home && (this.m < .5 || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
+    w = !home && (this.m < .5 || this.vo || this.lf || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
     this.falls.set(key, w); return w;
   }
   fallNear(x, z) {
@@ -502,18 +505,20 @@ class Terr {
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
+    const wf = this.fallNear(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
-    if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; }
-    else if (Settle.pad(this, x, z, h)) h = this.h;   // a levelled town or village
+    if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
+    else if (Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
-      const w = this.fallNear(x, z);
+      const w = wf;
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
         const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
     }
     // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells
+    if (this.cl) { this.pool = this.cl; this.rk = 1; }   // the lake of a sleeping volcano
     const k = this.link; this.lk = 0;
     if (k && z <= k.z0 + 1 && z >= k.z1 && x > k.x - 56 && x < k.x + 56) {
       const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
@@ -527,7 +532,7 @@ class Terr {
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
       const h = this.at(x, z), b = this.b;
-      if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.deck(x, z, 16)) continue;
+      if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16)) continue;
       if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) continue;   // the crown of a giant would hang over the house
       if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) continue;
       const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .5;
@@ -592,7 +597,7 @@ class Terr {
     if (x > -40 && z > ROAD.side0 - 30 && x < this.lx + 40 && z < this.lz + 40) return null;             // not next to the home lot
     if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
-    let h = this.at(x, z); if (this.flat > 0 || this.pool || this.deck(x, z, 14)) return null;
+    let h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1 || this.deck(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;
     if (h < WL + 3) {   // near the water: look for the shoreline (dry land next to water)
       let found = false;
@@ -633,7 +638,7 @@ class Terr {
     if (this.deck(x, z, 8)) return null;
     const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
     { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
-    const h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
+    const h = this.at(x, z); if (this.flat > 0 || this.pool || this.lf > 1) return null;
     const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
     const pick = list => list[Math.floor(r * list.length) % list.length];
     let kind;
@@ -659,7 +664,7 @@ class Terr {
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
       const h = this.at(x, z), b = this.b, beach = this.sand && (b === 0 || b === 2 || b === 3 || b === 6);
-      if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk || this.deck(x, z, 3)) continue;
+      if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3)) continue;
       if (this.sand ? !beach || r > .16 : r > Math.max(b ? TREE_DENS[b] : .1 + this.f * .35, this.ed * .6)) continue;
       out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, b, palm: beach || (b === 2 && h < WL + 5) ? 1 : 0 });
     }

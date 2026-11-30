@@ -17,17 +17,21 @@ const GOLD = [
   ["010c5634124800427c1c90a219114a0c01",1193046,{"type":"north","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"gambrel","style":"falu","site":["lake","forest"],"biome":"snow","town":1,"life":["pet","wild","people","alien","magic"]}],
   ["01a9405489800044146020a319114a0c0101",9000000,{"type":"gadang","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":["bath"],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"saddle","style":"carved","site":["island"],"biome":"tropic","town":1,"life":["pet","people"]}],
   ["01570100003000060014861188",1,{"type":"japan","floors":1,"beds":1,"baths":1,"area":0,"extras":[],"lot":0,"water":[],"outs":[],"yard":[],"trees":0,"fence":0,"roof":"hip","style":"wood","site":["sea","cliff"],"biome":"sakura","town":0,"life":[]}],
-  // v172: seeds of the house and of the lot beside the seed of the world
-  ["01833279060800411c0800a019114a0c010080436b0940ec321d",424242,{"type":"villa","floors":2,"beds":3,"baths":2,"area":3,"extras":["furnish"],"lot":4,"water":["pool"],"outs":[],"yard":["terrace","flowers"],"trees":1,"fence":1,"roof":"any","style":"any","site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"hs":1234567,"ls":7654321,"gh":0,"gl":0,"gw":0}],
+  // v173 (the "relief" row: landforms in sight of the house)
+  ["01630903000100407c0000a019114a0c01000004",777,{"site":"any","biome":"any","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["volcano"]}],
+  ["01710a29351200447c0000a019114a0c0180001f",20261130,{"site":["town","sea"],"biome":"tropic","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["canyon","cave","volcano","rift","sink"]}],
+  ["01bc0500000001407c0000a019114a0c01000012",5,{"site":["mount"],"biome":"any","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave","sink"]}],
+  // v174: seeds of the house and of the lot beside the seed of the world
+  ["01f63279060800411c0800a019114a0c0100000238b49600c42ed301",424242,{"site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"type":"villa","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave"],"hs":1234567,"ls":7654321,"gh":0,"gl":0,"gw":0}],
 ];
-// rows added after the first layout read as 0 from an older seed ("as it was before"): a golden line made before them does not list them
-const LATE = Seed.F.slice(Seed.F.findIndex(f => f[0] === 'hi') + 1).map(f => f[0]);
-const norm = P => JSON.stringify(Object.keys(P).sort().filter(k => !(LATE.includes(k) && P[k] === 0)).map(k => [k, P[k]]));
+const norm = P => JSON.stringify(Object.keys(P).sort().map(k => [k, P[k]]));
+// a golden seed knows the settings of its own build: the rows added later must read as "nothing chosen", the rest must be the same
+const same = (now, P) => { for (const k in now) if (!(k in P)) assert.ok(Array.isArray(now[k]) ? !now[k].length : !now[k] || now[k] === 'any', 'the new setting "' + k + '" is not empty in an old seed'); return norm(Object.fromEntries(Object.keys(P).map(k => [k, now[k]]))) === norm(P); };
 for (const [s, seed, P] of GOLD) {
   const r = Seed.dec(s);
   assert.ok(r.ok && !r.newer, 'golden seed is not read: ' + s);
   assert.equal(r.seed, seed, 'random part of ' + s);
-  assert.equal(norm(r.P), norm(P), 'settings of ' + s);
+  assert.ok(same(r.P, P), 'settings of ' + s);
   // every golden seed that this layout can still write comes out the same (a later build may write more bits, then only reading is promised)
   if (Seed.enc(P, seed).length === s.length) assert.equal(Seed.enc(P, seed), s);
 }
@@ -62,7 +66,7 @@ const LAYOUT_118 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome
   const [s, seed, P] = GOLD[1], b = bytes(s);
   const all = Math.ceil((40 + Seed.F.reduce((n, f) => n + f[2], 0)) / 8);   // bytes of a seed with every row this build knows
   const more = Seed.dec(fix(b.concat(Array(all - b.length + 1).fill(0), [0x40])));
-  assert.ok(more.ok && more.newer && more.seed === seed && norm(more.P) === norm(P), 'unknown settings must be ignored and reported');
+  assert.ok(more.ok && more.newer && more.seed === seed && same(more.P, P), 'unknown settings must be ignored and reported');
   const pad = Seed.dec(fix(b.concat([0, 0, 0])));
   assert.ok(pad.ok && !pad.newer, 'zero padding is the same seed');
   const b2 = bytes(Seed.enc({ ...P, biome: 'any' }, seed)); { let pos = 40; for (const f of Seed.F) { if (f[0] === 'biome') for (let i = 0; i < f[2]; i++) b2[pos + i >> 3] |= 1 << (pos + i & 7); pos += f[2]; } }   // the highest biome index: a biome this build does not know
@@ -78,7 +82,7 @@ const LAYOUT_118 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome
   const arr = (f, name) => new Function('return ' + new RegExp('const ' + name + ' = (\\[[^\\]]*\\])').exec(read(f))[1])();
   const keys = (f, name) => { const m = new RegExp('const ' + name + ' = \\{([^\\n]*)').exec(read(f))[1]; return [...m.matchAll(/(\w+): \[/g)].map(x => x[1]); };
   const F = Object.fromEntries(Seed.F.map(f => [f[0], f[3]])), has = (k, ids) => { assert.ok(ids.length, 'list of ' + k + ' not found'); for (const id of ids) assert.ok(F[k].includes(id), '"' + id + '" is missing in the "' + k + '" row of Seed.F: add it at the END of the list'); };
-  has('site', arr('31_terrain.js', 'SITES')); has('biome', arr('31_terrain.js', 'BIOMES')); has('life', arr('72_fauna.js', 'LIFE'));
+  has('site', arr('31_terrain.js', 'SITES')); has('biome', arr('31_terrain.js', 'BIOMES')); has('life', arr('72_fauna.js', 'LIFE')); has('relief', arr('31_terrforms.js', 'RELIEF'));
   has('extras', keys('90_ui_start.js', 'EXTRAS')); has('yard', keys('90_ui_start.js', 'YARD')); has('water', keys('90_ui_start.js', 'WATER')); has('outs', keys('90_ui_start.js', 'OUTS'));
   // keys of an object literal of the game, read without running the game (every name it mentions is a stub)
   const obj = (f, name) => { const s = read(f), a = s.indexOf('const ' + name + ' = {') + name.length + 9, nl = s.indexOf('\n', a), end = s.slice(a, nl).trimEnd().endsWith('};') ? nl : s.indexOf('\n};', a) + 3, X = new Proxy(function () {}, { has: () => true, get: (t, k) => k === Symbol.unscopables ? undefined : k === Symbol.toPrimitive ? () => 0 : X, apply: () => X }); return Object.keys(new Function('X', 'with (X) { return ' + s.slice(a, end).replace(/;\s*$/, '') + ' }')(X)); };

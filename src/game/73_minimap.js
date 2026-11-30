@@ -77,7 +77,7 @@ const Minimap = {
       else if (sv) id = sv;
       else if (T.lk) id = B.asph;   // the road to town
       else if (h < wl) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; }
-      else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1);
+      else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
       c = w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
       // roofs: the home and the neighbours' houses and shops
       let hb = w.meta.box;

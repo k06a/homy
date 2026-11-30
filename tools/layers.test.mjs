@@ -20,12 +20,13 @@ try {
   for (let i = 0; ; i++) { if (await page.evaluate('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total && !!G.UIStart.demo').catch(() => false)) break; if (i > 600) throw new Error('the library did not load'); await sleep(500); }
   // one world of the start screen as numbers: the plan, the size of the lot, a hash of the house voxels (relative to the house corner),
   // a hash of the whole lot, the trees of the lot, the ground heights of the world around
+  await page.evaluate(`{ let x = 20261130; Math.random = () => { x = Math.imul(x ^ x >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (x >>> 8) / 16777216; }; }`);   // the same dice every run
   await page.evaluate(`window.T = {
-    P(o) { const U = G.UIStart; Object.assign(G.P, { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: [], lot: 5, water: ['pool', 'pond'], outs: ['shed', 'gazebo'], yard: ['terrace', 'flowers'], trees: 2, fence: 1, roof: 'any', style: 'any', site: ['lake', 'forest'], biome: 'meadow', town: 1, life: [], hs: 0, ls: 0 }, o); },
+    P(o) { const U = G.UIStart; Object.assign(G.P, { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: [], lot: 5, water: ['pool', 'pond'], outs: ['shed', 'gazebo'], yard: ['terrace', 'flowers'], trees: 2, fence: 1, roof: 'any', style: 'any', site: ['lake', 'forest'], biome: 'meadow', town: 1, life: [], relief: [], hs: 0, ls: 0 }, o); },
     hash(w, x0, z0, x1, z1) { let h = 2166136261; for (let y = 0; y < w.sy; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) { const id = w.get(x, y, z); if (id) { const b = w.pal[id]; h = Math.imul(h ^ (x - x0 + y * 977 + (z - z0) * 131071), 16777619); h = Math.imul(h ^ (b ? (b.m | 0) * 31 + String(b.c).length : id), 16777619); } } return h >>> 0; },
     take(seed) {
       const U = G.UIStart; U.demo.seed = seed >>> 0; U.demo.v = 0; const b = U.make(U.seed(), U.hseed()), w = b.world, m = w.meta, PP = b.PP, pl = b.plan;
-      const T = new G.dbg.Terr(seed | 0, w.sx, w.sz, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: m.back, road: PP.road, ferry: PP.ferry, hut: PP.hutOut });
+      const T = new G.dbg.Terr(seed | 0, w.sx, w.sz, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: m.back, road: PP.road, ferry: PP.ferry, hut: PP.hutOut, relief: PP.relief });
       const hs = []; for (let i = 0; i < 400; i++) { const a = i * 2.399963, r = 40 + i * 2.2; hs.push(Math.round(T.at(w.sx / 2 + Math.cos(a) * r, w.sz / 2 + Math.sin(a) * r) * 100)); }
       const r = { type: pl.type, plan: [pl.W, pl.D, pl.F, pl.style, pl.roof, pl.wl | 0, pl.wr | 0, pl.wb | 0, pl.area].join(), size: [w.sx, w.sz].join(), at: [m.ox, m.oz].join(), back: m.back,
         house: this.hash(w, m.ox, m.oz, m.ox + pl.W + 2, m.oz + pl.D + 2), lot: this.hash(w, 0, 0, w.sx, w.sz), trees: m.trees.map(t => t[0] + ':' + t[1]), pond: m.pond ? m.pond.cx + ':' + m.pond.cz : '', outs: m.outs.map(o => o.k + o.x0 + ':' + o.z0).join(),
@@ -61,12 +62,13 @@ try {
   const C = await take({ hs: H1, ls: L1 }, W2);
   assert.equal(C.lot, A.lot, 'another world: the house and the lot stay voxel for voxel'); assert.equal(C.at + C.size, A.at + A.size);
   assert.notEqual(C.land, A.land, 'another world seed gives another world');
+  // (under another nature the same house may carry snow on its roof, so its voxels are compared within one nature)
   // …also through the 🎲 of the world when the seed picks the nature, the place and the house type
   const viaDice = async k => { await page.evaluate(`G.UIStart.dice('${k}'); 1`); return page.evaluate(`(() => { const U = G.UIStart, P = G.P, s = U.demo.seed, r = T.take(s); r.hs = U.hseed(); r.ls = U.lseed(); r.seed = s; r.code = U.code(); return r })()`); };
   await page.evaluate(`T.P({ type: 'any', biome: 'any', site: 'any' }); G.UIStart.setSeed(${W1}); 1`);
   const E0 = await page.evaluate(`(() => { const U = G.UIStart, r = T.take(U.demo.seed); r.code = U.code(); return r })()`);
   let worlds = new Set([E0.land]), E = E0;
-  for (let i = 0; i < 6; i++) { E = await viaDice('w'); worlds.add(E.land); assert.equal(E.plan, E0.plan, 'the 🎲 of the world keeps the plan of the house'); assert.equal(E.type, E0.type, 'the 🎲 of the world keeps the house type'); assert.equal(E.house, E0.house, 'the 🎲 of the world keeps the house'); assert.equal(E.outs + E.pond, E0.outs + E0.pond, 'the 🎲 of the world keeps the buildings and the pond of the lot'); assert.equal(E.size, E0.size); }   // the plants and the ground of the lot follow the nature of the new world
+  for (let i = 0; i < 6; i++) { E = await viaDice('w'); worlds.add(E.land); assert.equal(E.plan, E0.plan, 'the 🎲 of the world keeps the plan of the house'); assert.equal(E.type, E0.type, 'the 🎲 of the world keeps the house type'); if (E.biome === E0.biome) assert.equal(E.house, E0.house, 'the 🎲 of the world keeps the house'); assert.equal(E.outs + E.pond, E0.outs + E0.pond, 'the 🎲 of the world keeps the buildings and the pond of the lot'); assert.equal(E.size, E0.size); }   // the plants and the ground of the lot follow the nature of the new world
   assert.ok(worlds.size >= 6, 'the 🎲 of the world gives other worlds');
   const F = await viaDice('h'); assert.notEqual(F.house + F.plan, E.house + E.plan, 'the 🎲 of the house gives another house'); assert.equal(F.land, E.land, 'the 🎲 of the house keeps the world'); assert.equal(F.size, E.size);
   const Gl = await viaDice('l'); assert.equal(Gl.house, F.house, 'the 🎲 of the lot keeps the house'); assert.equal(Gl.land, F.land, 'the 🎲 of the lot keeps the world'); assert.notEqual(Gl.lot, F.lot, 'the 🎲 of the lot gives another lot');

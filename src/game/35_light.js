@@ -52,7 +52,7 @@ class LightVol {
     const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L, ox = this.ox, oy = this.oy, oz = this.oz, bk = [];
     for (let i = 0; i < 256; i++) bk.push([]);
     const seed = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return; const i = y * sxz + z * sx + x, id = blk[i]; if (id && !tr[id]) return; if (L[i * 4 + 1] < 255) { L[i * 4 + 1] = 255; bk[255].push(i); } };
-    const glow = [], bio = this.bio = []; for (let id = 1; id < w.pal.length; id++) { const m = w.pm[id]; if (m === MAT.glow) glow[id] = 1; else if (m === MAT.biolum) glow[id] = 2; }
+    const glow = [], bio = this.bio = []; for (let id = 1; id < w.pal.length; id++) { const m = w.pm[id]; if (m === MAT.glow || m === MAT.lava) glow[id] = 1; else if (m === MAT.biolum) glow[id] = 2; }
     if (glow.length) for (let i = 0, n = blk.length; i < n; i++) if (glow[blk[i]]) {
       if (glow[blk[i]] === 2) { bio.push(i); continue; }   // glowing plants are remembered for their own pass
       const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
