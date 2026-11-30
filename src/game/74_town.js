@@ -9,14 +9,22 @@
 // (the character itself follows from the world seed, see Town.reset)
 const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0]];
 // vehicle bodies, in model voxels: wr — wheel radius, hip — height of the hips of those sitting there,
-// seats — [sideways from the middle, z] (the driver first; the passenger seats of the bus are generated below), sh — solid up to this height (cells)
+// seats — [sideways from the middle, z] (the driver first; the places of the bus are generated below), sh — solid up to this height (cells),
+// stand — places to stand: [sideways, z, facing: 0 ahead, ±1 to that side], floor — the height of the floor they stand on
 const TOWN_VEH = {
   car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
   car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
-  car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-11, 13]] },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
+  car_bus: { wr: 8, hip: 18, floor: 8, seats: [[13, 155]], stand: [] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-13, 13]] },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
 };
-(() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
+// The places of the bus follow from its body (build/items/96_town.mjs) and from the size of a person (12 wide with the head, 10 deep).
+// The cabin is 40 wide: a seat at each window with its middle 13 off the axis (the head ends at 19, the wall begins at 20) and an aisle
+// of 14 between them, where people stand 12 apart; two more stand in the bay of the middle door, facing the aisle. One person per place:
+// Town.seat / Town.stand keep the books (u.occ, u.sto), Town.board finds a place for one more. tools/seats.mjs measures every vehicle.
+(() => {
+  const v = TOWN_VEH.car_bus; for (let z = 8; z < 140; z += 16) for (const x of [-13, 13]) if (!(x < 0 && z > 60 && z < 90)) v.seats.push([x, z + 6]);
+  for (let z = 16, k = 0; z < 140; z += 12, k++) v.stand.push([0, z, [0, 1, 0, -1, 0, 0][k % 6]]); v.stand.push([-13, 77, 1], [-13, 91, 1]);
+})();
 const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
@@ -98,8 +106,25 @@ const Town = {
   // somebody new takes seat n of the unit
   sit(u, n, role, legs, arms, skin, R) {
     R = R || this.R; const o = Life.person(R, role, R.chance(.5) ? 'm' : 'f', skin || R.pick(TOWN_COL.skin), u.x, u.z); if (!o) return;
-    o.inst.legs = legs; o.inst.arms = arms; this.seat(u, o, n); u.crew.push(o);
+    o.inst.legs = legs; o.inst.arms = arms; if (n < 0) this.stand(u, o, ~n); else this.seat(u, o, n); u.crew.push(o); return o;
   },
+  // one more passenger gets on: a free seat, else a free place to stand; false — the bus is full and they stay at the stop
+  board(u, R) {
+    R = R || this.R; const S = u.veh.seats, free = [], role = () => R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k';
+    for (let j = 1; j < S.length; j++) if (!u.occ[j]) free.push(j);
+    if (free.length) return !!this.sit(u, R.pick(free), role(), 1, 0, null, R);
+    (u.veh.stand || []).forEach((q, k) => { if (!u.sto[k]) free.push(k); });
+    return free.length ? !!this.sit(u, ~R.pick(free), role(), 0, 0, null, R) : false;
+  },
+  // those who stand take the seats that got free, the nearest first (they slide there, see Drive.move)
+  settle(u) {
+    for (const o of u.crew) if (o.st != null && o.back == null) {
+      let b = -1, bd = 1e9; for (let j = 1; j < u.veh.seats.length; j++) if (!u.occ[j]) { const q = u.veh.seats[j], d = Math.hypot(q[0] / 4 - o.sx, (q[1] - u.it.model.size[2] / 2) / 4 - o.sz); if (d < bd) { bd = d; b = j; } }
+      if (b < 0) break; Drive.move(u, o, b);
+    }
+  },
+  // a free place to stand, the nearest to a point of the cabin (-1: none)
+  room(u, x, z) { let b = -1, bd = 1e9; (u.veh.stand || []).forEach((q, k) => { if (!u.sto[k]) { const d = Math.hypot(q[0] / 4 - x, (q[1] - u.it.model.size[2] / 2) / 4 - z); if (d < bd) { bd = d; b = k; } } }); return b; },
   // a vehicle of the given kind with its crew, not on the road yet: everything about it follows from its seed (opt.R — the stream of
   // that seed, already running); opt.solo — tows nothing, opt.col — the body colour
   build(kind, x, z, yaw, opt) {
@@ -125,7 +150,7 @@ const Town = {
         const q = solo ? .5 + R() * .5 : R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, 30, 11); else { const col = R.pick(TOWN_COL.car); beast(c, 'bag', -5, 30, 11, col); beast(c, 'bag', 5, 24, 11, col); }   // or the shopping in the bed
         break;
       }
-      case 'car_bus': {   // a driver and 3 to 14 passengers in random seats
+      case 'car_bus': {   // a driver and 3 to 14 passengers, each in a seat of their own
         sit(c, 0, 'a', 1, 4); c.vmax = 22 + R() * 8;
         const free = c.veh.seats.map((s, i) => i).slice(1);
         for (let n = 3 + Math.floor(R() * 12); n > 0 && free.length; n--) sit(c, free.splice(Math.floor(R() * free.length), 1)[0], R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0);
@@ -152,16 +177,22 @@ const Town = {
   unit(id, slots, x, z, yaw) {
     const it = this.it(id); if (!it) return null;
     const u = this.make(it, slots || defSlots(it), x, LG, z, yaw), s = it.model.size;
-    u.id = id; u.dir = Math.sin(yaw) < 0 ? -1 : 1; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.occ = []; u.veh = TOWN_VEH[id] || {};
+    u.id = id; u.dir = Math.sin(yaw) < 0 ? -1 : 1; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.occ = []; u.sto = []; u.veh = TOWN_VEH[id] || {};   // occ, sto: who has which seat and which standing place
     // the solid shape: the top of every 20 cm column of the model (moving parts left out), in whole cells
     u.hc = it.model.hc || (it.model.hc = Uint8Array.from(it.model.hmap, v => v ? Math.max(1, Math.round(v / 4)) : 0));
     return u;
   },
-  // a person takes seat n of the unit (and frees the one they had)
+  // a person takes seat n of the unit (and frees the place they had)
   seat(u, o, n) {
-    const st = u.veh.seats[n]; if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null;
-    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = (u.veh.hip - o.inst.hip + (o.inst.legs === 1 && o.inst.hip < 8 ? 2 : 0)) / 4; u.occ[n] = o; o.seat = n;
+    const st = u.veh.seats[n]; if (o.st != null) o.inst.legs = 1; this.vacate(u, o);
+    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = (u.veh.hip - o.inst.hip + (o.inst.legs === 1 && o.inst.hip < 8 ? 2 : 0)) / 4; o.ry = 0; u.occ[n] = o; o.seat = n;
   },
+  // a person takes standing place k of the unit: on the floor, facing ahead or the aisle
+  stand(u, o, k) {
+    const st = u.veh.stand[k]; this.vacate(u, o); o.inst.legs = 0; o.inst.arms = 0;
+    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = u.veh.floor / 4; o.ry = st[2] * Math.PI / 2; u.sto[k] = o; o.st = k;
+  },
+  vacate(u, o) { if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null; if (o.st != null && u.sto[o.st] === o) u.sto[o.st] = null; o.seat = o.st = null; },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   place(c, dt) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
@@ -403,8 +434,12 @@ const Town = {
     const R = this.R;
     if (st.park) { c.empty = true; return; }
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
-    for (let n = Math.floor(R() * 3); n > 0; n--) { const out = c.crew.filter(o => o.seat > 0 && o.back == null && c.occ[o.seat] === o); if (out.length < 3) break; const o = R.pick(out); c.occ[o.seat] = null; c.crew.splice(c.crew.indexOf(o), 1); }
-    for (let n = Math.floor(R() * 4); n > 0; n--) { const free = []; c.veh.seats.forEach((q, j) => { if (j && !c.occ[j]) free.push(j); }); if (free.length < 4) break; this.sit(c, R.pick(free), R.chance(.6) ? 'a' : R.chance(.5) ? 'o' : 'k', 1, 0); }
+    // In the morning and evening rush more people travel. Those who stood sit down on the seats that got free; those at the stop take
+    // a seat, then a place to stand, and when the bus is full they wait for the next one (st.q: how many were left behind)
+    const h = Life.h, rush = (h > 7.3 && h < 9.2) || (h > 16.8 && h < 18.8);
+    for (let n = Math.floor(R() * (rush ? 4 : 3)); n > 0; n--) { const out = c.crew.filter(o => o.seat !== 0 && o.back == null); if (out.length < 3) break; const o = R.pick(out); this.vacate(c, o); c.crew.splice(c.crew.indexOf(o), 1); }
+    this.settle(c);
+    let n = Math.floor(R() * (rush ? 8 : 4)) + (st.q | 0); while (n > 0 && this.board(c, R)) n--; st.q = Math.min(n, 8);
     if (Walk.ride && Walk.ride.car === c) toast(tr('🚏 Остановка «{0}»', '🚏 Stop: {0}', this.stopName(st.name)), 2600);
   },
   // ---- the people of a parked car on foot ----
@@ -566,7 +601,7 @@ const Town = {
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
-      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); o.x = c.x + cs * sx + sn * sz; o.z = c.z - sn * sx + cs * sz; o.y = c.y + (c.jy || 0) + o.sy + (L ? L[1] * lk : 0); o.yaw = c.yaw; one(o); } }
+      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); o.x = c.x + cs * sx + sn * sz; o.z = c.z - sn * sx + cs * sz; o.y = c.y + (c.jy || 0) + o.sy + (L ? L[1] * lk : 0); o.yaw = c.yaw + (o.ry || 0); one(o); } }
       // whoever gave their seat to the player waits where they got out
       if (!pass && c.out) for (const o of c.out) if (o.wp) { if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; } o.inst.legs = 0; o.inst.arms = 0; o.gait = 0; o.x = o.wp[0]; o.y = o.wp[1]; o.z = o.wp[2]; o.yaw = o.wp[3]; one(o); }
       if (!pass && v.empty && c === v && v.route && v.route.trip && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
