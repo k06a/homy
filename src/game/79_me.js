@@ -52,7 +52,7 @@ const Me = {
   },
   // a change of the look reaches the body that already walks around (shape: a part changed, not only a colour)
   apply(shape) {
-    const me = Walk.me; store.set('me', this.q); VR.hc = null;
+    const me = Walk.me; store.set('me', this.q); VR.hc = null; Fp.stale = true;
     if (!me) return;
     if (shape) { const it = this.bake(), s = it.model.size; me.rad = Math.max(s[0], s[2]) / 8; me.ht = s[1] / 4; me.inst.hip = it.hip; }
     me.inst.slots = this.slots(); instColors(me.inst);

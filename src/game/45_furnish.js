@@ -290,6 +290,11 @@ function furnishWorld(w, P) {
     else if (o.k === 'bath') { g('bench', o.x0 + 2, o.z1 - 4, 2, y); g('towel_rail', o.x1 - 6, o.z0 + 2, 0, y); g('laundry_basket', o.x1 - 4, o.z1 - 8, 0, y); }
     else if (o.k === 'gazebo') { const tb = g('garden_table', mx - 3, mz - 2, 0, y); if (tb) { const d = instDims(tb.it, 0), ch = L('garden_chair'); if (ch) { g('garden_chair', tb.x - ch.model.cd, tb.z + 1, 3, y); g('garden_chair', tb.x + d[0], tb.z + 1, 1, y); } } }
     else if (o.k === 'green') { g('wheelbarrow', mx - 2, o.z1 - 7, 0, y); g('herb_pot', mx, o.z0 + 6, 0, y); }
+    else if (o.k === 'glass') {   // a guest studio seen from every side: fx, fz place a thing by the share of the free room left along x and z
+      const put = (id, fx, fz, r) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return g(id, Math.round(o.x0 + 1 + fx * (o.x1 - o.x0 - 1 - d[0])), Math.round(o.z0 + 1 + fz * (o.z1 - o.z0 - 1 - d[2])), r, y); };
+      if (o.x1 - o.x0 > 20) { put('bed_double', 0, 1, 2); put('nightstand', .42, 1, 2); put('sofa2', 1, 1, 2); put('coffee_table', .92, .42, 0); put('rug_round', .5, .3, 0); put('floor_lamp', 1, 0, 0); put('plant', 0, 0, 0); }
+      else { put('sofa2', .5, 1, 2); put('rug_round', .5, .45, 0); put('floor_lamp', 1, 1, 0); put('plant', 0, 1, 0); put('armchair', 0, .1, 1); }
+    }
   }
   if (m.pond) g('bench', m.pond.x0 - 1, m.pond.z0 - 6, 0);
   if (m.terrace) {

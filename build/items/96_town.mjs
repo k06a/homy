@@ -112,6 +112,8 @@ export const pplDraw = (m, size, o) => {
   });
   // head: skin, eyes, rosy cheeks and a smile on the front face
   const y0 = leg + body, x0 = Math.round(cx - hw / 2), zf = hz + hd - 1;
+  // the player's own body seen through its eyes has no head (src/game/79_fp.js); what is worn on the body stays
+  if (o.fp) { if (o.extra) o.extra(m, { x0, y0, hw, head, hd, hz, zf, cx, ey: y0 + Math.round(head * .42), leg, body, bz }); return; }
   m.box(x0, y0, hz, hw, head, hd, 0);
   m.del(x0, y0, hz, 1, 1, hd); m.del(x0 + hw - 1, y0, hz, 1, 1, hd);
   const ey = y0 + Math.round(head * .42);
@@ -251,7 +253,7 @@ export const PPL = {
   // the model of a look: its box and what pplDraw is told
   make(q) {
     const b = this.build[q.b] || this.build[2], size = [b.hw + 4 + (b.hw & 1), b.leg + b.body + b.head + 3, b.hd + 3];
-    return { size, hip: b.leg, o: Object.assign({}, b, { hz: 1, bz: 1 + Math.floor((b.hd - 5) / 2), skirt: q.o === 2 ? 1 : 0, shorts: q.o === 1 ? 1 : 0, tee: q.s === 1 ? 1 : 0,
+    return { size, hip: b.leg, o: Object.assign({}, b, { hz: 1, bz: 1 + Math.floor((b.hd - 5) / 2), fp: q.fp ? 1 : 0, skirt: q.o === 2 ? 1 : 0, shorts: q.o === 1 ? 1 : 0, tee: q.s === 1 ? 1 : 0,
       hair: (m, h) => { (this.hair[q.h] || this.hair[0])(m, h); (this.face[q.f] || this.face[0])(m, h); (this.glass[q.g] || this.glass[0])(m, h); (this.hat[q.t] || this.hat[0])(m, h); },
       extra: (m, h) => (this.extra[q.x] || this.extra[0])(m, h) }) };
   },
