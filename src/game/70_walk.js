@@ -82,7 +82,7 @@ const Build = {
     const w = Walk.w;
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
-    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains and blinds also open and close at a tap
+    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains, blinds, lamps and light switches also answer a tap
     if (this.mode === 'fire') return Fire.tap(hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
@@ -193,7 +193,7 @@ const Build = {
     for (const y of Y) { for (const x of X) { for (const z of Z) if (w.canPlace(it, x, y, z, i.r, idx, i.h) && (it.meta.walk || !Walk.overlaps(x, y, z, d1[0], d1[1], d1[2]))) { at = [x, y, z]; break; } if (at) break; } if (at) break; }
     if (!at) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     if (Sit.on && Sit.on.inst === i) Sit.end();
-    const n = makeInst(it, at[0], at[1], at[2], i.r, i.slots, i.vo, i.h); n.on = i.on; n.use = i.use; if (i.inside) n.inside = i.inside;
+    const n = makeInst(it, at[0], at[1], at[2], i.r, i.slots, i.vo, i.h); n.on = i.on; n.use = i.use; instColors(n); if (i.inside) n.inside = i.inside;
     const last = Hist.at === Hist.list.length ? Hist.list[Hist.at - 1] : null;
     if (last && last.rz && last.rz[0] === i) { w.removeInst(i); w.addInst(n); Hist.list[Hist.at - 1] = Cmd.rsz(n, last.rz[1]); this.histed(true); } else this.exec(Cmd.rsz(n, i));
     { const j = Use.act.indexOf(i); if (j >= 0) Use.act[j] = n; }

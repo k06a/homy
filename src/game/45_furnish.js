@@ -153,7 +153,7 @@ function furnishWorld(w, P) {
     for (const r of fl.rooms) {
       const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? 1 : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? 1 : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? 1 : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? 1 : 0) };
       const t = rm.t, sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1, big = sx * sz > 500, mx = (rm.X0 + rm.X1 + 1) / 2, mz = (rm.Z0 + rm.Z1 + 1) / 2;
-      accent = TH.a;
+      accent = TH.a; const n0 = w.insts.length;
       if (t === 'living') {
         // the TV on a solid wall, the sofa opposite (in a big room closer to the TV, not at the far wall)
         const ks = rank(rm, blind); let tv = null, s = null;
@@ -258,6 +258,18 @@ function furnishWorld(w, P) {
         wallAny(rm, 'plant', 'corner', 0, [1, 3]);
       }
       else if (t === 'stairs') lamp(rm, 'ceiling_lamp', null, rm.Z0 + 3);
+      // a light switch by the door of every room that has lamps: on the room's side of the wall, right next to the opening
+      if (w.insts.slice(n0).some(i => i && Use.lamp(i))) {
+        const ds = fl.doors.slice(); if (!f) ds.push({ ax: 'x', x: plan.door.x, z: 0, w: 4 });
+        let sw = null;
+        for (const d of ds) {
+          if (sw) break;
+          const k = d.ax === 'x' ? (Math.abs(d.z - r.z0) < 2 ? 0 : Math.abs(d.z - r.z1) < 2 ? 2 : -1) : (Math.abs(d.x - r.x0) < 2 ? 1 : Math.abs(d.x - r.x1) < 2 ? 3 : -1); if (k < 0) continue;
+          const a = (k & 1 ? oz + d.z : ox + d.x), b = a + d.w - 1; if (b < lo(rm, k) || a > hi(rm, k)) continue;
+          for (const want of [b + 2, a - 2, b + 3, a - 3]) if (want >= lo(rm, k) && want <= hi(rm, k) && (sw = atWall(rm, 'light_switch', k, 'exact', 6, want))) break;
+        }
+        for (let k = 0; k < 4 && !sw; k++) sw = atWall(rm, 'light_switch', k, 'corner', 6);
+      }
     }
   });
   for (const q of keep) w.occ[q] = 0;

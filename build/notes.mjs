@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  159: {
+  160: {
     ru: ['У части предметов теперь настраивается размер. Выберите предмет в режиме 👆: если его можно менять, под названием появятся строки ➖ размер ➕ для ширины ↔️, высоты ↕️ и глубины ↗️. Шаг 20 см, размер показан в сантиметрах',
       'Шторы и жалюзи подгоняются под любое окно по ширине и длине и по-прежнему открываются и закрываются тапом. Диваны растут по одному месту: подушек и мест, куда можно сесть, становится больше',
       'Так же меняются ковры и дорожки, обеденные и журнальные столы, письменный стол, книжные шкафы, стеллаж, буфет и настенная полка, кухонные тумбы, навесные шкафчики и фартук из плитки, кровати, скамейка, заборы, перила и балюстрада, ступеньки, лестницы и колонны: всего 53 предмета',
@@ -13,6 +13,14 @@ export const NOTES = {
       'An item grows to both sides from its middle, and on a wall or under a ceiling from its top down; when there is no room, it looks for it on one side. The size is saved with the world, copied by Duplicate, undone as one ↩️ step and seen by guests in a shared game'],
   },
   158: {
+    ru: ['В доме появились выключатели света: у двери каждой комнаты, где есть лампы, висит клавиша. Тап по ней в режиме 👆 гасит или зажигает сразу все светильники этой комнаты, а ночью комната по-настоящему темнеет',
+      'Любую лампу можно выключить и отдельно: тап по люстре, торшеру, бра или настольной лампе',
+      'Комнату выключатель находит сам: свет гаснет в пределах стен, даже если проём без двери, поэтому он работает и в комнатах, которые вы построили сами. «Выключатель» есть в каталоге: 💡 Свет → Настенные',
+      'Что включено и что выключено, запоминается вместе с миром, а в игре вместе видно всем. В мирах, сохранённых раньше, выключатели сами не появятся: повесьте их из каталога'],
+    en: ['The house has light switches now: a rocker hangs by the door of every room that has lamps. A tap on it in the 👆 mode turns all the lights of that room off or on at once, and at night the room really goes dark',
+      'Any lamp can be switched on its own too: tap a chandelier, a floor lamp, a sconce or a table lamp',
+      'The switch finds its room by itself: the light goes out within the walls, even where an opening has no door, so it works in rooms you have built yourself as well. The Light switch is in the catalog: 💡 Lighting → Wall',
+      'What is on and what is off is remembered with the world, and in a shared game everybody sees it. Worlds saved earlier get no switches by themselves: hang them from the catalog'],
     ru: ['Игра берёт намного меньше памяти и больше не должна перезагружать страницу на телефоне. Модели каталога (их 766) рисуются в тот момент, когда они нужны, а не все сразу при запуске: полоса «Библиотека» исчезла, «Создать» доступно сразу',
       'У каждого устройства свой бюджет памяти, и качество картинки подстраивается под него так же плавно, как под частоту кадров. Если страницу всё же закрыла система, следующий запуск будет легче, и игра об этом скажет',
       'То, что осталось далеко, освобождается сразу: мебель чужих домов, участки улицы, модели, которые давно никто не видел. Долгая прогулка больше не копит память',

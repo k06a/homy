@@ -433,7 +433,7 @@ const Net = {
       } else if (o.a === 0) {
         if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); } else { this.gone.add(key); if (Walk.pending) Walk.pending = Walk.pending.filter(s => this.ik(s[0], s[1], s[2], s[3], s[4], s[7]) !== key); }
       } else if (o.a === 2 && i && Array.isArray(r[5])) { i.slots = r[5].map(x => x.slice()); instColors(i); w.markInst(i); }
-      else if (o.a === 3 && i && !i.on !== !r[8]) { i.on = r[8] ? 1 : 0; if (Use.act.indexOf(i) < 0) Use.act.push(i); }
+      else if (o.a === 3 && i && !i.on !== !r[8]) Use.set(i, r[8]);
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----
