@@ -26,7 +26,7 @@ function GOLD() { return '5bf45ea444b3d1e360a2eeee750ddcd0ca8b8400'; }
 if (process.env.NO_BROWSER) process.exit(0);
 
 // ----- a meeting point for the test: MQTT 3.1.1 at QoS 0 over a WebSocket, nothing more -----
-const page = fs.readFileSync(path.join(ROOT, 'index.html'));
+let page = fs.readFileSync(path.join(ROOT, 'index.html'));
 const subs = new Map(); let published = 0; const seenTopics = new Set();
 const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page); });
 server.on('upgrade', (req, sock) => {
@@ -221,6 +221,19 @@ try {
   await until(host, 'G.Net.players.size === 1 && G.Net.knocks.size === 0', 'the owner was not asked twice');
   assert.equal(await cell(guest, ...at), '1,#12ab34', 'the reloaded guest gets the edits made so far');
   assert.equal(await guest.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), moved) || await guest.evaluate(k => (G.Walk.pending || []).some(s => s[0] === k[0] && s[1] === k[1] && s[2] === k[2]), moved), true);
+
+  // ----- an update of the game: the owner updates, the guest follows by itself, nobody is asked again, the guest stands where they stood -----
+  const b0 = await host.evaluate(() => +document.querySelector('#ver').textContent.match(/v(\d+)/)[1]), txt = page.toString(); assert.ok(txt.includes(`const BUILD={"n":${b0}`)); page = Buffer.from(txt.replace(`const BUILD={"n":${b0}`, `const BUILD={"n":${b0 + 1}`));
+  await guest.evaluate(() => { const p = G.Walk.p; p.x += 21; p.z -= 13; }); const gq = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
+  await host.evaluate(n => { G.News.n = n; G.News.update(); }, b0 + 1);
+  await until(host, `window.G && +document.querySelector('#ver').textContent.match(/v(\\d+)/)[1] === ${b0 + 1} && G.Game.state === 'walk' && G.Net.role === 'host' && G.Net.players.size === 1`, 'the owner is back on the new build with the guest in the world');
+  await until(guest, `window.G && +document.querySelector('#ver').textContent.match(/v(\\d+)/)[1] === ${b0 + 1} && G.Net.inWorld && G.Net.st === 'on'`, 'the guest updated by itself and is back');
+  assert.equal(await host.evaluate(() => G.Net.knocks.size), 0, 'nobody was asked again');
+  assert.deepEqual(await host.evaluate(() => [...G.Net.roster.values()].map(r => [r.u, r.id > 0])), [[uid, true]], 'the same player by the key');
+  const gr = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]); assert.ok(Math.hypot(gr[0] - gq[0], gr[1] - gq[1]) < 3, 'the guest stands where they stood: ' + gq + ' → ' + gr);
+  assert.equal(await cell(guest, ...at), '1,#12ab34', 'the world is the same after the update');
+  // a stranger who knocks with another key during those minutes is still asked
+  const fourth = await open(link, 'third'); await until(host, 'G.Net.knocks.size === 1', 'a new key is asked as before'); await host.evaluate(() => document.querySelector('#netk [data-act=net-no]').click()); await fourth.close();
 
   // ----- the owner closes the world -----
   assert.deepEqual(await host.evaluate(() => [...G.Net.roster.values()].map(r => [r.u, r.id > 0])), [[uid, true]], 'after the reload it is the same player: the key stays on the device');
