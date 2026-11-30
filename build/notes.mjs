@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  181: {
+    ru: ['Действие, прыжок и присед снова крупные и стоят столбиком под большим пальцем; кнопка полёта рядом с приседом'],
+    en: ['The action, jump and crouch are large again and stand in a column under the thumb; the fly button is beside crouch'],
+  },
   180: {
     ru: ['Тап по миникарте открывает карту на весь экран: север сверху, карту можно двигать пальцем, масштаб меняют + и −, щипок или колесо, 🎯 возвращает к вам',
       'Тап по карте ставит точку 📍: миникарта показывает стрелку к ней и расстояние, пока вы не дойдёте или не уберёте точку. Точка сохраняется вместе с миром',
