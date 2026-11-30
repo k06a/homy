@@ -345,6 +345,59 @@ const Town = {
       for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2, e = u.nb || (u.nb = []), b = e[j] || (e[j] = {}); b.x = u.x + fx * o; b.z = u.z + fz * o; b.y = u.y; Nav.add(b, u.wid * .62 + .3, true, null); Nav.bodies[Nav.bn - 1].car = 1; }
     }
   },
+  // ---- car parks ----
+  // The places of a car park that the traffic does not drive to (all but the ones beside the avenue) are filled as the car park comes into view: how full
+  // follows from the hour and from whose car park it is, which cars from the place and the day, the same on every device. Their owners are in the shop or at work.
+  still(seed, x, z, y, yaw) {
+    if (this.cars.some(k => k.seed === seed)) return null;
+    const R = RNG(seed), c = this.build(R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), x, z, yaw + (R.chance(.2) ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
+    c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); this.cars.push(c); return c;
+  },
+  lots(p) {
+    const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
+    const s = Settle.at(w.T, p.x, p.z);
+    if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 260) for (const lot of Settle.plan(w, s).parking) {
+      if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < 300;
+      if (near && !lot.seen) { const fill = lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < 18 && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
+      lot.seen = near;
+    }
+    // the shops of the home street
+    if (Math.abs(p.z) < 330) for (let i = Math.floor((p.x - 300) / SLOT); i <= Math.floor((p.x + 300) / SLOT); i++) {
+      const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < 290;
+      if (near && !sl.lotSeen) for (const sp of L) if (n < 18 && hash2(i, sp.j, 40 + hb) < (day ? .34 : .12) && this.free(sp) && this.still((hash2(i * 8 + sp.j, 5, 500 + D) * 4294967296) >>> 0, sp.x, sp.z, LG, 0)) n++;
+      sl.lotSeen = near;
+    }
+  },
+  // the car park of a shop on the home street: three places on each side of the entrance (46_shop.js); null — the shop has none (a world made before GENV.gw 1)
+  shopLot(i) {
+    const w = this.w; if (((w.opt || 0).gw | 0) < 1 || !w.T.built(i)) return null; const sl = w.slot(i); if (!sl.shop) return null;
+    return sl.lot || (sl.lot = [14, 26, 38, 82, 94, 106].map((x, j) => ({ x: sl.x0 + x + .5, z: 14.5, i, j, sl, car: null, path: null })));
+  },
+  free(sp) { if (sp.car && this.cars.indexOf(sp.car) >= 0) return false; for (const k of this.cars) for (const u of k.units) if (Math.abs(u.x - sp.x) < 9 && Math.abs(u.z - sp.z) < 16) return false; return true; },
+  // now and then a car of the street turns into the car park of a shop: its people go in, come back with a bag, and the car backs out into its lane and drives on.
+  // Whether it does follows from its seed, so every device sees the same cars turn in
+  shopCars() {
+    for (const c of this.cars) {
+      if (c.mode !== 'lane' || c.dir !== 1 || c.edge || c.units.length > 1 || c.kind === 'car_bus' || c.kind.slice(0, 3) !== 'car' || c.hail > 0 || c.own || Walk.ride && Walk.ride.car === c) continue;
+      const i = Math.floor((c.x + 100) / SLOT); if (c.shopI === i) continue; const L = this.shopLot(i); if (!L || L[5].x - c.x < 50 || L[0].x - c.x > 110) continue;
+      c.shopI = i; if (hash2(c.seed & 65535, i, 71) > (Walk.night ? .08 : .25)) continue;
+      for (let k = 0, j0 = (c.seed >>> 3) % 6; k < 6; k++) { const sp = L[(j0 + k) % 6]; if (sp.x - c.x > 50 && this.free(sp)) { this.shopTrip(c, sp, null); break; } }
+    }
+  },
+  // c leaves its lane for the place sp; s0 — where on that way it is (null: where it drives now)
+  shopTrip(c, sp, s0) {
+    const lz = TOWN_LANE[1], xa = sp.x - 260, P = sp.path || (sp.path = this.pathOf([xa, lz, sp.x - 27, lz, sp.x, lz, sp.x, sp.z + 9.5, sp.x, lz, sp.x - 27, lz, sp.x, lz, sp.x + 160, lz], [3, 5]));
+    const R = RNG((c.seed ^ 0x51ed) >>> 0), t = 30 + R() * 90, s = s0 == null ? clamp(c.x - xa, 0, P.st - 8) : clamp(s0, 0, P.n - 40), at = Math.abs(s - P.st) < 2, sl = sp.sl;
+    c.mode = 'route'; c.dir = 1; c.shopI = sp.i; sp.car = s < P.st + 2 ? c : null;
+    c.route = { path: P, s, stops: [{ s: P.st, t, park: sp }, { s: P.rv[1], t: .7, pause: 1 }].filter(q => q.s > s - 2), i: 0, wait: at ? R() * t * .6 : 0, at: at ? 1 : 0, trip: sp, shop: 1 };
+    if (at) { c.v = 0; c.empty = true; }
+    // the way of its people to the door of the shop and back
+    const dx = sl.x0 + 60, pts = [[sp.x + 5.6, sp.z], [sp.x + 5.6, 27.5], [dx, 27.5], [dx, 30.5]], L = [0]; let len = 0; for (let k = 1; k < pts.length; k++) L.push(len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    c.goal = { pts, L, len, sh: sl, bag: SHOPS[sl.shop].acc };
+    this.placeRoute(c, 0); return c;
+  },
+  // the fields of a row that say where a vehicle's trip goes: a parking place of the avenue (1 + its index) or a place at a shop of the home street (3000 + …)
+  rtOf(c) { const r = c.route; return !r || !r.trip ? 0 : r.shop ? 3000 + (r.trip.i + 400) * 8 + r.trip.j : this._net.a.spots.indexOf(r.trip) + 1; },
   // ---- the road to town: routes ----
   // The home street, the road to town (Terr.mkLink), the avenue and the roundabout around the central square (Settle.plan) make one
   // long path: along the street towards the junction, down to town, around the square, back and on along the street past the house.
@@ -362,8 +415,11 @@ const Town = {
     return this._net = N;
   },
   // bi, bo — detours to the kerb on the way to town and back: [z, how far from the middle of the avenue, half of the straight part, the length of the way in and out]
+  // A fifth value marks a place of a car park beside the avenue: the car turns out of its lane nose first into the place, and leaves it backwards along the
+  // same bend into the lane (P.st — where it stands, P.rv — the part of the path that is driven backwards)
   path(N, bi, bo) {
-    const { kx, sg, zo, zi, a } = N, V = [], L = a.lane, add = (x, z) => V.push(x, z);
+    const { kx, sg, zo, zi, a } = N, V = [], L = a.lane, add = (x, z) => V.push(x, z), marks = [];
+    const stall = (sd, z, dx, tr, up) => { const lx = kx + sd * L; add(lx, z + up * (tr + 11)); add(lx, z); marks.push(V.length >> 1); add(kx + sd * (dx + 9.5), z); add(lx, z); marks.push(V.length >> 1); add(lx, z + up * (tr + 11)); add(lx, z); };
     const arc = (px, pz, ax, az, bx, bz, r) => { for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2, sn = Math.sin(t) * r, cs = Math.cos(t) * r; add(px - ax * r + bx * r + ax * sn - bx * cs, pz - az * r + bz * r + az * sn - bz * cs); } };
     // The street ends in a turning place on the home side (Terr.rdc.term, the quay of a ferry): the path is a closed loop. It starts on the street
     // right behind the turning place, and comes back into it at the end: a wide circle and an S-bend into the lane back (tl — those points).
@@ -376,30 +432,36 @@ const Town = {
     }
     if (rc) add(rc.x - sg * 58, zo); else add(kx + sg * N.far, zo);
     arc(kx + L, zo, -sg, 0, 0, -1, sg > 0 ? 9 : 14);
-    for (const [z, dx, h, tr] of bi.slice().sort((p, q) => q[0] - p[0])) { add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
+    for (const [z, dx, h, tr, lot] of bi.slice().sort((p, q) => q[0] - p[0])) { if (lot) { stall(1, z, dx, tr, 1); continue; } add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
     const rr = a.rr, t0 = Math.asin(Math.min(.8, (L + 10) / rr)); add(kx + L, N.cz + rr + 12);
     for (let i = 0; i <= 40; i++) { const t = t0 + (TAU - 2 * t0) * i / 40; add(kx + Math.sin(t) * rr, N.cz + Math.cos(t) * rr); }
     add(kx - L, N.cz + rr + 12);
-    for (const [z, dx, h, tr] of bo.slice().sort((p, q) => p[0] - q[0])) { add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
+    for (const [z, dx, h, tr, lot] of bo.slice().sort((p, q) => p[0] - q[0])) { if (lot) { stall(-1, z, dx, tr, -1); continue; } add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
     arc(kx - L, zi, 0, 1, sg, 0, sg > 0 ? 14 : 9);
     if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * 130, zo); } else add(kx + sg * N.far, zi);
-    // a point per cell, corners rounded by smoothing, then exactly one cell apart again
-    const X = [], Z = [];
-    for (let i = 0; i + 3 < V.length; i += 2) { const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
-    X.push(V[V.length - 2]); Z.push(V[V.length - 1]);
-    for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < A.length - 5; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
-    const px = [X[0]], pz = [Z[0]]; let need = 1;
-    for (let i = 1; i < X.length; i++) { let ax = X[i - 1], az = Z[i - 1], d = Math.hypot(X[i] - ax, Z[i] - az); while (d >= need) { const t = need / d; ax += (X[i] - ax) * t; az += (Z[i] - az) * t; px.push(ax); pz.push(az); d -= need; need = 1; } need -= d; }
-    // the speed limit: slower in the bends, and early enough to brake for them
-    const n = px.length, vm = new Float32Array(n).fill(60); let mid = 0;
-    for (let i = 4; i < n - 4; i++) { const k = Math.abs(_wrap(Math.atan2(px[i + 4] - px[i], pz[i + 4] - pz[i]) - Math.atan2(px[i] - px[i - 4], pz[i] - pz[i - 4]))) / 4; vm[i] = clamp(Math.sqrt(20 / Math.max(k, 1e-4)), 8, 60); if (pz[i] < pz[mid]) mid = i; }
-    for (let i = n - 2; i >= 0; i--) vm[i] = Math.min(vm[i], Math.sqrt(vm[i + 1] * vm[i + 1] + 24));
-    const P = { x: Float32Array.from(px), z: Float32Array.from(pz), n, vm, mid, lights: [], loop: 0 };
+    const P = this.pathOf(V, marks), n = P.n, px = P.x, pz = P.z; for (let i = 4; i < n - 4; i++) if (pz[i] < pz[P.mid]) P.mid = i;
+    const mid = P.mid;
     if (rc) { let bd = 1e9; for (let i = n - 110; i < n - 40; i++) { const d = Math.hypot(px[i] - px[0], pz[i] - pz[0]); if (d < bd) { bd = d; P.loop = i; } } }   // here the loop is back at its start
     // the stop lines of the traffic light: on the street before the junction and at the end of the road from town
     for (let i = 0; i < mid; i++) if ((px[i] - kx) * sg <= 17.5) { P.lights.push({ s: i, g: 0 }); break; }
     for (let i = mid; i < n; i++) if (pz[i] >= ROAD.side0 - 22.5) { P.lights.push({ s: i, g: 1 }); break; }
     return P;
+  },
+  // a path from its corner points V = [x, z, …]: a point per cell, corners rounded by smoothing, then exactly one cell apart again, with the speed limits.
+  // marks — the numbers of the two corners where a car turns round: the end of a parking place and the end of the way back out of it
+  pathOf(V, marks) {
+    const X = [], Z = [], dv = [];
+    for (let i = 0; i + 3 < V.length; i += 2) { dv[i >> 1] = X.length; const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
+    X.push(V[V.length - 2]); Z.push(V[V.length - 1]);
+    for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < A.length - 5; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
+    const px = [X[0]], pz = [Z[0]], ov = (marks || []).map(j => dv[j]), mo = []; let need = 1;
+    for (let i = 1; i < X.length; i++) { for (let j = 0; j < ov.length; j++) if (ov[j] === i) mo[j] = px.length; let ax = X[i - 1], az = Z[i - 1], d = Math.hypot(X[i] - ax, Z[i] - az); while (d >= need) { const t = need / d; ax += (X[i] - ax) * t; az += (Z[i] - az) * t; px.push(ax); pz.push(az); d -= need; need = 1; } need -= d; }
+    // the speed limit: slower in the bends, and early enough to brake for them
+    const n = px.length, vm = new Float32Array(n).fill(60);
+    for (let i = 4; i < n - 4; i++) { const k = Math.abs(_wrap(Math.atan2(px[i + 4] - px[i], pz[i + 4] - pz[i]) - Math.atan2(px[i] - px[i - 4], pz[i] - pz[i - 4]))) / 4; vm[i] = clamp(Math.sqrt(20 / Math.max(k, 1e-4)), 8, 60); }
+    if (mo.length === 2) for (let i = Math.max(0, mo[0] - 30); i < Math.min(n, mo[1] + 8); i++) vm[i] = Math.min(vm[i], i < mo[0] ? 12 : 9);
+    for (let i = n - 2; i >= 0; i--) vm[i] = Math.min(vm[i], Math.sqrt(vm[i + 1] * vm[i + 1] + 24));
+    return { x: Float32Array.from(px), z: Float32Array.from(pz), n, vm, mid: 0, lights: [], loop: 0, st: mo.length === 2 ? mo[0] : 0, rv: mo.length === 2 ? mo : null };
   },
   // the point of a path nearest to x on the street (ax = 0) or to z on the road to town and the avenue (ax = 1); leg 0 — to town, 1 — back
   pathAt(P, v, ax, leg) {
@@ -409,7 +471,7 @@ const Town = {
   },
   // the path of a trip to one parking place (kept with the place)
   tripPath(sp) {
-    if (!sp.path) { const N = this._net, b = [[sp.z, N.a.w - 4.5, 9, 16]]; sp.path = this.path(N, sp.sd > 0 ? b : [], sp.sd > 0 ? [] : b); sp.s = this.pathAt(sp.path, sp.z, 1, sp.sd > 0 ? 0 : 1); }
+    if (!sp.path) { const N = this._net, b = [sp.lot ? [sp.z, sp.dx, 0, 16, 1] : [sp.z, N.a.w - 4.5, 9, 16]]; sp.path = this.path(N, sp.sd > 0 ? b : [], sp.sd > 0 ? [] : b); sp.s = sp.path.st || this.pathAt(sp.path, sp.z, 1, sp.sd > 0 ? 0 : 1); }
     return sp.path;
   },
   // the traffic light: 0 — red, 1 — yellow, 2 — green; group 0 — the street, 1 — the road from town
@@ -440,13 +502,18 @@ const Town = {
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {
     const R = this.R, P = this.tripPath(sp), back = e != null && e > sp.s;   // back: already on the way home
-    const c = this.addRoute(r ? r.kind : R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), P, e == null ? sp.s : e, back ? [] : [{ s: sp.s, t: 25 + R() * 70, park: sp }], { solo: true, seed: r ? r.seed : null }); if (!c) return null;
+    const c = this.addRoute(r ? r.kind : R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), P, e == null ? sp.s : e, back ? (P.rv && e < P.rv[1] ? [{ s: P.rv[1], t: .7, pause: 1 }] : []) : [{ s: sp.s, t: (sp.lot ? 40 : 25) + R() * (sp.lot ? 110 : 70), park: sp }].concat(P.rv ? [{ s: P.rv[1], t: .7, pause: 1 }] : []), { solo: true, seed: r ? r.seed : null }); if (!c) return null;
     c.route.trip = sp; if (!back) sp.car = c;
     if (e == null) { c.v = 0; c.route.at = 1; c.route.wait = R() * 20; c.empty = true; }
     return c;
   },
   // a bus or a car on a trip from the last session (a row of the 'cars' kind): back on its path where it was
   reroute(r) {
+    if (r.rt >= 3000) {   // it was on its way to a shop of the home street, standing there, or on its way out
+      const q = r.rt - 3000, L = this.shopLot((q >> 3) - 400), sp = L && L[q & 7]; if (!sp || sp.car && this.cars.indexOf(sp.car) >= 0) return null;
+      const c = this.spawnCar(Walk.p, { seed: r.seed, kind: r.kind, x: sp.x - 60, z: TOWN_LANE[1], y: LG, yaw: Math.PI / 2, v: 0, mode: 0 }); if (!c || c.units.length > 1) return c || null;
+      return this.shopTrip(c, sp, r.rs - 1);
+    }
     const N = this.net(); if (!N) return null; const sp = r.rt ? N.a.spots[r.rt - 1] : null; if (r.rt && !sp) return null;
     const P = sp ? this.tripPath(sp) : N.bus, s = clamp(r.rs - 1, 0, P.n - 40); if (sp && sp.car && s < sp.s + 2) return null;   // its parking place is taken
     const c = sp ? this.trip(sp, Math.abs(s - sp.s) < 2 ? null : s, r) : this.addRoute('car_bus', P, s, N.busStops, { col: N.col, seed: r.seed }); if (!c) return null;
@@ -477,6 +544,7 @@ const Town = {
   // a bus at a stop: some passengers get off, some get on; a car at its parking place: everybody goes about their business
   arrive(c, st, p) {
     const R = this.R;
+    if (st.pause) return;
     if (st.park) { c.empty = true; return; }
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
     // In the morning and evening rush more people travel. Those who stood sit down on the seats that got free; those at the stop take
@@ -496,13 +564,18 @@ const Town = {
     if (v.goal) return v.goal;
     const N = this._net, sp = v.route.trip, a = N.a, P = N.P || (N.P = Settle.plan(this.w, N.k.s)), q = this.why(v), sx = a.x + sp.sd * (a.w + 2.5);
     let best = null, bd = 95; if (q < 2) for (const sh of P.shops) { if ((sh.x - a.x) * sp.sd <= 0 || (q === 0 && (sh.kind !== 'market' && (FOLK_WEEK[sh.kind] || FOLK_ALWAYS[sh.kind]) || !VENUES[sh.kind].c))) continue; const d = Math.abs(sh.z - sp.z) + Math.abs(sh.x - sx); if (d < bd) { bd = d; best = sh; } }
-    const pts = [[sp.x + sp.sd * 2.6, sp.z], [sx, sp.z]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, sp.z + (Math.round(sp.z / 7) % 2 ? 30 : -30)]);
+    let pts;
+    if (sp.lot) {   // a place of a car park: between the cars to the walk in front of the shop and along it to the door; from a public car park to the sidewalk of the avenue
+      const sh = sp.lot.shop, zz = sp.z + 5.6; best = sh || best;
+      if (sh) pts = [[sp.x, zz], [sh.x - sp.sd * 2, zz], [sh.x - sp.sd * 2, sh.z], [sh.x, sh.z]];
+      else { pts = [[sp.x, zz], [sx, zz]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, zz + (Math.round(sp.z / 7) % 2 ? 40 : -40)]); }
+    } else { pts = [[sp.x + sp.sd * 2.6, sp.z], [sx, sp.z]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, sp.z + (Math.round(sp.z / 7) % 2 ? 30 : -30)]); }
     const L = [0]; let len = 0; for (let i = 1; i < pts.length; i++) L.push(len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return v.goal = { pts, L, len, sh: best, bag: best && q === 0 ? VENUES[best.kind].c : 0 };
   },
   afoot(v, c, one) {
-    const R = v.route, st = R.stops[R.i]; if (!st || !st.park || !this._net) return;
-    const g = this.errand(v), W = st.t, w = R.wait, SP = 6.5, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); let k = 0;
+    const R = v.route, st = R.stops[R.i]; if (!st || !st.park || !v.goal && !this._net) return;
+    const g = v.goal || this.errand(v), W = st.t, w = R.wait, SP = 6.5, cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); let k = 0;
     for (const o of c.crew) {
       if (!o.inst.hip) { o.x = c.x + cs * o.sx + sn * o.sz; o.z = c.z - sn * o.sx + cs * o.sz; o.y = c.y + o.sy; o.yaw = c.yaw; one(o); continue; }   // the dog waits in the car
       if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; }
@@ -517,6 +590,7 @@ const Town = {
     }
   },
   depart(c, st, p) {
+    if (st.pause) return;
     if (st.park) {
       c.empty = false; st.park.car = null;
       for (const o of c.crew) if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; }   // back in their seats
@@ -538,7 +612,8 @@ const Town = {
       if (Math.abs(x - c.x) > 110 || Math.abs(z - c.z) > 110) return; const q = (hw + r) * (hw + r);
       for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), dx = P.x[j] - x, dz = P.z[j] - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
     };
-    for (const k of this.cars) if (k !== c && !k.edge) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
+    const inLot = P.rv && R.s > P.rv[0] - 50 && R.s < P.rv[1] + 4;   // in a car park the neighbours stand a hand's breadth from the way in
+    for (const k of this.cars) if (k !== c && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
     // people and animals: where they are, and where they will be in a moment (so the vehicle brakes for somebody who is stepping onto the road)
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
@@ -563,9 +638,13 @@ const Town = {
     const R = c.route, P = R.path, k = dt ? Math.min(1, dt * 10) : 1;
     const at = s => { s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i; return [P.x[i] + (P.x[i + 1] - P.x[i]) * t, P.z[i] + (P.z[i + 1] - P.z[i]) * t]; };
     for (const u of c.units) {
-      const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), [ax, az] = at(su - hr), [bx, bz] = at(su + h), ga = this.hAt(ax, az), gb = this.hAt(bx, bz);
-      u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
-      u.y += ((ga + gb) / 2 - u.y) * k; u.tilt = (u.tilt || 0) + (Math.atan2(ga - gb, h + hr) - (u.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); u.jy = 0;
+      const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), rv = P.rv, back = rv && su >= rv[0] && su < rv[1], lo = !rv || su < rv[0] ? 0 : back ? rv[0] : rv[1], hi = !rv || su >= rv[1] ? P.n - 1 : back ? rv[1] : rv[0];
+      let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }   // the chord stays on one side of the point where the car changes direction
+      const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az), gb = this.hAt(bx, bz);
+      if (back) { u.yaw = Math.atan2(ax - bx, az - bz); u.x = bx + Math.sin(u.yaw) * hr; u.z = bz + Math.cos(u.yaw) * hr; }
+      else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; }
+      u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+      u.y += ((ga + gb) / 2 - u.y) * k; u.tilt = (u.tilt || 0) + (Math.atan2(back ? gb - ga : ga - gb, h + hr) - (u.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); u.jy = 0;
       if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
   },
@@ -605,7 +684,7 @@ const Town = {
     const N = this.net(); if (N) this.sigT += dt;
     Ferry.update(dt, p);   // the ferry of an island (77_ferry.js)
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode !== 'ferry' && Drive.tr && Drive.tr.u.car === c) { c.v = 0; continue; }   // it waits while the player climbs in or out
-      if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode !== 'route') Drive.step(c, dt, p); else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+      if (c.mode === 'ferry') Ferry.step(c, dt, p); else if (c.mode === 'lane') this.stepCar(c, dt, p); else if (c.mode === 'call') this.stepCall(c, dt, p); else if (c.mode !== 'route') { if (!(c.still && c.empty)) Drive.step(c, dt, p); } else if (!this.stepRoute(c, dt, p) && (!Walk.ride || Walk.ride.car !== c)) { if (c.route.shop) { c.mode = 'lane'; c.route = null; c.goal = null; c.z = TOWN_LANE[1]; c.yaw = Math.PI / 2; c.dir = 1; this.place(c, 1); } else this.cars.splice(i, 1); } }
     if (ride) {
       const [nx, nz] = Drive.world(ride, rl[0], rl[1]), moved = Math.hypot(nx - p.x, nz - p.z);
       Walk.shift(nx - p.x, nz - p.z); p.yaw += ride.yaw - ry; this.offT = 0;
@@ -618,6 +697,7 @@ const Town = {
     Drive.tick(dt, p);
     this.carT -= dt;
     if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(p); }
+    if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = 1.2; this.lots(p); this.shopCars(); }
     if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(p); }
   },
   // a door opens when a neighbour walks through it
@@ -718,8 +798,8 @@ const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice();
-    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call') continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
-      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: c.route && c.route.trip ? Town._net.a.spots.indexOf(c.route.trip) + 1 : 0, own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
+    for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.still && c.empty) continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
+      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
     return out;
   },
   load(rows) { Town.pend = rows.length ? rows : null; },
