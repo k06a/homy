@@ -3,6 +3,8 @@ const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the 
 const PHC = 5.6, EYEC = 5, DUCK = .45;   // crouching: the height and the eye height of the body, and the share of the walking speed
 const STEP = 2, KNEE = 2, HAND = 7;   // STEP: a ledge this high is walked onto without a jump; climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
+// tools taken from the catalog (🧰): [picture, name]; how they work is in Tool (79_fire.js)
+const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Ведро воды', 'Bucket of water')] };
 // the offsets tried when an item does not fit where it is aimed: up to 5 cells away, the nearest first
 const SNAP = (() => { const a = []; for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) if (x || z) a.push([x, z]); return a.sort((p, q) => p[0] * p[0] + p[1] * p[1] - q[0] * q[0] - q[1] * q[1]); })();
 
@@ -83,7 +85,7 @@ const Build = {
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
     if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains, blinds, lamps and light switches also answer a tap
-    if (this.mode === 'fire') return Fire.tap(hit);
+    if (TOOLS[this.mode]) return Tool.use(this.mode, hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
     if (this.pick) { if (hit.id) { const pc = w.pal[hit.id]; this.blk = { m: pc[0], c: pc[1] }; store.set('blk', this.blk); this.pick = false; Walk.refreshSub(); toast(tr('💉 Блок взят', '💉 Block picked')); } return; }
@@ -216,7 +218,7 @@ const Walk = {
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
-    this.buildHud(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setMode('look');
+    this.buildHud(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
     this._night = false; this.syncButtons(); Net.entered(); Net.ui();
     if (Mouse.desk && Mouse.can()) { if (!store.get('ml')) toast(tr('🖱️ Клик по миру захватывает мышь · WASD — ходить', '🖱️ Click the world to capture the mouse · WASD to walk'), 5000); }   // a computer: the hint stays until the mouse has been captured once
@@ -240,7 +242,21 @@ const Walk = {
     this.zm = v; this.tp = v > 0 ? 1 : 0; if (v > 0) { this.tpZ = .4 + 2.6 * v; this.zmL = v; }
     this.fov = v < 0 ? 84 - 54 * -v : 84;
     if (fin) { store.set('zm', Math.round(v * 100) / 100); store.set('tp', this.tp); }
-    const k = this.hud && $('#zk', this.hud); if (k) k.style.top = (50 - v * 50) + '%';
+    if (this.hud) for (const b of $$('#zoom .zb', this.hud)) b.classList.toggle('on', +b.dataset.z === Math.sign(v));
+  },
+  // The seventh hand: the last thing taken from the catalog, a tool ({ t }) or a piece of furniture ({ i, s }: its id and colours)
+  setSlot(s) {
+    if (s) { this.slot = s; store.set('slot', s); } else s = this.slot = this.slot || store.get('slot', { t: 'fire' });
+    const b = this.hud && $('#tools [data-slot]', this.hud); if (!b) return;
+    const it = s.i && Lib.byId[s.i];
+    if (s.t && TOOLS[s.t]) { b.dataset.mode = s.t; delete b.dataset.act; b.textContent = TOOLS[s.t][0]; }
+    else { delete b.dataset.mode; b.dataset.act = 'rc'; b.textContent = it && it.meta && it.meta.emoji || '🪑'; }
+    b.classList.toggle('on', !!s.t && Build.mode === s.t);
+  },
+  // a piece of furniture was taken from the catalog: it is the newest of the recent ones and sits in the seventh hand
+  took(it, slots) {
+    const r = this.recent = (this.recent || store.get('rct', [])).filter(id => id !== it.id); r.unshift(it.id); r.length = Math.min(r.length, 12); store.set('rct', r);
+    this.setSlot({ i: it.id, s: slots ? slots.map(x => x.slice()) : null });
   },
   // What the green button does right now, and the petals around it. One place decides it for the screen, the keyboard (G) and the mouse:
   // e — the picture, l — the caption above the button, a — the action of a press, hold — a held key instead (block tools repeat),
@@ -248,7 +264,7 @@ const Walk = {
   focus() {
     const B = Build;
     if (B.mode === 'place') { const g = B.ghost; return { e: '✅', a: 'ok', pet: [['rot', '🔄', ''], ['r45', '↗️', g && g.h ? 'on' : ''], ...(g && g.pin ? [['unpin', '🎯', '']] : []), ['esc', '❌', 'red']] }; }
-    if (B.mode !== 'look') return B.area && B.reg ? { e: '✅', a: B.reg.b ? 'r-ok' : '' } : { e: { add: '🧱', del: '⛏️', paint: '🎨', fire: '🔥' }[B.mode], hold: 'act' };
+    if (B.mode !== 'look') return B.area && B.reg ? { e: '✅', a: B.reg.b ? 'r-ok' : '' } : { e: TOOLS[B.mode] ? TOOLS[B.mode][0] : { add: '🧱', del: '⛏️', paint: '🎨' }[B.mode], hold: 'act' };
     const lab = Drive.btn() || Jam.btn(B.sel) || Sit.btn(); let m = null;
     if (lab) { const q = /data-act="([^"]+)">([\s\S]*?)<\/button>/.exec(lab); m = { a: q[1], l: q[2], e: loc(q[2]).split(' ')[0] }; }
     const i = B.sel || (this.ride || Sit.on ? null : this.foc);
@@ -319,11 +335,11 @@ const Walk = {
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><div id="hint"></div></div>
       <div id="tr"><button class="btn" data-act="menu">☰</button></div>
-      <div id="zoom"><button class="zb" data-act="z+">🗺️</button><div id="zt"><i id="zk"></i></div><button class="zb" data-act="z-">🔭</button></div>
+      <div id="zoom"><button class="zb" data-act="zv" data-z="1">🎥</button><button class="zb" data-act="zv" data-z="0">👁️</button><button class="zb" data-act="zv" data-z="-1">🔭</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn off" data-act="undo" data-long="hist">↩️</button><button class="btn off" data-act="redo">↪️</button>
         <button class="btn" data-mode="look">👆</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button>
-        <button class="btn" data-mode="add">🧱<i class="sw"></i></button><button class="btn" data-mode="fire">🔥</button><button class="btn" data-act="cat">🛋️</button></div></div>
+        <button class="btn" data-mode="add">🧱<i class="sw"></i></button><button class="btn" data-slot="1"></button><button class="btn" data-act="cat">🛋️</button></div></div>
       <div id="acts"></div><div id="pet" class="hidden"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
@@ -380,10 +396,6 @@ const Walk = {
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
     look.addEventListener('wheel', e => { e.preventDefault(); if (Mouse.on) return Mouse.wheel(e); this.setZoom(this.zm + Math.sign(e.deltaY) * .06, true); }, { passive: false });
     // the "nearer, farther" slider: the knob follows the finger
-    { const zt = $('#zt', h), zv = e => { const r = zt.getBoundingClientRect(); return 1 - 2 * clamp((e.clientY - r.top) / r.height, 0, 1); };
-      zt.addEventListener('pointerdown', e => { zt.setPointerCapture(e.pointerId); zt._on = true; this.setZoom(zv(e)); });
-      zt.addEventListener('pointermove', e => { if (zt._on) this.setZoom(zv(e)); });
-      for (const ev of ['pointerup', 'pointercancel']) zt.addEventListener(ev, () => { if (zt._on) { zt._on = false; this.setZoom(this.zm, true); } }); }
     // --- buttons ---
     const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.toggleMode(b.dataset.mode); const a = b.dataset.act; if (b.parentNode.id === 'pet' && a !== 'rot' && a !== 'r45') this.pet(false); if (a) this.act(a, b); };
     const press = new Map(); let firedT = 0; const long = b => { firedT = now(); Sfx.play('ui'); this.act(b.dataset.long, b); };
@@ -418,7 +430,7 @@ const Walk = {
       // G is the green button: a short press acts, holding it opens the petals
       if (e.code === 'KeyG') { if (!e.repeat) { this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); } return; }
       const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp' }[e.code]; if (m) this.act(m);
-      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint', Digit5: 'fire' }[e.code]; if (md) this.toggleMode(md);
+      const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
@@ -433,8 +445,8 @@ const Walk = {
       case 'go': { const f = this.fc = this.focus(); if (!f.a) { if (f.pet) this.act('pet'); break; } if (f.i && !B.sel) B.sel = f.i; this.act(f.a); break; }
       case 'pet': { const f = this.fc = this.focus(); if (!f.pet) break; if (f.i && !B.sel) B.select(f.i); this.pet(!this.petOn); break; }
       case 'use': if (B.sel && Use.can(B.sel)) Use.tap(B.sel); break;
-      case 'z+': if (this.zm >= 1) Minimap.zoom(0); else this.setZoom(this.zm < 0 ? Math.min(0, this.zm + .34) : this.zm + .25, true); break;
-      case 'z-': this.setZoom(this.zm > 0 ? Math.max(0, this.zm - .25) : this.zm - .34, true); break;
+      case 'rc': { const s = this.slot, it = s && s.i && Lib.get(s.i); if (it) { if (typeof Catalog !== 'undefined') Catalog.close(); B.startPlace(it, s.s); } else this.act('cat'); break; }
+      case 'zv': { const z = +b.dataset.z, v = this.zm; this.setZoom(z === 0 ? 0 : z > 0 ? (v <= 0 ? (this.zmL || .5) : v < .3 ? .5 : v < .65 ? 1 : .2) : (v >= 0 ? -.5 : v > -.75 ? -1 : -.5), true); break; }
       case 'm-hand': this.lh = this.lh ? 0 : 1; store.set('lh', this.lh); this.hud.classList.toggle('lh', !!this.lh); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); this.layoutHud(); break;
       case 'undo': HistPanel.close(); B.undoLast(); break;
       case 'redo': HistPanel.close(); B.redo(); break;
@@ -515,7 +527,7 @@ const Walk = {
       (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       (inf && (Save.id || Net.role) ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button></div>` : '') +
-      `<div class="mrow"><button class="btn" data-act="night">${this.night ? '🌞' : '🌙'}</button><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button>${Save.id ? `<button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button>` : ''}<button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>` +
+      `<div class="mrow mact"><button class="btn" data-act="night">${this.night ? '🌞' : '🌙'}</button><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button>${Save.id ? `<button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button>` : ''}<button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>` +
       `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me">✏️</button><button class="btn sm" data-act="m-hand">${this.lh ? '🫲' : '🫱'}</button></div>` +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button></div>` +
@@ -523,7 +535,7 @@ const Walk = {
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
-      `<div class="mrow"><small id="fps"></small><span></span><button class="btn sm" data-act="clean">📷</button><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
+      `<div class="mrow"><small id="fps"></small><span></span><button class="btn sm" data-act="clean">📷</button><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">❓</button></div>` +
       (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · G — сесть · E — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
@@ -549,7 +561,7 @@ const Walk = {
         (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     } else if (m === 'del') s.innerHTML = `<button class="btn sm" data-act="dig-">➖</button><b class="digv">⛏️ ${B.dig}×${B.dig}×${B.dig}</b><button class="btn sm" data-act="dig+">➕</button><button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     else s.innerHTML = '';
-    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m];
+    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m] || (TOOLS[m] ? TOOLS[m][0] + ' ' + TOOLS[m][1] : '');
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
   // The right hand column, bottom up: crouch and wings, jump, the green button with its caption; above them the rows of what is selected.
@@ -579,6 +591,13 @@ const Walk = {
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck">⤵️</button>`; },
+  // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
+  roomKey() {
+    const m = this.w && this.w.meta, p = this.p; if (!m || !m.rooms) return null;
+    const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+    for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) return r[1];
+    return '';
+  },
   roomHint() {
     if (Build.mode !== 'look') return;
     const m = this.w.meta, p = this.p, h = $('#hint', this.hud); let txt = '';

@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  169: {
+    ru: ['Каталог 🛋️ снова открывается на телефоне (панель уезжала за край экрана) и разложен по видам: ⭐ избранное и недавние, 🏠 для дома, 🌳 для улицы, 🚗 транспорт, 🐾 животные, 🧰 инструменты. Открывается сразу на вещах для комнаты, где вы стоите',
+      'Инструменты: зажигалка, огнемёт и ведро воды, которое тушит огонь. Взятый инструмент или вещь из каталога занимает седьмую кнопку в ряду рук',
+      'Вместо ползунка три кнопки вида на полупрозрачной подкладке: 🎥 со стороны, 👁️ свои глаза, 🔭 бинокль. Повторный тап меняет расстояние или увеличение, щипок и колесо мыши по-прежнему плавные',
+      'Кнопки полёта и приседа стали крупнее, подписи в меню ☰ помещаются на всех 27 языках'],
+    en: ['The 🛋️ catalog opens on a phone again (the panel slid off the screen) and is sorted by kind: ⭐ favourites and recent, 🏠 for the home, 🌳 for outdoors, 🚗 vehicles, 🐾 animals, 🧰 tools. It opens on the things for the room you stand in',
+      'Tools: a lighter, a flamethrower and a bucket of water that puts fire out. A tool or a catalog item you take sits on the seventh button of the hands row',
+      'Three view buttons on a translucent plate replace the slider: 🎥 from the side, 👁️ your own eyes, 🔭 binoculars. Tapping again changes the distance or the magnification, pinch and the mouse wheel stay smooth',
+      'The fly and crouch buttons are bigger, and the labels in the ☰ menu fit in all 27 languages'],
+  },
   168: {
     ru: ['Экран игры перестроен. Справа внизу одна зелёная кнопка: она делает главное с тем, на что вы смотрите или что выбрали (сесть, взять, поставить, играть). Удержите её, и вокруг раскроются остальные действия; можно довести палец до нужного и отпустить',
       'Руки собраны в один ряд из восьми кнопок, а на широком экране в блок у большого пальца: отмена, рука, кирка, кисть, блок, зажигалка, каталог. Меню ☰ переехало в правый верхний угол',

@@ -27,22 +27,32 @@ if (Favs.lists[0] && /^⭐ (Избранное|Favorites)$/.test(Favs.lists[0].n
 // stay in sight, exactly one is open and its inside scrolls: subfolders (shelves, cultures, favourite lists), one of them
 // open with its items. nav: 'fav' · 'c:<section>' · 'w' (cultures of the world); sub: the open subfolder of that folder.
 const CAT_SHOWN = CAT_TREE.filter(t => t[1]);
+// The top level: what kind of thing it is. A kind is a tab with a picture; the folders under the tabs are only those of the open kind.
+// ⭐ everything and my own lists, 🏠 for the home, 🌳 for outdoors, 🚗 vehicles and the street, 🐾 animals, 🧰 tools for the hands.
+const CAT_KINDS = [['x', '⭐'], ['home', '🏠'], ['out', '🌳'], ['ride', '🚗'], ['pets', '🐾'], ['tool', '🧰']];
+const CAT_KIND = { garden: 'out', plants: 'out', struct: 'out', tale: 'out', street: 'ride', animal: 'pets' };   // the rest is for the home
+// the room the player stands in → the section the catalog opens on
+const CAT_ROOM = { living: 'living', hall: 'living', corr: 'living', stairs: 'living', kitchen: 'kitchen', dining: 'kitchen', bed: 'bed', wardrobe: 'bed', bath: 'bath', wc: 'bath', laundry: 'bath', office: 'office', play: 'kids', gym: 'hobby', storage: 'struct', '': 'garden' };
 const Catalog = {
-  root: null, nav: store.get('catnav', ''), sub: '', q: '', qn: null, qlab: null, subs: {}, det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
+  root: null, nav: store.get('catnav', ''), kind: '', kn: {}, room: null, sub: '', q: '', qn: null, qlab: null, subs: {}, det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
   isOpen() { return this.root && !this.root.classList.contains('hidden'); },
   toggle() { this.isOpen() ? this.close() : this.open(); },
   open() {
     if (!this.root) this.build();
     // the panel grows out of the catalog button
     const cb = Walk.hud && $('[data-act=cat]', Walk.hud), q = cb && cb.getBoundingClientRect(), u = $('#ui').getBoundingClientRect();
-    if (q && q.width) { this.root.style.setProperty('--ct', Math.round(q.bottom - u.top + 6) + 'px'); this.root.style.setProperty('--cx', Math.round(q.left + q.width / 2 - u.left) + 'px'); }
+    if (q && q.width) { this.root.style.setProperty('--cx', Math.round(q.left + q.width / 2 - u.left) + 'px'); this.root.style.setProperty('--cy', Math.round(q.top + q.height / 2 - u.top) + 'px'); }
+    this.root.classList.toggle('lh', !!Walk.lh);
+    // the catalog opens on the room the player is in; while they stay there it keeps the place it was left at
+    const rk = Walk.roomKey ? Walk.roomKey() : null;
+    if (rk != null && rk !== this.room && !this.det) { this.room = rk; const nv = 'c:' + (CAT_ROOM[rk] || 'living'); if (this.nav !== nv) { this.subs[this.nav] = this.sub; this.nav = nv; this.sub = this.subs[nv] || ''; } }
     this.root.classList.remove('hidden'); this.mark(); if (!this.det) this.renderGrid(); this.prog();
   },
   close() {
     if (!this.root) return;
     this.commitEdit(); this.det = null; this.root.classList.add('hidden'); $('.pv', this.root).classList.add('hidden'); this.mark();
   },
-  mark() { const b = Walk.hud && $('[data-act=cat]', Walk.hud); if (b) b.classList.toggle('on', this.isOpen()); },
+  mark() { const b = Walk.hud && $('[data-act=cat]', Walk.hud); if (b) b.classList.toggle('on', this.isOpen()); if (Walk.hud) Walk.hud.classList.toggle('cat', this.isOpen()); },
   build() {
     const r = this.root = el(`<div id="cat" class="hidden"><div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="ctree"></div><div class="pv hidden"></div><div class="cbody px scroll hidden"></div></div>`);
     this.fb = el('<div class="fb scroll"></div>');
@@ -99,10 +109,13 @@ const Catalog = {
   // the folders: [nav, title, [[key, title, items]]]
   folders() {
     const all = this.shown(), full = l => l.filter(s => s[2].length);
-    return [['all', `🌈 ${tr('Все', 'All')}`, [['', '', all]]],
-      ['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items])],
-      ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], '' + s[1], all.filter(i => i.cat === s[0])]))]),
-      ['w', tr('🌏 Культуры мира', '🌏 Cultures of the world'), full(CULTS.map(c => [c[0], `${c[1]} ${c[2]}`, all.filter(i => i.cul === c[0])]))]];
+    const rec = (Walk.recent || store.get('rct', [])).map(id => Lib.byId[id]).filter(i => i && i.top !== 'town');
+    return [['rec', tr('🕘 Недавние', '🕘 Recent'), [['', '', rec]], 'x'],
+      ['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items]), 'x'],
+      ['all', `🌈 ${tr('Все', 'All')}`, [['', '', all]], 'x'],
+      ['w', tr('🌏 Культуры мира', '🌏 Cultures of the world'), full(CULTS.map(c => [c[0], `${c[1]} ${c[2]}`, all.filter(i => i.cul === c[0])])), 'x'],
+      ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], '' + s[1], all.filter(i => i.cat === s[0])])), CAT_KIND[t[0]] || 'home']),
+      ['t', tr('🧰 Инструменты', '🧰 Tools'), [['', '', Object.keys(TOOLS)]], 'tool']];
   },
   // ----- search by name, in every language at once -----
   // qn[lang][i] is the name of the i-th shown item in that language. English, Russian and the current language are there at
@@ -162,16 +175,19 @@ const Catalog = {
     const r = this.root, tree = $('.ctree', r), fb = this.fb, F = this.folders(), Q = this.nav === 'q', qr = this.qrow; this.det = null; this.nf = F.length + 1; this.qlab = null;
     r.classList.remove('det'); $('.pv', r).classList.add('hidden'); $('.cbody', r).classList.add('hidden'); tree.classList.remove('hidden');
     let cur = Q ? [0, 0, []] : F.find(f => f[0] === this.nav); if (!cur) { cur = F[0]; this.nav = cur[0]; this.sub = this.subs[this.nav] || ''; }
-    const subs = cur[2], fav = this.nav === 'fav', flat = this.nav === 'all';   // 'all': nothing but pictures, for those who cannot read yet
+    if (!Q) { this.kind = cur[3]; this.kn[this.kind] = this.nav; } else if (!this.kind) this.kind = 'x';
+    const rows = F.filter(f => f[3] === this.kind); this.nf = rows.length + 3;
+    const subs = cur[2], fav = this.nav === 'fav', flat = this.nav === 'all' || this.nav === 'rec';   // 'all': nothing but pictures, for those who cannot read yet
     if (subs.length === 1) this.sub = subs[0][0]; else if (!subs.some(s => s[0] === this.sub)) this.sub = '';
     if (fav) this.favList = +this.sub || 0;
     const row = (cls, k, v, title, n, on) => `<button class="fd${cls}${on ? ' on' : ''}" data-${k}="${v}"><span>${title}</span><small>${n}</small></button>`;
     // the search row stays where it is (taking it out of the page would drop the keyboard)
     for (const c of [...tree.children]) if (c !== qr) c.remove();
     qr.classList.toggle('on', Q); if (this.qi.value !== this.q) this.qi.value = this.q;
-    qr.insertAdjacentHTML('afterend', F.map(f => row('', 'nav', f[0], f[1], f[2].reduce((a, s) => a + s[2].length, 0), f === cur)).join(''));
-    tree.insertBefore(fb, $('.fd.on', tree).nextSibling);
+    qr.insertAdjacentHTML('afterend', `<div class="kinds">${CAT_KINDS.map(k => `<button class="fd${k[0] === this.kind ? ' on' : ''}" data-kind="${k[0]}">${k[1]}</button>`).join('')}</div>` + rows.map(f => row('', 'nav', f[0], f[1], f[2].reduce((a, s) => a + s[2].length, 0), f === cur)).join(''));
+    tree.insertBefore(fb, (Q ? qr : $('.fd.on[data-nav]', tree)).nextSibling);
     if (Q) { this.qload(); this.fit(); return this.qfill(); }
+    if (this.nav === 't') { fb.innerHTML = `<div class="grid3">${subs[0][2].map(k => `<button class="it tl${Build.mode === k ? ' on' : ''}" data-tool="${k}"><i>${TOOLS[k][0]}</i><span>${TOOLS[k][1]}</span></button>`).join('')}</div>`; this.fit(); fb.scrollTop = 0; return; }
     fb.innerHTML = (subs.map(s => {
       const on = s[0] === this.sub; let h = flat ? '' : row(' sf', 'sub', s[0], s[1], s[2].length, on);
       if (on) h += fav ? (s[2].length ? `<div class="grid3">` + s[2].map((f, i) => {
@@ -217,6 +233,8 @@ const Catalog = {
     const ds = b.dataset, d = this.det;
     if (t.dataset.rm != null) { Favs.lists[this.favList].items.splice(+t.dataset.rm, 1); Favs.save(); return this.renderGrid(); }
     if (ds.nav != null) return this.go(ds.nav);
+    if (ds.kind) { const F = this.folders().filter(f => f[3] === ds.kind); return this.go((F.find(f => f[0] === this.kn[ds.kind]) || F[0])[0]); }
+    if (ds.tool) { this.close(); Walk.setSlot({ t: ds.tool }); Walk.setMode(ds.tool); return; }
     if (ds.sub != null) { this.sub = this.sub === ds.sub ? '' : ds.sub; return this.renderGrid(); }
     if (ds.id) { const it = Lib.byId[ds.id]; if (it && it.state === 2) this.showItem(it); return; }
     if (ds.fav != null) { const f = Favs.lists[this.favList].items[+ds.fav], it = Lib.byId[f.id]; if (it && it.state === 2) this.showItem(it, f.slots); return; }
@@ -229,7 +247,7 @@ const Catalog = {
       case 'qx': this.q = this.qi.value = ''; if (this.nav === 'q' && !d) this.qfill(); this.qi.focus(); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
       case 'done': this.close(); break;
-      case 'place': { const it = d.it, s = d.slots; this.close(); Build.startPlace(it, s); break; }
+      case 'place': { const it = d.it, s = d.slots; this.close(); Walk.took(it, s); Build.startPlace(it, s); break; }
       case 'reset': d.slots = defSlots(d.it); this.apply(); this.renderDetail(); break;
       case 'fav':
         if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? tr('⭐ В избранном (с цветами)', '⭐ Saved to favorites (with colors)') : tr('Убрано из избранного', 'Removed from favorites')); } else this.favPick = !this.favPick;
