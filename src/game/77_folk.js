@@ -454,6 +454,27 @@ const Folk = {
       if (d) { const q = this._q || (this._q = {}); d.on = 1; d.y = y; if (st.go) { this.along(st.r, st.dist + 4.5, q, -ag.oz * 2.5, ag.ox * 2.5); d.x = q.x; d.z = q.z; d.yaw = q.yaw; d.gait += ((st.move ? 1 : 0) - d.gait) * Math.min(1, dt < 0 ? 1 : dt * 9); } else { d.x = c.x + cs * 2.2 + sn * 1.5; d.z = c.z - sn * 2.2 + cs * 1.5; d.yaw = c.yaw; d.gait *= .8; } }
     } else if (c.pet) c.pet.on = 0;
   },
+  // One person per place on a bench. Every day is planned on its own, so two people may head for the same place: whoever sits down
+  // first keeps it. The next one takes the nearest free place within a few steps (the other half of the bench, the bench next to it)
+  // and, when there is none, stands in front of the bench, facing it. A place is held by anybody who sits within a person's width of it
+  // (two benches may meet in a corner), the player included. c.on — the place a body has.
+  held(s, c) {
+    for (const b of this.act.values()) { const t = b.on; if (t && b !== c && Math.abs(t.x - s.x) < 2.8 && Math.abs(t.z - s.z) < 2.8) return true; }
+    const p = this.pp; return !!(Sit.on && p && Math.abs(p.x - s.x) < 2.8 && Math.abs(p.z - s.z) < 2.8);
+  },
+  claim(P, c, st) {
+    const q = !st.go && st.pose === 2 && st.v.p.seat || null; let s = q;
+    if (q && this.held(q, c)) {
+      s = c.on && c.on !== q && c.for === q && !this.held(c.on, c) ? c.on : null;
+      if (!s) { let bd = 14; for (const t of P.seats) { const d = Math.hypot(t.x - q.x, t.z - q.z); if (d < bd && !this.held(t, c)) { bd = d; s = t; } } }
+    }
+    if (c.for !== q || s) c.sk = null; c.for = q; c.on = s;
+    if (s) { st.x = s.x; st.z = s.z; st.yaw = s.yaw; }
+    else if (q) {   // nowhere to sit: a free spot in the row of those who stand in front of this bench (c.sk: 0 in the middle, then right, left…)
+      if (c.sk == null) { let m = 0; for (const b of this.act.values()) if (b !== c && b.for === q && b.sk != null) m |= 1 << b.sk; c.sk = 0; while (m >> c.sk & 1) c.sk++; }
+      const k = (c.sk + 1 >> 1) * (c.sk & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 2.6 + cs * k; st.z = q.z + cs * 2.6 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
+    }
+  },
   // ---- every frame: give bodies to those near the player, put them where they are now, drop the far ones ----
   update(dt, p, w, on) {
     if (!on || !Town.ready()) { if (this.list.length) this.reset(); return; }
@@ -461,13 +482,14 @@ const Folk = {
     if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + FOLK_R) { if (this.list.length || this.s) this.reset(); return; }
     if (s !== this.s) { this.reset(); this.s = s; }
     const P = this.P = Settle.plan(w, s), pop = this.pop(P, s), act = this.act, y = s.y, D = this.D = this.dayN(); this.budget = 1;
-    const born = ag => { const st = this.state(P, ag, D, h, p); if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R) return; const c = this.body(ag, st.x, st.z, D); if (c) { this.place(c, st, y, -1); act.set(ag.i, c); } };
+    this.pp = p;
+    const born = ag => { const st = this.state(P, ag, D, h, p); if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
     if (typeof Who !== 'undefined' && Who.ag && Who.P === P && !act.has(Who.ag.i)) born(Who.ag);   // the one the player follows comes first
     for (let k = 0, n = Math.min(pop.length, 24); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }
     const list = this.list = [], dogs = this.dogs = [];
     for (const [key, c] of act) {
       const st = this.state(P, c.ag, D, h, p);
-      if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R + 30) { act.delete(key); continue; } this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
+      if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R + 30) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
       list.push(c); for (const o of [c.bag, c.bike, c.pet]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }
     }
     // the shopkeeper greets the player at the door

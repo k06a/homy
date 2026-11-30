@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  155: {
+    ru: ['В автобусе у каждого пассажира теперь своё место: по одному сиденью у каждого окна и проход между ними. Люди больше не сидят друг в друге и не торчат сквозь стены, для этого салон стал на один блок шире',
+      'Когда сидячие места заняты, пассажиры стоят в проходе и у средней двери, а как только место освобождается, садятся. В часы пик едет больше людей; кто не поместился, ждёт на остановке следующий автобус',
+      'Если вы садитесь в полный автобус, пассажир уступает вам место и встаёт рядом в проходе, а не выходит на улицу',
+      'На лавочках в городах тоже один человек на место: двое сидят рядом, не задевая друг друга, а кому места не хватило, садится на соседнюю лавочку или стоит перед ней. В телеге и на тракторе места раздвинуты на ширину человека'],
+    en: ['Every bus passenger has a place of their own now: one seat at each window and an aisle between them. People no longer sit inside each other or stick out through the walls; for that the cabin became one block wider',
+      'When the seats are taken, passengers stand in the aisle and at the middle door, and sit down as soon as a seat gets free. More people travel in the rush hours; whoever does not fit waits at the stop for the next bus',
+      'When you board a full bus, a passenger gives you the seat and stands next to it in the aisle instead of getting off',
+      'Benches in towns hold one person per place too: two sit side by side without touching, and whoever finds no place takes the next bench or stands in front of it. On the hay cart and the tractor the places are a person apart'],
+  },
   153: {
     ru: ['Соседи теперь собраны из тех же частей, что и ваш персонаж: телосложение, причёска, борода или усы, очки, головной убор, одежда и аксессуар. Вместо девяти одинаковых фигур по улицам ходят сотни разных людей',
       'У детей, подростков, взрослых и пожилых свой набор причёсок, шапок и одежды: у малышей бантики и рюкзаки, у подростков наушники, у дедушек седина, борода и шляпа, у бабушек пучок, очки и шаль. Взрослые бывают разного роста',
