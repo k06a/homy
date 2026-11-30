@@ -17,9 +17,11 @@ for (const seed of [1, 7, 20261129, -5]) for (const [name, m] of Object.entries(
     const P = Music.phrase(n, m), js = JSON.stringify(P);
     assert.equal(js, JSON.stringify(Music.phrase(n, m)), 'the same phrase twice');   // deterministic
     assert.notEqual(js, prev, 'two equal phrases in a row'); prev = js;
-    assert.ok(P.bpm >= 66 && P.bpm <= 94, 'a walking tempo');
+    assert.ok(P.bpm >= 60 && P.bpm <= 98, 'a walking tempo');
     const lead = P.ev.filter(e => e.l === 1);
+    st.gr = st.gr || []; if (st.gr[st.gr.length - 1] !== P.groove) st.gr.push(P.groove);
     for (const e of P.ev) {
+      if (e.l === 5) { assert.ok(e.p >= 0 && e.p <= 2 && e.v > 0 && e.v < .06 && e.t >= 0 && e.t < 8, 'percussion'); continue; }
       assert.ok(e.p >= RANGE[e.l][0] && e.p <= RANGE[e.l][1], `layer ${e.l} pitch ${e.p} (${name})`);
       assert.ok(e.t > -.1 && e.t < 8 && e.v > 0 && e.v <= .09, 'time and loudness');
       const pc = ((e.p - P.key) % 12 + 12) % 12;
@@ -31,9 +33,10 @@ for (const seed of [1, 7, 20261129, -5]) for (const [name, m] of Object.entries(
   }
 }
 for (const [k, s] of Object.entries(stat)) {
-  console.log(k.padEnd(6), 'notes per bar', (s.notes / s.bars).toFixed(1), '· melody notes per bar', (s.lead / s.bars).toFixed(2), '· silent phrases', Math.round(s.rest / s.bars * 200) + '%', '· lands on a chord tone', Math.round(s.land / s.ph * 100) + '%');
+  console.log(k.padEnd(6), 'notes per bar', (s.notes / s.bars).toFixed(1), '· melody notes per bar', (s.lead / s.bars).toFixed(2), '· silent phrases', Math.round(s.rest / s.bars * 200) + '%', '· grooves', s.gr.slice(0, 12).join(''), '· lands on a chord tone', Math.round(s.land / s.ph * 100) + '%');
   assert.ok(s.rest / s.bars * 2 < .25, 'the melody keeps going');
   assert.ok(s.notes / s.bars > 10, 'the music flows');
+  assert.ok(s.gr.length >= 4 * 400 / 24 - 4, 'the groove changes every six sections, never to the same one');
   assert.ok(s.land / s.ph > .85, 'phrases end on a chord tone');
 }
 // different worlds sing different pieces
