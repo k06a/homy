@@ -41,9 +41,10 @@ const Crash = {
   },
   // the blow. True when the way has been cleared
   hit(c, x, z, yaw) {
-    const M = CRASH_M[c.id] || 0, sp = Math.abs(c.v), w = Walk.w; if (!M || sp < CRASH.v0 || c.ghost || !w.inf || !w.T) return false;
+    const M = CRASH_M[c.id] || 0, sp = Math.abs(c.v), w = Walk.w; if (!M || sp < CRASH.v0 || c.ghost || !w.inf || !w.T || Net.ro) return false;
     const S = this.scan(c, x, z, yaw); if (!S) return false;
     const E = M * sp * sp * CRASH.K; if (S.cost > E) return false;
+    Net.cr = 1;   // playing together: the owner's record of this guest's actions marks it as a crash
     c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
     const cells = S.cells, n0 = cells.length, ox = Math.floor(x), oz = Math.floor(z), gone = new Set(), key = (X, Y, Z) => (Y * 1024 + Z - oz + 512) * 1024 + X - ox + 512;
     let minY = 1e9; for (let i = 0; i < n0; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); gone.add(key(cells[i], cells[i + 1], cells[i + 2])); if (cells[i + 1] < minY) minY = cells[i + 1]; }
@@ -119,7 +120,7 @@ const Crash = {
     return C;
   },
   cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); if (this.cur === cmd) this.cur = null; this.dirty = true; },
-  land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) w.set(p.x1, p.y1, p.z1, p.id); } },
+  land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); } } },
   // everything still in the air lands at once (before the world is written)
   settle() { if (!this.list.some(p => p.cmd)) return; for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
   update(dt) {

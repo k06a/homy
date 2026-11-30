@@ -361,6 +361,7 @@ const Walk = {
   },
   act(a, b) {
     const B = Build;
+    if (Net.ro && NET_RO.has(a)) return Net.deny();
     switch (a) {
       case 'menu': this.menu(); break;
       case 'undo': HistPanel.close(); B.undoLast(); break;
@@ -461,6 +462,7 @@ const Walk = {
   },
   setMode(m) {
     const B = Build;
+    if (Net.ro && m !== 'look') { Net.deny(); m = 'look'; }   // a guest who may only look keeps the hands free
     if (B.ghost && m !== 'place') { const g = B.ghost; B.ghost = null; if (g.moving) this.w.addInst(g.moving); }
     if (typeof HistPanel !== 'undefined') HistPanel.close();
     B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
