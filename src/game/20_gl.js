@@ -91,7 +91,7 @@ flat in vec3 vSea;
 flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
-uniform vec4 uTint, uGrid, uCut;
+uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay, uShOn, uFeedOn;
@@ -143,7 +143,9 @@ void main(){
     if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
     if (ld < lin || ld >= uLod.y) discard;
   }
-  if (uCut.w > 0. && vWorld.y > uCut.z && distance(vWorld.xz, uCut.xy) < uCut.w) discard;   // preview: tall things between the camera and the lot are cut away
+  // preview: things between the camera and the lot are cut away where they rise above the line of sight to the near edge of the lot
+  // (uCut2: the lot as a circle and the slope of that line), so a tree at the fence goes and a neighbour's house further off stays whole
+  if (uCut.w > 0. && distance(vWorld.xz, uCut.xy) < uCut.w && vWorld.y > uCut.z + max(0., distance(vWorld.xz, uCut2.xy) - uCut2.z)*uCut2.w) discard;
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
@@ -540,7 +542,7 @@ const Render = {
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war at the edge of the view, white by day, black at night (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
-    if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
+    if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
     gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0);

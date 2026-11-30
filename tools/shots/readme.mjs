@@ -21,7 +21,7 @@ const S = `(()=>{ window.S={ gen(){ Object.assign(G.P, ${JSON.stringify(LAKE)});
   room(t,yaw,pitch){ const w=G.Walk.w,m=w.meta,r=m.rooms.find(r=>r[1]===t&&r[0]===0),p=G.Walk.p; p.fly=false; p.x=m.ox+(r[2]+r[4])/2+.5; p.z=m.oz+(r[3]+r[5])/2+.5; p.y=m.ly+11; p.yaw=yaw; p.pitch=pitch; },
   at(x,y,z,yaw,pitch,fly){ const p=G.Walk.p; p.x=x; p.y=y; p.z=z; p.yaw=yaw; p.pitch=pitch; p.fly=!!fly; p.vy=0; } }; return 1 })()`;
 const VAR1 = `(()=>{const d=G.UIStart.demo; Object.assign(G.P, ${JSON.stringify(LAKE)}); G.UIStart.render(); d.seed=20261129; d.v=0; d.auto=false; d.yaw=3.75; G.UIStart.build(); return 1})()`;
-const VAR7 = `(()=>{const d=G.UIStart.demo; Object.assign(G.P,{site:['sea'],biome:'tropic',lot:1,type:'villa'}); G.UIStart.render(); d.v=6; G.UIStart.build(); d.cut=d.plan.F; d.pitch=.95; d.zoom=.8; d.yaw=3.5; G.Picker.labels(d); return 1})()`;
+const VAR7 = `(()=>{const d=G.UIStart.demo; Object.assign(G.P,{site:['sea'],biome:'tropic',lot:1,type:'villa'}); G.UIStart.render(); d.v=6; G.UIStart.build(); d.cut=d.plan.F; d.pitch=.95; d.zoom=.8; d.yaw=3.5; return 1})()`;
 const AERIAL = `(()=>{const w=G.Walk.w; G.Walk.night=false; S.at(w.lot.sx/2+46,128,-96,-0.22,-0.36,1); return 1})()`;
 const NIGHT = `(()=>{const w=G.Walk.w; S.at(w.meta.spawn.x-10,64,-18,0.18,0.14,0); G.Walk.night=true; return 1})()`;
 const PLANET = `(()=>{const w=G.Walk.w; S.at(w.lot.sx/2+60,330,-330,-0.18,-0.62,1); return 1})()`;
