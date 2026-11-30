@@ -23,31 +23,36 @@ const Favs = {
 // the default list is shown in the current language
 if (Favs.lists[0] && /^⭐ (Избранное|Favorites)$/.test(Favs.lists[0].n)) Favs.lists[0].n = tr('⭐ Избранное', '⭐ Favorites');
 
-// The catalog is a tree (CAT_TREE in 59_dsl.js): the first page lists the sections and the cultures of the world,
-// a section page lists its shelves one under another (the chips on top jump to one shelf), a culture page lists
-// everything of that culture by section. nav: '' the first page · 'fav' · 'c:<section>' · 'w:<culture>'.
+// The catalog is a tree of folders (CAT_TREE in 59_dsl.js) drawn as nested lists: every folder is a row and all of them
+// stay in sight, exactly one is open and its inside scrolls: subfolders (shelves, cultures, favourite lists), one of them
+// open with its items. nav: 'fav' · 'c:<section>' · 'w' (cultures of the world); sub: the open subfolder of that folder.
 const CAT_SHOWN = CAT_TREE.filter(t => t[1]);
 const Catalog = {
-  root: null, nav: store.get('catnav', ''), sub: '', det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
+  root: null, nav: store.get('catnav', ''), sub: '', subs: {}, det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
   isOpen() { return this.root && !this.root.classList.contains('hidden'); },
   toggle() { this.isOpen() ? this.close() : this.open(); },
   open() {
     if (!this.root) this.build();
-    this.root.classList.remove('hidden'); if (!this.det) this.renderGrid(); this.prog();
+    // the panel grows out of the catalog button
+    const cb = Walk.hud && $('[data-act=cat]', Walk.hud), q = cb && cb.getBoundingClientRect(), u = $('#ui').getBoundingClientRect();
+    if (q && q.width) { this.root.style.setProperty('--ct', Math.round(q.bottom - u.top + 6) + 'px'); this.root.style.setProperty('--cx', Math.round(q.left + q.width / 2 - u.left) + 'px'); }
+    this.root.classList.remove('hidden'); this.mark(); if (!this.det) this.renderGrid(); this.prog();
   },
   close() {
     if (!this.root) return;
-    this.commitEdit(); this.det = null; this.root.classList.add('hidden'); $('.pv', this.root).classList.add('hidden');
+    this.commitEdit(); this.det = null; this.root.classList.add('hidden'); $('.pv', this.root).classList.add('hidden'); this.mark();
   },
+  mark() { const b = Walk.hud && $('[data-act=cat]', Walk.hud); if (b) b.classList.toggle('on', this.isOpen()); },
   build() {
-    const r = this.root = el(`<div id="cat" class="hidden"><div class="chd px"><button class="btn sm" data-act="up">⬅️</button><div class="cnav"></div><button class="btn sm" data-act="close">✖</button></div>
-      <div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="pv hidden"></div><div class="cbody px scroll"></div></div>`);
+    const r = this.root = el(`<div id="cat" class="hidden"><div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="ctree"></div><div class="pv hidden"></div><div class="cbody px scroll hidden"></div></div>`);
+    this.fb = el('<div class="fb scroll"></div>');
     $('#ui').appendChild(r);
     r.addEventListener('click', e => this.click(e));
     r.addEventListener('input', e => { if (e.target.type === 'color') this.setColor(e.target.value); });
     Lib.onChange(it => { if (!this.isOpen()) return; this.prog(); if (it && !this.det) { const c = $(`[data-id="${it.id}"]`, r); if (c) { c.outerHTML = this.card(it); this.lazy(); } } });
     // pictures of the items are drawn when their cards come into view
-    if (typeof IntersectionObserver !== 'undefined') this.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) this.paint(e.target); }, { root: $('.cbody', r), rootMargin: '300px' });
+    if (typeof IntersectionObserver !== 'undefined') this.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) this.paint(e.target); }, { root: this.fb, rootMargin: '300px' });
+    addEventListener('resize', () => { if (this.isOpen()) this.fit(); });
     // rotating and zooming the preview
     const pv = $('.pv', r), ptrs = new Map();
     pv.addEventListener('pointerdown', e => { pv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (this.det) this.det.auto = false; });
@@ -78,44 +83,46 @@ const Catalog = {
     if (!t) { t = Thumb.render(Lib.byId[f.id], f.slots, 72); this.thumbs.set(k, t); }
     return t;
   },
-  go(nav, sub) { this.commitEdit(); this.nav = nav; this.sub = sub || ''; store.set('catnav', nav); this.renderGrid(); },
+  go(nav, sub) {
+    this.commitEdit(); if (/^w:/.test(nav)) { sub = nav.slice(2); nav = 'w'; }
+    this.subs[this.nav] = this.sub; this.nav = nav; this.sub = sub != null ? sub : this.subs[nav] || ''; store.set('catnav', nav); this.renderGrid();
+  },
   // the items the catalog shows (street life is not for placing)
   shown() { return this._shown || (this._shown = Lib.items.filter(i => i.top !== 'town')); },
-  tile(nav, emoji, name, n) { return `<button class="it ct" data-nav="${nav}"><i>${emoji}</i><span>${esc(name)}</span><small>${n}</small></button>`; },
-  // shelves of items one under another: [[key, title, items]]; the chips on top show one of them
-  shelves(list) {
-    list = list.filter(s => s[2].length);
-    if (this.sub && !list.some(s => s[0] === this.sub)) this.sub = '';
-    const all = list.reduce((n, s) => n + s[2].length, 0);
-    return (list.length > 1 ? `<div class="lists chips"><button class="btn sm${this.sub ? '' : ' on'}" data-sub="">${tr('Все', 'All')} <small>${all}</small></button>` +
-      list.map(s => `<button class="btn sm${s[0] === this.sub ? ' on' : ''}" data-sub="${s[0]}">${s[1]} <small>${s[2].length}</small></button>`).join('') + `</div>` : '') +
-      (list.filter(s => !this.sub || s[0] === this.sub).map(s => `<div class="ctitle">${s[1]}</div><div class="grid3">${s[2].map(i => this.card(i)).join('')}</div>`).join('') ||
-        `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`);
+  // the folders: [nav, title, [[key, title, items]]]
+  folders() {
+    const all = this.shown(), full = l => l.filter(s => s[2].length);
+    return [['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items])],
+      ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], '' + s[1], all.filter(i => i.cat === s[0])]))]),
+      ['w', tr('🌏 Культуры мира', '🌏 Cultures of the world'), full(CULTS.map(c => [c[0], `${c[1]} ${c[2]}`, all.filter(i => i.cul === c[0])]))]];
+  },
+  // on a wide screen the folders stand in columns on the left: as many columns as it takes to keep every row big enough for a finger
+  fit() {
+    const r = this.root, n = this.nf || 17, h = r.clientHeight, c = clamp(Math.ceil(n * 30 / Math.max(h, 1)), 1, 3);
+    r.style.setProperty('--fc', c); r.style.setProperty('--fr', Math.ceil(n / c));
   },
   renderGrid() {
-    const r = this.root, b = $('.cbody', r), all = this.shown(); this.det = null; $('.pv', r).classList.add('hidden');
-    const [kind, key] = this.nav.split(':'), sec = kind === 'c' && CAT_SHOWN.find(t => t[0] === key), cul = kind === 'w' && CULTS.find(c => c[0] === key);
-    if (!sec && !cul && this.nav !== 'fav') this.nav = '';
-    $('[data-act=up]', r).classList.toggle('hidden', !this.nav);
-    $('.cnav', r).innerHTML = sec ? `${sec[1]} ${sec[2]}` : cul ? `${cul[1]} ${cul[2]}` : this.nav ? tr('⭐ Избранное', '⭐ Favorites') : `${tr('🛋️ Каталог', '🛋️ Catalog')} <small>${all.length}</small>`;
-    let h = '';
-    if (this.nav === 'fav') {
-      if (this.favList >= Favs.lists.length) this.favList = 0;
-      h += `<div class="lists">` + Favs.lists.map((l, i) => `<button class="btn sm${i === this.favList ? ' on' : ''}" data-list="${i}">${esc(l.n)} <small>${l.items.length}</small></button>`).join('') +
-        `<button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>`;
-      const items = Favs.lists[this.favList].items;
-      h += items.length ? `<div class="grid3">` + items.map((f, i) => {
+    const r = this.root, tree = $('.ctree', r), fb = this.fb, F = this.folders(); this.det = null; this.nf = F.length;
+    r.classList.remove('det'); $('.pv', r).classList.add('hidden'); $('.cbody', r).classList.add('hidden'); tree.classList.remove('hidden');
+    let cur = F.find(f => f[0] === this.nav); if (!cur) { cur = F[1]; this.nav = cur[0]; this.sub = this.subs[this.nav] || ''; }
+    const subs = cur[2], fav = this.nav === 'fav';
+    if (subs.length === 1) this.sub = subs[0][0]; else if (!subs.some(s => s[0] === this.sub)) this.sub = '';
+    if (fav) this.favList = +this.sub || 0;
+    const row = (cls, k, v, title, n, on) => `<button class="fd${cls}${on ? ' on' : ''}" data-${k}="${v}"><span>${title}</span><small>${n}</small></button>`;
+    fb.remove();
+    tree.innerHTML = F.map(f => row('', 'nav', f[0], f[1], f[2].reduce((a, s) => a + s[2].length, 0), f === cur)).join('');
+    tree.insertBefore(fb, $('.fd.on', tree).nextSibling);
+    fb.innerHTML = (subs.map(s => {
+      const on = s[0] === this.sub; let h = row(' sf', 'sub', s[0], s[1], s[2].length, on);
+      if (on) h += fav ? (s[2].length ? `<div class="grid3">` + s[2].map((f, i) => {
         const it = Lib.byId[f.id]; if (!it) return '';
         return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
-      }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`;
-    } else if (sec) h = this.shelves(sec[3].map(s => [s[0], s[1], all.filter(i => i.cat === s[0])]));
-    else if (cul) h = this.shelves(CAT_SHOWN.map(t => [t[0], `${t[1]} ${t[2]}`, all.filter(i => i.cul === key && i.top === t[0])]));
-    else {
-      const n = {}; for (const i of all) { n[i.top] = (n[i.top] || 0) + 1; if (i.cul) n['w:' + i.cul] = (n['w:' + i.cul] || 0) + 1; }
-      h = `<div class="grid3">${this.tile('fav', '⭐', tr('Избранное', 'Favorites'), Favs.lists.reduce((a, l) => a + l.items.length, 0))}${CAT_SHOWN.map(t => this.tile('c:' + t[0], t[1], t[2], n[t[0]] || 0)).join('')}</div>
-        <div class="ctitle">${tr('🌏 Культуры мира', '🌏 Cultures of the world')}</div><div class="grid3">${CULTS.filter(c => n['w:' + c[0]]).map(c => this.tile('w:' + c[0], c[1], c[2], n['w:' + c[0]])).join('')}</div>`;
-    }
-    b.innerHTML = h; b.scrollTop = 0; this.lazy();
+      }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`)
+        : `<div class="grid3">${s[2].map(i => this.card(i)).join('')}</div>`;
+      return h;
+    }).join('') || `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`) +
+      (fav ? `<div class="lists"><button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>` : '');
+    this.fit(); const o = $('.sf.on', fb); fb.scrollTop = o && subs.length > 1 ? o.offsetTop : 0; this.lazy();
   },
   showItem(it, slots, inst) {
     this.commitEdit();
@@ -132,7 +139,7 @@ const Catalog = {
   },
   renderDetail() {
     const r = this.root, b = $('.cbody', r), d = this.det, it = d.it, m = it.meta, sz = m.size;
-    $('.pv', r).classList.remove('hidden');
+    $('.pv', r).classList.remove('hidden'); b.classList.remove('hidden'); $('.ctree', r).classList.add('hidden'); r.classList.add('det');
     const cur = d.slots[d.slot], fixed = FIXED_MATS.includes(m.slots[d.slot][2]);
     const inFav = Favs.lists.map((l, i) => Favs.find(i, it.id, d.slots) >= 0);
     b.innerHTML = `<div class="dhd"><button class="btn sm" data-act="back">⬅️</button><div class="dn">${m.emoji} ${esc(m.name)}<small>${sz[0] * 5}×${sz[2] * 5}×${sz[1] * 5} ${tr('см', 'cm')} · ${it.model.cw}×${it.model.cd}×${it.model.ch} ${tr('клеток', 'cells')}${it.model.anim ? tr(' · 🎬 движется', ' · 🎬 animated') : ''}</small></div></div>
@@ -150,17 +157,15 @@ const Catalog = {
     const ds = b.dataset, d = this.det;
     if (t.dataset.rm != null) { Favs.lists[this.favList].items.splice(+t.dataset.rm, 1); Favs.save(); return this.renderGrid(); }
     if (ds.nav != null) return this.go(ds.nav);
-    if (ds.sub != null) { this.sub = ds.sub; return this.renderGrid(); }
+    if (ds.sub != null) { this.sub = this.sub === ds.sub ? '' : ds.sub; return this.renderGrid(); }
     if (ds.id) { const it = Lib.byId[ds.id]; if (it && it.state === 2) this.showItem(it); return; }
     if (ds.fav != null) { const f = Favs.lists[this.favList].items[+ds.fav], it = Lib.byId[f.id]; if (it && it.state === 2) this.showItem(it, f.slots); return; }
-    if (ds.list != null) { this.favList = +ds.list; return this.renderGrid(); }
     if (ds.slot != null) { d.slot = +ds.slot; return this.renderDetail(); }
     if (ds.col) return this.setColor(ds.col);
     if (ds.mat != null) { d.slots[d.slot][1] = +ds.mat; this.apply(); return this.renderDetail(); }
     if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «{0}»', '⭐ Added to “{0}”', Favs.lists[+ds.favto].n) : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
     switch (ds.act) {
       case 'close': this.close(); break;
-      case 'up': if (d) { this.commitEdit(); this.renderGrid(); } else this.go(''); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
       case 'done': this.close(); break;
       case 'place': { const it = d.it, s = d.slots; this.close(); Build.startPlace(it, s); break; }
@@ -168,8 +173,8 @@ const Catalog = {
       case 'fav':
         if (Favs.lists.length === 1) { const on = Favs.toggle(0, d.it.id, d.slots); toast(on ? tr('⭐ В избранном (с цветами)', '⭐ Saved to favorites (with colors)') : tr('Убрано из избранного', 'Removed from favorites')); } else this.favPick = !this.favPick;
         this.renderDetail(); break;
-      case 'newlist': { const n = prompt(loc(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)')), loc(tr('🏠 Мой список', '🏠 My list'))); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.favList = Favs.lists.length - 1; this.renderGrid(); } } break; }
-      case 'dellist': if (this.favList > 0 && confirm(loc(tr('Удалить список «{0}»?', 'Delete the list “{0}”?', Favs.lists[this.favList].n)))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.favList = 0; this.renderGrid(); } break;
+      case 'newlist': { const n = prompt(loc(tr('Название списка (можно с эмодзи)', 'List name (emoji welcome)')), loc(tr('🏠 Мой список', '🏠 My list'))); if (n && n.trim()) { Favs.lists.push({ n: n.trim().slice(0, 24), items: [] }); Favs.save(); if (d) { this.favPick = true; this.renderDetail(); } else { this.sub = '' + (Favs.lists.length - 1); this.renderGrid(); } } break; }
+      case 'dellist': if (this.favList > 0 && confirm(loc(tr('Удалить список «{0}»?', 'Delete the list “{0}”?', Favs.lists[this.favList].n)))) { Favs.lists.splice(this.favList, 1); Favs.save(); this.sub = '0'; this.renderGrid(); } break;
     }
   },
   // 3D preview of the selected item in the panel's "window"
