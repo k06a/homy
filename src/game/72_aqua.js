@@ -184,7 +184,7 @@ const Aqua = {
       const tt = tm + c.ap, n = Math.floor(tt / A[1]), u = (tt - n * A[1]) / A[2], on = hash2(n, c.hs, 7) < A[4], bell = sstep(0, .2, u) * (1 - sstep(.8, 1, u));
       if (A[0] === 'up') { const v = (tt + 3) % A[1], k = sstep(0, 3, v) * (1 - sstep(A[2], A[2] + 3, v)); y = A[3] ? y + (A[3] + sw) * k : lerp(y, wl - ht * .75, k); pit = .12 * (sstep(0, 3, v) - sstep(A[2], A[2] + 3, v)) * (v < 3 || v > A[2] ? 1 : 0); }
       else if (on && u < 1) {
-        if (A[0] === 'leap') { if (!c.al) { y += A[3] * 4 * u * (1 - u); pit = (1 - 2 * u) * .9; } }
+        if (A[0] === 'leap') { if (!c.al) { y += A[3] * 4 * u * (1 - u); pit = (1 - 2 * u) * .9; if (u > .9 && c.lu <= .9 && c.lu > .5) Splash.at(X, wl + (sea ? Sea.h(X, Z) : 0), Z, .25 + A[3] * .06); c.lu = u; } }   // back into the water with a splash
         else if (A[0] === 'dab') { if (stop) { pit = -1.2 * bell; y -= .3 * bell; } }
         else if (A[0] === 'dive') { y = Math.max(o.h + .3, y - A[3] * bell); pit = .7 * (Math.sin(Math.PI * clamp((u - .8) / .2, 0, 1)) - Math.sin(Math.PI * clamp(u / .2, 0, 1))); }
         else if (A[0] === 'peck' && idle) pit = -.55 * Math.sin(Math.PI * u);

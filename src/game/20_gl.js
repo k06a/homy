@@ -89,7 +89,7 @@ flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
 flat in vec3 vSea;
 flat in vec2 vSg;
-uniform vec4 uSw, uSw2, uSeaZ;
+uniform vec4 uSw, uSw2, uSeaZ, uRip[4];
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -228,6 +228,10 @@ void main(){
       c = mix(c, vec3(.74,.88,1.), fr*.42); al = mix(al, max(al, .94), fr);
       vec2 gq = floor(vWorld.xz*2.); float gl = dot(normalize(vec3(-V.x, V.y, -V.z)), uSun);
       if (gl > .95 && h3(vec3(gq, floor(uTime*5.))) > 1.03 - (gl - .95)*3.) { c = mix(c, vec3(1.5,1.45,1.25), uDay*.8); al = 1.; }
+      for (int i = 0; i < 4; i++) {   // rings of a splash (24_splash.js): x, z, radius, strength; drawn cell by cell, a second ring follows the first
+        vec4 rp = uRip[i]; if (rp.w <= 0.) continue; float d = length(floor(vWorld.xz) + .5 - rp.xy);
+        if (abs(d - rp.z) < .9 || (rp.z > 5. && abs(d - rp.z*.5) < .7)) { c = mix(c, vec3(1.15)*(.35 + .65*uDay), min(1., rp.w*1.2)); al = max(al, .6 + .38*rp.w); } else if (d < rp.z) c *= 1. - .15*rp.w;
+      }
     }
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
   else if (m == 11) { // roof tiles
@@ -551,7 +555,7 @@ const Render = {
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
-    gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0);
+    gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0); gl.uniform4fv(u.uRip, Splash.rip);
   },
   main(cam, o) {
     o = o || {}; gl.useProgram(PM.p); const u = PM.u; this.lcam = cam; this.lo = o; this.uni(u, cam, o);
