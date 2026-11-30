@@ -40,8 +40,19 @@ function furnishShop(w) {
   const side = (ids, gap) => { let z = z0 + 14; for (let k = 0; z < z1 - 8; k++) { const it = L(ids[k % ids.length]); if (!it) break; put(it.id, x0, z, 3); put(it.id, x1 - it.model.cd + 1, z, 1); z += it.model.cw + (gap || 0); } };
   const lamps = id => { const it = L(id); if (it) for (const x of [36, 60, 84]) for (const z of [45, 72]) put(id, x - (it.model.cw >> 1), z - (it.model.cd >> 1), 0, GY + 18 - it.model.ch); };
   if (kind === 'grocery') {
-    back(['fridge'], 1); side(['bookcase_low', 'display_cabinet'], 1);
-    for (const z of [46, 62]) for (let x = 32; x < 86; x += 12) { put('bookcase_low', x, z, 0); put('bookcase_low', x, z + 2, 2); }
+    // store shelves with real food on their three boards (FOODS, build/items/99_food.mjs): a shelf is one department
+    const DP = ['cn', 'dy', 'dr', 'sw', 'bk', 'sn', 'da', 'vg', 'fr', 'dr', 'cn', 'mt'], BASE = [2, 12, 23]; let nsh = 0;
+    const stock = s => {
+      if (!s) return; const F = FOODS[DP[nsh++ % DP.length]], r = s.r, n = s.it.model.cw;
+      for (const v of BASE) for (let c = 0; c < n;) {
+        const it = L(R.pick(F)[0]), m = it && it.model; if (!m || m.cd > 2 || c + m.cw > n || m.size[1] > 9) { c++; continue; }
+        const a = r === 0 || r === 3 ? c : n - c - m.cw, X = r === 0 || r === 2 ? s.x + a : s.x + (r === 3 ? 2 - m.cd : 0), Z = r === 0 || r === 2 ? s.z + (r === 0 ? 2 - m.cd : 0) : s.z + a;
+        const i = makeInst(it, X, s.y + (v >> 2), Z, r, null, v & 3); i.inside = true; w.addInst(i); c += m.cw;
+      }
+    };
+    back(['fridge'], 1);
+    { let z = z0 + 14; const it = L('shop_shelf'); for (; it && z < z1 - 8; z += it.model.cw + 1) { stock(put('shop_shelf', x0, z, 3)); stock(put('shop_shelf', x1 - it.model.cd + 1, z, 1)); } }
+    for (const z of [46, 62]) for (let x = 32; x < 86; x += 12) { stock(put('shop_shelf', x, z, 2)); stock(put('shop_shelf', x, z + 2, 0)); }
     for (let i = 0; i < 3; i++) put('counter', 26 + i * 3, 36, 2); put('trash_bin', 36, 36, 0); lamps('ceiling_lamp');
   } else if (kind === 'cafe') {
     for (const [tx, tz] of [[30, 42], [48, 42], [72, 42], [30, 62], [72, 62]]) { const t = put('round_table', tx, tz, 0), c = L('chair'); if (t && c) { put('chair', tx + 2, tz - 2, 0); put('chair', tx + 2, tz + 6, 2); put('chair', tx - 2, tz + 2, 3); put('chair', tx + 6, tz + 2, 1); } }

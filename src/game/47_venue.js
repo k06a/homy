@@ -14,6 +14,10 @@ const VEN_PAL = {
   meat: ['#b8372c', '#d86a5a', '#e8b0a0', '#f4f1ea'], fish: ['#8fb8d0', '#c8d8e0', '#e89a8a', '#f4f1ea'], drink: ['#3a7fa8', '#3e8948', '#e8a030', '#b8372c', '#f4f1ea', '#5a3a22'],
   home: ['#f4f1ea', '#8fb8e0', '#f7b8d0', '#f2d24a', '#7ac8c0', '#c8a0e0'],
 };
+VEN_PAL.feed = VEN_PAL.food; VEN_PAL.ices = VEN_PAL.sweet;
+// Food is not painted blocks: a palette with a department is stocked with real catalog items (FOODS in build/items/99_food.mjs,
+// put on the shelves by 48_stock.js); the blocks draw only the shelf boards. Several departments share a shelf in stretches.
+const VEN_DP = { food: 'cn,dy,sn,sw', bread: 'bk', cold: 'da', veg: 'vg,fr', sweet: 'sw', ices: 'ic', meat: 'mt', fish: 'fi', drink: 'dr' };
 const VENUES = {
   market: { e: '🛒', n: tr('Супермаркет', 'Supermarket'), c: '#d8443c', i: 'X....../XXXXXXX/.X....X/.XXXXXX/.X...../.XXXXXX/..X..X.', h: [8, 22], w: 0 },
   grocery: { e: '🥫', n: tr('Продукты', 'Grocery'), c: '#3e8948', i: '..XXX../.X...X./XXXXXXX/X.X.X.X/X.X.X.X/.XXXXX./.......', h: [8, 21], p: 'drink', q: 'food', cen: 'gond', ctr: 'plain', back: 'fridge', w: 5, old: 1 },
@@ -31,13 +35,13 @@ const VENUES = {
   flowers: { e: '🌷', n: tr('Цветы', 'Flower shop'), c: '#f77bba', i: '..X.X../.XXXXX./..XXX../.XXXXX./..X.X../...X.../...X...', h: [8, 20], p: 'home', q: 'home', cen: 'pots', ctr: 'plain', ext: 'pots', w: 2.5, old: 1 },
   cafe: { e: '☕', n: tr('Кафе', 'Café'), c: '#8a5a36', i: '.X.X.../..X.X../XXXXX../XXXXXXX/XXXXX.X/XXXXXX./.XXX...', h: [8, 22], p: 'drink', q: 'sweet', cen: 'table', ctr: 'bar', ext: 'table', w: 5 },
   pizza: { e: '🍕', n: tr('Пиццерия', 'Pizzeria'), c: '#d8443c', i: 'XXXXXXX/XX.XX.X/.XXXXX./.X.XXX./..XXX../..X.X../...X...', h: [11, 23], p: 'drink', q: 'food', cen: 'table', ctr: 'bar', back: 'oven', ext: 'table', w: 2.5 },
-  ice: { e: '🍦', n: tr('Мороженое', 'Ice cream'), c: '#7ac8c0', i: '..XXX../.XXXXX./.XXXXX./XXXXXXX/.X.X.X./..XXX../...X...', h: [10, 21], p: 'sweet', q: 'sweet', cen: 'table', ctr: 'disp', ext: 'table', w: 2 },
+  ice: { e: '🍦', n: tr('Мороженое', 'Ice cream'), c: '#7ac8c0', i: '..XXX../.XXXXX./.XXXXX./XXXXXXX/.X.X.X./..XXX../...X...', h: [10, 21], p: 'ices', q: 'sweet', cen: 'table', ctr: 'disp', ext: 'table', w: 2 },
   tavern: { e: '🍺', n: tr('Трактир', 'Tavern'), c: '#5a3a22', i: '.XXXX../XXXXXX./XXXXX.X/XXXXX.X/XXXXXX./XXXXX../XXXXX..', h: [11, 24], p: 'drink', q: 'drink', cen: 'table', ctr: 'bar', back: 'oven', w: 0, old: 3, vil: 4 },
   barber: { e: '💈', n: tr('Парикмахерская', 'Barbershop'), c: '#3a5fa8', i: 'X....X./.X..X../..XX.../..XX.../.X..X../XXX.XXX/XXX.XXX', h: [9, 19], p: 'home', q: 'home', cen: 'chair', ctr: 'plain', ext: 'pole', w: 2.5, old: 1 },
   bank: { e: '🏦', n: tr('Банк', 'Bank'), c: '#31506a', i: '...X.../.XXXXX./XXXXXXX/.X.X.X./.X.X.X./.X.X.X./XXXXXXX', h: [9, 17], p: 'parcel', q: 'parcel', cen: 'desk', ctr: 'teller', ext: 'atm', w: 2 },
   post: { e: '✉️', n: tr('Почта', 'Post office'), c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
   laundry: { e: '🫧', n: tr('Прачечная', 'Laundromat'), c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
-  pets: { e: '🐾', n: tr('Зоомагазин', 'Pet shop'), c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'food', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
+  pets: { e: '🐾', n: tr('Зоомагазин', 'Pet shop'), c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'feed', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
   // public institutions: never picked for a shop building, the settlement plan places them itself (CIVIC in 34_settle.js); j — the job of the staff
   school: { e: '🏫', n: tr('Школа', 'School'), c: '#e8a030', i: '...X.../..XXX../.XXXXX./XXXXXXX/X.X.X.X/X.X.X.X/XXX.XXX', h: [8, 15], w: 0, civ: 1, j: tr('Учитель', 'Teacher') },
   kinder: { e: '🧒', n: tr('Детский сад', 'Kindergarten'), c: '#3a9ad8', f: '#f2d24a', i: '.XXXXX./X.....X/X.X.X.X/X.....X/X.XXX.X/X.....X/.XXXXX.', h: [7, 18], w: 0, civ: 1, j: tr('Воспитатель', 'Nursery teacher') },
@@ -56,7 +60,7 @@ const Venue = {
   // block ids of the goods (cached per land)
   pal(L) {
     if (L._ven) return L._ven; const o = L._ven = {};
-    for (const k in VEN_PAL) o[k] = VEN_PAL[k].map(c => L.bid(MAT.plain, c));
+    for (const k in VEN_PAL) { o[k] = VEN_PAL[k].map(c => L.bid(MAT.plain, c)); if (VEN_DP[k]) o[k].dp = VEN_DP[k]; }
     o.books = ['#8a3c2c', '#2f5a8a', '#3e7a48', '#b8963f', '#5a3a6a', '#c8c0a8'].map(c => L.bid(MAT.books, c));
     o.white = L.bid(MAT.plain, '#f4f4f0'); o.steel = L.bid(MAT.metal, '#b8bcc2'); o.skin = L.bid(MAT.plain, '#e8c8a8'); o.pot = L.bid(MAT.plain, '#b8643c'); o.belt = L.bid(MAT.plain, '#2a2a30');
     o.screen = L.bid(MAT.glow, '#8fd8f0'); o.fire = L.bid(MAT.glow, '#ff9a3c'); o.tank = L.bid(MAT.glass, '#6ab8d8'); o.mirror = L.bid(MAT.glass, '#d8eef4'); o.red = L.bid(MAT.plain, '#d8443c'); o.blue = L.bid(MAT.plain, '#3a5fa8'); o.board = L.bid(MAT.plain, '#2f4a3a'); o.teal = L.bid(MAT.fabric, '#7ac8c0'); o.soft = ['#f7b8d0', '#a8d8f0', '#f2e08a', '#b8e0c0'].map(c => L.bid(MAT.fabric, c));
@@ -85,15 +89,19 @@ const Venue = {
     const P2 = (u, w) => { const p = pt(u, w); return [p[0] + .5, p[1] + .5]; };
     const spot = (k, u, w, face, via, up) => { const p = pt(u, w), q = pt(u + (face === 1 ? 1 : face === 3 ? -1 : 0), w + (face === 2 ? 1 : face === 0 ? -1 : 0)); spots[k].push({ x: p[0] + .5, z: p[1] + .5, y: y0 + (up || 0), yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), via: (via === 1 ? [[mid, 3], [mid, w]] : via || [[mid, 3], [u, 3]]).map(c => P2(c[0], c[1])) }); };
     const au = hz ? 0 : 1, aw = 1 - au;   // world axis (0 — x, 1 — z) of the local u and w
-    const shelf = (ids, ax, p, fr, g) => ({ k: 1, ids, ax, p: p || 4, fr: fr || I.floor, g: g == null ? 1 : g, sd });
-    const heap = (ids, e) => ({ k: 2, ids, e: e || 0, sd });
+    // a shelf faces the aisle: f — the local direction [du, dw] its goods look to; a heap is at most mh voxels high
+    const wf = f => { const p = pt(0, 0), q = pt(f[0], f[1]); return [q[0] - p[0], q[1] - p[1]]; };
+    const shelf = (ids, ax, p, fr, g, f) => { const o = { k: 1, ids, ax, p: p || 4, fr: fr || I.floor, g: g == null ? 1 : g, sd }; if (ids.dp && f) { const q = wf(f); o.dp = ids.dp; o.fx = q[0]; o.fz = q[1]; } return o; };
+    const heap = (ids, e, mh) => ({ k: 2, ids, e: e || 0, sd, dp: ids.dp, mh: mh || 12 });
+    const D = dp => ({ dp });   // a department without a palette
+    const face = (u0, u1, w0, w1) => u1 - u0 > w1 - w0 ? [0, w0 + w1 > e ? -1 : 1] : [u0 + u1 > len - 1 ? -1 : 1, 0];   // a wall shelf looks into the room
     const pq = T.q ? C[T.q] : C.food, pp = T.p ? C[T.p] : C.food, pit = T.pt || 4, bookish = T.p === 'books';
     // --- kit ---
-    const wallShelf = (u0, u1, w0, w1, ids, h) => { if (u1 < u0 || w1 < w0) return; F(u0, 0, w0, u1, h, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, pit, 0, bookish ? 0 : 1)); };
-    const gondU = (u0, u1, w, h, ids) => { F(u0, 0, w, u1, h, w, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1)); F(u0, 0, w + 1, u1, h + 1, w + 1, C.white); F(u0, 0, w + 2, u1, h, w + 2, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1)); };
-    const gondW = (u, w0, w1, h, ids) => { F(u, 0, w0, u, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1)); F(u + 1, 0, w0, u + 1, h + 1, w1, C.white); F(u + 2, 0, w0, u + 2, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1)); };
-    const fridge = (u0, u1, w0, w1, ids) => { F(u0, 0, w0, u1, 8, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, 4, C.white, 1)); F(u0, 9, w0, u1, 9, w1, I.lit); F(u0, 10, w0, u1, 10, w1, C.white); };   // an open chiller: white shelves under a lit canopy
-    const chest = (u0, w0, u1, w1) => { F(u0, 0, w0, u1, 3, w1, C.white); F(u0 + (u1 - u0 > 2 ? 1 : 0), 3, w0 + (w1 - w0 > 2 ? 1 : 0), u1 - (u1 - u0 > 2 ? 1 : 0), 3, w1 - (w1 - w0 > 2 ? 1 : 0), 0, heap(C.cold)); };
+    const wallShelf = (u0, u1, w0, w1, ids, h) => { if (u1 < u0 || w1 < w0) return; F(u0, 0, w0, u1, h, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, pit, 0, bookish ? 0 : 1, face(u0, u1, w0, w1))); };
+    const gondU = (u0, u1, w, h, ids) => { F(u0, 0, w, u1, h, w, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1, [0, -1])); F(u0, 0, w + 1, u1, h + 1, w + 1, C.white); F(u0, 0, w + 2, u1, h, w + 2, 0, shelf(ids, au, pit, C.white, bookish ? 0 : 1, [0, 1])); };
+    const gondW = (u, w0, w1, h, ids) => { F(u, 0, w0, u, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1, [-1, 0])); F(u + 1, 0, w0, u + 1, h + 1, w1, C.white); F(u + 2, 0, w0, u + 2, h, w1, 0, shelf(ids, aw, pit, C.white, bookish ? 0 : 1, [1, 0])); };
+    const fridge = (u0, u1, w0, w1, ids) => { F(u0, 0, w0, u1, 8, w1, 0, shelf(ids, u1 - u0 > w1 - w0 ? au : aw, 4, C.white, 1, face(u0, u1, w0, w1))); F(u0, 9, w0, u1, 9, w1, I.lit); F(u0, 10, w0, u1, 10, w1, C.white); };   // an open chiller: white shelves under a lit canopy
+    const chest = (u0, w0, u1, w1) => { F(u0, 0, w0, u1, 3, w1, C.white); F(u0 + (u1 - u0 > 2 ? 1 : 0), 3, w0 + (w1 - w0 > 2 ? 1 : 0), u1 - (u1 - u0 > 2 ? 1 : 0), 3, w1 - (w1 - w0 > 2 ? 1 : 0), 0, heap(D('fz,ic,fz'))); };
     const crate = (u0, w0, u1, w1, ids, h) => { F(u0, 0, w0, u1, h || 2, w1, I.floor); F(u0, (h || 2) + 1, w0, u1, (h || 2) + 1, w1, 0, heap(ids, .06)); };
     const table = (u, w, top) => { F(u, 0, w, u, 2, w, I.dark); F(u - 1, 3, w - 1, u + 1, 3, w + 1, top || I.floor); for (const [du, dw, f] of [[-3, 0, 1], [3, 0, 3], [0, -3, 2], [0, 3, 0]]) { F(u + du, 0, w + dw, u + du, 1, w + dw, I.w2); spot('sit', u + du, w + dw, f, 1); } };
     const mannequin = (u, w) => { F(u, 0, w, u, 1, w, C.belt); F(u, 2, w, u, 5, w, R.pick(C.cloth)); F(u, 6, w, u, 7, w, C.skin); };
@@ -116,13 +124,14 @@ const Venue = {
     sign(); outside();
     if (sh.kind === 'market') {
       // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
-      const cats = [C.food, C.bread, C.drink, C.home, C.sweet, C.food, C.cold, C.veg];
+      const cats = [D('cn'), D('dy'), D('dr'), C.home, D('sw'), D('sn'), D('bk'), D('dr')];   // the aisles by department
       for (let u = a + 5, i = 0; u + 3 <= mid - v.dw - 6 && i < 5; u += 10, i++) { F(u, 0, 6, u + 1, 3, 13, C.steel); F(u, 4, 6, u + 1, 4, 11, C.belt); F(u, 4, 13, u + 1, 6, 13, C.belt); F(u, 7, 13, u, 7, 13, C.screen); F(u + 2, 0, 13, u + 3, 1, 13, I.w2); spot('staff', u + 3, 12, 3); for (let k = 0; k < 3; k++) spot('queue', u - 2, 12 - k * 3, 2, [[mid, 16], [u - 2, 16]]); }
-      for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, C.veg, 2 + (w > 5 ? 1 : 0)); if (w > 5) spot('browse', u + 2, w + 3, 0, [[mid, 16], [u + 2, 16]]); }
+      for (let u = mid + v.dw + 5, i = 0; u + 5 <= b - 3; u += 8, i++) for (let w = 5; w <= 13; w += 5) { crate(u, w, u + 5, w + 2, D((i + (w > 5)) % 2 ? 'fr' : 'vg'), 2 + (w > 5 ? 1 : 0)); if (w > 5) spot('browse', u + 2, w + 3, 0, [[mid, 16], [u + 2, 16]]); }
       for (let u = mid - 2; u <= mid + 2; u += 4) F(u, 0, 3, u, 4, 3, C.red);   // stacks of baskets
       const w0 = 20, w1 = e - 8;
       if (w1 - w0 >= 8) for (let u = a + 6, i = 0; u + 2 <= b - 6; u += 9, i++) { const half = (w0 + w1) >> 1; gondW(u, w0, half - 3, 8, cats[i % cats.length]); gondW(u, half + 3, w1, 8, cats[(i + 3) % cats.length]); spot('browse', u - 2, R.int(w0, w1), 1, [[mid, 16], [u - 2, 16]]); spot('browse', u + 4, R.int(w0, w1), 3, [[mid, 16], [u + 4, 16]]); }
-      fridge(a + 3, b - 3, e - 1, e, C.cold); fridge(a, a + 1, 18, e - 4, C.drink); wallShelf(b - 1, b, 18, e - 4, C.bread, 12);
+      { const t = Math.round((b - a - 6) / 3); fridge(a + 3, a + 2 + t, e - 1, e, C.cold); fridge(a + 3 + t, a + 2 + 2 * t, e - 1, e, C.meat); fridge(a + 3 + 2 * t, b - 3, e - 1, e, C.fish); }   // the chillers of the back wall: dairy, meat, fish
+      fridge(a, a + 1, 18, e - 4, C.drink); wallShelf(b - 1, b, 18, e - 4, C.bread, 12);
       for (let u = a + 8; u + 6 <= b - 8; u += 14) { chest(u, e - 6, u + 6, e - 4); const col = a + 6 + 9 * Math.round((u + 3 - a - 10) / 9) + 4; spot('browse', u + 3, e - 7, 2, [[mid, 16], [col, 16], [col, e - 7]]); }
       for (let w = 4; w <= e - 2; w += 7) for (let u = a + 2; u <= b - 2; u += 9) F(u, H, w, Math.min(b - 2, u + 4), H, w, I.lit);
       return { x: out, spots, door: P2(mid, 1) };
@@ -212,7 +221,7 @@ const Venue = {
     else wallShelf(a, b, e - 1, e, pp, bookish ? 12 : 8);
     if (deep && T.ctr) {
       const cl = clamp(b - a - 7, 6, 26), u0 = a + 1, u1 = u0 + cl;
-      if (T.ctr === 'disp') { F(u0, 0, cw, u1, 1, cw + 1, C.white); F(u0, 2, cw, u1, 3, cw + 1, 0, heap(pp, .1)); F(u0, 4, cw + 1, u1, 4, cw + 1, C.white); }
+      if (T.ctr === 'disp') { F(u0, 0, cw, u1, 1, cw + 1, C.white); F(u0, 2, cw, u1, 3, cw + 1, 0, heap(pp, .1, 8)); F(u0, 4, cw + 1, u1, 4, cw + 1, C.white); }
       else if (T.ctr === 'bar') { F(u0, 0, cw, u1, 4, cw + 1, I.dark2); F(u0, 5, cw, u1, 5, cw + 1, I.floor); for (let u = u0 + 2; u < u1; u += 4) { F(u, 0, cw - 2, u, 2, cw - 2, I.dark); spot('sit', u, cw - 2, 2, 1); } F(u1 - 2, 6, cw + 1, u1 - 1, 8, cw + 1, C.steel); }
       else { F(u0, 0, cw, u1, 4, cw + 1, I.floor); F(u0, 5, cw, u1, 5, cw + 1, T.ctr === 'teller' ? I.stone : C.white); if (T.ctr === 'teller') for (let u = u0; u <= u1; u++) if ((u - u0) % 6 > 1) F(u, 6, cw, u, 10, cw, I.glass); }
       if (T.ctr !== 'teller') { F(u0 + 1, 6, cw + 1, u0 + 1, 7, cw + 1, C.belt); F(u0 + 1, 8, cw + 1, u0 + 1, 8, cw + 1, C.screen); }   // the till
@@ -252,6 +261,7 @@ const Venue = {
   },
   // one cell of a patterned box (0 — nothing)
   cell(p, x, ry, y, z) {
+    if (p.dp) return p.k === 1 && ry % p.p === 0 ? p.fr : 0;   // food: the boards only, the goods are items (48_stock.js)
     if (p.k === 1) { const m = ry % p.p; if (!m) return p.fr; if (p.p > 3 && m === p.p - 1) return 0; const h = hash2((p.ax ? z : x) >> p.g, ((ry / p.p) | 0) * 7 + (p.ax ? x : z), p.sd); return h < .07 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
     if (p.k === 2) { const h = hash2(x, z, p.sd + ry); return h < p.e ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
     if (p.k === 3) { const a = p.ax ? z : x; if (a % 3 === 2) return 0; const h = hash2((a / 3) | 0, p.ax ? x : z, p.sd); return ry < 1 && h < .5 ? 0 : p.ids[(h * 977 | 0) % p.ids.length]; }
