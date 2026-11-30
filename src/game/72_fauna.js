@@ -51,6 +51,7 @@ const Fauna = {
     c.no = { up: 1, dn: 3, hh: Math.min(3, Math.ceil(c.ht)), r: Math.min(2, Math.floor(Math.min(s[0], s[2]) / 8 + .25)), l: Math.min(c.rad * .8, 2.5) }; c.cr = clamp((s[0] + s[2]) / 20, .4, 3);
     if (c.mv === 'fly') c.alt = it.id === 'eagle' || it.id === 'dragon' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
     if (a.surf && !own && this.w.T.site === 'sea') { c.surfer = 1; c.sf = -1; if (Math.random() < .8) { const sl = defSlots(it), pk = l => l[Math.floor(Math.random() * l.length)]; sl[1][0] = pk(SURF_HAIR); sl[2][0] = pk(SURF_SUIT); sl[3][0] = pk(SURF_BOARD); sl[4][0] = pk(SURF_SUIT.concat(SURF_BOARD)); c.inst = makeInst(it, 0, 0, 0, 0, sl); } }
+    c.nid = 1 + Math.floor(Math.random() * 1073741823);   // its number: the same animal on every device when playing together (81_net.js) and in the next session
     this.list.push(c); return c;
   },
   // an "own" animal from the catalog or a pet: lives near the spot where it was settled
@@ -157,9 +158,10 @@ const Fauna = {
   // too far away: the animal is put aside, its home remembers where it stood
   stow(c) { const h = this.homes.get(c.home.key); if (h) { h.c[c.hi] = null; h.st[c.hi] = [c.x, c.y, c.z, c.yaw, c.in ? 1 : 0, c.perch ? 1 : 0, c.go ? 1 : 0, c.tx, c.ty, c.tz, c.alt]; } },
   step(c, dt, p) {
+    p = Net.nearest(c, p);   // playing together: whoever of the players is the nearest
     const dpx = c.x - p.x, dpz = c.z - p.z, dp = Math.hypot(dpx, dpz), l = c.home;
     if (c.in) {   // inside the burrow: comes out when it is quiet (and it is not time to sleep)
-      c.wait -= dt; if (c.wait <= 0 && dp > 15 && !(Walk.night && !FAUNA_NIGHT[c.it.id])) { c.in = false; c.wait = .4 + Math.random(); c.go = false; }
+      c.wait -= dt; if (c.wait <= 0 && dp > 15 && !(Walk.night && !FAUNA_NIGHT[c.it.id]) && !Net.led(c)) { c.in = false; c.wait = .4 + Math.random(); c.go = false; }
       return;
     }
     if (c.surfer) return this.surf(c, dt);
@@ -169,7 +171,7 @@ const Fauna = {
       if (l && FAUNA_HIDE[l.kind] && c.mv !== 'fly' && Math.hypot(c.x - c.hx, c.z - c.hz) < 45 && Math.hypot(p.x - c.hx, p.z - c.hz) > 9) this.goHome(c, 1.8);
       else { const k = 34 / Math.max(1, dp); c.tx = c.x + dpx * k; c.tz = c.z + dpz * k; if (c.mv === 'fly') c.ty = c.y + 14; c.go = true; c.run = 1.8; c.stuck = 0; c.goHome = false; c.perch = false; }
     }
-    if (!c.go) { c.wait -= dt; if (c.wait <= 0) this.pickTarget(c, p); }
+    if (!c.go) { c.wait -= dt; if (c.wait <= 0) { if (Net.led(c)) c.wait = .3; else this.pickTarget(c, p); } }   // (led: another device chooses where this one goes)
     let moving = false;
     if (c.go) {
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), v = c.sp * c.run;
@@ -297,7 +299,7 @@ const Fauna = {
       this.pending = this.pending.filter(s => {
         const it = Lib.byId[s.sp], own = s.fl & 1; if (!it || it.state !== 2 || !it.meta.animal || !(own || this.on(lifeOf(it)))) return false;
         if (!own && !(s.fl & 8) && !this.loaded(s.x, s.z)) return Math.hypot(s.x - p.x, s.z - p.z) < 185;
-        const c = this.make(it, s.x, s.y, s.z, s.yaw, s.sl ? JSON.parse(s.sl) : null, own);
+        const c = this.make(it, s.x, s.y, s.z, s.yaw, s.sl ? JSON.parse(s.sl) : null, own); if (s.id > 0) c.nid = s.id;
         if (s.hx != null) { c.hx = s.hx; c.hy = s.hy; c.hz = s.hz; } if (s.fl & 2) c.den = 1; this.aim(c, s.fl & 4, s.tx, s.ty, s.tz, s.alt); if (s.fl & 8) Drive.back = c;
         return false;
       });
@@ -372,7 +374,7 @@ Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx
     const out = (Fauna.pending || []).slice();
     // a dragon the player rides right now is out of the list (see Drive.mount): it is saved where it flies, fl 8 puts the player back on it
     { const u = Walk.ride, c = u && u.fa; if (c) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
-    for (const c of Fauna.list) if (!c.home && !c.aq) out.push({ sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+    for (const c of Fauna.list) if (!c.home && !c.aq) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
     return out;
   },
   load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list
