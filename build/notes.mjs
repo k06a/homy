@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  158: {
+    ru: ['У части предметов теперь настраивается размер. Выберите предмет в режиме 👆: если его можно менять, под названием появятся строки ➖ размер ➕ для ширины ↔️, высоты ↕️ и глубины ↗️. Шаг 20 см, размер показан в сантиметрах',
+      'Шторы и жалюзи подгоняются под любое окно по ширине и длине и по-прежнему открываются и закрываются тапом. Диваны растут по одному месту: подушек и мест, куда можно сесть, становится больше',
+      'Так же меняются ковры и дорожки, обеденные и журнальные столы, письменный стол, книжные шкафы, стеллаж, буфет и настенная полка, кухонные тумбы, навесные шкафчики и фартук из плитки, кровати, скамейка, заборы, перила и балюстрада, ступеньки, лестницы и колонны: всего 53 предмета',
+      'Предмет растёт в обе стороны от середины, а на стене и под потолком сверху вниз; если места нет, он ищет его с одной стороны. Размер запоминается вместе с миром, копируется кнопкой «Ещё такой», отменяется одним шагом ↩️ и виден гостям в общей игре'],
+    en: ['Some items can change their size now. Select an item in the 👆 mode: if it can be resized, rows ➖ size ➕ appear under its name for the width ↔️, the height ↕️ and the depth ↗️. A step is 20 cm, the size is shown in centimetres',
+      'Curtains and blinds fit any window in width and length and still open and close at a tap. Sofas grow a seat at a time: there are more cushions and more places to sit',
+      'The same goes for rugs and runners, dining and coffee tables, the desk, bookcases, the shelving unit, the sideboard and the wall shelf, kitchen units, wall cabinets and the tile panel, beds, the bench, fences, railings and the balustrade, steps, stairs, ladders and columns: 53 items in all',
+      'An item grows to both sides from its middle, and on a wall or under a ceiling from its top down; when there is no room, it looks for it on one side. The size is saved with the world, copied by Duplicate, undone as one ↩️ step and seen by guests in a shared game'],
+  },
   157: {
     ru: ['Машины на улице теперь собираются из частей, как жители: седаны, хэтчбеки, универсалы, купе, кабриолеты, спорткары, внедорожники, малолитражки, минивэны, фургоны, микроавтобусы и пикапы. У каждой свои пропорции, фары, решётка, диски, бамперы, полосы и груз на крыше: багажник с чемоданами, бокс, доска для сёрфинга, шашечки такси',
       'В каждой машине настоящий салон: сиденья с подголовниками, приборная панель с циферблатами, рычаг передач, зеркала, а руль поворачивается вместе с джойстиком. Руль появился и в автобусе, пожарной машине, тракторе',

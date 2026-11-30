@@ -16,6 +16,9 @@
 //     sit: [[x, y, z, face, legs, arms]],   // optional: places to sit (src/game/78_sit.js): the middle of the hips on the seat surface, in voxels;
 //                                 // face — where the sitter looks: 0 front (+z, default), 1 +x, 2 back, 3 −x, 4 front or back, −1 any way;
 //                                 // legs, arms — the pose (see posed() in 76_life.js). A point on a swinging part swings with it
+//     rs: { w: [24, 96], h: [16, 60, 4], d: [8, 40] },   // optional: the item can be resized by the player along these axes: [min, max, step = 4] in voxels.
+//                                 // The drawing code must then read the size from m.W, m.H, m.D; `sit` may be a function (W, H, D) => points.
+//                                 // The catalog size must be reachable from min by whole steps
 //     slots: [['Обивка', '#b8443c', 'fabric'], ['Ножки', '#5a3a22', 'wood']],   // recolourable parts: [label, colour, material, (0 = hide from the editor)]
 //   }
 //   Materials: plain wood siding brick tile checker stone concrete marble metal fabric leather glass glow(glows) screen(screen, animated)
@@ -53,14 +56,25 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const game = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
 export const MAT = new Function(game('08_mats.js') + '; return MAT;')();
 // the generator itself is a part of the game (the models are drawn in the browser): the build runs the very same code
-export const { Model, bakeItem, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
+export const { Model, bakeItem, fitSize, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, fitSize, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
 export const tables = { ITEM_EN, SLOT_EN };
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
 export const itemDef = id => defs.find(d => d.id === id);   // for the tools that measure a model (tools/seats.test.mjs)
 
 // for the item authors: every item that fails to draw, without stopping at the first one
-export function tryAll() { const bad = []; for (const d of defs) { try { if (!ITEM_CATS.includes(d.meta.cat)) throw new Error(d.id + ': shelf ' + d.meta.cat); bakeItem(d); } catch (e) { bad.push(e.message); } } return bad; }
+export function tryAll() { const bad = []; for (const d of defs) { try { if (!ITEM_CATS.includes(d.meta.cat)) throw new Error(d.id + ': shelf ' + d.meta.cat); bakeItem(d); sizes(d); } catch (e) { bad.push(e.message); } } return bad; }
+
+// a resizable item must draw at every size it can take: each axis is walked through all its steps with the others at their smallest,
+// at the catalog size and at their largest. Returns the number of sizes drawn.
+function sizes(def) {
+  const rs = def.meta.rs, s0 = def.meta.size; if (!rs) return 0;
+  const ax = [0, 1, 2].map(k => { const q = rs['whd'[k]]; if (!q) return [s0[k]]; const st = q[2] || 4, a = []; if (q[0] > s0[k] || q[1] < s0[k] || (s0[k] - q[0]) % st || q[1] > 250) throw new Error(`${def.id}: rs.${'whd'[k]} does not hold the size ${s0[k]} on its steps`); for (let v = q[0]; v <= q[1]; v += st) a.push(v); return a; });
+  const ends = k => [ax[k][0], s0[k], ax[k][ax[k].length - 1]], seen = new Set();
+  const one = sz => { const key = sz.join('x'); if (seen.has(key)) return; seen.add(key); try { const b = bakeItem(def, sz); for (const p of b.meta.sit || []) if (!(p[0] >= 0 && p[0] <= sz[0] && p[2] >= 0 && p[2] <= sz[2])) throw new Error('a seat outside'); } catch (e) { throw new Error(`${def.id} at ${key}: ${e.message}`); } };
+  for (let k = 0; k < 3; k++) { const a = (k + 1) % 3, b = (k + 2) % 3; for (const v of ax[k]) for (const p of ends(a)) for (const q of ends(b)) { const sz = [0, 0, 0]; sz[k] = v; sz[a] = p; sz[b] = q; one(sz); } }
+  return seen.size;
+}
 
 // draws and validates every item: [{ id, meta, head — what the game keeps, chunks — voxels of the parts, bytes — both as one buffer }]
 export function finalize() {
@@ -75,7 +89,7 @@ export function finalize() {
     for (const s of meta.slots) { if (MAT[s[2]] == null) throw new Error(`${id}: material ${s[2]}`); if (!SLOT_EN[s[0]]) miss.push(`slot "${s[0]}" (${id})`); }
     if (meta.size.some(n => n < 1 || n > 250)) throw new Error(`${id}: size`);
     if (!ITEM_EN[id] && !meta.en) miss.push('item ' + id);
-    const b = bakeItem(def); meta.en = b.meta.en;
+    const b = bakeItem(def); meta.en = b.meta.en; sizes(def);
     const head = Buffer.from(JSON.stringify(b.meta), 'utf8'), len = Buffer.alloc(4); len.writeUInt32LE(head.length);
     out.push({ id, meta, head: b.meta, chunks: b.chunks, bytes: Buffer.concat([len, head, ...b.chunks]) });
   }

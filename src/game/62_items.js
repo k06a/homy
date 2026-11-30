@@ -28,9 +28,9 @@ function decodeItem(it, meta, chunks) {
   const fill = (id, u8, b) => { const v = id - 1; u8[b + 8] = u8[b + 9] = u8[b + 10] = Math.round(127.5 * (.7 + (v & 7) * .075)); u8[b + 13] = 0; u8[b + 14] = v >> 3; };
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
-  const mesh = new Mesh(); mesh.upload(buf, total);
+  let mesh = null; if (!it.base) { mesh = new Mesh(); mesh.upload(buf, total); }   // a size variant gets its mesh when it is first drawn on its own (Lib.need)
   meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]);
-  it.meta = meta; it.name = meta.name; it.model = { mesh, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
+  it.meta = meta; it.name = meta.name; it.model = { mesh, nq: total, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
   it.thumb = null;   // drawn when the catalog first shows the item (Catalog.thumbOf)
 }
 
@@ -85,6 +85,10 @@ function maskCells(it, r, fn, h) {
     if (r === 0) fn(i, j, k); else if (r === 1) fn(cd - 1 - k, j, i); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k); else fn(k, j, cw - 1 - i);
   }
 }
+// an instance as a row of the save and of the network: [id, x, y, z, r, slots, vo, h, on (see Use), size (only when it is not the catalog one)]
+function instRow(i) { const r = [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; if (i.it.sz) r.push(i.it.sz); return r; }
+// … and back; it — the catalog item of the row, its model drawn
+function rowInst(it, s) { const q = makeInst(Array.isArray(s[9]) ? Lib.sized(it, s[9]) : it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) q.on = q.use = 1; return q; }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo, h) {
   const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? it.meta.slots.map((d, i) => slots[i] ? slots[i].slice() : [d[1], d[2]]) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
@@ -144,6 +148,7 @@ function partState(a, inst) {
 }
 // draw an instance (pass: 0 — opaque, 1 — glass/water)
 function drawInst(inst, pass) {
+  if (inst.it.base) Lib.need(inst.it);
   const mdl = inst.it.model, u = PM.u;
   gl.uniform3fv(u.uSlotCol, inst.cols); gl.uniform1fv(u.uSlotMat, inst.mats);
   for (const p of mdl.parts) {
@@ -157,6 +162,7 @@ function drawInst(inst, pass) {
 // only the moving parts of an instance (the static part is drawn by a shared batch, see World.drawFurn)
 function drawInstAnim(inst, pass) {
   const mdl = inst.it.model, u = PM.u; let set = false;
+  if (inst.it.base && mdl.anim) Lib.need(inst.it);
   for (const p of mdl.parts) {
     if (!p.a) continue;
     const n = pass ? p.nt : p.no; if (!n) continue;

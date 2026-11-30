@@ -1,11 +1,11 @@
 import { item } from '../dsl.mjs';
 
 // shared body of a base cabinet (like counter): slot 0 — front, slot 1 — worktop
-const base = m => { m.box(0, 2, 0, 12, 14, 11, 0); m.box(1, 0, 1, 10, 2, 9, 0, 2); m.box(0, 16, 0, 12, 2, 12, 1); };
+const base = m => { m.box(0, 2, 0, m.W, 14, 11, 0); m.box(1, 0, 1, m.W - 2, 2, 9, 0, 2); m.box(0, 16, 0, m.W, 2, 12, 1); };
 
 // ---------- kitchen units ----------
-item('counter_drawers', { name: 'Тумба с ящиками', cat: 'kcab', emoji: '🗄️', size: [12, 18, 12], slots: [['Фасад', '#e8e2d5', 'plain'], ['Столешница', '#4a4a52', 'stone'], ['Ручки', '#b0b0b8', 'metal']] }, m => {
-  base(m); for (const [y, h] of [[3, 4], [8, 4], [13, 2]]) { m.box(1, y, 11, 10, h, 1, 0, 5); m.box(4, y + h - 1, 11, 4, 1, 1, 2); }
+item('counter_drawers', { name: 'Тумба с ящиками', cat: 'kcab', emoji: '🗄️', size: [12, 18, 12], rs: { w: [12, 72, 12] }, slots: [['Фасад', '#e8e2d5', 'plain'], ['Столешница', '#4a4a52', 'stone'], ['Ручки', '#b0b0b8', 'metal']] }, m => {
+  base(m); for (let x = 0; x < m.W; x += 12) for (const [y, h] of [[3, 4], [8, 4], [13, 2]]) { m.box(x + 1, y, 11, 10, h, 1, 0, 5); m.box(x + 4, y + h - 1, 11, 4, 1, 1, 2); }
 });
 item('counter_sink', { name: 'Тумба с мойкой', cat: 'kcab', emoji: '🚰', size: [12, 22, 12], slots: [['Фасад', '#e8e2d5', 'plain'], ['Столешница', '#4a4a52', 'stone'], ['Ручки', '#b0b0b8', 'metal'], ['Мойка', '#c9ccd2', 'metal']] }, m => {
   base(m); m.box(1, 3, 11, 10, 12, 1, 0, 5); m.box(5, 10, 11, 1, 3, 1, 2); m.box(6, 10, 11, 1, 3, 1, 2);
@@ -28,8 +28,8 @@ item('kitchen_island', { name: 'Кухонный остров', cat: 'kcab', emo
   for (const [y, h] of [[3, 3], [7, 3], [11, 4]]) { m.box(11, y, 15, 6, h, 1, 0, 5); m.box(13, y + h - 1, 15, 2, 1, 1, 2); }
   for (const x of [3, 11, 19]) m.box(x, 4, 2, 6, 10, 1, 0, 5);
 });
-item('wall_cabinet', { name: 'Навесной шкафчик', cat: 'kcab', emoji: '🗄️', size: [12, 14, 7], anchor: 'wall', slots: [['Фасад', '#e8e2d5', 'plain'], ['Ручки', '#b0b0b8', 'metal']] }, m => {
-  m.box(0, 0, 0, 12, 14, 6, 0); m.box(1, 1, 6, 10, 12, 1, 0, 5); m.box(4, 2, 6, 4, 1, 1, 1);
+item('wall_cabinet', { name: 'Навесной шкафчик', cat: 'kcab', emoji: '🗄️', size: [12, 14, 7], rs: { w: [12, 72, 12] }, anchor: 'wall', slots: [['Фасад', '#e8e2d5', 'plain'], ['Ручки', '#b0b0b8', 'metal']] }, m => {
+  m.box(0, 0, 0, m.W, 14, 6, 0); for (let x = 0; x < m.W; x += 12) { m.box(x + 1, 1, 6, 10, 12, 1, 0, 5); m.box(x + 4, 2, 6, 4, 1, 1, 1); }
 });
 item('wall_cabinet_glass', { name: 'Шкафчик со стеклом', cat: 'kcab', emoji: '🥂', size: [12, 14, 7], anchor: 'wall', slots: [['Фасад', '#e8e2d5', 'plain'], ['Ручки', '#b0b0b8', 'metal'], ['Стекло', '#cfeaf5', 'glass', 0], ['Посуда', '#f4efe2', 'plain']] }, m => {
   m.shell(0, 0, 0, 12, 14, 6, 0, 4, 1); m.del(1, 1, 5, 10, 12, 1); m.box(1, 1, 0, 10, 12, 1, 0, 3); m.box(1, 7, 1, 10, 1, 5, 0, 5);
@@ -41,8 +41,8 @@ item('range_hood', { name: 'Вытяжка', cat: 'kapp', emoji: '🌫️', size
   m.box(0, 0, 0, 12, 2, 10, 0); m.box(1, 2, 0, 10, 1, 8, 0); m.box(2, 3, 0, 8, 1, 7, 0); m.box(3, 4, 0, 6, 1, 6, 0); m.box(3, 5, 0, 6, 9, 5, 0, 5);
   m.box(1, 0, 1, 10, 1, 8, 1); m.box(2, 0, 7, 2, 1, 1, 2); m.box(8, 0, 7, 2, 1, 1, 2); m.box(4, 1, 9, 4, 1, 1, 1);
 });
-item('tile_panel', { name: 'Фартук из плитки', cat: 'kcab', emoji: '🔲', size: [12, 10, 1], anchor: 'wall', slots: [['Плитка', '#f1f1ee', 'tile'], ['Декор', '#5a8fb5', 'tile']] }, m => {
-  m.box(0, 0, 0, 12, 10, 1, 0); m.box(0, 6, 0, 12, 2, 1, 1);
+item('tile_panel', { name: 'Фартук из плитки', cat: 'kcab', emoji: '🔲', size: [12, 10, 1], rs: { w: [4, 96], h: [6, 30] }, anchor: 'wall', slots: [['Плитка', '#f1f1ee', 'tile'], ['Декор', '#5a8fb5', 'tile']] }, m => {
+  m.box(0, 0, 0, m.W, m.H, 1, 0); m.box(0, m.H - 4, 0, m.W, 2, 1, 1);
 });
 
 // ---------- tables and chairs ----------
