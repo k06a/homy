@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  118: {
+  119: {
     ru: ['Живые существа больше не ходят сквозь стены, заборы и мебель. Животные, собаки и соседи сами ищут дорогу: упёрлись в препятствие, нашли обход через калитку, дверь или вокруг пруда и пошли по нему. Если пути нет совсем, существо выбирает себе другую цель',
       'Никто не проходит друг сквозь друга: люди, собаки и животные расходятся на тротуаре, держась правой стороны, обходят тех, кто стоит или сидит, вас и припаркованные машины',
       'Машины пропускают живых: тормозят перед человеком, собакой или животным на дороге и перед тем, кто только шагает на неё. Сосед подошёл к краю тротуара, и машины, которые успевают плавно остановиться, пропускают его',
@@ -11,6 +11,10 @@ export const NOTES = {
       'Nobody walks through anybody: people, dogs and animals pass each other on the sidewalk keeping to the right, and walk round those who stand or sit, round you and round parked cars',
       'Vehicles give way to the living: they brake for a person, a dog or an animal on the road and for somebody who is just stepping onto it. A neighbour comes to the kerb, and the cars that can still stop gently let them cross first',
       'When an animal stands on the road, the driver waits, then sounds the horn and it runs off to the side. Animals let a passing vehicle go by on their own. Your own vehicle can still push everybody aside'],
+  },
+  118: {
+    ru: ['Главный экран открывается списком сохранённых миров: картинка с ▶️ продолжает игру, ✏️ переименовывает, 📤 сохраняет в файл, 🗑️ удаляет. Кнопка «Новый мир» ведёт к настройкам дома и мира', 'Сид мира теперь одна hex-строка, в которой упакованы все настройки мира и дома: вставьте её в поле сида, и получите тот же мир. Сид копируется кнопкой 🌱 в списке миров, 📋 рядом с полем и в меню ☰', 'В сиде есть контрольная сумма: опечатка будет замечена. Формат рассчитан на будущие обновления: новые настройки дописываются в конец, старые сиды продолжают читаться', 'Числовые сиды и слова по-прежнему работают как случайная часть. Файл мира из более новой версии игры не импортируется наполовину, а просит обновить игру'],
+    en: ['The start screen opens with the list of saved worlds: the picture with ▶️ continues the game, ✏️ renames, 📤 saves to a file, 🗑️ deletes. The “New world” button leads to the house and world options', 'The world seed is now one hex string that packs every setting of the world and the house: paste it into the seed field and you get the same world. Copy it with 🌱 in the list of worlds, 📋 next to the field or in the ☰ menu', 'The seed carries a checksum, so a typo is noticed. The format is made for future updates: new settings are appended at the end and old seeds keep working', 'Number seeds and words still work as the random part. A world file from a newer version of the game is not imported half way: it asks to update the game'],
   },
   117: {
     ru: ['В превью дома на разрезе по этажам больше нет эмодзи поверх комнат: видна настоящая мебель, та же, что будет в игре', 'Мебель в превью появляется сразу, а не после загрузки всей библиотеки: модели, нужные этому дому, рисуются вне очереди', 'Соседние дома на улице стоят в превью настоящими: в точных вокселях, с окнами, верандами и мебелью внутри, а не грубыми кубами. Разрез по этажам проходит и через них', 'Сосед между камерой и участком больше не срезается целиком: убирается только то, что действительно заслоняет участок'],

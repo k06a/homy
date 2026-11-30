@@ -1,24 +1,20 @@
-// v118: everybody finds the way round walls and fences and gives way to each other; vehicles let people and animals go first
-import { game, TOWN, view } from './lib.mjs';
-// run the world holding the camera until the condition holds (at most n frames)
-const run = (n, until = '0') => `(()=>{const W=G.Walk,T=G.Town,L=G.Life,F=G.Fauna,p=W.p,x=p.x,y=p.y,z=p.z; let i=0; for(;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; if(${until}) break} return i})()`;
-const cam = (x, z, y, tx, tz, pitch) => `(()=>{const p=G.Walk.p; G.Walk.night=false; p.fly=true; p.x=${x}; p.z=${z}; p.y=${y}; p.vy=0; p.yaw=Math.atan2(${tx}-(${x}),${tz}-(${z})); p.pitch=${pitch}; return 1})()`;
+// saved worlds on the start screen, a new world, and a world carried as a seed string or as a file
+import { READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+// a world from start-screen options and a number seed: create it, let it save with its thumbnail, leave to the start screen
+const world = (P, seed) => [`Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.mode(false); G.UIStart.render(); G.UIStart.setSeed(${seed}); 1`, 'wait:3000', 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:15000', 'G.Save.touch(); G.Save.now(); 1', 'wait:4000'];
+const CASTLE = { type: 'castle', floors: 3, site: ['sea', 'cliff'], biome: 'tropic', outs: ['shed', 'gazebo'] }, MINKA = { type: 'japan', floors: 1, site: ['lake', 'forest'], biome: 'sakura', outs: ['bath'] };
+// the saved world as a file, the way Export writes it (a download cannot be watched in a headless browser), read back through Import
+const FILE = `(async()=>{const e=G.Save.list()[0], d=await G.DB.get(e.id); const b=await new Response(new Blob([G.Save.enc({hsh:2,name:'Castle on the cliff',data:d})]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); await G.Save.import(new File([b],'homy-castle.homy')); G.UIStart.mode(true); return b.size})()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129), 'wait:10000', 'G.Quality.lock=8; 1'],
+  start: ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); 1`, HIDE, READY, ...world(MINKA, 2024), 'G.Walk.exit(); 1', 'wait:2000', ...world(CASTLE, 777)],
   shots: [
-    { name: 'dog-through-the-gate', title: 'The dog was called from the street into the garden: it does not go through the fence, it finds the gate', steps: [
-      cam(52, -15, 79, 41, 1, -.7), 'wait:45000',
-      `(()=>{const F=G.Fauna,d=F.list.find(c=>c.it.id==='pet_dog'); window.DOG=d; d.den=0; d.x=62.5; d.z=-3.5; d.y=64; d.hx=d.tx=36.5; d.hz=d.tz=14; d.go=true; d.wait=0; d.nv=null; return 1})()`,
-      run(900, 'DOG.z>.4||!DOG.go'), 'wait:700'] },
-    { name: 'cars-wait-for-the-cow', title: 'A cow and a sheep on the road: the cars stop and wait, then sound the horn and the animals trot off', steps: [
-      cam(92, 10, 86, 58, -20, -.5), 'wait:30000',
-      `(()=>{const F=G.Fauna,L=G.Lib.byId; const c=F.make(L.cow,58,64,-14,1.2,null,true); c.hx=58; c.hz=-14; c.wait=1e9; const s=F.make(L.sheep,50,64,-27,-.6,null,true); s.hx=50; s.hz=-27; s.wait=1e9; window.COW=[c,s]; return 1})()`,
-      run(4000, 'T.cars.filter(c=>c.mode==="lane"&&c.v<.3&&Math.abs(c.x-55)<45).length>=2||T.cars.some(c=>c.shooT>1.2)'), 'wait:500'] },
-    { name: 'cars-let-a-neighbour-cross', title: 'A neighbour steps up to the kerb: the cars that can still stop gently let them cross first', steps: [
-      `(()=>{for(const c of COW){c.hx=20; c.hz=60; c.tx=20; c.tz=60; c.go=true; c.wait=0} return 1})()`,
-      cam(-50, 8, 80, -80, -20, -.5), 'until:[...G.Life.fams.values()].some(f=>f.ready)', 'wait:3000',
-      `(()=>{const L=G.Life,f=[...L.fams.values()].find(f=>f.ready); if(!f) return 'no family'; const a=f.mem.find(m=>m.role==='a')||f.mem[0], X=f.door.x+30; window.MAN=a; const P=[]; for(let k=0;k<60;k++){ P.push(k%2?[X,-39.5,1]:[X,-3.5,1]); P.push(k%2?[X,-3.5,0]:[X,-39.5,0]); } a.x=X+6; a.z=-3.5; a.y=64; a.hide=false; L.set(a,[{t:'go',pts:()=>P,say:'🚶 crossing the street'}]); window.MX=X; return X})()`,
-      `(()=>{const p=G.Walk.p; p.fly=true; p.x=MX+30; p.z=8; p.y=84; p.yaw=Math.atan2(-30,-28); p.pitch=-.5; return 1})()`, 'wait:20000',
-      run(12000, 'MAN.z<-9&&MAN.z>-30&&T.cars.some(c=>c.v<.5&&Math.abs(c.x-MX)<45&&Math.abs(c.z+20)<16)'), 'wait:500'] },
+    { name: 'game-menu-seed', title: 'In the game: the ☰ menu shows the seed string of the world (📋 copies it) and exports the world to a file', steps: ['G.Walk.menu(); 1', 'wait:1500'] },
+    { name: 'worlds-home', title: 'The start screen opens with the saved worlds: ▶️ on the picture continues, ✏️ renames, 🌱 copies the seed, 📤 exports a file, 🗑️ deletes; “New world” leads to the options', steps: ['window.SEED = G.Save.list()[0].code; G.Walk.exit(); 1', 'wait:6000'] },
+    { name: 'new-world', title: '“New world”: the seed field holds one hex string with the random part and every option; it follows each change, 📋 copies it, 💾 goes back to the list', steps: ['G.UIStart.mode(false); G.UIStart.shuffle(); 1', 'wait:6000'] },
+    { name: 'seed-pasted', title: 'A pasted seed (here the castle world, typed in capitals with spaces) sets every option and shows that same world before “Create”', steps: [`G.UIStart.mode(true); G.UIStart.typed(SEED.toUpperCase().replace(/(.{4})/g, '$1 ')); 1`, 'wait:6000'] },
+    { name: 'seed-typo', title: 'One wrong character is caught by the checksum and nothing changes', steps: [`G.UIStart.typed(SEED.slice(0, 12) + (SEED[12] === '0' ? '1' : '0') + SEED.slice(13)); 1`, 'wait:500'] },
+    { name: 'file-imported', title: 'A world file imported back: it joins the list with its edits, people and clock', steps: ['wait:6000', FILE, 'wait:800'] },
+    { name: 'worlds-phone', title: 'The same list on a phone', steps: ['wait:6000', 'size:393,852', 'wait:2500'] },
   ],
 };
