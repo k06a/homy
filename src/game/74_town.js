@@ -7,17 +7,21 @@
 // so a saved one is the seed plus where it is and how it moves.
 // What drives along the street: [kind, weight, how much the weight follows the character of the street: −1 — a city thing, +1 — a country thing]
 // (the character itself follows from the world seed, see Town.reset)
-const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0]];
+const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], ['car_pickup', 1.6, .5], ['car_bus', .9, -.6], ['tractor', .5, 1], ['rider', .6, 1], ['wagon', .45, 1], ['bike', 1.1, 0], ['moto', .7, 0], ['moped', .6, -.2], ['scoot', .8, -.5], ['quad', .3, 1], ['golf', .15, 0]];
 // vehicle bodies, in model voxels: wr — wheel radius, hip — height of the hips of those sitting there,
-// seats — [sideways from the middle, z] (the driver first; the passenger seats of the bus are generated below), sh — solid up to this height (cells)
+// seats — [sideways from the middle, z] (the driver first; the passenger seats of the bus are generated below), sh — solid up to this height (cells),
+// st — the rider stands on a deck this high, lean — it leans into turns, off — it goes where there is no road (see Drive.horse).
+// The cars put together from parts bring their own (CAR.make in build/items/71_cars.mjs): the catalog ones here, the street ones in their items (Cars)
 const TOWN_VEH = {
-  car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
-  car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
+  car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] },
+  motorcycle: { wr: 6.4, hip: 16, seats: [[0, 14], [0, 6]], sh: 9, lean: 1 }, quad: { wr: 5.4, hip: 16, seats: [[0, 18], [0, 11]], off: { step: 3, wade: 3 } }, golf_cart: { wr: 4.4, hip: 15, seats: [[6, 25], [-6, 25]] },
+  kick_scooter: { wr: 2.4, st: 3, hip: 18, seats: [[0, 10]], sh: 9, lean: 1 }, scooter: { wr: 3.6, hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 }, escooter: { wr: 2.9, st: 5, hip: 20, seats: [[0, 12]], sh: 9, lean: 1 },
   car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-11, 13]] },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
 };
+for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 (() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
-const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
+const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
@@ -45,6 +49,39 @@ const TOWN_SAY = {
   home: tr('🛍️ Несу покупки домой', '🛍️ Taking my shopping home'),
 };
 
+// ---- cars are put together from parts (CAR in build/items/71_cars.mjs), like the neighbours (Ppl) ----
+// CARS_N looks of every class, a look follows from its number alone, so it is the same car in every world. Its model is drawn when a
+// vehicle that wears it first appears (a few milliseconds) and dropped again when nothing drives in it: at most CARS_KEEP models
+// stay in memory besides those on the road (a model is about 0.3 MB on the graphics card).
+const CARS_N = { car: 42, car_mini: 18, car_van: 18, car_pickup: 18 }, CARS_KEEP = 8;
+const CARS_COL = { rim: ['#c9ccd2', '#e9ecef', '#c9ccd2', '#8a8f98', '#2a2a30', '#d9b24a'], seat: ['#34343c', '#34343c', '#f4efe2', '#8a5a36', '#c9a273', '#7a2a2a', '#4a4e58', '#2a3a5a'], dash: ['#22242a', '#22242a', '#3a2a22', '#4a4e58'], two: ['#f4f1ea', '#1b1b1f', '#c9ccd2', '#f4f1ea', '#2a2a30', '#feae34'] };
+const Cars = {
+  m: new Map(),
+  it(k, n) {
+    const key = k + '~' + n; let it = this.m.get(key);
+    if (it) { this.m.delete(key); this.m.set(key, it); return it; }   // the map keeps them in the order of use
+    if (this.m.size >= CARS_KEEP) this.gc();
+    const mk = CAR.make(CAR.look(k, n)), b = bakeItem({ id: k, meta: { name: 'Автомобиль', cat: 'cars', emoji: '🚗', size: mk.size, slots: mk.slots }, fn: mk.draw });
+    it = { i: -1, id: k, vn: n, name: '', cat: 'cars', top: 'street', cul: '', emoji: '🚗', def: null, state: 2, meta: null, model: null, thumb: null, veh: mk.veh };
+    decodeItem(it, b.meta, b.chunks); it.model.i16 = it.model.u8 = null;   // never placed as furniture: the copy of the mesh for baking into the world is not kept
+    this.m.set(key, it); return it;
+  },
+  // the models nothing wears any more go, the longest unused first
+  gc() {
+    const used = new Set(); for (const c of Town.cars) for (const u of c.units) used.add(u.it);
+    for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) used.add(u.it);
+    for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.mesh.free(); this.m.delete(key); } }
+  },
+  // the colours of one vehicle: the body as given, the rest from the number h
+  slots(it, h, col) {
+    const sl = defSlots(it), C = CARS_COL, p = (a, k) => a[(h >>> k) % a.length];
+    sl[0][0] = col; sl[3][0] = p(C.rim, 3); sl[6][0] = p(C.seat, 7); sl[9][0] = p(C.dash, 12);
+    if (!it.veh.bed) { let t = p(C.two, 16); if (t === col) t = C.two[((h >>> 16) + 1) % C.two.length]; sl[8][0] = t; }
+    if ((h >>> 20) % 6 === 0) sl[1][0] = '#5f7486';   // tinted glass
+    return sl;
+  },
+};
+
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
@@ -52,7 +89,8 @@ const Town = {
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Ferry.reset(w); Crash.reset();
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
-  it(id) { const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
+  // a catalog item by its id; 'car~17' — look 17 of the cars put together from parts (the way another player's vehicle is named, see Net.rideNow)
+  it(id) { const j = typeof id === 'string' ? id.indexOf('~') : -1; if (j > 0) { const k = id.slice(0, j), n = +id.slice(j + 1); return CARS_N[k] && n >= 0 && n < CARS_N[k] && n === (n | 0) ? Cars.it(k, n) : null; } const it = Lib.byId[id]; return it && it.state === 2 ? it : null; },
   // a neighbour or a car: a model instance with random colours, drawn like the animals (see Fauna.draw)
   make(it, slots, x, y, z, yaw) {
     const s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots);
@@ -81,7 +119,7 @@ const Town = {
     let tot = 0; for (const k of ks) tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of ks) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
     if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force;   // for tests
-    const edge = kind === 'bike', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    const edge = kind === 'bike' || kind === 'scoot', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     if (!sv && (x < this.w.T.rdx0 + 30 || x > this.w.T.rdx1 - 30)) return;   // the street does not reach there (a dead end, see Terr.rdk)
     if (!sv) { for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return; if (N && Math.abs(x - N.kx) < 40) return; }   // not on top of somebody, not in the middle of the junction
     const c = this.build(kind, x, z, yaw, { R, seed }); if (!c) return;
@@ -97,21 +135,22 @@ const Town = {
   },
   // somebody new takes seat n of the unit
   sit(u, n, role, legs, arms, skin, R) {
-    R = R || this.R; const o = Life.person(R, role, R.chance(.5) ? 'm' : 'f', skin || R.pick(TOWN_COL.skin), u.x, u.z); if (!o) return;
+    if (!u.veh.seats[n]) return; R = R || this.R; const o = Life.person(R, role, R.chance(.5) ? 'm' : 'f', skin || R.pick(TOWN_COL.skin), u.x, u.z); if (!o) return;
     o.inst.legs = legs; o.inst.arms = arms; this.seat(u, o, n); u.crew.push(o);
   },
   // a vehicle of the given kind with its crew, not on the road yet: everything about it follows from its seed (opt.R — the stream of
   // that seed, already running); opt.solo — tows nothing, opt.col — the body colour
   build(kind, x, z, yaw, opt) {
     const seed = opt && opt.seed != null ? opt.seed : (this.R() * 4294967296) >>> 0, R = opt && opt.R || RNG(seed), skin = R.pick(TOWN_COL.skin), solo = opt && opt.solo;
-    const unit = (id, col) => { const it = this.it(id); if (!it) return null; const sl = defSlots(it); if (col) sl[0][0] = col; return this.unit(id, sl, x, z, yaw); };
+    // a car is one of the looks of its class (Cars): which one, and the colours of its seats, rims and roof, follow from the seed of the vehicle
+    const unit = (id, col) => { let it = this.it(id); if (!it) return null; const vn = CARS_N[id]; if (vn) it = Cars.it(id, (Math.imul(seed, 2654435761) >>> 9) % vn); const sl = vn ? Cars.slots(it, Math.imul(seed ^ 0x9e3779b9, 2246822519) >>> 0, col || sl0(it)) : defSlots(it); if (col && !vn) sl[0][0] = col; return this.unit(id, sl, x, z, yaw, it); }, sl0 = it => it.meta.slots[0][1];
     // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
     const put = (u, o, sx, sz, hy) => { o.sx = sx / 4; o.sz = (sz - u.it.model.size[2] / 2) / 4; o.sy = hy / 4; u.crew.push(o); };
     const sit = (u, n, role, legs, arms) => this.sit(u, n, role, legs, arms, skin, R);
     const beast = (u, id, sx, sz, hy, col) => { const it = this.it(id); if (!it) return; const sl = defSlots(it); if (col) sl[0][0] = col; put(u, this.make(it, sl, x, LG, z, yaw), sx, sz, hy); };
     const grown = () => R.chance(.15) ? 'o' : 'a';
-    const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind;
-    const c = unit(main, opt && opt.col || (kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' ? null : R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car))); if (!c) return null;
+    const main = kind === 'rider' ? 'horse' : kind === 'wagon' ? 'cart_hay' : kind === 'bike' ? 'bicycle' : kind === 'moto' ? 'motorcycle' : kind === 'golf' ? 'golf_cart' : kind === 'scoot' ? (R.chance(.5) ? 'escooter' : 'kick_scooter') : kind === 'moped' ? 'scooter' : kind;
+    const c = unit(main, opt && opt.col || (kind === 'rider' ? R.pick(TOWN_HORSE) : main === 'cart_hay' || main === 'golf_cart' ? null : R.pick(kind === 'car_bus' ? TOWN_BUS : TOWN_COL.car))); if (!c) return null;
     c.units = [c]; c.kind = kind; c.vmax = 26 + R() * 14;
     // behind: tucked a little under the bumper; in front: between the shafts
     const hook = (u, front, lap) => { if (!u) return null; u.off = (front ? 1 : -1) * (c.len / 2 + u.len / 2 - lap); c.units.push(u); return u; };
@@ -122,7 +161,7 @@ const Town = {
     switch (kind) {
       case 'car_pickup': {
         sit(c, 0, grown(), 1, 4); if (R.chance(.5)) sit(c, 1, R.chance(.2) ? 'k' : grown(), 1, 0);
-        const q = solo ? .5 + R() * .5 : R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, 30, 11); else { const col = R.pick(TOWN_COL.car); beast(c, 'bag', -5, 30, 11, col); beast(c, 'bag', 5, 24, 11, col); }   // or the shopping in the bed
+        const q = solo ? .5 + R() * .5 : R(); if (q < .35) horsebox(); else if (q < .5) hook(unit('cart_hay'), false, .5); else if (q < .8) beast(c, 'pet_dog', R.chance(.5) ? 6 : -6, c.veh.bz || 30, c.veh.bed || 11); else { const col = R.pick(TOWN_COL.car), bz = c.veh.bz || 30, by = c.veh.bed || 11; beast(c, 'bag', -5, bz, by, col); beast(c, 'bag', 5, bz - 6, by, col); }   // or the shopping in the bed
         break;
       }
       case 'car_bus': {   // a driver and 3 to 14 passengers in random seats
@@ -136,6 +175,11 @@ const Town = {
       case 'rider': sit(c, 0, R.chance(.25) ? 'k' : 'a', 0, 4); c.vmax = 14 + R() * 5; break;
       case 'wagon': { if (!hook(unit('horse', R.pick(TOWN_HORSE)), true, 3.5)) return null; sit(c, 0, grown(), 1, 4); if (R.chance(.4)) sit(c, 1, 'k', 1, 0); c.vmax = 11 + R() * 4; break; }
       case 'bike': sit(c, 0, R.chance(.3) ? 'k' : 'a', 2, 4); c.vmax = 11 + R() * 6; break;
+      case 'moped': sit(c, 0, R.chance(.2) ? 'o' : 'a', 1, 4); if (R.chance(.3)) sit(c, 1, R.chance(.5) ? 'k' : 'a', 1, 0); c.vmax = 20 + R() * 8; break;
+      case 'moto': sit(c, 0, 'a', 1, 4); if (R.chance(.3)) sit(c, 1, grown(), 1, 0); c.vmax = 30 + R() * 12; break;
+      case 'scoot': sit(c, 0, R.chance(.45) ? 'k' : 'a', 0, 4); c.vmax = main === 'escooter' ? 14 + R() * 6 : 8 + R() * 4; break;   // the rider stands on the deck
+      case 'quad': sit(c, 0, R.chance(.2) ? 'k' : 'a', 1, 4); if (R.chance(.25)) sit(c, 1, 'k', 1, 0); c.vmax = 16 + R() * 8; break;
+      case 'golf': sit(c, 0, grown(), 1, 4); if (R.chance(.6)) sit(c, 1, grown(), 1, 0); c.vmax = 10 + R() * 4; c.inst.slots[8][0] = R.pick(TOWN_COL.car); instColors(c.inst); break;
       default:   // a car: often a passenger next to the driver and kids or grandparents in the back
         sit(c, 0, grown(), 1, 4);
         if (R.chance(.55)) sit(c, 1, R.chance(.2) ? 'o' : R.chance(.15) ? 'k' : 'a', 1, 0);
@@ -149,10 +193,10 @@ const Town = {
     return c;
   },
   // a unit of a vehicle: a model on the road with seats, a crew and a solid shape
-  unit(id, slots, x, z, yaw) {
-    const it = this.it(id); if (!it) return null;
+  unit(id, slots, x, z, yaw, it) {
+    it = it || this.it(id); if (!it) return null;
     const u = this.make(it, slots || defSlots(it), x, LG, z, yaw), s = it.model.size;
-    u.id = id; u.dir = Math.sin(yaw) < 0 ? -1 : 1; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.occ = []; u.veh = TOWN_VEH[id] || {};
+    u.id = id; u.dir = Math.sin(yaw) < 0 ? -1 : 1; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.occ = []; u.veh = it.veh || TOWN_VEH[id] || {};
     // the solid shape: the top of every 20 cm column of the model (moving parts left out), in whole cells
     u.hc = it.model.hc || (it.model.hc = Uint8Array.from(it.model.hmap, v => v ? Math.max(1, Math.round(v / 4)) : 0));
     return u;
@@ -160,13 +204,13 @@ const Town = {
   // a person takes seat n of the unit (and frees the one they had)
   seat(u, o, n) {
     const st = u.veh.seats[n]; if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null;
-    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = (u.veh.hip - o.inst.hip + (o.inst.legs === 1 && o.inst.hip < 8 ? 2 : 0)) / 4; u.occ[n] = o; o.seat = n;
+    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = u.veh.st != null ? u.veh.st / 4 : (u.veh.hip - o.inst.hip + (o.inst.legs === 1 && o.inst.hip < 8 ? 2 : 0)) / 4; u.occ[n] = o; o.seat = n;
   },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
   place(c, dt) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     for (const u of c.units) {
-      u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0;
+      u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? c.steer || 0 : 0;
       if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
   },
@@ -440,7 +484,7 @@ const Town = {
     if (st.park) {
       c.empty = false; st.park.car = null;
       for (const o of c.crew) if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; }   // back in their seats
-      const g = c.goal; c.goal = null; if (g && g.bag && c.kind === 'car_pickup' && c.crew.every(o => o.inst.hip)) { const b = Folk.prop('bag', c, g.bag); if (b) { b.sx = 0; b.sz = (26 - c.it.model.size[2] / 2) / 4; b.sy = 11 / 4; c.crew.push(b); } }   // the shopping rides in the bed
+      const g = c.goal; c.goal = null; if (g && g.bag && c.kind === 'car_pickup' && c.crew.every(o => o.inst.hip)) { const b = Folk.prop('bag', c, g.bag); if (b) { b.sx = 0; b.sz = ((c.veh.bz || 30) - 4 - c.it.model.size[2] / 2) / 4; b.sy = (c.veh.bed || 11) / 4; c.crew.push(b); } }   // the shopping rides in the bed
       return;
     }
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
@@ -566,15 +610,16 @@ const Town = {
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)
-      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); o.x = c.x + cs * sx + sn * sz; o.z = c.z - sn * sx + cs * sz; o.y = c.y + (c.jy || 0) + o.sy + (L ? L[1] * lk : 0); o.yaw = c.yaw; one(o); } }
+      if (!pass && !v.empty && c.crew.length && Math.hypot(c.x - e[0], c.z - e[2]) < 150) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw); for (const o of c.crew) { if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; } const L = o.sl, lk = L ? L[3] * L[3] * (3 - 2 * L[3]) : 0, sx = o.sx + (L ? L[0] * lk : 0), sz = o.sz + (L ? L[2] * lk : 0); o.x = c.x + cs * sx + sn * sz; o.z = c.z - sn * sx + cs * sz; o.y = c.y + (c.jy || 0) + o.sy + (L ? L[1] * lk : 0); o.yaw = c.yaw; if (c.veh.lean) { o.bank = c.bank || 0; o.bp = -o.sy * 4; } one(o); } }
       // whoever gave their seat to the player waits where they got out
       if (!pass && c.out) for (const o of c.out) if (o.wp) { if (o.l0 == null) { o.l0 = o.inst.legs; o.a0 = o.inst.arms; } o.inst.legs = 0; o.inst.arms = 0; o.gait = 0; o.x = o.wp[0]; o.y = o.wp[1]; o.z = o.wp[2]; o.yaw = o.wp[3]; one(o); }
       if (!pass && v.empty && c === v && v.route && v.route.trip && v.route.at && Math.hypot(c.x - e[0], c.z - e[2]) < 170) this.afoot(v, c, one);   // its people are out on foot
       // the player's own body in the seat, when the camera looks from outside (see the third-person view)
       if (!pass && Walk.ride === c && Walk.me && Walk.tpOn && Walk.tpOn()) {
         const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
-        o.x = P.x; o.z = P.z; o.y = P.y + s * (EYE - (o.inst.hip + 17) / 4); o.inst.legs = s > .75 ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
-        o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = 0; one(o); o.bank = 0;
+        const st = c.veh.st;   // a deck to stand on (a scooter)
+        o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 17) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
+        o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : 0; one(o); o.bank = 0;
       }
     }
     Anim.t = t0;
@@ -613,7 +658,7 @@ const Town = {
     if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
     // a wave at passing traffic: it stops and waits, so that the player can walk up and get in or take the wheel
     if (c.car && (c.car.mode === 'lane' || c.car.mode === 'route') && !(c.car.hail > 0) && !c.car.call) {
-      const k = c.car; k.hail = 12; k.hailT = 0; Sfx.play(k.kind === 'bike' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk'); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse');
+      const k = c.car; k.hail = 12; k.hailT = 0; Sfx.play(k.kind === 'bike' || k.kind === 'scoot' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk'); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse');
       return toast((TOWN_EMO[k.id] || '🚗') + (k.kind === 'car_bus' ? tr(' Водитель: «Останавливаюсь, заходите!»', ' Driver: “Pulling up, hop in!”') : k.kind === 'rider' || k.kind === 'wagon' ? tr(' «Тпру! Подходите, подвезу»', ' “Whoa! Come over, I will give you a lift”') : k.kind === 'bike' ? tr(' «Торможу! Хотите прокатиться?»', ' “Stopping! Fancy a ride?”') : tr(' Водитель: «Останавливаюсь! Садитесь рядом или за руль»', ' Driver: “Pulling up! Sit next to me or take the wheel”')), 2600);
     }
     if (c.dir) {

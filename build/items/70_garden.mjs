@@ -215,34 +215,6 @@ export const carDoors = (m, list) => {
   for (const [row, xa, xb, y0, y1, z0, z1, keep] of list) for (const s of [0, 1])
     m.cut({ t: 'open', axis: 'y', p: [s ? xa : W - xa, 0, z1 + 1], ang: s ? 1.15 : -1.15, d: s + row * 2 }, s ? xa : W - 1 - xb, s ? xb : W - 1 - xa, y0, y1, z0, z1, keep);
 };
-item('car', { name: 'Автомобиль', cat: 'cars', emoji: '🚗', size: [36, 28, 80], slots: [['Кузов', '#d8443c', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain']] }, m => {
-  // lower part of the body (hollow inside), bumpers
-  m.box(1, 4, 2, 34, 11, 76, 0); m.del(8, 6, 4, 20, 7, 72);
-  m.del(1, 14, 72, 34, 1, 6); m.del(1, 13, 76, 34, 1, 2); m.del(1, 14, 2, 34, 1, 3);
-  for (const x of [1, 34]) for (const z of [2, 77]) m.del(x, 4, z, 1, 11, 1);
-  m.box(2, 4, 0, 32, 4, 2, 7); m.box(1, 4, 1, 34, 4, 1, 7); m.box(2, 4, 78, 32, 4, 2, 7); m.box(1, 4, 78, 34, 4, 1, 7);
-  // wheel arches; the wheels themselves are moving parts (they roll when the car drives along the street)
-  for (const z of [16, 62]) for (const x0 of [1, 30]) m.del(x0, 4, z - 7, 5, 9, 14);
-  for (const z of [16, 62]) wheelPair(m, z, 6, 5.9, [[0, 0], [32, 35]], 4, 2, 3);
-  // interior
-  m.box(4, 15, 53, 28, 3, 4, 6, 3); m.box(8, 17, 51, 4, 3, 1, 6, 2);
-  for (const x of [6, 20]) { m.box(x, 15, 40, 10, 3, 9, 6); m.box(x, 15, 38, 10, 10, 2, 6, 5); }
-  m.box(6, 15, 26, 24, 3, 9, 6); m.box(6, 15, 24, 24, 9, 2, 6, 5);
-  // glazing and pillars
-  for (let j = 0; j <= 10; j++) {
-    const y = 15 + j, zr = 18 + Math.round(j / 2), zf = 58 - Math.round(j * .7);
-    m.box(4, y, zr, 28, 1, 1, 1); m.box(4, y, zf, 28, 1, 1, 1);
-    for (const x of [3, 32]) { m.box(x, y, zr + 1, 1, 1, zf - zr - 1, 1); m.set(x, y, zr, 0); m.set(x, y, zf, 0); m.box(x, y, 37, 1, 1, 2, 0, 3); }
-  }
-  m.box(3, 26, 23, 30, 2, 29, 0); m.box(4, 27, 24, 28, 1, 27, 0, 5);
-  // lights, grille, number plates, details
-  m.box(2, 10, 77, 7, 3, 1, 4); m.box(27, 10, 77, 7, 3, 1, 4); m.box(11, 9, 77, 14, 3, 1, 7, 3); m.box(14, 5, 79, 8, 2, 1, 3, 6);
-  m.box(2, 10, 2, 6, 3, 1, 5); m.box(28, 10, 2, 6, 3, 1, 5); m.box(14, 9, 2, 8, 2, 1, 3, 6);
-  for (const x of [1, 34]) { for (const z of [24, 37, 55]) m.box(x, 5, z, 1, 10, 1, 0, 2); m.box(x, 12, 27, 1, 1, 3, 3); m.box(x, 12, 40, 1, 1, 3, 3); }
-  m.box(1, 15, 55, 2, 2, 2, 0, 3); m.box(33, 15, 55, 2, 2, 2, 0, 3);
-  carDoors(m, [[0, 1, 3, 5, 25, 39, 54, (x, y, z) => y < 15 || z < 58 - Math.round((y - 15) * .7)], [1, 1, 3, 5, 25, 24, 36]]);
-});
-
 // ---------- pool ----------
 item('pool_float', { name: 'Надувной круг', cat: 'water', emoji: '🍩', size: [14, 3, 14], slots: [['Круг', '#f27ba0', 'plain'], ['Полосы', '#ffffff', 'plain']] }, m => {
   m.part({ t: 'bob', d: [0, .5, 0], period: 2 }, () => {
