@@ -27,12 +27,12 @@ item('garden_table', { name: 'Садовый стол', cat: 'garden', emoji: '�
   for (const y of [6, 12]) { m.box(4, y, 4, 16, 1, 1, 1, 3); m.box(4, y, 19, 16, 1, 1, 1, 3); m.box(4, y, 4, 1, 1, 16, 1, 3); m.box(19, y, 4, 1, 1, 16, 1, 3); }
   ring(m, 12, 12, 0, 11.9, 13, 2, a => [0, a % 4 < 2 ? 4 : 5]); m.cyl(12, 14, 12, 1.2, 1, 1, 2);
 });
-item('garden_chair', { name: 'Садовый стул', cat: 'garden', emoji: '🪑', size: [10, 18, 10], slots: [['Рейки', '#a47b52', 'wood'], ['Каркас', '#3a3a40', 'metal']] }, m => {
+item('garden_chair', { name: 'Садовый стул', cat: 'garden', emoji: '🪑', size: [10, 18, 10], sit: [[5, 9, 5]], slots: [['Рейки', '#a47b52', 'wood'], ['Каркас', '#3a3a40', 'metal']] }, m => {
   m.legs(0, 0, 0, 10, 10, 8, 1, 4, 1); for (let i = 0; i < 5; i++) m.box(0, 8, i * 2, 10, 1, 2, 0, i % 2 ? 4 : 5);
   m.box(0, 9, 0, 1, 9, 1, 1); m.box(9, 9, 0, 1, 9, 1, 1); m.box(1, 11, 0, 8, 2, 1, 0); m.box(1, 14, 0, 8, 2, 1, 0, 5); m.box(1, 17, 0, 8, 1, 1, 0);
   m.box(0, 12, 1, 1, 1, 9, 1); m.box(9, 12, 1, 1, 1, 9, 1); m.box(0, 9, 9, 1, 3, 1, 1); m.box(9, 9, 9, 1, 3, 1, 1);
 });
-item('picnic_table', { name: 'Стол для пикника', cat: 'garden', emoji: '🧺', size: [32, 15, 28], slots: [['Доски', '#b98a5a', 'wood'], ['Каркас', '#7a5638', 'wood']] }, m => {
+item('picnic_table', { name: 'Стол для пикника', cat: 'garden', emoji: '🧺', size: [32, 15, 28], sit: [[9, 9, 2], [23, 9, 2], [9, 9, 26, 2], [23, 9, 26, 2]], slots: [['Доски', '#b98a5a', 'wood'], ['Каркас', '#7a5638', 'wood']] }, m => {
   for (const x of [3, 27]) { line(m, x, 2, 0, 3, 11, 9, 1, 4, 2); line(m, x, 2, 0, 23, 11, 17, 1, 4, 2); m.box(x, 12, 8, 2, 1, 12, 1); m.box(x, 7, 0, 2, 1, 28, 1); }
   m.box(5, 9, 13, 22, 1, 2, 1, 3);
   for (let i = 0; i < 4; i++) m.box(0, 13, 8 + i * 3, 32, 2, 3, 0, i % 2 ? 4 : 5);
@@ -69,7 +69,7 @@ item('fire_pit', { name: 'Костровище', cat: 'garden', emoji: '🔥', s
 });
 
 // ---------- playground ----------
-item('swing_set', { name: 'Качели', cat: 'garden', emoji: '🎠', size: [40, 44, 24], slots: [['Каркас', '#b8443c', 'metal'], ['Сиденья', '#f6c84a', 'plain'], ['Цепи', '#8a8f96', 'metal']] }, m => {
+item('swing_set', { name: 'Качели', cat: 'garden', emoji: '🎠', size: [40, 44, 24], sit: [[12, 10, 11.5, 0, 1, 4], [28, 10, 11.5, 0, 1, 4]], slots: [['Каркас', '#b8443c', 'metal'], ['Сиденья', '#f6c84a', 'plain'], ['Цепи', '#8a8f96', 'metal']] }, m => {
   for (const x of [0, 38]) { line(m, x, 2, 0, 0, 41, 11, 0, 4, 2); line(m, x, 2, 0, 22, 41, 11, 0, 4, 2); m.box(x, 14, 5, 2, 1, 14, 0, 3); }
   m.box(0, 42, 11, 40, 2, 2, 0);
   [[8, 2.6, .35], [24, 2.9, .28]].forEach(([x, period, amp]) => m.part({ t: 'swing', axis: 'x', p: [x + 4, 42, 11.5], amp, period }, () => {

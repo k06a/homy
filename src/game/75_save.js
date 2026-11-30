@@ -39,7 +39,7 @@ const Save = {
     this.entBusy = true; const done = () => { this.entBusy = false; }; DB.put(this.id + '.e', d).then(done, done);
   },
   // the player position: synchronously and often, so a page reload returns exactly to the same spot
-  pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; store.set('pl.' + this.id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
+  pos() { const p = Walk.p; if (!this.id || !Walk.w || Game.state !== 'walk') return; const s = Sit.on ? Sit.from : null; store.set('pl.' + this.id, { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly, night: Walk.night }); },
   pack(w) {
     const g = Build.ghost, insts = [], row = i => [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h];
     for (const i of w.insts) if (i) insts.push(row(i));

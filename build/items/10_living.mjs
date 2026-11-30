@@ -1,14 +1,14 @@
 import { item } from '../dsl.mjs';
 
 // ---------- living room: upholstered furniture ----------
-item('sofa2', { name: 'Диван двухместный', cat: 'living', emoji: '🛋️', size: [32, 16, 20], slots: [['Обивка', '#5d7f6a', 'fabric'], ['Подушки', '#86a892', 'fabric'], ['Ножки', '#3a2a1e', 'wood'], ['Думка', '#e2b84a', 'fabric']] }, m => {
+item('sofa2', { name: 'Диван двухместный', cat: 'living', emoji: '🛋️', size: [32, 16, 20], sit: [[10, 9, 12], [22, 9, 12]], slots: [['Обивка', '#5d7f6a', 'fabric'], ['Подушки', '#86a892', 'fabric'], ['Ножки', '#3a2a1e', 'wood'], ['Думка', '#e2b84a', 'fabric']] }, m => {
   m.legs(1, 0, 2, 30, 17, 2, 2, 4, 2);
   m.box(0, 2, 1, 32, 5, 19, 0); m.box(0, 7, 0, 32, 9, 5, 0, 3);
   m.box(0, 7, 5, 4, 5, 15, 0, 3); m.box(0, 12, 5, 4, 1, 14, 0, 4); m.box(28, 7, 5, 4, 5, 15, 0, 3); m.box(28, 12, 5, 4, 1, 14, 0, 4);
   for (let i = 0; i < 2; i++) { m.box(4 + i * 12, 7, 5, 12, 2, 14, 1, i ? 4 : 5); m.box(5 + i * 12, 9, 4, 10, 6, 2, 1, i ? 5 : 4); }
   m.box(5, 9, 6, 5, 5, 2, 3); m.box(6, 10, 7, 3, 3, 1, 3, 5);
 });
-item('sofa_corner', { name: 'Диван угловой', cat: 'living', emoji: '🛋️', size: [48, 16, 36], slots: [['Обивка', '#6a7f9a', 'fabric'], ['Подушки', '#93a8c2', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
+item('sofa_corner', { name: 'Диван угловой', cat: 'living', emoji: '🛋️', size: [48, 16, 36], sit: [[13, 9, 12], [27, 9, 12], [38, 9, 12], [13, 9, 28, 1]], slots: [['Обивка', '#6a7f9a', 'fabric'], ['Подушки', '#93a8c2', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
   m.legs(1, 0, 2, 46, 17, 2, 2, 4, 2); m.box(1, 0, 33, 2, 2, 2, 2); m.box(18, 0, 33, 2, 2, 2, 2);
   m.box(0, 2, 1, 48, 5, 19, 0); m.box(0, 2, 20, 21, 5, 16, 0);
   m.box(0, 7, 0, 48, 9, 5, 0, 3); m.box(0, 7, 5, 5, 9, 31, 0, 3); m.box(44, 7, 5, 4, 5, 15, 0, 3);
@@ -16,19 +16,19 @@ item('sofa_corner', { name: 'Диван угловой', cat: 'living', emoji: '
   m.box(6, 9, 4, 14, 6, 2, 1, 4); m.box(22, 9, 4, 10, 6, 2, 1, 5); m.box(34, 9, 4, 9, 6, 2, 1, 4);
   m.box(4, 9, 7, 2, 6, 13, 1, 5); m.box(4, 9, 21, 2, 6, 13, 1, 4);
 });
-item('pouf', { name: 'Пуф', cat: 'living', emoji: '🟤', size: [10, 8, 10], slots: [['Обивка', '#c98a5a', 'fabric'], ['Кант', '#8a5a36', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
+item('pouf', { name: 'Пуф', cat: 'living', emoji: '🟤', size: [10, 8, 10], sit: [[5, 8, 5, -1]], slots: [['Обивка', '#c98a5a', 'fabric'], ['Кант', '#8a5a36', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
   m.legs(2, 0, 2, 6, 6, 1, 2, 4, 1);
   m.cyl(5, 1, 5, 4.9, 6, 0); m.cyl(5, 4, 5, 4.9, 1, 1); m.cyl(5, 7, 5, 4.2, 1, 0, 5); m.box(4, 7, 4, 2, 1, 2, 1);
 });
-item('floor_cushion', { name: 'Напольная подушка', cat: 'living', emoji: '🟪', size: [12, 3, 12], slots: [['Ткань', '#8a6ab0', 'fabric'], ['Пуговица', '#e8d5a8', 'fabric']] }, m => {
+item('floor_cushion', { name: 'Напольная подушка', cat: 'living', emoji: '🟪', size: [12, 3, 12], sit: [[6, 3, 6, -1]], slots: [['Ткань', '#8a6ab0', 'fabric'], ['Пуговица', '#e8d5a8', 'fabric']] }, m => {
   m.box(1, 0, 0, 10, 2, 12, 0, 3); m.box(0, 0, 1, 12, 2, 10, 0, 3); m.box(1, 1, 1, 10, 2, 10, 0); m.box(2, 2, 2, 8, 1, 8, 0, 5); m.box(5, 2, 5, 2, 1, 2, 1);
 });
-item('piano_stool', { name: 'Банкетка', cat: 'living', emoji: '🪑', size: [14, 10, 8], slots: [['Сиденье', '#7a2f2a', 'leather'], ['Каркас', '#2a1c14', 'wood']] }, m => {
+item('piano_stool', { name: 'Банкетка', cat: 'living', emoji: '🪑', size: [14, 10, 8], sit: [[7, 10, 4, 4]], slots: [['Сиденье', '#7a2f2a', 'leather'], ['Каркас', '#2a1c14', 'wood']] }, m => {
   m.legs(0, 0, 0, 14, 8, 7, 1, 4, 1); m.box(0, 7, 0, 14, 1, 8, 1); m.box(1, 3, 3, 12, 1, 2, 1, 3);
   m.box(1, 8, 0, 12, 2, 8, 0); m.box(0, 8, 1, 14, 2, 6, 0); m.box(1, 9, 1, 12, 1, 6, 0, 5);
   for (const x of [4, 9]) for (const z of [2, 5]) m.set(x, 9, z, 0, 2);
 });
-item('rocking_chair', { name: 'Кресло-качалка', cat: 'living', emoji: '🪑', size: [12, 22, 20], slots: [['Подушка', '#c9785a', 'fabric'], ['Каркас', '#7a5638', 'wood']] }, m => {
+item('rocking_chair', { name: 'Кресло-качалка', cat: 'living', emoji: '🪑', size: [12, 22, 20], sit: [[6, 10, 10]], slots: [['Подушка', '#c9785a', 'fabric'], ['Каркас', '#7a5638', 'wood']] }, m => {
   m.part({ t: 'swing', axis: 'x', p: [6, 24, 10], amp: .08, period: 3 }, () => {
     for (const x of [0, 11]) {
       for (let z = 0; z < 20; z++) m.set(x, Math.round(24 - Math.sqrt(576 - (z - 9.5) ** 2) - .2), z, 1, 3);
