@@ -62,6 +62,11 @@ try {
         for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
         return o; })()`);
       assert.deepEqual(bad, [], `${w}×${h}, ${l}: the menu does not fit`);
+      // the structure: actions as tiles on top, the way out is the last thing in the menu, at its bottom edge and in sight without scrolling
+      const st = await ev(`(() => { const m = G.Walk.hud.querySelector('#menu'), M = m.getBoundingClientRect(), x = m.querySelector('[data-act=m-exit]'), r = x.getBoundingClientRect(), t = m.querySelector('.mtiles'), all = [...m.querySelectorAll('button')];
+        return { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.msec').length } })()`);
+      assert.ok(st.last && st.seen && st.bottom >= 0 && st.bottom <= 20 && st.h >= 44, `${w}×${h}, ${l}: Exit is the last button, at the bottom of the menu and in sight ` + JSON.stringify(st));
+      assert.ok(st.first && st.tiles === 6 && st.secs === 3, `${w}×${h}, ${l}: six action tiles on top, three sections of settings ` + JSON.stringify(st));
     }
   }
   await ev(`G.I18N.set('en', true); G.Walk.menu(); 1`);

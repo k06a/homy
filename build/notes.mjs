@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  182: {
+    ru: ['Меню ☰ собрано заново. Сверху шесть крупных плиток того, что делают прямо сейчас: ночь или день, к калитке, карта, персонаж, фото, помощь',
+      'Ниже настройки по владельцам: 🌍 Мир (существа, игра вместе, сид, копия мира), 🎮 Управление (рука, чувствительность, полёт), 🖥️ Звук и картинка',
+      'Выход стоит отдельно в самом низу и всегда на виду. Рука выбирается двумя подписанными кнопками'],
+    en: ['The ☰ menu is rebuilt. On top six large tiles for what you do right now: night or day, to the gate, the map, the character, a photo, help',
+      'Below, the settings by owner: 🌍 World (creatures, playing together, the seed, a copy of the world), 🎮 Controls (hand, sensitivity, flying), 🖥️ Sound and picture',
+      'The way out stands apart at the very bottom, always in sight. The hand is picked with two labelled buttons'],
+  },
   181: {
     ru: ['Действие, прыжок и присед снова крупные и стоят столбиком под большим пальцем; кнопка полёта рядом с приседом'],
     en: ['The action, jump and crouch are large again and stand in a column under the thumb; the fly button is beside crouch'],
