@@ -5,6 +5,8 @@
 //      (a wall, a fence, a pond, furniture, whatever the player has built) an A* search over a small window of cells around the body
 //      finds the way round. The floor is looked up lazily, only in the cells the search touches, so a search costs a fraction of
 //      a millisecond and at most NAV_PER of them run per frame;
+//      People (Nav.MAN) may also climb and jump where walking is over: a ledge of 2 cells, a jump onto 3, a drop of 4. Those are edges
+//      of the same search with a price, so a gate or a way round that is near still wins and a jump is what is left for the thicket;
 //   3. Nav.crowd — bodies are discs that do not overlap: every frame the overlapping pairs are moved apart (those who stand, sit or
 //      are the player stay, those who walk give way and keep to the right), which makes walkers flow around each other.
 // Nothing is stored: a way is recomputed from the world whenever it is needed, the world itself stays the only source of truth.
@@ -14,50 +16,51 @@ const Nav = {
   H: new Int16Array(NAV_N * NAV_N), ok: new Uint8Array(NAV_N * NAV_N), st: new Uint16Array(NAV_N * NAV_N), cl: new Uint16Array(NAV_N * NAV_N),
   g: new Float32Array(NAV_N * NAV_N), from: new Int16Array(NAV_N * NAV_N), op: new Uint16Array(NAV_N * NAV_N), ld: new Uint8Array(64),
   reset(w) { this.w = w; this.bodies = []; this.bn = 0; this.left = NAV_PER; },
-  // what a body needs: up/dn — the step it takes up and down, hh — its height, r — free cells it needs around itself, l — how far ahead of itself it looks
-  MAN: { up: 1, dn: 2, hh: 8, r: 1, l: .7 }, DOG: { up: 1, dn: 3, hh: 3, r: 0, l: .8 },
+  // what a body needs: up/dn — the step it takes up and down, hh — its height, r — free cells it needs around itself, l — how far ahead of itself it looks,
+  // ju/jd — how high it climbs or jumps and how deep it jumps down when walking does not get it there (only along a way that was searched for)
+  MAN: { up: 1, dn: 2, ju: 3, jd: 4, hh: 8, r: 1, l: .7 }, DOG: { up: 1, dn: 3, hh: 3, r: 0, l: .8 },
   loaded(X, Z) { const c = this.w.cols.get(ckey(X >> 4, Z >> 4)); return !!c && c.ready; },
   // the floor of a column around height y: the feet level, or -1 (a wall, a drop, no headroom, water deeper than one cell)
-  feet(X, Z, y, o) {
-    const w = this.w;
-    for (let Y = y + o.up; Y >= y - o.dn; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) {
+  feet(X, Z, y, o, j) {
+    const w = this.w, D = j && o.jd || o.dn;
+    for (let Y = y + (j && o.ju || o.up); Y >= y - D; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) {
       for (let k = 1; k < o.hh; k++) if (w.solid(X, Y + k, Z)) return -1;
       const id = w.get(X, Y + 1, Z); return id && w.transp[id] === 2 ? -1 : Y;
     }
     return -1;
   },
   // may a body stand at this point of the world (coming from height y)?
-  free(x, z, y, o) { const X = Math.floor(x), Z = Math.floor(z); return !this.loaded(X, Z) || this.feet(X, Z, Math.floor(y + .01), o) >= 0; },
+  free(x, z, y, o, j) { const X = Math.floor(x), Z = Math.floor(z); return !this.loaded(X, Z) || this.feet(X, Z, Math.floor(y + .01), o, j) >= 0; },
   // ---- the search window: cell q = (iz * N + ix), heights and clearance are computed once per search ----
   hq(q, y) {
     if (this.st[q] !== this.stamp) {
       this.st[q] = this.stamp; this.ok[q] = 0;
       const X = this.ox + q % NAV_N, Z = this.oz + ((q / NAV_N) | 0), k = ((Z >> 4) - (this.oz >> 4)) * 8 + (X >> 4) - (this.ox >> 4); let l = this.ld[k];
       if (!l) l = this.ld[k] = this.loaded(X, Z) ? 1 : 2;
-      this.H[q] = l === 1 ? this.feet(X, Z, y, this.o) : -1;
+      this.H[q] = l === 1 ? this.feet(X, Z, y, this.o, 1) : -1;
     }
     return this.H[q];
   },
   // the height of cell q for a body that comes from height y, -1 — it cannot stand there
   node(q, y) {
-    const o = this.o, h = this.hq(q, y); if (h < 0 || h > y + o.up || h < y - o.dn) return -1;
+    const o = this.o, h = this.hq(q, y); if (h < 0 || h > y + (o.ju || o.up) || h < y - (o.jd || o.dn)) return -1;
     if (o.r) {
       let k = this.ok[q];
       if (!k) {
         k = 1; const ix = q % NAV_N, iz = (q / NAV_N) | 0, r = o.r;
-        for (let b = -r; b <= r && k === 1; b++) for (let a = -r; a <= r; a++) { const x = ix + a, z = iz + b; if (x < 0 || z < 0 || x >= NAV_N || z >= NAV_N) continue; const n = this.hq(z * NAV_N + x, h); if (n < 0 || Math.abs(n - h) > 1) { k = 2; break; } }
+        for (let b = -r; b <= r && k === 1; b++) for (let a = -r; a <= r; a++) { const x = ix + a, z = iz + b; if (x < 0 || z < 0 || x >= NAV_N || z >= NAV_N) continue; const n = this.hq(z * NAV_N + x, h); if (n < 0 || (o.ju ? n > h + o.ju : Math.abs(n - h) > 1)) { k = 2; break; } }
         this.ok[q] = k;
       }
       if (k === 2) return -1;
     }
     return h;
   },
-  // a straight walk from (x0, z0) at height y to (x1, z1), in window coordinates?
+  // a straight walk (no jumps) from (x0, z0) at height y to (x1, z1), in window coordinates?
   line(x0, z0, y, x1, z1) {
-    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 2); let pq = -1;
+    const o = this.o, n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 2); let pq = -1;
     for (let i = 1; i <= n; i++) {
       const t = i / n, x = Math.floor(x0 + (x1 - x0) * t), z = Math.floor(z0 + (z1 - z0) * t); if (x < 0 || z < 0 || x >= NAV_N || z >= NAV_N) return false;
-      const q = z * NAV_N + x; if (q === pq) continue; pq = q; y = this.node(q, y); if (y < 0) return false;
+      const q = z * NAV_N + x; if (q === pq) continue; pq = q; const h = this.node(q, y); if (h < 0 || h > y + o.up || h < y - o.dn) return false; y = h;
     }
     return true;
   },
@@ -88,9 +91,10 @@ const Nav = {
         const nx = n % N, nz = (n / N) | 0, gn = g[n], hn = H[n];
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
           if (!dx && !dz) continue; const x = nx + dx, z = nz + dz; if (x < 0 || z < 0 || x >= N || z >= N) continue;
-          const q = z * N + x; if (cl[q] === stamp || this.node(q, hn) < 0) continue;
-          if (dx && dz && (this.node(nz * N + x, hn) < 0 || this.node(z * N + nx, hn) < 0)) continue;   // no cutting of corners
-          const ng = Math.fround(gn + (dx && dz ? 1.414 : 1));
+          const q = z * N + x; if (cl[q] === stamp) continue; const hq = this.node(q, hn); if (hq < 0) continue;
+          const dh = hq - hn, jump = dh > o.up ? (dh > 2 ? 9 : 2.5) : -dh > o.dn ? 3 : 0;   // a climb, a jump or a drop: a way on foot that is a little longer is better
+          if (dx && dz && (jump || this.node(nz * N + x, hn) < 0 || this.node(z * N + nx, hn) < 0)) continue;   // no cutting of corners
+          const ng = Math.fround(gn + (dx && dz ? 1.414 : 1) + jump);
           if (op[q] === stamp && g[q] <= ng) continue;
           op[q] = stamp; g[q] = ng; from[q] = n; const e = est(x, z); if (e < be) { be = e; best = q; } push(q, ng + e);
         }
@@ -121,13 +125,24 @@ const Nav = {
     const dx = wx - b.x, dz = wz - b.z, d = Math.hypot(dx, dz); if (d < 1e-4) return 1;
     const s = Math.min(d, k), nx = b.x + dx / d * s, nz = b.z + dz / d * s, lead = Math.min(d, s + (o.l || .45));
     b.nx = dx / d; b.nz = dz / d;
-    if (this.free(b.x + dx / d * lead, b.z + dz / d * lead, b.y, o) && this.free(nx, nz, b.y, o)) { b.x = nx; b.z = nz; if (v) v.bad = 0; return 1; }
+    // straight ahead only on foot; along a way that was searched for also over what has to be climbed or jumped
+    const j = v && v.p ? 1 : 0, y = Math.floor(b.y + .01), lx = Math.floor(b.x + dx / d * lead), lz = Math.floor(b.z + dz / d * lead), fa = this.loaded(lx, lz) ? this.feet(lx, lz, y, o, j) : y;
+    if (fa >= 0 && this.free(nx, nz, b.y, o, j)) { b.x = nx; b.z = nz; b.ny = fa > y + 1 ? fa : -1; if (v) v.bad = 0; return 1; }
     // something is in the way: look for the way round (not more often than once in a while for one body)
     if (v && v.t > this.t) return v.p && v.bad < 5 ? 0 : -1;
     const p = this.find(b.x, b.y, b.z, tx, tz, o); if (p === undefined) return 0;
     const bad = (v ? v.bad | 0 : 0) + 1;
     b.nv = { gx: tx, gz: tz, p: p && (p.length > 1 || !p.part || Math.hypot(p[0][0] - b.x, p[0][1] - b.z) > 1.5) ? p : null, i: 0, t: this.t + (p ? .4 : 1.5) * bad, bad };
     return b.nv.p ? 0 : -1;
+  },
+
+  // the height of a body follows the floor g under its feet. A ledge ahead that is higher than a stair (b.ny, see go) is taken with
+  // a jump: the body rises before it gets there, b.jy is the arc on top of b.y
+  lift(b, g, dt) {
+    const j = b.ny > g; if (j) g = b.ny; b.ny = -1;
+    const d = g - b.y; if (j && d > 1.5 && !(b.hop > 0)) b.hop = .42;
+    b.y = d > 0 ? Math.min(g, b.y + dt * (b.hop > 0 ? 18 : 10)) : Math.max(g, b.y - dt * 16);
+    if (b.hop > 0) { b.hop -= dt; b.jy = b.hop > 0 ? Math.sin((1 - b.hop / .42) * Math.PI) * .9 : 0; }
   },
 
   // ---- bodies do not overlap ----

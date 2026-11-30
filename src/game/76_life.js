@@ -482,7 +482,7 @@ const Life = {
       else if (r < 0 && (a.block = (a.block || 0) + dt) > 8) { a.x += dx / d * k; a.z += dz / d * k; }   // walled in for good: the day has to go on
       else { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return true; }
     }
-    const g = this.floor(a); if (g != null) a.y = g > a.y ? Math.min(g, a.y + dt * 10) : Math.max(g, a.y - dt * 16);
+    const g = this.floor(a); if (g != null) Nav.lift(a, g, dt);
     a.gait += (1 - a.gait) * Math.min(1, dt * 9);
     return true;
   },
