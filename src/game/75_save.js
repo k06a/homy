@@ -81,6 +81,7 @@ const Save = {
   },
   now() {
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
+    Crash.settle();   // rubble still in the air lands first
     this.dirty = false; this.pos(); this.ent();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
     const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0, code: data.code }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));

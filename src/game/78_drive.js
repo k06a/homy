@@ -240,13 +240,15 @@ const Drive = {
     return true;
   },
   // ---- forgiving driving (the player at the wheel) ----
-  // Nothing stops the player's vehicle dead. Against houses, fences and trees it slides: it keeps the part of its motion that runs along
+  // Nothing stops the player's vehicle dead. Against houses, fences and trees it slides (or, at speed, breaks through: Crash.hit): it keeps the part of its motion that runs along
   // the obstacle and turns its nose that way. Vehicles, people and animals do not block it at all: they are shoved aside (shove).
   glide(c, ny, d, dt) {
     const tol = 1.6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || stuck || this.worldFree(c, x, z, yaw, tol);
     const fx = Math.sin(ny), fz = Math.cos(ny);
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
+    // fast and heavy enough: straight through it (78_crash.js)
+    if (!stuck && Crash.hit(c, c.x + fx * d, c.z + fz * d, ny) && ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     // along the wall: first the same heading with one axis taken away, then a little turned away from the obstacle
     const sg = d < 0 ? Math.PI : 0, tries = [[fx * d, 0], [0, fz * d]]; for (const a of [.25, -.25, .6, -.6, 1, -1]) tries.push([Math.sin(ny + a) * d * Math.cos(a), Math.cos(ny + a) * d * Math.cos(a)]);
     tries.sort((p, q) => (q[0] * fx + q[1] * fz) * Math.sign(d) - (p[0] * fx + p[1] * fz) * Math.sign(d));   // the one that keeps most of the way first
