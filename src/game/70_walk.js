@@ -4,9 +4,9 @@ const KNEE = 2, HAND = 7;   // climbing: how high above the feet a foot can be p
 const REACH = 70;
 
 const Build = {
-  mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, undo: [], hit: null, area: false, reg: null,
+  mode: 'look', blk: store.get('blk', { m: 0, c: '#e8e2d5' }), fill: false, pick: false, ghost: null, sel: null, hit: null, area: false, reg: null,
   dig: clamp(store.get('dig', 1) | 0, 1, 8),   // pickaxe size: it digs dig×dig×dig cells per action
-  reset() { this.mode = 'look'; this.ghost = null; this.sel = null; this.undo = []; this.pick = false; this.reg = null; },
+  reset() { this.mode = 'look'; this.ghost = null; this.sel = null; Hist.reset(); if (typeof HistPanel !== 'undefined') HistPanel.hide(); this.pick = false; this.reg = null; },
   // area between two corners (stretched in height) → [x0,y0,z0,x1,y1,z1]
   regBox() {
     const r = this.reg; if (!r || !r.a) return null; const a = r.a, b = r.b || r.a;
@@ -31,21 +31,35 @@ const Build = {
     }
     const k = this.setBlocks(cells); this.reg = null; Walk.refreshActs(); toast(k ? tr('✅ Блоков: ', '✅ Blocks: ') + k : tr('Ничего не изменилось', 'Nothing changed'));
   },
-  push(u) { this.undo.push(u); if (this.undo.length > 300) this.undo.shift(); },
+  // --- history (see 68_hist.js): every edit of the world is a command; exec does it and remembers it, push remembers one that is already done ---
+  exec(c) { Hist.exec(Walk.w, c); this.histed(true); },
+  push(c) { Hist.push(c); this.histed(true); },
+  histed(fresh) {
+    if (this.sel && !Walk.w.insts.includes(this.sel)) this.select(null);
+    Save.touch(); Walk.refreshHist(); if (typeof HistPanel !== 'undefined') { if (fresh) HistPanel.hide(); else HistPanel.render(); }
+  },
   setBlocks(cells) {
     const w = Walk.w, rec = [];
-    for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) { rec.push([x, y, z, old]); w.set(x, y, z, id); } }
-    if (rec.length) { this.push({ t: 'blk', rec }); Save.touch(); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block'); }
+    for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
+    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block'); }
     return rec.length;
   },
   undoLast() {
-    const u = this.undo.pop(), w = Walk.w; if (!u) return toast(tr('Нечего отменять', 'Nothing to undo'));
-    if (u.t === 'blk') for (const [x, y, z, old] of u.rec) w.set(x, y, z, old);
-    else if (u.t === 'add') { w.removeInst(u.inst); if (this.sel === u.inst) this.select(null); }
-    else if (u.t === 'del') w.addInst(u.inst);
-    else if (u.t === 'mov') { w.removeInst(u.inst); w.addInst(u.old); if (this.sel === u.inst) this.select(null); }
-    else if (u.t === 'col') { u.inst.slots = u.from; instColors(u.inst); w.markInst(u.inst); }
-    Save.touch(); toast(tr('↩️ Отменено', '↩️ Undone'));
+    const c = Hist.undo(Walk.w); if (!c) return toast(tr('Нечего отменять', 'Nothing to undo'));
+    this.histed(); toast('↩️ ' + c.n, 1500);
+  },
+  redo() {
+    const c = Hist.redo(Walk.w); if (!c) return toast(tr('Нечего возвращать', 'Nothing to redo'));
+    this.histed(); toast('↪️ ' + c.n, 1500);
+  },
+  // the world after k steps of the history (the panel: a look at a step before it is chosen); the view turns to the place of the change
+  travel(k, look) {
+    Hist.go(Walk.w, k); this.histed();
+    const c = Hist.list[Math.max(0, Hist.at - 1)], p = Walk.p; Walk.histBox = look && c ? c.box : null;
+    if (look && c && !VR.two) {
+      const b = c.box, dx = (b[0] + b[3] + 1) / 2 - p.x, dy = (b[1] + b[4] + 1) / 2 - Walk.eyeY, dz = (b[2] + b[5] + 1) / 2 - p.z, d = Math.hypot(dx, dz);
+      if (d + Math.abs(dy) > 1) { const o = HistPanel.isOpen() ? HistPanel.aim() : [0, 0]; p.yaw = Math.atan2(dx, dz) + o[0]; p.pitch = clamp(Math.atan2(dy, d) + o[1], -1.5, 1.5); }
+    }
   },
   // surface fill: connected blocks of the same kind in the plane of the face, with that face open
   flood(hit, id) {
@@ -130,9 +144,9 @@ const Build = {
     if (!g.ok) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
     Sfx.play('ok');
     if (g.it.meta.animal && Walk.w.inf && !g.moving) { const d = g.inst.d; Fauna.adopt(g.it, g.inst.x + d[0] / 2, g.inst.y, g.inst.z + d[2] / 2, [0, -Math.PI / 2, Math.PI, Math.PI / 2][g.inst.r], g.slots); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); return toast(tr('{0} теперь живёт здесь', '{0} lives here now', (g.it.meta.emoji || '🐾') + ' ' + g.it.name)); }
-    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h); Walk.w.addInst(inst);
-    if (g.moving) { this.push({ t: 'mov', inst, old: g.moving }); this.ghost = null; Walk.setMode('look'); this.select(inst); }
-    else { this.push({ t: 'add', inst }); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
+    const inst = makeInst(g.it, g.inst.x, g.inst.y, g.inst.z, g.inst.r, g.slots, g.inst.vo, g.inst.h);
+    if (g.moving) { Walk.w.addInst(inst); this.push(Cmd.mov(inst, g.moving)); this.ghost = null; Walk.setMode('look'); this.select(inst); }   // the old one was taken out when the move began
+    else { this.exec(Cmd.add(inst)); g.pin = null; g.off = [0, 0, 0]; Walk.refreshActs(); }
     Save.touch();
   },
   cancel() { const g = this.ghost; if (g && g.moving) Walk.w.addInst(g.moving); this.ghost = null; Walk.setMode('look'); },
@@ -149,7 +163,7 @@ const Build = {
   unpin() { if (this.ghost) { this.ghost.pin = null; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } },
   moveSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.startPlace(i.it, i.slots, i); },
   copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots, null, i.h); },
-  delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); Walk.w.removeInst(i); this.push({ t: 'del', inst: i }); this.select(null); Save.touch(); },
+  delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); this.exec(Cmd.del(i)); },
 };
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
@@ -166,7 +180,7 @@ const Walk = {
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); this.dayT = 51;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
-    this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.setMode('look');
+    this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.refreshHist(); this.setMode('look');
     this._night = false; this.syncButtons();
     if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
   },
@@ -176,6 +190,8 @@ const Walk = {
     this._night = !!n; this.dayK = 2.5; if (this.hud) this.syncButtons();
   },
   get night() { return this._night; }, set night(v) { if (!!v !== this._night) this.setNight(v); },   // assigning it (tools, old code) is the same jump
+  // ↩️ and ↪️ are dim while there is nothing to undo or to return (they never hide: a button must not move under a finger that taps it again)
+  refreshHist() { const h = this.hud; if (!h) return; $('[data-act=undo]', h).classList.toggle('off', !Hist.at); $('[data-act=redo]', h).classList.toggle('off', Hist.at >= Hist.list.length); },
   syncButtons() {
     const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙'; $('[data-act=tp]', h).classList.toggle('on', !!this.tp);
   },
@@ -228,11 +244,12 @@ const Walk = {
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
       <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="undo">↩️</button><button class="btn" data-act="tp">🎥</button><button class="btn" data-act="fly">🪽</button></div>
+      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="tp">🎥</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
         <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
-        <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button><button class="btn" data-mode="fire">🔥</button></div></div>
+        <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button><button class="btn" data-mode="fire">🔥</button>
+        <button class="btn off" data-act="undo" data-long="hist">↩️</button><button class="btn off" data-act="redo">↪️</button></div></div>
       <div id="acts"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
@@ -285,23 +302,30 @@ const Walk = {
     look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
     // --- buttons ---
     const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.toggleMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
-    const press = new Map(); let firedT = 0;
-    h.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !b.dataset.hold) press.set(e.pointerId, b); });
+    const press = new Map(); let firedT = 0; const long = b => { firedT = now(); Sfx.play('ui'); this.act(b.dataset.long, b); };
+    // a button with data-long: holding it for half a second is another action (↩️: the history panel), and the release then does nothing
+    h.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button'); if (!b || b.dataset.hold) return; press.set(e.pointerId, b); b._t = e.timeStamp;
+      if (b.dataset.long) { const id = e.pointerId; setTimeout(() => { if (press.get(id) === b) { press.set(id, 0); long(b); } }, 450); }
+    });
     h.addEventListener('pointerup', e => {
-      const b = press.get(e.pointerId); press.delete(e.pointerId); if (!b) return;
-      const t = document.elementFromPoint(e.clientX, e.clientY); if (t && (b === t || b.contains(t))) { firedT = now(); fire(b); }
+      const b = press.get(e.pointerId); press.delete(e.pointerId); if (b === 0) firedT = now(); if (!b) return;
+      const t = document.elementFromPoint(e.clientX, e.clientY); if (t && (b === t || b.contains(t))) { if (b.dataset.long && e.timeStamp - b._t >= 450) long(b); else fire(b); firedT = now(); }   // a hold is told by the time of the events: on a stalled frame the release may come before the timer
     });
     h.addEventListener('pointercancel', e => press.delete(e.pointerId));
     // ☰ menu sliders
     h.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.rng; if (k) this.rng(k, +e.target.value, false); });
     h.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.rng; if (k) this.rng(k, +e.target.value, true); });
-    h.addEventListener('click', e => { if (now() - firedT < 700) return; const b = e.target.closest('button'); if (b && !b.dataset.hold) fire(b); });
+    // clicks are only a fallback for what does not come as a pointer (a key on a focused button). The click that follows a handled tap
+    // is the same tap, and on slow frames it comes late, even after the next tap: no click counts for 5 s after a pointer was handled
+    h.addEventListener('click', e => { if (now() - firedT < 5000) return; const b = e.target.closest('button'); if (b && !b.dataset.hold) fire(b); });
     for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave']) h.addEventListener(ev, e => {
       const b = e.target.closest('[data-hold]'); if (b) { this.keys[b.dataset.hold] = ev === 'pointerdown'; b.classList.toggle('down', ev === 'pointerdown'); }
     });
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
       this.keys[e.code] = true;
+      if (e.code === 'KeyY' || e.code === 'KeyZ' && e.shiftKey) return this.act('redo');
       const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyG: 'ride' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint', Digit5: 'fire' }[e.code]; if (md) this.toggleMode(md);
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
@@ -314,7 +338,12 @@ const Walk = {
     const B = Build;
     switch (a) {
       case 'menu': this.menu(); break;
-      case 'undo': B.undoLast(); break;
+      case 'undo': HistPanel.close(); B.undoLast(); break;
+      case 'redo': HistPanel.close(); B.redo(); break;
+      case 'hist': HistPanel.toggle(); break;
+      case 'h-go': B.travel(+b.dataset.k, true); break;
+      case 'h-keep': HistPanel.close(true); break;
+      case 'h-back': HistPanel.close(); break;
       case 'night': this.setNight(!this.night); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
@@ -327,7 +356,7 @@ const Walk = {
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
       case 'clean': { const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
-      case 'esc': if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
+      case 'esc': if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
@@ -394,7 +423,7 @@ const Walk = {
       tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small><span></span><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
-      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена', '🪽 fly · 🌙 night · ↩️ undo')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
   toggleMode(m) {
@@ -403,6 +432,7 @@ const Walk = {
   setMode(m) {
     const B = Build;
     if (B.ghost && m !== 'place') { const g = B.ghost; B.ghost = null; if (g.moving) this.w.addInst(g.moving); }
+    if (typeof HistPanel !== 'undefined') HistPanel.close();
     B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
     $$('#tools [data-mode]', this.hud).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     $('#cross', this.hud).className = m === 'look' ? '' : 'on';
@@ -719,6 +749,7 @@ const Walk = {
       else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1 && hit.id) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
+    if (this.histBox) { const b = this.histBox, e = .06, k = .6 + .4 * Math.sin(t * 6), a = [b[0] - e, b[1] - e, b[2] - e, b[3] - b[0] + 1 + 2 * e, b[4] - b[1] + 1 + 2 * e, b[5] - b[2] + 1 + 2 * e]; Render.box(cam, ...a, [1, .85, .2, .12]); Render.box(cam, ...a, [1, .85, .2, k], 1); }   // the step of the history that is being looked at
     const rb = B.regBox();
     if (rb) { const e = .03, c = B.mode === 'del' ? [1, .25, .2, .3] : B.mode === 'paint' ? [.3, .6, 1, .3] : [.3, 1, .4, .3]; Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, c); Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, [1, 1, 1, 1], 1); }
     if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }

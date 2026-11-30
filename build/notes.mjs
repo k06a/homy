@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  110: {
+    ru: ['Отмена ↩️ переехала в нижний ряд, к инструментам, которые меняют мир, и рядом появился возврат ↪️. Клавиши: Z и Shift+Z или Y',
+      'Удержание ↩️ открывает историю действий. Тап по шагу показывает мир сразу после него и поворачивает взгляд к месту изменения, а дальше можно оставить так или вернуть как было',
+      'Отмена теперь умеет всё, что вы делаете руками: блоки, области, заливку, мебель, перестановку и перекраску'],
+    en: ['Undo ↩️ moved to the bottom row, next to the tools that change the world, and redo ↪️ appeared beside it. Keys: Z and Shift+Z or Y',
+      'Holding ↩️ opens the action history. A tap on a step shows the world right after it and turns the view to the place of the change; then you keep it or put everything back as it was',
+      'Every edit made by hand can be undone and returned: blocks, areas, fill, furniture, moving and recolouring'],
+  },
   109: {
     ru: ['Даль переделана: кубы грубеют постепенно, каждый следующий уровень вдвое крупнее и начинается вдвое дальше (0,4 м, 0,8 м, 1,6 м … 51 м), поэтому на экране куб всегда примерно одного размера',
       'Границы между уровнями больше не видны: соседние уровни растворяются друг в друге через пиксельный дизеринг',
