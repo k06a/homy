@@ -806,7 +806,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 590. Islands in the lakes with a single tree or a hut
 591. Swans' and ducks' nests in the reeds
 592. A rainbow in the waterfall spray on sunny days
-593. A cave behind the waterfall ✅ v169
+593. A cave behind the waterfall ✅ v172
 594. Rapids with white water
 595. A dam with a reservoir
 596. Boathouses and jetties
@@ -825,7 +825,7 @@ Lanes: **Town** (`74_town.js`), **Life** (`76_life.js`), **Settle** (`34_settle.
 605. Climbers on rock walls with ropes
 606. Viewpoints with a coin telescope and a bench
 607. Summit crosses and flags
-608. Caves with stalactites, crystals and underground lakes ✅ v169
+608. Caves with stalactites, crystals and underground lakes ✅ v172
 609. An old mine with tracks and a cart
 610. Mountain goats on impossible ledges
 611. Eagle eyries

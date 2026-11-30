@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  169: {
+  172: {
     ru: ['В мире появился новый рельеф. Столовые горы из красной слоистой породы, которые прорезают извилистые каньоны с рекой на дне. Разломы: одна сторона земли поднялась, а вдоль шва зияет глубокая сухая трещина. Провалы с отвесными стенами и водой внизу и широкие чаши с террасами вокруг круглого озера',
       'Вулканы: конус с кратером, лавовое озеро, потоки лавы по склонам, чёрный базальт и пепел; в кратере спящего вулкана лежит озеро. Проснувшийся вулкан извергается раз в игровые сутки, каждый в свой час: фонтан лавы, столб пепла, вулканические бомбы, лава уходит вниз по руслам и потом остывает. Жители это замечают: кто-то убегает, кто-то смотрит',
       'Пещеры и гроты: ходы в склонах в рост человека с ровным полом, залами и ответвлениями, сталактитами, светящимися грибами, кристаллами и подземными озёрами. Гроты у воды, лавовые трубки в вулканах и ход за водопадом',
@@ -13,6 +13,32 @@ export const NOTES = {
       'Caves and grottos: passages in the slopes, tall enough to walk, with level floors, halls and side branches, stalactites, glowing mushrooms, crystals and underground lakes. Grottos at the water, lava tubes in volcanoes and a passage behind the waterfall',
       'The world creation screen has a new row, Relief: canyon, caves, volcano, rift, sinkhole. What you tick will stand in sight of the house. With nothing ticked the land by the house is as before, and farther out the world has these landforms by itself. The choice is a part of the world seed',
       'Nobody walks on lava: it throws you up. In rifts and lava tubes the lava lights the walls'],
+  },
+  171: {
+    ru: ['Каталог 🛋️ снова открывается на телефоне (панель уезжала за край экрана) и разложен по видам: ⭐ избранное и недавние, 🏠 для дома, 🌳 для улицы, 🚗 транспорт, 🐾 животные, 🧰 инструменты. Открывается сразу на вещах для комнаты, где вы стоите',
+      'Инструменты: зажигалка, огнемёт и ведро воды, которое тушит огонь. Взятый инструмент или вещь из каталога занимает седьмую кнопку в ряду рук',
+      'Вместо ползунка три кнопки вида на полупрозрачной подкладке: 🎥 со стороны, 👁️ свои глаза, 🔭 бинокль. Повторный тап меняет расстояние или увеличение, щипок и колесо мыши по-прежнему плавные',
+      'Кнопки полёта и приседа стали крупнее, подписи в меню ☰ помещаются на всех 27 языках'],
+    en: ['The 🛋️ catalog opens on a phone again (the panel slid off the screen) and is sorted by kind: ⭐ favourites and recent, 🏠 for the home, 🌳 for outdoors, 🚗 vehicles, 🐾 animals, 🧰 tools. It opens on the things for the room you stand in',
+      'Tools: a lighter, a flamethrower and a bucket of water that puts fire out. A tool or a catalog item you take sits on the seventh button of the hands row',
+      'Three view buttons on a translucent plate replace the slider: 🎥 from the side, 👁️ your own eyes, 🔭 binoculars. Tapping again changes the distance or the magnification, pinch and the mouse wheel stay smooth',
+      'The fly and crouch buttons are bigger, and the labels in the ☰ menu fit in all 27 languages'],
+  },
+  170: {
+    ru: ['Во дворе появилась новая постройка: панорамный домик. Все четыре стены у него стеклянные от пола до потолка, с тонкими тёмными стойками, сверху плоская крыша с козырьком, вокруг деревянная терраса',
+      'Внутри гостевая студия: кровать, диван, столик, ковёр и торшер, всё видно снаружи, а вечером домик светится в саду. Включается на экране создания в строке «Постройки» кнопкой 🪟; на тесном участке домик сам становится меньше'],
+    en: ['A new building for the yard: the panoramic house. All four walls are glass from the floor to the ceiling with thin dark posts, a flat roof with an overhang lies on top, a wooden deck runs around',
+      'Inside is a guest studio: a bed, a sofa, a table, a rug and a floor lamp, all seen from outside, and in the evening the house glows in the garden. Switch it on with 🪟 in the Outbuildings row of the creation screen; on a tight lot the house gets smaller by itself'],
+  },
+  169: {
+    ru: ['От первого лица теперь видно своё тело и руки. Раньше тело рисовалось, только когда камера отходила назад: вблизи она оказалась бы внутри головы. Теперь под камерой стоит ваш персонаж из редактора без головы: посмотрите вниз и увидите грудь, рукава, ноги и обувь, они шагают вместе с вами',
+      'В руке виден выбранный инструмент: кирка, кисть с выбранной краской, блок выбранного цвета и материала, зажигалка. Тап взмахивает инструментом, а свободная рука тянется к тому, что вы тронули. Левша держит инструмент в левой',
+      'Руки живут вместе с вами: качаются при ходьбе, тянутся вперёд в быстром полёте, гребут в воде, хватаются за уступ, лежат на руле в машине и на мотоцикле. Сидя вы видите свои колени',
+      'Руки рисуются поверх мира и не проваливаются в стену, к которой вы прижались. В бинокле руки опущены. Всё это одна маленькая модель и четыре крошечных инструмента: на память и скорость телефона не влияет'],
+    en: ['Your own body and hands are visible in the first person view now. The body used to be drawn only when the camera backed away: up close it would have sat inside the head. Now your character from the editor stands under the camera without its head: look down and you see the chest, the sleeves, the legs and the shoes, walking along with you',
+      'The chosen tool is in your hand: the pickaxe, the brush with the chosen paint, a block of the chosen colour and material, the lighter. A tap swings the tool, and the free hand reaches for what you touched. A left-hander holds the tool in the left hand',
+      'The hands live with you: they swing as you walk, reach forward in fast flight, stroke in the water, grab a ledge, rest on the wheel of a car or the handlebars of a motorcycle. Seated, you see your own knees',
+      'The hands are drawn over the world and never sink into a wall you lean against. Through the binoculars the hands are down. All of it is one small model and four tiny tools: the memory and the speed of a phone do not notice'],
   },
   168: {
     ru: ['Экран игры перестроен. Справа внизу одна зелёная кнопка: она делает главное с тем, на что вы смотрите или что выбрали (сесть, взять, поставить, играть). Удержите её, и вокруг раскроются остальные действия; можно довести палец до нужного и отпустить',

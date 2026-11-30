@@ -35,7 +35,7 @@ const Seed = {
     ['trees', 'n', 3, 0, 2],
     ['yard', 's', 6, ['terrace', 'flowers']],
     ['water', 's', 6, ['pool', 'pond']],
-    ['outs', 's', 10, ['shed', 'hut', 'bath', 'green', 'gazebo']],
+    ['outs', 's', 10, ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass']],
     // bits 24..31 of the random part: zero in new worlds (3 bytes are enough), set in worlds made from the old 32-bit number seeds
     ['hi', 'n', 8, 0, 255],
     // landforms in sight of the house (31_terrforms.js): none = the land around the home as it was before

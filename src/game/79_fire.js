@@ -35,17 +35,21 @@ const Fire = {
   },
   mark(t) { const r = Math.max(5, t.H * .3) + 2; for (let cz = Math.floor(t.z - r) >> 4; cz <= Math.floor(t.z + r) >> 4; cz++) for (let cx = Math.floor(t.x - r) >> 4; cx <= Math.floor(t.x + r) >> 4; cx++) this.q.add(ckey(cx, cz)); },
   near(x, z, r) { for (const f of this.list) if (f.live && Math.hypot(f.x - x, f.z - z) < r) return f; return null; },
+  // water on the fires around a spot: how many it put out
+  douse(x, z) { const gx = Math.floor(x / FIRE.G), gz = Math.floor(z / FIRE.G); let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; } return n; },
   // the lighter: a tap on a tree sets it on fire, a tap on a burning one stamps the fire out
-  tap(hit) {
-    const w = this.w; if (!hit || !w || !w.inf) return;
-    let best = null, bd = 16; for (const t of w.T.smalls(hit.x - 16, hit.z - 16, hit.x + 16, hit.z + 16, [])) { const d = Math.hypot(t.x - hit.x, t.z - hit.z); if (d < bd) { bd = d; best = t; } }
-    if (!best) return toast(tr('🔥 Здесь нечему гореть: подойдите к дереву в лесу', '🔥 Nothing to burn here: walk up to a tree in the forest'), 2200);
+  // q: a quiet try within q cells (the flamethrower sweeps over things all the time: no messages, and it never stamps a fire out)
+  tap(hit, q) {
+    const w = this.w; if (!hit || !w || !w.inf || hit.x == null) return;
+    let best = null, bd = q || 16; for (const t of w.T.smalls(hit.x - 16, hit.z - 16, hit.x + 16, hit.z + 16, [])) { const d = Math.hypot(t.x - hit.x, t.z - hit.z); if (d < bd) { bd = d; best = t; } }
+    if (!best) return q ? 0 : toast(tr('🔥 Здесь нечему гореть: подойдите к дереву в лесу', '🔥 Nothing to burn here: walk up to a tree in the forest'), 2200);
     const gx = Math.floor(best.x / FIRE.G), gz = Math.floor(best.z / FIRE.G), s = this.of(gx, gz);
+    if (s === 1 && q) return;
     if (s === 1) { for (const f of this.list) if (f.live && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; } Sfx.play('break'); return toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
-    if (s === 2) return toast(tr('🌱 Здесь уже всё сгорело. Лес отрастёт сам', '🌱 It has all burnt here already. The forest will grow back'), 2200);
+    if (s === 2) return q ? 0 : toast(tr('🌱 Здесь уже всё сгорело. Лес отрастёт сам', '🌱 It has all burnt here already. The forest will grow back'), 2200);
     const f = { gx, gz, a: 0, o: 1e5, sd: (hash2(gx, gz, w.seed | 0) * 1e6) | 0, x: best.x, y: best.y, z: best.z, c0: 0, cA: 0, fx: 0, fz: 0, live: 1, seen: 0, who: '' };
     this.list.push(f); Sfx.play('break'); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f });
-    toast(tr('🔥 Дерево загорелось. Огонь перекинется на соседние, пока его не потушат', '🔥 The tree is on fire. It will spread to the next ones until somebody puts it out'), 3200);
+    if (!q) toast(tr('🔥 Дерево загорелось. Огонь перекинется на соседние, пока его не потушат', '🔥 The tree is on fire. It will spread to the next ones until somebody puts it out'), 3200);
   },
   // a service was called (Evt.on.call): the nearest town sends its brigade; when it arrives and when the fire is out is known at once
   call(service, ev, who) {
@@ -131,3 +135,21 @@ Ent.reg('fire', { v: 1, q: { a: 10, o: 10, c0: 10, cA: 10 },
   save: () => Fire.list.map(f => ({ gx: f.gx, gz: f.gz, a: f.a, o: f.o, sd: f.sd, x: f.x, y: f.y, z: f.z, c0: f.c0, cA: f.cA, fx: f.fx, fz: f.fz })),
   load(rows) { Fire.list = rows.map(r => Object.assign({ live: 1, seen: 0, who: '', told: r.cA && r.a >= r.cA ? 1 : 0 }, r)); },
 });
+
+// ---------- tools in the player's hands (TOOLS in 70_walk.js; they are taken from the catalog, section 🧰) ----------
+// A tool is a mode of Build like the pickaxe: the green button uses it at the crosshair, holding the button repeats.
+const Tool = {
+  n: 0,
+  use(k, hit) {
+    if (k === 'fire') return Fire.tap(hit);
+    const W = Walk, f = W.cam.f, w = W.w, p = W.p, n = this.n++, fl = k === 'flame', far = hit && hit.t ? hit.t : 50, v = fl ? 55 : 38;
+    // the stream: bits that fly from the hands along the look and die where it ends
+    const id = w.bid('plain', fl ? (n & 1 ? '#ff7a1a' : '#ffd23e') : (n & 1 ? '#6fc3ff' : '#d6f1ff')), r = () => (Math.random() - .5) * 8;
+    for (let i = 0; i < 5; i++) Crash.dust(p.x + f[0] * 4, W.eyeY - 1.5 + f[1] * 4, p.z + f[2] * 4, id, f[0] * v + r(), f[1] * v + r() + (fl ? 2 : 6), f[2] * v + r(), clamp(far / v, .12, .9), .3, fl ? -6 : 18);
+    if ((n & 3) === 0) Sfx.play(fl ? 'paint' : 'step');
+    if (!hit || hit.x == null) return;
+    if (fl) return Fire.tap(hit, 8);
+    if ((n & 3) === 0) Splash.at(hit.x + .5, hit.y + 1, hit.z + .5, .5);
+    if (w.inf && Fire.douse(hit.x, hit.z)) { Sfx.play('break'); toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
+  },
+};
