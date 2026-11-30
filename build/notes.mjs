@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  151: {
+    ru: ['Прыжок в воду теперь поднимает брызги: вверх взлетает корона из капель-кубиков, по воде расходятся круги, слышен всплеск. Чем выше прыжок, тем больше брызг и громче звук; пловец, который просто держится на воде, брызг не поднимает',
+      'Так же плюхается в воду лошадь со всадником, когда вбегает или прыгает на глубину, и дельфины с рыбами, когда падают обратно после прыжка',
+      'Круги видны на любой воде: в море, на озере, в реке и в бассейне'],
+    en: ['Jumping into water throws up a splash now: a crown of voxel droplets flies up, rings run over the water and you hear it. The higher the jump, the bigger the splash and the louder the sound; a swimmer who just stays afloat makes none',
+      'A horse with its rider splashes the same way when it runs or jumps into deep water, and so do dolphins and fish when they fall back after a leap',
+      'The rings show on any water: the sea, a lake, a river and a pool'],
+  },
   150: {
     ru: ['Редактор персонажа: ☰ → 🧍 Персонаж ✏️. Камера сама поворачивается к персонажу, а на панели листаются рост, причёска (11), борода и усы, очки, головной убор (кепка, шляпа, берет, наушники, бантики, шапка с помпоном, корона), рукава, низ (брюки, шорты, юбка) и аксессуар (шарф, рюкзак, галстук, плащ)',
       'Девять цветов: кожа, волосы, верх, низ, обувь, глаза, головной убор, очки, аксессуар; любой цвет из палитры или свой',
