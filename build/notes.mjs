@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  106: {
+    ru: ['Игра стала легче на 37%: код теперь сжимается при сборке, а мебель, машины, животные и люди из каталога больше не хранятся как готовые модели. Игра хранит их описания и рисует модели сама при запуске',
+      'Все 27 языков теперь внутри игры: язык переключается без интернета. Вместе с языками игра весит примерно столько же, сколько раньше весила без них'],
+    en: ['The game is 37% lighter: the code is now minified by the build, and the furniture, cars, animals and people of the catalog are no longer stored as finished models. The game keeps their descriptions and draws the models itself on start',
+      'All 27 languages are now inside the game: the language switches without the internet. With the languages the game weighs about what it used to weigh without them'],
+  },
   105: {
     ru: ['Полёт в VR управляется головой: посмотрите в сторону, и мир плавно поворачивается туда, пока вы не вернёте голову в центр. Чем сильнее поворот головы, тем быстрее разворот', 'Центр задаётся сам: это направление, куда вы смотрели, когда начали движение', 'Взгляд вверх или вниз в полёте набирает высоту или снижает вдоль взгляда', 'Толчок левой рукой вперёд теперь меряется расстоянием от головы до руки, так что повороты головы в полёте не сбивают тягу'],
     en: ['Flying in VR is steered with the head: look aside and the world turns smoothly that way until the head is back at the centre. The further the head is turned, the faster the turn', 'The centre sets itself: it is where you were looking when you started to move', 'Looking up or down in flight climbs or sinks along the gaze', 'The forward push of the left hand is now measured as the distance from the head to the hand, so turning the head in flight does not break the thrust'],
