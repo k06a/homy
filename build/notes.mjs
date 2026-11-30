@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  102: {
+    ru: ['Ночью мир светится: появились биолюминесцентные растения. В лесу это гнилушки и подушки мха, на лугу лунные цветы, в тропиках орхидеи и соцветия в кронах, в осеннем лесу янтарные опята, под сакурой розовые ночные цветы, в саванне янтарные колоски, в снегах ледяные колокольчики, в пустыне ночные цветы кактусов',
+      'У воды светятся камыши и кувшинки, на болоте блуждающие огоньки и кончики свисающих лиан, в море верхушки водорослей. В грибном лесу светятся пластинки и пятна гигантских грибов',
+      'Днём эти растения бледные и неприметные, а в темноте каждое мерцает в своём ритме и мягко подсвечивает землю и стволы вокруг. Растут они полянами, гуще всего в глухом лесу'],
+    en: ['The world glows at night: bioluminescent plants have appeared. Foxfire mushrooms and moss cushions in the forest, moon flowers in the meadow, orchids and blossoms in the crowns of the tropics, amber honey fungus in the autumn forest, pink night blossoms under the sakura, amber grass ears in the savanna, frost bells in the snow, night flowers on desert cacti',
+      'By the water the reeds and water lilies glow, in the swamp will-o’-the-wisps and the tips of hanging strands, in the sea the tops of the kelp. In the mushroom forest the gills and spots of the giant mushrooms shine',
+      'By day these plants are pale and plain; in the dark each one pulses in a rhythm of its own and softly lights the ground and the trunks around it. They grow in glades, thickest in the deep forest'],
+  },
   101: {
     ru: ['Свежие скриншоты игры на странице проекта: дом на утёсе над морем, остров с мостом и паромом, пляж с прибоем, город, жители со своей жизнью, поездка за рулём, полёт на драконе, лесной пожар с пожарной машиной',
       'Игра теперь под лицензией MIT'],

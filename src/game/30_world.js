@@ -27,7 +27,7 @@ class World {
     if (!id) {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
-      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal ? 2 : 0;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal || mat === MAT.biolum ? 2 : 0;
     }
     return id;
   }
