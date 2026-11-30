@@ -69,6 +69,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .ctl .brk{flex-basis:100%;height:0}
 .opt .btn.sub{border-style:dashed}
 .opt .btn.sub.on{border-style:solid}
+@media (max-width:480px){.opt.wr{flex-direction:column;align-items:flex-start;gap:4px;padding:4px 0}.opt.wr .lab{flex-basis:auto}.opt.wr .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 .opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 #start .foot .sp{flex:1}
