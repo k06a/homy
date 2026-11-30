@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  143: {
+    ru: ['Люди больше не стоят перед преградой, которую не обойти: на уступ в 2 блока они шагают, на преграду в 3 блока запрыгивают, а с высоты до 4 блоков спрыгивают. Прыжок выбирается только там, где обход заметно длиннее: рядом с калиткой никто не лезет через изгородь',
+      'Пожарные теперь сами идут к огню: выходят из машины, пробираются через лес между стволами, перепрыгивают корни, упавшие стволы и уступы и встают по обе стороны пожара. Когда огонь потушен, они тем же путём возвращаются к машине',
+      'Животные и собаки ходят как раньше, а забор от 4 блоков остаётся преградой для всех'],
+    en: ['People no longer stand in front of an obstacle that cannot be walked round: they step onto a ledge of 2 blocks, jump onto one of 3 blocks and jump down from up to 4. A jump is chosen only where the way round is clearly longer: next to a gate nobody climbs over the hedge',
+      'The fire crew now walks to the fire itself: the firefighters get out of the engine, make their way through the forest between the trunks, jump over roots, fallen trunks and ledges and stand on both sides of the fire. When it is out they go back to the engine the same way',
+      'Animals and dogs walk as before, and a fence of 4 blocks or more still stops everybody'],
+  },
   142: {
     ru: ['В каталоге появился поиск: первая строка 🔎. Ищет по названию сразу на всех 27 языках, найденные буквы подсвечены в названиях. Если совпало название на другом языке, оно показано под обычным',
       'Несколько слов через пробел сужают поиск: в названии должно быть каждое'],
