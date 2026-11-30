@@ -8,7 +8,6 @@ const Game = {
     if (UIStart.regenT || !d.world) UIStart.build();
     this.enter(d);
   },
-  resume() { const l = Save.list(); if (l.length) Save.resume(l[0].id); },
   toStart() { this.state = 'start'; UIStart.show(); },
   enter(card) {
     const lot = card.world, PP = UIStart.PP || P;
@@ -18,7 +17,7 @@ const Game = {
     // the same seed that shaped the house grows the world around it
     const land = new Land(UIStart.seed() | 0, lot, null, { site: PP.site, biome: PP.biome, town: PP.town, life: (PP.life || LIFE).slice(), bx: lot.meta.back, road: PP.road, ferry: PP.ferry, hut: PP.hutOut });
     for (const i of lot.insts) if (i) land.addInst(makeInst(i.it, i.x, i.y + land.ly, i.z, i.r, i.slots, i.vo, i.h));
-    Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
+    land.code = UIStart.code(); Save.create(land); Walk.enter(land); Fauna.starter(lot.meta, PP);
   },
   draw(t, dt) {
     if (this.state === 'start') UIStart.draw(t, dt);
@@ -121,7 +120,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Game, Lib, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Sit, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { Game, Seed, Lib, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Sit, Life, Ent, Feed, Sim, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
