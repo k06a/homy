@@ -70,6 +70,10 @@ Landscape noise (fbm, 6 octaves), ns per point:
 
 (native: 91 for a baseline x86-64 build, 71 with `-C target-cpu=native`.)
 
+On a real iPhone (iOS 18.7, WebKit in an app web view, `bench.html`, run by Anton): mesher JS 95 → WASM 73 µs per chunk, **1.30×**,
+bytes equal; compile + instantiate 5 ms. The noise lines there (36.6 → 24.4 ns) are only 3 ms against 2 ms on a 1 ms timer, so their
+ratio is not reliable. The prediction from the `jsc` shell (1.23×) holds on the device.
+
 - SIMD gives nothing here: the data are doubles (two lanes) and the cost is integer hashing with a data-dependent flow. It agrees with
   the earlier spike of the architecture thread (heights 1.4–1.9×, AO 1.25×).
 - A JS-only rewrite of the greedy loop in an engine-friendly style (constants instead of small arrays, one "solid" table; same output)
