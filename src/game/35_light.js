@@ -1,12 +1,12 @@
-// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps, B — no roof above: leaves do not count)  ----------
+// ---------- lighting: daylight through windows and openings + lamps. Computed on a grid in portions, stored in a 3D texture (R — sky, G — lamps, B — glowing plants, seen at night only, A — no roof above: a crown is not a roof) ----------
 // LightVol is a dense volume of sx×sy×sz cells starting at (ox, oy, oz) in the world. For the lot on the house picker it is the whole world,
 // for the endless world it is a window around the player that is recomputed as the player moves.
-const SKY_STEP = 8, LAMP_STEP = 12;
+const SKY_STEP = 8, LAMP_STEP = 12, BIO_STEP = 24, BIO_LV = 168;
 const LightTex = {
   def: null,
   make(w, h, d, data) {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB8, w, h, d, 0, gl.RGB, gl.UNSIGNED_BYTE, data);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, w, h, d, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
     return t;
@@ -14,7 +14,7 @@ const LightTex = {
   // bind the world light to the main shader (or "everything lit" if there is no light yet)
   bind(w, mix) {
     const u = PM.u, lv = w && w.lv, ok = lv && lv.tex && mix !== 0;
-    if (!this.def) this.def = this.make(1, 1, 1, new Uint8Array([255, 0, 255]));
+    if (!this.def) this.def = this.make(1, 1, 1, new Uint8Array([255, 0, 0, 255]));
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, ok ? lv.tex : this.def); gl.uniform1i(u.uLight, 2);
     if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); } else { gl.uniform3f(u.uLSize, 1, 1, 1); gl.uniform3f(u.uLOrg, 0, 0, 0); }
     gl.uniform1f(u.uLMix, ok ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
@@ -23,7 +23,7 @@ const LightTex = {
 class LightVol {
   constructor(sx, sy, sz) {
     this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — origin of the volume being computed, t* — origin of what is already in the texture
-    this.blk = null; this.L = new Uint8Array(sx * sy * sz * 3); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
+    this.blk = null; this.L = new Uint8Array(sx * sy * sz * 4); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
   }
   free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; }
   // start recomputing: direct sky light down the columns + seeds for spreading
@@ -31,19 +31,19 @@ class LightVol {
     const L = this.L, sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, sf = w.soft, H = this.H, bk = [];
     L.fill(0); for (let i = 0; i < 256; i++) bk.push([]);
     for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
-      // B: 255 down to the first roof (a crown is not a roof): under a roof the shade is a lit room, under a tree it is deep shade
+      // A: 255 down to the first roof (a crown is not a roof): under a roof the shade is a lit room, under a tree it is deep shade
       let v = 255, y = sy - 1, h = -2; const c = z * sx + x;
       for (; y >= 0; y--) {
         const i = y * sxz + c, id = blk[i];
         if (id) { const t = tr[id]; if (!t) { if (h === -2) h = y; v = 0; if (sf[id] !== 2) break; } else if (t === 2 && v > 0) { v = Math.max(0, v - 30); if (!v && h === -2) h = y - 1; } }
-        if (v > 0) L[i * 3] = v; L[i * 3 + 2] = 255;
+        if (v > 0) L[i * 4] = v; L[i * 4 + 3] = 255;
       }
       H[c] = h === -2 ? -1 : h;
     }
     for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
       const c = z * sx + x, h = H[c];
       let top = h; if (x > 0 && H[c - 1] > top) top = H[c - 1]; if (x < sx - 1 && H[c + 1] > top) top = H[c + 1]; if (z > 0 && H[c - sx] > top) top = H[c - sx]; if (z < sz - 1 && H[c + sx] > top) top = H[c + sx];
-      for (let y = h + 1; y <= top + 1 && y < sy; y++) { const i = y * sxz + c, v = L[i * 3]; if (v > SKY_STEP) bk[v].push(i); }
+      for (let y = h + 1; y <= top + 1 && y < sy; y++) { const i = y * sxz + c, v = L[i * 4]; if (v > SKY_STEP) bk[v].push(i); }
     }
     this.job = { ch: 0, step: SKY_STEP, lv: 255, i: 0, bk };
   }
@@ -51,9 +51,10 @@ class LightVol {
   lamps(w) {
     const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L, ox = this.ox, oy = this.oy, oz = this.oz, bk = [];
     for (let i = 0; i < 256; i++) bk.push([]);
-    const seed = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return; const i = y * sxz + z * sx + x, id = blk[i]; if (id && !tr[id]) return; if (L[i * 3 + 1] < 255) { L[i * 3 + 1] = 255; bk[255].push(i); } };
-    const glow = []; for (let id = 1; id < w.pal.length; id++) if (w.pm[id] === MAT.glow) glow[id] = 1;
+    const seed = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) return; const i = y * sxz + z * sx + x, id = blk[i]; if (id && !tr[id]) return; if (L[i * 4 + 1] < 255) { L[i * 4 + 1] = 255; bk[255].push(i); } };
+    const glow = [], bio = this.bio = []; for (let id = 1; id < w.pal.length; id++) { const m = w.pm[id]; if (m === MAT.glow) glow[id] = 1; else if (m === MAT.biolum) glow[id] = 2; }
     if (glow.length) for (let i = 0, n = blk.length; i < n; i++) if (glow[blk[i]]) {
+      if (glow[blk[i]] === 2) { bio.push(i); continue; }   // glowing plants are remembered for their own pass
       const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
       seed(x - 1, y, z); seed(x + 1, y, z); seed(x, y - 1, z); seed(x, y + 1, z); seed(x, y, z - 1); seed(x, y, z + 1);
     }
@@ -66,6 +67,16 @@ class LightVol {
     }
     this.job = { ch: 1, step: LAMP_STEP, lv: 255, i: 0, bk };
   }
+  // glowing plants: a short-range light in the third channel
+  glows(w) {
+    const sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L, bk = [], b = bk[BIO_LV] = [];
+    const seed = j => { const id = blk[j]; if (id && !tr[id]) return; if (L[j * 4 + 2] < BIO_LV) { L[j * 4 + 2] = BIO_LV; b.push(j); } };
+    for (const i of this.bio) {
+      const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
+      if (x > 0) seed(i - 1); if (x < sx - 1) seed(i + 1); if (z > 0) seed(i - sx); if (z < sz - 1) seed(i + sx); if (y > 0) seed(i - sxz); if (y < sy - 1) seed(i + sxz);
+    }
+    this.bio = null; this.job = { ch: 2, step: BIO_STEP, lv: BIO_LV, i: 0, bk };
+  }
   // one computation step within the time budget; true when the recompute is finished and the texture is updated
   tick(ms, w) {
     if (!this.job) return true;
@@ -73,9 +84,9 @@ class LightVol {
     for (;;) {
       const job = this.job, ch = job.ch, step = job.step, bk = job.bk; let cnt = 0;
       while (job.lv > step) {
-        const b = bk[job.lv], lv = job.lv, nv = lv - step;
+        const b = bk[job.lv] || [], lv = job.lv, nv = lv - step;
         while (job.i < b.length) {
-          const i = b[job.i++]; if (L[i * 3 + ch] !== lv) continue;
+          const i = b[job.i++]; if (L[i * 4 + ch] !== lv) continue;
           const x = i % sx, r = (i - x) / sx, z = r % sz, y = (r - z) / sz;
           for (let k = 0; k < 6; k++) {
             let j;
@@ -84,18 +95,19 @@ class LightVol {
             else if (k === 4) { if (y === 0) continue; j = i - sxz; } else { if (y === sy - 1) continue; j = i + sxz; }
             const id = blk[j]; let v = nv;
             if (id) { const t = tr[id]; if (!t) continue; if (t === 2) v -= 20; }
-            if (v > 0 && L[j * 3 + ch] < v) { L[j * 3 + ch] = v; bk[v].push(j); }
+            if (v > 0 && L[j * 4 + ch] < v) { L[j * 4 + ch] = v; (bk[v] || (bk[v] = [])).push(j); }
           }
           if ((++cnt & 2047) === 0 && now() - t0 > ms) return false;
         }
         bk[lv] = null; job.lv--; job.i = 0;
       }
       if (ch === 0) { this.lamps(w); continue; }
+      if (ch === 1 && this.bio && this.bio.length) { this.glows(w); continue; }
       break;
     }
     this.job = null;
     if (!this.tex) this.tex = LightTex.make(sx, sz, sy, L);
-    else { gl.bindTexture(gl.TEXTURE_3D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RGB, gl.UNSIGNED_BYTE, L); }
+    else { gl.bindTexture(gl.TEXTURE_3D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RGBA, gl.UNSIGNED_BYTE, L); }
     this.tx = this.ox; this.ty = this.oy; this.tz = this.oz;
     return true;
   }

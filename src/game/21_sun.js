@@ -163,7 +163,7 @@ const Shadow = {
   bind(u, on) {
     const ok = on && this.ok;
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, ok ? this.tex : this.def); gl.uniform1i(u.uShT, 5); gl.activeTexture(gl.TEXTURE0);
-    if (ok) { gl.uniformMatrix4fv(u.uShM, false, u === PM.u ? this.M : this.M.subarray(0, 32)); gl.uniform4fv(u.uShL, this.Lr); if (u.uShP) { gl.uniform4fv(u.uShP, this.P); gl.uniform3fv(u.uShN, this.Nr); } }
+    if (ok) { gl.uniformMatrix4fv(u.uShM, false, u.uShP ? this.M : this.M.subarray(0, 32)); gl.uniform4fv(u.uShL, this.Lr); if (u.uShP) { gl.uniform4fv(u.uShP, this.P); gl.uniform3fv(u.uShN, this.Nr); } }
     return ok;
   },
   // a view of the main picture (one per eye in VR): the post pass needs its rays to draw the beams of light

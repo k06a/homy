@@ -201,25 +201,24 @@ const Fauna = {
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
   },
   // ---- surfers (the sea with a beach) ----
-  // The swell is the same formula as in the water shader (20_gl.js), so a surfer sits exactly on a crest: lies on the board at the line-up looking out to sea,
-  // catches a tall "set" wave, stands up and rides it across towards the beach, and in the shallows lies down again and paddles back.
-  swell(x, z, t) { return z / 21 + t * .13 + .16 * Math.sin(x * .045 + t * .17) + .07 * Math.sin(x * .13 - t * .1); },
+  // The waves are the real ones of the sea (23_sea.js), so a surfer sits exactly on the drawn surface: lies on the board at the line-up
+  // beyond the breakers looking out to sea, catches a tall wave of a set as its crest arrives, stands up and rides along it towards
+  // the beach, and where it has broken lies down again and paddles back.
   surf(c, dt) {
     this.w.T.at(c.x, c.z);   // sets WL to the water level of this place
-    const t = Render.time, deep = (x, z, d) => this.loaded(x, z) && this.water(x, WL - d, z);
-    if (c.sf < 0) {   // the line-up: where the water is about 1.2 m deep, straight towards the beach (−z) or out from it
+    const t = Render.time, deep = (x, z, d) => this.loaded(x, z) && this.water(x, WL - d, z), W = Sea.wv[0], o = this._so || (this._so = [0, 0]);
+    if (c.sf < 0) {   // the line-up: where the water is about 3 m deep, straight towards the beach (−z) or out from it
       let z = c.z, n = 0; c.y = WL - .12;
-      if (deep(c.x, z, 8)) while (n++ < 70 && deep(c.x, z - 2, 8)) z -= 2; else while (n++ < 40 && this.loaded(c.x, z + 2) && !deep(c.x, z, 8)) z += 2;
+      if (deep(c.x, z, 15)) while (n++ < 70 && deep(c.x, z - 2, 15)) z -= 2; else while (n++ < 60 && this.loaded(c.x, z + 2) && !deep(c.x, z, 15)) z += 2;
       c.hx = c.x; c.hz = z + 4; c.sf = 0; c.yaw = 0;
     }
     if (!c.lie) { const it = Lib.byId.surfer_lie; c.lie = it && it.state === 2 ? makeInst(it, 0, 0, 0, 0, c.inst.slots) : c.inst; }
     let moving = false;
     if (c.sf === 2) {   // riding: z follows the crest, x runs along it
-      const zc = 21 * (c.row + .07 - t * .13 - .16 * Math.sin(c.x * .045 + t * .17) - .07 * Math.sin(c.x * .13 - t * .1));
       if (!deep(c.x + c.dir * 4, c.z, 2)) c.dir = -c.dir;
-      c.x += c.dir * c.sp * dt; c.z += clamp(zc - c.z, -dt * 9, dt * 9);
-      c.yaw = _turn(c.yaw, Math.atan2(c.dir * c.sp, -2.7), dt * 4); c.hop = .3 + .08 * Math.sin((t + c.ph) * 5);
-      if (!deep(c.x, c.z - 3, 2) || (c.rt -= dt) < 0) { c.sf = 0; c.hx += (Math.random() - .5) * 30; c.wait = 1; }   // the shallows: off the wave
+      c.x += c.dir * c.sp * dt; c.z += clamp((c.row + .04 - Sea.row(c.x, c.z)) * TAU / W.kz, -dt * 40, dt * 40);   // a step of Newton's method onto the crest line
+      c.yaw = _turn(c.yaw, Math.atan2(c.dir * c.sp, -W.om / Math.hypot(W.kx, W.kz)), dt * 4); c.hop = .3 + .08 * Math.sin((t + c.ph) * 5);
+      if (!deep(c.x, c.z - 3, 3) || Sea.h(c.x, c.z) < 1.2 || (c.rt -= dt) < 0) { c.sf = 0; c.hx += (Math.random() - .5) * 30; c.wait = 1; }   // the shallows, or the wave has died: off it
     } else {
       c.hop = .05 * Math.sin((t + c.ph) * 2.2);
       if (c.sf === 0) {   // paddling to the line-up
@@ -233,10 +232,11 @@ const Fauna = {
         }
       } else {   // waiting for a tall wave, the nose of the board out to sea
         c.yaw = _turn(c.yaw, 0, dt * 1.5);
-        const u = this.swell(c.x, c.z, t), row = Math.floor(u);
-        if (((row % 5) + 5) % 5 < 1.5 && u - row < .14 && !Walk.night && deep(c.x, c.z - 6, 2)) { c.sf = 2; c.row = row; c.dir = Math.random() < .5 ? -1 : 1; c.rt = 40; }
+        const u = Sea.row(c.x, c.z), row = Math.ceil(u); Sea.h(c.x, c.z, o);
+        if (row - u < .1 && o[0] > .42 && !Walk.night && deep(c.x, c.z - 6, 3)) { c.sf = 2; c.row = row; c.dir = Math.random() < .5 ? -1 : 1; c.rt = 40; }
       }
     }
+    c.y += (WL - .12 + Sea.lift(c.x, c.z) - c.y) * Math.min(1, dt * 14);   // on the water, whatever its height here
     c.gait += ((moving ? 1 : 0) - c.gait) * Math.min(1, dt * 6);
   },
   // ---- wild ones: spawning around the player by biome ----
@@ -317,7 +317,7 @@ const Fauna = {
       if (c.in || d > 70 + c.rad * 45 || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
-      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop; M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
+      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv === 'swim' && !c.surfer && c.it.id !== 'fish' ? Sea.lift(c.x, c.z) : 0); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
       I.gait = c.gait; Anim.t = t0 + c.ph; drawInst(I, 0);
     }
     Anim.t = t0;

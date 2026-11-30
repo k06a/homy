@@ -2,6 +2,28 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  104: {
+    ru: ['VR, голые руки: поворот головы или всего корпуса при сжатых пальцах больше не считается движением руки. Раньше он включал поворот или ходьбу, и это вращение складывалось с поворотом головы', 'Поворот правой рукой начинается после 2 см хода, случайное дрожание руки его не запускает'],
+    en: ['VR, bare hands: turning the head or the whole body with the fingers pinched no longer counts as a move of the hand. It used to start turning or walking, and that spin added itself to the turn of the head', 'Turning with the right hand starts after 2 cm of travel, a small tremble of the hand does not trigger it'],
+  },
+  103: {
+    ru: ['В море теперь настоящие волны: крупная крутая зыбь из воксельных ступеней, с острыми гребнями и длинными пологими впадинами. Волны приходят сериями: несколько высоких, потом затишье. Высота и направление зыби свои в каждом мире, а ветер добавляет короткую рябь',
+      'У берега волна растёт, заваливается вперёд и рушится пеной. В проливах, бухтах и у парома море спокойное; озёра и реки остаются тихими',
+      'Сёрферы ловят настоящий гребень и едут по нему к пляжу, вёсельная лодка поднимается на волну и качается на её склоне, утки и чайки плавают по ней',
+      'Вся вода стала живее: под пологим углом она отражает небо и скрывает дно, а у ног остаётся прозрачной; напротив солнца по воде бежит дорожка из бликов'],
+    en: ['The sea has real waves now: a big steep swell made of voxel steps, with sharp crests and long flat troughs. Waves come in sets: a few tall ones, then a lull. Every world has its own swell height and direction, and the wind adds short chop on top',
+      'Near the shore a wave grows, leans forward and breaks into foam. Straits, bays and the ferry crossing stay calm; lakes and rivers are as quiet as before',
+      'Surfers catch a real crest and ride it to the beach, the rowing boat climbs the wave and pitches on its slope, ducks and gulls float over it',
+      'All water looks more alive: at a low angle it mirrors the sky and hides the bottom, at your feet it stays clear; a path of sun sparks runs across it towards the sun'],
+  },
+  102: {
+    ru: ['Ночью мир светится: появились биолюминесцентные растения. В лесу это гнилушки и подушки мха, на лугу лунные цветы, в тропиках орхидеи и соцветия в кронах, в осеннем лесу янтарные опята, под сакурой розовые ночные цветы, в саванне янтарные колоски, в снегах ледяные колокольчики, в пустыне ночные цветы кактусов',
+      'У воды светятся камыши и кувшинки, на болоте блуждающие огоньки и кончики свисающих лиан, в море верхушки водорослей. В грибном лесу светятся пластинки и пятна гигантских грибов',
+      'Днём эти растения бледные и неприметные, а в темноте каждое мерцает в своём ритме и мягко подсвечивает землю и стволы вокруг. Растут они полянами, гуще всего в глухом лесу'],
+    en: ['The world glows at night: bioluminescent plants have appeared. Foxfire mushrooms and moss cushions in the forest, moon flowers in the meadow, orchids and blossoms in the crowns of the tropics, amber honey fungus in the autumn forest, pink night blossoms under the sakura, amber grass ears in the savanna, frost bells in the snow, night flowers on desert cacti',
+      'By the water the reeds and water lilies glow, in the swamp will-o’-the-wisps and the tips of hanging strands, in the sea the tops of the kelp. In the mushroom forest the gills and spots of the giant mushrooms shine',
+      'By day these plants are pale and plain; in the dark each one pulses in a rhythm of its own and softly lights the ground and the trunks around it. They grow in glades, thickest in the deep forest'],
+  },
   101: {
     ru: ['Свежие скриншоты игры на странице проекта: дом на утёсе над морем, остров с мостом и паромом, пляж с прибоем, город, жители со своей жизнью, поездка за рулём, полёт на драконе, лесной пожар с пожарной машиной',
       'Игра теперь под лицензией MIT'],

@@ -13,13 +13,13 @@ if (gl) {
   gl.drawArrays = (m, f, n) => { Stats.draws++; Stats.tris += n / 3; da(m, f, n); };
 }
 
-function compile(vs, fs) {
+function compile(vs, fs, tf) {   // tf — the outputs of the vertex shader to capture (transform feedback)
   const mk = (type, src) => {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n'));
     return s;
   };
-  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); if (tf) gl.transformFeedbackVaryings(p, tf, gl.INTERLEAVED_ATTRIBS); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
@@ -41,10 +41,12 @@ out vec2 vUV;
 out float vAO;
 flat out vec3 vN, vWN;
 flat out float vMat, vRot, vSm;
+flat out vec3 vSea;
+flat out vec2 vSg;
 const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
 void main(){
   int ni = int(aMisc.x + .5); vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
-  vec3 n = NRM[ni > 5 ? 2 : ni];
+  vec3 n = NRM[ni > 5 ? 2 : ni]; vSea = vec3(0.); vSg = vec2(0.);
   int slot = int(aMisc.z + .5);
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
@@ -85,6 +87,9 @@ in vec2 vUV;
 in float vAO;
 flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
+flat in vec3 vSea;
+flat in vec2 vSg;
+uniform vec4 uSw, uSw2, uSeaZ;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg;
@@ -138,7 +143,7 @@ void main(){
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
-  vec3 c = vCol; float al = 1., em = 0.;
+  vec3 c = vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0.;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -173,22 +178,49 @@ void main(){
     if (an.y > .5 && wv > 2.1) { c = mix(c, vec3(1.), .55); al = .8; }
     if (an.y > .5 && vRot > 7.5) {   // 8..11 — a lake by depth, 12..15 — the sea: pixel surf
       float k = mod(vRot - 8., 4.); vec2 q = floor(vWorld.xz*2.)*.5;   // 10 cm "pixels"
-      if (vRot > 11.5) {
-        // swell lines roll towards the shore (−z); in the shallows they grow, turn white and break into foam
-        float u = q.y/21. + uTime*.13 + .16*sin(q.x*.045 + uTime*.17) + .07*sin(q.x*.13 - uTime*.1);
+      // inside the sheet of real waves the still surface is their trough: no painted lines on deep water, the tone of a trough
+      float zn = vRot > 11.5 ? uSeaZ.w*(1. - smoothstep(uSeaZ.z*.7, uSeaZ.z*.94, max(abs(vWorld.x - uSeaZ.x), abs(vWorld.z - uSeaZ.y)))) : 0.;
+      if (vSea.x < .5 && zn > 0.) { c *= mix(1., .9, zn); c = mix(c, c*vec3(.72,.9,1.12), .5*zn); al = max(al, .66 + .04*zn); }
+      if (vRot > 11.5 && (k < 1.5 || (vSea.x < .5 && zn < .5))) {
+        // Swell lines of the dominant swell (the same phase as the sea sheet of 23_sea.js, which lifts the real waves): painted where
+        // the waves have no height: far away beyond the sheet, and in the shallows, where they turn white and run up the beach as foam.
+        float bn = .35*sin(dot(vec2(-uSw.y, uSw.x), q)*.35), bn2 = .35*sin(dot(vec2(-uSw2.y, uSw2.x), q)*.35 + 1.7);
+        float u = -(dot(uSw.xy, q) + uSw.z + bn)/6.2832;
         float f = fract(u), row = floor(u);
-        float big = step(mod(row, 5.), 1.5);   // waves come in sets: two tall ones out of five (surfers ride exactly these, see Fauna.surf)
-        float wd = (k < .5 ? .36 : k < 1.5 ? .18 : k < 2.5 ? .1 : .06)*(1. + big*.9);
+        float big = smoothstep(-.2, .7, cos(dot(uSw.xy - uSw2.xy, q) + uSw.z - uSw2.z + bn - bn2));   // sets: where the two swells add up
+        float wd = (k < .5 ? .3 : k < 1.5 ? .16 : k < 2.5 ? .08 : .05)*(.6 + big*.9);
         float seg = step((k < 1.5 ? .1 : .38)*(1. - big*.75), h3(vec3(floor(q.x/(3. + k*2.)), row, 3.)));   // crests are broken into dashes
-        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .5 + big*.3 : .28 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
-        else if (f < wd*2.3 && k < 2.5 + big) c *= .92 - big*.06;   // the darker back of the wave
+        if (f < wd && seg > .5 && h3(vec3(q*2., row)) > (k < .5 ? .25 : .08)) { float a = k < .5 ? .9 : k < 1.5 ? .75 : k < 2.5 ? .35 + big*.35 : .2 + big*.3; c = mix(c, vec3(1.), a); al = max(al, .66 + a*.3); }
+        else if (f < wd*2.3 && k < 2.5 + big) c *= .93 - big*.05;   // the darker back of the wave
         else if (big > .5 && k < 2.5 && f < wd*4. && h3(vec3(q, row + floor(uTime*3.))) > .8) { c = mix(c, vec3(1.), .5); al = .8; }   // foam left behind a tall wave
-      } else if (k < .5) {
+      } else if (vRot < 11.5 && k < .5) {
         float lap = sin(uTime*1.2 + h3(vec3(floor(q/2.), 1.))*6.28 + q.x*.2);
         if (lap > .5) { c = mix(c, vec3(1.), .32); al = .75; }   // lakes: a quietly lapping edge
       }
     }
-    if (an.y < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
+    if (vSea.x > .5) {   // the sea sheet (23_sea.js): vSea = (1, height of the wave −1..1, how much it breaks)
+      float cr = vSea.y, br = vSea.z; vec2 q = floor(vWorld.xz*2.)*.5;
+      if (an.y > .5) {
+        sn = normalize(vec3(-vSg.x*1.8, 1., -vSg.y*1.8));   // a top is flat, but it is lit as the slope of the wave it belongs to
+        float lv = floor(clamp(cr*.55 + .5, 0., .99)*5.);
+        c *= lv < .5 ? .9 : .92 + .07*lv; c = mix(c, c*vec3(.72,.9,1.12), clamp(.5 - cr, 0., 1.)*.5);   // deep blue in the troughs                                         // troughs are darker, crests lighter: five flat tones
+        if (cr > .4) c = mix(c, vec3(.45,.95,.86), .26);                             // light shines through a thin crest
+        float fo = max((cr - .3)*br*1.6, (cr - .52)*2.2);                          // foam: breaking water near the shore, whitecaps on the tallest crests
+        if (fo > 0. && h3(vec3(q*2., floor(uTime*2.5))) < fo) { c = mix(c, vec3(1.), .88); al = .96; }
+        else if (br > .2 && h3(vec3(q, floor(uTime*1.5) + 5.)) < br*.1) { c = mix(c, vec3(1.), .4); al = .85; }   // foam left behind in the surf zone
+        al = max(al, .7 + .05*lv);
+      } else {   // the face of the wave: white water runs down a breaking one
+        c *= .95; float fl = h3(vec3(ab.x, floor((ab.y + uTime*7.)/2.), 3.)); al = .84;
+        if (fl < br*clamp(cr*1.6, 0., 1.)*.9 + max(0., cr - .75)) { c = mix(c, vec3(1.3), .8); al = .95; }
+      }
+    }
+    if (an.y < .5 && vSea.x < .5) { float fl = h3(vec3(ab.x, floor((ab.y + uTime*46.)/6.), 3.)); al = .78; if (fl > .55) { c = mix(c, vec3(1.), .25 + .5*fl); al = .92; } }   // falling water: streams running down
+    if (an.y > .5) {   // every water surface: seen at a low angle it mirrors the sky and hides the bottom (Fresnel, in flat steps); the sun leaves a path of sparks
+      vec3 V = normalize(uEye - vWorld); float fr = 1. - clamp(dot(V, sn), 0., 1.); fr = floor(fr*fr*fr*5. + .5)/5.;
+      c = mix(c, vec3(.74,.88,1.), fr*.42); al = mix(al, max(al, .94), fr);
+      vec2 gq = floor(vWorld.xz*2.); float gl = dot(normalize(vec3(-V.x, V.y, -V.z)), uSun);
+      if (gl > .95 && h3(vec3(gq, floor(uTime*5.))) > 1.03 - (gl - .95)*3.) { c = mix(c, vec3(1.5,1.45,1.25), uDay*.8); al = 1.; }
+    }
   } else if (m == 10) c *= .93 + .08*mod(t.x + t.y + t.z, 2.) + .05*n1;
   else if (m == 11) { // roof tiles
     float row = floor(ab.y/3.), xx = ab.x + mod(row,2.)*2.;
@@ -215,21 +247,27 @@ void main(){
     c = mix(vec3(1.,.32,.05), vec3(1.,.9,.35), fl);
   } else if (m == 22) { // checkers
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
+  } else if (m == 24) { // bioluminescent plants: pale by day; at night every plant glows with a slow pulse of its own and brighter specks
+    float ph = h3(floor(vWorld/5.) + 2.);
+    gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
+    c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
   }
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
-    vec3 lg = vec3(1., 0., 1.), sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // the centre of the texel in front of the face
+    vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
     if (uLMix > .5) { // light from the volume around the player; near its borders blend smoothly into "open sky"
       vec3 lp = sp + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
-      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rgb, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
+      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
-    vec3 wn = vWN;
+    vec3 wn = sn.y < .999 ? sn : vWN;
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
     // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
     // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
-    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, wn, n1) : lg.r;
-    c *= max(uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.b))) + uSunC*(max(ndl, 0.)*sh), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1) : lg.r;
+    if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
+    c *= max(uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))) + uSunC*(max(ndl, 0.)*sh), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+    c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
   if (uGrid.w > 0.) { // build grid: lines along cell borders on any surface (floor, walls, ceiling)
@@ -483,11 +521,11 @@ const Render = {
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
   // set up the main shader
-  main(cam, o) {
-    o = o || {}; gl.useProgram(PM.p); const u = PM.u;
+  // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
+  uni(u, cam, o) {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh) ? 1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
-    const dy = this.day;
+    const dy = this.day; gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
     // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
@@ -498,6 +536,10 @@ const Render = {
     if (o.cut) gl.uniform4fv(u.uCut, o.cut); else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
+    gl.uniform4fv(u.uSw, Sea.sw); gl.uniform4fv(u.uSw2, Sea.sw2); gl.uniform4f(u.uSeaZ, Sea.cx, Sea.cz, Sea.R, Sea.cnr ? 1 : 0);
+  },
+  main(cam, o) {
+    o = o || {}; gl.useProgram(PM.p); const u = PM.u; this.lcam = cam; this.lo = o; this.uni(u, cam, o);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
     LightTex.bind(o.light, o.light ? 1 : 0);
     if (o.clipY != null) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);

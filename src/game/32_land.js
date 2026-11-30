@@ -38,6 +38,8 @@ class Land {
     };
     // layers of a rock face (added after everything else: the order of the palette is part of the saves)
     { const B = this.B, d = b(MAT.stone, '#6c6862'), w = b(MAT.stone, '#9b9080'), l = b(MAT.stone, '#a6a29a'); B.strata = [B.rock, B.rock, w, B.stone, B.rock, d, B.rock, l, B.stone, B.rock, w, d]; }
+    // plants that glow at night: 0 cyan, 1 green, 2 blue, 3 violet, 4 pink, 5 amber, 6 ice, 7 moss
+    this.B.bio = ['#58f0d8', '#8cff6a', '#6fa8ff', '#c078ff', '#ff7ad0', '#ffc24a', '#bfe8ff', '#3fae58'].map(c => b(MAT.biolum, c)); this.B.gcap = this.B.bio[0];
     for (let i = 0; i < 4; i++) { this.wave[this.B.lake[i]] = 8 + i; this.wave[this.B.sea[i]] = 12 + i; }
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
@@ -413,7 +415,7 @@ class Land {
     // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
     for (const t of T.giants(X0, Z0, X1, Z1, [])) {
       if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
-        const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th;
+        const th = Math.floor(t.H * .62), rc = t.H * .36, hc = t.H * .3, cap = B.cap3[(t.seed >>> 3) % 3], cy0 = t.y + th, gl = (t.seed >>> 6) % 5 < 3 ? B.bio[[0, 3, 2][(t.seed >>> 6) % 5]] : 0;   // three giants out of five glow at night: gills and spots
         for (let z = Math.max(Z0, Math.floor(t.z - t.r - 2)); z <= Math.min(Z1, Math.ceil(t.z + t.r + 2)); z++) for (let x = Math.max(X0, Math.floor(t.x - t.r - 2)); x <= Math.min(X1, Math.ceil(t.x + t.r + 2)); x++) {
           const d = Math.hypot(x + .5 - t.x, z + .5 - t.z);
           for (let y = t.y - 3; y < cy0 + 4; y++) { const k = (y - t.y) / th; if (d <= t.r * (.9 - k * .25) + (k < .1 ? (.1 - k) * 20 : 0)) put(x, y, z, B.dot); }
@@ -421,7 +423,7 @@ class Land {
         for (let my = cy0 >> 2; my <= Math.floor((cy0 + hc) / 4); my++) for (let mz = Math.max(Z0 >> 2, Math.floor((t.z - rc) / 4)); mz <= Math.min(Z1 >> 2, Math.floor((t.z + rc) / 4)); mz++) for (let mx = Math.max(X0 >> 2, Math.floor((t.x - rc) / 4)); mx <= Math.min(X1 >> 2, Math.floor((t.x + rc) / 4)); mx++) {
           const ex = (mx * 4 + 2 - t.x) / rc, ey = (my * 4 + 2 - cy0) / hc, ez = (mz * 4 + 2 - t.z) / rc, d2 = ex * ex + ey * ey + ez * ez;
           if (d2 > 1 || (d2 < .5 && ey > .22)) continue;
-          const id = ey < .22 ? B.gill : hash2(mx * 5 + my, mz, t.seed) < .14 ? B.dot : cap;
+          const id = ey < .22 ? (gl ? gl : B.gill) : hash2(mx * 5 + my, mz, t.seed) < .14 ? (gl ? gl : B.dot) : cap;
           for (let y = my * 4; y < my * 4 + 4; y++) for (let z = mz * 4; z < mz * 4 + 4; z++) for (let x = mx * 4; x < mx * 4 + 4; x++) put(x, y, z, id, true);
         }
         continue;
@@ -450,20 +452,20 @@ class Land {
         if (k < 3) { // a cactus
           const hh = 5 + (H & 7); trunk(t, hh, B.cactus, hh > 9 ? 2 : 1);
           if (hh > 6) { const s = k & 1 ? 1 : -1, ay = t.y + 3 + (H & 1); put(t.x + s, ay, t.z, B.cactus); put(t.x + 2 * s, ay, t.z, B.cactus); for (let y = 1; y <= 3; y++) put(t.x + 2 * s, ay + y, t.z, B.cactus); if (hh > 8) { put(t.x, ay + 2, t.z - s, B.cactus); put(t.x, ay + 2, t.z - 2 * s, B.cactus); put(t.x, ay + 3, t.z - 2 * s, B.cactus); put(t.x, ay + 4, t.z - 2 * s, B.cactus); } }
-          if (H & 2) put(t.x, t.y + hh, t.z, B.flower[3], true);
+          if (H & 2) put(t.x, t.y + hh, t.z, H & 4 ? B.bio[5] : B.flower[3], true);   // some cacti bloom at night
         } else for (let i = 0; i < 5; i++) put(t.x + (i % 3) - 1, t.y + (i >> 1), t.z + ((i * 2) % 3) - 1, B.dry, true);   // a dry bush
       } else if (b === 1) { trunk(t, H * .9, B.bark, tw); blob(t, t.x + .5, t.y + H * .55, t.z + .5, Math.max(4, H * .22), H * .42, B.leaf[2], B.snowleaf, true); }                 // a snowy fir
       else if (b === 6) Flora.draw(T.tree(t, 'acacia'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .3 ? B.sleaf : B.dry2, 1);   // an acacia: a flat umbrella
       else if (b === 7) {   // a swamp tree with hanging strands
         Flora.draw(T.tree(t, 'swamp'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .4 ? B.wleaf[1] : B.wleaf[0], 1); const rx = Math.max(4, H * .3), cy = t.y + H * .66;
-        for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, B.wleaf[1], true); }
+        for (let i = 0; i < rx * 5; i++) { const a = hash2(i, 1, t.seed) * TAU, rr = rx * (.5 + hash2(i, 2, t.seed) * .5), x = Math.floor(t.x + Math.cos(a) * rr), z = Math.floor(t.z + Math.sin(a) * rr), L = 2 + Math.floor(hash2(i, 3, t.seed) * 6), yb = Math.floor(cy - rx * .5); for (let j = 0; j < L; j++) put(x, yb - j, z, j === L - 1 && i % 3 === 0 ? B.bio[1] : B.wleaf[1], true); }   // every third strand ends in a glowing tip
       } else if (b === 8) {   // a mushroom
         const hh = Math.max(3, H >> 1), rc = Math.max(2.5, H * .3), cap = B.cap3[k % 3]; trunk(t, hh, B.dot, tw);
         for (let y = 0; y <= rc * .6; y++) for (let z = Math.max(Z0, Math.floor(t.z - rc)); z <= Math.min(Z1, Math.ceil(t.z + rc)); z++) for (let x = Math.max(X0, Math.floor(t.x - rc)); x <= Math.min(X1, Math.ceil(t.x + rc)); x++) {
           const ex = (x + .5 - t.x - tw / 2 + .5) / rc, ez = (z + .5 - t.z - tw / 2 + .5) / rc, ey = y / (rc * .6), d2 = ex * ex + ey * ey + ez * ez;
-          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? B.gill : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
+          if (d2 <= 1 && (d2 > .45 || y === 0)) put(x, t.y + hh + y, z, y === 0 && d2 < .7 ? (k & 1 ? B.bio[k === 1 ? 0 : 3] : B.gill) : hash2(x * 3 + y, z, t.seed) < .12 ? B.dot : cap, true);
         }
-      } else if (b === 3) Flora.draw(T.tree(t, 'jungle'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => hash2(x, y + z * 5, t.seed) < .35 ? B.tleaf[1] : B.tleaf[0], 1);   // a tall jungle tree
+      } else if (b === 3) Flora.draw(T.tree(t, 'jungle'), X0, Z0, X1, Z1, put, B.bark, (x, y, z) => { const q = hash2(x, y + z * 5, t.seed); return q < .02 && k > 2 ? B.bio[3 + (t.seed & 1)] : q < .35 ? B.tleaf[1] : B.tleaf[0]; }, 1);   // a tall jungle tree, some with blossoms that glow at night
       else {
         const pine = b === 0 && k === 4, birch = k === 2 && b !== 5;
         const lf = b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : pine ? 2 : k % 2], lf2 = b === 4 ? B.aleaf[(k + 1) % 3] : b === 5 ? B.pleaf : null;
@@ -475,7 +477,8 @@ class Land {
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh);
-    const reed = (x, z, h, r) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { put(x, t, z, B.cat); put(x, t + 1, z, B.cat); } };
+    const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
+    const BIO = B.bio, sdg = this.seed + 777;
     // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
@@ -483,14 +486,34 @@ class Land {
       WL = _wl[q];
       if (h < WL + 2) {   // in the water and at its very edge: reeds in clumps, water lilies, kelp, shells
         if (_pl[q]) continue;
-        const dep = WL - h, cl = vnoise(x / 9, z / 9, this.seed + 301);
-        if (bi === 7) { if (dep > 0 && r < .03) put(x, WL - 1, z, B.wleaf[1]); else if (dep <= 3 && r < (cl > .5 ? .2 : .04)) reed(x, z, h, r); }
-        else if (_se[q]) { if (dep > 5 && cl > .6 && r < .04) { const L = Math.min(dep - 3, 2 + (r * 400 & 3)); for (let y = 0; y < L; y++) put(x, h + y, z, B.kelp); } else if (dep <= 0 && r < .006) put(x, h, z, r < .003 ? B.shell : B.dot, true); }
+        const dep = WL - h, cl = vnoise(x / 9, z / 9, this.seed + 301), gr = (x >> 5 ^ z >> 5 ^ this.seed) & 1;   // glowing water plants come in patches of 32 cells
+        if (bi === 7) { if (dep > 0 && r < .03) put(x, WL - 1, z, B.wleaf[1]); else if (dep <= 3 && r < (cl > .5 ? .2 : .04)) reed(x, z, h, r, BIO[1]); }   // swamp reeds: will-o'-the-wisps
+        else if (_se[q]) { if (dep > 5 && cl > .6 && r < .04) { const L = Math.min(dep - 3, 2 + (r * 400 & 3)); for (let y = 0; y < L; y++) put(x, h + y, z, y === L - 1 && gr ? BIO[2] : B.kelp); } else if (dep <= 0 && r < .006) put(x, h, z, r < .003 ? B.shell : B.dot, true); }
         else if (bi !== 1 && bi !== 2) {
-          if (dep <= 3 && cl > .57 && r < (cl - .57) * 1.6) reed(x, z, h, r);
-          else if (dep > 0 && dep <= 7 && cl < .42 && r < .022) { put(x, WL - 1, z, B.lily); if (r < .005) put(x, WL, z, B.flower[r < .0025 ? 4 : 3], true); }
+          if (dep <= 3 && cl > .57 && r < (cl - .57) * 1.6) reed(x, z, h, r, gr ? BIO[0] : 0);
+          else if (dep > 0 && dep <= 7 && cl < .42 && r < .022) { put(x, WL - 1, z, B.lily); if (r < .005) put(x, WL, z, gr ? BIO[r < .0025 ? 6 : 4] : B.flower[r < .0025 ? 4 : 3], true); }
         }
         continue;
+      }
+      // plants that glow at night grow in glades: a few cells are candidates, a slow noise picks the glades (dense forest has more of them)
+      const rg = hash2(x, z, sdg);
+      if (rg < .14 && s !== B.rock && s !== B.sand || rg < .012) {
+        const gd = vnoise(x / 19, z / 19, sdg) - (s === B.fgrass || bi === 8 || bi === 7 ? .5 : bi === 3 ? .56 : .63), u = rg * 7.14, k = (rg * 9973 | 0) & 7;
+        if (gd > 0 && u < gd * (bi === 8 ? 5 : 3.2)) {
+          const stalk = (st, n, top) => { for (let j = 0; j < n; j++) put(x, h + j, z, st, true); put(x, h + n, z, top, true); };
+          if (s === B.fgrass) { if (k < 4) put(x, h, z, BIO[7], true); else stalk(B.dot, 1 + (k & 1), BIO[k & 2 ? 1 : 0]); }   // forest floor: moss cushions and foxfire mushrooms
+          else if (s === B.grass) stalk(B.stem, 1 + (k & 1), BIO[k & 4 ? 6 : 2]);                                              // meadow: moon flowers
+          else if (s === B.tgrass) { if (k < 2) put(x, h, z, BIO[7], true); else stalk(B.stem, 1 + (k & 1), BIO[k & 4 ? 3 : 4]); }   // tropics: orchids over moss
+          else if (s === B.snow) { if (bi === 1) stalk(B.leaf[2], 1, BIO[6]); }                                                // snow: frost bells
+          else if (s === B.agrass) stalk(B.dot, 1 + (k & 1), BIO[k & 4 ? 1 : 5]);                                             // autumn: amber honey fungus
+          else if (s === B.pgrass) stalk(B.stem, 1, BIO[k & 4 ? 6 : 4]);                                                       // sakura: pink night blossoms
+          else if (s === B.sgrass) stalk(B.dry2, 2 + (k & 1), BIO[5]);                                                         // savanna: amber grass ears
+          else if (s === B.wgrass) { if (k < 5) put(x, h, z, BIO[7], true); else stalk(B.dot, 1, BIO[k & 1 ? 3 : 1]); }        // swamp: glowing moss and pale mushrooms
+          else if (s === B.myc) { if (k < 2) put(x, h, z, BIO[3], true); else stalk(B.dot, 1 + (k & 3), BIO[k & 4 ? 0 : 3]); } // mushroom forest: a carpet of small lights
+          else if (s === B.sand && bi === 2) stalk(B.dry, 1, BIO[5]);                                                          // desert: a rare night flower
+          else if (s === B.rock || s === B.stone) put(x, h, z, BIO[7], true);                                                  // moss on the rocks
+          continue;
+        }
       }
       if (s === B.grass || s === B.tgrass) { if (r < .014) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(hash2(x, z, 5) * 6)], true); } else if (r < .075) { const tf = r < .045 ? B.tuft : B.stem; put(x, h, z, tf, true); if (r < .026) put(x, h + 1, z, tf, true); } }
       else if (s === B.fgrass || s === B.myc) { if (r < (s === B.myc ? .01 : .004)) { put(x, h, z, B.dot, true); put(x, h + 1, z, B.dot, true); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) put(x + a, h + 2, z + b, (a + b) & 1 ? B.cap : B.dot, true); put(x, h + 3, z, B.cap, true); } else if (r < (s === B.myc ? .012 : .04)) put(x, h, z, s === B.myc ? B.cap3[1] : B.stem, true); }
@@ -686,6 +709,7 @@ class Land {
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
+    Sea.tick(this, px, pz, 1);
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
     if (fx != null) { this.fx = fx; this.fz = fz; }
     if (!(this.xtick = (this.xtick + 1) % 20)) this.extra(tx, tz);
@@ -783,7 +807,7 @@ class Land {
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
-  drawTransp(cam) { this.drawPass(cam, 1); }
+  drawTransp(cam) { Sea.draw(cam, this); this.drawPass(cam, 1); }   // the waves first: they write depth, so the still water under them is not drawn twice
 
   // ---- light: a dense window around the player ----
   lightTick(ms) {
