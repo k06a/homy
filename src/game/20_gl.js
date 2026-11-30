@@ -94,7 +94,11 @@ uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO;
 uniform mediump sampler3D uLight;
-uniform float uLMix, uDay, uFeedOn;
+uniform float uLMix, uDay, uShOn, uFeedOn;
+uniform highp sampler2DArray uShT;
+uniform mat4 uShM[4];
+uniform vec4 uShP[4], uShL;
+uniform vec3 uAmb, uSunC, uShN;
 uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
@@ -102,6 +106,35 @@ out vec4 o;
 ${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 float h3(vec3 p){ p = fract(p*.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y)*p.z); }
+// How much of the sun reaches p (the centre of a 5 cm texel just off the surface with the normal n): 1 — all of it.
+// The movers have a map of their own; the still world has three, and the nearest that covers the point is used.
+// The edge of a shadow is soft in proportion to the distance to whatever casts it (sharp at the foot of a wall, blurred under
+// a tall crown); the blur is an ordered dither that is fixed per texel, so it does not crawl.
+float shTap(vec2 uv, float l, float z){ return step(z, texture(uShT, vec3(uv, l)).r); }
+float shadow(vec3 p, vec3 n, float rnd){
+  vec3 s = (uShM[3]*vec4(p + n*uShP[3].w, 1.)).xyz;
+  if (max(abs(s.x), abs(s.y)) < .98) { s = s*.5 + .5; if (shTap(s.xy, uShL.w, s.z - uShP[3].z) < .5) return 0.; }
+  int l = 0; s = (uShM[0]*vec4(p + n*uShP[0].w, 1.)).xyz;
+  if (max(abs(s.x), abs(s.y)) > .95) { l = 1; s = (uShM[1]*vec4(p + n*uShP[1].w, 1.)).xyz;
+    if (max(abs(s.x), abs(s.y)) > .95) { l = 2; s = (uShM[2]*vec4(p + n*uShP[2].w, 1.)).xyz; } }
+  float edge = max(abs(s.x), abs(s.y)); if (edge > .99) return 1.;
+  s = s*.5 + .5; vec4 P = uShP[l]; float L = uShL[l], z = s.z - P.z;
+  if (l == 2) return mix(shTap(s.xy, L, z), 1., smoothstep(.85, .99, edge));
+  // a nearer map holds only what stands close by: is there anything in the next map that casts from beyond its reach?
+  vec3 f = (uShM[l + 1]*vec4(p + n*uShP[l + 1].w, 1.)).xyz*.5 + .5; vec4 Q = uShP[l + 1];
+  float fd = texture(uShT, vec3(f.xy, uShL[l + 1])).r;
+  if (fd < f.z - Q.z && s.z - (f.z - fd)*Q.y/P.y < uShN[l]) return 0.;
+  float a = .4 + 1.5708*floor(rnd*4.)*.25, sr = .6/P.x; vec2 r0 = vec2(cos(a), sin(a)), r1 = vec2(-r0.y, r0.x);
+  float zb = 0., nb = 0., d;
+  d = texture(uShT, vec3(s.xy, L)).r; if (d < z) { zb += d; nb++; }
+  d = texture(uShT, vec3(s.xy + r0*sr, L)).r; if (d < z) { zb += d; nb++; }
+  d = texture(uShT, vec3(s.xy - r0*sr, L)).r; if (d < z) { zb += d; nb++; }
+  d = texture(uShT, vec3(s.xy + r1*sr, L)).r; if (d < z) { zb += d; nb++; }
+  d = texture(uShT, vec3(s.xy - r1*sr, L)).r; if (d < z) { zb += d; nb++; }
+  if (nb < .5) return 1.;
+  float pen = clamp((s.z - zb/nb)*P.y*.03, .06, .9)*.5/P.x;
+  return (shTap(s.xy + r0*pen, L, z) + shTap(s.xy - r0*pen, L, z) + shTap(s.xy + r1*pen, L, z) + shTap(s.xy - r1*pen, L, z))*.25;
+}
 void main(){
   if (vWorld.y > uClipY) discard;
   if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
@@ -225,15 +258,19 @@ void main(){
   }
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
-    vec3 lg = vec3(1., 0., 0.), alb = c;
+    vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
     if (uLMix > .5) { // light from the volume around the player; near its borders blend smoothly into "open sky"
-      vec3 lp = (floor(vWorld*4. + vWN*.5) + .5)*.25 + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
-      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)).rgb, clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
+      vec3 lp = sp + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
+      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
     }
     vec3 wn = sn.y < .999 ? sn : vWN;
     if (vSm > .5) { wn = normalize(cross(dFdx(vWorld), dFdy(vWorld))); if (wn.y < 0.) wn = -wn; wn = normalize(wn + vec3(0., .6, 0.)); }   // smooth far relief: the slope of the triangle itself, softened
-    float sun = wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x;
-    c *= max(vec3(.39 + .61*lg.r)*mix(ind, sun, lg.r)*mix(vec3(.2,.25,.42), vec3(1.), uDay), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+    // the light of the sky (weaker where less of the sky is seen; a room under a roof is filled by what bounces in through its windows)
+    // + the direct light of the sun or the moon where nothing stands in its way; lamps light their surroundings on their own
+    float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
+    if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1) : lg.r;
+    if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
+    c *= max(uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))) + uSunC*(max(ndl, 0.)*sh), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
     c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
@@ -259,7 +296,7 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 
 const FS_SKY = `#version 300 es
 precision highp float;
-uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uFogC; uniform float uTime, uDay, uFogA; uniform vec2 uCl;
+uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC, uFogC; uniform float uTime, uDay, uDusk, uFogA; uniform vec2 uCl;
 out vec4 o;
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
@@ -268,13 +305,19 @@ void main(){
   vec2 p = (gl_FragCoord.xy - uRect.xy)/uRect.zw*2. - 1.;
   vec3 d = normalize(uF + p.x*uR + p.y*uU);
   vec3 hor = vec3(.78,.9,1.), top = vec3(.3,.58,.96);
-  vec3 c = mix(hor, top, pow(clamp(d.y, 0., 1.), .55));
-  if (d.y < 0.) c = mix(hor, vec3(.56,.74,.9), clamp(-d.y*2.5, 0., 1.));
+  // sunrise and sunset: the horizon glows orange on the side of the sun and fades to violet opposite it, the zenith deepens
+  float sd = dot(d, uSun), sa = .5 + .5*dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4));
+  hor = mix(hor, mix(vec3(.62,.56,.72), vec3(1.,.6,.3), sa*sa), uDusk); top = mix(top, vec3(.22,.32,.66), uDusk);
+  vec3 c = mix(hor, top, pow(clamp(d.y, 0., 1.), .55 + .25*uDusk));
+  if (d.y < 0.) c = mix(hor, mix(vec3(.56,.74,.9), hor*.8, uDusk), clamp(-d.y*2.5, 0., 1.));
   if (d.y > .02) {
     vec2 cp = floor(d.xz/(d.y + .1)*14. + uCl);
     float n = vn(cp/7.)*.65 + vn(cp/2.5)*.35;
-    if (n > .6) c = mix(c, vec3(1.), .9*smoothstep(.02, .2, d.y));
+    if (n > .6) c = mix(c, mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk), .9*smoothstep(.02, .2, d.y));   // clouds take the colour of the low sun
   }
+  // the glow around the sun: a tight bright halo and a wide soft one (wider and warmer when the sun is low)
+  float up = smoothstep(-.06, .02, d.y), sg = max(sd, 0.);
+  c += uSunC*uDay*up*(.5*pow(sg, 700.) + .2*pow(sg, 90.) + (.05 + .22*uDusk)*pow(sg, 9.));
   vec3 nc = mix(vec3(.07,.09,.2), vec3(.015,.02,.07), pow(clamp(d.y, 0., 1.), .5));
   if (d.y > .02) { vec2 sp = floor(d.xz/(d.y + .25)*110.); float st = h2(sp); if (st > .9965) nc += vec3(.9)*(.6 + .4*sin(uTime*2. + st*900.)); }
   c = mix(nc + c*.06, c, uDay);
@@ -283,7 +326,14 @@ void main(){
     const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
     c = mix(c, fogC(uFogC, fN), uFogA*clamp(floor(fa*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
   }
-  float sd = dot(d, uSun); if (sd > .995) c = mix(vec3(.92,.94,1.), vec3(1.,.97,.8), uDay);
+  if (sd > .99875 && d.y > -.03) c = mix(c, uSunC*1.12, uDay);   // the disc of the sun (about 3° across)
+  float md = dot(d, uMoon);
+  if (uMoon.y > -.05 && d.y > -.03) {   // the moon: a disc with a bitten-off edge (the dark part hides the stars too) and a faint halo
+    vec3 mo = normalize(uMoon + normalize(cross(uMoon, vec3(0., 1., 0.)))*.022 + vec3(0., .012, 0.));
+    float nt = 1. - uDay;
+    c += vec3(.5,.56,.75)*nt*.16*pow(max(md, 0.), 250.);
+    if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : vec3(.93,.95,1.), nt);
+  }
   o = vec4(c, 1.);
 }`;
 
@@ -291,6 +341,11 @@ const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
 uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels, uFogD;
+// Beams of light: where the air between the eye and what it sees is lit by the sun, it glows a little; where it is in shade, it does not.
+// A ray that keeps crossing from light to shade and back (under a crown with gaps, behind a fence) glows much more: there the beams
+// are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
+uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
+float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }
 out vec4 o;
 float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return (uFar - d*(uFar - uNear))/(uNear*uFar); }
 const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
@@ -302,6 +357,20 @@ void main(){
   float e = max(lx, ly)/w;
   c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - smoothstep(uFogD*.45, uFogD*.8, 1./w));   // no outlines inside the fog of war: it must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
+  if (uRay.a > .5) {
+    int v = uRay.a > 1.5 && float(p.x) >= uVw[1].x && float(p.x) < uVw[1].x + uVw[1].z && float(p.y) >= uVw[1].y ? 1 : 0;
+    vec2 q = (vec2(p) + .5 - uVw[v].xy)/uVw[v].zw*2. - 1.;
+    if (max(abs(q.x), abs(q.y)) <= 1.) {
+      vec3 dir = uVF[v] + q.x*uVR[v] + q.y*uVU[v]; float len = length(dir);
+      float dist = min(uVZ[v].y/(texelFetch(uDep, p, 0).r*2. - 1. + uVZ[v].x)*len, 176.);   // the first 35 m of the ray
+      vec3 e = uVE[v], f = e + dir/len*dist;
+      vec3 a0 = (uShM[0]*vec4(e, 1.)).xyz, b0 = (uShM[0]*vec4(f, 1.)).xyz, a1 = (uShM[1]*vec4(e, 1.)).xyz, b1 = (uShM[1]*vec4(f, 1.)).xyz;
+      float s = 0., tr = 0., was = 1.;
+      for (int i = 0; i < 16; i++) { float k = (float(i) + th)/16., l = lit(mix(a0, b0, k), mix(a1, b1, k), 1.); s += l; tr += abs(l - was); was = l; }
+      float cs = max(dot(dir/len, uRayL), 0.);
+      c += uRay.rgb*(s/16.)*(dist/176.)*(.3 + .7*cs*cs*cs*cs)*(1. + 4.*clamp((tr - 2.)/6., 0., 1.));   // looking towards the sun the air is brightest
+    }
+  }
   c = floor(c*uLevels + th)/uLevels;
   o = vec4(c, 1.);
 }`;
@@ -417,7 +486,7 @@ const Render = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.fogA = 0;
+    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; Shadow.nv = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
@@ -429,7 +498,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
+    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
     // to the screen: k× upscale without smoothing
@@ -451,7 +520,7 @@ const Render = {
     const sx = cam.sx || t * cam.aspect, sy = cam.sy || t;   // a VR eye brings its own spans and centre ray (an off-centre, rolled frustum)
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
-    gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
+    gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
     gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
@@ -459,7 +528,7 @@ const Render = {
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9);
-    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, SUN); gl.uniform1f(u.uTime, this.time);
+    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh) ? 1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
