@@ -14,10 +14,10 @@ const TOWN_VEH = {
   car: { wr: 6, hip: 5, seats: [[7, 44], [-7, 44], [7, 30], [-7, 30]] }, car_mini: { wr: 6, hip: 6.5, seats: [[6.5, 34], [-6.5, 34], [6.5, 22], [-6.5, 22]] },
   car_van: { wr: 7, hip: 15, seats: [[8, 54], [-8, 54], [8, 34], [-8, 34]] }, car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] }, car_pickup: { wr: 6, hip: 6, seats: [[7, 53], [-7, 53]] },
   car_bus: { wr: 8, hip: 18, seats: [[10, 155]] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-11, 13]] },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-5, 40], [6, 45], [0, 34]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9 },
 };
 (() => { const s = TOWN_VEH.car_bus.seats; for (let z = 8; z < 140; z += 16) for (const x of [-14, -8, 8, 14]) if (!(x < 0 && z > 60 && z < 90)) s.push([x, z + 6]); })();
-const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
+const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲' };
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk

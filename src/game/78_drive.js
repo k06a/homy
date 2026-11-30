@@ -8,7 +8,7 @@
 // Getting in and out takes a moment and nothing around is touched: the door swings open, the player climbs from where they stand to the seat
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26, dragon: 70 };
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, unicorn: 38, cart_hay: 20, bicycle: 26, dragon: 70 };
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
 const HORSE_STEP = 4, HORSE_JUMP = 6.2;   // cells: a ledge the horse steps over, and how high its jump lifts it
@@ -20,7 +20,8 @@ const Drive = {
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
-  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'dragon' || u.id === 'rowboat'; },
+  steed(u) { return (u.id === 'horse' || u.id === 'unicorn') && u.car.units.length === 1; },   // a horse or a unicorn under a rider, not in front of a wagon
+  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'dragon' || u.id === 'rowboat'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -40,9 +41,15 @@ const Drive = {
       }
     }
     if (best) return best;
+    // a horse or a unicorn that lives here (wild, from an animal home or settled from the catalog) is mounted from anywhere beside it
+    for (const b of Fauna.list) {
+      const id = b.it.id; if ((id !== 'unicorn' && id !== 'horse') || b.alt > 0 || b.hide || Math.abs(b.y - p.y) > 6) continue;
+      const d = Math.max(0, Math.hypot(b.x - p.x, b.z - p.z) - 3) + .5; if (d < bd) { bd = d; best = { beast: b, n: 0 }; }
+    }
+    if (best) return best;
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
-      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse') continue;
+      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse' || i.id === 'unicorn') continue;
       const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
       const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
     }
@@ -52,8 +59,8 @@ const Drive = {
   btn() {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
-    const id = n.inst ? n.inst.id : n.u.id, e = TOWN_EMO[id] || '🚗';
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -75,7 +82,7 @@ const Drive = {
   toggle() { if (this.tr || this.halt) return; if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
   // ---- getting in ----
   enter(n) {
-    const p = Walk.p; let u = n.u; if (n.inst) { u = this.adopt(n.inst); if (!u) return; }
+    const p = Walk.p; let u = n.u; if (n.inst) { u = this.adopt(n.inst); if (!u) return; } if (n.beast) { u = this.mount(n.beast); if (!u) return; }
     const c = u.car, seat = n.n, o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
@@ -94,7 +101,7 @@ const Drive = {
     this.tr = { k: 'in', u, seat, t: 0, T: this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0 };
     this.sit = 0; Sfx.play('door'); if (n.now) this.end();
     if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; $('#vert', Walk.hud).classList.remove('hidden'); toast(tr('🐉 Джойстик: вперёд и повороты, 🔼 🔽 — высота', '🐉 Joystick: forward and turns, 🔼 🔽 for height'), 3200); }
-    else if (seat === 0 && u === c && c.id === 'horse' && c.units.length === 1) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
+    else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
@@ -142,8 +149,22 @@ const Drive = {
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
     Town.cars.push(u); return u;
   },
+  // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
+  mount(b) {
+    const u = this.own(b.it.id, b.inst.slots, b.x, b.y, b.z, b.yaw, b.own ? 1 : 0); if (!u) return null;
+    u.beast = b; const i = Fauna.list.indexOf(b); if (i >= 0) Fauna.list.splice(i, 1); Sfx.animal(b.it.id); return u;
+  },
+  // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
+  release(c) {
+    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Town.ground(c.x, c.z, c.y + 1);
+    Object.assign(b, { x: c.x, y: y == null ? c.y : y, z: c.z, yaw: c.yaw, go: false, wait: 2.5, stuck: 0 }); b.tx = b.x; b.ty = b.y; b.tz = b.z;
+    if (b.own) { b.hx = b.x; b.hy = b.y; b.hz = b.z; }   // a settled one now lives around the new spot
+    if (Fauna.list.indexOf(b) < 0) Fauna.list.push(b);
+    Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch();
+  },
   // …and furniture again where it is left (turned to the nearest 45°)
   park(c, dry) {
+    if (c.beast || this.steed(c)) { if (!dry) this.release(c); return true; }
     const w = Walk.w, it = c.it, n = ((Math.round(-c.yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, d = instDims(it, r, h);
     for (const dy of [0, 1, 2]) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = Math.round(c.x - d[0] / 2) + ox, y = Math.round(c.y) + dy, z = Math.round(c.z - d[2] / 2) + oz;
@@ -248,7 +269,7 @@ const Drive = {
   step(c, dt, p) {
     if (c.kind === 'dragon') return this.fly(c, dt, p);
     if (c.kind === 'boat') return Boat.step(c, dt, p);   // the rowing boat (77_ferry.js)
-    if (c.id === 'horse' && c.units.length === 1 && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // ridden by the player (or still in the air after them)
+    if (this.steed(c) && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // ridden by the player (or still in the air after them)
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
     const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
@@ -478,7 +499,7 @@ const Drive = {
       p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE; p.vy = 0; p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
     }
     if ((this.nearT -= dt) <= 0) {
-      this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' : n ? (n.inst ? n.inst.id : n.u.id) + n.n : '';
+      this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' : n ? (n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id) + n.n : '';
       if (lab !== this.label) { this.label = lab; Walk.refreshActs(); }
     }
   },
