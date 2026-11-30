@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  106: {
+    ru: ['Прыжками теперь можно карабкаться: игрок сам находит, за что зацепиться, по форме препятствия. Верх забора или живой изгороди, перила, ветка, уступ куста, подоконник: всё, где над твёрдым кубиком есть свободное место',
+      'Низкий заборчик, перила или куст берутся одним прыжком. Если зацеп выше, руки держатся за него, падение превращается в медленное сползание, и следующий прыжок начинается уже с этой высоты: два-три прыжка подряд, и вы наверху или на той стороне. Можно просто держать прыжок и идти на препятствие',
+      'Гладкая стена остаётся стеной: если в пределах рук зацепиться не за что, залезть нельзя. От третьего лица видно, как персонаж повисает, подняв руки'],
+    en: ['Jumps now let you climb: the player finds what to hold on to by the shape of the obstacle. The top of a fence or a hedge, a railing, a branch, a step of a bush, a window sill: anything where there is free space above a solid block',
+      'A low fence, a railing or a bush takes one jump. When the hold is higher, the hands grab it, the fall turns into a slow slide and the next jump starts from that height: two or three jumps in a row and you are on top or on the other side. You can also just keep jump pressed and walk into the obstacle',
+      'A smooth wall stays a wall: with nothing to hold within the reach of the hands there is no way up. In the third person you can see the character hang with the hands up'],
+  },
   105: {
     ru: ['Полёт в VR управляется головой: посмотрите в сторону, и мир плавно поворачивается туда, пока вы не вернёте голову в центр. Чем сильнее поворот головы, тем быстрее разворот', 'Центр задаётся сам: это направление, куда вы смотрели, когда начали движение', 'Взгляд вверх или вниз в полёте набирает высоту или снижает вдоль взгляда', 'Толчок левой рукой вперёд теперь меряется расстоянием от головы до руки, так что повороты головы в полёте не сбивают тягу'],
     en: ['Flying in VR is steered with the head: look aside and the world turns smoothly that way until the head is back at the centre. The further the head is turned, the faster the turn', 'The centre sets itself: it is where you were looking when you started to move', 'Looking up or down in flight climbs or sinks along the gaze', 'The forward push of the left hand is now measured as the distance from the head to the hand, so turning the head in flight does not break the thrust'],
