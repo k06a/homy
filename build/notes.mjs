@@ -2,6 +2,30 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  151: {
+    ru: ['Прыжок в воду теперь поднимает брызги: вверх взлетает корона из капель-кубиков, по воде расходятся круги, слышен всплеск. Чем выше прыжок, тем больше брызг и громче звук; пловец, который просто держится на воде, брызг не поднимает',
+      'Так же плюхается в воду лошадь со всадником, когда вбегает или прыгает на глубину, и дельфины с рыбами, когда падают обратно после прыжка',
+      'Круги видны на любой воде: в море, на озере, в реке и в бассейне'],
+    en: ['Jumping into water throws up a splash now: a crown of voxel droplets flies up, rings run over the water and you hear it. The higher the jump, the bigger the splash and the louder the sound; a swimmer who just stays afloat makes none',
+      'A horse with its rider splashes the same way when it runs or jumps into deep water, and so do dolphins and fish when they fall back after a leap',
+      'The rings show on any water: the sea, a lake, a river and a pool'],
+  },
+  150: {
+    ru: ['Редактор персонажа: ☰ → 🧍 Персонаж ✏️. Камера сама поворачивается к персонажу, а на панели листаются рост, причёска (11), борода и усы, очки, головной убор (кепка, шляпа, берет, наушники, бантики, шапка с помпоном, корона), рукава, низ (брюки, шорты, юбка) и аксессуар (шарф, рюкзак, галстук, плащ)',
+      'Девять цветов: кожа, волосы, верх, низ, обувь, глаза, головной убор, очки, аксессуар; любой цвет из палитры или свой',
+      '🎲 собирает случайного персонажа, ↩️ возвращает того, что был до открытия редактора; всё применяется и запоминается сразу',
+      'Персонаж один на все миры и хранится на устройстве; прежний персонаж перенесён как был. В VR руки берут его цвет кожи и рукава'],
+    en: ['Character editor: ☰ → 🧍 Character ✏️. The camera turns to the character, and the sheet steps through build, hair (11), beard and moustache, glasses, headwear (cap, hat, beret, headphones, bows, pom-pom hat, crown), sleeves, bottom (trousers, shorts, skirt) and an extra (scarf, backpack, tie, cape)',
+      'Nine colours: skin, hair, top, bottom, shoes, eyes, headwear, glasses, extra; any colour from the palette or your own',
+      '🎲 puts together a random character, ↩️ brings back the one from before the editor was opened; everything applies and is kept at once',
+      'One character for all worlds, kept on the device; the previous character is carried over as it was. In VR the hands take its skin and sleeve colours'],
+  },
+  149: {
+    ru: ['Пианино и рояль зазвучали как настоящие: звук каждой клавиши теперь рассчитывается как звук струны, по которой ударил молоточек. У струны слегка растянутые обертоны, быстрый спад после удара и долгий певучий хвост, две-три струны одной клавиши настроены на волосок врозь и мягко «дышат», слышен стук молоточка и отклик деки',
+      'Басы звучат долго, верхние ноты коротко и звонко, отпущенную клавишу глушит демпфер. Рояль ярче и длиннее пианино. Сосед за пианино играет тем же звуком'],
+    en: ['The piano and the grand piano sound like real ones: the sound of every key is now computed as a string struck by a hammer. The string has slightly stretched overtones, a quick drop after the blow and a long singing tail, the two or three strings of a key are tuned a hair apart and gently beat, and you hear the knock of the hammer and the answer of the soundboard',
+      'Bass notes ring long, top notes are short and bright, and a released key is damped. The grand piano is brighter and longer than the upright. A neighbour at a piano plays with the same sound'],
+  },
   148: {
     ru: ['Мебель из каталога больше не предлагается за стеной: если предмет не помещается там, куда вы целитесь, игра ищет ближайшее свободное место только с вашей стороны и только то, которое вам видно. За стеной, под крышей или за забором место больше не предлагается',
       'Свободное место теперь ищется от ближнего к дальнему, поэтому предмет встаёт ближе к прицелу. Если рядом с вашей стороны места нет, призрак краснеет: подвиньте его стрелками или выберите другое место'],

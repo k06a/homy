@@ -378,3 +378,22 @@ body.vr #who,body.clean #who{display:none!important}
 #hist .hf{display:flex;gap:6px}
 #hist .hf .btn{flex:1}
 #hist .hn{font-size:13px;opacity:.8}
+
+/* character editor: a sheet beside the character (to the right on a wide screen, at the bottom of a portrait one); the rest of the HUD steps aside */
+#hud.med>:not(#look):not(#mee):not(#joyb){display:none!important}
+#mee{position:absolute;right:calc(8px + var(--sar));top:calc(8px + var(--sat));width:min(310px,46vw);max-height:calc(100% - 16px - var(--sat) - var(--sab));overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;z-index:30}
+#mee .meg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#mee .mes{display:flex;align-items:center;gap:2px}
+#mee .mes .btn{min-width:34px;padding:6px 4px}
+#mee .mes span{flex:1;text-align:center;font-size:13px;white-space:nowrap}
+#mee .mes i{font-style:normal;font-size:18px;margin-right:3px}
+#mee .mec{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#mee .mec .btn{padding:4px 5px;gap:4px;min-width:0}
+#mee .pal{margin:0}
+#mee .mea{display:flex;gap:6px}
+#mee .mea .go{flex:1}
+@media (orientation:portrait){
+  #mee{left:calc(8px + var(--sal));right:calc(8px + var(--sar));top:auto;bottom:calc(8px + var(--sab));width:auto;max-height:56%}
+  #mee .pal{grid-template-columns:repeat(11,1fr)}
+  #mee .swb{min-height:26px}
+}
