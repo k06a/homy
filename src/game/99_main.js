@@ -121,7 +121,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { LodPool, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Town, Ferry, Boat, Drive, Crash, Sit, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
+window.G = { LodPool, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Boat, Drive, Crash, Sit, Life, Ent, Feed, Sim, Nav, Flora, Settle, Venue, Folk, Who, Fire, Evt, News, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, loc, tr, bench, dbg: { genPlan, buildHouse, furnishWorld, makeInst, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

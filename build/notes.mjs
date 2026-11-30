@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  140: {
+    ru: ['В воде появилась жизнь: 21 новый вид. В озёрах и реках живут пескари, окуни, карпы, щуки и форель, цапли, выдры, стрекозы и утки с утятами; в море ходят сельдь и рифовые рыбы, медузы, скаты, осьминоги, морские звёзды, черепахи, тюлени, бакланы, дельфины, акулы и киты. Кто где живёт, зависит от воды: стоячая, речная или морская, мелкая или глубокая, тёплая или холодная. В тёплых озёрах бродят стаи фламинго',
+      'Каждый ведёт себя по-своему. Рыбы ходят косяками и бросаются врассыпную от щуки, акулы и от вас. Утята плывут за уткой цепочкой, утка кормится хвостом вверх. Цапля подолгу стоит на мелководье и бьёт клювом. Выдра и тюлень ныряют, тюлени в полдень отдыхают на берегу. Дельфины идут стаей, выпрыгивают из воды и подплывают посмотреть на вас. У акулы над водой виден только плавник, кит всплывает подышать и пускает фонтан, а ночью медузы поднимаются к поверхности и светятся',
+      'На морских волнах все качаются вместе с водой. Водные жители остаются на своих местах после перезагрузки страницы'],
+    en: ['Life has come to the water: 21 new species. Lakes and rivers have minnows, perch, carp, pike and trout, herons, otters, dragonflies and ducks with ducklings; the sea has herring and reef fish, jellyfish, stingrays, octopuses, starfish, turtles, seals, cormorants, dolphins, sharks and whales. Who lives where depends on the water: still, river or sea, shallow or deep, warm or cold. Flocks of flamingos wade in warm lakes',
+      'Each behaves in its own way. Fish keep in schools and scatter from a pike, a shark and from you. Ducklings follow the duck in a line, and the duck up-ends to feed. A heron stands in the shallows for a long time and strikes with its beak. Otters and seals dive, and at midday the seals rest on the shore. Dolphins travel as a pod, leap out of the water and come closer to look at you. Only the fin of a shark shows above the water, a whale comes up for air and blows, and at night the jellyfish rise to the surface and glow',
+      'On sea waves everybody rides up and down with the water. The water dwellers are in their places after a page reload'],
+  },
   139: {
     ru: ['Машина на скорости пробивает заборы, живые изгороди и стены домов: кубики разлетаются и остаются лежать рядом как обычные блоки. Чем тяжелее машина и чем выше скорость, тем прочнее преграда, которую она берёт: забор ломает и легковушка, кирпичной стене нужен хороший разгон. На малой скорости всё по-прежнему: машина скользит вдоль препятствия',
       'То, что лишилось опоры, тоже падает: сбитое дерево рушится целиком, а стена с дырой стоит. Стекло, листва и ткань рассыпаются в пыль. Землю, скалы и мебель машина не ломает',
