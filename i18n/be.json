@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Як было",
 "Tap a step to see the world right after it": "Націсні на крок, каб убачыць свет адразу пасля яго",
 "No actions yet: place or remove a block or a piece of furniture": "Пакуль няма дзеянняў: пастаў або прыбяры блок ці мэблю",
+"🖱️ Mouse captured · Esc to release": "🖱️ Мыш захоплена · Esc — адпусціць",
 "😅 The area is too large": "😅 Занадта вялікая вобласць",
 "✅ Blocks: ": "✅ Блокаў: ",
 "Nothing changed": "Нічога не змянілася",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Навядзіце на месца",
 "🚫 It doesn't fit here": "🚫 Тут не змяшчаецца",
 "{0} lives here now": "{0} цяпер жыве тут",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Клік па свеце захоплівае мыш · WASD — хадзіць",
 "🕹️ Left side — move, right side — look": "🕹️ Левая частка: рух, правая: агляд",
 "Catalog": "Каталог",
 "🪽 Flying: 🔼 🔽": "🪽 Палёт: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: блокі 20 см: дотык або кнопка справа (утрымлівайце для паўтору) · 📐 вобласць па двух вуглах",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "дакраніцеся да таго ж інструмента яшчэ раз або да 👆, каб вызваліць рукі · ⛏️ ➖ ➕: памер кіркі да 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 палёт · 🌙 ноч · ↩️ адмена, утрыманне — гісторыя дзеянняў",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ клік па свеце — захоп мышы · левая кнопка — дзеянне · правая — зваротнае · кола — інструмент або зум · Esc — адпусціць",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — хадзіць · Прабел — скачок · F — палёт · G — сесці · E — каталог · V — від збоку · 1–5 — інструменты",
 "👆 Hands free": "👆 Рукі вольныя",
 "Area": "Вобласць",
 "🧱 Tap to place a block": "🧱 Дакраніцеся, каб паставіць блок",
@@ -1290,7 +1294,5 @@
 "Hull": "Барты",
 "Benches": "Лаўкі",
 "Oars": "Вёслы",
-"Shopping bag": "Сумка з пакупкамі",
-"of": "з",
-"KB": "КБ"
+"Shopping bag": "Сумка з пакупкамі"
 }

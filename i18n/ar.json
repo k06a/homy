@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ كما كان",
 "Tap a step to see the world right after it": "انقر على خطوة لترى العالم بعدها مباشرة",
 "No actions yet: place or remove a block or a piece of furniture": "لا إجراءات بعد: ضع أو أزل مكعبًا أو قطعة أثاث",
+"🖱️ Mouse captured · Esc to release": "🖱️ تم التقاط الفأرة · Esc لتحريرها",
 "😅 The area is too large": "😅 المنطقة كبيرة جدًا",
 "✅ Blocks: ": "✅ المكعبات: ",
 "Nothing changed": "لم يتغيّر شيء",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 صوّب نحو موضع",
 "🚫 It doesn't fit here": "🚫 لا يتّسع هنا",
 "{0} lives here now": "{0} {g:يسكن|تسكن} هنا الآن",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ انقر على العالم لالتقاط الفأرة · WASD للمشي",
 "🕹️ Left side — move, right side — look": "🕹️ الجهة اليسرى — الحركة، الجهة اليمنى — النظر",
 "Catalog": "الكتالوج",
 "🪽 Flying: 🔼 🔽": "🪽 الطيران: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨 — مكعبات 20 cm: اضغط، أو استخدم الزر على اليمين (اضغط مطولًا للتكرار) · 📐 منطقة بزاويتين",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "اضغط على الأداة نفسها مرة أخرى أو 👆 لتحرير اليدين · ⛏️ ➖ ➕ — حجم المعول حتى 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 طيران · 🌙 ليل · ↩️ تراجع، اضغط مطولًا لعرض سجل الإجراءات",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ انقر على العالم لالتقاط الفأرة · الزر الأيسر — الفعل · الزر الأيمن — عكسه · العجلة — الأداة أو التكبير · Esc — تحرير",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — الحركة · Space — القفز · F — الطيران · G — الجلوس · E — الكتالوج · V — منظور الشخص الثالث · 1–5 — الأدوات",
 "👆 Hands free": "👆 اليدان حرّتان",
 "Area": "منطقة",
 "🧱 Tap to place a block": "🧱 اضغط لوضع مكعب",
@@ -1290,7 +1294,5 @@
 "Hull": "بدن القارب",
 "Benches": "مقاعد القارب",
 "Oars": "مجاديف",
-"Shopping bag": "كيس تسوق",
-"of": "من",
-"KB": "ك.ب"
+"Shopping bag": "كيس تسوق"
 }

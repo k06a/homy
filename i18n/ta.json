@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ முன்பு இருந்தபடி",
 "Tap a step to see the world right after it": "ஒரு படியைத் தட்டி, அதற்கு உடனடிப் பின் உள்ள உலகைப் பாருங்கள்",
 "No actions yet: place or remove a block or a piece of furniture": "இன்னும் செயல்கள் இல்லை: ஒரு கட்டை அல்லது தளபாடத்தை வையுங்கள் அல்லது அகற்றுங்கள்",
+"🖱️ Mouse captured · Esc to release": "🖱️ மவுஸ் பிடிக்கப்பட்டது · விடுவிக்க Esc",
 "😅 The area is too large": "😅 பகுதி மிகப் பெரியது",
 "✅ Blocks: ": "✅ கட்டைகள்: ",
 "Nothing changed": "எதுவும் மாறவில்லை",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 ஓர் இடத்தைக் குறிவைக்கவும்",
 "🚫 It doesn't fit here": "🚫 இங்கே பொருந்தவில்லை",
 "{0} lives here now": "{0}: இனி இங்கேதான் வீடு",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ மவுஸைப் பிடிக்க உலகில் கிளிக் செய்யவும் · நடக்க WASD",
 "🕹️ Left side — move, right side — look": "🕹️ இடப்பக்கம்: நகர்வு, வலப்பக்கம்: பார்வை",
 "Catalog": "பட்டியல் நூல்",
 "🪽 Flying: 🔼 🔽": "🪽 பறத்தல்: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: 20 செ.மீ கட்டைகள்: தட்டவும், அல்லது வலப்பக்க பொத்தானைப் பயன்படுத்தவும் (தொடர அழுத்திப் பிடிக்கவும்) · 📐 இரு மூலைகளால் பகுதி",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "கைகளை விடுவிக்க அதே கருவியை மீண்டும் அல்லது 👆 தட்டவும் · ⛏️ ➖ ➕: கோடரி அளவு 8×8×8 வரை",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 பறத்தல் · 🌙 இரவு · ↩️ செயல்தவிர், வரலாற்றுக்கு அழுத்திப் பிடிக்கவும்",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ மவுஸைப் பிடிக்க உலகில் கிளிக் செய்யவும் · இடது பொத்தான் — செயல் · வலது பொத்தான் — எதிர்ச் செயல் · சக்கரம் — கருவி அல்லது ஜூம் · Esc — விடுவி",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — நகர்தல் · Space — குதித்தல் · F — பறத்தல் · G — அமர்தல் · E — பட்டியல் · V — மூன்றாம் நபர் பார்வை · 1–5 — கருவிகள்",
 "👆 Hands free": "👆 கைகள் காலி",
 "Area": "பகுதி",
 "🧱 Tap to place a block": "🧱 கட்டை வைக்கத் தட்டவும்",
@@ -1290,7 +1294,5 @@
 "Hull": "படகு உடல்",
 "Benches": "பெஞ்சுகள்",
 "Oars": "துடுப்புகள்",
-"Shopping bag": "ஷாப்பிங் பை",
-"of": "இல்",
-"KB": "KB"
+"Shopping bag": "ஷாப்பிங் பை"
 }

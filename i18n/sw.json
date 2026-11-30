@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Kama ilivyokuwa",
 "Tap a step to see the world right after it": "Gusa hatua ili uone dunia mara tu baada yake",
 "No actions yet: place or remove a block or a piece of furniture": "Bado hakuna vitendo: weka au ondoa kitalu au samani",
+"🖱️ Mouse captured · Esc to release": "🖱️ Kipanya kimenaswa · Esc kukiachilia",
 "😅 The area is too large": "😅 Eneo ni kubwa mno",
 "✅ Blocks: ": "✅ Matofali: ",
 "Nothing changed": "Hakuna kilichobadilika",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Lenga mahali",
 "🚫 It doesn't fit here": "🚫 Haitoshei hapa",
 "{0} lives here now": "{0} sasa anaishi hapa",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Bofya dunia ili kunasa kipanya · WASD kutembea",
 "🕹️ Left side — move, right side — look": "🕹️ Upande wa kushoto: kutembea, upande wa kulia: kutazama",
 "Catalog": "Katalogi",
 "🪽 Flying: 🔼 🔽": "🪽 Kuruka: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: matofali ya sm 20: gusa, au tumia kitufe cha kulia (shikilia ili kurudia) · 📐 eneo kwa pembe mbili",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "gusa zana ileile tena au 👆 ili mikono iwe huru · ⛏️ ➖ ➕: ukubwa wa sululu hadi 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 kuruka · 🌙 usiku · ↩️ tendua, shikilia ili kuona historia ya vitendo",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ bofya dunia — nasa kipanya · kitufe cha kushoto — kitendo · kitufe cha kulia — kinyume chake · gurudumu — zana au kukuza · Esc — achilia",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — kusogea · Space — kuruka · F — kupaa · G — kukaa · E — katalogi · V — mtazamo wa nafsi ya tatu · 1–5 — zana",
 "👆 Hands free": "👆 Mikono huru",
 "Area": "Eneo",
 "🧱 Tap to place a block": "🧱 Gusa ili kuweka tofali",
@@ -1290,7 +1294,5 @@
 "Hull": "Mbavu za mashua",
 "Benches": "Viti vya mashua",
 "Oars": "Makasia",
-"Shopping bag": "Mfuko wa manunuzi",
-"of": "kati ya",
-"KB": "KB"
+"Shopping bag": "Mfuko wa manunuzi"
 }

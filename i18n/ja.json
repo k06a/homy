@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ 元に戻す",
 "Tap a step to see the world right after it": "ステップをタップすると、その直後の世界が見られます",
 "No actions yet: place or remove a block or a piece of furniture": "まだ操作がありません：ブロックや家具を置くか取り除いてください",
+"🖱️ Mouse captured · Esc to release": "🖱️ マウスをキャプチャしました · Esc で解除",
 "😅 The area is too large": "😅 範囲が大きすぎます",
 "✅ Blocks: ": "✅ ブロック数： ",
 "Nothing changed": "変更はありません",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 場所に照準を合わせてください",
 "🚫 It doesn't fit here": "🚫 ここには置けません",
 "{0} lives here now": "{0} はここに住むことになりました",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ ワールドをクリックでマウスをキャプチャ · WASD で歩く",
 "🕹️ Left side — move, right side — look": "🕹️ 左側：移動、右側：視点",
 "Catalog": "カタログ",
 "🪽 Flying: 🔼 🔽": "🪽 飛行：🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨：20 cm ブロック：タップ、または右のボタン（長押しで連続）· 📐 2 つの角で範囲指定",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "同じツールをもう一度、または 👆 をタップで手ぶらに · ⛏️ ➖ ➕：つるはしのサイズは最大 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 飛行 · 🌙 夜 · ↩️ 元に戻す、長押しで操作の履歴",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ ワールドをクリック — マウスをキャプチャ · 左ボタン — アクション · 右ボタン — 逆のアクション · ホイール — 道具またはズーム · Esc — 解除",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — 移動 · スペース — ジャンプ · F — 飛行 · G — 座る · E — カタログ · V — 三人称視点 · 1–5 — 道具",
 "👆 Hands free": "👆 手ぶら",
 "Area": "範囲",
 "🧱 Tap to place a block": "🧱 タップでブロックを置く",
@@ -1290,7 +1294,5 @@
 "Hull": "船べり",
 "Benches": "腰掛け板",
 "Oars": "オール",
-"Shopping bag": "買い物袋",
-"of": "/",
-"KB": "KB"
+"Shopping bag": "買い物袋"
 }

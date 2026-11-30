@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ जैसा था",
 "Tap a step to see the world right after it": "किसी चरण पर टैप करें और उसके ठीक बाद की दुनिया देखें",
 "No actions yet: place or remove a block or a piece of furniture": "अभी कोई कार्य नहीं: कोई ब्लॉक या फ़र्नीचर रखें या हटाएँ",
+"🖱️ Mouse captured · Esc to release": "🖱️ माउस पकड़ा गया · छोड़ने के लिए Esc",
 "😅 The area is too large": "😅 क्षेत्र बहुत बड़ा है",
 "✅ Blocks: ": "✅ ब्लॉक: ",
 "Nothing changed": "कुछ नहीं बदला",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 किसी जगह पर निशाना लगाएँ",
 "🚫 It doesn't fit here": "🚫 यह यहाँ नहीं समाता",
 "{0} lives here now": "{0}: अब यहीं घर है",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ माउस पकड़ने के लिए दुनिया पर क्लिक करें · चलने के लिए WASD",
 "🕹️ Left side — move, right side — look": "🕹️ बायाँ हिस्सा: चलना, दायाँ हिस्सा: देखना",
 "Catalog": "कैटलॉग",
 "🪽 Flying: 🔼 🔽": "🪽 उड़ान: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: 20 सेमी के ब्लॉक: टैप करें, या दाईं ओर का बटन दबाएँ (दोहराने के लिए दबाए रखें) · 📐 दो कोनों से क्षेत्र",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "हाथ खाली करने के लिए वही औज़ार दोबारा या 👆 टैप करें · ⛏️ ➖ ➕: गैंती का आकार 8×8×8 तक",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 उड़ान · 🌙 रात · ↩️ पूर्ववत, इतिहास के लिए दबाए रखें",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ माउस पकड़ने के लिए दुनिया पर क्लिक करें · बायाँ बटन — क्रिया · दायाँ बटन — उलटी क्रिया · पहिया — औज़ार या ज़ूम · Esc — छोड़ें",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — चलना · Space — कूदना · F — उड़ना · G — बैठना · E — कैटलॉग · V — तीसरा व्यक्ति · 1–5 — औज़ार",
 "👆 Hands free": "👆 हाथ खाली",
 "Area": "क्षेत्र",
 "🧱 Tap to place a block": "🧱 ब्लॉक रखने के लिए टैप करें",
@@ -1290,7 +1294,5 @@
 "Hull": "नाव के किनारे",
 "Benches": "नाव की बेंचें",
 "Oars": "चप्पू",
-"Shopping bag": "ख़रीदारी का थैला",
-"of": "में से",
-"KB": "KB"
+"Shopping bag": "ख़रीदारी का थैला"
 }

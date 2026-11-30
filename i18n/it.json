@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Com’era",
 "Tap a step to see the world right after it": "Tocca un passo per vedere il mondo subito dopo",
 "No actions yet: place or remove a block or a piece of furniture": "Ancora nessuna azione: piazza o rimuovi un blocco o un mobile",
+"🖱️ Mouse captured · Esc to release": "🖱️ Mouse catturato · Esc per rilasciarlo",
 "😅 The area is too large": "😅 L’area è troppo grande",
 "✅ Blocks: ": "✅ Blocchi: ",
 "Nothing changed": "Non è cambiato nulla",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Mira a un punto",
 "🚫 It doesn't fit here": "🚫 Qui non ci sta",
 "{0} lives here now": "{0} ora vive qui",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Clicca sul mondo per catturare il mouse · WASD per camminare",
 "🕹️ Left side — move, right side — look": "🕹️ A sinistra ci si muove, a destra si guarda",
 "Catalog": "Catalogo",
 "🪽 Flying: 🔼 🔽": "🪽 Volo: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: blocchi da 20 cm, tocca oppure usa il pulsante a destra (tieni premuto per ripetere) · 📐 area da due angoli",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "tocca di nuovo lo stesso attrezzo o 👆 per avere le mani libere · ⛏️ ➖ ➕ dimensione del piccone fino a 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 volo · 🌙 notte · ↩️ annulla, tieni premuto per la cronologia delle azioni",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ clic sul mondo — cattura il mouse · tasto sinistro — azione · tasto destro — il contrario · rotella — strumento o zoom · Esc — rilascia",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — muoversi · Spazio — saltare · F — volare · G — sedersi · E — catalogo · V — terza persona · 1–5 — strumenti",
 "👆 Hands free": "👆 Mani libere",
 "Area": "Area",
 "🧱 Tap to place a block": "🧱 Tocca per mettere un blocco",
@@ -1290,7 +1294,5 @@
 "Hull": "Bordi",
 "Benches": "Panche",
 "Oars": "Remi",
-"Shopping bag": "Borsa della spesa",
-"of": "di",
-"KB": "KB"
+"Shopping bag": "Borsa della spesa"
 }

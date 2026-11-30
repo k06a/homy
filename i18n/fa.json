@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ مثل قبل",
 "Tap a step to see the world right after it": "روی یک گام بزنید تا جهان را درست پس از آن ببینید",
 "No actions yet: place or remove a block or a piece of furniture": "هنوز کاری انجام نشده: یک بلوک یا وسیله بگذارید یا بردارید",
+"🖱️ Mouse captured · Esc to release": "🖱️ ماوس گرفته شد · Esc برای رها کردن",
 "😅 The area is too large": "😅 محدوده خیلی بزرگ است",
 "✅ Blocks: ": "✅ بلوک‌ها: ",
 "Nothing changed": "چیزی تغییر نکرد",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 به یک نقطه نشانه بگیرید",
 "🚫 It doesn't fit here": "🚫 اینجا جا نمی‌شود",
 "{0} lives here now": "حالا {0} اینجا زندگی می‌کند",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ برای گرفتن ماوس روی جهان کلیک کنید · WASD برای راه رفتن",
 "🕹️ Left side — move, right side — look": "🕹️ سمت چپ — حرکت، سمت راست — نگاه",
 "Catalog": "کاتالوگ",
 "🪽 Flying: 🔼 🔽": "🪽 پرواز: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨 — بلوک‌های 20 cm: بزنید، یا از دکمهٔ سمت راست استفاده کنید (برای تکرار نگه دارید) · 📐 محدوده با دو گوشه",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "برای آزاد شدن دست‌ها دوباره روی همان ابزار یا 👆 بزنید · ⛏️ ➖ ➕ — اندازهٔ کلنگ تا 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 پرواز · 🌙 شب · ↩️ واگرد، برای تاریخچهٔ کارها نگه دارید",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ برای گرفتن ماوس روی جهان کلیک کنید · دکمهٔ چپ — عمل · دکمهٔ راست — برعکس آن · چرخ — ابزار یا زوم · Esc — رها کردن",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — حرکت · Space — پرش · F — پرواز · G — نشستن · E — کاتالوگ · V — سوم‌شخص · 1–5 — ابزارها",
 "👆 Hands free": "👆 دست‌ها آزاد",
 "Area": "محدوده",
 "🧱 Tap to place a block": "🧱 برای گذاشتن بلوک بزنید",
@@ -1290,7 +1294,5 @@
 "Hull": "بدنهٔ قایق",
 "Benches": "نیمکت‌ها",
 "Oars": "پاروها",
-"Shopping bag": "کیسهٔ خرید",
-"of": "از",
-"KB": "کیلوبایت"
+"Shopping bag": "کیسهٔ خرید"
 }

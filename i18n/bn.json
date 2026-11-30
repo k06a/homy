@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ আগের মতো",
 "Tap a step to see the world right after it": "কোনো ধাপে ট্যাপ করে তার ঠিক পরের জগৎ দেখুন",
 "No actions yet: place or remove a block or a piece of furniture": "এখনও কোনো কাজ নেই: একটি ব্লক বা আসবাব বসান বা সরান",
+"🖱️ Mouse captured · Esc to release": "🖱️ মাউস ধরা হয়েছে · ছাড়তে Esc",
 "😅 The area is too large": "😅 এলাকাটি অনেক বড়",
 "✅ Blocks: ": "✅ ব্লক: ",
 "Nothing changed": "কিছুই বদলায়নি",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 একটি জায়গায় নিশানা করুন",
 "🚫 It doesn't fit here": "🚫 এখানে আঁটছে না",
 "{0} lives here now": "{0}: এখন এখানেই বাড়ি",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ মাউস ধরতে জগতে ক্লিক করুন · হাঁটতে WASD",
 "🕹️ Left side — move, right side — look": "🕹️ বাঁ দিক: চলা, ডান দিক: দেখা",
 "Catalog": "ক্যাটালগ",
 "🪽 Flying: 🔼 🔽": "🪽 ওড়া: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: ২০ সেমি ব্লক: ট্যাপ করুন, বা ডান দিকের বোতাম ব্যবহার করুন (বারবার করতে চেপে ধরুন) · 📐 দুই কোণ দিয়ে এলাকা",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "হাত খালি করতে একই টুলে আবার বা 👆 ট্যাপ করুন · ⛏️ ➖ ➕: গাঁইতির মাপ সর্বোচ্চ 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 ওড়া · 🌙 রাত · ↩️ পূর্বাবস্থা, ইতিহাসের জন্য চেপে ধরুন",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ মাউস ধরতে জগতে ক্লিক করুন · বাম বোতাম — কাজ · ডান বোতাম — উল্টো কাজ · চাকা — সরঞ্জাম বা জুম · Esc — ছাড়ুন",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — চলা · Space — লাফ · F — ওড়া · G — বসা · E — ক্যাটালগ · V — তৃতীয় পুরুষ দৃশ্য · 1–5 — সরঞ্জাম",
 "👆 Hands free": "👆 হাত খালি",
 "Area": "এলাকা",
 "🧱 Tap to place a block": "🧱 ব্লক বসাতে ট্যাপ করুন",
@@ -1290,7 +1294,5 @@
 "Hull": "নৌকার কিনারা",
 "Benches": "নৌকার বেঞ্চ",
 "Oars": "দাঁড়",
-"Shopping bag": "বাজারের থলে",
-"of": "এর মধ্যে",
-"KB": "KB"
+"Shopping bag": "বাজারের থলে"
 }

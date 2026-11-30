@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Như cũ",
 "Tap a step to see the world right after it": "Chạm vào một bước để xem thế giới ngay sau bước đó",
 "No actions yet: place or remove a block or a piece of furniture": "Chưa có thao tác: hãy đặt hoặc gỡ một khối hay một món đồ",
+"🖱️ Mouse captured · Esc to release": "🖱️ Đã bắt chuột · Esc để thả",
 "😅 The area is too large": "😅 Vùng quá lớn",
 "✅ Blocks: ": "✅ Số khối: ",
 "Nothing changed": "Không có gì thay đổi",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Hãy ngắm vào một chỗ",
 "🚫 It doesn't fit here": "🚫 Không vừa chỗ này",
 "{0} lives here now": "{0} giờ sống ở đây",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Nhấp vào thế giới để bắt chuột · WASD để đi",
 "🕹️ Left side — move, right side — look": "🕹️ Bên trái: di chuyển, bên phải: nhìn",
 "Catalog": "Danh mục",
 "🪽 Flying: 🔼 🔽": "🪽 Bay: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: khối 20 cm: chạm, hoặc dùng nút bên phải (giữ để lặp lại) · 📐 vùng theo hai góc",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "chạm lại cùng công cụ hoặc 👆 để rảnh tay · ⛏️ ➖ ➕: cỡ cuốc tối đa 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 bay · 🌙 đêm · ↩️ hoàn tác, giữ để xem lịch sử thao tác",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ nhấp vào thế giới — bắt chuột · nút trái — hành động · nút phải — ngược lại · con lăn — công cụ hoặc thu phóng · Esc — thả",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — di chuyển · Space — nhảy · F — bay · G — ngồi · E — danh mục · V — góc nhìn thứ ba · 1–5 — công cụ",
 "👆 Hands free": "👆 Rảnh tay",
 "Area": "Vùng",
 "🧱 Tap to place a block": "🧱 Chạm để đặt khối",
@@ -1290,7 +1294,5 @@
 "Hull": "Mạn thuyền",
 "Benches": "Ghế thuyền",
 "Oars": "Mái chèo",
-"Shopping bag": "Túi mua sắm",
-"of": "trên",
-"KB": "KB"
+"Shopping bag": "Túi mua sắm"
 }

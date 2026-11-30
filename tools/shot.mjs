@@ -1,5 +1,5 @@
 // Test run in headless Chrome: node tools/shot.mjs <step>...
-// steps: wait:ms (times SLOW, default 1) | until:JS condition | shot:/path.png | audio:/path.mp3=JS giving an AudioBuffer | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | url:... | any JS (runs in the page)
+// steps: wait:ms (times SLOW, default 1) | until:JS condition | shot:/path.png | audio:/path.mp3=JS giving an AudioBuffer | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | click:x,y[,right] | mmove:dx,dy | wheel:dy | url:... | any JS (runs in the page)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -21,6 +21,7 @@ const SLOW = +(process.env.SLOW || 1); // slower machines (CI) stretch the wait:
 await page.goto(process.env.URL || 'file://' + path.join(ROOT, 'index.html'));
 await sleep(300);
 const cdp = await page.createCDPSession();
+let mouse = [0, 0];
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ x: p[0], y: p[1], id: p[2] ?? i })) });
 for (const s of steps) {
   let m;
@@ -72,6 +73,9 @@ for (const s of steps) {
   else if ((m = /^lang:([a-z]+)$/.exec(s))) { // a language: its pack is unpacked from the bundle, as in the game (the choice is not saved)
     await page.evaluate(l => G.I18N.set(l, true), m[1]); await sleep(300);
   }
+  else if ((m = /^click:([\d.]+),([\d.]+)(?:,(left|right|middle))?$/.exec(s))) { mouse = [+m[1], +m[2]]; await page.mouse.click(mouse[0], mouse[1], { button: m[3] || 'left', delay: 40 }); await sleep(120); }   // a real mouse (pointer lock, buttons)
+  else if ((m = /^mmove:(-?[\d.]+),(-?[\d.]+)$/.exec(s))) { const n = 8, x = mouse[0], y = mouse[1]; for (let i = 1; i <= n; i++) { mouse = [x + m[1] * i / n, y + m[2] * i / n]; await page.mouse.move(mouse[0], mouse[1]); await sleep(16); } }   // moves the mouse by dx,dy
+  else if ((m = /^wheel:(-?[\d.]+)$/.exec(s))) { await page.mouse.wheel({ deltaY: +m[1] }); await sleep(200); }
   else if ((m = /^key:(\w+),(\d+)$/.exec(s))) { await page.keyboard.down(m[1]); await sleep(+m[2]); await page.keyboard.up(m[1]); }
   else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message); } }
 }

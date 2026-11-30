@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Eski haline",
 "Tap a step to see the world right after it": "Bir adıma dokun ve hemen sonrasındaki dünyayı gör",
 "No actions yet: place or remove a block or a piece of furniture": "Henüz işlem yok: bir blok ya da mobilya yerleştir veya kaldır",
+"🖱️ Mouse captured · Esc to release": "🖱️ Fare yakalandı · Bırakmak için Esc",
 "😅 The area is too large": "😅 Alan çok büyük",
 "✅ Blocks: ": "✅ Blok: ",
 "Nothing changed": "Hiçbir şey değişmedi",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Bir yere nişan alın",
 "🚫 It doesn't fit here": "🚫 Buraya sığmıyor",
 "{0} lives here now": "{0} artık burada yaşıyor",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Fareyi yakalamak için dünyaya tıkla · Yürümek için WASD",
 "🕹️ Left side — move, right side — look": "🕹️ Sol taraf: hareket, sağ taraf: bakış",
 "Catalog": "Katalog",
 "🪽 Flying: 🔼 🔽": "🪽 Uçuş: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: 20 cm’lik bloklar: dokunun ya da sağdaki düğmeyi kullanın (tekrar için basılı tutun) · 📐 iki köşeyle alan",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "eller serbest için aynı araca tekrar ya da 👆 simgesine dokunun · ⛏️ ➖ ➕: kazma boyutu en çok 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 uçuş · 🌙 gece · ↩️ geri al, işlem geçmişi için basılı tut",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ dünyaya tıkla — fareyi yakala · sol tuş — eylem · sağ tuş — tersi · tekerlek — alet veya yakınlaştırma · Esc — bırak",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — hareket · Boşluk — zıpla · F — uç · G — otur · E — katalog · V — üçüncü şahıs · 1–5 — aletler",
 "👆 Hands free": "👆 Eller serbest",
 "Area": "Alan",
 "🧱 Tap to place a block": "🧱 Blok koymak için dokunun",
@@ -1290,7 +1294,5 @@
 "Hull": "Kenarlar",
 "Benches": "Oturaklar",
 "Oars": "Kürekler",
-"Shopping bag": "Alışveriş çantası",
-"of": "/",
-"KB": "KB"
+"Shopping bag": "Alışveriş çantası"
 }

@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ 恢复原样",
 "Tap a step to see the world right after it": "点按某一步，查看它完成后的世界",
 "No actions yet: place or remove a block or a piece of furniture": "还没有操作：放置或移除一个方块或一件家具",
+"🖱️ Mouse captured · Esc to release": "🖱️ 鼠标已锁定 · 按 Esc 释放",
 "😅 The area is too large": "😅 区域太大了",
 "✅ Blocks: ": "✅ 方块数： ",
 "Nothing changed": "没有变化",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 请瞄准一个位置",
 "🚫 It doesn't fit here": "🚫 这里放不下",
 "{0} lives here now": "{0} 现在住在这里",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ 点击世界锁定鼠标 · WASD 行走",
 "🕹️ Left side — move, right side — look": "🕹️ 左侧：移动，右侧：视角",
 "Catalog": "目录",
 "🪽 Flying: 🔼 🔽": "🪽 飞行：🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨：20 厘米方块：点按，或使用右侧按钮（长按连续操作）· 📐 用两个角确定区域",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "再次点按同一工具或 👆 即可空手 · ⛏️ ➖ ➕：镐的大小最大 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 飞行 · 🌙 夜晚 · ↩️ 撤销，长按查看操作历史",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ 点击世界锁定鼠标 · 左键 — 操作 · 右键 — 反向操作 · 滚轮 — 工具或缩放 · Esc — 释放",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — 移动 · 空格 — 跳跃 · F — 飞行 · G — 坐下 · E — 目录 · V — 第三人称 · 1–5 — 工具",
 "👆 Hands free": "👆 空手",
 "Area": "区域",
 "🧱 Tap to place a block": "🧱 点按放置方块",
@@ -1290,7 +1294,5 @@
 "Hull": "船舷",
 "Benches": "坐板",
 "Oars": "船桨",
-"Shopping bag": "购物袋",
-"of": "/",
-"KB": "KB"
+"Shopping bag": "购物袋"
 }

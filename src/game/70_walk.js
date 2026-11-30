@@ -170,7 +170,7 @@ const Build = {
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
-  tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null,   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
+  tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
   fov: store.get('fov', 84), sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
@@ -182,7 +182,8 @@ const Walk = {
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.refreshHist(); this.setMode('look');
     this._night = false; this.syncButtons();
-    if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
+    if (Mouse.desk && Mouse.can()) { if (!store.get('ml')) toast(tr('🖱️ Клик по миру захватывает мышь · WASD — ходить', '🖱️ Click the world to capture the mouse · WASD to walk'), 5000); }   // a computer: the hint stays until the mouse has been captured once
+    else if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
   },
   // 🌙 / 🌞: the clock jumps forward to the next nightfall or morning (the day and night cycle itself never stops)
   setNight(n) {
@@ -238,7 +239,7 @@ const Walk = {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
     try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
     if (this.ride) Drive.exit(true); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
-    this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
+    Mouse.unlock(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
   buildHud() {
@@ -261,7 +262,9 @@ const Walk = {
     addEventListener('resize', () => this.layoutHud());
     // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
+    Mouse.init(look);
     look.addEventListener('pointerdown', e => {
+      if (Mouse.on && e.pointerType === 'mouse') return;   // captured: the buttons act at the crosshair (see 70_mouse.js)
       look.setPointerCapture(e.pointerId);
       const np = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: now(), joy: false, pinch: false, moved: 0 };
       // a second finger near the first one (closer than ~6 cm) is a pinch: it changes the field of view; the joystick and looking stay untouched.
@@ -276,6 +279,8 @@ const Walk = {
       ptr.set(e.pointerId, np);
       if (joy) { this.joyId = e.pointerId; jb.classList.remove('hidden'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = 'translate(-50%,-50%)'; }
       $('#menu', h).classList.add('hidden');
+      // a mouse click on the world captures the pointer instead of acting, unless something on the screen needs the pointer
+      if (e.pointerType === 'mouse' && e.button === 0 && Mouse.can() && !Mouse.free()) { np.lock = true; Mouse.lock(); }
     });
     look.addEventListener('pointermove', e => {
       const p = ptr.get(e.pointerId); if (!p) return;
@@ -298,10 +303,11 @@ const Walk = {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
       if (p.pinch) { store.set('fov', Math.round(this.fov)); toast('🔭 ' + Math.round(this.fov) + '°', 900); }
+      if (p.lock) { if (e.type === 'pointerup' && !Mouse.on) Mouse.lock(); return; }   // browsers that only lock on a finished click
       if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true)); // a short tap works in the joystick area too
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
-    look.addEventListener('wheel', e => { this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); e.preventDefault(); }, { passive: false });
+    look.addEventListener('wheel', e => { e.preventDefault(); if (Mouse.on) return Mouse.wheel(e); this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); }, { passive: false });
     // --- buttons ---
     const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.toggleMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
     const press = new Map(); let firedT = 0; const long = b => { firedT = now(); Sfx.play('ui'); this.act(b.dataset.long, b); };
@@ -326,6 +332,7 @@ const Walk = {
     });
     addEventListener('keydown', e => {
       if (Game.state !== 'walk' || e.target.tagName === 'INPUT') return;
+      if (e.code === 'Escape' && (Mouse.on || now() - Mouse.offT < 300)) return;   // this Esc gave the pointer back: it does nothing else, in every browser
       this.keys[e.code] = true;
       if (e.code === 'KeyY' || e.code === 'KeyZ' && e.shiftKey) return this.act('redo');
       const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyG: 'ride' }[e.code]; if (m) this.act(m);
@@ -428,7 +435,7 @@ const Walk = {
       tg('🎵', tr('Музыка', 'Music'), 'm-mus', Music.on) + tg('🔊', tr('Звуки', 'Sounds'), 'm-snd', Sfx.on) +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small><span></span><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
-      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · F — полёт · G — сесть · E — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
   toggleMode(m) {
@@ -641,6 +648,7 @@ const Walk = {
   },
   draw(t, dt) {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
+    Mouse.tick();
     VR.sync(p);   // VR: the head turns the player before they move
     this.update(dt); Anim.tick(t);
     Who.tick(dt, p);   // the card of a resident and the camera that follows them (79_who.js)
@@ -706,7 +714,7 @@ const Walk = {
     if (VR.two) this.tpD = 0;
     this.body = false;
     if (!on && this.tpD <= 0) return;
-    const sit = v ? Drive.sit : 0, want = !on ? 0 : 17 + (12 + (v ? v.len || 12 : 12) * .8 - 17) * sit, up = 2.6 + .9 * sit;   // getting in and out the camera glides between the two views
+    const sit = v ? Drive.sit : 0, want = !on ? 0 : (17 + (12 + (v ? v.len || 12 : 12) * .8 - 17) * sit) * this.tpZ, up = 2.6 + .9 * sit;   // getting in and out the camera glides between the two views
     // the pivot: over the head (over the roof of the vehicle), lowered under a ceiling
     const P = this.tpP, k = clamp(Math.max(this.tpD, on ? 1 : 0) / 5, 0, 1);
     if (v && on) { P[0] = e[0] + (v.x - e[0]) * sit; P[1] = e[1] + (v.y + (v.ht || 8) - e[1]) * sit; P[2] = e[2] + (v.z - e[2]) * sit; } else { P[0] = e[0]; P[1] = e[1]; P[2] = e[2]; }

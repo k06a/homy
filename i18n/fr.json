@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Comme avant",
 "Tap a step to see the world right after it": "Touchez une étape pour voir le monde juste après elle",
 "No actions yet: place or remove a block or a piece of furniture": "Aucune action pour l’instant : posez ou retirez un bloc ou un meuble",
+"🖱️ Mouse captured · Esc to release": "🖱️ Souris capturée · Échap pour la libérer",
 "😅 The area is too large": "😅 La zone est trop grande",
 "✅ Blocks: ": "✅ Blocs : ",
 "Nothing changed": "Rien n’a changé",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Vise un endroit",
 "🚫 It doesn't fit here": "🚫 Ça ne rentre pas ici",
 "{0} lives here now": "{0} vit ici maintenant",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Cliquez sur le monde pour capturer la souris · WASD pour marcher",
 "🕹️ Left side — move, right side — look": "🕹️ À gauche : se déplacer, à droite : regarder",
 "Catalog": "Catalogue",
 "🪽 Flying: 🔼 🔽": "🪽 Vol : 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨 : blocs de 20 cm, touche l’écran ou le bouton à droite (maintenir pour répéter) · 📐 zone par deux coins",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "touche encore le même outil ou 👆 pour libérer les mains · ⛏️ ➖ ➕ taille de la pioche jusqu’à 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 voler · 🌙 nuit · ↩️ annuler, maintenez pour l’historique des actions",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ clic sur le monde — capturer la souris · bouton gauche — action · bouton droit — l’inverse · molette — outil ou zoom · Échap — libérer",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — se déplacer · Espace — sauter · F — voler · G — s’asseoir · E — catalogue · V — troisième personne · 1–5 — outils",
 "👆 Hands free": "👆 Mains libres",
 "Area": "Zone",
 "🧱 Tap to place a block": "🧱 Touche pour poser un bloc",
@@ -1290,7 +1294,5 @@
 "Hull": "Bordés",
 "Benches": "Bancs",
 "Oars": "Rames",
-"Shopping bag": "Sac de courses",
-"of": "sur",
-"KB": "KB"
+"Shopping bag": "Sac de courses"
 }

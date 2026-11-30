@@ -158,6 +158,7 @@
 "↩️ As it was": "↩️ Seperti semula",
 "Tap a step to see the world right after it": "Ketuk satu langkah untuk melihat dunia tepat setelahnya",
 "No actions yet: place or remove a block or a piece of furniture": "Belum ada tindakan: pasang atau hapus blok atau perabot",
+"🖱️ Mouse captured · Esc to release": "🖱️ Mouse ditangkap · Esc untuk melepas",
 "😅 The area is too large": "😅 Areanya terlalu besar",
 "✅ Blocks: ": "✅ Blok: ",
 "Nothing changed": "Tidak ada yang berubah",
@@ -169,6 +170,7 @@
 "🎯 Aim at a spot": "🎯 Bidik sebuah tempat",
 "🚫 It doesn't fit here": "🚫 Tidak muat di sini",
 "{0} lives here now": "{0} sekarang tinggal di sini",
+"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Klik dunia untuk menangkap mouse · WASD untuk berjalan",
 "🕹️ Left side — move, right side — look": "🕹️ Sisi kiri: bergerak, sisi kanan: melihat",
 "Catalog": "Katalog",
 "🪽 Flying: 🔼 🔽": "🪽 Terbang: 🔼 🔽",
@@ -208,6 +210,8 @@
 "🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners": "🧱 ⛏️ 🎨: blok 20 cm: ketuk, atau pakai tombol di kanan (tahan untuk mengulang) · 📐 area dari dua sudut",
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "ketuk alat yang sama sekali lagi atau 👆 agar tangan bebas · ⛏️ ➖ ➕: ukuran beliung hingga 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 terbang · 🌙 malam · ↩️ urungkan, tahan untuk riwayat tindakan",
+"🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ klik dunia — menangkap mouse · tombol kiri — aksi · tombol kanan — kebalikannya · roda — alat atau zoom · Esc — lepas",
+"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — bergerak · Spasi — lompat · F — terbang · G — duduk · E — katalog · V — orang ketiga · 1–5 — alat",
 "👆 Hands free": "👆 Tangan bebas",
 "Area": "Area",
 "🧱 Tap to place a block": "🧱 Ketuk untuk memasang blok",
@@ -1290,7 +1294,5 @@
 "Hull": "Lambung",
 "Benches": "Bangku-bangku",
 "Oars": "Dayung",
-"Shopping bag": "Tas belanja",
-"of": "dari",
-"KB": "KB"
+"Shopping bag": "Tas belanja"
 }
