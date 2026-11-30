@@ -94,7 +94,7 @@ uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg;
 uniform mediump sampler3D uLight;
-uniform float uLMix, uShOn, uFeedOn;
+uniform float uLMix, uDay, uShOn, uFeedOn;
 uniform highp sampler2DArray uShT;
 uniform mat4 uShM[4];
 uniform vec4 uShP[4], uShL;
