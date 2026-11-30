@@ -2,6 +2,24 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  155: {
+    ru: ['Машины на улице теперь собираются из частей, как жители: седаны, хэтчбеки, универсалы, купе, кабриолеты, спорткары, внедорожники, малолитражки, минивэны, фургоны, микроавтобусы и пикапы. У каждой свои пропорции, фары, решётка, диски, бамперы, полосы и груз на крыше: багажник с чемоданами, бокс, доска для сёрфинга, шашечки такси',
+      'В каждой машине настоящий салон: сиденья с подголовниками, приборная панель с циферблатами, рычаг передач, зеркала, а руль поворачивается вместе с джойстиком. Руль появился и в автобусе, пожарной машине, тракторе',
+      'Новый транспорт, на котором можно ездить: мотоцикл, квадроцикл, гольф-кар и электросамокат. Мотороллер и самокат из каталога тоже поехали. На самокате вы стоите, мотоцикл и самокаты наклоняются в повороте вместе с видом от первого лица, а квадроцикл переезжает уступы и идёт там, где нет дороги',
+      'Всё это встречается в потоке на улице, и любого можно остановить и сесть. В каталоге новые машины: универсал, кабриолет, спорткар и внедорожник'],
+    en: ['Cars on the street are now put together from parts, like the residents: saloons, hatchbacks, estates, coupes, convertibles, sports cars, off-roaders, city cars, minivans, panel vans, microbuses and pickups. Each has its own proportions, lights, grille, rims, bumpers, stripes and a load on the roof: a rack with suitcases, a box, a surfboard, a taxi lamp',
+      'Every car has a real interior: seats with head restraints, a dashboard with dials, a gear lever, mirrors, and a steering wheel that turns with the joystick. The bus, the fire engine and the tractor got steering wheels too',
+      'New vehicles to ride: a motorcycle, a quad bike, a golf cart and an electric scooter. The moped and the kick scooter from the catalog can be ridden now as well. You stand on a scooter, the motorcycle and the scooters lean into a turn together with the first person view, and the quad bike climbs ledges and goes where there is no road',
+      'All of them show up in the street traffic, and any of them can be waved down and boarded. New cars in the catalog: an estate, a convertible, a sports car and an off-roader'],
+  },
+  154: {
+    ru: ['В магазинах теперь настоящая еда: 170 видов продуктов по отделам, как в супермаркете. Фрукты и овощи лежат горками в ящиках, хлеб и выпечка на своих полках, молочное, мясо и рыба в холодильниках, заморозка и мороженое в ларях, а в рядах стоят напитки, консервы, крупы, сладости и снеки',
+      'Каждый магазин торгует своим: в пекарне хлеб, у мясника мясо, в рыбной лавке рыба, у зеленщика овощи и фрукты. Полки заполнены рядами в глубину, товар на них разный в каждом магазине, а кое-где что-то уже раскупили',
+      'В каталоге появился раздел 🛒 «Еда» с десятью полками: все эти продукты можно поставить у себя дома. Там же новый «Торговый стеллаж», а продуктовый на вашей улице теперь заставлен такими стеллажами с едой'],
+    en: ['Shops sell real food now: 170 kinds of products by department, like a supermarket. Fruit and vegetables lie in heaps in crates, bread and pastry on shelves of their own, dairy, meat and fish in the chillers, frozen food and ice cream in the chests, and the aisles hold drinks, cans, grains, sweets and snacks',
+      'Every shop sells its own goods: bread at the bakery, meat at the butcher, fish at the fishmonger, vegetables and fruit at the greengrocer. Shelves are filled in rows several deep, the goods differ from shop to shop, and here and there something is already sold out',
+      'The catalog has a new 🛒 Food section with ten shelves: all these products can be placed in your home. It also has a new Store shelf, and the grocery on your street is now lined with such shelves full of food'],
+  },
   153: {
     ru: ['Соседи теперь собраны из тех же частей, что и ваш персонаж: телосложение, причёска, борода или усы, очки, головной убор, одежда и аксессуар. Вместо девяти одинаковых фигур по улицам ходят сотни разных людей',
       'У детей, подростков, взрослых и пожилых свой набор причёсок, шапок и одежды: у малышей бантики и рюкзаки, у подростков наушники, у дедушек седина, борода и шляпа, у бабушек пучок, очки и шаль. Взрослые бывают разного роста',
