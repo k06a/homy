@@ -3,12 +3,12 @@
 // in a turning place with the last bus stop. The ferry is a vehicle of the street (Town.cars, mode 'ferry'): it is solid, its deck lies
 // level with the quays, so the player simply walks aboard and is carried across (see "solid vehicles" in 74_town.js).
 // Everything follows from the game clock (Life.h), so nothing is saved and after a reload the ferry is where the timetable says:
-//   6:00–21:00, a round trip takes 3 hours: 45 minutes at the mainland quay, 45 minutes across, 45 minutes at the island, 45 minutes back.
+//   6:00–21:00, a round trip takes an hour: 15 minutes at the mainland quay, 15 minutes across (about 20 s), 15 minutes at the island, 15 minutes back.
 //   At night it is moored at the mainland quay.
-// Two ferrymen work it in shifts (6:00–12:20 and 12:20–21:00, the change is at the mainland quay). They live in the house next to the
+// Two ferrymen work it in shifts (6:00–12:06 and 12:06–21:00, the change is at the mainland quay). They live in the house next to the
 // quay (Terr.fer.slot): the one on duty stands at the wheel, the other is at home; before and after a shift each walks between the house
 // and the ferry. Who they are follows from the world seed.
-const FERRY_H = [6, 21], FERRY_CYC = 3, FERRY_LEN = 48, FERRY_SHIFT = 12 + 1 / 3, FERRY_HELM = [29, 94, 20];
+const FERRY_H = [6, 21], FERRY_CYC = 1, FERRY_LEN = 48, FERRY_SHIFT = 12.1, FERRY_HELM = [29, 94, 20];
 const Ferry = {
   w: null, c: null, men: null, path: null, walk: [], st: '', zone: 0,
   reset(w) { this.w = w; this.c = null; this.men = null; this.path = null; this.walk = []; this.st = ''; this.zone = 0; Boat.reset(w); },
@@ -21,7 +21,7 @@ const Ferry = {
     return f < .25 ? { k: 0, st: 'main' } : f < .5 ? { k: ss(f * 4 - 1), st: 'to' } : f < .75 ? { k: 1, st: 'isle' } : { k: 1 - ss(f * 4 - 3), st: 'back' };
   },
   // the departures from a shore (0 — the mainland, 1 — the island), and the next one after hour h (the first one of tomorrow when today's are over)
-  times(side) { const out = []; for (let t = FERRY_H[0] + (side ? 2.25 : .75); t < FERRY_H[1]; t += FERRY_CYC) out.push(t); return out; },
+  times(side) { const out = []; for (let t = FERRY_H[0] + (side ? .75 : .25) * FERRY_CYC; t < FERRY_H[1]; t += FERRY_CYC) out.push(t); return out; },
   next(h, side) { const ts = this.times(side); return ts.find(t => t > h + .01) || ts[0]; },
   hhmm(h) { const m = Math.round((((h % 24) + 24) % 24) * 60); return (Math.floor(m / 60) % 24) + ':' + String(m % 60).padStart(2, '0'); },
   // the faces of the quays and the middle of the ferry at k
@@ -43,7 +43,7 @@ const Ferry = {
     const s = w.slot(F.slot), dx = s.door ? s.door.x : F.slot * SLOT + SLOT / 2, xc = this.xAt(F, 0), [fm] = this.faces(F), yaw = F.e * Math.PI / 2, cs = Math.cos(yaw), sn = Math.sin(yaw);
     const pts = [[dx, s.door ? s.door.z - 1 : 20], [dx, TOWN_SW], [fm + F.e * 9, TOWN_SW], [fm + F.e * 3, F.z + 6], [xc + F.e * 6, F.z + 4], [xc + cs * out[0].sx + sn * out[0].sz, F.z - sn * out[0].sx + cs * out[0].sz]];
     let len = 0; const acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    this.path = { pts, acc, len, d: len / 4.5 / 25.7 };   // d — the walk in game hours (4.5 cells a second, an hour of the day lasts about 25.7 s)
+    this.path = { pts, acc, len, d: len / 4.5 / HOUR_S };   // d — the walk in game hours (4.5 cells a second)
     return out;
   },
   // what a ferryman does at hour h: 1 — at the wheel, 0 — at home, otherwise { t } — walking, t along the path from the house (0) to the wheel (1)

@@ -107,8 +107,8 @@ const Save = {
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
       UIStart.hide(); Picker.close();
       Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
-      if (pl) { if (pl.night && !(Walk.dayT > 360)) Walk.dayT = 360.01;   // a save from before the cycle became permanent: its night stays a night
-        Walk._night = Walk.dayT > 360; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
+      if (pl) { if (pl.night && !(Walk.dayT > DAY_S)) Walk.dayT = DAY_S + .01;   // a save from before the cycle became permanent: its night stays a night
+        Walk._night = Walk.dayT > DAY_S; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
       if (w.old) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }

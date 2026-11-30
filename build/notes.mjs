@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  137: {
+  138: {
     ru: ['Конь и единорог больше не бегают по дну: на глубине они плывут. Спина и всадник остаются над водой, скорость в воде меньше, а на морских волнах коня качает вместе с ними',
       'Конь и единорог разворачиваются на месте: стрелки влево и вправо (или джойстик в сторону) поворачивают их без разгона, в отличие от машины',
       'Из воды конь выходит сам: на отмели встаёт на дно, а на крутой берег или причал выбирается, если край не выше двух блоков над водой'],
     en: ['The horse and the unicorn no longer run along the bottom: in deep water they swim. The back and the rider stay above the surface, the pace in the water is slower, and on sea waves the horse rides up and down with them',
       'The horse and the unicorn turn on the spot: the left and right arrows (or the joystick sideways) turn them with no run-up, unlike a car',
       'The horse leaves the water by itself: in the shallows it stands on the bottom, and it climbs onto a steep bank or a pier when the edge is no more than two blocks above the water'],
+  },
+  137: {
+    ru: ['Солнце идёт по небу в 3 раза медленнее, а луна в 2 раза: день длится 18 минут вместо 6, ночь 6 минут вместо 3. Рассветы, закаты и тени меняются спокойнее',
+      'Жители ходят с прежней скоростью, а дел за длинный день у них больше: дольше сидят в кафе, гуляют, работают. Паром ходит так же часто, как раньше: переправа занимает около 20 секунд, рейс каждый игровой час',
+      'Сохранённые миры открываются на том же часе того же дня'],
+    en: ['The sun crosses the sky 3 times slower and the moon 2 times slower: a day lasts 18 minutes instead of 6, a night 6 minutes instead of 3. Sunrises, sunsets and shadows change more calmly',
+      'Residents walk at the same speed and fit more into the long day: longer stays at the cafe, walks and work. The ferry runs as often as before: a crossing takes about 20 seconds, a trip every game hour',
+      'Saved worlds open at the same hour of the same day'],
   },
   136: {
     ru: ['На любого дракона теперь можно сесть: рядом с ним или под ним появляется кнопка 🐉 Верхом, и приручать его заранее не нужно. Первый дикий дракон после посадки становится вашим, а чужой или поселённый из каталога возвращается к своей жизни, когда вы сходите',
