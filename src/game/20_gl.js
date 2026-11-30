@@ -92,7 +92,7 @@ flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
-uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO;
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay, uShOn, uFeedOn;
 uniform highp sampler2DArray uShT;
@@ -139,7 +139,9 @@ void main(){
   if (vWorld.y > uClipY) discard;
   if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
     ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float ld = distance(vWorld.xz, uLodO)*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
-    if (ld < uLod.x || ld >= uLod.y) discard;
+    float lin = uLod.x;   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
+    if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
+    if (ld < lin || ld >= uLod.y) discard;
   }
   if (uCut.w > 0. && vWorld.y > uCut.z && distance(vWorld.xz, uCut.xy) < uCut.w) discard;   // preview: tall things between the camera and the lot are cut away
   vec3 t = floor(vPos - vN*.5);
