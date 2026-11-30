@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  179: {
+    ru: ['Друзья: игра запоминает тех, с кем вы были в одном мире. Кнопка «👥 Друзья» на первом экране и в меню игры вместе показывает, кто из них сейчас в игре и в каком мире',
+      'К другу можно попроситься: у него появится карточка «просится к вам в мир». Если он впускает, его мир открывается для гостей, а вы входите без кода и без второго вопроса у двери',
+      'Сообщения между друзьями запечатаны ключами двух устройств: прочитать и написать их может только друг. Никто посторонний не узнает, что вы в игре, и не сможет попроситься',
+      'Друга можно убрать из списка крестиком'],
+    en: ['Friends: the game remembers the people you have been in one world with. The button “👥 Friends” on the first screen and in the playing together menu shows who of them is in the game now and in which world',
+      'You can ask to join a friend: a card “asks to join your world” appears on their screen. If they let you in, their world opens for guests and you come in without a code and without a second question at the door',
+      'Messages between friends are sealed with the keys of the two devices: only the friend can read and write them. No stranger learns that you are in the game or can ask to join',
+      'A friend can be removed from the list with the cross'],
+  },
   178: {
     ru: ['Новый пробный режим «Горизонт лучом» (☰ → 🔭, по умолчанию выключен). Дальний мир рисуется без мешей: один проход по экрану ведёт луч по полю высот. Вид вдаль становится вдвое длиннее, а памяти под дальние тайлы нужно меньше',
       'В этом режиме дальние леса хранятся отдельным слоем крон: под кронами видны стволы и просветы, как вблизи'],
