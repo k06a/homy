@@ -177,9 +177,9 @@ item('stepping_stone', { name: 'Камень для дорожки', cat: 'yard'
 });
 
 // ---------- yard ----------
-item('fence', { name: 'Забор', cat: 'fence', emoji: '🚧', size: [20, 15, 2], slots: [['Штакетник', '#f1ece0', 'wood'], ['Перекладины', '#d8d2c4', 'wood']] }, m => {
-  m.box(0, 4, 0, 20, 2, 1, 1); m.box(0, 10, 0, 20, 2, 1, 1);
-  for (let x = 0; x < 20; x += 4) { m.box(x, 0, 1, 3, 14, 1, 0, x % 8 ? 4 : 5); m.set(x + 1, 14, 1, 0, x % 8 ? 4 : 5); }
+item('fence', { name: 'Забор', cat: 'fence', emoji: '🚧', size: [20, 15, 2], rs: { w: [8, 80] }, slots: [['Штакетник', '#f1ece0', 'wood'], ['Перекладины', '#d8d2c4', 'wood']] }, m => {
+  m.box(0, 4, 0, m.W, 2, 1, 1); m.box(0, 10, 0, m.W, 2, 1, 1);
+  for (let x = 0; x < m.W; x += 4) { m.box(x, 0, 1, 3, 14, 1, 0, x % 8 ? 4 : 5); m.set(x + 1, 14, 1, 0, x % 8 ? 4 : 5); }
 });
 item('gate', { name: 'Калитка', cat: 'fence', emoji: '🚪', size: [20, 17, 2], walk: true, slots: [['Штакетник', '#f1ece0', 'wood'], ['Столбы', '#d8d2c4', 'wood'], ['Петли', '#3a3a40', 'metal']] }, m => {
   m.box(0, 0, 0, 2, 16, 2, 1); m.box(18, 0, 0, 2, 16, 2, 1); m.box(0, 16, 0, 2, 1, 2, 1, 5); m.box(18, 16, 0, 2, 1, 2, 1, 5);

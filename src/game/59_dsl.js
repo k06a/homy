@@ -104,7 +104,16 @@ function itemMeta(def, parts) {
   return JSON.parse(JSON.stringify(Object.assign({
     name: meta.name, en: itemEn(id, meta), cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
     slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, SLOT_EN[s[0]] || s[0]]), parts: parts || null,
-  }, meta.sit ? { sit: meta.sit } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {})));
+  }, meta.sit ? { sit: typeof meta.sit === 'function' ? meta.sit(meta.size[0], meta.size[1], meta.size[2]) : meta.sit } : {}, meta.rs ? { rs: meta.rs } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {})));
 }
 // the English name of an item (meta.en or the table in build/i18n.mjs); one without a translation gets it from the id (the build warns)
 function itemEn(id, meta) { return meta && meta.en || ITEM_EN[id] || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()); }
+
+// The sizes an item can take (meta.rs = { w: [min, max, step], h: …, d: … } in voxels; an axis that is not named stays as it is,
+// the step is one cell when left out). A wanted size is brought into these limits and onto the step, counted from the catalog size.
+function fitSize(meta, sz) {
+  const rs = meta.rs, s0 = meta.size;
+  return [0, 1, 2].map(k => { const q = rs['whd'[k]], v = Math.round(+sz[k]); if (!q || !(v > 0)) return s0[k]; const st = q[2] || 4; return Math.max(q[0], Math.min(q[1], s0[k] + Math.round((v - s0[k]) / st) * st)); });
+}
+// the description of an item at another size: the same drawing code, which reads the size from m.W, m.H and m.D
+function sizedDef(def, size) { return { id: def.id, meta: Object.assign({}, def.meta, { size }), fn: def.fn }; }

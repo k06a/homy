@@ -96,6 +96,10 @@ function maskCells(it, r, fn, h) {
     if (r === 0) fn(i, j, k); else if (r === 1) fn(cd - 1 - k, j, i); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k); else fn(k, j, cw - 1 - i);
   }
 }
+// an instance as a row of the save and of the network: [id, x, y, z, r, slots, vo, h, on (see Use), size (only when it is not the catalog one)]
+function instRow(i) { const r = [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; if (i.it.sz) r.push(i.it.sz); return r; }
+// … and back; it — the catalog item of the row
+function rowInst(it, s) { const q = makeInst(Array.isArray(s[9]) ? Lib.sized(it, s[9]) : it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) { q.on = q.use = 1; instColors(q); } return q; }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo, h) {
   const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? it.meta.slots.map((d, i) => slots[i] ? slots[i].slice() : [d[1], d[2]]) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };

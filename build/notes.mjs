@@ -2,6 +2,28 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  161: {
+    ru: ['Игра вместе переживает обновление версии. Когда хозяин мира обновляет игру, гости обновляются сами и возвращаются в тот же мир: без нового вопроса хозяину и на то же место, где стояли',
+      'То же при обычной перезагрузке страницы хозяина: те, кто был в мире, в течение десяти минут возвращаются без стука. Незнакомый ключ по-прежнему ждёт разрешения хозяина',
+      'Гость со старой версией больше не застревает на карточке «обновите игру»: игра обновляется сама и входит в мир',
+      'Журнал действий гостей, по которому хозяин отменяет их правки, теперь сохраняется при перезагрузке и обновлении страницы хозяина',
+      'У каждого игрока своё животное-эмодзи: оно стоит перед именем и показывает игрока на карте, а если игрок далеко, то на краю карты в его стороне. Животное выбирается в ☰ → «Играть вместе»; в одном мире животные не повторяются'],
+    en: ['Playing together survives an update of the game. When the owner of the world updates, the guests update by themselves and come back to the same world: without a new question to the owner and to the very spot where they stood',
+      'The same goes for a plain reload of the owner\'s page: those who were in the world come back without knocking for ten minutes. An unknown key still waits for the owner\'s permission',
+      'A guest with an older version no longer gets stuck on the "update the game" card: the game updates by itself and enters the world',
+      'The record of the guests\' actions, which the owner uses to undo their edits, is now kept through a reload and an update of the owner\'s page',
+      'Every player has an animal emoji: it stands before the name and shows the player on the map, or on the rim of the map in their direction when they are far. The animal is picked in ☰ → Play together; no two players of a world share one'],
+  },
+  160: {
+    ru: ['У части предметов теперь настраивается размер. Выберите предмет в режиме 👆: если его можно менять, под названием появятся строки ➖ размер ➕ для ширины ↔️, высоты ↕️ и глубины ↗️. Шаг 20 см, размер показан в сантиметрах',
+      'Шторы и жалюзи подгоняются под любое окно по ширине и длине и по-прежнему открываются и закрываются тапом. Диваны растут по одному месту: подушек и мест, куда можно сесть, становится больше',
+      'Так же меняются ковры и дорожки, обеденные и журнальные столы, письменный стол, книжные шкафы, стеллаж, буфет и настенная полка, кухонные тумбы, навесные шкафчики и фартук из плитки, кровати, скамейка, заборы, перила и балюстрада, ступеньки, лестницы и колонны: всего 53 предмета',
+      'Предмет растёт в обе стороны от середины, а на стене и под потолком сверху вниз; если места нет, он ищет его с одной стороны. Размер запоминается вместе с миром, копируется кнопкой «Ещё такой», отменяется одним шагом ↩️ и виден гостям в общей игре'],
+    en: ['Some items can change their size now. Select an item in the 👆 mode: if it can be resized, rows ➖ size ➕ appear under its name for the width ↔️, the height ↕️ and the depth ↗️. A step is 20 cm, the size is shown in centimetres',
+      'Curtains and blinds fit any window in width and length and still open and close at a tap. Sofas grow a seat at a time: there are more cushions and more places to sit',
+      'The same goes for rugs and runners, dining and coffee tables, the desk, bookcases, the shelving unit, the sideboard and the wall shelf, kitchen units, wall cabinets and the tile panel, beds, the bench, fences, railings and the balustrade, steps, stairs, ladders and columns: 53 items in all',
+      'An item grows to both sides from its middle, and on a wall or under a ceiling from its top down; when there is no room, it looks for it on one side. The size is saved with the world, copied by Duplicate, undone as one ↩️ step and seen by guests in a shared game'],
+  },
   158: {
     ru: ['В доме появились выключатели света: у двери каждой комнаты, где есть лампы, висит клавиша. Тап по ней в режиме 👆 гасит или зажигает сразу все светильники этой комнаты, а ночью комната по-настоящему темнеет',
       'Любую лампу можно выключить и отдельно: тап по люстре, торшеру, бра или настольной лампе',

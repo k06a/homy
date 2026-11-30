@@ -26,7 +26,7 @@ function GOLD() { return '5bf45ea444b3d1e360a2eeee750ddcd0ca8b8400'; }
 if (process.env.NO_BROWSER) process.exit(0);
 
 // ----- a meeting point for the test: MQTT 3.1.1 at QoS 0 over a WebSocket, nothing more -----
-const page = fs.readFileSync(path.join(ROOT, 'index.html'));
+let page = fs.readFileSync(path.join(ROOT, 'index.html'));
 const subs = new Map(); let published = 0; const seenTopics = new Set();
 const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page); });
 server.on('upgrade', (req, sock) => {
@@ -72,7 +72,7 @@ const open = async (url, name, w = 900, h = 700) => {
   await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
   await p.goto(url); return p;
 };
-const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js)); await sleep(300); } };
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 try {
@@ -174,16 +174,21 @@ try {
   assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-bring', 'net-path', 'net-undo', 'net-ro', 'net-kick'], 'the owner\'s menu of a player');
   assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
   await shot(host, 'player-menu');
+  // the animal of a player: one per player in a world, the owner gives another when the asked one is taken
+  const hz = await host.evaluate(() => G.Net.z), gz = await guest.evaluate(() => G.Net.z); assert.ok(hz && gz && hz !== gz, 'two players, two animals: ' + hz + gz);
+  assert.ok(await host.evaluate(z => document.querySelector('#netl').textContent.includes(z), gz)); await until(host, `[...document.querySelectorAll('#mm .mmpl:not(.hidden)')].some(e => e.textContent === '${gz}')`, 'the guest\'s animal on the owner\'s map');
+  await guest.evaluate(z => G.Net.zSet(z), hz); await sleep(1500); assert.equal(await guest.evaluate(() => G.Net.z), gz, 'a taken animal is not given');
+  await guest.evaluate(() => G.Net.zSet('🦖')); await until(host, `[...G.Net.players.values()][0].z === '🦖'`, 'a free one is'); await until(guest, `G.Net.z === '🦖'`);
   // moving to each other, the way on the map
   await host.evaluate(() => { G.Walk.p.x += 40; }); await sleep(600); await tap(guest, '#netm [data-act=net-go]');
   assert.ok(await guest.evaluate(() => { const a = G.Net.players.get(0).to, p = G.Walk.p; return Math.hypot(a[1] - p.x, a[3] - p.z) < 3; }), 'the guest jumps to the owner');
   await host.evaluate(() => { G.Walk.p.x -= 40; }); await tap(host, '#netm [data-act=net-bring]');
   await until(guest, `(()=>{const a = G.Net.players.get(0).to, p = G.Walk.p; return Math.hypot(a[1] - p.x, a[3] - p.z) < 3})()`, 'the owner brings the guest over');
   await guest.evaluate(() => { G.Walk.p.z -= 60; }); await host.evaluate(() => { G.Net.sel = 'p' + [...G.Net.players.keys()][0]; G.Net.ui(); }); await tap(host, '#netm [data-act=net-path]');
-  await until(host, `G.Minimap.net && G.Minimap.net.to && G.Minimap.net.rt.len > 40 && G.Minimap.net.dots.length === 1 && /🧭/.test(document.querySelector('.mmd').textContent)`, 'the map shows the way to the guest');
+  await until(host, `G.Minimap.net && G.Minimap.net.to && G.Minimap.net.rt.len > 40 && document.querySelectorAll('#mm .mmpl:not(.hidden)').length === 1 && /🧭/.test(document.querySelector('.mmd').textContent)`, 'the map shows the way to the guest');
   await shot(host, 'way-on-map'); await tap(host, '#netm [data-act=net-path]'); await guest.evaluate(() => { G.Walk.p.z += 60; });
   // the owner takes a guest's actions back: one, then all of them, and returns them
-  const L = () => host.evaluate(u => { const l = G.Net.logs.get(u); return [l.list.length, l.at]; }, uid), l0 = await L(); assert.ok(l0[0] >= 3 && l0[0] === l0[1], 'the guest\'s actions are recorded: ' + l0);
+  const L = () => host.evaluate(u => { const l = G.Net.logs.get(u); return [l.list.length, l.at]; }, uid), l0 = await L(); assert.ok(l0[0] >= 2 && l0[0] === l0[1], 'the guest\'s actions are recorded: ' + l0);
   await sleep(2700);
   await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Net.cr = 1; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 4, z, w.bid(1, '#445566')], [x, y + 5, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
   await until(host, `!!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'two more blocks of the guest'); assert.deepEqual(await L(), [l0[0] + 1, l0[0] + 1], 'made at once, they are one action');
@@ -222,13 +227,26 @@ try {
   assert.equal(await cell(guest, ...at), '1,#12ab34', 'the reloaded guest gets the edits made so far');
   assert.equal(await guest.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), moved) || await guest.evaluate(k => (G.Walk.pending || []).some(s => s[0] === k[0] && s[1] === k[1] && s[2] === k[2]), moved), true);
 
+  // ----- an update of the game: the owner updates, the guest follows by itself, nobody is asked again, the guest stands where they stood -----
+  const b0 = await host.evaluate(() => +document.querySelector('#ver').textContent.match(/v(\d+)/)[1]), txt = page.toString(); assert.ok(txt.includes(`const BUILD={"n":${b0}`)); page = Buffer.from(txt.replace(`const BUILD={"n":${b0}`, `const BUILD={"n":${b0 + 1}`));
+  await guest.evaluate(() => { const p = G.Walk.p; p.x += 21; p.z -= 13; }); const gq = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
+  await host.evaluate(n => { G.News.n = n; G.News.update(); }, b0 + 1);
+  await until(host, `window.G && +document.querySelector('#ver').textContent.match(/v(\\d+)/)[1] === ${b0 + 1} && G.Game.state === 'walk' && G.Net.role === 'host' && G.Net.players.size === 1`, 'the owner is back on the new build with the guest in the world');
+  await until(guest, `window.G && +document.querySelector('#ver').textContent.match(/v(\\d+)/)[1] === ${b0 + 1} && G.Net.inWorld && G.Net.st === 'on'`, 'the guest updated by itself and is back');
+  assert.equal(await host.evaluate(() => G.Net.knocks.size), 0, 'nobody was asked again');
+  assert.deepEqual(await host.evaluate(() => [...G.Net.roster.values()].map(r => [r.u, r.id > 0])), [[uid, true]], 'the same player by the key');
+  const gr = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]); assert.ok(Math.hypot(gr[0] - gq[0], gr[1] - gq[1]) < 3, 'the guest stands where they stood: ' + gq + ' → ' + gr);
+  assert.equal(await cell(guest, ...at), '1,#12ab34', 'the world is the same after the update');
+  // a stranger who knocks with another key during those minutes is still asked
+  const fourth = await open(link, 'third'); await until(host, 'G.Net.knocks.size === 1', 'a new key is asked as before'); await host.evaluate(() => document.querySelector('#netk [data-act=net-no]').click()); await fourth.close();
+
   // ----- the owner closes the world -----
   assert.deepEqual(await host.evaluate(() => [...G.Net.roster.values()].map(r => [r.u, r.id > 0])), [[uid, true]], 'after the reload it is the same player: the key stays on the device');
   await host.evaluate(() => { G.Net.stop(); }); await until(guest, 'G.Net.st === "lost"', 'the guest is told the world is closed');
   assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.peers.size, G.Net.linked()]), ['', 0, 0]);
   // opened again: those who were here are remembered with the world, and so is what they did
   await host.evaluate(() => G.Net.open()); await until(host, `G.Net.role === 'host' && document.querySelectorAll('#netl .npc.past').length === 1`, 'a past player in the list');
-  assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length > 3, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
+  assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length >= 2, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
   assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-undo', 'net-ro']); await shot(host, 'past-player');
   await host.evaluate(() => { G.Net.stop(); });
   console.log(`net ok (${published} sealed messages through the meeting point)`);

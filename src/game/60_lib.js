@@ -33,6 +33,16 @@ const Lib = {
       decodeItem(it, m, b.chunks, true); this.live.push(it); this.bakes++;
     } catch (e) { it.state = 3; console.error('item', it.id, e); }
   },
+  // An item of another size (meta.rs; sz = [w, h, d] in voxels): a variant of it with the same drawing code, kept per size. A variant
+  // is an item like any other (its model is drawn on first use and freed when unused) plus base — the catalog item, sz — its size,
+  // so an instance of it needs no special care anywhere.
+  sized(it, sz) {
+    it = it.base || it; const m0 = it.def && it.def.meta; if (!sz || !m0 || !m0.rs) return it;
+    const s = fitSize(m0, sz), s0 = m0.size; if (s[0] === s0[0] && s[1] === s0[1] && s[2] === s0[2]) return it;
+    const key = s.join('x'), V = it.vars || (it.vars = new Map()); let v = V.get(key);
+    if (!v) { v = Object.assign(Object.create(ItemProto), { i: it.i, id: it.id, name: it.name, cat: it.cat, top: it.top, cul: it.cul, emoji: it.emoji, def: sizedDef(it.def, s), state: 2, _meta: null, _model: null, thumb: null, base: it, sz: s }); V.set(key, v); }
+    return v;
+  },
   // how much memory drawn models may take: a tenth of the budget of the device
   cap() { return Mem.budget * 1048576 * .1; },
   mem() { let n = 0; for (const it of this.live) { const m = it._model; n += m.bytes + (m._mesh ? m._mesh.bytes : 0); } return n; },

@@ -3,6 +3,9 @@ import { I, K, ring, bar, blob, leaf, flat } from './82_kit.mjs';
 
 // ---------- families for the rooms of the house ----------
 export const sits = (xs, y = 9, z = 12, f) => xs.map(x => f == null ? [x, y, z] : [x, y, z, f]);
+// the seats of a sofa of any width (aw — the width of an arm): a person per 12 voxels between the arms, spread evenly
+const sofaSit = (aw = 4) => W => { const n = Math.max(1, (W - 2 * aw) / 12 | 0); return sits(Array.from({ length: n }, (_, i) => Math.floor(aw + (i + .5) * (W - 2 * aw) / n))); };
+const SOFA_W = { w: [20, 96] };
 // a sofa w wide. slots: 0 upholstery, 1 cushions, 2 legs. o: arm/back — heights, aw — arm width (0: none), leg — leg height, tuft — a buttoned back
 export const sofa = (m, w, o = {}) => {
   const ah = o.arm || 12, bh = o.back || 16, lg = o.leg == null ? 2 : o.leg, aw = o.aw == null ? 4 : o.aw;
@@ -13,10 +16,10 @@ export const sofa = (m, w, o = {}) => {
   for (let i = 0; i < n; i++) { const x = aw + Math.round(i * cw), x1 = aw + Math.round((i + 1) * cw); m.box(x, 7, 5, x1 - x, 2, 14, 1, i % 2 ? 4 : 5); if (!o.tuft) m.box(x + 1, 9, 4, x1 - x - 2, bh - 10, 2, 1, i % 2 ? 5 : 4); }
   if (o.tuft) for (let x = aw + 1; x < w - aw; x += 4) for (let y = 10; y < bh - 1; y += 3) m.set(x + (y % 2 && x + 2 < w - aw ? 2 : 0), y, 4, 0, 2);
 };
-I('sofa_chester', 'Диван', 'Sofa', 'sofa', '🛋️', [44, 15, 20], [K.Le('#6b3a2a'), K.C('#7a4532', 'leather'), K.N('#2e2018')], m => sofa(m, 44, { tuft: 1, arm: 15, back: 15 }), { tag: 'classic', sit: sits([10, 22, 34]) });
-I('sofa_modern', 'Диван', 'Sofa', 'sofa', '🛋️', [48, 14, 20], [K.F('#8b8681'), K.C('#b9b4aa'), K.N('#1b1b1f', 'metal')], m => sofa(m, 48, { arm: 10, back: 14, leg: 3, aw: 2 }), { tag: 'modern', sit: sits([9, 24, 39]) });
-I('sofa_long', 'Диван', 'Sofa', 'sofa', '🛋️', [60, 16, 20], [K.F('#3a5fa8'), K.C('#8fd3e8'), K.N('#4a3324')], m => sofa(m, 60), { tag: 'big', sit: sits([10, 23, 36, 49]) });
-I('sofa_loft', 'Диван', 'Sofa', 'sofa', '🛋️', [40, 14, 20], [K.W('#a47b52'), K.C('#f1ece2'), K.N('#1b1b1f', 'metal')], m => { sofa(m, 40, { aw: 0, leg: 0, back: 14 }); for (const y of [1, 4]) m.del(0, y, 1, 40, 1, 19); m.box(0, 0, 1, 40, 1, 19, 2); }, { tag: 'loft', sit: sits([8, 20, 32]) });
+I('sofa_chester', 'Диван', 'Sofa', 'sofa', '🛋️', [44, 15, 20], [K.Le('#6b3a2a'), K.C('#7a4532', 'leather'), K.N('#2e2018')], m => sofa(m, m.W, { tuft: 1, arm: 15, back: 15 }), { tag: 'classic', sit: sofaSit(), rs: SOFA_W });
+I('sofa_modern', 'Диван', 'Sofa', 'sofa', '🛋️', [48, 14, 20], [K.F('#8b8681'), K.C('#b9b4aa'), K.N('#1b1b1f', 'metal')], m => sofa(m, m.W, { arm: 10, back: 14, leg: 3, aw: 2 }), { tag: 'modern', sit: sofaSit(2), rs: SOFA_W });
+I('sofa_long', 'Диван', 'Sofa', 'sofa', '🛋️', [60, 16, 20], [K.F('#3a5fa8'), K.C('#8fd3e8'), K.N('#4a3324')], m => sofa(m, m.W), { tag: 'big', sit: sofaSit(), rs: SOFA_W });
+I('sofa_loft', 'Диван', 'Sofa', 'sofa', '🛋️', [40, 14, 20], [K.W('#a47b52'), K.C('#f1ece2'), K.N('#1b1b1f', 'metal')], m => { sofa(m, m.W, { aw: 0, leg: 0, back: 14 }); for (const y of [1, 4]) m.del(0, y, 1, m.W, 1, 19); m.box(0, 0, 1, m.W, 1, 19, 2); }, { tag: 'loft', sit: sofaSit(0), rs: SOFA_W });
 I('daybed', 'Кушетка', 'Daybed', 'sofa', '🛋️', [40, 14, 16], [K.W('#6b4a2e'), K.C('#d98b6a'), K.F('#f1ece2')], m => {
   m.legs(0, 0, 0, 40, 16, 5, 0, 4, 2); m.box(0, 5, 0, 40, 2, 16, 0); m.box(1, 7, 1, 38, 2, 14, 1); m.box(0, 7, 0, 2, 7, 16, 0, 3); m.cyl(5, 3, 11, 2.6, 10, 2, 5, 'z');
 }, { sit: sits([14, 28], 9, 9) });
@@ -52,8 +55,8 @@ export const table = (m, w, d, h, o = {}) => {
   if (o.shelf) m.box(2, o.shelf, 2, w - 4, 1, d - 4, 0, 3);
 };
 I('coffee_round', 'Журнальный столик', 'Coffee table', 'ltable', '☕', [20, 8, 20], [K.W('#a9794d', 0), K.N('#3a3a40', 'metal')], m => table(m, 20, 20, 8, { r: 10, in: 4 }), { tag: 'round' });
-I('coffee_glass', 'Журнальный столик', 'Coffee table', 'ltable', '☕', [28, 8, 16], [K.G('#bfe3ea'), K.M('#c9c9cf')], m => { table(m, 28, 16, 8, { t: 1, shelf: 3 }); }, { tag: 'modern' });
-I('coffee_loft', 'Журнальный столик', 'Coffee table', 'ltable', '☕', [24, 9, 14], [K.W('#8a5a36'), K.M('#1b1b1f')], m => table(m, 24, 14, 9, { x: 1 }), { tag: 'loft' });
+I('coffee_glass', 'Журнальный столик', 'Coffee table', 'ltable', '☕', [28, 8, 16], [K.G('#bfe3ea'), K.M('#c9c9cf')], m => { table(m, m.W, m.D, 8, { t: 1, shelf: 3 }); }, { tag: 'modern', rs: { w: [16, 48], d: [12, 24] } });
+I('coffee_loft', 'Журнальный столик', 'Coffee table', 'ltable', '☕', [24, 9, 14], [K.W('#8a5a36'), K.M('#1b1b1f')], m => table(m, m.W, m.D, 9, { x: 1 }), { tag: 'loft', rs: { w: [16, 40], d: [10, 22] } });
 I('nest_tables', 'Столики-матрёшки', 'Nesting tables', 'ltable', '🪜', [22, 11, 12], [K.W('#e8c9a0'), K.N('#f1ece2')], m => {
   m.legs(0, 0, 0, 14, 12, 9, 1); m.box(0, 9, 0, 14, 2, 12, 0); m.legs(10, 0, 2, 12, 9, 6, 1); m.box(10, 6, 2, 12, 1, 9, 0, 5);
 });
@@ -78,11 +81,12 @@ export const cab = (m, w, h, d, cols, rows, o = {}) => {
     y += rh;
   });
 };
-I('sideboard', 'Буфет', 'Sideboard', 'shelf', '🗄️', [40, 18, 10], [K.W('#6b4a2e'), K.D('#8a5a36', 'wood'), K.M('#caa470')], m => cab(m, 40, 18, 10, 4, [16], { leg: 2 }));
+I('sideboard', 'Буфет', 'Sideboard', 'shelf', '🗄️', [40, 18, 10], [K.W('#6b4a2e'), K.D('#8a5a36', 'wood'), K.M('#caa470')], m => cab(m, m.W, 18, 10, Math.round(m.W / 10), [16], { leg: 2 }), { rs: { w: [20, 80] } });   // a door per 10 voxels
 I('china_cabinet', 'Сервант', 'China cabinet', 'shelf', '🍽️', [28, 40, 10], [K.W('#4a3324'), K.D('#6b4a2e', 'wood'), K.M('#caa470'), K.G('#cfe8ee'), K.Cl('#f1ece2', 0, 0)], m => cab(m, 28, 40, 10, 2, [13, 13, 12], { leg: 2, glass: 3, gfrom: 1, fill: 4 }), { tag: 'classic' });
 I('shelf_loft', 'Стеллаж', 'Shelving unit', 'shelf', '📚', [32, 40, 8], [K.W('#a47b52'), K.M('#1b1b1f'), K.Bk('#b0a090', 0, 0)], m => {
-  for (const x of [0, 31]) for (const z of [0, 7]) m.box(x, 0, z, 1, 40, 1, 1); for (let y = 2; y < 40; y += 9) { m.box(0, y, 0, 32, 1, 8, 0); if (y < 38) m.box(3 + y % 5, y + 1, 1, 14 + y % 7, 5, 5, 2); }
-}, { tag: 'loft' });
+  const W = m.W, H = m.H;   // a shelf per 9 voxels of the height
+  for (const x of [0, W - 1]) for (const z of [0, 7]) m.box(x, 0, z, 1, H, 1, 1); for (let y = 2; y < H; y += 9) { m.box(0, y, 0, W, 1, 8, 0); if (y + 6 < H) m.box(3 + y % 5, y + 1, 1, Math.min(W - 5 - y % 5, Math.round((14 + y % 7) * W / 32)), 5, 5, 2); }
+}, { tag: 'loft', rs: { w: [16, 64], h: [22, 67, 9] } });
 I('ladder_shelf', 'Стеллаж-лесенка', 'Ladder shelf', 'shelf', '🪜', [16, 40, 10], [K.W('#e8c9a0'), K.P('#f1ece2')], m => {
   for (const x of [0, 15]) bar(m, x, 0, 9, x, 39, 0, 0, 3); for (let i = 0; i < 4; i++) { const y = 4 + i * 10, dd = 9 - i * 2; m.box(1, y, 0, 14, 1, dd, 0); }
   m.box(4, 5, 2, 3, 3, 3, 1); m.box(9, 25, 1, 3, 4, 3, 1, 3);
@@ -100,20 +104,21 @@ I('telephone', 'Телефон', 'Telephone', 'media', '☎️', [8, 5, 7], [K.C
 
 // rugs: one flat pattern each; slots 0 base, 1 pattern, (2 second pattern)
 const R0 = (c, c2, c3) => c3 ? [K.B(c, 'fabric'), K.U(c2, 'fabric'), K.A(c3, 'fabric')] : [K.B(c, 'fabric'), K.U(c2, 'fabric')];
-const rug = (id, en, ru, w, d, slots, f, x) => I(id, ru, en, 'rug', '🟥', [w, 1, d], slots, m => flat(m, w, d, f), Object.assign({ walk: true }, x));
+// f(i, k, W, D): the pattern follows the size, so a rug can be made any size (x.rs: 0 — a mat of one size)
+const rug = (id, en, ru, w, d, slots, f, x) => I(id, ru, en, 'rug', '🟥', [w, 1, d], slots, m => flat(m, m.W, m.D, (i, k) => f(i, k, m.W, m.D)), Object.assign({ walk: true, rs: { w: [16, 96], d: [16, 96] } }, x));
 rug('rug_stripe', 'Rug', 'Ковёр', 40, 28, R0('#f1ece2', '#3a3a40'), (i, k) => [k % 6 < 2 ? 1 : 0, 4], { tag: 'sc', cul: 'sc' });
-rug('rug_persian', 'Rug', 'Ковёр', 48, 32, R0('#8f2d2d', '#e8d5a8', '#2a3a6a'), (i, k) => {
-  const a = Math.abs(i - 23.5), b = Math.abs(k - 15.5), e = Math.min(23.5 - a, 15.5 - b);
+rug('rug_persian', 'Rug', 'Ковёр', 48, 32, R0('#8f2d2d', '#e8d5a8', '#2a3a6a'), (i, k, W, D) => {
+  const a = Math.abs(i - (W - 1) / 2), b = Math.abs(k - (D - 1) / 2), e = Math.min((W - 1) / 2 - a, (D - 1) / 2 - b);
   return e < 1 ? [2, 4] : e < 2 ? [1, 4] : e < 4 ? [2, (i + k) % 2 ? 4 : 5] : e < 5 ? [1, 4] : a / 10 + b / 7 < 1 ? [(a | 0) % 3 === (b | 0) % 3 ? 1 : 2, 4] : (i * 3 + k * 5) % 7 === 0 ? [1, 5] : [0, 4];
 }, { tag: 'ir', cul: 'ir' });
-rug('rug_kilim', 'Rug', 'Ковёр', 40, 24, R0('#b8443c', '#f1ece2', '#3a5fa8'), (i, k) => { const u = (i % 10) - 4.5, v = (k % 8) - 3.5, t = Math.abs(u) + Math.abs(v); return k < 2 || k > 21 ? [2, 4] : t < 2 ? [2, 4] : t < 4 ? [1, 4] : [0, 4]; }, { tag: 'tr', cul: 'tr' });
+rug('rug_kilim', 'Rug', 'Ковёр', 40, 24, R0('#b8443c', '#f1ece2', '#3a5fa8'), (i, k, W, D) => { const u = (i % 10) - 4.5, v = (k % 8) - 3.5, t = Math.abs(u) + Math.abs(v); return k < 2 || k > D - 3 ? [2, 4] : t < 2 ? [2, 4] : t < 4 ? [1, 4] : [0, 4]; }, { tag: 'tr', cul: 'tr' });
 rug('rug_serape', 'Rug', 'Ковёр', 40, 24, R0('#e43b44', '#feae34', '#3e8948'), (i, k) => [[0, 1, 2, 1][(i / 3 | 0) % 4], 3 + (i / 3 | 0) % 3], { tag: 'mx', cul: 'mx' });
-rug('rug_berber', 'Rug', 'Ковёр', 44, 28, R0('#f1ece2', '#3a3a40'), (i, k) => [((i + k) % 12 === 0 || (i - k + 60) % 12 === 0) ? 1 : 0, 4], { tag: 'ar', cul: 'ar' });
-rug('rug_dhurrie', 'Rug', 'Ковёр', 40, 24, R0('#3a5fa8', '#feae34', '#f1ece2'), (i, k) => { const e = Math.min(i, k, 39 - i, 23 - k); return e < 2 ? [1, 4] : e < 3 ? [2, 4] : (Math.abs((i % 8) - 4) + Math.abs((k % 8) - 4)) % 4 === 0 ? [2, 4] : [0, 4]; }, { tag: 'in', cul: 'in' });
-rug('tatami', 'Tatami', 'Татами', 20, 36, R0('#b9b56a', '#3a4a2a'), (i, k) => i < 1 || i > 18 ? [1, 4] : [0, 4 + k % 2], { cul: 'jp' });
-rug('rug_hide', 'Cowhide', 'Шкура', 36, 28, R0('#f1ece2', '#4a3324'), (i, k) => { const a = (i - 18) / 18, b = (k - 14) / 14, r = a * a + b * b + .12 * Math.sin(i * .9) * Math.cos(k * .7); return r > .95 ? null : [Math.sin(i * .45) + Math.cos(k * .6 + i * .2) > .9 ? 1 : 0, 4]; });
+rug('rug_berber', 'Rug', 'Ковёр', 44, 28, R0('#f1ece2', '#3a3a40'), (i, k) => [((i + k) % 12 === 0 || (i - k + 240) % 12 === 0) ? 1 : 0, 4], { tag: 'ar', cul: 'ar' });
+rug('rug_dhurrie', 'Rug', 'Ковёр', 40, 24, R0('#3a5fa8', '#feae34', '#f1ece2'), (i, k, W, D) => { const e = Math.min(i, k, W - 1 - i, D - 1 - k); return e < 2 ? [1, 4] : e < 3 ? [2, 4] : (Math.abs((i % 8) - 4) + Math.abs((k % 8) - 4)) % 4 === 0 ? [2, 4] : [0, 4]; }, { tag: 'in', cul: 'in' });
+rug('tatami', 'Tatami', 'Татами', 20, 36, R0('#b9b56a', '#3a4a2a'), (i, k) => i < 1 || i > 18 ? [1, 4] : [0, 4 + k % 2], { cul: 'jp', rs: 0 });
+rug('rug_hide', 'Cowhide', 'Шкура', 36, 28, R0('#f1ece2', '#4a3324'), (i, k) => { const a = (i - 18) / 18, b = (k - 14) / 14, r = a * a + b * b + .12 * Math.sin(i * .9) * Math.cos(k * .7); return r > .95 ? null : [Math.sin(i * .45) + Math.cos(k * .6 + i * .2) > .9 ? 1 : 0, 4]; }, { rs: 0 });
 rug('rug_checker', 'Rug', 'Ковёр', 32, 32, R0('#1b1b1f', '#f1ece2'), (i, k) => [((i >> 2) + (k >> 2)) % 2, 4], { tag: 'modern' });
-rug('play_mat', 'Play mat', 'Игровой коврик', 32, 32, R0('#63c74d', '#5a5a60', '#f1ece2'), (i, k) => { const r = Math.hypot(i - 15.5, k - 15.5); return r > 8 && r < 12 ? [(r > 9.6 && r < 10.4 && (i + k) % 3 === 0) ? 2 : 1, 4] : [0, 4 + (i * 5 + k * 3) % 2]; }, { cat: 'toys' });
+rug('play_mat', 'Play mat', 'Игровой коврик', 32, 32, R0('#63c74d', '#5a5a60', '#f1ece2'), (i, k) => { const r = Math.hypot(i - 15.5, k - 15.5); return r > 8 && r < 12 ? [(r > 9.6 && r < 10.4 && (i + k) % 3 === 0) ? 2 : 1, 4] : [0, 4 + (i * 5 + k * 3) % 2]; }, { cat: 'toys', rs: 0 });
 
 I('wood_stove', 'Печь-буржуйка', 'Wood stove', 'heat', '🔥', [12, 44, 12], [K.M('#2a2a30'), K.Fl('#ff8a2a'), K.G('#3a2a20')], m => {
   m.legs(1, 0, 1, 10, 10, 3, 0, 3, 2); m.box(0, 3, 0, 12, 14, 12, 0); m.box(0, 17, 0, 12, 1, 12, 0, 5); m.del(3, 6, 10, 6, 7, 2); m.box(3, 6, 9, 6, 5, 1, 1); m.box(3, 6, 11, 6, 7, 1, 2);
@@ -143,8 +148,8 @@ export const bed = (m, w, L, o = {}) => {
   m.box(1, fh + 3, 14, w - 2, 1, L - 17, 2); m.box(1, fh + 3, 12, w - 2, 1, 2, 2, 6);
   if (o.canopy) { for (const x of [0, w - 2]) for (const z of [0, L - 2]) m.box(x, 0, z, 2, o.canopy, 2, 0, 3); m.box(0, o.canopy - 2, 0, w, 2, L, 0); m.del(2, o.canopy - 2, 2, w - 4, 2, L - 4); if (o.veil != null) { m.box(0, fh + 6, 0, w, o.canopy - fh - 8, 1, o.veil); for (const x of [0, w - 1]) m.box(x, fh + 6, 1, 1, o.canopy - fh - 8, 6, o.veil, 5); } }
 };
-I('bed_canopy', 'Кровать с балдахином', 'Canopy bed', 'beds', '🛏️', [36, 44, 44], [K.W('#4a3324'), K.F('#f1ece2'), K.C('#b55088'), K.A('#f7d9c4', 'fabric')], m => bed(m, 36, 44, { canopy: 44, veil: 3 }), { tag: 'classic' });
-I('bed_platform', 'Кровать', 'Bed', 'beds', '🛏️', [36, 12, 44], [K.W('#caa470'), K.F('#f1ece2'), K.C('#8b8681')], m => bed(m, 36, 44, { low: 1, head: 12 }), { tag: 'low' });
+I('bed_canopy', 'Кровать с балдахином', 'Canopy bed', 'beds', '🛏️', [36, 44, 44], [K.W('#4a3324'), K.F('#f1ece2'), K.C('#b55088'), K.A('#f7d9c4', 'fabric')], m => bed(m, m.W, 44, { canopy: 44, veil: 3 }), { tag: 'classic', rs: { w: [20, 48] } });
+I('bed_platform', 'Кровать', 'Bed', 'beds', '🛏️', [36, 12, 44], [K.W('#caa470'), K.F('#f1ece2'), K.C('#8b8681')], m => bed(m, m.W, 44, { low: 1, head: 12 }), { tag: 'low', rs: { w: [20, 48] } });
 I('bed_loft', 'Кровать-чердак', 'Loft bed', 'beds', '🛏️', [24, 40, 44], [K.W('#e8c9a0'), K.F('#f1ece2'), K.C('#3a5fa8')], m => {
   for (const x of [0, 22]) for (const z of [0, 42]) m.box(x, 0, z, 2, 40, 2, 0, 3); m.box(0, 26, 0, 24, 2, 44, 0); m.box(1, 28, 2, 22, 2, 40, 1); m.box(3, 30, 3, 18, 2, 7, 1, 6); m.box(1, 30, 14, 22, 1, 27, 2);
   m.box(0, 28, 0, 24, 10, 1, 0, 3); m.box(23, 32, 2, 1, 2, 30, 0); for (let y = 4; y < 26; y += 5) m.box(22, y, 36, 2, 1, 6, 0, 5); m.box(1, 13, 1, 14, 2, 8, 0, 5);
@@ -167,8 +172,8 @@ I('clothes_rail', 'Вешалка для одежды', 'Clothes rail', 'bstore'
 I('mirror_arch', 'Зеркало', 'Mirror', 'mirror', '🪞', [14, 32, 2], [K.M('#caa470'), K.G('#cfe8ee', 'metal')], m => { m.fn(0, 0, 0, 14, 32, 2, (i, j, k) => { const top = j > 24 ? Math.hypot(i - 6.5, j - 24.5) : Math.abs(i - 6.5); return top > 7 ? null : k === 0 ? [0, 4] : top > 5.8 || j < 1 ? [0, 5] : [1, (i - j + 40) % 11 === 0 ? 7 : 5]; }); }, { anchor: 'wall', tag: 'classic' });
 I('mirror_sun', 'Зеркало-солнце', 'Sunburst mirror', 'mirror', '🌞', [20, 20, 2], [K.M('#caa470'), K.G('#cfe8ee', 'metal')], m => m.fn(0, 0, 0, 20, 20, 2, (i, j, k) => { const r = Math.hypot(i - 9.5, j - 9.5), a = Math.atan2(j - 9.5, i - 9.5); return r < 5 ? (k ? [1, 5] : [0, 3]) : k === 0 && r < 6 + 4 * Math.abs(Math.cos(a * 6)) && r < 10 ? [0, 4] : null; }), { anchor: 'wall' });
 I('folding_screen', 'Ширма', 'Folding screen', 'curtain', '🪭', [36, 36, 6], [K.W('#4a3324'), K.Pa('#f1ece2', 'fabric')], m => { for (let p = 0; p < 3; p++) { const z = p % 2 ? 3 : 0; m.box(p * 12, 0, z + 1, 12, 36, 2, 0); m.box(p * 12 + 1, 3, z + 1, 10, 31, 2, 1, 4 + p % 2); } });
-I('blinds', 'Жалюзи', 'Blinds', 'curtain', '🪟', [24, 28, 2], [K.B('#f1ece2'), K.M('#c9c9cf')], m => { m.box(0, 26, 0, 24, 2, 2, 1); m.part({ t: 'draw', axis: 'y', p: [0, 26, 0], s: [1, .16] }, () => { for (let y = 0; y < 26; y += 2) m.box(0, y, 0, 24, 1, 2, 0, y % 4 ? 4 : 5); }); }, { anchor: 'wall' });   // a tap pulls the slats up
-I('curtains_long', 'Шторы', 'Curtains', 'curtain', '🪟', [40, 48, 4], [K.F('#3a5fa8'), K.M('#caa470')], m => { m.box(0, 46, 1, 40, 1, 1, 1); for (const s of [0, 1]) m.part({ t: 'draw', axis: 'x', p: [s ? 40 : 0, 0, 0], s: [.6, 1] }, () => { for (let x = 0; x < 20; x++) m.box(s ? 39 - x : x, 0, x % 3 ? 1 : 2, 1, 46, x % 3 === 1 ? 2 : 1, 0, 3 + x % 3); }); }, { anchor: 'wall', tag: 'big' });   // two panels drawn half-way; a tap draws them together
+I('blinds', 'Жалюзи', 'Blinds', 'curtain', '🪟', [24, 28, 2], [K.B('#f1ece2'), K.M('#c9c9cf')], m => { const W = m.W, H = m.H; m.box(0, H - 2, 0, W, 2, 2, 1); m.part({ t: 'draw', axis: 'y', p: [0, H - 2, 0], s: [1, .16] }, () => { for (let y = 0; y < H - 2; y += 2) m.box(0, y, 0, W, 1, 2, 0, y % 4 ? 4 : 5); }); }, { anchor: 'wall', rs: { w: [8, 64], h: [12, 60] } });   // a tap pulls the slats up
+I('curtains_long', 'Шторы', 'Curtains', 'curtain', '🪟', [40, 48, 4], [K.F('#3a5fa8'), K.M('#caa470')], m => { const W = m.W, H = m.H; m.box(0, H - 2, 1, W, 1, 1, 1); for (const s of [0, 1]) m.part({ t: 'draw', axis: 'x', p: [s ? W : 0, 0, 0], s: [.6, 1] }, () => { for (let x = 0; x < W / 2; x++) m.box(s ? W - 1 - x : x, 0, x % 3 ? 1 : 2, 1, H - 2, x % 3 === 1 ? 2 : 1, 0, 3 + x % 3); }); }, { anchor: 'wall', tag: 'big', rs: { w: [16, 80], h: [24, 72] } });   // two panels drawn half-way; a tap draws them together
 I('light_switch', 'Выключатель', 'Light switch', 'lwall', '🔘', [4, 5, 2], [K.B('#fbf9f3'), K.D('#6f7885')], m => { m.box(0, 0, 0, 4, 5, 1, 0); m.part({ t: 'draw', v: [0, .5] }, () => m.box(1, 3, 1, 2, 1, 1, 1)); m.part({ t: 'draw', v: [.5, 1] }, () => m.box(1, 1, 1, 2, 1, 1, 1, 3)); }, { anchor: 'wall' });   // a tap switches every lamp of the room (Use.room)
 
 // ---------- kids ----------
@@ -217,9 +222,9 @@ I('safe', 'Сейф', 'Safe', 'books', '🔐', [12, 14, 12], [K.M('#3a3a40'), K.
 I('hourglass', 'Песочные часы', 'Hourglass', 'books', '⏳', [6, 10, 6], [K.W('#6b4a2e'), K.G('#cfe8ee'), K.Sn('#e8c9a0')], m => { m.box(0, 0, 0, 6, 1, 6, 0); m.box(0, 9, 0, 6, 1, 6, 0); m.lathe(3, 1, 3, '44222244', 1); m.lathe(3, 1, 3, '442', 2); m.set(2, 5, 2, 2); for (const [x, z] of [[0, 0], [5, 0], [0, 5], [5, 5]]) m.box(x, 1, z, 1, 8, 1, 0, 3); });
 
 // ---------- kitchen and dining ----------
-I('dining_long', 'Обеденный стол', 'Dining table', 'dining', '🍽️', [64, 15, 20], [K.W('#8a5a36', 0), K.N('#4a3324')], m => table(m, 64, 20, 15, { lt: 2, in: 2 }), { tag: 'big' });
+I('dining_long', 'Обеденный стол', 'Dining table', 'dining', '🍽️', [64, 15, 20], [K.W('#8a5a36', 0), K.N('#4a3324')], m => table(m, m.W, m.D, 15, { lt: 2, in: 2 }), { tag: 'big', rs: { w: [32, 96], d: [16, 28] } });
 I('dining_pedestal', 'Обеденный стол', 'Dining table', 'dining', '🍽️', [28, 15, 28], [K.S('#f1ece2', 'marble'), K.M('#caa470')], m => table(m, 28, 28, 15, { r: 14, ped: 2 }), { tag: 'round' });
-I('table_trestle', 'Обеденный стол', 'Dining table', 'dining', '🍽️', [44, 15, 18], [K.W('#a47b52', 0), K.N('#6b4a2e')], m => { table(m, 44, 18, 15, { x: 1 }); m.box(4, 6, 8, 36, 1, 2, 1, 3); }, { tag: 'rustic' });
+I('table_trestle', 'Обеденный стол', 'Dining table', 'dining', '🍽️', [44, 15, 18], [K.W('#a47b52', 0), K.N('#6b4a2e')], m => { table(m, m.W, 18, 15, { x: 1 }); m.box(4, 6, 8, m.W - 8, 1, 2, 1, 3); }, { tag: 'rustic', rs: { w: [28, 80] } });
 I('bar_table', 'Барный стол', 'Bar table', 'dining', '🍸', [14, 22, 14], [K.W('#4a3324', 0), K.M('#1b1b1f')], m => table(m, 14, 14, 22, { r: 7, ped: 1.2 }));
 // a chair: slots 0 frame, 1 seat. back: 0 slats, 1 solid pad, 2 ladder, 3 round, 4 cross
 export const chair = (m, back, h = 20) => {

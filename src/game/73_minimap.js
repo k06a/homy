@@ -109,9 +109,8 @@ const Minimap = {
       c.strokeStyle = edge; c.lineWidth = 10; c.stroke(); c.strokeStyle = col; c.lineWidth = 6; c.stroke();
     };
     if (r) line(r, '#3a0a30', '#ff5ad2');
-    // playing together (81_net.js): the way to the player that is followed, and a dot for every player
+    // playing together (81_net.js): the way to the player that is followed
     const N = this.net; if (!N) return; if (N.rt) line(N.rt, '#0b2a33', N.col);
-    for (const d of N.dots) { const u = (d[0] / sc - ox) * 2, v = (d[1] / sc - oz) * 2; c.beginPath(); c.arc(u, v, 9, 0, TAU); c.fillStyle = '#181425'; c.fill(); c.beginPath(); c.arc(u, v, 6, 0, TAU); c.fillStyle = d[2]; c.fill(); }
   },
   // every frame while walking
   tick(w, p) {
@@ -155,6 +154,14 @@ const Minimap = {
       m = (this.net.rt ? this.net.rt.len : Math.hypot(fx, fz)) / 5;
     }
     if (pin !== this.lpin) { this.lpin = pin; this.parrow.classList.toggle('hidden', !pin); }
+    // every other player: their animal on the map, or on its rim in their direction when they are further away
+    const M = this.net ? Net.marks() : [], pm = this.pm || (this.pm = []), box = this.arrow.parentNode;
+    for (let i = 0; i < M.length; i++) {
+      let e = pm[i]; if (!e) { e = pm[i] = el('<i class="mmpl"></i>'); box.appendChild(e); }
+      const q = M[i], fx = q.x - p.x, fz = q.z - p.z, qx = (fz * sy - fx * cy) * k / sc, qu = (fx * sy + fz * cy) * k / sc, h = Math.hypot(qx, qu), out = h > R - 11, s = out ? (R - 3) / h : 1, cls = 'mmpl' + (out ? ' out' : '') + (q.id === Net.track ? ' on' : '');
+      if (e._e !== q.e) e.textContent = e._e = q.e; if (e._c !== cls) e.className = e._c = cls; e.style.transform = `translate(${(qx * s).toFixed(1)}px,${(-qu * s).toFixed(1)}px)`;
+    }
+    for (let i = M.length; i < pm.length; i++) if (pm[i]._c !== 'mmpl hidden') pm[i].className = pm[i]._c = 'mmpl hidden';
     const txt = (fo ? '🧭 ' : '🏠 ') + (m < .5 && fo ? tr('рядом', 'here') : m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },

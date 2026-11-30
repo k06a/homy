@@ -36,20 +36,21 @@ item('window_shutters', { name: 'Окно со ставнями', cat: 'windows'
 });
 
 // ---------- stairs, columns, railings ----------
-item('steps', { name: 'Ступеньки', cat: 'stairs', emoji: '🪜', size: [20, 12, 12], slots: [['Основание', '#a8a39a', 'concrete'], ['Проступи', '#8a5a36', 'wood']] }, m => {
-  for (let i = 0; i < 3; i++) { m.box(0, 0, 8 - i * 4, 20, 4 * i + 3, 4, 0, 4 - (i % 2)); m.box(0, 4 * i + 3, 8 - i * 4, 20, 1, 4, 1); }
+item('steps', { name: 'Ступеньки', cat: 'stairs', emoji: '🪜', size: [20, 12, 12], rs: { w: [12, 60] }, slots: [['Основание', '#a8a39a', 'concrete'], ['Проступи', '#8a5a36', 'wood']] }, m => {
+  for (let i = 0; i < 3; i++) { m.box(0, 0, 8 - i * 4, m.W, 4 * i + 3, 4, 0, 4 - (i % 2)); m.box(0, 4 * i + 3, 8 - i * 4, m.W, 1, 4, 1); }
 });
-item('stairs', { name: 'Лестница на этаж', cat: 'stairs', emoji: '🪜', size: [20, 60, 60], slots: [['Косоуры', '#efe6d6', 'plain'], ['Проступи', '#8a5a36', 'wood']] }, m => {
-  for (let i = 0; i < 15; i++) { const z = 56 - i * 4, y = i * 4; m.box(0, Math.max(0, y - 4), z, 20, Math.min(y, 4) + 3, 4, 0, 4 - (i % 2)); m.box(0, y + 3, z, 20, 1, 4, 1); }
+item('stairs', { name: 'Лестница на этаж', cat: 'stairs', emoji: '🪜', size: [20, 60, 60], rs: { w: [12, 40] }, slots: [['Косоуры', '#efe6d6', 'plain'], ['Проступи', '#8a5a36', 'wood']] }, m => {
+  for (let i = 0; i < 15; i++) { const z = 56 - i * 4, y = i * 4; m.box(0, Math.max(0, y - 4), z, m.W, Math.min(y, 4) + 3, 4, 0, 4 - (i % 2)); m.box(0, y + 3, z, m.W, 1, 4, 1); }
 });
-item('ladder', { name: 'Приставная лестница', cat: 'stairs', emoji: '🪜', size: [10, 60, 6], slots: [['Стойки', '#a9794d', 'wood'], ['Перекладины', '#c9a26e', 'wood']] }, m => {
-  for (let y = 0; y < 60; y++) { const z = Math.round(5 - 5 * y / 59); m.set(0, y, z, 0); m.set(9, y, z, 0); if (y % 5 === 4) m.box(1, y, z, 8, 1, 1, 1); }
+item('ladder', { name: 'Приставная лестница', cat: 'stairs', emoji: '🪜', size: [10, 60, 6], rs: { h: [20, 100] }, slots: [['Стойки', '#a9794d', 'wood'], ['Перекладины', '#c9a26e', 'wood']] }, m => {
+  for (let y = 0; y < m.H; y++) { const z = Math.round(5 - 5 * y / (m.H - 1)); m.set(0, y, z, 0); m.set(9, y, z, 0); if (y % 5 === 4) m.box(1, y, z, 8, 1, 1, 1); }
 });
-item('column', { name: 'Колонна', cat: 'stairs', emoji: '🏛️', size: [8, 52, 8], slots: [['Ствол', '#e8e2d5', 'marble'], ['База и капитель', '#d8d2c4', 'marble']] }, m => {
+item('column', { name: 'Колонна', cat: 'stairs', emoji: '🏛️', size: [8, 52, 8], rs: { h: [20, 100] }, slots: [['Ствол', '#e8e2d5', 'marble'], ['База и капитель', '#d8d2c4', 'marble']] }, m => {
   m.box(0, 0, 0, 8, 2, 8, 1); m.cyl(4, 2, 4, 3.6, 1, 1, 5);
-  m.fn(1, 3, 1, 6, 45, 6, (i, j, k) => { const d = Math.hypot(i - 2.5, k - 2.5); return d > 2.9 ? null : [0, d > 2 && (i + k) % 2 ? 3 : 4]; });
-  m.cyl(4, 48, 4, 3.6, 1, 1, 5); m.box(0, 49, 0, 8, 3, 8, 1); m.box(0, 50, 0, 8, 1, 8, 1, 5);
+  const H = m.H;
+  m.fn(1, 3, 1, 6, H - 7, 6, (i, j, k) => { const d = Math.hypot(i - 2.5, k - 2.5); return d > 2.9 ? null : [0, d > 2 && (i + k) % 2 ? 3 : 4]; });
+  m.cyl(4, H - 4, 4, 3.6, 1, 1, 5); m.box(0, H - 3, 0, 8, 3, 8, 1); m.box(0, H - 2, 0, 8, 1, 8, 1, 5);
 });
-item('railing', { name: 'Перила', cat: 'stairs', emoji: '🚧', size: [20, 18, 2], slots: [['Поручень', '#6e4a2e', 'wood'], ['Балясины', '#f1ece2', 'plain']] }, m => {
-  m.box(0, 16, 0, 20, 2, 2, 0); m.box(0, 0, 0, 20, 2, 2, 0, 3); for (let x = 1; x < 20; x += 4) m.box(x, 2, 0, 2, 14, 2, 1);
+item('railing', { name: 'Перила', cat: 'stairs', emoji: '🚧', size: [20, 18, 2], rs: { w: [8, 80] }, slots: [['Поручень', '#6e4a2e', 'wood'], ['Балясины', '#f1ece2', 'plain']] }, m => {
+  m.box(0, 16, 0, m.W, 2, 2, 0); m.box(0, 0, 0, m.W, 2, 2, 0, 3); for (let x = 1; x < m.W; x += 4) m.box(x, 2, 0, 2, 14, 2, 1);
 });
