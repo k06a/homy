@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  176: {
+    ru: ['В игре вместе животные общие для всех: те же звери и птицы на тех же местах, идут и летят в одни и те же точки, прячутся в норы и выходят из них одновременно',
+      'Пугливые звери убегают от ближайшего игрока, чей бы он ни был; собака и кошка идут к тому, кто рядом',
+      'По сети уходит только выбор: куда животное направилось. Само движение каждое устройство считает по тем же правилам',
+      'Номер животного хранится вместе с миром, поэтому после перезагрузки это те же животные'],
+    en: ['When playing together the animals are shared: the same beasts and birds at the same places, they walk and fly to the same points, hide in their burrows and come out at the same time',
+      'Shy animals run from the nearest player, whoever it is; the dog and the cat come to the one who is near',
+      'Only the choice travels over the network: where the animal is heading. The motion itself each device works out by the same rules',
+      'The number of an animal is kept with the world, so after a reload they are the same animals'],
+  },
   174: {
     ru: ['Исправлен вход по приглашению: код с буквой L у гостя превращался в 1, и гость бесконечно искал хозяина. Теперь любая ссылка, QR и набранный код ведут в мир',
       'В игре вместе машины общие для всех: один и тот же поток, автобусы и припаркованные машины на одних и тех же местах у каждого игрока',

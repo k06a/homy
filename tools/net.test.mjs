@@ -166,6 +166,14 @@ try {
   await until(host, `!G.Town.cars.some(c => c.seed === ${hs}) && G.Net.bodies().length > 1`, 'a vehicle with a player in it travels with the player', 120000);
   await guest.evaluate(q => { G.Walk.ride = null; Object.assign(G.Walk.p, { x: q[0], y: q[1], z: q[2], vy: 0 }); }, gq0); await until(host, `G.Town.cars.some(c => c.seed === ${hs})`, 'the guest got out: the vehicle is back in the traffic', 120000);
   await same('the traffic is the same after all that', 2);
+  // the animals: the same ones at the same places, going to the same places
+  const zoo = p => p.evaluate(() => G.Fauna.list.filter(c => !c.aq && !c.surfer).map(c => [G.Net.faId(c), c.it.id, Math.round(c.x), Math.round(c.z), c.go ? Math.round(c.tx) : 0, c.go ? Math.round(c.tz) : 0, c.in ? 1 : 0]));
+  const herd = async (what, need) => { for (let t = 0; ; t++) { const [A, B] = [await zoo(host), await zoo(guest)], miss = [], px = await Promise.all([host, guest].map(p => p.evaluate(() => [G.Walk.p.x, G.Walk.p.z]))); let n = 0;
+    for (const [X, Y] of [[A, B], [B, A]]) for (const a of X) { if (px.some(q => Math.hypot(a[2] - q[0], a[3] - q[1]) > 120)) continue; n++; const b = Y.find(b => b[0] === a[0]); if (!b || b[6] !== a[6] || Math.hypot(a[2] - b[2], a[3] - b[3]) > 10 || Math.hypot(a[4] - b[4], a[5] - b[5]) > 3) miss.push(a, b || 0); }
+    if (!miss.length && n >= (need || 2)) return n / 2; if (t > 120) assert.fail(what + ': ' + JSON.stringify([miss, A.length, B.length])); await sleep(500); } };
+  console.log('animals', await herd('the same animals at the same places')); await sleep(5000); await herd('and they stay together');
+  const bid = await guest.evaluate(() => { const p = G.Walk.p, c = G.Fauna.make(G.Lib.byId.sheep, p.x + 9, p.y, p.z + 9, 0, null, false); return c.nid; });
+  await until(host, `G.Fauna.list.some(c => c.nid === ${bid} && c.it.id === 'sheep')`, 'an animal that appeared at the guest\'s appears at the owner\'s', 60000);
   // ----- bodies, names and the clock -----
   await guest.evaluate(() => { const p = G.Walk.p; p.x += 6; p.z += 4; });
   await until(host, '(()=>{const pl=[...G.Net.players.values()][0]; return pl.c && pl.e})()', 'the guest has a body at the owner\'s');
