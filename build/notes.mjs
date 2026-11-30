@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  171: {
+    ru: ['Каталог 🛋️ снова открывается на телефоне (панель уезжала за край экрана) и разложен по видам: ⭐ избранное и недавние, 🏠 для дома, 🌳 для улицы, 🚗 транспорт, 🐾 животные, 🧰 инструменты. Открывается сразу на вещах для комнаты, где вы стоите',
+      'Инструменты: зажигалка, огнемёт и ведро воды, которое тушит огонь. Взятый инструмент или вещь из каталога занимает седьмую кнопку в ряду рук',
+      'Вместо ползунка три кнопки вида на полупрозрачной подкладке: 🎥 со стороны, 👁️ свои глаза, 🔭 бинокль. Повторный тап меняет расстояние или увеличение, щипок и колесо мыши по-прежнему плавные',
+      'Кнопки полёта и приседа стали крупнее, подписи в меню ☰ помещаются на всех 27 языках'],
+    en: ['The 🛋️ catalog opens on a phone again (the panel slid off the screen) and is sorted by kind: ⭐ favourites and recent, 🏠 for the home, 🌳 for outdoors, 🚗 vehicles, 🐾 animals, 🧰 tools. It opens on the things for the room you stand in',
+      'Tools: a lighter, a flamethrower and a bucket of water that puts fire out. A tool or a catalog item you take sits on the seventh button of the hands row',
+      'Three view buttons on a translucent plate replace the slider: 🎥 from the side, 👁️ your own eyes, 🔭 binoculars. Tapping again changes the distance or the magnification, pinch and the mouse wheel stay smooth',
+      'The fly and crouch buttons are bigger, and the labels in the ☰ menu fit in all 27 languages'],
+  },
   170: {
     ru: ['Во дворе появилась новая постройка: панорамный домик. Все четыре стены у него стеклянные от пола до потолка, с тонкими тёмными стойками, сверху плоская крыша с козырьком, вокруг деревянная терраса',
       'Внутри гостевая студия: кровать, диван, столик, ковёр и торшер, всё видно снаружи, а вечером домик светится в саду. Включается на экране создания в строке «Постройки» кнопкой 🪟; на тесном участке домик сам становится меньше'],
