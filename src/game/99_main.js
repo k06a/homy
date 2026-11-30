@@ -65,6 +65,7 @@ const News = {
     if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr('⏳ v{0} ещё выкладывается, попробуйте через минуту', '⏳ v{0} is still being published, try again in a minute', n), 5000); return; }
     if (got < 0 && !navigator.onLine) { this.busy = false; toast(tr('📡 Нет сети', '📡 No connection'), 4000); return; }
     try { sessionStorage.setItem('hsh.upd', String(BUILD.n)); } catch (e) {}
+    Net.updating(got);   // playing together: the guests update too and come back to the same world
     // give the graphics memory back before leaving, so the next page in this tab gets a context for sure
     setTimeout(() => { this.leaving = true; try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} location.reload(); }, 300);
   },
