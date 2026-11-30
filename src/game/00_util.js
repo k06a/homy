@@ -65,6 +65,50 @@ function toast(msg, ms) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms || 1800);
 }
 
+// ---------- Mem: how much memory the game may take on this device ----------
+// A browser gives a page no way to ask how much memory is left, and a phone simply kills a page that takes too much
+// (the page "reloads by itself"). So the game counts its own big things (vertex buffers on the graphics card, voxel
+// chunks, drawn models of the catalog, render targets) and keeps their sum under a budget:
+// - the budget starts from the kind of device (a phone, a tablet, a computer; the memory the browser reports, where it does);
+// - a page that died without saying goodbye (killed for memory, the graphics context lost) starts again with a
+//   smaller budget: `lvl` counts such deaths and each one takes 35% off. A new build of the game forgives one of them;
+// - Quality reads `over()` every second and lowers the one quality number while the sum is above the budget, and the
+//   catalog and the world free what they do not show (Lib.trim, Land.update).
+const Mem = {
+  gpu: 0, cpu: 0, tex: 0, world: 0, lvl: 0,   // world — the voxel columns of the world the player is in (Land.mem, refreshed once a second)
+  died: false, budget: 1024, phone: false,
+  init() {
+    if (IN_WORKER) return;
+    const ua = navigator.userAgent || '', pad = /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), phone = /iPhone|iPod|Android.*Mobile|Mobile.*Firefox/.test(ua), mob = phone || pad || /Android/.test(ua), dm = navigator.deviceMemory || 0;
+    this.phone = phone; this.mob = mob;
+    let base = phone ? 260 : mob ? 420 : 2048;
+    if (dm) base = mob ? clamp(dm * 70, 140, 480) : clamp(dm * 400, 500, 3200);   // deviceMemory tops out at 8 GB, so a computer gets room to grow
+    // "I am alive" is written in two places: for this tab alone (it survives the reload the browser does after it has killed
+    // the page) and for all tabs with the time (a tab closed after the crash; a fresh time means another tab of the game is open)
+    const tab = { get() { try { return sessionStorage.getItem('hsh.run'); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem('hsh.run', v) : sessionStorage.removeItem('hsh.run'); } catch (e) {} } };
+    const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }, all = +store.get('run', 0) || 0, run = tab.get() || (all && Date.now() - all > 8000);
+    if (st.n !== BUILD.n) { st.lvl = Math.max(0, st.lvl - 1); st.n = BUILD.n; }
+    if (run && !navigator.webdriver) { st.lvl = Math.min(6, st.lvl + 1); this.died = true; }   // the last visit ended without a goodbye
+    this.lvl = st.lvl; store.set('mem', st); store.del('run'); tab.set(null); this.tab = tab;
+    this.budget = Math.max(90, base * Math.pow(.65, this.lvl));
+    // "I am alive" while the page is on screen; taken away on every ordinary way out
+    const beat = () => { if (!document.hidden && !this.bye) { store.set('run', Date.now()); tab.set('1'); } };
+    setInterval(beat, 3000); beat();
+    const out = () => { store.del('run'); tab.set(null); };
+    addEventListener('pagehide', () => { this.bye = true; out(); }); addEventListener('beforeunload', () => { this.bye = true; out(); });
+    addEventListener('pageshow', () => { this.bye = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) out(); else beat(); });
+  },
+  // a death the page saw coming (the graphics context is lost): counted here, so the next start is lighter
+  fail() { const st = store.get('mem', null) || { lvl: 0, n: BUILD.n }; st.lvl = Math.min(6, st.lvl + 1); st.n = BUILD.n; store.set('mem', st); this.bye = true; store.del('run'); if (this.tab) this.tab.set(null); },
+  // textures of a fixed purpose (render targets, shadow maps): each reports its size under a name
+  texs: {}, setTex(k, n) { this.tex += n - (this.texs[k] || 0); this.texs[k] = n; },
+  mb() { return (this.gpu + this.cpu + this.tex + this.world) / 1048576; },
+  over() { return this.mb() / this.budget; },
+  small() { return this.budget < 400; },
+};
+Mem.init();
+
 // ---------- 4x4 matrices (column-major) ----------
 const M4T = new Float32Array(16);
 const M4 = {

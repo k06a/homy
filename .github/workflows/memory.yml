@@ -1,0 +1,25 @@
+# The memory footprint of the game is held to budgets (tools/mem.test.mjs): a phone kills a page that takes too much.
+# Runs on every build that lands on main and on pull requests; a red run means the footprint grew or something leaks.
+name: memory
+on:
+  push:
+    branches: [main]
+    paths: [index.html]
+  pull_request:
+    paths: [index.html, tools/mem.test.mjs]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node tools/mem.test.mjs
+        env:
+          CHROME: /usr/bin/google-chrome

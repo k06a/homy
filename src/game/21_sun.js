@@ -96,7 +96,7 @@ const Shadow = {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     this.fbo = [];
     for (let i = 0; i < 5; i++) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, t, 0, i); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); this.fbo.push(f); }
-    this.size = size; this.off();
+    this.size = size; this.off(); Mem.setTex('shadow', size * size * 10);
   },
   off() { this.ok = false; this.job = null; for (const s of this.st) s.ok = false; },
   // the light's own view of the square of side 2R around c: an orthographic camera looking down the light, moved in whole texels
@@ -137,7 +137,7 @@ const Shadow = {
     if (!this.on || Sky.classic) { this.off(); return; }
     // The size is chosen once and may only grow, and only well above the threshold: the quality number moves all the time, and a new
     // texture means every map is drawn anew while the light falls back to the plain one (the whole picture would blink at the threshold)
-    const px = Quality.px(); if (!this.size) this.alloc(px >= 360 ? 2048 : 1024); else if (this.size < 2048 && px >= 440) this.alloc(2048);
+    const px = Quality.px(), big = !Mem.small(); if (!this.size) this.alloc(big && px >= 360 ? 2048 : 1024); else if (big && this.size < 2048 && px >= 440) this.alloc(2048);   // five layers of 2048² take 40 MB: not on a device with little memory
     gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.def); gl.activeTexture(gl.TEXTURE0);   // no program may read the maps while they are drawn
     const L = Sky.L, st = this.st;
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clearDepth(1); gl.enable(gl.CULL_FACE);
