@@ -2,6 +2,34 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  179: {
+    ru: ['Друзья: игра запоминает тех, с кем вы были в одном мире. Кнопка «👥 Друзья» на первом экране и в меню игры вместе показывает, кто из них сейчас в игре и в каком мире',
+      'К другу можно попроситься: у него появится карточка «просится к вам в мир». Если он впускает, его мир открывается для гостей, а вы входите без кода и без второго вопроса у двери',
+      'Сообщения между друзьями запечатаны ключами двух устройств: прочитать и написать их может только друг. Никто посторонний не узнает, что вы в игре, и не сможет попроситься',
+      'Друга можно убрать из списка крестиком'],
+    en: ['Friends: the game remembers the people you have been in one world with. The button “👥 Friends” on the first screen and in the playing together menu shows who of them is in the game now and in which world',
+      'You can ask to join a friend: a card “asks to join your world” appears on their screen. If they let you in, their world opens for guests and you come in without a code and without a second question at the door',
+      'Messages between friends are sealed with the keys of the two devices: only the friend can read and write them. No stranger learns that you are in the game or can ask to join',
+      'A friend can be removed from the list with the cross'],
+  },
+  178: {
+    ru: ['Новый пробный режим «Горизонт лучом» (☰ → 🔭, по умолчанию выключен). Дальний мир рисуется без мешей: один проход по экрану ведёт луч по полю высот. Вид вдаль становится вдвое длиннее, а памяти под дальние тайлы нужно меньше',
+      'В этом режиме дальние леса хранятся отдельным слоем крон: под кронами видны стволы и просветы, как вблизи'],
+    en: ['A new trial mode, "Ray-traced horizon" (☰ → 🔭, off by default). The far world is drawn without meshes: one pass over the screen walks a ray across a field of heights. The view reaches twice as far and the far tiles take less memory',
+      'In this mode far forests are kept as a separate layer of crowns: trunks and gaps show under them, as they do up close'],
+  },
+  177: {
+    ru: ['Три независимых генератора: дом, участок и мир вокруг растут каждый из своего сида. На экране создания у каждого раздела свой 🎲: другой дом на том же участке в том же мире, другой участок вокруг того же дома или другой мир вокруг того же дома и участка',
+      'Варианты под домом теперь меняют только дом. Размер участка зависит только от настроек, а бассейн, пруд, постройки и деревья держатся своих мест, когда дом меняется',
+      'Код сида хранит все три сида и версию генератора каждого слоя; старые коды читаются как раньше',
+      'Каталог: подпункты открытой папки показаны деревом с направляющими линиями, у каждого подпункта своя картинка',
+      'Полёт, присед и прыжок стоят в один ряд тремя одинаковыми кнопками'],
+    en: ['Three independent generators: the house, the lot and the world around each grow from a seed of their own. On the creation screen every section has its own 🎲: another house on the same lot in the same world, another lot around the same house, or another world around the same house and lot',
+      'The variants under the house now change the house only. The size of the lot follows the options only, and the pool, the pond, the outbuildings and the trees keep their places when the house changes',
+      'The seed string holds all three seeds and the generator version of each layer; old strings read as before',
+      'Catalog: the shelves of the open folder are drawn as a tree with guide lines, and every shelf has a picture of its own',
+      'Fly, crouch and jump stand in one row as three equal buttons'],
+  },
   176: {
     ru: ['В игре вместе животные общие для всех: те же звери и птицы на тех же местах, идут и летят в одни и те же точки, прячутся в норы и выходят из них одновременно',
       'Пугливые звери убегают от ближайшего игрока, чей бы он ни был; собака и кошка идут к тому, кто рядом',

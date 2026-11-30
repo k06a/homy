@@ -48,7 +48,7 @@ const LodPool = {
     let b = null; for (const w of this.ws) if (w.busy < 6 && (!b || w.busy < b.busy)) b = w;
     if (!b) return false;
     const j = ++this.seq; this.jobs.set(j, { L, id, k: t[0], tx: t[1], tz: t[2] }); L.lpend.set(id, j); b.busy++;
-    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2] });
+    b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]) });
     return true;
   },
   done(w, m) {
@@ -62,7 +62,7 @@ const LodPool = {
   serve(m) {
     if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); return null; }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
-    const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1));
+    const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };
   },
 };
@@ -748,12 +748,16 @@ class Land {
   }
 
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
-  buildLod(tx, tz, size, step, quant) { return this.lodTile(this.lodData(tx, tz, size, step, quant)); }
+  buildLod(tx, tz, size, step, quant, k) { return this.lodTile(this.lodData(tx, tz, size, step, quant, this.rayK(k)), k); }
+  // is level k drawn by the ray (see 33_ray.js): then its tiles are fields of columns, not meshes
+  rayK(k) { return this.inf && !this.opt.hole && RayFar.on && k >= RAYK && Walk.w === this ? 1 : 0; }
+  // the far tiles of the levels the ray may take are dropped (the switch was turned): they come back in the other kind
+  rayDrop() { for (let k = RAYK; k < LODN; k++) { const m = this.lods[k]; for (const l of m.values()) l.mesh.free(); m.clear(); } this.lplan = null; this.lready.length = 0; }
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
-  lodTile(d) { const mesh = new Mesh(); mesh.upload(d.buf, d.no + d.nt); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
+  lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new Mesh(); mesh.upload(d.buf, d.no + d.nt); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
   // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
   lodLocal(k, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0; }
-  lodData(tx, tz, size, step, quant) {
+  lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
@@ -773,7 +777,11 @@ class Land {
     const side = id => this.pm[id] === MAT.grass ? B.dirt : id;
     // Every level is made of cubes: coarse levels are the same stepped boxes with a bigger cell, never a sloped surface.
     const sm = []; let ymax = -1e9;
-    for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+    // a field for the ray: the top of every column and what it is made of; boxes (trees, houses) raise the columns they cover
+    const ft = fld ? new Int16Array(n * n) : null, fi = fld ? new Uint16Array(n * n) : null;
+    const fc = fld && step <= 2 << RAYK + RAYC - 1, fg = fc ? new Int16Array(n * n) : null, fcb = fc ? new Int16Array(n * n) : null, fct = fc ? new Int16Array(n * n) : null, fci = fc ? new Uint16Array(n * n) : null, ftr = fc ? new Uint8Array(n * n) : null;
+    if (fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; if (wsf[q]) { ft[k * n + i] = wls[q]; fi[k * n + i] = wsf[q]; } else { ft[k * n + i] = hs[q] + 1; fi[k * n + i] = sf[q]; } if (fc) fg[k * n + i] = ft[k * n + i]; }
+    if (!fld) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
       let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
@@ -783,7 +791,7 @@ class Land {
     }
     // Skirts: where the border of the tile has no side face of its own, a short wall goes down from the surface. A tile next
     // to exact voxels or to another level rarely meets it at the same height, and the slit would show the sky.
-    { const sk = Math.max(2, step);
+    if (!fld) { const sk = Math.max(2, step);
       for (let e = 0; e < 4; e++) for (let i = 1; i <= n;) {
         const q0 = e === 0 ? N + i : e === 1 ? n * N + i : e === 2 ? i * N + 1 : i * N + n, out = e === 0 ? -N : e === 1 ? N : e === 2 ? -1 : 1, dq = e < 2 ? 1 : N, h = hs[q0], id = sf[q0];
         if (hs[q0 + out] < h) { i++; continue; }
@@ -803,12 +811,26 @@ class Land {
         f(i * step, y < 0 ? (m >> 16) - 1 : y, k * step, d * step, w * step, m & 0xffff); i += w;
       }
     };
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
-    top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
+    if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+    if (!fld) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+    if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
+    if (!fld) top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
-    const box = (qb, x0, y0, z0, x1, y1, z1, id) => {
+    const box = fld ? (qb, x0, y0, z0, x1, y1, z1, id) => {
+      y0 = Math.round(y0); y1 = Math.min(LSY, Math.round(y1)); if (x1 <= x0 || z1 <= z0 || y1 <= y0) return;
+      let i0 = Math.ceil(x0 / step - .5), i1 = Math.floor(x1 / step - .5), k0 = Math.ceil(z0 / step - .5), k1 = Math.floor(z1 / step - .5);
+      const lf = fc && this.pm[id] === MAT.leaves, thin = x1 - x0 < step * .75 || z1 - z0 < step * .75, lim = step * (lf ? .4 : .75);
+      // a thin thing on the ground under a crown is a trunk: the shader draws it inside its cell
+      if (fc && thin && !lf && y1 - y0 > 8) { const i = Math.floor((x0 + x1) / 2 / step), k = Math.floor((z0 + z1) / 2 / step); if (i >= 0 && i < n && k >= 0 && k < n && y0 <= ft[k * n + i] + 2) ftr[k * n + i] = 1; return; }
+      if (i1 < i0) { if (x1 - x0 < lim) return; i0 = i1 = Math.floor((x0 + x1) / 2 / step); }
+      if (k1 < k0) { if (z1 - z0 < lim) return; k0 = k1 = Math.floor((z0 + z1) / 2 / step); }
+      for (let k = Math.max(0, k0); k <= Math.min(n - 1, k1); k++) for (let i = Math.max(0, i0); i <= Math.min(n - 1, i1); i++) {
+        const q = k * n + i;
+        // a box that hangs in the air (a crown, an awning) goes to the layer of slabs, the rest raises the column
+        if (fc && (y0 > ft[q] + 2 || lf && y0 > fg[q] + 2)) { if (!fct[q] || y0 < fcb[q]) fcb[q] = y0; if (y1 > fct[q]) { fct[q] = y1; fci[q] = id; } }
+        else if (y1 > ft[q]) { ft[q] = y1; fi[q] = id; }
+      }
+    } : (qb, x0, y0, z0, x1, y1, z1, id) => {
       x0 = Math.max(0, Math.round(x0)); z0 = Math.max(0, Math.round(z0)); x1 = Math.min(size, Math.round(x1)); z1 = Math.min(size, Math.round(z1)); y0 = Math.round(y0); y1 = Math.min(LSY, Math.round(y1));
       if (x1 <= x0 || z1 <= z0 || y1 <= y0) return;
       if (y1 > ymax) ymax = y1;
@@ -836,6 +858,16 @@ class Land {
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
+    if (fld) {
+      const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = ((tx >> 5) & 1) | ((tz >> 5) & 1) << 1;
+      for (let q = 0; q < n * n; q++) {
+        this._fill(fi[q], u8, 0); o[q] = (clamp(ft[q], 0, 511) | par << 9 | 1 << 11 | (u8[8] >> 2) << 13 | (u8[9] >> 1) << 19 | (u8[10] >> 2) << 26) >>> 0;
+        if (!fc || !fct[q]) continue;
+        const cb = clamp(Math.max(fcb[q], ft[q]), 0, 511), th = Math.min(63, fct[q] - cb + 1 >> 1); if (th <= 0) continue;
+        this._fill(fci[q], u8, 0); o[n * n + q] = (cb | th << 9 | ftr[q] << 15 | (u8[8] >> 3) << 16 | (u8[9] >> 2) << 21 | (u8[10] >> 3) << 27) >>> 0;
+      }
+      return { f: 1, buf: o.buffer, no: 0, nt: 0, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size };
+    }
     const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
     for (let j = 0; j < ns; j++) for (let c = 0; c < 4; c++) {
@@ -886,7 +918,7 @@ class Land {
   }
   lodOne(t) {
     const m = this.lods[t[0]], key = ckey(t[1], t[2]); if (m.has(key)) return false;
-    const st = 2 << t[0], t0 = now(); m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1))); this.lodMs += now() - t0; this.lodCnt++; return true;
+    const st = 2 << t[0], t0 = now(); m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1), t[0])); this.lodMs += now() - t0; this.lodCnt++; return true;
   }
   // Far tiles through the pool of worker threads: finished tiles are taken in (only the upload to the graphics card is left
   // for this thread), and the most wanted tiles of the plan are handed out, a few per worker, so the order stays fresh
@@ -907,7 +939,8 @@ class Land {
     while (R.length && n < 16 && (!n || now() - t0 < ms)) {
       const r = R.shift(), k = r.k, m = this.lods[k], key = ckey(r.tx, r.tz), d = r.d, size = d.x1 - d.x0;
       if (m.has(key) || k > top || Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5) continue;   // not wanted any more
-      m.set(key, this.lodTile(d)); this.lodCnt++; n++;
+      if ((d.f || 0) !== this.rayK(k)) continue;   // the switch was turned meanwhile
+      m.set(key, this.lodTile(d, k)); this.lodCnt++; n++;
     }
     const Lc = this.lloc; let loc = 0;
     while (Lc.length && (!loc || now() - t0 < ms * .4)) { if (this.lodOne(Lc.pop())) { n++; loc++; } }
@@ -1098,6 +1131,7 @@ class Land {
   }
   free() {
     LodPool.drop(this);
+    RayFar.drop(this);
     for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
     this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }
   }

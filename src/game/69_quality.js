@@ -44,7 +44,7 @@ const Quality = {
       this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', vr ? 4 : 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : this.QMAX); this.q = vr ? Math.min(this.keep, 2) : this.keep; this.skip = true; this.good = this.bad = 0;
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
-    if (w) { const v = this.view(), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the fog moves to its new distance smoothly
+    if (w) { const v = Math.min(60000, this.view() * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the fog moves to its new distance smoothly
     this.n++;
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;

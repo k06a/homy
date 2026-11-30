@@ -470,22 +470,31 @@ function bigTree(w, R, x, z, kind, rad) {
 }
 
 function buildHouse(plan, P) {
-  const R = RNG(plan.seed * 31 + 7), { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage', K = HTYPES[ht] || HTYPES.cottage;
+  // Two layers, two seeds: the house draws from plan.seed, the lot from P.ls (the house seed when it is not given).
+  // Every part of the lot (pool, pond, sheds, beds, each tree) has a stream of its own, so another house leaves the rest of the lot where it was
+  const LS = (P.ls != null ? P.ls : plan.seed) >>> 0, sub = n => RNG((LS ^ Math.imul(n, 0x9E3779B1)) >>> 0);
+  let R = RNG(plan.seed * 31 + 7); const { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage', K = HTYPES[ht] || HTYPES.cottage;
   const gar = plan.garage ? 18 : 0, V = plan.vil;   // V — a villa: its storeys, roofs and courts are built by villaBody
   let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden, mF = 32;
   // P.lot — the target lot area in m²: the side margins grow a little with the lot, the rest goes into the depth of the garden.
   // G — garden level 0..2 (as the old "garden" option): it decides the terrace, the pool, how much is planted
+  let Gn = 2, mB0 = 1e9;   // the garden level and depth of a house of the nominal size: what is planted does not follow the exact house
   if (P.lot) {
-    const fw = W + 1 + gar + (plan.wl || 0) + (plan.wr || 0), side = clamp(Math.round(10 + 20 * clamp(Math.log(P.lot / 200) / Math.log(12), 0, 1)), 8, Math.max(8, (170 - fw) >> 1));
-    // the lot differs a little from seed to seed: the house stands off-centre, the front yard is deeper or shallower
-    const Rl = RNG(plan.seed * 131 + 77), tot = Math.max(16, Math.round(side * 2 * Rl.range(.8, 1.25))), sh = Rl.range(.3, .7);
-    mL = clamp(Math.round(tot * sh), 8, tot - 8); mR = tot - mL + gar; mF = Rl.int(26, 44); if (fw + tot > 170) { mL = side; mR = side + gar; }
-    mB = clamp(Math.round(P.lot / .04 / (fw + mL + mR - gar)) - (mF + D + 1), 10, 420); G = mB < 34 ? 0 : mB < 70 ? 1 : 2;
+    const fw = W + 1 + gar + (plan.wl || 0) + (plan.wr || 0), side = clamp(Math.round(10 + 20 * clamp(Math.log(P.lot / 200) / Math.log(12), 0, 1)), 8, 30);
+    // the nominal house of these options (floor area, storeys, garage): the lot is cut for it, so another house of the same options stands on the same lot.
+    // Only a house that does not fit makes the lot wider or deeper
+    const fp = P.area ? P.area / .04 / Math.max(1, F) : 0, W0 = fp ? Math.round(Math.sqrt(fp * 1.5)) : W, D0 = fp ? Math.round(fp / W0) : D, fw0 = fp ? W0 + 1 + gar : fw;
+    // the lot differs from seed to seed inside its borders: the house stands off-centre, the front yard is deeper or shallower
+    const Rl = RNG(Math.imul(LS, 131) + 77 >>> 0), tot = Math.max(16, side * 2), sh = Rl.range(.3, .7);   // the size of the lot follows the options only: the world around is cut for it
+    mF = Rl.int(26, 44);
+    const SXn = Math.max(Math.min(fw0 + tot, 170), fw + 16), free = SXn - fw; mL = clamp(Math.round(free * sh), 8, free - 8); mR = free - mL + gar;
+    const SZt = Math.round(P.lot / .04 / SXn); mB = clamp(SZt - (mF + D + 1), 10, 420); mB0 = clamp(SZt - (mF + D0 + 1), 10, 420);
+    Gn = mB0 < 34 ? 0 : mB0 < 70 ? 1 : 2; G = Math.min(Gn, mB < 34 ? 0 : mB < 70 ? 1 : 2);
   }
   // outbuildings and a pond need a back yard: a lot that is too shallow for them gets a little deeper
   const nOut = (P.outs || []).length + (P.pond ? 1 : 0) + ((P.outs || []).includes('glass') ? (P.pool ? 2 : 1) : 0);   // the panoramic house is big: it counts as two, as three beside a pool
-  if (P.lot && nOut) { mB = Math.max(mB, [0, 40, 54, 66, 78, 90, 100, 114, 128, 142][Math.min(9, nOut)]); G = mB < 34 ? 0 : mB < 70 ? 1 : 2; }
-  const lotK = P.lot ? Math.floor(Math.max(0, mB - 86) / 60) : 0;   // a really big garden: more trees and flower beds
+  if (P.lot && nOut) { const q = [0, 40, 54, 66, 78, 90, 100, 114, 128, 142][Math.min(9, nOut)]; mB = Math.max(mB, q); mB0 = Math.max(mB0, q); const m = Math.min(mB, mB0); G = m < 34 ? 0 : m < 70 ? 1 : 2; }
+  const lotK = P.lot ? Math.floor(Math.max(0, Math.min(mB, mB0) - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
   const ox = mL + wl, oz = mF, SX = ox + W + 1 + wr + mR, SZ = oz + D + 1 + mB;
@@ -840,6 +849,7 @@ function buildHouse(plan, P) {
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));
   }
   // --- lot ---
+  R = sub(1);
   const res = new Uint8Array(SX * SZ);
   const mark = (x0, z0, x1, z1) => { for (let z = Math.max(0, z0); z <= Math.min(SZ - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(SX - 1, x1); x++) res[z * SX + x] = 1; };
   const isFree = (x0, z0, x1, z1) => { if (x0 < 4 || z0 < 4 || x1 > SX - 5 || z1 > SZ - 5) return false; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (res[z * SX + x]) return false; return true; };
@@ -867,10 +877,11 @@ function buildHouse(plan, P) {
     if (b - a >= 12) { for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) { const d = Math.hypot(dx, dz); if (d <= 3.6) hp(cx + dx, GY + 1, cz + dz, d > 2.5 ? stone : wat); } hf(cx, GY + 1, cz, cx, GY + 3, cz, stone); hp(cx, GY + 4, cz, wat); }
     mark(ox + a, oz + D + 1, ox + b, oz + zd + 2); backZ = Math.max(backZ, oz + zd);
   }
+  R = sub(2);
   if (V && V.pool) pool = { x0: ox + V.pool.x0, z0: oz + V.pool.z0, x1: ox + V.pool.x1, z1: oz + V.pool.z1 };   // the pool of a villa lies in its court
   else if (P.pool && G) {
     const pd = G === 2 ? R.int(22, 28) : 18, pw = Math.min(R.int(34, 46), SX - 24);
-    const z0 = backZ + 7, z1 = z0 + pd - 1, x0 = clamp(ox + R.int(-6, Math.max(-6, W - pw + 6)), 10, SX - pw - 10), x1 = x0 + pw - 1;
+    const z0 = backZ + 7, z1 = z0 + pd - 1, x0 = P.lot ? R.int(10, Math.max(10, SX - pw - 10)) : clamp(ox + R.int(-6, Math.max(-6, W - pw + 6)), 10, SX - pw - 10), x1 = x0 + pw - 1;   // across the lot the pool lies where the lot seed puts it, behind whatever house stands there
     if (z1 < SZ - 8) {
       const tile = B(MAT.tile, '#8fd3e8'), cop = B(MAT.stone, '#d9d2c4'), wat = B(MAT.water, '#3fb6e0');
       w.fill(x0 - 3, GY - 1, z0 - 3, x1 + 3, GY - 1, z1 + 3, cop);
@@ -902,6 +913,7 @@ function buildHouse(plan, P) {
     mark(cx - ex, cz - ez, cx + ex, cz + ez); pond = { x0: cx - ex + 2, z0: cz - ez + 2, x1: cx + ex - 2, z1: cz + ez - 2, cx, cz };
   };
   // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo, a panoramic house. The door looks at the street side (-z) ---
+  const OUT_KEYS = ['shed', 'hut', 'bath', 'green', 'gazebo'];
   const outs = [], xdoors = [], OUT_SIZE = { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14], glass: [30, 18] };
   const plank = B(MAT.wood, '#a47b52');
   const mkOut = (k, x0, z0, bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1]) => {
@@ -979,8 +991,10 @@ function buildHouse(plan, P) {
     return null;
   };
   const want = k => (P.outs || []).includes(k);
+  R = sub(3);
   // the panoramic house is the biggest, so it picks its place first, before the pond (worlds without it stay as they were); on a tight lot it shrinks to a cube of three bays
   if (want('glass')) for (const [bw, bd] of [OUT_SIZE.glass, [18, 18]]) { const q = spot(bw + 2, bd + 2, true); if (q) { mkOut('glass', q[0] + 1, q[1] + 1, bw, bd); break; } }
+  R = sub(4);
   if (P.pond) {
     // with a fishing hut the pond lies right in front of it, with a jetty from the porch over the water
     const hutW = want('hut');
@@ -996,7 +1010,8 @@ function buildHouse(plan, P) {
       }
     }
   }
-  for (const k of ['shed', 'hut', 'bath', 'green', 'gazebo']) if (want(k) && !outs.some(o => o.k === k)) { const q = spot(OUT_SIZE[k][0], OUT_SIZE[k][1], k !== 'gazebo'); if (q) mkOut(k, q[0], q[1]); }
+  for (const k of ['shed', 'hut', 'bath', 'green', 'gazebo']) if (want(k) && !outs.some(o => o.k === k)) { R = sub(10 + OUT_KEYS.indexOf(k)); const q = spot(OUT_SIZE[k][0], OUT_SIZE[k][1], k !== 'gazebo'); if (q) mkOut(k, q[0], q[1]); }
+  R = sub(6);
   if (P.flowers) {
     const soil = B(MAT.dirt, '#5a4030');
     const bed = (x0, z0, x1, z1) => {
@@ -1015,13 +1030,14 @@ function buildHouse(plan, P) {
       K.big || ['oak', 'oak', 'maple', 'birch', 'sakura', 'willow', 'pine'];
     const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2;
     for (let i = 0; i < nBig; i++) {
-      let best = null;
+      R = sub(20 + i); let best = null;
       for (let t = 0; t < 70; t++) {
         const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
         let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z, dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1);
         for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
         for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .75);
         if (r >= 9 && (!best || r > best[2])) best = [x, z, r];
+        if (best && best[2] >= 15) { best[2] = 15; break; }   // roomy enough: the first such spot is taken, so the tree stays where it is when the house beside it changes
       }
       if (!best) break;
       const info = bigTree(w, R, best[0], best[1], R.pick(bigKinds), Math.min(Math.floor(best[2]), R.int(12, 17)));
@@ -1030,10 +1046,12 @@ function buildHouse(plan, P) {
     const kinds = bio === 1 ? ['pine'] : bio === 2 ? ['palm'] : bio === 3 ? ['palm', 'palm', 'oak'] : bio === 4 ? ['maple', 'maple', 'birch'] : bio === 5 ? ['sakura'] : bio === 6 ? ['palm', 'oak'] : K.small ? K.small : ['oak', 'apple', 'apple', 'birch', 'pine', 'sakura', 'maple'];
     const n = (P.trees === 1 ? 1 + G + lotK : 3 + (G + lotK) * 2) + (bio === 2 ? 2 + G : 0);
     const clear = (x, z) => trees.every(o => Math.hypot(x - o[0], z - o[1]) > o[3] + 4);
-    for (let i = 0, t = 0; i < n && t < 300; t++) { const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7) && clear(x, z)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
+    for (let i = 0, t = 0; i < n && t < 300; t++) { R = sub(100 + t); const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (isFree(x - 6, z - 6, x + 7, z + 7) && clear(x, z)) { growTree(w, R, x, z, R.pick(kinds)); mark(x - 3, z - 3, x + 4, z + 4); i++; } }
     const bush = B(MAT.leaves, bio === 1 ? '#3a6a44' : bio === 2 ? '#8a9a4a' : bio === 4 ? '#c8802c' : '#4a9440');
+    R = sub(8);
     for (let i = 0, t = 0; i < n + 2 && t < 200; t++) { const x = R.int(5, SX - 8), z = R.int(5, SZ - 8); if (isFree(x - 1, z - 1, x + 4, z + 4)) { w.fill(x, GY, z, x + 2, GY + 1, z + 2, bush); w.fill(x + 1, GY + 2, z, x + 1, GY + 2, z + 2, bush); w.fill(x, GY + 2, z + 1, x + 2, GY + 2, z + 1, bush); mark(x, z, x + 2, z + 2); i++; } }
   }
+  R = sub(9);
   if (P.fence === 1) {
     const fc = K.fence ? B(K.fence[0], K.fence[1]) : B(MAT.wood, R.pick(['#f1ece0', '#9a6e44', '#6e4a2e']));
     const post = (x, z) => { if (z === SZ - 1 && Math.abs(x - bx) <= 2) return; if (z === 0 && (Math.abs(x - px) <= 3 || (gar && x >= ox + W + 2 && x <= ox + W + gar - 2))) return; w.fill(x, GY, z, x, GY + ((x + z) % 6 === 0 ? 5 : (x + z) % 2 ? 3 : 4), z, fc); };
