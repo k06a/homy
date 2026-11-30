@@ -147,7 +147,7 @@ class Terr {
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
-    // no row of neighbours); 'track': the dirt track; 'road': an asphalt street, the seed picks its form; 'highway': a wide through road with shoulders
+    // the neighbours near home stay as a hamlet); 'track': the dirt track; 'road': an asphalt street, the seed picks its form; 'highway': a wide through road with shoulders
     // instead of sidewalks and fast, dense traffic. Nothing given: the seed decides between the track and the streets, as before.
     this.noRoad = opt.road === 'none' ? 1 : 0; this.hw = opt.road === 'highway' ? 1 : 0; if (this.hw) this.pop *= 1.8;
     this.formInit(opt.relief); this.fer = null; this.roadPlan(opt.road, opt.ferry); this.formHome();
@@ -362,7 +362,8 @@ class Terr {
   roadPlan(force, ferry) {
     const v = k => hash2(this.s, k, 977), rv = v(30), re = Math.floor(v(32) * 3), lz = this.lz;
     if (this.link === undefined) this.mkLink();
-    if (this.noRoad) { this.rdk = 'none'; this.rdx0 = this.rdi0 = 1e9; this.rdx1 = this.rdi1 = -1e9; return; }   // the street exists nowhere
+    // no street anywhere; the neighbours of the row near home stay as a hamlet in the wild (the towns further along the street are gone with it)
+    if (this.noRoad) { this.rdk = 'none'; this.rdx0 = 1e9; this.rdx1 = -1e9; this.rdi0 = this.n0; this.rdi1 = this.n1; return; }
     if (force === 'road') force = rv < .3 ? 'through' : rv < .56 ? 'dead' : rv < .78 ? 'loop' : 'grid'; else if (force === 'highway') force = 'through';
     const k = this.link, hx = this.lx / 2;
     let rdk = force || (rv < .24 ? 'through' : rv < .46 ? 'dead' : rv < .64 ? 'loop' : rv < .84 ? 'grid' : 'track');

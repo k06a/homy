@@ -370,7 +370,7 @@ const Town = {
   },
   // the car park of a shop on the home street: three places on each side of the entrance (46_shop.js); null — the shop has none (a world made before GENV.gw 1)
   shopLot(i) {
-    const w = this.w; if (((w.opt || 0).gw | 0) < 1 || !w.T.built(i)) return null; const sl = w.slot(i); if (!sl.shop) return null;
+    const w = this.w; if (((w.opt || 0).gw | 0) < 1 || w.T.noRoad || !w.T.built(i)) return null; const sl = w.slot(i); if (!sl.shop) return null;
     return sl.lot || (sl.lot = [14, 26, 38, 82, 94, 106].map((x, j) => ({ x: sl.x0 + x + .5, z: 14.5, i, j, sl, car: null, path: null })));
   },
   free(sp) { if (sp.car && this.cars.indexOf(sp.car) >= 0) return false; for (const k of this.cars) for (const u of k.units) if (Math.abs(u.x - sp.x) < 9 && Math.abs(u.z - sp.z) < 16) return false; return true; },

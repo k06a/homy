@@ -205,7 +205,7 @@ class Land {
   // dense world of a lot (built on first access, the last few are kept)
   slotWorld(s) {
     if (!s.w) {
-      const w = s.w = s.shop ? buildShop(s.seed, s.shop, ((this.opt || 0).gw | 0) >= 1) : buildHouse(s.plan, s.P);
+      const w = s.w = s.shop ? buildShop(s.seed, s.shop, ((this.opt || 0).gw | 0) >= 1 && !this.T.noRoad) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
       s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
       this.slru.push(s); if (this.slru.length > 6) { const o = this.slru.shift(); o.w = null; o.map = null; }
