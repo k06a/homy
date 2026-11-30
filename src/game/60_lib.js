@@ -1,9 +1,11 @@
 // ---------- item library: drawn from the descriptions inside the bundle ----------
 // ITEM_DEFS (build/items/*.mjs, put into the bundle by the build) holds the description of every item; the models are
 // drawn from them (bakeItem, 59_dsl.js) a few per frame, in the order of the catalog.
+// the label of an item: its name and, for a variant, a second word (TAGS)
+const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[m.tag] : '');
 const Lib = {
   items: ITEM_DEFS.slice().sort((a, b) => ITEM_CATS.indexOf(a.meta.cat) - ITEM_CATS.indexOf(b.meta.cat))
-    .map((d, i) => ({ i, id: d.id, name: trk(d.meta.name, itemEn(d.id)), cat: d.meta.cat, emoji: d.meta.emoji || '', def: d, state: 1, meta: null, model: null, thumb: null })),
+    .map((d, i) => ({ i, id: d.id, name: itemName(d.meta, d.id), cat: d.meta.cat, top: CAT_TOP[d.meta.cat], cul: d.meta.cul || '', emoji: d.meta.emoji || '', def: d, state: 1, meta: null, model: null, thumb: null })),
   byId: {},
   total: ITEM_DEFS.length,
   loaded: 0,

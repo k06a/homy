@@ -1,6 +1,4 @@
 // ---------- furniture catalog, favourites, colour and material editor ----------
-const CATS = [['fav', '⭐', tr('Избранное', 'Favorites')], ['living', '🛋️', tr('Гостиная', 'Living room')], ['bed', '🛏️', tr('Спальня', 'Bedroom')], ['kitchen', '🍳', tr('Кухня', 'Kitchen')], ['bath', '🚿', tr('Ванная', 'Bathroom')],
-  ['light', '💡', tr('Свет', 'Lighting')], ['decor', '🖼️', tr('Декор', 'Decor')], ['garden', '🌳', tr('Сад', 'Garden')], ['struct', '🚪', tr('Конструкции', 'Structures')], ['animal', '🐾', tr('Животные', 'Animals')]];
 const PALETTE = ['#ffffff', '#f1ece2', '#d9d2c4', '#b9b4aa', '#8b8681', '#5a5a60', '#3a3a40', '#1b1b1f',
   '#f7d9c4', '#e8c9a0', '#caa470', '#a9794d', '#8a5a36', '#6b4a2e', '#4a3324', '#2e2018',
   '#e43b44', '#b8443c', '#f77622', '#feae34', '#fee761', '#f4a6c8', '#f77bba', '#b55088',
@@ -25,8 +23,12 @@ const Favs = {
 // the default list is shown in the current language
 if (Favs.lists[0] && /^⭐ (Избранное|Favorites)$/.test(Favs.lists[0].n)) Favs.lists[0].n = tr('⭐ Избранное', '⭐ Favorites');
 
+// The catalog is a tree (CAT_TREE in 59_dsl.js): the first page lists the sections and the cultures of the world,
+// a section page lists its shelves one under another (the chips on top jump to one shelf), a culture page lists
+// everything of that culture by section. nav: '' the first page · 'fav' · 'c:<section>' · 'w:<culture>'.
+const CAT_SHOWN = CAT_TREE.filter(t => t[1]);
 const Catalog = {
-  root: null, tab: store.get('cattab', 'living'), det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false,
+  root: null, nav: store.get('catnav', ''), sub: '', det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
   isOpen() { return this.root && !this.root.classList.contains('hidden'); },
   toggle() { this.isOpen() ? this.close() : this.open(); },
   open() {
@@ -38,13 +40,14 @@ const Catalog = {
     this.commitEdit(); this.det = null; this.root.classList.add('hidden'); $('.pv', this.root).classList.add('hidden');
   },
   build() {
-    const r = this.root = el(`<div id="cat" class="hidden"><div class="chd px"><div class="tabs scroll"></div><button class="btn sm" data-act="close">✖</button></div>
+    const r = this.root = el(`<div id="cat" class="hidden"><div class="chd px"><button class="btn sm" data-act="up">⬅️</button><div class="cnav"></div><button class="btn sm" data-act="close">✖</button></div>
       <div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="pv hidden"></div><div class="cbody px scroll"></div></div>`);
     $('#ui').appendChild(r);
-    $('.tabs', r).innerHTML = CATS.map(c => `<button class="btn" data-tab="${c[0]}" title="${c[2]}">${c[1]}</button>`).join('');
     r.addEventListener('click', e => this.click(e));
     r.addEventListener('input', e => { if (e.target.type === 'color') this.setColor(e.target.value); });
-    Lib.onChange(it => { if (!this.isOpen()) return; this.prog(); if (it && !this.det && (this.tab === it.cat)) { const c = $(`[data-id="${it.id}"]`, r); if (c) c.outerHTML = this.card(it); } });
+    Lib.onChange(it => { if (!this.isOpen()) return; this.prog(); if (it && !this.det) { const c = $(`[data-id="${it.id}"]`, r); if (c) { c.outerHTML = this.card(it); this.lazy(); } } });
+    // pictures of the items are drawn when their cards come into view
+    if (typeof IntersectionObserver !== 'undefined') this.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) this.paint(e.target); }, { root: $('.cbody', r), rootMargin: '300px' });
     // rotating and zooming the preview
     const pv = $('.pv', r), ptrs = new Map();
     pv.addEventListener('pointerdown', e => { pv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (this.det) this.det.auto = false; });
@@ -63,21 +66,40 @@ const Catalog = {
     $('b', p).style.width = (Lib.frac() * 100).toFixed(1) + '%';
     $('span', p).textContent = `${tr('📦 Загружаем библиотеку…', '📦 Loading library…')} ${Lib.loaded}/${Lib.total}`;
   },
+  thumbOf(it) { return it.thumb || (it.thumb = Thumb.render(it, null, 72)); },
   card(it) {
-    if (it.state === 2) return `<button class="it" data-id="${it.id}"><img src="${it.thumb}" alt=""><span>${esc(it.name)}</span></button>`;
+    if (it.state === 2) return `<button class="it" data-id="${it.id}"><img ${it.thumb ? `src="${it.thumb}"` : `data-th="${it.id}"`} alt=""><span>${esc(it.name)}</span></button>`;
     return `<button class="it load" data-id="${it.id}" disabled><i>${it.state === 3 ? '⚠️' : '⏳'}</i><span>${esc(it.name)}</span></button>`;
   },
+  paint(img) { const it = Lib.byId[img.dataset.th]; if (this.io) this.io.unobserve(img); if (!it || it.state !== 2) return; img.src = this.thumbOf(it); img.removeAttribute('data-th'); },
+  lazy() { for (const img of $$('img[data-th]', this.root)) this.io ? this.io.observe(img) : this.paint(img); },
   favThumb(f) {
     const k = Favs.key(f.id, f.slots); let t = this.thumbs.get(k);
     if (!t) { t = Thumb.render(Lib.byId[f.id], f.slots, 72); this.thumbs.set(k, t); }
     return t;
   },
+  go(nav, sub) { this.commitEdit(); this.nav = nav; this.sub = sub || ''; store.set('catnav', nav); this.renderGrid(); },
+  // the items the catalog shows (street life is not for placing)
+  shown() { return this._shown || (this._shown = Lib.items.filter(i => i.top !== 'town')); },
+  tile(nav, emoji, name, n) { return `<button class="it ct" data-nav="${nav}"><i>${emoji}</i><span>${esc(name)}</span><small>${n}</small></button>`; },
+  // shelves of items one under another: [[key, title, items]]; the chips on top show one of them
+  shelves(list) {
+    list = list.filter(s => s[2].length);
+    if (this.sub && !list.some(s => s[0] === this.sub)) this.sub = '';
+    const all = list.reduce((n, s) => n + s[2].length, 0);
+    return (list.length > 1 ? `<div class="lists chips"><button class="btn sm${this.sub ? '' : ' on'}" data-sub="">${tr('Все', 'All')} <small>${all}</small></button>` +
+      list.map(s => `<button class="btn sm${s[0] === this.sub ? ' on' : ''}" data-sub="${s[0]}">${s[1]} <small>${s[2].length}</small></button>`).join('') + `</div>` : '') +
+      (list.filter(s => !this.sub || s[0] === this.sub).map(s => `<div class="ctitle">${s[1]}</div><div class="grid3">${s[2].map(i => this.card(i)).join('')}</div>`).join('') ||
+        `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`);
+  },
   renderGrid() {
-    const r = this.root, b = $('.cbody', r); this.det = null; $('.pv', r).classList.add('hidden');
-    $$('[data-tab]', r).forEach(t => t.classList.toggle('on', t.dataset.tab === this.tab));
-    const cat = CATS.find(c => c[0] === this.tab);
-    let h = `<div class="ctitle">${cat[1]} ${cat[2]}</div>`;
-    if (this.tab === 'fav') {
+    const r = this.root, b = $('.cbody', r), all = this.shown(); this.det = null; $('.pv', r).classList.add('hidden');
+    const [kind, key] = this.nav.split(':'), sec = kind === 'c' && CAT_SHOWN.find(t => t[0] === key), cul = kind === 'w' && CULTS.find(c => c[0] === key);
+    if (!sec && !cul && this.nav !== 'fav') this.nav = '';
+    $('[data-act=up]', r).classList.toggle('hidden', !this.nav);
+    $('.cnav', r).innerHTML = sec ? `${sec[1]} ${sec[2]}` : cul ? `${cul[1]} ${cul[2]}` : this.nav ? tr('⭐ Избранное', '⭐ Favorites') : `${tr('🛋️ Каталог', '🛋️ Catalog')} <small>${all.length}</small>`;
+    let h = '';
+    if (this.nav === 'fav') {
       if (this.favList >= Favs.lists.length) this.favList = 0;
       h += `<div class="lists">` + Favs.lists.map((l, i) => `<button class="btn sm${i === this.favList ? ' on' : ''}" data-list="${i}">${esc(l.n)} <small>${l.items.length}</small></button>`).join('') +
         `<button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>`;
@@ -86,11 +108,14 @@ const Catalog = {
         const it = Lib.byId[f.id]; if (!it) return '';
         return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
       }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`;
-    } else {
-      const items = Lib.items.filter(i => i.cat === this.tab);
-      h += items.length ? `<div class="grid3">` + items.map(i => this.card(i)).join('') + `</div>` : `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`;
+    } else if (sec) h = this.shelves(sec[3].map(s => [s[0], s[1], all.filter(i => i.cat === s[0])]));
+    else if (cul) h = this.shelves(CAT_SHOWN.map(t => [t[0], `${t[1]} ${t[2]}`, all.filter(i => i.cul === key && i.top === t[0])]));
+    else {
+      const n = {}; for (const i of all) { n[i.top] = (n[i.top] || 0) + 1; if (i.cul) n['w:' + i.cul] = (n['w:' + i.cul] || 0) + 1; }
+      h = `<div class="grid3">${this.tile('fav', '⭐', tr('Избранное', 'Favorites'), Favs.lists.reduce((a, l) => a + l.items.length, 0))}${CAT_SHOWN.map(t => this.tile('c:' + t[0], t[1], t[2], n[t[0]] || 0)).join('')}</div>
+        <div class="ctitle">${tr('🌏 Культуры мира', '🌏 Cultures of the world')}</div><div class="grid3">${CULTS.filter(c => n['w:' + c[0]]).map(c => this.tile('w:' + c[0], c[1], c[2], n['w:' + c[0]])).join('')}</div>`;
     }
-    b.innerHTML = h; b.scrollTop = 0;
+    b.innerHTML = h; b.scrollTop = 0; this.lazy();
   },
   showItem(it, slots, inst) {
     this.commitEdit();
@@ -124,7 +149,8 @@ const Catalog = {
     const t = e.target, b = t.closest('button,[data-rm]'); if (!b) return;
     const ds = b.dataset, d = this.det;
     if (t.dataset.rm != null) { Favs.lists[this.favList].items.splice(+t.dataset.rm, 1); Favs.save(); return this.renderGrid(); }
-    if (ds.tab) { this.commitEdit(); this.tab = ds.tab; store.set('cattab', this.tab); return this.renderGrid(); }
+    if (ds.nav != null) return this.go(ds.nav);
+    if (ds.sub != null) { this.sub = ds.sub; return this.renderGrid(); }
     if (ds.id) { const it = Lib.byId[ds.id]; if (it && it.state === 2) this.showItem(it); return; }
     if (ds.fav != null) { const f = Favs.lists[this.favList].items[+ds.fav], it = Lib.byId[f.id]; if (it && it.state === 2) this.showItem(it, f.slots); return; }
     if (ds.list != null) { this.favList = +ds.list; return this.renderGrid(); }
@@ -134,6 +160,7 @@ const Catalog = {
     if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «{0}»', '⭐ Added to “{0}”', Favs.lists[+ds.favto].n) : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
     switch (ds.act) {
       case 'close': this.close(); break;
+      case 'up': if (d) { this.commitEdit(); this.renderGrid(); } else this.go(''); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
       case 'done': this.close(); break;
       case 'place': { const it = d.it, s = d.slots; this.close(); Build.startPlace(it, s); break; }

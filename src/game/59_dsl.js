@@ -2,7 +2,36 @@
 // A catalog item is not stored as voxels: the bundle carries its description (build/items/*.mjs, a few boxes and cylinders)
 // and the model is drawn from it when the game starts. The same code runs in the build (build/dsl.mjs) to check the items.
 // The drawing calls are described in build/dsl.mjs. Needs MAT, ITEM_EN and SLOT_EN.
-const ITEM_CATS = ['living', 'bed', 'kitchen', 'bath', 'light', 'decor', 'garden', 'struct', 'animal', 'town'];   // town — street life, not shown in the catalog
+// The catalog is a tree: section → shelf → item. An item names its shelf (meta.cat); a shelf belongs to one section.
+// [section, emoji, name, [[shelf, name], …]]. The last section (town: street life) is not shown in the catalog.
+const CAT_TREE = [
+  ['living', '🛋️', tr('Гостиная', 'Living room'), [['sofa', tr('Диваны', 'Sofas')], ['seat', tr('Кресла и пуфы', 'Armchairs and poufs')], ['ltable', tr('Столики', 'Small tables')], ['shelf', tr('Шкафы и полки', 'Cabinets and shelves')], ['media', tr('ТВ и техника', 'TV and devices')], ['rug', tr('Ковры', 'Rugs')], ['heat', tr('Камины и климат', 'Fireplaces and climate')], ['hall', tr('Прихожая', 'Hallway')]]],
+  ['bed', '🛏️', tr('Спальня', 'Bedroom'), [['beds', tr('Кровати', 'Beds')], ['bstore', tr('Шкафы и комоды', 'Wardrobes and dressers')], ['mirror', tr('Зеркала', 'Mirrors')], ['curtain', tr('Шторы и ширмы', 'Curtains and screens')]]],
+  ['kids', '🧸', tr('Детская', 'Kids’ room'), [['baby', tr('Малышам', 'Baby')], ['toys', tr('Игрушки', 'Toys')], ['play', tr('Площадка', 'Playground')]]],
+  ['office', '💼', tr('Кабинет', 'Study'), [['desks', tr('Столы и стулья', 'Tables and chairs')], ['tech', tr('Техника', 'Appliances')], ['books', tr('Книги и мелочи', 'Books and small things')]]],
+  ['kitchen', '🍳', tr('Кухня', 'Kitchen'), [['kcab', tr('Кухонные шкафы', 'Kitchen cabinets')], ['kapp', tr('Техника', 'Appliances')], ['dining', tr('Столы и стулья', 'Tables and chairs')], ['dish', tr('Посуда и еда', 'Dishes and food')]]],
+  ['bath', '🚿', tr('Ванная', 'Bathroom'), [['plumb', tr('Сантехника', 'Fixtures')], ['laundry', tr('Стирка и уборка', 'Laundry and cleaning')], ['bathacc', tr('Аксессуары', 'Accessories')]]],
+  ['light', '💡', tr('Свет', 'Lighting'), [['lceil', tr('Потолочные', 'Ceiling')], ['lfloor', tr('Напольные и настольные', 'Floor and table')], ['lwall', tr('Настенные', 'Wall')], ['lout', tr('Уличные', 'Outdoor')]]],
+  ['decor', '🖼️', tr('Декор', 'Decor'), [['wallart', tr('Картины и панно', 'Pictures and wall art')], ['clocks', tr('Часы', 'Clocks')], ['vases', tr('Вазы и посуда', 'Vases and pottery')], ['statue', tr('Статуэтки и скульптуры', 'Figurines and sculptures')], ['holiday', tr('Праздники', 'Holidays')]]],
+  ['plants', '🪴', tr('Растения', 'Plants'), [['pot', tr('Комнатные', 'Houseplants')], ['flowers', tr('Цветы', 'Flowers')], ['trees', tr('Деревья и кусты', 'Trees and bushes')]]],
+  ['hobby', '🎸', tr('Хобби и спорт', 'Hobbies and sport'), [['music', tr('Музыка', 'Music')], ['gym', tr('Спорт', 'Sport')], ['games', tr('Игры и ремёсла', 'Games and crafts')]]],
+  ['garden', '🌳', tr('Сад', 'Garden'), [['gfurn', tr('Садовая мебель', 'Garden furniture')], ['bbq', tr('Очаг и барбекю', 'Fire and barbecue')], ['water', tr('Вода', 'Water')], ['yard', tr('Двор', 'Yard')], ['fence', tr('Заборы и ворота', 'Fences and gates')]]],
+  ['struct', '🚪', tr('Конструкции', 'Structures'), [['doors', tr('Двери', 'Doors')], ['windows', tr('Окна', 'Windows')], ['stairs', tr('Лестницы и опоры', 'Stairs and supports')], ['pavil', tr('Беседки и арки', 'Pavilions and arches')]]],
+  ['street', '🚗', tr('Улица', 'Street'), [['cars', tr('Машины', 'Cars')], ['carts', tr('Велосипеды и повозки', 'Bikes and carts')], ['sfurn', tr('Городская среда', 'Street furniture')]]],
+  ['tale', '✨', tr('Сказка', 'Fairy tale'), [['castle', tr('Замок', 'Castle')], ['magic', tr('Волшебство', 'Magic')]]],
+  ['animal', '🐾', tr('Животные', 'Animals'), [['pets', tr('Домашние', 'Pets')], ['farm', tr('Ферма', 'Farm')], ['wild', tr('Дикие', 'Wild')], ['birds', tr('Птицы и насекомые', 'Birds and insects')], ['aqua', tr('Водные', 'Water animals')], ['exotic', tr('Экзотические', 'Exotic')], ['myth', tr('Сказочные', 'Fairy-tale creatures')]]],
+  ['town', '', '', [['town', '']]],
+];
+// cultures of the world: the second way through the catalog (meta.cul), across the sections
+const CULTS = [['jp', '🇯🇵', tr('Япония', 'Japan')], ['cn', '🇨🇳', tr('Китай', 'China')], ['kr', '🇰🇷', tr('Корея', 'Korea')], ['in', '🇮🇳', tr('Индия', 'India')], ['th', '🇹🇭', tr('Таиланд', 'Thailand')], ['vn', '🇻🇳', tr('Вьетнам', 'Vietnam')],
+  ['id', '🇮🇩', tr('Индонезия', 'Indonesia')], ['ph', '🇵🇭', tr('Филиппины', 'Philippines')], ['ar', '🕌', tr('Арабский Восток', 'Arab world')], ['ir', '🧿', tr('Персия', 'Persia')], ['tr', '🇹🇷', tr('Турция', 'Turkey')], ['eg', '🇪🇬', tr('Египет', 'Egypt')],
+  ['af', '🌍', tr('Африка', 'Africa')], ['ru', '🪆', tr('Россия', 'Russia')], ['sc', '❄️', tr('Скандинавия', 'Scandinavia')], ['de', '🥨', tr('Германия и Альпы', 'Germany and the Alps')], ['gb', '🇬🇧', tr('Британия', 'Britain')], ['fr', '🇫🇷', tr('Франция', 'France')],
+  ['it', '🇮🇹', tr('Италия', 'Italy')], ['gr', '🇬🇷', tr('Греция', 'Greece')], ['nl', '🇳🇱', tr('Нидерланды', 'Netherlands')], ['us', '🇺🇸', tr('Америка', 'America')], ['mx', '🇲🇽', tr('Мексика', 'Mexico')], ['la', '🦙', tr('Южная Америка', 'South America')], ['oc', '🌺', tr('Океания', 'Oceania')]];
+// a second word after the name of an item ("Vase · China"): a culture or one of these
+const TAGS = { small: tr('малый', 'small'), big: tr('большой', 'large'), round: tr('круглый', 'round'), low: tr('низкий', 'low'), tall: tr('высокий', 'tall'), corner: tr('угловой', 'corner'), wood: tr('дерево', 'wood'), stone: tr('камень', 'stone'), metal: tr('металл', 'metal'), wicker: tr('плетёный', 'wicker'), classic: tr('классика', 'classic'), modern: tr('модерн', 'modern'), loft: tr('лофт', 'loft'), rustic: tr('кантри', 'rustic') };
+for (const c of CULTS) TAGS[c[0]] = c[2];
+const CAT_TOP = {}, ITEM_CATS = [];   // shelf → its section; the shelves in the order of the catalog
+for (const t of CAT_TREE) for (const s of t[3]) { CAT_TOP[s[0]] = t[0]; ITEM_CATS.push(s[0]); }
 class Model {
   constructor(id, meta) {
     this.id = id; this.meta = meta; this.W = meta.size[0]; this.H = meta.size[1]; this.D = meta.size[2];
@@ -37,6 +66,9 @@ class Model {
       if (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 + ((z + .5 - cz) / rz) ** 2 <= 1) this._put(x, y, z, v);
     return this;
   }
+  // a turned shape (vase, column, lamp, drum): one layer per character of prof going up, the character is the diameter in voxels in base 36;
+  // slot may be a function of the layer number → [slot, shade] (bands of a pattern)
+  lathe(cx, y, cz, prof, slot, shade) { for (let i = 0; i < prof.length; i++) { const d = parseInt(prof[i], 36), s = typeof slot === 'function' ? slot(i) : [slot, shade]; if (d) this.cyl(cx, y + i, cz, d / 2 + .05, 1, s[0], s[1]); } return this; }
   legs(x, y, z, w, d, h, slot, shade, t = 1) { for (const [i, k] of [[0, 0], [w - t, 0], [0, d - t], [w - t, d - t]]) this.box(x + i, y, z + k, t, h, t, slot, shade); return this; }
   // moves the finished voxels of the main part inside a box into a new moving part (a car door cut out of the body); keep(x, y, z, slot) filters them
   cut(anim, x0, x1, y0, y1, z0, z1, keep) {
@@ -65,11 +97,11 @@ function bakeItem(def) {
   // through JSON, so the game gets its own plain copy of the description
   return {
     meta: JSON.parse(JSON.stringify(Object.assign({
-      name: meta.name, en: itemEn(id), cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
+      name: meta.name, en: itemEn(id, meta), cat: meta.cat, emoji: meta.emoji || '', size: meta.size, anchor: meta.anchor || 'floor', walk: meta.walk ? 1 : 0, animal: meta.animal || null,
       slots: meta.slots.map(s => [s[0], s[1], MAT[s[2]], s[3] === 0 ? 0 : 1, SLOT_EN[s[0]] || s[0]]), parts,
-    }, meta.sit ? { sit: meta.sit } : {}))),
+    }, meta.sit ? { sit: meta.sit } : {}, meta.cul ? { cul: meta.cul } : {}, meta.tag ? { tag: meta.tag } : {}))),
     chunks,
   };
 }
-// the English name of an item; one without a translation gets it from the id (the build warns)
-function itemEn(id) { return ITEM_EN[id] || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()); }
+// the English name of an item (meta.en or the table in build/i18n.mjs); one without a translation gets it from the id (the build warns)
+function itemEn(id, meta) { return meta && meta.en || ITEM_EN[id] || id.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()); }

@@ -1,14 +1,14 @@
 import { item } from '../dsl.mjs';
 
 // ---------- living room: upholstered furniture ----------
-item('sofa2', { name: 'Диван двухместный', cat: 'living', emoji: '🛋️', size: [32, 16, 20], sit: [[10, 9, 12], [22, 9, 12]], slots: [['Обивка', '#5d7f6a', 'fabric'], ['Подушки', '#86a892', 'fabric'], ['Ножки', '#3a2a1e', 'wood'], ['Думка', '#e2b84a', 'fabric']] }, m => {
+item('sofa2', { name: 'Диван двухместный', cat: 'sofa', emoji: '🛋️', size: [32, 16, 20], sit: [[10, 9, 12], [22, 9, 12]], slots: [['Обивка', '#5d7f6a', 'fabric'], ['Подушки', '#86a892', 'fabric'], ['Ножки', '#3a2a1e', 'wood'], ['Думка', '#e2b84a', 'fabric']] }, m => {
   m.legs(1, 0, 2, 30, 17, 2, 2, 4, 2);
   m.box(0, 2, 1, 32, 5, 19, 0); m.box(0, 7, 0, 32, 9, 5, 0, 3);
   m.box(0, 7, 5, 4, 5, 15, 0, 3); m.box(0, 12, 5, 4, 1, 14, 0, 4); m.box(28, 7, 5, 4, 5, 15, 0, 3); m.box(28, 12, 5, 4, 1, 14, 0, 4);
   for (let i = 0; i < 2; i++) { m.box(4 + i * 12, 7, 5, 12, 2, 14, 1, i ? 4 : 5); m.box(5 + i * 12, 9, 4, 10, 6, 2, 1, i ? 5 : 4); }
   m.box(5, 9, 6, 5, 5, 2, 3); m.box(6, 10, 7, 3, 3, 1, 3, 5);
 });
-item('sofa_corner', { name: 'Диван угловой', cat: 'living', emoji: '🛋️', size: [48, 16, 36], sit: [[13, 9, 12], [27, 9, 12], [38, 9, 12], [13, 9, 28, 1]], slots: [['Обивка', '#6a7f9a', 'fabric'], ['Подушки', '#93a8c2', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
+item('sofa_corner', { name: 'Диван угловой', cat: 'sofa', emoji: '🛋️', size: [48, 16, 36], sit: [[13, 9, 12], [27, 9, 12], [38, 9, 12], [13, 9, 28, 1]], slots: [['Обивка', '#6a7f9a', 'fabric'], ['Подушки', '#93a8c2', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
   m.legs(1, 0, 2, 46, 17, 2, 2, 4, 2); m.box(1, 0, 33, 2, 2, 2, 2); m.box(18, 0, 33, 2, 2, 2, 2);
   m.box(0, 2, 1, 48, 5, 19, 0); m.box(0, 2, 20, 21, 5, 16, 0);
   m.box(0, 7, 0, 48, 9, 5, 0, 3); m.box(0, 7, 5, 5, 9, 31, 0, 3); m.box(44, 7, 5, 4, 5, 15, 0, 3);
@@ -16,19 +16,19 @@ item('sofa_corner', { name: 'Диван угловой', cat: 'living', emoji: '
   m.box(6, 9, 4, 14, 6, 2, 1, 4); m.box(22, 9, 4, 10, 6, 2, 1, 5); m.box(34, 9, 4, 9, 6, 2, 1, 4);
   m.box(4, 9, 7, 2, 6, 13, 1, 5); m.box(4, 9, 21, 2, 6, 13, 1, 4);
 });
-item('pouf', { name: 'Пуф', cat: 'living', emoji: '🟤', size: [10, 8, 10], sit: [[5, 8, 5, -1]], slots: [['Обивка', '#c98a5a', 'fabric'], ['Кант', '#8a5a36', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
+item('pouf', { name: 'Пуф', cat: 'seat', emoji: '🟤', size: [10, 8, 10], sit: [[5, 8, 5, -1]], slots: [['Обивка', '#c98a5a', 'fabric'], ['Кант', '#8a5a36', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
   m.legs(2, 0, 2, 6, 6, 1, 2, 4, 1);
   m.cyl(5, 1, 5, 4.9, 6, 0); m.cyl(5, 4, 5, 4.9, 1, 1); m.cyl(5, 7, 5, 4.2, 1, 0, 5); m.box(4, 7, 4, 2, 1, 2, 1);
 });
-item('floor_cushion', { name: 'Напольная подушка', cat: 'living', emoji: '🟪', size: [12, 3, 12], sit: [[6, 3, 6, -1]], slots: [['Ткань', '#8a6ab0', 'fabric'], ['Пуговица', '#e8d5a8', 'fabric']] }, m => {
+item('floor_cushion', { name: 'Напольная подушка', cat: 'seat', emoji: '🟪', size: [12, 3, 12], sit: [[6, 3, 6, -1]], slots: [['Ткань', '#8a6ab0', 'fabric'], ['Пуговица', '#e8d5a8', 'fabric']] }, m => {
   m.box(1, 0, 0, 10, 2, 12, 0, 3); m.box(0, 0, 1, 12, 2, 10, 0, 3); m.box(1, 1, 1, 10, 2, 10, 0); m.box(2, 2, 2, 8, 1, 8, 0, 5); m.box(5, 2, 5, 2, 1, 2, 1);
 });
-item('piano_stool', { name: 'Банкетка', cat: 'living', emoji: '🪑', size: [14, 10, 8], sit: [[7, 10, 4, 4]], slots: [['Сиденье', '#7a2f2a', 'leather'], ['Каркас', '#2a1c14', 'wood']] }, m => {
+item('piano_stool', { name: 'Банкетка', cat: 'music', emoji: '🪑', size: [14, 10, 8], sit: [[7, 10, 4, 4]], slots: [['Сиденье', '#7a2f2a', 'leather'], ['Каркас', '#2a1c14', 'wood']] }, m => {
   m.legs(0, 0, 0, 14, 8, 7, 1, 4, 1); m.box(0, 7, 0, 14, 1, 8, 1); m.box(1, 3, 3, 12, 1, 2, 1, 3);
   m.box(1, 8, 0, 12, 2, 8, 0); m.box(0, 8, 1, 14, 2, 6, 0); m.box(1, 9, 1, 12, 1, 6, 0, 5);
   for (const x of [4, 9]) for (const z of [2, 5]) m.set(x, 9, z, 0, 2);
 });
-item('rocking_chair', { name: 'Кресло-качалка', cat: 'living', emoji: '🪑', size: [12, 22, 20], sit: [[6, 10, 10]], slots: [['Подушка', '#c9785a', 'fabric'], ['Каркас', '#7a5638', 'wood']] }, m => {
+item('rocking_chair', { name: 'Кресло-качалка', cat: 'seat', emoji: '🪑', size: [12, 22, 20], sit: [[6, 10, 10]], slots: [['Подушка', '#c9785a', 'fabric'], ['Каркас', '#7a5638', 'wood']] }, m => {
   m.part({ t: 'swing', axis: 'x', p: [6, 24, 10], amp: .08, period: 3 }, () => {
     for (const x of [0, 11]) {
       for (let z = 0; z < 20; z++) m.set(x, Math.round(24 - Math.sqrt(576 - (z - 9.5) ** 2) - .2), z, 1, 3);
@@ -46,27 +46,27 @@ item('rocking_chair', { name: 'Кресло-качалка', cat: 'living', emoj
 });
 
 // ---------- tables, cabinets, shelving ----------
-item('side_table', { name: 'Приставной столик', cat: 'living', emoji: '🪵', size: [10, 11, 10], slots: [['Столешница', '#a9794d', 'wood'], ['Ножка', '#2a2a30', 'metal']] }, m => {
+item('side_table', { name: 'Приставной столик', cat: 'ltable', emoji: '🪵', size: [10, 11, 10], slots: [['Столешница', '#a9794d', 'wood'], ['Ножка', '#2a2a30', 'metal']] }, m => {
   m.cyl(5, 0, 5, 3.6, 1, 1); m.box(4, 1, 4, 2, 8, 2, 1); m.cyl(5, 4, 5, 2.9, 1, 0, 3); m.cyl(5, 9, 5, 4.9, 2, 0); m.cyl(5, 10, 5, 3.9, 1, 0, 5);
 });
-item('console_table', { name: 'Консоль', cat: 'living', emoji: '🪵', size: [24, 16, 7], slots: [['Столешница', '#8a6a4a', 'wood'], ['Ножки', '#2a2a30', 'metal'], ['Ручки', '#c9b06b', 'metal']] }, m => {
+item('console_table', { name: 'Консоль', cat: 'ltable', emoji: '🪵', size: [24, 16, 7], slots: [['Столешница', '#8a6a4a', 'wood'], ['Ножки', '#2a2a30', 'metal'], ['Ручки', '#c9b06b', 'metal']] }, m => {
   m.legs(0, 0, 0, 24, 7, 14, 1, 4, 1); m.box(0, 14, 0, 24, 2, 7, 0); m.box(1, 11, 1, 22, 3, 5, 0, 3); m.box(1, 4, 1, 22, 1, 5, 0, 3);
   m.box(2, 12, 6, 9, 1, 1, 0, 5); m.box(13, 12, 6, 9, 1, 1, 0, 5); m.set(6, 12, 6, 2); m.set(17, 12, 6, 2);
 });
-item('tv_console', { name: 'Тумба под ТВ', cat: 'living', emoji: '🗄️', size: [40, 10, 10], slots: [['Корпус', '#6b4a32', 'wood'], ['Фасады', '#e8e2d5', 'plain'], ['Ножки', '#2a2a30', 'metal']] }, m => {
+item('tv_console', { name: 'Тумба под ТВ', cat: 'media', emoji: '🗄️', size: [40, 10, 10], slots: [['Корпус', '#6b4a32', 'wood'], ['Фасады', '#e8e2d5', 'plain'], ['Ножки', '#2a2a30', 'metal']] }, m => {
   m.legs(1, 0, 1, 38, 8, 2, 2, 4, 1);
   m.box(0, 2, 0, 40, 8, 10, 0); m.del(14, 3, 2, 12, 6, 8); m.box(14, 3, 1, 12, 6, 1, 0, 2); m.box(14, 6, 2, 12, 1, 7, 0, 5);
   m.box(1, 3, 9, 12, 6, 1, 1); m.box(27, 3, 9, 12, 6, 1, 1); m.box(11, 5, 9, 1, 2, 1, 2); m.box(28, 5, 9, 1, 2, 1, 2);
   m.box(16, 3, 3, 8, 2, 5, 2, 3); m.set(22, 4, 7, 1, 6); m.box(16, 7, 4, 5, 1, 4, 2, 5);
 });
-item('bookcase_low', { name: 'Стеллаж низкий', cat: 'living', emoji: '📚', size: [28, 18, 8], slots: [['Корпус', '#8a6a4a', 'wood'], ['Книги', '#b0a090', 'books', 0], ['Корзина', '#c9a26e', 'fabric']] }, m => {
+item('bookcase_low', { name: 'Стеллаж низкий', cat: 'shelf', emoji: '📚', size: [28, 18, 8], slots: [['Корпус', '#8a6a4a', 'wood'], ['Книги', '#b0a090', 'books', 0], ['Корзина', '#c9a26e', 'fabric']] }, m => {
   m.shell(0, 0, 0, 28, 18, 8, 0, 4, 1); m.box(1, 1, 0, 26, 16, 1, 0, 3); m.del(1, 1, 7, 26, 16, 1);
   m.box(1, 9, 1, 26, 1, 7, 0); m.box(13, 1, 1, 2, 16, 7, 0);
   m.box(1, 1, 2, 12, 6, 4, 1); m.box(15, 10, 2, 12, 6, 4, 1); m.box(1, 10, 2, 8, 6, 4, 1);
   m.box(16, 1, 2, 10, 6, 5, 2); m.box(16, 6, 2, 10, 1, 5, 2, 5); m.box(19, 4, 6, 4, 1, 1, 2, 2);
   m.box(10, 10, 3, 2, 4, 3, 2, 3);
 });
-item('display_cabinet', { name: 'Сервант', cat: 'living', emoji: '🏺', size: [20, 40, 10], slots: [['Корпус', '#6b4a32', 'wood'], ['Ручки', '#c9b06b', 'metal'], ['Стекло', '#cfeaf5', 'glass', 0], ['Посуда', '#f4efe2', 'plain']] }, m => {
+item('display_cabinet', { name: 'Сервант', cat: 'shelf', emoji: '🏺', size: [20, 40, 10], slots: [['Корпус', '#6b4a32', 'wood'], ['Ручки', '#c9b06b', 'metal'], ['Стекло', '#cfeaf5', 'glass', 0], ['Посуда', '#f4efe2', 'plain']] }, m => {
   m.box(0, 0, 0, 20, 2, 9, 0, 3); m.box(0, 2, 0, 20, 12, 9, 0);
   m.box(1, 3, 9, 9, 10, 1, 0, 5); m.box(10, 3, 9, 9, 10, 1, 0, 5); m.box(8, 8, 9, 1, 2, 1, 1); m.box(11, 8, 9, 1, 2, 1, 1);
   m.shell(0, 14, 0, 20, 25, 9, 0, 4, 1); m.box(1, 15, 0, 18, 23, 1, 0, 5);
@@ -80,7 +80,7 @@ item('display_cabinet', { name: 'Сервант', cat: 'living', emoji: '🏺', 
 });
 
 // ---------- fireplace, piano, record player ----------
-item('fireplace', { name: 'Камин', cat: 'living', emoji: '🔥', size: [28, 24, 10], slots: [['Портал', '#b4553d', 'brick'], ['Полка', '#5a3d2a', 'wood'], ['Топка', '#2a2622', 'stone'], ['Дрова', '#6b4a2e', 'wood', 0], ['Огонь', '#ff8a2a', 'flame', 0]] }, m => {
+item('fireplace', { name: 'Камин', cat: 'heat', emoji: '🔥', size: [28, 24, 10], slots: [['Портал', '#b4553d', 'brick'], ['Полка', '#5a3d2a', 'wood'], ['Топка', '#2a2622', 'stone'], ['Дрова', '#6b4a2e', 'wood', 0], ['Огонь', '#ff8a2a', 'flame', 0]] }, m => {
   m.box(0, 0, 0, 28, 22, 8, 0);
   m.box(5, 2, 1, 18, 14, 7, 2, 3); m.del(6, 2, 2, 16, 13, 6); m.box(6, 14, 7, 1, 1, 1, 2, 3); m.box(21, 14, 7, 1, 1, 1, 2, 3);
   m.box(0, 0, 8, 28, 2, 2, 2, 6); m.box(6, 1, 2, 16, 1, 6, 2, 2);
@@ -92,7 +92,7 @@ item('fireplace', { name: 'Камин', cat: 'living', emoji: '🔥', size: [28,
     m.box(8 + x, 5, 4, 1, hh, 1, 4, x % 2 ? 4 : 5); if (hh > 3) m.box(8 + x, 5, 5, 1, hh - 3, 1, 4, 6); if (hh > 5) m.box(8 + x, 5, 3, 1, hh - 4, 1, 4, 3);
   })));
 });
-item('piano', { name: 'Пианино', cat: 'living', emoji: '🎹', size: [30, 25, 12], slots: [['Корпус', '#2a1c14', 'wood'], ['Клавиши', '#f6f2e6', 'plain', 0], ['Чёрные клавиши', '#18181c', 'plain', 0], ['Педали', '#c9b06b', 'metal']] }, m => {
+item('piano', { name: 'Пианино', cat: 'music', emoji: '🎹', size: [30, 25, 12], slots: [['Корпус', '#2a1c14', 'wood'], ['Клавиши', '#f6f2e6', 'plain', 0], ['Чёрные клавиши', '#18181c', 'plain', 0], ['Педали', '#c9b06b', 'metal']] }, m => {
   m.box(0, 0, 0, 30, 24, 7, 0); m.box(0, 24, 0, 30, 1, 8, 0, 5);
   m.box(0, 12, 7, 30, 2, 5, 0); m.box(2, 14, 7, 26, 1, 5, 1);
   for (let k = 0; k < 13; k++) if ([0, 1, 3, 4, 5].includes(k % 7)) m.box(3 + k * 2, 15, 7, 1, 1, 3, 2);
@@ -101,7 +101,7 @@ item('piano', { name: 'Пианино', cat: 'living', emoji: '🎹', size: [30,
   m.box(2, 17, 7, 26, 1, 1, 0, 5); m.box(8, 18, 7, 14, 5, 1, 0, 5); m.box(2, 2, 6, 26, 9, 1, 0, 5);
   for (const x of [12, 14, 16]) m.box(x, 0, 7, 1, 1, 2, 3);
 });
-item('record_player', { name: 'Проигрыватель пластинок', cat: 'living', emoji: '💿', size: [14, 17, 10], slots: [['Тумба', '#a9794d', 'wood'], ['Проигрыватель', '#2a2a30', 'plain'], ['Пластинка', '#141418', 'plain', 0], ['Детали', '#c9b06b', 'metal'], ['Конверты', '#b0a090', 'books', 0], ['Этикетка', '#d8443c', 'plain', 0]] }, m => {
+item('record_player', { name: 'Проигрыватель пластинок', cat: 'media', emoji: '💿', size: [14, 17, 10], slots: [['Тумба', '#a9794d', 'wood'], ['Проигрыватель', '#2a2a30', 'plain'], ['Пластинка', '#141418', 'plain', 0], ['Детали', '#c9b06b', 'metal'], ['Конверты', '#b0a090', 'books', 0], ['Этикетка', '#d8443c', 'plain', 0]] }, m => {
   m.legs(1, 0, 1, 12, 8, 4, 0, 3, 1);
   m.shell(0, 4, 0, 14, 9, 10, 0, 4, 1); m.del(1, 5, 9, 12, 7, 1); m.box(1, 5, 2, 12, 6, 6, 4);
   m.box(1, 13, 1, 12, 2, 8, 1); m.set(11, 14, 7, 3); m.set(11, 14, 5, 3, 2);
@@ -111,21 +111,21 @@ item('record_player', { name: 'Проигрыватель пластинок', c
   m.box(10, 15, 2, 1, 2, 1, 3); m.set(10, 16, 3, 3); m.set(9, 16, 4, 3); m.set(9, 16, 5, 3); m.set(8, 16, 6, 3, 2);
 });
 
-item('tv_wall', { name: 'Телевизор настенный', cat: 'living', emoji: '📺', size: [36, 26, 3], anchor: 'wall', slots: [['Корпус', '#1c1c22', 'plain'], ['Экран', '#9fd0ff', 'screen', 0], ['Саундбар', '#3a3a44', 'fabric']] }, m => {
+item('tv_wall', { name: 'Телевизор настенный', cat: 'media', emoji: '📺', size: [36, 26, 3], anchor: 'wall', slots: [['Корпус', '#1c1c22', 'plain'], ['Экран', '#9fd0ff', 'screen', 0], ['Саундбар', '#3a3a44', 'fabric']] }, m => {
   m.box(0, 5, 0, 36, 21, 2, 0); m.box(1, 6, 1, 34, 19, 1, 1); m.box(15, 12, 0, 6, 6, 1, 0, 3);
   m.box(4, 0, 0, 28, 3, 3, 2); m.box(4, 0, 0, 1, 3, 3, 0); m.box(31, 0, 0, 1, 3, 3, 0); m.box(5, 1, 2, 26, 1, 1, 2, 3);
 });
 
 // ---------- rugs and curtains ----------
-item('rug_round', { name: 'Ковёр круглый', cat: 'living', emoji: '🟠', size: [40, 1, 40], walk: true, slots: [['Основа', '#3f6a8a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
+item('rug_round', { name: 'Ковёр круглый', cat: 'rug', emoji: '🟠', size: [40, 1, 40], walk: true, slots: [['Основа', '#3f6a8a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
   m.cyl(20, 0, 20, 19.9, 1, 0); m.cyl(20, 0, 20, 17.5, 1, 1); m.cyl(20, 0, 20, 16, 1, 0, 5); m.cyl(20, 0, 20, 10, 1, 1); m.cyl(20, 0, 20, 8.5, 1, 0); m.cyl(20, 0, 20, 3.5, 1, 1, 5);
 });
-item('rug_runner', { name: 'Ковровая дорожка', cat: 'living', emoji: '🟫', size: [16, 1, 48], walk: true, slots: [['Основа', '#8a3a3a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
+item('rug_runner', { name: 'Ковровая дорожка', cat: 'rug', emoji: '🟫', size: [16, 1, 48], walk: true, slots: [['Основа', '#8a3a3a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
   m.box(0, 0, 1, 16, 1, 46, 0); for (let x = 0; x < 16; x += 2) { m.set(x, 0, 0, 1, 5); m.set(x + 1, 0, 47, 1, 5); }
   m.box(1, 0, 2, 14, 1, 1, 1); m.box(1, 0, 45, 14, 1, 1, 1); m.box(1, 0, 2, 1, 1, 44, 1); m.box(14, 0, 2, 1, 1, 44, 1);
   m.fn(3, 0, 4, 10, 1, 40, (i, j, k) => { const a = Math.abs(i - 4.5) + Math.abs((k % 10) - 4.5); return a < 3 ? [1, 5] : a === 5 ? [1, 4] : null; });
 });
-item('curtains', { name: 'Шторы', cat: 'living', emoji: '🪟', size: [32, 48, 3], anchor: 'wall', slots: [['Ткань', '#c9785a', 'fabric'], ['Карниз', '#5a3a22', 'wood'], ['Подхваты', '#e8d5a8', 'fabric']] }, m => {
+item('curtains', { name: 'Шторы', cat: 'curtain', emoji: '🪟', size: [32, 48, 3], anchor: 'wall', slots: [['Ткань', '#c9785a', 'fabric'], ['Карниз', '#5a3a22', 'wood'], ['Подхваты', '#e8d5a8', 'fabric']] }, m => {
   for (let y = 0; y < 46; y++) {
     const w = y >= 20 ? 5 + Math.round((y - 20) / 25 * 5) : 5 + Math.round((20 - y) / 20 * 2);
     for (let i = 0; i < w; i++) { const f = (i + (y > 20 ? 0 : 1)) % 2; for (const x of [1 + i, 30 - i]) m.box(x, y, 0, 1, 1, f ? 2 : 1, 0, f ? 5 : 3); }
@@ -135,7 +135,7 @@ item('curtains', { name: 'Шторы', cat: 'living', emoji: '🪟', size: [32, 
 });
 
 // ---------- grandfather clock and aquarium ----------
-item('grandfather_clock', { name: 'Напольные часы', cat: 'living', emoji: '🕰️', size: [11, 42, 7], slots: [['Корпус', '#5a3622', 'wood'], ['Циферблат', '#f4efe2', 'plain'], ['Стрелки', '#1b1b1f', 'metal'], ['Маятник', '#d4af37', 'metal'], ['Стекло', '#cfeaf5', 'glass', 0]] }, m => {
+item('grandfather_clock', { name: 'Напольные часы', cat: 'clocks', emoji: '🕰️', size: [11, 42, 7], slots: [['Корпус', '#5a3622', 'wood'], ['Циферблат', '#f4efe2', 'plain'], ['Стрелки', '#1b1b1f', 'metal'], ['Маятник', '#d4af37', 'metal'], ['Стекло', '#cfeaf5', 'glass', 0]] }, m => {
   m.box(0, 0, 0, 11, 2, 7, 0, 3); m.box(0, 2, 0, 11, 7, 7, 0); m.box(2, 3, 6, 7, 5, 1, 0, 5);
   m.shell(1, 9, 0, 9, 19, 6, 0, 4, 1); m.box(2, 10, 0, 7, 17, 1, 0, 2); m.box(3, 11, 5, 5, 15, 1, 4);
   m.box(3, 21, 2, 1, 6, 1, 2); m.box(3, 17, 2, 1, 4, 1, 3, 3); m.box(7, 19, 2, 1, 8, 1, 2); m.box(7, 15, 2, 1, 4, 1, 3, 3);
@@ -147,7 +147,7 @@ item('grandfather_clock', { name: 'Напольные часы', cat: 'living', 
   m.part({ t: 'clock', hand: 'm', axis: 'z', p: [5.5, 33.5, 6] }, () => m.box(5, 33, 6, 1, 4, 1, 2, 2));
   m.box(0, 39, 0, 11, 1, 7, 0, 3); m.box(0, 40, 1, 3, 2, 5, 0); m.box(8, 40, 1, 3, 2, 5, 0); m.box(3, 40, 1, 5, 1, 5, 0, 3); m.box(5, 40, 3, 1, 2, 1, 3);
 });
-item('aquarium', { name: 'Аквариум', cat: 'living', emoji: '🐠', size: [24, 28, 10], slots: [['Тумба', '#6b4a32', 'wood'], ['Крышка', '#2a2a30', 'plain'], ['Рыбки', '#ff8a2a', 'plain'], ['Рыбка', '#4a8fe8', 'plain'], ['Стекло', '#cfeaf5', 'glass', 0], ['Вода', '#6fc7e8', 'water', 0], ['Песок', '#e2cf9a', 'sand', 0], ['Растения', '#3f9a4a', 'leaves', 0]] }, m => {
+item('aquarium', { name: 'Аквариум', cat: 'shelf', emoji: '🐠', size: [24, 28, 10], slots: [['Тумба', '#6b4a32', 'wood'], ['Крышка', '#2a2a30', 'plain'], ['Рыбки', '#ff8a2a', 'plain'], ['Рыбка', '#4a8fe8', 'plain'], ['Стекло', '#cfeaf5', 'glass', 0], ['Вода', '#6fc7e8', 'water', 0], ['Песок', '#e2cf9a', 'sand', 0], ['Растения', '#3f9a4a', 'leaves', 0]] }, m => {
   m.box(1, 0, 1, 22, 2, 7, 0, 2); m.box(0, 2, 0, 24, 12, 9, 0);
   m.box(1, 3, 9, 10, 10, 1, 0, 5); m.box(13, 3, 9, 10, 10, 1, 0, 5); m.box(9, 7, 9, 1, 3, 1, 1); m.box(14, 7, 9, 1, 3, 1, 1);
   m.box(0, 14, 0, 24, 1, 10, 1);

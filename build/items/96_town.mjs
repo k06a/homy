@@ -7,7 +7,7 @@ import { wheelPair, carDoors } from './70_garden.mjs';
 
 // ---------- cars ----------
 // a small round city car
-item('car_mini', { name: 'Малолитражка', cat: 'garden', emoji: '🚙', size: [32, 30, 60], slots: [['Кузов', '#7bc4c4', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#e9ecef', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#f4efe2', 'fabric', 0], ['Бампер', '#d9dde2', 'metal']] }, m => {
+item('car_mini', { name: 'Малолитражка', cat: 'cars', emoji: '🚙', size: [32, 30, 60], slots: [['Кузов', '#7bc4c4', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#e9ecef', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#f4efe2', 'fabric', 0], ['Бампер', '#d9dde2', 'metal']] }, m => {
   // rounded body: a superellipse in plan view, lights and bumpers on its front and back faces
   const fz = x => 29.5 + 30 * Math.pow(Math.max(0, 1 - ((x + .5 - 16) / 16) ** 4), .25);
   m.fn(0, 4, 0, 32, 12, 60, (i, j, k) => {
@@ -33,7 +33,7 @@ item('car_mini', { name: 'Малолитражка', cat: 'garden', emoji: '🚙
   carDoors(m, [[0, 0, 6, 6, 24, 28, 39, (x, y, z, s) => s !== 6]]);
 });
 // a boxy family van, two-tone
-item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [38, 42, 80], slots: [['Кузов', '#f2c14e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal']] }, m => {
+item('car_van', { name: 'Минивэн', cat: 'cars', emoji: '🚐', size: [38, 42, 80], slots: [['Кузов', '#f2c14e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal']] }, m => {
   m.box(1, 4, 1, 36, 20, 78, 0); m.del(5, 7, 5, 28, 17, 70);
   // upper part: window band, pillars and a white roof; the windscreen leans forward over a short bonnet
   for (let y = 24; y < 40; y++) {
@@ -57,7 +57,7 @@ item('car_van', { name: 'Минивэн', cat: 'garden', emoji: '🚐', size: [3
 });
 
 // a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
-item('car_fire', { name: 'Пожарная машина', cat: 'garden', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
+item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
   m.box(1, 6, 1, 38, 30, 69, 0);   // the body
   m.box(3, 6, 70, 34, 27, 2, 7);
   m.box(1, 6, 72, 38, 32, 30, 0); m.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
@@ -75,7 +75,7 @@ item('car_fire', { name: 'Пожарная машина', cat: 'garden', emoji: 
 });
 
 // a pickup truck: a two-seat cab and an open bed to ride in
-item('car_pickup', { name: 'Пикап', cat: 'garden', emoji: '🛻', size: [36, 30, 88], slots: [['Кузов', '#3a5fa8', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Настил', '#4a4e58', 'metal']] }, m => {
+item('car_pickup', { name: 'Пикап', cat: 'cars', emoji: '🛻', size: [36, 30, 88], slots: [['Кузов', '#3a5fa8', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Настил', '#4a4e58', 'metal']] }, m => {
   m.box(1, 4, 2, 34, 12, 84, 0); m.del(1, 15, 84, 34, 1, 2);
   // the bed: a dark floor, low walls and a tailgate
   m.del(3, 11, 4, 30, 5, 38); m.box(3, 10, 4, 30, 1, 38, 8); m.box(1, 16, 2, 34, 2, 2, 0, 5); for (const x of [1, 33]) m.box(x, 16, 4, 2, 2, 40, 0, 5);
@@ -101,7 +101,7 @@ item('car_pickup', { name: 'Пикап', cat: 'garden', emoji: '🛻', size: [36
   carDoors(m, [[0, 1, 3, 6, 26, 47, 62]]);
 });
 // a city bus: rows of seats behind big windows, two doors on the kerb side
-item('car_bus', { name: 'Автобус', cat: 'garden', emoji: '🚌', size: [40, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
+item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [40, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
   m.box(1, 5, 1, 38, 45, 166, 0); m.del(2, 8, 2, 36, 40, 164);
   for (const x of [1, 38]) for (const z of [1, 166]) m.del(x, 5, z, 1, 45, 1);
   m.box(2, 49, 2, 36, 1, 164, 0, 5); m.del(1, 49, 1, 38, 1, 1); m.del(1, 49, 166, 38, 1, 1); for (const x of [1, 38]) m.del(x, 49, 1, 1, 1, 166);
@@ -120,7 +120,7 @@ item('car_bus', { name: 'Автобус', cat: 'garden', emoji: '🚌', size: [4
   for (const z of [30, 132]) { for (const x of [1, 38]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(33, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [34, 39]], 6, 2, 3); }
 });
 // a horse trailer: solid below, open above the walls, so the horses look out
-item('trailer_horse', { name: 'Коневозка', cat: 'garden', emoji: '🐴', size: [36, 56, 72], slots: [['Кузов', '#e9ecef', 'metal'], ['Крыша', '#3a5fa8', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Настил', '#8a6a48', 'wood'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴', size: [36, 56, 72], slots: [['Кузов', '#e9ecef', 'metal'], ['Крыша', '#3a5fa8', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Настил', '#8a6a48', 'wood'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(4, 8, 0, 28, 2, 56, 5, 3);
   for (const x of [4, 31]) { m.box(x, 10, 0, 1, 20, 56, 0); m.box(x, 20, 1, 1, 2, 54, 1); for (const z of [0, 1, 27, 28, 54, 55]) m.box(x, 30, z, 1, 22, 1, 0, 5); }
   m.box(4, 10, 55, 28, 42, 1, 0); m.box(10, 34, 55, 16, 10, 1, 1, 6);
@@ -133,7 +133,7 @@ item('trailer_horse', { name: 'Коневозка', cat: 'garden', emoji: '🐴'
   for (const z of [20, 32]) wheelPair(m, z, 5, 4.9, [[0, 0], [32, 35]], 4, 2, 3);
 });
 // a farm tractor: big rear wheels, a roof on posts, an exhaust pipe
-item('tractor', { name: 'Трактор', cat: 'garden', emoji: '🚜', size: [32, 48, 56], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [32, 48, 56], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(8, 8, 4, 16, 8, 48, 0, 3); m.box(6, 14, 4, 20, 2, 24, 0, 3);
   m.box(9, 16, 28, 14, 10, 24, 0); m.box(10, 26, 29, 12, 1, 22, 0, 5); m.box(11, 17, 51, 10, 7, 1, 6, 2); m.box(9, 22, 51, 2, 2, 1, 5); m.box(21, 22, 51, 2, 2, 1, 5);
   m.box(20, 27, 44, 2, 10, 2, 6); m.box(20, 37, 44, 2, 1, 3, 6, 2);
@@ -146,7 +146,7 @@ item('tractor', { name: 'Трактор', cat: 'garden', emoji: '🚜', size: [3
   wheelPair(m, 14, 11, 10.9, [[0, 0], [26, 31]], 6, 1, 2); wheelPair(m, 46, 6, 5.9, [[2, 2], [26, 29]], 4, 1, 2);
 });
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
-item('cart_hay', { name: 'Телега с сеном', cat: 'garden', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
+item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
   m.box(3, 9, 0, 26, 2, 56, 0); m.box(5, 7, 4, 2, 2, 48, 0, 2); m.box(25, 7, 4, 2, 2, 48, 0, 2);
   for (const z of [0, 55]) { for (const x of [3, 28]) m.box(x, 11, z, 1, 14, 1, 0, 3); for (const y of [15, 20, 24]) m.box(3, y, z, 26, 1, 1, 0, 3); }
   m.fn(5, 11, 30, 22, 8, 23, (i, j, k) => [3, 3 + ((i * 7 + j * 3 + k * 5) % 3)]); m.fn(7, 19, 33, 18, 6, 17, (i, j, k) => [3, 3 + ((i * 5 + j * 7 + k * 3) % 3)]);
@@ -158,7 +158,7 @@ item('cart_hay', { name: 'Телега с сеном', cat: 'garden', emoji: '�
 // Chibi townsfolk: big head, small body. Legs and arms swing while walking (walk: 1), in opposite phases.
 // size [w, h, d]; s — scale of the body parts (1 for adults, smaller for kids); hair(m) draws the hairstyle; extra(m) — clothes details
 // a traffic light on a post: the lamps look towards +z (the engine swaps the lamp colours, see Town.lights)
-item('traffic_light', { name: 'Светофор', cat: 'garden', emoji: '🚦', size: [8, 78, 7], slots: [['Красный', '#ff3b30', 'glow'], ['Жёлтый', '#4a3c10', 'glow'], ['Зелёный', '#12401c', 'glow'], ['Корпус', '#2a2a30', 'metal']] }, m => {
+item('traffic_light', { name: 'Светофор', cat: 'sfurn', emoji: '🚦', size: [8, 78, 7], slots: [['Красный', '#ff3b30', 'glow'], ['Жёлтый', '#4a3c10', 'glow'], ['Зелёный', '#12401c', 'glow'], ['Корпус', '#2a2a30', 'metal']] }, m => {
   m.box(2, 0, 2, 4, 2, 4, 3, 3); m.box(3, 2, 3, 2, 54, 2, 3); m.box(1, 56, 1, 6, 21, 4, 3); m.box(0, 77, 0, 8, 1, 6, 3, 3);
   for (const [i, y] of [[0, 70], [1, 64], [2, 58]]) { m.box(2, y, 5, 4, 4, 1, i); m.box(1, y + 4, 5, 6, 1, 2, 3, 3); }
 });
