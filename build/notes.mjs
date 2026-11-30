@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  165: {
+    ru: ['Экран игры перестроен. Справа внизу одна зелёная кнопка: она делает главное с тем, на что вы смотрите или что выбрали (сесть, взять, поставить, играть). Удержите её, и вокруг раскроются остальные действия; можно довести палец до нужного и отпустить',
+      'Руки собраны в один ряд из восьми кнопок, а на широком экране в блок у большого пальца: отмена, рука, кирка, кисть, блок, зажигалка, каталог. Меню ☰ переехало в правый верхний угол',
+      'Ползунок «ближе, дальше» справа заменил кнопку 🎥 и угол обзора: вниз это бинокль, середина это ваши глаза, вверх камера отходит назад. Работают щипок и колесо мыши',
+      'В полёте прыжок и присед становятся кнопками вверх и вниз. Стрелки для мебели появляются, только когда место закреплено тапом',
+      'Режим левши: в ☰ рядом с персонажем кнопка 🫱 переворачивает весь экран под левую руку. Клавиша G на компьютере это зелёная кнопка, удержание G открывает действия'],
+    en: ['The game screen is rebuilt. One green button at the bottom right does the main thing with what you look at or have selected (sit, take, place, play). Hold it and the other actions open around it; slide the finger onto one and let go',
+      'The hands are one row of eight buttons, or a block by the thumb on a wide screen: undo, hand, pickaxe, brush, block, lighter, catalog. The ☰ menu moved to the top right corner',
+      'The "nearer, farther" slider on the right replaces the 🎥 button and the field of view: down is binoculars, the middle is your own eyes, up the camera backs away. Pinch and the mouse wheel work too',
+      'While flying, jump and crouch become up and down. The arrows for furniture appear only when the spot is pinned with a tap',
+      'Left-handed mode: in ☰ next to the character the 🫱 button mirrors the whole screen for the left hand. On a computer the G key is the green button, holding G opens the actions'],
+  },
   164: {
     ru: ['У микрофона в игре вместе теперь три состояния, и вы сами решаете, где вас слышно. Тап по кнопке 🎙️ над списком игроков переключает их по кругу: выключен, «рядом» (🎙️) и «везде» (📡)',
       '«Рядом»: вас слышат только те, кто стоит ближе 30 метров, и дальше ваш голос вообще не отправляется. «Везде»: вдали голос превращается в тихий голос «по рации» и доходит до любого конца мира',

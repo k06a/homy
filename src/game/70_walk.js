@@ -207,7 +207,7 @@ const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
-  fov: store.get('fov', 84), sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, dayK: .25, _night: false, helpOn: false,
+  fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
@@ -216,7 +216,8 @@ const Walk = {
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
-    this.buildHud(); this.hud.classList.remove('hidden'); Build.reset(); this.refreshHist(); this.setMode('look');
+    this.buildHud(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setMode('look');
+    this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
     this._night = false; this.syncButtons(); Net.entered(); Net.ui();
     if (Mouse.desk && Mouse.can()) { if (!store.get('ml')) toast(tr('🖱️ Клик по миру захватывает мышь · WASD — ходить', '🖱️ Click the world to capture the mouse · WASD to walk'), 5000); }   // a computer: the hint stays until the mouse has been captured once
     else if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
@@ -230,7 +231,51 @@ const Walk = {
   // ↩️ and ↪️ are dim while there is nothing to undo or to return (they never hide: a button must not move under a finger that taps it again)
   refreshHist() { const h = this.hud; if (!h) return; $('[data-act=undo]', h).classList.toggle('off', !Hist.at); $('[data-act=redo]', h).classList.toggle('off', Hist.at >= Hist.list.length); },
   syncButtons() {
-    const h = this.hud; $('[data-act=fly]', h).classList.toggle('on', this.p.fly); $('#vert', h).classList.toggle('hidden', !this.p.fly); $('[data-act=night]', h).textContent = this.night ? '🌞' : '🌙'; $('[data-act=tp]', h).classList.toggle('on', !!this.tp);
+    this.refreshActs(); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1);
+  },
+  // "Nearer, farther": one axis instead of a field of view slider and a third person switch. Below zero the eyes zoom in like
+  // binoculars, zero is the player's own eyes, above zero the camera leaves the head and backs away (see third()).
+  setZoom(v, fin) {
+    v = clamp(v, -1, 1); if (Math.abs(v) < .06) v = 0;
+    this.zm = v; this.tp = v > 0 ? 1 : 0; if (v > 0) { this.tpZ = .4 + 2.6 * v; this.zmL = v; }
+    this.fov = v < 0 ? 84 - 54 * -v : 84;
+    if (fin) { store.set('zm', Math.round(v * 100) / 100); store.set('tp', this.tp); }
+    const k = this.hud && $('#zk', this.hud); if (k) k.style.top = (50 - v * 50) + '%';
+  },
+  // What the green button does right now, and the petals around it. One place decides it for the screen, the keyboard (G) and the mouse:
+  // e — the picture, l — the caption above the button, a — the action of a press, hold — a held key instead (block tools repeat),
+  // pet — [action, picture, class] of the petals a long press opens, i — the piece of furniture it is about.
+  focus() {
+    const B = Build;
+    if (B.mode === 'place') { const g = B.ghost; return { e: '✅', a: 'ok', pet: [['rot', '🔄', ''], ['r45', '↗️', g && g.h ? 'on' : ''], ...(g && g.pin ? [['unpin', '🎯', '']] : []), ['esc', '❌', 'red']] }; }
+    if (B.mode !== 'look') return B.area && B.reg ? { e: '✅', a: B.reg.b ? 'r-ok' : '' } : { e: { add: '🧱', del: '⛏️', paint: '🎨', fire: '🔥' }[B.mode], hold: 'act' };
+    const lab = Drive.btn() || Jam.btn(B.sel) || Sit.btn(); let m = null;
+    if (lab) { const q = /data-act="([^"]+)">([\s\S]*?)<\/button>/.exec(lab); m = { a: q[1], l: q[2], e: loc(q[2]).split(' ')[0] }; }
+    const i = B.sel || (this.ride || Sit.on ? null : this.foc);
+    if (i) {
+      const pet = Net.ro ? null : [['move', '✋', ''], ['color', '🎨', ''], ['copy', '📋', ''], ['del', '🗑️', 'red']], l = i.it.meta.emoji + ' ' + esc(i.it.name);
+      // the seat, the instrument or the vehicle nearby is offered only when it is this very piece: looking at a table next to a chair is about the table
+      const mine = m && (this.ride || Sit.on || (m.a === 'jam' ? (B.sel ? !!JAM[i.it.id] : Jam.near === i) : m.a === 'sit' ? Sit.near && Sit.near.inst === i : Drive.near && Drive.near.inst === i));
+      return mine ? { ...m, pet, i } : Use.can(i) ? { e: '👆', a: 'use', l, pet, i } : { e: '✋', a: Net.ro ? '' : 'move', l, pet, i };
+    }
+    return m || { e: '👆', a: '' };
+  },
+  // the crosshair looks at a piece of furniture: the green button offers it without a tap
+  aim() {
+    const B = Build; let i = null;
+    if (B.mode === 'look' && !B.sel && !this.ride && !Sit.on && !Jam.on && !Me.on) {
+      const h = this.fhit = this.pick(innerWidth / 2, innerHeight / 2, false);
+      if (h) i = h.winst || (h.inst ? this.w.insts[h.inst - 1] : null) || null;
+    }
+    if (i !== this.foc) { this.foc = i; this.refreshActs(); }
+  },
+  // the petals: a fan of round buttons around the green one, towards the middle of the screen and upwards
+  pet(on) {
+    const P = $('#pet', this.hud), f = this.fc, gb = $('#acts .go', this.hud);
+    if (!on || !f || !f.pet || !gb) { P.classList.add('hidden'); P.innerHTML = ''; this.petOn = false; this.hud.classList.remove('pet'); return; }
+    const g = gb.getBoundingClientRect(), H = this.hud.getBoundingClientRect(), n = f.pet.length, R = g.width * 1.75, sx = this.lh ? 1 : -1;
+    P.innerHTML = f.pet.map((q, k) => { const an = (n > 1 ? k / (n - 1) : .5) * Math.PI / 2; return `<button class="btn${q[2] ? ' ' + q[2] : ''}" data-act="${q[0]}" style="left:${Math.round(g.left + g.width / 2 - H.left + sx * Math.cos(an) * R)}px;top:${Math.round(g.top + g.height / 2 - H.top - Math.sin(an) * R)}px">${q[1]}</button>`; }).join('');
+    P.classList.remove('hidden'); this.petOn = true; this.hud.classList.add('pet'); Mouse.unlock();
   },
   // The HUD is laid out by measuring, not by fixed numbers: the tool rows at the bottom wrap on a narrow screen, so their height is only known at run time.
   // 1. #acts (jump, the tool action, the vehicle button, the placing pad) rises above every bottom button that shares its columns.
@@ -240,8 +285,8 @@ const Walk = {
     const h = this.hud; if (!h || !h.offsetParent) return;
     const mm = $('#mm', h); if (mm && this.hudRO && this.hudMM !== mm) { this.hudMM = mm; this.hudRO.observe(mm); }   // the minimap joins the HUD later
     const box = e => e.getBoundingClientRect(), shown = r => r.width > 0 && r.height > 0, gap = 8, set = (e, k, v) => { if (e.style[k] !== v) e.style[k] = v; };
-    const a = $('#acts', h), v = $('#vert', h), tl = $('#tl', h), H = box(h);
-    const trb = [...h.querySelectorAll('#tr>*')].map(box).filter(shown), top = [...trb, ...[...h.querySelectorAll('#tl .btn,#tl .mmw,#tl .mmz,#hint')].map(box).filter(shown)], bot = [...h.querySelectorAll('#bottom .btn,#bottom .digv')].map(box).filter(shown);
+    const a = $('#acts', h), tl = $('#tl', h), H = box(h);
+    const trb = [...h.querySelectorAll('#tr>*')].map(box).filter(shown), top = [...trb, ...[...h.querySelectorAll('#tl .btn,#tl .mmw,#tl .mmz,#hint,#zoom')].map(box).filter(shown)], bot = [...h.querySelectorAll('#bottom .btn,#bottom .digv')].map(box).filter(shown);
     // the free span of the columns x0..x1: from under the top rows (the buttons, the minimap whatever its size, the hint) down to the top of the bottom rows
     const span = (x0, x1) => {
       let y0 = H.top + gap, y1 = 1e9;
@@ -249,7 +294,7 @@ const Walk = {
       for (const r of bot) if (r.right > x0 - gap && r.left < x1 + gap) y1 = Math.min(y1, r.top - gap);
       return [y0, y1];
     };
-    set(a, 'transform', ''); set(a, 'bottom', ''); set(v, 'top', ''); set(v, 'right', '');
+    set(a, 'transform', ''); set(a, 'bottom', '');
     let ar = box(a);
     if (shown(ar)) {
       const [y0, y1] = span(ar.left, ar.right);
@@ -258,18 +303,8 @@ const Walk = {
       if (ar.height > room) set(a, 'transform', `scale(${Math.max(.5, room / ar.height).toFixed(3)})`);
       ar = box(a);
     }
-    if (!v.classList.contains('hidden') && shown(ar)) {
-      let vb = box(v);
-      if (vb.bottom > ar.top - gap) {
-        const y = ar.top - gap - vb.height, [y0] = span(vb.left, vb.right);
-        if (y >= y0) set(v, 'top', Math.round(y + vb.height / 2 - H.top) + 'px');
-        else {
-          const x1 = ar.left - gap, [z0, z1] = span(x1 - vb.width, x1), b = Math.min(z1, ar.bottom);
-          set(v, 'right', Math.round(H.right - x1) + 'px'); set(v, 'top', Math.round(Math.max(z0, b - vb.height) + vb.height / 2 - H.top) + 'px');
-        }
-      }
-    }
-    set(tl, 'maxWidth', innerWidth > innerHeight && trb.length ? Math.max(120, Math.round(Math.min(...trb.map(r => r.left)) - box(tl).left - gap)) + 'px' : '');
+    set(tl, 'maxWidth', innerWidth > innerHeight && trb.length && !this.lh ? Math.max(120, Math.round(Math.min(...trb.map(r => r.left)) - box(tl).left - gap)) + 'px' : '');
+    if (this.petOn) this.pet(true);
   },
   exit() {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
@@ -282,19 +317,19 @@ const Walk = {
     if (this.hud) return;
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
-      <div id="tl"><button class="btn" data-act="menu">☰</button><button class="btn" data-act="cat">🛋️</button><div id="hint"></div></div>
-      <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="tp">🎥</button><button class="btn" data-act="fly">🪽</button></div>
-      <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
+      <div id="tl"><div id="hint"></div></div>
+      <div id="tr"><button class="btn" data-act="menu">☰</button></div>
+      <div id="zoom"><button class="zb" data-act="z+">🗺️</button><div id="zt"><i id="zk"></i></div><button class="zb" data-act="z-">🔭</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
-        <button class="btn" data-mode="look">👆</button>
-        <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button><button class="btn" data-mode="fire">🔥</button>
-        <button class="btn off" data-act="undo" data-long="hist">↩️</button><button class="btn off" data-act="redo">↪️</button></div></div>
-      <div id="acts"></div>
+        <button class="btn off" data-act="undo" data-long="hist">↩️</button><button class="btn off" data-act="redo">↪️</button>
+        <button class="btn" data-mode="look">👆</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button>
+        <button class="btn" data-mode="add">🧱<i class="sw"></i></button><button class="btn" data-mode="fire">🔥</button><button class="btn" data-act="cat">🛋️</button></div></div>
+      <div id="acts"></div><div id="pet" class="hidden"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
     $('#ui').appendChild(h);
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
-    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#vert', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
     addEventListener('resize', () => this.layoutHud());
     // --- touches: bottom left is the joystick, the rest looks around; a short tap is an action ---
     const look = $('#look', h), ptr = new Map(), jb = $('#joyb', h), jk = $('#joyk', h);
@@ -311,10 +346,10 @@ const Walk = {
         if (near.joy) { near.joy = false; this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
         near.pinch = np.pinch = true; near.moved += 99; np.moved = 99;
       }
-      const joy = np.joy = !near && e.pointerType !== 'mouse' && this.joyId == null && e.clientX < innerWidth * .36 && e.clientY > innerHeight * .36;
+      const joy = np.joy = !near && e.pointerType !== 'mouse' && this.joyId == null && (this.lh ? e.clientX > innerWidth * .64 : e.clientX < innerWidth * .36) && e.clientY > innerHeight * .36;
       ptr.set(e.pointerId, np);
       if (joy) { this.joyId = e.pointerId; jb.classList.remove('hidden'); jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; jk.style.transform = 'translate(-50%,-50%)'; }
-      $('#menu', h).classList.add('hidden');
+      $('#menu', h).classList.add('hidden'); if (this.petOn) this.pet(false);
       // a mouse click on the world captures the pointer instead of acting, unless something on the screen needs the pointer
       if (e.pointerType === 'mouse' && e.button === 0 && Mouse.can() && !Mouse.free()) { np.lock = true; Mouse.lock(); }
     });
@@ -325,7 +360,7 @@ const Walk = {
         let other = null; for (const [id, q] of ptr) if (id !== e.pointerId && q.pinch) other = q;
         if (other) {
           const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
-          if (d0 > 8 && d1 > 8) { this.fov = clamp(this.fov * d0 / d1, 36, 114); this.fovT = now(); }
+          if (d0 > 8 && d1 > 8) this.setZoom(this.zm + Math.log(d0 / d1) * 1.3);
         }
       } else if (p.joy) {
         let jx = (p.x - p.x0) / 56, jy = (p.y - p.y0) / 56; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
@@ -338,14 +373,19 @@ const Walk = {
     const up = e => {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
       if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
-      if (p.pinch) { store.set('fov', Math.round(this.fov)); toast('🔭 ' + Math.round(this.fov) + '°', 900); }
+      if (p.pinch) this.setZoom(this.zm, true);
       if (p.lock) { if (e.type === 'pointerup' && !Mouse.on) Mouse.lock(); return; }   // browsers that only lock on a finished click
       if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true)); // a short tap works in the joystick area too
     };
     look.addEventListener('pointerup', up); look.addEventListener('pointercancel', up);
-    look.addEventListener('wheel', e => { e.preventDefault(); if (Mouse.on) return Mouse.wheel(e); this.fov = clamp(this.fov + Math.sign(e.deltaY) * 2, 50, 115); store.set('fov', this.fov); }, { passive: false });
+    look.addEventListener('wheel', e => { e.preventDefault(); if (Mouse.on) return Mouse.wheel(e); this.setZoom(this.zm + Math.sign(e.deltaY) * .06, true); }, { passive: false });
+    // the "nearer, farther" slider: the knob follows the finger
+    { const zt = $('#zt', h), zv = e => { const r = zt.getBoundingClientRect(); return 1 - 2 * clamp((e.clientY - r.top) / r.height, 0, 1); };
+      zt.addEventListener('pointerdown', e => { zt.setPointerCapture(e.pointerId); zt._on = true; this.setZoom(zv(e)); });
+      zt.addEventListener('pointermove', e => { if (zt._on) this.setZoom(zv(e)); });
+      for (const ev of ['pointerup', 'pointercancel']) zt.addEventListener(ev, () => { if (zt._on) { zt._on = false; this.setZoom(this.zm, true); } }); }
     // --- buttons ---
-    const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.toggleMode(b.dataset.mode); const a = b.dataset.act; if (a) this.act(a, b); };
+    const fire = b => { Sfx.play('ui'); if (b.dataset.mode) return this.toggleMode(b.dataset.mode); const a = b.dataset.act; if (b.parentNode.id === 'pet' && a !== 'rot' && a !== 'r45') this.pet(false); if (a) this.act(a, b); };
     const press = new Map(); let firedT = 0; const long = b => { firedT = now(); Sfx.play('ui'); this.act(b.dataset.long, b); };
     // a button with data-long: holding it for half a second is another action (↩️: the history panel), and the release then does nothing
     h.addEventListener('pointerdown', e => {
@@ -353,8 +393,10 @@ const Walk = {
       if (b.dataset.long) { const id = e.pointerId; setTimeout(() => { if (press.get(id) === b) { press.set(id, 0); long(b); } }, 450); }
     });
     h.addEventListener('pointerup', e => {
-      const b = press.get(e.pointerId); press.delete(e.pointerId); if (b === 0) firedT = now(); if (!b) return;
-      const t = document.elementFromPoint(e.clientX, e.clientY); if (t && (b === t || b.contains(t))) { if (b.dataset.long && e.timeStamp - b._t >= 450) long(b); else fire(b); firedT = now(); }   // a hold is told by the time of the events: on a stalled frame the release may come before the timer
+      const b = press.get(e.pointerId); press.delete(e.pointerId); if (b === 0) firedT = now(); if (!b && !(b === 0 && this.petOn)) return;
+      const t = document.elementFromPoint(e.clientX, e.clientY); const pt = t && t.closest && t.closest('#pet button');
+      if (b === 0 && pt) fire(pt);   // the finger slid from the held green button onto a petal
+      else if (t && (b === t || b.contains(t))) { if (b.dataset.long && e.timeStamp - b._t >= 450) long(b); else fire(b); firedT = now(); }   // a hold is told by the time of the events: on a stalled frame the release may come before the timer
     });
     h.addEventListener('pointercancel', e => press.delete(e.pointerId));
     // ☰ menu sliders
@@ -372,19 +414,28 @@ const Walk = {
       if (Jam.on && Jam.kbd(e.code, true, e)) return e.preventDefault();   // playing an instrument: the letters are its keys
       this.keys[e.code] = true;
       if (e.code === 'KeyY' || e.code === 'KeyZ' && e.shiftKey) return this.act('redo');
-      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyG: 'ride' }[e.code]; if (m) this.act(m);
+      if (this.petOn && /^Digit[1-9]$/.test(e.code)) { const pb = $$('#pet button', this.hud)[+e.code[5] - 1]; if (pb) fire(pb); return; }   // the petals are open: the digits pick one
+      // G is the green button: a short press acts, holding it opens the petals
+      if (e.code === 'KeyG') { if (!e.repeat) { this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); } return; }
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint', Digit5: 'fire' }[e.code]; if (md) this.toggleMode(md);
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
-    addEventListener('keyup', e => { this.keys[e.code] = false; if (Jam.on) Jam.kbd(e.code, false); });
+    addEventListener('keyup', e => { this.keys[e.code] = false; if (Jam.on) Jam.kbd(e.code, false); else if (e.code === 'KeyG' && this.gT) { this.gT = 0; if (Game.state === 'walk') this.act(Build.mode === 'look' ? 'go' : 'ride'); } });
     addEventListener('blur', () => { this.keys = {}; });
   },
   act(a, b) {
     const B = Build;
     if (Net.ro && NET_RO.has(a)) return Net.deny();
     switch (a) {
-      case 'menu': this.menu(); break;
+      case 'menu': if (this.hud.classList.contains('clean')) { this.hud.classList.remove('clean'); document.body.classList.remove('clean'); break; } this.menu(); break;
+      case 'go': { const f = this.fc = this.focus(); if (!f.a) { if (f.pet) this.act('pet'); break; } if (f.i && !B.sel) B.sel = f.i; this.act(f.a); break; }
+      case 'pet': { const f = this.fc = this.focus(); if (!f.pet) break; if (f.i && !B.sel) B.select(f.i); this.pet(!this.petOn); break; }
+      case 'use': if (B.sel && Use.can(B.sel)) Use.tap(B.sel); break;
+      case 'z+': if (this.zm >= 1) Minimap.zoom(0); else this.setZoom(this.zm < 0 ? Math.min(0, this.zm + .34) : this.zm + .25, true); break;
+      case 'z-': this.setZoom(this.zm > 0 ? Math.max(0, this.zm - .25) : this.zm - .34, true); break;
+      case 'm-hand': this.lh = this.lh ? 0 : 1; store.set('lh', this.lh); this.hud.classList.toggle('lh', !!this.lh); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); this.layoutHud(); break;
       case 'undo': HistPanel.close(); B.undoLast(); break;
       case 'redo': HistPanel.close(); B.redo(); break;
       case 'hist': HistPanel.toggle(); break;
@@ -397,14 +448,14 @@ const Walk = {
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
-      case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
-      case 'tp': this.tp = this.tp ? 0 : 1; store.set('tp', this.tp); this.syncButtons(); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); toast(this.tp ? (VR.two ? tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR') : tr('🎥 Вид со стороны', '🎥 Third person view')) : tr('👤 Вид из глаз', '👤 First person view'), 1500); break;
+      case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; this.keys.hold_up = this.keys.hold_down = false; this.refreshActs(); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'tp': this.setZoom(this.zm > 0 ? 0 : this.zmL, true); if (this.tp && VR.two) toast(tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR'), 1500); break;
       case 'm-me': Me.open(); break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
-      case 'clean': { const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
+      case 'clean': { $('#menu', this.hud).classList.add('hidden'); const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
       case 'esc': if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
@@ -434,7 +485,6 @@ const Walk = {
   },
   rngLabel(k) {
     switch (k) {
-      case 'fov': return Math.round(this.fov) + '°';
       case 'fps': return Quality.min ? Quality.min + '' : tr('авто', 'auto') + ' ' + Math.round(Quality.target());
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
@@ -444,7 +494,6 @@ const Walk = {
   // a menu slider moved: apply at once (fin — the finger is lifted: save)
   rng(k, v, fin) {
     switch (k) {
-      case 'fov': this.fov = v; if (fin) store.set('fov', v); break;
       case 'fps': Quality.min = Quality.stops()[v] || 0; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fpsmin', Quality.min); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
@@ -461,21 +510,20 @@ const Walk = {
     const tg = (e, n, act, on) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm${on ? ' on' : ''}" data-act="${act}">${on ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>`;
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
-    // four sections: what I see, how I move, the world itself, the app. In each: sliders first, then switches, then actions
-    m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
-      sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-      tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
-      `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me">✏️</button></div>` +
-      sec(tr('🕹️ Управление', '🕹️ Controls')) +
-      sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
-      sec(tr('🌍 Мир', '🌍 World')) +
+    // by owner: this world, me, this device. In each: switches first, then sliders, then actions
+    m.innerHTML = sec(tr('🌍 Мир', '🌍 World')) +
       (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
       (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       (inf && (Save.id || Net.role) ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button></div>` : '') +
+      `<div class="mrow"><button class="btn" data-act="night">${this.night ? '🌞' : '🌙'}</button><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button>${Save.id ? `<button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button>` : ''}<button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>` +
+      `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me">✏️</button><button class="btn sm" data-act="m-hand">${this.lh ? '🫲' : '🫱'}</button></div>` +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
-      tg('🎵', tr('Музыка', 'Music'), 'm-mus', Music.on) + tg('🔊', tr('Звуки', 'Sounds'), 'm-snd', Sfx.on) +
+      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button></div>` +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
-      `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button>${Save.id ? `<button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button>` : ''}<button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small><span></span><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
+      sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
+      sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
+      tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
+      `<div class="mrow"><small id="fps"></small><span></span><button class="btn sm" data-act="clean">📷</button><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
       (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · G — сесть · E — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
@@ -494,6 +542,7 @@ const Walk = {
   },
   refreshSub() {
     const B = Build, s = $('#sub', this.hud), m = B.mode;
+    $('#tools .sw', this.hud).style.background = B.blk.c;
     if (m === 'add' || m === 'paint') {
       const mu = MAT_UI.find(x => x[0] === B.blk.m) || MAT_UI[0];
       s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
@@ -503,28 +552,30 @@ const Walk = {
     $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m];
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
+  // The right hand column, bottom up: crouch and wings, jump, the green button with its caption; above them the rows of what is selected.
+  // The buttons never change places: only the picture on the green one and the rows above it do.
   refreshActs() {
-    const B = Build, a = $('#acts', this.hud);
-    if (B.mode === 'place') {
-      a.className = 'pad';
-      a.innerHTML = `<button class="btn" data-act="rot">🔄</button><button class="btn" data-act="n-f">⬆️</button><button class="btn" data-act="n-u">🔼</button>
-        <button class="btn" data-act="n-l">⬅️</button><button class="btn go" data-act="ok">✅</button><button class="btn" data-act="n-r">➡️</button>
-        <button class="btn red" data-act="esc">❌</button><button class="btn" data-act="n-b">⬇️</button><button class="btn" data-act="n-d">🔽</button>` +
-        `<button class="btn sm wide${B.ghost && B.ghost.h ? ' on' : ''}" data-act="r45">${tr('↗️ Поворот 45°', '↗️ Rotate 45°')}</button>` +
-        (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">${tr('🎯 За прицелом', '🎯 Follow crosshair')}</button>` : '');
-    } else if (B.mode === 'look' && B.sel) {
-      a.className = 'col';
+    const B = Build, a = $('#acts', this.hud), f = this.fc = this.focus(), p = this.p, up = p && (p.fly || this.ride && this.ride.kind === 'dragon');
+    let x = '';
+    if (B.mode === 'place' && B.ghost && B.ghost.pin)   // a pinned spot: fine steps around it
+      x = `<div class="pad"><button class="btn" data-act="n-l">⬅️</button><button class="btn" data-act="n-f">⬆️</button><button class="btn" data-act="n-r">➡️</button><button class="btn" data-act="n-d">🔽</button><button class="btn" data-act="n-b">⬇️</button><button class="btn" data-act="n-u">🔼</button></div>`;
+    else if (B.mode === 'look' && B.sel) {
       const S = B.sel.it.meta.size, rs = (B.sel.it.base || B.sel.it).meta.rs;   // an item that can change its size: a row per axis, the size in centimetres between the buttons
-      const sz = B.rsAxes(B.sel).map(k => { const q = rs['whd'[k]]; return `<div class="row2 szr"><button class="btn sm${S[k] <= q[0] ? ' off' : ''}" data-act="sz${k}-">➖</button><span>${'↔️↕️↗️'.slice(k * 2, k * 2 + 2)} ${S[k] * 5}</span><button class="btn sm${S[k] >= q[1] ? ' off' : ''}" data-act="sz${k}+">➕</button></div>`; }).join('');
-      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div>${sz}${Jam.btn(B.sel)}${Sit.btn()}<button class="btn" data-act="move">${tr('✋ Переставить', '✋ Move')}</button><button class="btn" data-act="color">${tr('🎨 Цвета', '🎨 Colors')}</button><button class="btn" data-act="copy">${tr('📋 Ещё такой', '📋 Duplicate')}</button><button class="btn red" data-act="del">${tr('🗑️ Убрать', '🗑️ Remove')}</button>`;
+      x = B.rsAxes(B.sel).map(k => { const q = rs['whd'[k]]; return `<div class="row2 szr"><button class="btn sm${S[k] <= q[0] ? ' off' : ''}" data-act="sz${k}-">➖</button><span>${'↔️↕️↗️'.slice(k * 2, k * 2 + 2)} ${S[k] * 5}</span><button class="btn sm${S[k] >= q[1] ? ' off' : ''}" data-act="sz${k}+">➕</button></div>`; }).join('');
     } else if (B.mode !== 'look' && B.area && B.reg) {
-      const bx = B.regBox(); a.className = 'col';
-      a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">${tr('🔼 выше', '🔼 taller')}</button><button class="btn" data-act="r-d">${tr('🔽 ниже', '🔽 shorter')}</button></div>
-        <div class="row2"><button class="btn red" data-act="r-x">❌</button><button class="btn go" data-act="r-ok">✅ ${{ add: tr('Построить', 'Build'), del: tr('Снести', 'Demolish'), paint: tr('Покрасить', 'Repaint') }[B.mode]}</button></div>`;
-    } else if (B.mode !== 'look') {
-      a.className = 'col';
-      a.innerHTML = (Drive.btn() || Jam.btn() + Sit.btn()) + `<button class="btn big go" data-hold="act">${{ add: '🧱', del: '⛏️', paint: '🎨' }[B.mode]}</button><button class="btn big" data-hold="jump">⤴️</button>` + this.duckBtn();
-    } else { a.className = 'col'; a.innerHTML = (Drive.btn() || Jam.btn() + Sit.btn()) + `<button class="btn big" data-hold="jump">⤴️</button>` + this.duckBtn(); }
+      const bx = B.regBox();
+      x = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">🔼</button><button class="btn" data-act="r-d">🔽</button><button class="btn red" data-act="r-x">❌</button></div>`;
+    }
+    // the nodes stay, only their contents change: a finger that holds the green button keeps its target while the rows above it appear
+    if (!a._n) { a.className = 'col'; a.innerHTML = '<div class="xr"></div><div class="selname"></div><button class="btn big go"></button><button class="btn big"></button><div class="row2 low2"></div>'; a._n = [...a.children]; a._h = []; }
+    const N = a._n, put = (k, html) => { if (a._h[k] !== html) { a._h[k] = html; N[k].innerHTML = html; } };
+    put(0, x); N[0].classList.toggle('hidden', !x); put(1, f.l || ''); N[1].classList.toggle('hidden', !f.l);
+    const g = N[2]; put(2, f.e + (f.pet ? '<i class="more"></i>' : '')); g.classList.toggle('off', !(f.a || f.hold || f.pet));
+    if (f.hold) { g.dataset.hold = f.hold; delete g.dataset.act; } else { g.dataset.act = 'go'; if (g.dataset.hold) { this.keys[g.dataset.hold] = false; g.classList.remove('down'); } delete g.dataset.hold; }
+    if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
+    const j = N[3], jh = up ? 'hold_up' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down'); } put(3, up ? '🔼' : '⤴️');
+    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
+    if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck">⤵️</button>`; },
@@ -653,6 +704,7 @@ const Walk = {
     if (k.act && Build.mode !== 'look' && Build.mode !== 'place') { this.actT -= dt; if (this.actT <= 0) { Build.tap(Build.hit); this.actT = .17; } } else this.actT = 0;
     // room label
     this.roomT -= dt; if (this.roomT <= 0) { this.roomT = .3; this.roomHint(); }
+    this.focT -= dt; if (this.focT <= 0) { this.focT = .15; this.aim(); }
     if (this.hitTest(p.x, p.y, p.z)) { // stuck (e.g. in a block that was just placed): push upwards
       let done = false; const by = Math.floor(p.y);
       for (let n = 1; n <= 6 && !done; n++) for (let dy = 0; dy <= 2 && !done; dy++) for (let dz = -n; dz <= n && !done; dz++) for (let dx = -n; dx <= n && !done; dx++) {
