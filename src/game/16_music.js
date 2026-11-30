@@ -1,0 +1,140 @@
+// ---------- music: an endless calm score composed on the fly (WebAudio synthesis, no files) ----------
+// The piece is a function of the world seed and the number of the phrase:
+//   key block (16 phrases) → section (4 phrases: a chord progression, a motif, a plan of the melody) → phrase (2 bars, one chord) → notes.
+// Every level is drawn from its own hash, so the score never repeats and the same world always sings the same piece.
+// The mood (home, night, flight, settlement, biome) is read once per phrase and picks the tempo, the layers, the register
+// and how often the rising "call" motif sounds: a lullaby at home, more open air and more calls outdoors, weightless in flight.
+const MU_PENT = [0, 2, 4, 7, 9], MU_LYD = [2, 4, 6, 9, 11];
+// chords of the key as pitch classes: [bass, tones (triad first, then the colour)]; 7 is the lydian II over the tonic, the "far away" chord
+const MU_CH = { 0: [0, [0, 4, 7, 2]], 1: [2, [2, 5, 9, 0]], 2: [4, [4, 7, 11, 2]], 3: [5, [5, 9, 0, 7]], 4: [7, [7, 11, 2, 9]], 5: [9, [9, 0, 4, 7]], 7: [0, [2, 6, 9, 4]] };
+const MU_PROG = {
+  home: [[0, 3, 0, 4], [0, 5, 3, 4], [0, 3, 5, 4], [0, 4, 5, 3], [0, 2, 3, 4], [0, 5, 1, 4]],
+  open: [[3, 4, 5, 0], [0, 7, 0, 4], [3, 0, 4, 5], [0, 4, 1, 3], [0, 7, 3, 0], [5, 3, 0, 4]],
+  night: [[5, 3, 0, 4], [0, 5, 3, 3], [3, 0, 5, 4], [0, 3, 0, 3], [5, 3, 0, 0]],
+};
+// melody shapes in steps of the pentatonic scale: calls rise (sol do re mi…), answers come back home
+const MU_CALL = [[-2, 0, 1, 2], [0, 2, 3], [-2, 0, 2, 1], [0, 3, 4, 5], [-2, 0, 1, 3], [0, 1, 2, 4]];
+const MU_ANS = [[2, 1, 0], [4, 3, 2, 0], [1, 0, -2, 0], [3, 2, 1, 0], [2, 0, 1, 0], [4, 2, 1, 0]];
+// what the melody does in the four phrases of a section: c call, a answer, w wandering, e echo of the call, . silence
+const MU_PLAN = ['c.ca', 'ca.a', 'w.wa', '.c.a', 'cewa', 'c.w.', 'ce.a', '.w.a'];
+const MU_ARP = [[0, 1, 2, 1, 0, 1, 3, 2], [0, 2, 1, 2, 0, 2, 3, 2], [0, 1, 2, 3, 2, 1, 2, 1], [0, 1, 2, 4, 3, 2, 1, 2]];
+const MU_WAVE = { snow: 'bell', tropic: 'kal', savanna: 'kal', desert: 'kal', sakura: 'kal' };
+const mod = (a, n) => ((a % n) + n) % n;
+const Music = {
+  on: store.get('mus', 1), g: null, n: 0, t: 0, seed: 1, w: null, vol: 1,
+  m: { home: 1, night: 0, fly: 0, town: 0, bio: 'meadow' },
+  rng(level, i) { return RNG((this.seed ^ Math.imul(level + 1, 0x9E3779B1) ^ Math.imul(i + 1, 0x85EBCA6B)) >>> 0); },
+  // phrase n in mood m as a list of notes: { l: layer (0 pad, 1 melody, 2 broken chords, 3 bass, 4 sparkles), p: midi pitch, t: beat, v: loudness, d: length }
+  phrase(n, m) {
+    const sec = Math.floor(n / 4), k = n & 3, S = this.rng(1, sec), R = this.rng(3, n), d = [S(), S(), S(), S(), S()];
+    const key = 55 + mod([0, 2, 3, 5, 7, 9, 10][this.rng(9, 0).int(0, 6)] + [0, 0, 5, 7, 2, 9][this.rng(0, sec >> 2).int(0, 5)], 12);   // the tonic, G3…F#4
+    const night = m.night > .5, pool = MU_PROG[night ? 'night' : m.home ? 'home' : 'open'], ci = pool[Math.floor(d[0] * pool.length)][k], ch = MU_CH[ci];
+    const arc = [.35, .6, .85, .55][sec & 3] + (d[1] - .5) * .3;   // how full this section sounds: the piece breathes in and out
+    const bpm = 62 - 6 * m.night + 4 * m.fly + 2 * m.town - (m.bio === 'snow' ? 3 : 0), ev = [];
+    const at = (pc, lo) => lo + mod(key + pc - lo, 12);   // the lowest pitch of a pitch class from lo up
+    // pad: the chord in close position around middle C, one more voice on top in flight
+    for (const pc of ch[1]) ev.push({ l: 0, p: at(pc, 56 + (m.fly ? 5 : 0)), t: 0, v: .0085, d: 8 });
+    if (m.fly) ev.push({ l: 0, p: at(ch[1][0], 73), t: 0, v: .0055, d: 8 });
+    // bass: one long note, silent in flight (nothing holds you to the ground)
+    if (arc > .45 && !m.fly) { ev.push({ l: 3, p: at(ch[0], 36), t: 0, v: .04, d: 1.4 }); if (d[3] > .5) ev.push({ l: 3, p: at(ch[0], 36), t: 4, v: .024, d: 1.1 }); }
+    // broken chords of the left hand: quarter notes at home (a lullaby), half notes outdoors and at night
+    const a0 = at(ch[0], 43), lad = [a0].concat(ch[1].flatMap(pc => [at(pc, a0 + 3), at(pc, a0 + 15)]).sort((x, y) => x - y).slice(0, 4));   // the bass note and the chord climbing above it
+    if (!m.fly && arc > (m.home || m.town ? .3 : .6)) {
+      const pat = MU_ARP[Math.floor(d[2] * MU_ARP.length)], half = !m.home || night;
+      for (let i = 0; i < 8; i += half ? 2 : 1) ev.push({ l: 2, p: lad[pat[i]], t: i + (R() - .5) * .03, v: (i ? .024 : .03) * (.85 + R() * .3) * (night ? .8 : 1), d: half ? 1.5 : 1 });
+    }
+    // melody: the section has one call and one answer; phrases state them, vary them, echo them or stay silent
+    const M = this.rng(2, sec), call = M.pick(MU_CALL), ans = M.pick(MU_ANS), gaps = [0, 1, 2, 3, 4].map(() => M.pick([2, 2, 2, 1, 3, 4])), s0 = M.pick([0, 0, 2, 4]);
+    let what = (arc < .32 ? '...a' : MU_PLAN[Math.floor(d[4] * MU_PLAN.length)])[k];
+    if (what === 'c' && R() > (m.fly ? .9 : m.home ? .45 : night ? .35 : .8)) what = 'w';   // outdoors the call sounds more often
+    const sc = ci === 7 ? MU_LYD : MU_PENT, pit = i => key + 12 * Math.floor(i / 5) + sc[mod(i, 5)], reg = (m.fly ? 77 : night ? 67 : m.home ? 70 : 72) + (m.bio === 'snow' ? 3 : 0);
+    let shape = what === 'c' || what === 'e' ? call : what === 'a' ? ans : null;
+    if (what === 'w') { shape = [R.int(0, 2)]; for (let i = R.int(2, 4); i--;) shape.push(shape[shape.length - 1] + R.pick([-1, -1, 1, 1, 1, -2, 2])); }
+    if (shape) {
+      let i0 = 0; for (let i = -10; i < 30; i++) if (Math.abs(pit(i) - reg) < Math.abs(pit(i0) - reg)) i0 = i;
+      // slide the shape along the scale so that it ends on a note of the chord (a calm landing)
+      const tri = ch[1].slice(0, 3), last = shape[shape.length - 1]; let sh = 0;
+      for (const s of [0, 1, -1, 2, -2]) if (tri.includes(mod(pit(i0 + s + last) - key, 12))) { sh = s; break; }
+      const echo = what === 'e', ns = echo ? shape.slice(-2) : shape, g = what === 'a' ? gaps.slice().reverse() : gaps;
+      let slot = echo ? 3 : what === 'a' ? Math.min(4, s0 + 2) : s0;
+      ns.forEach((o, j) => {
+        const end = j === ns.length - 1;
+        ev.push({ l: echo ? 4 : 1, p: pit(i0 + sh + o + (echo && !m.fly ? 5 : 0)), t: slot / 2 + (R() - .5) * .04, v: (echo ? .02 : .065) * (.8 + R() * .3) * (end ? .9 : 1) * (night ? .8 : 1), d: end ? 2.2 : 1.1 });
+        slot += Math.min(g[j], Math.max(1, Math.floor((13 - slot) / (ns.length - j))));
+      });
+    }
+    // sparkles: stars at night, glints of light in flight, rare ones on a bright day outdoors
+    const q = m.fly ? .3 : night && !m.home ? .09 : !m.home && arc > .7 ? .1 : 0;
+    if (q) for (let i = 0; i < 16; i++) if (R() < q) ev.push({ l: 4, p: 76 + mod(pit(R.int(0, 4)) - 76, 12) + 12 * R.int(0, 1), t: i / 2 + (R() - .5) * .05, v: .012 + R() * .012, d: .5 });
+    return { bpm, ev, key, ch: ci, wave: MU_WAVE[m.bio] || 'felt', wet: m.fly ? .6 : m.home ? .28 : .45 };
+  },
+  // the instruments: per layer a bus with a soft low-pass and a send to one shared reverb, then a gentle compressor
+  graph(c) {
+    const G = () => c.createGain(), out = G(), comp = c.createDynamicsCompressor(), rev = c.createConvolver(), wet = G();
+    const sr = c.sampleRate, n = Math.floor(sr * 2.6), ir = c.createBuffer(2, n, sr), r = mulberry(7);
+    for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch); let v = 0; for (let i = 0; i < n; i++) { v = v * .6 + (r() * 2 - 1) * .4; a[i] = v * Math.pow(1 - i / n, 2.4) * Math.min(1, i / (sr * .015)); } }   // a room: dull noise dying away
+    rev.buffer = ir; comp.threshold.value = -22; comp.ratio.value = 3; comp.attack.value = .02; comp.release.value = .4;
+    out.gain.value = 0; wet.gain.value = .4; rev.connect(wet); wet.connect(comp); comp.connect(out); out.connect(c.destination);
+    const bus = (lp, send) => { const g = G(), f = c.createBiquadFilter(), s = G(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = .4; s.gain.value = send; g.connect(f); f.connect(comp); f.connect(s); s.connect(rev); g.f = f; return g; };
+    const wave = h => c.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h]));
+    const g = { c, out, wet, want: 0, bus: [bus(1000, .5), bus(3400, .45), bus(1700, .3), bus(420, .05), bus(9000, .7)],
+      w: { felt: wave([1, .42, .16, .08, .03, .015]), kal: wave([1, .08, .3, 0, .07, .02]), bell: wave([1, .02, .28, 0, 0, .14, 0, 0, .05]) } };
+    // the pad breathes: a very slow wave opens and closes its filter
+    const lfo = c.createOscillator(), la = G(); lfo.frequency.value = .045; la.gain.value = 260; lfo.connect(la); la.connect(g.bus[0].f.frequency); lfo.start();
+    return g;
+  },
+  // a struck or plucked note: instant attack, then it rings out; high notes die sooner and sound softer, as on real strings
+  hit(g, l, wave, p, t, v, d) {
+    const c = g.c, o = c.createOscillator(), a = c.createGain(), f = 440 * Math.pow(2, (p - 69) / 12), k = Math.pow(262 / f, .35), dec = d * Math.min(1.6, k);
+    o.setPeriodicWave(wave); o.frequency.value = f;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v * Math.min(1.2, k), t + (l === 3 ? .06 : .012)); a.gain.setTargetAtTime(0, t + .07, dec);
+    o.connect(a); a.connect(g.bus[l]); o.start(t); o.stop(t + .1 + dec * 6);
+  },
+  // a pad voice: two slightly detuned triangles that swell in and melt into the next chord
+  pad(g, p, t, dur, v) {
+    const c = g.c, a = c.createGain(), f = 440 * Math.pow(2, (p - 69) / 12);
+    a.gain.setValueAtTime(0, t); a.gain.setTargetAtTime(v, t, .8); a.gain.setTargetAtTime(0, t + dur - .4, 1.1); a.connect(g.bus[0]);
+    for (const ct of [-6, 6]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = ct; o.connect(a); o.start(t); o.stop(t + dur + 6); }
+  },
+  // schedule phrase n at time t0; returns its length in seconds
+  play(g, n, t0, m) {
+    const P = this.phrase(n, m), b = 60 / P.bpm;
+    g.wet.gain.setTargetAtTime(P.wet, t0, 2);
+    for (const e of P.ev) {
+      const t = Math.max(t0, t0 + e.t * b);
+      if (!e.l) this.pad(g, e.p, t, e.d * b, e.v); else this.hit(g, e.l, g.w[e.l === 1 ? P.wave : e.l === 4 ? 'bell' : 'felt'], e.p, t, e.v, e.d);
+    }
+    return 8 * b;
+  },
+  // where the player is and what time it is
+  sense() {
+    const W = Walk, w = W.w, p = W.p, m = this.m; if (!w || !p) return m;
+    const bx = w.meta.box, ly = w.meta.ly || 0, h = Life.hourOf(W.dayT || 0), T = w.T;
+    m.home = bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h ? 1 : 0;
+    m.night = h >= 21 || h < 7 ? 1 : h > 19 ? (h - 19) / 2 : h < 8 ? 8 - h : 0;
+    m.fly = p.fly ? 1 : 0; m.town = 0; m.bio = BIOMES[T && T.hb || 0];
+    if (T && w.inf && !m.home) { const s = Settle.at(T, p.x, p.z); if (s && Math.hypot(s.x - p.x, s.z - p.z) < s.R + 20) m.town = 1; }
+    return m;
+  },
+  // the conductor (a slow timer): keeps a second or so of music scheduled ahead on the context of the sound effects.
+  // A context put to sleep in the background keeps what is scheduled and goes on from the same note; a recreated one gets new instruments
+  tick() {
+    const c = Sfx.ctx; if (!c || c.state !== 'running') return;
+    if (!this.g || this.g.c !== c) { this.g = this.graph(c); this.t = 0; }
+    const g = this.g, t = c.currentTime, W = Walk.w, want = this.on && Game.state === 'walk' && W ? 1 : 0;
+    if (want !== g.want) { g.want = want; g.out.gain.setTargetAtTime(want * this.vol, t, want ? .8 : .3); }
+    if (!want) return;
+    if (this.w !== W) { this.w = W; this.seed = W.seed | 0; this.n = 4 * (Math.floor((Life.T || 0) * 2) & 0xffff); this.t = 0; }   // the piece goes on with the clock of the world
+    if (this.t < t + .05) this.t = t + .15;
+    while (this.t - t < 1.2) this.t += this.play(g, this.n++, this.t, this.sense());
+  },
+  toggle() { this.on = this.on ? 0 : 1; store.set('mus', this.on); this.tick(); },
+  // a piece of the score as sound data, for tests and samples: seconds, a mood or a function phrase → mood, seed, first phrase
+  render(sec, m, seed, from) {
+    const c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.floor(44100 * sec), 44100), g = this.graph(c), s0 = this.seed;
+    g.out.gain.value = this.vol; this.seed = seed | 0;
+    for (let t = .1, n = from || 0; t < sec; n++) t += this.play(g, n, t, typeof m === 'function' ? m(n) : m || this.m);
+    this.seed = s0; return c.startRendering();
+  },
+};
+setInterval(() => Music.tick(), 300);

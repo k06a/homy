@@ -20,7 +20,7 @@ function furnishWorld(w, P) {
   const m = w.meta; if (m.furn || !m.plan) return; m.furn = true; w.initOcc();
   const plan = m.plan, { W, D } = plan, ox = m.ox, oz = m.oz, R = RNG(plan.seed + 99);
   const L = id => Lib.get(id);
-  const TH = THEMES[plan.type === 'villa' ? [3, 2, 0][plan.seed % 3] : plan.type === 'castle' ? [1, 4][plan.seed % 2] : plan.type === 'japan' ? [2, 0][plan.seed % 2] : plan.seed % THEMES.length];
+  const th = (HTYPES[plan.type] || {}).th, TH = THEMES[th ? th[plan.seed % th.length] : plan.seed % THEMES.length];   // interior themes follow the house type
   let accent = TH.a;   // fabric colour of the current room
   // an item's colours within the house scheme: wood, upholstery, rugs, kitchen fronts
   const themed = it => {

@@ -12,6 +12,8 @@ const Sky = {
   E: null, N: null, N2: null,
   sun: SUN.slice(), moon: [-SUN[0], -SUN[1], -SUN[2]], L: SUN.slice(),
   dc: [0, 0, 0], amb: [0, 0, 0], disc: [1, .97, .8], ray: [0, 0, 0], dusk: 0, t: null,
+  // the classic light (a menu switch): a fixed sun, no cast shadows and no beams, the picture as it was before the sun got its arc; cd — its brightness of the day
+  classic: store.get('light', 1) === 0, cd: 1,
   init() {
     const n3 = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
     const E = this.E = n3([.94, 0, -.34]), orth = v => { const d = v[0] * E[0] + v[1] * E[1] + v[2] * E[2]; return n3([v[0] - E[0] * d, v[1] - E[1] * d, v[2] - E[2] * d]); };
@@ -19,10 +21,11 @@ const Sky = {
     this.reset();
   },
   // menus, the house picker, the catalog: a fixed bright day
-  reset() { this.t = null; this.sun = SUN.slice(); this.moon = [-SUN[0], -SUN[1], -SUN[2]]; this.light(); },
+  reset() { this.t = null; this.cd = 1; this.sun = SUN.slice(); this.moon = [-SUN[0], -SUN[1], -SUN[2]]; this.light(); },
   // the clock of the walk: 0..360 is the day (sunrise → sunset), 360..540 the night. A jump of the clock (the 🌙 / 🌞 button)
   // is not a cut: the sun runs across the sky to its new place in a second or two.
   tick(dt, dayT) {
+    if (this.classic) { this.t = null; this.cd += ((dayT < 360 ? 1 : 0) - this.cd) * Math.min(1, dt * 1.5); this.light(); return; }
     if (this.t == null) this.t = dayT;
     else { let d = ((dayT - this.t) % 540 + 540) % 540; if (d > 270) d -= 540; this.t = Math.abs(d) < 1 ? dayT : ((this.t + d * Math.min(1, dt * 2.2)) % 540 + 540) % 540; }
     const t = this.t, E = this.E, a = t < 360 ? Math.PI * t / 360 : Math.PI * (1 + (t - 360) / 180), m = a + Math.PI;
@@ -31,6 +34,11 @@ const Sky = {
     this.light();
   },
   light() {
+    if (this.classic) {
+      const d = Render.day = this.cd, K = [.2, .25, .42];
+      for (let i = 0; i < 3; i++) { this.sun[i] = this.moon[i] = this.L[i] = SUN[i]; this.amb[i] = K[i] + (1 - K[i]) * d; this.dc[i] = this.ray[i] = 0; }
+      this.dusk = 0; this.disc[0] = 1; this.disc[1] = .97; this.disc[2] = .8; return;
+    }
     const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
     const sy = this.sun[1], my = this.moon[1], day = Render.day = ss(-.1, .12, sy), sI = ss(-.02, .08, sy), warm = ss(0, .45, sy), dc = this.dc, amb = this.amb, L = this.L;
     // the lower the sun, the redder; a low sun lights walls strongly and the ground weakly, so its strength grows a little to keep the ground readable
@@ -126,7 +134,7 @@ const Shadow = {
   // Once per frame, before the views are drawn. c — the player's eye, far — how far the world is shown,
   // casters(cam, i) draws what casts: i = 0..2 — the still world for that map, 3 — the movers
   update(t, c, far, casters) {
-    if (!this.on) { this.off(); return; }
+    if (!this.on || Sky.classic) { this.off(); return; }
     // The size is chosen once and may only grow, and only well above the threshold: the quality number moves all the time, and a new
     // texture means every map is drawn anew while the light falls back to the plain one (the whole picture would blink at the threshold)
     const px = Quality.px(); if (!this.size) this.alloc(px >= 360 ? 2048 : 1024); else if (this.size < 2048 && px >= 440) this.alloc(2048);
