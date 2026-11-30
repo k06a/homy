@@ -1,4 +1,4 @@
-// Builds the single-file bundle: the game at the start of the file, the resources (Zopfli) after it.
+// Builds the single-file bundle: the game code (minified), with the descriptions of the catalog items and all the language packs inside.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -18,70 +18,78 @@ const notes = Object.keys(NOTES).map(Number).filter(n => !buildN || n <= buildN)
 if (buildN && !NOTES[buildN]) console.warn(`⚠️ no release notes for version ${buildN}: add an entry to build/notes.mjs`);
 const t0 = Date.now();
 
-// ---------- resources ----------
-function zopfli(buf) {
-  const h = crypto.createHash('sha1').update(buf).digest('hex');
-  const cf = path.join(CACHE, h + '.deflate');
-  if (fs.existsSync(cf)) return fs.readFileSync(cf);
-  const tmp = path.join(CACHE, h + '.bin');
-  fs.writeFileSync(tmp, buf);
-  execFileSync('zopfli', ['--deflate', '--i' + (process.env.ZOPFLI_ITER || 25), tmp]);
-  fs.renameSync(tmp + '.deflate', cf);
-  fs.unlinkSync(tmp);
-  return fs.readFileSync(cf);
+// ---------- catalog items ----------
+// The items are checked here (drawn by the same code the game has), but the bundle carries their descriptions, not the voxels.
+const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
+const itemDir = path.join(ROOT, 'build/items');
+const itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
+for (const f of itemFiles) await import(pathToFileURL(path.join(itemDir, f)));
+const resources = dsl.finalize();
+// the item files as a part of the game: every file in its own block, what a file exports is visible to the files after it
+function itemsJs() {
+  const { ITEM_EN, SLOT_EN } = dsl.tables, shared = [];
+  const blocks = itemFiles.map(f => {
+    let src = fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; });
+    if (/^\s*(import|export)\b/m.test(src)) throw new Error(`build/items/${f}: only "import … from" lines and "export const name =" are understood`);
+    return `// ${f}\n{\n${src}}\n`;
+  });
+  return `const ITEM_EN=${JSON.stringify(ITEM_EN)};\nconst SLOT_EN=${JSON.stringify(SLOT_EN)};\nconst ITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
 }
 
-let resources = [];
-const dslPath = path.join(ROOT, 'build/dsl.mjs');
-if (fs.existsSync(dslPath)) {
-  const dsl = await import(pathToFileURL(dslPath));
-  const dir = path.join(ROOT, 'build/items');
-  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.mjs')).sort()) {
-    await import(pathToFileURL(path.join(dir, f)));
-  }
-  resources = dsl.finalize();
-}
-
+// ---------- languages ----------
 // every text of the game must exist in all 27 languages (see build/lang.mjs); LANG_WARN=1 turns the failure into a warning for a local try
+const lang = await import('./lang.mjs');
+const langCheck = await lang.check(resources);
 {
-  const lang = await import('./lang.mjs'), r = await lang.check(resources), lines = lang.report(r);
+  const lines = lang.report(langCheck);
   if (lines.length) { console.error('🌐 ' + lines.join('\n')); if (!process.env.LANG_WARN) process.exit(1); }
 }
-
-let rawTotal = 0, zTotal = 0;
-const manifest = [];
-const resTags = [];
-resources.forEach((r, i) => {
-  const z = zopfli(r.bytes);
-  const back = zlib.inflateRawSync(z);
-  if (Buffer.compare(back, r.bytes) !== 0) throw new Error('zopfli roundtrip failed: ' + r.id);
-  rawTotal += r.bytes.length; zTotal += z.length;
-  const b64 = z.toString('base64');
-  manifest.push([r.id, r.meta.name, r.meta.cat, r.meta.emoji || '', b64.length, r.meta.en]);
-  resTags.push(`<script>L(${i},"${b64}")</script>`);
-});
-resTags.push('<script>L(-1)</script>');
+// all the packs go into the bundle (build/pack.mjs): only the texts the game has, in one order for every language
+const { packLangs } = await import('./pack.mjs');
+const langz = packLangs([...langCheck.keys.keys()], Object.fromEntries(lang.PACK_IDS.map(l => [l, lang.readPack(l)])), CACHE);
 
 // ---------- game ----------
 const gameDir = path.join(SRC, 'game');
 const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
-let js = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst MANIFEST=${JSON.stringify(manifest)};\n`;
-for (const f of files) js += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
-js += '\n})();';
+const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst LANGZ=${JSON.stringify(langz.LANGZ)};\n`;
+let body = '';
+for (const f of files) {
+  body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
+  if (f === '59_dsl.js') body += '\n// ---- build/items ----\n' + itemsJs() + '\n';
+}
+const plain = head + body + '\n})();';
+
+// minified: comments and spaces go, local names become short. Names the outside world uses stay: the properties (G.*, window.*)
+// and the three constants of the head, which is kept as it is (the update check of older builds reads "const BUILD={"n":…" from the file).
+// MINIFY=0 leaves the code readable (to read an error on a device).
+async function minify(code) {
+  let terser; try { terser = await import('terser'); } catch (e) { throw new Error('the build needs terser: run "npm ci" in the repository first'); }
+  const opt = { ecma: 2018, toplevel: true, compress: { passes: 2 }, mangle: true, format: { comments: false } };
+  const ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/terser/package.json'), 'utf8')).version;
+  const cf = path.join(CACHE, crypto.createHash('sha1').update(ver + JSON.stringify(opt) + code).digest('hex') + '.min.js');
+  if (fs.existsSync(cf)) return fs.readFileSync(cf, 'utf8');
+  const r = await terser.minify("'use strict';" + code, opt);
+  const out = r.code.replace(/^"use strict";/, '');
+  for (const n of ['BUILD', 'NOTES', 'LANGZ']) if (!new RegExp('\\b' + n + '\\b').test(out)) throw new Error('minified code lost ' + n);
+  fs.writeFileSync(cf, out);
+  return out;
+}
+const js = process.env.MINIFY === '0' ? plain : head + await minify(body) + '\n})();';
 if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag');
 
 // syntax check
-fs.writeFileSync(path.join(CACHE, 'game.js'), js);
-execFileSync(process.execPath, ['--check', path.join(CACHE, 'game.js')], { stdio: 'inherit' });
+fs.writeFileSync(path.join(CACHE, 'game.js'), plain);   // the readable code, to look up a place by a name
+fs.writeFileSync(path.join(CACHE, 'game.min.js'), js);
+for (const f of ['game.js', 'game.min.js']) execFileSync(process.execPath, ['--check', path.join(CACHE, f)], { stdio: 'inherit' });
 
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
 const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('base64');
-html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*GAME*/').join(js).split('<!--RES-->').join(resTags.join('\n'));
+html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*GAME*/').join(js);
 
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
 fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), items: resources.length, notes }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';
-console.log(`build #${buildN}: game ${kb(js.length)}, resources ${resources.length} items ${kb(rawTotal)} → zopfli ${kb(zTotal)}, bundle ${kb(html.length)} (gzip ~${kb(zlib.gzipSync(html).length)}) in ${Date.now() - t0} ms`);
+console.log(`build #${buildN}: game ${kb(Buffer.byteLength(plain))} → ${kb(Buffer.byteLength(js))}, ${resources.length} items, ${lang.PACK_IDS.length} language packs ${kb(langz.bytes)}, bundle ${kb(Buffer.byteLength(html))} (gzip ~${kb(zlib.gzipSync(html).length)}) in ${Date.now() - t0} ms`);

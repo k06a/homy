@@ -1,5 +1,6 @@
 // ---------- walking (first or third person) + building ----------
 const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the player (in 20 cm cells)
+const KNEE = 2, HAND = 7;   // climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
 
 const Build = {
@@ -471,12 +472,29 @@ const Walk = {
     if (up <= 0 || up > 4 - (p.mant || 0) || this.hitTest(x, t, z)) return;
     p.mant = (p.mant || 0) + up; p.x = x; p.z = z; p.y = t; if (p.vy < 0) p.vy = 0;
   },
+  // Climbing by the shape of the voxels. In the air and pressed against an obstacle, the player looks at the cells right in front
+  // (column c across the axis ax, on the side sg) for a hold: a solid cell with a free one above it. That is the top of a fence or
+  // a hedge, a rail, a branch, a step of a bush, a window sill. A hold up to knee height is stepped onto when the body fits there;
+  // a higher one within the reach of the hands is grabbed: the fall becomes a slow slide and the next jump starts from that spot
+  // (see update), so a few jumps in a row take the player up and over. A flat wall has no such cell in reach and stays a wall.
+  climb(x, z, ax, sg) {
+    const p = this.p, w = this.w; if (p.fly || p.ground || this.ride || Sit.on) return;
+    const u = ax ? z : x, v = ax ? x : z, c = Math.floor(sg > 0 ? u + PW - 1e-6 : u - PW), a0 = Math.floor(v - PW), a1 = Math.floor(v + PW - 1e-6);
+    let hold = false;
+    for (let Y = Math.floor(p.y + 1e-6) + 1; Y <= p.y + HAND; Y++) {
+      let led = false; for (let a = a0; a <= a1 && !led; a++) { const X = ax ? a : c, Z = ax ? c : a; led = w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z); }
+      if (!led) continue;
+      if (Y - p.y <= KNEE && !this.hitTest(x, Y, z)) { p.x = x; p.z = z; p.y = Y; p.vy = clamp(p.vy, 0, 8); return; }   // onto the hold, with the rest of the jump as a small hop over it
+      hold = true;
+    }
+    if (hold) { p.hang = 1; p.hyaw = ax ? (sg > 0 ? 0 : Math.PI) : sg * Math.PI / 2; }
+  },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
   shift(dx, dz) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz || 0)) / .4)), p = this.p, x0 = p.x, z0 = p.z; for (let i = 0; i < n; i++) this.moveStep(dx / n, 0, (dz || 0) / n); if (this.tpL) { this.tpL[0] += p.x - x0; this.tpL[1] += p.z - z0; } },   // being carried is not walking: the body keeps still
   moveStep(dx, dy, dz) {
     const p = this.p;
-    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else this.mantle(nx, p.z); }
-    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (p.ground && !this.hitTest(p.x, p.y + 1, nz)) { p.z = nz; p.y += 1; } else this.mantle(p.x, nz); }
+    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else { this.mantle(nx, p.z); if (p.x !== nx) this.climb(nx, p.z, 0, Math.sign(dx)); } }
+    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (p.ground && !this.hitTest(p.x, p.y + 1, nz)) { p.z = nz; p.y += 1; } else { this.mantle(p.x, nz); if (p.z !== nz) this.climb(p.x, nz, 1, Math.sign(dz)); } }
     if (dy) {
       const ny = p.y + dy;
       if (!this.hitTest(p.x, ny, p.z)) { p.y = ny; if (dy < 0) p.ground = false; }
@@ -500,6 +518,8 @@ const Walk = {
       p.vy -= (inWater ? 20 : 62) * dt;
       // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
+      // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
+      if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step'); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
       if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
@@ -626,11 +646,12 @@ const Walk = {
     if (!me || this.ride) return;   // in a vehicle the body is seated and drawn by the vehicle code
     if (Sit.on) return Sit.body(me);   // on a seat (see 78_sit.js)
     me.x = p.x; me.y = p.y; me.z = p.z;
-    if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
+    if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
+    else if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
     me.gait += (walk - me.gait) * Math.min(1, dt * 10);
     const lean = p.fly ? clamp(sp / 110, 0, .55) : 0; me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);   // flying: leaning forward, arms out front
-    me.inst.arms = p.fly && sp > 20 ? 4 : 0;
+    me.inst.arms = p.fly && sp > 20 ? 4 : p.hung ? 5 : 0;   // hanging on a hold: hands up
   },
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.
