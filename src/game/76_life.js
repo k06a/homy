@@ -470,7 +470,7 @@ const Life = {
     if (a.re && !this.resume(a, dt)) return;
     a.chatT -= dt;
     if (a.pause > 0) { a.pause -= dt; a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; }
-    let s = a.steps[0]; if (!s) { this.plan(a); s = a.steps[0]; if (!s) return; }
+    let s = a.steps[0]; if (!s) { if (Net.puppet(a)) { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return; } this.plan(a); s = a.steps[0]; if (!s) return; }   // playing together: another device decides for this person (81_net.js)
     if (a.cur !== s) { a.cur = s; if (s.say) a.say = s.say; if (s.t !== 'do') a.inst.arms = s.arms || 0; }   // a new step, or back to the one that was interrupted by a chat
     if (!s.on) {
       s.on = true;
