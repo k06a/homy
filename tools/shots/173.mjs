@@ -1,4 +1,4 @@
-// v172: landforms (src/game/31_terrforms.js, 79_volc.js): a volcano with lava flows and an eruption, a table land with a canyon,
+// v173: landforms (src/game/31_terrforms.js, 79_volc.js): a volcano with lava flows and an eruption, a table land with a canyon,
 // a rift, a sinkhole, caves; the "Relief" row of the world creation screen. Every landform is asked for by the option, so it stands
 // by the house; the camera finds them through the generator (T.hfm: 0 volcano, 1 sinkhole, 2 rift; T.hp the table land).
 import { game, view, LOAD } from './lib.mjs';
