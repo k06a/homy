@@ -10,7 +10,7 @@ const Mouse = {
   // something on the screen needs the pointer: the lock is not taken, and a lock that is on is given back
   free() {
     const B = Build, vis = e => !!e && !e.classList.contains('hidden');
-    return Game.state !== 'walk' || !!VR.mode || vis($('#menu', Walk.hud)) || typeof Catalog !== 'undefined' && Catalog.isOpen() || typeof BlockPal !== 'undefined' && vis(BlockPal.root) ||
+    return Game.state !== 'walk' || !!VR.mode || vis($('#menu', Walk.hud)) || typeof BigMap !== 'undefined' && BigMap.on || typeof Catalog !== 'undefined' && Catalog.isOpen() || typeof BlockPal !== 'undefined' && vis(BlockPal.root) ||
       vis(Who.el) || vis(News.root) || !!Jam.on || !!B.sel || !!(B.reg && B.reg.b) || Walk.petOn;
   },
   // raw movement (no acceleration of the system) where the browser has it, the usual lock elsewhere
