@@ -239,6 +239,8 @@ class Terr {
   // distance to the shore of the island: negative on the island, positive out in the water
   idist(x, z) { return dRect(x, z, 12, -28, this.lx - 12, this.lz - 12) - 57 - (vnoise(x / 60, z / 60, this.s + 85) - .5) * 26; }
   // is the street a bridge at x (over the water around the island)
+  // a cell on the bridge of the street or within m cells of it: nothing wild stands there
+  deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
   brg(x) { if (this.rv) return Math.abs(x - this.rx(-20)) < 36; if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) {
@@ -525,7 +527,7 @@ class Terr {
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
       const h = this.at(x, z), b = this.b;
-      if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk) continue;
+      if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.deck(x, z, 16)) continue;
       if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) continue;   // the crown of a giant would hang over the house
       if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) continue;
       const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .5;
@@ -590,7 +592,7 @@ class Terr {
     if (x > -40 && z > ROAD.side0 - 30 && x < this.lx + 40 && z < this.lz + 40) return null;             // not next to the home lot
     if (z > ROAD.side0 - 24 && z < SLOT + 24 && (this.built(Math.floor(x / SLOT)) || z < 24)) return null;   // not on the street or on a neighbour's lot
     for (const t of this.giants(x - 14, z - 14, x + 14, z + 14, [])) if (Math.hypot(t.x - x, t.z - z) < t.r + 13) return null;   // not under a giant tree
-    let h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
+    let h = this.at(x, z); if (this.flat > 0 || this.pool || this.deck(x, z, 14)) return null;
     let wx = 0, wz = 0, shore = false;
     if (h < WL + 3) {   // near the water: look for the shoreline (dry land next to water)
       let found = false;
@@ -628,6 +630,7 @@ class Terr {
     if (H(0) > .6) return null;
     const x = Math.floor((gx + .15 + H(1) * .7) * G), z = Math.floor((gz + .15 + H(2) * .7) * G);
     if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
+    if (this.deck(x, z, 8)) return null;
     const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
     { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
     const h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
@@ -656,7 +659,7 @@ class Terr {
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
       const h = this.at(x, z), b = this.b, beach = this.sand && (b === 0 || b === 2 || b === 3 || b === 6);
-      if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk) continue;
+      if (this.flat > 0 || h < WL + 2 || this.m > .5 || this.pool || this.rk || this.deck(x, z, 3)) continue;
       if (this.sand ? !beach || r > .16 : r > Math.max(b ? TREE_DENS[b] : .1 + this.f * .35, this.ed * .6)) continue;
       out.push({ x, z, y: Math.floor(h), H: 12 + Math.floor(hash2(gx, gz, s + 114) * 26), k: Math.floor(hash2(gx, gz, s + 115) * 5), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, b, palm: beach || (b === 2 && h < WL + 5) ? 1 : 0 });
     }

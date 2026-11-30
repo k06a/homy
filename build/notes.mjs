@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  133: {
+    ru: ['Дороги больше не зарастают: камыш с воды не прорастает сквозь настил мостов и мостков, а корни и нижние ветви гигантских деревьев не ложатся на трассу в город и на улицы посёлков',
+      'На мостах и рядом с ними больше не появляются деревья, коряги и норы'],
+    en: ['Roads no longer get overgrown: reeds from the water do not grow through the decks of bridges and walkways, and the roots and low limbs of giant trees do not lie across the road to town and the streets of settlements',
+      'Trees, driftwood and burrows no longer appear on bridges and right beside them'],
+  },
   132: {
     ru: ['Каталог стал списком папок и вырастает из своей кнопки 🛋️. Все папки видны сразу: избранное, 15 разделов и культуры мира. Открыта всегда одна, её содержимое листается между папками сверху и снизу',
       'Внутри папки лежат подпапки: полки раздела, культуры или ваши списки избранного. Тап раскрывает подпапку с предметами, повторный тап сворачивает',

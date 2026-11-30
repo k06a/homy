@@ -670,6 +670,16 @@ const Settle = {
     }
   },
   // Land.gen hook: paint the streets and build everything that falls into the column X0..X0+15 × Z0..Z0+15
+  // Land.gen hook: streets, squares and car parks keep wild plants out (roots and low limbs of a giant tree that stands outside the town)
+  keep(L, X0, Z0, kp, clr) {
+    const T = L.T, s = this.at(T, X0, Z0);
+    if (!s || s.x + s.R < X0 || s.x - s.R > X0 + 15 || s.z + s.R < Z0 || s.z - s.R > Z0 + 15) return;
+    const P = this.plan(L, s), m = P.m, S = P.S, { ROAD, WALK, PLAZA, LINE, PATH, LOT } = SM;
+    for (let k = 0; k < 16; k++) { const lz = Z0 + k - P.oz; if (lz < 0 || lz >= S) continue; for (let i = 0; i < 16; i++) {
+      const lx = X0 + i - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
+      if (v === ROAD || v === WALK || v === PLAZA || v === LINE || v === PATH || v === LOT) kp[k << 4 | i] = s.y + clr;
+    } }
+  },
   draw(L, X0, Z0, put) {
     const T = L.T, X1 = X0 + 15, Z1 = Z0 + 15, s = this.at(T, X0, Z0);
     if (!s || s.x + s.R < X0 || s.x - s.R > X1 || s.z + s.R < Z0 || s.z - s.R > Z1) return;
