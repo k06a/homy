@@ -92,7 +92,8 @@ const Catalog = {
   // the folders: [nav, title, [[key, title, items]]]
   folders() {
     const all = this.shown(), full = l => l.filter(s => s[2].length);
-    return [['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items])],
+    return [['all', `🌈 ${tr('Все', 'All')}`, [['', '', all]]],
+      ['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items])],
       ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], '' + s[1], all.filter(i => i.cat === s[0])]))]),
       ['w', tr('🌏 Культуры мира', '🌏 Cultures of the world'), full(CULTS.map(c => [c[0], `${c[1]} ${c[2]}`, all.filter(i => i.cul === c[0])]))]];
   },
@@ -104,8 +105,8 @@ const Catalog = {
   renderGrid() {
     const r = this.root, tree = $('.ctree', r), fb = this.fb, F = this.folders(); this.det = null; this.nf = F.length;
     r.classList.remove('det'); $('.pv', r).classList.add('hidden'); $('.cbody', r).classList.add('hidden'); tree.classList.remove('hidden');
-    let cur = F.find(f => f[0] === this.nav); if (!cur) { cur = F[1]; this.nav = cur[0]; this.sub = this.subs[this.nav] || ''; }
-    const subs = cur[2], fav = this.nav === 'fav';
+    let cur = F.find(f => f[0] === this.nav); if (!cur) { cur = F[0]; this.nav = cur[0]; this.sub = this.subs[this.nav] || ''; }
+    const subs = cur[2], fav = this.nav === 'fav', flat = this.nav === 'all';   // 'all': nothing but pictures, for those who cannot read yet
     if (subs.length === 1) this.sub = subs[0][0]; else if (!subs.some(s => s[0] === this.sub)) this.sub = '';
     if (fav) this.favList = +this.sub || 0;
     const row = (cls, k, v, title, n, on) => `<button class="fd${cls}${on ? ' on' : ''}" data-${k}="${v}"><span>${title}</span><small>${n}</small></button>`;
@@ -113,12 +114,12 @@ const Catalog = {
     tree.innerHTML = F.map(f => row('', 'nav', f[0], f[1], f[2].reduce((a, s) => a + s[2].length, 0), f === cur)).join('');
     tree.insertBefore(fb, $('.fd.on', tree).nextSibling);
     fb.innerHTML = (subs.map(s => {
-      const on = s[0] === this.sub; let h = row(' sf', 'sub', s[0], s[1], s[2].length, on);
+      const on = s[0] === this.sub; let h = flat ? '' : row(' sf', 'sub', s[0], s[1], s[2].length, on);
       if (on) h += fav ? (s[2].length ? `<div class="grid3">` + s[2].map((f, i) => {
         const it = Lib.byId[f.id]; if (!it) return '';
         return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
       }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`)
-        : `<div class="grid3">${s[2].map(i => this.card(i)).join('')}</div>`;
+        : `<div class="grid3${flat ? ' pics' : ''}">${s[2].map(i => this.card(i)).join('')}</div>`;
       return h;
     }).join('') || `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`) +
       (fav ? `<div class="lists"><button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>` : '');
