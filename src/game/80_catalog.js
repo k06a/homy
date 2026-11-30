@@ -28,7 +28,7 @@ if (Favs.lists[0] && /^⭐ (Избранное|Favorites)$/.test(Favs.lists[0].n
 // open with its items. nav: 'fav' · 'c:<section>' · 'w' (cultures of the world); sub: the open subfolder of that folder.
 const CAT_SHOWN = CAT_TREE.filter(t => t[1]);
 const Catalog = {
-  root: null, nav: store.get('catnav', ''), sub: '', subs: {}, det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
+  root: null, nav: store.get('catnav', ''), sub: '', q: '', qn: null, qlab: null, subs: {}, det: null, favList: 0, thumbs: new Map(), cam: new Camera(), favPick: false, io: null,
   isOpen() { return this.root && !this.root.classList.contains('hidden'); },
   toggle() { this.isOpen() ? this.close() : this.open(); },
   open() {
@@ -46,9 +46,15 @@ const Catalog = {
   build() {
     const r = this.root = el(`<div id="cat" class="hidden"><div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="ctree"></div><div class="pv hidden"></div><div class="cbody px scroll hidden"></div></div>`);
     this.fb = el('<div class="fb scroll"></div>');
+    // the search row: the first "folder"; what is found shows under it
+    const qr = this.qrow = el(`<label class="fd q"><span>🔎</span><input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tr('Поиск', 'Search')}"><button data-act="qx">✖</button></label>`), qi = this.qi = $('input', qr);
+    $('.ctree', r).appendChild(qr);
+    qi.addEventListener('focus', () => { this.qload(); if (this.nav !== 'q' || this.det) this.go('q'); });
+    qi.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') qi.blur(); e.stopPropagation(); });
+    I18N.subs.push(() => { if (this.isOpen() && this.nav === 'q' && !this.det) this.qfill(); });
     $('#ui').appendChild(r);
     r.addEventListener('click', e => this.click(e));
-    r.addEventListener('input', e => { if (e.target.type === 'color') this.setColor(e.target.value); });
+    r.addEventListener('input', e => { if (e.target.type === 'color') this.setColor(e.target.value); else if (e.target === this.qi) { this.q = this.qi.value; this.qfill(); } });
     Lib.onChange(it => { if (!this.isOpen()) return; this.prog(); if (it && !this.det) { const c = $(`[data-id="${it.id}"]`, r); if (c) { c.outerHTML = this.card(it); this.lazy(); } } });
     // pictures of the items are drawn when their cards come into view
     if (typeof IntersectionObserver !== 'undefined') this.io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) this.paint(e.target); }, { root: this.fb, rootMargin: '300px' });
@@ -73,8 +79,9 @@ const Catalog = {
   },
   thumbOf(it) { return it.thumb || (it.thumb = Thumb.render(it, null, 72)); },
   card(it) {
-    if (it.state === 2) return `<button class="it" data-id="${it.id}"><img ${it.thumb ? `src="${it.thumb}"` : `data-th="${it.id}"`} alt=""><span>${esc(it.name)}</span></button>`;
-    return `<button class="it load" data-id="${it.id}" disabled><i>${it.state === 3 ? '⚠️' : '⏳'}</i><span>${esc(it.name)}</span></button>`;
+    const lab = this.qlab && this.qlab.get(it.id) || esc(it.name);
+    if (it.state === 2) return `<button class="it" data-id="${it.id}"><img ${it.thumb ? `src="${it.thumb}"` : `data-th="${it.id}"`} alt=""><span>${lab}</span></button>`;
+    return `<button class="it load" data-id="${it.id}" disabled><i>${it.state === 3 ? '⚠️' : '⏳'}</i><span>${lab}</span></button>`;
   },
   paint(img) { const it = Lib.byId[img.dataset.th]; if (this.io) this.io.unobserve(img); if (!it || it.state !== 2) return; img.src = this.thumbOf(it); img.removeAttribute('data-th'); },
   lazy() { for (const img of $$('img[data-th]', this.root)) this.io ? this.io.observe(img) : this.paint(img); },
@@ -85,16 +92,66 @@ const Catalog = {
   },
   go(nav, sub) {
     this.commitEdit(); if (/^w:/.test(nav)) { sub = nav.slice(2); nav = 'w'; }
-    this.subs[this.nav] = this.sub; this.nav = nav; this.sub = sub != null ? sub : this.subs[nav] || ''; store.set('catnav', nav); this.renderGrid();
+    this.subs[this.nav] = this.sub; this.nav = nav; this.sub = sub != null ? sub : this.subs[nav] || ''; if (nav !== 'q') store.set('catnav', nav); this.renderGrid();
   },
   // the items the catalog shows (street life is not for placing)
   shown() { return this._shown || (this._shown = Lib.items.filter(i => i.top !== 'town')); },
   // the folders: [nav, title, [[key, title, items]]]
   folders() {
     const all = this.shown(), full = l => l.filter(s => s[2].length);
-    return [['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items])],
+    return [['all', `🌈 ${tr('Все', 'All')}`, [['', '', all]]],
+      ['fav', tr('⭐ Избранное', '⭐ Favorites'), Favs.lists.map((l, i) => ['' + i, esc(l.n), l.items])],
       ...CAT_SHOWN.map(t => ['c:' + t[0], `${t[1]} ${t[2]}`, full(t[3].map(s => [s[0], '' + s[1], all.filter(i => i.cat === s[0])]))]),
       ['w', tr('🌏 Культуры мира', '🌏 Cultures of the world'), full(CULTS.map(c => [c[0], `${c[1]} ${c[2]}`, all.filter(i => i.cul === c[0])]))]];
+  },
+  // ----- search by name, in every language at once -----
+  // qn[lang][i] is the name of the i-th shown item in that language. English, Russian and the current language are there at
+  // once; the other packs are unpacked one by one after the first focus of the field, and the answer widens as they come.
+  qnorm(s) { return s.toLowerCase().replace(/ё/g, 'е'); },
+  qload() {
+    if (this.qn) return; const items = this.shown(), Q = this.qn = {}, I = I18N;
+    const add = (l, pack) => { const L = I.lang, P = I.pack; I.lang = l; I.pack = pack; try { Q[l] = items.map(it => loc(it.name)); } finally { I.lang = L; I.pack = P; } };
+    add('en', null); add('ru', null);
+    const rest = LANGS.map(l => l[0]).filter(l => !Q[l]); if (rest.includes(I.lang)) { rest.splice(rest.indexOf(I.lang), 1); rest.unshift(I.lang); }
+    const step = () => {
+      const l = rest.shift(); if (!l) return;
+      try { const p = l === I.lang && I.pack || I.unpack(l); if (p) add(l, p); } catch (e) { console.error(e); }
+      if (this.isOpen() && this.nav === 'q' && !this.det && this.q.trim()) this.qfill(1);
+      setTimeout(step, 40);
+    };
+    setTimeout(step, 60);
+  },
+  // the name with the found letters marked
+  qmark(name, words) {
+    const n = this.qnorm(name); if (n.length !== name.length) return esc(name);
+    const on = new Uint8Array(n.length);
+    for (const w of words) for (let i = n.indexOf(w); i >= 0; i = n.indexOf(w, i + 1)) on.fill(1, i, i + w.length);
+    let h = ''; for (let i = 0, j; i < n.length; i = j) { for (j = i + 1; j < n.length && on[j] === on[i]; j++); const t = esc(name.slice(i, j)); h += on[i] ? `<mark>${t}</mark>` : t; }
+    return h;
+  },
+  // every word of the query must be in the name in one of the languages; a match in the language of the game comes first
+  // and is marked in the name itself, a match in another language shows that name under the usual one
+  qfind() {
+    const words = this.qnorm(this.q).split(/\s+/).filter(Boolean), items = this.shown(), lab = this.qlab = new Map(), Q = this.qn || {};
+    if (!words.length) return items;
+    const cur = I18N.lang, langs = [cur, ...Object.keys(Q).filter(l => l !== cur)], a = [], b = [];
+    items.forEach((it, i) => {
+      for (const l of langs) {
+        const nm = l === cur ? loc(it.name) : Q[l] && Q[l][i]; if (!nm) continue; const n = this.qnorm(nm);
+        if (!words.every(w => n.includes(w))) continue;
+        if (l === cur) { lab.set(it.id, this.qmark(nm, words)); a.push(it); } else { lab.set(it.id, `${esc(it.name)}<small>${this.qmark(nm, words)}</small>`); b.push(it); }
+        break;
+      }
+    });
+    return a.concat(b);
+  },
+  // keep: the packs are still coming, the list is redrawn only when the answer changed
+  qfill(keep) {
+    const fb = this.fb, hits = this.qfind(), sig = this.q + '|' + I18N.lang + '|' + hits.map(i => i.i).join(',');
+    this.qrow.classList.toggle('has', !!this.q);
+    if (keep && sig === this.qsig) return; this.qsig = sig;
+    fb.innerHTML = hits.length ? `<div class="grid3">${hits.map(i => this.card(i)).join('')}</div>` : `<div class="empty">🔎 🤷</div>`;
+    if (!keep) fb.scrollTop = 0; this.lazy();
   },
   // on a wide screen the folders stand in columns on the left: as many columns as it takes to keep every row big enough for a finger
   fit() {
@@ -102,23 +159,26 @@ const Catalog = {
     r.style.setProperty('--fc', c); r.style.setProperty('--fr', Math.ceil(n / c));
   },
   renderGrid() {
-    const r = this.root, tree = $('.ctree', r), fb = this.fb, F = this.folders(); this.det = null; this.nf = F.length;
+    const r = this.root, tree = $('.ctree', r), fb = this.fb, F = this.folders(), Q = this.nav === 'q', qr = this.qrow; this.det = null; this.nf = F.length + 1; this.qlab = null;
     r.classList.remove('det'); $('.pv', r).classList.add('hidden'); $('.cbody', r).classList.add('hidden'); tree.classList.remove('hidden');
-    let cur = F.find(f => f[0] === this.nav); if (!cur) { cur = F[1]; this.nav = cur[0]; this.sub = this.subs[this.nav] || ''; }
-    const subs = cur[2], fav = this.nav === 'fav';
+    let cur = Q ? [0, 0, []] : F.find(f => f[0] === this.nav); if (!cur) { cur = F[0]; this.nav = cur[0]; this.sub = this.subs[this.nav] || ''; }
+    const subs = cur[2], fav = this.nav === 'fav', flat = this.nav === 'all';   // 'all': nothing but pictures, for those who cannot read yet
     if (subs.length === 1) this.sub = subs[0][0]; else if (!subs.some(s => s[0] === this.sub)) this.sub = '';
     if (fav) this.favList = +this.sub || 0;
     const row = (cls, k, v, title, n, on) => `<button class="fd${cls}${on ? ' on' : ''}" data-${k}="${v}"><span>${title}</span><small>${n}</small></button>`;
-    fb.remove();
-    tree.innerHTML = F.map(f => row('', 'nav', f[0], f[1], f[2].reduce((a, s) => a + s[2].length, 0), f === cur)).join('');
+    // the search row stays where it is (taking it out of the page would drop the keyboard)
+    for (const c of [...tree.children]) if (c !== qr) c.remove();
+    qr.classList.toggle('on', Q); if (this.qi.value !== this.q) this.qi.value = this.q;
+    qr.insertAdjacentHTML('afterend', F.map(f => row('', 'nav', f[0], f[1], f[2].reduce((a, s) => a + s[2].length, 0), f === cur)).join(''));
     tree.insertBefore(fb, $('.fd.on', tree).nextSibling);
+    if (Q) { this.qload(); this.fit(); return this.qfill(); }
     fb.innerHTML = (subs.map(s => {
-      const on = s[0] === this.sub; let h = row(' sf', 'sub', s[0], s[1], s[2].length, on);
+      const on = s[0] === this.sub; let h = flat ? '' : row(' sf', 'sub', s[0], s[1], s[2].length, on);
       if (on) h += fav ? (s[2].length ? `<div class="grid3">` + s[2].map((f, i) => {
         const it = Lib.byId[f.id]; if (!it) return '';
         return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
       }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`)
-        : `<div class="grid3">${s[2].map(i => this.card(i)).join('')}</div>`;
+        : `<div class="grid3${flat ? ' pics' : ''}">${s[2].map(i => this.card(i)).join('')}</div>`;
       return h;
     }).join('') || `<div class="empty">${tr('Скоро здесь появятся предметы 🚧', 'Items are coming soon 🚧')}</div>`) +
       (fav ? `<div class="lists"><button class="btn sm" data-act="newlist">➕ ${tr('Список', 'List')}</button>${this.favList > 0 ? '<button class="btn sm red" data-act="dellist">🗑️</button>' : ''}</div>` : '');
@@ -166,6 +226,7 @@ const Catalog = {
     if (ds.favto != null) { const on = Favs.toggle(+ds.favto, d.it.id, d.slots); toast(on ? tr('⭐ Добавлено в «{0}»', '⭐ Added to “{0}”', Favs.lists[+ds.favto].n) : tr('Убрано из списка', 'Removed from the list')); return this.renderDetail(); }
     switch (ds.act) {
       case 'close': this.close(); break;
+      case 'qx': this.q = this.qi.value = ''; if (this.nav === 'q' && !d) this.qfill(); this.qi.focus(); break;
       case 'back': this.commitEdit(); this.renderGrid(); break;
       case 'done': this.close(); break;
       case 'place': { const it = d.it, s = d.slots; this.close(); Build.startPlace(it, s); break; }

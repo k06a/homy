@@ -7,7 +7,7 @@ import { item } from '../dsl.mjs';
 // The step period (and, for big slow ones, the amplitude) is matched to the leg length and speed: sin(amp) ≈ speed·period/leg length, so the paws do not "skid".
 // Thick legs are sunk 1–2 voxels into the body (strictly inside, no faces shared with the surface), thin ones join the bottom of the body.
 const PI = Math.PI;
-const A = (move, speed, wild, biome) => ({ move, speed, wild, biome });
+const A = (move, speed, wild, biome, aq) => ({ move, speed, wild, biome, aq });   // aq — its life as a wild water animal, see 95_aqua.mjs
 // a leg: p — the hip point (inside the bottom of the body), f() draws the leg from y=0
 const leg = (m, p, ph, period, f, amp = .5) => m.part({ t: 'swing', axis: 'x', p, amp, period, walk: 1, ph }, f);
 // four legs with a w×d section: xs = [left, right], zs = [back, front], hip — hip height; f(x, z, front) draws one leg
@@ -82,7 +82,7 @@ item('chicken', { name: 'Курица', cat: 'farm', emoji: '🐔', size: [5, 9,
   m.box(1, 5, 5, 3, 3, 2, 0); m.box(2, 8, 5, 1, 1, 2, 2); m.set(2, 6, 7, 1); m.set(2, 5, 7, 2); m.set(1, 7, 6, 3); m.set(3, 7, 6, 3);
   for (const [x, ph] of [[1, 0], [3, PI]]) leg(m, [x + .5, 2.5, 3.5], ph, .25, () => { m.box(x, 0, 3, 1, 2, 1, 1); m.set(x, 0, 4, 1); });
 });
-item('duck', { name: 'Утка', cat: 'birds', emoji: '🦆', size: [5, 6, 8], animal: A('swim', 3, 0, ['lake']), slots: [['Перья', '#b8a88a', 'plain'], ['Голова', '#2f7a4a', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('duck', { name: 'Утка', cat: 'birds', emoji: '🦆', size: [5, 6, 8], animal: A('swim', 3, 0, ['lake'], { w: 'f', c: 'tw', d: [1, 6], n: [4, 7], y: 'top', v: 1.7, lag: 1.1, r: 2.2, p: [4, 12], act: ['dab', 8, 2.2, 1, .5], fear: 9, rest: [[21, 6]], kid: 'duckling', k: 2 }), slots: [['Перья', '#b8a88a', 'plain'], ['Голова', '#2f7a4a', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(0, 0, 2, 5, 2, 4, 0); m.box(1, 0, 1, 3, 2, 6, 0); m.box(1, 2, 1, 3, 1, 5, 0, 3); m.box(1, 0, 6, 3, 2, 1, 0, 2);
   m.box(1, 2, 5, 3, 1, 2, 0, 2); m.box(1, 3, 5, 3, 1, 2, 0, 7); m.box(1, 4, 5, 3, 2, 2, 1); m.box(1, 4, 7, 3, 1, 1, 2); m.set(1, 5, 6, 3); m.set(3, 5, 6, 3);
   sway(m, 'y', [2.5, 2.5, 1], .3, 1.2, () => { m.box(1, 2, 0, 3, 1, 1, 0, 6); m.set(2, 3, 0, 0, 6); });
@@ -152,7 +152,7 @@ item('frog', { name: 'Лягушка', cat: 'aqua', emoji: '🐸', size: [4, 4, 
     leg(m, [x + .5, 1.5, 3.5], PI, .5, () => m.set(x, 0, 3, 0, 3));
   }
 });
-item('fish', { name: 'Рыба', cat: 'aqua', emoji: '🐟', size: [3, 5, 8], animal: A('swim', 4, 1, ['lake', 'sea']), slots: [['Чешуя', '#e8843a', 'plain'], ['Брюшко', '#f4e0c0', 'plain'], ['Плавники', '#d8502a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
+item('fish', { name: 'Рыба', cat: 'aqua', emoji: '🐟', size: [3, 5, 8], animal: A('swim', 4, 1, [], { w: 'fs', d: [2.5, 22], n: [3, 5], y: 'mid', lag: .25, r: 2.6, fear: 8, k: .35 }), slots: [['Чешуя', '#e8843a', 'plain'], ['Брюшко', '#f4e0c0', 'plain'], ['Плавники', '#d8502a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(1, 1, 3, 1, 3, 4, 0); m.set(1, 2, 2, 0); m.set(1, 2, 7, 0); m.box(0, 2, 3, 3, 1, 3, 0); m.box(1, 1, 3, 1, 1, 3, 1);
   m.box(1, 4, 3, 1, 1, 2, 2); m.set(1, 0, 4, 2); m.set(0, 2, 5, 3); m.set(2, 2, 5, 3);
   m.part({ t: 'swing', axis: 'y', p: [1.5, 2.5, 2], amp: .5, period: .6 }, () => { m.set(1, 2, 1, 2); m.box(1, 1, 0, 1, 3, 1, 2); });

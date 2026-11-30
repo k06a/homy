@@ -53,7 +53,10 @@ const Sfx = {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     if (id === 'pet_cat') { this.tone(620, 880, .12, 'triangle', .08); setTimeout(() => this.on && this.tone(880, 520, .22, 'triangle', .08), 110); }
     else if (id === 'pet_dog' || id === 'wolf' || id === 'fox') { this.tone(300, 170, .09, 'square', .07); this.noise(.08, .12, 700); }
-    else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); setTimeout(() => this.on && this.tone(2500, 1900, .07, 'triangle', .06), 80); }
+    else if (id === 'dolphin') { this.tone(2600, 3800, .07, 'sine', .06); setTimeout(() => this.on && this.tone(3400, 2400, .09, 'sine', .06), 90); }
+    else if (id === 'whale') this.tone(190, 90, 1.1, 'sine', .09);
+    else if (id === 'seal' || id === 'otter') { this.tone(420, 260, .14, 'square', .06); this.noise(.1, .1, 900); }
+    else if (/sparrow|eagle|seagull|chicken|duck|swan|penguin|heron|cormorant|flamingo/.test(id)) { this.tone(2100, 2700, .05, 'triangle', .06); setTimeout(() => this.on && this.tone(2500, 1900, .07, 'triangle', .06), 80); }
     else if (id === 'ufo' || id === 'alien') { this.tone(500, 1400, .18, 'sine', .07); setTimeout(() => this.on && this.tone(1400, 700, .22, 'sine', .07), 160); }
     else if (id === 'dragon') { this.tone(140, 70, .6, 'sawtooth', .08); this.noise(.5, .1, 400); }
     else if (id === 'fairy') { this.tone(1800, 2600, .1, 'sine', .06); setTimeout(() => this.on && this.tone(2600, 3200, .14, 'sine', .05), 90); }
