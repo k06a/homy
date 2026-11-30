@@ -1,20 +1,23 @@
-// saved worlds on the start screen, a new world, and a world carried as a seed string or as a file
-import { READY } from './lib.mjs';
-const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
-// a world from start-screen options and a number seed: create it, let it save with its thumbnail, leave to the start screen
-const world = (P, seed) => [`Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.mode(false); G.UIStart.render(); G.UIStart.setSeed(${seed}); 1`, 'wait:3000', 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:15000', 'G.Save.touch(); G.Save.now(); 1', 'wait:4000'];
-const CASTLE = { type: 'castle', floors: 3, site: ['sea', 'cliff'], biome: 'tropic', outs: ['shed', 'gazebo'] }, MINKA = { type: 'japan', floors: 1, site: ['lake', 'forest'], biome: 'sakura', outs: ['bath'] };
-// the saved world as a file, the way Export writes it (a download cannot be watched in a headless browser), read back through Import
-const FILE = `(async()=>{const e=G.Save.list()[0], d=await G.DB.get(e.id); const b=await new Response(new Blob([G.Save.enc({hsh:2,name:'Castle on the cliff',data:d})]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); await G.Save.import(new File([b],'homy-castle.homy')); G.UIStart.mode(true); return b.size})()`;
+// the two lighting modes side by side: realistic (sun arc, cast shadows, shafts) and classic (the even light of the earlier builds)
+import { game } from './lib.mjs';
+// a spot deep in the forest (the nearest one to the lot), the clock helper and "look relative to the sun"
+const H = `(()=>{ const T=G.Walk.w.T; let b=null; for(let z=-20;z<T.lz+20;z+=4) for(let x=-60;x<T.lx+60;x+=4){ const d=Math.hypot(x-T.lx/2,z-T.lz/2); if(T.fs && T.edge(x,z)>.95 && (!b || d<b[2])) b=[x,z,d]; }
+  const W=G.Walk, p=W.p; G.Quality.lock=6;
+  window.at = t => { W.dayT=t; W._night=t>360; G.Sky.t=null; return 1 };
+  window.go = (x,z,y) => { p.fly=true; p.x=x; p.z=z; p.y=y; p.vy=0; return 1 };
+  window.look = (dy,pt) => { const L=G.Sky.L; p.yaw=Math.atan2(L[0],L[2])+dy; p.pitch=pt; return 1 };
+  window.forest = () => go(b?b[0]:-40, b?b[1]:40, 67.7);
+  window.yard = () => { const T=W.w.T; go(T.lx/2-45, -40, 100); p.yaw=.75; p.pitch=-.55; return 1 };
+  return 1 })()`.replace(/\n\s*/g, ' ');
+const shot = (name, title, js, wait = 20000) => ({ name, title, steps: [js, 'wait:' + wait] });
+const mode = c => `G.Sky.classic=${c}; 1`;
 export default {
-  start: ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); 1`, HIDE, READY, ...world(MINKA, 2024), 'G.Walk.exit(); 1', 'wait:2000', ...world(CASTLE, 777)],
+  start: [...game({ site: ['forest'], biome: 'meadow', trees: 2 }, 21), H, 'forest()', 'wait:60000'],
   shots: [
-    { name: 'game-menu-seed', title: 'In the game: the ☰ menu shows the seed string of the world (📋 copies it) and exports the world to a file', steps: ['G.Walk.menu(); 1', 'wait:1500'] },
-    { name: 'worlds-home', title: 'The start screen opens with the saved worlds: ▶️ on the picture continues, ✏️ renames, 🌱 copies the seed, 📤 exports a file, 🗑️ deletes; “New world” leads to the options', steps: ['window.SEED = G.Save.list()[0].code; G.Walk.exit(); 1', 'wait:6000'] },
-    { name: 'new-world', title: '“New world”: the seed field holds one hex string with the random part and every option; it follows each change, 📋 copies it, 💾 goes back to the list', steps: ['G.UIStart.mode(false); G.UIStart.shuffle(); 1', 'wait:6000'] },
-    { name: 'seed-pasted', title: 'A pasted seed (here the castle world, typed in capitals with spaces) sets every option and shows that same world before “Create”', steps: [`G.UIStart.mode(true); G.UIStart.typed(SEED.toUpperCase().replace(/(.{4})/g, '$1 ')); 1`, 'wait:6000'] },
-    { name: 'seed-typo', title: 'One wrong character is caught by the checksum and nothing changes', steps: [`G.UIStart.typed(SEED.slice(0, 12) + (SEED[12] === '0' ? '1' : '0') + SEED.slice(13)); 1`, 'wait:500'] },
-    { name: 'file-imported', title: 'A world file imported back: it joins the list with its edits, people and clock', steps: ['wait:6000', FILE, 'wait:800'] },
-    { name: 'worlds-phone', title: 'The same list on a phone', steps: ['wait:6000', 'size:393,852', 'wait:2500'] },
+    shot('yard-realistic', 'Realistic light: the yard at noon, everything casts a shadow', mode(false) + '; at(180); yard()', 30000),
+    shot('yard-classic', 'Classic light: the same yard, even light and no cast shadows', mode(true) + '; yard()'),
+    shot('forest-classic', 'Classic light in the forest: evenly lit under the crowns', 'at(150); forest(); look(.6,.05)'),
+    shot('forest-realistic', 'Realistic light in the same place: dim under the crowns with patches of sunlight', mode(false) + '; forest(); look(.6,.05)', 30000),
+    shot('menu-switch', 'The switch in the menu: “Realistic light”', `G.Walk.menu(1); 1`, 4000),
   ],
 };

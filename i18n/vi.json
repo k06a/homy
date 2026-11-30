@@ -128,6 +128,7 @@
 "👀 View": "👀 Góc nhìn",
 "Field of view": "Trường nhìn",
 "Hold FPS": "Giữ FPS",
+"Realistic light": "Ánh sáng chân thực",
 "Character": "Nhân vật",
 "Another character": "Nhân vật khác",
 "🕹️ Controls": "🕹️ Điều khiển",
@@ -137,7 +138,8 @@
 "Creatures": "Sinh vật",
 "World seed": "Hạt giống thế giới",
 "⚙️ Game": "⚙️ Trò chơi",
-"Sound": "Âm thanh",
+"Music": "Nhạc",
+"Sounds": "Âm thanh",
 "Language": "Ngôn ngữ",
 "📍 To the gate": "📍 Về cổng",
 "📤 Export": "📤 Xuất",
@@ -1232,5 +1234,7 @@
 "Hull": "Mạn thuyền",
 "Benches": "Ghế thuyền",
 "Oars": "Mái chèo",
-"Shopping bag": "Túi mua sắm"
+"Shopping bag": "Túi mua sắm",
+"of": "trên",
+"KB": "KB"
 }

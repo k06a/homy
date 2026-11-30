@@ -128,6 +128,7 @@
 "👀 View": "👀 दृश्य",
 "Field of view": "दृष्टिक्षेत्र",
 "Hold FPS": "FPS टिकवा",
+"Realistic light": "वास्तववादी प्रकाश",
 "Character": "पात्र",
 "Another character": "दुसरे पात्र",
 "🕹️ Controls": "🕹️ नियंत्रणे",
@@ -137,7 +138,8 @@
 "Creatures": "जीव",
 "World seed": "जगाचे सीड",
 "⚙️ Game": "⚙️ गेम",
-"Sound": "आवाज",
+"Music": "संगीत",
+"Sounds": "आवाज",
 "Language": "भाषा",
 "📍 To the gate": "📍 फाटकाकडे",
 "📤 Export": "📤 निर्यात",
@@ -1232,5 +1234,7 @@
 "Hull": "होडीच्या कडा",
 "Benches": "होडीतील बाक",
 "Oars": "वल्ही",
-"Shopping bag": "खरेदीची पिशवी"
+"Shopping bag": "खरेदीची पिशवी",
+"of": "पैकी",
+"KB": "KB"
 }

@@ -128,6 +128,7 @@
 "👀 View": "👀 มุมมอง",
 "Field of view": "ระยะการมองเห็น",
 "Hold FPS": "รักษา FPS",
+"Realistic light": "แสงสมจริง",
 "Character": "ตัวละคร",
 "Another character": "ตัวละครอื่น",
 "🕹️ Controls": "🕹️ การควบคุม",
@@ -137,7 +138,8 @@
 "Creatures": "สิ่งมีชีวิต",
 "World seed": "ซีดของโลก",
 "⚙️ Game": "⚙️ เกม",
-"Sound": "เสียง",
+"Music": "เพลง",
+"Sounds": "เสียง",
 "Language": "ภาษา",
 "📍 To the gate": "📍 ไปที่ประตูรั้ว",
 "📤 Export": "📤 ส่งออก",
@@ -1232,5 +1234,7 @@
 "Hull": "ลำเรือ",
 "Benches": "ม้านั่งหลายตัว",
 "Oars": "ไม้พาย",
-"Shopping bag": "ถุงช้อปปิ้ง"
+"Shopping bag": "ถุงช้อปปิ้ง",
+"of": "จาก",
+"KB": "KB"
 }

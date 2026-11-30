@@ -128,6 +128,7 @@
 "👀 View": "👀 Görünüm",
 "Field of view": "Görüş alanı",
 "Hold FPS": "FPS’yi koru",
+"Realistic light": "Gerçekçi ışık",
 "Character": "Karakter",
 "Another character": "Başka karakter",
 "🕹️ Controls": "🕹️ Kontroller",
@@ -137,7 +138,8 @@
 "Creatures": "Canlılar",
 "World seed": "Dünya tohumu",
 "⚙️ Game": "⚙️ Oyun",
-"Sound": "Ses",
+"Music": "Müzik",
+"Sounds": "Sesler",
 "Language": "Dil",
 "📍 To the gate": "📍 Kapıya git",
 "📤 Export": "📤 Dışa aktar",
@@ -1232,5 +1234,7 @@
 "Hull": "Kenarlar",
 "Benches": "Oturaklar",
 "Oars": "Kürekler",
-"Shopping bag": "Alışveriş çantası"
+"Shopping bag": "Alışveriş çantası",
+"of": "/",
+"KB": "KB"
 }

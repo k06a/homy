@@ -128,6 +128,7 @@
 "👀 View": "👀 Vista",
 "Field of view": "Campo visivo",
 "Hold FPS": "Mantieni FPS",
+"Realistic light": "Luce realistica",
 "Character": "Personaggio",
 "Another character": "Altro personaggio",
 "🕹️ Controls": "🕹️ Comandi",
@@ -137,7 +138,8 @@
 "Creatures": "Creature",
 "World seed": "Seme del mondo",
 "⚙️ Game": "⚙️ Gioco",
-"Sound": "Audio",
+"Music": "Musica",
+"Sounds": "Suoni",
 "Language": "Lingua",
 "📍 To the gate": "📍 Al cancello",
 "📤 Export": "📤 Esporta",
@@ -1232,5 +1234,7 @@
 "Hull": "Bordi",
 "Benches": "Panche",
 "Oars": "Remi",
-"Shopping bag": "Borsa della spesa"
+"Shopping bag": "Borsa della spesa",
+"of": "di",
+"KB": "KB"
 }

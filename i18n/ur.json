@@ -128,6 +128,7 @@
 "👀 View": "👀 منظر",
 "Field of view": "دید کا زاویہ",
 "Hold FPS": "FPS برقرار رکھیں",
+"Realistic light": "حقیقت پسندانہ روشنی",
 "Character": "کردار",
 "Another character": "دوسرا کردار",
 "🕹️ Controls": "🕹️ کنٹرولز",
@@ -137,7 +138,8 @@
 "Creatures": "جاندار",
 "World seed": "دنیا کا سیڈ",
 "⚙️ Game": "⚙️ گیم",
-"Sound": "آواز",
+"Music": "موسیقی",
+"Sounds": "آوازیں",
 "Language": "زبان",
 "📍 To the gate": "📍 گیٹ تک",
 "📤 Export": "📤 برآمد",
@@ -1232,5 +1234,7 @@
 "Hull": "کشتی کا ڈھانچہ",
 "Benches": "بینچز",
 "Oars": "چپو",
-"Shopping bag": "شاپنگ بیگ"
+"Shopping bag": "شاپنگ بیگ",
+"of": "میں سے",
+"KB": "KB"
 }

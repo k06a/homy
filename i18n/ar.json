@@ -128,6 +128,7 @@
 "👀 View": "👀 العرض",
 "Field of view": "مجال الرؤية",
 "Hold FPS": "تثبيت FPS",
+"Realistic light": "إضاءة واقعية",
 "Character": "الشخصية",
 "Another character": "شخصية أخرى",
 "🕹️ Controls": "🕹️ التحكم",
@@ -137,7 +138,8 @@
 "Creatures": "الكائنات",
 "World seed": "بذرة العالم",
 "⚙️ Game": "⚙️ اللعبة",
-"Sound": "الصوت",
+"Music": "الموسيقى",
+"Sounds": "الأصوات",
 "Language": "اللغة",
 "📍 To the gate": "📍 إلى البوابة",
 "📤 Export": "📤 تصدير",
@@ -1232,5 +1234,7 @@
 "Hull": "بدن القارب",
 "Benches": "مقاعد القارب",
 "Oars": "مجاديف",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"of": "من",
+"KB": "ك.ب"
 }

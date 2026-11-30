@@ -2,9 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  114: {
+  116: {
     ru: ['Главный экран открывается списком сохранённых миров: картинка с ▶️ продолжает игру, ✏️ переименовывает, 📤 сохраняет в файл, 🗑️ удаляет. Кнопка «Новый мир» ведёт к настройкам дома и мира', 'Сид мира теперь одна hex-строка, в которой упакованы все настройки мира и дома: вставьте её в поле сида, и получите тот же мир. Сид копируется кнопкой 🌱 в списке миров, 📋 рядом с полем и в меню ☰', 'В сиде есть контрольная сумма: опечатка будет замечена. Формат рассчитан на будущие обновления: новые настройки дописываются в конец, старые сиды продолжают читаться', 'Числовые сиды и слова по-прежнему работают как случайная часть. Файл мира из более новой версии игры не импортируется наполовину, а просит обновить игру'],
     en: ['The start screen opens with the list of saved worlds: the picture with ▶️ continues the game, ✏️ renames, 📤 saves to a file, 🗑️ deletes. The “New world” button leads to the house and world options', 'The world seed is now one hex string that packs every setting of the world and the house: paste it into the seed field and you get the same world. Copy it with 🌱 in the list of worlds, 📋 next to the field or in the ☰ menu', 'The seed carries a checksum, so a typo is noticed. The format is made for future updates: new settings are appended at the end and old seeds keep working', 'Number seeds and words still work as the random part. A world file from a newer version of the game is not imported half way: it asks to update the game'],
+  },
+  115: {
+    ru: ['В игре появилась музыка: спокойная, домашняя и бесконечная. Игра сочиняет её сама на ходу, поэтому она не повторяется, а у каждого мира своя мелодия',
+      'Музыка следует за тобой: дома звучит колыбельная, на улице она раскрывается и чаще зовёт в дорогу, в полёте становится невесомой, а ночью затихает',
+      'В меню ☰ теперь два отдельных переключателя: 🎵 музыка и 🔊 звуки'],
+    en: ['The game has music now: calm, homely and endless. The game composes it as it goes, so it never repeats, and every world has a melody of its own',
+      'The music follows you: a lullaby at home, more open and calling to the road outdoors, weightless in flight and hushed at night',
+      'The ☰ menu now has two separate switches: 🎵 music and 🔊 sounds'],
+  },
+  114: {
+    ru: ['Два режима освещения, переключатель «☀️ Реалистичный свет» в меню ☰. Включён: солнце идёт по небу, всё отбрасывает тени, в лесу полумрак с пятнами и лучами света. Выключен: классическая картинка, как раньше, с ровным светом без теней', 'Классический режим легче для устройства: тени и лучи в нём не считаются совсем. Выбор запоминается'],
+    en: ['Two lighting modes, the “☀️ Realistic light” switch in the ☰ menu. On: the sun crosses the sky, everything casts shadows, the forest is dim with patches and shafts of light. Off: the classic picture as it was before, with even light and no shadows', 'The classic mode is lighter for the device: shadows and shafts are not computed at all. The choice is remembered'],
   },
   113: {
     ru: ['Исправлено мерцание пола, травы и дальних кубов: пока мир догружался, грубая плитка рисовалась целиком поверх точных кубов, и две поверхности в одном месте спорили. Теперь у каждого места один владелец: точные воксели, кубы 0,4 м и каждый следующий уровень никогда не рисуют одну и ту же точку, в том числе во время загрузки', 'Чёткость считается от размера окна, а не как фиксированное число: на большом мониторе игровые пиксели больше не огромные', 'Качество набирается в разы быстрее и растёт также на ходу, а не только когда вы стоите', 'Кубы 0,8 м начинаются не ближе 50 м, на больших экранах дальние уровни отодвинуты ещё сильнее'],

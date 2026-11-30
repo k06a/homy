@@ -128,6 +128,7 @@
 "👀 View": "👀 视角",
 "Field of view": "视野",
 "Hold FPS": "保持帧率",
+"Realistic light": "真实光照",
 "Character": "角色",
 "Another character": "换一个角色",
 "🕹️ Controls": "🕹️ 操控",
@@ -137,7 +138,8 @@
 "Creatures": "生物",
 "World seed": "世界种子",
 "⚙️ Game": "⚙️ 游戏",
-"Sound": "声音",
+"Music": "音乐",
+"Sounds": "音效",
 "Language": "语言",
 "📍 To the gate": "📍 回到大门",
 "📤 Export": "📤 导出",
@@ -1232,5 +1234,7 @@
 "Hull": "船舷",
 "Benches": "坐板",
 "Oars": "船桨",
-"Shopping bag": "购物袋"
+"Shopping bag": "购物袋",
+"of": "/",
+"KB": "KB"
 }

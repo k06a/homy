@@ -128,6 +128,7 @@
 "👀 View": "👀 Tanaw",
 "Field of view": "Lawak ng tanaw",
 "Hold FPS": "Panatilihin ang FPS",
+"Realistic light": "Makatotohanang liwanag",
 "Character": "Karakter",
 "Another character": "Ibang karakter",
 "🕹️ Controls": "🕹️ Mga kontrol",
@@ -137,7 +138,8 @@
 "Creatures": "Mga nilalang",
 "World seed": "Seed ng mundo",
 "⚙️ Game": "⚙️ Laro",
-"Sound": "Tunog",
+"Music": "Musika",
+"Sounds": "Mga tunog",
 "Language": "Wika",
 "📍 To the gate": "📍 Sa tarangkahan",
 "📤 Export": "📤 I-export",
@@ -1232,5 +1234,7 @@
 "Hull": "Mga gilid ng bangka",
 "Benches": "Mga upuan ng bangka",
 "Oars": "Mga sagwan",
-"Shopping bag": "Supot ng pinamili"
+"Shopping bag": "Supot ng pinamili",
+"of": "sa",
+"KB": "KB"
 }

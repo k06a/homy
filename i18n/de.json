@@ -128,6 +128,7 @@
 "👀 View": "👀 Ansicht",
 "Field of view": "Sichtfeld",
 "Hold FPS": "FPS halten",
+"Realistic light": "Realistisches Licht",
 "Character": "Figur",
 "Another character": "Andere Figur",
 "🕹️ Controls": "🕹️ Steuerung",
@@ -137,7 +138,8 @@
 "Creatures": "Lebewesen",
 "World seed": "Welt-Seed",
 "⚙️ Game": "⚙️ Spiel",
-"Sound": "Ton",
+"Music": "Musik",
+"Sounds": "Geräusche",
 "Language": "Sprache",
 "📍 To the gate": "📍 Zum Gartentor",
 "📤 Export": "📤 Export",
@@ -1232,5 +1234,7 @@
 "Hull": "Bordwände",
 "Benches": "Ruderbänke",
 "Oars": "Ruder",
-"Shopping bag": "Einkaufstasche"
+"Shopping bag": "Einkaufstasche",
+"of": "von",
+"KB": "KB"
 }

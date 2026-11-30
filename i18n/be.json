@@ -128,6 +128,7 @@
 "👀 View": "👀 Агляд",
 "Field of view": "Вугал агляду",
 "Hold FPS": "Трымаць FPS",
+"Realistic light": "Рэалістычнае святло",
 "Character": "Персанаж",
 "Another character": "Іншы персанаж",
 "🕹️ Controls": "🕹️ Кіраванне",
@@ -137,7 +138,8 @@
 "Creatures": "Істоты",
 "World seed": "Зерне свету",
 "⚙️ Game": "⚙️ Гульня",
-"Sound": "Гук",
+"Music": "Музыка",
+"Sounds": "Гукі",
 "Language": "Мова",
 "📍 To the gate": "📍 Да брамы",
 "📤 Export": "📤 Экспарт",
@@ -1232,5 +1234,7 @@
 "Hull": "Барты",
 "Benches": "Лаўкі",
 "Oars": "Вёслы",
-"Shopping bag": "Сумка з пакупкамі"
+"Shopping bag": "Сумка з пакупкамі",
+"of": "з",
+"KB": "КБ"
 }

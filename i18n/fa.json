@@ -128,6 +128,7 @@
 "👀 View": "👀 نما",
 "Field of view": "میدان دید",
 "Hold FPS": "حفظ FPS",
+"Realistic light": "نور واقع‌گرایانه",
 "Character": "شخصیت",
 "Another character": "شخصیت دیگر",
 "🕹️ Controls": "🕹️ کنترل‌ها",
@@ -137,7 +138,8 @@
 "Creatures": "موجودات",
 "World seed": "سید جهان",
 "⚙️ Game": "⚙️ بازی",
-"Sound": "صدا",
+"Music": "موسیقی",
+"Sounds": "صداها",
 "Language": "زبان",
 "📍 To the gate": "📍 به سمت دروازه",
 "📤 Export": "📤 برون‌بری",
@@ -1232,5 +1234,7 @@
 "Hull": "بدنهٔ قایق",
 "Benches": "نیمکت‌ها",
 "Oars": "پاروها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"of": "از",
+"KB": "کیلوبایت"
 }
