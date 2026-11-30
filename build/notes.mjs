@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  148: {
+    ru: ['Мебель из каталога больше не предлагается за стеной: если предмет не помещается там, куда вы целитесь, игра ищет ближайшее свободное место только с вашей стороны и только то, которое вам видно. За стеной, под крышей или за забором место больше не предлагается',
+      'Свободное место теперь ищется от ближнего к дальнему, поэтому предмет встаёт ближе к прицелу. Если рядом с вашей стороны места нет, призрак краснеет: подвиньте его стрелками или выберите другое место'],
+    en: ['Catalog furniture is no longer offered behind a wall: when an item does not fit where you aim, the game looks for the nearest free spot only on your side and only one you can see. No more spots behind a wall, under a roof or beyond a fence',
+      'The free spot is now searched from the nearest to the farthest, so the item lands closer to the crosshair. When there is no room on your side the ghost turns red: nudge it with the arrows or pick another spot'],
+  },
   147: {
     ru: ['Под прыжком появилась кнопка приседа ⤵️: тап приседает, второй тап или прыжок поднимают. На клавиатуре присед держится на C или Shift',
       'В приседе взгляд опускается на 60 см, шаг становится медленным, а рост уменьшается со 172 до 112 см: можно пройти в низкий проём, под стол или под ветки. Под низким потолком встать нельзя, пока над головой нет места',
