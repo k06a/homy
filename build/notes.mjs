@@ -2,6 +2,30 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  164: {
+    ru: ['В игре вместе соседи живут одну жизнь на всех устройствах: кто куда пошёл, чем занят и с кем, все игроки видят одинаково',
+      'По сети идут только решения: за каждого жителя решает одно устройство (игрок, который рядом), остальные сами проигрывают тот же план из его зерна. Пути, места и минуты не передаются, так что это почти ничего не стоит'],
+    en: ['When playing together the neighbours live one life on every device: where they go, what they do and with whom looks the same to all players',
+      'Only decisions travel over the network: one device decides for every neighbour (a player who is near), the others replay the same plan from its seed by themselves. Ways, seats and minutes are not sent, so it costs next to nothing'],
+  },
+  163: {
+    ru: ['Игра вместе: появился голос. Над списком игроков два переключателя: 🎙️ микрофон (слышат ли вас) и 🔊 звук (слышите ли вы других). Микрофон выключен, пока вы сами его не включите',
+      'Голос звучит из того места, где стоит игрок: слева, справа, ближе, дальше. Стены между вами приглушают его, а издалека он превращается в тихий голос «по рации», так что договориться можно из любых концов мира',
+      'В меню игрока новая строка «🔇 Не слышать игрока»: выбор запоминается на устройстве. Кто говорит, подсвечен зелёным в списке и над головой',
+      'Голос сжат кодеком Opus в речевом режиме: около 24 кбит/с, пока вы говорите, и почти ничего в тишине; потерянные пакеты восстанавливаются. Тех, кого вы заглушили или не слушаете, вам и не присылают'],
+    en: ['Playing together: there is voice now. Two switches stand above the list of players: 🎙️ the microphone (whether the others hear you) and 🔊 the sound (whether you hear them). The microphone is off until you switch it on yourself',
+      'A voice comes from where the player stands: left, right, nearer, farther. Walls between you muffle it, and from far away it turns into a quiet "radio" voice, so you can talk from any corners of the world',
+      'The menu of a player has a new row, 🔇 Do not hear the player: the choice is remembered on the device. Whoever talks is lit green in the list and above the head',
+      'The voice is packed by the Opus codec in its speech mode: about 24 kbit/s while you talk and next to nothing in silence; lost packets are restored. Those you have muted or do not listen to are not even sent to you'],
+  },
+  162: {
+    ru: ['Под водой теперь свой мир. Над головой видна поверхность воды: прямо вверху светлое круглое окно с небом и солнцем, а за его краем вода становится зеркалом и отражает глубину. Так свет преломляется на границе воды и воздуха',
+      'По дну и по всему, что обращено вверх, бегает сетка солнечных бликов; чем глубже, тем она слабее. Сама вода видна как синяя толща: вдаль всё тонет в ней, а красные тона гаснут первыми. На глубине и ночью темнее',
+      'Когда голова под водой, от человечка поднимаются пузырьки: облачко на каждом выдохе и редкая цепочка между выдохами. После прыжка в воду вверх уходит воздух, затянутый вместе с вами'],
+    en: ['There is a world of its own under water now. The surface is seen overhead: straight above, a bright round window with the sky and the sun, and beyond its edge the water turns into a mirror of the deep. This is how light bends where water meets air',
+      'A net of sun flecks runs over the bottom and over everything that faces up; the deeper, the fainter. The water itself is seen as a blue haze: things sink into it with distance, and red tones go first. It is darker at depth and at night',
+      'With your head under water, bubbles rise from the character: a puff with every breath out and a thin trickle in between. After a jump into water the air dragged under with you goes back up'],
+  },
   161: {
     ru: ['Игра вместе переживает обновление версии. Когда хозяин мира обновляет игру, гости обновляются сами и возвращаются в тот же мир: без нового вопроса хозяину и на то же место, где стояли',
       'То же при обычной перезагрузке страницы хозяина: те, кто был в мире, в течение десяти минут возвращаются без стука. Незнакомый ключ по-прежнему ждёт разрешения хозяина',
