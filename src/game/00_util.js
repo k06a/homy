@@ -52,7 +52,8 @@ function el(html) { const t = document.createElement('template'); t.innerHTML = 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('hsh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  get(k, d) { if (IN_WORKER) return d;   // a worker has no storage: the default, never the "hole" (which reads as 0 and broke new Set(store.get(…)))
+    try { const v = localStorage.getItem('hsh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('hsh.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem('hsh.' + k); } catch (e) {} },
 };

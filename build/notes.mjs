@@ -8,6 +8,20 @@ export const NOTES = {
     en: ['When playing together the neighbours live one life on every device: where they go, what they do and with whom looks the same to all players',
       'Only decisions travel over the network: one device decides for every neighbour (a player who is near), the others replay the same plan from its seed by themselves. Ways, seats and minutes are not sent, so it costs next to nothing'],
   },
+  165: {
+    ru: ['Дальний мир снова строится на нескольких ядрах: после появления голосовой связи фоновые потоки молча падали при запуске, и все дальние тайлы строились в основном потоке, из-за чего мир вдали появлялся медленнее и кадры проседали',
+      'Сборка теперь сама проверяет, что игра запускается в фоновом потоке, чтобы такое не повторилось'],
+    en: ['The far world is built on several cores again: since voice chat appeared the background threads died silently at start and every far tile was built on the main thread, so the distance filled in slower and frames dropped',
+      'The build now checks by itself that the game starts inside a background thread, so this cannot return unnoticed'],
+  },
+  164: {
+    ru: ['У микрофона в игре вместе теперь три состояния, и вы сами решаете, где вас слышно. Тап по кнопке 🎙️ над списком игроков переключает их по кругу: выключен, «рядом» (🎙️) и «везде» (📡)',
+      '«Рядом»: вас слышат только те, кто стоит ближе 30 метров, и дальше ваш голос вообще не отправляется. «Везде»: вдали голос превращается в тихий голос «по рации» и доходит до любого конца мира',
+      'Голоса стали громче музыки и звуков: они усилены, а пока кто-то говорит, музыка и звуки игры сами становятся тише и возвращаются, когда разговор смолкает'],
+    en: ['The microphone of a shared game has three states now, and you decide where you are heard. A tap on the 🎙️ button above the list of players goes round them: off, near (🎙️) and everywhere (📡)',
+      'Near: only those who stand within 30 metres hear you, and your voice is not even sent farther. Everywhere: far away the voice turns into a quiet "radio" voice and reaches any corner of the world',
+      'Voices are louder than the music and the sounds: they are boosted, and while somebody talks the music and the sounds of the game step back by themselves and return when the talk stops'],
+  },
   163: {
     ru: ['Игра вместе: появился голос. Над списком игроков два переключателя: 🎙️ микрофон (слышат ли вас) и 🔊 звук (слышите ли вы других). Микрофон выключен, пока вы сами его не включите',
       'Голос звучит из того места, где стоит игрок: слева, справа, ближе, дальше. Стены между вами приглушают его, а издалека он превращается в тихий голос «по рации», так что договориться можно из любых концов мира',

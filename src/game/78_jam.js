@@ -193,7 +193,7 @@ const Jam = {
     const n = Math.floor(c.sampleRate * 1.3), ir = c.createBuffer(2, n, c.sampleRate), R = RNG(7);
     for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch); for (let i = 0; i < n; i++) a[i] = (R() * 2 - 1) * (1 - i / n) ** 3; }
     rev.buffer = ir; wet.gain.value = .16; out.gain.value = .45; comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .2;
-    out.connect(comp); out.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(c.destination);
+    out.connect(comp); out.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(Sfx.bus(c));
     const nz = c.createBuffer(1, c.sampleRate, c.sampleRate), a = nz.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = R() * 2 - 1;
     return { c, out, nz, w: {}, pb: new Map() };
   },
