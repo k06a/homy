@@ -81,6 +81,10 @@ if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag'
 fs.writeFileSync(path.join(CACHE, 'game.js'), plain);   // the readable code, to look up a place by a name
 fs.writeFileSync(path.join(CACHE, 'game.min.js'), js);
 for (const f of ['game.js', 'game.min.js']) execFileSync(process.execPath, ['--check', path.join(CACHE, f)], { stdio: 'inherit' });
+// The same code must also load without a page: this is how the worker threads of LodPool start it (see IN_WORKER in 00_util.js).
+// An error here means the far tiles silently fall back to the main thread, so the build fails instead.
+try { execFileSync(process.execPath, ['-e', 'require(process.argv[1]); process.exit(0)', path.join(CACHE, 'game.min.js')], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 60000 }); }
+catch (e) { console.error('the game does not load inside a worker (page-less run of .cache/game.js failed):\n' + String(e.stderr || e).slice(0, 1500)); process.exit(1); }
 
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
