@@ -362,8 +362,11 @@ const Town = {
     return this._net = N;
   },
   // bi, bo — detours to the kerb on the way to town and back: [z, how far from the middle of the avenue, half of the straight part, the length of the way in and out]
+  // A fifth value marks a place of a car park beside the avenue: the car turns out of its lane nose first into the place, and leaves it backwards along the
+  // same bend into the lane (P.st — where it stands, P.rv — the part of the path that is driven backwards)
   path(N, bi, bo) {
-    const { kx, sg, zo, zi, a } = N, V = [], L = a.lane, add = (x, z) => V.push(x, z);
+    const { kx, sg, zo, zi, a } = N, V = [], L = a.lane, add = (x, z) => V.push(x, z), marks = [];
+    const stall = (sd, z, dx, tr, up) => { const lx = kx + sd * L; add(lx, z + up * (tr + 11)); add(lx, z); marks.push(V.length >> 1); add(kx + sd * (dx + 11), z); add(lx, z); marks.push(V.length >> 1); add(lx, z + up * (tr + 11)); add(lx, z); };
     const arc = (px, pz, ax, az, bx, bz, r) => { for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2, sn = Math.sin(t) * r, cs = Math.cos(t) * r; add(px - ax * r + bx * r + ax * sn - bx * cs, pz - az * r + bz * r + az * sn - bz * cs); } };
     // The street ends in a turning place on the home side (Terr.rdc.term, the quay of a ferry): the path is a closed loop. It starts on the street
     // right behind the turning place, and comes back into it at the end: a wide circle and an S-bend into the lane back (tl — those points).
@@ -376,25 +379,26 @@ const Town = {
     }
     if (rc) add(rc.x - sg * 58, zo); else add(kx + sg * N.far, zo);
     arc(kx + L, zo, -sg, 0, 0, -1, sg > 0 ? 9 : 14);
-    for (const [z, dx, h, tr] of bi.slice().sort((p, q) => q[0] - p[0])) { add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
+    for (const [z, dx, h, tr, lot] of bi.slice().sort((p, q) => q[0] - p[0])) { if (lot) { stall(1, z, dx, tr, 1); continue; } add(kx + L, z + h + tr); add(kx + dx, z + h); add(kx + dx, z - h); add(kx + L, z - h - tr); }
     const rr = a.rr, t0 = Math.asin(Math.min(.8, (L + 10) / rr)); add(kx + L, N.cz + rr + 12);
     for (let i = 0; i <= 40; i++) { const t = t0 + (TAU - 2 * t0) * i / 40; add(kx + Math.sin(t) * rr, N.cz + Math.cos(t) * rr); }
     add(kx - L, N.cz + rr + 12);
-    for (const [z, dx, h, tr] of bo.slice().sort((p, q) => p[0] - q[0])) { add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
+    for (const [z, dx, h, tr, lot] of bo.slice().sort((p, q) => p[0] - q[0])) { if (lot) { stall(-1, z, dx, tr, -1); continue; } add(kx - L, z - h - tr); add(kx - dx, z - h); add(kx - dx, z + h); add(kx - L, z + h + tr); }
     arc(kx - L, zi, 0, 1, sg, 0, sg > 0 ? 14 : 9);
     if (rc) { for (let i = 0; i < tl.length; i += 2) add(tl[i], tl[i + 1]); add(rc.x - sg * 130, zo); } else add(kx + sg * N.far, zi);
     // a point per cell, corners rounded by smoothing, then exactly one cell apart again
-    const X = [], Z = [];
-    for (let i = 0; i + 3 < V.length; i += 2) { const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
+    const X = [], Z = [], dv = [];
+    for (let i = 0; i + 3 < V.length; i += 2) { dv[i >> 1] = X.length; const n = Math.max(1, Math.round(Math.hypot(V[i + 2] - V[i], V[i + 3] - V[i + 1]))); for (let j = 0; j < n; j++) { X.push(lerp(V[i], V[i + 2], j / n)); Z.push(lerp(V[i + 1], V[i + 3], j / n)); } }
     X.push(V[V.length - 2]); Z.push(V[V.length - 1]);
     for (let it = 0; it < 3; it++) for (const A of [X, Z]) { const B = A.slice(); for (let i = 5; i < A.length - 5; i++) { let q = 0; for (let j = -5; j <= 5; j++) q += B[i + j]; A[i] = q / 11; } }
-    const px = [X[0]], pz = [Z[0]]; let need = 1;
-    for (let i = 1; i < X.length; i++) { let ax = X[i - 1], az = Z[i - 1], d = Math.hypot(X[i] - ax, Z[i] - az); while (d >= need) { const t = need / d; ax += (X[i] - ax) * t; az += (Z[i] - az) * t; px.push(ax); pz.push(az); d -= need; need = 1; } need -= d; }
+    const px = [X[0]], pz = [Z[0]], ov = marks.map(j => dv[j]), mo = []; let need = 1;
+    for (let i = 1; i < X.length; i++) { for (let j = 0; j < ov.length; j++) if (ov[j] === i) mo[j] = px.length; let ax = X[i - 1], az = Z[i - 1], d = Math.hypot(X[i] - ax, Z[i] - az); while (d >= need) { const t = need / d; ax += (X[i] - ax) * t; az += (Z[i] - az) * t; px.push(ax); pz.push(az); d -= need; need = 1; } need -= d; }
     // the speed limit: slower in the bends, and early enough to brake for them
     const n = px.length, vm = new Float32Array(n).fill(60); let mid = 0;
     for (let i = 4; i < n - 4; i++) { const k = Math.abs(_wrap(Math.atan2(px[i + 4] - px[i], pz[i + 4] - pz[i]) - Math.atan2(px[i] - px[i - 4], pz[i] - pz[i - 4]))) / 4; vm[i] = clamp(Math.sqrt(20 / Math.max(k, 1e-4)), 8, 60); if (pz[i] < pz[mid]) mid = i; }
+    if (mo.length === 2) for (let i = Math.max(0, mo[0] - 30); i < Math.min(n, mo[1] + 8); i++) vm[i] = Math.min(vm[i], i < mo[0] ? 12 : 9);
     for (let i = n - 2; i >= 0; i--) vm[i] = Math.min(vm[i], Math.sqrt(vm[i + 1] * vm[i + 1] + 24));
-    const P = { x: Float32Array.from(px), z: Float32Array.from(pz), n, vm, mid, lights: [], loop: 0 };
+    const P = { x: Float32Array.from(px), z: Float32Array.from(pz), n, vm, mid, lights: [], loop: 0, st: mo.length === 2 ? mo[0] : 0, rv: mo.length === 2 ? mo : null };
     if (rc) { let bd = 1e9; for (let i = n - 110; i < n - 40; i++) { const d = Math.hypot(px[i] - px[0], pz[i] - pz[0]); if (d < bd) { bd = d; P.loop = i; } } }   // here the loop is back at its start
     // the stop lines of the traffic light: on the street before the junction and at the end of the road from town
     for (let i = 0; i < mid; i++) if ((px[i] - kx) * sg <= 17.5) { P.lights.push({ s: i, g: 0 }); break; }
@@ -409,7 +413,7 @@ const Town = {
   },
   // the path of a trip to one parking place (kept with the place)
   tripPath(sp) {
-    if (!sp.path) { const N = this._net, b = [[sp.z, N.a.w - 4.5, 9, 16]]; sp.path = this.path(N, sp.sd > 0 ? b : [], sp.sd > 0 ? [] : b); sp.s = this.pathAt(sp.path, sp.z, 1, sp.sd > 0 ? 0 : 1); }
+    if (!sp.path) { const N = this._net, b = [sp.lot ? [sp.z, sp.dx, 0, 16, 1] : [sp.z, N.a.w - 4.5, 9, 16]]; sp.path = this.path(N, sp.sd > 0 ? b : [], sp.sd > 0 ? [] : b); sp.s = sp.path.st || this.pathAt(sp.path, sp.z, 1, sp.sd > 0 ? 0 : 1); }
     return sp.path;
   },
   // the traffic light: 0 — red, 1 — yellow, 2 — green; group 0 — the street, 1 — the road from town
@@ -440,7 +444,7 @@ const Town = {
   // a car on a trip to the parking place sp: e — where on the path it appears (null: it is found parked there already)
   trip(sp, e, r) {
     const R = this.R, P = this.tripPath(sp), back = e != null && e > sp.s;   // back: already on the way home
-    const c = this.addRoute(r ? r.kind : R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), P, e == null ? sp.s : e, back ? [] : [{ s: sp.s, t: 25 + R() * 70, park: sp }], { solo: true, seed: r ? r.seed : null }); if (!c) return null;
+    const c = this.addRoute(r ? r.kind : R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), P, e == null ? sp.s : e, back ? (P.rv && e < P.rv[1] ? [{ s: P.rv[1], t: .7, pause: 1 }] : []) : [{ s: sp.s, t: (sp.lot ? 40 : 25) + R() * (sp.lot ? 110 : 70), park: sp }].concat(P.rv ? [{ s: P.rv[1], t: .7, pause: 1 }] : []), { solo: true, seed: r ? r.seed : null }); if (!c) return null;
     c.route.trip = sp; if (!back) sp.car = c;
     if (e == null) { c.v = 0; c.route.at = 1; c.route.wait = R() * 20; c.empty = true; }
     return c;
@@ -477,6 +481,7 @@ const Town = {
   // a bus at a stop: some passengers get off, some get on; a car at its parking place: everybody goes about their business
   arrive(c, st, p) {
     const R = this.R;
+    if (st.pause) return;
     if (st.park) { c.empty = true; return; }
     if (Math.hypot(c.x - p.x, c.z - p.z) < 90) Sfx.play('door');
     // In the morning and evening rush more people travel. Those who stood sit down on the seats that got free; those at the stop take
@@ -496,7 +501,12 @@ const Town = {
     if (v.goal) return v.goal;
     const N = this._net, sp = v.route.trip, a = N.a, P = N.P || (N.P = Settle.plan(this.w, N.k.s)), q = this.why(v), sx = a.x + sp.sd * (a.w + 2.5);
     let best = null, bd = 95; if (q < 2) for (const sh of P.shops) { if ((sh.x - a.x) * sp.sd <= 0 || (q === 0 && (sh.kind !== 'market' && (FOLK_WEEK[sh.kind] || FOLK_ALWAYS[sh.kind]) || !VENUES[sh.kind].c))) continue; const d = Math.abs(sh.z - sp.z) + Math.abs(sh.x - sx); if (d < bd) { bd = d; best = sh; } }
-    const pts = [[sp.x + sp.sd * 2.6, sp.z], [sx, sp.z]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, sp.z + (Math.round(sp.z / 7) % 2 ? 30 : -30)]);
+    let pts;
+    if (sp.lot) {   // a place of a car park: between the cars to the walk in front of the shop and along it to the door; from a public car park to the sidewalk of the avenue
+      const sh = sp.lot.shop, zz = sp.z + 5.6; best = sh || best;
+      if (sh) pts = [[sp.x, zz], [sh.x - sp.sd * 2, zz], [sh.x - sp.sd * 2, sh.z], [sh.x, sh.z]];
+      else { pts = [[sp.x, zz], [sx, zz]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, zz + (Math.round(sp.z / 7) % 2 ? 40 : -40)]); }
+    } else { pts = [[sp.x + sp.sd * 2.6, sp.z], [sx, sp.z]]; if (best) pts.push([sx, best.z], [best.x, best.z]); else pts.push([sx, sp.z + (Math.round(sp.z / 7) % 2 ? 30 : -30)]); }
     const L = [0]; let len = 0; for (let i = 1; i < pts.length; i++) L.push(len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return v.goal = { pts, L, len, sh: best, bag: best && q === 0 ? VENUES[best.kind].c : 0 };
   },
@@ -517,6 +527,7 @@ const Town = {
     }
   },
   depart(c, st, p) {
+    if (st.pause) return;
     if (st.park) {
       c.empty = false; st.park.car = null;
       for (const o of c.crew) if (o.l0 != null) { o.inst.legs = o.l0; o.inst.arms = o.a0; o.l0 = null; }   // back in their seats
@@ -538,7 +549,8 @@ const Town = {
       if (Math.abs(x - c.x) > 110 || Math.abs(z - c.z) > 110) return; const q = (hw + r) * (hw + r);
       for (let d = 0; d < 60 && d - r < gap; d += 2) { const j = Math.min(P.n - 1, s0 + d), dx = P.x[j] - x, dz = P.z[j] - z; if (dx * dx + dz * dz < q) { gap = d - r; why = who; return; } }
     };
-    for (const k of this.cars) if (k !== c && !k.edge) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
+    const inLot = P.rv && R.s > P.rv[0] - 50 && R.s < P.rv[1] + 4;   // in a car park the neighbours stand a hand's breadth from the way in
+    for (const k of this.cars) if (k !== c && !k.edge && !(inLot && k.route && k.route.at && k.route.path.rv && !k.v)) for (const u of k.units) { const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw); if (Math.abs(u.y - c.y) < 8) for (let j = 0; j < n; j++) { const o = (j + .5) / n * u.len - u.len / 2; probe(u.x + fx * o, u.z + fz * o, u.wid / 2, k.mode === 'you' ? 'you' : null); } }
     // people and animals: where they are, and where they will be in a moment (so the vehicle brakes for somebody who is stepping onto the road)
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
@@ -563,9 +575,13 @@ const Town = {
     const R = c.route, P = R.path, k = dt ? Math.min(1, dt * 10) : 1;
     const at = s => { s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i; return [P.x[i] + (P.x[i + 1] - P.x[i]) * t, P.z[i] + (P.z[i + 1] - P.z[i]) * t]; };
     for (const u of c.units) {
-      const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), [ax, az] = at(su - hr), [bx, bz] = at(su + h), ga = this.hAt(ax, az), gb = this.hAt(bx, bz);
-      u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
-      u.y += ((ga + gb) / 2 - u.y) * k; u.tilt = (u.tilt || 0) + (Math.atan2(ga - gb, h + hr) - (u.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); u.jy = 0;
+      const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), rv = P.rv, back = rv && su >= rv[0] && su < rv[1], lo = !rv || su < rv[0] ? 0 : back ? rv[0] : rv[1], hi = !rv || su >= rv[1] ? P.n - 1 : back ? rv[1] : rv[0];
+      let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }   // the chord stays on one side of the point where the car changes direction
+      const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az), gb = this.hAt(bx, bz);
+      if (back) { u.yaw = Math.atan2(ax - bx, az - bz); u.x = bx + Math.sin(u.yaw) * hr; u.z = bz + Math.cos(u.yaw) * hr; }
+      else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; }
+      u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+      u.y += ((ga + gb) / 2 - u.y) * k; u.tilt = (u.tilt || 0) + (Math.atan2(back ? gb - ga : ga - gb, h + hr) - (u.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); u.jy = 0;
       if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
   },

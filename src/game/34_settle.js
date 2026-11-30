@@ -123,22 +123,24 @@ const Settle = {
   plan(L, s) {
     if (s.plan) return s.plan;
     const { ROAD, WALK, PLAZA, LINE, PATH, FIELD, FIELD2, PARK, WATER, YARD, BLD } = SM;
-    const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
+    const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st0 = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
+    // NEW: the grammar of 36_arch.js (worlds made since GENV.gw 1); older worlds keep their towns. A town draws one variant of its style and may change any trait of the style with it
+    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = NEW ? GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)] : null, st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
     const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
     const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
     const I = {
-      walls: st.walls.map(id), w2: id(st.w2), roofs: st.roofs.map(id), road: id(st.road), walk: id(st.walk), plaza: id(st.plaza), path: id(st.path), line: B.line,
+      walls: (NEW && st.A.walls || st.walls).map(id), w2: id(st.w2), roofs: st.roofs.map(id), road: id(st.road), walk: id(st.walk), plaza: id(st.plaza), path: id(st.path), line: B.line,
       glass: L.bid(MAT.glass, '#bfe3f2'), lit: B.glow, floor: L.bid(MAT.wood, '#a47b52'), slab: L.bid(MAT.concrete, '#b9b6ae'), stone: L.bid(MAT.stone, '#9a968f'), dark: L.bid(MAT.metal, '#3a3a40'),
       soil: L.bid(MAT.dirt, '#6e5238'), flowers: B.flower, wheat: L.bid(MAT.leaves, '#d8b84a'), veg: L.bid(MAT.leaves, '#4f9a3c'), lodWheat: L.bid(MAT.plain, '#cdb04a'), lodVeg: L.bid(MAT.plain, '#6f9a3c'), lodGlass: L.bid(MAT.plain, '#5f7f9c'),
       park: snow ? B.snow : dry ? B.bg[s.b] : L.bid(MAT.grass, '#58b04a'), red: L.bid(MAT.plain, '#b8372c'), gold: L.bid(MAT.metal, '#d8b040'), white: L.bid(MAT.plain, '#f4f1e8'), hay: L.bid(MAT.sand, '#d8b84a'),
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
     };
-    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0 };   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0 };   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
-    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [];
+    const RW = [[4, 3, 3], [6, 5, 4], [9, 6, 5]][kind], SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
@@ -156,6 +158,7 @@ const Settle = {
       const straight = Math.abs(bx - ax) < .01 || Math.abs(bz - az) < .01, n = straight ? 1 : Math.ceil(len / 40);
       for (let i = 0; i < n; i++) piece(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), w, sw, sf, straight && st.lines && w >= 6 && sf === ROAD);
       if (sw && sf === ROAD && len > 8) streets.push([ax, az, bx, bz, w, len]);
+      if (NEW) segs.push([ax, az, bx, bz, w, sw, len]);
       if (kind > 0 && sw) {   // benches at the outer edge of the sidewalk, backs to the houses; a bus stop in the middle of a long avenue
         const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + Math.max(1, sw - 1.5), hz = Math.abs(bx - ax) >= Math.abs(bz - az), at = (t, sd) => [Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd), hz, (hz ? nz * sd : nx * sd) < 0 ? -1 : 1];
         for (let t = 50 + rnd() * 30, i = 0; t < len - 16; t += rnd.int(70, 120), i++) benches.push(at(t, i & 1 ? -1 : 1));
@@ -287,8 +290,28 @@ const Settle = {
     };
     P.sw = SW;
     const A = this.arch(P, s, st, I, rnd);
+    // car parks beside the avenue (new towns): a supermarket behind its car park on one side, a public car park on the other. The traffic from the home
+    // street turns into their places nose first and leaves them backwards (Town.path), so they are places of the avenue like the ones along the kerb
+    let aveM = 0;
+    if (NEW && P.ave && kind > 0) {
+      const a = P.ave, e = a.w + Math.max(SW, 3) + 2, zo = a.z0 - oz, zg = a.z1 - oz, used = [];
+      for (const sd of rnd() < .5 ? [1, -1] : [-1, 1]) for (let t = 0; t < 80; t++) {
+        const mk = !aveM && t < 50 ? 1 : 0, n = rnd.int(4, 6) + mk, len = n * 12 + 1, z0 = rnd.int(zo + 24, Math.max(zo + 24, zg - 24 - len)), z1 = z0 + len - 1, dep = mk ? 27 + rnd.int(42, 50) : 26;
+        if (z1 > zg - 12 || aveStops.some(b => b[1] > z0 - 30 && b[1] < z1 + 30)) continue;
+        const x0 = sd > 0 ? c + e : c - e - dep + 1, x1 = x0 + dep - 1, dir = sd > 0 ? 3 : 1; if (!disc(x0 - 2, z0 - 2, Rb) || !disc(x1 + 2, z0 - 2, Rb) || !disc(x0 - 2, z1 + 2, Rb) || !disc(x1 + 2, z1 + 2, Rb)) continue;
+        // a side street that ran here ends at the car park now
+        for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - (sd > 0 ? 0 : 1); x <= x1 + (sd > 0 ? 1 : 0); x++) m[z * S + x] = 0;
+        for (const list of [lamps, benches, stops]) for (let i = list.length - 1; i >= 0; i--) if (list[i][0] >= x0 - 3 && list[i][0] <= x1 + 3 && list[i][1] >= z0 - 3 && list[i][1] <= z1 + 3) list.splice(i, 1);
+        if (mk) { const r = sd > 0 ? { x0: x0 + 27, z0, x1, z1, dir } : { x0, z0, x1: x1 - 27, z1, dir }; mark(r, 1); A.market(r, true); aveM = 1; } else A.carpark({ x0, z0, x1, z1, dir });
+        const lot = P.parking[P.parking.length - 1]; lot.ave = sd; used.push([z0, z1]);
+        a.spots = a.spots.filter(q => q.sd !== sd || q.z - oz < z0 - 18 || q.z - oz > z1 + 18);
+        for (const q of lot.stalls) a.spots.push({ x: q.x + .5, z: q.z + .5, sd, dx: Math.abs(q.x + .5 - a.x), lot });
+        break;
+      }
+      resat(1);
+    }
     // supermarkets with head-in parking in front of them, and small public car parks
-    if (kind > 0 && !st.stilt) for (let i = 0, nm = kind === 2 ? 2 + (rnd() < .5 ? 1 : 0) : 1, np = kind === 2 ? 3 : 1; i < 500 && (nm || np); i++) {
+    if (kind > 0 && !st.stilt) for (let i = 0, nm = (kind === 2 ? 2 + (rnd() < .5 ? 1 : 0) : 1) - aveM, np = kind === 2 ? 3 : 1; i < 500 && (nm || np); i++) {
       const a = rnd() * TAU, rr = rnd.range(.22, .8) * Rb, px = Math.round(c + Math.cos(a) * rr), pz = Math.round(c + Math.sin(a) * rr); if (m[pz * S + px] || Math.hypot(px - plaza[0], pz - plaza[1]) < Math.abs(plaza[2]) + 90) continue;   // the middle is kept for the landmark
       if (nm) { const sm = i > 160, bare = i > 320, r = place(px, pz, sm ? rnd.int(58, 70) : rnd.int(72, 92), sm ? rnd.int(42, 50) : rnd.int(50, 62), bare ? 2 : 27, sm ? 1 : 3); if (r) { mark(r, bare ? 1 : 3); A.market(r, !bare); nm--; continue; } }   // no room for a forecourt: the market stands right at the street
       if (np) { const r = place(px, pz, rnd.int(4, 7) * 12 + 1, 26, 0, 1); if (r) { A.carpark(r); np--; } }
@@ -322,7 +345,23 @@ const Settle = {
     // the landmark first: the nearest free place to the main square
     if (st.lm) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
     for (const k in CIVIC) if (CIVIC[k].mid && CIVIC[k].n[kind]) cv: for (let ri = 0; ri < rings.length && ri * 8 < Math.abs(plaza[2]) + 170; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const C = CIVIC[k], r = place(a[i], a[i + 1], C.w[0], C.d[0], C.sb, 3); if (r) { mark(r, 3); A.civic(r, k, 0); break cv; } } }
-    for (let ri = 0; ri < rings.length; ri++) {
+    if (NEW) {   // the grammar of the style picks a building type for the zone, the type asks for its lot (36_arch.js)
+      const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz) => {
+        if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || m[pz * S + px]) return;
+        const t = Math.hypot(px - c, pz - c) / Re, z = t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
+        const r = place(px, pz, q.w, q.d, q.sb, q.g) || place(px, pz, Math.max(20, Math.round(q.w * .62)), Math.max(24, Math.round(q.d * .8)), q.sb, q.g);
+        if (r) { mark(r, q.g); A.lotB(r, q, z); }
+      };
+      // first the lots along the streets, from the middle of the town outwards: houses stand shoulder to shoulder and make street walls
+      segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
+      for (const [ax, az, bx, bz, w, sw, len] of segs) { const ux = (bx - ax) / len, uz = (bz - az) / len; for (let t = len < 10 ? len / 2 : 4; t < len; t += 9) for (const sd of [1, -1]) { const o = w + sw + 16; lot(Math.round(ax + ux * t - uz * o * sd), Math.round(az + uz * t + ux * o * sd)); } }
+      for (let ri = 0; ri < rings.length; ri++) {
+        const a = rings[ri]; if (!a) continue;
+        for (let i = 0; i < a.length; i += 2) {
+          lot(a[i] + rnd.int(-2, 2), a[i + 1] + rnd.int(-2, 2));
+        }
+      }
+    } else for (let ri = 0; ri < rings.length; ri++) {
       const a = rings[ri]; if (!a) continue;
       for (let i = 0; i < a.length; i += 2) {
         const px = a[i] + rnd.int(-2, 2), pz = a[i + 1] + rnd.int(-2, 2); if (m[pz * S + px]) continue;
@@ -386,7 +425,7 @@ const Settle = {
     const kind = s.kind, ox = P.ox, oz = P.oz, snow = s.b === 1, LIM = LSY - 12 - s.y;
     const box = (x0, y0, z0, x1, y1, z1, id, lod) => { const b = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id, lod ? 1 : 0]; P.boxes.push(b); return b; };
     const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, dh: 11, gt: null, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
-    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = v.o + 1; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
+    const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + 1; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
     const roofId = () => snow && rnd() < .8 ? I.park : I.roofs.length ? rnd.pick(I.roofs) : 0;
     // front side helpers: a point u cells along the front and v cells out of it
     const front = (r, dir, u, v) => dir === 0 ? [r.x0 + u, r.z0 - v] : dir === 1 ? [r.x1 + v, r.z0 + u] : dir === 2 ? [r.x0 + u, r.z1 + v] : [r.x0 - v, r.z0 + u];
@@ -396,6 +435,11 @@ const Settle = {
     const stilts = (r, y0) => { for (const x of [r.x0, (r.x0 + r.x1) >> 1, r.x1]) for (const z of [r.z0, (r.z0 + r.z1) >> 1, r.z1]) box(x, 0, z, x, y0 - 2, z, I.w2); };
     const A = {
       box,
+      // the grammar builds on lot r0 (local cells): q — what Arch.next chose; an arcade in front of the lot becomes a sidewalk
+      lotB(r0, q, z) {
+        const r = W(r0), arc = this.K[q.ty](r0, r, r.dir, z, q.o);
+        if (arc) for (let k = 0; k < arc; k++) for (let u = 0; u < flen(r0, r0.dir); u++) { const p = front(r0, r0.dir, u, -k); P.m[p[1] * P.S + p[0]] = SM.WALK; }
+      },
       fence(x0, z0, x1, z1, dir) {   // local coordinates; dir — the side with a gate (−1: none)
         const f = I.w2, X0 = x0 + ox, Z0 = z0 + oz, X1 = x1 + ox, Z1 = z1 + oz, mx = (X0 + X1) >> 1, mz = (Z0 + Z1) >> 1;
         const side = (k, a0, a1, fixed, horiz) => { const seg = (a, b) => { if (b >= a) horiz ? box(a, 0, fixed, b, 2, fixed, f) : box(fixed, 0, a, fixed, 2, b, f); }; if (k === dir) { const mid = horiz ? mx : mz; seg(a0, mid - 3); seg(mid + 3, a1); } else seg(a0, a1); };
@@ -605,6 +649,9 @@ const Settle = {
         }
       },
     };
+    if (P.gw) A.K = Arch.kit({ P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM, shop: (bd, v, dir, k) => A.shop(bd, v, dir, k),
+      tree: (x, z, H) => P.trees.push({ x, z, y: s.y, H, k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(x + 7, 83492791) ^ z) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 }),
+      paint: (x0, z0, x1, z1, v) => { for (let z = z0 - oz; z <= z1 - oz; z++) for (let x = x0 - ox; x <= x1 - ox; x++) if (x >= 0 && z >= 0 && x < P.S && z < P.S) P.m[z * P.S + x] = v; } });
     return A;
   },
 
@@ -638,25 +685,36 @@ const Settle = {
     return v.wl;
   },
   vol(v, gy, X0, Z0, X1, Z1, put) {
-    const o = v.o, ex0 = v.x0 - o, ex1 = v.x1 + o, ez0 = v.z0 - o, ez1 = v.z1 + o;
-    if (ex1 < X0 || ex0 > X1 || ez1 < Z0 || ez0 > Z1) return;
+    const F = v.F, o = v.o, dp = F ? F.dp | 0 : 0, e = o > dp ? o : dp, ex0 = v.x0 - o, ex1 = v.x1 + o, ez0 = v.z0 - o, ez1 = v.z1 + o;
+    if (v.x1 + e < X0 || v.x0 - e > X1 || v.z1 + e < Z0 || v.z0 - e > Z1) return;
     const yb = gy + v.y0, yr = yb + v.h, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, alongX = v.gx != null ? !!v.gx : lx >= lz, rt = v.rt, k = v.k, drop = Math.floor(o * k);
-    const half = ((alongX ? lz : lx) + 2 * o) / 2, ridge = Math.floor(half * k), cx = (v.x0 + v.x1) / 2, cz = (v.z0 + v.z1) / 2, dr = Math.min(lx, lz) / 2;
-    for (let z = Math.max(Z0, ez0); z <= Math.min(Z1, ez1); z++) for (let x = Math.max(X0, ex0); x <= Math.min(X1, ex1); x++) {
+    const half = ((alongX ? lz : lx) + 2 * o) / 2, ridge = Math.floor(half * k), cx = (v.x0 + v.x1) / 2, cz = (v.z0 + v.z1) / 2, dr = Math.min(lx, lz) / 2, ap = v.ap == null ? 15 : v.ap, ge = v.ge | 0, gl = alongX ? lz : lx;
+    for (let z = Math.max(Z0, v.z0 - e); z <= Math.min(Z1, v.z1 + e); z++) for (let x = Math.max(X0, v.x0 - e); x <= Math.min(X1, v.x1 + e); x++) {
       const dx = Math.min(x - v.x0, v.x1 - x), dz = Math.min(z - v.z0, v.z1 - z), ins = dx >= 0 && dz >= 0, edge = ins && (dx === 0 || dz === 0);
       if (edge) {
         const side = z === v.z0 ? 0 : x === v.x1 ? 1 : z === v.z1 ? 2 : 3, u = side & 1 ? z - v.z0 : x - v.x0, len = side & 1 ? lz : lx;
-        for (let yy = 0; yy < v.h; yy++) { const id = this.wallId(v, side, u, len, yy); if (id) put(x, yb + yy, z, id); }
-        put(x, yb - 1, z, v.y0 ? v.fl : v.wl);
+        if (F) { for (let yy = 0; yy < v.h; yy++) { const id = Arch.wall(v, F, side, u, len, yy); if (id) put(x, yb + yy, z, id); } }
+        else for (let yy = 0; yy < v.h; yy++) { const id = this.wallId(v, side, u, len, yy); if (id) put(x, yb + yy, z, id); }
+        put(x, yb - 1, z, v.y0 || (F && F.pr) ? v.fl : v.wl);
       } else if (ins) {
         if (v.fl) put(x, yb - 1, z, v.fl);
         if (v.slab) for (let yy = v.fh - 1; yy < v.h; yy += v.fh) put(x, yb + yy, z, v.sl); else if (rt === 'flat') put(x, yr - 1, z, v.sl);
+      } else if (dp) {   // things that stand out of the wall plane: balconies, bay windows, cornices, awnings (Arch.out)
+        const side = dx >= 0 ? (z < v.z0 ? 0 : 2) : dz >= 0 ? (x > v.x1 ? 1 : 3) : -1;
+        if (side >= 0 && ap >> side & 1) { const d = -(side & 1 ? dx : dz); if (d <= dp) { const u = side & 1 ? z - v.z0 : x - v.x0, len = side & 1 ? lz : lx; for (let yy = 0; yy < v.h; yy++) { const id = Arch.out(v, F, side, u, len, yy, d); if (id) put(x, yb + yy, z, id); } } }
       }
-      if (rt === 'flat') { if (edge) for (let p = 0; p < v.par; p++) put(x, yr + p, z, v.rid === v.sl ? v.wl : v.rid); }
+      if (x < ex0 || x > ex1 || z < ez0 || z > ez1) continue;
+      if (rt === 'flat') { if (edge) { const mer = v.mer ? ((x + z) >> 1) & 1 : 1; for (let p = 0; p < v.par; p++) if (mer || p < v.par - 1) put(x, yr + p, z, v.rid === v.sl ? v.wl : v.pid || v.rid); } }
       else if (rt === 'gable') {
         const d = alongX ? Math.min(z - ez0, ez1 - z) : Math.min(x - ex0, ex1 - x), a = Math.min(ridge, Math.floor(d * k)), b = Math.min(ridge, Math.max(a, Math.floor((d + 1) * k) - 1));
-        for (let y = a; y <= b; y++) put(x, yr - drop + y, z, v.rid);
-        if (ins && (alongX ? x === v.x0 || x === v.x1 : z === v.z0 || z === v.z1)) for (let y = yr; y < yr - drop + a; y++) put(x, y, z, v.wl);
+        const end = ins && (alongX ? x === v.x0 || x === v.x1 : z === v.z0 || z === v.z1);
+        if (!(ge && end)) for (let y = a; y <= b; y++) put(x, yr - drop + y, z, v.rid);
+        if (end) {   // the gable wall: plain, half-timbered, with an attic window; ge — it stands above the roof in steps (1) or as a neck (2), or hides it behind a square front (3)
+          const w = alongX ? z - v.z0 : x - v.x0, dw = Math.min(w, gl - 1 - w), top = yr - drop + a, pk = yr - drop + ridge;
+          let hi = top; if (ge === 1) hi = Math.min(pk + 2, yr - drop + Math.floor((Math.floor(dw / 3) * 3 + 3 + o) * k) + 1); else if (ge === 2) hi = dw * 3.2 >= gl ? pk + 3 : Math.min(pk, yr + Math.floor((Math.floor(dw / 2) * 2 + 2) * k * .55)); else if (ge === 3) hi = pk + 2;
+          for (let y = yr; y < hi; y++) put(x, y, z, F ? Arch.gable(v, F, w, gl, y - yr, hi - yr, pk - yr) : v.wl);
+          if (ge) put(x, hi, z, v.w2);
+        }
       } else if (rt === 'hip') {
         const d = Math.min(x - ex0, ex1 - x, z - ez0, ez1 - z); let a = Math.floor(d * k), b = Math.max(a, Math.floor((d + 1) * k) - 1);
         if (a >= v.cap) { if (a < v.cap + Math.max(1, k)) put(x, yr - drop + v.cap, z, v.rid); continue; }
@@ -665,7 +723,9 @@ const Settle = {
         for (let y = a; y <= b; y++) put(x, yr - drop + y + up, z, v.rid);
       } else if (rt === 'dome') {
         const dd = Math.hypot(x - cx, z - cz); if (ins && !edge) put(x, yr - 1, z, v.sl);
-        if (dd <= dr) { const a = Math.sqrt(dr * dr - dd * dd), b = dd + 1 <= dr ? Math.sqrt(dr * dr - (dd + 1) * (dd + 1)) : 0; for (let y = Math.floor(b); y <= Math.floor(a); y++) put(x, yr + y, z, v.rid); }
+        if (v.on) {   // an onion dome: a drum, a bulb wider than the drum and a point
+          const H = Math.round(dr * 3.2); for (let y = 0; y < H; y++) { const t = y / H, r = t < .12 ? dr * .72 : t < .62 ? dr * (.72 + .5 * Math.sin((t - .12) / .5 * Math.PI)) * (1 - (t - .12) * .35) : dr * .6 * Math.pow(1 - (t - .62) / .38, 1.5); if (dd <= r && dd > r - 1.6) put(x, yr + y, z, t < .12 ? v.wl : v.rid); } if (dd < .8) for (let y = H; y < H + 5; y++) put(x, yr + y, z, v.w2);
+        } else if (dd <= dr) { const a = Math.sqrt(dr * dr - dd * dd), b = dd + 1 <= dr ? Math.sqrt(dr * dr - (dd + 1) * (dd + 1)) : 0; for (let y = Math.floor(b); y <= Math.floor(a); y++) put(x, yr + y, z, v.rid); }
         else if (edge) put(x, yr, z, v.wl);
       }
     }
