@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  147: {
+    ru: ['Под прыжком появилась кнопка приседа ⤵️: тап приседает, второй тап или прыжок поднимают. На клавиатуре присед держится на C или Shift',
+      'В приседе взгляд опускается на 60 см, шаг становится медленным, а рост уменьшается со 172 до 112 см: можно пройти в низкий проём, под стол или под ветки. Под низким потолком встать нельзя, пока над головой нет места',
+      'В приседе нельзя сорваться с края: у обрыва выше 2 блоков шаг останавливается. Со стороны видно, что персонаж согнул колени и наклонился',
+      'В VR присед включается нажатием на правый стик контроллера, на геймпаде кнопкой B'],
+    en: ['A crouch button ⤵️ sits under the jump: a tap crouches, another tap or a jump stands you up. On a keyboard hold C or Shift',
+      'Crouched, the view drops by 60 cm, the walk slows down and the body shrinks from 172 to 112 cm: enough to get through a low opening, under a table or under branches. Under a low ceiling you stay down until there is room above your head',
+      'A crouched player cannot fall off an edge: at a drop of more than 2 blocks the step stops. In third person the character bends the knees and leans forward',
+      'In VR a click of the right stick crouches, on a gamepad it is the B button'],
+  },
   146: {
     ru: ['Шторы и жалюзи открываются и закрываются: тапните по ним в режиме 👆. Шторы с подхватами распускаются и плавно съезжаются к середине окна, длинные шторы сдвигаются и раздвигаются, жалюзи поднимаются и опускаются',
       'Положение штор сохраняется вместе с миром. Тап, как и раньше, ещё и выбирает предмет: его можно переставить или перекрасить'],
