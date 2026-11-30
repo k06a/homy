@@ -2,13 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  131: {
+  132: {
     ru: ['Каталог стал списком папок и вырастает из своей кнопки 🛋️. Все папки видны сразу: избранное, 15 разделов и культуры мира. Открыта всегда одна, её содержимое листается между папками сверху и снизу',
       'Внутри папки лежат подпапки: полки раздела, культуры или ваши списки избранного. Тап раскрывает подпапку с предметами, повторный тап сворачивает',
       'На широком экране папки стоят столбцами слева, а открытая папка справа. Вторая кнопка 🛋️ закрывает каталог'],
     en: ['The catalog is a list of folders now and grows out of its 🛋️ button. Every folder is in sight at once: favourites, 15 sections and the cultures of the world. One is always open, and its inside scrolls between the folders above and below',
       'A folder holds subfolders: the shelves of a section, the cultures or your favourite lists. A tap opens a subfolder with its items, another tap folds it',
       'On a wide screen the folders stand in columns on the left and the open folder is on the right. A second tap on 🛋️ closes the catalog'],
+  },
+  131: {
+    ru: ['На уступ высотой до двух блоков теперь можно просто зайти, без прыжка: бордюры, ступени, грядки, низкие камни и края склонов больше не останавливают. Уступ в три блока и выше по-прежнему требует прыжка',
+      'Подъём плавный: камера и тело героя при виде со стороны поднимаются мягко, без рывка, в том числе в VR'],
+    en: ['A ledge up to two blocks high can now simply be walked onto, with no jump: kerbs, steps, garden beds, low rocks and the edges of slopes no longer stop the walk. A ledge of three blocks or more still needs a jump',
+      'The step is smooth: the camera and the body in third person rise softly with no jerk, in VR too'],
   },
   130: {
     ru: ['Каталог стал деревом: 15 разделов (гостиная, спальня, детская, кухня, свет, декор, растения, хобби, сад, улица, сказка, животные и другие), внутри раздела полки, на полке предметы. Полки переключаются лентой сверху, назад ведёт стрелка', 'Предметов в каталоге стало 745 вместо 233: диваны, столы, шкафы, лампы, картины, вазы, деревья, музыкальные инструменты, игры, праздники, замок и магия, экзотические звери', 'Новый вход «Культуры мира»: 25 культур от Японии и Египта до Мексики и Океании. Тории, пагода, самовар и матрёшка, сфинкс и пирамида, моаи, джипни, двухэтажный автобус, шатёр, тандыр и многое другое', 'Кнопка каталога переехала в левый верхний угол, рядом с меню', 'Все новые названия переведены на 27 языков. Игра выросла примерно на пятую часть: новые предметы описаны короткими формулами, а не хранятся как модели'],
