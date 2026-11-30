@@ -129,6 +129,7 @@
 "👀 View": "👀 العرض",
 "Field of view": "مجال الرؤية",
 "Hold FPS": "تثبيت FPS",
+"Realistic light": "إضاءة واقعية",
 "Character": "الشخصية",
 "Another character": "شخصية أخرى",
 "🕹️ Controls": "🕹️ التحكم",
@@ -1228,5 +1229,7 @@
 "Hull": "بدن القارب",
 "Benches": "مقاعد القارب",
 "Oars": "مجاديف",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"of": "من",
+"KB": "ك.ب"
 }

@@ -129,6 +129,7 @@
 "👀 View": "👀 వీక్షణ",
 "Field of view": "వీక్షణ కోణం",
 "Hold FPS": "FPS నిలుపు",
+"Realistic light": "వాస్తవిక కాంతి",
 "Character": "పాత్ర",
 "Another character": "మరో పాత్ర",
 "🕹️ Controls": "🕹️ నియంత్రణలు",
@@ -1228,5 +1229,7 @@
 "Hull": "పడవ బాడీ",
 "Benches": "బెంచీలు",
 "Oars": "తెడ్లు",
-"Shopping bag": "షాపింగ్ బ్యాగ్"
+"Shopping bag": "షాపింగ్ బ్యాగ్",
+"of": "లో",
+"KB": "KB"
 }

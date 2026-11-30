@@ -92,7 +92,7 @@ flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ;
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut;
-uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO;
+uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uDay, uShOn, uFeedOn;
 uniform highp sampler2DArray uShT;
@@ -139,7 +139,9 @@ void main(){
   if (vWorld.y > uClipY) discard;
   if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
     ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float ld = distance(vWorld.xz, uLodO)*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
-    if (ld < uLod.x || ld >= uLod.y) discard;
+    float lin = uLod.x;   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
+    if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
+    if (ld < lin || ld >= uLod.y) discard;
   }
   if (uCut.w > 0. && vWorld.y > uCut.z && distance(vWorld.xz, uCut.xy) < uCut.w) discard;   // preview: tall things between the camera and the lot are cut away
   vec3 t = floor(vPos - vN*.5);
@@ -270,7 +272,10 @@ void main(){
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
     if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1) : lg.r;
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
-    c *= max(uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))) + uSunC*(max(ndl, 0.)*sh), vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
+    vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))) + uSunC*(max(ndl, 0.)*sh);
+    // the classic light: no sun as such, faces are simply toned by where they look
+    if (uShOn < -.5) lit = uAmb*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
+    c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
     c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
   if (!gl_FrontFacing) c = vec3(.1,.09,.16);
@@ -528,7 +533,7 @@ const Render = {
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9);
-    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh) ? 1 : 0); gl.uniform1f(u.uTime, this.time);
+    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day; gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains

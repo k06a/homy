@@ -129,6 +129,7 @@
 "👀 View": "👀 视角",
 "Field of view": "视野",
 "Hold FPS": "保持帧率",
+"Realistic light": "真实光照",
 "Character": "角色",
 "Another character": "换一个角色",
 "🕹️ Controls": "🕹️ 操控",
@@ -1228,5 +1229,7 @@
 "Hull": "船舷",
 "Benches": "坐板",
 "Oars": "船桨",
-"Shopping bag": "购物袋"
+"Shopping bag": "购物袋",
+"of": "/",
+"KB": "KB"
 }

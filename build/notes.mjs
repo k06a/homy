@@ -10,6 +10,14 @@ export const NOTES = {
       'The music follows you: a lullaby at home, more open and calling to the road outdoors, weightless in flight and hushed at night',
       'The ☰ menu now has two separate switches: 🎵 music and 🔊 sounds'],
   },
+  114: {
+    ru: ['Два режима освещения, переключатель «☀️ Реалистичный свет» в меню ☰. Включён: солнце идёт по небу, всё отбрасывает тени, в лесу полумрак с пятнами и лучами света. Выключен: классическая картинка, как раньше, с ровным светом без теней', 'Классический режим легче для устройства: тени и лучи в нём не считаются совсем. Выбор запоминается'],
+    en: ['Two lighting modes, the “☀️ Realistic light” switch in the ☰ menu. On: the sun crosses the sky, everything casts shadows, the forest is dim with patches and shafts of light. Off: the classic picture as it was before, with even light and no shadows', 'The classic mode is lighter for the device: shadows and shafts are not computed at all. The choice is remembered'],
+  },
+  113: {
+    ru: ['Исправлено мерцание пола, травы и дальних кубов: пока мир догружался, грубая плитка рисовалась целиком поверх точных кубов, и две поверхности в одном месте спорили. Теперь у каждого места один владелец: точные воксели, кубы 0,4 м и каждый следующий уровень никогда не рисуют одну и ту же точку, в том числе во время загрузки', 'Чёткость считается от размера окна, а не как фиксированное число: на большом мониторе игровые пиксели больше не огромные', 'Качество набирается в разы быстрее и растёт также на ходу, а не только когда вы стоите', 'Кубы 0,8 м начинаются не ближе 50 м, на больших экранах дальние уровни отодвинуты ещё сильнее'],
+    en: ['Fixed the flicker of floors, grass and far cubes: while the world was loading, a coarse tile was drawn whole over the exact cubes and two surfaces in one place fought. Every place has one owner now: exact voxels, 0.4 m cubes and each coarser level never draw the same spot, also during loading', 'Sharpness is counted from the size of the window instead of a fixed number: game pixels are no longer huge on a big monitor', 'Quality rises several times faster and also grows while you walk, not only when you stand still', 'The 0.8 m cubes start no nearer than 50 m, and on big screens the far levels are pushed further away'],
+  },
   112: {
     ru: ['Река и море вместе: теперь река впадает в море прямо рядом с домом. Она идёт за участками соседей и выходит к морю через воронку устья в пляже', 'Перед устьем под водой лежит песчаный бар: волны ломаются на нём, а за ним, в самом устье, стоит тихая речная вода с камышами'],
     en: ['A river and the sea together: the river now falls into the sea right beside the home. It runs behind the neighbours’ lots and reaches the sea through a funnel-shaped mouth in the beach', 'A sand bar lies under the water in front of the mouth: the swell breaks on it, and behind it, in the mouth itself, the calm river water stands with its reeds'],

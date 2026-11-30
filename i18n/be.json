@@ -129,6 +129,7 @@
 "👀 View": "👀 Агляд",
 "Field of view": "Вугал агляду",
 "Hold FPS": "Трымаць FPS",
+"Realistic light": "Рэалістычнае святло",
 "Character": "Персанаж",
 "Another character": "Іншы персанаж",
 "🕹️ Controls": "🕹️ Кіраванне",
@@ -1228,5 +1229,7 @@
 "Hull": "Барты",
 "Benches": "Лаўкі",
 "Oars": "Вёслы",
-"Shopping bag": "Сумка з пакупкамі"
+"Shopping bag": "Сумка з пакупкамі",
+"of": "з",
+"KB": "КБ"
 }

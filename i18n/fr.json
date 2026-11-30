@@ -129,6 +129,7 @@
 "👀 View": "👀 Vue",
 "Field of view": "Champ de vision",
 "Hold FPS": "Tenir les FPS",
+"Realistic light": "Lumière réaliste",
 "Character": "Personnage",
 "Another character": "Autre personnage",
 "🕹️ Controls": "🕹️ Commandes",
@@ -1228,5 +1229,7 @@
 "Hull": "Bordés",
 "Benches": "Bancs",
 "Oars": "Rames",
-"Shopping bag": "Sac de courses"
+"Shopping bag": "Sac de courses",
+"of": "sur",
+"KB": "KB"
 }

@@ -129,6 +129,7 @@
 "👀 View": "👀 Mwonekano",
 "Field of view": "Upana wa mwonekano",
 "Hold FPS": "Dumisha FPS",
+"Realistic light": "Mwanga halisi",
 "Character": "Mhusika",
 "Another character": "Mhusika mwingine",
 "🕹️ Controls": "🕹️ Vidhibiti",
@@ -1228,5 +1229,7 @@
 "Hull": "Mbavu za mashua",
 "Benches": "Viti vya mashua",
 "Oars": "Makasia",
-"Shopping bag": "Mfuko wa manunuzi"
+"Shopping bag": "Mfuko wa manunuzi",
+"of": "kati ya",
+"KB": "KB"
 }

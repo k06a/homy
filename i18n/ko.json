@@ -129,6 +129,7 @@
 "👀 View": "👀 시점",
 "Field of view": "시야각",
 "Hold FPS": "FPS 유지",
+"Realistic light": "사실적인 조명",
 "Character": "캐릭터",
 "Another character": "다른 캐릭터",
 "🕹️ Controls": "🕹️ 조작",
@@ -1228,5 +1229,7 @@
 "Hull": "뱃전",
 "Benches": "앉을깨",
 "Oars": "노",
-"Shopping bag": "장바구니"
+"Shopping bag": "장바구니",
+"of": "/",
+"KB": "KB"
 }

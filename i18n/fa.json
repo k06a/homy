@@ -129,6 +129,7 @@
 "👀 View": "👀 نما",
 "Field of view": "میدان دید",
 "Hold FPS": "حفظ FPS",
+"Realistic light": "نور واقع‌گرایانه",
 "Character": "شخصیت",
 "Another character": "شخصیت دیگر",
 "🕹️ Controls": "🕹️ کنترل‌ها",
@@ -1228,5 +1229,7 @@
 "Hull": "بدنهٔ قایق",
 "Benches": "نیمکت‌ها",
 "Oars": "پاروها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"of": "از",
+"KB": "کیلوبایت"
 }

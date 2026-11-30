@@ -129,6 +129,7 @@
 "👀 View": "👀 視点",
 "Field of view": "視野角",
 "Hold FPS": "FPS を維持",
+"Realistic light": "リアルな光",
 "Character": "キャラクター",
 "Another character": "別のキャラクター",
 "🕹️ Controls": "🕹️ 操作",
@@ -1228,5 +1229,7 @@
 "Hull": "船べり",
 "Benches": "腰掛け板",
 "Oars": "オール",
-"Shopping bag": "買い物袋"
+"Shopping bag": "買い物袋",
+"of": "/",
+"KB": "KB"
 }

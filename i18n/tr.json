@@ -129,6 +129,7 @@
 "👀 View": "👀 Görünüm",
 "Field of view": "Görüş alanı",
 "Hold FPS": "FPS’yi koru",
+"Realistic light": "Gerçekçi ışık",
 "Character": "Karakter",
 "Another character": "Başka karakter",
 "🕹️ Controls": "🕹️ Kontroller",
@@ -1228,5 +1229,7 @@
 "Hull": "Kenarlar",
 "Benches": "Oturaklar",
 "Oars": "Kürekler",
-"Shopping bag": "Alışveriş çantası"
+"Shopping bag": "Alışveriş çantası",
+"of": "/",
+"KB": "KB"
 }

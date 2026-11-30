@@ -15,17 +15,20 @@ const Quality = {
   //   err()  — how many pixels a far cube may cover: 12 at q = 0, halves every 3 steps, down to 3. All the far rings follow from it
   //            (Land.lodR): a cube twice as big is allowed twice as far, because things shrink as 1/distance;
   //   view() — the view distance: 120 m at q = 0, doubles every 2 steps;
-  //   px()   — pixels across the short side of the picture, up to what the display has.
+  //   px()   — pixels across the short side of the picture, doubles every 3 steps (every 2 in a headset), up to what the display has.
+  //            On a flat screen it is counted from the size of the window, not as a fixed number: a game pixel must look the same
+  //            size on a phone and on a big monitor (0.45 of the CSS pixels at q = 0, all the device pixels around q = 5 to 7).
   // q stops growing only where all three have nothing more to give (sub-pixel cubes, native pixels, the far limit).
   QMAX: 16,
   STOPS: [0, 30, 45, 60, 90, 120],   // 0 — automatic: 60 on a flat screen (or all the display can do, if less), the headset's own rate in VR
-  min: store.get('fpsmin', 0), q: clamp(+store.get('qv', 3) || 0, 0, 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
+  min: store.get('fpsmin', 0), q: clamp(+store.get('qv', 5) || 0, 0, 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
   own: true,                         // VR.pace() stands down: the pixels of the headset are set from here
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
   cur() { return this.lock != null ? this.lock : this.q; },
   err() { return Math.max(3, 12 * Math.pow(2, -this.cur() / 3)); },   // not below 3: finer cubes would cost four times the memory for a difference the pixel-art picture does not show
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },
-  px() { return 180 * Math.pow(2, this.cur() / (this.vr ? 2.3 : 4.5)); },
+  px() { const q = this.cur(); if (this.lock != null && navigator.webdriver) return 180 * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
+    return this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3); },
   target() { const b = Math.max(this.best, 60);   // every display does 60 or more: a slow device must not pass off its own slowness as the display rate
     return this.min ? Math.min(this.min, b) : this.vr ? b : Math.min(60, b); },
   // how long the world may build per frame: a third of the frame, so loading itself does not break the rate
@@ -35,9 +38,9 @@ const Quality = {
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
     const vr = VR.mode === 'xr', w = Game.state === 'walk' && Walk.w && Walk.w.inf ? Walk.w : null;
-    if (vr !== this.vr) {   // another display: its own best rate and its own remembered quality; a headset starts from the bottom to show its real rate
+    if (vr !== this.vr) {   // another display: its own best rate and its own remembered quality; a headset starts low for three seconds to show its real rate
       this.vr = vr; this.best = 0; this.w = 0; this.t = t; this.n = 0; this.cap = 99; this.capT = 0; this.wait = 30000;
-      this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', 3) || 0, 0, this.QMAX); this.q = vr ? 0 : this.keep; this.skip = true; this.good = this.bad = 0;
+      this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', vr ? 4 : 5) || 0, 0, this.QMAX); this.q = vr ? Math.min(this.keep, 2) : this.keep; this.skip = true; this.good = this.bad = 0;
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
     if (w) { const v = this.view(), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the fog moves to its new distance smoothly
@@ -48,13 +51,15 @@ const Quality = {
     if (this.lock != null || !w || document.hidden || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
-    if (vr && this.w === 3 && this.q === 0 && this.keep > 1) { this.set(this.keep - .75); return; }   // the rate of the headset is known: back near the quality it held last time
-    // Probing, as in AIMD: a small step up after two good seconds with everything loaded, a bigger step down after two bad
-    // ones, and the quality that failed stays out of reach for a while (30 s, doubling), so the picture does not breathe.
+    if (vr && this.w === 3 && this.q < this.keep - .75) { this.set(this.keep - .75); return; }   // the rate of the headset is known: back near the quality it held last time
+    // Probing, as in AIMD: a step up after two good seconds with everything loaded (four while the world still loads: a
+    // walking player must not be stuck at a low quality), a bigger step down after two bad ones, and the quality that failed
+    // stays out of reach for a while (30 s, doubling), so the picture does not breathe. Until the first failure the steps
+    // up are twice as big: the search for the level of the device is quick, the fine tuning afterwards is gentle.
     const T = this.target(), idle = w._idle;
-    if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 && idle ? this.good + 1 : 0; }
+    if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 ? this.good + (idle ? 2 : 1) : 0; }
     if (this.cap < 99 && t > this.capT) this.cap = 99;   // time to try again
     if (this.bad >= (idle ? 2 : 3) && this.q > 0) { this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
-    else if (this.good >= 2 && this.q + .25 <= Math.min(this.cap, this.QMAX)) this.set(this.q + .25);
+    else if (this.good >= 4) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.QMAX); if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); }
   },
 };

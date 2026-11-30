@@ -129,6 +129,7 @@
 "👀 View": "👀 Tampilan",
 "Field of view": "Bidang pandang",
 "Hold FPS": "Jaga FPS",
+"Realistic light": "Cahaya realistis",
 "Character": "Karakter",
 "Another character": "Karakter lain",
 "🕹️ Controls": "🕹️ Kontrol",
@@ -1228,5 +1229,7 @@
 "Hull": "Lambung",
 "Benches": "Bangku-bangku",
 "Oars": "Dayung",
-"Shopping bag": "Tas belanja"
+"Shopping bag": "Tas belanja",
+"of": "dari",
+"KB": "KB"
 }

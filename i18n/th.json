@@ -129,6 +129,7 @@
 "👀 View": "👀 มุมมอง",
 "Field of view": "ระยะการมองเห็น",
 "Hold FPS": "รักษา FPS",
+"Realistic light": "แสงสมจริง",
 "Character": "ตัวละคร",
 "Another character": "ตัวละครอื่น",
 "🕹️ Controls": "🕹️ การควบคุม",
@@ -1228,5 +1229,7 @@
 "Hull": "ลำเรือ",
 "Benches": "ม้านั่งหลายตัว",
 "Oars": "ไม้พาย",
-"Shopping bag": "ถุงช้อปปิ้ง"
+"Shopping bag": "ถุงช้อปปิ้ง",
+"of": "จาก",
+"KB": "KB"
 }

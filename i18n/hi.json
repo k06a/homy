@@ -129,6 +129,7 @@
 "👀 View": "👀 दृश्य",
 "Field of view": "दृश्य क्षेत्र",
 "Hold FPS": "FPS बनाए रखें",
+"Realistic light": "यथार्थवादी रोशनी",
 "Character": "पात्र",
 "Another character": "दूसरा पात्र",
 "🕹️ Controls": "🕹️ नियंत्रण",
@@ -1228,5 +1229,7 @@
 "Hull": "नाव के किनारे",
 "Benches": "नाव की बेंचें",
 "Oars": "चप्पू",
-"Shopping bag": "ख़रीदारी का थैला"
+"Shopping bag": "ख़रीदारी का थैला",
+"of": "में से",
+"KB": "KB"
 }
