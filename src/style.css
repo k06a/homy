@@ -549,3 +549,15 @@ body.clean #netj{display:none!important}
 #bmap .bmb{position:absolute;right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:8px;max-width:calc(100% - 20px)}
 #bmap .bmb .btn{min-width:var(--gb,64px);height:var(--gb,64px);padding:0 10px;font-size:26px}
 #hud.lh #bmap .bmb{right:auto;left:calc(10px + var(--sal));flex-direction:row}
+
+/* the ☰ menu: actions as tiles on top, settings by owner, the way out alone at the bottom */
+#menu .mtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#menu .mt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:64px;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.15}
+#menu .mt i{font-style:normal;font-size:24px;line-height:1}
+#menu .mt span{font-size:12px;max-width:100%}
+#menu .mfoot{position:sticky;bottom:-12px;margin:4px -12px -12px;padding:10px 12px 12px;background:var(--panel);border-top:3px solid var(--line);display:flex}
+#menu .mfoot .btn{flex:1;min-height:48px;font-size:16px}
+#menu .msec{margin-top:8px}
+#menu .mrow.mw{flex-wrap:wrap}
+#menu .mrow.mw span{flex:1 1 calc(100% - 40px)}
+#menu .mrow.mw .btn{flex:1 1 0;min-width:0}
