@@ -1,7 +1,7 @@
 // The way to the house (the Road row of the World section, Terr opt.road): node tools/way.test.mjs
 // The built game in headless Chrome, on the start screen; the terrain function alone is asked, over several seeds and places:
 // 1. nothing chosen: the world is the one the seed gave before the option existed;
-// 2. none: no street surface anywhere, no neighbours along it, no road to town, no bridge;
+// 2. none: no street surface anywhere, no towns along it, no road to town, no bridge (the neighbours near home stay, as a hamlet in the wild);
 // 3. track: bare earth and no asphalt in front of the house; 4. road: asphalt with sidewalks in front of the house;
 // 5. highway: asphalt with solid edge lines and no sidewalks or curbs along the street; 6. the seed string carries the choice.
 import assert from 'node:assert';
@@ -23,7 +23,7 @@ try {
   await page.evaluate(`window.T = (seed, site, road) => {
     const sx = 140, sz = 200, T = new G.dbg.Terr(seed | 0, sx, sz, { site, biome: 'meadow', town: 1, life: [], bx: 70, road });
     const cnt = (x0, x1) => { const c = [0, 0, 0, 0, 0, 0]; for (let x = x0; x < x1; x += 3) for (let z = -44; z <= 2; z++) c[T.road(x, z)]++; return c; };
-    let built = 0; for (let i = -40; i <= 40; i++) if (T.built(i)) built++;
+    let built = 0; for (let i = -40; i <= 40; i++) if (Math.abs(i) >= 12 && T.built(i)) built++;
     const hs = []; for (let i = 0; i < 200; i++) { const a = i * 2.399963, r = 400 + i * 9; hs.push(Math.round(T.at(70 + Math.cos(a) * r, 300 + Math.abs(Math.sin(a)) * r) * 10)); }
     let brg = 0; for (let x = -3000; x < 3000; x += 7) if (T.brg(x)) brg++;
     return { k: T.rdk, near: cnt(-200, 340), far: cnt(4000, 4600), built, link: !!T.link, brg, land: hs.join(), isl: !!T.isl, rv: !!T.rv, fer: !!T.fer };
@@ -35,7 +35,7 @@ try {
     assert.deepEqual(await take(seed, site, null), A, tag + 'nothing chosen is the world the seed gave before');
     const N = await take(seed, site, 'none');
     assert.equal(N.near.slice(1).concat(N.far.slice(1)).reduce((a, b) => a + b, 0), 0, tag + 'none: no street surface');
-    assert.equal(N.built, 0, tag + 'none: no houses along a street that is not there'); assert.ok(!N.link && !N.brg && !N.fer, tag + 'none: no road to town, no bridge, no ferry');
+    assert.equal(N.built, 0, tag + 'none: no towns along a street that is not there (the row near home stays as a hamlet)'); assert.ok(!N.link && !N.brg && !N.fer, tag + 'none: no road to town, no bridge, no ferry');
     const K = await take(seed, site, 'track');
     assert.equal(K.k, 'track', tag + 'track'); if (!K.isl && !K.rv) { assert.ok(K.near[5] > 50, tag + 'track: bare earth in front of the house'); assert.equal(K.near[1] + K.near[2], 0, tag + 'track: no asphalt in front of the house'); }
     const R = await take(seed, site, 'road'); kinds.add(R.k);

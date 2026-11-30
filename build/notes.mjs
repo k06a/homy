@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  187: {
+    ru: ['Без дороги соседи остаются: при «Дорога: нет» дома рядом стоят хутором в глуши, без улицы, машин и парковки у магазина. Сколько их и стоят ли вплотную, по-прежнему решают «Соседи» и «Рядом»'],
+    en: ['Neighbours stay when there is no road: with "Road: none" the houses nearby stand as a hamlet in the wild, with no street, no cars and no car park at the shop. How many they are and whether they stand next door is still set by "Neighbours" and "Nearby"'],
+  },
   186: {
     ru: ['Новый мир: строка «Дорога» в разделе «Мир». Нет: дом стоит в глуши, без улицы, соседей вдоль неё и дороги в город. Тропа: грунтовая колея через деревья. Улица: асфальт с тротуарами, форму (сквозная, тупик, кольцо, кварталы) выбирает сид. Трасса: широкая дорога с обочинами и быстрым плотным движением',
       '🎲 в этой строке оставляет выбор сиду, как раньше. Выбор записан в сид мира; уже созданные миры не меняются'],
