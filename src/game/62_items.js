@@ -29,9 +29,9 @@ function decodeItem(it, meta, chunks) {
   for (const p of parts) { quadsToVerts(p.qo, 1, fill, i16, u8, p.q0 * 4); quadsToVerts(p.qt, 1, fill, i16, u8, (p.q0 + p.no) * 4); p.qo = p.qt = null; }
   screenUV(meta, i16, u8, total * 4);
   const mesh = new Mesh(); mesh.upload(buf, total);
-  meta.name = trk(meta.name, meta.en || meta.name); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]);
+  meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]);
   it.meta = meta; it.name = meta.name; it.model = { mesh, parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) };
-  it.thumb = Thumb.render(it, null, 72);
+  it.thumb = null;   // drawn when the catalog first shows the item (Catalog.thumbOf)
 }
 
 // Screens show a picture (the live view of a neighbour, see Feed): every vertex of a screen face gets texture coordinates in the spare

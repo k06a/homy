@@ -3,7 +3,7 @@ import { item } from '../dsl.mjs';
 const glint = (i, j, list) => list.includes(i - j) ? 6 : 4; // diagonal glints on the mirror
 
 // ---------- plumbing ----------
-item('sink_vanity', { name: 'Раковина с тумбой', cat: 'bath', emoji: '🚰', size: [16, 20, 10], slots: [['Тумба', '#6b8a8a', 'plain'], ['Раковина', '#f4f4f0', 'plain'], ['Кран', '#b9bcc4', 'metal'], ['Ручки', '#c9c9cf', 'metal']] }, m => {
+item('sink_vanity', { name: 'Раковина с тумбой', cat: 'plumb', emoji: '🚰', size: [16, 20, 10], slots: [['Тумба', '#6b8a8a', 'plain'], ['Раковина', '#f4f4f0', 'plain'], ['Кран', '#b9bcc4', 'metal'], ['Ручки', '#c9c9cf', 'metal']] }, m => {
   m.legs(0, 0, 0, 16, 9, 3, 0, 3, 1); m.box(0, 3, 0, 16, 11, 9, 0);
   m.box(1, 4, 9, 7, 9, 1, 0, 5); m.box(8, 4, 9, 7, 9, 1, 0, 5); m.box(6, 10, 9, 1, 2, 1, 3); m.box(9, 10, 9, 1, 2, 1, 3);
   m.box(0, 14, 0, 16, 3, 10, 1); m.del(3, 15, 2, 10, 2, 6); m.box(3, 14, 2, 10, 1, 6, 1, 3);
@@ -11,14 +11,14 @@ item('sink_vanity', { name: 'Раковина с тумбой', cat: 'bath', emo
   m.box(7, 14, 4, 2, 1, 1, 2, 2);
   m.box(7, 17, 0, 2, 3, 1, 2); m.box(7, 19, 1, 2, 1, 2, 2); m.set(5, 17, 0, 2, 5); m.set(10, 17, 0, 2, 5);
 });
-item('shower_cabin', { name: 'Душевая кабина', cat: 'bath', emoji: '🚿', size: [20, 44, 20], slots: [['Поддон', '#f4f4f0', 'plain'], ['Стекло', '#cfeaf5', 'glass'], ['Профиль', '#b9bcc4', 'metal']] }, m => {
+item('shower_cabin', { name: 'Душевая кабина', cat: 'plumb', emoji: '🚿', size: [20, 44, 20], slots: [['Поддон', '#f4f4f0', 'plain'], ['Стекло', '#cfeaf5', 'glass'], ['Профиль', '#b9bcc4', 'metal']] }, m => {
   m.box(0, 0, 0, 20, 2, 20, 0); m.box(2, 1, 2, 16, 1, 16, 0, 3); m.box(9, 1, 9, 2, 1, 2, 2, 2);
   m.box(0, 2, 19, 1, 42, 1, 2); m.box(19, 2, 19, 1, 42, 1, 2); m.box(19, 2, 0, 1, 42, 1, 2); m.box(0, 2, 0, 1, 42, 1, 2);
   m.box(0, 43, 19, 20, 1, 1, 2); m.box(19, 43, 0, 1, 1, 20, 2); m.box(0, 43, 0, 20, 1, 1, 2); m.box(0, 43, 0, 1, 1, 20, 2);
   m.box(1, 2, 19, 18, 41, 1, 1); m.box(19, 2, 1, 1, 41, 18, 1); m.box(10, 2, 19, 1, 41, 1, 2, 5); m.box(8, 20, 19, 1, 5, 1, 2, 3);
   m.box(3, 8, 0, 1, 32, 1, 2); m.box(3, 39, 1, 1, 1, 4, 2); m.box(2, 38, 3, 3, 1, 3, 2, 5); m.box(2, 18, 0, 3, 2, 1, 2, 3); m.set(3, 19, 1, 2, 5);
 });
-item('washing_machine', { name: 'Стиральная машина', cat: 'bath', emoji: '🧺', size: [12, 18, 12], slots: [['Корпус', '#f1f1ee', 'plain'], ['Люк', '#b9bcc4', 'metal'], ['Бельё', '#e8704a', 'fabric'], ['Барабан', '#6a7682', 'metal', 0], ['Стекло', '#bfe0f0', 'glass', 0], ['Дисплей', '#7fd0ff', 'glow', 0]] }, m => {
+item('washing_machine', { name: 'Стиральная машина', cat: 'laundry', emoji: '🧺', size: [12, 18, 12], slots: [['Корпус', '#f1f1ee', 'plain'], ['Люк', '#b9bcc4', 'metal'], ['Бельё', '#e8704a', 'fabric'], ['Барабан', '#6a7682', 'metal', 0], ['Стекло', '#bfe0f0', 'glass', 0], ['Дисплей', '#7fd0ff', 'glow', 0]] }, m => {
   m.box(0, 1, 0, 12, 17, 12, 0); m.legs(1, 0, 1, 10, 10, 1, 1, 2, 1);
   m.box(0, 14, 11, 12, 3, 1, 0, 3); m.box(1, 15, 11, 3, 1, 1, 0, 5); m.set(6, 15, 11, 1); m.box(8, 15, 11, 3, 1, 1, 5);
   m.cyl(6, 11, 8, 4.6, 1, 1, 4, 'z');
@@ -30,30 +30,30 @@ item('washing_machine', { name: 'Стиральная машина', cat: 'bath'
 });
 
 // ---------- on the wall ----------
-item('towel_rail', { name: 'Вешалка с полотенцем', cat: 'bath', emoji: '🧻', size: [16, 12, 3], anchor: 'wall', slots: [['Полотенце', '#7fb0d8', 'fabric'], ['Держатель', '#b9bcc4', 'metal'], ['Полоски', '#f4f4f0', 'fabric']] }, m => {
+item('towel_rail', { name: 'Вешалка с полотенцем', cat: 'bathacc', emoji: '🧻', size: [16, 12, 3], anchor: 'wall', slots: [['Полотенце', '#7fb0d8', 'fabric'], ['Держатель', '#b9bcc4', 'metal'], ['Полоски', '#f4f4f0', 'fabric']] }, m => {
   m.box(0, 10, 0, 1, 1, 2, 1); m.box(15, 10, 0, 1, 1, 2, 1); m.box(0, 10, 1, 16, 1, 1, 1);
   m.box(3, 1, 2, 10, 10, 1, 0); m.box(3, 5, 0, 10, 6, 1, 0, 3); m.box(3, 11, 0, 10, 1, 3, 0, 5);
   m.box(3, 3, 2, 10, 1, 1, 2); m.box(3, 5, 2, 10, 1, 1, 2); for (let x = 3; x < 13; x += 2) m.set(x, 0, 2, 0, 5);
 });
-item('mirror_cabinet', { name: 'Зеркальный шкафчик', cat: 'bath', emoji: '🪞', size: [16, 16, 4], anchor: 'wall', slots: [['Корпус', '#f4f4f0', 'plain'], ['Зеркало', '#cfe2ea', 'metal'], ['Подсветка', '#fff2c0', 'glow']] }, m => {
+item('mirror_cabinet', { name: 'Зеркальный шкафчик', cat: 'bathacc', emoji: '🪞', size: [16, 16, 4], anchor: 'wall', slots: [['Корпус', '#f4f4f0', 'plain'], ['Зеркало', '#cfe2ea', 'metal'], ['Подсветка', '#fff2c0', 'glow']] }, m => {
   m.box(0, 0, 0, 16, 14, 3, 0); m.fn(1, 1, 3, 14, 12, 1, (i, j) => [1, i === 7 ? 3 : glint(i, j, [1, 2, -5, 8])]);
   m.box(0, 14, 0, 16, 2, 4, 0, 3); m.box(1, 14, 3, 14, 1, 1, 2);
 });
-item('tp_holder', { name: 'Держатель для бумаги', cat: 'bath', emoji: '🧻', size: [6, 6, 4], anchor: 'wall', slots: [['Бумага', '#f8f8f4', 'plain'], ['Держатель', '#b9bcc4', 'metal']] }, m => {
+item('tp_holder', { name: 'Держатель для бумаги', cat: 'bathacc', emoji: '🧻', size: [6, 6, 4], anchor: 'wall', slots: [['Бумага', '#f8f8f4', 'plain'], ['Держатель', '#b9bcc4', 'metal']] }, m => {
   m.cyl(3, 1, 2, 1.9, 4, 0, 4, 'x'); m.box(1, 0, 3, 4, 2, 1, 0, 5);
   m.box(0, 2, 0, 1, 3, 3, 1); m.box(5, 2, 0, 1, 3, 3, 1); m.box(0, 5, 0, 6, 1, 4, 1);
 });
 
 // ---------- small things ----------
-item('laundry_basket', { name: 'Корзина для белья', cat: 'bath', emoji: '🧺', size: [10, 13, 10], slots: [['Корзина', '#c9a26e', 'wood'], ['Бельё', '#f1f1ee', 'fabric'], ['Бельё 2', '#7fb0d8', 'fabric']] }, m => {
+item('laundry_basket', { name: 'Корзина для белья', cat: 'laundry', emoji: '🧺', size: [10, 13, 10], slots: [['Корзина', '#c9a26e', 'wood'], ['Бельё', '#f1f1ee', 'fabric'], ['Бельё 2', '#7fb0d8', 'fabric']] }, m => {
   m.fn(0, 0, 0, 10, 10, 10, (i, j, k) => Math.hypot(i - 4.5, k - 4.5) <= 4.3 ? [0, (i + j + k) % 2 ? 4 : 3] : null);
   m.cyl(5, 10, 5, 4.9, 1, 0, 5); m.ell(5, 11, 5, 3.4, 1.9, 3.4, 1); m.box(5, 11, 3, 3, 2, 3, 2); m.box(9, 7, 4, 1, 4, 2, 2); m.box(8, 11, 4, 1, 1, 2, 2);
 });
-item('bath_mat', { name: 'Коврик для ванной', cat: 'bath', emoji: '🟦', size: [20, 1, 12], walk: true, slots: [['Основа', '#7fb0d8', 'fabric'], ['Узор', '#f4f4f0', 'fabric']] }, m => {
+item('bath_mat', { name: 'Коврик для ванной', cat: 'bathacc', emoji: '🟦', size: [20, 1, 12], walk: true, slots: [['Основа', '#7fb0d8', 'fabric'], ['Узор', '#f4f4f0', 'fabric']] }, m => {
   m.box(1, 0, 0, 18, 1, 12, 0); m.box(0, 0, 1, 20, 1, 10, 0); m.box(2, 0, 2, 16, 1, 8, 1); m.box(3, 0, 3, 14, 1, 6, 0, 5);
   for (let x = 5; x < 16; x += 3) m.box(x, 0, 5, 1, 1, 2, 1);
 });
-item('rubber_duck', { name: 'Резиновая уточка', cat: 'bath', emoji: '🦆', size: [5, 6, 7], slots: [['Уточка', '#f6d24a', 'plain'], ['Клюв', '#f28a2a', 'plain'], ['Глаза', '#1b1b1f', 'plain', 0]] }, m => {
+item('rubber_duck', { name: 'Резиновая уточка', cat: 'toys', emoji: '🦆', size: [5, 6, 7], slots: [['Уточка', '#f6d24a', 'plain'], ['Клюв', '#f28a2a', 'plain'], ['Глаза', '#1b1b1f', 'plain', 0]] }, m => {
   m.part({ t: 'bob', d: [0, .5, 0], period: 1.6 }, () => {
     m.box(1, 0, 0, 3, 3, 6, 0); m.box(0, 1, 1, 5, 2, 4, 0); m.box(0, 1, 2, 1, 1, 2, 0, 3); m.box(4, 1, 2, 1, 1, 2, 0, 3); m.set(2, 3, 0, 0, 5);
     m.box(1, 3, 3, 3, 3, 3, 0); m.box(1, 3, 6, 3, 1, 1, 1); m.set(1, 4, 5, 2); m.set(3, 4, 5, 2);

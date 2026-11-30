@@ -14,7 +14,7 @@ const wings = (m, xl, xr, y, z, amp, period, f) => {
 
 // ---------- visitors from space ----------
 // a little green man: a big head with black eyes, antennae with glowing tips
-item('alien', { name: 'Инопланетянин', cat: 'animal', emoji: '👽', size: [10, 24, 8], animal: A('walk', 4, ['meadow', 'desert', 'town', 'forest', 'snow', 'mountain'], 'alien'), slots: [['Кожа', '#7fd45a', 'plain'], ['Костюм', '#b9c4d4', 'metal'], ['Глаза', '#14141c', 'glass'], ['Огоньки', '#7af0ff', 'glow']] }, m => {
+item('alien', { name: 'Инопланетянин', cat: 'myth', emoji: '👽', size: [10, 24, 8], animal: A('walk', 4, ['meadow', 'desert', 'town', 'forest', 'snow', 'mountain'], 'alien'), slots: [['Кожа', '#7fd45a', 'plain'], ['Костюм', '#b9c4d4', 'metal'], ['Глаза', '#14141c', 'glass'], ['Огоньки', '#7af0ff', 'glow']] }, m => {
   m.box(3, 6, 2, 4, 6, 4, 1); m.box(3, 8, 2, 4, 1, 4, 3); m.set(4, 10, 5, 3); m.set(5, 10, 5, 3);            // suit with a glowing belt
   m.box(4, 12, 3, 2, 1, 2, 0);                                                                                  // neck
   m.ell(5, 17, 4, 4.4, 4.4, 3.6, 0); m.box(2, 16, 6, 2, 3, 1, 2); m.box(6, 16, 6, 2, 3, 1, 2); m.box(4, 14, 7, 2, 1, 1, 0, 2);   // head, eyes, mouth
@@ -25,7 +25,7 @@ item('alien', { name: 'Инопланетянин', cat: 'animal', emoji: '👽'
   m.part({ t: 'swing', axis: 'x', p: [7.5, 11, 4], amp: .5, period: .5, walk: 1 }, () => { m.box(7, 6, 3, 1, 6, 2, 1, 3); m.box(7, 5, 3, 1, 1, 2, 0); });
 });
 // a flying saucer: a metal disc with a glass dome, a ring of running lights and a glowing hatch underneath
-item('ufo', { name: 'Летающая тарелка', cat: 'animal', emoji: '🛸', size: [40, 16, 40], animal: A('fly', 11, ['meadow', 'desert', 'town', 'forest', 'snow', 'mountain', 'lake', 'sea'], 'alien'), slots: [['Корпус', '#aeb6c4', 'metal'], ['Купол', '#9fe8f0', 'glass'], ['Огни', '#ffe45a', 'glow'], ['Луч', '#7af0ff', 'glow'], ['Пилот', '#7fd45a', 'plain']] }, m => {
+item('ufo', { name: 'Летающая тарелка', cat: 'myth', emoji: '🛸', size: [40, 16, 40], animal: A('fly', 11, ['meadow', 'desert', 'town', 'forest', 'snow', 'mountain', 'lake', 'sea'], 'alien'), slots: [['Корпус', '#aeb6c4', 'metal'], ['Купол', '#9fe8f0', 'glass'], ['Огни', '#ffe45a', 'glow'], ['Луч', '#7af0ff', 'glow'], ['Пилот', '#7fd45a', 'plain']] }, m => {
   m.ell(20, 6, 20, 19.5, 3.4, 19.5, 0); m.ell(20, 4.5, 20, 12, 3, 12, 0, 3); m.cyl(20, 1, 20, 6, 2, 3);       // disc, belly, hatch
   m.ell(20, 9, 20, 8.5, 6.5, 8.5, 1); m.del(0, 0, 0, 40, 1, 40);
   m.del(14, 9, 14, 12, 5, 12);                                                                                  // hollow dome
@@ -36,7 +36,7 @@ item('ufo', { name: 'Летающая тарелка', cat: 'animal', emoji: '�
 
 // ---------- fairy-tale creatures ----------
 // a dragon: a long body with a spiked back, horns, big leathery wings
-item('dragon', { name: 'Дракон', cat: 'animal', emoji: '🐉', size: [72, 26, 80], animal: A('fly', 15, ['mountain', 'forest', 'snow', 'desert', 'meadow'], 'magic'), slots: [['Чешуя', '#c8372d', 'plain'], ['Брюхо', '#f0c060', 'plain'], ['Крылья', '#8a2a24', 'fabric'], ['Рога и когти', '#f4efe2', 'plain'], ['Глаза', '#ffe45a', 'glow']] }, m => {
+item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26, 80], animal: A('fly', 15, ['mountain', 'forest', 'snow', 'desert', 'meadow'], 'magic'), slots: [['Чешуя', '#c8372d', 'plain'], ['Брюхо', '#f0c060', 'plain'], ['Крылья', '#8a2a24', 'fabric'], ['Рога и когти', '#f4efe2', 'plain'], ['Глаза', '#ffe45a', 'glow']] }, m => {
   m.ell(36, 10, 38, 6.5, 6, 15, 0); m.ell(36, 7, 38, 5, 3.4, 13, 1);                                            // body and belly
   for (let i = 0; i < 22; i++) { const z = 23 - i, r = Math.max(1, 5 - i * .2), y = Math.round(9 - i * .12); m.box(Math.round(36 - r), y - Math.ceil(r * .7), z, Math.round(r * 2), Math.ceil(r * 1.4), 1, 0); }   // tail
   m.box(33, 6, 0, 6, 1, 4, 3); m.box(34, 6, 4, 4, 1, 2, 3);                                                     // tail spade
@@ -56,7 +56,7 @@ item('dragon', { name: 'Дракон', cat: 'animal', emoji: '🐉', size: [72, 
   });
 });
 // a unicorn: a white horse with a rainbow mane and a golden horn
-item('unicorn', { name: 'Единорог', cat: 'animal', emoji: '🦄', size: [12, 46, 48], animal: A('walk', 9, ['meadow', 'forest'], 'magic'), slots: [['Шерсть', '#fbf7f2', 'fabric'], ['Грива', '#f77bba', 'fabric'], ['Грива 2', '#7ac8ff', 'fabric'], ['Копыта и глаза', '#3a2a4a', 'plain'], ['Рог', '#ffd84a', 'glow']] }, m => {
+item('unicorn', { name: 'Единорог', cat: 'myth', emoji: '🦄', size: [12, 46, 48], animal: A('walk', 9, ['meadow', 'forest'], 'magic'), slots: [['Шерсть', '#fbf7f2', 'fabric'], ['Грива', '#f77bba', 'fabric'], ['Грива 2', '#7ac8ff', 'fabric'], ['Копыта и глаза', '#3a2a4a', 'plain'], ['Рог', '#ffd84a', 'glow']] }, m => {
   m.box(1, 16, 2, 10, 13, 32, 0); for (const x of [1, 10]) m.del(x, 28, 2, 1, 1, 32);
   m.box(3, 22, 31, 6, 9, 5, 0); m.box(3, 26, 33, 6, 8, 5, 0); m.box(3, 30, 35, 6, 7, 4, 0); m.box(3, 31, 38, 6, 7, 5, 0); m.box(4, 29, 42, 4, 6, 6, 0);
   m.set(4, 31, 47, 3); m.set(7, 31, 47, 3); m.set(3, 35, 41, 3); m.set(8, 35, 41, 3);
@@ -67,7 +67,7 @@ item('unicorn', { name: 'Единорог', cat: 'animal', emoji: '🦄', size: 
   sway(m, 'z', [6, 27, 1], .18, 2, () => { m.box(5, 8, 0, 1, 19, 2, 1); m.box(6, 8, 0, 1, 19, 2, 2); });
 });
 // a fairy: a tiny glowing girl with dragonfly wings
-item('fairy', { name: 'Фея', cat: 'animal', emoji: '🧚', size: [11, 9, 3], animal: A('fly', 5, ['forest', 'meadow', 'town', 'lake'], 'magic'), slots: [['Платье', '#f7a6d8', 'glow'], ['Кожа', '#f6d5b4', 'plain'], ['Волосы', '#ffd84a', 'plain'], ['Крылья', '#c8f4ff', 'glow']] }, m => {
+item('fairy', { name: 'Фея', cat: 'myth', emoji: '🧚', size: [11, 9, 3], animal: A('fly', 5, ['forest', 'meadow', 'town', 'lake'], 'magic'), slots: [['Платье', '#f7a6d8', 'glow'], ['Кожа', '#f6d5b4', 'plain'], ['Волосы', '#ffd84a', 'plain'], ['Крылья', '#c8f4ff', 'glow']] }, m => {
   m.box(5, 0, 1, 1, 2, 1, 1); m.box(4, 2, 1, 3, 1, 1, 0, 3); m.box(5, 3, 1, 1, 2, 1, 0); m.box(4, 4, 1, 3, 1, 1, 1);   // legs, skirt, body, arms
   m.box(4, 5, 0, 3, 3, 3, 1); m.box(4, 7, 0, 3, 2, 2, 2); m.box(4, 5, 0, 3, 2, 1, 2);                              // head and hair
   wings(m, 4, 7, 4.5, 1, .9, .18, sx => { m.box(sx(0), 3, 1, 1, 4, 1, 3); m.box(sx(1), 2, 1, 1, 6, 1, 3, 6); m.box(sx(2), 3, 1, 1, 5, 1, 3); m.box(sx(3), 5, 1, 1, 2, 1, 3, 6); });

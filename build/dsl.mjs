@@ -4,7 +4,10 @@
 // item(id, meta, m => { ...draw... })
 //   meta = {
 //     name: 'Диван',              // catalog label (Russian; the English one comes from build/i18n.mjs)
-//     cat: 'living',              // living | bed | kitchen | bath | light | decor | garden | struct | animal
+//     en: 'Sofa',                 // the English label (older items keep it in build/i18n.mjs)
+//     cat: 'sofa',                // the shelf of the catalog: see CAT_TREE in src/game/59_dsl.js (section → shelf)
+//     cul: 'jp',                  // optional: the culture it belongs to (CULTS, the "Cultures of the world" part of the catalog)
+//     tag: 'round',               // optional: a second word shown after the name, "Table · round" (TAGS: a culture or a common word)
 //     animal: { move: 'walk' | 'fly' | 'swim' | 'hop', speed: 6, wild: 1, biome: ['forest'] },   // only for cat: 'animal' — a living creature (see build/items/95_animals.mjs)
 //     emoji: '🛋️',
 //     size: [w, h, d],            // size in voxels; x and z are better multiples of 4 (occupies ceil(size/4) cells)
@@ -26,6 +29,7 @@
 //   m.cyl(cx, y, cz, r, h, slot, shade=4, axis='y') — a cylinder along an axis; (cx, cz) — centre in the plane perpendicular to the axis; y — start along the axis
 //                                                    for axis='x': m.cyl(cy, x0, cz, r, len, ..., 'x'); for axis='z': m.cyl(cx, z0, cy, r, len, ..., 'z')
 //   m.ell(cx, cy, cz, rx, ry, rz, slot, shade=4)  — ellipsoid (the centre may be fractional, e.g. 7.5)
+//   m.lathe(cx, y, cz, 'prof', slot, shade=4)     — a turned shape: one layer per character going up, the character is the diameter (base 36: '468a864')
 //   m.legs(x, y, z, w, d, h, slot, shade=4, t=1)  — 4 legs at the corners of a w×d rectangle
 //   m.fn(x, y, z, w, h, d, (i, j, k) => [slot, shade] | null) — an arbitrary per-voxel function (i,j,k — local coordinates)
 //   m.part(anim, () => { ... })                   — a moving part; draw inside as usual. anim:
@@ -47,10 +51,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const game = f => fs.readFileSync(path.join(ROOT, 'src/game', f), 'utf8');
 export const MAT = new Function(game('08_mats.js') + '; return MAT;')();
 // the generator itself is a part of the game (the models are drawn in the browser): the build runs the very same code
-export const { Model, bakeItem, ITEM_CATS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', game('59_dsl.js') + '; return { Model, bakeItem, ITEM_CATS };')(MAT, ITEM_EN, SLOT_EN);
+export const { Model, bakeItem, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Function('MAT', 'ITEM_EN', 'SLOT_EN', 'tr', game('59_dsl.js') + '; return { Model, bakeItem, ITEM_CATS, CAT_TREE, CULTS, TAGS };')(MAT, ITEM_EN, SLOT_EN, (ru, en) => en);
 export const tables = { ITEM_EN, SLOT_EN };
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
+
+// for the item authors: every item that fails to draw, without stopping at the first one
+export function tryAll() { const bad = []; for (const d of defs) { try { if (!ITEM_CATS.includes(d.meta.cat)) throw new Error(d.id + ': shelf ' + d.meta.cat); bakeItem(d); } catch (e) { bad.push(e.message); } } return bad; }
 
 // draws and validates every item: [{ id, meta, head — what the game keeps, chunks — voxels of the parts, bytes — both as one buffer }]
 export function finalize() {
@@ -58,11 +65,13 @@ export function finalize() {
   for (const def of defs) {
     const { id, meta } = def;
     if (seen.has(id)) throw new Error('duplicate id: ' + id); seen.add(id);
-    if (!ITEM_CATS.includes(meta.cat)) throw new Error(`${id}: category ${meta.cat}`);
+    if (!ITEM_CATS.includes(meta.cat)) throw new Error(`${id}: shelf ${meta.cat} is not in CAT_TREE (src/game/59_dsl.js)`);
+    if (meta.cul && !CULTS.some(c => c[0] === meta.cul)) throw new Error(`${id}: culture ${meta.cul}`);
+    if (meta.tag && !TAGS[meta.tag]) throw new Error(`${id}: tag ${meta.tag}`);
     if (!meta.slots || !meta.slots.length || meta.slots.length > 16) throw new Error(`${id}: there must be 1..16 slots`);
     for (const s of meta.slots) { if (MAT[s[2]] == null) throw new Error(`${id}: material ${s[2]}`); if (!SLOT_EN[s[0]]) miss.push(`slot "${s[0]}" (${id})`); }
     if (meta.size.some(n => n < 1 || n > 250)) throw new Error(`${id}: size`);
-    if (!ITEM_EN[id]) miss.push('item ' + id);
+    if (!ITEM_EN[id] && !meta.en) miss.push('item ' + id);
     const b = bakeItem(def); meta.en = b.meta.en;
     const head = Buffer.from(JSON.stringify(b.meta), 'utf8'), len = Buffer.alloc(4); len.writeUInt32LE(head.length);
     out.push({ id, meta, head: b.meta, chunks: b.chunks, bytes: Buffer.concat([len, head, ...b.chunks]) });

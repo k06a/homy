@@ -246,11 +246,11 @@ const Walk = {
     if (this.hud) return;
     const h = this.hud = el(`<div id="hud">
       <div id="look"></div><div id="joyb" class="hidden"><div id="joyk"></div></div><div id="cross"></div>
-      <div id="tl"><button class="btn" data-act="menu">☰</button><div id="hint"></div></div>
+      <div id="tl"><button class="btn" data-act="menu">☰</button><button class="btn" data-act="cat">🛋️</button><div id="hint"></div></div>
       <div id="tr"><button class="btn" data-act="clean">👁️</button><button class="btn" data-act="night">🌙</button><button class="btn" data-act="tp">🎥</button><button class="btn" data-act="fly">🪽</button></div>
       <div id="vert" class="hidden"><button class="btn" data-hold="hold_up">🔼</button><button class="btn" data-hold="hold_down">🔽</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
-        <button class="btn" data-mode="look">👆</button><button class="btn" data-act="cat">🛋️ ${tr('Каталог', 'Catalog')}</button>
+        <button class="btn" data-mode="look">👆</button>
         <button class="btn" data-mode="add">🧱</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button><button class="btn" data-mode="fire">🔥</button>
         <button class="btn off" data-act="undo" data-long="hist">↩️</button><button class="btn off" data-act="redo">↪️</button></div></div>
       <div id="acts"></div>
