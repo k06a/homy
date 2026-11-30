@@ -9,6 +9,7 @@ export const NOTES = {
   125: {
     ru: ['Главный экран стал одним списком. Первым пунктом идёт «Новый мир»: по нажатию его настройки раскрываются прямо в списке. Ниже сохранённые миры с картинками', 'Выбранный сохранённый мир виден справа ещё до входа: тот же мир с вашими правками и мебелью, его можно вращать и приближать. Открывает его отдельная кнопка «Открыть»', 'Для нового мира справа сразу вся пачка вариантов дома картинками и срезы по этажам: нажмите на картинку, чтобы выбрать вариант или этаж', 'Картинка мира в списке обновляется при выходе из мира'],
     en: ['The start screen is one list now. “New world” comes first: tap it and its options open right in the list. The saved worlds with their pictures follow', 'The chosen saved world shows on the right before you enter: the same world with your edits and furniture, free to turn and zoom. A separate “Open” button enters it', 'For a new world the right side shows the whole pack of house variants as pictures and the cuts floor by floor: tap a picture to pick a variant or a floor', 'The picture of a world in the list is refreshed when you leave the world'],
+  },
   124: {
     ru: ['Музыка стала тише и ритмичнее: появилась мягкая перкуссия (шейкер, глухой удар, деревянный щелчок), а бас и переборы играют в общем ритме',
       'Ритм меняется каждые две-три минуты: ровные шестнадцатые, «три-три-два», покачивание триолями, отскок на слабые доли, перебор «низ-верх». Между ритмами музыка делает короткую передышку, а два одинаковых ритма подряд не идут, так что она не приедается'],
