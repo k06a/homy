@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  111: {
+    ru: ['Исправлено мигание теней на компьютерах и планшетах: когда автоматическое качество колебалось возле порога, карты теней пересоздавались, и освещение всей сцены на мгновение переключалось на упрощённое и обратно'],
+    en: ['Fixed blinking shadows on computers and tablets: when the automatic quality hovered around a threshold the shadow maps were created anew, and the lighting of the whole scene switched to the plain one and back for a moment'],
+  },
   110: {
     ru: ['На качелях, в кресле-качалке и в гамаке вид от первого лица теперь качается вместе с сиденьем: взгляд уходит вниз на заднем махе и вверх на переднем. Если смотреть поперёк качания, горизонт остаётся ровным'],
     en: ['On the swing, in the rocking chair and in the hammock the first-person view now swings with the seat: the look goes down on the back swing and up on the front one. Looking across the swing keeps the horizon level'],
