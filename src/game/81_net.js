@@ -107,9 +107,12 @@ const Net = {
   brokers() { return store.get('netb', null) || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io/mqtt']; },
   ice() { const i = store.get('netice', null); return i || [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }]; },
   // ---- who I am for the others ----
-  meSeed() { let sd = store.get('me', 0); if (!sd) { sd = (Math.random() * 0x7fffffff) | 0 || 1; store.set('me', sd); } return sd; },
+  // the look of a player is the handful of numbers of the character editor (see Me): it travels as it is
+  look() { return Me.look(); },
+  lookIn(q) { return Me.fix(q && typeof q === 'object' ? q : {}); },
+  zoo(q) { let h = 7; for (const c of JSON.stringify(q || 0)) h = h * 31 + c.charCodeAt(0) | 0; return NET_ZOO[(h >>> 0) % NET_ZOO.length]; },
   nick() { return String(store.get('nick', '') || '').slice(0, 24); },
-  label(p, raw) { return p.n ? (raw ? p.n : esc(p.n)) : tr('Гость {0}', 'Guest {0}', NET_ZOO[(p.me >>> 0) % NET_ZOO.length]); },
+  label(p, raw) { return p.n ? (raw ? p.n : esc(p.n)) : tr('Гость {0}', 'Guest {0}', this.zoo(p.me)); },
   link(code) { return location.href.split('#')[0].split('?')[0] + '#j=' + (code || this.code); },
   linkCode() { const m = /[#&]j=([0-9A-Za-z]{4,12})/.exec(location.hash || ''); return m ? m[1].toUpperCase() : ''; },
   clean(s) { return String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); },
@@ -154,7 +157,7 @@ const Net = {
       if (o.b !== BUILD.n) { if (o.b > BUILD.n && !this.verT) { this.verT = 1; toast(tr('🔄 У гостя версия новее: обновите игру, чтобы играть вместе', '🔄 The guest has a newer version: update the game to play together'), 6000); } return this.sig(to, { t: 'ver', b: BUILD.n }); }
       if (this.no.has(g)) return this.sig(to, { t: 'no' });
       if (this.ok.has(g)) return this.sig(to, { t: 'ok' });
-      if (!this.knocks.has(g)) { if (this.knocks.size >= 8) return; this.knocks.set(g, { g, n: String(o.n || '').slice(0, 24), me: o.me | 0 }); Sfx.play('ok'); this.ui(); }
+      if (!this.knocks.has(g)) { if (this.knocks.size >= 8) return; this.knocks.set(g, { g, n: String(o.n || '').slice(0, 24), me: this.lookIn(o.me) }); Sfx.play('ok'); this.ui(); }
       this.sig(to, { t: 'w' });
     } else if (o.t === 'o' && this.ok.has(g) && typeof o.sdp === 'string') this.accept(g, o.sdp);
   },
@@ -205,7 +208,7 @@ const Net = {
     if (P && now() - P.t0 > 20000) { this.drop(P); this.tries++; if (!this.inWorld && this.tries >= 2) this.setSt('fail'); return; }
     if (this.st === 'no' || !this.mqs.length) return;
     if (P) { if (P.offer && !P.got) this.sig('h', { t: 'o', g: this.gid, sdp: P.offer }); }
-    else this.sig('h', { t: 'k', g: this.gid, n: this.nick(), me: this.meSeed(), b: BUILD.n });
+    else this.sig('h', { t: 'k', g: this.gid, n: this.nick(), me: this.look(), b: BUILD.n });
   },
   // ---- connections ----
   mkPeer(k, pc) {
@@ -217,7 +220,7 @@ const Net = {
   wire(P, ch) {
     ch.binaryType = 'arraybuffer';
     if (ch.label === 'r') {
-      P.r = ch; ch.onopen = () => { P.open = true; if (this.role === 'guest') { if (!this.inWorld) this.setSt('load'); this.tx(P, { t: 'hi', n: this.nick(), me: this.meSeed(), b: BUILD.n }); } };
+      P.r = ch; ch.onopen = () => { P.open = true; if (this.role === 'guest') { if (!this.inWorld) this.setSt('load'); this.tx(P, { t: 'hi', n: this.nick(), me: this.look(), b: BUILD.n }); } };
       ch.onmessage = e => this.frame(P, new Uint8Array(e.data)); ch.onclose = () => this.drop(P);
       if (ch.readyState === 'open') ch.onopen();
     } else { P.u = ch; ch.onmessage = e => { try { this.poseIn(P, new Float32Array(e.data)); } catch (er) {} }; }
@@ -225,8 +228,8 @@ const Net = {
   drop(P, quiet) {
     if (this.peers.get(P.k) !== P) return; this.peers.delete(P.k); const was = P.ready;
     try { P.pc.onconnectionstatechange = null; if (P.r) P.r.onclose = null; P.pc.close(); } catch (e) {}
-    if (this.role === 'host') { if (P.pid) { const pl = this.players.get(P.pid); this.players.delete(P.pid); if (was) { this.cast({ t: 'p-', id: P.pid }); if (pl && !quiet) toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); } } }
-    else if (this.role === 'guest') { this.players.clear(); this.knockT = 0; if (this.inWorld && !quiet && this.st === 'on') { this.setSt('lost'); toast(tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 4000); } }
+    if (this.role === 'host') { if (P.pid) { const pl = this.players.get(P.pid); this.players.delete(P.pid); if (pl) this.unbody(pl); if (was) { this.cast({ t: 'p-', id: P.pid }); if (pl && !quiet) toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); } } }
+    else if (this.role === 'guest') { this.clearPlayers(); this.knockT = 0; if (this.inWorld && !quiet && this.st === 'on') { this.setSt('lost'); toast(tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 4000); } }
     this.ui();
   },
   // a message: 4 bytes of JSON length, the JSON, then raw bytes; cut into frames of 16 KB (the first byte says whether more follow)
@@ -259,11 +262,11 @@ const Net = {
     const w = Walk.w; if (!w) return;
     if (o.t === 'hi') {
       if (P.pid) return; if (o.b !== BUILD.n) return this.drop(P, true);
-      P.pid = this.nextPid++; const pl = { id: P.pid, n: String(o.n || '').slice(0, 24), me: o.me | 0 };
+      P.pid = this.nextPid++; const pl = { id: P.pid, n: String(o.n || '').slice(0, 24), me: this.lookIn(o.me) };
       // the world as it would be written to the disk, with everybody who lives in it
       Crash.settle(); const p = Walk.p, s = Sit.on ? Sit.from : null, z = typeof CompressionStream !== 'undefined';
       const at = Walk.ride || p.fly ? w.meta.spawn : { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw };
-      const head = { t: 'w', id: P.pid, z, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.meSeed(), v: this.rideNow() }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd }))] };
+      const head = { t: 'w', id: P.pid, z, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow() }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd }))] };
       let data = new TextEncoder().encode(Save.enc(Save.pack(w)));
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
@@ -274,6 +277,7 @@ const Net = {
     else if (o.t === 'b') { this.blocksIn(o, bin); Save.touch(); this.cast({ t: 'b', f: P.pid, s: o.s, p: o.p }, bin); }
     else if (o.t === 'i') { this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a: o.a, r: o.r }); }
     else if (o.t === 'n') { Walk.setNight(!!o.v); this.clockT = 0; }
+    else if (o.t === 'lk') { const pl = this.players.get(P.pid); if (pl) { this.lookSet(pl, o.me); this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.ui(); } }
   },
@@ -286,8 +290,9 @@ const Net = {
     else if (o.t === 'i') this.instIn(o);
     else if (o.t === 'c') this.clockIn(o.c);
     else if (o.t === 'v') { const pl = this.players.get(o.id); if (pl) this.rideIn(pl, o.u); }
+    else if (o.t === 'lk') { const pl = this.players.get(o.id); if (pl) this.lookSet(pl, o.me); }
     else if (o.t === 'p+') { this.addPlayer(o.p); toast(tr('🙌 К миру присоединяется {0}', '🙌 {0} joins the world', this.label(o.p, 1)), 2500); this.ui(); }
-    else if (o.t === 'p-') { const pl = this.players.get(o.id); if (pl) { this.players.delete(o.id); toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); this.ui(); } }
+    else if (o.t === 'p-') { const pl = this.players.get(o.id); if (pl) { this.players.delete(o.id); this.unbody(pl); toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); this.ui(); } }
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'x') {
       if (o.why === 'kick') { this.stop(); toast(tr('🚪 Хозяин мира закрыл для вас вход', '🚪 The owner of the world closed the door for you'), 5000); if (Game.state === 'walk') Walk.exit(); }
@@ -299,7 +304,7 @@ const Net = {
     const w = Save.unpack(d), re = this.inWorld && Game.state === 'walk' && Walk.p, pl = re ? { x: Walk.p.x, y: Walk.p.y, z: Walk.p.z, yaw: Walk.p.yaw, pitch: Walk.p.pitch } : o.pl, fly = re && Walk.p.fly;
     this.swap = true; try { if (Game.state === 'walk') Walk.exit(); } finally { this.swap = false; }
     UIStart.hide(); Picker.close(); Save.id = null; Save.name = o.name || '';
-    this.pid = o.id; this.players.clear(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
+    this.pid = o.id; this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
     Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent });
     if (fly) { Walk.p.fly = true; Walk.syncButtons(); }
     this.clockIn(o.c, true); this.inWorld = true; this.tries = 0; this.setSt('on');
@@ -350,11 +355,16 @@ const Net = {
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----
-  addPlayer(p) { if (p && p.id !== this.pid) { const pl = { id: p.id, n: String(p.n || '').slice(0, 24), me: p.me | 0, c: null, to: null, e: null, vd: null, vu: null, vn: 0 }; this.players.set(p.id, pl); if (p.v) this.rideIn(pl, p.v); } },
+  addPlayer(p) { if (p && p.id !== this.pid) { const pl = { id: p.id, n: String(p.n || '').slice(0, 24), me: this.lookIn(p.me), c: null, to: null, e: null, vd: null, vu: null, vn: 0 }; this.players.set(p.id, pl); if (p.v) this.rideIn(pl, p.v); } },
+  // the body of another player: put together by the character editor's own code from that player's look
   body(pl) {
-    if (pl.c || !Town.ready()) return pl.c; const R = RNG(pl.me >>> 0), c = Life.person(R, 'a', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0);
+    if (pl.c || !Town.ready()) return pl.c; const q0 = Me.q, it0 = Me.it; let c = null;
+    try { Me.q = pl.me; Me.it = null; const it = Me.bake(); c = Town.make(it, Me.slots(), 0, 0, 0, 0); c.role = 'a'; c.sex = 'm'; c.inst.hip = it.hip; c.inst.legs = 0; c.inst.arms = 0; } catch (e) { console.error('net body', e); } finally { Me.q = q0; Me.it = it0; }
     if (c) { c.net = pl.id; c.far = 4000; pl.c = c; } return c;
   },
+  clearPlayers() { for (const pl of this.players.values()) this.unbody(pl); this.players.clear(); },
+  unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.mesh.free(); } catch (e) {} },
+  lookSet(pl, q) { pl.me = this.lookIn(q); this.unbody(pl); },
   // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6, n, then n × (x, y, z, yaw, bank)
   // for the units of the vehicle I ride (the car and what it tows, a horse, a dragon)]
   pose() {
@@ -384,7 +394,8 @@ const Net = {
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
     this.flush();
     if (t - this.poseT > 66) {
-      this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow());
+      this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
+      if (lk !== this.lk) { if (this.lk) { const me = JSON.parse(lk); if (this.role === 'host') this.cast({ t: 'lk', id: 0, me }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'lk', me }); } } this.lk = lk; }   // the character was edited
       if (rk !== (this.rk || 'null')) { this.rk = rk; const u = JSON.parse(rk); if (this.role === 'host') this.cast({ t: 'v', id: 0, u }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'v', u }); } }
       if (this.role === 'guest') { const P = this.peers.get('host'); if (P && P.u && P.u.readyState === 'open') try { P.u.send(mine); } catch (e) {} }
       else for (const P of this.peers.values()) if (P.ready && P.u && P.u.readyState === 'open') {
@@ -431,7 +442,7 @@ const Net = {
     this.unmeet(); const old = [...this.peers.values()]; this.peers.clear();
     for (const P of old) { P.pc.onconnectionstatechange = null; if (P.r) P.r.onclose = P.r.onmessage = null; if (P.u) P.u.onmessage = null; }
     setTimeout(() => { for (const P of old) try { P.pc.close(); } catch (e) {} }, 400);   // a goodbye that was just sent leaves first
-    this.players.clear(); this.knocks.clear(); this.ok.clear(); this.no.clear(); this.gone.clear(); this.seen.clear(); this.bq = []; this.nextPid = 1; this.sent = this.foreign = 0;
+    this.clearPlayers(); this.knocks.clear(); this.ok.clear(); this.no.clear(); this.gone.clear(); this.seen.clear(); this.bq = []; this.nextPid = 1; this.sent = this.foreign = 0;
     this.inWorld = false; this.st = ''; this.tries = 0; this.code = ''; this.key = null; this.verT = 0;
   },
   stop() {
@@ -483,7 +494,7 @@ const Net = {
     if (this.isOpen()) {
       if (!this.role) this.close();
       else {
-        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.meSeed() }, row = (p, mine, kick) => `<div class="npl"><span>${mine ? '⭐' : '🧍'} ${this.label(p)}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="btn sm red" data-act="net-kick" data-id="${p.id}">✖</button>` : ''}</div>`;
+        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.look() }, row = (p, mine, kick) => `<div class="npl"><span>${mine ? '⭐' : '🧍'} ${this.label(p)}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="btn sm red" data-act="net-kick" data-id="${p.id}">✖</button>` : ''}</div>`;
         this.root.innerHTML = `<div class="dhd"><div class="dn">👥 ${tr('Играть вместе', 'Play together')}</div><button class="btn sm" data-act="net-x">✖</button></div>` +
           (host ? `<div class="nqr">${QR.svg(link)}</div><div class="nhint">${tr('Наведите камеру телефона на код или отправьте ссылку. Каждого гостя вы впускаете сами', 'Point a phone camera at the code or send the link. You let every guest in yourself')}</div>
             <div class="ncode"><b>${this.code}</b><button class="btn sm" data-act="net-copy">${tr('📋 Ссылка', '📋 Link')}</button>${navigator.share ? `<button class="btn sm" data-act="net-share">📤</button>` : ''}</div>

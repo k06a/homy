@@ -253,7 +253,7 @@ const Walk = {
   exit() {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
     try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
-    Net.left(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
+    Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
     Mouse.unlock(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -377,13 +377,13 @@ const Walk = {
       case 'sit': Sit.toggle(); break;
       case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'tp': this.tp = this.tp ? 0 : 1; store.set('tp', this.tp); this.syncButtons(); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); toast(this.tp ? (VR.two ? tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR') : tr('🎥 Вид со стороны', '🎥 Third person view')) : tr('👤 Вид из глаз', '👤 First person view'), 1500); break;
-      case 'm-me': store.set('me', (Math.random() * 0x7fffffff) | 0); this.me = null; break;
+      case 'm-me': Me.open(); break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
       case 'ok': B.confirm(); break;
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
       case 'clean': { const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
-      case 'esc': if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
+      case 'esc': if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
@@ -442,7 +442,7 @@ const Walk = {
     m.innerHTML = sec(tr('👀 Вид', '👀 View')) +
       sl('🔭', tr('Угол обзора', 'Field of view'), 'fov', 40, 114, 1, Math.round(this.fov)) + sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
-      (this.tp ? `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me" title="${tr('Другой персонаж', 'Another character')}">🎲</button></div>` : '') +   // third person itself is the 🎥 button of the HUD
+      `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me">✏️</button></div>` +
       sec(tr('🕹️ Управление', '🕹️ Controls')) +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       sec(tr('🌍 Мир', '🌍 World')) +
@@ -734,14 +734,8 @@ const Walk = {
   // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way
   // as the first person view, so aiming, building and the minimap work as before. Two-eye VR always stays first person.
   tpOn() { return !!this.tp && !VR.two; },
-  // the player's body: one of the townsfolk; its look follows from a number kept on the device (☰ → another character)
-  mkMe() {
-    if (!Town.ready()) return null;
-    let sd = store.get('me', 0); if (!sd) { sd = (Math.random() * 0x7fffffff) | 0 || 1; store.set('me', sd); }
-    const R = RNG(sd >>> 0), me = Life.person(R, 'a', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), this.p.x, this.p.z);
-    if (me) { me.yaw = this.p.yaw; me.me = true; this.me = me; }
-    return me;
-  },
+  // the player's body: a character put together in the editor (see 79_me.js; ☰ → ✏️)
+  mkMe() { const me = Me.body(this.p); me.yaw = this.p.yaw; return this.me = me; },
   // the body follows the player: it turns where they walk and swings its arms and legs with the speed
   meTick(dt) {
     const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z]);
@@ -760,15 +754,19 @@ const Walk = {
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.
   third(cam, dt) {
-    const p = this.p, w = this.w, v = this.ride, on = this.tpOn(), e = cam.eye, f = cam.f;
+    if (VR.two || Game.state !== 'walk') Me.close();
+    // the character editor borrows this camera: closer, aimed at the body, which was turned to face it (Me.open)
+    const p = this.p, w = this.w, v = this.ride, ed = Me.on && !v && !Sit.on, on = this.tpOn() || Me.on, e = cam.eye, f = cam.f;
     this.meTick(dt);
     if (VR.two) this.tpD = 0;
     this.body = false;
     if (!on && this.tpD <= 0) return;
-    const sit = v ? Drive.sit : 0, want = !on ? 0 : (17 + (12 + (v ? v.len || 12 : 12) * .8 - 17) * sit) * this.tpZ, up = 2.6 + .9 * sit;   // getting in and out the camera glides between the two views
+    const sit = v ? Drive.sit : 0, want = !on ? 0 : ed ? (innerHeight > innerWidth ? 15 : 12.5) : (17 + (12 + (v ? v.len || 12 : 12) * .8 - 17) * sit) * this.tpZ, up = ed ? 0 : 2.6 + .9 * sit;   // getting in and out the camera glides between the two views
     // the pivot: over the head (over the roof of the vehicle), lowered under a ceiling
     const P = this.tpP, k = clamp(Math.max(this.tpD, on ? 1 : 0) / 5, 0, 1);
     if (v && on) { P[0] = e[0] + (v.x - e[0]) * sit; P[1] = e[1] + (v.y + (v.ht || 8) - e[1]) * sit; P[2] = e[2] + (v.z - e[2]) * sit; } else { P[0] = e[0]; P[1] = e[1]; P[2] = e[2]; }
+    const port = innerHeight > innerWidth;
+    if (ed) P[1] = p.y + (this.me ? this.me.ht : 8) * (port ? -.3 : .56);   // the sheet covers the bottom of a portrait screen: the character stands above it
     P[0] = e[0] + (P[0] - e[0]) * k; P[1] = e[1] + (P[1] - e[1]) * k; P[2] = e[2] + (P[2] - e[2]) * k;
     const skip = Sit.on ? Sit.on.oi || 0 : 0;   // the seat the player sits on does not push the camera in (the frame of a swing, the back of a sofa)
     const top = v && on && sit > .5 ? null : w.raycast(P[0], P[1], P[2], 0, 1, 0, up + .6, skip);
@@ -776,6 +774,7 @@ const Walk = {
     // right and up of the view (the camera matrices are not built yet)
     let rx = -f[2], rz = f[0]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
     const ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1];
+    if (ed && !port) { const sh = w.raycast(P[0], P[1], P[2], rx, 0, rz, 4.4, 0), d = (sh ? Math.max(0, sh.t - 1.2) : 3.2) * k; P[0] += rx * d; P[2] += rz * d; }   // … and to the left of the sheet on a wide one (as far as a wall lets it)
     const th = Math.tan(cam.fov / 2) * cam.near * 1.6 + .25, tw = th * Math.max(1, innerWidth / innerHeight);
     let lim = want, hitAny = false;
     if (want > 0 || this.tpD > 0) {
@@ -793,7 +792,7 @@ const Walk = {
     if (!on && this.tpD < .1) this.tpD = 0;
     const d = this.tpD;
     e[0] = P[0] - f[0] * d; e[1] = P[1] - f[1] * d; e[2] = P[2] - f[2] * d;
-    this.body = d > 3.4;   // closer than that the camera would sit inside the head: the body is not drawn
+    this.body = d > (ed ? 1.6 : 3.4);   // closer than that the camera would sit inside the head: the body is not drawn
   },
   // the player's view with its overlays (the ghost, highlights); called once per eye in VR
   eye(cam, t, hit) {

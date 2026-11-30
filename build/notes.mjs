@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  151: {
+    ru: ['Появилась игра вместе: ☰ → «Играть вместе» → «пригласить» показывает QR-код и ссылку. Гость наводит камеру телефона на код или открывает ссылку и попадает в ваш мир. Код можно ввести и вручную: «Войти по коду» на стартовом экране',
+      'Каждого гостя впускаете вы сами: пока вы не нажали «Впустить», гость ничего не получает и соединение не создаётся. Гостя можно выставить в списке игроков, а мир закрыть для гостей одной кнопкой',
+      'В общем мире видно друг друга с именами над головой и транспорт, на котором едет игрок; блоки, мебель и отмена действий сразу появляются у всех. Время суток общее: его задаёт хозяин мира',
+      'Игра идёт напрямую между устройствами (WebRTC). Через бесплатные публичные сервисы проходит только зашифрованное кодом приглашения «рукопожатие». Жители, животные и машины пока живут на каждом устройстве по-своему: общими они станут в следующих версиях'],
+    en: ['Playing together has arrived: ☰ → Play together → invite shows a QR code and a link. A guest points a phone camera at the code or opens the link and enters your world. The code can be typed too: Join by code on the start screen',
+      'You let every guest in yourself: until you tap Let in, the guest gets nothing and no connection is made. A guest can be shown out in the list of players, and the world is closed for guests with one button',
+      'In a shared world players see each other with names above the heads and the vehicle a player rides; blocks, furniture and undo show up for everybody at once. The time of the day is shared: the owner of the world sets it',
+      'The game runs directly between the devices (WebRTC). Only the handshake, sealed with the invitation code, goes through free public services. Residents, animals and cars still live on every device in their own way: they will become shared in the next versions'],
+  },
   150: {
     ru: ['Редактор персонажа: ☰ → 🧍 Персонаж ✏️. Камера сама поворачивается к персонажу, а на панели листаются рост, причёска (11), борода и усы, очки, головной убор (кепка, шляпа, берет, наушники, бантики, шапка с помпоном, корона), рукава, низ (брюки, шорты, юбка) и аксессуар (шарф, рюкзак, галстук, плащ)',
       'Девять цветов: кожа, волосы, верх, низ, обувь, глаза, головной убор, очки, аксессуар; любой цвет из палитры или свой',
