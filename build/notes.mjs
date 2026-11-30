@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  153: {
+    ru: ['Соседи теперь собраны из тех же частей, что и ваш персонаж: телосложение, причёска, борода или усы, очки, головной убор, одежда и аксессуар. Вместо девяти одинаковых фигур по улицам ходят сотни разных людей',
+      'У детей, подростков, взрослых и пожилых свой набор причёсок, шапок и одежды: у малышей бантики и рюкзаки, у подростков наушники, у дедушек седина, борода и шляпа, у бабушек пучок, очки и шаль. Взрослые бывают разного роста',
+      'Каждый житель остался собой: тот же дом, та же семья, те же цвета одежды и тот же распорядок дня, изменился только облик'],
+    en: ['Neighbours are now put together from the same parts as your character: build, hair, a beard or a moustache, glasses, a hat, clothes and an accessory. Instead of nine identical figures hundreds of different people walk the streets',
+      'Kids, teenagers, adults and grandparents have their own range of hair, hats and clothes: bows and backpacks for the little ones, headphones for teenagers, grey hair, a beard and a hat for grandpas, a bun, glasses and a shawl for grandmas. Adults come in different heights',
+      'Every resident stays who they were: the same home, the same family, the same colours of clothes and the same daily routine, only the look has changed'],
+  },
   152: {
     ru: ['Появилась игра вместе: ☰ → «Играть вместе» → «пригласить» показывает QR-код и ссылку. Гость наводит камеру телефона на код или открывает ссылку и попадает в ваш мир. Код можно ввести и вручную: «Войти по коду» на стартовом экране',
       'Каждого гостя впускаете вы сами: пока вы не нажали «Впустить», гость ничего не получает и соединение не создаётся. Гостя можно выставить в списке игроков, а мир закрыть для гостей одной кнопкой',

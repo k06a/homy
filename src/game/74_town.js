@@ -558,7 +558,7 @@ const Town = {
         M[12] = c.x + y0 * py - (M[0] * hx + M[4] * py + M[8] * hz); M[13] = y + y1 * py - (M[1] * hx + M[5] * py + M[9] * hz); M[14] = c.z + y2 * py - (M[2] * hx + M[6] * py + M[10] * hz); }
       c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
     };
-    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); }
+    if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); }
     // the player's own body: in the third person view, on the neighbours' screens and always as a shadow (seated in a vehicle it is drawn with the crew)
     if (!pass && Net.role) for (const c of Net.bodies()) one(c);   // the other players (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
