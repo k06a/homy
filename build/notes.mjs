@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  157: {
+    ru: ['Машины на улице теперь собираются из частей, как жители: седаны, хэтчбеки, универсалы, купе, кабриолеты, спорткары, внедорожники, малолитражки, минивэны, фургоны, микроавтобусы и пикапы. У каждой свои пропорции, фары, решётка, диски, бамперы, полосы и груз на крыше: багажник с чемоданами, бокс, доска для сёрфинга, шашечки такси',
+      'В каждой машине настоящий салон: сиденья с подголовниками, приборная панель с циферблатами, рычаг передач, зеркала, а руль поворачивается вместе с джойстиком. Руль появился и в автобусе, пожарной машине, тракторе',
+      'Новый транспорт, на котором можно ездить: мотоцикл, квадроцикл, гольф-кар и электросамокат. Мотороллер и самокат из каталога тоже поехали. На самокате вы стоите, мотоцикл и самокаты наклоняются в повороте вместе с видом от первого лица, а квадроцикл переезжает уступы и идёт там, где нет дороги',
+      'Всё это встречается в потоке на улице, и любого можно остановить и сесть. В каталоге новые машины: универсал, кабриолет, спорткар и внедорожник'],
+    en: ['Cars on the street are now put together from parts, like the residents: saloons, hatchbacks, estates, coupes, convertibles, sports cars, off-roaders, city cars, minivans, panel vans, microbuses and pickups. Each has its own proportions, lights, grille, rims, bumpers, stripes and a load on the roof: a rack with suitcases, a box, a surfboard, a taxi lamp',
+      'Every car has a real interior: seats with head restraints, a dashboard with dials, a gear lever, mirrors, and a steering wheel that turns with the joystick. The bus, the fire engine and the tractor got steering wheels too',
+      'New vehicles to ride: a motorcycle, a quad bike, a golf cart and an electric scooter. The moped and the kick scooter from the catalog can be ridden now as well. You stand on a scooter, the motorcycle and the scooters lean into a turn together with the first person view, and the quad bike climbs ledges and goes where there is no road',
+      'All of them show up in the street traffic, and any of them can be waved down and boarded. New cars in the catalog: an estate, a convertible, a sports car and an off-roader'],
+  },
   156: {
     ru: ['В автобусе у каждого пассажира теперь своё место: по одному сиденью у каждого окна и проход между ними. Люди больше не сидят друг в друге и не торчат сквозь стены, для этого салон стал на один блок шире',
       'Когда сидячие места заняты, пассажиры стоят в проходе и у средней двери, а как только место освобождается, садятся. В часы пик едет больше людей; кто не поместился, ждёт на остановке следующий автобус',

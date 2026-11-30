@@ -1,61 +1,12 @@
 import { item } from '../dsl.mjs';
 import { wheelPair, carDoors } from './70_garden.mjs';
+import { steerWheel } from './71_cars.mjs';
 
 // Street life: cars that drive along the street (they can also be placed in the garden) and the neighbours (cat: 'town',
 // not in the catalog: the engine walks them around the street, see src/game/74_town.js).
 // Same conventions as the animals: the model faces +z (front at max z), stands on y = 0, centred on x.
 
 // ---------- cars ----------
-// a small round city car
-item('car_mini', { name: 'Малолитражка', cat: 'cars', emoji: '🚙', size: [32, 30, 60], slots: [['Кузов', '#7bc4c4', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#e9ecef', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#f4efe2', 'fabric', 0], ['Бампер', '#d9dde2', 'metal']] }, m => {
-  // rounded body: a superellipse in plan view, lights and bumpers on its front and back faces
-  const fz = x => 29.5 + 30 * Math.pow(Math.max(0, 1 - ((x + .5 - 16) / 16) ** 4), .25);
-  m.fn(0, 4, 0, 32, 12, 60, (i, j, k) => {
-    const x = i + .5 - 16, z = k + .5 - 30; if ((x / 16) ** 4 + (z / 30) ** 4 > 1) return null;
-    const front = k + 1 >= fz(i) - .5, back = 59 - k + 1 >= fz(i) - .5, y = j + 4;
-    if (y <= 5 && (front || back)) return [7, 4];
-    if ((front || back) && y >= 9 && y <= 11 && (Math.abs(x) > 8 && Math.abs(x) < 13)) return [front ? 4 : 5, 4];
-    return [0, j > 9 ? 5 : 4];
-  });
-  m.del(4, 6, 6, 24, 10, 48);   // hollow inside
-  // cabin: a glass bubble with a roof and pillars
-  for (let y = 16; y < 28; y++) {
-    const t = (y - 16) / 12, hz = 19 * Math.sqrt(1 - t * t * .85), hx = 13.5 * Math.sqrt(1 - t * t * .5), cz = 27;
-    for (let z = Math.ceil(cz - hz); z <= Math.floor(cz + hz); z++) for (let x = Math.ceil(16 - hx); x < Math.floor(16 + hx); x++) {
-      const edge = x - (16 - hx) < 1.5 || (16 + hx) - x < 2.5 || z - (cz - hz) < 1.5 || (cz + hz) - z < 1.5;
-      if (y >= 25) m.set(x, y, z, 0, 5);
-      else if (edge) m.set(x, y, z, Math.abs(z - cz) < 1 || Math.abs(z - cz) > hz - 1 && (x < 4 || x > 27) ? 0 : 1);
-    }
-  }
-  m.box(6, 15, 30, 20, 4, 6, 6); m.box(6, 15, 18, 20, 4, 6, 6); m.box(6, 19, 18, 20, 5, 2, 6, 5);   // seats
-  for (const z of [12, 47]) for (const x0 of [0, 27]) m.del(x0, 4, z - 7, 5, 9, 14);
-  for (const z of [12, 47]) wheelPair(m, z, 6, 5.9, [[0, 0], [28, 31]], 4, 2, 3);
-  carDoors(m, [[0, 0, 6, 6, 24, 28, 39, (x, y, z, s) => s !== 6]]);
-});
-// a boxy family van, two-tone
-item('car_van', { name: 'Минивэн', cat: 'cars', emoji: '🚐', size: [38, 42, 80], slots: [['Кузов', '#f2c14e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Верх', '#f6f3ec', 'metal']] }, m => {
-  m.box(1, 4, 1, 36, 20, 78, 0); m.del(5, 7, 5, 28, 17, 70);
-  // upper part: window band, pillars and a white roof; the windscreen leans forward over a short bonnet
-  for (let y = 24; y < 40; y++) {
-    const zf = 66 + Math.max(0, Math.round((y - 24) * -.55)) - Math.round((y - 24) * .25), roof = y >= 37;
-    for (let z = 1; z <= zf; z++) for (let x = 1; x < 37; x++) {
-      const side = x === 1 || x === 36, end = z === 1 || z === zf;
-      if (roof) { if (y === 39 && (x === 1 || x === 36 || z === 1 || z === zf)) continue; m.set(x, y, z, 8); }
-      else if (side || end) m.set(x, y, z, y < 26 || y > 34 || [1, 2, 22, 23, 44, 45].includes(z) || z >= zf - 1 && !end || x < 3 && end || x > 34 && end ? 8 : 1);
-    }
-  }
-  m.box(1, 18, 66, 36, 6, 13, 0); m.del(1, 23, 74, 36, 1, 5);   // bonnet
-  for (const x of [1, 36]) for (const z of [1, 78]) m.del(x, 4, z, 1, 36, 1);
-  m.box(2, 4, 0, 34, 4, 1, 7); m.box(2, 4, 79, 34, 4, 1, 7);
-  m.box(3, 12, 79, 7, 3, 1, 4); m.box(28, 12, 79, 7, 3, 1, 4); m.box(12, 10, 79, 14, 4, 1, 7, 3);
-  m.box(2, 12, 0, 5, 6, 1, 5); m.box(31, 12, 0, 5, 6, 1, 5);
-  m.box(6, 7, 50, 26, 8, 8, 6); m.box(6, 7, 30, 26, 8, 8, 6); m.box(6, 15, 30, 26, 10, 2, 6, 5); m.box(6, 15, 50, 26, 10, 2, 6, 5);
-  for (const x of [1, 36]) { m.box(x, 14, 4, 1, 1, 60, 8, 5); m.box(x, 8, 30, 1, 1, 3, 3); }   // trim line and door handles
-  for (const z of [14, 64]) for (const x0 of [1, 32]) m.del(x0, 4, z - 8, 5, 11, 16);
-  for (const z of [14, 64]) wheelPair(m, z, 7, 6.9, [[0, 0], [33, 37]], 5, 2, 3);
-  carDoors(m, [[0, 1, 4, 6, 36, 46, 62, (x, y, z) => y > 14 || z < 56], [1, 1, 4, 6, 36, 24, 43]]);
-});
-
 // a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
 item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
   m.box(1, 6, 1, 38, 30, 69, 0);   // the body
@@ -71,35 +22,11 @@ item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '�
   m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
   for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
   for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3);
+  m.box(4, 9, 96, 32, 13, 5, 7, 3); m.box(24, 19, 96, 3, 2, 1, 4, 3); m.box(29, 19, 96, 3, 2, 1, 4, 3); m.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
   carDoors(m, [[0, 1, 3, 16, 33, 78, 95]]);
+  steerWheel(m, 28, 23, 92, 7, 8);
 });
 
-// a pickup truck: a two-seat cab and an open bed to ride in
-item('car_pickup', { name: 'Пикап', cat: 'cars', emoji: '🛻', size: [36, 30, 88], slots: [['Кузов', '#3a5fa8', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Настил', '#4a4e58', 'metal']] }, m => {
-  m.box(1, 4, 2, 34, 12, 84, 0); m.del(1, 15, 84, 34, 1, 2);
-  // the bed: a dark floor, low walls and a tailgate
-  m.del(3, 11, 4, 30, 5, 38); m.box(3, 10, 4, 30, 1, 38, 8); m.box(1, 16, 2, 34, 2, 2, 0, 5); for (const x of [1, 33]) m.box(x, 16, 4, 2, 2, 40, 0, 5);
-  m.box(5, 12, 2, 26, 1, 1, 0, 3);
-  // the cab: windows all round, a leaning windscreen
-  m.del(4, 6, 46, 28, 10, 24);
-  for (let y = 16; y < 29; y++) {
-    const zf = 72 - Math.round((y - 16) * .45), roof = y >= 27;
-    for (let z = 44; z <= zf; z++) for (let x = 1; x < 35; x++) {
-      const side = x === 1 || x === 34, end = z === 44 || z === zf;
-      if (roof) { if (y === 28 && (side || end)) continue; m.set(x, y, z, 0, 5); }
-      else if (side || end) m.set(x, y, z, y < 17 || z <= 45 && !end || z === 57 || z === 58 || z >= zf - 1 && !end || end && (x < 3 || x > 32) ? 0 : 1);
-    }
-  }
-  m.box(6, 7, 48, 10, 8, 8, 6); m.box(20, 7, 48, 10, 8, 8, 6); m.box(6, 15, 46, 10, 9, 2, 6, 5); m.box(20, 15, 46, 10, 9, 2, 6, 5); m.box(4, 15, 66, 28, 2, 4, 6, 3);
-  m.box(1, 4, 0, 34, 4, 2, 7); m.box(1, 4, 86, 34, 4, 2, 7);
-  m.box(3, 11, 85, 6, 3, 1, 4); m.box(27, 11, 85, 6, 3, 1, 4); m.box(11, 9, 85, 14, 5, 1, 7, 3);
-  m.box(1, 10, 2, 2, 5, 1, 5); m.box(33, 10, 2, 2, 5, 1, 5);
-  for (const x of [1, 34]) { m.box(x, 12, 6, 1, 1, 76, 0, 3); m.box(x, 13, 60, 1, 1, 3, 3); }
-  for (const z of [16, 70]) for (const x0 of [1, 30]) m.del(x0, 4, z - 7, 5, 9, 14);
-  for (const x of [3, 30]) m.box(x, 10, 8, 3, 4, 16, 8, 3);   // wheel housings inside the bed
-  for (const z of [16, 70]) wheelPair(m, z, 6, 5.9, [[0, 0], [32, 35]], 4, 2, 3);
-  carDoors(m, [[0, 1, 3, 6, 26, 47, 62]]);
-});
 // a city bus: rows of seats behind big windows, two doors on the kerb side
 item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [44, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
   m.box(1, 5, 1, 42, 45, 166, 0); m.del(2, 8, 2, 40, 40, 164);
@@ -118,6 +45,7 @@ item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [44,
   // the driver's seat in front. The places themselves are listed in TOWN_VEH.car_bus (src/game/74_town.js)
   for (let z = 8; z < 140; z += 16) for (const x of [3, 29]) { if (x === 3 && z > 60 && z < 90) continue; m.box(x, 8, z + 2, 12, 9, 7, 6); m.box(x, 17, z, 12, 10, 2, 6, 5); }
   m.box(29, 8, 150, 12, 9, 7, 6); m.box(29, 17, 148, 12, 10, 2, 6, 5); m.box(28, 22, 162, 13, 2, 3, 7, 3);
+  m.box(34, 25, 162, 2, 2, 1, 7); steerWheel(m, 35, 27, 161, 7, 3);   // the driver's wheel
   for (const z of [30, 132]) { for (const x of [1, 42]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(37, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [38, 43]], 6, 2, 3); }
 });
 // a horse trailer: solid below, open above the walls, so the horses look out
@@ -140,7 +68,7 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [32,
   m.box(20, 27, 44, 2, 10, 2, 6); m.box(20, 37, 44, 2, 1, 3, 6, 2);
   for (const x of [0, 25]) { m.box(x, 22, 3, 7, 2, 22, 0); m.box(x, 18, 24, 7, 5, 2, 0); }   // mudguards over the rear wheels
   m.box(11, 16, 8, 10, 4, 8, 4); m.box(11, 20, 6, 10, 8, 2, 4, 5);
-  m.box(15, 26, 26, 2, 3, 1, 6); m.box(13, 28, 24, 6, 1, 3, 6, 2);
+  m.box(15, 26, 26, 2, 3, 1, 6); m.part({ t: 'spin', axis: 'y', p: [16, 0, 25.5], steer: -1.6 }, () => { m.box(13, 28, 24, 6, 1, 3, 6, 2); m.box(15, 28, 23, 2, 1, 5, 6, 2); });
   for (const x of [7, 24]) for (const z of [5, 27]) m.box(x, 16, z, 1, 30, 1, 6);
   m.box(5, 46, 3, 22, 2, 28, 3);
   m.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
