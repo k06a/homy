@@ -166,10 +166,11 @@ const Save = {
 // ---------- list of worlds: the home side of the start screen (90_ui_start.js) ----------
 const Worlds = {
   open() { UIStart.mode(true); },
-  html() {
-    const l = Save.list(), d = t => { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; };
-    return l.map(e => `<div class="wrow"><button class="wth" data-act="play" data-id="${e.id}"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}>▶️</button><div class="wn"><b>${esc(e.name)}</b><small>${d(e.t)}</small></div>
-      <div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div></div>`).join('');
+  date(t) { const x = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(x.getDate())}.${p(x.getMonth() + 1)} ${p(x.getHours())}:${p(x.getMinutes())}`; },
+  // a row is chosen with a tap (the preview shows that world); the chosen row carries its actions, opening is the big button under the list
+  html(sel) {
+    return Save.list().map(e => `<div class="wrow${e.id === sel ? ' on' : ''}" data-id="${e.id}"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${this.date(e.t)}</small></div>
+      ${e.id === sel ? `<div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>` : ''}</div>`).join('');
   },
   async act(a, id) {
     const e = Save.list().find(x => x.id === id); if (!e) return;

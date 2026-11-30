@@ -63,18 +63,19 @@ const UIStart = {
   show() {
     if (!this.root) {
       this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
-        <div class="pvbar"><button class="btn sm" data-act="var-">◀</button><div class="vars">${'<i></i>'.repeat(NVAR)}</div><button class="btn sm" data-act="var+">▶</button></div><div class="cutbar"></div></div><div class="card px">
+        <div class="vstrip scroll new">${Array.from({ length: NVAR }, (_, i) => `<button class="vt" data-v="${i}">${i + 1}</button>`).join('')}</div><div class="fstrip new"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm new" data-act="shuffle">🎲</button>${I18N.select()}</div>
-        <div class="sub new">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</div>
-        <div class="sub home">${tr('💾 Мои миры', '💾 My worlds')} · ${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</div>
-        <div class="seedrow"><span title="${tr('Сид мира', 'World seed')}">🌱</span><input class="seedin" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="${tr('вставьте сид: мир с его настройками', 'paste a seed: a world with its settings')}"><button class="btn sm new" data-act="copy" title="${tr('Сид мира', 'World seed')}">📋</button><button class="btn sm new" data-act="seed">🎲</button></div>
-        <div class="opts new"></div>
-        <div class="wlist scroll home"></div>
-        <div class="foot">
-          <button class="btn new" data-act="worlds">💾</button><label class="btn imp">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label>
-          <button class="btn big go new" data-act="gen">${tr('🏡 Создать', '🏡 Create')}</button><button class="btn big go home" data-act="new">${tr('➕ Новый мир', '➕ New world')}</button>
-        </div></div></div>`);
-      this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { const id = await Save.import(e.target.files[0]); e.target.value = ''; if (id) this.mode(true); } });
+        <div class="list scroll">
+          <button class="nrow" data-act="new"><b>${tr('➕ Новый мир', '➕ New world')}</b><small class="new">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</small></button>
+          <div class="nbody new">
+            <div class="seedrow"><span title="${tr('Сид мира', 'World seed')}">🌱</span><input class="seedin" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="${tr('вставьте сид: мир с его настройками', 'paste a seed: a world with its settings')}"><button class="btn sm" data-act="copy" title="${tr('Сид мира', 'World seed')}">📋</button><button class="btn sm" data-act="seed">🎲</button></div>
+            <div class="opts"></div>
+          </div>
+          <div class="wlist"></div>
+          <label class="btn sm imp">${tr('📥 Импорт из файла', '📥 Import from file')}<input type="file" hidden></label>
+        </div>
+        <div class="foot"><button class="btn big go new" data-act="gen">${tr('🏡 Создать', '🏡 Create')}</button><button class="btn big go home" data-act="open">${tr('▶️ Открыть', '▶️ Open')}</button></div></div></div>`);
+      this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { const id = await Save.import(e.target.files[0]); e.target.value = ''; if (id) this.pick(id); } });
       $('#ui').appendChild(this.root);
       this.root.addEventListener('click', e => this.click(e));
       // tick sliders (lot size, house area): tap or drag along the ticks
@@ -84,48 +85,58 @@ const UIStart = {
       opts.addEventListener('pointermove', e => { if (sdrag) slide(e); });
       for (const ev of ['pointerup', 'pointercancel']) opts.addEventListener(ev, () => { sdrag = null; });
       // live preview: the house for the current options, it can be rotated and zoomed
-      const v = $('.pvw', this.root), pv = store.get('pv', null);
+      const v = $('.pvw', this.root), pv = store.get('pv', null), card = $('.card', this.root);
       this.demo = { seed: pv ? pv.seed | 0 : Seed.rnd(), v: pv ? clamp(pv.v | 0, 0, NVAR - 1) : 0, world: null, plan: null, yaw: 3.75, pitch: .55, zoom: 1.3, cut: 0, auto: true, cam: new Camera(), view: v, el: v };
-      Picker.bind(v, () => this.demo);
-      // discrete variant slider: tap or drag a finger along the ticks
-      const bar = $('.pvbar', this.root), vars = $('.vars', this.root); let drag = false;
-      const pick = e => { const r = vars.getBoundingClientRect(); this.setVar(Math.floor((e.clientX - r.left) / r.width * NVAR)); };
-      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) bar.addEventListener(ev, e => e.stopPropagation());   // the bar does not rotate the house
-      vars.addEventListener('pointerdown', e => { drag = true; vars.setPointerCapture(e.pointerId); pick(e); });
-      vars.addEventListener('pointermove', e => { if (drag) pick(e); });
-      const up = () => { drag = false; }; vars.addEventListener('pointerup', up); vars.addEventListener('pointercancel', up);
+      Picker.bind(v, () => this.home ? this.sv : this.demo);
+      // the strips of small pictures (house variants, floor cuts) do not rotate the house
+      for (const q of ['.vstrip', '.fstrip']) for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) $(q, this.root).addEventListener(ev, e => e.stopPropagation());
+      // where the small pictures are drawn before they become images: a part of the canvas that the card hides
+      this.hole = { getBoundingClientRect: () => { const r = card.getBoundingClientRect(), w = Math.min(r.width - 24, 330); return { left: r.left + 12, top: r.top + 12, width: w, height: Math.min(r.height - 24, Math.round(w * .68)) }; } };
       // seed field: a number or any word (words are hashed); the seed shown is always the seed of the current variant
       const si = $('.seedin', this.root);
       // a seed string brings its settings along; a plain number or a word (the seeds of older versions) only replaces the random part
       si.addEventListener('change', () => this.typed(si.value));
       si.addEventListener('focus', () => si.select());
       si.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') si.blur(); });
-      // vertical cut bar: the top cell is the whole house, then one cell per floor from the top; tap or drag
-      const cb = $('.cutbar', this.root); let cdrag = false;
-      const cpick = e => { const d = this.demo; if (!d.plan) return; const r = cb.getBoundingClientRect(), n = d.plan.F + 1, i = clamp(Math.floor((e.clientY - r.top) / r.height * n), 0, n - 1); if (i !== d.cut) { d.cut = i; d.auto = false; this.cutUI(); } };
-      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) cb.addEventListener(ev, e => e.stopPropagation());
-      cb.addEventListener('pointerdown', e => { cdrag = true; cb.setPointerCapture(e.pointerId); cpick(e); });
-      cb.addEventListener('pointermove', e => { if (cdrag) cpick(e); });
-      const cup = () => { cdrag = false; }; cb.addEventListener('pointerup', cup); cb.addEventListener('pointercancel', cup);
     }
     this.regenT = now();
     this.root.classList.remove('hidden');
     this.render();
     this.mode(true);
   },
-  // two sides of the screen: home = the list of saved worlds (when there are any), otherwise the options of a new world
-  mode(home) { this.home = !!home; this.refresh(); },
+  // One list: "New world" first (chosen, it opens its options in place), then the saved worlds. The preview shows what is chosen:
+  // the house variants of a new world, or the saved world itself, as it was left
+  sel: 'new', sv: null, home: false,
+  mode(home) { const l = Save.list(); this.pick(home && l.length ? l[0].id : 'new'); },
+  pick(id) {
+    if (id !== 'new' && !Save.list().some(e => e.id === id)) id = 'new';
+    const ch = id !== this.sel || (id !== 'new' && !this.sv); this.sel = id; this.home = id !== 'new';
+    if (ch) { this.drop(); if (this.home) this.load(id); else if (!this.regenT) this.regenT = now(); }
+    this.refresh();
+    if (ch && this.root) { const e = $(this.home ? '.wrow.on' : '.nrow', this.root); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); }
+  },
+  drop() { const s = this.sv; this.sv = null; if (s && s.land) s.land.free(); },
+  // the saved world for the preview: the same record the game opens, its edits and furniture included; nothing of it lives or moves here
+  async load(id) {
+    const d0 = this.demo; this.stop(); if (d0.world) { d0.world.free(); d0.world = null; } if (d0.land) { d0.land.free(); d0.land = null; }
+    const s = this.sv = { id, land: null, pend: null, yaw: 3.75, pitch: .55, zoom: 1.3, auto: true, cam: new Camera(), view: d0.view };
+    try {
+      const d = await DB.get(id); if (this.sv !== s || !d) return;
+      const w = Save.unpack(d); s.pend = (d.insts || []).slice(); s.land = w; w.fogR = Math.min(Quality.view(), 1250); if (this.sv !== s) w.free();
+    } catch (e) { console.error(e); }
+  },
   refresh() {
-    if (!this.root) return; const has = Save.has(), home = this.home = this.home && has, si = $('.seedin', this.root);
-    this.root.classList.toggle('home', home);
-    $('[data-act=worlds]', this.root).classList.toggle('hidden', !has); $('.imp', this.root).classList.toggle('hidden', !home && has);
-    if (home) $('.wlist', this.root).innerHTML = Worlds.html();
-    if (document.activeElement !== si) si.value = home ? '' : this.code();
+    if (!this.root) return; const l = Save.list(), si = $('.seedin', this.root);
+    if (this.home && !l.some(e => e.id === this.sel)) return this.mode(true);
+    this.root.classList.toggle('home', this.home); $('.nrow', this.root).classList.toggle('on', !this.home);
+    $('.wlist', this.root).innerHTML = (l.length ? `<div class="oh">${tr('💾 Мои миры', '💾 My worlds')} · ${tr('сохраняются автоматически в этом браузере', 'saved automatically in this browser')}</div>` : '') + Worlds.html(this.sel);
+    if (document.activeElement !== si) si.value = this.code();
+    if (this.home) { const e = l.find(e => e.id === this.sel); $('.pvname', this.root).innerHTML = `<b>${esc(e.name)}</b> · ${Worlds.date(e.t)}`; }
   },
   // the seed string of the world on the screen: its random part and every option
   code() { return Seed.enc(P, this.seed()); },
   typed(t) {
-    const si = $('.seedin', this.root), d = this.demo, back = () => { si.value = this.home ? '' : this.code(); };
+    const si = $('.seedin', this.root), d = this.demo, back = () => { si.value = this.code(); };
     if (Seed.looks(t)) {
       const r = Seed.dec(t);
       if (!r.ok) { toast(r.err === 'new' ? tr('🌱 Этот сид из более новой версии игры, обновите игру', '🌱 This seed comes from a newer version of the game, update the game') : tr('🌱 В сиде опечатка: проверьте его', '🌱 The seed has a typo: check it'), 5000); return back(); }
@@ -136,20 +147,47 @@ const UIStart = {
     const v = parseSeed(t); if (v == null) return back();
     this.setSeed(v); this.mode(false); si.value = this.code();
   },
-  hide() { if (this.root) this.root.classList.add('hidden'); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } if (d && d.land) { d.land.free(); d.land = null; } },
-  // the cut bar: 🏠 = the whole house, then floors from the top down
+  hide() { if (this.root) this.root.classList.add('hidden'); this.stop(); this.drop(); const d = this.demo; if (d && d.world) { d.world.free(); d.world = null; } if (d && d.land) { d.land.free(); d.land = null; } },
+  // the floor cuts: 🏠 = the whole house, then one picture per floor from the top down
   cutUI() {
-    const d = this.demo, cb = $('.cutbar', this.root); if (!cb || !d.plan) return; const F = d.plan.F;
-    cb.innerHTML = Array.from({ length: F + 1 }, (_, i) => `<i class="${i === d.cut ? 'on' : i < d.cut ? 'lo' : ''}">${i ? F - i + 1 : '🏠'}</i>`).join('');
+    const d = this.demo, cb = $('.fstrip', this.root); if (!cb || !d.plan) return; const F = d.plan.F;
+    cb.innerHTML = Array.from({ length: F + 1 }, (_, i) => `<button class="ft${i === d.cut ? ' on' : ''}" data-cut="${i}"${this.fth[i] ? ` style="background-image:url(${this.fth[i]})"` : ''}>${i ? F - i + 1 : '🏠'}</button>`).join('');
+  },
+  // ---- small pictures: a house is drawn large in the hidden part of the canvas for a few frames, copied to an image, and costs nothing after that ----
+  tq: [], tj: null, tT: 0, vth: [], fth: [], vkey: '',
+  stop() { const j = this.tj; if (j && j.own && j.c) j.c.world.free(); this.tj = null; this.tq.length = 0; },
+  // after a build: the floors of the house on the screen, and the pack of variants when the options or the seed changed
+  pack() {
+    const d = this.demo, key = d.seed + JSON.stringify(P), bg = (q, u) => { const e = $(q, this.root); if (e) e.style.backgroundImage = u ? `url(${u})` : ''; };
+    const card = (b, cut) => ({ world: b.world, plan: b.plan, cut, yaw: 3.75, pitch: cut ? 1.05 : .6, zoom: cut ? .78 : .92, auto: false, cam: new Camera(), land: null });
+    this.fth = []; this.cutUI();
+    for (let i = 0; i <= d.plan.F; i++) this.tq.push({ make: () => card(d, i), done: u => { this.fth[i] = u; bg(`.ft[data-cut="${i}"]`, u); } });
+    if (key !== this.vkey) { this.vkey = key; this.vth = []; for (let v = 0; v < NVAR; v++) bg(`.vt[data-v="${v}"]`, ''); }
+    for (let k = 0; k < NVAR; k++) { const v = (d.v + k) % NVAR; if (!this.vth[v]) this.tq.push({ own: 1, make: () => { const b = this.make((d.seed + v * 1013) >>> 0); furnishWorld(b.world, b.PP); return card(b, 0); }, done: u => { this.vth[v] = u; bg(`.vt[data-v="${v}"]`, u); } }); }
+  },
+  tiles(dt) {
+    let j = this.tj;
+    if (!j) { if (!this.tq.length || now() < this.tT) return; j = this.tj = this.tq.shift(); j.n = 0; try { j.c = j.make(); j.c.view = this.hole; } catch (e) { console.error(e); this.tj = null; return; } }
+    const w = j.c.world; Picker.drawCard(j.c, dt, 8);
+    if (!w.dirty.size && !w.gdirty.size) j.n++; j.ready = j.n > 6;
+  },
+  // called right after the frame is on the canvas: the finished picture is copied out
+  snap() {
+    const j = this.tj; if (!j || !j.ready) return; this.tj = null; this.tT = now() + 40;
+    try {
+      const r = this.hole.getBoundingClientRect(), k = canvas.width / innerWidth, c = this.tc || (this.tc = document.createElement('canvas')); c.width = 176; c.height = Math.round(176 * r.height / r.width);
+      c.getContext('2d').drawImage(canvas, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, c.width, c.height); j.done(c.toDataURL('image/jpeg', .8));
+    } catch (e) { console.error(e); }
+    if (j.own) j.c.world.free();
   },
   // the world seed of the current variant: variants are neighbouring seeds, so any variant can be reproduced by typing its seed
   seed() { const d = this.demo; return (d.seed + d.v * 1013) >>> 0; },
   setSeed(v) { const d = this.demo; d.seed = v >>> 0; d.v = 0; d.auto = true; this.build(); },
   // a house variant: everything comes from the seed: the layout, and with "random" options also the house type, location and nature.
   // The same seed then grows the world around the lot (see Game.enter)
-  build() {
-    const d = this.demo; if (!d) return; this.regenT = 0; if (d.world) d.world.free();
-    const v = d.v, seed = this.seed(), PP = this.PP = Object.assign({}, P);
+  // the options and a seed → the options as the generator reads them (PP), the plan and the lot with the house
+  make(seed) {
+    const PP = Object.assign({}, P);
     // "random" location: the seed picks a combination of features (at least one)
     if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
     PP.wings = 1;   // the house shape (wings) comes from the seed
@@ -161,7 +199,13 @@ const UIStart = {
       PP.hutOut = PP.outs.includes('hut') && (q.wat || q.island) ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
-    d.plan = genPlan(PP, seed, (seed >>> 8) & 3); d.world = buildHouse(d.plan, PP); PP.garden = d.world.meta.garden; d.world.markAll(); d.cut = 0; this.cutUI();
+    const plan = genPlan(PP, seed, (seed >>> 8) & 3), world = buildHouse(plan, PP); PP.garden = world.meta.garden; world.markAll();
+    return { PP, plan, world };
+  },
+  build() {
+    const d = this.demo; if (!d) return; this.regenT = 0; this.stop(); if (d.world) d.world.free();
+    const v = d.v, seed = this.seed(), b = this.make(seed), PP = this.PP = b.PP;
+    d.plan = b.plan; d.world = b.world; d.cut = 0;
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
     if (d.land) d.land.free();
     d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, road: PP.road, ferry: PP.ferry, hut: PP.hutOut }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
@@ -169,16 +213,17 @@ const UIStart = {
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
       L.lodC = Math.min(r, 300) / 2; }
-    store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = this.home ? '' : this.code();
+    store.set('pv', { seed: d.seed, v }); const si = $('.seedin', this.root); if (si && document.activeElement !== si) si.value = this.code();
     const T = HTYPES[d.plan.type], B = BIOME_UI[PP.biome], sl = siteList(PP.site, seed), lotA = Math.round(d.world.sx * d.world.sz * .04);
     // the scene in words, then what else is around
     const sc = siteScene(PP.site), ss = siteSet(PP.site), more = [];
     if (ss.town) more.push(tr('улица с соседями', 'a street with neighbours')); if (ss.sea && ss.lake) more.push(tr('озеро сбоку', 'a lake at the side')); if (ss.river && (ss.sea || ss.lake)) more.push(ss.sea ? tr('река впадает в море', 'a river falls into the sea') : tr('река течёт через озеро', 'a river runs through the lake'));
     const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
-    $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
-    $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; });
+    if (!this.home) $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
+    this.varUI(); this.pack();
   },
-  setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; $$('.vars i', this.root).forEach((c, i) => { c.className = i === v ? 'on' : i < v ? 'lo' : ''; c.textContent = i + 1; }); },
+  varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); if (i === v && c.scrollIntoView && c.parentNode.scrollWidth > c.parentNode.clientWidth) c.parentNode.scrollLeft = c.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2; }); },
+  setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; this.varUI(); },
   // 🎲 random house, lot and world options (furniture and creatures stay) + a new seed
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
@@ -189,9 +234,10 @@ const UIStart = {
     d.seed = Seed.rnd(); d.v = 0; d.auto = true; store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {
-    const d = this.demo; if (!d) return;
-    if (this.regenT && now() >= this.regenT) this.build();
-    Anim.tick(t); Picker.drawCard(d, dt, 10);
+    const d = this.demo; if (!d) return; Anim.tick(t);
+    if (this.home) { if (this.sv) Picker.drawLand(this.sv, dt, 10); return; }
+    if (this.regenT ? now() >= this.regenT : !d.world) this.build();
+    Picker.drawCard(d, dt, 10); this.tiles(dt);
   },
   render() {
     $('.opts', this.root).innerHTML = OPTS.map(o => {
@@ -212,8 +258,11 @@ const UIStart = {
     }).join('');
   },
   click(e) {
-    const b = e.target.closest('button'); if (!b) return;
+    const b = e.target.closest('button'), row = e.target.closest('.wrow');
+    if (!b) { if (row && !e.target.closest('label,input')) this.pick(row.dataset.id); return; }
     const k = b.dataset.k, a = b.dataset.act, d = this.demo;
+    if (b.dataset.v != null && b.classList.contains('vt')) return this.setVar(+b.dataset.v);
+    if (b.dataset.cut != null) { d.cut = +b.dataset.cut; d.auto = false; return this.cutUI(); }
     if (b.dataset.id) return Worlds.act(a, b.dataset.id);
     if (k) {
       const o = OPTS.find(o => o.k === k);
@@ -223,11 +272,10 @@ const UIStart = {
       store.set('params', P); this.render(); this.regenT = now() + 350; return;
     }
     if (a === 'gen') Game.play();
-    else if (a === 'worlds') this.mode(true);
-    else if (a === 'new') this.mode(false);
+    else if (a === 'new') this.pick('new');
+    else if (a === 'open') Save.resume(this.sel);
     else if (a === 'copy') Save.copy(this.code());
     else if (a === 'shuffle') { Sfx.init(); Sfx.play('ok'); this.shuffle(); }
     else if (a === 'seed') { Sfx.play('ui'); this.setSeed(Seed.rnd()); }
-    else if (a === 'var-' || a === 'var+') this.setVar((d.v + (a === 'var+' ? 1 : NVAR - 1)) % NVAR);
   },
 };

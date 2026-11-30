@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  120: {
+    ru: ['Главный экран стал одним списком. Первым пунктом идёт «Новый мир»: по нажатию его настройки раскрываются прямо в списке. Ниже сохранённые миры с картинками', 'Выбранный сохранённый мир виден справа ещё до входа: тот же мир с вашими правками и мебелью, его можно вращать и приближать. Открывает его отдельная кнопка «Открыть»', 'Для нового мира справа сразу вся пачка вариантов дома картинками и срезы по этажам: нажмите на картинку, чтобы выбрать вариант или этаж', 'Картинка мира в списке обновляется при выходе из мира'],
+    en: ['The start screen is one list now. “New world” comes first: tap it and its options open right in the list. The saved worlds with their pictures follow', 'The chosen saved world shows on the right before you enter: the same world with your edits and furniture, free to turn and zoom. A separate “Open” button enters it', 'For a new world the right side shows the whole pack of house variants as pictures and the cuts floor by floor: tap a picture to pick a variant or a floor', 'The picture of a world in the list is refreshed when you leave the world'],
+  },
   119: {
     ru: ['Живые существа больше не ходят сквозь стены, заборы и мебель. Животные, собаки и соседи сами ищут дорогу: упёрлись в препятствие, нашли обход через калитку, дверь или вокруг пруда и пошли по нему. Если пути нет совсем, существо выбирает себе другую цель',
       'Никто не проходит друг сквозь друга: люди, собаки и животные расходятся на тротуаре, держась правой стороны, обходят тех, кто стоит или сидит, вас и припаркованные машины',
