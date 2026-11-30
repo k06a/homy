@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  177: {
+    ru: ['Три независимых генератора: дом, участок и мир вокруг растут каждый из своего сида. На экране создания у каждого раздела свой 🎲: другой дом на том же участке в том же мире, другой участок вокруг того же дома или другой мир вокруг того же дома и участка',
+      'Варианты под домом теперь меняют только дом. Размер участка зависит только от настроек, а бассейн, пруд, постройки и деревья держатся своих мест, когда дом меняется',
+      'Код сида хранит все три сида и версию генератора каждого слоя; старые коды читаются как раньше',
+      'Каталог: подпункты открытой папки показаны деревом с направляющими линиями, у каждого подпункта своя картинка',
+      'Полёт, присед и прыжок стоят в один ряд тремя одинаковыми кнопками'],
+    en: ['Three independent generators: the house, the lot and the world around each grow from a seed of their own. On the creation screen every section has its own 🎲: another house on the same lot in the same world, another lot around the same house, or another world around the same house and lot',
+      'The variants under the house now change the house only. The size of the lot follows the options only, and the pool, the pond, the outbuildings and the trees keep their places when the house changes',
+      'The seed string holds all three seeds and the generator version of each layer; old strings read as before',
+      'Catalog: the shelves of the open folder are drawn as a tree with guide lines, and every shelf has a picture of its own',
+      'Fly, crouch and jump stand in one row as three equal buttons'],
+  },
   176: {
     ru: ['В игре вместе животные общие для всех: те же звери и птицы на тех же местах, идут и летят в одни и те же точки, прячутся в норы и выходят из них одновременно',
       'Пугливые звери убегают от ближайшего игрока, чей бы он ни был; собака и кошка идут к тому, кто рядом',

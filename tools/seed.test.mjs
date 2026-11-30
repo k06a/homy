@@ -21,6 +21,8 @@ const GOLD = [
   ["01630903000100407c0000a019114a0c01000004",777,{"site":"any","biome":"any","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["volcano"]}],
   ["01710a29351200447c0000a019114a0c0180001f",20261130,{"site":["town","sea"],"biome":"tropic","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["canyon","cave","volcano","rift","sink"]}],
   ["01bc0500000001407c0000a019114a0c01000012",5,{"site":["mount"],"biome":"any","town":1,"life":["pet","wild","people","alien","magic"],"type":"any","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave","sink"]}],
+  // v177: seeds of the house and of the lot beside the seed of the world
+  ["01f63279060800411c0800a019114a0c0100000238b49600c42ed301",424242,{"site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"type":"villa","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave"],"hs":1234567,"ls":7654321,"gh":0,"gl":0,"gw":0}],
 ];
 const norm = P => JSON.stringify(Object.keys(P).sort().map(k => [k, P[k]]));
 // a golden seed knows the settings of its own build: the rows added later must read as "nothing chosen", the rest must be the same
@@ -62,7 +64,8 @@ const LAYOUT_118 = 'site:s16:town,river,lake,sea,cliff,forest,island,mount|biome
 {
   const hex = b => b.map(x => x.toString(16).padStart(2, '0')).join(''), bytes = s => s.match(/../g).map(h => parseInt(h, 16)), fix = b => { b[1] = Seed.crc(b); return hex(b); };
   const [s, seed, P] = GOLD[1], b = bytes(s);
-  const more = Seed.dec(fix(b.concat([0, 0, 0, 0x40])));
+  const all = Math.ceil((40 + Seed.F.reduce((n, f) => n + f[2], 0)) / 8);   // bytes of a seed with every row this build knows
+  const more = Seed.dec(fix(b.concat(Array(all - b.length + 1).fill(0), [0x40])));
   assert.ok(more.ok && more.newer && more.seed === seed && same(more.P, P), 'unknown settings must be ignored and reported');
   const pad = Seed.dec(fix(b.concat([0, 0, 0])));
   assert.ok(pad.ok && !pad.newer, 'zero padding is the same seed');
