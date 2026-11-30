@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  171: {
+    ru: ['Виллы теперь вырастают из зерна по своим правилам, как у лучших архитекторов: дом это несколько тонких корпусов вокруг двора, бассейна или патио, и каждая комната смотрит в свой двор. Планировок пять: брус вдоль сада, Г вокруг бассейна, П вокруг двора, два корпуса со стеклянным переходом и кольцо вокруг патио',
+      'Стекло зависит от того, куда смотрит стена: во двор и в сад стены стеклянные от пола до потолка со стеклянными дверями, на улицу узкая лента света под потолком, к соседям редкие вертикальные щели. Гостиная, столовая и кухня это одно открытое пространство, спальни стоят в ряд вдоль галереи',
+      'Второй этаж это отдельная коробка: она короче первого (на крыше террасы со стеклянным ограждением), глубже (нависает над террасой и даёт тень) или длиннее и тогда стоит на тонких колоннах',
+      'Два новых типа дома: «Вилла с патио» (Юг и пустыни: черепичные крыши над каждым крылом, аркада во дворе) и «Тропическая вилла» (Азия: крутые соломенные крыши, гостиная открыта к бассейну). Тип «Вилла» строится по новым правилам, такие виллы встречаются и у соседей'],
+    en: ['Villas now grow from the seed by rules of their own, the way the best architects build them: the house is a few thin wings around a court, a pool or a patio, and every room looks into its own court. There are five layouts: a bar along the garden, an L around the pool, a U around a court, two wings joined by a glass link and a ring around a patio',
+      'Glass depends on what a wall looks at: walls to the court and the garden are glass from floor to ceiling with glass doors, the street gets a narrow ribbon of light under the ceiling, the neighbours get a few vertical slots. The living room, the dining room and the kitchen are one open space, the bedrooms stand in a row along a gallery',
+      'The upper storey is a box of its own: shorter than the ground floor (roof terraces behind a glass rail), deeper (it hangs over the terrace and shades it) or longer, and then it stands on thin columns',
+      'Two new house types: Patio villa (South and deserts: tiled roofs over every wing, an arcade in the court) and Tropical villa (Asia: steep thatched roofs, a living room open to the pool). The Villa type is built by the new rules, and neighbours have such villas too'],
+  },
   170: {
     ru: ['Во дворе появилась новая постройка: панорамный домик. Все четыре стены у него стеклянные от пола до потолка, с тонкими тёмными стойками, сверху плоская крыша с козырьком, вокруг деревянная терраса',
       'Внутри гостевая студия: кровать, диван, столик, ковёр и торшер, всё видно снаружи, а вечером домик светится в саду. Включается на экране создания в строке «Постройки» кнопкой 🪟; на тесном участке домик сам становится меньше'],
