@@ -73,7 +73,8 @@ const fire = { id: 'fire', shots: [
   { name: 'fire', title: 'A forest fire set with the lighter 🔥: a neighbour phones, the fire engine arrives and the crew puts it out', steps: [
     ...world(TOWN, 20261129, false),
     // first stand where the picture will be taken and let the world around refine, the fire starts after that
-    `(()=>{${PRE} W.night=false; const ts=w.T.smalls(p.x-300,p.z+40,p.x+300,p.z+400,[]); ts.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)); const t=window.TT=ts[Math.min(5,ts.length-1)];
+    `(()=>{${PRE} W.night=false; const ts=w.T.smalls(p.x-500,p.z-500,p.x+500,p.z+500,[]).filter(t=>Math.abs(t.z-p.z)>40); ts.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)); const dry=t=>{for(let a=0;a<8;a++)for(const r of [18,36,54]) if(w.T.at(t.x+Math.cos(a*.785)*r,t.z+Math.sin(a*.785)*r)<=w.T.wl+1) return false; return true};   // the engine parks 34 cells away: no water around the tree
+      const t=window.TT=ts.find(dry)||ts[Math.min(5,ts.length-1)];
       p.fly=true; p.vy=0; p.x=t.x-18; p.z=t.z-18; p.y=t.y+12; p.yaw=Math.atan2(1,1); p.pitch=-.3; return [t.x|0,t.z|0]})()`, 'wait:15000', IDLE,
     `(()=>{${PRE} const t=TT;
       F.tap({x:t.x,z:t.z}); ${CAM} p.fly=true; const h=cam(20,16,12); h(); p.yaw=Math.atan2(k.x-k.ux*4-p.x,k.z-k.uz*4-p.z); p.pitch=-.3; run(14,h); F.call('fire',f.ev,{name:'Anna'}); run(1,h);
