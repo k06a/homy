@@ -69,7 +69,7 @@ const Save = {
     const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; w.code = d.code || null; if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
     // a world from an older generator version: the surroundings are rebuilt, the lot with the house and the furniture stays as it was
     const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
-    if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.regen = true; }
+    if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.old = true; }
     else if (d.lots) w.popped = new Set(d.lots);
     for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); col.mod |= 1 << c[2]; }
     return w;
@@ -103,13 +103,13 @@ const Save = {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
       // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
-      let ent = null; if (!w.regen) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
+      let ent = null; if (!w.old) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
       UIStart.hide(); Picker.close();
       Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
       if (pl) { if (pl.night && !(Walk.dayT > 360)) Walk.dayT = 360.01;   // a save from before the cycle became permanent: its night stays a night
         Walk._night = Walk.dayT > 360; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
-      if (w.regen) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
+      if (w.old) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
       return true;
     } catch (e) { console.error(e); toast('⚠️ ' + (e && e.message || e), 5000); return false; } finally { this.busy = false; }
   },

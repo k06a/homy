@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  136: {
+    ru: ['На любого дракона теперь можно сесть: рядом с ним или под ним появляется кнопка 🐉 Верхом, и приручать его заранее не нужно. Первый дикий дракон после посадки становится вашим, а чужой или поселённый из каталога возвращается к своей жизни, когда вы сходите',
+      'Дракон летит туда, куда вы смотрите: толкните джойстик вперёд (или W), и он поворачивает за взглядом, набирает высоту и снижается вдоль него. Так же им правит мышь и поворот головы в шлеме. Джойстик в стороны и кнопки 🔼 🔽 работают как раньше',
+      'В повороте дракон кренится, и вид из седла кренится и наклоняется вместе с ним. На подъёмах и спусках вид от первого лица теперь наклоняется и в машине, и на лошади. В шлеме горизонт остаётся ровным',
+      'Исправлено: после перезагрузки страницы жители, животные и машины снова оказываются там, где были, а не появляются заново'],
+    en: ['Any dragon can be mounted now: next to it or under it the 🐉 Mount button appears, with no taming first. The first wild dragon you mount becomes yours, and somebody else’s or one settled from the catalog goes back to its own life when you get off',
+      'The dragon flies where you look: push the joystick forward (or W) and it turns after your gaze, climbs and descends along it. The mouse and the turn of your head in a headset steer it the same way. The joystick sideways and the 🔼 🔽 buttons work as before',
+      'In a turn the dragon banks, and the view from the saddle rolls and pitches with it. On slopes the first person view now pitches in a car and on a horse too. In a headset the horizon stays level',
+      'Fixed: after a page reload the residents, animals and vehicles are where they were again instead of appearing anew'],
+  },
   135: {
     ru: ['На единороге теперь можно кататься: подойдите к нему и нажмите «🦄 В седло». Он скачет, перешагивает уступы в 3-4 блока и прыгает через 5-6, как конь, только чуть быстрее',
       'В седло можно сесть и на любую лошадь, которая живёт в мире: дикую, из конюшни или поселённую из каталога. Когда вы слезаете, животное остаётся жить там, где вы его оставили'],
