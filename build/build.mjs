@@ -51,7 +51,9 @@ const langz = packLangs([...langCheck.keys.keys()], Object.fromEntries(lang.PACK
 // ---------- game ----------
 const gameDir = path.join(SRC, 'game');
 const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
-const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst LANGZ=${JSON.stringify(langz.LANGZ)};\n`;
+// the Rust core (wasm/, built by wasm/build.sh into wasm/homy_core.wasm): carried as base64, see src/game/09_core.js
+const coreFile = path.join(ROOT, 'wasm/homy_core.wasm'), coreB64 = fs.existsSync(coreFile) && process.env.CORE !== '0' ? fs.readFileSync(coreFile).toString('base64') : '';
+const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst LANGZ=${JSON.stringify(langz.LANGZ)};\nconst CORE_B64=${JSON.stringify(coreB64)};\n`;
 let body = '';
 for (const f of files) {
   body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
@@ -81,6 +83,10 @@ if (/<\/script/i.test(js)) throw new Error('game js contains closing script tag'
 fs.writeFileSync(path.join(CACHE, 'game.js'), plain);   // the readable code, to look up a place by a name
 fs.writeFileSync(path.join(CACHE, 'game.min.js'), js);
 for (const f of ['game.js', 'game.min.js']) execFileSync(process.execPath, ['--check', path.join(CACHE, f)], { stdio: 'inherit' });
+// The same code must also load without a page: this is how the worker threads of LodPool start it (see IN_WORKER in 00_util.js).
+// An error here means the far tiles silently fall back to the main thread, so the build fails instead.
+try { execFileSync(process.execPath, ['-e', 'require(process.argv[1]); process.exit(0)', path.join(CACHE, 'game.min.js')], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 60000 }); }
+catch (e) { console.error('the game does not load inside a worker (page-less run of .cache/game.js failed):\n' + String(e.stderr || e).slice(0, 1500)); process.exit(1); }
 
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');

@@ -18,7 +18,7 @@ Mockups: project files `ui-plan/v3`, `v4`, `v5`.
 
 ## Stages
 
-1. **Skeleton** (v165). Corners, the green button with petals (`Walk.focus`, `Walk.pet`), the crosshair offers furniture without a tap
+1. **Skeleton** (v168). Corners, the green button with petals (`Walk.focus`, `Walk.pet`), the crosshair offers furniture without a tap
    (`Walk.aim`), hands as one row of 8 (upright) or a 4×2 block by the thumb (wide), "nearer, farther" as one axis (`Walk.setZoom`:
    binoculars, own eyes, third person) instead of 🎥 and the field of view slider, flying turns jump and crouch into up and down,
    left-handed mode, ☰ by owner (this world, me, this device). Test: `tools/hud.test.mjs`.

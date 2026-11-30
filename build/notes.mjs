@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  165: {
+  168: {
     ru: ['Экран игры перестроен. Справа внизу одна зелёная кнопка: она делает главное с тем, на что вы смотрите или что выбрали (сесть, взять, поставить, играть). Удержите её, и вокруг раскроются остальные действия; можно довести палец до нужного и отпустить',
       'Руки собраны в один ряд из восьми кнопок, а на широком экране в блок у большого пальца: отмена, рука, кирка, кисть, блок, зажигалка, каталог. Меню ☰ переехало в правый верхний угол',
       'Ползунок «ближе, дальше» справа заменил кнопку 🎥 и угол обзора: вниз это бинокль, середина это ваши глаза, вверх камера отходит назад. Работают щипок и колесо мыши',
@@ -13,6 +13,24 @@ export const NOTES = {
       'The "nearer, farther" slider on the right replaces the 🎥 button and the field of view: down is binoculars, the middle is your own eyes, up the camera backs away. Pinch and the mouse wheel work too',
       'While flying, jump and crouch become up and down. The arrows for furniture appear only when the spot is pinned with a tap',
       'Left-handed mode: in ☰ next to the character the 🫱 button mirrors the whole screen for the left hand. On a computer the G key is the green button, holding G opens the actions'],
+  },
+  167: {
+    ru: ['Мир вокруг строится быстрее: самая тяжёлая часть, превращение блоков в поверхности, теперь работает на ядре, написанном на Rust и собранном в WebAssembly. На iPhone она стала быстрее на треть, в Chrome в два с лишним раза',
+      'Результат совпадает с прежним байт в байт (проверено на 24 мирах и 107 тысячах участков), а если WebAssembly недоступен, игра сама работает по-старому'],
+    en: ['The world around you is built faster: the heaviest part, turning blocks into surfaces, now runs on a core written in Rust and compiled to WebAssembly. On an iPhone it is a third faster, in Chrome more than twice',
+      'The result is the same byte for byte (checked on 24 worlds and 107 thousand chunks), and where WebAssembly is not available the game works the old way by itself'],
+  },
+  166: {
+    ru: ['В игре вместе соседи живут одну жизнь на всех устройствах: кто куда пошёл, чем занят и с кем, все игроки видят одинаково',
+      'По сети идут только решения: за каждого жителя решает одно устройство (игрок, который рядом), остальные сами проигрывают тот же план из его зерна. Пути, места и минуты не передаются, так что это почти ничего не стоит'],
+    en: ['When playing together the neighbours live one life on every device: where they go, what they do and with whom looks the same to all players',
+      'Only decisions travel over the network: one device decides for every neighbour (a player who is near), the others replay the same plan from its seed by themselves. Ways, seats and minutes are not sent, so it costs next to nothing'],
+  },
+  165: {
+    ru: ['Дальний мир снова строится на нескольких ядрах: после появления голосовой связи фоновые потоки молча падали при запуске, и все дальние тайлы строились в основном потоке, из-за чего мир вдали появлялся медленнее и кадры проседали',
+      'Сборка теперь сама проверяет, что игра запускается в фоновом потоке, чтобы такое не повторилось'],
+    en: ['The far world is built on several cores again: since voice chat appeared the background threads died silently at start and every far tile was built on the main thread, so the distance filled in slower and frames dropped',
+      'The build now checks by itself that the game starts inside a background thread, so this cannot return unnoticed'],
   },
   164: {
     ru: ['У микрофона в игре вместе теперь три состояния, и вы сами решаете, где вас слышно. Тап по кнопке 🎙️ над списком игроков переключает их по кругу: выключен, «рядом» (🎙️) и «везде» (📡)',

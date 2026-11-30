@@ -1,4 +1,4 @@
-// v165: the rebuilt game screen (src/game/70_walk.js): the green button and its petals, the hands, "nearer, farther", the left-handed mirror
+// v168: the rebuilt game screen (src/game/70_walk.js): the green button and its petals, the hands, "nearer, farther", the left-handed mirror
 import { game, TOWN } from './lib.mjs';
 // stand in the living room and look at the sofa: the green button offers it
 const SOFA = `(()=>{ const W=G.Walk,p=W.p; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); W.setZoom(0); p.fly=false; p.x=27; p.z=57; p.y=65; p.yaw=-1.57; p.pitch=-.3; return 1 })()`;

@@ -350,6 +350,7 @@ const Net = {
     else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
+    else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
   },
@@ -369,6 +370,7 @@ const Net = {
     else if (o.t === 'lk') { const pl = this.players.get(o.id); if (pl) this.lookSet(pl, o.me); }
     else if (o.t === 'p+') { this.addPlayer(o.p); toast(tr('🙌 К миру присоединяется {0}', '🙌 {0} joins the world', this.label(o.p, 1)), 2500); this.ui(); }
     else if (o.t === 'p-') { const pl = this.players.get(o.id); if (pl) { this.players.delete(o.id); this.unbody(pl); if (this.track === o.id) this.track = -1; toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); this.ui(); } }
+    else if (o.t === 'lf') this.lifeIn(o.r, o.f | 0);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (o.t === 'x') {
@@ -495,7 +497,7 @@ const Net = {
     if (this.role === 'guest' && this.st === 'ver' && this.hostB > BUILD.n) this.autoUpd();
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
-    this.flush();
+    this.flush(); this.lifeOut(t);
     if (t - this.poseT > 66) {
       this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
       if (lk !== this.lk) { if (this.lk) { const me = JSON.parse(lk); if (this.role === 'host') this.cast({ t: 'lk', id: 0, me }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'lk', me }); } } this.lk = lk; }   // the character was edited
@@ -678,6 +680,61 @@ const Net = {
     const b = this.lbox && [...this.lbox.children].find(x => x.dataset.k === q.k), H = hud.getBoundingClientRect(), R = b ? b.getBoundingClientRect() : H, mh = m.offsetHeight, mw = m.offsetWidth;
     let x = R.right + 8 - H.left, y = R.top - H.top; if (x + mw > H.width - 6) { x = Math.max(6, H.width - 6 - mw); y = R.bottom + 6 - H.top; }
     m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(clamp(y, 6, Math.max(6, H.height - mh - 6))) + 'px';
+  },
+  // ---- the neighbours live one life on every device ----
+  // A life is a chain of decisions: the thing to do and the seed of its plan (76_life.js); the way, the seat and the minutes follow from them.
+  // So only the decisions travel. For every person one device decides: the boss, the player with the lowest number among those who are near
+  // enough for the person to live. Everybody else replays the plan of the boss (Life.resume) and never chooses by itself (Life.step asks puppet).
+  // Row: what Ent keeps of a person (Life.row). A change of the decision is sent at once, everything once in 5 s for those who have just come.
+  lfT: 0, lfK: 0, lfSig: new Map(),
+  boss(x, z) {
+    let b = Life.live(x, z) ? this.pid : -1; const r = (Sim.R + 140) * (Sim.R + 140);
+    for (const pl of this.players.values()) { const a = pl.to; if (a && (b < 0 || pl.id < b) && (a[1] - x) * (a[1] - x) + (a[3] - z) * (a[3] - z) < r) b = pl.id; }
+    return b;
+  },
+  puppet(a) { return this.players.size > 0 && this.live() && this.boss(a.x, a.z) !== this.pid; },
+  lifeOut(t) {
+    if (t - this.lfT < 300) return; this.lfT = t;
+    if (!this.players.size) { if (this.lfSig.size) this.lfSig.clear(); return; }
+    const all = t - this.lfK > 5000, out = [], S = this.lfSig; if (all) this.lfK = t;
+    for (const f of Life.fams.values()) {
+      if (!f.ready) continue;
+      let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - f.door.x) < 700 && Math.abs(pl.to[3]) < 700) near = true;
+      let ch = all; const mine = [];
+      for (const a of f.mem) {
+        const k = f.i * 16 + a.n; if (!near || a.re || this.boss(a.x, a.z) !== this.pid) { S.delete(k); continue; }
+        const g = (a.act || '') + '|' + (a.ps >>> 0) + '|' + a.ld; if (S.get(k) !== g) { S.set(k, g); ch = true; } mine.push(a);
+      }
+      if (ch) for (const a of mine) { const r = Life.row(a); out.push({ f: r.f, n: r.n, x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100, z: Math.round(r.z * 100) / 100, yaw: Math.round(r.yaw * 100) / 100, fl: r.fl, act: r.act, ps: r.ps, pi: r.pi, ld: r.ld, wi: r.wi, rem: Math.round(r.rem * 1000) / 1000 }); }
+    }
+    for (let i = 0; i < out.length; i += 48) { const o = { t: 'lf', f: this.pid, r: out.slice(i, i + 48) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.ready) this.tx(P, o); } }
+  },
+  // the rows of the player number from: the clean rows come back (the owner passes them on)
+  lifeIn(rows, from) {
+    const ok = []; if (!Array.isArray(rows) || rows.length > 64 || from === this.pid) return ok;
+    const num = ['f', 'n', 'x', 'y', 'z', 'yaw', 'fl', 'ps', 'pi', 'ld', 'wi', 'rem'], todo = [];
+    for (const q of rows) {
+      if (!q || typeof q.act !== 'string' || q.act.length > 24 || !num.every(k => Number.isFinite(q[k])) || q.n < 0 || q.n > 14 || q.n !== (q.n | 0) || q.f !== (q.f | 0)) continue;
+      const r = { act: q.act }; for (const k of num) r[k] = q[k]; r.ps >>>= 0; r.pi |= 0; r.ld |= 0; r.wi |= 0; r.fl |= 0; ok.push(r);
+      const f = Life.fams.get(r.f), a = f && f.ready && f.mem[r.n];
+      if (!a) { if (!f || !f.ready) Life.saved.set(r.f * 16 + r.n, r); continue; }
+      const b = this.boss(a.x, a.z); if (b === this.pid && from > b) continue;   // two bosses for a moment: the lower number is right
+      const c = a.re, hid = !!(r.fl & 1);
+      const same = c ? c.act === r.act && c.ps === r.ps && c.ld === r.ld : (a.act || '') === r.act && (a.ps >>> 0) === r.ps && (a.ld == null ? 15 : a.ld) === r.ld && Math.abs((a.pi | 0) - r.pi) <= 1 && !!a.hide === hid && (hid || Math.hypot(a.x - r.x, a.z - r.z) < 14);
+      todo.push([a, r, !same]);
+    }
+    // somebody who is led can be replayed only together with the one who leads
+    for (const [a, r, go] of todo) if (go && r.ld !== r.n && r.ld < 15) for (const t of todo) if (t[1].f === r.f && t[1].n === r.ld) t[2] = true;
+    for (const [a, r, go] of todo) {
+      if (!go) continue;
+      const far = Math.hypot(a.x - r.x, a.z - r.z) > 14;
+      Life.finish(a); a.pause = 0; a.cur = null;
+      if (far || r.pi > 0 || (r.fl & 1) || a.hide) { a.x = r.x; a.y = r.y; a.z = r.z; a.yaw = r.yaw; }
+      a.hide = !!(r.fl & 1);
+      if (!r.act && r.ld === r.n) { a.act = ''; a.ps = r.ps; a.rng = RNG(r.ps); a.pi = 0; a.ld = a.n; a.steps = [{ t: 'roam', area: 'in', say: '🚶 ' + tr('ходит по дому', 'is walking around the house'), d: r.rem > 0 ? r.rem : .3, soft: true }]; }
+      else { a.re = r; a.reT = 3; }
+    }
+    return ok;
   },
   // ---- the end of a session ----
   reset() {
