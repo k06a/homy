@@ -61,7 +61,7 @@ const Catalog = {
     const p = $('.cprog', this.root), done = Lib.done && Lib.loaded >= Lib.total;
     p.classList.toggle('hidden', done);
     $('b', p).style.width = (Lib.frac() * 100).toFixed(1) + '%';
-    $('span', p).textContent = `${tr('📦 Загружаем библиотеку…', '📦 Loading library…')} ${Lib.loaded}/${Lib.total} · ${(Lib.bytes / 1024).toFixed(1)} ${tr('из', 'of')} ${(Lib.bytesTotal / 1024).toFixed(1)} ${tr('КБ', 'KB')}`;
+    $('span', p).textContent = `${tr('📦 Загружаем библиотеку…', '📦 Loading library…')} ${Lib.loaded}/${Lib.total}`;
   },
   card(it) {
     if (it.state === 2) return `<button class="it" data-id="${it.id}"><img src="${it.thumb}" alt=""><span>${esc(it.name)}</span></button>`;
