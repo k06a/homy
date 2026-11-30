@@ -103,6 +103,8 @@ body.clean #news{display:none!important}
 #look{position:absolute;inset:0;touch-action:none}
 #cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;pointer-events:none!important;opacity:.35}
 #cross.on{opacity:.95}
+#hud.lock #cross:not(.on){opacity:.75}
+#hud.lock #vert,#hud.lock #acts [data-hold]{display:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 #cross:before{left:6px;top:0;width:2px;height:14px}
 #cross:after{top:6px;left:0;height:2px;width:14px}
