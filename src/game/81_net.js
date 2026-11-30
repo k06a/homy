@@ -143,7 +143,9 @@ const Net = {
       try {
         const sub = crypto.subtle; let k = await DB.get('~netid');
         if (!k || !k.priv || !k.pub) { const kp = await sub.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']); k = { priv: kp.privateKey, pub: this.b64(new Uint8Array(await sub.exportKey('raw', kp.publicKey))) }; await DB.put('~netid', k); }
-        return { priv: k.priv, pk: k.pub, uid: await this.uidOf(k.pub) };
+        // one more pair, for a secret with a friend (83_pals.js)
+        if (!k.xpriv || !k.xpub) { const xp = await sub.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']); k.xpriv = xp.privateKey; k.xpub = this.b64(new Uint8Array(await sub.exportKey('raw', xp.publicKey))); await DB.put('~netid', k); }
+        return { priv: k.priv, pk: k.pub, uid: await this.uidOf(k.pub), xpriv: k.xpriv, xk: k.xpub };
       } catch (e) { let u = store.get('netu', ''); if (!u) { u = '~' + Math.random().toString(36).slice(2, 14); store.set('netu', u); } return { priv: null, pk: '', uid: u }; }
     })());
   },
@@ -279,7 +281,7 @@ const Net = {
   // the first words of a guest: who it is, with the owner's one-time number signed by the key of this device
   async hello(P) {
     const me = await this.ident(), c = this.myc = this.rnd(16), sg = await this.sign('homy-id-1|hi|' + this.code + '|' + this.gid + '|' + this.hc);
-    if (this.peers.get(P.k) === P) this.tx(P, { t: 'hi', n: this.nick(), me: this.look(), z: this.myZ(), b: BUILD.n, pk: me.pk, sg, u: me.uid, c });
+    if (this.peers.get(P.k) === P) this.tx(P, { t: 'hi', n: this.nick(), me: this.look(), z: this.myZ(), b: BUILD.n, pk: me.pk, sg, u: me.uid, c, xk: me.xk || '' });
   },
   drop(P, quiet) {
     if (this.peers.get(P.k) !== P) return; this.peers.delete(P.k); const was = P.ready;
@@ -324,11 +326,11 @@ const Net = {
       for (const Q of [...this.peers.values()]) if (Q !== P && Q.uid === uid) this.drop(Q, true);   // one key is one player: its older connection gives way
       let r = this.roster.get(uid); if (!r) { r = { u: uid, ro: false }; this.roster.set(uid, r); }
       P.uid = uid; P.pid = this.nextPid++; P.ro = !!r.ro; r.n = String(o.n || '').slice(0, 24); r.me = this.lookIn(o.me); r.t = Date.now(); r.id = P.pid;
-      r.z = this.zFree(o.z, P.pid); const pl = { id: P.pid, n: r.n, me: r.me, u: uid, z: r.z };
+      r.z = this.zFree(o.z, P.pid); const pl = { id: P.pid, n: r.n, me: r.me, u: uid, z: r.z, xk: typeof o.xk === 'string' && o.xk.length < 200 ? o.xk : '' }; Pal.met(uid, r.n, r.z, pl.xk, Save.name);   // (xk: the key for a secret between friends)
       // the world as it would be written to the disk, with everybody who lives in it
       Crash.settle(); const p = Walk.p, s = Sit.on ? Sit.from : null, z = typeof CompressionStream !== 'undefined';
       const at = Walk.ride || p.fly ? w.meta.spawn : { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw };
-      const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), u: mine.uid, z: this.z }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, u: q.u, z: q.z }))] };
+      const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), u: mine.uid, z: this.z, xk: mine.xk || '' }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, u: q.u, z: q.z, xk: q.xk || '' }))] };
       let data = new TextEncoder().encode(Save.enc(Save.pack(w)));
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
@@ -370,7 +372,7 @@ const Net = {
     else if (o.t === 'tp') { const q = o.p; if (Array.isArray(q) && q.length >= 4 && q.every(Number.isFinite)) { this.jump(q[0], q[1], q[2], q[3]); toast(tr('🧲 Хозяин мира перенёс вас к себе', '🧲 The owner of the world brought you over'), 3000); } }
     else if (o.t === 'v') { const pl = this.players.get(o.id); if (pl) this.rideIn(pl, o.u); }
     else if (o.t === 'lk') { const pl = this.players.get(o.id); if (pl) this.lookSet(pl, o.me); }
-    else if (o.t === 'p+') { this.addPlayer(o.p); toast(tr('🙌 К миру присоединяется {0}', '🙌 {0} joins the world', this.label(o.p, 1)), 2500); this.ui(); }
+    else if (o.t === 'p+') { this.addPlayer(o.p); if (o.p) Pal.met(String(o.p.u || ''), o.p.n, o.p.z, o.p.xk, Save.name); toast(tr('🙌 К миру присоединяется {0}', '🙌 {0} joins the world', this.label(o.p, 1)), 2500); this.ui(); }
     else if (o.t === 'p-') { const pl = this.players.get(o.id); if (pl) { this.players.delete(o.id); this.unbody(pl); if (this.track === o.id) this.track = -1; toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); this.ui(); } }
     else if (o.t === 'lf') this.lifeIn(o.r, o.f | 0);
     else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
@@ -392,6 +394,7 @@ const Net = {
     this.swap = true; try { if (Game.state === 'walk') Walk.exit(); } finally { this.swap = false; }
     UIStart.hide(); Picker.close(); Save.id = null; Save.name = o.name || '';
     this.pid = o.id; this.z = o.zz || this.myZ(); this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
+    if (hid) for (const p of o.pp) if (p && p.id !== o.id) Pal.met(p.id ? String(p.u || '') : hid, p.n, p.z, p.xk, o.name);   // everybody here is a friend from now on
     Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent });
     if (fly) { Walk.p.fly = true; Walk.syncButtons(); }
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
@@ -463,7 +466,7 @@ const Net = {
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----
-  addPlayer(p) { if (p && p.id !== this.pid) { const pl = { id: p.id, u: String(p.u || ''), z: NET_ZOO.includes(p.z) ? p.z : '', n: String(p.n || '').slice(0, 24), me: this.lookIn(p.me), c: null, to: null, e: null, vd: null, vu: null, vn: 0 }; this.players.set(p.id, pl); if (p.v) this.rideIn(pl, p.v); } },
+  addPlayer(p) { if (p && p.id !== this.pid) { const pl = { id: p.id, u: String(p.u || ''), z: NET_ZOO.includes(p.z) ? p.z : '', n: String(p.n || '').slice(0, 24), me: this.lookIn(p.me), xk: typeof p.xk === 'string' && p.xk.length < 200 ? p.xk : '', c: null, to: null, e: null, vd: null, vu: null, vn: 0 }; this.players.set(p.id, pl); if (p.v) this.rideIn(pl, p.v); } },
   // the body of another player: put together by the character editor's own code from that player's look
   body(pl) {
     if (pl.c || !Town.ready()) return pl.c; const q0 = Me.q, it0 = Me.it; let c = null;
@@ -868,7 +871,7 @@ const Net = {
     if (this.tagBox) this.tagBox.innerHTML = ''; this.ui();
   },
   // the world is being left (Walk.exit): the session ends with it, unless a guest is only taking a fresh copy of the world in
-  left() { if (!this.swap) { this.stop(); this.close(); this.logs.clear(); this.logW = null; } },
+  left() { if (!this.swap) { this.stop(); this.close(); Pal.close(); this.logs.clear(); this.logW = null; } },
   // the game has entered a world (Walk.enter): an owner who was sharing it before a page reload shares it again
   entered() { if (!this.role && Save.id && store.get('neton') === Save.id) this.hostStart(); },
   // ---- what the player sees ----
@@ -883,6 +886,7 @@ const Net = {
   },
   act(a, b) {
     if (a.startsWith('net-v')) return Voice.act(a);
+    if (a === 'net-pals') return Pal.open();
     if (a === 'net') { if (this.isOpen()) this.close(); else this.open(); }
     else if (a === 'net-x') this.close();
     else if (a === 'net-stop') { if (this.role === 'guest') { this.stop(); this.close(); Walk.exit(); } else { this.stop(); this.close(); } }

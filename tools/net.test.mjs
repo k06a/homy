@@ -286,6 +286,18 @@ try {
   assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length >= 2, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
   assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-undo', 'net-ro']); await shot(host, 'past-player');
   await host.evaluate(() => { G.Net.stop(); });
+  // ----- friends: who is in the game, asking to join -----
+  assert.deepEqual(await host.evaluate(() => [...G.Pal.load().keys()]), [uid], 'the owner remembers the guest as a friend'); assert.ok(await guest.evaluate(h => G.Pal.load().has(h), hid), 'and the guest the owner');
+  await guest.goto(URL0); await until(guest, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total && !G.Net.role', 'the guest is at the start screen, no invitation');
+  await guest.evaluate(() => document.querySelector('[data-act=pals]').click());
+  await until(guest, `G.Pal.live(${JSON.stringify(hid)}) && G.Pal.on.get(${JSON.stringify(hid)}).g === 1 && !!document.querySelector('#pals .npl.on [data-act=pal-ask]')`, 'the guest sees that the owner is in the game', 60000); await shot(guest, 'friends');
+  assert.ok(!payloads.slice(-6).some(b => /"t":|code|Mila/.test(b.toString('latin1'))), 'what friends say to each other is sealed');
+  await guest.evaluate(() => document.querySelector('#pals [data-act=pal-ask]').click());
+  await until(host, `G.Pal.asks.size === 1 && !!document.querySelector('#palk [data-act=pal-yes]:not([disabled])')`, 'the request is a card on the friend\'s screen', 60000); assert.equal(await host.evaluate(() => G.Net.role), '', 'nothing happens before the answer'); await shot(host, 'friend-asks');
+  await host.evaluate(() => document.querySelector('#palk [data-act=pal-yes]').click());
+  await until(guest, 'G.Net.inWorld && G.Game.state === "walk"', 'the friend is let in and enters the world');
+  assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.knocks.size, G.Net.players.size]), ['host', 0, 1], 'without a second question at the door');
+  await host.evaluate(() => { G.Net.stop(); });
   console.log(`net ok (${published} sealed messages through the meeting point)`);
 } finally { await browser.close(); server.close(); }
 process.exit(0);
