@@ -445,7 +445,7 @@ const Net = {
     if (c) { c.net = pl.id; c.far = 4000; pl.c = c; } return c;
   },
   clearPlayers() { for (const pl of this.players.values()) this.unbody(pl); this.players.clear(); },
-  unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.mesh.free(); } catch (e) {} },
+  unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.free(); } catch (e) {} },
   lookSet(pl, q) { pl.me = this.lookIn(q); this.unbody(pl); },
   // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6, n, then n × (x, y, z, yaw, bank)
   // for the units of the vehicle I ride (the car and what it tows, a horse, a dragon)]
