@@ -133,7 +133,7 @@ body.clean #news{display:none!important}
 @media (max-width:560px),(max-height:560px){#tl{--mmb:100px}}
 @media (orientation:portrait){#mm{position:absolute;left:0;top:100%;margin:10px 0 0 4px}
   #hint{position:absolute;left:calc(var(--mm) + 18px);top:100%;margin-top:10px;width:calc(100vw - var(--mm) - 158px - var(--sal) - var(--sar));white-space:normal;line-height:1.3;min-height:0}
-  #tl.big #hint{left:0;top:calc(100% + var(--mm) + 34px);width:calc(100vw - 80px)}}
+  #tl.big #hint{left:0;top:calc(100% + var(--mm) + 34px + var(--netl,0px));width:calc(100vw - 80px)}}
 #vert{position:absolute;right:calc(8px + var(--sar));top:42%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
 #vert .btn{width:60px;height:60px;font-size:24px}
 #bottom{position:absolute;left:50%;bottom:calc(8px + var(--sab));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none!important}
@@ -400,6 +400,29 @@ body.vr #who,body.clean #who{display:none!important}
 #netj .nh{display:flex;justify-content:space-between;gap:10px;font-size:17px}
 #netj .njc{color:#feae34;letter-spacing:2px}
 #netj .njs{font-size:15px;line-height:1.35;min-height:40px}
+.mmq{position:absolute;left:50%;top:50%;width:0;height:0;margin:-6px -8px;border:8px solid transparent;border-top:0;border-bottom:12px solid #2ce8f5;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+#netl{display:flex;flex-direction:column;gap:4px;align-items:stretch;align-self:flex-start;margin-top:6px;max-width:min(170px,46vw);max-height:max(40px,calc(100vh - var(--mm) - 250px - var(--sat) - var(--sab)));overflow-y:auto;touch-action:pan-y;pointer-events:auto;scrollbar-width:none}
+#netl:empty{display:none}
+#mm #netl .npc{display:flex;align-items:center;gap:6px;padding:3px 8px;min-height:30px;min-width:0;font-size:13px;flex:none;text-align:start;background:rgba(24,20,37,.78)}
+#mm #netl .npc span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mm #netl .npc.past{opacity:.6}
+#mm #netl .npc.on{border-color:#feae34}
+.npd{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;border:2px solid #181425;margin-inline-end:2px}
+#netm{position:absolute;z-index:35;width:min(250px,calc(100vw - 16px));padding:8px;display:flex;flex-direction:column;gap:6px}
+#netm .dhd{margin-bottom:0}
+#netm .dn{display:flex;align-items:center;gap:6px;overflow:hidden}
+#netm .btn{justify-content:flex-start;text-align:start}
+#netm .btn.dim{opacity:.5}
+#netm .hn,#netk .hn{font-size:12px;opacity:.8;line-height:1.35}
+#netu{position:absolute;right:calc(8px + var(--sar));top:calc(58px + var(--sat));width:min(300px,46vw);max-height:calc(100% - 210px - var(--sat) - var(--sab));padding:8px;z-index:36;display:flex;flex-direction:column;gap:6px}
+#netu .dhd{margin-bottom:0}
+#netu .hl{overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:40px}
+#netu .hr{justify-content:flex-start;gap:8px;text-align:start;flex:none}
+#netu .hr.un{opacity:.5}
+#netu .ht{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#netu .hn{font-size:13px;opacity:.8}
+#hud.ro #tools [data-mode]:not([data-mode=look]),#hud.ro [data-act=cat],#hud.ro [data-act=undo],#hud.ro [data-act=redo]{opacity:.3}
+html.rtl #netm,html.rtl #netu{direction:rtl}
 #nett{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .ntag{position:absolute;left:0;top:0;padding:1px 7px;background:rgba(24,20,37,.72);border:2px solid var(--line);font-size:13px;white-space:nowrap;pointer-events:none;will-change:transform}
 .ntag small{margin-left:5px;opacity:.75;font-size:11px}

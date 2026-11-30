@@ -18,10 +18,10 @@ const Minimap = {
   order: null, nv: 0, fp: 0, rp: 0, ox: 0, oz: 0, w: null, dirty: false, drawT: 0, px: 0, hex: new Map(),
   lx: NaN, lz: NaN, lyaw: NaN, lday: -1, ltxt: '', lhome: -1,
   build() {
-    const r = this.root = el(`<div id="mm"><button class="mmw" data-act="mm"><span class="mmc"><canvas width="${MM_S}" height="${MM_S}"></canvas><canvas class="mmrt" width="${MM_S * 2}" height="${MM_S * 2}"></canvas><i class="mmh">🏠</i></span><i class="mma"></i><i class="mmp"></i></button><div class="mmr"><button class="mmz" data-act="mm-">−</button><b class="mmd"></b><button class="mmz" data-act="mm+">+</button></div></div>`);
+    const r = this.root = el(`<div id="mm"><button class="mmw" data-act="mm"><span class="mmc"><canvas width="${MM_S}" height="${MM_S}"></canvas><canvas class="mmrt" width="${MM_S * 2}" height="${MM_S * 2}"></canvas><i class="mmh">🏠</i></span><i class="mma"></i><i class="mmq hidden"></i><i class="mmp"></i></button><div class="mmr"><button class="mmz" data-act="mm-">−</button><b class="mmd"></b><button class="mmz" data-act="mm+">+</button></div></div>`);
     $('#tl', Walk.hud).prepend(r);
     this.cv = $('canvas', r); this.ctx = this.cv.getContext('2d'); this.img = this.ctx.createImageData(MM_S, MM_S); this.out = new Uint32Array(this.img.data.buffer);
-    this.arrow = $('.mma', r); this.mark = $('.mmh', r); this.dist = $('.mmd', r); this.rc = $('.mmrt', r); this.rctx = this.rc.getContext('2d'); this.btns();
+    this.arrow = $('.mma', r); this.parrow = $('.mmq', r); this.mark = $('.mmh', r); this.dist = $('.mmd', r); this.rc = $('.mmrt', r); this.rctx = this.rc.getContext('2d'); this.btns();
     // texels in the order of their distance from the centre: the map fills from the player outwards
     const n = MM_S * MM_S, c = MM_S / 2 - .5, d = new Float32Array(n), o = Array.from({ length: n }, (_, i) => i);
     for (let q = 0; q < n; q++) d[q] = Math.hypot(q % MM_S - c, Math.floor(q / MM_S) - c);
@@ -103,10 +103,15 @@ const Minimap = {
   // the route as a bright line with a dark edge, on its own canvas at twice the resolution of the map (it moves with the map)
   drawRoute() {
     const c = this.rctx, r = this.rt, sc = this.sc, ox = this.ox, oz = this.oz; this.rtD = false;
-    c.clearRect(0, 0, MM_S * 2, MM_S * 2); if (!r) return;
-    c.lineJoin = c.lineCap = 'round'; c.beginPath();
-    for (let i = 0; i < r.pts.length; i++) { const q = r.pts[i], u = (q[0] / sc - ox) * 2, v = (q[1] / sc - oz) * 2; if (i) c.lineTo(u, v); else c.moveTo(u, v); }
-    c.strokeStyle = '#3a0a30'; c.lineWidth = 10; c.stroke(); c.strokeStyle = '#ff5ad2'; c.lineWidth = 6; c.stroke();
+    c.clearRect(0, 0, MM_S * 2, MM_S * 2); c.lineJoin = c.lineCap = 'round';
+    const line = (r, edge, col) => {
+      c.beginPath(); for (let i = 0; i < r.pts.length; i++) { const q = r.pts[i], u = (q[0] / sc - ox) * 2, v = (q[1] / sc - oz) * 2; if (i) c.lineTo(u, v); else c.moveTo(u, v); }
+      c.strokeStyle = edge; c.lineWidth = 10; c.stroke(); c.strokeStyle = col; c.lineWidth = 6; c.stroke();
+    };
+    if (r) line(r, '#3a0a30', '#ff5ad2');
+    // playing together (81_net.js): the way to the player that is followed, and a dot for every player
+    const N = this.net; if (!N) return; if (N.rt) line(N.rt, '#0b2a33', N.col);
+    for (const d of N.dots) { const u = (d[0] / sc - ox) * 2, v = (d[1] / sc - oz) * 2; c.beginPath(); c.arc(u, v, 9, 0, TAU); c.fillStyle = '#181425'; c.fill(); c.beginPath(); c.arc(u, v, 6, 0, TAU); c.fillStyle = d[2]; c.fill(); }
   },
   // every frame while walking
   tick(w, p) {
@@ -123,14 +128,15 @@ const Minimap = {
     if (this.dirty && t - this.drawT > 110) { this.dirty = false; this.drawT = t; this.compose(); }
     // the bitmap is turned so that "up" is where the player looks
     if (!this.px) { this.px = $('.mmc', this.root).clientWidth; this.lx = NaN; if (!this.px) return; }
-    if (p.x === this.lx && p.z === this.lz && p.yaw === this.lyaw) return;
+    const net = Net.role && Net.players.size > 0; if (!net && this.net) { this.net = null; this.rtD = true; this.lx = NaN; this.parrow.classList.add('hidden'); }
+    if (!net && p.x === this.lx && p.z === this.lz && p.yaw === this.lyaw) return;
     this.lx = p.x; this.lz = p.z; this.lyaw = p.yaw;
     const k = this.px / (2 * this.R), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), a = -cy * k, b = -sy * k, pu = p.x / sc - this.ox, pv = p.z / sc - this.oz;
     const ex = (-(a * pu - b * pv)).toFixed(2), ez = (-(b * pu + a * pv)).toFixed(2);
     this.cv.style.transform = `matrix(${a.toFixed(4)},${b.toFixed(4)},${(-b).toFixed(4)},${a.toFixed(4)},${ex},${ez})`;
     this.rc.style.transform = `matrix(${(a / 2).toFixed(4)},${(b / 2).toFixed(4)},${(-b / 2).toFixed(4)},${(a / 2).toFixed(4)},${ex},${ez})`;
     // the route home along the roads: found again a few times a second while moving, drawn over the map
-    if (t - this.rtT > 160) { this.rtT = t; this.rt = MMRoute.find(w, p); this.rtD = true; }
+    if (t - this.rtT > 160) { this.rtT = t; this.rt = MMRoute.find(w, p); this.net = net ? Net.onMap(w, p) : null; this.rtD = true; }
     if (this.rtD) this.drawRoute();
     const day = Math.round(Render.day * 20); if (day !== this.lday) { this.lday = day; this.cv.style.filter = day >= 20 ? '' : `brightness(${(.5 + day / 40).toFixed(2)})`; }
     // home: an arrow on the rim, a marker when the house is within the map, and the distance to its walls in metres
@@ -141,7 +147,15 @@ const Minimap = {
     if (st) this.arrow.style.transform = `rotate(${Math.atan2(rx, ru).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`;
     if (st === 1) this.mark.style.transform = `translate(${rx.toFixed(1)}px,${(-ru).toFixed(1)}px)`;
     if (this.rt && m >= .5) m = this.rt.len / 5;   // with a route: the distance along the roads
-    const txt = '🏠 ' + (m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
+    // the player that is followed: an arrow of that player's colour on the rim while the dot is outside the map, and the distance instead of the one to the home
+    const fo = this.net && this.net.to; let pin = false;
+    if (fo) {
+      const fx = fo.x - p.x, fz = fo.z - p.z, qx = (fz * sy - fx * cy) * k / sc, qu = (fx * sy + fz * cy) * k / sc; pin = Math.hypot(qx, qu) >= R - 9;
+      if (pin) { this.parrow.style.transform = `rotate(${Math.atan2(qx, qu).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`; this.parrow.style.borderBottomColor = this.net.col; }
+      m = (this.net.rt ? this.net.rt.len : Math.hypot(fx, fz)) / 5;
+    }
+    if (pin !== this.lpin) { this.lpin = pin; this.parrow.classList.toggle('hidden', !pin); }
+    const txt = (fo ? '🧭 ' : '🏠 ') + (m < .5 && fo ? tr('рядом', 'here') : m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };
@@ -174,6 +188,18 @@ const MMRoute = {
     }
     if (best) best.pts.unshift([px, pz]);
     return best;
+  },
+  // the way between two points for players who look for each other: both ways home share their end, which is cut off, so what is
+  // left runs along the roads from one to the other; where that does not work (far from any road, or a long way round) a straight line
+  between(w, a, b) {
+    const d = Math.hypot(a.x - b.x, a.z - b.z), line = { pts: [[a.x, a.z], [b.x, b.z]], len: d }; if (d < 200) return line;
+    const ra = this.find(w, a), rb = this.find(w, b); if (!ra || !rb) return line;
+    const A = ra.pts.slice(), B = rb.pts.slice(); let last = null;
+    while (A.length > 1 && B.length > 1 && A[A.length - 1][0] === B[B.length - 1][0] && A[A.length - 1][1] === B[B.length - 1][1]) { last = A.pop(); B.pop(); }
+    if (!last) return line;
+    const pa = A[A.length - 1], pb = B[B.length - 1], pts = [...A, ...((pa[0] === pb[0] && pa[0] === last[0]) || (pa[1] === pb[1] && pa[1] === last[1]) ? [] : [last]), ...B.reverse()];
+    let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return len > d * 3 + 300 ? line : { pts, len };
   },
   // inside the town: a flood fill of the street plan from the town gate on a 4-cell grid, done once per town; par[] leads towards the gate
   field(P, k) {
