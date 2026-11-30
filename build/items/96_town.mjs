@@ -28,24 +28,25 @@ item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '�
 });
 
 // a city bus: rows of seats behind big windows, two doors on the kerb side
-item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [40, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
-  m.box(1, 5, 1, 38, 45, 166, 0); m.del(2, 8, 2, 36, 40, 164);
-  for (const x of [1, 38]) for (const z of [1, 166]) m.del(x, 5, z, 1, 45, 1);
-  m.box(2, 49, 2, 36, 1, 164, 0, 5); m.del(1, 49, 1, 38, 1, 1); m.del(1, 49, 166, 38, 1, 1); for (const x of [1, 38]) m.del(x, 49, 1, 1, 1, 166);
+item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [44, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
+  m.box(1, 5, 1, 42, 45, 166, 0); m.del(2, 8, 2, 40, 40, 164);
+  for (const x of [1, 42]) for (const z of [1, 166]) m.del(x, 5, z, 1, 45, 1);
+  m.box(2, 49, 2, 40, 1, 164, 0, 5); m.del(1, 49, 1, 42, 1, 1); m.del(1, 49, 166, 42, 1, 1); for (const x of [1, 42]) m.del(x, 49, 1, 1, 1, 166);
   // the stripe, the windows between the pillars and the doors
-  for (const x of [1, 38]) {
+  for (const x of [1, 42]) {
     m.box(x, 19, 2, 1, 3, 164, 8);
     for (let z = 6; z < 146; z++) if ((z - 6) % 16 < 13) m.box(x, 26, z, 1, 15, 1, 1);
     m.box(x, 26, 150, 1, 15, 13, 1);
   }
   for (const z of [72, 148]) { m.box(1, 9, z, 1, 34, 14, 1); m.box(1, 9, z + 6, 1, 34, 2, 0, 3); m.box(1, 8, z, 1, 1, 14, 7); }
-  m.box(4, 22, 166, 32, 21, 1, 1); m.box(6, 28, 1, 28, 13, 1, 1); m.box(8, 44, 166, 24, 3, 1, 4, 3);
-  m.box(1, 5, 167, 38, 4, 1, 7); m.box(1, 5, 0, 38, 4, 1, 7); m.box(3, 11, 166, 6, 4, 1, 4); m.box(31, 11, 166, 6, 4, 1, 4); m.box(2, 12, 1, 4, 6, 1, 5); m.box(34, 12, 1, 4, 6, 1, 5);
-  // seats: pairs on both sides of the aisle, the driver's seat in front
-  for (let z = 8; z < 140; z += 16) for (const x of [3, 25]) { if (x === 3 && z > 60 && z < 90) continue; m.box(x, 8, z + 2, 12, 9, 7, 6); m.box(x, 17, z, 12, 10, 2, 6, 5); }
-  m.box(25, 8, 150, 10, 9, 7, 6); m.box(25, 17, 148, 10, 10, 2, 6, 5); m.box(24, 22, 162, 12, 2, 3, 7, 3);
-  m.box(29, 28, 159, 2, 2, 3, 7); steerWheel(m, 30, 29, 158, 7, 3);   // the driver's wheel
-  for (const z of [30, 132]) { for (const x of [1, 38]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(33, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [34, 39]], 6, 2, 3); }
+  m.box(4, 22, 166, 36, 21, 1, 1); m.box(6, 28, 1, 32, 13, 1, 1); m.box(8, 44, 166, 28, 3, 1, 4, 3);
+  m.box(1, 5, 167, 42, 4, 1, 7); m.box(1, 5, 0, 42, 4, 1, 7); m.box(3, 11, 166, 6, 4, 1, 4); m.box(35, 11, 166, 6, 4, 1, 4); m.box(2, 12, 1, 4, 6, 1, 5); m.box(38, 12, 1, 4, 6, 1, 5);
+  // seats: one at each window, as wide as a person (12), and an aisle of 14 between them where people stand; no seats at the middle door;
+  // the driver's seat in front. The places themselves are listed in TOWN_VEH.car_bus (src/game/74_town.js)
+  for (let z = 8; z < 140; z += 16) for (const x of [3, 29]) { if (x === 3 && z > 60 && z < 90) continue; m.box(x, 8, z + 2, 12, 9, 7, 6); m.box(x, 17, z, 12, 10, 2, 6, 5); }
+  m.box(29, 8, 150, 12, 9, 7, 6); m.box(29, 17, 148, 12, 10, 2, 6, 5); m.box(28, 22, 162, 13, 2, 3, 7, 3);
+  m.box(34, 25, 162, 2, 2, 1, 7); steerWheel(m, 35, 27, 161, 7, 3);   // the driver's wheel
+  for (const z of [30, 132]) { for (const x of [1, 42]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(37, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [38, 43]], 6, 2, 3); }
 });
 // a horse trailer: solid below, open above the walls, so the horses look out
 item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴', size: [36, 56, 72], slots: [['Кузов', '#e9ecef', 'metal'], ['Крыша', '#3a5fa8', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Настил', '#8a6a48', 'wood'], ['Рама', '#2a2a30', 'metal']] }, m => {

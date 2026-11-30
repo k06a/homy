@@ -77,7 +77,8 @@ const Drive = {
     return it.doors >> d & 1 ? d : -1;
   },
   // somebody inside moves to another seat: they slide there instead of jumping
-  move(u, o, n) { const x = o.sx, y = o.sy, z = o.sz; Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
+  // (up: to standing place n instead)
+  move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
   seatP(u, seat) { const [a, b] = this.seatAB(u, seat), [x, z] = this.world(u, a, b); return [x, u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE, z]; },
   // The first person view rides along with what carries the player: the nose going up or down pitches it, a banking dragon rolls it.
@@ -103,7 +104,9 @@ const Drive = {
     if (o) {   // somebody sits here: they move over to the nearest free seat
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
       for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
-      if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
+      const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
+      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); toast(tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200); }   // a full bus: they stand up next to the seat
+      else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
         const i = u.crew.indexOf(o); if (i < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
         u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
         // they wait next to the vehicle, a step behind the door

@@ -205,7 +205,7 @@ export const CAR = {
   // the model of a look: its box, the seats (see TOWN_VEH in src/game/74_town.js) and the drawing
   make(q) {
     const B = this.body[q[0]][q[1]] || this.body.car[0], d = q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
-    S.L = B.L + d * 2; S.zb = B.zb + d; S.W = B.bw + 4; S.belt = S.hip + 10; S.top = S.hip + S.rh; S.sx = B.bw / 2 - 10;
+    S.L = B.L + d * 2; S.zb = B.zb + d; S.W = B.bw + 4; S.belt = S.hip + 10; S.top = S.hip + S.rh; S.sx = Math.max(6, B.bw / 2 - 10);   // a person is 12 wide: two sit side by side, see tools/seats.test.mjs
     S.f = q[2]; S.t = q[3]; S.g = q[4]; S.r = q[5]; S.x = q[6]; S.k = q[7]; S.s = q[8];
     S.rows = []; for (let i = 0; i < B.rows; i++) S.rows.push(B.zf - 14 - i * 14);
     S.pil = S.rows.slice(0, B.dr > 2 || B.rows > 1 ? 9 : 0).map(z => z - 8); S.blind = B.blind ? S.pil[0] || S.rows[0] - 8 : 0; if (B.blind) S.pil = [S.rows[0] - 8];

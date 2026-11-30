@@ -402,8 +402,9 @@ const Settle = {
         side(0, X0, X1, Z0, true); side(2, X0, X1, Z1, true); side(3, Z0, Z1, X0, false); side(1, Z0, Z1, X1, false);
       },
       // a bench of five cells; hz — it stands along x; sg — where its back is (±1 on the other axis)
+      // (P.seats holds its places in pairs: 2k and 2k + 1 are the two halves of one bench; one person per place, see Folk.claim)
       bench(x, z, hz, sg) {
-        for (const d of [-1, 1]) P.seats.push(hz ? { x: x + d + .5, z: z + .5, yaw: sg > 0 ? Math.PI : 0 } : { x: x + .5, z: z + d + .5, yaw: -sg * Math.PI / 2 });
+        for (const d of [-1.5, 1.5]) P.seats.push(hz ? { x: x + d + .5, z: z + .5, yaw: sg > 0 ? Math.PI : 0 } : { x: x + .5, z: z + d + .5, yaw: -sg * Math.PI / 2 });   // two places, a person's width (3 cells) apart
         const w = I.floor, k = I.dark;
         if (hz) { box(x - 2, 0, z, x - 2, 0, z, k); box(x + 2, 0, z, x + 2, 0, z, k); box(x - 2, 1, z - sg, x + 2, 1, z, w); box(x - 2, 2, z + sg, x + 2, 3, z + sg, w); box(x - 2, 0, z + sg, x - 2, 1, z + sg, k); box(x + 2, 0, z + sg, x + 2, 1, z + sg, k); }
         else { box(x, 0, z - 2, x, 0, z - 2, k); box(x, 0, z + 2, x, 0, z + 2, k); box(x - sg, 1, z - 2, x, 1, z + 2, w); box(x + sg, 2, z - 2, x + sg, 3, z + 2, w); box(x + sg, 0, z - 2, x + sg, 1, z - 2, k); box(x + sg, 0, z + 2, x + sg, 1, z + 2, k); }
