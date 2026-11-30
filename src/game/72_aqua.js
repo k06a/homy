@@ -174,7 +174,7 @@ const Aqua = {
     let y, pit = 0, idle = stop || s > .6;
     let sw = 0;   // the swell a deep body does not follow (it does when it comes up for air)
     if (ly === 'top') { const l = !sea ? 0 : a.o ? Sea.h(X, Z) : Sea.lift(X, Z); sw = a.o > 4 ? l * .8 : 0; y = wl - .12 - (a.o || 0) + l - sw; }   // floats on the drawn wave; a body under the surface follows the swell
-    else if (ly === 'mid') { const f = a.jel ? lerp(.55, .1, this.dark) + .05 * Math.sin(tm * .2 + c.oa) : (a.lo ? .82 : .25 + .5 * c.df) + .1 * Math.sin(tm * .3 + c.oa) + .3 * c.al; y = clamp(wl - f * o.d, o.h + .3, Math.max(o.h + .1, wl - ht - .3)); }
+    else if (ly === 'mid') { const f = a.jel ? lerp(.55, .1, this.dark) + .05 * Math.sin(tm * .2 + c.oa) : (a.lo ? .82 : .25 + .5 * c.df) + .1 * Math.sin(tm * .3 + c.oa) + .3 * c.al; y = clamp(wl - f * o.d, o.h + .3, Math.max(o.h + .1, wl - ht - .3)); if (sea) y += Sea.h(X, Z) * Sea.fade(wl - y); }   // the water column moves with the wave, less with depth
     else if (ly === 'air') y = lerp(wl + 1.6 + c.df * 2.6 + Math.sin(tm * 1.7 + c.oa) * .5, wl + .45 + c.df * .5, s);
     else y = ground() + (ly === 'bed' ? a.o || 0 : 0);
     if (ashore && o.d < (a.o || 0) + .5) y = Math.max(y, ground());   // coming out of the water

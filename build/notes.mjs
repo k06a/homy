@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  145: {
+    ru: ['Пловца теперь несёт волна: в море вы поднимаетесь на гребень и опускаетесь во впадину вместе с водой, а не остаётесь на месте, пока волна проходит над головой. Гребень, который дошёл до пояса, считается водой: в нём можно плыть',
+      'Чем глубже, тем слабее качает: у поверхности вас несёт вся волна, а ныряльщика под ней только слегка. По тому же правилу теперь качаются рыбы и медузы в толще воды',
+      'Утки, чайки, морские звери, лошадь со всадником и лодка поднимаются на волну как раньше; озёра и реки остаются спокойными'],
+    en: ['A wave carries the swimmer now: in the sea you rise onto the crest and sink into the trough together with the water instead of staying put while the wave passes over your head. A crest that reaches your hips counts as water: you can swim in it',
+      'The deeper, the weaker the motion: at the surface the whole wave carries you, a diver under it only a little. Fish and jellyfish in the water column sway by the same rule',
+      'Ducks, gulls, sea animals, a horse with its rider and the boat climb the wave as before; lakes and rivers stay calm'],
+  },
   144: {
     ru: ['На музыкальных инструментах теперь можно играть. Подойдите к пианино, роялю, синтезатору, гитаре, скрипке, арфе, барабанам или любому другому из 35 инструментов каталога: появится кнопка «Играть». За пианино со стоящей рядом банкеткой вы садитесь, остальные звучат стоя',
       'Внизу экрана появляются клавиши: у пианино, рояля, синтезатора и аккордеона настоящая клавиатура с чёрными клавишами, у остальных восемь цветных брусков одной гаммы, у барабанов восемь разных ударов. Можно играть несколькими пальцами и вести пальцем по клавишам. На компьютере клавиши это два ряда букв: Z X C… и Q W E…',
