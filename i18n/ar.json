@@ -315,7 +315,7 @@
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "اضغط على الأداة نفسها مرة أخرى أو 👆 لتحرير اليدين · ⛏️ ➖ ➕ — حجم المعول حتى 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 طيران · 🌙 ليل · ↩️ تراجع، اضغط مطولًا لعرض سجل الإجراءات",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ انقر على العالم لالتقاط الفأرة · الزر الأيسر — الفعل · الزر الأيمن — عكسه · العجلة — الأداة أو التكبير · Esc — تحرير",
-"⌨️ WASD — move · Space — jump · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — الحركة · Space — القفز · F — الطيران · G — الجلوس · E — الكتالوج · V — منظور الشخص الثالث · 1–5 — الأدوات",
+"⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — الحركة · Space — القفز · C — الانحناء · F — الطيران · G — الجلوس · E — الكتالوج · V — منظور الشخص الثالث · 1–5 — الأدوات",
 "👆 Hands free": "👆 اليدان حرّتان",
 "Area": "منطقة",
 "🧱 Tap to place a block": "🧱 اضغط لوضع مكعب",

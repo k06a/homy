@@ -100,7 +100,7 @@ body.clean #news{display:none!important}
 #cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;pointer-events:none!important;opacity:.35}
 #cross.on{opacity:.95}
 #hud.lock #cross:not(.on){opacity:.75}
-#hud.lock #vert,#hud.lock #acts [data-hold]{display:none}
+#hud.lock #vert,#hud.lock #acts [data-hold],#hud.lock #acts [data-act=duck]{display:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 #cross:before{left:6px;top:0;width:2px;height:14px}
 #cross:after{top:6px;left:0;height:2px;width:14px}
@@ -152,6 +152,7 @@ body.clean #news{display:none!important}
 #acts.pad .wide{grid-column:1/4;height:38px;min-height:38px;font-size:14px}
 #acts.col{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 #acts .big{width:72px;height:72px;font-size:28px;align-self:flex-end}
+#acts .big.low{height:44px;min-height:44px;padding:0;font-size:22px}
 .selname{font-size:14px;text-align:center;text-shadow:1px 1px 0 #000,0 0 6px #000}
 .sw{display:inline-block;width:18px;height:18px;border:2px solid var(--line);flex:none}
 #menu{position:absolute;left:calc(8px + var(--sal));top:calc(64px + var(--sat));padding:12px;display:flex;flex-direction:column;gap:8px;z-index:30;max-height:calc(100% - 72px - var(--sat));overflow-y:auto}
@@ -328,6 +329,7 @@ body.clean #ver,body.clean #upd{display:none!important}
   #acts.pad{grid-template-columns:repeat(3,46px)}
   #acts.pad .btn{height:46px;font-size:19px}
   #acts .big{width:58px;height:58px;font-size:22px}
+  #acts .big.low{height:36px;min-height:36px;font-size:18px}
   #vert{gap:6px}
   #vert .btn{width:50px;height:50px;min-width:0;min-height:0;padding:0;font-size:20px}
   .pv{height:min(150px,34vh)}
