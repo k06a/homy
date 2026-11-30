@@ -127,7 +127,7 @@ const Net = {
   marks() { const out = []; for (const pl of this.players.values()) if (pl.to) out.push({ id: pl.id, e: pl.z || this.zoo(pl.me), x: pl.c && pl.e ? pl.c.x : pl.to[1], z: pl.c && pl.e ? pl.c.z : pl.to[3] }); return out; },
   link(code) { return location.href.split('#')[0].split('?')[0] + '#j=' + (code || this.code); },
   linkCode() { const m = /[#&]j=([0-9A-Za-z]{4,12})/.exec(location.hash || ''); return m ? m[1].toUpperCase() : ''; },
-  clean(s) { return String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); },
+  clean(s) { return String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); },   // (the letters of a code are NET_ABC: L is one of them and must stay itself)
   // ---- a key of this device ----
   // Every device makes an ECDSA P-256 key pair once. The private key never leaves the device (kept unextractable in IndexedDB),
   // the public key travels with a knock, and the player id (uid) is the fingerprint of the public key. A guest signs the owner's
@@ -350,6 +350,7 @@ const Net = {
     else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
+    else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
@@ -371,6 +372,7 @@ const Net = {
     else if (o.t === 'p+') { this.addPlayer(o.p); toast(tr('🙌 К миру присоединяется {0}', '🙌 {0} joins the world', this.label(o.p, 1)), 2500); this.ui(); }
     else if (o.t === 'p-') { const pl = this.players.get(o.id); if (pl) { this.players.delete(o.id); this.unbody(pl); if (this.track === o.id) this.track = -1; toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); this.ui(); } }
     else if (o.t === 'lf') this.lifeIn(o.r, o.f | 0);
+    else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (o.t === 'x') {
@@ -497,7 +499,7 @@ const Net = {
     if (this.role === 'guest' && this.st === 'ver' && this.hostB > BUILD.n) this.autoUpd();
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
-    this.flush(); this.lifeOut(t);
+    this.flush(); this.lifeOut(t); this.trOut(t);
     if (t - this.poseT > 66) {
       this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
       if (lk !== this.lk) { if (this.lk) { const me = JSON.parse(lk); if (this.role === 'host') this.cast({ t: 'lk', id: 0, me }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'lk', me }); } } this.lk = lk; }   // the character was edited
@@ -692,7 +694,7 @@ const Net = {
     for (const pl of this.players.values()) { const a = pl.to; if (a && (b < 0 || pl.id < b) && (a[1] - x) * (a[1] - x) + (a[3] - z) * (a[3] - z) < r) b = pl.id; }
     return b;
   },
-  puppet(a) { return this.players.size > 0 && this.live() && this.boss(a.x, a.z) !== this.pid; },
+  puppet(a) { if (!this.players.size || !this.live()) return false; const b = this.boss(a.x, a.z); return b >= 0 && b !== this.pid; },
   lifeOut(t) {
     if (t - this.lfT < 300) return; this.lfT = t;
     if (!this.players.size) { if (this.lfSig.size) this.lfSig.clear(); return; }
@@ -707,7 +709,7 @@ const Net = {
       }
       if (ch) for (const a of mine) { const r = Life.row(a); out.push({ f: r.f, n: r.n, x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100, z: Math.round(r.z * 100) / 100, yaw: Math.round(r.yaw * 100) / 100, fl: r.fl, act: r.act, ps: r.ps, pi: r.pi, ld: r.ld, wi: r.wi, rem: Math.round(r.rem * 1000) / 1000 }); }
     }
-    for (let i = 0; i < out.length; i += 48) { const o = { t: 'lf', f: this.pid, r: out.slice(i, i + 48) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.ready) this.tx(P, o); } }
+    for (let i = 0; i < out.length; i += 48) { const o = { t: 'lf', f: this.pid, r: out.slice(i, i + 48) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } }
   },
   // the rows of the player number from: the clean rows come back (the owner passes them on)
   lifeIn(rows, from) {
@@ -735,6 +737,71 @@ const Net = {
       else { a.re = r; a.reT = 3; }
     }
     return ok;
+  },
+  // ---- the traffic is the same for everybody ----
+  // A vehicle is its seed (who sits in it, the model, the colours) and a little state: where it is, how fast, in which mode, where on its route.
+  // Every device drives all the vehicles it has by the same rules, so a row now and then is enough: [seed, kind, x, y, z, yaw, v, mode, rs, rt, dir, fl].
+  // A vehicle nobody else has told me about is told to the others; of two versions of one vehicle the one of the lower player number is right.
+  // fl 1: a player rides in it (it travels with the pose of that player, the others take their own copy away);
+  // fl 2: this player has just done something to it (waved it down, pushed it aside, got out of it): right for everybody for a moment;
+  // fl 4: it waits for that player.
+  trT: 0, trR: null,
+  salt(seed) { return this.role && this.pid ? (seed ^ Math.imul(this.pid, 0x9e3779b1)) >>> 0 : seed; },   // every device draws the seeds of new vehicles from the same stream: they must not meet
+  walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 64)) out.push(pl.c); return out; },
+  touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
+  trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, r && r.trip ? Town._net.a.spots.indexOf(r.trip) + 1 : 0, c.dir || 1, fl]; },
+  trSkip(c) { return c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'ferry' || c.seed == null; },
+  trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
+  trOut(t) {
+    const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;
+    if (was !== mine) { this.trR = mine; if (was && this.players.size && Town.cars.indexOf(was) >= 0) { was.mineT = t + 2500; was.trS = ''; } }   // got out: the vehicle is everybody's again
+    if (t - this.trT < 400) return; this.trT = t; if (!this.players.size) return;
+    const out = [];
+    for (const c of Town.cars) {
+      if (this.trSkip(c)) continue;
+      let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 500 && Math.abs(pl.to[3] - c.z) < 500) { near = true; break; }
+      if (!near) { c.trS = ''; continue; }
+      if (c.mineH && !(c.hail > 0)) { c.mineH = false; c.mineT = t + 1000; } const hot = c.mineH || c.mineT > t;   // (while it waits for the player who waved, whatever the frame rate)
+      const fl = c === mine ? 1 : hot ? (c.hail > 0 ? 6 : 2) : 0, g = c.mode + fl + (c.route ? c.route.at : '') + c.dir;
+      if (!fl && c.heldT > t) continue;                               // somebody is doing something to it right now
+      if (!fl && c.netT > t - 6000 && c.netF < this.pid) continue;    // a player with a lower number tells about it
+      if (c.trS === g && t - (c.trO || 0) < (hot ? 400 : 2000)) continue;
+      c.trS = g; c.trO = t; out.push(this.trRow(c, fl));
+    }
+    if (out.length) this.trSend(out);
+  },
+  trIn(rows, from) {
+    const ok = [], t = now(), p = Walk.p; if (!Array.isArray(rows) || rows.length > 64 || from === this.pid || !Town.ready() || !Town.w || Town.pend) return ok;
+    for (const a of rows) {
+      if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 24 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
+      ok.push(a);
+      const seed = a[0] >>> 0, fl = a[11] | 0, mode = TOWN_MODES[a[7]] || 'lane'; let c = null; for (const k of Town.cars) if (k.seed === seed && !k.own) { c = k; break; }
+      if (c && Walk.ride && Walk.ride.car === c) continue;   // I ride in it myself
+      if (fl & 1) { if (c) { const i = Town.cars.indexOf(c); Town.cars.splice(i, 1); for (const sp of Town._net ? Town._net.a.spots : []) if (sp.car === c) sp.car = null; } continue; }
+      if (!c) {
+        if (Math.hypot(a[2] - p.x, a[4] - p.z) > (a[8] ? 440 : 330)) continue;   // too far to keep here
+        try { Town.revive({ seed, kind: a[1], x: a[2], y: a[3], z: a[4], yaw: a[5], v: a[6], mode: a[7], rs: a[8] ? Math.round(a[8]) : 0, rt: a[9], you: 0, own: 0 }, p); } catch (e) { console.error(e); }
+        for (const k of Town.cars) if (k.seed === seed && !k.own) { c = k; break; }
+        if (!c) continue; this.trFix(c, a, mode, true);
+      } else if (c.mineH || c.mineT > t) continue;   // I am doing something to it myself
+      else if ((fl & 2) || from < this.pid) this.trFix(c, a, mode, false);
+      else continue;
+      c.netT = t; c.netF = fl & 2 ? -1 : from; if (fl & 2) { c.heldT = t + 4000; if ((fl & 4) && (c.mode === 'lane' || c.mode === 'route')) { c.hail = Math.max(c.hail || 0, 1.5); c.hailT = 0; } }
+    }
+    return ok;
+  },
+  // the vehicle c of this device against the row a of another one: a small difference is closed softly, a large one at once
+  trFix(c, a, mode, hard) {
+    const R = c.route;
+    if (mode === 'route' && R && a[8] && c.mode === 'route') {
+      const ds = a[8] - 1 - R.s; if (hard || Math.abs(ds) > 60) R.s = a[8] - 1; else if (Math.abs(ds) > 2) R.s += ds * .5; c.v = a[6];
+      if (hard || Math.abs(ds) > 60) Town.placeRoute(c, 0);
+      return;
+    }
+    if (mode === 'route' && !(R && a[8])) mode = 'back';
+    const d = Math.hypot(a[2] - c.x, a[4] - c.z), lane = mode === 'lane' && c.mode === 'lane' && c.dir === a[10];
+    if (lane && !hard && d < 40) { if (d > 1) c.x += (a[2] - c.x) * .5; c.v = a[6]; return; }
+    if (hard || c.mode !== mode || d > 1.5) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; c.v = a[6]; c.dir = a[10] < 0 ? -1 : 1; if (c.mode !== mode) { c.mode = mode; c.stuck = 0; c.rev = 0; c.lost = 0; } if (R && a[8]) R.s = a[8] - 1; if (mode === 'route') Town.placeRoute(c, 0); else Town.place(c, 1); }
   },
   // ---- the end of a session ----
   reset() {

@@ -122,7 +122,7 @@ const Town = {
   // different ages, looks and clothes), the horses in a trailer, a dog in the bed of a pickup. The stream of traffic follows from the world seed.
   // sv — a row of the 'cars' kind: the same vehicle again, put back where it was
   spawnCar(p, sv) {
-    const seed = sv ? sv.seed : (this.R() * 4294967296) >>> 0, R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
+    const seed = sv ? sv.seed : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
     const ks = N ? TOWN_KINDS.filter(k => k[0] !== 'car_bus') : TOWN_KINDS;   // with a road to town every bus is a route bus (see spawnRoute)
     let tot = 0; for (const k of ks) tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of ks) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
@@ -166,7 +166,7 @@ const Town = {
   // a vehicle of the given kind with its crew, not on the road yet: everything about it follows from its seed (opt.R — the stream of
   // that seed, already running); opt.solo — tows nothing, opt.col — the body colour
   build(kind, x, z, yaw, opt) {
-    const seed = opt && opt.seed != null ? opt.seed : (this.R() * 4294967296) >>> 0, R = opt && opt.R || RNG(seed), skin = R.pick(TOWN_COL.skin), solo = opt && opt.solo;
+    const seed = opt && opt.seed != null ? opt.seed : Net.salt((this.R() * 4294967296) >>> 0), R = opt && opt.R || RNG(seed), skin = R.pick(TOWN_COL.skin), solo = opt && opt.solo;
     // a car is one of the looks of its class (Cars): which one, and the colours of its seats, rims and roof, follow from the seed of the vehicle
     const unit = (id, col) => { let it = this.it(id); if (!it) return null; const vn = CARS_N[id]; if (vn) it = Cars.it(id, (Math.imul(seed, 2654435761) >>> 9) % vn); const sl = vn ? Cars.slots(it, Math.imul(seed ^ 0x9e3779b9, 2246822519) >>> 0, col || sl0(it)) : defSlots(it); if (col && !vn) sl[0][0] = col; return this.unit(id, sl, x, z, yaw, it); }, sl0 = it => it.meta.slots[0][1];
     // somebody (or some animal) riding in a unit: sx, sz — model voxels sideways from the middle and along, hy — where their feet would be
@@ -338,6 +338,7 @@ const Town = {
     for (const c of Folk.list) if (c.ag) Nav.add(c, 1.1, !c.mob, Folk.aside); else if (c.dog) Nav.add(c, .8, true, null);
     for (const c of Fauna.list) if (!c.in && !c.surfer && (c.mv === 'walk' || c.mv === 'hop')) { Nav.add(c, c.cr, !c.go || c.frozen, hop); onRoad(c); }
     if (!Walk.ride && !p.fly) Nav.add(p, 1.1, true, null);
+    for (const b of Net.walkers()) { Nav.add(b, 1.1, true, null); onRoad(b); }   // the other players: everybody walks around them, the traffic waits for them (81_net.js)
     // vehicles: a row of discs along each unit
     for (const k of this.cars) if (k.mode !== 'call' && k.mode !== 'ferry' && k.kind !== 'dragon' && k.kind !== 'boat' && Math.hypot(k.x - p.x, k.z - p.z) < Sim.R + 60) for (const u of k.units) {
       const n = Math.max(1, Math.round(u.len / u.wid)), fx = Math.sin(u.yaw), fz = Math.cos(u.yaw);
@@ -693,7 +694,7 @@ const Town = {
     if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
     // a wave at passing traffic: it stops and waits, so that the player can walk up and get in or take the wheel
     if (c.car && (c.car.mode === 'lane' || c.car.mode === 'route') && !(c.car.hail > 0) && !c.car.call) {
-      const k = c.car; k.hail = 12; k.hailT = 0; Sfx.play(k.kind === 'bike' || k.kind === 'scoot' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk'); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse');
+      const k = c.car; k.hail = 12; k.hailT = 0; Net.touch(k); Sfx.play(k.kind === 'bike' || k.kind === 'scoot' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk'); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse');
       return toast((TOWN_EMO[k.id] || '🚗') + (k.kind === 'car_bus' ? tr(' Водитель: «Останавливаюсь, заходите!»', ' Driver: “Pulling up, hop in!”') : k.kind === 'rider' || k.kind === 'wagon' ? tr(' «Тпру! Подходите, подвезу»', ' “Whoa! Come over, I will give you a lift”') : k.kind === 'bike' ? tr(' «Торможу! Хотите прокатиться?»', ' “Stopping! Fancy a ride?”') : tr(' Водитель: «Останавливаюсь! Садитесь рядом или за руль»', ' Driver: “Pulling up! Sit next to me or take the wheel”')), 2600);
     }
     if (c.dir) {

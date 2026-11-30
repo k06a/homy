@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  174: {
+    ru: ['Исправлен вход по приглашению: код с буквой L у гостя превращался в 1, и гость бесконечно искал хозяина. Теперь любая ссылка, QR и набранный код ведут в мир',
+      'В игре вместе машины общие для всех: один и тот же поток, автобусы и припаркованные машины на одних и тех же местах у каждого игрока',
+      'Машина, которую остановил взмахом один игрок, останавливается у всех. Кто сел в машину, везёт её с собой, а когда вышел, она возвращается в общий поток',
+      'Машины ждут и объезжают других игроков так же, как тебя самого; жители обходят их',
+      'По сети идёт короткая строка на машину раз в пару секунд: зерно и состояние, остальное каждое устройство считает само'],
+    en: ['Joining by invitation is fixed: a code with the letter L turned into 1 on the guest\'s side, and the guest looked for the owner forever. Now every link, QR code and typed code leads into the world',
+      'When playing together the traffic is shared: the same stream, buses and parked cars at the same places for every player',
+      'A vehicle one player waved down stops for everybody. Whoever gets into a vehicle takes it along, and when they get out it returns to the shared traffic',
+      'Vehicles wait for the other players and people walk around them, the same as with you',
+      'A short row per vehicle travels over the network once in a couple of seconds: the seed and the state, everything else each device works out by itself'],
+  },
   173: {
     ru: ['В мире появился новый рельеф. Столовые горы из красной слоистой породы, которые прорезают извилистые каньоны с рекой на дне. Разломы: одна сторона земли поднялась, а вдоль шва зияет глубокая сухая трещина. Провалы с отвесными стенами и водой внизу и широкие чаши с террасами вокруг круглого озера',
       'Вулканы: конус с кратером, лавовое озеро, потоки лавы по склонам, чёрный базальт и пепел; в кратере спящего вулкана лежит озеро. Проснувшийся вулкан извергается раз в игровые сутки, каждый в свой час: фонтан лавы, столб пепла, вулканические бомбы, лава уходит вниз по руслам и потом остывает. Жители это замечают: кто-то убегает, кто-то смотрит',
