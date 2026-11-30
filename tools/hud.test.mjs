@@ -62,6 +62,11 @@ try {
         for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
         return o; })()`);
       assert.deepEqual(bad, [], `${w}×${h}, ${l}: the menu does not fit`);
+      // the structure: actions as tiles on top, the way out is the last thing in the menu, at its bottom edge and in sight without scrolling
+      const st = await ev(`(() => { const m = G.Walk.hud.querySelector('#menu'), M = m.getBoundingClientRect(), x = m.querySelector('[data-act=m-exit]'), r = x.getBoundingClientRect(), t = m.querySelector('.mtiles'), all = [...m.querySelectorAll('button')];
+        return { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.msec').length } })()`);
+      assert.ok(st.last && st.seen && st.bottom >= 0 && st.bottom <= 20 && st.h >= 44, `${w}×${h}, ${l}: Exit is the last button, at the bottom of the menu and in sight ` + JSON.stringify(st));
+      assert.ok(st.first && st.tiles === 6 && st.secs === 3, `${w}×${h}, ${l}: six action tiles on top, three sections of settings ` + JSON.stringify(st));
     }
   }
   await ev(`G.I18N.set('en', true); G.Walk.menu(); 1`);
@@ -133,6 +138,23 @@ try {
   await ev(`G.Walk.act('esc'); G.Walk.act('rc'); 1`); await sleep(200);
   assert.deepEqual(await ev(`[G.Build.mode, G.Build.ghost.it.id]`), ['place', 'nightstand'], 'a tap on the seventh hand takes one more');
   await ev(`G.Walk.act('esc'); G.Walk.setSlot({ t: 'fire' }); 1`);
+  // --- 5. the big map: a tap on the minimap opens it, a tap on it sets a point, the minimap leads to the point ---
+  await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(600);
+  await ev(`(() => { const W = G.Walk; if (G.Catalog.isOpen()) G.Catalog.close(); W.pet(false); W.w.way = null; W.hud.querySelector('.mmw').click(); return 1 })()`);
+  await until('G.BigMap.on && G.BigMap.fp > 3000', 'the big map opens and fills');
+  const bm = await ev(`(() => { const e = G.BigMap.el.getBoundingClientRect(), b = [...G.BigMap.el.querySelectorAll('.bmb .btn:not(.hidden)')].map(x => x.getBoundingClientRect()); return { w: e.width, h: e.height, n: b.length, min: Math.min(...b.map(r => Math.min(r.width, r.height))), in: b.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight) } })()`);
+  assert.ok(bm.w === 393 && bm.h === 852, 'the big map covers the screen'); assert.ok(bm.n === 4 && bm.min >= 44 && bm.in, 'its buttons are large and on the screen');
+  await page.touchscreen.tap(300, 300); await sleep(400);
+  const way = await ev(`(() => { const W = G.Walk, B = G.BigMap, w = W.w.way; return w && { d: Math.hypot(w.x - W.p.x, w.z - W.p.z), want: Math.hypot(300 - 393 / 2, 300 - 852 / 2) / B.k * B.sc, del: !B.el.querySelector('[data-bm=del]').classList.contains('hidden') } })()`);
+  await until('!G.BigMap.el.querySelector("[data-bm=del]").classList.contains("hidden")', 'the remove button appears');
+  assert.ok(way && Math.abs(way.d - way.want) < 3 * 16, 'a tap sets the point under the finger: ' + JSON.stringify(way));
+  await ev(`G.BigMap.scale(1); G.BigMap.scale(-1); G.BigMap.el.querySelector('[data-bm=x]').click(); 1`);
+  await until('!G.BigMap.on && G.Minimap.ltxt.startsWith("📍")', 'the minimap shows the distance to the point');
+  assert.equal(await ev(`G.Minimap.wmark.classList.contains('hidden') !== G.Minimap.parrow.classList.contains('hidden')`), true, 'the point is on the minimap or an arrow on its rim leads to it');
+  // walking onto the point removes it; the point survives a save
+  assert.ok(await ev(`(() => { const d = G.Save.pack ? G.Save.pack(G.Walk.w) : null; return !d || (d.way && d.way.x === G.Walk.w.way.x) })()`), 'the point is kept in the save');
+  await ev(`(() => { const W = G.Walk, w = W.w.way; W.p.x = w.x + 2; W.p.z = w.z; return 1 })()`);
+  await until('!G.Walk.w.way && G.Minimap.ltxt.startsWith("🏠")', 'the point is removed on arrival');
   assert.deepEqual(errs, [], 'no errors on the page');
   console.log('hud: ok');
 } finally { await browser.close(); }

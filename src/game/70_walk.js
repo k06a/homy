@@ -430,7 +430,7 @@ const Walk = {
       if (this.petOn && /^Digit[1-9]$/.test(e.code)) { const pb = $$('#pet button', this.hud)[+e.code[5] - 1]; if (pb) fire(pb); return; }   // the petals are open: the digits pick one
       // G is the green button: a short press acts, holding it opens the petals
       if (e.code === 'KeyG') { if (!e.repeat) { this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); } return; }
-      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp' }[e.code]; if (m) this.act(m);
+      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
@@ -448,14 +448,14 @@ const Walk = {
       case 'use': if (B.sel && Use.can(B.sel)) Use.tap(B.sel); break;
       case 'rc': { const s = this.slot, it = s && s.i && Lib.get(s.i); if (it) { if (typeof Catalog !== 'undefined') Catalog.close(); B.startPlace(it, s.s); } else this.act('cat'); break; }
       case 'zv': { const z = +b.dataset.z, v = this.zm; this.setZoom(z === 0 ? 0 : z > 0 ? (v <= 0 ? (this.zmL || .5) : v < .3 ? .5 : v < .65 ? 1 : .2) : (v >= 0 ? -.5 : v > -.75 ? -1 : -.5), true); break; }
-      case 'm-hand': this.lh = this.lh ? 0 : 1; store.set('lh', this.lh); this.hud.classList.toggle('lh', !!this.lh); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); this.layoutHud(); break;
+      case 'm-hand': this.lh = b && b.dataset && b.dataset.h != null ? +b.dataset.h : this.lh ? 0 : 1; store.set('lh', this.lh); this.hud.classList.toggle('lh', !!this.lh); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); this.layoutHud(); break;
       case 'undo': HistPanel.close(); B.undoLast(); break;
       case 'redo': HistPanel.close(); B.redo(); break;
       case 'hist': HistPanel.toggle(); break;
       case 'h-go': B.travel(+b.dataset.k, true); break;
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
-      case 'night': if (Net.role === 'guest') Net.night(!this.night); else this.setNight(!this.night); break;   // a guest asks the owner: the clock is theirs
+      case 'night': if (Net.role === 'guest') Net.night(!this.night); else this.setNight(!this.night); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); break;   // a guest asks the owner: the clock is theirs
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.menu(1); break;
       case 'm-ray': RayFar.set(!RayFar.on, this.w); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
@@ -470,7 +470,7 @@ const Walk = {
       case 'rot': B.rotate(); break;
       case 'r45': if (B.ghost) { B.ghost.h ^= 1; this.refreshActs(); } break;
       case 'clean': { $('#menu', this.hud).classList.add('hidden'); const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
-      case 'esc': if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
+      case 'esc': if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
@@ -481,7 +481,8 @@ const Walk = {
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
       case 'duck': this.duck = !this.duck; break;
-      case 'mm': case 'mm-': case 'mm+': Minimap.zoom(a === 'mm' ? 0 : a === 'mm+' ? 1 : -1); break;
+      case 'mm': $('#menu', this.hud).classList.add('hidden'); BigMap.toggle(); break;
+      case 'mm-': case 'mm+': Minimap.zoom(a === 'mm+' ? 1 : -1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
       case 'fill': B.fill = !B.fill; this.refreshSub(); break;
@@ -524,22 +525,31 @@ const Walk = {
     const tg = (e, n, act, on) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm${on ? ' on' : ''}" data-act="${act}">${on ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>`;
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
-    // by owner: this world, me, this device. In each: switches first, then sliders, then actions
-    m.innerHTML = sec(tr('🌍 Мир', '🌍 World')) +
-      (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
-      (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
-      (inf && (Save.id || Net.role) ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button><button class="btn sm" data-act="net-pals">${tr('друзья', 'friends')}</button></div>` : '') +
-      `<div class="mrow mact"><button class="btn" data-act="night">${this.night ? '🌞' : '🌙'}</button><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button>${Save.id ? `<button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button>` : ''}<button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>` +
-      `<div class="mrow"><i>🧍</i><span>${tr('Персонаж', 'Character')}</span><button class="btn sm" data-act="m-me">✏️</button><button class="btn sm" data-act="m-hand">${this.lh ? '🫲' : '🫱'}</button></div>` +
-      sec(tr('⚙️ Игра', '⚙️ Game')) +
+    // Built from what the player opens the menu for (the Product-Mind Fit reading of it):
+    // 1. to do something right now → large tiles on top, each an action with a picture and a word;
+    // 2. to change how things are → settings by owner: this world, my hands (controls), this device (sound and picture);
+    //    in each the switches come first, then the sliders;
+    // 3. to leave → one button at the very bottom, apart from everything else and always in sight.
+    const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
+    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · G — сесть · E — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+    m.innerHTML = `<div class="mtiles">` + tile('night', this.night ? '🌞' : '🌙', this.night ? tr('День', 'Day') : tr('Ночь', 'Night')) + tile('m-home', '📍', tr('К калитке', 'To the gate')) + (inf ? tile('mm', '🗺️', tr('Карта', 'Map')) : '') +
+      tile('m-me', '🧍', tr('Персонаж', 'Character')) + tile('clean', '📷', tr('Фото', 'Photo')) + tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn) + `</div>` + help +
+      (inf ? sec(tr('🌍 Мир', '🌍 World')) +
+        `<div class="mrow mw"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` +
+        (Save.id || Net.role ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button><button class="btn sm" data-act="net-pals">${tr('друзья', 'friends')}</button></div>` : '') +
+        `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` +
+        (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
+      sec(tr('🎮 Управление', '🎮 Controls')) +
+      `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
+      sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
+      sec(tr('🖥️ Звук и картинка', '🖥️ Sound and picture')) +
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button></div>` +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
-      sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-      sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
       tg('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on) +
-      `<div class="mrow"><small id="fps"></small><span></span><button class="btn sm" data-act="clean">📷</button><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">❓</button></div>` +
-      (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · G — сесть · E — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+      sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
+      `<div class="mrow"><span></span><small id="fps"></small></div>` +
+      `<div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },
   // a tool button or its key: picking the tool that is already in hand puts it away (back to free hands, where taps only select and interact)
   toggleMode(m) {
@@ -843,7 +853,7 @@ const Walk = {
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
     Render.uw = null;
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
-    Minimap.tick(w, p);
+    Minimap.tick(w, p); BigMap.tick(w, p);
   },
   // ---- third person ----
   // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way

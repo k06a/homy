@@ -18,10 +18,10 @@ const Minimap = {
   order: null, nv: 0, fp: 0, rp: 0, ox: 0, oz: 0, w: null, dirty: false, drawT: 0, px: 0, hex: new Map(),
   lx: NaN, lz: NaN, lyaw: NaN, lday: -1, ltxt: '', lhome: -1,
   build() {
-    const r = this.root = el(`<div id="mm"><button class="mmw" data-act="mm"><span class="mmc"><canvas width="${MM_S}" height="${MM_S}"></canvas><canvas class="mmrt" width="${MM_S * 2}" height="${MM_S * 2}"></canvas><i class="mmh">🏠</i></span><i class="mma"></i><i class="mmq hidden"></i><i class="mmp"></i></button><div class="mmr"><button class="mmz" data-act="mm-">−</button><b class="mmd"></b><button class="mmz" data-act="mm+">+</button></div></div>`);
+    const r = this.root = el(`<div id="mm"><button class="mmw" data-act="mm"><span class="mmc"><canvas width="${MM_S}" height="${MM_S}"></canvas><canvas class="mmrt" width="${MM_S * 2}" height="${MM_S * 2}"></canvas><i class="mmh">🏠</i><i class="mmh mmy hidden">📍</i></span><i class="mma"></i><i class="mmq hidden"></i><i class="mmp"></i></button><div class="mmr"><button class="mmz" data-act="mm-">−</button><b class="mmd"></b><button class="mmz" data-act="mm+">+</button></div></div>`);
     $('#tl', Walk.hud).prepend(r);
     this.cv = $('canvas', r); this.ctx = this.cv.getContext('2d'); this.img = this.ctx.createImageData(MM_S, MM_S); this.out = new Uint32Array(this.img.data.buffer);
-    this.arrow = $('.mma', r); this.parrow = $('.mmq', r); this.mark = $('.mmh', r); this.dist = $('.mmd', r); this.rc = $('.mmrt', r); this.rctx = this.rc.getContext('2d'); this.btns();
+    this.arrow = $('.mma', r); this.parrow = $('.mmq', r); this.mark = $('.mmh', r); this.wmark = $('.mmy', r); this.dist = $('.mmd', r); this.rc = $('.mmrt', r); this.rctx = this.rc.getContext('2d'); this.btns();
     // texels in the order of their distance from the centre: the map fills from the player outwards
     const n = MM_S * MM_S, c = MM_S / 2 - .5, d = new Float32Array(n), o = Array.from({ length: n }, (_, i) => i);
     for (let q = 0; q < n; q++) d[q] = Math.hypot(q % MM_S - c, Math.floor(q / MM_S) - c);
@@ -36,7 +36,7 @@ const Minimap = {
     this.src.fill(0); this.fp = this.rp = 0; this.dirty = true; this.lx = NaN; this.hex.clear(); this.rtT = 0; this.rtD = true;
     this.ox = Math.round((p.x / this.sc - MM_S / 2) / 8) * 8; this.oz = Math.round((p.z / this.sc - MM_S / 2) / 8) * 8;
   },
-  // + under the map makes it larger and wider, − smaller; a tap on the map itself steps through the sizes
+  // + under the map makes it larger and wider, − smaller; a tap on the map itself opens the big map (73_minimap_big.js)
   zoom(d) {
     const n = MM_LV.length, zi = d ? clamp(this.zi + d, 0, n - 1) : (this.zi + 1) % n; if (zi === this.zi) return;
     this.zi = zi; store.set('mml', zi); this.w = null; this.btns(); toast('🗺️ ' + tr('{0} м', '{0} m', Math.round(MM_LV[zi][1] * MM_LV[zi][2] / 5)), 900);
@@ -147,12 +147,15 @@ const Minimap = {
     if (st === 1) this.mark.style.transform = `translate(${rx.toFixed(1)}px,${(-ru).toFixed(1)}px)`;
     if (this.rt && m >= .5) m = this.rt.len / 5;   // with a route: the distance along the roads
     // the player that is followed: an arrow of that player's colour on the rim while the dot is outside the map, and the distance instead of the one to the home
-    const fo = this.net && this.net.to; let pin = false;
+    // a point set on the big map (w.way) is shown the same way while nobody is followed
+    const nfo = this.net && this.net.to, wp = w.way, fo = nfo || wp || null; let pin = false, won = false;
     if (fo) {
       const fx = fo.x - p.x, fz = fo.z - p.z, qx = (fz * sy - fx * cy) * k / sc, qu = (fx * sy + fz * cy) * k / sc; pin = Math.hypot(qx, qu) >= R - 9;
-      if (pin) { this.parrow.style.transform = `rotate(${Math.atan2(qx, qu).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`; this.parrow.style.borderBottomColor = this.net.col; }
-      m = (this.net.rt ? this.net.rt.len : Math.hypot(fx, fz)) / 5;
+      if (pin) { this.parrow.style.transform = `rotate(${Math.atan2(qx, qu).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`; this.parrow.style.borderBottomColor = nfo ? this.net.col : '#2ce8f5'; }
+      m = (nfo && this.net.rt ? this.net.rt.len : Math.hypot(fx, fz)) / 5;
+      if (!nfo) { won = !pin; if (won) this.wmark.style.transform = `translate(${qx.toFixed(1)}px,${(-qu).toFixed(1)}px)`; if (m < 2.5) { w.way = null; this.lx = NaN; toast(tr('📍 На месте', '📍 You are there'), 1500); } }
     }
+    if (won !== this.lwon) { this.lwon = won; this.wmark.classList.toggle('hidden', !won); }
     if (pin !== this.lpin) { this.lpin = pin; this.parrow.classList.toggle('hidden', !pin); }
     // every other player: their animal on the map, or on its rim in their direction when they are further away
     const M = this.net ? Net.marks() : [], pm = this.pm || (this.pm = []), box = this.arrow.parentNode;
@@ -162,7 +165,7 @@ const Minimap = {
       if (e._e !== q.e) e.textContent = e._e = q.e; if (e._c !== cls) e.className = e._c = cls; e.style.transform = `translate(${(qx * s).toFixed(1)}px,${(-qu * s).toFixed(1)}px)`;
     }
     for (let i = M.length; i < pm.length; i++) if (pm[i]._c !== 'mmpl hidden') pm[i].className = pm[i]._c = 'mmpl hidden';
-    const txt = (fo ? '🧭 ' : '🏠 ') + (m < .5 && fo ? tr('рядом', 'here') : m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
+    const txt = (nfo ? '🧭 ' : fo ? '📍 ' : '🏠 ') + (m < .5 && fo ? tr('рядом', 'here') : m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };

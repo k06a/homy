@@ -2,6 +2,40 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  183: {
+    ru: ['У каждого города свой характер: 9 стилей, в каждом по два разных города. Фахверковый город и город кирпичных щипцов, белые кубики на склоне и итальянские улицы с аркадами, стеклянный центр с башнями и панельный район, медина и дома-башни, деревня на сваях и колониальный порт',
+      'Дома собирает грамматика: узкие дома стена к стене, особняки с садом, кварталы с двором и магазинами внизу, башни на подиуме, террасы кубиков. Фасад, крыша, эркеры, балконы и аркады следуют характеру города',
+      'Парковки: у проспекта стоят супермаркет с площадкой и городские стоянки. Машины заезжают носом, люди идут в магазин и возвращаются, машина выезжает задом и едет дальше',
+      'У магазина на вашей улице тоже парковка: часть проезжающих машин сворачивает за покупками',
+      'Улицы разнообразнее: широкие главные и узкие переулки, бульвары с деревьями, дома стоят вдоль улицы',
+      'Новое появляется в новых мирах; уже созданные миры остаются прежними'],
+    en: ['Every town has a character of its own: 9 styles with two different towns each. A half-timbered city and a town of brick gables, white cubes on a slope and Italian streets with arcades, a glass downtown of towers and a district of panel blocks, a medina and tower houses, a village on stilts and a colonial port',
+      'Houses are put together by a grammar: narrow houses wall to wall, detached houses with gardens, blocks around a court with shops below, towers on a podium, terraces of cubes. The front, the roof, bays, balconies and arcades follow the character of the town',
+      'Car parks: a supermarket with a forecourt and public car parks stand beside the avenue. Cars turn in nose first, people walk to the shop and come back, the car backs out and drives on',
+      'The shop on your street has a car park too: some of the passing cars turn in for shopping',
+      'Streets vary more: broad main streets and narrow lanes, boulevards with trees, houses stand along the street',
+      'The new things appear in new worlds; worlds made before stay as they were'],
+  },
+  182: {
+    ru: ['Меню ☰ собрано заново. Сверху шесть крупных плиток того, что делают прямо сейчас: ночь или день, к калитке, карта, персонаж, фото, помощь',
+      'Ниже настройки по владельцам: 🌍 Мир (существа, игра вместе, сид, копия мира), 🎮 Управление (рука, чувствительность, полёт), 🖥️ Звук и картинка',
+      'Выход стоит отдельно в самом низу и всегда на виду. Рука выбирается двумя подписанными кнопками'],
+    en: ['The ☰ menu is rebuilt. On top six large tiles for what you do right now: night or day, to the gate, the map, the character, a photo, help',
+      'Below, the settings by owner: 🌍 World (creatures, playing together, the seed, a copy of the world), 🎮 Controls (hand, sensitivity, flying), 🖥️ Sound and picture',
+      'The way out stands apart at the very bottom, always in sight. The hand is picked with two labelled buttons'],
+  },
+  181: {
+    ru: ['Действие, прыжок и присед снова крупные и стоят столбиком под большим пальцем; кнопка полёта рядом с приседом'],
+    en: ['The action, jump and crouch are large again and stand in a column under the thumb; the fly button is beside crouch'],
+  },
+  180: {
+    ru: ['Тап по миникарте открывает карту на весь экран: север сверху, карту можно двигать пальцем, масштаб меняют + и −, щипок или колесо, 🎯 возвращает к вам',
+      'Тап по карте ставит точку 📍: миникарта показывает стрелку к ней и расстояние, пока вы не дойдёте или не уберёте точку. Точка сохраняется вместе с миром',
+      'Кнопки + и − под миникартой меняют её размер, как раньше. На компьютере карта открывается клавишей M'],
+    en: ['A tap on the minimap opens the map over the whole screen: north is up, drag to move it, + and −, pinch or the wheel change the scale, 🎯 returns to you',
+      'A tap on the map sets a point 📍: the minimap shows an arrow to it and the distance until you get there or remove the point. The point is saved with the world',
+      'The + and − buttons under the minimap change its size as before. On a computer the M key opens the map'],
+  },
   179: {
     ru: ['Друзья: игра запоминает тех, с кем вы были в одном мире. Кнопка «👥 Друзья» на первом экране и в меню игры вместе показывает, кто из них сейчас в игре и в каком мире',
       'К другу можно попроситься: у него появится карточка «просится к вам в мир». Если он впускает, его мир открывается для гостей, а вы входите без кода и без второго вопроса у двери',
