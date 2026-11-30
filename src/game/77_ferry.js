@@ -111,7 +111,7 @@ TOWN_VEH.rowboat = { hip: 7, hw: 3.6, seats: [[0, 21], [0, 41]] }; TOWN_EMO.rowb
 const Boat = {
   w: null, c: null, pos: null, pend: 0,
   reset(w) { this.w = w; this.c = null; this.pos = null; this.pend = 0; },
-  home() { const T = this.w.T, k = T.walk; return k && !T.cliff ? [k.x - 9.5, k.z1 - 10, 0] : null; },
+  home() { const T = this.w.T, k = T.walk, b = T.berth(); return b ? [b.x, b.z, b.yaw] : k && !T.cliff ? [k.x - 9.5, k.z1 - 10, 0] : null; },   // in the berth of the boathouse
   // the water level at a point where a hull can float (0 — land or shallows, a rock, a pile or not loaded yet)
   wet(x, z) {
     const w = this.w; if (!Fauna.loaded(x, z)) return 0; const h = w.T.at(x, z), wl = w.T.wl, X = Math.floor(x), Z = Math.floor(z);

@@ -152,7 +152,7 @@ class Terr {
     const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     const zi = this.isl ? lz + (cliff ? 62 : 96) : 0;   // on an island: a jetty over its shore   // on a cliff: a lookout deck over the edge
     this.walk = z1 || zi ? { x: this.bx, z0: lz, z1: Math.round(zi ? (cliff ? zi : Math.max(zi, Math.min(z1, lz + 130))) : z1), head: cliff || this.site !== 'river' } : null;
-    this.hutOn = opt.hut ? 1 : 0;
+    this.hutOn = 1;   // the boathouse is a part of the scene: wherever there is water by the house
   }
   // what the composer made of the switches, in words (for the start screen)
   topo() {
@@ -167,12 +167,29 @@ class Terr {
   // { x — the axis of the boardwalk, hx, hz — the corner of the hut (13 × 11), fy — its floor, s0..s1 — the stair, w1 — the end of the walkway }
   hutPlan() {
     if (this._hut !== undefined) return this._hut;
-    this._hut = null; const wk = this.walk; if (!this.hutOn || !wk) return null;
+    this._hut = null; const wk = this.walk; if (!this.hutOn) return null;
+    if (!wk) {   // a river past the side fence: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
+      if (!this.rv || !this.wR) return null;
+      const e = this.rv, ox = e < 0 ? -4 : this.lx + 4, oz = Math.round(this.lz * .55); let zw = -1;
+      for (let w = 4; w < 70; w++) if (this.at(ox + e * w, oz + 10) < this.wl - 1.5) { zw = w; break; }
+      if (zw < 0) return null;
+      return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
+    }
     const x = wk.x, cl = this.cliff; let fy = LG - 1, s0 = 0, s1 = 0, zs = wk.z0 + 5, zm = wk.z1 - 24;
     if (cl) { fy = WLB + 3; s0 = wk.z1 + 1; s1 = s0 + (LG - 1 - fy); zs = s1 + 2; zm = s1 + 200; }
     let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.at(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }
     if (zw < 0) zw = cl ? s1 + 4 : Math.max(zs, zm);
-    return this._hut = { x, hx: x + 4, hz: zw + 1, fy, s0, s1, w1: zw + 13, cliff: cl };
+    return this._hut = { x, hx: x + 4, hz: zw + 1, fy, s0, s1, w1: zw + 13, cliff: cl, way: 0, rot: null };
+  }
+  // The boathouse is laid out in its own frame: u across the walkway, w along it towards the water. In the world w runs along z,
+  // or along x (towards the river) for a boathouse on a river beside the lot.
+  hutW(u, w) { const r = this._hut.rot; return r ? [r.ox + r.e * w, r.oz + u] : [u, w]; }
+  // the covered berth beside the boathouse, where the rowing boat lies: [x, z, yaw] of the boat and the box [x0, z0, x1, z1] kept clear for it
+  berth() {
+    if (this._ber !== undefined) return this._ber;
+    const hp = this.hutPlan(); if (!hp || hp.cliff) return this._ber = null;
+    const c = this.hutW(hp.hx + 19, hp.hz + 7), a = this.hutW(hp.hx + 14, hp.hz - 3), b = this.hutW(hp.hx + 24, hp.hz + 18);
+    return this._ber = { x: c[0] + .5, z: c[1] + .5, yaw: hp.rot ? Math.PI / 2 : 0, box: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] };
   }
   // Hierarchical generation: the same function of the seed serves every scale. q is the sampling step of the caller (0 — full detail);
   // an octave whose wavelength is shorter than two steps cannot be represented at that scale, so coarse levels skip it
@@ -611,7 +628,8 @@ class Terr {
     if (H(0) > .6) return null;
     const x = Math.floor((gx + .15 + H(1) * .7) * G), z = Math.floor((gz + .15 + H(2) * .7) * G);
     if (x > -12 && z > ROAD.side0 - 8 && x < this.lx + 12 && z < this.lz + 12) return null;
-    const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;   // the fairway of the ferry stays clear
+    const F = this.fer; if (F && Math.abs(z - F.z) < 26 && (x - F.xi) * F.e > -10 && (x - F.xm) * F.e < 10) return null;
+    { const q = this.berth(); if (q && x >= q.box[0] - 3 && x <= q.box[2] + 3 && z >= q.box[1] - 3 && z <= q.box[3] + 3) return null; }   // the berth of the boathouse stays clear   // the fairway of the ferry stays clear
     const h = this.at(x, z); if (this.flat > 0 || this.pool) return null;
     const b = this.b, m = this.m, f = this.f, r = H(3), y = Math.floor(h);
     const pick = list => list[Math.floor(r * list.length) % list.length];

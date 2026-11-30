@@ -380,18 +380,23 @@ class Land {
         }
       }
     }
-    // --- the fishing hut in the water (Terr.hutPlan): on a cliff a stair down from the lookout deck and a low walkway, then the hut on stilts ---
+    // --- the boathouse in the water (Terr.hutPlan): a hut on stilts with a porch for fishing and a covered berth for the rowing boat beside it.
+    // On a cliff a stair runs down from the lookout deck to a low walkway; on a river beside the lot a walkway leads from the bank.
+    // It is laid out in its own frame (u across the walkway, w along it to the water; see Terr.hutW). ---
     const hp = T.hutPlan();
-    if (hp && X1 >= hp.x - 3 && X0 <= hp.hx + 13 && Z1 >= (hp.s0 || hp.hz - 1) && Z0 <= hp.w1 + 4) {
-      const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz;
-      for (let z = Math.max(Z0, hp.s0 || hp.hz - 1); z <= Math.min(Z1, hp.w1 + 4); z++) for (let x = Math.max(X0, hp.x - 3); x <= Math.min(X1, hx + 13); x++) {
-        const h = _hs[(z - Z0 + 1) * 18 + x - X0 + 1], ax = Math.abs(x - hp.x), dx = x - hx, dz = z - hz;
-        if (hp.cliff && ax <= 3 && z >= hp.s0 && z <= hp.w1) {   // the stair, then the walkway at the foot of the cliff
-          const y = Math.max(fy, LG - 1 - (z - hp.s0)), door = x === hp.x + 3 && dz >= 4 && dz <= 6;
-          put(x, y, z, B.plank); for (let Y = y + 1; Y < y + 11; Y++) put(x, Y, z, 0);
-          if (ax === 3 && !door) { if (z % 4 === 0) for (let Y = y + 1; Y < y + 4; Y++) put(x, Y, z, B.rail); put(x, y + 4, z, B.rail); if (z % 8 === 0) for (let Y = Math.max(0, h); Y < y; Y++) put(x, Y, z, B.rail); }
+    if (hp) {
+      const R = hp.rot, u0 = hp.x - 3, u1 = hp.hx + 26, w0 = hp.s0 || hp.hz - 4, w1 = hp.w1 + 6, A = T.hutW(u0, w0), Bq = T.hutW(u1, w1);
+      const bx0 = Math.max(X0, Math.min(A[0], Bq[0])), bx1 = Math.min(X1, Math.max(A[0], Bq[0])), bz0 = Math.max(Z0, Math.min(A[1], Bq[1])), bz1 = Math.min(Z1, Math.max(A[1], Bq[1]));
+      const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz, way = hp.cliff || hp.way, ber = !hp.cliff;
+      for (let z = bz0; z <= bz1; z++) for (let x = bx0; x <= bx1; x++) {
+        const u = R ? hp.x + z - R.oz : x, w = R ? (x - R.ox) * R.e : z;
+        const h = _hs[(z - Z0 + 1) * 18 + x - X0 + 1], ax = Math.abs(u - hp.x), dx = u - hx, dz = w - hz;
+        if (way && ax <= 3 && w >= hp.s0 && w <= hp.w1) {   // the stair, then the walkway
+          const y = hp.way ? fy : Math.max(fy, LG - 1 - (w - hp.s0)), door = u === hp.x + 3 && dz >= 4 && dz <= 6;
+          if (h <= y) { put(x, y, z, B.plank); for (let Y = y + 1; Y < y + 11; Y++) put(x, Y, z, 0);
+            if (ax === 3 && !door) { if (w % 4 === 0) for (let Y = y + 1; Y < y + 4; Y++) put(x, Y, z, B.rail); put(x, y + 4, z, B.rail); if (w % 8 === 0) for (let Y = Math.max(0, h); Y < y; Y++) put(x, Y, z, B.rail); } }
         }
-        if (!hp.cliff && x === hp.x + 3 && dz >= 4 && dz <= 6) for (let Y = LG; Y < LG + 8; Y++) put(x, Y, z, 0);   // a gap in the rail of the pier at the door
+        if (!way && u === hp.x + 3 && dz >= 4 && dz <= 6) for (let Y = LG; Y < LG + 8; Y++) put(x, Y, z, 0);   // a gap in the rail of the pier at the door
         if (dx >= 0 && dx <= 12 && dz >= 0 && dz <= 10) {   // the hut: plank floor, log walls, a gable roof, a door to the boardwalk, windows to the water
           const wall = dx === 0 || dx === 12 || dz === 0 || dz === 10, corner = (dx === 0 || dx === 12) && (dz === 0 || dz === 10);
           put(x, fy, z, B.plank); if (corner || (dx === 6 && (dz === 0 || dz === 10))) for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail);
@@ -408,9 +413,15 @@ class Land {
         }
         if (dx >= -1 && dx <= 13 && dz >= -1 && dz <= 11) { const r = Math.min(dx + 1, 13 - dx), y = fy + 9 + Math.min(r, 7) * .7 | 0; put(x, y, z, rf); if (dz === 0 || dz === 10) for (let Y = fy + 9; Y < y; Y++) put(x, Y, z, wood2); }
         if (dx >= 0 && dx <= 12 && dz >= 11 && dz <= 14) {   // the porch over the water with fishing rods
-          put(x, fy, z, B.plank); const e = dz === 14 || dx === 0 || dx === 12;
+          put(x, fy, z, B.plank); const e = dz === 14 || dx === 0 || (dx === 12 && !ber);
           if (e) { put(x, fy + 3, z, B.rail); if ((dx & 3) === 0 || dz === 14 && dx === 12) { for (let Y = fy + 1; Y < fy + 3; Y++) put(x, Y, z, B.rail); for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail); } }
           if (dz === 14 && (dx === 3 || dx === 9)) for (let Y = fy + 4; Y < fy + 9; Y++) put(x, Y, z, B.twig);
+        }
+        if (ber && dx >= 13 && dx <= 26 && dz >= -2 && dz <= 16) {   // the covered berth: a catwalk along the wall, posts in the water, a lean-to roof, a mooring post and a life ring
+          if (dx <= 14 && dz >= 0 && dz <= 14) { put(x, fy, z, B.plank); if (dx === 14 && (dz & 7) === 0) for (let Y = Math.max(0, h); Y < fy; Y++) put(x, Y, z, B.rail); }
+          if (dx === 25 && (dz === 0 || dz === 7 || dz === 14)) for (let Y = Math.max(0, h); Y <= fy + 5; Y++) put(x, Y, z, wood);
+          if (dx >= 14) put(x, fy + 8 - ((dx - 13) >> 2), z, rf);
+          if (dx === 13 && dz === 5) { put(x, fy + 5, z, B.glow); }   // a lamp under the eave
         }
       }
     }
@@ -529,8 +540,9 @@ class Land {
       else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
     // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
-    if (wk && !T.cliff && X1 >= wk.x - 15 && X0 <= wk.x - 7 && Z1 >= wk.z1 - 22 && Z0 <= wk.z1 + 6)
-      for (let z = Math.max(Z0, wk.z1 - 22); z <= Math.min(Z1, wk.z1 + 6); z++) for (let x = Math.max(X0, wk.x - 15); x <= Math.min(X1, wk.x - 7); x++) {
+    const bq = T.berth(), bb = bq ? bq.box : wk && !T.cliff ? [wk.x - 15, wk.z1 - 22, wk.x - 7, wk.z1 + 6] : null;
+    if (bb && X1 >= bb[0] && X0 <= bb[2] && Z1 >= bb[1] && Z0 <= bb[3])
+      for (let z = Math.max(Z0, bb[1]); z <= Math.min(Z1, bb[3]); z++) for (let x = Math.max(X0, bb[0]); x <= Math.min(X1, bb[2]); x++) {
         const q = (z - Z0 + 1) * 18 + x - X0 + 1, wl = _wl[q]; if (_hs[q] < wl - 1) for (let y = wl - 1; y <= wl + 2; y++) put(x, y, z, y < wl ? this.wid(_se[q], wl - _hs[q]) : 0);
       }
     // --- waterfall: the channel at the top and the falling water in front of the ledge ---

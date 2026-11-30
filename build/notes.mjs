@@ -2,11 +2,13 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-<<<<<<< HEAD
-  120: {
+  126: {
+    ru: ['Лодочный домик: у воды рядом с домом теперь всегда стоит домик на сваях с рыбацким крыльцом и крытым причалом, где лежит вёсельная лодка. Переключатель для него больше не нужен: есть море, озеро или река, есть и домик', 'Он стоит у ближайшей к дому воды: у мостков за садом, под утёсом у подножия лестницы, а если река идёт вдоль бокового забора, к нему с берега ведут мостки'],
+    en: ['The boathouse: by the water next to the home there is now always a hut on stilts with a fishing porch and a covered berth where the rowing boat lies. It needs no switch any more: where there is a sea, a lake or a river, there is a boathouse', 'It stands on the water nearest to the house: at the boardwalk behind the garden, under the cliff at the foot of the stair, and when the river runs past the side fence a walkway leads to it from the bank'],
+  },
+  125: {
     ru: ['Главный экран стал одним списком. Первым пунктом идёт «Новый мир»: по нажатию его настройки раскрываются прямо в списке. Ниже сохранённые миры с картинками', 'Выбранный сохранённый мир виден справа ещё до входа: тот же мир с вашими правками и мебелью, его можно вращать и приближать. Открывает его отдельная кнопка «Открыть»', 'Для нового мира справа сразу вся пачка вариантов дома картинками и срезы по этажам: нажмите на картинку, чтобы выбрать вариант или этаж', 'Картинка мира в списке обновляется при выходе из мира'],
     en: ['The start screen is one list now. “New world” comes first: tap it and its options open right in the list. The saved worlds with their pictures follow', 'The chosen saved world shows on the right before you enter: the same world with your edits and furniture, free to turn and zoom. A separate “Open” button enters it', 'For a new world the right side shows the whole pack of house variants as pictures and the cuts floor by floor: tap a picture to pick a variant or a floor', 'The picture of a world in the list is refreshed when you leave the world'],
-=======
   124: {
     ru: ['Музыка стала тише и ритмичнее: появилась мягкая перкуссия (шейкер, глухой удар, деревянный щелчок), а бас и переборы играют в общем ритме',
       'Ритм меняется каждые две-три минуты: ровные шестнадцатые, «три-три-два», покачивание триолями, отскок на слабые доли, перебор «низ-верх». Между ритмами музыка делает короткую передышку, а два одинаковых ритма подряд не идут, так что она не приедается'],
@@ -28,7 +30,6 @@ export const NOTES = {
   120: {
     ru: ['Музыка стала живее и увереннее: теперь она переливается, как арфа. Ноты аккорда бегут вверх и вниз, бас держит ровный мягкий пульс, темп быстрее, аккорды сменяются каждый такт и ведут вперёд, а мелодия почти не замолкает'],
     en: ['The music is livelier and more confident: it ripples like a harp now. The notes of the chord run up and down, the bass keeps a steady gentle pulse, the tempo is faster, the chords change every bar and lead forward, and the melody hardly ever falls silent'],
->>>>>>> origin/main
   },
   119: {
     ru: ['Живые существа больше не ходят сквозь стены, заборы и мебель. Животные, собаки и соседи сами ищут дорогу: упёрлись в препятствие, нашли обход через калитку, дверь или вокруг пруда и пошли по нему. Если пути нет совсем, существо выбирает себе другую цель',
