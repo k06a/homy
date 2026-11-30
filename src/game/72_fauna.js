@@ -46,6 +46,8 @@ const Fauna = {
     const a = it.meta.animal, s = it.model.size, inst = makeInst(it, 0, 0, 0, 0, slots || null);
     const c = { it, inst, x, y, z, yaw: yaw || 0, own: own ? 1 : 0, hx: x, hy: y, hz: z, mv: a.move, sp: a.speed, wait: Math.random() * 2, go: false, tx: x, ty: y, tz: z, gait: 0, hop: 0, run: 1,
       rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, alt: 0, stuck: 0 };
+    // what the way finder has to know about this body (see Nav): the same steps as foot(), its height, half of its width, how far its nose is
+    c.no = { up: 1, dn: 3, hh: Math.min(3, Math.ceil(c.ht)), r: Math.min(2, Math.floor(Math.min(s[0], s[2]) / 8 + .25)), l: Math.min(c.rad * .8, 2.5) }; c.cr = clamp((s[0] + s[2]) / 20, .4, 3);
     if (c.mv === 'fly') c.alt = it.id === 'eagle' || it.id === 'dragon' ? 70 + Math.random() * 60 : c.rad < 1.2 && c.ht < .6 ? 2 + Math.random() * 5 : 22 + Math.random() * 40;
     if (a.surf && !own && this.w.T.site === 'sea') { c.surfer = 1; c.sf = -1; if (Math.random() < .8) { const sl = defSlots(it), pk = l => l[Math.floor(Math.random() * l.length)]; sl[1][0] = pk(SURF_HAIR); sl[2][0] = pk(SURF_SUIT); sl[3][0] = pk(SURF_BOARD); sl[4][0] = pk(SURF_SUIT.concat(SURF_BOARD)); c.inst = makeInst(it, 0, 0, 0, 0, sl); } }
     this.list.push(c); return c;
@@ -180,18 +182,20 @@ const Fauna = {
           else if (this.w.solid(Math.floor(nx), Math.floor(ny), Math.floor(nz)) || this.water(nx, ny, nz)) { c.ty = c.y + 10; c.y += dt * 8; if (++c.stuck > 40) { c.go = false; c.wait = .1; } }
           else { c.x = nx; c.y = ny; c.z = nz; moving = true; }
         }
-      } else if (d < .7) { c.go = false; c.wait = c.run > 1 ? .3 : 1.5 + Math.random() * 5; if (c.goHome) this.arrive(c); }
+      } else if (d < .7 || c.jam > .6 && d < c.cr + 2.6) { c.go = false; c.nv = null; c.wait = c.run > 1 ? .3 : 1.5 + Math.random() * 5; if (c.goHome) this.arrive(c); }
       else {
-        c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * 7);
+        if (c.mv === 'swim') c.yaw = _turn(c.yaw, Math.atan2(dx, dz), dt * 7);
         const k = Math.min(d, v * dt), nx = c.x + Math.sin(c.yaw) * k, nz = c.z + Math.cos(c.yaw) * k;
         if (c.mv === 'swim') {
           const fish = c.it.id === 'fish', ny = fish ? c.y + clamp(c.ty - c.y, -dt * 2, dt * 2) : c.y;
           if (this.loaded(nx, nz) && this.water(nx + Math.sin(c.yaw) * c.rad, ny - (fish ? 0 : .6), nz + Math.cos(c.yaw) * c.rad) && (!fish || this.water(nx, ny + 1.2, nz))) { c.x = nx; c.z = nz; c.y = ny; moving = true; }
           else { c.go = false; c.wait = .4 + Math.random(); }
         } else {
-          const r = Math.min(c.rad * .8, 2.5), fy = this.foot(c, nx + Math.sin(c.yaw) * r, nz + Math.cos(c.yaw) * r);
-          if (fy === null) { c.go = false; c.wait = .3 + Math.random() * 1.5; c.yaw += (Math.random() - .5) * 2; }
-          else { c.x = nx; c.z = nz; c.y = fy > c.y ? Math.min(fy, c.y + dt * 14) : Math.max(fy, c.y - dt * 22); moving = true; }
+          // on foot: straight while the way is free, around the obstacle when it is not (Nav.go finds the way over the voxels)
+          const r = c.no.l, g = Town.hit(c.x + dx / d * (k + r + 1.5), c.y + 1, c.z + dz / d * (k + r + 1.5)) && !Town.hit(c.x, c.y + 1, c.z) ? 2 : !c.nv && d < r + 1.5 && this.foot(c, c.x + dx / d * (k + r), c.z + dz / d * (k + r)) === null ? -1 : Nav.go(c, c.tx, c.tz, k, c.no);
+          if (g === 2) { if (++c.stuck > 120) { c.go = false; c.wait = 1; } }   // a vehicle is right in front: let it pass
+          else if (g < 0) { c.go = false; c.nv = null; c.wait = .3 + Math.random() * 1.5; if (c.goHome && d < 12) this.arrive(c); }   // no way further: this is as near as it gets
+          else if (g > 0) { const fy = this.foot(c, c.x, c.z); if (fy !== null) c.y = fy > c.y ? Math.min(fy, c.y + dt * 14) : Math.max(fy, c.y - dt * 22); c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 9); moving = true; }
         }
       }
     }
@@ -199,6 +203,11 @@ const Fauna = {
     c.gait += ((moving || (c.mv === 'fly' && c.alt > 0 && !c.perch) ? 1 : 0) - c.gait) * Math.min(1, dt * 9);
     c.hop = c.mv === 'hop' && moving ? Math.abs(Math.sin((Anim.t + c.ph) * 9)) * (c.it.id === 'frog' ? 1.8 : 1.1) : c.hop * Math.max(0, 1 - dt * 12);
     if (c.mv === 'fly' && c.alt < 12 && !c.perch) c.hop = Math.sin((Anim.t + c.ph) * 5) * .5;
+  },
+  // a vehicle is waiting for this animal to get off the road: it trots away to the side it is nearer to
+  shoo(c, x, z, yaw) {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), side = (c.x - x) * fz - (c.z - z) * fx >= 0 ? 1 : -1;
+    c.tx = c.x + fz * side * 24 + fx * 5; c.tz = c.z - fx * side * 24 + fz * 5; c.go = true; c.run = 1.8; c.goHome = false; c.perch = false; c.nv = null; c.wait = 0; c.stuck = 0;
   },
   // ---- surfers (the sea with a beach) ----
   // The waves are the real ones of the sea (23_sea.js), so a surfer sits exactly on the drawn surface: lies on the board at the line-up
