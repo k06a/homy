@@ -1011,7 +1011,11 @@ class Land {
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
-  drawTransp(cam) { Sea.draw(cam, this); this.drawPass(cam, 1); }   // the waves first: they write depth, so the still water under them is not drawn twice
+  drawTransp(cam) {
+    const uw = Render.lo && Render.lo.uw; if (!uw) Sea.draw(cam, this);
+    if (uw) gl.disable(gl.CULL_FACE);   // from under water the still surface is seen from below (its back faces, see FS_MAIN); the sheet of waves above it is left out
+    this.drawPass(cam, 1); if (uw && Render.lo.clipY == null) gl.enable(gl.CULL_FACE);
+  }   // the waves first: they write depth, so the still water under them is not drawn twice
 
   // ---- light: a dense window around the player ----
   lightTick(ms) {

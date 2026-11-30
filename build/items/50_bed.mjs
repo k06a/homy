@@ -3,11 +3,12 @@ import { item } from '../dsl.mjs';
 const glint = (i, j, list) => list.includes(i - j) ? 6 : 4; // diagonal glints on the mirror
 
 // ---------- beds ----------
-item('bed_single', { name: 'Кровать односпальная', cat: 'beds', emoji: '🛏️', size: [20, 18, 44], sit: [[4, 11, 28, 3], [16, 11, 28, 1]], slots: [['Каркас', '#a9794d', 'wood'], ['Покрывало', '#e8a04a', 'fabric'], ['Бельё', '#f1ece2', 'fabric']] }, m => {
-  m.box(0, 0, 0, 20, 18, 2, 0, 3); m.box(2, 9, 1, 16, 7, 1, 0, 5);
-  m.box(0, 2, 2, 20, 5, 42, 0); m.legs(0, 0, 2, 20, 42, 2, 0, 3, 2); m.box(0, 2, 42, 20, 7, 2, 0, 3);
-  m.box(1, 7, 2, 18, 3, 40, 2); m.box(1, 8, 14, 18, 3, 28, 1); m.box(1, 10, 14, 18, 1, 3, 2, 5); m.box(4, 10, 3, 12, 2, 8, 2, 6);
-  for (let z = 21; z < 40; z += 6) m.box(1, 8, z, 18, 3, 2, 1, 5);
+item('bed_single', { name: 'Кровать односпальная', cat: 'beds', emoji: '🛏️', size: [20, 18, 44], rs: { w: [16, 28] }, sit: W => [[4, 11, 28, 3], [W - 4, 11, 28, 1]], slots: [['Каркас', '#a9794d', 'wood'], ['Покрывало', '#e8a04a', 'fabric'], ['Бельё', '#f1ece2', 'fabric']] }, m => {
+  const W = m.W;
+  m.box(0, 0, 0, W, 18, 2, 0, 3); m.box(2, 9, 1, W - 4, 7, 1, 0, 5);
+  m.box(0, 2, 2, W, 5, 42, 0); m.legs(0, 0, 2, W, 42, 2, 0, 3, 2); m.box(0, 2, 42, W, 7, 2, 0, 3);
+  m.box(1, 7, 2, W - 2, 3, 40, 2); m.box(1, 8, 14, W - 2, 3, 28, 1); m.box(1, 10, 14, W - 2, 1, 3, 2, 5); m.box(4, 10, 3, W - 8, 2, 8, 2, 6);
+  for (let z = 21; z < 40; z += 6) m.box(1, 8, z, W - 2, 3, 2, 1, 5);
 });
 item('bunk_bed', { name: 'Двухъярусная кровать', cat: 'beds', emoji: '🛏️', size: [22, 38, 44], slots: [['Каркас', '#a9794d', 'wood'], ['Покрывало', '#5a8fd8', 'fabric'], ['Бельё', '#f1ece2', 'fabric'], ['Покрывало 2', '#e8704a', 'fabric']] }, m => {
   m.legs(0, 0, 0, 22, 44, 38, 0, 3, 2);
@@ -44,8 +45,8 @@ item('wardrobe_wide', { name: 'Шкаф трёхстворчатый', cat: 'bst
   m.box(1, 2, 11, 17, 7, 1, 1, 5); m.box(19, 2, 11, 16, 7, 1, 1, 5);
   m.box(10, 22, 11, 1, 6, 1, 3); m.box(25, 22, 11, 1, 6, 1, 3); m.box(7, 6, 11, 5, 1, 1, 3); m.box(24, 6, 11, 5, 1, 1, 3);
 });
-item('wall_shelf', { name: 'Полка настенная', cat: 'shelf', emoji: '📏', size: [24, 4, 5], anchor: 'wall', slots: [['Полка', '#a9794d', 'wood'], ['Кронштейны', '#2a2a30', 'metal']] }, m => {
-  m.box(0, 3, 0, 24, 1, 5, 0); for (const x of [3, 20]) { m.box(x, 0, 0, 1, 3, 1, 1); m.box(x, 2, 1, 1, 1, 3, 1); m.set(x, 1, 1, 1); }
+item('wall_shelf', { name: 'Полка настенная', cat: 'shelf', emoji: '📏', size: [24, 4, 5], rs: { w: [12, 72] }, anchor: 'wall', slots: [['Полка', '#a9794d', 'wood'], ['Кронштейны', '#2a2a30', 'metal']] }, m => {
+  m.box(0, 3, 0, m.W, 1, 5, 0); for (const x of [3, m.W - 4]) { m.box(x, 0, 0, 1, 3, 1, 1); m.box(x, 2, 1, 1, 1, 3, 1); m.set(x, 1, 1, 1); }
 });
 item('toy_box', { name: 'Ящик с игрушками', cat: 'toys', emoji: '🧸', size: [16, 14, 10], slots: [['Ящик', '#e8704a', 'plain'], ['Игрушки 1', '#4a8fe8', 'plain'], ['Игрушки 2', '#f6c84a', 'plain'], ['Игрушки 3', '#5aba6a', 'plain']] }, m => {
   m.box(0, 0, 1, 16, 8, 9, 0); m.del(1, 6, 2, 14, 2, 7); m.box(1, 5, 2, 14, 1, 7, 0, 2);
@@ -55,10 +56,11 @@ item('toy_box', { name: 'Ящик с игрушками', cat: 'toys', emoji: '�
 });
 
 // ---------- workplace ----------
-item('desk', { name: 'Письменный стол', cat: 'desks', emoji: '📝', size: [28, 15, 14], slots: [['Столешница', '#b98a5a', 'wood'], ['Каркас', '#f1ece2', 'plain'], ['Ручки', '#3a3a40', 'metal']] }, m => {
-  m.box(0, 13, 0, 28, 2, 14, 0);
-  m.box(18, 0, 1, 9, 13, 12, 1); for (const y of [1, 5, 9]) { m.box(18, y, 13, 9, 3, 1, 1, 5); m.box(21, y + 1, 13, 3, 1, 1, 2); }
-  m.box(1, 0, 1, 1, 13, 12, 1); m.box(2, 6, 1, 16, 7, 1, 1, 3);
+item('desk', { name: 'Письменный стол', cat: 'desks', emoji: '📝', size: [28, 15, 14], rs: { w: [20, 48] }, slots: [['Столешница', '#b98a5a', 'wood'], ['Каркас', '#f1ece2', 'plain'], ['Ручки', '#3a3a40', 'metal']] }, m => {
+  const W = m.W, x = W - 10;   // the drawers stay at the right end
+  m.box(0, 13, 0, W, 2, 14, 0);
+  m.box(x, 0, 1, 9, 13, 12, 1); for (const y of [1, 5, 9]) { m.box(x, y, 13, 9, 3, 1, 1, 5); m.box(x + 3, y + 1, 13, 3, 1, 1, 2); }
+  m.box(1, 0, 1, 1, 13, 12, 1); m.box(2, 6, 1, W - 12, 7, 1, 1, 3);
 });
 item('office_chair', { name: 'Офисное кресло', cat: 'desks', emoji: '💺', size: [12, 21, 11], sit: [[6, 10, 6]], slots: [['Обивка', '#3a4a5a', 'fabric'], ['Каркас', '#2a2a30', 'plain'], ['Газлифт', '#b9bcc4', 'metal']] }, m => {
   m.box(1, 1, 5, 10, 1, 2, 1); m.box(5, 1, 1, 2, 1, 10, 1);

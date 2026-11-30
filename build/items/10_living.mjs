@@ -1,11 +1,12 @@
 import { item } from '../dsl.mjs';
 
 // ---------- living room: upholstered furniture ----------
-item('sofa2', { name: 'Диван двухместный', cat: 'sofa', emoji: '🛋️', size: [32, 16, 20], sit: [[10, 9, 12], [22, 9, 12]], slots: [['Обивка', '#5d7f6a', 'fabric'], ['Подушки', '#86a892', 'fabric'], ['Ножки', '#3a2a1e', 'wood'], ['Думка', '#e2b84a', 'fabric']] }, m => {
-  m.legs(1, 0, 2, 30, 17, 2, 2, 4, 2);
-  m.box(0, 2, 1, 32, 5, 19, 0); m.box(0, 7, 0, 32, 9, 5, 0, 3);
-  m.box(0, 7, 5, 4, 5, 15, 0, 3); m.box(0, 12, 5, 4, 1, 14, 0, 4); m.box(28, 7, 5, 4, 5, 15, 0, 3); m.box(28, 12, 5, 4, 1, 14, 0, 4);
-  for (let i = 0; i < 2; i++) { m.box(4 + i * 12, 7, 5, 12, 2, 14, 1, i ? 4 : 5); m.box(5 + i * 12, 9, 4, 10, 6, 2, 1, i ? 5 : 4); }
+item('sofa2', { name: 'Диван двухместный', cat: 'sofa', emoji: '🛋️', size: [32, 16, 20], rs: { w: [20, 68, 12] }, sit: W => Array.from({ length: (W - 8) / 12 }, (_, i) => [10 + i * 12, 9, 12]), slots: [['Обивка', '#5d7f6a', 'fabric'], ['Подушки', '#86a892', 'fabric'], ['Ножки', '#3a2a1e', 'wood'], ['Думка', '#e2b84a', 'fabric']] }, m => {
+  const W = m.W;
+  m.legs(1, 0, 2, W - 2, 17, 2, 2, 4, 2);
+  m.box(0, 2, 1, W, 5, 19, 0); m.box(0, 7, 0, W, 9, 5, 0, 3);
+  m.box(0, 7, 5, 4, 5, 15, 0, 3); m.box(0, 12, 5, 4, 1, 14, 0, 4); m.box(W - 4, 7, 5, 4, 5, 15, 0, 3); m.box(W - 4, 12, 5, 4, 1, 14, 0, 4);
+  for (let i = 0; i < (W - 8) / 12; i++) { m.box(4 + i * 12, 7, 5, 12, 2, 14, 1, i % 2 ? 4 : 5); m.box(5 + i * 12, 9, 4, 10, 6, 2, 1, i % 2 ? 5 : 4); }
   m.box(5, 9, 6, 5, 5, 2, 3); m.box(6, 10, 7, 3, 3, 1, 3, 5);
 });
 item('sofa_corner', { name: 'Диван угловой', cat: 'sofa', emoji: '🛋️', size: [48, 16, 36], sit: [[13, 9, 12], [27, 9, 12], [38, 9, 12], [13, 9, 28, 1]], slots: [['Обивка', '#6a7f9a', 'fabric'], ['Подушки', '#93a8c2', 'fabric'], ['Ножки', '#3a2a1e', 'wood']] }, m => {
@@ -120,22 +121,25 @@ item('tv_wall', { name: 'Телевизор настенный', cat: 'media', e
 item('rug_round', { name: 'Ковёр круглый', cat: 'rug', emoji: '🟠', size: [40, 1, 40], walk: true, slots: [['Основа', '#3f6a8a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
   m.cyl(20, 0, 20, 19.9, 1, 0); m.cyl(20, 0, 20, 17.5, 1, 1); m.cyl(20, 0, 20, 16, 1, 0, 5); m.cyl(20, 0, 20, 10, 1, 1); m.cyl(20, 0, 20, 8.5, 1, 0); m.cyl(20, 0, 20, 3.5, 1, 1, 5);
 });
-item('rug_runner', { name: 'Ковровая дорожка', cat: 'rug', emoji: '🟫', size: [16, 1, 48], walk: true, slots: [['Основа', '#8a3a3a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
-  m.box(0, 0, 1, 16, 1, 46, 0); for (let x = 0; x < 16; x += 2) { m.set(x, 0, 0, 1, 5); m.set(x + 1, 0, 47, 1, 5); }
-  m.box(1, 0, 2, 14, 1, 1, 1); m.box(1, 0, 45, 14, 1, 1, 1); m.box(1, 0, 2, 1, 1, 44, 1); m.box(14, 0, 2, 1, 1, 44, 1);
-  m.fn(3, 0, 4, 10, 1, 40, (i, j, k) => { const a = Math.abs(i - 4.5) + Math.abs((k % 10) - 4.5); return a < 3 ? [1, 5] : a === 5 ? [1, 4] : null; });
+item('rug_runner', { name: 'Ковровая дорожка', cat: 'rug', emoji: '🟫', size: [16, 1, 48], rs: { w: [12, 32], d: [16, 120] }, walk: true, slots: [['Основа', '#8a3a3a', 'fabric'], ['Узор', '#e8d5a8', 'fabric']] }, m => {
+  const W = m.W, D = m.D, c = (W - 7) / 2;
+  m.box(0, 0, 1, W, 1, D - 2, 0); for (let x = 0; x < W; x += 2) { m.set(x, 0, 0, 1, 5); m.set(x + 1, 0, D - 1, 1, 5); }
+  m.box(1, 0, 2, W - 2, 1, 1, 1); m.box(1, 0, D - 3, W - 2, 1, 1, 1); m.box(1, 0, 2, 1, 1, D - 4, 1); m.box(W - 2, 0, 2, 1, 1, D - 4, 1);
+  m.fn(3, 0, 4, W - 6, 1, D - 8, (i, j, k) => { const a = Math.abs(i - c) + Math.abs((k % 10) - 4.5); return a < 3 ? [1, 5] : a === 5 ? [1, 4] : null; });
 });
-item('curtains', { name: 'Шторы', cat: 'curtain', emoji: '🪟', size: [32, 48, 3], anchor: 'wall', slots: [['Ткань', '#c9785a', 'fabric'], ['Карниз', '#5a3a22', 'wood'], ['Подхваты', '#e8d5a8', 'fabric']] }, m => {
+item('curtains', { name: 'Шторы', cat: 'curtain', emoji: '🪟', size: [32, 48, 3], rs: { w: [16, 64], h: [24, 72] }, anchor: 'wall', slots: [['Ткань', '#c9785a', 'fabric'], ['Карниз', '#5a3a22', 'wood'], ['Подхваты', '#e8d5a8', 'fabric']] }, m => {
   // tied back, as the catalog shows them; a tap lets them down: the tied shape gives way to two straight panels that glide together
+  // any width and length (to fit a window): W, H; half — the width of one panel, ty — the height of the tie-backs, a — the waist of a tied panel
+  const W = m.W, H = m.H, half = (W - 2) >> 1, ty = Math.round((H - 2) * .43), a = Math.max(3, Math.round(half / 3)), b = Math.round(half / 3);
   m.part({ t: 'draw', v: [0, .1] }, () => {
-    for (let y = 0; y < 46; y++) {
-      const w = y >= 20 ? 5 + Math.round((y - 20) / 25 * 5) : 5 + Math.round((20 - y) / 20 * 2);
-      for (let i = 0; i < w; i++) { const f = (i + (y > 20 ? 0 : 1)) % 2; for (const x of [1 + i, 30 - i]) m.box(x, y, 0, 1, 1, f ? 2 : 1, 0, f ? 5 : 3); }
+    for (let y = 0; y < H - 2; y++) {
+      const w = y >= ty ? a + Math.round((y - ty) / (H - 3 - ty) * b) : a + Math.round((ty - y) / ty * 2);
+      for (let i = 0; i < w; i++) { const f = (i + (y > ty ? 0 : 1)) % 2; for (const x of [1 + i, W - 2 - i]) m.box(x, y, 0, 1, 1, f ? 2 : 1, 0, f ? 5 : 3); }
     }
-    m.box(1, 20, 0, 5, 1, 3, 2); m.box(26, 20, 0, 5, 1, 3, 2);
+    m.box(1, ty, 0, a, 1, 3, 2); m.box(W - 1 - a, ty, 0, a, 1, 3, 2);
   });
-  for (const s of [0, 1]) m.part({ t: 'draw', axis: 'x', p: [s ? 31 : 1, 0, 0], s: [.42, 1], v: [.1, 1] }, () => { for (let i = 0; i < 15; i++) { const f = i % 2; m.box(s ? 30 - i : 1 + i, 0, 0, 1, 46, f ? 2 : 1, 0, f ? 5 : 3); } });
-  m.box(1, 46, 1, 30, 1, 1, 1); m.box(0, 45, 0, 1, 3, 3, 1, 3); m.box(31, 45, 0, 1, 3, 3, 1, 3); m.set(5, 46, 0, 1); m.set(26, 46, 0, 1);
+  for (const s of [0, 1]) m.part({ t: 'draw', axis: 'x', p: [s ? W - 1 : 1, 0, 0], s: [.42, 1], v: [.1, 1] }, () => { for (let i = 0; i < half; i++) { const f = i % 2; m.box(s ? W - 2 - i : 1 + i, 0, 0, 1, H - 2, f ? 2 : 1, 0, f ? 5 : 3); } });
+  m.box(1, H - 2, 1, W - 2, 1, 1, 1); m.box(0, H - 3, 0, 1, 3, 3, 1, 3); m.box(W - 1, H - 3, 0, 1, 3, 3, 1, 3); m.set(5, H - 2, 0, 1); m.set(W - 6, H - 2, 0, 1);
 });
 
 // ---------- grandfather clock and aquarium ----------

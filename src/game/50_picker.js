@@ -80,7 +80,7 @@ const Picker = {
     cam.update(asp); Render.sky(cam);
     L.update(tx, ty, tz, Math.max(3, budget));
     // the furniture of the save, as soon as its models are there
-    if (c.pend && c.pend.length) c.pend = c.pend.filter(s => { const it = Lib.byId[s[0]]; if (!it) return false; if (!Lib.get(s[0])) return it.state < 2; L.addInst(makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7])); return false; });
+    if (c.pend && c.pend.length) c.pend = c.pend.filter(s => { const it = Lib.byId[s[0]]; if (!it) return false; if (!Lib.get(s[0])) return it.state < 2; L.addInst(rowInst(it, s)); return false; });
     // what stands between the camera and the lot is cut away, as around a new house (see drawCard)
     const rl = .5 * Math.hypot(lot.sx, lot.sz) + 6, de = Math.max(0, R0 * cp - rl);
     c.lcut = [cam.eye[0], cam.eye[2], LG + 3, de]; c.lcut2 = [tx, tz, rl, de > 1 ? .85 * (cam.eye[1] - LG - 3) / de : 0];

@@ -52,7 +52,7 @@ const Save = {
     try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v, 3000), no); } catch (e) { no(); }
   },
   pack(w) {
-    const g = Build.ghost, insts = [], row = i => [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0];
+    const g = Build.ghost, insts = [], row = instRow;
     for (const i of w.insts) if (i) insts.push(row(i));
     if (g && g.moving) insts.push(row(g.moving));
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
