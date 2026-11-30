@@ -17,8 +17,7 @@
 // the note's pitch; det — cents between two detuned oscillators; vib — [rate, cents, delay]; n — [level, seconds, Hz] of the noise of
 // the attack (a hammer, a breath); x — extra partials that are not harmonics [ratio, level] (bells, gongs); v — level
 const JAM_V = {
-  piano: { p: [1, .5, .28, .16, .09, .05, .03], a: .004, d: 1.1, s: 0, r: .1, lp: [9, 2.6, .22], det: 3, n: [.25, .03, 2400], v: .3 },
-  grand: { p: [1, .6, .36, .22, .13, .08, .05, .03], a: .004, d: 1.7, s: 0, r: .14, lp: [11, 3, .3], det: 2.4, n: [.2, .03, 3000], v: .3 },
+  piano: { pb: 1, s: 0, v: .5 }, grand: { pb: 2, s: 0, v: .5 },   // real strings, computed note by note: see Jam.string
   keys: { p: [1, 0, .34, 0, .18, 0, .08], a: .012, d: .3, s: .55, r: .12, lp: [7, 3.2, .2], det: 7, vib: [5.2, 7, .35], v: .2 },
   pluck: { p: [1, .55, .36, .26, .2, .15, .12, .1], a: .003, d: .75, s: 0, r: .3, lp: [9, 1.6, .16], v: .24 },
   twang: { p: [1, .7, .6, .5, .42, .34, .28, .22, .16, .12], a: .002, d: .6, s: 0, r: .3, lp: [14, 2.6, .2], det: 5, v: .22 },
@@ -142,7 +141,7 @@ const Jam = {
     K.addEventListener('pointermove', e => { if (this.ptr.has(e.pointerId)) { const m = at(e); if (m != null) set(e, m); } });   // sliding off the keys holds the last one
     for (const ev of ['pointerup', 'pointercancel']) K.addEventListener(ev, e => { if (this.ptr.has(e.pointerId)) { set(e, null); this.ptr.delete(e.pointerId); } });
     K.addEventListener('contextmenu', e => e.preventDefault());
-    this.hint();
+    this.hint(); this.warm();
   },
   key(m) { return this.root ? $(`.k[data-n="${m}"]`, this.root) : null; },
   // a note flies up from its key
@@ -196,7 +195,7 @@ const Jam = {
     rev.buffer = ir; wet.gain.value = .16; out.gain.value = .45; comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .2;
     out.connect(comp); out.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(c.destination);
     const nz = c.createBuffer(1, c.sampleRate, c.sampleRate), a = nz.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = R() * 2 - 1;
-    return { c, out, nz, w: {} };
+    return { c, out, nz, w: {}, pb: new Map() };
   },
   ready() { const c = Sfx.ctx; if (!Sfx.on || !c || c.state !== 'running') return null; if (!this.g || this.g.c !== c) { this.g = this.graph(c); this.vs.clear(); } return this.g; },
   wave(g, id) { const V = JAM_V[id]; return g.w[id] || (g.w[id] = g.c.createPeriodicWave(new Float32Array(V.p.length + 1), new Float32Array([0, ...V.p]))); },
@@ -223,8 +222,55 @@ const Jam = {
       default: { const f = [0, 0, 0, 0, 95, 130, 175][i & 7]; this.thump(g, t, f * 1.6, f, .34, v * .5); }     // toms
     }
   },
+  // ---- a piano string, computed as a struck string really sounds (an upright; grand: longer, brighter, purer) ----
+  //   · the overtones of a stiff string are not harmonics: each lies a little higher than a multiple of the pitch, more so in the treble;
+  //   · the hammer hits the string at an eighth of its length and its felt is soft: which overtones sound, and how bright;
+  //   · every overtone dies in two stages (a quick drop, then a long tail) and high ones die sooner; bass rings long, treble short;
+  //   · the two or three strings of a key are tuned a hair apart, so the tail slowly beats;
+  //   · the knock of the hammer and the answer of the soundboard open the note.
+  // The result is one mono buffer per key (32 kHz), kept per sound context and played with a damper on release.
+  string(m, grand) {
+    const sr = 32000, f0 = 440 * 2 ** ((m - 69) / 12), len = Math.floor(sr * clamp(6.4 - (m - 36) * .075, 1.6, 6.4) * (grand ? 1.2 : 1)), out = new Float32Array(len), R = RNG(m * 977 + 5);
+    const B = (grand ? .6 : 1) * Math.max(7e-5 * 2 ** ((m - 45) / 9.5), 7e-5 * 2 ** ((45 - m) / 20)), fc = (grand ? 3600 : 2700) * 2 ** ((m - 60) / 30);
+    const s0 = (.5 * 2 ** ((m - 60) / 13) + .2) / (grand ? 1.35 : 1), beta = .118 + .002 * (m % 5), wide = m < 40 ? .35 : m < 52 ? .7 : 1;
+    // one decaying sine: a point turning round a circle that shrinks
+    const add = (f, amp, rate) => {
+      const w = TAU * f / sr, r = Math.exp(-rate / sr), cw = Math.cos(w) * r, sw = Math.sin(w) * r, n = Math.min(len, Math.ceil(Math.log(Math.max(1.01, amp / 4e-5)) / rate * sr));
+      let x = amp, y = 0; for (let i = 0; i < n; i++) { out[i] += y; const nx = x * cw - y * sw; y = x * sw + y * cw; x = nx; }
+    };
+    for (let n = 1; n < 64; n++) {
+      const f = n * f0 * Math.sqrt(1 + B * n * n); if (f > 13500) break;
+      const a = Math.abs(Math.sin(Math.PI * n * beta)) / n / (1 + (f / fc) ** 2); if (a < 1.5e-4) continue;
+      const slow = s0 + .35 * (f / 1000) ** 1.3, c1 = R.range(.5, 1.6) * wide, c2 = R.range(.4, 1.3) * wide;
+      add(f, a * .58, slow * 2.6 + 1.8);                                     // the quick drop: the strings move together
+      add(f * 2 ** (c1 / 1200), a * .26, slow); add(f * 2 ** (-c2 / 1200), a * .16, slow * 1.25);   // the long tail of strings a hair apart
+    }
+    for (const [f, a] of [[92, .05], [176, .04], [288, .03], [430, .02]]) add(f * (1 + .03 * R()), a * (m > 72 ? 1.6 : 1), 26);   // the soundboard answers the blow
+    { let z = 0; const kn = .05 + .07 * clamp((m - 55) / 40, 0, 1), k = 1 - Math.exp(-TAU * (900 + 25 * (m - 21)) / sr), n = Math.floor(.05 * sr); for (let i = 0; i < n; i++) { z += ((R() * 2 - 1) - z) * k; out[i] += z * kn * Math.exp(-i / (.007 * sr)); } }   // the knock of the felt
+    const ta = (m < 48 ? .0026 : .0013) * sr; for (let i = 0; i < ta * 8; i++) out[i] *= 1 - Math.exp(-i / ta);
+    let pk = 0; for (let i = 0; i < len; i++) { const v = Math.abs(out[i]); if (v > pk) pk = v; }
+    const fd = Math.floor(.3 * sr); for (let i = 0; i < len; i++) out[i] *= (i > len - fd ? (len - i) / fd : 1) / pk;
+    return out;
+  },
+  buf(g, id, m) {
+    const k = id + m; let b = g.pb.get(k); if (b) return b;
+    const d = this.string(m, id === 'grand'); b = g.c.createBuffer(1, d.length, 32000); b.getChannelData(0).set(d);
+    g.pb.set(k, b); if (g.pb.size > 40) { const [k0] = g.pb.keys(); g.pb.delete(k0); } return b;
+  },
+  // the keys on the screen are computed ahead, one at a time between frames, so the first touch of a key does not wait
+  warm() {
+    const o = this.on, r = this.root; if (!o || !o.V || !o.V.pb || !r) return; const L = [...r.querySelectorAll('.k')].map(k => +k.dataset.n); clearTimeout(this.wT);
+    const step = () => { const g = this.on === o && this.root === r && this.ready(); if (this.on !== o || this.root !== r) return; if (g) { const m = L.find(q => !g.pb.has(o.D[0] + q)); if (m == null) return; this.buf(g, o.D[0], m); } this.wT = setTimeout(step, g ? 30 : 400); };
+    this.wT = setTimeout(step, 200);
+  },
   // a note of a voice from time t; comes back with stop(t) for the release of the key
   note(g, id, m, t, vel) {
+    if (JAM_V[id].pb) {
+      const c = g.c, s = c.createBufferSource(), a = c.createGain(), v = vel * JAM_V[id].v * Math.min(1.25, 2 ** ((60 - m) / 40)); s.buffer = this.buf(g, id, m); a.gain.value = v; s.connect(a);
+      if (c.createStereoPanner) { const pn = c.createStereoPanner(); pn.pan.value = clamp((m - 62) / 60, -.45, .45); a.connect(pn); pn.connect(g.out); } else a.connect(g.out);   // bass to the left, as the player hears it
+      s.start(t);
+      return { t, stop(T) { const r = m > 88 ? .8 : .06 + .08 * clamp((62 - m) / 30, 0, 1); try { a.gain.setValueAtTime(v, T); a.gain.setTargetAtTime(0, T, r); s.stop(T + r * 8); } catch (e) {} } };   // the damper comes down; the top strings have none
+    }
     const V = JAM_V[id], c = g.c, f = 440 * 2 ** ((m - 69) / 12), kd = 2 ** ((60 - m) / 24), v = vel * V.v * Math.min(1.4, 2 ** ((60 - m) / 36)), a = c.createGain(), lp = c.createBiquadFilter(), os = [];
     a.gain.value = 0; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(v, t + V.a); if (V.s < 1) a.gain.setTargetAtTime(v * V.s, t + V.a, V.d * kd);
     lp.type = 'lowpass'; lp.Q.value = .5; lp.frequency.setValueAtTime(Math.min(15000, f * V.lp[0]), t); lp.frequency.setTargetAtTime(Math.min(15000, f * V.lp[1]), t, V.lp[2] * kd);
@@ -241,7 +287,12 @@ const Jam = {
   },
   // a song on an instrument as sound data, for tests and samples (see Music.render)
   render(id, s) {
-    const D = JAM[id], N = this.notes(s || 0), u = .33, sec = N.reduce((a, n) => a + n[1], 0) * u + 2.5, c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.floor(44100 * sec), 44100), g = this.graph(c);
+    const D = JAM[id], OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (Array.isArray(s)) {   // a score: [[note (MIDI), start, length in seconds], …]
+      const c = new OC(2, Math.floor(44100 * (Math.max(...s.map(n => n[1] + n[2])) + 3)), 44100), g = this.graph(c);
+      for (const [m, t, l] of s) this.note(g, D[0], m, t + .1, 1).stop(t + .1 + l); return c.startRendering();
+    }
+    const N = this.notes(s || 0), u = .33, sec = N.reduce((a, n) => a + n[1], 0) * u + 2.5, c = new OC(2, Math.floor(44100 * sec), 44100), g = this.graph(c);
     let t = .1; for (const [d, l] of N) { const m = (JAM_V[D[0]] ? D[1] + (D[2] ? 12 : 0) : 60) + 12 * Math.floor(d / 7) + JAM_DEG[d % 7]; if (JAM_V[D[0]]) this.note(g, D[0], m, t, 1).stop(t + l * u * .95); else this.drum(g, D[0], D[1], d, t, 1); t += l * u; }
     return c.startRendering();
   },

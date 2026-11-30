@@ -1,12 +1,12 @@
-// the character editor: the player's own character put together from parts
-import { game, TOWN } from './lib.mjs';
-const look = (q, yaw) => `(()=>{const M=G.Me,W=G.Walk; M.q=M.fix(Object.assign({b:2,h:1,f:0,g:0,t:0,s:0,o:0,x:0,c:['#f2c9a0','#5a3a22','#e8604c','#3a5fa8','#3a2a22','#1b1b1f','#3e8948','#1b1b1f','#feae34']},${JSON.stringify(q)})); M.apply(true); M.render(); W.me.yaw=W.p.yaw+Math.PI+${yaw}; return 1})()`;
+// the piano as a struck string: sound samples only (the opening of Für Elise on the upright and on the grand, a song of the game)
+const ELISE = '[[76,0,0.21],[75,0.2,0.21],[76,0.4,0.21],[75,0.6,0.21],[76,0.8,0.21],[71,1,0.21],[74,1.2,0.21],[72,1.4,0.21],[69,1.6,0.63],[60,2.2,0.21],[64,2.4,0.21],[69,2.6,0.21],[71,2.8,0.63],[64,3.4,0.21],[68,3.6,0.21],[71,3.8,0.21],[72,4,0.63],[64,4.6,0.21],[76,4.8,0.21],[75,5,0.21],[76,5.2,0.21],[75,5.4,0.21],[76,5.6,0.21],[71,5.8,0.21],[74,6,0.21],[72,6.2,0.21],[69,6.4,0.63],[60,7,0.21],[64,7.2,0.21],[69,7.4,0.21],[71,7.6,0.63],[64,8.2,0.21],[72,8.4,0.21],[71,8.6,0.21],[69,8.8,1.68],[45,1.6,0.6],[52,1.8,0.6],[57,2,0.6],[40,2.8,0.6],[52,3,0.6],[56,3.2,0.6],[45,4,0.6],[52,4.2,0.6],[57,4.4,0.6],[45,6.4,0.6],[52,6.6,0.6],[57,6.8,0.6],[40,7.6,0.6],[52,7.8,0.6],[56,8,0.6],[45,8.8,0.6],[52,9,0.6],[57,9.2,1.2]]';
+const snd = (name, title, js) => ({ name, file: name + '.mp3', title, steps: [`audio:{file}=${js}`] });
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129), `(()=>{const p=G.Walk.p; G.Walk.night=false; p.fly=false; p.x=20; p.z=-20; p.y=66; p.yaw=.6; return 1})()`, 'wait:3000', 'G.Me.open(); 1', 'wait:6000'],
+  start: ['wait:5000'],
   shots: [
-    { name: 'character-editor', title: 'The character editor (☰ → 🧍 ✏️): the camera turns to the character, the sheet steps through build, hair, face, glasses, hat, top, bottom and extra, and picks the colours', steps: [look({ h: 8, g: 1, t: 1, x: 2, s: 1, o: 1, c: ['#e0ac7e', '#8a5a36', '#feae34', '#3a5fa8', '#f4f4f0', '#1b1b1f', '#e43b44', '#1b1b1f', '#3e8948'] }, .45), 'wait:9000'] },
-    { name: 'character-crown-and-cape', title: 'Another look made in a few taps: curls, a beard, a crown and a cape', steps: [look({ b: 3, h: 9, f: 3, t: 7, x: 4, c: ['#9a6440', '#1b1b1f', '#68386c', '#2a2a30', '#3a2a22', '#1b1b1f', '#fee761', '#1b1b1f', '#b8443c'] }, -.5), 'wait:9000'] },
-    { name: 'character-kid-with-bows', title: 'A small build with pigtails, bows, a skirt and a scarf, seen from behind', steps: [look({ b: 0, h: 4, t: 5, o: 2, x: 1, c: ['#f6d5b4', '#d8a85a', '#f77bba', '#e8604c', '#f4f4f0', '#1b1b1f', '#feae34', '#1b1b1f', '#2ce8f5'] }, 2.5), 'wait:9000'] },
-    { name: 'character-in-the-world', title: 'Back in the game the character walks around in the third person view', steps: ['G.Me.close(); G.Walk.tp=1; G.Walk.p.yaw=1.75; G.Walk.p.pitch=-.12; G.Walk.keys.KeyW=true; 1', 'wait:5000'] },
+    snd('piano-elise', 'Sound: the upright piano, the opening of Für Elise', `G.Jam.render('piano', ${ELISE})`),
+    snd('grand-piano-elise', 'Sound: the grand piano, the same piece', `G.Jam.render('grand_piano', ${ELISE})`),
+    snd('piano-twinkle', 'Sound: the upright piano, the first song of the game', `G.Jam.render('piano', 0)`),
+    snd('piano-low-high', 'Sound: single keys from the bass to the top', `G.Jam.render('piano', [[33, 0, 1.6], [45, 1.8, 1.4], [57, 3.4, 1.2], [69, 4.8, 1.2], [81, 6.2, 1], [93, 7.4, 1], [48, 8.8, 3], [55, 8.8, 3], [64, 8.8, 3], [72, 8.8, 3]])`),
   ],
 };
