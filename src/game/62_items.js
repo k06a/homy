@@ -40,6 +40,8 @@ function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s o
 class ItemModel {
   constructor(buf, nq, o) { Object.assign(this, o); this.buf = buf; this.nq = nq; this._mesh = null; this.t = 0; this.bytes = buf.byteLength + o.mask.length + o.hmap.length; Mem.cpu += this.bytes; }
   get mesh() { let m = this._mesh; if (!m) { m = this._mesh = new Mesh(); m.upload(this.buf, this.nq); } return m; }
+  // for a thing that is only ever drawn by itself (a person, a car on the road): its buffer is made now and the copy on this side is dropped
+  own() { if (!this.buf) return; this.mesh; Mem.cpu -= this.buf.byteLength; this.bytes -= this.buf.byteLength; this.buf = this.i16 = this.u8 = null; }
   free() { if (this._mesh) { this._mesh.free(); this._mesh = null; } if (this.bytes) { Mem.cpu -= this.bytes; this.bytes = 0; } }
 }
 
@@ -96,7 +98,7 @@ function maskCells(it, r, fn, h) {
 }
 function defSlots(it) { return it.meta.slots.map(s => [s[1], s[2]]); }
 function makeInst(it, x, y, z, r, slots, vo, h) {
-  const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? slots.map(s => s.slice()) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
+  const inst = { it, id: it.id, x, y, z, r, h: h ? 1 : 0, d: instDims(it, r, h), vo: vo || 0, slots: slots ? it.meta.slots.map((d, i) => slots[i] ? slots[i].slice() : [d[1], d[2]]) : defSlots(it), cols: new Float32Array(48), mats: new Float32Array(16), M: M4.create(), open: 0 };
   instMatrix(inst.M, it, x, y, z, r, inst.vo, inst.h); instColors(inst); return inst;
 }
 // height of the item's top surface (in voxels from the world zero) above cell (X, Z)
@@ -134,7 +136,7 @@ function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = a.walk ? (inst.roll || 0) : t * a.speed; break;   // walk: wheels roll with the distance driven
+    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : t * a.speed; break;   // walk: wheels roll with the distance driven; steer: a steering wheel or handlebars
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
     case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
     case 'open': ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js)

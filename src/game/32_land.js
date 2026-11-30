@@ -129,6 +129,7 @@ class Land {
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
+    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; col.mod |= 1 << cy; this.ltDirty = true;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
@@ -145,6 +146,7 @@ class Land {
     return ok;
   }
   addInst(inst) {
+    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return -1;
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1), inst.h);
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
@@ -154,6 +156,7 @@ class Land {
   }
   removeInst(inst) {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
+    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;

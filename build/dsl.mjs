@@ -57,6 +57,7 @@ export const { Model, bakeItem, ITEM_CATS, CAT_TREE, CULTS, TAGS } = new Functio
 export const tables = { ITEM_EN, SLOT_EN };
 const defs = [];
 export function item(id, meta, fn) { defs.push({ id, meta, fn }); }
+export const itemDef = id => defs.find(d => d.id === id);   // for the tools that measure a model (tools/seats.test.mjs)
 
 // for the item authors: every item that fails to draw, without stopping at the first one
 export function tryAll() { const bad = []; for (const d of defs) { try { if (!ITEM_CATS.includes(d.meta.cat)) throw new Error(d.id + ': shelf ' + d.meta.cat); bakeItem(d); } catch (e) { bad.push(e.message); } } return bad; }

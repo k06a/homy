@@ -43,13 +43,7 @@ const Me = {
   },
   slots() { return this.look().c.map((c, i) => [c, MAT[PPL.slots[i][2]]]); },
   // draws the model of the look (again after a part has changed: a few thousand voxels, about a millisecond)
-  bake() {
-    const mk = PPL.make(this.look()), it = this.it || (this.it = { i: -1, id: 'npc_me', name: '', cat: 'town', top: 'town', cul: '', emoji: '🧍', def: null, state: 2, meta: null, model: null, thumb: null });
-    if (it.model) it.model.free();
-    const b = bakeItem({ id: 'npc_short', meta: { name: 'Сосед', cat: 'town', emoji: '🧍', size: mk.size, slots: PPL.slots }, fn: m => pplDraw(m, mk.size, mk.o) });
-    decodeItem(it, b.meta, b.chunks); it.hip = mk.hip;
-    return it;
-  },
+  bake() { return this.it = Ppl.bake(this.look(), this.it); },
   // the body of the player: the same kind of object as a neighbour (see Town.make, Life.person)
   body(p) {
     const it = this.bake(), c = Town.make(it, this.slots(), p.x, p.y, p.z, p.yaw);

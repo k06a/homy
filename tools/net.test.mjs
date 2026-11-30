@@ -161,6 +161,52 @@ try {
     await sleep(9000); await shot(host, 'host-sees-guest'); await shot(guest, 'guest-sees-host');
   }
 
+  // ----- who is who: the key of a device, the list at the top left -----
+  const uid = await guest.evaluate(async () => (await G.Net.ident()).uid), hid = await host.evaluate(async () => (await G.Net.ident()).uid);
+  assert.match(uid, /^[2-9A-HJ-NP-Z]{16}$/); assert.notEqual(uid, hid);
+  assert.deepEqual(await host.evaluate(() => [...G.Net.roster.values()].map(r => [r.u, r.n, r.id > 0, r.ro])), [[uid, 'Mila', true, false]], 'the owner knows the guest by the key');
+  assert.equal(await guest.evaluate(() => G.Net.host.u), hid, 'the guest knows the owner by the key');
+  assert.equal(await guest.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('hsh.netf')))[0]), hid, 'and remembers the owner');
+  await until(host, `document.querySelectorAll('#mm #netl .npc').length === 1 && /Mila/.test(document.querySelector('#netl').textContent)`, 'the owner sees the guest in the list');
+  await until(guest, `document.querySelectorAll('#mm #netl .npc').length === 1 && /Anton/.test(document.querySelector('#netl').textContent)`, 'the guest sees the owner in the list');
+  const pid = await host.evaluate(() => [...G.Net.players.keys()][0]), tap = (p, sel) => p.evaluate(sel => { const b = document.querySelector(sel); if (!b) throw new Error('no ' + sel); G.Walk.act(b.dataset.act, b); }, sel);
+  await tap(host, '#netl .npc'); await tap(guest, '#netl .npc');
+  assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-bring', 'net-path', 'net-undo', 'net-ro', 'net-kick'], 'the owner\'s menu of a player');
+  assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
+  await shot(host, 'player-menu');
+  // moving to each other, the way on the map
+  await host.evaluate(() => { G.Walk.p.x += 40; }); await sleep(600); await tap(guest, '#netm [data-act=net-go]');
+  assert.ok(await guest.evaluate(() => { const a = G.Net.players.get(0).to, p = G.Walk.p; return Math.hypot(a[1] - p.x, a[3] - p.z) < 3; }), 'the guest jumps to the owner');
+  await host.evaluate(() => { G.Walk.p.x -= 40; }); await tap(host, '#netm [data-act=net-bring]');
+  await until(guest, `(()=>{const a = G.Net.players.get(0).to, p = G.Walk.p; return Math.hypot(a[1] - p.x, a[3] - p.z) < 3})()`, 'the owner brings the guest over');
+  await guest.evaluate(() => { G.Walk.p.z -= 60; }); await host.evaluate(() => { G.Net.sel = 'p' + [...G.Net.players.keys()][0]; G.Net.ui(); }); await tap(host, '#netm [data-act=net-path]');
+  await until(host, `G.Minimap.net && G.Minimap.net.to && G.Minimap.net.rt.len > 40 && G.Minimap.net.dots.length === 1 && /🧭/.test(document.querySelector('.mmd').textContent)`, 'the map shows the way to the guest');
+  await shot(host, 'way-on-map'); await tap(host, '#netm [data-act=net-path]'); await guest.evaluate(() => { G.Walk.p.z += 60; });
+  // the owner takes a guest's actions back: one, then all of them, and returns them
+  const L = () => host.evaluate(u => { const l = G.Net.logs.get(u); return [l.list.length, l.at]; }, uid), l0 = await L(); assert.ok(l0[0] >= 3 && l0[0] === l0[1], 'the guest\'s actions are recorded: ' + l0);
+  await sleep(2700);
+  await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Net.cr = 1; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 4, z, w.bid(1, '#445566')], [x, y + 5, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
+  await until(host, `!!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'two more blocks of the guest'); assert.deepEqual(await L(), [l0[0] + 1, l0[0] + 1], 'made at once, they are one action');
+  assert.equal(await host.evaluate(u => { const l = G.Net.logs.get(u), e = l.list[l.at - 1]; return e.cr + G.Net.logName(e)[0]; }, uid), '1💥');
+  await tap(host, '#netm [data-act=net-undo]');
+  await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]}) && !G.Walk.w.get(${at[0]},${at[1] + 4},${at[2]})`, 'the owner\'s undo of the guest\'s action reaches the guest'); assert.equal(await cell(host, at[0], at[1] + 4, at[2]), '');
+  await host.evaluate(u => G.Net.logOpen(u), uid); assert.equal(await host.evaluate(() => document.querySelectorAll('#netu .hr').length), l0[0] + 2); await shot(host, 'player-actions');
+  await tap(host, '#netu [data-k="0"]');   // everything this guest did
+  await until(guest, `!!G.Net.find(${JSON.stringify([...key, 0, 0, 0])}) && !G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'the moved piece is back where it was'); assert.equal(await has(host, key), true);
+  await tap(host, `#netu [data-k="${l0[0] + 1}"]`);   // and all of it again
+  await until(guest, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}) && !!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'and returned'); assert.equal(await has(host, key), false);
+  await tap(host, `#netu [data-k="${l0[0]}"]`); await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'one step back again'); await host.evaluate(() => G.Net.act('net-lx'));
+  // looking only: the tools are put away, and the owner refuses what a changed game sends anyway
+  await tap(host, '#netm [data-act=net-ro]'); await until(guest, 'G.Net.ro === true && G.Walk.hud.classList.contains("ro")', 'the guest may only look');
+  await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Walk.setMode('add'); if (G.Build.mode !== 'look') throw new Error('tools are not put away'); G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 7, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
+  assert.equal(await cell(guest, at[0], at[1] + 7, at[2]), '', 'nothing changes at a guest who may only look');
+  await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Net.ro = false; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 7, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; G.Net.ro = true; }, at);
+  await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 7},${at[2]})`, 'a forced edit is put right at the guest'); assert.equal(await cell(host, at[0], at[1] + 7, at[2]), '', 'and never reaches the world');
+  assert.equal(await host.evaluate(k => JSON.parse(localStorage.getItem('hsh.netr.' + G.Save.id))[0].ro, 0), true, 'the right is kept with the world');
+  await shot(guest, 'looking-only'); await tap(host, '#netm [data-act=net-ro]'); await until(guest, 'G.Net.ro === false', 'the right to change is back');
+  await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 7, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
+  await until(host, `!!G.Walk.w.get(${at[0]},${at[1] + 7},${at[2]})`, 'and edits arrive again'); await host.evaluate(() => { G.Net.sel = ''; G.Net.ui(); }); await guest.evaluate(() => { G.Net.sel = ''; G.Net.ui(); });
+
   // ----- a second guest is refused; then let in on another try only after a new knock is answered -----
   const third = await open(link, 'third');
   await until(host, 'G.Net.knocks.size === 1', 'the second knock');
@@ -177,8 +223,14 @@ try {
   assert.equal(await guest.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), moved) || await guest.evaluate(k => (G.Walk.pending || []).some(s => s[0] === k[0] && s[1] === k[1] && s[2] === k[2]), moved), true);
 
   // ----- the owner closes the world -----
+  assert.deepEqual(await host.evaluate(() => [...G.Net.roster.values()].map(r => [r.u, r.id > 0])), [[uid, true]], 'after the reload it is the same player: the key stays on the device');
   await host.evaluate(() => { G.Net.stop(); }); await until(guest, 'G.Net.st === "lost"', 'the guest is told the world is closed');
   assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.peers.size, G.Net.linked()]), ['', 0, 0]);
+  // opened again: those who were here are remembered with the world, and so is what they did
+  await host.evaluate(() => G.Net.open()); await until(host, `G.Net.role === 'host' && document.querySelectorAll('#netl .npc.past').length === 1`, 'a past player in the list');
+  assert.ok(await host.evaluate(u => G.Net.logs.get(u).list.length > 3, uid)); await host.evaluate(() => { G.Net.close(); G.Net.sel = 'u' + [...G.Net.roster.keys()][0]; G.Net.ui(); });
+  assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act)), ['net-p', 'net-undo', 'net-ro']); await shot(host, 'past-player');
+  await host.evaluate(() => { G.Net.stop(); });
   console.log(`net ok (${published} sealed messages through the meeting point)`);
 } finally { await browser.close(); server.close(); }
 process.exit(0);

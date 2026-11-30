@@ -11,7 +11,7 @@ const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[
 const ItemProto = {
   get meta() { let m = this._meta; if (!m) { m = this._meta = itemMeta(this.def); itemLabel(this, m); } return m; },
   set meta(m) { this._meta = m; },
-  get model() { let m = this._model; if (!m) { Lib.bake(this); m = this._model; } if (m) m.t = Lib.clock; return m; },
+  get model() { let m = this._model; if (!m) { if (this.redo) this.redo(); else Lib.bake(this); m = this._model; } if (m) m.t = Lib.clock; return m; },   // redo — an item that is not of the catalog draws itself (a neighbour, see Ppl)
   set model(m) { this._model = m; },
 };
 const Lib = {
