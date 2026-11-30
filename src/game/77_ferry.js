@@ -146,8 +146,12 @@ const Boat = {
     if (wl) { c.x = nx; c.z = nz; c.yaw = ny; }
     else if (d && (wl = this.free(c, c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d, c.yaw))) { c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; }
     else { c.v *= -.2; wl = this.wet(c.x, c.z); }
-    if (wl) c.y = wl - .45;   // the floor planks lie just above the water
-    c.dist += d; c.jy = .04 * Math.sin(Render.time * 1.7 + 1); c.tilt = 0;
+    if (wl) {   // the floor planks lie just above the water; on a swell the hull rises with it and pitches along the slope under bow and stern
+      const s = Math.sin(c.yaw), k = Math.cos(c.yaw), L = c.len * .4, hb = Sea.h(c.x + s * L, c.z + k * L), hs = Sea.h(c.x - s * L, c.z - k * L), e = dt ? Math.min(1, dt * 8) : 1;
+      let top = Sea.lift(c.x, c.z); for (const [a, b] of [[L, 0], [-L, 0], [L * .5, 2], [L * .5, -2], [-L * .5, 2], [-L * .5, -2]]) top = Math.max(top, Sea.lift(c.x + s * a + k * b, c.z + k * a - s * b));   // no column of water stands higher than the floor planks
+      c.y += (wl - .45 + top - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(hs - hb, L * 2), -.4, .4) - (c.tilt || 0)) * e;
+    }
+    c.dist += d; c.jy = .04 * Math.sin(Render.time * 1.7 + 1);
     Town.place(c, dt); if (you && Math.abs(st) > .2) c.gait = Math.max(c.gait, .6);   // the oars work in a turn on the spot too
   },
 };
