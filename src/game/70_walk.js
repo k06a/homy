@@ -575,6 +575,14 @@ const Walk = {
       else { if (dy < 0) { p.y = Math.ceil(ny - 1e-9); p.ground = true; } p.vy = 0; }
     }
   },
+  // Is this eye under water? [height of the surface above it, density of the water, its colour r, g, b] for Render (20_gl.js), or null.
+  // The colour darkens with the depth of the eye and with the night.
+  under(e) {
+    const w = this.w, X = Math.floor(e[0]), Z = Math.floor(e[2]), wet = Y => { const id = w.get(X, Y, Z); return id && w.transp[id] === 2; };
+    let Y = Math.floor(e[1]); if (!wet(Y)) return null; for (let n = 0; n < 160 && wet(Y + 1); n++) Y++;
+    const o = this.uwo || (this.uwo = [0, 0, 0, 0, 0]), k = Math.exp(-(Y + 1 - e[1]) * .02), d = .16 + .84 * Render.day;
+    o[0] = Y + 1; o[1] = .011; o[2] = lerp(.02, .09, k) * d; o[3] = lerp(.1, .42, k) * d; o[4] = lerp(.19, .56, k) * d; return o;
+  },
   // The water at the player: the height of its surface, which is the still level plus the wave standing on it here (see 23_sea.js), or null
   // on dry land. `wave` keeps the height of that wave.
   surf(p) {
@@ -632,6 +640,8 @@ const Walk = {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
     for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
+    // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
+    if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
     { this.dayT = ((this.dayT || 0) + dt) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 18 minutes of day, 6 minutes of night
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
@@ -730,7 +740,9 @@ const Walk = {
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
     const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf; ro.sh = true;   // the horizon always curves away: the edge of the loaded world stays below it
     // one view, or one per eye in VR
+    ro.uw = Render.uw = this.under(cam.eye); if (ro.uw) Render.fogD = Math.min(Render.fogD || 1e9, 150);   // under water: its own light, no sky, the surface seen from below
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
+    Render.uw = null;
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
     Minimap.tick(w, p);
   },
