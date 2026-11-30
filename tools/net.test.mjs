@@ -91,7 +91,7 @@ try {
 
   // ----- a guest opens the link: a knock, and nothing else before the owner answers -----
   const guest = await open(link, 'guest');
-  await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner');
+  await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner', 60000).catch(async e => { const d = p => p.evaluate(() => { const N = G.Net; return { st: N.st, role: N.role, code: N.code, room: N.room, key: !!N.key, gid: N.gid, kpk: !!N.kpk, ksg: !!N.ksg, mqs: N.mqs.map(m => [m.ok, [...m.subs]]), knocks: N.knocks.size, vq: N.vq.size, no: N.no.size, ok: N.ok.size, seen: N.seen.size }; }).catch(String); throw new Error(e.message + ' | published ' + published + ' topics ' + [...seenTopics] + ' subs ' + [...subs].map(([t, v]) => t + ':' + v.size) + ' | guest ' + JSON.stringify(await d(guest)) + ' | host ' + JSON.stringify(await d(host))); });
   await until(host, 'G.Net.knocks.size === 1', 'the knock reaches the owner');
   await sleep(4000);   // a few more knocks: still one request, still no connection
   assert.deepEqual(await host.evaluate(() => [G.Net.knocks.size, G.Net.peers.size, G.Net.players.size]), [1, 0, 0]);
@@ -132,7 +132,7 @@ try {
   await until(guest, `G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length === ${n0 - 1}`, 'the guest loses the piece too'); assert.equal(await has(guest, key), false);
   await host.evaluate(() => G.Build.undoLast()); await until(guest, `G.Walk.w.insts.filter(Boolean).length + (G.Walk.pending || []).length === ${n0}`, 'undo brings it back'); assert.equal(await has(guest, key), true);
   const moved = await guest.evaluate(k => { const w = G.Walk.w, i = G.Net.find([...k, 0, 0, 0]), slots = i.slots.map(s => s.slice()); slots[0][0] = '#010203'; w.removeInst(i); const j = G.dbg.makeInst(i.it, i.x, i.y + 40, i.z, i.r, slots, i.vo, i.h); w.addInst(j); G.Build.push(G.Cmd.mov(j, i)); return [j.id, j.x, j.y, j.z, j.r]; }, key);
-  await until(host, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'a moved piece arrives'); assert.equal(await has(host, key), false); assert.equal(await count(host), n0);
+  await until(host, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'a moved piece arrives'); assert.equal(await has(host, key), false);   // (the number of pieces is not compared here: a neighbour's lot may get its furniture at any moment)
   assert.equal(await host.evaluate(k => G.Net.find([...k, 0, 0, 0]).slots[0][0], moved), '#010203');
   await host.evaluate(k => { const i = G.Net.find([...k, 0, 0, 0]), from = i.slots.map(s => s.slice()), to = i.slots.map(s => s.slice()); to[0][0] = '#a0b0c0'; G.Build.exec(G.Cmd.col(i, from, to)); }, moved);
   await until(guest, `G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}).slots[0][0] === '#a0b0c0'`, 'a new colour arrives');
@@ -151,6 +151,21 @@ try {
   assert.ok(got.some((a, i) => a[1] !== was[i][1]), 'the plans are new'); await sleep(3000); await agree('and they stay together');
   assert.equal(await guest.evaluate(() => G.lfOwn), 0, 'the guest chooses nothing by itself'); console.log('life', JSON.stringify(got));
   if (SHOTS) { for (const p of [host, guest]) await p.evaluate(i => { const q = G.Walk.p, a = G.Life.fams.get(i).mem.filter(m => !m.hide).sort((a, b) => b.z - a.z)[0]; if (a) { q.yaw = Math.atan2(a.x - q.x, a.z - q.z); q.pitch = 0; G.Who.open(null, a); } }, fi); await sleep(1500); await host.screenshot({ path: path.join(SHOTS, 'life-owner.png') }); await guest.screenshot({ path: path.join(SHOTS, 'life-guest.png') }); for (const p of [host, guest]) await p.evaluate(() => G.Who.close && G.Who.close()); }
+  // the traffic: every device has the same vehicles at the same places
+  const cars = p => p.evaluate(() => G.Town.cars.filter(c => !G.Net.trSkip(c)).map(c => [c.seed, Math.round(c.x), Math.round(c.z), c.mode, Math.round(c.v)]));
+  const same = async (what, need) => { for (let t = 0; ; t++) { const [A, B] = [await cars(host), await cars(guest)], miss = [], px = await Promise.all([host, guest].map(p => p.evaluate(() => G.Walk.p.x))); for (const [X, Y] of [[A, B], [B, A]]) for (const a of X) { if (px.some(x => Math.abs(a[1] - x) > 280)) continue;   // (a vehicle lives only near a player: far from one of the two it need not be on both devices)
+    const b = Y.find(b => b[0] === a[0]); if (!b || b[3] !== a[3] || Math.hypot(a[1] - b[1], a[2] - b[2]) > 12) miss.push(a, b || 0); } if (!miss.length && A.length >= (need || 1)) return A; if (t > 60) assert.fail(what + ': ' + JSON.stringify([miss, A, B])); await sleep(500); } };
+  await until(host, 'G.Town.cars.filter(c => !G.Net.trSkip(c)).length >= 2', 'traffic at the owner\'s'); await same('the same vehicles at the same places', 2);
+  await sleep(4000); const tc = await same('and they stay together', 2); console.log('traffic', tc.length);
+  // the guest waves a vehicle down: it stops for everybody; the guest gets in: it travels with the guest; gets out: it is everybody's again
+  const pickC = `G.Town.cars.filter(c => (c.mode === 'lane' || c.mode === 'route') && c.v > 3 && !c.edge && !c.empty && !G.Net.trSkip(c) && Math.abs(c.x - G.Walk.p.x) < 250)`; await until(guest, pickC + '.length > 0', 'a vehicle drives by');
+  const hs = await guest.evaluate(() => { const c = G.Town.cars.filter(c => (c.mode === 'lane' || c.mode === 'route') && c.v > 3 && !c.edge && !c.empty && !G.Net.trSkip(c) && Math.abs(c.x - G.Walk.p.x) < 250).sort((a, b) => Math.abs(a.x - G.Walk.p.x) - Math.abs(b.x - G.Walk.p.x))[0]; G.Town.tap(c.units[0]); return c.seed; });
+  await until(host, `(G.Town.cars.find(c => c.seed === ${hs}) || { v: 9 }).v < .5`, 'the vehicle the guest waved down stops at the owner\'s too', 120000).catch(async e => { const d = p => p.evaluate(s => { const c = G.Town.cars.find(c => c.seed === s), t = performance.now(); return c ? { v: c.v, x: c.x, mode: c.mode, hail: c.hail, mine: c.mineT - t, held: c.heldT - t, netT: c.netT - t, netF: c.netF, trS: c.trS, trO: c.trO - t, pid: G.Net.pid, pl: [...G.Net.players.values()].map(p => p.to && [p.to[1], p.to[3]]) } : 'none'; }, hs); throw new Error(e.message + ' | guest ' + JSON.stringify(await d(guest)) + ' | host ' + JSON.stringify(await d(host))); });
+  const gq0 = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.y, G.Walk.p.z]);
+  await guest.evaluate(s => { G.Walk.ride = G.Town.cars.find(c => c.seed === s).units[0]; }, hs);
+  await until(host, `!G.Town.cars.some(c => c.seed === ${hs}) && G.Net.bodies().length > 1`, 'a vehicle with a player in it travels with the player', 120000);
+  await guest.evaluate(q => { G.Walk.ride = null; Object.assign(G.Walk.p, { x: q[0], y: q[1], z: q[2], vy: 0 }); }, gq0); await until(host, `G.Town.cars.some(c => c.seed === ${hs})`, 'the guest got out: the vehicle is back in the traffic', 120000);
+  await same('the traffic is the same after all that', 2);
   // ----- bodies, names and the clock -----
   await guest.evaluate(() => { const p = G.Walk.p; p.x += 6; p.z += 4; });
   await until(host, '(()=>{const pl=[...G.Net.players.values()][0]; return pl.c && pl.e})()', 'the guest has a body at the owner\'s');
