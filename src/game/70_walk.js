@@ -82,7 +82,7 @@ const Build = {
     const w = Walk.w;
     if (hit && hit.crt) return Fauna.tap(hit.crt, this.mode);
     if (hit && hit.npc) return Town.tap(hit.npc);
-    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains and blinds also open and close at a tap
+    if (this.mode === 'look') { const i = hit ? (hit.winst || (hit.inst ? w.insts[hit.inst - 1] : null)) : null; this.select(i); if (Use.can(i)) Use.tap(i); return; }   // curtains, blinds, lamps and light switches also answer a tap
     if (this.mode === 'fire') return Fire.tap(hit);
     if (this.mode === 'place') { if (hit && !hit.winst) { this.ghost.pin = hit; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } return; }
     if (!hit) return;
@@ -178,6 +178,27 @@ const Build = {
   unpin() { if (this.ghost) { this.ghost.pin = null; this.ghost.off = [0, 0, 0]; Walk.refreshActs(); } },
   moveSel() { const i = this.sel; if (!i) return; Walk.w.removeInst(i); this.startPlace(i.it, i.slots, i); },
   copySel() { const i = this.sel; if (i) this.startPlace(i.it, i.slots, null, i.h); },
+  // The selected item one step bigger or smaller along an axis of its own (k: 0 width, 1 height, 2 depth; see meta.rs). It grows evenly
+  // to both sides (a cell at a time, so the sides take turns; curtains stay in the middle of their window) and from the floor up or, on
+  // a wall and under a ceiling, from its top down. If that does not fit, it grows to one side only; if nothing fits, nothing changes.
+  rsAxes(i) { const b = i && (i.it.base || i.it), rs = b && b.meta && b.meta.rs; return rs && b.def ? [0, 1, 2].filter(k => rs['whd'[k]]) : []; },
+  resize(k, dir) {
+    const i = this.sel, w = Walk.w; if (!i || !this.rsAxes(i).includes(k)) return;
+    const b = i.it.base || i.it, q = b.meta.rs['whd'[k]], sz = i.it.meta.size.slice(); sz[k] += dir * (q[2] || 4);
+    const it = Lib.sized(b, sz); if (it === i.it) return Sfx.play('err');
+    const d0 = i.d, d1 = instDims(it, i.r, i.h), idx = w.insts.indexOf(i) + 1;
+    const mid = (x, n0, n1) => { if (n0 === n1) return [x]; const v = 2 * x + n0 - n1, a = v % 2 ? n1 % 2 ? Math.floor(v / 2) : Math.ceil(v / 2) : v / 2; return [a, v % 2 ? 2 * Math.floor(v / 2) + 1 - a : a, x, x + n0 - n1].filter((c, j, l) => l.indexOf(c) === j); };
+    const X = mid(i.x, d0[0], d1[0]), Z = mid(i.z, d0[2], d1[2]), Y = d0[1] === d1[1] ? [i.y] : it.meta.anchor === 'floor' ? [i.y] : [i.y + d0[1] - d1[1], i.y];
+    let at = null;
+    for (const y of Y) { for (const x of X) { for (const z of Z) if (w.canPlace(it, x, y, z, i.r, idx, i.h) && (it.meta.walk || !Walk.overlaps(x, y, z, d1[0], d1[1], d1[2]))) { at = [x, y, z]; break; } if (at) break; } if (at) break; }
+    if (!at) { Sfx.play('err'); return toast(tr('🚫 Сюда не помещается', "🚫 It doesn't fit here")); }
+    if (Sit.on && Sit.on.inst === i) Sit.end();
+    const n = makeInst(it, at[0], at[1], at[2], i.r, i.slots, i.vo, i.h); n.on = i.on; n.use = i.use; instColors(n); if (i.inside) n.inside = i.inside;
+    const last = Hist.at === Hist.list.length ? Hist.list[Hist.at - 1] : null;
+    if (last && last.rz && last.rz[0] === i) { w.removeInst(i); w.addInst(n); Hist.list[Hist.at - 1] = Cmd.rsz(n, last.rz[1]); this.histed(true); } else this.exec(Cmd.rsz(n, i));
+    { const j = Use.act.indexOf(i); if (j >= 0) Use.act[j] = n; }
+    Sfx.play('ok'); Save.touch(); this.select(n);
+  },
   delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); this.exec(Cmd.del(i)); },
 };
 
@@ -388,6 +409,7 @@ const Walk = {
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
+      case 'sz0-': case 'sz0+': case 'sz1-': case 'sz1+': case 'sz2-': case 'sz2+': B.resize(+a[2], a[3] === '+' ? 1 : -1); break;
       case 'move': B.moveSel(); break;
       case 'copy': B.copySel(); break;
       case 'del': B.delSel(); break;
@@ -492,7 +514,9 @@ const Walk = {
         (B.ghost && B.ghost.pin ? `<button class="btn sm wide" data-act="unpin">${tr('🎯 За прицелом', '🎯 Follow crosshair')}</button>` : '');
     } else if (B.mode === 'look' && B.sel) {
       a.className = 'col';
-      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div>${Jam.btn(B.sel)}${Sit.btn()}<button class="btn" data-act="move">${tr('✋ Переставить', '✋ Move')}</button><button class="btn" data-act="color">${tr('🎨 Цвета', '🎨 Colors')}</button><button class="btn" data-act="copy">${tr('📋 Ещё такой', '📋 Duplicate')}</button><button class="btn red" data-act="del">${tr('🗑️ Убрать', '🗑️ Remove')}</button>`;
+      const S = B.sel.it.meta.size, rs = (B.sel.it.base || B.sel.it).meta.rs;   // an item that can change its size: a row per axis, the size in centimetres between the buttons
+      const sz = B.rsAxes(B.sel).map(k => { const q = rs['whd'[k]]; return `<div class="row2 szr"><button class="btn sm${S[k] <= q[0] ? ' off' : ''}" data-act="sz${k}-">➖</button><span>${'↔️↕️↗️'.slice(k * 2, k * 2 + 2)} ${S[k] * 5}</span><button class="btn sm${S[k] >= q[1] ? ' off' : ''}" data-act="sz${k}+">➕</button></div>`; }).join('');
+      a.innerHTML = `<div class="selname">${B.sel.it.meta.emoji} ${esc(B.sel.it.name)}</div>${sz}${Jam.btn(B.sel)}${Sit.btn()}<button class="btn" data-act="move">${tr('✋ Переставить', '✋ Move')}</button><button class="btn" data-act="color">${tr('🎨 Цвета', '🎨 Colors')}</button><button class="btn" data-act="copy">${tr('📋 Ещё такой', '📋 Duplicate')}</button><button class="btn red" data-act="del">${tr('🗑️ Убрать', '🗑️ Remove')}</button>`;
     } else if (B.mode !== 'look' && B.area && B.reg) {
       const bx = B.regBox(); a.className = 'col';
       a.innerHTML = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">${tr('🔼 выше', '🔼 taller')}</button><button class="btn" data-act="r-d">${tr('🔽 ниже', '🔽 shorter')}</button></div>
@@ -642,7 +666,7 @@ const Walk = {
     // furniture from the save waiting for the library to load
     if (this.pending && this.pending.length) {
       this.pending = this.pending.filter(s => {
-        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) { const q = makeInst(it, s[1], s[2], s[3], s[4], s[5], s[6], s[7]); if (s[8]) q.on = q.use = 1; Net.mute++; try { w.addInst(q); } finally { Net.mute--; } } return false;
+        const it = Lib.byId[s[0]]; if (!it) return false; if (it.state < 2) return true; if (it.state === 2) { const q = rowInst(it, s); Net.mute++; try { w.addInst(q); } finally { Net.mute--; } } return false;
       });
     }
     // doors open when approached

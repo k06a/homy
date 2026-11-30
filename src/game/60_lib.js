@@ -1,50 +1,62 @@
 // ---------- item library: drawn from the descriptions inside the bundle ----------
-// ITEM_DEFS (build/items/*.mjs, put into the bundle by the build) holds the description of every item; the models are
-// drawn from them (bakeItem, 59_dsl.js) a few per frame, in the order of the catalog.
+// ITEM_DEFS (build/items/*.mjs, put into the bundle by the build) holds the description of every item. A model is drawn
+// from its description (bakeItem, 59_dsl.js) at the moment something first needs it: a house on the screen, the hand of
+// the player, a thumbnail of the catalog. Drawing takes a millisecond or two, and a drawn model takes memory, so nothing
+// is drawn in advance (all the models together are over a hundred megabytes) and models nobody has used for a while are
+// freed again when together they take more than their share of the memory budget (Lib.trim).
 // the label of an item: its name and, for a variant, a second word (TAGS)
 const itemName = (m, id) => trk(m.name, itemEn(id, m)) + (m.tag ? ' · ' + TAGS[m.tag] : '');
+// `meta` and `model` of an item are made on first use. Code may keep an item for as long as it likes, but must reach the
+// model through it every time (it.model, inst.it.model), never keep the model itself.
+const ItemProto = {
+  get meta() { let m = this._meta; if (!m) { m = this._meta = itemMeta(this.def); itemLabel(this, m); } return m; },
+  set meta(m) { this._meta = m; },
+  get model() { let m = this._model; if (!m) { if (this.redo) this.redo(); else Lib.bake(this); m = this._model; } if (m) m.t = Lib.clock; return m; },   // redo — an item that is not of the catalog draws itself (a neighbour, see Ppl)
+  set model(m) { this._model = m; },
+};
 const Lib = {
   items: ITEM_DEFS.slice().sort((a, b) => ITEM_CATS.indexOf(a.meta.cat) - ITEM_CATS.indexOf(b.meta.cat))
-    .map((d, i) => ({ i, id: d.id, name: itemName(d.meta, d.id), cat: d.meta.cat, top: CAT_TOP[d.meta.cat], cul: d.meta.cul || '', emoji: d.meta.emoji || '', def: d, state: 1, meta: null, model: null, thumb: null })),
+    .map((d, i) => Object.assign(Object.create(ItemProto), { i, id: d.id, name: itemName(d.meta, d.id), cat: d.meta.cat, top: CAT_TOP[d.meta.cat], cul: d.meta.cul || '', emoji: d.meta.emoji || '', def: d, state: 2, _meta: null, _model: null, thumb: null })),
   byId: {},
   total: ITEM_DEFS.length,
-  loaded: 0,
-  done: true,   // every description is here from the start; `loaded` counts the models that are drawn
-  next: 0,
+  loaded: ITEM_DEFS.length,   // every description is here from the start, so the library is ready at once (kept for the code and the tests that wait for it)
+  done: true,
+  clock: 0, live: [], bakes: 0, frees: 0,
   listeners: [],
   onChange(fn) { this.listeners.push(fn); },
   emit(it) { for (const f of this.listeners) f(it); },
-  // draw one model from its description
+  // draw the model of an item from its description
   bake(it) {
-    if (it.state !== 1) return;
+    if (it.state !== 2 || it._model) return;
     try {
-      const b = bakeItem(it.def);
-      if (typeof decodeItem === 'function') decodeItem(it, b.meta, b.chunks);
-      it.state = 2;
+      const b = bakeItem(it.def), m = it.meta; m.parts = b.meta.parts;
+      decodeItem(it, m, b.chunks, true); this.live.push(it); this.bakes++;
     } catch (e) { it.state = 3; console.error('item', it.id, e); }
-    it.def = null; this.loaded++;
-    this.emit(it);
   },
-  // draw a few models per frame, so the loading is visible and there are no freezes
-  pump(budgetMs) {
-    const t = now();
-    while (this.next < this.total && now() - t < budgetMs) this.bake(this.items[this.next++]);
+  // An item of another size (meta.rs; sz = [w, h, d] in voxels): a variant of it with the same drawing code, kept per size. A variant
+  // is an item like any other (its model is drawn on first use and freed when unused) plus base — the catalog item, sz — its size,
+  // so an instance of it needs no special care anywhere.
+  sized(it, sz) {
+    it = it.base || it; const m0 = it.def && it.def.meta; if (!sz || !m0 || !m0.rs) return it;
+    const s = fitSize(m0, sz), s0 = m0.size; if (s[0] === s0[0] && s[1] === s0[1] && s[2] === s0[2]) return it;
+    const key = s.join('x'), V = it.vars || (it.vars = new Map()); let v = V.get(key);
+    if (!v) { v = Object.assign(Object.create(ItemProto), { i: it.i, id: it.id, name: it.name, cat: it.cat, top: it.top, cul: it.cul, emoji: it.emoji, def: sizedDef(it.def, s), state: 2, _meta: null, _model: null, thumb: null, base: it, sz: s }); V.set(key, v); }
+    return v;
   },
-  // an item that is needed right now (the furniture of a house on the screen): drawn out of turn, so nothing waits for the whole library
-  get(id) { const it = this.byId[id]; if (!it) return null; if (it.state === 1) this.bake(it); return it.state === 2 ? it : null; },
-  text() { return this.total ? `📦 ${this.loaded}/${this.total}` : '📦 —'; },
-  frac() { return this.total ? this.loaded / this.total : 1; },
+  // how much memory drawn models may take: a tenth of the budget of the device
+  cap() { return Mem.budget * 1048576 * .1; },
+  mem() { let n = 0; for (const it of this.live) { const m = it._model; n += m.bytes + (m._mesh ? m._mesh.bytes : 0); } return n; },
+  // Called once a second. Over the cap, the models that were not used for the longest time are freed, oldest first; a
+  // model used within the last ten seconds stays whatever the cap says (it would be drawn again at once).
+  trim(t) {
+    this.clock = t; const L = this.live; let n = this.mem(); const cap = this.cap(); if (n <= cap) return;
+    L.sort((a, b) => a._model.t - b._model.t);
+    let k = 0; for (; k < L.length && n > cap; k++) { const m = L[k]._model; if (t - m.t < 10) break; n -= m.bytes + (m._mesh ? m._mesh.bytes : 0); m.free(); L[k]._model = null; this.frees++; }
+    if (k) L.splice(0, k);
+  },
+  // an item by its id, or null when there is no such item
+  get(id) { const it = this.byId[id]; return it && it.state === 2 ? it : null; },
+  text() { return `📦 ${this.total}`; },
+  frac() { return 1; },
 };
 for (const it of Lib.items) Lib.byId[it.id] = it;
-// temporary loading strip on the top edge of the screen: follows the drawing of the models, then fades out and removes itself
-{
-  const bar = el('<div id="libload"><b></b><span></span></div>');
-  $('#ui').appendChild(bar);
-  const upd = () => {
-    const done = Lib.done && Lib.loaded >= Lib.total;
-    $('b', bar).style.width = (done ? 100 : Lib.frac() * 100).toFixed(1) + '%';
-    $('span', bar).textContent = `${tr('📦 Библиотека', '📦 Library')} ${Lib.loaded}/${Lib.total}`;
-    if (done && !bar.classList.contains('done')) { bar.classList.add('done'); setTimeout(() => bar.remove(), 1500); }
-  };
-  Lib.onChange(upd); upd();
-}

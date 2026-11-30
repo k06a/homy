@@ -24,7 +24,9 @@ const LodPool = {
     this.ws = [];
     if (IN_WORKER || !SELF_SRC || typeof Worker === 'undefined' || store.get('nowork', 0)) return;
     try {
-      const hc = navigator.hardwareConcurrency || 4, n = clamp((hc >> 1) - 1, 1, 6), url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
+      // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
+      const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
+      const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
       for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.fail(); }; this.ws.push(w); }
       this.ok = true;
     } catch (e) { this.fail(); }
@@ -100,7 +102,7 @@ class Land {
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
-    this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set();
+    this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
@@ -111,7 +113,7 @@ class Land {
   // ---- block access ----
   col(cx, cz) {
     const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
-    const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { c = this.gen(cx, cz); this.cols.set(k, c); }
+    const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { c = this.gen(cx, cz); this.cols.set(k, c); if (this.occs.size) { const o = this.occs.get(k); if (o) { c.occ = o; this.occs.delete(k); } } }
     return this.lastCol = c;
   }
   inb(x, y, z) { return y >= 0 && y < LSY; }
@@ -876,6 +878,27 @@ class Land {
     if (this.xkeep) for (const k of this.xkeep) if (!keep.has(k)) { this.xdrop = true; break; }
     this.xt = list.filter(t => t[3]); this.xkeep = keep;
   }
+  // bytes the loaded columns take on this side: voxel chunks, cells taken by furniture, and the quads of every chunk (kept
+  // so that a change of one block rebuilds one chunk, not the whole group). Counted once a second for the memory budget.
+  mem() {
+    let n = 0;
+    for (const c of this.cols.values()) {
+      for (const a of c.ch) if (typeof a !== 'number') n += 8192;
+      if (c.occ) for (const a of c.occ) if (a) n += 8192;
+      if (c.mesh) for (const m of c.mesh) if (m) n += m.vo.length + m.vt.length;
+    }
+    for (const o of this.occs.values()) for (const a of o) if (a) n += 8192;
+    return n;
+  }
+  // What is far away and can be made again is freed at once (called when the player enters another tile):
+  // - furniture batches beyond the distance furniture is drawn from (the furniture itself stays: it is part of the world);
+  // - the lots of the street far from the player (their plans and outlines come back from the seed).
+  trim() {
+    const px = this.px, pz = this.pz, far = (x0, z0, x1, z1) => Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(z0 - pz, 0, pz - z1));
+    for (const [k, b] of this.fb) if (far(b.x0, b.z0, b.x1, b.z1) > 1000) { b.mesh.free(); this.fb.delete(k); this.fgone.add(k); }
+    for (const k of this.fgone) { const o = this.forg(k); if (far(o[0], o[1], o[0] + 32, o[1] + 32) < 900) { this.fgone.delete(k); this.fdirty.add(k); } }
+    if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
+  }
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
@@ -891,9 +914,9 @@ class Land {
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
       for (const [k, c] of this.cols) if ((Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) && !(this.xkeep && this.xkeep.has(ckey(c.cx >> 2, c.cz >> 2)))) {
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
-        if (!c.mod && !c.occ) this.cols.delete(k);
+        if (!c.mod) { if (c.occ) this.occs.set(k, c.occ); this.cols.delete(k); }   // the blocks come back from the generator; only what the furniture takes is kept
       }
-      this.lastCol = null;
+      this.lastCol = null; this.trim();
     }
     // first generate and queue the nearest columns
     while (this.queue.length && now() - t0 < ms && this.dirty.size < 400) {
@@ -992,7 +1015,7 @@ class Land {
 
   // ---- light: a dense window around the player ----
   lightTick(ms) {
-    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); this.lv.blk = new Uint16Array(LW * LH * LW); }
+    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); }
     const lv = this.lv;
     if (!lv.job) {
       const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4, oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
@@ -1016,7 +1039,7 @@ class Land {
   free() {
     LodPool.drop(this);
     for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
-    this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; }
+    this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }
   }
 }
 Land.prototype.bid = World.prototype.bid;

@@ -21,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 { // 3
   const mem = {}, elem = () => ({ classList: { toggle() {} }, lang: '' });
   const env = {
-    document: { documentElement: elem(), body: { nodeType: 1, attributes: [] }, createTreeWalker: () => ({ nextNode: () => null }) },
+    document: { documentElement: elem(), body: { nodeType: 1, attributes: [] }, createTreeWalker: () => ({ nextNode: () => null }), addEventListener() {} },
     localStorage: { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; }, removeItem: k => { delete mem[k]; } },
     navigator: { languages: ['tl-PH', 'en'] }, MutationObserver: class { observe() {} }, addEventListener() {}, performance, BUILD: { n: 1 }, fetch: () => Promise.reject(),
   };
@@ -48,4 +48,5 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const r = await check(), lines = report(r);
   if (lines.length) { console.error(lines.join('\n')); process.exit(1); }
   console.log(`i18n ok: ${r.keys.size} texts × ${LANG_IDS.length} languages`);
+  process.exit(0);   // the game code leaves timers running
 }

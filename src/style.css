@@ -237,6 +237,7 @@ html.rtl .fd{direction:rtl}
 
 .row2{display:flex;gap:6px}
 .row2 .btn{flex:1}
+.szr{align-items:center}.szr .btn{flex:0 0 auto}.szr .btn.off{opacity:.4}.szr span{flex:1;text-align:center;font-size:14px;white-space:nowrap;text-shadow:1px 1px 0 #000,0 0 6px #000}
 
 .help{font-size:12px;line-height:1.5;color:var(--mut);width:0;min-width:100%;font-weight:600}
 

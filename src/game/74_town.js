@@ -71,14 +71,14 @@ const Cars = {
     if (this.m.size >= CARS_KEEP) this.gc();
     const mk = CAR.make(CAR.look(k, n)), b = bakeItem({ id: k, meta: { name: 'Автомобиль', cat: 'cars', emoji: '🚗', size: mk.size, slots: mk.slots }, fn: mk.draw });
     it = { i: -1, id: k, vn: n, name: '', cat: 'cars', top: 'street', cul: '', emoji: '🚗', def: null, state: 2, meta: null, model: null, thumb: null, veh: mk.veh };
-    decodeItem(it, b.meta, b.chunks); it.model.i16 = it.model.u8 = null;   // never placed as furniture: the copy of the mesh for baking into the world is not kept
+    decodeItem(it, b.meta, b.chunks); it.model.own();   // never placed as furniture: the copy of the mesh for baking into the world is not kept
     this.m.set(key, it); return it;
   },
   // the models nothing wears any more go, the longest unused first
   gc() {
     const used = new Set(); for (const c of Town.cars) for (const u of c.units) used.add(u.it);
     for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) used.add(u.it);
-    for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.mesh.free(); this.m.delete(key); } }
+    for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.free(); this.m.delete(key); } }
   },
   // the colours of one vehicle: the body as given, the rest from the number h
   slots(it, h, col) {

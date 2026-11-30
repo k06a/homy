@@ -96,7 +96,7 @@ class Mq {
 
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
 const NET_COL = ['#2ce8f5', '#feae34', '#63c74d', '#ff5ad2', '#f77622', '#b55088', '#fee761', '#0099db'];   // a colour per player: the dot in the list and on the map
-const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'r-ok', 'blk', 'pick', 'fill', 'area']);   // what a guest who may only look cannot press (Walk.act)
+const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'sz0-', 'sz0+', 'sz1-', 'sz1+', 'sz2-', 'sz2+', 'r-ok', 'blk', 'pick', 'fill', 'area']);   // what a guest who may only look cannot press (Walk.act)
 const NET_ZOO = ['🦊', '🐼', '🐸', '🦉', '🐙', '🦄', '🐯', '🐨', '🐧', '🦁', '🐰', '🐻', '🐵', '🐺', '🦝', '🐹', '🐱', '🐶', '🐷', '🐮', '🐔', '🦆', '🐢', '🐝', '🦋', '🐬', '🦈', '🦖', '🦔', '🦩', '🐘', '🦒'];   // the animal of a player: before the name, on the map; one per player in a world
 const Net = {
   role: '',   // '' | 'host' | 'guest'
@@ -344,7 +344,7 @@ const Net = {
     } else if (o.t === 'i') {
       const r = o.r, a = o.a; if (!Array.isArray(r) || r.length < 5) return; const i = this.find(r);
       if (P.ro && a !== 3) { if (!i) { if (a === 1) this.tx(P, { t: 'i', f: 0, a: 0, r }); } else this.tx(P, { t: 'i', f: 0, a: a ? 2 : 1, r: this.row(i) }); return; }
-      if (a === 1 ? !i : i && a !== 3) { const L = this.logFor(P.uid); this.logEnt(L, false).ops.push({ a, r: a ? r.slice(0, 9) : this.row(i), was: a === 2 ? i.slots.map(x => x.slice()) : null }); this.logTrim(L); }
+      if (a === 1 ? !i : i && a !== 3) { const L = this.logFor(P.uid); this.logEnt(L, false).ops.push({ a, r: a ? r.slice(0, 16) : this.row(i), was: a === 2 ? i.slots.map(x => x.slice()) : null }); this.logTrim(L); }
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
     } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
     else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
@@ -433,7 +433,7 @@ const Net = {
     } finally { this.mute--; }
   },
   ik(id, x, y, z, r, h) { return id + '|' + x + '|' + y + '|' + z + '|' + r + '|' + (h ? 1 : 0); },
-  row(i) { return [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; },
+  row(i) { return instRow(i); },
   find(r) { const w = Walk.w; for (const i of w.insts) if (i && i.id === r[0] && i.x === r[1] && i.y === r[2] && i.z === r[3] && i.r === r[4] && !i.h === !r[7]) return i; return null; },
   // a piece of furniture put (a = 1), taken away (0), recoloured (2) or opened / closed (3, see Use) by this player (called from Land.addInst / removeInst)
   inst(a, i) {
@@ -447,11 +447,11 @@ const Net = {
     try {
       if (o.a === 1) {
         this.gone.delete(key); if (i) return; const it = Lib.byId[r[0]]; if (!it) return;
-        if (it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) q.on = q.use = 1; w.addInst(q); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
+        if (it.state === 2) { w.addInst(rowInst(it, r)); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
       } else if (o.a === 0) {
         if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); } else { this.gone.add(key); if (Walk.pending) Walk.pending = Walk.pending.filter(s => this.ik(s[0], s[1], s[2], s[3], s[4], s[7]) !== key); }
       } else if (o.a === 2 && i && Array.isArray(r[5])) { i.slots = r[5].map(x => x.slice()); instColors(i); w.markInst(i); }
-      else if (o.a === 3 && i && !i.on !== !r[8]) { i.on = r[8] ? 1 : 0; if (Use.act.indexOf(i) < 0) Use.act.push(i); }
+      else if (o.a === 3 && i && !i.on !== !r[8]) Use.set(i, r[8]);
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----
@@ -463,7 +463,7 @@ const Net = {
     if (c) { c.net = pl.id; c.far = 4000; pl.c = c; } return c;
   },
   clearPlayers() { for (const pl of this.players.values()) this.unbody(pl); this.players.clear(); },
-  unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.mesh.free(); } catch (e) {} },
+  unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.free(); } catch (e) {} },
   lookSet(pl, q) { pl.me = this.lookIn(q); this.unbody(pl); },
   // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6, n, then n × (x, y, z, yaw, bank)
   // for the units of the vehicle I ride (the car and what it tows, a horse, a dragon)]
@@ -606,7 +606,7 @@ const Net = {
   logOp(op, back) {
     const w = Walk.w, r = op.r, i = this.find(r);
     if (op.a === 2) { const sl = back ? op.was : r[5]; if (i && Array.isArray(sl)) { i.slots = sl.map(x => x.slice()); instColors(i); w.markInst(i); this.inst(2, i); } }
-    else if (back ? op.a === 0 : op.a === 1) { const it = Lib.byId[r[0]]; if (!i && it && it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) q.on = q.use = 1; w.addInst(q); } }
+    else if (back ? op.a === 0 : op.a === 1) { const it = Lib.byId[r[0]]; if (!i && it && it.state === 2) { w.addInst(rowInst(it, r)); } }
     else if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); }
   },
   logStep(e, back) {
