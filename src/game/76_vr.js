@@ -374,10 +374,11 @@ const VR = {
   // --- pixel hands: tracked finger joints become little boxes in the player's own colours ---
   // (needs the "hand-tracking" permission; without it the headset just keeps showing the real hands)
   joints() {
-    const B = this.boxes, xf = this.xf, D = this.dbg; B.length = 0; let nj = 0;
+    const B = this.boxes, xf = this.xf, D = this.dbg, T = this.tips || (this.tips = []); B.length = 0; T.length = 0; let nj = 0;
     this.ctl.left = this.ctl.right = null;
     if (!xf || !this.session) return;
     const rc = Math.cos(this.yaw0), rs = Math.sin(this.yaw0), M = 5 * this.scale, e = Walk.cam.eye;
+    const W = c => [e[0] + (c[0] * rc + c[2] * rs) * M, e[1] - EYE + (c[1] + this.yoff) * M, e[2] + (-c[0] * rs + c[2] * rc) * M];   // tracking space → world cells
     for (const src of this.session.inputSources) {   // a held controller: a mitten with a sleeve, and a ray of the tool's colour
       const hd = src.handedness; if (!this.isCtl(src) || (hd !== 'left' && hd !== 'right')) continue;
       try {
@@ -388,12 +389,12 @@ const VR = {
           B.push({ c: [c[0] + z[0] * .075, c[1] + z[1] * .075, c[2] + z[2] * .075], x, y, z, s: [.068, .05, .07], sh: 1, cuff: 1 }); }
         if (rp) { const m = rp.transform.matrix, x = ax(m, 0), y = ax(m, 4), z = ax(m, 8), c = ax(m, 12), d = [-z[0], -z[1], -z[2]];
           // the ray in world cells, for acting where the controller points
-          this.ctl[hd] = { d: [d[0] * rc + d[2] * rs, d[1], -d[0] * rs + d[2] * rc], o: [e[0] + (c[0] * rc + c[2] * rs) * M, e[1] - EYE + (c[1] + this.yoff) * M, e[2] + (-c[0] * rs + c[2] * rc) * M] };
+          this.ctl[hd] = { d: [d[0] * rc + d[2] * rs, d[1], -d[0] * rs + d[2] * rc], o: W(c) }; T.push([hd, W([c[0] + d[0] * .05, c[1] + d[1] * .05, c[2] + d[2] * .05])]);   // the tip of a controller plays instruments (78_jam.js)
           const col = { add: [.35, .9, .4], del: [1, .4, .3], paint: [.4, .65, 1] }[Build.mode];
           if (hd === 'right' && col) B.push({ c: [c[0] + d[0] * .45, c[1] + d[1] * .45, c[2] + d[2] * .45], x, y, z, s: [.004, .004, .8], sh: 1, col }); }
       } catch (e2) {}
     }
-    if (!xf.getJointPose) return;
+    if (!xf.getJointPose) return Jam.touch(T);
     const F = [['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip']];
     for (const f of ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger']) F.push([f + '-phalanx-proximal', f + '-phalanx-intermediate', f + '-phalanx-distal', f + '-tip']);
     for (const src of this.session.inputSources) {
@@ -411,6 +412,7 @@ const VR = {
         B.push({ c: [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2, (pa[2] + pb[2]) / 2], x, y, z, s: [w, w * .85, l + w * .25], sh });
       };
       for (let fi = 0; fi < F.length; fi++) for (let i = 0; i < 3; i++) { const a = get(F[fi][i]), b = get(F[fi][i + 1]); if (a && b) bone(a, b, 1, i === 2 ? 1.06 : 1 - i * .04); }
+      for (let fi = 0; fi < F.length; fi++) { const j = get(F[fi][3]); if (j) T.push([hd + fi, W(P(j))]); }   // fingertips play instruments
       // the palm: from the wrist to the knuckles, as wide as the knuckle row; and a cuff of the sleeve behind the wrist
       const ip = get('index-finger-phalanx-proximal'), pp = get('pinky-finger-phalanx-proximal'), mp = get('middle-finger-phalanx-proximal');
       if (ip && pp && mp) {
@@ -432,6 +434,7 @@ const VR = {
       }
     }
     if (D && nj > (D.joints || 0)) D.joints = nj;
+    Jam.touch(T);
   },
   // the colours of the player's own character (third person view): skin and sleeve
   handCols() {
