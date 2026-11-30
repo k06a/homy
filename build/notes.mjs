@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  165: {
+    ru: ['Дальний мир снова строится на нескольких ядрах: после появления голосовой связи фоновые потоки молча падали при запуске, и все дальние тайлы строились в основном потоке, из-за чего мир вдали появлялся медленнее и кадры проседали',
+      'Сборка теперь сама проверяет, что игра запускается в фоновом потоке, чтобы такое не повторилось'],
+    en: ['The far world is built on several cores again: since voice chat appeared the background threads died silently at start and every far tile was built on the main thread, so the distance filled in slower and frames dropped',
+      'The build now checks by itself that the game starts inside a background thread, so this cannot return unnoticed'],
+  },
   164: {
     ru: ['У микрофона в игре вместе теперь три состояния, и вы сами решаете, где вас слышно. Тап по кнопке 🎙️ над списком игроков переключает их по кругу: выключен, «рядом» (🎙️) и «везде» (📡)',
       '«Рядом»: вас слышат только те, кто стоит ближе 30 метров, и дальше ваш голос вообще не отправляется. «Везде»: вдали голос превращается в тихий голос «по рации» и доходит до любого конца мира',
