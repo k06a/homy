@@ -686,6 +686,7 @@ class Land {
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
+    Sea.tick(this, px, pz, 1);
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
     if (fx != null) { this.fx = fx; this.fz = fz; }
     if (!(this.xtick = (this.xtick + 1) % 20)) this.extra(tx, tz);
@@ -782,7 +783,7 @@ class Land {
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
-  drawTransp(cam) { this.drawPass(cam, 1); }
+  drawTransp(cam) { Sea.draw(cam, this); this.drawPass(cam, 1); }   // the waves first: they write depth, so the still water under them is not drawn twice
 
   // ---- light: a dense window around the player ----
   lightTick(ms) {
