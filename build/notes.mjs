@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  115: {
+    ru: ['В игре появилась музыка: спокойная, домашняя и бесконечная. Игра сочиняет её сама на ходу, поэтому она не повторяется, а у каждого мира своя мелодия',
+      'Музыка следует за тобой: дома звучит колыбельная, на улице она раскрывается и чаще зовёт в дорогу, в полёте становится невесомой, а ночью затихает',
+      'В меню ☰ теперь два отдельных переключателя: 🎵 музыка и 🔊 звуки'],
+    en: ['The game has music now: calm, homely and endless. The game composes it as it goes, so it never repeats, and every world has a melody of its own',
+      'The music follows you: a lullaby at home, more open and calling to the road outdoors, weightless in flight and hushed at night',
+      'The ☰ menu now has two separate switches: 🎵 music and 🔊 sounds'],
+  },
   114: {
     ru: ['Два режима освещения, переключатель «☀️ Реалистичный свет» в меню ☰. Включён: солнце идёт по небу, всё отбрасывает тени, в лесу полумрак с пятнами и лучами света. Выключен: классическая картинка, как раньше, с ровным светом без теней', 'Классический режим легче для устройства: тени и лучи в нём не считаются совсем. Выбор запоминается'],
     en: ['Two lighting modes, the “☀️ Realistic light” switch in the ☰ menu. On: the sun crosses the sky, everything casts shadows, the forest is dim with patches and shafts of light. Off: the classic picture as it was before, with even light and no shadows', 'The classic mode is lighter for the device: shadows and shafts are not computed at all. The choice is remembered'],
