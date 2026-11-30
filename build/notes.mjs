@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  105: {
+    ru: ['Полёт в VR управляется головой: посмотрите в сторону, и мир плавно поворачивается туда, пока вы не вернёте голову в центр. Чем сильнее поворот головы, тем быстрее разворот', 'Центр задаётся сам: это направление, куда вы смотрели, когда начали движение', 'Взгляд вверх или вниз в полёте набирает высоту или снижает вдоль взгляда', 'Толчок левой рукой вперёд теперь меряется расстоянием от головы до руки, так что повороты головы в полёте не сбивают тягу'],
+    en: ['Flying in VR is steered with the head: look aside and the world turns smoothly that way until the head is back at the centre. The further the head is turned, the faster the turn', 'The centre sets itself: it is where you were looking when you started to move', 'Looking up or down in flight climbs or sinks along the gaze', 'The forward push of the left hand is now measured as the distance from the head to the hand, so turning the head in flight does not break the thrust'],
+  },
   104: {
     ru: ['VR, голые руки: поворот головы или всего корпуса при сжатых пальцах больше не считается движением руки. Раньше он включал поворот или ходьбу, и это вращение складывалось с поворотом головы', 'Поворот правой рукой начинается после 2 см хода, случайное дрожание руки его не запускает'],
     en: ['VR, bare hands: turning the head or the whole body with the fingers pinched no longer counts as a move of the hand. It used to start turning or walking, and that spin added itself to the turn of the head', 'Turning with the right hand starts after 2 cm of travel, a small tremble of the hand does not trigger it'],

@@ -79,7 +79,7 @@ const VR = {
   IPD: .064 * 5,     // between the eyes, in cells (a cell is 20 cm)
   // a headset: the player's size (1 — an adult, .5 — a child, 2 — a giant): eye height and the distance between the eyes grow together
   scale: clamp(+store.get('vrs', 1) || 1, .5, 2), hands: { left: null, right: null }, s0: 1, floor: false, hy: 0, yCal: null, yoff: 0,
-  gest: null, q: 0,   // gesture recognizers; how fine the pixels are now (an index into QPX, set by Quality)
+  gest: null, ref: null, q: 0,   // gesture recognizers; how fine the pixels are now (an index into QPX, set by Quality)
   boxes: [], ctl: { left: null, right: null }, fl: null, hp: null, jp: { left: null, right: null }, selSeen: false, M4a: new Float32Array(16), M4b: { vp: new Float32Array(16) },
 
   init() {
@@ -228,7 +228,7 @@ const VR = {
     if (this.mode === 'xr') this.xrPose();
     const t = now(), dt = Math.min(.05, (t - this.padT) / 1000); this.padT = t;
     this.pads(p, dt);
-    if (this.mode === 'xr') { this.joints(); this.handsTick(p, dt); }
+    if (this.mode === 'xr') { this.joints(); this.handsTick(p, dt); this.steer(p, dt); }
     if (this.two) {   // a finger (or a pinch) held down walks where the eyes look; while flying, looking up or down climbs or sinks
       const go = this.held && t - this.pt > 300, k = Walk.keys;
       if (go) { Walk.joy[0] = 0; Walk.joy[1] = -1; k.hold_up = p.fly && p.pitch > .45; k.hold_down = p.fly && p.pitch < -.45; this.going = true; }
@@ -242,6 +242,22 @@ const VR = {
       this.yaw0 += p.yaw - this.ly; if (this.mode === 'gyro') this.pit0 = clamp(this.pit0 + p.pitch - this.lp, -1.5, 1.5);
     }
     p.yaw = this.ly = hy + this.yaw0; p.pitch = this.lp = clamp(hp + this.pit0, -1.5, 1.5);
+  },
+  // --- flying in a headset: the head steers (the scheme of k06a/shader-xyz's FlightController) ---
+  // While the player hangs still, where the head looks is the centre. In flight the head works like a stick: turned away from the centre by
+  // some angle, it keeps turning the world towards the gaze at a rate proportional to that angle, until the head comes back to the centre.
+  // So a full turn needs no swivel chair: look aside, wait, look ahead again. Looking up or down climbs or sinks along the gaze (climb)
+  STEER: 1.6, STEER0: .07,   // turn rate per radian of head turn, 1 / s; the dead zone around the centre, radians
+  steer(p, dt) {
+    const H = this.H, hy = Math.atan2(-H[6], -H[8]), go = p.fly && !Walk.ride && Game.state === 'walk' && Math.hypot(Walk.joy[0], Walk.joy[1]) > .15;
+    if (!go || !this.have || this.ref == null) { this.ref = hy; return; }
+    let d = hy - this.ref; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+    const a = Math.abs(d) - this.STEER0; if (a > 0) p.yaw += Math.sign(d) * a * Math.min(1, this.STEER * dt);   // sync() folds this turn into yaw0
+  },
+  // the vertical speed of a flight along the gaze: fwd — the forward speed, cells / s; a few degrees around the horizon fly level
+  climb(p, fwd) {
+    if (this.mode !== 'xr' || !fwd) return 0;
+    const a = Math.abs(p.pitch) - .1; return a > 0 ? Math.sign(p.pitch) * clamp(fwd * Math.tan(Math.min(a, 1.2)), -Math.abs(fwd) * 2, Math.abs(fwd) * 2) : 0;
   },
   // a held controller (a stick and buttons), as opposed to a tracked bare hand
   isCtl(s) { return !!(s && s.gamepad && s.gamepad.axes.length >= 4 && !s.hand); },
@@ -337,7 +353,9 @@ const VR = {
     const ax = p => {
       if (!p.a0) return [0, 0];
       const dx = p.p[0] - p.o[0], dz = p.p[2] - p.o[2], a = p.a0, pick = (u, v) => u * v <= 0 ? 0 : Math.abs(u) < Math.abs(v) ? u : v;
-      return [pick(dx * a[0] + dz * a[1], p.l[0] - p.l0[0]) / .07, pick(dx * a[2] + dz * a[3], p.l[1] - p.l0[1]) / .07];
+      // forward is simpler: how much farther from the head the hand is now. Neither a turn of the head nor one of the body changes that,
+      // so the push holds while the head steers the flight (see steer)
+      return [pick(dx * a[0] + dz * a[1], p.l[0] - p.l0[0]) / .07, (p.r - p.r0) / .07];
     };
     walk.onChanged = p => { let [jx, jf] = ax(p); const l = Math.hypot(jx, jf); if (l < .2) jx = jf = 0; else if (l > 1) { jx /= l; jf /= l; } Walk.joy[0] = jx; Walk.joy[1] = -jf; };
     walk.onEnded = walk.onCancelled = () => { Walk.joy[0] = Walk.joy[1] = 0; };
@@ -486,7 +504,7 @@ void main(){ vec4 c = texture(uTex, vUV); if (c.a < .5) discard; o = vec4(c.rgb,
       // the head's level left-right / forward axes: those of the moment the pinch began (a0), and the hand against the head in today's ones (l)
       const H = this.H, hp = this.hp || [0, 0, 0], rl = Math.hypot(H[0], H[2]) || 1, fl = Math.hypot(H[6], H[8]) || 1, rx = H[0] / rl, rz = H[2] / rl, fx = -H[6] / fl, fz = -H[8] / fl;
       const dx = ps.x - hp[0], dz = ps.z - hp[2];
-      h.l = [dx * rx + dz * rz, dx * fx + dz * fz]; if (!h.a0) { h.a0 = [rx, rz, fx, fz]; h.l0 = h.l; }
+      h.l = [dx * rx + dz * rz, dx * fx + dz * fz]; h.r = Math.hypot(dx, dz); if (!h.a0) { h.a0 = [rx, rz, fx, fz]; h.l0 = h.l; h.r0 = h.r; }
     }
     G.tick(dt);
   },
