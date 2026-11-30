@@ -163,11 +163,14 @@ item('traffic_light', { name: 'Светофор', cat: 'sfurn', emoji: '🚦', s
   for (const [i, y] of [[0, 70], [1, 64], [2, 58]]) { m.box(2, y, 5, 4, 4, 1, i); m.box(1, y + 4, 5, 6, 1, 2, 3, 3); }
 });
 
-const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '🧑', size, slots }, m => {
-  const W = size[0], cx = W / 2, leg = o.leg, body = o.body, head = o.head, hw = o.hw, hd = o.hd, bz = Math.floor((size[2] - 5) / 2), hz = 0, period = .55;
+// pplDraw is shared with the player's own character (PPL below, src/game/79_me.js): o.hz / o.bz move the head and the body
+// away from the back of the box (room for a ponytail or a backpack), o.shorts and o.tee bare the shins and the forearms.
+export const pplDraw = (m, size, o) => {
+  const W = size[0], cx = W / 2, leg = o.leg, body = o.body, head = o.head, hw = o.hw, hd = o.hd, bz = o.bz != null ? o.bz : Math.floor((size[2] - 5) / 2), hz = o.hz || 0, period = .55;
   // legs (pants + shoes)
   for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph }, () => {
     m.box(x, 2, bz + 1, 2, leg - 2, 3, 3); m.box(x, 0, bz + 1, 2, 2, 4, 4); if (o.skirt) m.box(x, 2, bz + 1, 2, 2, 3, 0);
+    if (o.shorts) m.box(x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0);
   });
   // body (top), skirt or belt
   m.box(cx - 4, leg, bz, 8, body, 5, 2); m.box(cx - 2, leg + body - 1, bz + 4, 4, 1, 1, 0);
@@ -176,6 +179,7 @@ const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '
   // arms (sleeves + hands)
   for (const [x, ph] of [[cx - 6, Math.PI], [cx + 4, 0]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, leg + body - 1, bz + 2.5], amp: .5, period, walk: 1, ph }, () => {
     m.box(x, leg + 2, bz + 1, 2, body - 2, 3, 2); m.box(x, leg, bz + 1, 2, 2, 3, 0);
+    if (o.tee) m.box(x, leg + 2, bz + 1, 2, body - 5, 3, 0);
   });
   // head: skin, eyes, rosy cheeks and a smile on the front face
   const y0 = leg + body, x0 = Math.round(cx - hw / 2), zf = hz + hd - 1;
@@ -185,9 +189,10 @@ const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '
   for (const ex of [Math.round(cx - hw * .27) - 1, Math.round(cx + hw * .27)]) { m.box(ex, ey, zf, 1, 2, 1, 5); m.set(ex, ey + 1, zf, 5, 7); }
   m.set(x0 + 1, ey - 1, zf, 0, 2); m.set(x0 + hw - 2, ey - 1, zf, 0, 2);
   m.box(Math.round(cx) - 1, ey - 2, zf, 2, 1, 1, 5, 2);
-  o.hair(m, { x0, y0, hw, head, hd, hz, zf, cx });
-  if (o.extra) o.extra(m, { x0, y0, hw, head, hd, hz, zf, cx, leg, body, bz });
-});
+  o.hair(m, { x0, y0, hw, head, hd, hz, zf, cx, ey });
+  if (o.extra) o.extra(m, { x0, y0, hw, head, hd, hz, zf, cx, ey, leg, body, bz });
+};
+const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '🧑', size, slots }, m => pplDraw(m, size, o));
 const SKIN = ['Кожа', '#f2c9a0', 'plain'], HAIR = ['Волосы', '#5a3a22', 'fabric'], TOP = ['Кофта', '#e8604c', 'fabric'], LEGS = ['Брюки', '#3a5fa8', 'fabric'], SHOES = ['Обувь', '#3a2a22', 'leather'], EYES = ['Глаза', '#1b1b1f', 'plain'];
 // short hair
 ppl('npc_short', 'Сосед', [14, 33, 10], [SKIN, HAIR, TOP, LEGS, SHOES, EYES], {
@@ -260,6 +265,68 @@ ppl('npc_beret', 'Соседка в берете', [14, 34, 10], [SKIN, HAIR, ['
     m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.set(h.cx, h.y0 + h.head + 1, h.hz + 5, 6);
   },
 });
+
+// ---------- the player's own character: parts to combine (the character editor, src/game/79_me.js) ----------
+// A look is a few small numbers: build, hair, face, glasses, hat, top, bottom, extra + nine colours.
+// Slots: 0 skin, 1 hair, 2 top, 3 bottom, 4 shoes, 5 eyes, 6 hat, 7 glasses, 8 extra (the slot names are never shown).
+// Every part draws into the same box: the head stands 2 voxels from the sides, 1 from the back and 2 from the front.
+const top2 = (m, h) => m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1);                 // the crown of the head
+const sides = (m, h, y, n, d) => { for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + y, h.hz, 1, n, d, 1); };
+const fringe = (m, h, n) => m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, n, 1, 1, 1);
+export const PPL = {
+  slots: [SKIN, HAIR, TOP, LEGS, SHOES, EYES, ['Шляпа', '#d8443c', 'fabric'], ['Кепка', '#1b1b1f', 'plain'], ['Берет', '#feae34', 'fabric']],
+  build: [{ leg: 5, body: 7, head: 11, hw: 10, hd: 9 }, { leg: 7, body: 9, head: 11, hw: 11, hd: 10 }, { leg: 8, body: 9, head: 12, hw: 12, hd: 10 }, { leg: 10, body: 10, head: 12, hw: 12, hd: 10 }],
+  hair: [
+    () => {},                                                                                             // bald
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); sides(m, h, 6, h.head - 8, h.hd - 3); fringe(m, h, h.hw - 5); },   // short
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 - 3, h.hz, h.hw, h.head + 1, 3, 1); sides(m, h, -2, h.head - 2, h.hd - 2); fringe(m, h, h.hw - 2); },  // long
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 1, h.hz, h.hw, h.head - 3, 3, 1); sides(m, h, 1, h.head - 3, h.hd - 2); fringe(m, h, h.hw - 2); },   // bob
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 3, h.hz, h.hw, h.head - 5, 2, 1); fringe(m, h, h.hw - 2); for (const x of [h.x0 - 2, h.x0 + h.hw]) m.box(x, h.y0 + 2, h.hz + 3, 2, 7, 2, 1); },   // pigtails
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); m.box(h.x0, h.y0 + h.head - 4, h.zf, h.hw - 4, 2, 1, 1); m.box(h.x0, h.y0 + 5, h.hz, 1, h.head - 7, h.hd - 2, 1); },   // side fringe
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 3, h.hz, h.hw, h.head - 5, 2, 1); sides(m, h, 5, h.head - 7, h.hd - 3); m.box(h.cx - 2, h.y0 + h.head, h.hz + 1, 4, 3, 4, 1); },   // a bun
+    (m, h) => { m.box(h.x0, h.y0 + 4, h.hz, h.hw, 4, 2, 1); sides(m, h, 4, 4, h.hd - 3); },                // a ring around a bald top
+    (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); sides(m, h, 6, h.head - 8, h.hd - 3); fringe(m, h, h.hw - 2); m.box(h.cx - 1, h.y0 + 1, h.hz - 1, 2, h.head - 4, 1, 1); m.box(h.cx - 1, h.y0 + h.head - 4, h.hz - 1, 2, 2, 1, 1, 2); },   // a ponytail
+    (m, h) => { m.box(h.x0 - 1, h.y0 + h.head - 3, h.hz - 1, h.hw + 2, 4, h.hd + 1, 1); m.box(h.x0 - 1, h.y0 + 3, h.hz - 1, h.hw + 2, h.head - 6, 4, 1); for (const x of [h.x0 - 1, h.x0 + h.hw - 1]) m.box(x, h.y0 + 4, h.hz + 3, 2, h.head - 7, h.hd - 6, 1); m.box(h.x0, h.y0 + h.head - 3, h.zf, h.hw, 1, 1, 1); },   // curls
+    (m, h) => { m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 1, 1, 2); sides(m, h, 6, h.head - 8, h.hd - 4); m.box(h.cx - 1, h.y0 + h.head - 1, h.hz, 2, 3, h.hd, 1); m.box(h.cx - 1, h.y0 + 5, h.hz, 2, h.head - 6, 1, 1); },   // a mohawk
+  ],
+  face: [
+    () => {},
+    (m, h) => m.box(h.cx - 2, h.y0 + 3, h.zf, 4, 1, 1, 1),                                                   // a moustache
+    (m, h) => m.box(h.x0 + 1, h.y0, h.zf, h.hw - 2, 3, 1, 1),                                                // a beard
+    (m, h) => { m.box(h.x0 + 2, h.y0, h.zf, h.hw - 4, 3, 1, 1); m.box(h.cx - 1, h.y0 + 3, h.zf, 2, 1, 1, 1); },   // a beard and a moustache
+    (m, h) => m.box(h.cx - 1, h.y0, h.zf, 2, 2, 1, 1),                                                       // a goatee
+  ],
+  glass: [
+    () => {},
+    (m, h) => { for (const ex of [Math.round(h.cx - h.hw * .27) - 1, Math.round(h.cx + h.hw * .27)]) { m.box(ex - 1, h.ey - 1, h.zf, 3, 4, 1, 7, 2); m.box(ex, h.ey, h.zf, 1, 2, 1, 5); m.set(ex, h.ey + 1, h.zf, 5, 7); } m.box(Math.round(h.cx - h.hw * .27) + 1, h.ey + 1, h.zf, Math.round(h.cx + h.hw * .27) - Math.round(h.cx - h.hw * .27) - 2, 1, 1, 7, 2); },   // glasses: a frame around each eye and a bridge
+    (m, h) => { m.box(h.x0 + 1, h.ey, h.zf, h.hw - 2, 2, 1, 7, 2); m.box(h.cx - 1, h.ey, h.zf, 2, 1, 1, 0); },   // sunglasses
+  ],
+  hat: [
+    () => {},
+    (m, h) => { m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 6); m.box(h.x0 + 1, h.y0 + h.head - 2, h.hz + h.hd, h.hw - 2, 1, 2, 6, 3); },   // a cap
+    (m, h) => { m.box(h.x0 - 1, h.y0 + h.head - 2, h.hz - 1, h.hw + 2, 1, h.hd + 2, 6); m.box(h.x0 + 1, h.y0 + h.head - 1, h.hz + 1, h.hw - 2, 3, h.hd - 2, 6); m.box(h.x0 + 1, h.y0 + h.head - 1, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6, 2); },   // a hat with a brim
+    (m, h) => { m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.set(Math.floor(h.cx), h.y0 + h.head + 1, h.hz + 5, 6); },   // a beret
+    (m, h) => { for (const x of [h.x0 - 1, h.x0 + h.hw]) m.box(x, h.y0 + 3, h.hz + 4, 1, 5, 3, 6); m.box(h.x0, h.y0 + h.head, h.hz + 4, h.hw, 1, 2, 6); },   // headphones
+    (m, h) => { for (const x of [h.x0 - 2, h.x0 + h.hw]) m.box(x, h.y0 + 7, h.hz + 3, 2, 2, 2, 6); m.box(h.x0 + h.hw - 4, h.y0 + h.head, h.zf - 2, 3, 1, 2, 6); m.set(h.x0 + h.hw - 3, h.y0 + h.head + 1, h.zf - 2, 6, 3); },   // bows
+    (m, h) => { m.box(h.x0, h.y0 + h.head - 3, h.hz, h.hw, 3, h.hd, 6); m.box(h.x0, h.y0 + h.head - 3, h.hz, h.hw, 1, h.hd, 6, 2); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.box(Math.floor(h.cx) - 1, h.y0 + h.head + 1, h.hz + 4, 2, 2, 2, 6, 6); },   // a knitted hat with a pom-pom
+    (m, h) => { m.shell(h.x0, h.y0 + h.head, h.hz, h.hw, 1, h.hd, 6); m.fn(h.x0, h.y0 + h.head, h.hz, h.hw, 3, h.hd, (i, j, k) => (i === 0 || i === h.hw - 1 || k === 0 || k === h.hd - 1) && (j === 0 || (i + k) % 3 === 0 && j < 3) ? [6, 5] : null); },   // a crown
+  ],
+  extra: [
+    () => {},
+    (m, h) => m.box(h.cx - 5, h.leg + h.body - 3, h.bz - 1, 10, 2, 7, 8),                                    // a scarf
+    (m, h) => { m.box(h.cx - 3, h.leg + 2, h.bz - 2, 6, h.body - 3, 2, 8); m.box(h.cx - 2, h.leg + 3, h.bz - 3, 4, 3, 1, 8, 2); for (const x of [h.cx - 3, h.cx + 2]) m.box(x, h.leg + h.body - 3, h.bz, 1, 3, 5, 8, 2); },   // a backpack
+    (m, h) => { m.box(h.cx - 1, h.leg + 3, h.bz + 4, 2, h.body - 5, 1, 8); m.box(h.cx - 1, h.leg + h.body - 2, h.bz + 4, 2, 1, 1, 8, 2); },   // a tie
+    (m, h) => m.box(h.cx - 4, 3, h.bz - 1, 8, h.leg + h.body - 4, 1, 8),                                     // a cape
+  ],
+  top: 2, bottom: 3,   // long sleeves / T-shirt; trousers / shorts / skirt
+  // the model of a look: its box and what pplDraw is told
+  make(q) {
+    const b = this.build[q.b] || this.build[2], size = [b.hw + 4 + (b.hw & 1), b.leg + b.body + b.head + 3, b.hd + 3];
+    return { size, hip: b.leg, o: Object.assign({}, b, { hz: 1, bz: 1 + Math.floor((b.hd - 5) / 2), skirt: q.o === 2 ? 1 : 0, shorts: q.o === 1 ? 1 : 0, tee: q.s === 1 ? 1 : 0,
+      hair: (m, h) => { (this.hair[q.h] || this.hair[0])(m, h); (this.face[q.f] || this.face[0])(m, h); (this.glass[q.g] || this.glass[0])(m, h); (this.hat[q.t] || this.hat[0])(m, h); },
+      extra: (m, h) => (this.extra[q.x] || this.extra[0])(m, h) }) };
+  },
+};
 
 // ---------- surfers ----------
 // A chibi surfer on a board (the board looks along +z, the way it rides). Fauna moves them on the sea with waves (see Fauna.surf):

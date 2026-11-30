@@ -6,7 +6,7 @@ const USE_T = .8;   // seconds from one state to the other
 const Use = {
   act: [],
   can(inst) { return !!(inst && inst.it.model && inst.it.model.use); },
-  tap(inst) { inst.on = inst.on ? 0 : 1; if (this.act.indexOf(inst) < 0) this.act.push(inst); Sfx.play('swish'); Save.touch(); },
+  tap(inst) { inst.on = inst.on ? 0 : 1; if (this.act.indexOf(inst) < 0) this.act.push(inst); Sfx.play('swish'); Save.touch(); Net.tint(inst, 3); },
   tick(dt) {
     for (let i = this.act.length - 1; i >= 0; i--) {
       const q = this.act[i], to = q.on || 0, u = q.use || 0, s = dt / USE_T;

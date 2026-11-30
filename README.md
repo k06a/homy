@@ -148,6 +148,7 @@ node tools/shot.mjs ...       # run in headless Chrome: steps, touch gestures, s
 DRY=1 BUILD=readme node tools/release.mjs   # take the README screenshots into tmp/release/ to look at them
 node tools/icons.mjs          # regenerate the icons
 node tools/undo.test.mjs      # undo / redo: the command model, then the buttons and the history panel in headless Chrome
+node tools/place.test.mjs     # placing furniture: the offered spot is never behind a wall (a stage of blocks and a scan of the house in headless Chrome)
 ```
 
 - Game sources live in `src/game/*.js` (concatenated in name order), styles in `src/style.css`.

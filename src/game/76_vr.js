@@ -263,7 +263,7 @@ const VR = {
   isCtl(s) { return !!(s && s.gamepad && s.gamepad.axes.length >= 4 && !s.hand); },
   // controllers: XR ones and ordinary gamepads paired with a phone or a tablet. XR controllers carry the full set of actions:
   //   left:  stick — walk (or drive); trigger — the suggested action (get in / out, otherwise jump); grip — pickaxe size; X — undo; Y — day / night
-  //   right: stick — turn in steps, up / down while flying; trigger — act where the controller points; grip — next tool; A — jump; B — fly
+  //   right: stick — turn in steps, up / down while flying; trigger — act where the controller points; grip — next tool; A — jump; B — fly; a click of the stick — crouch / stand up
   //   both grips held — move the hands apart / together to scale the world
   pads(p, dt) {
     let mx = 0, mz = 0, tx = 0, ty = 0, btn = 0, xr = false;
@@ -274,14 +274,14 @@ const VR = {
         const g = s.gamepad, L = s.handedness === 'left', o = L ? 0 : 8, B = i => g.buttons[i] && g.buttons[i].pressed;
         xr = true;
         if (L) { mx += dz(g.axes[2]); mz += dz(g.axes[3]); } else { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
-        if (B(0)) btn |= 1 << o; if (B(1)) btn |= 2 << o; if (B(4)) btn |= 4 << o; if (B(5)) btn |= 8 << o;
+        if (B(0)) btn |= 1 << o; if (B(1)) btn |= 2 << o; if (B(4)) btn |= 4 << o; if (B(5)) btn |= 8 << o; if (B(3)) btn |= 16 << o;
       }
     } else if (navigator.getGamepads) {
       for (const g of navigator.getGamepads()) {
         if (!g || !g.connected || g.axes.length < 2) continue;
         mx += dz(g.axes[0]); mz += dz(g.axes[1]); if (g.axes.length >= 4) { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
         const B = i => g.buttons[i] && g.buttons[i].pressed;
-        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16;
+        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16; if (B(1)) btn |= 8 << 16;
       }
     }
     if (mx || mz) { const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } Walk.joy[0] = mx; Walk.joy[1] = mz; this.padJoy = true; }
@@ -293,7 +293,7 @@ const VR = {
     if (p.fly && Math.abs(ty) > .5) { k.hold_up = ty < 0; k.hold_down = ty > 0; this.padV = true; } else if (this.padV) { this.padV = false; k.hold_up = k.hold_down = false; }
     const hit = btn & ~this.btn0, rel = this.btn0 & ~btn; this.btn0 = btn;
     if (Game.state !== 'walk') return;
-    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap();
+    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap(); if (hit & (8 << 16)) Walk.act('duck');
     if (!xr && !rel) return;
     const B = Build, C = this.ctl;
     if (hit & 1) this.ctx();
@@ -301,6 +301,7 @@ const VR = {
     if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
     if (hit & (4 << 8)) Walk.jumpQ = true;
+    if (hit & (16 << 8)) { Walk.act('duck'); this.flash(Walk.duck ? '⤵️' : '⤴️'); }
     if (hit & (8 << 8)) { Walk.act('fly'); this.flash(p.fly ? '🪽' : '🚶'); }
     // grips: both held scale the world (see handsTick); a short press of one changes the tool or the pickaxe size
     for (const [hd, m] of [['left', 2], ['right', 2 << 8]]) {
@@ -441,9 +442,7 @@ const VR = {
     if (this.hc && this.hcMe === (Walk.me || null)) return this.hc;
     let skin = '#f2c9a0', top = '#3a5fa8';
     try {
-      const me = this.hcMe = Walk.me || null, sl = me && me.inst && me.inst.slots, sd = store.get('me', 0);
-      if (sl && sl[0] && sl[2]) { skin = sl[0][0]; top = sl[2][0]; }
-      else if (sd) { const R = RNG(sd >>> 0); R.chance(.5); skin = R.pick(TOWN_COL.skin); }
+      this.hcMe = Walk.me || null; const c = Me.look().c; skin = c[0]; top = c[2];
     } catch (e) {}
     const f = h => hex2rgb(h).map(v => v / 255);
     return this.hc = [f(skin), f(top)];

@@ -52,7 +52,7 @@ function furnishShop(w) {
     };
     back(['fridge'], 1);
     { let z = z0 + 14; const it = L('shop_shelf'); for (; it && z < z1 - 8; z += it.model.cw + 1) { stock(put('shop_shelf', x0, z, 3)); stock(put('shop_shelf', x1 - it.model.cd + 1, z, 1)); } }
-    for (const z of [46, 62]) for (let x = 32; x < 86; x += 12) { stock(put('shop_shelf', x, z, 0)); stock(put('shop_shelf', x, z + 2, 2)); }
+    for (const z of [46, 62]) for (let x = 32; x < 86; x += 12) { stock(put('shop_shelf', x, z, 2)); stock(put('shop_shelf', x, z + 2, 0)); }
     for (let i = 0; i < 3; i++) put('counter', 26 + i * 3, 36, 2); put('trash_bin', 36, 36, 0); lamps('ceiling_lamp');
   } else if (kind === 'cafe') {
     for (const [tx, tz] of [[30, 42], [48, 42], [72, 42], [30, 62], [72, 62]]) { const t = put('round_table', tx, tz, 0), c = L('chair'); if (t && c) { put('chair', tx + 2, tz - 2, 0); put('chair', tx + 2, tz + 6, 2); put('chair', tx - 2, tz + 2, 3); put('chair', tx + 6, tz + 2, 1); } }
