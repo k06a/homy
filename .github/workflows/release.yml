@@ -13,6 +13,9 @@ on:
       pr:
         description: Pull request to comment on (empty = the one this commit came from)
         required: false
+      scene:
+        description: Retake only these scenes of the build (ids, comma separated); no comment is posted
+        required: false
 permissions:
   contents: write
   pull-requests: write
@@ -33,6 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.build }}
           PR: ${{ inputs.pr }}
+          SCENE: ${{ inputs.scene }}
           CHROME: /usr/bin/google-chrome
           SLOW: 2
           POOL: 3
