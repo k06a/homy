@@ -1,6 +1,6 @@
 // ---------- walking (first or third person) + building ----------
 const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the player (in 20 cm cells)
-const KNEE = 2, HAND = 7;   // climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
+const STEP = 2, KNEE = 2, HAND = 7;   // STEP: a ledge this high is walked onto without a jump; climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
 
 const Build = {
@@ -533,10 +533,17 @@ const Walk = {
   },
   // carried along by what the player stands on (or pushed by a bumper): the walls of the world still stop them
   shift(dx, dz) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz || 0)) / .4)), p = this.p, x0 = p.x, z0 = p.z; for (let i = 0; i < n; i++) this.moveStep(dx / n, 0, (dz || 0) / n); if (this.tpL) { this.tpL[0] += p.x - x0; this.tpL[1] += p.z - z0; } },   // being carried is not walking: the body keeps still
+  // walking onto a ledge without a jump: up to STEP cells, when the body fits both above the old spot and on the new one.
+  // The feet move at once; stepY is how far the drawn body is still below them (it eases to zero, see update)
+  stepUp(x, z) {
+    const p = this.p; if (!p.ground || p.fly) return false;
+    for (let s = 1; s <= STEP; s++) { if (this.hitTest(p.x, p.y + s, p.z)) return false; if (!this.hitTest(x, p.y + s, z)) { p.x = x; p.z = z; p.y += s; this.stepY = Math.max(-STEP, (this.stepY || 0) - s); return true; } }
+    return false;
+  },
   moveStep(dx, dy, dz) {
     const p = this.p;
-    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (p.ground && !this.hitTest(nx, p.y + 1, p.z)) { p.x = nx; p.y += 1; } else { this.mantle(nx, p.z); if (p.x !== nx) this.climb(nx, p.z, 0, Math.sign(dx)); } }
-    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (p.ground && !this.hitTest(p.x, p.y + 1, nz)) { p.z = nz; p.y += 1; } else { this.mantle(p.x, nz); if (p.z !== nz) this.climb(p.x, nz, 1, Math.sign(dz)); } }
+    if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) p.x = nx; else if (!this.stepUp(nx, p.z)) { this.mantle(nx, p.z); if (p.x !== nx) this.climb(nx, p.z, 0, Math.sign(dx)); } }
+    if (dz) { const nz = p.z + dz; if (!this.hitTest(p.x, p.y, nz)) p.z = nz; else if (!this.stepUp(p.x, nz)) { this.mantle(p.x, nz); if (p.z !== nz) this.climb(p.x, nz, 1, Math.sign(dz)); } }
     if (dy) {
       const ny = p.y + dy;
       if (!this.hitTest(p.x, ny, p.z)) { p.y = ny; if (dy < 0) p.ground = false; }
@@ -585,6 +592,7 @@ const Walk = {
     { this.dayT = ((this.dayT || 0) + dt) % 540; const n = this.dayT > 360; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 6 minutes of day, 3 minutes of night
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
+    this.stepY = (this.stepY || 0) * Math.exp(-dt * 14); if (this.stepY > -.01) this.stepY = 0;
     const ty = p.y + EYE; this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
     // furniture from the save waiting for the library to load
@@ -698,7 +706,7 @@ const Walk = {
     const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; L[0] = p.x; L[1] = p.z;
     if (!me || this.ride) return;   // in a vehicle the body is seated and drawn by the vehicle code
     if (Sit.on) return Sit.body(me);   // on a seat (see 78_sit.js)
-    me.x = p.x; me.y = p.y; me.z = p.z;
+    me.x = p.x; me.y = p.y + (this.stepY || 0); me.z = p.z;
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
     else if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
