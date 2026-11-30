@@ -52,6 +52,8 @@ const Seed = {
     ['gh', 'n', 6, 0, 63],
     ['gl', 'n', 6, 0, 63],
     ['gw', 'n', 6, 0, 63],
+    // the way to the house: any = the seed decides, as before (see Terr: opt.road)
+    ['way', 'e', 4, ['any', 'none', 'track', 'road', 'highway']],
   ],
   crc(b) { let c = 0; for (let i = 0; i < b.length; i++) { if (i === 1) continue; c ^= b[i]; for (let k = 0; k < 8; k++) c = c & 128 ? (c << 1 ^ 7) & 255 : c << 1; } return c; },
   // options of the start screen (P) + the random number → the seed string

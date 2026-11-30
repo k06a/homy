@@ -175,7 +175,7 @@ const MMRoute = {
   // → { pts: [[x, z], …] from the player to the home gate, len (cells) } or null when there is no road nearby or home is close
   find(w, p) {
     const T = w.T, sp = w.meta.spawn, gx = sp.x, gz = sp.z, zs = (ROAD.z0 + ROAD.z1) / 2, px = p.x, pz = p.z;
-    if (Math.hypot(px - gx, pz - gz) < 140) return null;
+    if (Math.hypot(px - gx, pz - gz) < 140 || T.noRoad) return null;
     let best = null, bc = 1e18;
     // a candidate: the way from the player straight to the nearest point of a road, then along the roads (pts) to the gate
     const tryIt = pts => {

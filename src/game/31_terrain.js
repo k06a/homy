@@ -146,6 +146,10 @@ class Terr {
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
+    // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
+    // no row of neighbours); 'track': the dirt track; 'road': an asphalt street, the seed picks its form; 'highway': a wide through road with shoulders
+    // instead of sidewalks and fast, dense traffic. Nothing given: the seed decides between the track and the streets, as before.
+    this.noRoad = opt.road === 'none' ? 1 : 0; this.hw = opt.road === 'highway' ? 1 : 0; if (this.hw) this.pop *= 1.8;
     this.formInit(opt.relief); this.fer = null; this.roadPlan(opt.road, opt.ferry); this.formHome();
     this.home = this.fall(0, 0, true);                 // the waterfall on the slope of the mountain behind the house
     // boardwalk from the back gate: a footbridge over the river, a pier on the lake or the sea
@@ -241,7 +245,7 @@ class Terr {
   // is the street a bridge at x (over the water around the island)
   // a cell on the bridge of the street or within m cells of it: nothing wild stands there
   deck(x, z, m) { return !!(this.isl || this.rv) && z >= ROAD.side0 - 1 - m && z <= ROAD.side1 + 1 + m && (this.brg(x - m) || this.brg(x) || this.brg(x + m)); }
-  brg(x) { if (this.rv) return Math.abs(x - this.rx(-20)) < 36; if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
+  brg(x) { if (this.noRoad) return false; if (this.rv) return Math.abs(x - this.rx(-20)) < 36; if (!this.isl || this.fer) return false; const d = this.idist(x, -20); return d > -8 && d < this.iw + 72; }
   cedge(x) { const k = this.kx(x); return lerp(this.lz + 14, SLOT + 72, k) + (fbm(x / 180, 5.1, this.s + 73, 2) - .5) * (10 + 50 * k) * this.wind; }
   coast(x) {
     if (this.cliff) return this.cedge(x) + 12; const k = this.kx(x), c = this.cs[x < this.lx / 2 ? 0 : 1];
@@ -358,6 +362,8 @@ class Terr {
   roadPlan(force, ferry) {
     const v = k => hash2(this.s, k, 977), rv = v(30), re = Math.floor(v(32) * 3), lz = this.lz;
     if (this.link === undefined) this.mkLink();
+    if (this.noRoad) { this.rdk = 'none'; this.rdx0 = this.rdi0 = 1e9; this.rdx1 = this.rdi1 = -1e9; return; }   // the street exists nowhere
+    if (force === 'road') force = rv < .3 ? 'through' : rv < .56 ? 'dead' : rv < .78 ? 'loop' : 'grid'; else if (force === 'highway') force = 'through';
     const k = this.link, hx = this.lx / 2;
     let rdk = force || (rv < .24 ? 'through' : rv < .46 ? 'dead' : rv < .64 ? 'loop' : rv < .84 ? 'grid' : 'track');
     // An island with a ferry instead of the bridge (about half of the islands that have a road to town far enough from the water; ferry: 1 / 0 forces it
@@ -401,6 +407,7 @@ class Terr {
     const F = this.fer;
     if (z >= ROAD.side0 && z <= ROAD.side1 && (x >= this.rdx0 && x <= this.rdx1 || F && (x - F.i0) * F.e >= 0 && (x - F.xi) * F.e <= 0)) {
       if (this.trk(x) && !this.brg(x)) s = z >= -27 && z <= -14 && (z >= -18 && z <= -16 || z >= -25 && z <= -23 || hash2(x, z, 5) < .3) ? 5 : 0;   // two ruts with grass between
+      else if (this.hw) s = z === ROAD.z0 || z === ROAD.z1 || (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;   // a highway: shoulders instead of sidewalks, solid edge lines, no crossings
       else if (z < ROAD.z0 || z > ROAD.z1) s = z === ROAD.z0 - 1 || z === ROAD.z1 + 1 ? 3 : 2;
       else if (crossAt(x)) s = (((x % 3) + 3) % 3) < 2 && z > ROAD.z0 && z < ROAD.z1 ? 4 : 1;   // zebra crossing
       else s = (z === -21 || z === -20) && ((x % 20) + 20) % 20 < 10 ? 4 : 1;
@@ -481,7 +488,7 @@ class Terr {
   // settlement on that side and enters it as its main avenue (see Settle.plan). Its height follows the land with a limited slope:
   // it cuts through hills, crosses water on a causeway, and meets the street at LG and the town at its level.
   mkLink() {
-    this.link = null; if (!Settle.on) return;
+    this.link = null; if (!Settle.on || this.noRoad) return;
     const q = this.q, hx = this.lx / 2, g0 = Math.floor(hx / ST_G); this.q = 0;
     let best = null, bd = 3600;
     for (let gz = -1; gz >= -2 && !best; gz--) for (let gx = g0 - 2; gx <= g0 + 2; gx++) {
