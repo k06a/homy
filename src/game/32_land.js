@@ -757,8 +757,8 @@ class Land {
   refined3(l) { const tx = l.x0 / LOD2, tz = l.z0 / LOD2; return this.lod2.has(ckey(tx, tz)) && this.lod2.has(ckey(tx + 1, tz)) && this.lod2.has(ckey(tx, tz + 1)) && this.lod2.has(ckey(tx + 1, tz + 1)); }
   shown2(l) { const p = this.lod3.get(ckey(Math.floor(l.x0 / LOD3), Math.floor(l.z0 / LOD3))); return !p || this.refined3(p); }
   drawPass(cam, pass) {
-    const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz;
-    for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
+    const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse, tk = !!cam.take;   // coarse: the far shadow map takes the 0.8 m tiles even where exact voxels stand
+    if (!coarse) for (const g of this.groups.values()) { const n = pass ? g.nt : g.no; if (n && cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, g.M); g.mesh.draw(pass ? g.no : 0, n); } }
     // Beyond the curved horizon: the surface never lies below the water level, so seen from the eye it rises to a highest
     // angle aH at the distance dH and then sinks. A far tile whose top stays below that line is hidden behind the horizon.
     const E = cam.eye[1], bk = cam.bk, bw = cam.bw, g = WL0 - 1; let dH = 1e9, aH = 0;
@@ -774,11 +774,12 @@ class Land {
     for (const l of this.lod1.values()) {
       const n = pass ? l.nt : l.no; if (!n || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
       const p2 = this.lod2.get(ckey(Math.floor(l.x0 / LOD2), Math.floor(l.z0 / LOD2)));
-      if ((p2 && !(this.refined(p2) && this.shown2(p2))) || this.fineReady(l.x0 / TILE, l.z0 / TILE)) continue;
+      if ((p2 && !(this.refined(p2) && this.shown2(p2))) || (!coarse && this.fineReady(l.x0 / TILE, l.z0 / TILE))) continue;
+      if (tk && !cam.take(n)) continue;
       gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
     }
-    for (const l of this.lod2.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined(l) && this.shown2(l)) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
-    for (const l of this.lod3.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined3(l)) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
+    for (const l of this.lod2.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined(l) && this.shown2(l) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
+    for (const l of this.lod3.values()) { const n = pass ? l.nt : l.no; if (n && !far(l) && cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1) && !this.refined3(l) && (!tk || cam.take(n))) { gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n); } }
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
