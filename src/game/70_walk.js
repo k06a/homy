@@ -318,6 +318,7 @@ const Walk = {
       case 'night': this.setNight(!this.night); break;
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < 360 ? 1 : 0; this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
+      case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
       case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; $('[data-act=fly]', this.hud).classList.toggle('on', this.p.fly); $('#vert', this.hud).classList.toggle('hidden', !this.p.fly); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
@@ -348,7 +349,7 @@ const Walk = {
       case 'm-exit': this.exit(); break;
       case 'm-exp': Save.export(Save.id); break;
       case 'm-home': { if (this.ride) Drive.exit(true); Sit.end(); const s = this.w.meta.spawn; Object.assign(this.p, { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: 0, vy: 0 }); this.menu(); break; }
-      case 'm-seed': { const v = String(this.w.seed >>> 0); try { navigator.clipboard.writeText(v).then(() => toast(tr('🌱 Сид скопирован: ', '🌱 Seed copied: ') + v), () => toast('🌱 ' + v, 4000)); } catch (e) { toast('🌱 ' + v, 4000); } break; }
+      case 'm-seed': Save.copy(Save.code(this.w) || String(this.w.seed >>> 0)); break;
       case 'm-help': this.helpOn = !this.helpOn; this.menu(1); break;
       default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); }
     }
@@ -391,9 +392,9 @@ const Walk = {
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) +
       sec(tr('🌍 Мир', '🌍 World')) +
       (inf ? `<div class="mrow"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` : '') +
-      (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
+      (inf ? `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` : '') +
       sec(tr('⚙️ Игра', '⚙️ Game')) +
-      tg('🔊', tr('Звук', 'Sound'), 'm-snd', Sfx.on) +
+      tg('🎵', tr('Музыка', 'Music'), 'm-mus', Music.on) + tg('🔊', tr('Звуки', 'Sounds'), 'm-snd', Sfx.on) +
       `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
       `<div class="mrow"><button class="btn" data-act="m-home">${tr('📍 К калитке', '📍 To the gate')}</button><button class="btn" data-act="m-exp">${tr('📤 Экспорт', '📤 Export')}</button><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div><div class="mrow"><small id="fps"></small><span></span><button class="btn sm${this.helpOn ? ' on' : ''}" data-act="m-help">${tr('❓ Справка', '❓ Help')}</button></div>` +
       (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена', '🪽 fly · 🌙 night · ↩️ undo')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
