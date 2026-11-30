@@ -555,7 +555,7 @@ const Walk = {
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-    if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; }   // seated: the joystick steers the vehicle (see 78_drive.js)
+    if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const wid = w.get(Math.floor(p.x), Math.floor(p.y + 3), Math.floor(p.z)), inWater = wid && w.transp[wid] === 2;
     // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace

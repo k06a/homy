@@ -2,6 +2,36 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  136: {
+    ru: ['На любого дракона теперь можно сесть: рядом с ним или под ним появляется кнопка 🐉 Верхом, и приручать его заранее не нужно. Первый дикий дракон после посадки становится вашим, а чужой или поселённый из каталога возвращается к своей жизни, когда вы сходите',
+      'Дракон летит туда, куда вы смотрите: толкните джойстик вперёд (или W), и он поворачивает за взглядом, набирает высоту и снижается вдоль него. Так же им правит мышь и поворот головы в шлеме. Джойстик в стороны и кнопки 🔼 🔽 работают как раньше',
+      'В повороте дракон кренится, и вид из седла кренится и наклоняется вместе с ним. На подъёмах и спусках вид от первого лица теперь наклоняется и в машине, и на лошади. В шлеме горизонт остаётся ровным',
+      'Исправлено: после перезагрузки страницы жители, животные и машины снова оказываются там, где были, а не появляются заново'],
+    en: ['Any dragon can be mounted now: next to it or under it the 🐉 Mount button appears, with no taming first. The first wild dragon you mount becomes yours, and somebody else’s or one settled from the catalog goes back to its own life when you get off',
+      'The dragon flies where you look: push the joystick forward (or W) and it turns after your gaze, climbs and descends along it. The mouse and the turn of your head in a headset steer it the same way. The joystick sideways and the 🔼 🔽 buttons work as before',
+      'In a turn the dragon banks, and the view from the saddle rolls and pitches with it. On slopes the first person view now pitches in a car and on a horse too. In a headset the horizon stays level',
+      'Fixed: after a page reload the residents, animals and vehicles are where they were again instead of appearing anew'],
+  },
+  135: {
+    ru: ['На единороге теперь можно кататься: подойдите к нему и нажмите «🦄 В седло». Он скачет, перешагивает уступы в 3-4 блока и прыгает через 5-6, как конь, только чуть быстрее',
+      'В седло можно сесть и на любую лошадь, которая живёт в мире: дикую, из конюшни или поселённую из каталога. Когда вы слезаете, животное остаётся жить там, где вы его оставили'],
+    en: ['The unicorn can be ridden now: walk up to it and press “🦄 Mount”. It gallops, steps over ledges of 3 to 4 blocks and jumps 5 to 6 like a horse, only a little faster',
+      'Any horse that lives in the world can be mounted too: a wild one, one from a stable or one settled from the catalog. When you get off, the animal stays to live where you left it'],
+  },
+  134: {
+    ru: ['Верхом на коне теперь можно смело скакать по бездорожью: уступ в 3-4 блока конь просто перешагивает, даже на скаку, так что крутые склоны, канавы и камни ему не помеха',
+      'Конь прыгает: кнопка ⤴️ или пробел. Прыжок берёт препятствие в 5-6 блоков: забор, живую изгородь, обрыв. В воздухе конь ещё и подтягивается передними ногами на край',
+      'На крутом подъёме конь карабкается уступ за уступом и немного теряет скорость. Корпус наклоняется по рельефу и по дуге прыжка, а вид из седла идёт плавно, без рывков. В глубокую воду конь не заходит'],
+    en: ['On horseback you can now ride boldly off the road: the horse simply steps over a ledge of 3 to 4 blocks, even at a gallop, so steep slopes, ditches and rocks do not stop it',
+      'The horse jumps: the ⤴️ button or the space bar. A jump clears an obstacle of 5 to 6 blocks: a fence, a hedge, a drop. In the air the horse also pulls itself onto an edge with its front legs',
+      'On a steep climb the horse scrambles up ledge by ledge and loses a little speed. Its body leans with the ground and along the arc of a jump, and the view from the saddle moves smoothly with no jerks. The horse does not go into deep water'],
+  },
+  133: {
+    ru: ['Дороги больше не зарастают: камыш с воды не прорастает сквозь настил мостов и мостков, а корни и нижние ветви гигантских деревьев не ложатся на трассу в город и на улицы посёлков',
+      'На мостах и рядом с ними больше не появляются деревья, коряги и норы'],
+    en: ['Roads no longer get overgrown: reeds from the water do not grow through the decks of bridges and walkways, and the roots and low limbs of giant trees do not lie across the road to town and the streets of settlements',
+      'Trees, driftwood and burrows no longer appear on bridges and right beside them'],
+  },
   132: {
     ru: ['Каталог стал списком папок и вырастает из своей кнопки 🛋️. Все папки видны сразу: избранное, 15 разделов и культуры мира. Открыта всегда одна, её содержимое листается между папками сверху и снизу',
       'Внутри папки лежат подпапки: полки раздела, культуры или ваши списки избранного. Тап раскрывает подпапку с предметами, повторный тап сворачивает',

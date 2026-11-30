@@ -7,6 +7,9 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18);
+// Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
+// (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
+const _kp = new Int16Array(256), KEEP = 34;
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 
 // ---------- far tiles on several cores ----------
@@ -338,7 +341,7 @@ class Land {
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
       } else { s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0); u = this._u; }
-      surf[k * 16 + i] = s; under[k * 16 + i] = u;
+      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs ? h + KEEP : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
@@ -358,8 +361,12 @@ class Land {
     // write within the column (soft — only into empty space)
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < 0 || y >= LSY) return;
-      const a = this.arr(col, y >> 4), q = (y & 15) << 8 | lz << 4 | lx; if (soft && a[q]) return; a[q] = id;
+      const c = lz << 4 | lx; if (wild) { if (y < _kp[c]) return; } else if (made && id && y + 12 > _kp[c]) _kp[c] = y + 12;
+      const a = this.arr(col, y >> 4), q = (y & 15) << 8 | c; if (soft && a[q]) return; a[q] = id;
     };
+    // made: what is built from here on (lamps, bridges, quays, walkways, the boathouse) keeps wild plants out of its cells;
+    // wild: trees, roots, animal homes, props and small plants do not write into the kept cells (see _kp)
+    let made = false, wild = false;
     const X1 = X0 + 15, Z1 = Z0 + 15;
     // --- the lot with the house (opt.hole: the start-screen preview draws the lot itself, so the world leaves a hole for it) ---
     if (this.opt.hole && X1 >= 0 && X0 < lot.sx && Z1 >= 0 && Z0 < lot.sz) {
@@ -376,6 +383,7 @@ class Land {
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
+    made = true; Settle.keep(this, X0, Z0, _kp, KEEP);
     // --- the street: street lamps every 64 cells ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
       const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999) || T.road(x, z) !== 2) continue;
@@ -391,6 +399,7 @@ class Land {
           const rail = z < ROAD.side0 || z > ROAD.side1, rs = rail ? 3 : T.road(x, z), pile = (x & 31) < 2 && (z === ROAD.side0 + 2 || z === ROAD.side0 + 3 || z === ROAD.side1 - 2 || z === ROAD.side1 - 3 || z === -21 || z === -20);
           put(x, LG - 1, z, rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 4 ? B.line : B.curb); put(x, LG - 2, z, B.stone); put(x, LG - 3, z, B.stone);
           for (let y = LG; y < LG + 12; y++) put(x, y, z, 0);
+          _kp[(z - Z0) << 4 | x - X0] = LG + KEEP;   // reeds from the water below do not grow through the deck
           if (rail) { put(x, LG + 3, z, B.metal); if ((x & 3) === 0) for (let y = LG; y < LG + 3; y++) put(x, y, z, B.metal); }
           if (pile) for (let y = Math.max(0, _hs[q] - 1); y < LG - 3; y++) put(x, y, z, B.stone);
         }
@@ -477,6 +486,7 @@ class Land {
         }
       }
     }
+    made = false; wild = true;
     // --- giant trees: a trunk + crowns of 4×4×4 "macro blocks" (80 cm), so the foliage is chunky and cheap to draw ---
     for (const t of T.giants(X0, Z0, X1, Z1, [])) {
       if (t.b === 8) {   // a giant mushroom: a stem and a domed cap
@@ -547,7 +557,7 @@ class Land {
     // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k, s = surf[k * 16 + i], r = hash2(x, z, this.seed + 201), bi = _bi[q];
-      if (_fl[q]) continue;
+      if (_fl[q] || _kp[k * 16 + i]) continue;
       WL = _wl[q];
       if (h < WL + 2) {   // in the water and at its very edge: reeds in clumps, water lilies, kelp, shells
         if (_pl[q]) continue;
@@ -591,6 +601,7 @@ class Land {
       else if (s === B.wgrass) { if (r < .04) put(x, h, z, B.stem, true); }
       else if (s === B.snow && bi === 1 && r < .003) { put(x, h, z, B.leaf[2], true); put(x, h + 1, z, B.snowleaf, true); }
     }
+    wild = false;
     // --- the berth of the rowing boat beside the jetty (see Boat): nothing solid grows or lies in it ---
     const bq = T.berth(), bb = bq ? bq.box : wk && !T.cliff ? [wk.x - 15, wk.z1 - 22, wk.x - 7, wk.z1 + 6] : null;
     if (bb && X1 >= bb[0] && X0 <= bb[2] && Z1 >= bb[1] && Z0 <= bb[3])

@@ -8,9 +8,10 @@
 // Getting in and out takes a moment and nothing around is touched: the door swings open, the player climbs from where they stand to the seat
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, cart_hay: 20, bicycle: 26, dragon: 70 };
+const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, unicorn: 38, cart_hay: 20, bicycle: 26, dragon: 70 };
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
+const HORSE_STEP = 4, HORSE_JUMP = 6.2;   // cells: a ledge the horse steps over, and how high its jump lifts it
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
   dr: { tame: 0, t: 0 }, in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null, tr: null, sit: 0, slid: [], halt: 0, back: null,
@@ -19,7 +20,8 @@ const Drive = {
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
   seatAB(u, n) { const st = u.veh.seats[n]; return [(st[1] - u.it.model.size[2] / 2) / 4, st[0] / 4]; },
-  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'dragon' || u.id === 'rowboat'; },
+  steed(u) { return (u.id === 'horse' || u.id === 'unicorn') && u.car.units.length === 1; },   // a horse or a unicorn under a rider, not in front of a wagon
+  solo(u) { return u.id === 'bicycle' || u.id === 'horse' || u.id === 'unicorn' || u.id === 'dragon' || u.id === 'rowboat'; },
   // ---- which seat is within reach ----
   find(p) {
     let best = null, bd = 4;
@@ -39,15 +41,20 @@ const Drive = {
       }
     }
     if (best) return best;
-    // any dragon around, wild or settled from the catalog: it is mounted from the ground under it or from the air next to it (see mount)
+    // any dragon around, wild or settled from the catalog: it is mounted from the ground under it or from the air next to it (see saddle)
     for (const c of Fauna.list) {
       if (c.it.id !== 'dragon' || Math.abs(c.x - p.x) > 40 || Math.abs(c.z - p.z) > 40) continue;
-      const dy = c.y - p.y, d = Math.hypot(Math.max(0, Math.hypot(c.x - p.x, c.z - p.z) - 8) * .5, dy > 0 ? dy * .2 : dy * .5) + .5; if (d < bd) { bd = d; best = { fa: c, n: 0 }; }
+      const dy = c.y - p.y, d = Math.hypot(Math.max(0, Math.hypot(c.x - p.x, c.z - p.z) - 8) * .5, dy > 0 ? dy * .2 : dy * .5) + .5; if (d < bd) { bd = d; best = { beast: c, n: 0 }; }
+    }
+    // a horse or a unicorn that lives here (wild, from an animal home or settled from the catalog) is mounted from anywhere beside it
+    for (const b of Fauna.list) {
+      const id = b.it.id; if ((id !== 'unicorn' && id !== 'horse') || b.alt > 0 || b.hide || Math.abs(b.y - p.y) > 6) continue;
+      const d = Math.max(0, Math.hypot(b.x - p.x, b.z - p.z) - 3) + .5; if (d < bd) { bd = d; best = { beast: b, n: 0 }; }
     }
     if (best) return best;
     // furniture: the car in the garage, a bicycle by the fence
     for (const i of Walk.w.insts) {
-      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse') continue;
+      if (!i || !TOWN_VEH[i.id] || !DRIVE_TOP[i.id] || i.id === 'cart_hay' || i.id === 'horse' || i.id === 'unicorn') continue;
       const d = i.d, dx = i.x + d[0] / 2 - p.x, dz = i.z + d[2] / 2 - p.z; if (Math.abs(i.y - p.y) > 6) continue;
       const r = Math.hypot(dx, dz) - Math.min(d[0], d[2]) / 2; if (r < bd && Math.hypot(dx, dz) < Math.max(d[0], d[2]) / 2 + 3) { bd = r; best = { inst: i, n: 0 }; }
     }
@@ -57,8 +64,8 @@ const Drive = {
   btn() {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
-    const id = n.fa ? 'dragon' : n.inst ? n.inst.id : n.u.id, e = TOWN_EMO[id] || '🚗';
-    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
+    const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
   door(u, seat) {
@@ -90,7 +97,7 @@ const Drive = {
   toggle() { if (this.tr || this.halt) return; if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
   // ---- getting in ----
   enter(n) {
-    const p = Walk.p; let u = n.u, mine = 0; if (n.inst) { u = this.adopt(n.inst); if (!u) return; } else if (n.fa) { mine = !this.dr.tame; u = this.mount(n.fa); if (!u) return; mine = mine && this.dr.tame; }
+    const p = Walk.p; let u = n.u, mine = 0; if (n.inst) { u = this.adopt(n.inst); if (!u) return; } if (n.beast) { mine = n.beast.it.id === 'dragon' && !this.dr.tame; u = this.mount(n.beast); if (!u) return; mine = mine && !u.fa; }
     const c = u.car, seat = n.n, o = u.occ[seat];
     if (o) {   // somebody sits here: they move over to the nearest free seat
       const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
@@ -109,6 +116,7 @@ const Drive = {
     this.tr = { k: 'in', u, seat, t: 0, T: c.kind === 'dragon' ? clamp(.6 + Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z) * .04, .6, 1.5) : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0 };
     this.sit = 0; Sfx.play('door'); if (n.now) this.end();
     if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; $('#vert', Walk.hud).classList.remove('hidden'); Sfx.animal('dragon'); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
+    else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
@@ -161,8 +169,23 @@ const Drive = {
     Object.assign(u, { y, units: [u], car: u, kind: id, edge: false, vmax: 30, v: 0, dist: 0, stopT: 0, honkT: 0, head: 0, tail: 0, mode: 'park', own: { vo }, tilt: 0 });
     Town.cars.push(u); return u;
   },
+  // an animal the player gets on: while ridden it is a vehicle of the street (the same model and colours), and the animal itself waits aside…
+  mount(b) {
+    if (b.it.id === 'dragon') return this.saddle(b);   // a dragon is a vehicle of its own kind (see fly)
+    const u = this.own(b.it.id, b.inst.slots, b.x, b.y, b.z, b.yaw, b.own ? 1 : 0); if (!u) return null;
+    u.beast = b; const i = Fauna.list.indexOf(b); if (i >= 0) Fauna.list.splice(i, 1); Sfx.animal(b.it.id); return u;
+  },
+  // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
+  release(c) {
+    const b = c.beast || Fauna.make(c.it, c.x, c.y, c.z, c.yaw, c.inst.slots, c.own.vo), y = Town.ground(c.x, c.z, c.y + 1);
+    Object.assign(b, { x: c.x, y: y == null ? c.y : y, z: c.z, yaw: c.yaw, go: false, wait: 2.5, stuck: 0 }); b.tx = b.x; b.ty = b.y; b.tz = b.z;
+    if (b.own) { b.hx = b.x; b.hy = b.y; b.hz = b.z; }   // a settled one now lives around the new spot
+    if (Fauna.list.indexOf(b) < 0) Fauna.list.push(b);
+    Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch();
+  },
   // …and furniture again where it is left (turned to the nearest 45°)
   park(c, dry) {
+    if (c.beast || this.steed(c)) { if (!dry) this.release(c); return true; }
     const w = Walk.w, it = c.it, n = ((Math.round(-c.yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, d = instDims(it, r, h);
     for (const dy of [0, 1, 2]) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = Math.round(c.x - d[0] / 2) + ox, y = Math.round(c.y) + dy, z = Math.round(c.z - d[2] / 2) + oz;
@@ -267,6 +290,7 @@ const Drive = {
   step(c, dt, p) {
     if (c.kind === 'dragon') return this.fly(c, dt, p);
     if (c.kind === 'boat') return Boat.step(c, dt, p);   // the rowing boat (77_ferry.js)
+    if (this.steed(c) && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // ridden by the player (or still in the air after them)
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
     const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
@@ -298,6 +322,59 @@ const Drive = {
       c.shake = Math.max(0, (c.shake || 0) - dt * 2.5);
       c.jy = c.shake > 0 ? Math.sin(Anim.t * 46) * .07 * c.shake : 0;
     } else c.jy = 0;
+    Town.place(c, dt);
+  },
+  // ---- the horse under the player: a rider goes where a car cannot ----
+  // It has the physics of a walker, not of a vehicle: a body of a few squares along its length that fits or does not fit among the cells,
+  // gravity, and three ways up. A ledge up to HORSE_STEP cells is simply stepped over at a walk or a gallop (the high ones cost some speed:
+  // that is the scramble up a steep slope, ledge after ledge); a jump (the same button and keys as on foot) lifts it HORSE_JUMP cells,
+  // enough to clear 5 to 6; and in the air two more cells are scrambled onto with the front legs. Only deep water turns it back.
+  // The cells give whole heights; c.hv is how far the drawn horse is from them (it eases, so neither the horse nor the view on its back jerks).
+  horseFits(c, x, z, yaw, y) {
+    const w = Walk.w, fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len / 2 - 1.5, y0 = Math.floor(y + 1e-6), y1 = Math.floor(y + 8 - 1e-6);
+    for (let i = -2; i <= 2; i++) {
+      const px = x + fx * hl * i / 2, pz = z + fz * hl * i / 2, x0 = Math.floor(px - 1.1), x1 = Math.floor(px + 1.1 - 1e-6), z0 = Math.floor(pz - 1.1), z1 = Math.floor(pz + 1.1 - 1e-6);
+      for (let Y = y0; Y <= y1; Y++) for (let Z = z0; Z <= z1; Z++) for (let X = x0; X <= x1; X++) if (w.solid(X, Y, Z)) return false;
+    }
+    return true;
+  },
+  horseDeep(c, x, z, y) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y) + 3, Math.floor(z)); return !!id && w.transp[id] === 2; },
+  horse(c, dt) {
+    const w = Walk.w, you = c.mode === 'you', top = DRIVE_TOP.horse, v0 = c.v; let st = 0, thr = 0;
+    if (you) { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } }
+    if (thr > .05) c.v += (c.v < 0 ? 70 : 22 * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 70 : 14 * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
+    c.v = clamp(c.v, -top * .3, top);
+    if (!this.horseFits(c, c.x, c.z, c.yaw, c.y)) { for (let i = 1; i < 40; i++) if (this.horseFits(c, c.x, c.z, c.yaw, Math.floor(c.y) + i)) { c.y = Math.floor(c.y) + i; break; } }   // inside something (a block put there): up and out
+    this.jq = Math.max(0, (this.jq || 0) - dt);
+    if (you && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step'); }
+    c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.hv = c.hv || 0;
+    const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45) * (c.gnd ? 1 : .5), ny = c.yaw + rate * dt;
+    if (this.horseFits(c, c.x, c.z, ny, c.y)) c.yaw = ny;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), n = Math.max(1, Math.ceil(Math.max(Math.abs(c.v), Math.abs(c.vy)) * dt / .4)), h = dt / n, hl = c.len / 2 - 1.5, sg = c.v < 0 ? -1 : 1;
+    const wet = this.horseDeep(c, c.x + fx * hl * sg, c.z + fz * hl * sg, c.y);
+    for (let i = 0; i < n; i++) {
+      const d = c.v * h, nx = c.x + fx * d, nz = c.z + fz * d;
+      if (d) {
+        let ok = false;
+        if (!wet && this.horseDeep(c, nx + fx * hl * sg, nz + fz * hl * sg, c.y)) ok = false;
+        else if (this.horseFits(c, nx, nz, c.yaw, c.y)) { c.x = nx; c.z = nz; ok = true; }
+        else for (let s = 1, lim = c.gnd ? HORSE_STEP : 2; s <= lim && !ok; s++) {
+          if (!this.horseFits(c, c.x, c.z, c.yaw, c.y + s)) break;   // no headroom
+          if (this.horseFits(c, nx, nz, c.yaw, c.y + s)) { c.x = nx; c.z = nz; c.y = Math.floor(c.y + 1e-6) + s; c.hv -= s; c.vy = clamp(c.vy, 0, 10); if (s > 2) c.v *= .8; ok = true; }
+        }
+        if (!ok) c.v *= 1 - Math.min(1, h * (c.gnd ? 8 : 2));
+      }
+      const yy = c.y + c.vy * h;
+      if (this.horseFits(c, c.x, c.z, c.yaw, yy)) { c.y = yy; if (c.vy < 0) c.gnd = false; }
+      else { if (c.vy < 0) { c.y = Math.ceil(yy - 1e-9); if (!c.gnd && c.vy < -12) Sfx.play('step'); c.gnd = true; } c.vy = 0; }
+    }
+    c.dist += c.v * dt; if (you) this.shove(c, dt, v0);
+    // drawing: on the ground the body lies on what is under the front and the hind legs; in the air it follows the arc of the jump
+    const gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
+    let vo = 0, tilt = -Math.atan2(c.vy, Math.max(20, Math.abs(c.v))) * .8;
+    if (c.gnd) { const a = gf == null ? c.y - 4 : Math.min(gf, c.y), b = gr == null ? c.y - 4 : Math.min(gr, c.y); vo = clamp((a + b) / 2 - c.y, -2, 0); tilt = Math.atan2(b - a, hl * 2); }
+    c.hv += (vo - c.hv) * Math.min(1, dt * 9); c.tilt = (c.tilt || 0) + (clamp(tilt, -.6, .6) - (c.tilt || 0)) * Math.min(1, dt * 7);
+    c.jy = c.hv; c.hq = !c.gnd || you ? 1 : 0; if (!c.hq) { c.jy = 0; c.hv = 0; }
     Town.place(c, dt);
   },
   // everybody inside throws their hands up and says something; horses and dogs join in
@@ -352,7 +429,7 @@ const Drive = {
   },
   // a dragon of the fauna under the player: the first wild one becomes theirs for good (as with a touch), any other one (when the player
   // already has a dragon, or it was settled from the catalog) carries them and goes back to its own life when they get off (u.fa, see leave)
-  mount(c) {
+  saddle(c) {
     const i = Fauna.list.indexOf(c), sl = c.inst.slots || null; let u;
     if (!c.own && !c.home && !this.dr.tame) { this.dr = { tame: 1, t: 0, sl: sl ? JSON.stringify(sl) : '' }; u = this.dragon(c.x, c.y, c.z, c.yaw); if (!u) { this.dr = { tame: 0, t: 0 }; return null; } }
     else { u = this.dragon(c.x, c.y, c.z, c.yaw, sl || 1); if (!u) return null; u.fa = c; }
@@ -446,7 +523,7 @@ const Drive = {
   },
   tick(dt, p) {
     this.cool -= dt; this.dragonTick(dt, p);
-    if (this.back) { const c = this.back; this.back = null; if (!Walk.ride && Fauna.list.indexOf(c) >= 0) { const yaw = p.yaw, pitch = p.pitch; this.enter({ fa: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } }   // the dragon the player was riding when the world was saved
+    if (this.back) { const c = this.back; this.back = null; if (!Walk.ride && Fauna.list.indexOf(c) >= 0) { const yaw = p.yaw, pitch = p.pitch; this.enter({ beast: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } }   // the dragon the player was riding when the world was saved
     for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
     for (let i = this.slid.length - 1; i >= 0; i--) { const o = this.slid[i]; if ((o.sl[3] -= dt * 2.2) <= 0) { o.sl = null; this.slid.splice(i, 1); } }
     if (this.halt && Walk.ride && !this.tr) this.exit();
@@ -464,7 +541,7 @@ const Drive = {
       p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE; p.vy = 0; p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
     }
     if ((this.nearT -= dt) <= 0) {
-      this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' : n ? (n.fa ? 'dragon' : n.inst ? n.inst.id : n.u.id) + n.n : '';
+      this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' : n ? (n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id) + n.n : '';
       if (lab !== this.label) { this.label = lab; Walk.refreshActs(); }
     }
   },

@@ -313,7 +313,7 @@ const VR = {
     if (typeof Drive === 'undefined') return '';
     if (Walk.ride) return '🚪';
     const n = Drive.near; if (!n) return Sit.emo();   // no vehicle: a seat within reach, or standing up from one
-    return TOWN_EMO[n.fa ? 'dragon' : n.inst ? n.inst.id : n.u.id] || '🚗';
+    return TOWN_EMO[n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id] || '🚗';
   },
   ctx() { if (Game.state !== 'walk') return; if (this.ctxEmo()) Walk.act('ride'); else Walk.jumpQ = true; },
   // a sign floating in front of the player for a moment (nothing of the page's own interface is visible inside a headset)
