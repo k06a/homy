@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  129: {
+    ru: ['Отмена ↩️ переехала в нижний ряд, к инструментам, которые меняют мир, и рядом появился возврат ↪️. Клавиши: Z и Shift+Z или Y',
+      'Удержание ↩️ открывает историю действий. Тап по шагу показывает мир сразу после него и поворачивает взгляд к месту изменения, а дальше можно оставить так или вернуть как было',
+      'Отмена теперь умеет всё, что вы делаете руками: блоки, области, заливку, мебель, перестановку и перекраску'],
+    en: ['Undo ↩️ moved to the bottom row, next to the tools that change the world, and redo ↪️ appeared beside it. Keys: Z and Shift+Z or Y',
+      'Holding ↩️ opens the action history. A tap on a step shows the world right after it and turns the view to the place of the change; then you keep it or put everything back as it was',
+      'Every edit made by hand can be undone and returned: blocks, areas, fill, furniture, moving and recolouring'],
+  },
   128: {
     ru: ['Играть на компьютере стало удобно: клик по миру захватывает мышь, и она поворачивает голову, как в любой игре от первого лица. Esc отпускает указатель', 'Пока мышь захвачена, левая кнопка действует инструментом по прицелу (удержание повторяет), правая делает обратное: при стройке убирает блок, при копании ставит, при покраске берёт цвет блока, со свободными руками садится или входит в машину. Средняя кнопка берёт блок-образец', 'Колесо перебирает инструменты, при виде со стороны приближает и отдаляет камеру, при расстановке мебели поворачивает её; там же левая кнопка ставит, правая отменяет', 'Меню ☰, каталог, карточка жителя и выбранная мебель сами возвращают курсор, чтобы нажимать кнопки. В справке меню появились строки про мышь и клавиши. На телефонах, планшетах и в VR ничего не изменилось'],
     en: ['Playing on a computer is comfortable now: a click on the world captures the mouse and it turns the head like in any first person game. Esc gives the pointer back', 'While the mouse is captured the left button uses the tool at the crosshair (hold to repeat) and the right button does the opposite: it removes a block while building, puts one back while digging, takes the colour of a block while painting, and with free hands sits down or gets into a vehicle. The middle button takes a block as the sample', 'The wheel goes through the tools, moves the camera closer or further in third person, and turns a piece of furniture while placing it; there the left button places and the right one cancels', 'The ☰ menu, the catalog, a resident’s card and a selected piece of furniture give the cursor back on their own so their buttons can be clicked. The help in the menu got lines about the mouse and the keys. Nothing changes on phones, tablets and in VR'],
