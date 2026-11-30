@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  184: {
+    ru: ['Деревья вдали сохраняют свою форму. Раньше за ближним кругом дерево превращалось в ствол и коробку, теперь тот же генератор рисует его кубами своего уровня: настоящая крона и ветви видны вчетверо дальше',
+      'Дальний лес не исчезает: там, где дерево уже меньше куба, лес становится частью рельефа, куб за кубом так же часто, как кроны покрывают землю'],
+    en: ['Far trees keep their shape. Past the near circle a tree used to turn into a trunk and a box; now the same generator draws it in the cubes of its level: the real crown and branches show four times farther',
+      'A far wood no longer vanishes: where a tree is already smaller than a cube, the wood becomes part of the ground, cube by cube as often as crowns cover it'],
+  },
   183: {
     ru: ['У каждого города свой характер: 9 стилей, в каждом по два разных города. Фахверковый город и город кирпичных щипцов, белые кубики на склоне и итальянские улицы с аркадами, стеклянный центр с башнями и панельный район, медина и дома-башни, деревня на сваях и колониальный порт',
       'Дома собирает грамматика: узкие дома стена к стене, особняки с садом, кварталы с двором и магазинами внизу, башни на подиуме, террасы кубиков. Фасад, крыша, эркеры, балконы и аркады следуют характеру города',
