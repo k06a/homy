@@ -328,24 +328,25 @@ const Net = {
     this.mute++; try { for (let i = 0; i < n; i++) { const k = ix[i]; w.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], k ? ids[k - 1] || 0 : 0); } } finally { this.mute--; }
   },
   ik(id, x, y, z, r, h) { return id + '|' + x + '|' + y + '|' + z + '|' + r + '|' + (h ? 1 : 0); },
-  row(i) { return [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h]; },
+  row(i) { return [i.id, i.x, i.y, i.z, i.r, i.slots, i.vo, i.h, i.on ? 1 : 0]; },
   find(r) { const w = Walk.w; for (const i of w.insts) if (i && i.id === r[0] && i.x === r[1] && i.y === r[2] && i.z === r[3] && i.r === r[4] && !i.h === !r[7]) return i; return null; },
-  // a piece of furniture put (a = 1), taken away (0) or recoloured (2) by this player (called from Land.addInst / removeInst)
+  // a piece of furniture put (a = 1), taken away (0), recoloured (2) or opened / closed (3, see Use) by this player (called from Land.addInst / removeInst)
   inst(a, i) {
     const o = { t: 'i', a, r: this.row(i) };
     if (this.role === 'host') { o.f = 0; this.cast(o); } else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
   },
-  tint(i) { if (this.live() && !this.mute && Walk.w && Walk.w.insts.includes(i)) this.inst(2, i); },
+  tint(i, a) { if (this.live() && !this.mute && Walk.w && Walk.w.insts.includes(i)) this.inst(a || 2, i); },
   instIn(o) {
     const w = Walk.w, r = o.r; if (!Array.isArray(r) || r.length < 5) return; const i = this.find(r), key = this.ik(r[0], r[1], r[2], r[3], r[4], r[7]);
     this.mute++;
     try {
       if (o.a === 1) {
         this.gone.delete(key); if (i) return; const it = Lib.byId[r[0]]; if (!it) return;
-        if (it.state === 2) w.addInst(makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7])); else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
+        if (it.state === 2) { const q = makeInst(it, r[1], r[2], r[3], r[4], r[5], r[6], r[7]); if (r[8]) q.on = q.use = 1; w.addInst(q); } else if (it.state < 2) (Walk.pending || (Walk.pending = [])).push(r);   // its model is not drawn yet: it waits with the furniture of the save
       } else if (o.a === 0) {
         if (i) { if (Build.sel === i) Build.select(null); w.removeInst(i); } else { this.gone.add(key); if (Walk.pending) Walk.pending = Walk.pending.filter(s => this.ik(s[0], s[1], s[2], s[3], s[4], s[7]) !== key); }
       } else if (o.a === 2 && i && Array.isArray(r[5])) { i.slots = r[5].map(x => x.slice()); instColors(i); w.markInst(i); }
+      else if (o.a === 3 && i && !i.on !== !r[8]) { i.on = r[8] ? 1 : 0; if (Use.act.indexOf(i) < 0) Use.act.push(i); }
     } finally { this.mute--; }
   },
   // ---- the bodies of the other players ----

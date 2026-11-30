@@ -41,6 +41,8 @@
 //       { t: 'blink', period: 1, duty: 0.5 }                           — blinking (glow/screen material)
 //       { t: 'frames', n: 3, i: 0, fps: 6 }                            — a frame of a frame-by-frame animation (only its own frame is visible)
 //       { t: 'open',  axis: 'y', p: [x, y, z], ang: 1.5 }              — a door leaf: opens when the player comes near; d: n — door n of a vehicle instead (opened by Drive)
+//       { t: 'draw',  axis: 'x', p: [x, y, z], s: [1, .3], v: [0, 1] }   — answers a tap (78_use.js): the part is squeezed along the axis towards p, from s[0] (as the catalog shows it)
+//                                                                        to s[1] (after a tap); v — the part of the way (0..1) on which it is visible at all
 //   m.cut(anim, x0, x1, y0, y1, z0, z1, keep)     — cuts a box out of the finished main part and makes it a moving part
 import fs from 'node:fs';
 import path from 'node:path';

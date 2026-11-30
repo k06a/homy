@@ -2,6 +2,62 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  150: {
+    ru: ['Редактор персонажа: ☰ → 🧍 Персонаж ✏️. Камера сама поворачивается к персонажу, а на панели листаются рост, причёска (11), борода и усы, очки, головной убор (кепка, шляпа, берет, наушники, бантики, шапка с помпоном, корона), рукава, низ (брюки, шорты, юбка) и аксессуар (шарф, рюкзак, галстук, плащ)',
+      'Девять цветов: кожа, волосы, верх, низ, обувь, глаза, головной убор, очки, аксессуар; любой цвет из палитры или свой',
+      '🎲 собирает случайного персонажа, ↩️ возвращает того, что был до открытия редактора; всё применяется и запоминается сразу',
+      'Персонаж один на все миры и хранится на устройстве; прежний персонаж перенесён как был. В VR руки берут его цвет кожи и рукава'],
+    en: ['Character editor: ☰ → 🧍 Character ✏️. The camera turns to the character, and the sheet steps through build, hair (11), beard and moustache, glasses, headwear (cap, hat, beret, headphones, bows, pom-pom hat, crown), sleeves, bottom (trousers, shorts, skirt) and an extra (scarf, backpack, tie, cape)',
+      'Nine colours: skin, hair, top, bottom, shoes, eyes, headwear, glasses, extra; any colour from the palette or your own',
+      '🎲 puts together a random character, ↩️ brings back the one from before the editor was opened; everything applies and is kept at once',
+      'One character for all worlds, kept on the device; the previous character is carried over as it was. In VR the hands take its skin and sleeve colours'],
+  },
+  149: {
+    ru: ['Пианино и рояль зазвучали как настоящие: звук каждой клавиши теперь рассчитывается как звук струны, по которой ударил молоточек. У струны слегка растянутые обертоны, быстрый спад после удара и долгий певучий хвост, две-три струны одной клавиши настроены на волосок врозь и мягко «дышат», слышен стук молоточка и отклик деки',
+      'Басы звучат долго, верхние ноты коротко и звонко, отпущенную клавишу глушит демпфер. Рояль ярче и длиннее пианино. Сосед за пианино играет тем же звуком'],
+    en: ['The piano and the grand piano sound like real ones: the sound of every key is now computed as a string struck by a hammer. The string has slightly stretched overtones, a quick drop after the blow and a long singing tail, the two or three strings of a key are tuned a hair apart and gently beat, and you hear the knock of the hammer and the answer of the soundboard',
+      'Bass notes ring long, top notes are short and bright, and a released key is damped. The grand piano is brighter and longer than the upright. A neighbour at a piano plays with the same sound'],
+  },
+  148: {
+    ru: ['Мебель из каталога больше не предлагается за стеной: если предмет не помещается там, куда вы целитесь, игра ищет ближайшее свободное место только с вашей стороны и только то, которое вам видно. За стеной, под крышей или за забором место больше не предлагается',
+      'Свободное место теперь ищется от ближнего к дальнему, поэтому предмет встаёт ближе к прицелу. Если рядом с вашей стороны места нет, призрак краснеет: подвиньте его стрелками или выберите другое место'],
+    en: ['Catalog furniture is no longer offered behind a wall: when an item does not fit where you aim, the game looks for the nearest free spot only on your side and only one you can see. No more spots behind a wall, under a roof or beyond a fence',
+      'The free spot is now searched from the nearest to the farthest, so the item lands closer to the crosshair. When there is no room on your side the ghost turns red: nudge it with the arrows or pick another spot'],
+  },
+  147: {
+    ru: ['Под прыжком появилась кнопка приседа ⤵️: тап приседает, второй тап или прыжок поднимают. На клавиатуре присед держится на C или Shift',
+      'В приседе взгляд опускается на 60 см, шаг становится медленным, а рост уменьшается со 172 до 112 см: можно пройти в низкий проём, под стол или под ветки. Под низким потолком встать нельзя, пока над головой нет места',
+      'В приседе нельзя сорваться с края: у обрыва выше 2 блоков шаг останавливается. Со стороны видно, что персонаж согнул колени и наклонился',
+      'В VR присед включается нажатием на правый стик контроллера, на геймпаде кнопкой B'],
+    en: ['A crouch button ⤵️ sits under the jump: a tap crouches, another tap or a jump stands you up. On a keyboard hold C or Shift',
+      'Crouched, the view drops by 60 cm, the walk slows down and the body shrinks from 172 to 112 cm: enough to get through a low opening, under a table or under branches. Under a low ceiling you stay down until there is room above your head',
+      'A crouched player cannot fall off an edge: at a drop of more than 2 blocks the step stops. In third person the character bends the knees and leans forward',
+      'In VR a click of the right stick crouches, on a gamepad it is the B button'],
+  },
+  146: {
+    ru: ['Шторы и жалюзи открываются и закрываются: тапните по ним в режиме 👆. Шторы с подхватами распускаются и плавно съезжаются к середине окна, длинные шторы сдвигаются и раздвигаются, жалюзи поднимаются и опускаются',
+      'Положение штор сохраняется вместе с миром. Тап, как и раньше, ещё и выбирает предмет: его можно переставить или перекрасить'],
+    en: ['Curtains and blinds open and close: tap them in the 👆 mode. Tied-back curtains come loose and glide together to the middle of the window, long curtains draw together and apart, blinds go up and down',
+      'The state of the curtains is saved with the world. As before, the tap also selects the item, so it can be moved or recoloured'],
+  },
+  145: {
+    ru: ['Пловца теперь несёт волна: в море вы поднимаетесь на гребень и опускаетесь во впадину вместе с водой, а не остаётесь на месте, пока волна проходит над головой. Гребень, который дошёл до пояса, считается водой: в нём можно плыть',
+      'Чем глубже, тем слабее качает: у поверхности вас несёт вся волна, а ныряльщика под ней только слегка. По тому же правилу теперь качаются рыбы и медузы в толще воды',
+      'Утки, чайки, морские звери, лошадь со всадником и лодка поднимаются на волну как раньше; озёра и реки остаются спокойными'],
+    en: ['A wave carries the swimmer now: in the sea you rise onto the crest and sink into the trough together with the water instead of staying put while the wave passes over your head. A crest that reaches your hips counts as water: you can swim in it',
+      'The deeper, the weaker the motion: at the surface the whole wave carries you, a diver under it only a little. Fish and jellyfish in the water column sway by the same rule',
+      'Ducks, gulls, sea animals, a horse with its rider and the boat climb the wave as before; lakes and rivers stay calm'],
+  },
+  144: {
+    ru: ['На музыкальных инструментах теперь можно играть. Подойдите к пианино, роялю, синтезатору, гитаре, скрипке, арфе, барабанам или любому другому из 35 инструментов каталога: появится кнопка «Играть». За пианино со стоящей рядом банкеткой вы садитесь, остальные звучат стоя',
+      'Внизу экрана появляются клавиши: у пианино, рояля, синтезатора и аккордеона настоящая клавиатура с чёрными клавишами, у остальных восемь цветных брусков одной гаммы, у барабанов восемь разных ударов. Можно играть несколькими пальцами и вести пальцем по клавишам. На компьютере клавиши это два ряда букв: Z X C… и Q W E…',
+      'Пять картинок над клавишами это песенки: игра один раз играет мелодию сама, подсвечивая клавиши, а потом ждёт, пока вы повторите по огоньку. Каждая нота своего цвета, одинакового на всех инструментах, так что читать уметь не нужно',
+      'Пока вы играете, фоновая музыка замолкает и возвращается, когда вы закончите. Сосед, который «играет на пианино», теперь слышен: у каждого своя мелодия. В шлеме VR клавиши нажимаются пальцами и контроллерами прямо на самом инструменте'],
+    en: ['Musical instruments can be played now. Walk up to a piano, a grand piano, a keyboard, a guitar, a violin, a harp, drums or any other of the 35 instruments of the catalog: the Play music button appears. At a piano with a stool next to it you sit down, the others are played standing',
+      'Keys come up at the bottom of the screen: a real keyboard with black keys for the piano, the grand piano, the keyboard and the accordion, eight coloured bars of one scale for the others, eight different hits for the drums. Play with several fingers and slide a finger along the keys. On a computer the keys are two rows of letters: Z X C… and Q W E…',
+      'The five pictures above the keys are songs: the game plays the tune once by itself, lighting the keys, then waits for you to follow the light. Every note has its own colour, the same on every instrument, so no reading is needed',
+      'While you play, the background music falls silent and comes back when you finish. A neighbour who “is playing the piano” can be heard now: each has a tune of their own. In a VR headset fingers and controllers press the keys on the instrument itself'],
+  },
   143: {
     ru: ['Люди больше не стоят перед преградой, которую не обойти: на уступ в 2 блока они шагают, на преграду в 3 блока запрыгивают, а с высоты до 4 блоков спрыгивают. Прыжок выбирается только там, где обход заметно длиннее: рядом с калиткой никто не лезет через изгородь',
       'Пожарные теперь сами идут к огню: выходят из машины, пробираются через лес между стволами, перепрыгивают корни, упавшие стволы и уступы и встают по обе стороны пожара. Когда огонь потушен, они тем же путём возвращаются к машине',

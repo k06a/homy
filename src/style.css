@@ -100,7 +100,7 @@ body.clean #news{display:none!important}
 #cross{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;pointer-events:none!important;opacity:.35}
 #cross.on{opacity:.95}
 #hud.lock #cross:not(.on){opacity:.75}
-#hud.lock #vert,#hud.lock #acts [data-hold]{display:none}
+#hud.lock #vert,#hud.lock #acts [data-hold],#hud.lock #acts [data-act=duck]{display:none}
 #cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 #cross:before{left:6px;top:0;width:2px;height:14px}
 #cross:after{top:6px;left:0;height:2px;width:14px}
@@ -152,6 +152,7 @@ body.clean #news{display:none!important}
 #acts.pad .wide{grid-column:1/4;height:38px;min-height:38px;font-size:14px}
 #acts.col{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 #acts .big{width:72px;height:72px;font-size:28px;align-self:flex-end}
+#acts .big.low{height:44px;min-height:44px;padding:0;font-size:22px}
 .selname{font-size:14px;text-align:center;text-shadow:1px 1px 0 #000,0 0 6px #000}
 .sw{display:inline-block;width:18px;height:18px;border:2px solid var(--line);flex:none}
 #menu{position:absolute;left:calc(8px + var(--sal));top:calc(64px + var(--sat));padding:12px;display:flex;flex-direction:column;gap:8px;z-index:30;max-height:calc(100% - 72px - var(--sat));overflow-y:auto}
@@ -253,6 +254,31 @@ html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #hint,html.rtl #start .pvnam
 html.rtl #news ul{padding-left:0;padding-right:20px}
 
 /* no-UI mode: only a translucent 👁️ button stays (the joystick and looking still work) */
+/* playing an instrument (78_jam.js): the keys along the bottom of the screen */
+#hud.jam #bottom,#hud.jam #acts,#hud.jam #cross,#hud.jam #vert{display:none!important}
+#jam{position:absolute;left:0;right:0;bottom:0;padding:6px calc(6px + var(--sar)) calc(6px + var(--sab)) calc(6px + var(--sal));z-index:20;display:flex;flex-direction:column;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#jam .jh{display:flex;gap:6px;align-items:center;direction:ltr}
+#jam .jh b{font-size:22px;padding:0 4px}
+#jam .jh .sp{flex:1}
+#jam .jh .btn{min-width:36px;padding:4px 6px}
+@media (max-width:440px){#jam .jh{gap:4px}#jam .jh b{display:none}}
+#jam .jk{position:relative;display:flex;gap:2px;height:min(34vh,190px);direction:ltr}
+#jam .k{touch-action:none;box-sizing:border-box}
+#jam .w{flex:1;min-width:0;position:relative;background:#f6f2e6;border:3px solid var(--line);border-radius:0 0 7px 7px}
+#jam .w i{position:absolute;left:50%;bottom:8px;width:62%;max-width:26px;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:var(--c);pointer-events:none}
+#jam .b{position:absolute;top:0;height:58%;background:#18181c;border:3px solid #000;border-radius:0 0 5px 5px;z-index:1}
+#jam .w.dn{background:var(--c);transform:translateY(3px)}
+#jam .w.dn i{background:#fff}
+#jam .b.dn{background:var(--c);transform:translateY(3px)}
+#jam .k.hi{animation:jhi .5s infinite alternate}
+@keyframes jhi{from{box-shadow:inset 0 0 0 3px var(--c)}to{box-shadow:inset 0 0 0 12px var(--c),0 0 16px 4px var(--c)}}
+#jam.pads .jk{align-items:flex-end;gap:5px}
+#jam.pads .w{background:var(--c);border-radius:8px;height:calc(100% - var(--i)*5%)}
+#jam.pads .w i{display:none}
+#jam.pads .w.dn{background:#fff}
+#jam .jn{position:absolute;top:-6px;pointer-events:none;font-size:32px;font-weight:bold;color:var(--c);text-shadow:0 2px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000;animation:jn 1.1s ease-out forwards}
+@keyframes jn{to{transform:translate(var(--dx),-170px) rotate(18deg);opacity:0}}
+@media (max-height:480px){#jam .jk{height:min(40vh,150px)}#jam{gap:4px;padding-top:4px}}
 #hud.clean>:not(#look):not(#tr){display:none!important}
 #hud.clean #tr>:not([data-act=clean]){display:none}
 #hud.clean #tr [data-act=clean]{opacity:.28}
@@ -303,6 +329,7 @@ body.clean #ver,body.clean #upd{display:none!important}
   #acts.pad{grid-template-columns:repeat(3,46px)}
   #acts.pad .btn{height:46px;font-size:19px}
   #acts .big{width:58px;height:58px;font-size:22px}
+  #acts .big.low{height:36px;min-height:36px;font-size:18px}
   #vert{gap:6px}
   #vert .btn{width:50px;height:50px;min-width:0;min-height:0;padding:0;font-size:20px}
   .pv{height:min(150px,34vh)}
