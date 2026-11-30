@@ -329,7 +329,7 @@ const Fauna = {
       if (c.in || d > (c.vis || 70 + c.rad * 45) || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
-      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv === 'swim' && !c.surfer && !c.deep && !c.aq ? Sea.lift(c.x, c.z) : 0); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
+      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
       if (c.pit) {   // nose up or down (leaps, dives, up-ending): a turn around the middle of the body
         const cp = Math.cos(c.pit), sp = Math.sin(c.pit), hy = s[1] / 2;
         M[4] = -sn * sp; M[5] = .25 * cp; M[6] = -cs * sp; M[8] = sn * cp; M[9] = .25 * sp; M[10] = cs * cp;
