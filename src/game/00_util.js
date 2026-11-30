@@ -3,6 +3,10 @@
 // accepts any call and any property and stands for 0 in arithmetic. The game code loads as usual, nothing is drawn, and
 // the worker only answers requests to build far tiles from the same deterministic generators.
 const IN_WORKER = typeof document === 'undefined';
+// The day and night cycle in real seconds (the clock itself is Walk.dayT): the sun crosses the sky in 18 minutes (7:00 → 21:00), the moon
+// in 6 minutes (21:00 → 7:00). HOUR_S is how long a game hour lasts by day; everything timed in game hours (walking speeds of the
+// residents, the ferry) is derived from it, so changing the length of the day here keeps their real pace.
+const DAY_S = 1080, NIGHT_S = 360, CYC_S = DAY_S + NIGHT_S, HOUR_S = DAY_S / 14;
 if (IN_WORKER) {
   const g = globalThis, hole = new Proxy(function () {}, {
     get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : k === 'length' ? 0 : hole,

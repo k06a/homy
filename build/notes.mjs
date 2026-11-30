@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  137: {
+    ru: ['Солнце идёт по небу в 3 раза медленнее, а луна в 2 раза: день длится 18 минут вместо 6, ночь 6 минут вместо 3. Рассветы, закаты и тени меняются спокойнее',
+      'Жители ходят с прежней скоростью, а дел за длинный день у них больше: дольше сидят в кафе, гуляют, работают. Паром ходит так же часто, как раньше: переправа занимает около 20 секунд, рейс каждый игровой час',
+      'Сохранённые миры открываются на том же часе того же дня'],
+    en: ['The sun crosses the sky 3 times slower and the moon 2 times slower: a day lasts 18 minutes instead of 6, a night 6 minutes instead of 3. Sunrises, sunsets and shadows change more calmly',
+      'Residents walk at the same speed and fit more into the long day: longer stays at the cafe, walks and work. The ferry runs as often as before: a crossing takes about 20 seconds, a trip every game hour',
+      'Saved worlds open at the same hour of the same day'],
+  },
   136: {
     ru: ['На любого дракона теперь можно сесть: рядом с ним или под ним появляется кнопка 🐉 Верхом, и приручать его заранее не нужно. Первый дикий дракон после посадки становится вашим, а чужой или поселённый из каталога возвращается к своей жизни, когда вы сходите',
       'Дракон летит туда, куда вы смотрите: толкните джойстик вперёд (или W), и он поворачивает за взглядом, набирает высоту и снижается вдоль него. Так же им правит мышь и поворот головы в шлеме. Джойстик в стороны и кнопки 🔼 🔽 работают как раньше',

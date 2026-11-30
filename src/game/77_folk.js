@@ -15,7 +15,7 @@
 // So the same people are in the same places after a reload and on every device, and those far from the player cost nothing.
 // Only the ones near the player get a body (the same models as the neighbours of the home street).
 const FOLK_R = 230;       // bodies appear within this many cells of the player
-const FOLK_SP = 165;      // walking speed, cells per game hour (about 6.5 cells a second by day)
+const FOLK_SP = 6.4 * HOUR_S;   // walking speed, cells per game hour (6.4 cells a second by day)
 const FOLK_CAP = [50, 130, 260];   // people in a village, a town, a city
 const FOLK_DAYS = [tr('понедельник', 'Monday'), tr('вторник', 'Tuesday'), tr('среда', 'Wednesday'), tr('четверг', 'Thursday'), tr('пятница', 'Friday'), tr('суббота', 'Saturday'), tr('воскресенье', 'Sunday')];
 // names (a settlement has up to 260 people, so the pools are wider than the ones of the home street); grandparents are called Grandpa / Grandma + a name

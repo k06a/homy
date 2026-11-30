@@ -22,13 +22,13 @@ const Sky = {
   },
   // menus, the house picker, the catalog: a fixed bright day
   reset() { this.t = null; this.cd = 1; this.sun = SUN.slice(); this.moon = [-SUN[0], -SUN[1], -SUN[2]]; this.light(); },
-  // the clock of the walk: 0..360 is the day (sunrise → sunset), 360..540 the night. A jump of the clock (the 🌙 / 🌞 button)
+  // the clock of the walk: 0..DAY_S is the day (sunrise → sunset), DAY_S..CYC_S the night. A jump of the clock (the 🌙 / 🌞 button)
   // is not a cut: the sun runs across the sky to its new place in a second or two.
   tick(dt, dayT) {
-    if (this.classic) { this.t = null; this.cd += ((dayT < 360 ? 1 : 0) - this.cd) * Math.min(1, dt * 1.5); this.light(); return; }
+    if (this.classic) { this.t = null; this.cd += ((dayT < DAY_S ? 1 : 0) - this.cd) * Math.min(1, dt * 1.5); this.light(); return; }
     if (this.t == null) this.t = dayT;
-    else { let d = ((dayT - this.t) % 540 + 540) % 540; if (d > 270) d -= 540; this.t = Math.abs(d) < 1 ? dayT : ((this.t + d * Math.min(1, dt * 2.2)) % 540 + 540) % 540; }
-    const t = this.t, E = this.E, a = t < 360 ? Math.PI * t / 360 : Math.PI * (1 + (t - 360) / 180), m = a + Math.PI;
+    else { let d = ((dayT - this.t) % CYC_S + CYC_S) % CYC_S; if (d > CYC_S / 2) d -= CYC_S; this.t = Math.abs(d) < 1 ? dayT : ((this.t + d * Math.min(1, dt * 2.2)) % CYC_S + CYC_S) % CYC_S; }
+    const t = this.t, E = this.E, a = t < DAY_S ? Math.PI * t / DAY_S : Math.PI * (1 + (t - DAY_S) / NIGHT_S), m = a + Math.PI;
     const put = (o, N, a) => { const c = Math.cos(a), s = Math.sin(a); o[0] = E[0] * c + N[0] * s; o[1] = E[1] * c + N[1] * s; o[2] = E[2] * c + N[2] * s; };
     put(this.sun, this.N, a); put(this.moon, this.N2, m);
     this.light();
