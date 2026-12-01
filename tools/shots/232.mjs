@@ -1,45 +1,33 @@
-// v232: airports next to the big towns and the planes between them. The passenger: the check-in desk, the walk through the hall and up the
-// stairs, the take-off, the arrival in another town. The pilot: the cockpit, the take-off, a soft landing.
-import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
-// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). fl(): the flights of AP. on(): the player on foot at (u, v).
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
-  window.AP = best;
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.fl = () => G.Plane.flights(G.Walk.w.T, AP);
-  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
-  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
-  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
-// a plane of the timetable waiting at a stand of AP, boarding for at least another 50 s
-const GATE = `(()=>{ tk(9000, () => fl().some(f => f.left > 50)); const f = fl().find(f => f.left > 50), R = f.R; window.UK = [-120, -40, 40, 120][R.A === AP ? R.k : (R.k + 2) % 4];
-  cam(UK + 45, 150, 14, UK + 10, 178, 6); return f.to.name + ' ' + Math.round(f.left) + ' s'; })()`.replace(/\n/g, ' ');
-// the pilot's own plane by the hangar: into the captain's seat from beside its front door
-const COCKPIT = `(()=>{ AP = G.Air.at(G.Walk.w.T, G.Walk.p.x, G.Walk.p.z) || AP; on(-200, 150, G.Air.yaw(AP, -1, 0)); tk(30); on(-239, 141.5, 0); const f = G.Drive.find(G.Walk.p); if (!f) return 'no plane';
-  G.Drive.enter(f); tk(60); window.PC = G.Walk.ride.car; tp(false); G.Walk.p.pitch = -.08; tk(2); return 1; })()`.replace(/\n/g, ' ');
-// full power along the runway, the nose up once fast enough, then the climb-out
-const TAKEOFF = `(()=>{ const W = G.Walk, p = W.p, c = PC, [x, z] = G.Air.xz(AP, -300, 0); c.x = x; c.z = z; c.yaw = G.Air.yaw(AP, 1, 0); G.Drive.yaw0 = c.yaw; p.yaw = c.yaw; p.pitch = 0; G.Town.place(c, 0);
-  W.joy = [0, -1]; for (let i = 0; i < 900 && !c.air; i++) { W.update(1 / 30); if (c.v > 118) W.keys.hold_up = 1; } W.keys.hold_up = 0; tk(80); W.joy = [0, 0];
-  tp(true); p.yaw = c.yaw + 2.5; p.pitch = -.22; tk(1); return Math.round(c.y - AP.y) + ' cells up'; })()`.replace(/\n/g, ' ');
-// an approach from the lower side of the runway along a 1:16 glide path (🔽 held while above it), a flare and a touchdown
-const LANDING = `(()=>{ const W = G.Walk, p = W.p, c = PC, T = W.w.T, hi = s => { let m = -1e9; for (let u = 340; u <= 1000; u += 60) { const [x, z] = G.Air.xz(AP, s * u, 0); m = Math.max(m, T.nat(x, z)); } return m; }, s = hi(-1) <= hi(1) ? -1 : 1;
-  const [x, z] = G.Air.xz(AP, 1000 * s, 0); Object.assign(c, { x, z, y: AP.y + 50, yaw: G.Air.yaw(AP, -s, 0), air: 1, v: 140, vy: -8, pw: .3, bank: 0, toT: 0 }); G.Drive.yaw0 = c.yaw; p.yaw = c.yaw; p.pitch = -.1; G.Town.place(c, 0); W.joy = [0, 0];
-  for (let i = 0; i < 1500 && c.air; i++) { const u = -s * G.Air.uv(AP, c.x, c.z)[0]; W.keys.hold_down = u < -300 && c.y > AP.y + Math.max(0, (-250 - u) / 16) + 1 ? 1 : 0; W.update(1 / 30); }
-  W.keys.hold_down = 0; tk(12); p.yaw = c.yaw + 2.3; p.pitch = -.2; tk(1); return c.air ? 'still flying' : 'landed'; })()`.replace(/\n/g, ' ');
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, 'wait:8000'],
-  shots: [
-    { name: 'airport-overview', title: 'An airport next to the town: the runway, the taxiway, the apron with its stands, the terminal, the tower and the hangar', steps: ['cam(-560, -300, 420, 0, 140, 0)', LOAD, 'wait:15000'] },
-    { name: 'airport-gate', title: 'A plane of the timetable at its stand, the stairs at the front door, the passengers in the windows', steps: [GATE, LOAD, 'wait:12000'] },
-    { name: 'airport-desk', title: 'In the terminal at the check-in desks: the ✈️ Board button', steps: ['on(30, 240, G.Air.yaw(AP, 0, -1))', 'tp(true)', 'tk(10)', 'wait:10000'] },
-    { name: 'airport-hall', title: 'Boarding: the player is led through the hall to the gate door', steps: ['(()=>{ for (let k = 0; k < 80 && !G.Plane.go; k++) { G.Plane.board(); if (!G.Plane.go) tk(150); } tk(400, () => !G.Plane.go || G.Plane.go.i >= 3); return !!G.Plane.go })()', 'wait:10000'] },
-    { name: 'airport-stairs', title: 'Across the apron and up the stairs to the front door', steps: ['(()=>{ tk(1500, () => !G.Plane.go || G.Plane.go.i >= 9); return 1 })()', 'wait:10000'] },
-    { name: 'airport-takeoff', title: 'The flight: pushback, taxi, the take-off roll and the climb-out, the player in a window seat', steps: ['(()=>{ tk(1500, () => !G.Plane.go); tk(6000, () => G.Plane.fl && G.Plane.fl.st === "roll"); tk(200); const c = G.Walk.ride.car; tp(true); G.Walk.p.yaw = c.yaw + 2.4; G.Walk.p.pitch = -.15; tk(1); return 1 })()', 'wait:12000'] },
-    { name: 'airport-arrival', title: 'Landed in another town: out of the plane and through its terminal to the town side', steps: ['(()=>{ tk(9000, () => !G.Plane.fl && !G.Plane.go); const p = G.Walk.p, A = G.Air.at(G.Walk.w.T, p.x, p.z); tp(true); if (A) p.yaw = G.Air.yaw(A, 0, 1); p.pitch = -.1; tk(1); return A ? A.name : "?" })()', LOAD, 'wait:12000'] },
-    { name: 'pilot-cockpit', title: 'The pilot: one\'s own plane by the hangar, the view from the captain\'s seat', steps: [COCKPIT, 'wait:10000'] },
-    { name: 'pilot-takeoff', title: 'Full power down the runway, 🔼 at speed, and the plane climbs out and turns where the pilot looks', steps: [TAKEOFF, 'wait:12000'] },
-    { name: 'pilot-landing', title: 'A gentle approach and a soft landing on the runway', steps: [LANDING, 'wait:12000'] },
-  ],
-};
+// v232: roomier houses. The same options and seed built by the old generators (gh 1, gl 1, gw 6) and by the new ones (gh 2, gl 2, gw 7):
+// the hallway, the doors and the rooms seen at eye height and from behind the player
+import { READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: [], outs: ['shed'], yard: ['flowers'], trees: 1, fence: 1, roof: 'gable', style: 'brick', site: [], biome: 'meadow', town: 0, nb: 'none', life: [] };
+// a new game of these options; gv — the generator versions to build it with (the old ones for the "before" pictures)
+const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE, 'G.Wx.mode = 1; 1'];
+// the camera at eye height on the ground floor: (u, v) in plan cells of the house, looking at (tu, tv)
+// c — the longest hallway of the ground floor
+const at = (fn) => `G=>{const m=G.Walk.w.meta, pl=G.Walk.w.lot.meta.plan, F=pl.floors[0].rooms, L=r=>Math.max(r.x1-r.x0,r.z1-r.z0), c=F.filter(r=>r.type==='corr').sort((a,b)=>L(b)-L(a))[0], [u,v,tu,tv]=(${fn})(pl,c,F), y=(m.ly||0)+11; return [m.ox+u, m.oz+v, y, Math.atan2(tu-u, tv-v), -.08]}`;
+const put = fn => [`(()=>{const W=G.Walk,p=W.p; W.night=false; p.fly=true; const [x,z,y,yaw,pitch]=(${fn})(G); p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=pitch; for(let i=0;i<30;i++){ p.x=x; p.z=z; p.y=y; W.update(1/60) } return 1})()`, 'wait:20000'];
+// along the hallway from its end; through the door of a front room from the far side of the hallway; the entrance hall from the front door
+// along the hallway from the end away from the stairs (k = 0) or from its middle (k = .5, for the camera behind the player)
+const ALONG = k => at(`(pl,c)=>{const ax=c.x1-c.x0>=c.z1-c.z0, a0=ax?c.x0:c.z0, a1=ax?c.x1:c.z1, s=pl.stairs?pl.stairs.x0+6:0, far=ax&&pl.stairs&&Math.abs(s-a1)>Math.abs(s-a0)?-1:1, m=(ax?c.z0+c.z1:c.x0+c.x1)/2+.5, a=far>0?a0+2.5+(a1-a0-5)*${k}:a1-2.5-(a1-a0-5)*${k}, b=far>0?a1:a0; return ax?[a,m,b,m]:[m,a,m,b]}`);
+const HALLWAY = ALONG(0), MID = ALONG(.35);
+// a door on a long wall of the hallway, seen from the other side of the hallway
+const DOOR = at(`(pl,c,F)=>{const ax=c.x1-c.x0>=c.z1-c.z0, ds=pl.floors[0].doors.filter(d=>d.h<13&&(ax?d.ax==='x'&&(d.z===c.z0||d.z===c.z1)&&d.x>c.x0&&d.x<c.x1:d.ax==='z'&&(d.x===c.x0||d.x===c.x1)&&d.z>c.z0&&d.z<c.z1)), d=ds[ds.length>>1], a=(ax?d.x:d.z)+d.w/2, near=ax?d.z:d.x, far=ax?(d.z===c.z0?c.z1:c.z0):(d.x===c.x0?c.x1:c.x0), o=far+(near>far?1.5:-1.5); return ax?[a,o,a,near]:[o,a,near,a]}`);
+const ENTRY = at(`(pl,c,F)=>{const d=pl.door; return [d.x+d.w/2, 2.5, d.x+d.w/2, pl.zf+4]}`);
+const TP = `(()=>{const W=G.Walk; if(!W.tp) W.act('tp'); return 1})()`;
+const pair = (id, title, P, seed) => [
+  { id: id + '-before', w: 1280, h: 720, dpr: 1, start: start(P, seed, { gh: 1, gl: 1, gw: 6 }), shots: [
+    { name: id + '-hallway-before', title: `Before: ${title}, along the hallway (1.2 m)`, steps: put(HALLWAY) },
+    { name: id + '-door-before', title: `Before: a door of 1.0 × 2.2 m`, steps: put(DOOR) },
+    { name: id + '-entry-before', title: 'Before: the entrance hall from the front door', steps: put(ENTRY) },
+    { name: id + '-third-before', title: 'Before: the hallway behind the player in third person', steps: [...put(MID), TP, 'wait:15000'] }] },
+  { id: id + '-after', w: 1280, h: 720, dpr: 1, start: start(P, seed, { gh: 2, gl: 2, gw: 7 }), shots: [
+    { name: id + '-hallway-after', title: `After: the same house roomier, along the hallway (1.6 m)`, steps: put(HALLWAY) },
+    { name: id + '-door-after', title: 'After: a door of 1.2 × 2.4 m', steps: put(DOOR) },
+    { name: id + '-entry-after', title: 'After: the entrance hall from the front door', steps: put(ENTRY) },
+    { name: id + '-third-after', title: 'After: the hallway behind the player in third person', steps: [...put(MID), TP, 'wait:15000'] }] },
+];
+const VILLA = { ...P, type: 'villa', floors: 1, roof: 'flat', style: 'modern', area: 4, water: ['pool'] };
+export default { scenes: [...pair('cottage', 'a two-storey cottage of 160 m²', P, 23), ...pair('villa', 'a one-storey villa of 240 m²', VILLA, 41)] };

@@ -20,16 +20,16 @@ const TYPES = Object.keys(HTYPES).filter(k => HTYPES[k].vil), AREAS = [0, 80, 12
 const stat = {}, dump = [], want = process.argv[2];
 let n = 0, fall = 0, bad = 0; const say = t => { bad++; if (bad < 30) console.log('✗ ' + t); };
 const gold = crypto.createHash('sha256');
-for (const gh of [0, 1]) for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
-  if (gh && !HTYPES[type].vil.bold) continue;
+for (const gh of [0, 1, 2]) for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
+  if (gh === 1 && !HTYPES[type].vil.bold) continue;   // gh 2 (roomier houses) runs every villa type
   const seed = 1000 + i * 7 + floors * 131, beds = 1 + i % 5, baths = 1 + i % 3, area = AREAS[i % AREAS.length];
   const P = { type, floors, beds, baths, area, size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: 'meadow', wings: 1, outs: [], furnish: 1, gh };
   const plan = genPlan(P, seed, i & 3), again = genPlan(P, seed, i & 3); n++;
   assert.deepStrictEqual(JSON.parse(JSON.stringify(plan, (k, v) => k === 'gal' ? undefined : v)), JSON.parse(JSON.stringify(again, (k, v) => k === 'gal' ? undefined : v)), 'the same seed gives another plan');
-  const id = `${type}${gh ? ' bold' : ''} F${floors} beds${beds} area${area} seed${seed}`;
+  const id = `${type}${gh === 1 ? ' bold' : gh ? ' roomy' : ''} F${floors} beds${beds} area${area} seed${seed}`;
   if (!gh) gold.update(JSON.stringify(plan, (k, v) => k === 'gal' ? undefined : v));
   if (!plan.vil) { fall++; continue; }
-  const key = type + (gh ? ' bold ' : ' ') + plan.vil.parti; stat[key] = (stat[key] || 0) + 1;
+  const key = type + (gh === 1 ? ' bold ' : gh === 2 ? ' roomy ' : ' ') + plan.vil.parti; stat[key] = (stat[key] || 0) + 1;
   if (!gh && plan.vil.b) say(`${id}: an old house makes a bold move`);
   if (gh) { const b = plan.vil.b || {}; for (const k of ['dh', 'frame', 'fins', 'deck', 'sunk']) if (b[k]) stat['bold ' + k] = (stat['bold ' + k] || 0) + 1; if (plan.vil.parti === 'aitch' && plan.vil.pool) stat['bold thru'] = (stat['bold thru'] || 0) + 1; }
   if (area && Math.abs(Math.log(plan.area / area)) > .45) stat['area off'] = (stat['area off'] || 0) + 1;
@@ -43,6 +43,8 @@ for (const gh of [0, 1]) for (const type of TYPES) for (let floors = 1; floors <
     for (let more = true; more;) { more = false; for (const d of fl.doors) { const t = rs.map((r, k) => touch(r, d) ? k : -1).filter(k => k >= 0); if (t.some(k => seen.has(k)) && t.some(k => !seen.has(k))) { t.forEach(k => seen.add(k)); more = true; } } }
     if (seen.size < rs.length) say(`${id}: storey ${f}: no way to ${rs.filter((r, k) => !seen.has(k)).map(r => r.type)}`);
     if (!fl.wins.length) say(`${id}: storey ${f} has no windows`);
+    // gh 2: the doors are 1.2 × 2.4 m and the halls between the rooms at least 1.6 m (40_house.js HM_NEW)
+    if (gh >= 2) { for (const d of fl.doors) if (d.h < 13 && (d.w < 6 || d.h < 12)) say(`${id}: storey ${f}: a narrow door ${JSON.stringify(d)}`); for (const r of rs) if (r.type === 'corr' && Math.min(r.x1 - r.x0, r.z1 - r.z0) - 1 < 8) say(`${id}: storey ${f}: a narrow hall ${JSON.stringify(r)}`); }
   });
   if (!plan.xd.some(d => d.f === 0)) say(`${id}: no glass door to the court or the garden`);
   const w = buildHouse(plan, P), m = w.meta;

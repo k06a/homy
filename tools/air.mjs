@@ -16,7 +16,7 @@ export function load() {
   return ctx.X;
 }
 const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`), img]));
-const world = (X, seed) => new X.Terr(seed, 120, 124, { site: ['town'], gw: 7 });
+const world = (X, seed) => new X.Terr(seed, 120, 124, { site: ['town'], gw: 8 });
 // the airports of the regions around the home
 function airports(X, T, r) { const out = []; for (let rz = -r; rz < r; rz++) for (let rx = -r; rx < r; rx++) { const A = X.Air.site(T, rx, rz); if (A) out.push(A); } return out; }
 const cmd = process.argv[2];

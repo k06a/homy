@@ -9,6 +9,21 @@ item('door_glass', { name: 'Дверь стеклянная', cat: 'doors', emoj
     m.box(17, 18, 3, 1, 5, 1, 3); m.box(17, 18, 0, 1, 5, 1, 3);
   });
 });
+// the doors of roomier houses (GENV.gh 2, 40_house.js HM_NEW): 1.2 × 2.4 m, the same leaves a size up
+item('door_w', { name: 'Дверь широкая', cat: 'doors', emoji: '🚪', size: [24, 48, 4], walk: true, slots: [['Полотно', '#8a5a36', 'wood'], ['Коробка', '#efe6d6', 'plain'], ['Ручка', '#c9b06b', 'metal']] }, m => {
+  m.box(0, 0, 1, 1, 48, 2, 1); m.box(23, 0, 1, 1, 48, 2, 1); m.box(0, 47, 1, 24, 1, 2, 1);
+  m.part({ t: 'open', axis: 'y', p: [1, 0, 2], ang: 1.45 }, () => {
+    m.box(1, 0, 1, 22, 47, 2, 0); m.box(3, 26, 3, 18, 17, 1, 0, 5); m.box(3, 4, 3, 18, 18, 1, 0, 5); m.box(20, 22, 3, 2, 1, 1, 2); m.box(20, 22, 0, 2, 1, 1, 2);
+  });
+});
+item('door_glass_w', { name: 'Дверь стеклянная широкая', cat: 'doors', emoji: '🚪', size: [24, 48, 4], walk: true, slots: [['Полотно', '#f1ece2', 'wood'], ['Коробка', '#efe6d6', 'plain'], ['Стекло', '#cfeaf5', 'glass'], ['Ручка', '#3a3a40', 'metal']] }, m => {
+  m.box(0, 0, 1, 1, 48, 2, 1); m.box(23, 0, 1, 1, 48, 2, 1); m.box(0, 47, 1, 24, 1, 2, 1);
+  m.part({ t: 'open', axis: 'y', p: [1, 0, 2], ang: 1.45 }, () => {
+    m.box(1, 0, 1, 22, 47, 2, 0); m.box(4, 6, 1, 16, 38, 2, 2);
+    m.box(11, 6, 1, 2, 38, 2, 0); m.box(4, 19, 1, 16, 1, 2, 0); m.box(4, 31, 1, 16, 1, 2, 0);
+    m.box(21, 20, 3, 1, 5, 1, 3); m.box(21, 20, 0, 1, 5, 1, 3);
+  });
+});
 item('door_double', { name: 'Дверь двустворчатая', cat: 'doors', emoji: '🚪', size: [40, 44, 4], walk: true, slots: [['Полотно', '#8a5a36', 'wood'], ['Коробка', '#efe6d6', 'plain'], ['Стекло', '#cfeaf5', 'glass'], ['Ручки', '#c9b06b', 'metal']] }, m => {
   m.box(0, 0, 1, 1, 44, 2, 1); m.box(39, 0, 1, 1, 44, 2, 1); m.box(0, 43, 1, 40, 1, 2, 1);
   const leaf = (x0, hx) => {

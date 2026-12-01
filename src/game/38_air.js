@@ -19,7 +19,7 @@ const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const AIR_H = .25;   // seconds between the samples of a flight
 const Air = {
   on: true,
-  ok(T) { return this.on && T.gw >= 7 && Roads.ok(T); },
+  ok(T) { return this.on && T.gw >= 8 && Roads.ok(T); },
   key(rx, rz) { return (rx + 32768) * 65536 + (rz + 32768); },
   // ---- level 1: the airport of a region (cached; always computed at full detail) ----
   site(T, rx, rz) {
