@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  321: {
+  324: {
     ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
       '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
       '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
@@ -13,6 +13,28 @@ export const NOTES = {
       '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
       '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
       '🌍 Worlds made before stay as they were'] },
+  323: {
+    ru: ['💡 Уличные фонари в рост города: в деревнях 3,6 м и выше, в городах от 4,6 м, на проспектах больших городов 8 м. Раньше были 2 до 5 м, ниже человека с поднятой рукой',
+      '🚏 У автобусной остановки бордюр свободен на 7 м в обе стороны: новый 12-метровый автобус встаёт к остановке, а не между машинами',
+      '🅿️ Многоэтажные парковки под настоящие машины: места 2,8 м шириной и 5,2 м глубиной, проезд 4,4 м, пандус 3,2 м. Раньше машина еле влезала в место 2,4 м, а проезд был в одну машину',
+      '📏 Это для новых миров; появилась единая таблица размеров мира и тест, который следит, чтобы ничего не уезжало от масштаба человека'],
+    en: ['💡 Street lamps as tall as in real towns: 3.6 m and more in villages, from 4.6 m in towns, 8 m on city avenues. Before they were 2 to 5 m, lower than a person with a raised hand',
+      '🚏 The kerb at a bus stop is kept free 7 m each way: the new 12 m bus pulls in to the stop, not between parked cars',
+      '🅿️ Multistorey car parks for real cars: stalls 2.8 m wide and 5.2 m deep, a 4.4 m aisle, a 3.2 m ramp. Before a car barely fitted a 2.4 m stall and the aisle was one car wide',
+      '📏 This is for new worlds; there is now one table of the sizes of the world and a test that keeps everything on the scale of the person'],
+  },
+  322: {
+    ru: ['🏘️ Деревни больше не круглые: они растут вдоль улиц, как настоящие. Уличные деревни, ряд домов вдоль реки, кучевые с кривыми переулками, деревни вокруг луга с прудом, хутора у перекрёстка, сетка дорог на равнине, развилки. Вид зависит от культуры края',
+      '🛤️ Улицы прокладываются по местности: идут по долинам и вдоль склонов, обходят кручи, тянутся к дорогам, что приходят в деревню. Ровняется только то, что застроено',
+      '🌾 Дома густо в центре и реже к окраине, с пропусками; дальше стоят фермы с подъездами, позади участков полосы огородов и полей'],
+    en: ['🏘️ Villages are no longer round: they grow along their streets like real ones. Street villages, a row of houses along a river, clustered villages with crooked lanes, green villages round a pond, crossroads hamlets, grids on the plains, fork villages. The mix follows the culture of the region',
+      '🛤️ Streets follow the land: along valleys and slopes, round the steep places, out to the roads that come in. Only what is built on is levelled',
+      '🌾 Houses stand close in the core and thin out with gaps; further out farms with their drives, strips of fields behind the plots'],
+  },
+  321: {
+    ru: ['🧾 Журнал сбоев теперь записывает начало и конец полёта к карте, чтобы падение на iPhone было видно по шагам'],
+    en: ['🧾 The crash log now records the start and end of the flight to the map, so a crash on an iPhone shows step by step'],
+  },
   320: {
     ru: ['🧾 Журнал сбоев: игра сама записывает ошибки, потерю графики, сбои фоновых потоков и состояние каждые 2 секунды (экран, память, качество), и этот журнал переживает падение страницы',
       '💥 Если прошлый запуск оборвался, при следующем открытии появится карточка «Игра упала» с журналом: его можно скопировать или отправить через «Поделиться» (файлом .txt, например в Telegram)',

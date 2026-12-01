@@ -15,7 +15,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now(), IN_WORKER: true });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '35_roads', '35_span', '35_tunnel', '36_arch', '36_cult', '37_garage', '37_urban', '38_air', '38_plaza', '47_venue', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '35_tunnel', '36_arch', '36_cult', '37_garage', '37_urban', '38_air', '38_plaza', '47_venue', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
   vm.runInContext(code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT };', ctx);
@@ -117,9 +117,10 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
     }
   }
   // what is left (0.6 % at gw 20): a building whose every side faces another lot that was put over its yard. The bar stops a regression
-  // since gw 24 (towns by geography, 34_settle.js geoSite) about twice as many cities find a place round home, and cities keep more of these
+  // (gw 24: grown villages hold about 15 % fewer buildings than the full discs did, the same ~53 shut ones then weigh 0.8 %)
+  // since gw 26 (towns by geography, 34_settle.js geoSite) about twice as many cities find a place round home, and cities keep more of these
   // shut yards than towns and villages: 0.9 % there against 0.68 % at gw 21 to 23, from the same town planner (not from the new sites)
-  const MAX = +(process.env.MAX || (GW >= 24 ? .0105 : .0075)), fail = nbad > blds * MAX;
+  const MAX = +(process.env.MAX || (GW >= 26 ? .0105 : GW >= 24 ? .009 : .0075)), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }
