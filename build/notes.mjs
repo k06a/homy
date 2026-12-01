@@ -2,13 +2,17 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  295: {
+  296: {
     ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
       'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
       'Движения других игроков приходят чаще, до 12 раз в секунду, и предсказываются по скорости: чужое тело и машина друга видны там, где они сейчас, а не где были, когда ушло сообщение'],
     en: ['The way round is faster: every two seconds the game measures the delay through every invitation service and sends through the fastest ones. Reliable messages go along two paths at once and the first to arrive wins, the moves of the players go along the fastest',
       'The ping of a player is now the delay of the fastest path, and the menu of the player shows the delays of all paths',
       'The moves of the other players come more often, up to 12 times a second, and are predicted from their speed: another body and a friend\'s car are seen where they are now, not where they were when the message left'],
+  },
+  295: {
+    ru: ['🌉 Дорога въезжает на мост без разрыва: на стыке с настилом больше нет полосы травы, кустов и заборов поперёк дороги. Касается всех мостов всех видов в мирах с мостами, тест проверяет каждый стык'],
+    en: ['🌉 The road goes onto a bridge without a gap: no more strip of grass, bushes and fences across it where the deck begins. For every bridge of every kind in worlds with bridges; a test checks each end'],
   },
   294: {
     ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
