@@ -13,14 +13,15 @@ const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], 
 // vehicle bodies, in model voxels: wr — wheel radius, hip — height of the hips of those sitting there,
 // seats — [sideways from the middle, z] (the driver first; the places of the bus are generated below), sh — solid up to this height (cells),
 // stand — places to stand: [sideways, z, facing: 0 ahead, ±1 to that side], floor — the height of the floor they stand on,
-// st — the rider stands on a deck this high, lean — it leans into turns, off — it goes where there is no road (see Drive.horse).
+// st — the rider stands on a deck this high, lean — it leans into turns, off — it goes where there is no road (see Drive.horse),
+// sway — it rolls from side to side as it paces (a camel, see Drive.stride).
 // The cars put together from parts bring their own (CAR.make in build/items/71_cars.mjs): the catalog ones here, the street ones in their items (Cars)
 const TOWN_VEH = {
   car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] },
   motorcycle: { wr: 6.4, hip: 16, seats: [[0, 14], [0, 6]], sh: 9, lean: 1 }, quad: { wr: 5.4, hip: 16, seats: [[0, 18], [0, 11]], off: { step: 3, wade: 3 } }, golf_cart: { wr: 4.4, hip: 15, seats: [[6, 25], [-6, 25]] },
   kick_scooter: { wr: 2.4, st: 3, hip: 18, seats: [[0, 10]], sh: 9, lean: 1 }, scooter: { wr: 3.6, hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 }, escooter: { wr: 2.9, st: 5, hip: 20, seats: [[0, 12]], sh: 9, lean: 1 },
   car_bus: { wr: 8, hip: 18, floor: 8, seats: [[13, 155]], stand: [] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-13, 13]] },
-  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
+  trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, camel: { hip: 37, seats: [[0, 16]], sway: 1 }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
 };
 for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 // The places of the bus follow from its body (build/items/96_town.mjs) and from the size of a person (12 wide with the head, 10 deep).
@@ -36,7 +37,7 @@ for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
 TOWN_VEH.plane = { hip: 36, hw: 8.5, seats: [[9, 224], [-9, 224]] };   // the captain on the left (the model's +x)
 for (const z of [76, 90, 104, 118, 132, 146, 160, 174, 188]) for (const x of [-21, 21, -9, 9]) TOWN_VEH.plane.seats.push([x, z + 6]);
-const TOWN_EMO = { ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
+const TOWN_EMO = { ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
 const BUS_EVERY = 20, BUS_SEE = 220;
@@ -245,6 +246,7 @@ const Town = {
     it = it || this.it(id); if (!it) return null;
     const u = this.make(it, slots || defSlots(it), x, LG, z, yaw), s = it.model.size;
     u.id = id; u.dir = Math.sin(yaw) < 0 ? -1 : 1; u.len = s[2] / 4; u.wid = s[0] / 4; u.off = 0; u.roll = 0; u.crew = []; u.occ = []; u.sto = []; u.veh = it.veh || TOWN_VEH[id] || {};   // occ, sto: who has which seat and which standing place
+    if (u.veh.sway) u.bp = u.veh.hip;   // a pacing camel rolls about the line through its saddle (see Drive.stride)
     // the solid shape: the top of every 20 cm column of the model (moving parts left out), in whole cells
     u.hc = it.model.hc || (it.model.hc = Uint8Array.from(it.model.hmap, v => v ? Math.max(1, Math.round(v / 4)) : 0));
     return u;
@@ -266,7 +268,7 @@ const Town = {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
       u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
-      if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
+      if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else if (u.veh.sway) u.jy += Drive.stride(u, c.v, dt); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
     if (c.units.length > 1) Kin.tow(c, dt);   // a trailer swings on its hitch
   },
@@ -894,7 +896,7 @@ const Town = {
       if (c.bank) { const bc = Math.cos(c.bank), bs = Math.sin(c.bank), py = c.bp || 0, x0 = M[0], x2 = M[2], y0 = M[4], y1 = M[5], y2 = M[6];
         M[0] = x0 * bc + y0 * bs; M[1] = y1 * bs; M[2] = x2 * bc + y2 * bs; M[4] = y0 * bc - x0 * bs; M[5] = y1 * bc; M[6] = y2 * bc - x2 * bs;
         M[12] = c.x + y0 * py - (M[0] * hx + M[4] * py + M[8] * hz); M[13] = y + y1 * py - (M[1] * hx + M[5] * py + M[9] * hz); M[14] = c.z + y2 * py - (M[2] * hx + M[6] * py + M[10] * hz); }
-      c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = t0 + c.ph; drawInst(c.inst, pass);
+      c.inst.gait = c.gait; c.inst.roll = c.roll || 0; Anim.t = (c.sc != null ? c.sc : t0) + c.ph; drawInst(c.inst, pass);   // sc: a clock of its own that runs with the stride (Drive.stride)
     };
     if (!pass) { for (const c of this.ppl) one(c); for (const c of Life.dogs) one(c); for (const c of Life.bags) one(c); for (const c of Folk.list) one(c); for (const c of Fire.units) one(c); for (const c of Law.units) one(c); for (const c of Fix.units) one(c); for (const c of Ferry.walk) one(c); for (const c of Ppl.show) one(c); }
     // the player's own body: in the third person view, on the neighbours' screens and always as a shadow (seated in a vehicle it is drawn with the crew)
@@ -903,7 +905,7 @@ const Town = {
       const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
       const st = c.veh.st;   // a deck to stand on (a scooter)
       o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 17) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
-      o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : 0; one(o); o.bank = 0;
+      o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : c.veh.sway ? (c.y + (c.jy || 0) + (c.bp || 0) / 4 - o.y) * 4 : 0; one(o); o.bank = 0;
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
     if (!pass && Net.role) for (const c of Net.bodies()) { one(c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }

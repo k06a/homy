@@ -553,6 +553,22 @@ class Land {
       else if (k === 'crabs') { if (d < 6 && g >= WL) { if (n < .045) put(x, g - 1, z, B.hole); else if (n < .1) put(x, g, z, B.sand); } }
       else if (k === 'rookery') { for (let i = 0; i < 5; i++) { const dd = i < 4 ? Math.hypot(dx - Math.round(Math.cos(i * 1.6 + 1) * 5), dz - Math.round(Math.sin(i * 1.6 + 1) * 5)) : d; if (dd >= 1 && dd < 2.3) put(x, g, z, B.stone); else if (dd < 1) put(x, g, z, B.dot); } }
       else if (k === 'bed') { if (dx * dx + dz * dz * 1.6 < 22 && n < .55) put(x, g, z, B.dry, true); }
+      else if (k === 'oasis') {   // camels by a spring in the desert (worlds since GENV.gw 21): a level hollow, a pool, green grass round it, palms (below)
+        const rr = 7.5 + n * 1.2; if (d >= rr) continue;
+        if (g > y) fill(y, g, 0); else if (g < y) fill(g, y, B.bg[l.b]);
+        if (d < 2.6) { put(x, y - 1, z, this.wid(false, 3)); put(x, y - 2, z, this.wid(false, 3)); if (kp) kp(x, z, y + 1); }   // nothing wild grows on the water
+        else if (d < 3.8) { put(x, y - 1, z, this.wid(false, 1)); if (kp) kp(x, z, y + 1); }
+        else if (d < 5.6 + n) { put(x, y - 1, z, B.bg[0]); if (n < .3) put(x, y, z, B.tuft, true); else if (n > .93) { put(x, y, z, B.reed); put(x, y + 1, z, B.reed); } }
+      }
+    }
+    // the palms of an oasis: curved trunks and a fan of leaves (the shape of the beach palm, see trees)
+    if (k === 'oasis') for (let i = 0; i < 2 + (sd & 1); i++) {
+      const a = (sd >>> 4 & 255) / 40.7 + i * 2.3, X0p = Math.round(l.x + Math.cos(a) * 4.6), Z0p = Math.round(l.z + Math.sin(a) * 4.6), hh = 11 + (sd >>> (8 + i * 2) & 3) * 2, lean = .25;
+      if (X0p < X0 - 8 || X0p > X1 + 8 || Z0p < Z0 - 8 || Z0p > Z1 + 8) continue;
+      let X = X0p, Z = Z0p;
+      for (let Y = 0; Y <= hh; Y++) { X = Math.round(X0p + Math.cos(a) * lean * Y * Y / hh); Z = Math.round(Z0p + Math.sin(a) * lean * Y * Y / hh); if (X >= X0 && X <= X1 && Z >= Z0 && Z <= Z1) put(X, y + Y, Z, B.pbark); }
+      for (let j = 0; j < 7; j++) { const b = j / 7 * TAU + a, L = 5 + (j & 1) * 2; for (let q = 1; q <= L; q++) { const yy = y + hh + 1 - Math.round(q * q * .1), px = X + Math.round(Math.cos(b) * q), pz = Z + Math.round(Math.sin(b) * q); if (px >= X0 && px <= X1 && pz >= Z0 && pz <= Z1) put(px, yy, pz, B.tleaf[j & 1], true); } }
+      if (X >= X0 && X <= X1 && Z >= Z0 && Z <= Z1) put(X, y + hh + 1, Z, B.tleaf[0], true);
     }
   }
   // ---- landscape props (Terr.props) ----

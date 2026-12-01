@@ -21,9 +21,9 @@ const lifeOn = (opt, k) => Array.isArray(opt && opt.life) ? opt.life.includes(k)
 const lifeOf = it => { const a = it.meta.animal; return a.kind || (a.wild ? 'wild' : 'pet'); };
 // homes an animal can disappear into, and how far in front of the home its "door" is
 const FAUNA_HIDE = { burrow: 1, den: 1, cave: 1, hollow: 1, coop: 1, hive: 1 };
-const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1 };
+const FAUNA_DOOR = { burrow: 6, den: 9, cave: 13, coop: 7, hollow: 4, hive: 2, shed: 1, oasis: 6 };
 const FAUNA_NIGHT = { wolf: 1, fox: 1, hedgehog: 1, frog: 1, bear: 1 };   // these do not sleep at night
-const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
+const FAUNA_HOMED = {}; for (const k of ['seagull', 'crab', 'turtle', 'duck', 'swan', 'frog', 'eagle', 'wolf', 'bear', 'goat', 'sheep', 'penguin', 'fox', 'squirrel', 'hedgehog', 'rabbit', 'sparrow', 'bee', 'deer', 'cow', 'horse', 'camel', 'pig', 'chicken']) FAUNA_HOMED[k] = 1;
 const SURF_HAIR = ['#e8c46a', '#5a3a22', '#2a2018', '#d8703a', '#f4efe2'], SURF_SUIT = ['#2a3a5a', '#1b1b1f', '#c8443c', '#2f7a6a', '#6a3a8a', '#e8843a'], SURF_BOARD = ['#f4f0e2', '#f7d04a', '#7ad0e8', '#f08aa8', '#9ad86a', '#e8604c'];
 const _turn = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; return a + clamp(d, -k, k); };
 
@@ -166,6 +166,8 @@ const Fauna = {
       return;
     }
     if (c.surfer) return this.surf(c, dt);
+    // a camel rests kneeling (by its oasis, at night) and gets up before it goes anywhere (the legs fold, see build/items/95_animals.mjs)
+    if (c.it.id === 'camel') { const rest = !c.go && (c.wait > 5 || Walk.night && c.wait > 1); c.kn = clamp((c.kn || 0) + (rest ? .7 : -1.2) * dt, 0, 1); if (c.go && c.kn > 0) { c.gait = 0; return; } }
     // shy ones run away from the player
     if (!c.own && dp < 13 && FAUNA_SHY[c.it.id] && c.run === 1 && c.mv !== 'swim') {
       // into the burrow if it is near and the player is not standing on it, otherwise simply away
@@ -274,7 +276,7 @@ const Fauna = {
     for (let t = 0; t < 5 && !ok; t++) { const a = Math.random() * TAU, r = 50 + Math.random() * 65; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const fwd = Math.sin(p.yaw) * Math.cos(a) + Math.cos(p.yaw) * Math.sin(a); ok = this.loaded(x, z) && (fwd < .35 || r > 95); }
     if (!ok) return;
     const tag = this.tagAt(x, z); if (!tag) return;
-    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
+    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' && (it.id !== 'camel' || this.w.T.gw < 21) || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
     if (!list.length) return;
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
@@ -343,6 +345,7 @@ const Fauna = {
         M[4] = -sn * sp; M[5] = .25 * cp; M[6] = -cs * sp; M[8] = sn * cp; M[9] = .25 * sp; M[10] = cs * cp;
         M[12] = c.x - (M[0] * hx + M[4] * hy + M[8] * hz); M[13] = c.y + hy * .25 - (M[5] * hy + M[9] * hz); M[14] = c.z - (M[2] * hx + M[6] * hy + M[10] * hz);
       }
+      if (c.kn) { const k = c.kn * c.kn * (3 - 2 * c.kn); M[13] -= k * CAMEL_KNEEL; I.act = k; }   // a resting camel (step)
       I.gait = c.gait; Anim.t = c.aq || c.lg ? c.at : t0 + c.ph; drawInst(I, pass);
     }
     Anim.t = t0;

@@ -43,7 +43,9 @@
 //   stairs start on the ground floor behind a shop, run up into the upper parts of blocks, towers and terraces or along a side wall of a narrow
 //   house; verandas, fences and loading docks have a way through, flower boxes stay out of doorways; a
 //   department store's escalator rises through an opening in the floor above
-const GENV = { gh: 5, gl: 4, gw: 20 };
+// gw 21: camels live in the dry lands: herds by an oasis (a level hollow with a pool, grass and palms) in the desert and on beds of dry grass
+//   in the savanna (Terr.lair); before, they only came and went around the player at random
+const GENV = { gh: 5, gl: 4, gw: 21 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
