@@ -2,6 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  284: {
+    ru: ['⏱️ Наказание короче: 3 минуты в камере, потом полиция везёт домой, и ещё 3 минуты УДО, когда можно гулять, но нельзя копать, строить, взрывать, красить и ставить',
+      '🔒 Перезагрузка страницы больше не выпускает из тюрьмы: розыск, арест, поездка в участок, камера с оставшимся сроком, дорога домой и УДО возвращаются точно такими, какими были',
+      '🚓 Полицейские машины едут весь путь от участка и обратно без перемотки: поездка с вами на заднем сиденье проходит целиком, по сторонам видно весь город',
+      '🛞 Полиция водит как настоящая машина: разгоняется и тормозит, сбрасывает скорость перед поворотом по радиусу, останавливается перед стеной и человеком и объезжает их, никогда не проезжает сквозь дома',
+      '🚗 Машину, которая стоит на пути, полиция через секунду аккуратно сталкивает в сторону, как это делает игрок',
+      '👥 В игре вместе все видят полицию друг друга: патрульные машины, катера, вертолёты и офицеров, в том числе при игре через обходной путь'],
+    en: ['⏱️ A shorter sentence: 3 minutes in the cell, then the police drive you home, and 3 more minutes of parole when you may walk around but not dig, build, blast, paint or place',
+      '🔒 Reloading the page no longer lets you out of jail: wanted, arrested, the ride to the station, the cell with the time left, the ride home and the parole all come back exactly as they were',
+      '🚓 Police cars drive the whole way from the station and back, with no skipping: a ride with you on the back seat is driven in full, the town goes by outside',
+      '🛞 The police drive like real cars: they speed up and brake, slow down before a bend by its radius, stop in front of a wall or a person and go round, and never drive through houses',
+      '🚗 A car standing in their way is gently pushed aside after a second, the way the player does it',
+      '👥 Playing together, everybody sees everybody\'s police: patrol cars, boats, helicopters and officers, also over the way round through the meeting point'] },
   283: {
     ru: ['🛞 Передние колёса поворачиваются: у машин, автобуса, пожарной, трактора, квадроцикла, гольфкара, мотоцикла и самокатов колёса и руль поворачиваются вместе с рулением, а колёса крутятся на ходу',
       '🚗 Машины больше не крутятся на месте: корпус поворачивает вокруг задней оси, как у настоящей машины. Самый крутой поворот следует из колёсной базы и угла руля класса: малолитражка разворачивается теснее автобуса, на скорости руль поворачивается меньше',

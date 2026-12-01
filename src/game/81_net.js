@@ -459,6 +459,7 @@ const Net = {
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
+    else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
@@ -482,6 +483,7 @@ const Net = {
     else if (o.t === 'lf') this.lifeIn(o.r, o.f | 0);
     else if (o.t === 'tr') this.trIn(o.r, o.f | 0);
     else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
+    else if (o.t === 'lw') { if ((o.f | 0) !== this.pid) Law.netIn(o.f | 0, o.r); }
     else if (o.t === 'dy') this.boomIn(o);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
@@ -614,7 +616,7 @@ const Net = {
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
     if (this.role === 'guest' && !this.inWorld && (this.st === 'conn' || this.st === 'relay' || this.st === 'load')) this.ui();   // (the seconds of the card)
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
-    this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t);
+    this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t); this.lwOut(t);
     if (t - this.statT > 2000) { this.statT = t; this.statPoll(); }
     if (t - this.poseT > 66) {
       this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
@@ -962,6 +964,14 @@ const Net = {
     const d = Math.hypot(a[2] - c.x, a[4] - c.z), lane = mode === 'lane' && c.mode === 'lane' && c.dir === a[10];
     if (lane && !hard && d < 40) { if (d > 1) c.x += (a[2] - c.x) * .5; c.v = a[6]; return; }
     if (hard || c.mode !== mode || d > 1.5) { c.x = a[2]; c.y = a[3]; c.z = a[4]; c.yaw = a[5]; c.v = a[6]; c.dir = a[10] < 0 ? -1 : 1; if (c.mode !== mode) { c.mode = mode; c.stuck = 0; c.rev = 0; c.lost = 0; } if (R && a[8]) R.s = a[8] - 1; if (mode === 'route') Town.placeRoute(c, 0); else Town.place(c, 1); }
+  },
+  // ---- the police of a player are seen by everybody (79_law.js: Law.netRows / netIn) ----
+  // four times a second while that player has any; one empty row list when they are gone, so the copies go at once
+  lwT: 0, lwOn: false,
+  lwOut(t) {
+    if (t - this.lwT < 250 || !this.players.size) return; this.lwT = t;
+    const r = Law.netRows(); if (!r.length && !this.lwOn) return; this.lwOn = r.length > 0;
+    const o = { t: 'lw', f: this.pid, r }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); }
   },
   // ---- the animals are the same for everybody ----
   // An animal moves by simple rules towards the place it has chosen; what it chooses is chance. So the choice travels: where it is, where it
