@@ -50,6 +50,11 @@ export const WORLDS = [
   // build 317: GENV gh 6, gl 5, gw 22 (houses true to the scale of the person: 3.0 m ceilings, 1.0 × 2.2 m doors, stairs of 40 cm treads, 40_house.js HM_REAL)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], gh: 6, gl: 5, gw: 22 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 6, gl: 5, gw: 22 },
+  // build 319: GENV gw 23 (railways: loops of track past the towns, stations, bridges and level crossings, 35_track.js)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 23 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 6, gl: 5, gw: 23 },
+  // build 322: GENV gw 24 (roads between settlements built for the grown cars: 35_roads.js RDW_GW)
+  { seed: 20261139, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 24 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
