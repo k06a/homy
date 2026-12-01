@@ -812,7 +812,7 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 64)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; },
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'ferry' || c.seed == null; },
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;

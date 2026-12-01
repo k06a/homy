@@ -2,7 +2,7 @@
 // North is up. Drag moves the map (it glides on after a flick), + − (wheel, pinch) change the scale, 🎯 returns to the player.
 // A tap puts a mark (up to NAVI_MAX, each with a sign from a picker) and makes it the current one: the navigator (73_navi.js) lays the way to it
 // along the roads, drawn here and on the minimap, until the player gets there. A tap on a mark opens the picker for it: another sign,
-// 🧭 the way to it (or no way), 🌀 teleport there (79_tp.js), 🗑️ remove. The marks are kept in the save.
+// 🧭 the way to it (or no way), 🚕 a taxi there (79_taxi.js), 🗑️ remove. The marks are kept in the save.
 // The picture is the minimap's own sampler (the top blocks of loaded columns, the landscape function further out) on a second
 // 256 × 256 bitmap: BigMap inherits Minimap and only has buffers, an origin and a scale of its own.
 // SMOOTH BY CONSTRUCTION: what the fingers do never waits for the picture.
@@ -54,7 +54,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   toggle() { this.on ? this.close() : this.open(); },
   make() {
     const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><b class="bmk"></b><i class="bmp"></i>
-      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn" data-bm="tp">🌀</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
+      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn" data-bm="taxi">🚕</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
       <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
       <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="play" data-k="P"></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
@@ -83,7 +83,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'play') this.setPlay(!this.play); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
       else if (a === 'ic') { Navi.sign(this.w, this.sel, +b.dataset.i); this.edit(this.sel); }
       else if (a === 'go') { Navi.pick(this.w, this.w.mark === this.sel ? -1 : this.sel); this.edit(this.sel); }
-      else if (a === 'tp') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Tp.go(m.x, m.z); } }
+      else if (a === 'taxi') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Taxi.call(m.x, m.z); } }
       else if (a === 'rm') { Navi.del(this.w, this.sel); this.edit(-1); }
       else if (a === 'ok') this.edit(-1);
       else this.scale(a === '+' ? -1 : 1); });
