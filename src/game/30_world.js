@@ -1,6 +1,11 @@
 // ---------- a world of 20 cm blocks: grid, palette (material+colour), chunks ----------
 const CH = 16, GS = 2;   // chunk size in cells; chunks per draw group along x and z
 const _qo = new QuadBuf(), _qt = new QuadBuf();
+// the low plants of the land (grass, tussocks, ferns, flowers, reeds, crops, glowing night plants): blocks that bodies and wheels go
+// through, so they part around walkers and lie down under tyres (79_grass.js). Every petal and glowing plant, and leaves of the colours the
+// land gives its small plants (32_land.js: B, ffx; 33_species.js: tuss, fern). Only a plant standing on the ground counts (Land.rooted):
+// a flower on a bush stays as solid as the bush
+const PLANT_BLK = new Set(['#3f8f3a', '#57a03e', '#8a6a3a', '#a8a04a', '#86a84e', '#e2c35a', '#f0d77a', '#9dbb50', '#c9cf6a', '#6f8a5a', '#6fae4a', '#8fc75a', '#b8a84a', '#a8963a', '#c9a83e', '#c9bb5a'].map(c => MAT.leaves + c));
 class World {
   constructor(sx, sy, sz) {
     this.sx = sx; this.sy = sy; this.sz = sz;
@@ -9,6 +14,7 @@ class World {
     this.pr = new Uint8Array(65536); this.pg = new Uint8Array(65536); this.pb = new Uint8Array(65536); this.pm = new Uint8Array(65536);
     this.transp = new Uint8Array(65536); // 1 — glass, 2 — water (not solid)
     this.soft = new Uint8Array(65536);   // 2 — leaves and petals (sway in the wind)
+    this.plant = new Uint8Array(65536);  // 1 — a low plant (PLANT_BLK)
     this.ncx = Math.ceil(sx / CH); this.ncy = Math.ceil(sy / CH); this.ncz = Math.ceil(sz / CH);
     this.chunks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
     this.dirty = new Set();
@@ -27,7 +33,7 @@ class World {
     if (!id) {
       id = this.pal.length; this.pal.push([mat, hex]); this.palKey.set(k, id);
       const c = hex2rgb(hex); this.pr[id] = c[0]; this.pg[id] = c[1]; this.pb[id] = c[2]; this.pm[id] = mat;
-      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal || mat === MAT.biolum ? 2 : 0;
+      this.transp[id] = mat === MAT.glass ? 1 : mat === MAT.water ? 2 : 0; this.soft[id] = mat === MAT.leaves || mat === MAT.petal || mat === MAT.biolum ? 2 : 0; this.plant[id] = mat === MAT.petal || mat === MAT.biolum || PLANT_BLK.has(k) ? 1 : 0;
     }
     return id;
   }
