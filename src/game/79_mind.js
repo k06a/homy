@@ -128,7 +128,7 @@ const Mind = {
     return o;
   },
   resting(c) {
-    if (c.inst && (c.inst.legs === 1 || c.tilt)) return true;   // sitting or lying
+    if (c.inst && (c.inst.legs === 1 || c.inst.legs === 6 || c.tilt)) return true;   // sitting or lying
     const s = c.steps && c.steps[0], x = s && s.x; return !!(x && (x.id === 'tv' || x.id === 'sun' || x.id === 'nap' || x.id === 'gtea' || x.id === 'tea'));
   },
   // anger and fear go up; both fade with the world clock
@@ -251,12 +251,12 @@ const Mind = {
     if (T && T.run && c.gait > .3) run = 1;
     if (run && c.gait > .3 && !(g && g.t > 0)) { c.gait = Math.max(c.gait, 1.5); c.ph = (c.ph || 0) + dt * .3; }
     if (T && !(g && g.t > 0) && !c.ufo) {
-      if (T.arms != null && (I.legs !== 1 || T.at === 'lap' || T.at === 'bench' || T.at === 'h')) I.arms = T.arms;
+      if (T.arms != null && (I.legs !== 1 && I.legs !== 6 || T.at === 'lap' || T.at === 'bench' || T.at === 'h')) I.arms = T.arms;
       if (T.legs != null && !c.gait) I.legs = T.legs;
       if (T.jump && !c.gait) c.jy = Math.abs(Math.sin(t * 5.2)) * .9; else if (T.jump) c.jy = 0;
       if (T.id) {
         const o = c.toy && c.toy.it.id === T.id ? c.toy : (c.toy = Folk.prop(T.id, c)); if (o) {
-          o.yaw = c.yaw; o.tilt = 0; o.on = 1; const sit = I.legs === 1, hy = c.y + (c.jy || 0);
+          o.yaw = c.yaw; o.tilt = 0; o.on = 1; const sit = I.legs === 1 || I.legs === 6, hy = c.y + (c.jy || 0);
           if (T.at === 'h') { o.x = c.x + cs * 1.35 * k + sn * T.f * k; o.z = c.z - sn * 1.35 * k + cs * T.f * k; o.y = hy + T.u * k - (sit ? 1.6 * k : 0); }
           else if (T.at === 'up') { o.x = c.x + cs * 1.5 * k + sn * .8 * k; o.z = c.z - sn * 1.5 * k + cs * .8 * k; o.y = hy + 5.2 * k; o.yaw = c.yaw + Math.sin(t * 2.3) * .5; }
           else if (T.at === 'lap') { o.x = c.x + sn * 1.6 * k; o.z = c.z + cs * 1.6 * k; o.y = hy + 2.3 * k; if (T.g) { o.yaw = c.yaw + Math.PI / 2; o.tilt = -1.05; o.x += cs * 1.4 * k; o.z -= sn * 1.4 * k; o.y -= .6 * k; } }
@@ -277,7 +277,7 @@ const Mind = {
       }
     }
     // an old person with a walking stick: in the right hand, its tip on the ground a little ahead (not while sitting or busy with a toy)
-    if (m.cane && !(T && T.id) && I.legs !== 1 && !c.tilt && !c.ufo) {
+    if (m.cane && !(T && T.id) && I.legs !== 1 && I.legs !== 6 && !c.tilt && !c.ufo) {
       const o = c.cane || (c.cane = Folk.prop('prop_cane', c)); if (o) { const f = .9 + (c.gait > .2 ? Math.sin(t * TAU / .55 / .72) * .35 : 0); o.x = c.x + cs * 1.45 * k + sn * f * k; o.z = c.z - sn * 1.45 * k + cs * f * k; o.y = c.y; o.yaw = c.yaw; o.tilt = 0; if (!I.arms) I.arms = 6; props.push(o); }
     }
   },
