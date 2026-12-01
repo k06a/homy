@@ -63,7 +63,7 @@ const Lock = {
   DT: 1 / LOCK.HZ,
   n: 0,          // the last tick stepped
   f: 0,          // where the moment drawn is between tick n−1 and n (0..1)
-  gt: 0, B: null, rate: LOCK.HZ / 1000, rtt: [], qT: 0, synced: false,
+  gt: 0, gs: 0, B: null, rate: LOCK.HZ, rtt: [], qT: 0, synced: false,
   K: Object.create(null),   // kinds
   A: new Map(),             // agents by id
   H: new Map(),             // the owner of the world: hashes by tick (to compare the guests' with)
@@ -72,9 +72,9 @@ const Lock = {
   // ---- the clock ----
   // the world clock in ticks: the game time of the owner of the world (the frames' dt, so a paused game stops it and a test may run it
   // faster than real time); a guest runs the owner's clock as its answers say: the quickest answer of the last eight, at the owner's
-  // pace measured between answers
-  at() { const B = this.B; return B && this.synced && this.me() !== 0 && this.net() ? B.k + (now() - B.t) * this.rate : this.gt; },
-  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.B = null; this.rate = LOCK.HZ / 1000; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; },
+  // pace measured between answers in the guest's own game seconds
+  at() { const B = this.B; return B && this.synced && this.me() !== 0 && this.net() ? B.k + (this.gs - B.t) * this.rate : this.gt; },   // (a guest counts on its own game seconds: a page that runs slow or stops for a while does not run away)
+  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.gs = 0; this.B = null; this.rate = LOCK.HZ; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; },
   stop() { for (const a of this.A.values()) this.unview(a); this.A.clear(); this.live = false; },
   me() { return typeof Net !== 'undefined' && Net.role === 'guest' ? Net.pid : 0; },
   net() { return typeof Net !== 'undefined' && !!Net.role && (Net.role === 'guest' ? Net.inWorld : Net.peers.size > 0); },
@@ -84,7 +84,7 @@ const Lock = {
   tick(dt) {
     if (!this.live) return;
     if (this.J) { this.join(this.J); this.J = null; }
-    this.gt += Math.min(Math.max(dt || 0, 0), .25) * LOCK.HZ; const T = this.at(); if (T > this.gt) this.gt = T;   // (a guest that loses the owner goes on from the owner's time)
+    const g = Math.min(Math.max(dt || 0, 0), .25); this.gs += g; this.gt += g * LOCK.HZ; const T = this.at(); if (T > this.gt) this.gt = T;   // (a guest that loses the owner goes on from the owner's time)
     let to = Math.floor(T); if (to - this.n > LOCK.burst) to = this.n + LOCK.burst;   // far behind: caught up over a few frames
     if (to > this.cap) to = this.cap;   // (pictures: every device stops at one tick)
     while (this.n < to) this.step(this.n + 1);
@@ -225,9 +225,9 @@ const Lock = {
   },
   ans(o) { return { t: 'Lr', a: o.a, k: this.at(), n: this.n }; },
   sync(o) {
-    const t = now(), rtt = t - o.a; if (!(rtt >= 0 && rtt < 5000) || typeof o.k !== 'number') return;
-    const R = this.rtt; R.push([rtt, o.k + rtt / 2 * this.rate, t]); if (R.length > 8) R.shift();
-    const q = R[Math.max(0, R.length - 4)]; if (R.length >= 3 && t - q[2] > 1500) { const r = (R[R.length - 1][1] - q[1]) / (t - q[2]); if (r >= 0) this.rate = clamp(this.rate * .5 + r * .5, 0, LOCK.HZ / 1000 * 1.5); }   // the owner's pace over the last few answers (a slow page runs slow)
+    const rtt = now() - o.a, t = this.gs; if (!(rtt >= 0 && rtt < 5000) || typeof o.k !== 'number') return;
+    const R = this.rtt; R.push([rtt, o.k + rtt / 2000 * LOCK.HZ, t]); if (R.length > 8) R.shift();
+    const q = R[Math.max(0, R.length - 4)]; if (R.length >= 3 && t - q[2] > 1.5) { const r = (R[R.length - 1][1] - q[1]) / (t - q[2]); if (r >= 0) this.rate = clamp(this.rate * .5 + r * .5, 0, LOCK.HZ * 1.5); }   // the owner's pace over the last few answers (a slow page runs slow)
     const b = R.reduce((x, y) => y[0] < x[0] ? y : x), want = b[1] + (t - b[2]) * this.rate, cur = this.synced && this.B ? this.at() : want, d = want - cur;   // the quickest answer of the last eight says most
     this.B = { k: cur + (Math.abs(d) > LOCK.late ? d : d * .3), t }; this.synced = true;
   },
