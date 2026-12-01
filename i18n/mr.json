@@ -449,7 +449,7 @@
 "home": "घर",
 "{0} km": "{0} किमी",
 "📍 Tap the map to set a point": "📍 बिंदू ठेवण्यासाठी नकाशावर टॅप करा",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 वरून खेळा: WASD स्क्रीनवर वर, डावीकडे, खाली, उजवीकडे; गाडीत पेडल आणि स्टिअरिंग. व्हीलने उंची, 👁️ फक्त नकाशा",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 वरून खेळा: WASD आणि बाण स्क्रीनवर वर, डावीकडे, खाली, उजवीकडे, चालताना आणि गाडीतही. व्हीलने उंची, 👁️ फक्त नकाशा",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 वरून खेळा: कुठेही बोट ठेवा, तोच जॉयस्टिक, जिकडे ढकलाल तिकडे जाल. दोन बोटांनी उंची, 👁️ फक्त नकाशा",
 "📍 Point removed": "📍 बिंदू काढला",
 "Mike": "माइक",
@@ -2400,6 +2400,5 @@
 "Green light": "हिरवा दिवा",
 "White light": "पांढरा दिवा",
 "Instruments": "उपकरणे",
-"Shopping bag": "खरेदीची पिशवी",
-"auto": "ऑटो"
+"Shopping bag": "खरेदीची पिशवी"
 }

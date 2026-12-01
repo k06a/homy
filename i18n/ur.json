@@ -449,7 +449,7 @@
 "home": "گھر",
 "{0} km": "{0} کلومیٹر",
 "📍 Tap the map to set a point": "📍 نقطہ لگانے کے لیے نقشے پر ٹیپ کریں",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 اوپر سے کھیلیں: WASD اسکرین پر اوپر، بائیں، نیچے، دائیں؛ گاڑی میں پیڈل اور اسٹیئرنگ۔ وہیل سے اونچائی، 👁️ صرف نقشہ",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 اوپر سے کھیلیں: WASD اور تیر اسکرین پر اوپر، بائیں، نیچے، دائیں، پیدل بھی اور گاڑی میں بھی۔ وہیل سے اونچائی، 👁️ صرف نقشہ",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 اوپر سے کھیلیں: کہیں بھی انگلی رکھیں، وہی جوائے اسٹک ہے، جدھر دھکیلیں اُدھر جائیں۔ دو انگلیوں سے اونچائی، 👁️ صرف نقشہ",
 "📍 Point removed": "📍 نقطہ ہٹا دیا گیا",
 "Mike": "مائیک",
@@ -2400,6 +2400,5 @@
 "Green light": "سبز بتی",
 "White light": "سفید بتی",
 "Instruments": "آلات",
-"Shopping bag": "شاپنگ بیگ",
-"auto": "خودکار"
+"Shopping bag": "شاپنگ بیگ"
 }

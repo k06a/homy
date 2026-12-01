@@ -449,7 +449,7 @@
 "home": "வீடு",
 "{0} km": "{0} கி.மீ",
 "📍 Tap the map to set a point": "📍 புள்ளி வைக்க வரைபடத்தைத் தட்டவும்",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 மேலிருந்து விளையாடு: WASD திரையில் மேலே, இடது, கீழே, வலது; காரில் பெடல்களும் ஸ்டீயரிங்கும். சக்கரம் உயரத்தை மாற்றும், 👁️ வெறும் வரைபடம்",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 மேலிருந்து விளையாடு: WASD மற்றும் அம்புகள் திரையில் மேலே, இடது, கீழே, வலது, நடந்தாலும் ஓட்டினாலும். சக்கரம் உயரத்தை மாற்றும், 👁️ வெறும் வரைபடம்",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 மேலிருந்து விளையாடு: எங்கும் விரல் வைத்தால் அதுவே ஜாய்ஸ்டிக், தள்ளும் திசையில் செல்வாய். இரண்டு விரல்கள் உயரத்தை மாற்றும், 👁️ வெறும் வரைபடம்",
 "📍 Point removed": "📍 புள்ளி நீக்கப்பட்டது",
 "Mike": "மைக்",
@@ -2400,6 +2400,5 @@
 "Green light": "பச்சை விளக்கு",
 "White light": "வெள்ளை விளக்கு",
 "Instruments": "கருவிகள்",
-"Shopping bag": "ஷாப்பிங் பை",
-"auto": "தானியங்கு"
+"Shopping bag": "ஷாப்பிங் பை"
 }

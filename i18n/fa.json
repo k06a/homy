@@ -449,7 +449,7 @@
 "home": "خانه",
 "{0} km": "{0} کیلومتر",
 "📍 Tap the map to set a point": "📍 برای گذاشتن نقطه روی نقشه بزنید",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 بازی از بالا: WASD روی صفحه بالا، چپ، پایین، راست؛ در ماشین پدال‌ها و فرمان. چرخ ارتفاع را تنظیم می‌کند، 👁️ فقط نقشه",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 بازی از بالا: WASD و پیکان‌ها روی صفحه بالا، چپ، پایین، راست، چه پیاده چه پشت فرمان. چرخ ارتفاع را تنظیم می‌کند، 👁️ فقط نقشه",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 بازی از بالا: انگشت هر جا باشد دسته‌ی بازی است، به هر سو هلش دهی همان‌جا می‌روی. دو انگشت ارتفاع را تنظیم می‌کند، 👁️ فقط نقشه",
 "📍 Point removed": "📍 نقطه برداشته شد",
 "Mike": "مایک",
@@ -2400,6 +2400,5 @@
 "Green light": "چراغ سبز",
 "White light": "چراغ سفید",
 "Instruments": "نمایشگرها",
-"Shopping bag": "کیسهٔ خرید",
-"auto": "خودکار"
+"Shopping bag": "کیسهٔ خرید"
 }

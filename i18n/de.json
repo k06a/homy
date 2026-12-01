@@ -449,7 +449,7 @@
 "home": "zu Hause",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 Tippe auf die Karte, um einen Punkt zu setzen",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Von oben spielen: WASD geht auf dem Bildschirm nach oben, links, unten, rechts; im Auto Pedale und Lenkrad. Das Mausrad stellt die Höhe ein, 👁️ ist nur die Karte",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Von oben spielen: WASD und die Pfeile gehen auf dem Bildschirm nach oben, links, unten, rechts, zu Fuß wie am Steuer. Das Mausrad stellt die Höhe ein, 👁️ ist nur die Karte",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Von oben spielen: Ein Finger irgendwo ist der Joystick, du gehst dorthin, wohin du ihn schiebst. Zwei Finger stellen die Höhe ein, 👁️ ist nur die Karte",
 "📍 Point removed": "📍 Punkt entfernt",
 "Mike": "Mike",
@@ -2400,6 +2400,5 @@
 "Green light": "Grünes Licht",
 "White light": "Weißes Licht",
 "Instruments": "Instrumente",
-"Shopping bag": "Einkaufstasche",
-"auto": "auto"
+"Shopping bag": "Einkaufstasche"
 }

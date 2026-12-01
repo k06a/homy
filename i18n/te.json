@@ -449,7 +449,7 @@
 "home": "ఇల్లు",
 "{0} km": "{0} కిమీ",
 "📍 Tap the map to set a point": "📍 బిందువు పెట్టడానికి మ్యాప్‌పై నొక్కండి",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 పై నుంచి ఆడండి: WASD తెరపై పైకి, ఎడమకు, కిందకు, కుడికి; కారులో పెడల్స్, స్టీరింగ్. వీల్‌తో ఎత్తు, 👁️ కేవలం మ్యాప్",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 పై నుంచి ఆడండి: WASD, బాణాలు తెరపై పైకి, ఎడమకు, కిందకు, కుడికి, నడిచినా కారు నడిపినా. వీల్‌తో ఎత్తు, 👁️ కేవలం మ్యాప్",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 పై నుంచి ఆడండి: ఎక్కడైనా వేలు పెడితే అదే జాయ్‌స్టిక్, ఎటు నెడితే అటు వెళ్తారు. రెండు వేళ్లతో ఎత్తు, 👁️ కేవలం మ్యాప్",
 "📍 Point removed": "📍 బిందువు తొలగించబడింది",
 "Mike": "మైక్",
@@ -2400,6 +2400,5 @@
 "Green light": "పచ్చ దీపం",
 "White light": "తెల్ల దీపం",
 "Instruments": "పరికరాలు",
-"Shopping bag": "షాపింగ్ బ్యాగ్",
-"auto": "ఆటో"
+"Shopping bag": "షాపింగ్ బ్యాగ్"
 }
