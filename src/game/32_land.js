@@ -34,9 +34,9 @@ const LodPool = {
       // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
       const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
-      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.fail(); }; this.ws.push(w); }
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); this.fail(); }; this.ws.push(w); }
       this.ok = true;
-    } catch (e) { this.fail(); }
+    } catch (e) { Log.add('worker', 'far tiles: ' + Log.str(e)); this.fail(); }
   },
   fail() { this.ok = false; if (!IN_WORKER) Crash.jobs.clear(); for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) { j.L.lpend.delete(j.id); if (j.g != null) { j.L.gpend.delete(j.g); j.L.gneed.delete(j.g); } } this.jobs.clear(); },
   // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)

@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  312: {
+    ru: ['🧾 Журнал сбоев: игра сама записывает ошибки, потерю графики, сбои фоновых потоков и состояние каждые 2 секунды (экран, память, качество), и этот журнал переживает падение страницы',
+      '💥 Если прошлый запуск оборвался, при следующем открытии появится карточка «Игра упала» с журналом: его можно скопировать или отправить через «Поделиться» (файлом .txt, например в Telegram)',
+      '🔄 Журнал можно открыть в любой момент: ☰ → Экран и звук → 🧾 рядом с версией, или кнопка 🧾 Журнал в карточке обновлений'],
+    en: ['🧾 Crash log: the game records errors, a lost graphics context, background thread failures and its state every 2 seconds (screen, memory, quality), and the log survives a crash of the page',
+      '💥 If the last run broke off, the next start shows a "The game crashed" card with the log: copy it or send it with Share (as a .txt file, e.g. to Telegram)',
+      '🔄 The log opens at any time: ☰ → Screen and sound → 🧾 next to the version, or the 🧾 Log button on the updates card'],
+  },
   311: {
     ru: ['🧍 Люди стали ростом 1,75 м вместо 1,45: длиннее ноги и туловище, голова 50 см вместо 60, лица и стиль прежние. Теперь человек чуть выше крыши седана и ниже двери, как в жизни',
       '👀 Глаза людей теперь почти на высоте камеры от первого лица, поэтому своё тело, если посмотреть вниз, растягивается совсем чуть-чуть',
