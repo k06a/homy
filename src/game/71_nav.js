@@ -221,14 +221,21 @@ const Nav = {
   out(o, pf) {
     const X = Math.floor(o.x), Z = Math.floor(o.z), y = Math.round(o.y), up = this.kup(pf);
     { const f = this.stand(X, Z, y, pf, 1); if (f >= 0) { o.y = f; return true; } }
+    // the nearest floor that can be walked to from here (over the top of what was put inside the body), so the push never crosses a
+    // wall; only when there is none within 9 cells, the nearest floor at all
+    let fx = 0, fz = 0, ff = -1;
     for (let r = 1; r <= 9; r++) {
-      let bx = 0, bz = 0, bf = -1, bd = 1e9;
+      let bx = 0, bz = 0, bf = -1, bd = 1e9, ax = 0, az = 0, af = -1, ad = 1e9;
       for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
         if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const f = this.stand(X + a, Z + b, y, pf, up); if (f < 0) continue;
-        const d = a * a + b * b + Math.abs(f - y) * .5; if (d < bd) { bd = d; bx = a; bz = b; bf = f; }
+        const d = a * a + b * b + Math.abs(f - y) * .5;
+        if (d < ad) { ad = d; ax = a; az = b; af = f; }
+        if (d < bd && this.pass(o.x, o.z, y, X + a + .5, Z + b + .5, pf) >= 0) { bd = d; bx = a; bz = b; bf = f; }
       }
+      if (ff < 0 && af >= 0) { fx = ax; fz = az; ff = af; }
       if (bf >= 0) { o.x = X + bx + .5; o.z = Z + bz + .5; o.y = bf; o.nv = null; return true; }
     }
+    if (ff >= 0) { o.x = X + fx + .5; o.z = Z + fz + .5; o.y = ff; o.nv = null; return true; }
     const f = this.stand(X, Z, y, pf, 24); if (f >= 0) { o.y = f; return true; }
     return false;
   },
