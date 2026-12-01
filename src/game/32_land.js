@@ -192,7 +192,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, gl: ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)] };
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       const hx = 20 + plan.wl, sx = hx + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
@@ -266,10 +266,10 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
-    if (this.T.gw >= 2 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = this.ffx().g[c]; }   // a field
+    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = this.ffx().g[c]; }   // a field
     this._u = u; return s;
   }
-  // blocks of the fields, the tall grass and the floor of a thicket (worlds since GENV.gw 2), made on first use so that the palettes of old worlds keep their order
+  // blocks of the fields, the tall grass and the floor of a thicket (worlds since GENV.gw 3), made on first use so that the palettes of old worlds keep their order
   ffx() {
     if (this._ff) return this._ff; const b = (m, c) => this.bid(m, c), lv = c => this.bid(MAT.leaves, c), g = [0, b(MAT.grass, '#cdb04c'), b(MAT.grass, '#86a84a'), b(MAT.grass, '#a89a3e'), b(MAT.grass, '#8f84a8'), b(MAT.dirt, '#6e5238'), b(MAT.grass, '#74b34c')];
     return this._ff = { g, k: new Map(g.map((id, i) => [id, i])), wheat: lv('#e2c35a'), ear: lv('#f0d77a'), rye: lv('#9dbb50'), rear: lv('#c9cf6a'), sun: b(MAT.petal, '#f2c21e'), sunc: b(MAT.plain, '#5a3d20'), lav: lv('#6f8a5a'), lavf: b(MAT.petal, '#8a6fd0'),
@@ -555,7 +555,7 @@ class Land {
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh);
-    const gw2 = T.gw >= 2, FF = gw2 ? this.ffx() : null;
+    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null;
     if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
     const BIO = B.bio, sdg = this.seed + 777;

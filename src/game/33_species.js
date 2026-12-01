@@ -1,4 +1,4 @@
-// ---------- species of trees: rule sets instead of stored shapes (worlds made since GENV.gw 2, lots since GENV.gl 1) ----------
+// ---------- species of trees: rule sets instead of stored shapes (worlds made since GENV.gw 3, lots since GENV.gl 1) ----------
 // A species is one row: f — the form it grows by, H — its range of heights in cells (a cell is 20 cm), g — the measures of the
 // form as fractions of the height, the colours of bark and leaves, and a few traits. A tree is { x, y, z, H, sp, seed, b, th }
 // (b — biome, th — how deep in a thicket it stands, 0..1); Sp.draw writes it into a column cell by cell, the same on every device.
@@ -172,9 +172,10 @@ const Sp = {
       }
     }
   },
+  // (in a thicket the lower boughs have died off in the shade: the trunks stand bare to a third of their height, one can walk and see between them)
   // a conifer: a tapering trunk and tiers of boughs that droop outwards; every tier is cut into boughs, snow lies on them in the snowy land
   conic(t, S, I, X0, Z0, X1, Z1, put) {
-    const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, H * g[1]), rt = Math.max(.55, H * g[4]), y0 = Math.max(2, Math.round(H * g[0])), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
+    const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, H * g[1]), rt = Math.max(.55, H * g[4]), y0 = Math.max(2, Math.round(H * (g[0] + ((t.th || 0) > 0 && !t.lot ? .2 + t.th * .15 : 0)))), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
     const x0 = Math.max(X0, Math.floor(cx - R0 - 1)), x1 = Math.min(X1, Math.ceil(cx + R0)), z0 = Math.max(Z0, Math.floor(cz - R0 - 1)), z1 = Math.min(Z1, Math.ceil(cz + R0)); if (x0 > x1 || z0 > z1) return;
     const sd = t.seed, snow = t.b === 1, gap = S.gap || 0, span = H + 1 - y0, ns = H > 40 ? 9 : 7, th = t.th || 0, ms = t.lot ? 0 : H * (th > 0 ? .12 + th * .2 : 0);
     const far = this.far, mb = H >= 56 ? 1 : 0;   // a tall conifer is made of 2-cell blocks (like the crowns of big broadleaf trees): four times fewer faces

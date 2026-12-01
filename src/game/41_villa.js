@@ -15,17 +15,33 @@
 // A house type switches the generator on with the trait vil: { pt — weights of the partis, gl — the glazing ('glass' | 'arch' | 'open'),
 // log — a loggia ('post' | 'arch'), cant — chance of an overhang, pil — chance of pilotis }. Its roof is a thin slab (flat) or a hip over every bar.
 // The plan keeps the shape of an ordinary one (W, D, floors[{ rooms, doors, wins }], door, stairs), so furniture, people and saves need nothing new.
+//
+// THE BOLD MOVES (houses made since GENV.gh 1; a type asks for them with vil.bold, the roof has to be flat). The villas of the sales brochures are
+// the same carpet of bars with a few loud gestures on top, and every gesture is a rule of its own that the seed switches on apart from the others:
+//   cross  — a parti: the upper storey is a box turned across the ground bar; it starts at the street and flies out over the terrace and the pool
+//   dh     — the living room is two storeys high behind one sheet of glass; the upper bar stops where it begins
+//   frame  — a white picture frame with rounded corners around the garden face of the top box: its floor is a balcony, its sides and top shade the glass
+//   fins   — a screen of vertical fins in front of the street face;  ov, round — deep roof slabs with rounded corners
+//   deck   — the stairs go on to the roof: a glass headhouse, a deck behind a glass rail, a pergola
+//   thru   — the pool of an H runs under the glazed link from court to court, the link gets a glass floor
+//   sunk   — a sunken sitting court with a fire; beside a pool their common wall is glass and the water stands flush with its top
+// plan.vil.b holds what was drawn: { ov, round, fins, deck, frame: { f, x0, z0, x1, z1, fs, p }, dh: rect, sunk: rect }.
 const VIL_OPEN = { living: 1, dining: 1, kitchen: 1, hall: 1, corr: 1 }, VIL_PUB = { living: 1, dining: 1, kitchen: 1 }, VIL_BLIND = { bath: 1, wc: 1, storage: 1, laundry: 1, wardrobe: 1, stairs: 1 };
-const VIL_PARTIS = ['bar', 'ell', 'court', 'aitch', 'atrium'], VIL_MAXW = { wc: 10, bath: 15, storage: 14, laundry: 14, wardrobe: 16 };
+const VIL_PARTIS = ['bar', 'ell', 'court', 'aitch', 'atrium'], VIL_BOLD = ['bar', 'ell', 'court', 'aitch', 'atrium', 'cross'], VIL_MAXW = { wc: 10, bath: 15, storage: 14, laundry: 14, wardrobe: 16 };
 
 // one attempt: am — the room area multiplier, nx — extra rooms; null when the rooms do not fit the parti
 function villaTry(P, seed, type, am, nx, parti) {
   const K = HTYPES[type], V = K.vil, R = RNG(seed), F = P.floors, g = 7, tight = P.wings === 0;
+  // the bold moves draw from a stream of their own, so the calm rules below draw what they always drew
+  const bold = (P.gh | 0) >= 1 && V.bold && !tight && (ROOFS[P.roof] ? P.roof : K.roofs[0]) === 'flat', Rb = RNG((seed ^ 0x5b01d) >>> 0), cross = parti === 'cross';
+  const bd = bold ? { ov: Rb.int(4, 7), round: Rb.chance(.6), fins: Rb.chance(.45), frame: Rb.chance(.6), deck: F > 1 && Rb.chance(.45), dh: F > 1 && Rb.chance(.5), sunk: Rb.chance(.4), thru: Rb.chance(.7) } : null;
+  if (cross && (!bold || F !== 2)) return null;
   const dR = clamp(Math.round(R.int(19, 23) * Math.sqrt(am)), 17, 27), Df = g + dR + 1, dW = clamp(Math.round(R.int(17, 20) * Math.sqrt(am)), 16, 24), Dw = g + dW + 1;
   const S = (type, a0, a1, minW, o) => Object.assign({ type, area: Math.round(R.int(a0, a1) * am), minW, maxW: VIL_MAXW[type] || 40 }, o);
   // --- the programme: day rooms, night units (a bedroom with its bathroom), service rooms, spare rooms ---
   const day = [S('living', 620, 800, 16, { full: 1 }), S('dining', 280, 360, 12, { full: 1 }), S('kitchen', 340, 450, 13, { full: 1 })];
   if (R.chance(.5)) day.reverse();   // the living room next to the hall, or at the far end with glass on three sides
+  const dhOn = bd && bd.dh && (parti === 'bar' || parti === 'ell' || parti === 'court'); if (dhOn) day.sort((a, b) => (a.type === 'living') - (b.type === 'living'));   // a double-height living room stands at the far end
   const units = [];
   for (let i = 0, b = P.baths; i < P.beds; i++) { const u = [i ? S('bed', 280, 350, 13) : S('bed', 380, 470, 14)]; if (b > 0 && (i === 0 || P.beds - i <= b)) { u.push(S('bath', 150, 200, 9)); b--; } units.push(u); }
   const serv = [S('wc', 70, 95, 6), S(R.pick(['storage', 'laundry']), 90, 130, 7)];
@@ -37,13 +53,16 @@ function villaTry(P, seed, type, am, nx, parti) {
     units.forEach((u, i) => ups[F === 3 && i === 0 ? 1 : 0].push(u));   // of three storeys the top one is the master suite
     for (const u of ups) while (u.reduce((a, b) => a + b.length, 0) < 2) u.push([ex()]);
   }
+  // the crossing box holds three rooms along its glass side and two bathrooms behind the stairs; what does not fit lives downstairs
+  const east = [], west = [];
+  if (cross) { for (const u of ups[0]) for (const r of u) { if (r.type === 'bath' ? west.length < 2 : east.length < 3) (r.type === 'bath' ? west : east).push(r); else priv.push([r]); } east.reverse(); west.push(S(R.pick(['office', 'play', 'gym']), 200, 300, 11)); ups.length = 0; }   // a study at the tip closes the row of bathrooms
   for (let i = 0; i < nx; i++) priv.push([ex()]);
   const count = us => us.reduce((a, u) => a + u.length, 0), need = n => { while (count(priv) < n) priv.push([ex()]); };
   const halves = us => { const a = [], b = []; for (const u of us) (a.length <= b.length ? a : b).push(...u); return [a, b]; };
   const hall = { type: 'hall', fix: 9, full: 1, minW: 9, area: 0 }, st = F > 1 ? [{ type: 'stairs', fix: 11, minW: 11, area: 0 }] : [], corner = () => ({ type: 'corr', fix: 6, full: 1, minW: 6, area: 0 });
   // --- the parti: which rooms stand in which bar. A slot that is not `full` stands behind the gallery ---
   let front, wingL = null, wingR = null, back = null;
-  if (parti === 'bar') front = [...[].concat(...priv).reverse(), ...serv, ...st, hall, ...day];
+  if (parti === 'bar' || cross) front = [...[].concat(...priv).reverse(), ...serv, ...st, hall, ...day];
   else if (parti === 'ell') { need(2); wingL = [].concat(...priv); front = [corner(), ...serv, ...st, hall, ...day]; }
   else if (parti === 'court') { need(4); [wingL, wingR] = halves(priv); front = [corner(), ...serv, ...st, hall, ...day]; }
   else if (parti === 'aitch') { const [a, b] = halves(priv); front = [...a, ...serv, ...st, hall, ...b]; back = day; }
@@ -63,23 +82,34 @@ function villaTry(P, seed, type, am, nx, parti) {
   if (parti === 'court' || parti === 'atrium') { Lw = Math.max(Lw, parti === 'atrium' ? 32 : 28); Wg = Math.max(Wg, 2 * Dw + Math.max(32, Math.round(Lw * .62))); }   // a court is never a slot between two long wings else if (parti === 'ell') { Wg = Math.max(Wg, Dw + 38); Lw = Math.max(Lw, 24); }
   const fi = front.findIndex(s => s.type === 'stairs' || s.type === 'hall');
   if (!fit(front, Wg, depF, fi) || (back && !fit(back, Wg, depF, -1, 1)) || (wingL && !fit(wingL, Lw, depW, -1)) || (wingR && !fit(wingR, Lw, depW, -1))) return null;
+  let Lz = 0;   // the length of the crossing box: its rooms in a row, never less than a flight of 6 m over the garden
+  if (cross) { const lo = Df + Math.max(R.int(30, 38), west.reduce((a, s) => a + s.minW + 1, 0)); Lz = clamp(Math.max(nat(east, depW), lo), lo, Df + 48); nat(west, g + 11); if (!fit(east, Lz, depW, 0) || !fit(west, Lz - Df, g + 11, -1)) return null; }
   let xs = -1, hx = 0, dx0 = 0, dx1 = 0; { let x = 0; for (const s of front) { if (s.type === 'stairs') xs = x; if (s.type === 'hall') hx = x; if (VIL_PUB[s.type]) { if (!dx1) dx0 = x; dx1 = x + s.w + 1; } x += s.w + 1; } }
   // --- upper storeys: one bar over the front bar, anchored at the stairs; rooms go to the side that has more room left ---
-  const cz = F > 1 && !tight && R.chance(V.cant == null ? .5 : V.cant) ? R.int(8, 12) : 0, fly = parti === 'bar' && !tight ? 18 : 0, upl = [];
-  for (const us of ups) {
-    const L = [], Rr = [], lo = -fly, hi = Wg + fly, dep = Df + cz - 1; let wl = 0, wr = 0;
-    const put = u => { const wu = nat(u, dep), a = xs - lo - wl, b = hi - xs - 12 - wr; if (wu > Math.max(a, b)) return false; if (a >= b) { L.unshift(...u); wl += wu; } else { Rr.push(...u); wr += wu; } return true; };
-    for (const u of us) if (!put(u)) for (const r of u) if (!put([r])) return null;   // a unit that fits neither side is split
-    upl.push({ L, Rr });
-  }
-  // a storey never hangs over the one below it: the lower one is stretched (or gets a room) to carry it
-  for (let i = upl.length - 2; i >= 0; i--) for (const k of ['L', 'Rr']) {
-    const a = upl[i][k], need = len(upl[i + 1][k]), dep = Df + cz - 1; if (len(a) >= need) continue;
-    if (!a.length) { const r = ex(); r.w = natW(r, dep); a.push(r); }
-    if (len(a) < need && !fit(a, need, dep)) return null;
-  }
+  const cz = !cross && F > 1 && !tight && R.chance(V.cant == null ? .5 : V.cant) ? R.int(8, 12) : 0, fly = parti === 'bar' && !tight ? 18 : 0, upl = [];
+  const stack = hi => {   // hi — where the upper bars have to stop on the side of the day rooms
+    upl.length = 0;
+    for (const us of ups) {
+      const L = [], Rr = [], lo = -fly, dep = Df + cz - 1; let wl = 0, wr = 0;
+      const put = u => { const wu = nat(u, dep), a = xs - lo - wl, b = hi - xs - 12 - wr; if (wu > Math.max(a, b)) return false; if (a >= b) { L.unshift(...u); wl += wu; } else { Rr.push(...u); wr += wu; } return true; };
+      for (const u of us) if (!put(u)) for (const r of u) if (!put([r])) return false;   // a unit that fits neither side is split
+      if (hi < Wg && Rr.length && hi - xs - 12 - len(Rr) < 16) fit(Rr, hi - xs - 12, dep);   // no slot of a roof between the bar and a double-height room
+      upl.push({ L, Rr });
+    }
+    // a storey never hangs over the one below it: the lower one is stretched (or gets a room) to carry it
+    for (let i = upl.length - 2; i >= 0; i--) for (const k of ['L', 'Rr']) {
+      const a = upl[i][k], need = len(upl[i + 1][k]), dep = Df + cz - 1; if (len(a) >= need) continue;
+      if (!a.length) { const r = ex(); r.w = natW(r, dep); a.push(r); }
+      if (len(a) < need && !fit(a, need, dep)) return false;
+    }
+    return true;
+  };
+  // a double-height living room: the upper bars end at its wall; when the rooms do not fit beside it, the house keeps its ordinary section
+  let lx0 = 0, lx1 = 0; { let x = 0; for (const s of front) { if (s.type === 'living') { lx0 = x; lx1 = x + s.w + 1; } x += s.w + 1; } }
+  let dh = !!dhOn && ups.length > 0 && lx0 > xs + 12 && stack(lx0);
+  if (!dh && !stack(Wg + fly)) return null;
   for (const u of upl) { u.x0 = xs - len(u.L); u.slots = [...u.L, st[0], ...u.Rr]; }
-  const sh = upl.length ? Math.max(0, -upl[0].x0) : 0, gx1 = sh + Wg, W = Math.max(gx1, upl.length ? upl[0].x0 + len(upl[0].slots) + sh : 0);
+  const sh = upl.length ? Math.max(0, -upl[0].x0) : 0, gx1 = sh + Wg; let W = Math.max(gx1, upl.length ? upl[0].x0 + len(upl[0].slots) + sh : 0, cross ? xs + 12 + Dw : 0);
   // --- rooms: every bar lays its slots in a row; (u, v) — along and across the bar, gs — the side of the gallery ---
   const floors = [], bars = [], out = [], lg = []; for (let f = 0; f < F; f++) { floors.push({ rooms: [], doors: [], wins: [] }); bars.push([]); }
   const emit = (f, sl, u0, v0, v1, ax, gs, zs) => {
@@ -100,6 +130,14 @@ function villaTry(P, seed, type, am, nx, parti) {
   };
   emit(0, front, sh, 0, Df, 'x', -1, Df);
   upl.forEach((b, i) => emit(i + 1, b.slots, b.x0 + sh, 0, Df + cz, 'x', -1, Df));
+  let box = null;
+  if (cross) {   // the crossing box: a landing over the gallery, a spine along the stairs, the rooms on its glass side, the bathrooms behind the stairs
+    const rs = floors[1].rooms, x0 = xs, xa = xs + 12, xb = xa + g, x1 = xs + 12 + Dw, land = { type: 'corr', x0, x1: xa, z0: 0, z1: g }, spine = { type: 'corr', x0: xa, x1: xb, z0: 0, z1: Lz }; let u = 0;
+    rs.push(land, { type: 'stairs', x0, x1: xa, z0: g, z1: Df, gal: land }, spine);
+    for (const s of east) { rs.push({ type: s.type, x0: xb, x1, z0: u, z1: u + s.w + 1, gal: spine }); u += s.w + 1; }
+    u = Df; for (const s of west) { rs.push({ type: s.type, x0, x1: xa, z0: u, z1: u + s.w + 1, gal: spine }); u += s.w + 1; }
+    box = { x0, x1, z0: 0, z1: Lz, fs: 'x1' }; bars[1].push(box);
+  }
   let D = Df + cz, pool = null, deck = 0;
   const zone = (k, x0, z0, x1, z1) => out.push({ k, x0, z0, x1, z1 });
   const mkPool = (x0, z0, x1, z1) => {   // a pool inside a free rectangle, a walk of a metre and more around it
@@ -109,7 +147,14 @@ function villaTry(P, seed, type, am, nx, parti) {
   const tree = (x, z) => { if (P.trees) zone('tree', x, z, x, z); };
   const logg = (x0, z0, x1, z1) => { if (V.log && x1 - x0 >= 10 && z1 - z0 >= 5) { lg.push({ x0, z0, x1, z1 }); bars[0].push({ x0, z0, x1, z1 }); return 1; } return 0; };
   const lgd = V.log ? 6 : 0;
-  if (parti === 'bar') {
+  if (cross) {
+    D = Math.max(D, Lz);
+    if (P.pool) {   // the pool runs under the flying box and out into the sun, to the side that has more room
+      const pw = R.int(46, 58), pd = R.int(18, 24), left = box.x0 + 16 - pw >= 6 && box.x0 > W - box.x1, px0 = left ? box.x0 + 16 - pw : box.x1 - 16;
+      pool = { x0: px0, z0: Df + 7, x1: px0 + pw - 1, z1: Df + 6 + pd }; deck = 1; W = Math.max(W, pool.x1 + 6); D = Math.max(D, pool.z1 + 6);
+      zone('deck', Math.max(1, Math.min(pool.x0, box.x0) - 4), Df + 1, Math.min(W - 1, Math.max(pool.x1, box.x1) + 4), D - 1);
+    } else { D = Math.max(D, Lz + 5); zone('pave', Math.max(1, box.x0 - 5), Df + 1, Math.min(W - 1, box.x1 + 5), D - 1); if (box.x0 >= 14) tree(box.x0 - 8, Df + 12); else if (W - box.x1 >= 14) tree(box.x1 + 8, Df + 12); }
+  } else if (parti === 'bar') {
     const a = sh + dx0, b = sh + dx1;
     if (V.log && !tight) { D = Math.max(D, Df + lgd); logg(a, Df, b, Df + lgd); }
     if (P.pool && !tight) { const z0 = Math.max(D, Df + 2), pd = R.int(16, 22); if (mkPool(a - 2, z0, b + 2, z0 + pd + 9)) { D = pool.z1 + 5; zone('deck', a - 2, Df + 1, b + 2, D); } }
@@ -124,23 +169,42 @@ function villaTry(P, seed, type, am, nx, parti) {
     zone(P.pool && mkPool(x0, z0, x1, D + 3) ? 'deck' : 'pave', x0 + 1, Df + 1, x1 - 1, D);
     if (!pool) { zone('water', x0 + 6, z0 + 5, x0 + 10, D - 5); tree(x1 - 9, z0 + ((D - z0) >> 1)); }
   } else if (parti === 'aitch') {
-    const Ll = R.int(16, 24), x0 = sh + hx; floors[0].rooms.push({ type: 'corr', x0, x1: x0 + 10, z0: Df, z1: Df + Ll }); bars[0].push({ x0, x1: x0 + 10, z0: Df, z1: Df + Ll });
+    let Ll = R.int(16, 24); const x0 = sh + hx, tp = bd && bd.thru && P.pool ? { x0: Math.max(sh + 5, x0 - 26), z0: Df + 6, x1: Math.min(gx1 - 5, x0 + 36), z1: 0 } : null;
+    const thru = tp && x0 - tp.x0 >= 9 && tp.x1 - x0 - 10 >= 9; if (thru) { Ll = Math.max(Ll, 27); tp.z1 = Df + Ll - 6; }   // the pool runs through the house under the link
+    floors[0].rooms.push({ type: 'corr', x0, x1: x0 + 10, z0: Df, z1: Df + Ll }); bars[0].push({ x0, x1: x0 + 10, z0: Df, z1: Df + Ll });
     emit(0, back, sh, Df + Ll, Df + Ll + Df, 'x', -1); D = Df + Ll + Df;
-    if (x0 - sh >= 14) { zone('pave', sh + 1, Df + 1, x0 - 1, Df + Ll - 1); tree(sh + ((x0 - sh) >> 1), Df + (Ll >> 1)); }
-    if (gx1 - x0 - 10 >= 14) { zone('pave', x0 + 11, Df + 1, gx1 - 1, Df + Ll - 1); zone('water', x0 + 14, Df + 4, gx1 - 4, Df + Ll - 4); }
+    if (thru) { pool = tp; deck = 1; zone('deck', sh + 1, Df + 1, gx1 - 1, Df + Ll - 1); }
+    else {
+      if (x0 - sh >= 14) { zone('pave', sh + 1, Df + 1, x0 - 1, Df + Ll - 1); tree(sh + ((x0 - sh) >> 1), Df + (Ll >> 1)); }
+      if (gx1 - x0 - 10 >= 14) { zone('pave', x0 + 11, Df + 1, gx1 - 1, Df + Ll - 1); zone('water', x0 + 14, Df + 4, gx1 - 4, Df + Ll - 4); }
+    }
   } else {
     emit(0, wingL, Df, sh, sh + Dw, 'z', -1); emit(0, wingR, Df, gx1 - Dw, gx1, 'z', 1); emit(0, back, sh, Df + Lw, Df + Lw + Df, 'x', -1); D = Df + Lw + Df;
     const x0 = sh + Dw, x1 = gx1 - Dw, z1 = Df + Lw;
     zone('pave', x0 + 1, Df + 1, x1 - 1, z1 - 1); logg(x0, Df, x1, Df + lgd); logg(x0, z1 - lgd, x1, z1);
     zone('water', x0 + 10, Df + lgd + 5, x0 + 14, z1 - lgd - 5); tree(x1 - 11, (Df + z1) >> 1);
   }
+  // a sunken sitting court: beyond the pool (they share a glass wall), or under the flying box, or at the end of the terrace
+  let sunk = null;
+  if (bd && bd.sunk && (parti === 'bar' || cross)) {
+    // beside a pool it lies at the far end of the long side: the loungers and the parasol stand at the near end (45_furnish.js)
+    const c = cross ? (box.x0 + box.x1) >> 1 : sh + ((dx0 + dx1) >> 1), sw = Math.min(Rb.int(18, 24), pool ? pool.x1 - pool.x0 - 25 : W - 8), z0 = pool ? pool.z1 + 2 : Df + (cross ? 9 : 12);
+    if (sw >= 14) {
+      const x0 = clamp(c - (sw >> 1), 4, W - 3 - sw);
+      sunk = { x0, z0, x1: x0 + sw - 1, z1: z0 + 12, gl: pool ? 1 : 0 }; D = Math.max(D, sunk.z1 + 5);
+      if (!pool && !cross) { deck = 1; zone('deck', sh + dx0 - 2, Df + 1, sh + dx1 + 2, z0 - 2); }
+    }
+  }
   if (W > (P.maxZ ? 108 : 132) || D > (P.maxZ ? 108 : 126) || (tight && W > 88)) return null;
-  const vil = { parti, out, lg, bars, pool, deck, cz, pil: R.chance(V.pil == null ? .6 : V.pil) };
+  const vil = { parti, out, lg, bars, pool, deck, cz, pil: !cross && R.chance(V.pil == null ? .6 : V.pil) };
+  const dhr = dh ? { x0: sh + lx0, z0: 0, x1: sh + lx1, z1: Df } : null;
+  if (bd) vil.b = { ov: bd.ov, round: bd.round ? 1 : 0, fins: bd.fins ? 1 : 0, deck: bd.deck ? 1 : 0, frame: null, dh: dhr, sunk };
   // mirror along x for variety
   if (R.chance(.5)) {
     const mx = o => { const a = W - o.x1, b = W - o.x0; o.x0 = a; o.x1 = b; };
-    for (const fl of floors) fl.rooms.forEach(mx); bars.forEach(bs => bs.forEach(mx)); out.forEach(mx); lg.forEach(mx); if (pool) mx(pool); if (xs >= 0) xs = W - (xs + sh) - 12 - sh;
+    for (const fl of floors) fl.rooms.forEach(mx); bars.forEach(bs => bs.forEach(mx)); out.forEach(mx); lg.forEach(mx); if (pool) mx(pool); if (sunk) mx(sunk); if (dhr) mx(dhr); if (box) box.fs = 'x0'; if (xs >= 0) xs = W - (xs + sh) - 12 - sh;
   }
+  if (sunk) { if (pool) { const sw = sunk.x1 - sunk.x0; sunk.x1 = pool.x1 - 1; sunk.x0 = sunk.x1 - sw; } zone('pave', sunk.x0 - 4, sunk.z0 - (pool ? 0 : 3), sunk.x1 + 4, sunk.z1 + 4); }
   const plan = { seed, kind: 0, W, D, F, zf: g, zc: g, floors, cabin: false, stairs: F > 1 ? { x0: xs + sh, flip: R.chance(.5), zs: Df } : null, garage: !!P.garage, wings: [], wl: 0, wr: 0, wb: 0, gdoor: null, xd: [], vil, pen: 0, area: 0 };
   // --- doors: a room opens to its gallery, the open rooms flow into each other, and whatever is still cut off gets a door to a neighbour ---
   const share = (a, b) => {   // the wall two rooms share: [axis of the wall, its line, first and last free cell]
@@ -178,7 +242,17 @@ function villaTry(P, seed, type, am, nx, parti) {
   const hl = floors[0].rooms.find(r => r.type === 'hall'); plan.door = { x: hl.x0 + 3, w: 5, h: 11 };
   // --- glass: every outer stretch of a wall is glazed by what it looks at ---
   const GW = W + 3, cov = floors.map(fl => { const a = new Uint8Array(GW * (D + 3)); for (const r of fl.rooms) for (let z = r.z0; z <= r.z1; z++) a.fill(1, (z + 1) * GW + r.x0 + 1, (z + 1) * GW + r.x1 + 2); return a; });
+  if (dhr) for (let z = dhr.z0; z <= dhr.z1; z++) cov[1].fill(1, (z + 1) * GW + dhr.x0 + 1, (z + 1) * GW + dhr.x1 + 2);   // the void over the living room belongs to the house
   const C = (f, x, z) => f >= 0 && f < F && x >= 0 && x <= W && z >= 0 && z <= D && cov[f][(z + 1) * GW + x + 1] === 1;
+  // the frame: around the long open face of the top box, when nothing of that storey stands in its way; its floor is a balcony the rooms open to
+  let fr = null;
+  if (bd && bd.frame) {
+    const f = F - 1, b = bars[f][0], fs = b.fs || 'z1', p = 5; let free = b.x1 - b.x0 >= 16 && b.z1 - b.z0 >= 16;
+    for (let a = (fs === 'z1' ? b.x0 : b.z0) - 1; free && a <= (fs === 'z1' ? b.x1 : b.z1) + 1; a++) for (let d = 1; d <= p; d++) if (fs === 'z1' ? C(f, a, b.z1 + d) : C(f, fs === 'x1' ? b.x1 + d : b.x0 - d, a)) { free = false; break; }
+    if (free) fr = vil.b.frame = { f, x0: b.x0, z0: b.z0, x1: b.x1, z1: b.z1, fs, p };
+  }
+  const balc = (f, x, z) => fr && f > 0 && fr.f === f && (fr.fs === 'z1' ? z > fr.z1 && z <= fr.z1 + fr.p && x > fr.x0 && x < fr.x1 : z > fr.z0 && z < fr.z1 && (fr.fs === 'x1' ? x > fr.x1 && x <= fr.x1 + fr.p : x < fr.x0 && x >= fr.x0 - fr.p));
+  if (bd && bd.deck && plan.stairs) plan.xd.push({ f: F, ax: 'x', x: plan.stairs.x0 + (plan.stairs.flip ? 1 : 7), z: Df - 18 });   // the door of the headhouse on the roof
   const flat = (ROOFS[P.roof] ? P.roof : K.roofs[0]) === 'flat', gl = V.gl || 'glass';
   floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
@@ -189,7 +263,7 @@ function villaTry(P, seed, type, am, nx, parti) {
         const free = a => { const [x, z] = cell(a, o); if (C(f, x, z)) return false; if (f === 0 && k === 0 && line === 0 && a >= plan.door.x - 2 && a <= plan.door.x + 6) return false; if (f === 0 && plan.garage && k === 3 && line === W && a <= 32) return false; return true; };
         for (let s = a0; s <= a1; s++) {
           if (!free(s)) continue; let e = s; while (e < a1 && free(e + 1)) e++;
-          const L = e - s + 1, [mx, mz] = cell((s + e) >> 1, o), roof = f > 0 && C(f - 1, mx, mz) && flat;
+          const L = e - s + 1, [mx, mz] = cell((s + e) >> 1, o), roof = f > 0 && flat && (C(f - 1, mx, mz) || balc(f, mx, mz));
           const face = roof ? 'roof' : onX ? (line === 0 ? 'street' : line === D ? 'garden' : 'court') : line === 0 || line === W ? 'side' : 'court', view = face !== 'street' && face !== 'side';
           let q;   // [sill, height, width (0 — the whole stretch), pitch, flags]
           if (VIL_BLIND[r.type]) q = r.type === 'stairs' ? [f < F - 1 ? 10 : 4, 6, 5, 0] : [9, 3, 6, 0];
@@ -217,9 +291,9 @@ function villaTry(P, seed, type, am, nx, parti) {
 
 // the villa of a seed: the seed picks a parti that fits the size, then the rooms are sized to the target area
 function villaPlan(P, seed, kind, type) {
-  const V = HTYPES[type].vil, pt = V.pt || {}, R = RNG(seed ^ 0x7111a + kind * 977), tight = P.wings === 0;
-  const fits = k => !tight && !(k === 'atrium' && (P.area ? P.area < 170 : P.beds < 3)) && !(k === 'court' && P.area && P.area < 110) && !(k === 'aitch' && P.area && P.area < 90);
-  const order = VIL_PARTIS.filter(k => k !== 'bar' && fits(k) && pt[k]).map(k => [k, -Math.log(1 - R()) / pt[k]]).sort((a, b) => a[1] - b[1]).map(a => a[0]);   // a weighted shuffle
+  const V = HTYPES[type].vil, pt = V.pt || {}, R = RNG(seed ^ 0x7111a + kind * 977), tight = P.wings === 0, PARTIS = (P.gh | 0) >= 1 && V.bold ? VIL_BOLD : VIL_PARTIS;
+  const fits = k => !tight && !(k === 'cross' && P.floors !== 2) && !(k === 'atrium' && (P.area ? P.area < 170 : P.beds < 3)) && !(k === 'court' && P.area && P.area < 110) && !(k === 'aitch' && P.area && P.area < 90);
+  const order = PARTIS.filter(k => k !== 'bar' && fits(k) && pt[k]).map(k => [k, -Math.log(1 - R()) / pt[k]]).sort((a, b) => a[1] - b[1]).map(a => a[0]);   // a weighted shuffle
   if (!tight && pt.bar && (R() * (pt.bar + 6) < pt.bar || (P.area && P.area < 110 && P.floors === 1))) order.unshift('bar'); else order.push('bar');
   if (!tight) for (const k of VIL_PARTIS) if (!order.includes(k)) order.push(k);   // the last resort: any parti the rooms fit
   const gen = (am, nx) => {
@@ -242,44 +316,54 @@ function villaPlan(P, seed, kind, type) {
 // builds the storeys, the roofs and the outdoor rooms of a villa plan into the lot (called from buildHouse, c — its tools and blocks)
 function villaBody(c) {
   const { w, plan, P, K, R, hf, hp, hg, B, wallOf, ox, oz, bio, trim, inner, ceil, plinth, glass, stone, conc, rid, snowId, corrFl, stepId, rail, rough } = c;
-  const V = plan.vil, { W, D, F } = plan, M = 8, GW = W + 1 + 2 * M, GD = D + 1 + 2 * M, q = (x, z) => (z + M) * GW + x + M, cov = [];
+  const V = plan.vil, Bb = V.b, { W, D, F } = plan, M = Bb ? 16 : 8, GW = W + 1 + 2 * M, GD = D + 1 + 2 * M, q = (x, z) => (z + M) * GW + x + M, cov = [];
   for (let f = 0; f <= F; f++) { const a = new Uint8Array(GW * GD); if (f < F) for (const r of plan.floors[f].rooms) for (let z = r.z0; z <= r.z1; z++) a.fill(1, q(r.x0, z), q(r.x1, z) + 1); cov.push(a); }
-  const C = (f, x, z) => f >= 0 && x >= -M && x <= W + M && z >= -M && z <= D + M && cov[f][q(x, z)] === 1;
+  const dh = Bb && Bb.dh; if (dh) for (let z = dh.z0; z <= dh.z1; z++) for (let x = dh.x0; x <= dh.x1; x++) if (!cov[1][q(x, z)]) cov[1][q(x, z)] = 2;   // 2 — the void over a double-height room: inside the house, but no floor
+  const C = (f, x, z) => f >= 0 && x >= -M && x <= W + M && z >= -M && z <= D + M && cov[f][q(x, z)] > 0;
   const lgm = new Uint8Array(GW * GD); for (const r of V.lg) for (let z = r.z0; z <= r.z1; z++) lgm.fill(1, q(r.x0, z), q(r.x1, z) + 1);
-  const flat = plan.roof === 'flat', ov = Math.min(K.ov, 5), sl = Math.min(K.sl, 1), cap = K.cap || 12, wood = B(MAT.wood, '#a47b52'), frame = B(MAT.wood, K.fc || '#5a4632');
+  const flat = plan.roof === 'flat', ov = Bb && flat ? Bb.ov : Math.min(K.ov, 5), deckOn = !!(Bb && Bb.deck && flat && plan.stairs), sl = Math.min(K.sl, 1), cap = K.cap || 12, wood = B(MAT.wood, '#a47b52'), frame = B(MAT.wood, K.fc || '#5a4632');
   let bedN = 0;
   for (let f = 0; f < F; f++) {
     const fy = GY + f * FH, fl = plan.floors[f], wf = wallOf(f), s = plan.stairs;
     const ext = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!C(f, x + dx, z + dz)) return true; return false; };
     // the slab; where nothing stands below, its underside is a soffit
-    for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (C(f, x, z)) { hp(x, fy, z, f ? corrFl : ext(x, z) ? plinth : corrFl); if (f && !C(f - 1, x, z)) hp(x, fy - 1, z, trim); }
+    for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (C(f, x, z) && cov[f][q(x, z)] === 1) { hp(x, fy, z, f ? corrFl : ext(x, z) ? plinth : corrFl); if (f && !C(f - 1, x, z)) hp(x, fy - 1, z, trim); }
     for (const r of fl.rooms) { let d = ROOM[r.type].fl; if (r.type === 'bed') d = plan.bedFloors[bedN++ % plan.bedFloors.length]; hf(r.x0 + 1, fy, r.z0 + 1, r.x1 - 1, fy, r.z1 - 1, B(d[0], d[1])); }
     const a0 = s ? (s.flip ? s.x0 + 7 : s.x0 + 1) : 0, b0 = s ? (s.flip ? s.x0 + 1 : s.x0 + 7) : 0, mid = s ? s.x0 + 6 : 0, zs = s ? s.zs : 0;
     if (s && f > 0) { hf(a0, fy - 1, zs - 11, a0 + 4, fy, zs - 1, 0); hf(b0, fy - 1, zs - 11, b0 + 4, fy, zs - 1, 0); hf(b0, fy, zs - 12, b0 + 4, fy, zs - 12, 0); hf(mid, fy - 1, zs - 5, mid, fy, zs - 1, 0); }
     // walls one block thick: the facade material where the wall meets the open air, plaster between rooms; the street wall of the hall is rough stone
     for (const r of fl.rooms) {
       for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (x === r.x0 || x === r.x1 || z === r.z0 || z === r.z1) hf(x, fy + 1, z, x, fy + 14, z, !ext(x, z) ? inner : f === 0 && r.type === 'hall' && z === 0 ? rough : wf);
-      hf(r.x0 + 1, fy + 14, r.z0 + 1, r.x1 - 1, fy + 14, r.z1 - 1, ceil);
+      if (!(dh && f === 0 && r.type === 'living')) hf(r.x0 + 1, fy + 14, r.z0 + 1, r.x1 - 1, fy + 14, r.z1 - 1, ceil);
+    }
+    if (dh && f === 0) {   // the walls of a double-height room go on to the next ceiling
+      for (let z = dh.z0; z <= dh.z1; z++) for (let x = dh.x0; x <= dh.x1; x++) if ((x === dh.x0 || x === dh.x1 || z === dh.z0 || z === dh.z1) && cov[1][q(x, z)] === 2) { let e = false; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!C(1, x + dx, z + dz)) e = true; hf(x, fy + 15, z, x, fy + FH + 14, z, e ? wf : inner); }
+      hf(dh.x0 + 1, fy + FH + 14, dh.z0 + 1, dh.x1 - 1, fy + FH + 14, dh.z1 - 1, ceil);
     }
     for (const d of fl.doors) d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + d.w - 1, fy + d.h, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + d.h, d.z + d.w - 1, 0);
     if (f === 0) hf(plan.door.x, fy + 1, 0, plan.door.x + 4, fy + plan.door.h, 0, 0);
     for (const n of fl.wins) {
-      const onX = n.ax === 'x', y0 = fy + 1 + n.sill, y1 = y0 + n.h - 1, at = (a, y, id) => onX ? hp(n.x + a, y, n.z, id) : hp(n.x, y, n.z + a, id), k = Math.max(1, Math.round(n.w / 8));
-      for (let a = 0; a < n.w; a++) {
-        const bar = n.w >= 12 && a > 0 && a < n.w - 1 && Math.round(Math.round(a * k / n.w) * n.w / k) === a;   // mullions of a glass wall, posts of an open one
-        for (let y = y0; y <= y1; y++) at(a, y, n.v ? (bar ? frame : 0) : bar && n.g ? trim : glass);
-        if (!n.g && !n.v) { at(a, y0 - 1, trim); if (y1 + 1 <= fy + 13) at(a, y1 + 1, trim); }
+      const onX = n.ax === 'x', at = (a, y, id) => onX ? hp(n.x + a, y, n.z, id) : hp(n.x, y, n.z + a, id), k = Math.max(1, Math.round(n.w / 8));
+      // a window of a double-height room: a glass wall runs up through both storeys, a small window comes again above
+      const tall = dh && f === 0 && (onX ? (n.z === dh.z0 || n.z === dh.z1) && n.x > dh.x0 && n.x < dh.x1 : (n.x === dh.x0 || n.x === dh.x1) && n.z > dh.z0 && n.z < dh.z1) && cov[1][onX ? q(n.x + 1, n.z) : q(n.x, n.z + 1)] === 2;
+      for (const up of tall && !n.g ? [0, FH] : [0]) {
+        const y0 = fy + up + 1 + n.sill, y1 = tall && n.g ? fy + FH + 13 : y0 + n.h - 1;
+        for (let a = 0; a < n.w; a++) {
+          const bar = n.w >= 12 && a > 0 && a < n.w - 1 && Math.round(Math.round(a * k / n.w) * n.w / k) === a;   // mullions of a glass wall, posts of an open one
+          for (let y = y0; y <= y1; y++) at(a, y, n.v ? (bar ? frame : 0) : bar && n.g ? trim : glass);
+          if (!n.g && !n.v) { at(a, y0 - 1, trim); if (y1 + 1 <= fy + up + 13) at(a, y1 + 1, trim); }
+        }
+        if (n.arch) { at(0, y1, wf); at(n.w - 1, y1, wf); }
       }
-      if (n.arch) { at(0, y1, wf); at(n.w - 1, y1, wf); }
     }
     for (const d of plan.xd) if (d.f === f) d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + 4, fy + 11, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + 11, d.z + 4, 0);
-    if (s && f < F - 1) {   // two flights with a landing
+    if (s && (f < F - 1 || deckOn)) {   // two flights with a landing (the last one goes on to a roof deck)
       for (let k = 1; k <= 6; k++) hf(a0, fy + Math.max(1, k - 1), zs - 12 + k, a0 + 4, fy + k, zs - 12 + k, stepId);
       hf(s.x0 + 1, fy + 6, zs - 5, s.x0 + 11, fy + 7, zs - 1, stepId);
       for (let k = 8; k <= 14; k++) hf(b0, fy + k - 1, zs + 2 - k, b0 + 4, fy + k, zs + 2 - k, stepId);
       hf(mid, fy + 1, zs - 11, mid, fy + 19, zs - 6, inner);
     }
-    if (s && f === F - 1 && f > 0) { for (let x = a0; x <= a0 + 4; x += 2) hf(x, fy + 1, zs - 12, x, fy + 4, zs - 12, rail); hf(a0, fy + 4, zs - 12, a0 + 4, fy + 4, zs - 12, rail); }
+    if (s && f === F - 1 && f > 0 && !deckOn) { for (let x = a0; x <= a0 + 4; x += 2) hf(x, fy + 1, zs - 12, x, fy + 4, zs - 12, rail); hf(a0, fy + 4, zs - 12, a0 + 4, fy + 4, zs - 12, rail); }
     // --- the roof of everything that has no storey above ---
     const ry = fy + FH, top = (x, z) => (C(f, x, z) || (f === 0 && lgm[q(x, z)])) && !C(f + 1, x, z);
     if (flat) {
@@ -287,9 +371,9 @@ function villaBody(c) {
       for (let z = -ov; z <= D + ov; z++) for (let x = -ov; x <= W + ov; x++) {
         if (C(f + 1, x, z)) continue;
         if (top(x, z)) {
-          const terr = f < F - 1 && C(f, x, z); hp(x, ry, z, terr ? wood : conc); if (bio === 1) hp(x, ry + 1, z, snowId);
+          const terr = (f < F - 1 || deckOn) && C(f, x, z); hp(x, ry, z, terr ? wood : conc); if (bio === 1) hp(x, ry + 1, z, snowId);
           if (terr && !(top(x - 1, z) && top(x + 1, z) && top(x, z - 1) && top(x, z + 1)) && !C(f + 1, x - 1, z) && !C(f + 1, x + 1, z) && !C(f + 1, x, z - 1) && !C(f + 1, x, z + 1)) hf(x, ry + 1, z, x, ry + 4, z, glass);
-        } else { let near = false; for (let dz = -ov; dz <= ov && !near; dz++) for (let dx = -ov; dx <= ov; dx++) if (top(x + dx, z + dz)) { near = true; break; } if (near) hp(x, ry, z, trim); }
+        } else { let near = false; for (let dz = -ov; dz <= ov && !near; dz++) for (let dx = -ov; dx <= ov; dx++) if (!(Bb && Bb.round && dx * dx + dz * dz > ov * ov + ov) && top(x + dx, z + dz)) { near = true; break; } if (near) hp(x, ry, z, trim); }
       }
     } else {
       // a hip over every bar; where bars meet the higher roof wins
@@ -300,6 +384,7 @@ function villaBody(c) {
       for (let z = -M; z <= D + M; z++) for (let x = -M; x <= W + M; x++) { const h = H[q(x, z)]; if (h < 0) continue; hf(x, ry + Math.max(0, h - 1), z, x, ry + h, z, rid); if (bio === 1) hp(x, ry + h + 1, z, snowId); }
     }
   }
+  if (Bb && flat) villaBold(c, C, ov);
   // --- pilotis: posts under the corners and the long edges of a storey that hangs in the air ---
   if (V.pil || !flat) for (let f = 1; f < F; f++) for (const b of V.bars[f]) {
     const pts = [], nx = Math.max(1, Math.round((b.x1 - b.x0) / 12)), nz = Math.max(1, Math.round((b.z1 - b.z0) / 12));
@@ -318,7 +403,12 @@ function villaBody(c) {
   }
   if (V.pool) {
     const { x0, z0, x1, z1 } = V.pool, pt = B(MAT.tile, '#8fd3e8'), cop = B(MAT.stone, '#d9d2c4');
-    hf(x0 - 2, GY, z0 - 2, x1 + 2, GY, z1 + 2, cop); hf(x0 - 1, GY - 8, z0 - 1, x1 + 1, GY - 1, z1 + 1, pt); hf(x0, GY - 7, z0, x1, GY - 1, z1, wat); hf(x0, GY, z0, x1, GY, z1, 0);
+    if (Bb) {   // a pool may run under the house: its edge stops at the walls, the floor over the water is glass
+      for (let z = z0 - 2; z <= z1 + 2; z++) for (let x = x0 - 2; x <= x1 + 2; x++) if (!C(0, x, z)) hp(x, GY, z, cop);
+      hf(x0 - 1, GY - 8, z0 - 1, x1 + 1, GY - 1, z1 + 1, pt); hf(x0, GY - 7, z0, x1, GY - 1, z1, wat);
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) hp(x, GY, z, C(0, x, z) ? glass : 0);
+    } else { hf(x0 - 2, GY, z0 - 2, x1 + 2, GY, z1 + 2, cop); hf(x0 - 1, GY - 8, z0 - 1, x1 + 1, GY - 1, z1 + 1, pt); hf(x0, GY - 7, z0, x1, GY - 1, z1, wat); hf(x0, GY, z0, x1, GY, z1, 0); }
+    if (Bb && Bb.sunk) villaSunk(c);
     for (let k = 1; k <= 6; k++) hf(x0 + k - 1, GY - 7, z0, x0 + k - 1, GY - 1 - k, z0 + 4, pt);
   }
   // loggias: a paved walk under the roof, posts (or arches) along its open sides
@@ -331,4 +421,59 @@ function villaBody(c) {
       hp(x, GY + 14, z, pc); if (d === 0) hf(x, GY + 1, z, x, GY + 13, z, pc); else if (arch && d <= 2) hf(x, GY + 11 + d, z, x, GY + 13, z, pc);
     }
   }
+}
+
+// the bold moves of a villa that are pure building (see the head of the file): fins, the frame, the roof deck. C(f, x, z) — is the cell inside storey f
+function villaBold(c, C, ov) {
+  const { plan, hf, hp, hg, B, trim, glass, K, bio, snowId } = c, V = plan.vil, Bb = V.b, { W, D, F } = plan, ry = GY + F * FH, dark = B(MAT.wood, K.fc || '#5a4632');
+  if (Bb.fins) {   // vertical fins on a lip of the slab: along the street face, and along the closed long side of a crossing box
+    const fin = B(MAT.wood, '#8a6a48'), fs = V.bars[F - 1][0].fs, dirs = fs ? [[0, -1], [fs === 'x1' ? -1 : 1, 0]] : [[0, -1]];
+    const gal = (x, z) => plan.floors[0].rooms.some(r => r.type === 'corr' && x > r.x0 && x < r.x1 && z >= r.z0 && z <= r.z1);   // a house of one storey screens its gallery only
+    for (let f = F > 1 ? 1 : 0; f < F; f++) for (const [dx, dz] of dirs) for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) {
+      if (!C(f, x, z) || C(f, x + dx, z + dz)) continue; const X = x + dx, Z = z + dz, fy = GY + f * FH;
+      if (f === 0 && ((x >= plan.door.x - 3 && x <= plan.door.x + 7) || !gal(x, z))) continue;
+      if (f > 0 && !hg(X, fy, Z)) hp(X, fy, Z, trim);
+      if ((dz ? x : z) % 3 === 0) hf(X, fy + 1, Z, X, fy + FH - 1, Z, fin);
+      if (!hg(X, fy + FH, Z)) hp(X, fy + FH, Z, trim);
+    }
+  }
+  if (Bb.frame) {   // the picture frame: a ring with rounded corners in the plane of the facade, pushed out p cells; its lower band is the balcony
+    const fr = Bb.frame, { f, fs, p } = fr, fy = GY + f * FH, onX = fs === 'z1', a0 = (onX ? fr.x0 : fr.z0) - 1, a1 = (onX ? fr.x1 : fr.z1) + 1, line = onX ? fr.z1 : fs === 'x1' ? fr.x1 : fr.x0, o = fs === 'x0' ? -1 : 1, Y0 = f ? fy : GY - 6, Y1 = fy + FH + 1, white = B(MAT.plain, '#f4f1ea');
+    const rin = (a, y, A0, A1, B0, B1, r) => { if (a < A0 || a > A1 || y < B0 || y > B1) return false; const ca = clamp(a, A0 + r, A1 - r), cy = clamp(y, B0 + r, B1 - r); return Math.hypot(a - ca, y - cy) <= r + .35; };
+    for (let a = a0; a <= a1; a++) for (let y = Math.max(Y0, GY + 1); y <= Y1; y++) {
+      if (!rin(a, y, a0, a1, Y0, Y1, 5) || rin(a, y, a0 + 2, a1 - 2, Y0 + (f ? 1 : 2), Y1 - 2, 3)) continue;
+      for (let d = 1; d <= p; d++) onX ? hp(a, y, line + o * d, white) : hp(line + o * d, y, a, white);
+    }
+    if (f) for (let a = a0 + 2; a <= a1 - 2; a++) { const X = onX ? a : line + o * p, Z = onX ? line + o * p : a; hf(X, fy + 1, Z, X, fy + 4, Z, glass); }
+  }
+  if (Bb.deck && plan.stairs) {   // the roof deck: the stairwell comes out in a glass headhouse; a pergola stands at the far end of the roof
+    const s = plan.stairs, zs = s.zs, a0 = s.flip ? s.x0 + 7 : s.x0 + 1, b0 = s.flip ? s.x0 + 1 : s.x0 + 7, mid = s.x0 + 6, x0 = s.x0, x1 = s.x0 + 12, z0 = zs - 18;
+    hf(a0, ry - 1, zs - 11, a0 + 4, ry + 1, zs - 1, 0); hf(b0, ry - 1, zs - 11, b0 + 4, ry + 1, zs - 1, 0); hf(b0, ry, zs - 12, b0 + 4, ry + 1, zs - 12, 0); hf(mid, ry - 1, zs - 5, mid, ry, zs - 1, 0);
+    for (let z = z0; z <= zs; z++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || z === z0 || z === zs) hf(x, ry + 1, z, x, ry + 12, z, (x === x0 || x === x1) && (z === z0 || z === zs) ? trim : glass);
+    hf(x0 + 1, ry + 1, z0 + 1, x1 - 1, ry + 1, zs - 12, 0);   // no snow inside
+    hf(x0 - 2, ry + 13, z0 - 2, x1 + 2, ry + 13, zs + 2, trim); if (bio === 1) hf(x0 - 2, ry + 14, z0 - 2, x1 + 2, ry + 14, zs + 2, snowId);
+    hf(b0, ry + 1, z0, b0 + 4, ry + 11, z0, 0);
+    const rail = B(MAT.wood, '#6e4a2e'); for (let x = a0; x <= a0 + 4; x += 2) hf(x, ry + 1, zs - 12, x, ry + 4, zs - 12, rail); hf(a0, ry + 4, zs - 12, a0 + 4, ry + 4, zs - 12, rail);
+    const tb = V.bars[F - 1][0], lf = x0 - tb.x0, rt = tb.x1 - x1, sp = Math.min(20, Math.max(lf, rt) - 6);
+    if (sp >= 10 && tb.z1 - tb.z0 >= 20) {
+      const px0 = rt >= lf ? tb.x1 - 3 - sp : tb.x0 + 3, px1 = px0 + sp, pz1 = tb.z1 - 3, pz0 = pz1 - 13;
+      for (const x of [px0, px1]) for (const z of [pz0, pz1]) hf(x, ry + 1, z, x, ry + 11, z, dark);
+      hf(px0, ry + 11, pz0, px1, ry + 11, pz0, dark); hf(px0, ry + 11, pz1, px1, ry + 11, pz1, dark);
+      for (let x = px0; x <= px1; x += 2) hf(x, ry + 12, pz0 - 1, x, ry + 12, pz1 + 1, dark);
+    }
+  }
+}
+
+// a sunken sitting court: benches along three walls, a fire table, steps in a corner; the wall to a pool is glass and the water stands flush with it
+function villaSunk(c) {
+  const { plan, hf, hp, B, glass } = c, V = plan.vil, { x0, z0, x1, z1, gl } = V.b.sunk, y = GY - 5;
+  const lin = B(MAT.stone, '#d9d2c4'), fl = B(MAT.tile, '#cdbb9a'), seat = B(MAT.fabric, '#ece4d2'), cush = B(MAT.fabric, plan.accent || '#3d6a8a');
+  hf(x0 - 1, y - 2, z0 - 1, x1 + 1, GY, z1 + 1, lin); hf(x0, y, z0, x1, GY + 1, z1, 0); hf(x0, y - 1, z0, x1, y - 1, z1, fl);
+  hf(x0, y, z0 + 2, x0 + 2, y + 1, z1, seat); hf(x0, y + 2, z0 + 2, x0, y + 2, z1, cush);
+  hf(x0, y, z1 - 2, x1 - 4, y + 1, z1, seat); hf(x0, y + 2, z1, x1 - 4, y + 2, z1, cush);
+  hf(x1 - 2, y, z0 + 2, x1, y + 1, z1 - 6, seat); hf(x1, y + 2, z0 + 2, x1, y + 2, z1 - 6, cush);
+  for (let k = 0; k <= 4; k++) hf(x1 - 2, y, z1 - 4 + k, x1, y + k, z1 - 4 + k, lin);   // steps up to the garden
+  hf(x1 - 2, GY, z1 + 1, x1, GY, z1 + 1, 0);
+  const cx = (x0 + x1) >> 1, cz = (z0 + z1) >> 1; hf(cx - 2, y, cz - 2, cx + 2, y, cz + 2, lin); hf(cx - 1, y, cz - 1, cx + 1, y, cz - 1 + 2, B(MAT.flame, '#ff9a3a'));
+  if (gl && V.pool) { const a = Math.max(x0, V.pool.x0), b = Math.min(x1, V.pool.x1); hf(a, y, z0 - 1, b, GY - 1, z0 - 1, glass); hf(a, GY, z0 - 2, b, GY, z0 - 1, 0); }
 }

@@ -13,8 +13,10 @@
 // Generator versions per layer: gh the house, gl the lot, gw the world around. A world remembers the numbers it was made with (in its seed and its save).
 // THE RULE: a change that would make an existing world come out differently gets a new number here and is switched on by it in the code
 // (`if ((opt.gw | 0) >= 1) …new rule… else …old rule…`), so an update never rebuilds a world that already exists. A new option whose 0 means "as before" needs no number.
-// gw 1: the towns are built by the grammars of 36_arch.js, car parks stand beside the avenue · gw 2: trees are species with forms and sizes of their own, undergrowth, fields (33_species.js) · gl 1: the lot grows the same species at every size
-const GENV = { gh: 0, gl: 1, gw: 2 };
+// gh 1: the bold moves of the villas (41_villa.js: the crossing box, a double-height room, frames, fins, roof decks, a pool through the house, a sunken court)
+// gw 1: the towns are built by the grammars of 36_arch.js, car parks stand beside the avenue · gw 2: the villas of the neighbours make the bold moves too
+// gw 3: trees are species with forms and sizes of their own, undergrowth, thickets, fields (33_species.js) · gl 1: the lot grows the same species at every size
+const GENV = { gh: 1, gl: 1, gw: 3 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

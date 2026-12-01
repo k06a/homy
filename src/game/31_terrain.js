@@ -536,10 +536,10 @@ class Terr {
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
-    const G = 56, R = 110, memo = this.gw >= 2;
+    const G = 56, R = 110, memo = this.gw >= 3;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       let g;
-      if (memo) {   // worlds since GENV.gw 2 remember the giant of a cell (the trees under its crown ask for it again and again)
+      if (memo) {   // worlds since GENV.gw 3 remember the giant of a cell (the trees under its crown ask for it again and again)
         const key = (gx + 32768) * 65536 + (gz + 32768); g = this.gc.get(key);
         if (g === undefined) { const q0 = this.q, w0 = WL; this.q = 0; g = this.giant1(gx, gz); this.q = q0; WL = w0; if (this.gc.size > 20000) this.gc.clear(); this.gc.set(key, g); }
       } else g = this.giant1(gx, gz);
@@ -673,7 +673,7 @@ class Terr {
     else kind = pick(['bush', 'patch', 'patch', 'boulder']);
     return { x, z, y, kind, b, d: Math.floor(H(4) * 4), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, r: H(5) };
   }
-  // The tree of a cell of the 30×30 grid in worlds made since GENV.gw 2 (memoised), or null. The rules, in order:
+  // The tree of a cell of the 30×30 grid in worlds made since GENV.gw 3 (memoised), or null. The rules, in order:
   //   where — as before: dry level ground off the roads; how dense — the biome, thinned and thickened by a noise (glades and
   //     dense woods), and every cell is taken in a thicket (th: a slow noise over wooded land);
   //   who — the species that rules the stand (a slow noise walks through the list of the biome), others mix in; willows at the
@@ -707,7 +707,7 @@ class Terr {
     }
     this.q = q0; WL = w0; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
   }
-  // The undergrowth of worlds made since GENV.gw 2: a 10×10 grid, at most one thing per cell (memoised). In a wood: ferns, bushes,
+  // The undergrowth of worlds made since GENV.gw 3: a 10×10 grid, at most one thing per cell (memoised). In a wood: ferns, bushes,
   // young trees of the stand, stumps and fallen trunks, all of it denser in a thicket; in open land a few bushes and tussocks.
   unders(x0, z0, x1, z1, out) {
     for (let gz = Math.floor((z0 - 24) / 10); gz <= Math.floor((z1 + 24) / 10); gz++) for (let gx = Math.floor((x0 - 24) / 10); gx <= Math.floor((x1 + 24) / 10); gx++) {
@@ -742,7 +742,7 @@ class Terr {
     }
     if (this.uc.size > 60000) this.uc.clear(); this.uc.set(key, p); return p;
   }
-  // Crops (worlds since GENV.gw 2): farmland comes in districts on open level land of the mild biomes, cut into plots laid like
+  // Crops (worlds since GENV.gw 3): farmland comes in districts on open level land of the mild biomes, cut into plots laid like
   // bricks with a balk between them. 0 — no field, 1 wheat, 2 green rye, 3 sunflowers, 4 lavender, 5 a ploughed field, 6 a hay meadow
   crop(x, z, b, m, f) {
     if ((b !== 0 && b !== 4 && b !== 5) || f > .2 || m > .08) return 0;
@@ -752,7 +752,7 @@ class Terr {
   }
   // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach
   smalls(x0, z0, x1, z1, out) {
-    if (this.gw >= 2) {   // species with sizes of their own: a tree knows how far it reaches (t.R)
+    if (this.gw >= 3) {   // species with sizes of their own: a tree knows how far it reaches (t.R)
       for (let gz = Math.floor((z0 - 64) / 30); gz <= Math.floor((z1 + 64) / 30); gz++) for (let gx = Math.floor((x0 - 64) / 30); gx <= Math.floor((x1 + 64) / 30); gx++) {
         const t = this.small(gx, gz); if (t && t.x + t.R >= x0 && t.x - t.R <= x1 && t.z + t.R >= z0 && t.z - t.R <= z1) out.push(t);
       }

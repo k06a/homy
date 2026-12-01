@@ -81,7 +81,7 @@ const HTYPES = {
   china: HT('asia', '🏮', tr('Китайский дом', 'Chinese house'), 'china', ['grey'], ['hip'], { ov: 5, win: 'shoji', fr: 'post', fc: '#a8322a', wg: 'court', up: 2, ridge: 1, eng: 1, band: 1, lamp: '#ff5a3a', pad: 5, big: EAST_T[0], small: EAST_T[1], fence: [MAT.brick, '#8a8c8e'], th: [1, 4] }),
   tropic: HT('asia', '🌴', tr('Бунгало', 'Bungalow'), 'tropic', ['bamboo'], ['hip'], { ov: 5, sl: .9, cap: 26, wg: 'none', eng: 1, band: 1, fc: '#6e4a2e', pad: 5, big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#a47b52'], th: [2, 0, 5] }),
   gadang: HT('asia', '🐃', tr('Румах-гаданг', 'Rumah gadang'), 'tropic', ['carved'], ['saddle'], { ov: 3, sl: .8, fr: 'post', fc: '#e8c860', big: TROPIC_T[0], small: TROPIC_T[1], fence: [MAT.wood, '#7a3a2a'], th: [1, 5] }),
-  villa: HT('new', '🏙️', tr('Вилла', 'Villa'), 'modern', ['modern'], ['flat'], { w2: .7, win: 'wide', par: 'glass', mull: 1, ov: 3, th: [3, 2, 0], vil: { pt: { bar: 3, ell: 3, court: 2, aitch: 2, atrium: 1.5 }, cant: .6, pil: .6 } }),
+  villa: HT('new', '🏙️', tr('Вилла', 'Villa'), 'modern', ['modern'], ['flat'], { w2: .7, win: 'wide', par: 'glass', mull: 1, ov: 3, th: [3, 2, 0], vil: { pt: { bar: 3, ell: 3, court: 2, aitch: 2, atrium: 1.5, cross: 4 }, cant: .6, pil: .6, bold: 1 } }),
   barnhouse: HT('new', '⬛', tr('Барнхаус', 'Barnhouse'), 'modern', ['dark'], ['gable'], { ov: 0, sl: .9, cap: 20, dk: .88, wg: 'none', win: 'wide', gglass: 1, mull: 1, th: [3, 2] }),
   farm: HT('new', '🚜', tr('Фермерский дом', 'Farmhouse'), 'west', ['falu', 'wood', 'falu'], ['gambrel'], { ov: 1, gz: 1, cb: 1, ver: 'post', rail: 1, flow: 1, chim: 'brick', th: [0, 1, 5] }),
   victorian: HT('new', '🎩', tr('Викторианский дом', 'Victorian house'), 'west', ['pastel'], ['gable'], { sl: .9, win: 'tall', cb: 1, gx: 1, xg: [1, 9], tw: [[0, 0]], edge: 9, ver: 'post', rail: 1, chim: 'brick', th: [4, 5, 1] }),
@@ -513,7 +513,7 @@ function buildHouse(plan, P) {
   const prof = rf === 'mansard' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .2 : rf === 'gambrel' ? d => d <= 4 ? d * 2 : 8 + (d - 4) * .5 : d => d * slope;
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
   const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
-  const SY = Math.max(GY + F * FH + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : 8), P.trees ? GY + 52 : 0);
+  const SY = Math.max(GY + F * FH + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
   const w = new World(SX, SY, SZ);
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);

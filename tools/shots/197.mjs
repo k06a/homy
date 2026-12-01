@@ -1,4 +1,4 @@
-// v195: species of trees with sizes and forms of their own, undergrowth, thickets, fields; the lot grows the same species
+// v197: species of trees with sizes and forms of their own, undergrowth, thickets, fields; the lot grows the same species
 import { game, view, LOAD } from './lib.mjs';
 const Q = `(()=>{ G.Quality.lock=${process.env.Q || 5}; return 1 })()`;
 const world = (site, biome, seed, more) => [...game({ site, biome, trees: 2, town: 1, lot: 5, area: 3, ...more }, seed), Q];
@@ -9,8 +9,10 @@ const spot = (pred, dz, up, pitch, yaw = 0) => [...view(`G => { const T = G.Walk
   return [b[0] - Math.sin(${yaw}) * ${dz}, b[1] - Math.cos(${yaw}) * ${dz}, T.at(b[0], b[1]) + ${up}, ${yaw}, ${pitch}]; }`, 0, 12000), ...SETTLE];
 const at = fn => [...view(fn, 0, 12000), ...SETTLE];
 const THICK = `(T, x, z, G) => { T.at(x, z); return !T.flat && T.h > T.wl + 3 && (T.b || T.f > .55) && G.dbg.vnoise(x / 230, z / 230, T.s + 131) > .76; }`;
+// a gap in the thicket: no tree in the cell of the camera nor in the two cells it looks through
+const GAP = `(T, x, z, G) => { const ok = ${THICK}, gx = Math.floor(x / 30), gz = Math.floor(z / 30); return ok(T, x, z, G) && ok(T, x, z + 90, G) && !T.small(gx, gz) && !T.small(gx, gz + 1) && !!T.small(gx, gz + 2) && !!T.small(gx + 1, gz + 1) && !!T.small(gx - 1, gz + 1); }`;
 const WOOD = `(T, x, z) => { T.at(x, z); return !T.flat && T.h > T.wl + 3 && (T.b || T.f > .6) && T.m < .2; }`;
-const CROP = `(T, x, z) => { T.at(x, z); return !T.flat && !T.sand && T.crop(x, z, T.b, T.m, T.f) === 1 && T.crop(x + 40, z + 40, T.b, T.m, T.f) > 0; }`;
+const CROP = `(T, x, z) => { T.at(x, z); return !T.flat && !T.sand && T.crop(x, z, T.b, T.m, T.f) === 1 && T.crop(x + 40, z + 40, T.b, T.m, T.f) > 0 && Math.abs(T.at(x, z - 120) - T.at(x, z)) < 8 && Math.abs(T.at(x - 50, z - 120) - T.at(x, z)) < 8 && Math.abs(T.at(x + 50, z - 120) - T.at(x, z)) < 8 && Math.abs(T.at(x, z - 60) - T.at(x, z)) < 8; }`;
 const KIND = sp => `(T, x, z) => { const t = T.small(Math.floor(x / 30), Math.floor(z / 30)); return !!t && t.sp === '${sp}' && t.H > 34; }`;
 export default {
   scenes: [
@@ -18,13 +20,11 @@ export default {
       { name: 'lot-trees', title: 'The lot: a weeping willow, pines and oaks as tall as their room lets them', steps: at('G => [60, G.Walk.w.lot.sz + 66, 130, 3.14, -.7]') },
       { name: 'meadow-flowers', title: 'A meadow of tall grass and wild flowers behind the fence', steps: at('G => [200, -150, 80, 3.9, -.2]') },
     ] },
-    { id: 'forest', start: world(['forest'], 'meadow', 7), shots: [
-      { name: 'forest-mixed', title: 'A mixed wood: stands of oak, birch, pine and spruce of every age', steps: spot(WOOD, 110, 105, -.5) },
-      { name: 'thicket', title: 'A thicket: old spruces close together, moss on the trunks, ferns and fallen trunks below', steps: spot(THICK, 0, 9, .05) },
-      { name: 'thicket-above', title: 'The same thicket from above', steps: spot(THICK, 100, 110, -.6) },
+    { id: 'forest', start: world(['forest'], 'meadow', 323441721), shots: [
+      { name: 'forest-mixed', title: 'A mixed wood from above: stands of oak, birch, pine and spruce of every age', steps: spot(WOOD, 170, 190, -.7) },
     ] },
     { id: 'fields', start: world([], 'meadow', 7), shots: [
-      { name: 'fields', title: 'Fields: wheat, rye, sunflowers, lavender and ploughed land in plots', steps: spot(CROP, 120, 90, -.5) },
+      { name: 'fields', title: 'Fields: wheat, rye, sunflowers, lavender and ploughed land in plots', steps: spot(CROP, 120, 90, -.5, 3.14) },
       { name: 'wheat', title: 'In the wheat', steps: spot(CROP, 14, 12, -.12) },
     ] },
     { id: 'snow', start: world(['forest'], 'snow', 323441721), shots: [
