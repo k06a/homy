@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  330: {
+    ru: ['🚃 Поезда стали в настоящий масштаб: вагон 20 м длиной, 3,4 м шириной и 3,9 м высотой над рельсами (раньше 12 м и 3 м). В вагоне 80 мест по два и два у прохода шириной с человека и 12 стоячих в тамбурах',
+      '🚆 Локомотив двухкабинный, тоже 20 м: кабины с фарами смотрят в обе стороны',
+      '📏 Колея 1,4 м, платформа на 0,8 м выше рельсов, как и раньше; теперь всё это проверяется вместе с остальными размерами мира. Поезд из локомотива и трёх вагонов длиннее прежнего и по-прежнему встаёт на платформу целиком'],
+    en: ['🚃 The trains are now to scale: a coach is 20 m long, 3.4 m wide and 3.9 m tall over the rails (it was 12 m and 3 m). A coach seats 80, two and two by an aisle as wide as a person, with 12 standing places in the vestibules',
+      '🚆 The loco has a cab at each end and is 20 m long too, its headlights looking both ways',
+      '📏 The gauge is 1.4 m and the platform 0.8 m over the rails, as before; now they are checked with the other sizes of the world. A train of a loco and three coaches is longer than before and still fits its platform'],
+  },
   329: {
     ru: [
       '🧭 У каждого жителя свой характер по двум осям: «Я» (выживание, сила, достижение, ясность) и «Мы» (стая, порядок, тепло, целостность), с наклоном в одну сторону. Карточка жителя показывает ступени, наклон, настроение и силы',
