@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  317: {
+    ru: ['📏 Дома новых миров построены по росту человечка (1,75 м), а не «в полтора раза больше на глаз»: потолки 3,0 м вместо 3,8, двери 1,0 × 2,2 м (полотно 0,9 × 2,1 в коробке), коридор 1,6 м, спальни 16–27 м², гостиная 35–45 м². Мебель и так была настоящего размера, теперь комнаты ей под стать и с запасом на ширину человечка',
+      '🪜 Лестницы пологие, как в жизни: ступень 20 см высотой и 40 см глубиной (около 27°) вместо крутой стремянки 45°',
+      '🚶 Через проходную комнату всегда есть свободная дорожка от двери к двери: кровать или стол больше не перегораживают путь',
+      '🏘️ Соседские дома и постройки на участке по тем же меркам. Старые миры не меняются'],
+    en: ['📏 Houses in new worlds are built to the height of the person (1.75 m) instead of "half as big again by eye": 3.0 m ceilings instead of 3.8, 1.0 × 2.2 m doors (a 0.9 × 2.1 m leaf in its frame), a 1.6 m hallway, bedrooms of 16–27 m², a living room of 35–45 m². The furniture was real size already, now the rooms match it with room to spare for the width of the person',
+      '🪜 Stairs are as gentle as real ones: steps 20 cm high and 40 cm deep (about 27°) instead of a steep 45° ladder',
+      '🚶 A room you walk through to another always keeps a clear way from door to door: no bed or table blocks it any more',
+      '🏘️ The neighbours\' houses and the outbuildings of the lot follow the same measures. Old worlds stay as they were'],
+  },
   316: {
     ru: ['🛣️ Там, где тропинка пересекает дорогу, дорога остаётся целой: тропа подходит к её краю и продолжается за ней, а не забирает себе полосу дороги, из-за которой машины и навигатор видели в дороге разрыв',
       '🧭 Маршрут навигатора и такси объезжает островок кольцевой развязки справа, как машины, а не идёт напрямик через газон'],
