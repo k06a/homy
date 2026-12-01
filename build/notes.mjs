@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  256: {
+    ru: ['🧱 Жители больше не проскальзывают между двумя блоками, которые касаются только углом: стена, построенная наискосок «лесенкой», теперь сплошная и для прямой дороги, и для обхода',
+      '🚶 Шаг обхода, когда житель сошёл с расписания и идёт вокруг препятствия, тоже проверяется по вокселям, как и обычный шаг'],
+    en: ['🧱 Residents no longer slip between two blocks that touch only at a corner: a wall built at a slant, as a staircase of blocks, is now solid both for the straight way and for the way round',
+      '🚶 A step of the way round, when a resident has left the schedule to walk round something, is checked against the voxels too, like an ordinary step'],
+  },
   255: {
     ru: ['🚓 Погоня: если уехать от полиции на машине, полицейские садятся обратно и едут следом, по дорогам издалека и напрямик вблизи, быстрее тебя, и встают прямо за тобой. Остановишься, и через две секунды рядом с офицером ты арестован',
       '🚤 Уплыл или ушёл на лодке: из ближайшей к участку воды, соединённой с твоей, выходит полицейский катер, догоняет и забирает тебя на борт, а на берегу ждёт машина в участок',
