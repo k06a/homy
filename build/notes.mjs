@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  232: {
+    ru: ["🏠 Дома стали просторнее примерно на четверть: комнаты в 1,25 раза шире и глубже, коридор 1,6 м вместо 1,2 (двое расходятся), двери 1,2 × 2,4 м вместо 1 × 2,2 с новыми широкими полотнами, прихожая и галереи вилл шире. Площадь в настройках та же, просто внутри больше воздуха для камеры и от третьего лица", "🛖 Садовые постройки (сарай, баня, теплица, беседка, рыболовный домик, стеклянный дом) и дома соседей тоже просторнее, а в городах шире двери магазинов и проёмы в школах, больницах и офисах", "🌍 Только в новых мирах: уже созданные миры, дома и участки остаются кубик в кубик как были"],
+    en: ["🏠 Houses are about a quarter roomier: rooms 1.25 times wider and deeper, a 1.6 m hallway instead of 1.2 (two people pass), 1.2 × 2.4 m doors instead of 1 × 2.2 with new wide leaves, a wider entrance hall and villa galleries. The floor area in the settings is the same, there is just more air inside for the camera, also in third person", "🛖 Garden buildings (shed, bathhouse, greenhouse, gazebo, fishing hut, glass house) and the neighbours' houses are roomier too, and in towns shop doors and the doorways of schools, hospitals and offices are wider", "🌍 New worlds only: worlds, houses and lots made before stay exactly as they were, block for block"],
+  },
   231: {
     ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',
       'Когда включаешь домик на экране создания мира, превью поворачивается к нему, даже если река течёт сбоку от участка',
