@@ -256,11 +256,11 @@ try {
   await tap(host, '#netm [data-act=net-undo]');
   await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]}) && !G.Walk.w.get(${at[0]},${at[1] + 4},${at[2]})`, 'the owner\'s undo of the guest\'s action reaches the guest'); assert.equal(await cell(host, at[0], at[1] + 4, at[2]), '');
   await host.evaluate(u => G.Net.logOpen(u), uid); assert.equal(await host.evaluate(() => document.querySelectorAll('#netu .hr').length), l0[0] + 2); await shot(host, 'player-actions');
-  await tap(host, '#netu [data-k="0"]');   // everything this guest did
+  await tap(host, '#netu [data-i="0"]');   // everything this guest did
   await until(guest, `!!G.Net.find(${JSON.stringify([...key, 0, 0, 0])}) && !G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'the moved piece is back where it was'); assert.equal(await has(host, key), true);
-  await tap(host, `#netu [data-k="${l0[0] + 1}"]`);   // and all of it again
+  await tap(host, `#netu [data-i="${l0[0] + 1}"]`);   // and all of it again
   await until(guest, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}) && !!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'and returned'); assert.equal(await has(host, key), false);
-  await tap(host, `#netu [data-k="${l0[0]}"]`); await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'one step back again'); await host.evaluate(() => G.Net.act('net-lx'));
+  await tap(host, `#netu [data-i="${l0[0]}"]`); await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'one step back again'); await host.evaluate(() => G.Net.act('net-lx'));
   // looking only: the tools are put away, and the owner refuses what a changed game sends anyway
   await tap(host, '#netm [data-act=net-ro]'); await until(guest, 'G.Net.ro === true && G.Walk.hud.classList.contains("ro")', 'the guest may only look');
   await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Walk.setMode('add'); if (G.Build.mode !== 'look') throw new Error('tools are not put away'); G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 7, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);

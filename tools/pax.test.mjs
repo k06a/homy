@@ -76,7 +76,9 @@ try {
   await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
   const code = await host.evaluate(() => G.Net.code), link = await host.evaluate(() => G.Net.link());
   assert.match(code, /^[2-9A-HJ-NP-Z]{6}$/); assert.equal(link, URL0 + '#j=' + code);
-  assert.ok(await host.evaluate(() => !!document.querySelector('#net .nqr svg path')), 'the panel shows a QR code');
+  // everything of playing together is the 👥 tab of the ☰ menu (as in net.test): the code there, 🔳 shows the QR code
+  assert.ok(await host.evaluate(() => G.Net.isOpen() && document.querySelector('#menu .ncode b').textContent === G.Net.code), 'the 👥 tab shows the invitation');
+  await host.evaluate(() => document.querySelector('#menu [data-act=net-qr]').click()); await until(host, `!!document.querySelector('#menu .nqr svg path')`, 'the tab shows a QR code');
 
   // ----- a guest opens the link: a knock, and nothing else before the owner answers -----
   const guest = await open(link, 'guest');
