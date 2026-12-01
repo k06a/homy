@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  232: {
+    ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
+      '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',
+      '🧬 У каждого города свои гены: оттенок палитры, какие стены и крыши он берёт, этаж выше или ниже, смесь типов домов, уклон крыш, ставни, ящики с цветами, балконы, ограды садов, бульвары и аркады. Два города одной культуры похожи, но не одинаковы',
+      '🏮 Фонари и скамейки по культуре: чугунные, деревянные, каменные, современные и деревенские. Эмодзи культуры видно в названии города',
+      'Только в новых мирах: уже созданные миры не меняются'],
+    en: ['🏘️ Towns in different cultures: 46 styles instead of 18: half-timbered, Hanseatic, Paris with mansards, Dutch canals, baroque, Georgian terraces, the Cotswolds, Highland crofts, Tuscany, the Cyclades, Andalusia, azulejos, Provence, the Adriatic, Norwegian harbours, Alpine chalets, Russian wooden towns with onion domes 🪆, Iceland, Sweden, machiya, Huizhou, Chinese red towns, hanok, Siam, Kowloon, the medina, Yemeni towers, pueblos, Persia, pink and blue Rajput cities, downtown, panel blocks, brutalism, art deco 🦩, Nordic modern, mill towns, brownstones, lofts, farms, the frontier, the savanna, stilts, colonial ports, Latin America, the Antilles, the Pacific',
+      '🗺️ The world is cut into culture regions: neighbouring towns of one climate build in one culture, a town near the border of a region may take the neighbour\'s, and now and then a town is a minority of its region',
+      '🧬 Every town has its own genes: a tint of the palette, which walls and roofs it takes, a storey more or less, its mix of building types, roof pitch, shutters, flower boxes, balconies, garden walls, boulevards and arcades. Two towns of one culture look alike but never the same',
+      '🏮 Street lamps and benches follow the culture: cast iron, wood, stone, modern and rustic. The culture\'s emoji shows in the town\'s name',
+      'New worlds only: worlds made before stay as they were'],
+  },
   231: {
     ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',
       'Когда включаешь домик на экране создания мира, превью поворачивается к нему, даже если река течёт сбоку от участка',
