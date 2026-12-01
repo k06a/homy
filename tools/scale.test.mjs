@@ -32,6 +32,11 @@ const size = id => { const d = itemDef(id); if (!d) throw new Error('no item ' +
 M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M['tractor.len'] = V(size('tractor')[2]);
 { const s = size('plane'), k = itemDef('plane').meta.vs || 1; M['plane.len'] = V(s[2]) * k; M['plane.span'] = V(s[0]) * k; }   // meta.vs: voxels of a big model are vs × 5 cm
 
+// the railway (79_train.js): a vehicle is two half models of 96_train.mjs back to back, so a coach is twice the model long
+{ const { TRAIN } = await import('../build/items/96_train.mjs'), m = grab('35_track', /RL_RAIL = ([\d.]+), RL_PW = \[[\d, ]+\], RL_PH = ([\d.]+)/, 'RL_RAIL, RL_PH');
+  M['train.w'] = V(TRAIN.W); M['train.h'] = V(TRAIN.H); M['train.len'] = V(2 * TRAIN.D);
+  M['rail.gauge'] = Cl(2 * +m[1]); M['rail.platform'] = Cl(+m[2] - 1); }   // the rails ±RL_RAIL off the middle; the rail top is one cell over the bed, the platform RL_PH
+
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
