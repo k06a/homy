@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  210: {
+  211: {
     ru: ['Весь звук мира живёт в пространстве: шаги, голоса людей и зверей, гудки, сирены, двери, всплески, аварии, заряды и вулкан звучат оттуда, где они есть. В наушниках слышно, слева или справа, спереди или сзади, выше или ниже; дальний звук тише. В VR звук поворачивается вместе с головой',
       'Стены приглушают звук по своему материалу: камень, кирпич и бетон глушат сильно и срезают верха, дерево мягче, стекло пропускает больше, ткань пропускает громкость, но съедает звон, листва почти не мешает. Открытая дверь или окно рядом пропускают звук в обход',
       'Помещения звучат по своей форме и отделке: каменный зал гулкий, деревянная комната тёплая и короткая, комната с тканями глухая, в поле эха нет. Ветер и дождь слышны по тому, насколько закрыто место: в любом доме, пещере или под навесом, а не только в своём доме. Под водой всё глухо'],
@@ -10,6 +10,21 @@ export const NOTES = {
       'Walls muffle sound by their material: stone, brick and concrete block a lot and take the highs away, wood is softer, glass lets more through, cloth lets the loudness through but eats the ring, leaves hardly matter. An open door or a window nearby lets sound round the wall',
       'Rooms sound by their shape and finish: a stone hall echoes, a wooden room is warm and short, a room with cloth is dead, the open field has no echo. Wind and rain are heard by how closed the place is: in any house, cave or under a canopy, not only in your own house. Under water everything is dull'],
   },  209: {
+    ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
+      'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
+    en: ['The game is lighter: 822 KB instead of 867 to download. The translations into 25 languages are packed by a compressor of our own that knows a translation follows its English text line by line, and that related languages (Belarusian after Ukrainian, Portuguese after Spanish) are closer still. A small WebAssembly module unpacks it, with the same one in JavaScript for older browsers',
+      'The first start is faster: the translations sit at the very end of the file, and the game starts while they are still arriving. On a slow network (2 Mbit/s) it starts a third sooner'],
+  },  210: {
+    ru: ['Сеть дорог в новых мирах: города, городки и деревни соединены дорогами. Между большими городами идут автомагистрали по две и по три полосы в каждую сторону с разделительной, между городками дороги по одной полосе, к деревням ведут просёлки. Дороги огибают горы и воду, идут по рельефу с выемками и насыпями, через воду перекинуты мосты',
+      'Вокруг больших городов кольцевая дорога, в неё впадают магистрали; каждая дорога входит в город и продолжается его улицей. Домашняя улица больше не тянется через весь мир: её концы переходят в дороги к ближайшим городам. По дорогам ездят машины',
+      'Большая карта отдаляется в 8 раз дальше, чем раньше: до 26 км в поперечнике. Дороги и города нарисованы линиями и точками с названиями: вблизи видны все дороги, дальше только дороги и магистрали, ещё дальше сеть магистралей между городами. Новый масштаб появляется сразу крупными пятнами и дорисовывается на ходу',
+      'Уже созданные миры не меняются: сеть дорог появляется в мирах, созданных начиная с этой версии'],
+    en: ['A road network in new worlds: cities, towns and villages are joined by roads. Motorways with two and three lanes each way and a median run between the big cities, roads with a lane each way between the towns, dirt tracks lead to the villages. Roads go around mountains and water, follow the land with cuttings and embankments, and cross water on bridges',
+      'A ring road runs around every big city and the motorways end on it; every road enters its town and goes on as a street. The home street no longer runs across the whole world: its ends become roads to the nearest towns. Cars drive along the roads',
+      'The big map zooms out 8 times further than before: up to 26 km across. Roads and towns are drawn as lines and dots with names: close up every road, further out the roads and motorways, further still the motorway net between the cities. A new scale appears at once in coarse blocks and sharpens as you look',
+      'Worlds that already exist do not change: the road network appears in worlds made from this version on'],
+  },
+  209: {
     ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
       'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
     en: ['The game is lighter: 822 KB instead of 867 to download. The translations into 25 languages are packed by a compressor of our own that knows a translation follows its English text line by line, and that related languages (Belarusian after Ukrainian, Portuguese after Spanish) are closer still. A small WebAssembly module unpacks it, with the same one in JavaScript for older browsers',

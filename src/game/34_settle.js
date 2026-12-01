@@ -75,6 +75,9 @@ const Settle = {
     }
     return out;
   },
+  // the most a cell can hold by its hash alone (-1 nothing, 0 a village, 1 a town, 2 a city): the relief may only make it smaller. For code that
+  // looks for towns or cities around (35_roads.js) and need not look at the land of the cells that cannot have one
+  kmax(T, gx, gz) { const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1; return near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2); },
   site(T, gx, gz) {
     const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2;
     // next to home there is almost always something to walk to; further away settlements are rarer
@@ -239,6 +242,13 @@ const Settle = {
     }
     else { const a0 = rnd() * TAU; for (let i = 0; i < 4; i++) grow(walk(c, c, a0 + i * Math.PI / 2 + (rnd() - .5) * .3, 2 * R, RW[0], SW, SF, Re, .2), 2, kind + 1, Re); plaza = [c, c, 0]; }
     if (plaza[2] === 0) { const rp = kind === 0 ? rnd.int(10, 16) : rnd.int(18, 30); fillDisc(c, c, rp, kind === 0 ? PATH : PLAZA, true); plaza[2] = rp; }
+
+    // --- the roads of the network (35_roads.js, worlds since GENV.gw 5) come in at the edge and run on as streets towards the square until they
+    //     meet a street of the plan: a motorway becomes a main street, a road a side street, a track a lane ---
+    if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined') for (const e of Roads.into(L.T, s)) {
+      const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1, r0 = Re - 1, w = kind === 0 ? RW[e.cls > 1 ? 0 : 1] : e.cls > 2 ? RW[0] : e.cls === 2 ? Math.max(RW[1], 6) : RW[2];
+      walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1);
+    }
 
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
     //     also a strip for parking along both kerbs. The avenue ends in a one-way roundabout around the central square. Four bus stops

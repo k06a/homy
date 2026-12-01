@@ -16,7 +16,7 @@
 // gh 1: the bold moves of the villas (41_villa.js: the crossing box, a double-height room, frames, fins, roof decks, a pool through the house, a sunken court)
 // gw 1: the towns are built by the grammars of 36_arch.js, car parks stand beside the avenue · gw 2: the villas of the neighbours make the bold moves too
 // gw 3: trees are species with forms and sizes of their own, undergrowth, thickets, fields (33_species.js) · gl 1: the lot grows the same species at every size
-const GENV = { gh: 1, gl: 1, gw: 3 };
+const GENV = { gh: 1, gl: 1, gw: 5 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
