@@ -177,8 +177,9 @@ try {
   if (SHOTS) { await A.evaluate(() => { HOLD[2] -= 8; }); await B.evaluate(() => { G.Build.undoLast(); G.Net.sel = 'p1'; G.Net.ui(); }); await sleep(4000); await shot(B, 'voice-talking'); await B.evaluate(() => { G.Net.sel = ''; G.Net.ui(); }); }
 
   // ----- B does not want to hear A -----
-  await B.evaluate(a => { G.Net.sel = 'p' + a; G.Net.ui(); document.querySelector('#netm [data-act=net-vm]').click(); }, a);
-  assert.equal((await ear()).gain, 0, 'muted at once on B\'s side');
+  // read in the same task as the tap: "at once" means before any frame or message (later the owner stops sending and the ear may go)
+  const gm = await B.evaluate(a => { G.Net.sel = 'p' + a; G.Net.ui(); document.querySelector('#netm [data-act=net-vm]').click(); const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e ? e.gain : null; }, a);
+  assert.equal(gm, 0, 'muted at once on B\'s side');
   await until(host, `[...G.Voice.links.values()].find(L => L.P.pid === ${b}).m.has(${a})`, 'the owner is told'); await until(B, `![...G.Voice.links.values()][0].slot.includes(${a})`, 'and stops sending A to B');
   assert.ok(await B.evaluate(a => /🔇/.test(document.querySelector(`#netl [data-k=p${a}]`).textContent) && document.querySelector('#netm [data-act=net-vm]').classList.contains('on'), a), 'the list and the menu show it');
   if (SHOTS) await shot(B, 'voice-muted-player');
