@@ -1,0 +1,169 @@
+// Riding along in another player's vehicle (81_net.js paxTick / crewIn, 78_drive.js find / enter): node tools/pax.test.mjs
+// The owner of a world drives a car, a guest walks up to its passenger door, gets the "Ride as a passenger" offer over the green button and sits down;
+// the owner's device keeps that seat for the guest and draws the guest's body in it, the guest's view rides in the seat of the car
+// as it is drawn there, a seat given to somebody else sends the guest to the next free one, getting out frees the seat, and when the
+// driver gets out the ride is over for the passenger too. Same meeting point and browser set-up as net.test.mjs (in a cloud container
+// the link goes round through the meeting point, as when WebRTC cannot connect). SHOTS=dir also writes pictures from both sides.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
+import fs from 'node:fs';
+import http from 'node:http';
+import assert from 'node:assert';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ----- a meeting point for the test: MQTT 3.1.1 at QoS 0 over a WebSocket, nothing more -----
+let page = fs.readFileSync(path.join(ROOT, 'index.html'));
+const subs = new Map(); let published = 0; const seenTopics = new Set();
+const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page); });
+server.on('upgrade', (req, sock) => {
+  const key = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${key}\r\nSec-WebSocket-Protocol: mqtt\r\n\r\n`);
+  let buf = Buffer.alloc(0), mq = Buffer.alloc(0);
+  const send = b => { const h = b.length < 126 ? Buffer.from([0x82, b.length]) : Buffer.from([0x82, 126, b.length >> 8, b.length & 255]); try { sock.write(Buffer.concat([h, b])); } catch (e) {} };
+  const packet = (type, flags, body) => {
+    if (type === 1) send(Buffer.from([0x20, 2, 0, 0]));
+    else if (type === 8) { const tl = body.readUInt16BE(2), t = body.subarray(4, 4 + tl).toString(); if (!subs.has(t)) subs.set(t, new Set()); subs.get(t).add(send); send(Buffer.from([0x90, 3, body[0], body[1], 0])); }
+    else if (type === 3) { const tl = body.readUInt16BE(0), t = body.subarray(2, 2 + tl).toString(); published++; seenTopics.add(t); payloads.push(body.subarray(2 + tl)); const len = []; let r = body.length; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r); for (const s of subs.get(t) || []) s(Buffer.concat([Buffer.from([0x30, ...len]), body])); }
+    else if (type === 12) send(Buffer.from([0xd0, 0]));
+  };
+  sock.on('data', d => {
+    buf = Buffer.concat([buf, d]);
+    for (;;) {
+      if (buf.length < 2) return; let len = buf[1] & 127, at = 2; if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); at = 4; } else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); at = 10; }
+      if (buf.length < at + 4 + len) return; const mask = buf.subarray(at, at + 4), pl = Buffer.from(buf.subarray(at + 4, at + 4 + len)), op = buf[0] & 15; buf = buf.subarray(at + 4 + len);
+      for (let i = 0; i < pl.length; i++) pl[i] ^= mask[i & 3];
+      if (op === 8) { sock.end(); return; } if (op !== 2) continue;
+      mq = Buffer.concat([mq, pl]);
+      for (;;) { if (mq.length < 2) break; let l = 0, sh = 0, i = 1, more = true; while (more && i < mq.length) { l |= (mq[i] & 127) << sh; sh += 7; more = (mq[i++] & 128) !== 0; } if (more || mq.length < i + l) break; const type = mq[0] >> 4, fl = mq[0] & 15, body = mq.subarray(i, i + l); mq = mq.subarray(i + l); packet(type, fl, body); }
+    }
+  });
+  sock.on('close', () => { for (const s of subs.values()) s.delete(send); }); sock.on('error', () => {});
+});
+const payloads = [];
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const PORT = server.address().port, URL0 = `http://127.0.0.1:${PORT}/`;
+
+const puppeteer = (await import('puppeteer-core')).default;
+const browser = await puppeteer.launch({
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0, dumpio: !!process.env.DUMPIO,
+  args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=900,700',
+    '--disable-features=WebRtcHideLocalIpsWithMdns', '--allow-loopback-in-peer-connection', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+});
+const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+const open = async (url, name, w = 900, h = 700) => {
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage();
+  await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
+  p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
+  p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
+  p.on('error', e => console.log(`[${name} crashed]`, e && e.message));
+  await p.evaluateOnNewDocument((port, nick, relay) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (relay) localStorage.setItem('hsh.netpol', '"relay"'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '', !!process.env.RELAY);
+  await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
+};
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
+const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+
+try {
+  // ----- the owner makes a world and opens it -----
+  const host = await open(URL0, 'host');
+  await until(host, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'library');
+  await host.evaluate(() => { Object.assign(G.P, { site: ['town'], biome: 'meadow', town: 2 }); G.UIStart.setSeed(20261129); });
+  await sleep(1500); await host.evaluate(() => { G.Game.play(); }); await until(host, '!!G.Walk.w && G.Game.state === "walk"', 'host world');
+  await sleep(3000);
+  assert.equal(await host.evaluate(() => G.Net.role), '');
+  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
+  const code = await host.evaluate(() => G.Net.code), link = await host.evaluate(() => G.Net.link());
+  assert.match(code, /^[2-9A-HJ-NP-Z]{6}$/); assert.equal(link, URL0 + '#j=' + code);
+  assert.ok(await host.evaluate(() => !!document.querySelector('#net .nqr svg path')), 'the panel shows a QR code');
+
+  // ----- a guest opens the link: a knock, and nothing else before the owner answers -----
+  const guest = await open(link, 'guest');
+  await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner', 60000).catch(async e => { const d = p => p.evaluate(() => { const N = G.Net; return { st: N.st, role: N.role, code: N.code, room: N.room, key: !!N.key, gid: N.gid, kpk: !!N.kpk, ksg: !!N.ksg, mqs: N.mqs.map(m => [m.ok, [...m.subs]]), knocks: N.knocks.size, vq: N.vq.size, no: N.no.size, ok: N.ok.size, seen: N.seen.size }; }).catch(String); throw new Error(e.message + ' | published ' + published + ' topics ' + [...seenTopics] + ' subs ' + [...subs].map(([t, v]) => t + ':' + v.size) + ' | guest ' + JSON.stringify(await d(guest)) + ' | host ' + JSON.stringify(await d(host))); });
+  await until(host, 'G.Net.knocks.size === 1', 'the knock reaches the owner');
+  await sleep(4000);   // a few more knocks: still one request, still no connection
+  assert.deepEqual(await host.evaluate(() => [G.Net.knocks.size, G.Net.peers.size, G.Net.players.size]), [1, 0, 0]);
+  assert.deepEqual(await guest.evaluate(() => [G.Net.peers.size, G.Net.inWorld, G.Game.state]), [0, false, 'start']);
+  assert.ok(await host.evaluate(() => /Mila/.test(document.querySelector('#netk').textContent)), 'the owner sees who knocks');
+  assert.ok(!payloads.some(b => /sdp|Mila|"t"/.test(b.toString('latin1'))), 'what goes through the meeting point is sealed');
+  for (const t of seenTopics) assert.ok(/^homy\/[0-9a-f]{20}\/(h|g\/[a-z0-9]+)$/.test(t) && !t.includes(code), 'the topic does not show the code: ' + t);
+  await host.evaluate(() => { G.Net.close(); });
+  await host.evaluate(() => document.querySelector('#netk [data-act=net-yes]').click());
+  await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world').catch(async e => { throw new Error(e.message + ' | host ' + await host.evaluate(() => JSON.stringify([...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, hi: P.hi, pid: P.pid, ready: P.ready, out: P.out.length, bo: P.bo, next: P.link.next, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold, rlT: !!G.Net.rlT } : { direct: 1 })))); });
+  await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
+
+  const via = await guest.evaluate(() => G.Net.peers.get('host').link ? 'round through the meeting point' : 'direct'); console.log('link', via);
+  const gid = await guest.evaluate(() => G.Net.pid); assert.ok(gid > 0);
+
+  // ----- the owner gets into a car of their own, standing where it can roll ahead -----
+  const placed = await host.evaluate(() => {
+    const p = G.Walk.p, D = G.Drive, T = G.Town;
+    for (let r = 8; r < 90; r += 3) for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null) continue;
+      const c = D.own('car', null, x, y, z, a, 0); if (!c) continue;
+      if (D.worldFree(c, x, z, a, 1.4) && [10, 20, 30].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3))) { window.HC = c; D.enter({ u: c, n: 0, now: 1 }); return [x, y, z, a]; }
+      T.cars.splice(T.cars.indexOf(c), 1);
+    }
+    return null;
+  });
+  assert.ok(placed, 'a spot for the owner\'s car'); console.log('car at', placed.map(v => Math.round(v)));
+  assert.ok(await host.evaluate(() => G.Walk.ride === HC && G.Walk.seat === 0));
+  await until(guest, '(()=>{ const pl = G.Net.players.get(0); return pl && pl.vn === 1 && pl.vu[0].car.net === 0 && pl.vu[0].veh.seats.length >= 2 })()', 'the owner\'s car is drawn at the guest\'s with its seats');
+  assert.equal(await guest.evaluate(() => G.Net.seatCode(G.Net.players.get(0), 0, 0)), 1, 'the wheel is taken');
+  assert.equal(await guest.evaluate(() => G.Net.seatFree(G.Net.players.get(0), 0, 0)), false, 'the wheel is never offered');
+
+  // ----- the guest walks up to a passenger door: the button, and in -----
+  const door = () => guest.evaluate(() => { const pl = G.Net.players.get(0), u = pl.vu[0], D = G.Drive, [a, b] = D.seatAB(u, 1), hw = (u.veh.hw || u.wid / 2) + .8, [x, z] = D.world(u, a, Math.sign(b || 1) * hw), p = G.Walk.p; p.fly = false; Object.assign(p, { x, z, y: u.y + .2, vy: 0 }); p.yaw = Math.atan2(u.x - x, u.z - z); });
+  await door();
+  await until(guest, '!!(G.Drive.near && G.Drive.near.pl)', 'the guest is offered a seat in the owner\'s car', 60000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ near: G.Drive.near && Object.keys(G.Drive.near), p: [G.Walk.p.x, G.Walk.p.y, G.Walk.p.z], u: (u => [u.x, u.y, u.z, u.yaw])(G.Net.players.get(0).vu[0]) }))); });
+  const seat = await guest.evaluate(() => G.Drive.near.n); assert.ok(seat >= 1, 'a passenger seat');
+  await until(guest, '/Ride as a passenger/.test((document.querySelector("#acts .selname") || {}).textContent || "")', 'the "Ride as a passenger" offer over the green button', 30000);
+  await guest.evaluate(() => G.Walk.act('ride'));
+  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net === 0 && G.Drive.sit === 1 && !G.Drive.tr', 'the guest sits in the owner\'s car', 120000);
+  assert.equal(await guest.evaluate(() => G.Walk.seat), seat);
+  await until(host, `(HC.units[0].np || {})[${seat}] === ${gid} && G.Net.rideNow()[0][3][${seat}] === ${gid + 2} && HC.units[0].occ[${seat}] === 'net'`, 'the owner\'s device keeps the seat for the guest', 60000);
+  await until(guest, `G.Net.seatCode(G.Net.players.get(0), 0, ${seat}) === ${gid + 2}`, 'and the guest learns that the seat is theirs', 60000);
+  const inSeat = `(()=>{ const pl = G.Net.players.get(${gid}), c = pl && pl.c, u = HC.units[0], D = G.Drive, [a, b] = D.seatAB(u, ${seat}), [x, z] = D.world(u, a, b); return c && pl.e && Math.hypot(c.x - x, c.z - z) < .3 && c.inst.legs === 1 && Math.abs(c.y - u.y) < 3 })()`;
+  await until(host, inSeat, 'the owner sees the guest sitting in that seat', 60000);
+  if (SHOTS) {
+    await host.evaluate(() => { G.Walk.tp = true; G.Walk.p.yaw = HC.yaw + 2.4; G.Walk.p.pitch = -.25; }); await guest.evaluate(() => { G.Walk.tp = true; G.Walk.p.pitch = -.2; });
+    await shot(host, 'driver-sees-passenger'); await shot(guest, 'passenger-third-person');
+    await guest.evaluate(() => { G.Walk.tp = false; G.Walk.p.pitch = 0; }); await sleep(20000); await shot(guest, 'passenger-first-person');
+    await host.evaluate(() => { G.Walk.tp = false; });
+  }
+
+  // ----- the owner drives: the guest rides along, the view in the seat of the car as it is drawn there -----
+  const g0 = await guest.evaluate(() => [G.Walk.p.x, G.Walk.p.z]), h0 = await host.evaluate(() => [HC.x, HC.z]);
+  await host.evaluate(() => { G.Walk.keys.KeyW = true; });
+  let worst = 0, lag = 0;
+  for (let t = Date.now(); ;) {
+    const g = await guest.evaluate(() => { const u = G.Walk.ride, D = G.Drive; if (!u) return null; const [a, b] = D.seatAB(u, G.Walk.seat), [x, z] = D.world(u, a, b); return [G.Walk.p.x, G.Walk.p.z, Math.hypot(G.Walk.p.x - x, G.Walk.p.z - z), u.x, u.z]; });
+    assert.ok(g, 'still seated while the car moves'); worst = Math.max(worst, g[2]);
+    const h = await host.evaluate(() => [HC.x, HC.z]); lag = Math.max(lag, Math.hypot(h[0] - g[3], h[1] - g[4]));
+    if (Math.hypot(h[0] - h0[0], h[1] - h0[1]) > 12 && Math.hypot(g[0] - g0[0], g[1] - g0[1]) > 8) break;
+    if (Date.now() - t > 240000) assert.fail('the car did not take the guest along: ' + JSON.stringify({ h, h0, g, g0 }));
+    await sleep(400);
+  }
+  await host.evaluate(() => { G.Walk.keys.KeyW = false; });
+  assert.ok(worst < .3, 'the guest\'s eyes stay in the seat: ' + worst); console.log('ride along ok, eyes off the seat at most', worst.toFixed(3), 'cells; drawn car behind the real one at most', lag.toFixed(1), 'cells');
+  await until(host, inSeat, 'the guest\'s body is still in the seat at the owner\'s after the drive', 60000);
+  await until(guest, 'G.Walk.ride.car.spd < .5', 'the car stops at the guest\'s too', 120000);
+
+  // ----- somebody else is given the seat: the guest moves over to a free one -----
+  const seat2 = await guest.evaluate(s => { const pl = G.Net.players.get(0); pl.vd[0][3][s] = 99; return s; }, seat);
+  await until(guest, `G.Walk.ride && G.Walk.seat !== ${seat2}`, 'the guest moves over to another seat', 60000);
+  const seat3 = await guest.evaluate(() => G.Walk.seat); assert.ok(seat3 >= 1);
+  await until(host, `(HC.units[0].np || {})[${seat3}] === ${gid} && (HC.units[0].np || {})[${seat}] == null && HC.units[0].occ[${seat}] == null`, 'the owner moves the guest\'s seat too', 60000);
+
+  // ----- out and in again; then the driver gets out: the ride is over for the passenger -----
+  await guest.evaluate(() => G.Drive.exit()); await until(guest, '!G.Walk.ride && !G.Drive.tr', 'the guest gets out', 300000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ ride: !!G.Walk.ride, tr: G.Drive.tr && [G.Drive.tr.k, G.Drive.tr.t], halt: G.Drive.halt }))); });   // (the climb out takes a second of game time: many slow frames here)
+  await until(host, `!Object.keys(HC.units[0].np || {}).length && !G.Net.rideNow()[0][3].includes(${gid + 2})`, 'the seat is free again at the owner\'s', 60000);
+  await until(host, `!(G.Net.players.get(${gid}).to[7] & 256)`, 'the guest walks again at the owner\'s', 60000);
+  await door(); await until(guest, '!!(G.Drive.near && G.Drive.near.pl)', 'offered again', 60000); await guest.evaluate(() => G.Walk.act('ride'));
+  await until(host, `Object.values(HC.units[0].np || {}).includes(${gid})`, 'seated again', 300000);
+  await host.evaluate(() => G.Drive.exit(true));
+  await until(guest, '!G.Walk.ride', 'the driver got out: the passenger is out too', 300000);
+  assert.ok(await guest.evaluate(() => !G.Net.players.get(0).vn));
+  console.log('pax ok');
+} finally { await browser.close(); server.close(); }
