@@ -1073,6 +1073,8 @@ class Land {
     const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
+    { const r = T.hutRect(); if (r && r[2] >= X0 && r[0] < X0 + size && r[3] >= Z0 && r[1] < Z0 + size) { const fy = T.hutPlan().fy;   // the fishing hut on the water
+      box(_lq, r[0] - X0, fy - 3, r[1] - Z0, r[2] - X0, fy + 8, r[3] - Z0, this.bid(MAT.wood, '#7a5a3a')); box(_lq, r[0] - 1 - X0, fy + 9, r[1] - 1 - Z0, r[2] + 1 - X0, fy + 13, r[3] + 1 - Z0, this.bid(MAT.roof, '#4a5a52')); } }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // lots since GENV.gl 1: a tall tree is drawn in cubes on the near levels, a low one is too small for a box
       const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {

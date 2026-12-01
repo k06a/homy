@@ -156,7 +156,7 @@ class Terr {
     const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     const zi = this.isl ? lz + (cliff ? 62 : 96) : 0;   // on an island: a jetty over its shore   // on a cliff: a lookout deck over the edge
     this.walk = z1 || zi ? { x: this.bx, z0: lz, z1: Math.round(zi ? (cliff ? zi : Math.max(zi, Math.min(z1, lz + 130))) : z1), head: cliff || this.site !== 'river' } : null;
-    this.hutOn = 1;   // the boathouse is a part of the scene: wherever there is water by the house
+    this.hutOn = opt.hut == null ? 1 : opt.hut ? 1 : 0;   // the fishing hut on the water: the 🎣 switch of the lot (worlds saved before it was a switch keep theirs)
   }
   // what the composer made of the switches, in words (for the start screen)
   topo() {
@@ -187,6 +187,12 @@ class Terr {
   }
   // the box the boathouse with its walkway and berth takes in the world [x0, z0, x1, z1] (Land.gen builds inside it; the start-screen preview
   // gives exact voxels to the tiles under it, so the hut on the water is seen there too)
+  // the hut itself with its porch [x0, z0, x1, z1] (a box for the far tiles, the roof on the minimap)
+  hutRect() {
+    const hp = this.hutPlan(); if (!hp) return null;
+    const A = this.hutW(hp.hx - 1, hp.hz - 1), B = this.hutW(hp.hx + 13, hp.hz + 14);
+    return [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1])];
+  }
   hutBox() {
     const hp = this.hutPlan(); if (!hp) return null;
     const A = this.hutW(hp.x - 3, hp.s0 || hp.hz - 4), B = this.hutW(hp.hx + 26, hp.w1 + 6);

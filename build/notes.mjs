@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  231: {
+    ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',
+      'Когда включаешь домик на экране создания мира, превью поворачивается к нему, даже если река течёт сбоку от участка',
+      'Домик на воде теперь видно и издалека, на дальних плитках, и его крыша есть на миникарте'],
+    en: ['🎣 The fishing hut is an ordinary switch again: on, and by a sea, a lake, a river or on an island the hut stands on the water by the boardwalk; off, and it is not there. Without water it still goes into the garden',
+      'Turning the hut on in the world creation screen turns the preview to it, even when the river runs beside the lot',
+      'The hut on the water is now seen from afar too, on the far tiles, and its roof is on the minimap'],
+  },
   230: {
     ru: ['Дальние холмы рисуются одной наклонной поверхностью из клеток мельче пикселя вместо ступеней со стенками: картинка та же, а треугольников втрое меньше. Каждая клетка остаётся плоской со своим цветом, крутая клетка берёт цвет обрыва. Равнины и озёра, где ступени и так дешевле, остаются как были, поэтому памяти больше не нужно'],
     en: ['Far hills are drawn as one sloped surface of cells smaller than a pixel instead of steps with side walls: the same picture with a third of the triangles. Every cell stays flat in its own colour, a steep one takes the colour of a cliff. Plains and lakes, where steps are cheaper anyway, stay as they were, so no more memory is needed'],
