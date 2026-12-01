@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  243: {
+  247: {
     ru: ['🚧 Ремонтные бригады: если на дороге, на улице или в городе что-то сломано машиной, взрывом или киркой, через полминуты из стройдвора ближайшего города выезжает жёлтый пикап с оранжевыми маячками и тремя строителями в касках и едет по дорогам, как полиция',
       '🧱 Строители выходят, идут к дому через калитку (сквозь изгороди и стены не ходят), сначала собирают обломки и кидают их в кузов, потом молотками кубик за кубиком возвращают стены, крыши и дорогу ровно такими, какими их создал мир. Чем больше разрушения, тем быстрее они работают, но дольше двух с половиной минут не задерживаются',
       '🪑 Мебель не чинят: её разлетевшиеся кубики просто собирают до конца и увозят. Твой собственный участок и дом не трогают никогда',
@@ -11,6 +11,32 @@ export const NOTES = {
       '🧱 The builders get out, walk to the house through the gate (never through hedges or walls), first gather the debris and toss it into the bed, then hammer the walls, roofs and the road back cube by cube, exactly as the world made them. The more damage, the faster they work, but they never stay longer than two and a half minutes',
       '🪑 Furniture is not repaired: its scattered cubes are simply gathered up and carried off. Your own lot and house are never touched',
       '🌍 When you are far away the repair goes on at the same pace without you; the crew, the debris and the progress survive a reload'],
+  },
+  246: {
+    ru: ['⌨️ Клавиша E рядом с W теперь главное действие: сесть за руль и выйти, сесть на скамейку и встать, пройти на посадку в аэропорту, задёрнуть шторы, включить лампу, взять инструмент. Это та же зелёная кнопка: короткое нажатие действует, удержание раскрывает лепестки (✋ 🎨 📋 🗑️). С кубиками E ставит или копает, пока держишь',
+      '🛋️ Каталог переехал на B. G по-прежнему работает как зелёная кнопка',
+      '🔤 На компьютере на кнопках видны их клавиши: E на зелёной, ␣ на прыжке, C, F, B, Z и 1–5 на остальных. Подсказка при входе и помощь тоже говорят про E'],
+    en: ['⌨️ The E key next to W is now the main action: get in and out of a car, sit down on a bench and stand up, board a plane at the airport, draw the curtains, switch a lamp, take an instrument. It is the same green button: a short press acts, holding it opens the petals (✋ 🎨 📋 🗑️). With blocks, E places or digs for as long as you hold it',
+      '🛋️ The catalog moved to B. G still works as the green button',
+      '🔤 On a computer the buttons show their keys: E on the green one, ␣ on jump, C, F, B, Z and 1–5 on the others. The hint on entering and the help mention E too'],
+  },
+  245: {
+    ru: ['🅿️ Многоэтажные парковки в городах: в центре и деловом квартале каждого города, а иногда и в городке поменьше, стоит паркинг на 3–6 уровней с открытыми этажами, цветной полосой по парапетам, лестничной башней с большой буквой P и въездом с улицы',
+      '🚗 Можно заехать на любой машине: прямой пандус ведёт на следующий этаж, по центральному проезду к следующему пандусу, и так до самой крыши, где тоже паркуются',
+      'На этажах стоят машины горожан: днём в деловом квартале паркинг почти полон, ночью пуст, у жилых кварталов наоборот; нижние этажи занимают первыми. Ночью этажи освещены',
+      'Внутри паркинга подсказка показывает «🅿️ Многоэтажная парковка» и число уровней. Паркинги появляются только в новых мирах, старые города не меняются'],
+    en: ['🅿️ Multi-storey car parks in towns: the centre and the business quarter of every city, and sometimes a smaller town, get a car park of 3 to 6 levels with open decks, a coloured stripe along the parapets, a stair tower with a big P and a way in from the street',
+      '🚗 Any car can drive in: a straight ramp leads to the next deck, the middle aisle to the next ramp, and so on up to the roof, which is parked on too',
+      'The decks hold the cars of townsfolk: by day the car park of the business quarter is nearly full and at night empty, by the homes the other way round; the lower decks fill first. At night the decks are lit',
+      'Inside, the hint shows “🅿️ Multi-storey car park” and the number of levels. Car parks come in new worlds only, old towns stay as they were'],
+  },
+  244: {
+    ru: ['📱 Настройки нового мира больше не ездят вбок на узких телефонах: всё помещается по ширине экрана от 320 до 430 точек и лёжа. Шкалы площади и размера участка встают под название во всю ширину, кнопки переносятся на следующую строку, а список листается только вверх и вниз'],
+    en: ['📱 The new world options no longer slide sideways on narrow phones: everything fits the width of the screen from 320 to 430 points and on its side. The floor area and lot size scales go under their names at full width, buttons wrap to the next line, and the list scrolls only up and down'],
+  },
+  243: {
+    ru: ['🌾 Самые дальние кубы земли берут цвет, который занимает большую часть их площади, а не цвет случайной точки в середине: поля у горизонта больше не превращаются в пёструю случайную мозаику'],
+    en: ['🌾 The farthest ground cubes take the colour that covers most of their area instead of the colour of one point in the middle: fields near the horizon no longer turn into a random patchwork'],
   },
   242: {
     ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',

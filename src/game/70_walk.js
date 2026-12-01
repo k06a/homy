@@ -223,7 +223,7 @@ const Walk = {
     this.buildHud(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
     this._night = false; this.syncButtons(); Net.entered(); Net.ui();
-    if (Mouse.desk && Mouse.can()) { if (!store.get('ml')) toast(tr('🖱️ Клик по миру захватывает мышь · WASD — ходить', '🖱️ Click the world to capture the mouse · WASD to walk'), 5000); }   // a computer: the hint stays until the mouse has been captured once
+    if (Mouse.desk && Mouse.can()) { if (!store.get('ml')) toast(tr('🖱️ Клик по миру захватывает мышь · WASD — ходить · E — действие', '🖱️ Click the world to capture the mouse · WASD to walk · E to use'), 5000); }   // a computer: the hint stays until the mouse has been captured once
     else if (!saved) toast(tr('🕹️ Слева — ходить, справа — смотреть', '🕹️ Left side — move, right side — look'), 3500);
   },
   // 🌙 / 🌞: the clock jumps forward to the next nightfall or morning (the day and night cycle itself never stops)
@@ -260,7 +260,7 @@ const Walk = {
     const r = this.recent = (this.recent || store.get('rct', [])).filter(id => id !== it.id); r.unshift(it.id); r.length = Math.min(r.length, 12); store.set('rct', r);
     this.setSlot({ i: it.id, s: slots ? slots.map(x => x.slice()) : null });
   },
-  // What the green button does right now, and the petals around it. One place decides it for the screen, the keyboard (G) and the mouse:
+  // What the green button does right now, and the petals around it. One place decides it for the screen, the keyboard (E) and the mouse:
   // e — the picture, l — the caption above the button, a — the action of a press, hold — a held key instead (block tools repeat),
   // pet — [action, picture, class] of the petals a long press opens, i — the piece of furniture it is about.
   focus() {
@@ -355,13 +355,14 @@ const Walk = {
       <div id="tr"><button class="btn" data-act="menu">☰</button></div>
       <div id="zoom"><button class="zb" data-act="zv" data-z="1">🎥</button><button class="zb" data-act="zv" data-z="0">👁️</button><button class="zb" data-act="zv" data-z="-1">🔭</button></div>
       <div id="bottom"><div id="sub"></div><div id="tools">
-        <button class="btn off" data-act="undo" data-long="hist">↩️</button><button class="btn off" data-act="redo">↪️</button>
-        <button class="btn" data-mode="look">👆</button><button class="btn" data-mode="del">⛏️</button><button class="btn" data-mode="paint">🎨</button>
-        <button class="btn" data-mode="add">🧱<i class="sw"></i></button><button class="btn" data-slot="1"></button><button class="btn" data-act="cat">🛋️</button></div></div>
+        <button class="btn off" data-act="undo" data-long="hist" data-k="Z">↩️</button><button class="btn off" data-act="redo">↪️</button>
+        <button class="btn" data-mode="look" data-k="1">👆</button><button class="btn" data-mode="del" data-k="3">⛏️</button><button class="btn" data-mode="paint" data-k="4">🎨</button>
+        <button class="btn" data-mode="add" data-k="2">🧱<i class="sw"></i></button><button class="btn" data-slot="1" data-k="5"></button><button class="btn" data-act="cat" data-k="B">🛋️</button></div></div>
       <div id="acts"></div><div id="pet" class="hidden"></div>
       <div id="menu" class="px hidden"></div>
     </div>`);
     $('#ui').appendChild(h);
+    h.classList.toggle('desk', !!Mouse.desk);   // a computer: the buttons wear the letters of their keys (data-k)
     // the corner buttons keep clear of the bottom rows whatever their size is: every change of size of a HUD block lays the corner out again
     if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => this.layoutHud()); for (const q of ['#bottom', '#acts', '#tr', '#tl', '#zoom', '#hint']) ro.observe($(q, h)); ro.observe(h); this.hudRO = ro; }
     addEventListener('resize', () => this.layoutHud());
@@ -445,15 +446,19 @@ const Walk = {
       this.keys[e.code] = true;
       if (e.code === 'KeyY' || e.code === 'KeyZ' && e.shiftKey) return this.act('redo');
       if (this.petOn && /^Digit[1-9]$/.test(e.code)) { const pb = $$('#pet button', this.hud)[+e.code[5] - 1]; if (pb) fire(pb); return; }   // the petals are open: the digits pick one
-      // G is the green button: a short press acts, holding it opens the petals
-      if (e.code === 'KeyG') { if (!e.repeat) { this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); } return; }
-      const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm' }[e.code]; if (m) this.act(m);
+      // E (next to W; G stays as the old key) is the green button: a short press acts, holding it opens the petals;
+      // with a block tool it is held like the button itself (repeats), unless a vehicle is at hand (get in / out as before)
+      if (e.code === 'KeyE' || e.code === 'KeyG') {
+        if (!e.repeat) { const f = this.focus(); if (f.hold && !Drive.btn()) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
+        return;
+      }
+      const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
-    addEventListener('keyup', e => { this.keys[e.code] = false; if (Jam.on) Jam.kbd(e.code, false); else if (e.code === 'KeyG' && this.gT) { this.gT = 0; if (Game.state === 'walk') this.act(Build.mode === 'look' ? 'go' : 'ride'); } });
+    addEventListener('keyup', e => { this.keys[e.code] = false; if (Jam.on) Jam.kbd(e.code, false); else if ((e.code === 'KeyE' || e.code === 'KeyG') && this.gH) { this.keys[this.gH] = false; this.gH = null; } else if ((e.code === 'KeyE' || e.code === 'KeyG') && this.gT) { this.gT = 0; if (Game.state === 'walk') this.act(Build.mode === 'look' ? 'go' : 'ride'); } });
     addEventListener('blur', () => { this.keys = {}; });
   },
   act(a, b) {
@@ -569,7 +574,7 @@ const Walk = {
     if (!tabs.some(t => t[0] === this.mtab)) this.mtab = tabs[0][0];
     const T = this.helpOn ? '' : this.mtab;
     const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
-    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · G — сесть · E — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
     m.innerHTML = `<div class="mtiles">` + tile('night', this.night ? '🌞' : '🌙', this.night ? tr('День', 'Day') : tr('Ночь', 'Night')) + tile('m-home', '📍', tr('К калитке', 'To the gate')) + (inf ? tile('mm', '🗺️', tr('Карта', 'Map')) : '') +
       tile('m-me', '🧍', tr('Персонаж', 'Character')) + tile('clean', '📷', tr('Фото', 'Photo')) + tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn) + `</div>` +
       `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}"><i>${t[1]}</i><span>${t[2]}</span></button>`).join('')}</div><div class="mbody">` + help +
@@ -634,7 +639,7 @@ const Walk = {
       x = `<div class="selname">📐 ${bx[3] - bx[0] + 1}×${bx[5] - bx[2] + 1}×${bx[4] - bx[1] + 1}${B.reg.b ? '' : tr(' · второй угол?', ' · second corner?')}</div><div class="row2"><button class="btn" data-act="r-u">🔼</button><button class="btn" data-act="r-d">🔽</button><button class="btn red" data-act="r-x">❌</button></div>`;
     }
     // the nodes stay, only their contents change: a finger that holds the green button keeps its target while the rows above it appear
-    if (!a._n) { a.className = 'col'; a.innerHTML = '<div class="xr"></div><div class="selname"></div><button class="btn big go"></button><button class="btn big"></button><div class="row2 low2"></div>'; a._n = [...a.children]; a._h = []; }
+    if (!a._n) { a.className = 'col'; a.innerHTML = '<div class="xr"></div><div class="selname"></div><button class="btn big go" data-k="E"></button><button class="btn big" data-k="␣"></button><div class="row2 low2"></div>'; a._n = [...a.children]; a._h = []; }
     const N = a._n, put = (k, html) => { if (a._h[k] !== html) { a._h[k] = html; N[k].innerHTML = html; } };
     put(0, x); N[0].classList.toggle('hidden', !x); put(1, f.l || ''); N[1].classList.toggle('hidden', !f.l);
     const g = N[2]; put(2, f.e + (f.pet ? '<i class="more"></i>' : '')); g.classList.toggle('off', !(f.a || f.hold || f.pet));
@@ -642,11 +647,11 @@ const Walk = {
     if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
     const nos = !up && this.ride && this.seat === 0 && this.ride.car && this.ride.car.units && Vcls.get(this.ride.car).nos;   // at the wheel of a fast car the jump is the nitro (78_drive.js pedal)
     const j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : '⤴️');
-    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
+    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
-  duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck">⤵️</button>`; },
+  duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
     const m = this.w && this.w.meta, p = this.p; if (!m || !m.rooms) return null;

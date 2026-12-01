@@ -1,4 +1,4 @@
-// v243: repair crews. A blast at a neighbour's house: half a minute later a works truck with three builders in hard hats comes along the roads from the
+// v247: repair crews. A blast at a neighbour's house: half a minute later a works truck with three builders in hard hats comes along the roads from the
 // yard of the nearest town; they clear the debris into the bed and hammer the wall and the lawn back cube by cube, as the world made them
 import { game, TOWN } from './lib.mjs';
 // run(s): s seconds of the world. till(cond): run until cond (at most 300 s). look(x, y, z, yaw, pitch): the player flies there.

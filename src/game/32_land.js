@@ -20,6 +20,7 @@ const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256)
 // back the finished vertices as a transferable buffer: nothing is copied and the main thread only uploads it.
 // The number of workers follows the cores of the device and leaves room for the game itself and the browser.
 // Without workers (an old browser, a failure inside one) the tiles are built on the main thread as before.
+const _mj = [0, 0, 0, 0];
 const LodPool = {
   ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0,
   init() {
@@ -401,6 +402,16 @@ class Land {
     else s = B.bg[b];
     if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = this.ffx().g[c]; }   // a field
     this._u = u; return s;
+  }
+  // The ground of a far cube in the colour most of its area has: fields are smaller than the coarse cubes (from 32 m on;
+  // measured: none changes at 8 and 16 m, 2% of grass cubes at 32 m, 9% at 64 m), and the one
+  // point in the middle of a cube would pick a field at random (a far patchwork that changes from level to level). Four
+  // points of its quarters vote, the middle breaks a tie; the height and the biome stay those of the middle.
+  surfMaj(x, z, h, step, s0) {
+    const T = this.T, d = step / 4, a = _mj; let best = s0, bn = 1;
+    for (let i = 0; i < 4; i++) a[i] = this.surf(x + (i & 1 ? d : -d), z + (i & 2 ? d : -d), h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, false);
+    for (let i = 0; i < 4; i++) { let n = 0; for (let j = 0; j < 4; j++) if (a[j] === a[i]) n++; if (n > bn || n === bn && a[i] === s0) { bn = n; best = a[i]; } }
+    return best;
   }
   // blocks of the fields, the tall grass and the floor of a thicket (worlds since GENV.gw 3), made on first use so that the palettes of old worlds keep their order
   ffx() {
@@ -1019,6 +1030,7 @@ class Land {
       else if (T.lk) s = B.asph;
       else if (rdv) s = rdv === 1 ? B.dirt : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
+      if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
