@@ -177,7 +177,8 @@ const Span = {
       if (d <= C.w + TN_M) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }
       return h;
     }
-    if (bf > 0) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
+    if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
+      // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
       return d <= C.w + 2 && h > hr - 3 ? hr - 3 : h;
     }

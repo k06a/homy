@@ -64,7 +64,9 @@ const QR = {
 
 // A minimal MQTT 3.1.1 client over a WebSocket: connect, subscribe, publish and receive at QoS 0, keep alive. It reconnects by itself
 class Mq {
-  constructor(url, on) { this.url = url; this.on = on; this.subs = new Set(); this.ok = false; this.dead = false; this.back = 600; this.open(); }
+  constructor(url, on) { this.url = url; this.on = on; this.subs = new Set(); this.ok = false; this.dead = false; this.back = 600; this.pT = 0; Mq.all.add(this); this.open(); }
+  // the keep-alive: from its own timer and from the beats of a hidden tab (Bg in 99_main.js), where a browser may hold timers back for a minute
+  ping() { const t = now(); if (this.ok && t - this.pT > 15000) { this.pT = t; try { this.ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} } }
   static str(s) { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; }
   static pkt(h, parts) {
     let n = 0; for (const p of parts) n += p.length; const len = []; let r = n; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r);
@@ -83,7 +85,7 @@ class Mq {
     for (;;) {
       if (b.length < 2) break; let len = 0, sh = 0, i = 1, more = true; while (more && i < b.length && i < 5) { len |= (b[i] & 127) << sh; sh += 7; more = (b[i++] & 128) !== 0; }
       if (more || b.length < i + len) break; const type = b[0] >> 4, body = b.subarray(i, i + len); b = b.subarray(i + len);
-      if (type === 2) { if (body[1] === 0) { this.ok = true; this.back = 600; for (const t of this.subs) this.sendSub(t); clearInterval(this.pt); this.pt = setInterval(() => { if (this.ok) this.ws.send(new Uint8Array([0xc0, 0])); }, 20000); if (this.up) this.up(); } else this.ws.close(); }
+      if (type === 2) { if (body[1] === 0) { this.ok = true; this.back = 600; for (const t of this.subs) this.sendSub(t); clearInterval(this.pt); this.pT = now(); this.pt = setInterval(() => this.ping(), 5000); if (this.up) this.up(); } else this.ws.close(); }
       else if (type === 3) { const tl = body[0] << 8 | body[1], at = 2 + tl; try { this.on(new TextDecoder().decode(body.subarray(2, 2 + tl)), body.slice(at)); } catch (e) { console.error(e); } }
     }
     this.buf = b.slice();
@@ -91,8 +93,10 @@ class Mq {
   sendSub(t) { this.ws.send(Mq.pkt(0x82, [[0, 1], Mq.str(t), [0]])); }
   sub(t) { this.subs.add(t); if (this.ok) this.sendSub(t); }
   pub(t, bytes) { if (this.ok) try { this.ws.send(Mq.pkt(0x30, [Mq.str(t), bytes])); } catch (e) {} }
-  close() { this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
+  close() { Mq.all.delete(this); this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
 }
+
+Mq.all = new Set();
 
 const NET_DIRECT = 12000, NET_ROUND = 30000;   // how long a direct connection may take before the game goes round through the meeting point, and how long that may take
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
@@ -167,7 +171,7 @@ const Net = {
   },
   meet(inbox) {
     this.unmeet(); this.inbox = this.room + '/' + inbox;
-    for (const u of this.brokers()) { const q = new Mq(u, (t, p) => this.sigIn(t, p)); q.sub(this.inbox); q.up = () => { this.knockT = 0; this.ui(); }; this.mqs.push(q); }
+    for (const u of this.brokers()) { const bi = this.mqs.length, q = new Mq(u, (t, p) => this.sigIn(t, p, bi)); q.sub(this.inbox); q.up = () => { this.knockT = 0; this.ui(); }; this.mqs.push(q); }
   },
   unmeet() { for (const q of this.mqs) q.close(); this.mqs = []; },
   linked() { let n = 0; for (const q of this.mqs) if (q.ok) n++; return n; },
@@ -177,9 +181,9 @@ const Net = {
     else { out = new Uint8Array(1 + raw.length); out.set(raw, 1); }
     for (const q of this.mqs) q.pub(this.room + '/' + to, out);
   },
-  async sigIn(topic, p) {
+  async sigIn(topic, p, bi) {
     if (topic !== this.inbox || !this.role) return; let o;
-    if (p[0] === 2 || p[0] === 3) return this.rlIn(p);
+    if (p[0] === 2 || p[0] === 3) return this.rlIn(p, bi | 0);
     try { const raw = p[0] === 1 ? (this.key ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(1, 13) }, this.key, p.subarray(13))) : null) : this.key ? null : p.subarray(1); if (!raw) return; o = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return; }
     if (!o || !o.i || this.seen.has(o.i)) return; this.seen.add(o.i); if (this.seen.size > 4000) this.seen.clear();
     try { if (this.role === 'host') this.hostSig(o); else this.guestSig(o); } catch (e) { console.error('net sig', e); }
@@ -313,12 +317,12 @@ const Net = {
     if (!this.inWorld) this.setSt('relay'); this.knockT = 0;
   },
   rlLink(g, l) {
-    const L = { g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, seq: 0, next: 0, un: new Map(), unB: 0, got: new Map(), ackT: 0, ackDue: false, heard: now(), dead: false, uT: 0, moved: now(), rto: 3000 };
+    const L = { g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, seq: 0, next: 0, un: new Map(), unB: 0, got: new Map(), ackT: 0, ackDue: false, heard: now(), dead: false, uT: 0, moved: now(), rto: 3000, rt: [], rh: [], best: [], pT: 0 };
     const mk = label => {
       const ch = { label, readyState: 'open', bufferedAmount: 0, bufferedAmountLowThreshold: 0, binaryType: 'arraybuffer', onopen: null, onmessage: null, onclose: null, onbufferedamountlow: null, close: () => this.rlEnd(L, true) };
       ch.send = d => {
         const b = new Uint8Array(d.buffer || d, d.byteOffset || 0, d.byteLength).slice();
-        if (label === 'u') { const t = now(); if (t - L.uT < 140) return; L.uT = t; return this.rlOut(L, 1, 0, b, 1); }
+        if (label === 'u') { const t = now(); if (t - L.uT < 80) return; L.uT = t; return this.rlOut(L, 1, 0, b, 1); }
         const n = L.seq++; L.un.set(n, { b, t: now() }); L.unB += b.length; ch.bufferedAmount = L.unB; this.rlOut(L, 0, n, b);
       };
       return ch;
@@ -347,9 +351,10 @@ const Net = {
     if (L.key) { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, L.key, m)); out = new Uint8Array(13 + ct.length); out[0] = 2; out.set(iv, 1); out.set(ct, 13); }
     else if (self.crypto && crypto.subtle) return;   // a page that can seal never sends in the open
     else { out = new Uint8Array(1 + m.length); out[0] = 3; out.set(m, 1); }
-    let sent = 0; for (const q of L.qs) if (q.ok) { q.pub(L.room + '/' + L.to, out); if (++sent >= (one ? 1 : 2)) break; }
+    if (typeof one === 'string') { const q = L.qs[+one]; if (q && q.ok) q.pub(L.room + '/' + L.to, out); return; }   // (a probe or its echo: through that one broker)
+    let sent = 0; for (const i of L.best.length ? L.best : L.qs.map((q, i) => i)) { const q = L.qs[i]; if (q && q.ok) { q.pub(L.room + '/' + L.to, out); if (++sent >= (one ? 1 : 2)) break; } }
   },
-  async rlIn(p) {
+  async rlIn(p, bi) {
     let m; try { m = p[0] === 2 ? (this.key ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(1, 13) }, this.key, p.subarray(13))) : null) : this.key ? null : p.subarray(1); } catch (e) { return; }
     if (!m || m.length < 10) return; const gl = m[1]; if (m.length < 10 + gl) return;
     const g = new TextDecoder().decode(m.subarray(2, 2 + gl)), dv = new DataView(m.buffer, m.byteOffset, m.byteLength), l = dv.getUint32(2 + gl), n = dv.getUint32(6 + gl), b = m.subarray(10 + gl), k = m[0];
@@ -368,13 +373,32 @@ const Net = {
       for (const [q, e] of L.un) if (q < n) { L.un.delete(q); L.unB -= e.b.length; L.moved = now(); L.rto = 3000; }
       L.r.bufferedAmount = L.unB; if (L.unB <= L.r.bufferedAmountLowThreshold && L.r.onbufferedamountlow) L.r.onbufferedamountlow();
     } else if (k === 3) this.rlEnd(L);
+    else if (k === 4) this.rlOut(L, 5, n, b.slice(), String(bi));   // a probe: back the same way
+    else if (k === 5 && b.length === 8 && L.qs[n]) {                  // its echo: the delay through broker n
+      const ms = now() - new DataView(b.buffer, b.byteOffset, 8).getFloat64(0); if (!(ms >= 0 && ms < 60000)) return;
+      L.rt[n] = L.rt[n] == null ? ms : L.rt[n] * .7 + ms * .3; L.rh[n] = now(); this.rlRank(L);
+    }
+  },
+  // the brokers from the fastest: what was measured lately first, the rest in the order of the list (a broker silent for long drops back)
+  rlRank(L) {
+    const t = now(), ok = i => L.qs[i] && L.qs[i].ok && L.rt[i] != null && t - (L.rh[i] || 0) < 12000;
+    L.best = L.qs.map((q, i) => i).sort((a, b) => (ok(a) ? L.rt[a] : 1e9 + a) - (ok(b) ? L.rt[b] : 1e9 + b));
+  },
+  // the measured ways, the fastest first: "emqx 140 ms"
+  rlPaths(L) { const B = this.brokers(), t = now(); return L.best.filter(i => L.rt[i] != null && t - (L.rh[i] || 0) < 12000).slice(0, 4).map(i => { let h = ''; try { h = new URL(B[i]).hostname.split('.').slice(-2)[0]; } catch (e) {} return (h || '#' + (i + 1)) + ' ' + tr('{0} мс', '{0} ms', Math.max(1, Math.round(L.rt[i]))); }); },
+  // the delay of a link that goes round: that of the fastest way measured now (the game's own echo until the first probe comes back)
+  rlMs(P) { const L = P.link, t = now(); let m = null; for (let i = 0; i < L.qs.length; i++) if (L.rt[i] != null && t - (L.rh[i] || 0) < 12000 && (m == null || L.rt[i] < m)) m = L.rt[i]; return m != null ? m : P.ms; },
+  rlProbe(L) {
+    const t = now(); L.pT = t; this.rlRank(L);
+    for (let i = 0; i < L.qs.length; i++) if (L.qs[i].ok) { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, t); this.rlOut(L, 4, i, b, String(i)); }
   },
   rlAck(L) { L.ackDue = false; L.ackT = now(); this.rlOut(L, 2, L.next); },
   rlTick() {
     const t = now(); if (t - this.rlT < 250) return; this.rlT = t;
     for (const P of this.peers.values()) {
       const L = P.link; if (!L || L.dead) continue;
-      if (L.ackDue || t - L.ackT > 2000) this.rlAck(L);   // (also the sign of life when nothing else is said)
+      if (L.ackDue || t - L.ackT > 2000) this.rlAck(L);
+      if (t - L.pT > 2000) this.rlProbe(L);   // the delay through every broker, both ways   // (also the sign of life when nothing else is said)
       // sent again only when nothing has been confirmed for a while, the oldest few, and the wait doubles each time: a slow side that answers
       // late is never buried under copies of what it already has
       if (L.un.size && t - L.moved > L.rto) { L.moved = t; L.rto = Math.min(L.rto * 2, 30000); let k = 0; for (const [n, e] of L.un) { this.rlOut(L, 0, n, e.b); if (++k >= 6) break; } }
@@ -598,11 +622,28 @@ const Net = {
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
     return a;
   },
-  poseIn(P, a) {
-    if (this.role === 'host') { const pl = this.players.get(P.pid); if (pl && a.length >= 9 && a.length === 9 + a[8] * 5) this.got(pl, a); }
-    else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) { this.got(pl, a.subarray(i, i + n)); if (a[i] > 0) this.statFrom(a[i], n * 4); } i += n; }
+  // how fast a player (and what they drive) moves, from the last two poses: the body is drawn where it is now, not where it was when the
+  // pose left, the delay of the link ahead (at most half a second, and not at all when the poses stop coming)
+  poseV(pl, a) {
+    const t = now(), o = pl.to, dt = (t - (pl.tt || 0)) / 1000;
+    let v = pl.pv; if (!v || v.length !== a.length) v = pl.pv = new Float32Array(a.length);
+    // the owner passes a guest's last pose on more than once: the same pose again is no news, unless it has been the same for a while (stopped)
+    if (o && o.length === a.length && a[1] === o[1] && a[2] === o[2] && a[3] === o[3]) { if (dt > .3) { v.fill(0); pl.tt = t; } return; }
+    pl.tt = t;
+    if (!o || o.length !== a.length || !(dt > .02 && dt < 1)) { v.fill(0); return; }
+    const one = (i, j) => { for (let k = i; k < j; k++) { const d = (a[k] - o[k]) / dt; v[k] = Math.abs(a[k] - o[k]) > 30 ? 0 : v[k] * .3 + d * .7; } };
+    one(1, 4);   // (the body only: the vehicle units move on by their own speed, see got)
   },
-  // A pose arrives 15 times a second (7 round through the meeting point), and the owner passes on the last pose of a guest more than once.
+  lead(pl) {
+    const age = (now() - (pl.tt || 0)) / 1000; if (age > .8 || !pl.pv) return 0;
+    const P = this.role === 'host' ? this.peer(pl.id) : this.peers.get('host'), ms = P ? (P.link ? this.rlMs(P) : P.ms) || 0 : 0;
+    return Math.min(.5, age + ms / 2000 + .07);   // (+ the lag of the glide below)
+  },
+  poseIn(P, a) {
+    if (this.role === 'host') { const pl = this.players.get(P.pid); if (pl && a.length >= 9 && a.length === 9 + a[8] * 5) { this.poseV(pl, a); this.got(pl, a); } }
+    else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) { this.poseV(pl, a.subarray(i, i + n)); this.got(pl, a.subarray(i, i + n)); if (a[i] > 0) this.statFrom(a[i], n * 4); } i += n; }
+  },
+  // A pose arrives 15 times a second (12 round through the meeting point), and the owner passes on the last pose of a guest more than once.
   // So the vehicle units move on with the speed of the last two poses that differ (vv: x, y, z, yaw per second, since vt) and do not stop
   // and jump at every pose: whoever rides along sees the world glide by.
   got(pl, a) {
@@ -719,7 +760,8 @@ const Net = {
     }
     this.paxTick(); this.crewIn();
     for (const pl of this.players.values()) {
-      const a = pl.to, c = a && this.body(pl); if (!c) continue;
+      let a = pl.to; const c = a && this.body(pl); if (!c) continue;
+      const ld = this.lead(pl); if (ld > 0) { a = a.slice(); const v = pl.pv; for (let i = 1; i < 4; i++) a[i] += v[i] * ld; }   // where the body is now (see poseV)
       c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7;
       const u = a[7] & 320 ? this.seatOf(pl, a) : null;
       if (u) { this.sitIn(c, u, a[6] & 63); pl.e = 1; continue; }
@@ -804,20 +846,20 @@ const Net = {
       }).catch(() => { P.ap = P.ap || 1; }).then(() => this.statUi());
     }
     // the owner tells its delays to the guests: theirs to each other is the sum of two legs
-    if (this.role === 'host' && this.players.size > 1) { const p = []; for (const P of this.peers.values()) if (P.ready && P.ms != null) p.push([P.pid, Math.round(P.ms)]); if (p.length) this.cast({ t: 'ns', p }); }
+    if (this.role === 'host' && this.players.size > 1) { const p = []; for (const P of this.peers.values()) { const m = P.link ? this.rlMs(P) : P.ms; if (P.ready && m != null) p.push([P.pid, Math.round(m)]); } if (p.length) this.cast({ t: 'ns', p }); }
   },
   // of one row of the list: { ms, up, dn, via } (via: through the owner, up is not known then), null for those who are not here
   stat(q) {
     const pl = q && q.pl; if (!pl) return null;
     const P = this.role === 'host' ? this.peer(pl.id) : this.peers.get('host'); if (!P) return null;
-    if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u); return { ms: P.ms != null && h != null ? P.ms + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
-    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link };
+    if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u), m = P.link ? this.rlMs(P) : P.ms; return { ms: m != null && h != null ? m + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
+    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.link ? this.rlMs(P) : P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link, paths: P.link ? this.rlPaths(P.link) : null };
   },
   bytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); },
   // the short line under a name of the list and the full line of the player's menu
   statText(q, full) {
     const s = this.stat(q); if (!s) return ''; const ms = s.ms != null ? (s.via ? '≈' : '') + tr('{0} мс', '{0} ms', Math.max(1, Math.round(s.ms))) : '';
-    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn), s.rl ? tr('🛰️ через сервис приглашений', '🛰️ through the invitation service') : ''].filter(Boolean).join(' · ');
+    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn), s.rl ? tr('🛰️ через сервис приглашений', '🛰️ through the invitation service') + (s.paths && s.paths.length ? ': ' + s.paths.join(', ') : '') : ''].filter(Boolean).join(' · ');
     return [ms, s.via ? '↓ ' + this.bytes(s.dn) : '⇅ ' + this.bytes(s.up + s.dn), s.rl ? '🛰️' : ''].filter(Boolean).join(' · ');
   },
   statUi() {
