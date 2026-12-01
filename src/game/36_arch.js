@@ -197,12 +197,12 @@ const Arch = {
     const storeys = (o, z) => clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 && o.n[1] > 2 ? 1 : 0), 1, Math.floor(LIM / fh) - 3);
     const K = {
       TH, fa, fm, mass, tree: H.tree,
-      // a row of houses wall to wall, each with its own colour, height and gable
+      // a row of houses wall to wall, each with its own colour, height and gable (o.even: one height and one cornice line along the street)
       row(r0, r, dir, z, o) {
         const f = fm(r, dir), nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), n0 = storeys(o, z); let last = 0;
         for (let i = 0; i < nu; i++) {
           const u0 = Math.round(f.len * i / nu), u1 = Math.round(f.len * (i + 1) / nu) - 1, c = cols(o); if (c.wl === last) c.wl = rnd.pick(TH.walls); last = c.wl;
-          const n = clamp(n0 + (rnd() < .4 ? rnd.int(-1, 1) : 0), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
+          const dn = rnd() < .4 ? rnd.int(-1, 1) : 0, n = clamp(n0 + (o.even ? 0 : dn), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
           const pw = (i > 0 || o.pwE ? 1 << ((dir + (dir & 2 ? 1 : 3)) & 3) : 0) | (i < nu - 1 || o.pwE ? 1 << ((dir + (dir & 2 ? 3 : 1)) & 3) : 0);
           const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, ge = Array.isArray(o.ge) ? rnd.pick(o.ge) : o.ge;
           const m = mass(f.rc(u0, 0, u1, f.dep - 1 - (o.back ? rnd.int(0, o.back) : 0)), dir, Object.assign({}, o, c, { n, sk, pw, ap: (1 << dir) | (1 << ((dir + 2) & 3)), roof, ge, jet: o.jet && rnd() < o.jet, arc: o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0, orm: o.orm && rnd() < o.orm ? (u1 - u0 > 26 && rnd() < .4 ? 2 : 1) : 0, dorm: o.dorm && rnd() < o.dorm ? 1 : 0, chim: o.chim && rnd() < .8 ? o.chim : 0, k: o.k ? rnd.range(o.k[0], o.k[1]) : 0, aw: o.aw ? c.aw : 0 }));

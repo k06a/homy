@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  237: {
+  238: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
       '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
@@ -11,6 +11,18 @@ export const NOTES = {
       '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
       '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
       '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
+  237: {
+    ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
+      '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',
+      '🧬 У каждого города свои гены: оттенок палитры, какие стены и крыши он берёт, этаж выше или ниже, смесь типов домов, уклон крыш, ставни, ящики с цветами, балконы, ограды садов, бульвары и аркады. Два города одной культуры похожи, но не одинаковы',
+      '🏮 Фонари и скамейки по культуре: чугунные, деревянные, каменные, современные и деревенские. Эмодзи культуры видно в названии города',
+      'Только в новых мирах: уже созданные миры не меняются'],
+    en: ['🏘️ Towns in different cultures: 46 styles instead of 18: half-timbered, Hanseatic, Paris with mansards, Dutch canals, baroque, Georgian terraces, the Cotswolds, Highland crofts, Tuscany, the Cyclades, Andalusia, azulejos, Provence, the Adriatic, Norwegian harbours, Alpine chalets, Russian wooden towns with onion domes 🪆, Iceland, Sweden, machiya, Huizhou, Chinese red towns, hanok, Siam, Kowloon, the medina, Yemeni towers, pueblos, Persia, pink and blue Rajput cities, downtown, panel blocks, brutalism, art deco 🦩, Nordic modern, mill towns, brownstones, lofts, farms, the frontier, the savanna, stilts, colonial ports, Latin America, the Antilles, the Pacific',
+      '🗺️ The world is cut into culture regions: neighbouring towns of one climate build in one culture, a town near the border of a region may take the neighbour\'s, and now and then a town is a minority of its region',
+      '🧬 Every town has its own genes: a tint of the palette, which walls and roofs it takes, a storey more or less, its mix of building types, roof pitch, shutters, flower boxes, balconies, garden walls, boulevards and arcades. Two towns of one culture look alike but never the same',
+      '🏮 Street lamps and benches follow the culture: cast iron, wood, stone, modern and rustic. The culture\'s emoji shows in the town\'s name',
+      'New worlds only: worlds made before stay as they were'],
   },
   236: {
     ru: ['Умная раскладка кнопок под правой рукой: кнопка полёта 🪽 ищет свободное место. Обычно она стоит рядом с приседом, а если туда доходит строка инструмента (⛏️ ➖ 3×3×3 ➕ 📐 Область, 🧨 ➖ ➕), поднимается к прыжку или к зелёной кнопке; если места нет нигде, весь столбец встаёт над строками. Больше ничего не перекрывается ни на одном телефоне, стоя и лёжа, пешком и в полёте, для обеих рук'],
