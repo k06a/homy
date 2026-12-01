@@ -15,6 +15,7 @@ export const NOTES = {
       '📍 The abducted are put down nearby, 10 to 30 m away: townsfolk where people walk, a neighbour on the sidewalk further along the street. They look round and walk home, and their day goes on as usual',
       '🧍 Step into the beam yourself and you are taken too: you hang in the light under the saucer while it carries you over the roofs, and it puts you down somewhere near',
       '😱 Whoever sees a saucer over the roofs runs or stares, and somebody phones the police. The 👽 Aliens switch of the world turns the visits off'],
+  },
   275: {
     ru: ['🌉 Мосты двенадцати видов в новых мирах: балочный, каменная арка, виадук на высоких опорах, стальная ферма, арка с затяжкой, висячий, вантовый, крытый деревянный, верёвочный, разводной, понтонный и арка под настилом. Вид выбирается по пролёту, глубине, воде, классу дороги и стилю ближайшего города',
       '🏞 Дорога больше не засыпает ущелья и каньоны насыпью: перекидывается мостом от края до края, а над рекой и озером встаёт выше воды. Тропинки переходят ручьи по доскам, а пропасти по верёвочным мостикам',

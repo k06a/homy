@@ -193,7 +193,7 @@ const Ufo = {
   },
   // the player is in the light of the beam (and nothing is over the head)
   inBeam(s, p) {
-    const W = Walk; if (W.ride || Sit.on || Plane.go || Law.frozen() || Tp.busy() || Net.role === 'guest') return false;
+    const W = Walk; if (W.ride || Sit.on || Plane.go || Law.frozen() || Taxi.busy() || Net.role === 'guest') return false;
     const dy = s.y - p.y; if (dy < 6 || dy > 160) return false;
     return Math.hypot(p.x - s.x, p.z - s.z) < UFO.BR + (dy - 4) * UFO.BK - .8 && this.sky(p.x, p.y + PH, p.z, s.y - 1);
   },
