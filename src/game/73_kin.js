@@ -10,7 +10,7 @@
 //    axle leads and the front one follows. Nothing is stored but the two axle points;
 //  - whatever moves a vehicle, its front wheels show where its front axle really goes (Kin.wheels, from Town.place): lane cars, the cars of
 //    the townsfolk, the works truck and the cars of other players turn their wheels with no rules of their own.
-// The ways along the roads get their corners rounded to a radius a car can drive (Kin.round, Navi.car).
+// The ways along the roads get their corners rounded to a radius a car can drive (Kin.round, Navi.carWay).
 // API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
 // Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way; Kin.drive(c, st, dt) is one step of the
 // steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
@@ -56,11 +56,14 @@ const Kin = {
   // the car stays where it is and closes the gap to the path within a moment. c.kt keeps the two axles.
   track(c, gx, gz, gyaw, rev, dt) {
     const g = this.geo(c), wb = g.wb; let k = c.kt;
-    if (!k || !dt || Math.hypot((rev ? k.rx : k.fx) - gx, (rev ? k.rz : k.fz) - gz) > Math.max(6, wb * .6) + Math.abs(c.v || 0) * dt) {
+    const gap = k ? Math.hypot((rev ? k.rx : k.fx) - k.ox - gx, (rev ? k.rz : k.fz) - k.oz - gz) : 0, mv = Math.abs(c.v || 0) * (dt || 0) + 1;
+    if (!k || !dt || gap > 3 * wb + mv + 6) {   // first placed, or put somewhere else
       const sx = Math.sin(gyaw) * wb, sz = Math.cos(gyaw) * wb;
       k = c.kt = rev ? { rx: gx, rz: gz, fx: gx + sx, fz: gz + sz, ox: 0, oz: 0, rev } : { fx: gx, fz: gz, rx: gx - sx, rz: gz - sz, ox: 0, oz: 0, rev };
     }
-    if (k.rev !== rev) { k.rev = rev; k.ox = (rev ? k.rx : k.fx) - gx; k.oz = (rev ? k.rz : k.fz) - gz; }
+    // the other axle leads now (backing out of a parking place), or the way itself jumped (a new way from where the car stands): the car stays
+    // where it is and closes the gap within a moment
+    if (k.rev !== rev || gap > mv) { k.rev = rev; k.ox = (rev ? k.rx : k.fx) - gx; k.oz = (rev ? k.rz : k.fz) - gz; }
     const e = Math.exp(-dt * 1.6), px = gx + (k.ox *= e), pz = gz + (k.oz *= e);
     if (rev) { const dx = k.fx - px, dz = k.fz - pz, l = Math.hypot(dx, dz) || 1; k.rx = px; k.rz = pz; k.fx = px + dx / l * wb; k.fz = pz + dz / l * wb; }
     else { const dx = px - k.rx, dz = pz - k.rz, l = Math.hypot(dx, dz) || 1; k.fx = px; k.fz = pz; k.rx = px - dx / l * wb; k.rz = pz - dz / l * wb; }
