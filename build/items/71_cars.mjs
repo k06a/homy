@@ -214,12 +214,14 @@ export const CAR = {
   // the cars grew in build 298 (Anton: "сделай попросторней на 20-30%"): every body is RX voxels wider (a saloon 34 → 42, 2.1 m: people
   // are 12 voxels = 0.6 m wide, so a car is about 3.5 people across as in life) and RL longer, the height stays (a seated person did not grow)
   RX: 8, RL: 1.1,
-  grown(B0) {
-    const k = this.RL, z = v => v == null ? v : Math.round(v * k);
+  // vans and pickups are longer still: real ones are 5.0 and 5.3-5.9 m, a saloon 4.7 m (RC: the length of a class against RL)
+  RC: { car_van: 1.14, car_pickup: 1.08 },
+  grown(B0, c) {
+    const k = this.RL * (this.RC[c] || 1), z = v => v == null ? v : Math.round(v * k);
     return Object.assign({}, B0, { L: z(B0.L), bw: B0.bw + this.RX, zr: z(B0.zr), zf: z(B0.zf), za: z(B0.za), zb: z(B0.zb), bed: z(B0.bed) });
   },
   make(q) {
-    const B = this.grown(this.body[q[0]][q[1]] || this.body.car[0]), d = q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
+    const B = this.grown(this.body[q[0]][q[1]] || this.body.car[0], this.body[q[0]] ? q[0] : 'car'), d = q[9] || 0, S = Object.assign({ H0: 4, wr: 6, tum: 1, ht: 1, rh: 24 }, B);
     S.L = B.L + d * 2; S.zb = B.zb + d; S.W = B.bw + 4; S.belt = S.hip + 10; S.top = S.hip + S.rh; S.sx = Math.max(6, B.bw / 2 - 10);   // a person is 12 wide: two sit side by side, see tools/seats.test.mjs
     S.f = q[2]; S.t = q[3]; S.g = q[4]; S.r = q[5]; S.x = q[6]; S.k = q[7]; S.s = q[8];
     S.rows = []; for (let i = 0; i < B.rows; i++) S.rows.push(B.zf - 15 - i * 15);   // a little more room for the knees too
