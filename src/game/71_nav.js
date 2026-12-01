@@ -242,7 +242,9 @@ const Nav = {
     }
     if (!px && !pz) return;
     const m = Math.hypot(px, pz); if (m > r) { px *= r / m; pz *= r / m; }
-    if (this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf) >= 0) { o.x += px; o.z += pz; }
+    // only a push along the same floor (a stair at most): a column whose floor is a jump higher (blocks up to the knees) would put the
+    // body inside them, since a push never lifts it
+    const f = this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf); if (f >= 0 && f <= y + 1) { o.x += px; o.z += pz; }
   },
   // the radius a body keeps off the walls
   rad(o, pf) { return pf.kr || (o.cr ? Math.min(o.cr * .7, 1.4) : pf === this.DOG ? .55 : .9); },
