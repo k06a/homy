@@ -83,6 +83,7 @@ const Cars = {
   gc() {
     const used = new Set(); for (const c of Town.cars) for (const u of c.units) used.add(u.it);
     for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) used.add(u.it);
+    if (typeof Boom !== 'undefined') for (const c of Boom.gone) for (const u of c.units) used.add(u.it);   // blown up, but one undo may bring it back
     for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.free(); this.m.delete(key); } }
   },
   // the colours of one vehicle: the body as given, the rest from the number h
