@@ -46,6 +46,7 @@ const Build = {
   setBlocks(cells) {
     const w = Walk.w, rec = [];
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
+    if (rec.length && this.mode === 'del') { const sm = [], st = Math.max(1, Math.floor(rec.length / 48)); for (let i = 0; i < rec.length; i += st) sm.push(rec[i][0], rec[i][1], rec[i][2], rec[i][3]); Law.harm(sm, 4, 'pick'); }   // somebody else's house: the police (79_law.js)
     if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
     return rec.length;
   },
@@ -266,14 +267,14 @@ const Walk = {
     const B = Build;
     if (B.mode === 'place') { const g = B.ghost; return { e: '✅', a: 'ok', pet: [['rot', '🔄', ''], ['r45', '↗️', g && g.h ? 'on' : ''], ...(g && g.pin ? [['unpin', '🎯', '']] : []), ['esc', '❌', 'red']] }; }
     if (B.mode !== 'look') return B.area && B.reg ? { e: '✅', a: B.reg.b ? 'r-ok' : '' } : { e: TOOLS[B.mode] ? TOOLS[B.mode][0] : { add: '🧱', del: '⛏️', paint: '🎨' }[B.mode], hold: 'act' };
-    const lab = Drive.btn() || Jam.btn(B.sel) || Sit.btn(); let m = null;
+    const lab = Drive.btn() || Plane.btn() || Jam.btn(B.sel) || Sit.btn(); let m = null;
     if (lab) { const q = /data-act="([^"]+)">([\s\S]*?)<\/button>/.exec(lab); m = { a: q[1], l: q[2], e: loc(q[2]).split(' ')[0] }; }
     const i = B.sel || (this.ride || Sit.on ? null : this.foc);
     if (i) {
-      const pet = Net.ro ? null : [['move', '✋', ''], ['color', '🎨', ''], ['copy', '📋', ''], ['del', '🗑️', 'red']], l = i.it.meta.emoji + ' ' + esc(i.it.name);
+      const pet = Net.ro || Law.ro() ? null : [['move', '✋', ''], ['color', '🎨', ''], ['copy', '📋', ''], ['del', '🗑️', 'red']], l = i.it.meta.emoji + ' ' + esc(i.it.name);
       // the seat, the instrument or the vehicle nearby is offered only when it is this very piece: looking at a table next to a chair is about the table
       const mine = m && (this.ride || Sit.on || (m.a === 'jam' ? (B.sel ? !!JAM[i.it.id] : Jam.near === i) : m.a === 'sit' ? Sit.near && Sit.near.inst === i : Drive.near && Drive.near.inst === i));
-      return mine ? { ...m, pet, i } : Use.can(i) ? { e: '👆', a: 'use', l, pet, i } : { e: '✋', a: Net.ro ? '' : 'move', l, pet, i };
+      return mine ? { ...m, pet, i } : Use.can(i) ? { e: '👆', a: 'use', l, pet, i } : { e: '✋', a: Net.ro || Law.ro() ? '' : 'move', l, pet, i };
     }
     return m || { e: '👆', a: '' };
   },
@@ -441,6 +442,7 @@ const Walk = {
   },
   act(a, b) {
     const B = Build;
+    if (Law.stop(a)) return;   // under arrest or on parole (79_law.js)
     if (Net.ro && NET_RO.has(a)) return Net.deny();
     switch (a) {
       case 'menu': if (this.hud.classList.contains('clean')) { this.hud.classList.remove('clean'); document.body.classList.remove('clean'); break; } this.menu(); break;
@@ -463,6 +465,7 @@ const Walk = {
       case 'm-ray': RayFar.set(!RayFar.on, this.w); this.said('🔭 ', tr('Горизонт лучом', 'Ray-traced horizon'), RayFar.on); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
+      case 'board': Plane.board(); break;   // the check-in desk of an airport (77_plane.js)
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
       case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = this.fvy = 0; this.keys.hold_up = this.keys.hold_down = false; this.refreshActs(); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
@@ -578,7 +581,8 @@ const Walk = {
   },
   setMode(m) {
     const B = Build;
-    if (Net.ro && m !== 'look') { Net.deny(); m = 'look'; }   // a guest who may only look keeps the hands free
+    if (Net.ro && m !== 'look') { Net.deny(); m = 'look'; }
+    if (Law.ro() && m !== 'look') { Law.deny(); m = 'look'; }   // under arrest or on parole: hands free (79_law.js)   // a guest who may only look keeps the hands free
     if (B.ghost && m !== 'place') { const g = B.ghost; B.ghost = null; if (g.moving) this.w.addInst(g.moving); }
     if (typeof HistPanel !== 'undefined') HistPanel.close();
     B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
@@ -641,7 +645,7 @@ const Walk = {
     if (out) { // outside the lot: the name of the area
       const T = this.w.T; T.at(p.x, p.z);
       const si = Math.floor(p.x / SLOT), sl = p.z >= 0 && p.z < SLOT && T.built(si) ? this.w.slot(si) : null;
-      txt = Settle.label(T, p.x, p.z) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ') : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.lf === 1 ? RELIEF_UI.canyon.join(' ') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
+      txt = Plane.hint() || Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ') : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.lf === 1 ? RELIEF_UI.canyon.join(' ') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
       txt += ' · ' + tr('{0} м от дома', '{0} m from home', Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5));
     } else if (m.rooms) {
       const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
@@ -728,8 +732,10 @@ const Walk = {
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
+    const led = !!Plane.go; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
     // crouching: the ⤵️ button switches it, C or Shift hold it; a jump stands the player up. Under a low ceiling the body stays down until it fits
     if (this.ride || Sit.on || this.jumpQ || k.Space || k.jump) this.duck = false;
     { const dk = this.duck || k.KeyC || k.ShiftLeft && !p.fly ? 1 : 0; if (dk && !this.ride && !Sit.on) p.duck = 1; else if (p.duck && !this.hitTest(p.x, p.y, p.z, PH)) p.duck = 0;
@@ -752,7 +758,7 @@ const Walk = {
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
       if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
-      if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      if (!Law.frozen() && (this.jumpQ || upK || k.jump)) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
     }
@@ -762,7 +768,7 @@ const Walk = {
     // room label
     this.roomT -= dt; if (this.roomT <= 0) { this.roomT = .3; this.roomHint(); }
     this.focT -= dt; if (this.focT <= 0) { this.focT = .15; this.aim(); }
-    if (this.hitTest(p.x, p.y, p.z)) { // stuck (e.g. in a block that was just placed): push upwards
+    if (!led && this.hitTest(p.x, p.y, p.z)) { // stuck (e.g. in a block that was just placed): push upwards
       let done = false; const by = Math.floor(p.y);
       for (let n = 1; n <= 6 && !done; n++) for (let dy = 0; dy <= 2 && !done; dy++) for (let dz = -n; dz <= n && !done; dz++) for (let dx = -n; dx <= n && !done; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== n) continue;
@@ -771,7 +777,7 @@ const Walk = {
       for (let i = 1; i < 40 && !done; i++) if (!this.hitTest(p.x, by + i, p.z)) { p.y = by + i; done = true; }
     }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(p.vy)) * dt / .4)), h = dt / n;
-    for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
+    if (!led) for (let i = 0; i < n; i++) this.moveStep(vx * h, p.vy * h, vz * h);
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
     // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
     if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
@@ -795,7 +801,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Crash.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Law.update(dt, p); Crash.update(dt); Splash.tick(dt);
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
   },
@@ -904,7 +910,7 @@ const Walk = {
   meTick(dt) {
     const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z, p.y]);
     const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0, vy = dt > 0 ? (p.y - L[2]) / dt : 0; L[0] = p.x; L[1] = p.z; L[2] = p.y;
-    if (!me || this.ride) { if (me) me.ft = 0; return; }   // in a vehicle the body is seated and drawn by the vehicle code
+    if (!me || this.ride) { if (me) { me.ft = 0; me.inst.arms = Law.cuff ? 8 : me.inst.arms === 8 ? 0 : me.inst.arms; } return; }   // in a vehicle the body is seated and drawn by the vehicle code
     if (Sit.on) { me.ft = 0; return Sit.body(me); }   // on a seat (see 78_sit.js)
     const dk = this.duckK = (this.duckK || 0) + ((p.duck ? 1 : 0) - (this.duckK || 0)) * Math.min(1, dt * 12);   // crouched: knees bent, the back leaning forward
     me.inst.legs = dk > .5 ? 3 : 0;
@@ -923,7 +929,7 @@ const Walk = {
     // the lean turns the body around its middle, not around the feet: the player stays inside their own body
     const h = me.ht * .5, o = h * Math.sin(me.ft), base = p.y + (this.stepY || 0) - 1.5 * dk;
     me.x = p.x - o * Math.sin(me.yaw); me.y = base + h * (1 - Math.cos(me.ft)); me.z = p.z - o * Math.cos(me.yaw);
-    me.inst.flat = p.fly && tl > .9; me.inst.arms = p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
+    me.inst.flat = p.fly && tl > .9; me.inst.arms = Law.cuff ? 8 : p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
   },
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.

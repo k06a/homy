@@ -1,7 +1,9 @@
 // Dynamite end to end (src/game/79_boom.js) in the built game: node tools/boom.test.mjs
 // 1. charges of every power at a house wall and on open ground go off without an error; the blast and what gravity brings down after it
 //    (77_fall.js, through Crash.note / flush) are one command of the history, and one undo step gives back exactly the world before it;
-// 2. an error inside a blast never stops the game loop; 3. a charge restored from a save with its fuse almost out waits a few seconds.
+// 2. an error inside a blast never stops the game loop; 3. a charge restored from a save with its fuse almost out waits a few seconds;
+// 4. cars: a near blast sets a car on fire, a passer-by calls the fire brigade, it comes and repairs it; a close strong blast wrecks a car into
+//    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -57,6 +59,29 @@ try {
   await ev(`(() => { G.Ent.kinds.boom.load([{ x: 8, y: gy(8, 8), z: 8, n: 4, t: .01 }, { x: 'bad' }]); return 1 })()`);
   { const t = await ev('G.Boom.list.map(d => d.t)'); assert(t.length === 1 && t[0] > 2.5, 'restored with 3 s on the fuse, the bad row dropped: ' + t); }
   await ev('run(3.5)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Build.undoLast(); 1');
+  // 4. cars and furniture
+  await ev(`(() => { const W = G.Walk;
+    window.car = (x, z, yaw) => { const c = G.Town.build('car', x, z, yaw, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = gy(x, z); c.mode = 'park'; c.v = 0; G.Town.place(c, 0); return c; };
+    Object.assign(W.p, { x: -16, y: gy(8, 22) + 16, z: 56, vy: 0 }); window.C1 = car(8.5, 22.5, Math.PI / 2); window.C2 = car(-40.5, 22.5, Math.PI / 2); return 1; })()`);
+  {
+    const h0 = await ev('G.Hist.at');
+    await ev('put(8, gy(8, 16), 16, 2)'); await ev('put(-40, gy(-40, 19), 19, 6)'); await ev('run(10.5)');
+    const a = await ev('[C1.dmg, !!C1.burn, C2.dmg, !!C2.burn, G.Town.cars.includes(C2)]');
+    assert(a[0] >= .2 && a[0] < .6 && a[1], 'the near car burns: ' + a); assert(a[2] >= .6 && !a[3] && !a[4], 'the close car is wrecked at once and gone: ' + a);
+    await ev('run(30)'); const b = await ev('[C1.dmg, !!C1.burn, G.Town.cars.includes(C1)]');
+    assert(b[0] === 0 && !b[1] && b[2], 'the fire brigade came and repaired it: ' + b);
+    await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Crash.settle(); 1');
+    assert.equal(await ev('G.Hist.at'), h0 + 2, 'two blasts, two steps');
+    await ev('G.Build.undoLast(); G.Build.undoLast(); 1'); await ev('run(1)');
+    const c = await ev('[C2.dmg, G.Town.cars.includes(C2), G.Hist.at]'); assert(c[0] === 0 && c[1] && c[2] === h0, 'undo gives the wrecked car back: ' + c);
+  }
+  {
+    const s = await ev('(() => { const s = G.Walk.w.meta.spawn; return [Math.floor(s.x), Math.floor(s.y), Math.floor(s.z)] })()'), n0 = await ev('G.Walk.w.insts.filter(Boolean).length');
+    await ev(`put(${s}, 3)`); await ev('run(10.5)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Crash.settle(); 1');
+    const n1 = await ev('G.Walk.w.insts.filter(Boolean).length'); assert(n1 < n0, `furniture breaks (${n0} -> ${n1})`);
+    await ev('G.Build.undoLast(); 1'); assert.equal(await ev('G.Walk.w.insts.filter(Boolean).length'), n0, 'undo gives the furniture back');
+    console.log(`cars burn, get repaired, get wrecked; furniture ${n0} -> ${n1}; all undone`);
+  }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');
 } finally { await browser.close(); }

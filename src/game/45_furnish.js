@@ -54,10 +54,10 @@ function furnishWorld(w, P) {
     const y = GY + f * FH + 1;
     for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
     if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + (plan.stairs.zs || D) - 1);
-    for (const d of plan.xd || []) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + 4, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + 4);
+    for (const d of plan.xd || []) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + (d.w || 5) - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + (d.w || 5) - 1);
   });
-  zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + 4, oz + 6);
-  if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + 4, oz + D);
+  zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + plan.door.w - 1, oz + 6);
+  if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + plan.gdoor.w - 1, oz + D);
 
   // --- room walls: k = 0: z-min, 1: x-min, 2: z-max, 3: x-max ---
   const lo = (rm, k) => k & 1 ? rm.Z0 : rm.X0, hi = (rm, k) => k & 1 ? rm.Z1 : rm.X1;
@@ -238,7 +238,7 @@ function furnishWorld(w, P) {
         const tl = wallAny(rm, 'toilet', 'center', 0, rank(rm, noDoor)); if (tl) atWall(rm, 'tp_holder', (tl._k + 1) & 3, 'center', 3);
         const sk = wallAny(rm, 'sink_vanity', 'corner', 0, null, 'solid'); if (sk) atWall(rm, 'mirror_round', sk._k, 'exact', 7, sk._a); lamp(rm, 'ceiling_lamp');
       } else if (t === 'hall') {
-        const dm = L('doormat'); if (dm && f === 0) add(dm, ox + plan.door.x + ((5 - dm.model.cw) >> 1), rm.y, rm.Z0, 0);
+        const dm = L('doormat'); if (dm && f === 0) add(dm, ox + plan.door.x + ((plan.door.w - dm.model.cw) >> 1), rm.y, rm.Z0, 0);
         const cs = wallAny(rm, 'console_table', 'center'); if (cs) { atWall(rm, 'mirror_round', cs._k, 'center', 7, cs._a + 1); onTop(cs, 'vase_flowers', .2); }
         wallAny(rm, 'coat_rack', 'corner'); wallAny(rm, 'shoe_rack', 'center'); wallAny(rm, 'coat_hooks', 'center', 7); wallAny(rm, 'bench_seat', 'center'); wallAny(rm, 'plant', 'corner'); wallAny(rm, 'wall_clock', 'center', 8); lamp(rm, 'ceiling_lamp');
       } else if (t === 'office') {
@@ -262,7 +262,7 @@ function furnishWorld(w, P) {
       else if (t === 'stairs') lamp(rm, 'ceiling_lamp', null, rm.Z0 + 3);
       // a light switch by the door of every room that has lamps: on the room's side of the wall, right next to the opening
       if (w.insts.slice(n0).some(i => i && Use.lamp(i))) {
-        const ds = fl.doors.slice(); if (!f) ds.push({ ax: 'x', x: plan.door.x, z: 0, w: 4 });
+        const ds = fl.doors.slice(); if (!f) ds.push({ ax: 'x', x: plan.door.x, z: 0, w: plan.door.w - 1 });
         let sw = null;
         for (const d of ds) {
           if (sw) break;

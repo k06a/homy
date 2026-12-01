@@ -1,6 +1,15 @@
 // ---------- house generator: layout → 20 cm blocks ----------
 const FH = 15;   // storey height in cells (3 m: 13 clear cells + ceiling + floor)
 const GY = 10;   // ground level (top of the grass)
+// Interior metrics, measured against the body: the player is 8.6 cells tall with the eyes at 8 and collides as a 1.6-cell column (70_walk.js PH, EYE, PW),
+// a person is 3 cells wide with the arms (PPL, see tools/seats.test.mjs). The old metrics were real-life ones (a 1.2 m hallway, 1 m doors),
+// which feel cramped through a camera. Houses made since GENV.gh 2 are about 25% roomier: k — the linear factor of rooms and room depths (×1.56 in area),
+// cw — the hallway (1.2 → 1.6 m, 2.7 bodies: two people pass), hw — the entrance hall, g — the gallery of a villa, dw × dh — a door (1.0 × 2.2 → 1.2 × 2.4 m,
+// two bodies wide; the ceiling is 2.6 m), door / glass — the library items that fill such a door. The stairs keep their 1 m flights.
+// The floor area the player picks stays the nominal one: plan.area counts cells / k².
+const HM_OLD = { k: 1, cw: 6, hw: 10, g: 7, dw: 5, dh: 11, door: 'door', glass: 'door_glass' }, HM_NEW = { k: 1.25, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w' };
+const houseM = P => (P && P.gh | 0) >= 2 ? HM_NEW : HM_OLD;
+const planM = plan => plan.hm || HM_OLD;
 const ROOM = {
   living: { n: tr('Гостиная', 'Living room'), e: '🛋️', fl: [MAT.wood, '#b07a48'] },
   kitchen: { n: tr('Кухня', 'Kitchen'), e: '🍳', fl: [MAT.checker, '#e9e2d0'] },
@@ -114,12 +123,12 @@ function tryPlan(P, seed, kind, ht) {
   // P.cabin — a garden house: one storey, a small living room, a kitchenette, a bedroom and a toilet.
   // P.am / P.dk / P.extra — room area and depth multipliers and extra rooms: genPlan tunes them to reach the target house area
   const cabin = !!P.cabin, R = RNG(seed), F = cabin ? 1 : P.floors, dk = cabin ? .78 : (P.dk || 1) * ((HTYPES[ht] || {}).dk || 1);   // dk of a type: a deep narrow house or a long shallow one
-  const df = Math.round(R.int(17, 22) * dk), db = Math.round(R.int(18, 23) * dk), cw = 6;
+  const M = houseM(P), k = M.k, df = Math.round(R.int(17, 22) * dk * k), db = Math.round(R.int(18, 23) * dk * k), cw = M.cw, hw = M.hw;
   const zf = df + 1, zc = zf + cw + 1, D = zc + db + 1;
   // room programme per floor
   const prog = []; for (let f = 0; f < F; f++) prog.push([]);
-  const am = P.am || [.84, 1, 1.2][P.size == null ? 1 : P.size];   // room size: compact / normal / spacious
-  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: Math.round(R.int(a0, a1) * am), minW });
+  const am = (P.am || [.84, 1, 1.2][P.size == null ? 1 : P.size]) * k * k;   // room size: compact / normal / spacious
+  const add = (f, type, a0, a1, minW) => prog[f].push({ type, area: Math.round(R.int(a0, a1) * am), minW: Math.round(minW * k) });
   const beds = cabin ? 0 : P.beds, baths = cabin ? 0 : P.baths;
   if (cabin) { add(0, 'living', 300, 370, 12); add(0, 'kitchen', 160, 210, 9); add(0, 'bed', 200, 250, 10); add(0, 'wc', 60, 80, 6); }
   else { add(0, 'living', 600, 780, 16); add(0, 'kitchen', 340, 450, 13); }
@@ -151,15 +160,15 @@ function tryPlan(P, seed, kind, ht) {
   if (hasCol) for (let f = 0; f < F; f++) {
     const rs = prog[f]; let bi = 0;
     if (f === 0) bi = rs.findIndex(r => r.type === 'living'); else rs.forEach((r, i) => { if (r.area > rs[bi].area) bi = i; });
-    const r = rs.splice(bi, 1)[0]; cols[f] = r; cx = Math.max(cx, clamp(Math.round(r.area * 1.25 / (D - 1)), 17, 26));
+    const r = rs.splice(bi, 1)[0]; cols[f] = r; cx = Math.max(cx, clamp(Math.round(r.area * 1.25 / (D - 1)), Math.round(17 * k), Math.round(26 * k)));
   }
-  let Ws = cabin ? 30 : 36;
+  let Ws = Math.round((cabin ? 30 : 36) * k);
   for (let f = 0; f < F; f++) {
     let a = 0; for (const r of prog[f]) a += r.area;
-    if (F > 1) a += 12 * db; if (f === 0) a += 10 * df;
+    if (F > 1) a += 12 * db; if (f === 0) a += hw * df;
     Ws = Math.max(Ws, Math.round(a / (df + db)) + Math.ceil(prog[f].length / 2) + 1);
   }
-  Ws = Math.min(Ws, 88);
+  Ws = Math.min(Ws, Math.round(88 * k));
   const xa = cx, xb = cx + Ws, W = xb;
   // stairwell (12 cells wall to wall): in the same place on all floors
   let sx0 = -1;
@@ -168,20 +177,20 @@ function tryPlan(P, seed, kind, ht) {
     sx0 = mode === 'near' ? xa : mode === 'far' ? xb - 12 : xa + Math.round((Ws - 12) * R.range(.3, .7));
     if (sx0 - xa < 10) sx0 = xa; else if (xb - sx0 - 12 < 10) sx0 = xb - 12;
   }
-  // entrance hall (10 cells): opposite the stairs where possible
-  let hx0 = sx0 >= 0 && R.chance(.7) ? clamp(sx0 + 1, xa, xb - 10) : xa + Math.round((Ws - 10) * R.range(.15, .85));
-  if (hx0 - xa < 10) hx0 = xa; else if (xb - hx0 - 10 < 10) hx0 = xb - 10;
+  // entrance hall (hw cells): opposite the stairs where possible
+  let hx0 = sx0 >= 0 && R.chance(.7) ? clamp(sx0 + 1, xa, xb - hw) : xa + Math.round((Ws - hw) * R.range(.15, .85));
+  if (hx0 - xa < 10) hx0 = xa; else if (xb - hx0 - hw < 10) hx0 = xb - hw;
 
   const floors = []; let pen = 0;
   for (let f = 0; f < F; f++) {
     const bins = [], rooms = [];
     const addBin = (x0, x1, s) => { if (x1 - x0 >= 7) bins.push({ x0, x1, s, rooms: [], dep: s === 'f' ? df : db }); };
-    if (f === 0) { addBin(xa, hx0, 'f'); addBin(hx0 + 10, xb, 'f'); } else addBin(xa, xb, 'f');
+    if (f === 0) { addBin(xa, hx0, 'f'); addBin(hx0 + hw, xb, 'f'); } else addBin(xa, xb, 'f');
     if (F > 1) { addBin(xa, sx0, 'b'); addBin(sx0 + 12, xb, 'b'); } else addBin(xa, xb, 'b');
     const rs = prog[f].slice().sort((a, b) => b.area - a.area);
     const fl = f === 0 ? ['storage', 'laundry', 'office', 'dining'] : ['office', 'play', 'gym', 'wardrobe'];
     const used = new Set(rs.map(r => r.type));
-    while (rs.length < bins.length) { const t = fl.find(t => !used.has(t)) || 'storage'; used.add(t); rs.push({ type: t, area: 260, minW: 9 }); pen += .5; }
+    while (rs.length < bins.length) { const t = fl.find(t => !used.has(t)) || 'storage'; used.add(t); rs.push({ type: t, area: Math.round(260 * k * k), minW: Math.round(9 * k) }); pen += .5; }
     bins.sort((a, b) => (b.x1 - b.x0) * b.dep - (a.x1 - a.x0) * a.dep);
     bins.forEach((bn, i) => bn.rooms.push(rs[i]));
     for (let i = bins.length; i < rs.length; i++) {
@@ -205,7 +214,7 @@ function tryPlan(P, seed, kind, ht) {
     }
     if (hasCol) rooms.push({ type: cols[f].type, x0: 0, x1: cx, z0: 0, z1: D, col: true });
     rooms.push({ type: 'corr', x0: xa, x1: xb, z0: zf, z1: zc });
-    if (f === 0) rooms.push({ type: 'hall', x0: hx0, x1: hx0 + 10, z0: 0, z1: zf });
+    if (f === 0) rooms.push({ type: 'hall', x0: hx0, x1: hx0 + hw, z0: 0, z1: zf });
     if (F > 1) rooms.push({ type: 'stairs', x0: sx0, x1: sx0 + 12, z0: zc, z1: D });
     // thoughtfulness: the kitchen next to the dining or living room, a bathroom next to a bedroom, no "pencil case" rooms, shared rooms facing the garden
     const by = t => rooms.filter(r => r.type === t), near = (a, b) => planAdj(a, b) || (!a.col && !b.col && a.z0 !== b.z0 && a.x0 < b.x1 - 4 && b.x0 < a.x1 - 4);
@@ -223,19 +232,20 @@ function tryPlan(P, seed, kind, ht) {
     for (const fl of floors) for (const r of fl.rooms) { const a = W - r.x1, b = W - r.x0; r.x0 = a; r.x1 = b; }
     if (sx0 >= 0) sx0 = W - sx0 - 12;
   }
-  const plan = { seed, kind, W, D, F, zf, zc, floors, cabin, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage && !cabin, pen, area: Math.round((W - 1) * (D - 1) * .04 * F) };
+  const plan = { seed, kind, W, D, F, zf, zc, floors, cabin, stairs: F > 1 ? { x0: sx0, flip: R.chance(.5) } : null, garage: !!P.garage && !cabin, pen, area: Math.round((W - 1) * (D - 1) * .04 * F / (k * k)) };
+  if (k !== 1) plan.hm = M;
 
   // --- doors ---
   floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const iw = r.x1 - r.x0 - 1;
       if (r.type === 'corr') continue;
-      if (r.col) { const open = f === 0; fl.doors.push({ ax: 'z', x: r.x0 === 0 ? r.x1 : r.x0, z: zf + 1, w: open ? 6 : 5, h: open ? 13 : 11 }); continue; }
+      if (r.col) { const open = f === 0; fl.doors.push({ ax: 'z', x: r.x0 === 0 ? r.x1 : r.x0, z: zf + 1, w: open ? M.dw + 1 : M.dw, h: open ? 13 : M.dh }); continue; }
       const z = r.z0 === 0 ? zf : zc;
       if (r.type === 'hall' || r.type === 'stairs') { fl.doors.push({ ax: 'x', x: r.x0 + 1, z, w: iw, h: 13 }); continue; }
       const pub = f === 0 && (r.type === 'living' || r.type === 'dining' || (r.type === 'kitchen' && R.chance(.6)));
       if (pub && iw >= 9) fl.doors.push({ ax: 'x', x: r.x0 + 2, z, w: iw - 2, h: 13 });
-      else { const w = Math.min(5, iw), x = iw >= 9 ? (R.chance(.5) ? r.x0 + 2 : r.x1 - 1 - w) : r.x0 + 1 + ((iw - w) >> 1); fl.doors.push({ ax: 'x', x, z, w, h: 11 }); }
+      else { const w = Math.min(M.dw, iw), x = iw >= 9 ? (R.chance(.5) ? r.x0 + 2 : r.x1 - 1 - w) : r.x0 + 1 + ((iw - w) >> 1); fl.doors.push({ ax: 'x', x, z, w, h: M.dh }); }
     }
   });
   floors.forEach((fl, f) => {
@@ -244,14 +254,14 @@ function tryPlan(P, seed, kind, ht) {
       if (a === b || a.x1 !== b.x0 || !planAdj(a, b)) continue;
       const s = a.col ? b : b.col ? a : a;   // in depth the opening stays within the smaller of the two rooms
       if (f === 0 && pub(a.type) && pub(b.type) && a.type !== b.type && R.chance(.8)) { fl.doors.push({ ax: 'z', x: a.x1, z: s.z0 + 3, w: s.z1 - s.z0 - 5, h: 13 }); a.open = b.open = 1; }   // open plan
-      else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: 5, h: 11 }); suite = true; }   // ensuite bathroom
+      else if (!suite && !a.col && !b.col && ((a.type === 'bed' && b.type === 'bath') || (a.type === 'bath' && b.type === 'bed')) && R.chance(.75)) { fl.doors.push({ ax: 'z', x: a.x1, z: a.z0 === 0 ? a.z1 - 8 : a.z0 + 4, w: M.dw, h: M.dh }); suite = true; }   // ensuite bathroom
     }
   });
   const hall = floors[0].rooms.find(r => r.type === 'hall');
-  plan.door = { x: hall.x0 + 3, w: 5, h: 11 };
+  plan.door = { x: hall.x0 + 3, w: M.dw, h: M.dh };
   const prio = { kitchen: 0, dining: 1, living: 2 };
   const cand = floors[0].rooms.filter(r => r.z1 === D && !['stairs', 'wc', 'bath', 'storage', 'laundry'].includes(r.type)).sort((a, b) => (prio[a.type] ?? 3) - (prio[b.type] ?? 3));
-  if (cand.length) { const r = cand[0], iw = r.x1 - r.x0 - 1; plan.gdoor = { x: r.x0 + 1 + Math.max(1, (iw >> 2) - 2), w: 5, h: 11 }; }
+  if (cand.length) { const r = cand[0], iw = r.x1 - r.x0 - 1; plan.gdoor = { x: r.x0 + 1 + Math.max(1, (iw >> 2) - 2), w: M.dw, h: M.dh }; }
 
   // --- windows: [sill, height, max width], depending on the house type ---
   const K = HTYPES[ht] || HTYPES.cottage, WP = WINS[K.win], spec = t => winSpec(K, t);
@@ -259,8 +269,8 @@ function tryPlan(P, seed, kind, ht) {
     const b = [];
     for (const [tx, tz] of K.tw || []) { const L = ax === 'x' ? W : D, c = ax === 'x' ? tx : tz; if ((ax === 'x' ? tz * D : tx * W) === fixed) b.push(c ? [L - 5, L + 9] : [-9, 5]); }   // corners taken by towers
     if (f) return b;
-    if (ax === 'x' && fixed === 0) b.push([plan.door.x, plan.door.x + 4]);
-    if (ax === 'x' && fixed === D && plan.gdoor) b.push([plan.gdoor.x, plan.gdoor.x + 4]);
+    if (ax === 'x' && fixed === 0) b.push([plan.door.x, plan.door.x + plan.door.w - 1]);
+    if (ax === 'x' && fixed === D && plan.gdoor) b.push([plan.gdoor.x, plan.gdoor.x + plan.gdoor.w - 1]);
     if (ax === 'z' && fixed === W && plan.garage) b.push([0, 31]);
     return b;
   };
@@ -301,16 +311,16 @@ function tryPlan(P, seed, kind, ht) {
 // A back wing opens from a room at the garden side, a side wing from the end of the hallway; the bigger the house, the more wings.
 // A wing is { side: 'back' | 'left' | 'right', x0, x1, z0, z1 (wall lines, in house coordinates), F (storeys) }.
 function addWings(plan, seed, ht) {
-  const R = RNG(seed ^ 0x51ed27), { W, D, F, zf } = plan, fa = W * D * .04, wings = [], K = HTYPES[ht] || HTYPES.cottage, edge = K.edge || 0;   // corners that belong to towers
+  const M = planM(plan), k = M.k, sc = v => Math.round(v * k), R = RNG(seed ^ 0x51ed27), { W, D, F, zf, zc } = plan, fa = W * D * .04 / (k * k), wings = [], K = HTYPES[ht] || HTYPES.cottage, edge = K.edge || 0;   // corners that belong to towers
   // wg: 'none' — a plain block; 'court' — two wings at the garden side with a courtyard between them; 'low' — one-storey wings (stepped cubes)
   const court = K.wg === 'court', n = K.wg === 'none' ? 0 : court ? 2 : fa < 70 ? (R.chance(.45) ? 1 : 0) : fa < 110 ? R.pick([0, 1, 1, 1, 2]) : R.pick([1, 1, 2, 2, 3]);
-  const cw = clamp(Math.round(W * .3), 14, 26), cd = R.int(18, 26);
+  const cw = clamp(Math.round(W * .3), sc(14), sc(26)), cd = sc(R.int(18, 26));
   const corr = plan.floors[0].rooms.find(r => r.type === 'corr'), types = R.shuffle(['dining', 'office', 'play', 'gym', 'bed', 'living', 'wardrobe', 'office', 'play']);
   const tall = () => K.wg === 'low' ? 1 : R.chance(.55) ? F : R.int(1, F);
   for (const side of court ? ['back', 'back'] : R.shuffle(['back', 'back', 'left', 'right'])) {
     if (wings.length >= n) break;
     if (side === 'back') {
-      const ww = court ? cw : R.int(16, clamp(Math.round(W * .42), 16, 36)), wd = court ? cd : R.int(12, 22);
+      const ww = court ? cw : R.int(sc(16), clamp(Math.round(W * .42), sc(16), sc(36))), wd = court ? cd : sc(R.int(12, 22));
       for (const x0 of court ? [edge, W - ww - edge] : R.shuffle([edge, W - ww - edge, R.int(edge + 4, Math.max(edge + 4, W - ww - edge - 4))])) {
         const x1 = x0 + ww;
         if (x0 < edge || x1 > W - edge) continue;
@@ -321,15 +331,15 @@ function addWings(plan, seed, ht) {
         const doors = [], want = tall();
         for (let f = 0; f < want; f++) {
           const r = plan.floors[f].rooms.find(r => r.z1 === D && r.z0 < D && r.type !== 'stairs' && Math.min(r.x1, x1) - Math.max(r.x0, x0) >= 8);
-          if (!r) break; const a = Math.max(r.x0, x0) + 1, b = Math.min(r.x1, x1) - 6; doors.push(a + ((b - a) >> 1));
+          if (!r) break; const a = Math.max(r.x0, x0) + 1, b = Math.min(r.x1, x1) - M.dw - 1; doors.push(a + ((b - a) >> 1));
         }
         if (doors.length) { wings.push({ side, x0, x1, z0: D, z1: D + wd, F: doors.length, doors }); break; }
       }
     } else {
       const left = side === 'left';
-      if ((!left && plan.garage) || (left ? corr.x0 !== 0 : corr.x1 !== W) || D < 30 + edge * 2 || wings.some(w => w.side === side)) continue;
-      const wl = R.int(16, Math.min(28, D - 4 - edge * 2)), ww = R.int(12, 20), z0 = clamp(zf - R.int(2, wl - 9), Math.max(2, edge), D - wl - Math.max(2, edge));
-      if (z0 > zf - 1 || z0 + wl < zf + 7) continue;
+      if ((!left && plan.garage) || (left ? corr.x0 !== 0 : corr.x1 !== W) || D < sc(30) + edge * 2 || wings.some(w => w.side === side)) continue;
+      const wl = R.int(sc(16), Math.min(sc(28), D - 4 - edge * 2)), ww = sc(R.int(12, 20)), z0 = clamp(zf - R.int(2, wl - 9), Math.max(2, edge), D - wl - Math.max(2, edge));
+      if (z0 > zf - 1 || z0 + wl < zc) continue;
       wings.push({ side, x0: left ? -ww : W, x1: left ? 0 : W + ww, z0, z1: z0 + wl, F: tall(), doors: null });
     }
   }
@@ -341,13 +351,13 @@ function addWings(plan, seed, ht) {
       fl.rooms.push({ type, x0: w.x0, x1: w.x1, z0: w.z0, z1: w.z1, wing: 1 });
       // the main block loses the windows that the wing covers
       fl.wins = fl.wins.filter(n => back ? !(n.ax === 'x' && n.z === D && n.x < w.x1 + 2 && n.x + n.w > w.x0 - 2) : !(n.ax === 'z' && n.x === (left ? 0 : W) && n.z < w.z1 + 2 && n.z + n.w > w.z0 - 2));
-      fl.doors.push(back ? { ax: 'x', x: w.doors[f], z: D, w: 5, h: 11, wing: 1 } : { ax: 'z', x: left ? 0 : W, z: zf + 1, w: 5, h: 11, wing: 1 });
+      fl.doors.push(back ? { ax: 'x', x: w.doors[f], z: D, w: M.dw, h: M.dh, wing: 1 } : { ax: 'z', x: left ? 0 : W, z: zf + 1, w: M.dw, h: M.dh, wing: 1 });
       // windows on the three outer walls: o — the outward direction
       const win = (ax, fixed, a0, a1, o) => { const L = a1 - a0 + 1; if (L < 5) return; const n = WP.p ? Math.max(1, Math.floor(L / WP.p)) : L >= 28 ? 2 : 1, each = Math.floor(L / n); for (let i = 0; i < n; i++) { const ww = maxW <= 3 ? 3 : clamp(each - 4, 3, maxW), a = a0 + i * each + ((each - ww) >> 1); fl.wins.push(ax === 'x' ? { ax, x: a, z: fixed, w: ww, sill, h, arch, o } : { ax, x: fixed, z: a, w: ww, sill, h, arch, o }); } };
       if (back) { win('x', w.z1, w.x0 + 2, w.x1 - 2, 1); win('z', w.x0, w.z0 + 2, w.z1 - 2, -1); win('z', w.x1, w.z0 + 2, w.z1 - 2, 1); }
       else { win('z', left ? w.x0 : w.x1, w.z0 + 2, w.z1 - 2, left ? -1 : 1); win('x', w.z0, w.x0 + 2, w.x1 - 2, -1); win('x', w.z1, w.x0 + 2, w.x1 - 2, 1); }
     }
-    plan.area += Math.round((w.x1 - w.x0 - 1) * (w.z1 - w.z0 - 1) * .04 * w.F);
+    plan.area += Math.round((w.x1 - w.x0 - 1) * (w.z1 - w.z0 - 1) * .04 * w.F / (k * k));
   });
   plan.wings = wings;
   plan.wl = Math.max(0, ...wings.map(w => -w.x0)); plan.wr = Math.max(0, ...wings.map(w => w.x1 - W)); plan.wb = Math.max(0, ...wings.map(w => w.z1 - D));
@@ -491,7 +501,7 @@ function buildHouse(plan, P) {
     const fw = W + 1 + gar + (plan.wl || 0) + (plan.wr || 0), side = clamp(Math.round(10 + 20 * clamp(Math.log(P.lot / 200) / Math.log(12), 0, 1)), 8, 30);
     // the nominal house of these options (floor area, storeys, garage): the lot is cut for it, so another house of the same options stands on the same lot.
     // Only a house that does not fit makes the lot wider or deeper
-    const fp = P.area ? P.area / .04 / Math.max(1, F) : 0, W0 = fp ? Math.round(Math.sqrt(fp * 1.5)) : W, D0 = fp ? Math.round(fp / W0) : D, fw0 = fp ? W0 + 1 + gar : fw;
+    const kk = planM(plan).k ** 2, fp = P.area ? P.area * kk / .04 / Math.max(1, F) : 0, W0 = fp ? Math.round(Math.sqrt(fp * 1.5)) : W, D0 = fp ? Math.round(fp / W0) : D, fw0 = fp ? W0 + 1 + gar : fw;
     // the lot differs from seed to seed inside its borders: the house stands off-centre, the front yard is deeper or shallower
     const Rl = RNG(Math.imul(LS, 131) + 77 >>> 0), tot = Math.max(16, side * 2), sh = Rl.range(.3, .7);   // the size of the lot follows the options only: the world around is cut for it
     mF = Rl.int(26, 44);
@@ -501,7 +511,8 @@ function buildHouse(plan, P) {
   }
   // outbuildings and a pond need a back yard: a lot that is too shallow for them gets a little deeper
   const nOut = (P.outs || []).length + (P.pond ? 1 : 0) + ((P.outs || []).includes('glass') ? (P.pool ? 2 : 1) : 0);   // the panoramic house is big: it counts as two, as three beside a pool
-  if (P.lot && nOut) { const q = [0, 40, 54, 66, 78, 90, 100, 114, 128, 142][Math.min(9, nOut)]; mB = Math.max(mB, q); mB0 = Math.max(mB0, q); const m = Math.min(mB, mB0); G = m < 34 ? 0 : m < 70 ? 1 : 2; }
+  if (P.lot && nOut) { const q = Math.round([0, 40, 54, 66, 78, 90, 100, 114, 128, 142][Math.min(9, nOut)] * ((P.gl | 0) >= 2 ? HM_NEW.k : 1)); mB = Math.max(mB, q); mB0 = Math.max(mB0, q); const m = Math.min(mB, mB0); G = m < 34 ? 0 : m < 70 ? 1 : 2; }
+  if (P.deep) mB += 16 * P.deep;   // a second try with a deeper garden: the outbuildings asked for did not all fit (see below)
   const lotK = P.lot ? Math.floor(Math.max(0, Math.min(mB, mB0) - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
@@ -581,13 +592,13 @@ function buildHouse(plan, P) {
       // the shared wall is an interior wall now
       if (back) hf(x0 + 1, fy + 1, D, x1 - 1, fy + 13, D, inner); else hf(left ? 0 : W, fy + 1, z0 + 1, left ? 0 : W, fy + 13, z1 - 1, inner);
       const d = fl.doors.find(d => d.wing && (back ? d.ax === 'x' && d.x > x0 && d.x < x1 : d.ax === 'z' && d.x === (left ? 0 : W)));
-      if (d) back ? hf(d.x, fy + 1, D - 1, d.x + 4, fy + 11, D + 1, 0) : hf(left ? -1 : W - 1, fy + 1, d.z, left ? 1 : W + 1, fy + 11, d.z + 4, 0);
+      if (d) back ? hf(d.x, fy + 1, D - 1, d.x + d.w - 1, fy + d.h, D + 1, 0) : hf(left ? -1 : W - 1, fy + 1, d.z, left ? 1 : W + 1, fy + d.h, d.z + d.w - 1, 0);
     }
     // doors and openings
     for (const d of fl.doors) d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + d.w - 1, fy + d.h, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + d.h, d.z + d.w - 1, 0);
     if (f === 0) {
-      hf(plan.door.x, fy + 1, 0, plan.door.x + 4, fy + plan.door.h, 1, 0);
-      if (plan.gdoor) hf(plan.gdoor.x, fy + 1, D - 1, plan.gdoor.x + 4, fy + plan.gdoor.h, D, 0);
+      hf(plan.door.x, fy + 1, 0, plan.door.x + plan.door.w - 1, fy + plan.door.h, 1, 0);
+      if (plan.gdoor) hf(plan.gdoor.x, fy + 1, D - 1, plan.gdoor.x + plan.gdoor.w - 1, fy + plan.gdoor.h, D, 0);
     }
     // windows (glass + sill and lintel; every house type has its own details)
     for (const wn of fl.wins) {
@@ -624,7 +635,7 @@ function buildHouse(plan, P) {
     }
   }
   // --- roof ---
-  const ry = GY + F * FH, rid = B(plan.roofMat || MAT.roof, plan.roofColor), dr = plan.door, stone = B(MAT.stone, '#a39c92');
+  const ry = GY + F * FH, rid = B(plan.roofMat || MAT.roof, plan.roofColor), dr = plan.door, de = dr.w - 5, dhe = dr.h - 11, ge = plan.gdoor ? plan.gdoor.w - 5 : 0, stone = B(MAT.stone, '#a39c92');
   // a hip-and-gable roof: hipped at the eaves, a gable above; iri — how far in from the end eaves the gable stands
   const iri = K.iri && rf === 'hip' ? ov + 6 : 0, dAl = (x, z) => alongX ? Math.min(x + ov, W + ov - x) : Math.min(z + ov, D + ov - z), dAc = (x, z) => alongX ? Math.min(z + ov, D + ov - z) : Math.min(x + ov, W + ov - x);
   const rd = (x, z) => iri ? (dAl(x, z) >= iri ? dAc(x, z) : Math.min(dAc(x, z), dAl(x, z))) : hip ? Math.min(x + ov, W + ov - x, z + ov, D + ov - z) : alongX ? Math.min(z + ov, D + ov - z) : Math.min(x + ov, W + ov - x);
@@ -751,7 +762,7 @@ function buildHouse(plan, P) {
     if (K.band) for (let f = 1; f < F; f++) { const yb = GY + f * FH + 1; for (let z = -4; z <= D + 4; z++) for (let x = -4; x <= W + 4; x++) { const ex = x < 0 ? -x : x > W ? x - W : 0, ez = z < 0 ? -z : z > D ? z - D : 0, d = Math.max(ex, ez); if (d && !inWing(x, z)) hp(x, yb - (d >> 1) + (ex >= 3 && ez >= 3 ? 1 : 0), z, rid); } }
     // gallery posts
     const ptop = F > 1 ? GY + FH - 1 : ry, post = (x, z) => { if (!inWing(x, z)) hf(x, GY + 1, z, x, ptop, z, dark); };
-    for (let x = -3; x <= xr; x += 6) { if (x < dr.x - 2 || x > dr.x + 6) post(x, -3); if (!plan.gdoor || x < plan.gdoor.x - 1 || x > plan.gdoor.x + 5) post(x, D + 3); }
+    for (let x = -3; x <= xr; x += 6) { if (x < dr.x - 2 || x > dr.x + 6 + de) post(x, -3); if (!plan.gdoor || x < plan.gdoor.x - 1 || x > plan.gdoor.x + 5 + ge) post(x, D + 3); }
     for (let z = 3; z <= D; z += 6) { post(-3, z); if (!gar) post(W + 3, z); }
   }
   if (K.balc && F > 1) {   // a balcony along the facade on the first floor
@@ -759,7 +770,7 @@ function buildHouse(plan, P) {
     hf(1, by, -4, W - 1, by, -1, deck);
     for (let x = 1; x <= W - 1; x += 2) hf(x, by + 1, -4, x, by + 3, -4, rail);
     hf(1, by + 4, -4, W - 1, by + 4, -4, rail); for (const x of [1, W - 1]) { hf(x, by + 1, -3, x, by + 3, -1, rail); hf(x, by + 4, -4, x, by + 4, -1, rail); }
-    for (const x of [1, dr.x - 2, dr.x + 6, W - 1]) hf(x, GY, -4, x, by - 1, -4, rail);
+    for (const x of [1, dr.x - 2, dr.x + 6 + de, W - 1]) hf(x, GY, -4, x, by - 1, -4, rail);
   }
   if (st.srub) {   // a log frame: courses of logs, every other one shaded; the logs of the two walls take turns sticking out at a corner
     const c = hex2rgb(plan.wallColor), lo = B(st.mat, rgb2hex(Math.round(c[0] * .72), Math.round(c[1] * .72), Math.round(c[2] * .72))), end = B(MAT.wood, '#d9b98a');
@@ -801,48 +812,48 @@ function buildHouse(plan, P) {
   if (K.portal) {
     const flagC = B(MAT.fabric, R.pick(['#c8372d', '#2f5fa8', '#e8b83a', '#3f8a4a']));
     // entrance portal and banners
-    hf(dr.x - 2, GY + 1, -1, dr.x - 1, GY + 13, -1, plinth); hf(dr.x + 5, GY + 1, -1, dr.x + 6, GY + 13, -1, plinth); hf(dr.x - 2, GY + 12, -1, dr.x + 6, GY + 14, -1, plinth);
-    for (const x of [dr.x - 2, dr.x + 2, dr.x + 6]) hf(x, GY + 15, -1, x, GY + 16, -1, plinth);
-    for (const x of [dr.x - 5, dr.x + 8]) { let ok = true; for (let y = GY + 5; y <= GY + 12; y++) for (let a = 0; a < 2; a++) if (hg(x + a, y, 0) !== wall) ok = false; if (ok) hf(x, GY + 5, -1, x + 1, GY + 12, -1, flagC); }
+    hf(dr.x - 2, GY + 1, -1, dr.x - 1, GY + 13 + dhe, -1, plinth); hf(dr.x + 5 + de, GY + 1, -1, dr.x + 6 + de, GY + 13 + dhe, -1, plinth); hf(dr.x - 2, GY + 12 + dhe, -1, dr.x + 6 + de, GY + 14 + dhe, -1, plinth);
+    for (const x of [dr.x - 2, dr.x + 2, dr.x + 6 + de]) hf(x, GY + 15 + dhe, -1, x, GY + 16 + dhe, -1, plinth);
+    for (const x of [dr.x - 5, dr.x + 8 + de]) { let ok = true; for (let y = GY + 5; y <= GY + 12; y++) for (let a = 0; a < 2; a++) if (hg(x + a, y, 0) !== wall) ok = false; if (ok) hf(x, GY + 5, -1, x + 1, GY + 12, -1, flagC); }
   }
   if (K.tiles) {   // a portal of glazed tiles around the door, two colours in a checker
-    for (let y = GY + 1; y <= GY + 14; y++) for (let x = dr.x - 2; x <= dr.x + 6; x++) if (x < dr.x || x > dr.x + 4 || y > GY + 11 || (y === GY + 11 && (x === dr.x || x === dr.x + 4))) hp(x, y, -1, (x + y) & 1 ? tileA : tileW);
-    for (const x of [dr.x - 2, dr.x + 2, dr.x + 6]) hp(x, GY + 15, -1, tileA);
+    for (let y = GY + 1; y <= GY + 14 + dhe; y++) for (let x = dr.x - 2; x <= dr.x + 6 + de; x++) if (x < dr.x || x > dr.x + 4 + de || y > GY + 11 + dhe || (y === GY + 11 + dhe && (x === dr.x || x === dr.x + 4 + de))) hp(x, y, -1, (x + y) & 1 ? tileA : tileW);
+    for (const x of [dr.x - 2, dr.x + 2, dr.x + 6 + de]) hp(x, GY + 15 + dhe, -1, tileA);
   }
   if (K.cols) {   // a portico: columns as tall as two storeys, an entablature and a pediment
-    const col = B(MAT.marble, '#f4f1ea'), pt = GY + Math.min(F, 2) * FH - 1, xa = Math.max(1, dr.x - 9), xb = Math.min(W - 2, dr.x + 12);
+    const col = B(MAT.marble, '#f4f1ea'), pt = GY + Math.min(F, 2) * FH - 1, xa = Math.max(1, dr.x - 9), xb = Math.min(W - 2, dr.x + 12 + de);
     hf(xa - 1, GY, -7, xb + 2, GY, -1, stone); hf(xa - 1, pt, -7, xb + 2, pt + 1, -1, col); hf(xa - 1, pt + 2, -5, xb + 2, pt + 2, -1, rid);
-    for (const x of [xa, dr.x - 3, dr.x + 6, xb]) if (x >= xa && x <= xb) hf(x, GY + 1, -6, x + 1, pt - 1, -5, col);
+    for (const x of [xa, dr.x - 3, dr.x + 6 + de, xb]) if (x >= xa && x <= xb) hf(x, GY + 1, -6, x + 1, pt - 1, -5, col);
     for (let k = 0; xa - 1 + 2 * k <= xb + 2 - 2 * k; k++) hf(xa - 1 + 2 * k, pt + 2 + k, -7, xb + 2 - 2 * k, pt + 2 + k, -6, col);
   }
   if (K.ver) {   // a veranda along the front: a lean-to roof on posts or on masonry arches
     const arch = K.ver === 'arch', pc = arch ? wall : trim, xs = (K.tw || []).some(t => !t[0] && !t[1]) ? 6 : 0, xe = (K.tw || []).some(t => t[0] && !t[1]) ? W - 6 : W;
     hf(xs, GY, -5, xe, GY, -1, arch ? stone : B(MAT.wood, '#a47b52')); hf(xs - 1, GY + 12, -6, xe + 1, GY + 12, -5, rid); hf(xs - 1, GY + 13, -4, xe + 1, GY + 13, -1, rid);
     const n = Math.max(2, Math.round((xe - xs) / 7)), xp = [];
-    for (let i = 0; i <= n; i++) { let x = Math.round(xs + i * (xe - xs) / n); if (x > dr.x - 3 && x < dr.x + 2) x = dr.x - 2; else if (x >= dr.x + 2 && x < dr.x + 7) x = dr.x + 6; if (!xp.includes(x)) xp.push(x); }
-    for (const x of [dr.x - 2, dr.x + 6]) if (!xp.includes(x) && x >= xs && x <= xe) xp.push(x);
+    for (let i = 0; i <= n; i++) { let x = Math.round(xs + i * (xe - xs) / n); if (x > dr.x - 3 && x < dr.x + 2) x = dr.x - 2; else if (x >= dr.x + 2 && x < dr.x + 7 + de) x = dr.x + 6 + de; if (!xp.includes(x)) xp.push(x); }
+    for (const x of [dr.x - 2, dr.x + 6 + de]) if (!xp.includes(x) && x >= xs && x <= xe) xp.push(x);
     xp.sort((a, b) => a - b);
     xp.forEach((x, i) => {
       hf(x, GY + 1, -5, x, GY + 11, -5, pc);
       const nx = xp[i + 1]; if (nx == null) return;
       if (arch) { hp(x + 1, GY + 11, -5, pc); hp(nx - 1, GY + 11, -5, pc); if (nx - x > 5) { hp(x + 1, GY + 10, -5, pc); hp(nx - 1, GY + 10, -5, pc); hp(x + 2, GY + 11, -5, pc); hp(nx - 2, GY + 11, -5, pc); } }
-      if (K.rail && !(x >= dr.x - 2 && nx <= dr.x + 6)) { hf(x + 1, GY + 4, -5, nx - 1, GY + 4, -5, pc); for (let a = x + 2; a < nx; a += 2) hf(a, GY + 1, -5, a, GY + 3, -5, pc); }
+      if (K.rail && !(x >= dr.x - 2 && nx <= dr.x + 6 + de)) { hf(x + 1, GY + 4, -5, nx - 1, GY + 4, -5, pc); for (let a = x + 2; a < nx; a += 2) hf(a, GY + 1, -5, a, GY + 3, -5, pc); }
     });
   }
-  if (K.lamp) { const gl = B(MAT.glow, K.lamp), lz = K.eng ? -6 : -1; for (const x of K.eng ? [dr.x - 2, dr.x + 6] : [dr.x - 3, dr.x + 7]) { hf(x, GY + 8, lz, x, GY + 9, lz, gl); hp(x, GY + 10, lz, dark); } }   // lanterns at the door
+  if (K.lamp) { const gl = B(MAT.glow, K.lamp), lz = K.eng ? -6 : -1; for (const x of K.eng ? [dr.x - 2, dr.x + 6 + de] : [dr.x - 3, dr.x + 7 + de]) { hf(x, GY + 8, lz, x, GY + 9, lz, gl); hp(x, GY + 10, lz, dark); } }   // lanterns at the door
   if (K.kryl) {   // a porch on four posts under its own gable, with railings at the sides
     const wd = B(MAT.wood, '#8f6a44'), cx = dr.x + 2;
-    hf(dr.x - 2, GY, -6, dr.x + 6, GY, -1, wd);
-    for (const x of [dr.x - 2, dr.x + 6]) { for (const z of [-6, -1]) hf(x, GY + 1, z, x, GY + 11, z, wd); hf(x, GY + 4, -5, x, GY + 4, -2, wd); for (let z = -4; z <= -2; z += 2) hf(x, GY + 1, z, x, GY + 3, z, wd); }
+    hf(dr.x - 2, GY, -6, dr.x + 6 + de, GY, -1, wd);
+    for (const x of [dr.x - 2, dr.x + 6 + de]) { for (const z of [-6, -1]) hf(x, GY + 1, z, x, GY + 11, z, wd); hf(x, GY + 4, -5, x, GY + 4, -2, wd); for (let z = -4; z <= -2; z += 2) hf(x, GY + 1, z, x, GY + 3, z, wd); }
     for (let v = -6; v <= 6; v++) hf(cx + v, GY + 12 + ((6 - Math.abs(v)) >> 1), -7, cx + v, GY + 12 + ((6 - Math.abs(v)) >> 1), -1, rid);
     for (let v = -4; v <= 4; v++) hf(cx + v, GY + 12, -6, cx + v, GY + 11 + ((6 - Math.abs(v)) >> 1), -6, wd);
   }
   // --- porch with a canopy ---
-  hf(dr.x - 2, GY, -5, dr.x + 6, GY, -1, stone);
+  hf(dr.x - 2, GY, -5, dr.x + 6 + de, GY, -1, stone);
   if (!V && !K.portal && !K.tiles && !K.cols && !K.ver && !K.kryl && !(K.balc && F > 1)) {
-    if (!K.eng) hf(dr.x - 3, GY + 13, -6, dr.x + 7, GY + 13, -1, flat ? trim : rid);
+    if (!K.eng) hf(dr.x - 3, GY + 13, -6, dr.x + 7 + de, GY + 13, -1, flat ? trim : rid);
     const pc = K.eng ? frameC : trim, pt = K.eng ? (F > 1 ? GY + FH - 2 : ry) : GY + 12;
-    hf(dr.x - 2, GY + 1, -5, dr.x - 2, pt, -5, pc); hf(dr.x + 6, GY + 1, -5, dr.x + 6, pt, -5, pc);
+    hf(dr.x - 2, GY + 1, -5, dr.x - 2, pt, -5, pc); hf(dr.x + 6 + de, GY + 1, -5, dr.x + 6 + de, pt, -5, pc);
   }
   // --- garage ---
   if (gar) {
@@ -877,7 +888,7 @@ function buildHouse(plan, P) {
   if (P.terrace && !(V && V.deck)) {
     const td = [9, 14, 20][G], x0 = ox + 2, x1 = ox + W - 2;
     hfo(2, GY, D + 1, W - 2, GY, D + td, B(MAT.wood, '#a47b52')); mark(x0 - 1, oz + D + 1, x1 + 1, oz + D + td + 2); backZ = Math.max(backZ, oz + D + td); terr = { x0, z0: oz + D + 1 };
-  } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5, GY, D + 3, stone);
+  } else if (plan.gdoor) hf(plan.gdoor.x - 1, GY, D + 1, plan.gdoor.x + 5 + ge, GY, D + 3, stone);
   const bw = (plan.wings || []).filter(g => g.side === 'back');
   if (K.wg === 'court' && bw.length === 2) {   // a paved courtyard between the two wings with a fountain in the middle
     const a = Math.min(bw[0].x1, bw[1].x1), b = Math.max(bw[0].x0, bw[1].x0), zd = Math.min(bw[0].z1, bw[1].z1), cx = (a + b) >> 1, cz = D + ((zd - D) >> 1) + 1, wat = B(MAT.water, '#3fb6e0');
@@ -922,10 +933,12 @@ function buildHouse(plan, P) {
   };
   // --- outbuildings: a garden house, a fishing hut, a bathhouse, a greenhouse, a gazebo, a panoramic house. The door looks at the street side (-z) ---
   const OUT_KEYS = ['shed', 'hut', 'bath', 'green', 'gazebo'];
-  const outs = [], xdoors = [], OUT_SIZE = { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14], glass: [30, 18] };
+  // outbuildings of lots made since GENV.gl 2 are roomier by the same metrics as the house (HM_NEW): k × the size, wider and taller doors, a wall one cell taller
+  const OM = (P.gl | 0) >= 2 ? HM_NEW : HM_OLD, ok1 = v => Math.round(v * OM.k), odw = OM.dw - 1;
+  const outs = [], xdoors = [], OUT_SIZE = OM.k === 1 ? { shed: [22, 16], hut: [13, 11], bath: [17, 13], green: [14, 20], gazebo: [14, 14], glass: [30, 18] } : { shed: [27, 20], hut: [16, 14], bath: [21, 16], green: [18, 25], gazebo: [18, 18], glass: [36, 24] };
   const plank = B(MAT.wood, '#a47b52');
   const mkOut = (k, x0, z0, bw = OUT_SIZE[k][0], bd = OUT_SIZE[k][1]) => {
-    const x1 = x0 + bw, z1 = z0 + bd, wh = 12, yt = GY + wh;
+    const x1 = x0 + bw, z1 = z0 + bd, wh = OM.dh + 1, yt = GY + wh;
     if (k === 'glass') {
       // A panoramic house: every wall is glass from the floor to the ceiling. Thin dark posts stand PANE cells apart (the sizes are multiples of it),
       // a flat slab with an overhang floats on top, a deck runs around; the glass door sits in the middle bay of the street side.
@@ -936,8 +949,8 @@ function buildHouse(plan, P) {
       for (let z = z0; z <= z1; z += PANE) for (const x of [x0, x1]) w.fill(x, GY + 1, z, x, top, z, fr);
       w.fill(x0 - 3, top + 1, z0 - 4, x1 + 3, top + 1, z1 + 3, slab);
       for (const [a, b, c, d] of [[x0 - 3, z0 - 4, x1 + 3, z0 - 4], [x0 - 3, z1 + 3, x1 + 3, z1 + 3], [x0 - 3, z0 - 4, x0 - 3, z1 + 3], [x1 + 3, z0 - 4, x1 + 3, z1 + 3]]) w.fill(a, top + 1, b, c, top + 1, d, fr);
-      w.fill(dx, GY + 1, z0, dx + 4, GY + 11, z0, 0); xdoors.push(['door_glass', dx, GY + 1, z0, 0]);
-      w.fill(dx - 1, GY, z0 - 6, dx + 5, GY, z0 - 5, stone);
+      w.fill(dx, GY + 1, z0, dx + odw, GY + OM.dh, z0, 0); xdoors.push([OM.glass, dx, GY + 1, z0, 0]);
+      w.fill(dx - 1, GY, z0 - 6, dx + odw + 1, GY, z0 - 5, stone);
       mark(x0 - 4, z0 - 7, x1 + 4, z1 + 4); outs.push({ k, x0, z0, x1, z1, h: wh + 1, rh: 1, wm: MAT.glass, wc: '#c4ecfa', rm: MAT.plain, rc: '#f1eee6' }); return;
     }
     if (k === 'gazebo') {
@@ -967,8 +980,8 @@ function buildHouse(plan, P) {
       if (v >= 0 && v <= c) for (let y = yt + 1; y <= yt + h; y++) { pt(a0, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); pt(a1, v, y, gr && v !== c >> 1 ? glass : wl2 === glass ? frame : wl2); } }
     if (gr) for (let z = z0 + 5; z < z1; z += 5) { w.fill(x0, GY + 1, z, x0, yt, z, frame); w.fill(x1, GY + 1, z, x1, yt, z, frame); }
     // the door and a small porch
-    w.fill(dx, GY + 1, z0, dx + 4, GY + 11, z0, 0); xdoors.push([gr ? 'door_glass' : 'door', dx, GY + 1, z0, 0]);
-    w.fill(dx - 1, GY, z0 - (k === 'hut' ? 4 : 2), (k === 'hut' ? x1 : dx + 5), GY, z0 - 1, k === 'shed' || gr ? stone : plank);
+    w.fill(dx, GY + 1, z0, dx + odw, GY + OM.dh, z0, 0); xdoors.push([gr ? OM.glass : OM.door, dx, GY + 1, z0, 0]);
+    w.fill(dx - 1, GY, z0 - (k === 'hut' ? 4 : 2), (k === 'hut' ? x1 : dx + odw + 1), GY, z0 - 1, k === 'shed' || gr ? stone : plank);
     if (!gr) {   // windows: next to the door, in the back wall and in a side wall
       if (x1 - dx - 5 >= 7) w.fill(dx + 8, GY + 6, z0, Math.min(dx + 12, x1 - 2), GY + 9, z0, glass);
       const mx = (x0 + x1) >> 1, mz = (z0 + z1) >> 1; if (k !== 'bath') w.fill(mx - 2, GY + 6, z1, mx + 2, GY + 9, z1, glass); w.fill(k === 'bath' ? x0 : x1, GY + (k === 'bath' ? 8 : 6), mz - 1, k === 'bath' ? x0 : x1, GY + 9, mz + (k === 'bath' ? 1 : 2), glass);
@@ -996,12 +1009,14 @@ function buildHouse(plan, P) {
     if (corners) { const zb = SZ - 8 - bd; c.push([7, zb], [SX - 14 - bw, zb]); if (R() < .5) c.reverse(); }
     for (const q of c) if (ok(q[0], q[1])) return q;
     for (let t = 0; t < 160; t++) { const x = R.int(7, Math.max(7, SX - 14 - bw)), z = R.int(t < 90 ? Math.min(backZ + 6, SZ - 8 - bd) : 10, Math.max(10, SZ - 8 - bd)); if (ok(x, z)) return [x, z]; }
+    // random tries missed a narrow gap (a pool and a pond take most of a small garden): look at every place, from the back fence forward
+    for (let z = SZ - 8 - bd; z >= 9; z--) for (let x = 7; x <= SX - 14 - bw; x++) if (ok(x, z)) return [x, z];
     return null;
   };
   const want = k => (P.outs || []).includes(k);
   R = sub(3);
   // the panoramic house is the biggest, so it picks its place first, before the pond (worlds without it stay as they were); on a tight lot it shrinks to a cube of three bays
-  if (want('glass')) for (const [bw, bd] of [OUT_SIZE.glass, [18, 18]]) { const q = spot(bw + 2, bd + 2, true); if (q) { mkOut('glass', q[0] + 1, q[1] + 1, bw, bd); break; } }
+  if (want('glass')) for (const [bw, bd] of [OUT_SIZE.glass, OM.k === 1 ? [18, 18] : [24, 24]]) { const q = spot(bw + 2, bd + 2, true); if (q) { mkOut('glass', q[0] + 1, q[1] + 1, bw, bd); break; } }
   R = sub(4);
   if (P.pond) {
     // with a fishing hut the pond lies right in front of it, with a jetty from the porch over the water
@@ -1019,6 +1034,9 @@ function buildHouse(plan, P) {
     }
   }
   for (const k of ['shed', 'hut', 'bath', 'green', 'gazebo']) if (want(k) && !outs.some(o => o.k === k)) { R = sub(10 + OUT_KEYS.indexOf(k)); const q = spot(OUT_SIZE[k][0], OUT_SIZE[k][1], k !== 'gazebo'); if (q) mkOut(k, q[0], q[1]); }
+  // Whatever was asked for is built: when the garden is too full for it (a pool, a pond and several buildings on a narrow lot), the whole lot
+  // is made again a little deeper. Lots where everything fits are not touched, so they stay as they were
+  if (P.lot && !P.maxZ && (P.deep | 0) < 8 && (P.outs || []).some(k => OUT_SIZE[k] && !outs.some(o => o.k === k))) return buildHouse(plan, Object.assign({}, P, { deep: (P.deep | 0) + 1 }));
   R = sub(6);
   if (P.flowers) {
     const soil = B(MAT.dirt, '#5a4030');
@@ -1027,7 +1045,7 @@ function buildHouse(plan, P) {
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const r = R(); if (r < .5) { w.put(x, GY, z, stemId); if (r < .32) w.put(x, GY + 1, z, B(MAT.petal, R.pick(fcols))); } }
       mark(x0 - 1, z0 - 1, x1 + 1, z1 + 1);
     };
-    if (!K.eng && !K.tw && !K.ver && !K.cols) { bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8, oz - 4, ox + W - 1, oz - 2); }
+    if (!K.eng && !K.tw && !K.ver && !K.cols) { bed(ox + 1, oz - 4, ox + dr.x - 4, oz - 2); bed(ox + dr.x + 8 + de, oz - 4, ox + W - 1, oz - 2); }
     for (let i = 0, t = 0; i < (G + lotK) * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
   }
   const trees = [];   // big trees of the lot: [x, z, height, crown radius, leaf colour], for the view from afar
@@ -1107,10 +1125,10 @@ function buildHouse(plan, P) {
     for (let z = 2; z < SZ - 2; z++) for (const x of [0, 1, SX - 2, SX - 1]) col(x, z);
   }
   // doors in the openings (the "door" item from the library, opens when approached)
-  const doors = [];
-  plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === 5 && d.h === 11) doors.push(['door', ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
-  for (const d of plan.xd || []) doors.push(['door_glass', ox + d.x, GY + d.f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
-  doors.push(['door', ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push(['door_glass', ox + plan.gdoor.x, GY + 1, oz + D, 2]);
+  const doors = [], hm = planM(plan), glassOf = d => (d.w || 5) === hm.dw ? hm.glass : 'door_glass';
+  plan.floors.forEach((fl, f) => { for (const d of fl.doors) if (d.w === hm.dw && d.h === hm.dh) doors.push([hm.door, ox + d.x, GY + f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]); });
+  for (const d of plan.xd || []) doors.push([glassOf(d), ox + d.x, GY + d.f * FH + 1, oz + d.z, d.ax === 'x' ? 0 : 1]);
+  doors.push([hm.door, ox + dr.x, GY + 1, oz, 0]); if (plan.gdoor) doors.push([glassOf(plan.gdoor), ox + plan.gdoor.x, GY + 1, oz + D, 2]);
   for (const d of xdoors) doors.push(d);
   if (P.fence) { doors.push(['gate', px - 2, GY, 0, 0]); doors.push(['gate', bx - 2, GY, SZ - 1, 0]); }
   const rooms = [];

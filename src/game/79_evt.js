@@ -16,6 +16,8 @@ const EVT = {
   monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: tr('чудовище', 'a monster') },
   wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: tr('чудо', 'a wonder') },
   boom: { e: '🧨', r: 70, t: 14, call: 'police', far: 34, w: [4, .5], n: tr('взрыв', 'an explosion') },
+  vandal: { e: '🔨', r: 60, t: 20, call: 'police', far: 16, w: [.8, 2], n: tr('погром', 'vandalism') },   // the player wrecks somebody's house (79_law.js)
+  arson: { e: '🔥', r: 70, t: 15, call: 'police', far: 24, w: [1, 2], n: tr('поджог', 'arson') },
   erupt: { e: '🌋', r: 900, t: 12, far: 140, w: [1.2, 2], n: tr('извержение вулкана', 'a volcano erupting') },
   noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: tr('шум', 'a noise') },
 };

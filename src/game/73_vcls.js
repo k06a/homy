@@ -34,10 +34,11 @@ const VCLS = {
   cart:    { top: 20, acc: 7, brk: 40, m: .6, p: .65 },      // trailers: only their mass counts
   trailer: { top: 30, acc: 7, brk: 40, m: 1.5 },
   dragon:  { top: 70, acc: 30, brk: 60, m: 3 },
+  plane:   { top: 300, acc: 30, brk: 45, m: 40 },   // the airliner (77_plane.js has its own flight model)
 };
 // the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
 const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van'], car_pickup: ['pickup', 'pickup', 'pickup'] };
-const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon' };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon', plane: 'plane' };
 const Vcls = {
   // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
   name(u) {
