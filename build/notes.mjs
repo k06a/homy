@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  202: {
+    ru: ['Ближний мир занимает в 4 раза меньше памяти: грань каждого блока хранится одной записью в 16 байт вместо четырёх вершин, и в памяти, и на видеокарте. На телефоне это около 50 МБ запаса: новые леса, подлесок и поля больше не заставляют игру урезать дальность и чёткость'],
+    en: ['The near world takes a quarter of the memory: every block face is one 16-byte record instead of four vertices, both in memory and on the graphics card. On a phone that is about 50 MB of headroom: the new forests, undergrowth and fields no longer make the game cut the distance and the sharpness'],
+  },
   201: {
     ru: ['В полёте человечек летит головой вперёд по направлению движения: в ровном полёте вытягивается горизонтально с руками вперёд, в наборе высоты поднимает голову, в пикировании опускает. Разворачивается туда, куда летит, на любой скорости (раньше на ×16 переставал). Зависая на месте и спускаясь прямо вниз, стоит вертикально и приземляется на ноги', 'От первого лица в полёте тело тянется позади взгляда, а не стоит под ним; другие игроки видят ту же позу'],
     en: ['In flight the character flies head first along the way it moves: stretched out flat with the arms ahead in level flight, head up in a climb, head down in a dive. It turns to where it flies at any speed (at ×16 it used to stop). Hovering and coming straight down it stays upright and lands on its feet', 'In first person the flying body trails behind the eyes instead of standing under them; other players see the same pose'],

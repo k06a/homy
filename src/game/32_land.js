@@ -680,10 +680,10 @@ class Land {
     if (Core.on) {
       let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }   // any failure: back to JS for good, the copy in P is still there
       if (Core.verify) { const j = this.meshJs(P, ax, ay, az), eq = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }; if (!!m !== !!j || (m && (m.no !== j.no || m.nt !== j.nt || !eq(m.vo, j.vo) || !eq(m.vt, j.vt)))) Core.bad++; }
-      if (m) col.mesh[cy] = m;
+      if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }   // kept and drawn as one record per face (QMesh)
       return;
     }
-    const m = this.meshJs(P, ax, ay, az); if (m) col.mesh[cy] = m;
+    const m = this.meshJs(P, ax, ay, az); if (m) { m.vo = packQuads(m.vo); m.vt = packQuads(m.vt); col.mesh[cy] = m; }
   }
   // the mesh of a padded chunk copy in JS (the reference for the Rust core)
   meshJs(P, ax, ay, az) {
@@ -704,11 +704,11 @@ class Land {
     }
     let g = this.groups.get(gk);
     if (!no && !nt) { if (g) { g.mesh.free(); this.groups.delete(gk); } return; }
-    const buf = new Uint8Array((no + nt) * 64); let o = 0;
+    const buf = new Uint8Array((no + nt) * 16); let o = 0;
     for (const m of list) { buf.set(m.vo, o); o += m.vo.length; }
     for (const m of list) { buf.set(m.vt, o); o += m.vt.length; }
-    if (!g) { g = { mesh: new Mesh(), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
-    g.mesh.upload(buf, no + nt); g.no = no; g.nt = nt; g.y0 = y0; g.y1 = y1;
+    if (!g) { g = { mesh: new QMesh(1), no: 0, nt: 0, x0: gx * 32, z0: gz * 32, x1: gx * 32 + 32, z1: gz * 32 + 32, y0: 0, y1: 0, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, gx * 32, 0, gz * 32, 1]) }; this.groups.set(gk, g); }
+    g.mesh.upload({ buf, nq: no, nt }); g.no = no; g.nt = nt; g.y0 = y0; g.y1 = y1;
   }
   remesh(ms) {
     if (!this.dirty.size && !this.gdirty.size) return true;
