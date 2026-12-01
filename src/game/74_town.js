@@ -392,9 +392,9 @@ const Town = {
   // ---- car parks ----
   // The places of a car park that the traffic does not drive to (all but the ones beside the avenue) are filled as the car park comes into view: how full
   // follows from the hour and from whose car park it is, which cars from the place and the day, the same on every device. Their owners are in the shop or at work.
-  still(seed, x, z, y, yaw) {
+  still(seed, x, z, y, yaw, kerb) {   // kerb: parked at a kerb, nose with the traffic
     if (this.cars.some(k => k.seed === seed)) return null;
-    const R = RNG(seed), c = this.build(R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), x, z, yaw + (R.chance(.2) ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
+    const R = RNG(seed), c = this.build(R.pick(['car', 'car', 'car_mini', 'car_mini', 'car_van', 'car_pickup']), x, z, yaw + (R.chance(.2) && !kerb ? Math.PI : 0), { R, seed, solo: true }); if (!c) return null;
     c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; this.place(c, 1); this.cars.push(c); return c;
   },
   lots(p) {
@@ -407,6 +407,8 @@ const Town = {
       lot.seen = near;
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
+    // the bays along the kerbs of the streets with a parking strip (worlds since GENV.gw 16): fuller at night, when people are home
+    if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
     // the shops of the home street
     if (Math.abs(p.z) < Sim.r(330)) for (let i = Math.floor((p.x - nr) / SLOT); i <= Math.floor((p.x + nr) / SLOT); i++) {
       const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < nr - 10;

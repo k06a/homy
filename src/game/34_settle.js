@@ -85,7 +85,7 @@ const Settle = {
     let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     // a city that does not fit the relief tries a few other spots in its cell, then shrinks to a town, then to a village
     for (; kind >= 0; kind--) for (let tr = 0; tr < 4; tr++) {
-      const R = Math.round([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]), Rs = R + ST_SK;
+      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1)), Rs = R + ST_SK;   // worlds since GENV.gw 16: towns 20% wider for their wider streets
       const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
       if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
       if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
@@ -145,14 +145,25 @@ const Settle = {
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
     };
-    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0 };   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0 };   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
-    const RW = (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
+    // worlds since GENV.gw 16 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
+    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind) : null;
+    const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
       blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
     P.sg = segs;   // kept: the navigator's streets (73_navi.js)
+    // STR: own[cell] — the street (profile id) whose asphalt the cell is, 65535 where two streets meet; cp: a profile of its own for a new street; old: the
+    // side streets of the old centre are narrow lanes, one-way by the culture's share (STR_OW), both ways where a one-way lane would lead nowhere
+    let sid = 0, cur = 0, oldOn = STR && kind > 0 && s.layout !== 'grid' && s.layout !== 'radial'; const own = STR ? new Uint16Array(S * S) : null, cp = p => Object.assign({}, p, { id: ++sid, mk: kind > 0 ? 1 : 0 });
+    const owS = STR && kind > 0 ? clamp((GA.ow != null ? GA.ow : STR_OW[s.style] || 0) * (.6 + hash2(s.seed & 65535, 41, 7) * .7), 0, .95) : 0, oldR = Re * (s.layout === 'mixed' ? .44 : .46);
+    const prof = (w, x, z, lvl) => {   // the profile of a new street of half width w (one of RW) starting at (x, z) local
+      let k = RW.indexOf(w); if (k < 0) { k = 0; for (let i = 1; i < 3; i++) if (Math.abs(RW[i] - w) < Math.abs(RW[k] - w)) k = i; }
+      if (oldOn && Math.hypot(x - c, z - c) < oldR) return cp(SP[lvl || k ? hash2(Math.round(x), Math.round(z), s.seed & 65535 ^ 0x5157) < owS ? 3 : 2 : s.layout === 'mixed' ? 2 : 1]);   // a main street that starts in the old centre is a street there
+      return cp(SP[k]);
+    };
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
@@ -161,16 +172,17 @@ const Settle = {
         const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
         if (d > w + sw || !disc(x, z, Re)) continue;
         const q = z * S + x, v = m[q];
-        if (d <= w) { if (v === LINE) m[q] = sf; else if (v !== ROAD && v !== PATH) m[q] = dash && d < .8 && (t * len) % 14 < 7 ? LINE : sf; }
+        if (d <= w) { if (v === LINE) m[q] = sf; else if (v !== ROAD && v !== PATH) m[q] = dash && d < .8 && (t * len) % 14 < 7 ? LINE : sf; if (own) { const o = own[q]; own[q] = !o || o === cur ? cur : 65535; } }
         else if (v === 0 || v === PARK) m[q] = WALK;
       }
     };
-    const road = (ax, az, bx, bz, w, sw, sf) => {
+    const road = (ax, az, bx, bz, w, sw, sf, pf) => {
       const len = Math.hypot(bx - ax, bz - az); if (len < .5) return;
+      if (STR) { if (!pf) pf = prof(w, ax, az, 0); w = pf.w; sw = SW ? pf.sw : 0; cur = pf.id; }
       const straight = Math.abs(bx - ax) < .01 || Math.abs(bz - az) < .01, n = straight ? 1 : Math.ceil(len / 40);
-      for (let i = 0; i < n; i++) piece(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), w, sw, sf, straight && st.lines && w >= 6 && sf === ROAD);
+      for (let i = 0; i < n; i++) piece(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), w, sw, sf, !STR && straight && st.lines && w >= 6 && sf === ROAD);
       if (sw && sf === ROAD && len > 8) streets.push([ax, az, bx, bz, w, len]);
-      if (NEW) segs.push([ax, az, bx, bz, w, sw, len]);
+      if (NEW) segs.push(STR ? [ax, az, bx, bz, w, sw, len, pf] : [ax, az, bx, bz, w, sw, len]);
       if (kind > 0 && sw) {   // benches at the outer edge of the sidewalk, backs to the houses; a bus stop in the middle of a long avenue
         const nx = -(bz - az) / len, nz = (bx - ax) / len, off = w + Math.max(1, sw - 1.5), hz = Math.abs(bx - ax) >= Math.abs(bz - az), at = (t, sd) => [Math.round(ax + (bx - ax) * t / len + nx * off * sd), Math.round(az + (bz - az) * t / len + nz * off * sd), hz, (hz ? nz * sd : nx * sd) < 0 ? -1 : 1];
         for (let t = 50 + rnd() * 30, i = 0; t < len - 16; t += rnd.int(70, 120), i++) benches.push(at(t, i & 1 ? -1 : 1));
@@ -182,22 +194,24 @@ const Settle = {
     };
     const isRoad = (x, z) => { x = Math.round(x); z = Math.round(z); if (x < 0 || z < 0 || x >= S || z >= S) return false; const v = m[z * S + x]; return v === ROAD || v === PATH || v === LINE; };
     // a meandering street: walks from (x, z) in direction a, joins a street it runs into. Returns its points [x, z, a].
-    const walk = (x, z, a, len, w, sw, sf, lim, curl) => {
+    const walk = (x, z, a, len, w, sw, sf, lim, curl, pf, lvl) => {
       const pts = [[x, z, a]], stp = 14;
+      if (STR) { if (!pf) pf = prof(w, x, z, lvl); w = pf.w; sw = SW ? pf.sw : 0; }
       for (let d = 0, n = 0; d < len; d += stp, n++) {
         a += (rnd() - .5) * curl;
         const nx = x + Math.cos(a) * stp, nz = z + Math.sin(a) * stp;
-        if (n >= 2) for (const da of [0, .45, -.45]) { const hx = x + Math.cos(a + da) * (stp + w + 12), hz = z + Math.sin(a + da) * (stp + w + 12); if (isRoad(hx, hz)) { road(x, z, hx, hz, w, sw, sf); return pts; } }
-        road(x, z, nx, nz, w, sw, sf); x = nx; z = nz; pts.push([x, z, a]);
+        if (n >= 2) for (const da of [0, .45, -.45]) { const hx = x + Math.cos(a + da) * (stp + w + 12), hz = z + Math.sin(a + da) * (stp + w + 12); if (isRoad(hx, hz)) { road(x, z, hx, hz, w, sw, sf, pf); return pts; } }
+        road(x, z, nx, nz, w, sw, sf, pf); x = nx; z = nz; pts.push([x, z, a]);
         if (!disc(x, z, lim)) break;
       }
+      if (pf && pf.ow) Object.assign(pf, Street.two(pf));   // it ends nowhere: a one-way lane there could only be driven in
       return pts;
     };
     const grow = (pts, lvl, max, lim) => {
       if (lvl > max) return;
-      for (let i = 2 + rnd.int(0, 3); i < pts.length - 1; i += 5 + rnd.int(0, 3)) {
+      for (let i = 2 + rnd.int(0, 3); i < pts.length - 1; i += (STR ? 7 : 5) + rnd.int(0, 3)) {   // STR: the wider streets leave bigger blocks between them
         const p = pts[i], sd = rnd() < .5 ? 1 : -1;
-        for (const k of rnd() < .45 ? [sd, -sd] : [sd]) grow(walk(p[0], p[1], p[2] + k * (Math.PI / 2 + (rnd() - .5) * .5), rnd.range(110, 260) / (lvl * .5 + .5), RW[Math.min(2, lvl)], SW && lvl < 2 ? SW : SW ? SW - 1 : 0, SF, lim, .32), lvl + 1, max, lim);
+        for (const k of rnd() < .45 ? [sd, -sd] : [sd]) grow(walk(p[0], p[1], p[2] + k * (Math.PI / 2 + (rnd() - .5) * .5), rnd.range(110, 260) / (lvl * .5 + .5), RW[Math.min(2, lvl)], SW && lvl < 2 ? SW : SW ? SW - 1 : 0, SF, lim, .32, null, lvl), lvl + 1, max, lim);
       }
     };
     const organic = (lim, max) => {
@@ -206,19 +220,23 @@ const Settle = {
     };
     const fillRect = (x0, z0, x1, z1, v, only) => { for (let z = Math.max(0, z0); z <= Math.min(S - 1, z1); z++) for (let x = Math.max(0, x0); x <= Math.min(S - 1, x1); x++) { const q = z * S + x; if ((only ? m[q] === only - 1 : m[q] === 0) && disc(x, z, Rb)) m[q] = v; } };
     const fillDisc = (cx, cz, r, v, over) => { for (let z = Math.floor(cz - r); z <= cz + r; z++) for (let x = Math.floor(cx - r); x <= cx + r; x++) if (x >= 0 && z >= 0 && x < S && z < S && Math.hypot(x - cx, z - cz) <= r && (over || m[z * S + x] === 0)) m[z * S + x] = v; };
-    const ring = (r, w, sw, sf) => { const n = Math.max(12, Math.round(TAU * r / 22)); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; road(c + Math.cos(a) * r, c + Math.sin(a) * r, c + Math.cos(b) * r, c + Math.sin(b) * r, w, sw, sf); } };
+    const ring = (r, w, sw, sf) => { const n = Math.max(12, Math.round(TAU * r / 22)), pf = STR ? cp(SP[Math.max(0, RW.indexOf(w))]) : null; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; road(c + Math.cos(a) * r, c + Math.sin(a) * r, c + Math.cos(b) * r, c + Math.sin(b) * r, w, sw, sf, pf); } };
     // a street grid; rin > 0 leaves the middle free (for the old core of a "mixed" city)
+    const owG = [0, 0];   // one-way streets of the grid so far, along x and along z
     const grid = rin => {
-      const lines = () => { const a = []; let p = c - Re + rnd.int(8, 40); while (p < c + Re - 8) { const av = rnd() < .22; a.push([p, av ? RW[0] : RW[1], av ? SW : Math.max(0, SW - 1)]); p += rnd.int(74, 110) * (rnd() < .15 ? 1.5 : 1) + 2 * a[a.length - 1][1]; } return a; };
+      const lines = () => { const a = []; let p = c - Re + rnd.int(8, 40); while (p < c + Re - 8) { const av = rnd() < .22; a.push([p, av ? RW[0] : RW[1], av ? SW : Math.max(0, SW - 1)]); p += (STR ? rnd.int(112, 160) : rnd.int(74, 110)) * (rnd() < .15 ? 1.5 : 1) + 2 * a[a.length - 1][1]; } return a; };
       const xs = lines(), zs = lines();
       const run = (p, w, sw, vert, others) => {
         const hc = Math.sqrt(Math.max(0, Re * Re - (p - c) * (p - c))); let a = c - hc, b = c + hc;
         if (rnd() < .2 && others.length > 2) { const o = rnd.pick(others)[0]; if (rnd() < .5) a = Math.max(a, o); else b = Math.min(b, o); }
         const segs = []; const hi = rin && Math.abs(p - c) < rin ? Math.sqrt(rin * rin - (p - c) * (p - c)) : 0;
         if (hi) { if (a < c - hi) segs.push([a, c - hi]); if (b > c + hi) segs.push([c + hi, b]); } else segs.push([a, b]);
-        for (const g of segs) if (g[1] - g[0] > 20) vert ? road(p, g[0], p, g[1], w, sw, SF) : road(g[0], p, g[1], p, w, sw, SF);
+        // STR: a street near the middle of a grid may be one-way, the next one-way street of the same direction of the grid runs the other way (a pair)
+        let pf = null, flip = false;
+        if (STR) { pf = cp(SP[w === RW[0] ? 0 : 1]); if (kind > 0 && w !== RW[0] && Math.abs(p - c) < Re * .4 && hash2(p, vert ? 1 : 2, s.seed & 65535 ^ 0x77) < owS * .6) { pf = cp(SP[4]); flip = !!(owG[vert ? 1 : 0]++ & 1); } }
+        for (const g of segs) if (g[1] - g[0] > 20) { const u = flip ? g[1] : g[0], v = flip ? g[0] : g[1]; vert ? road(p, u, p, v, w, sw, SF, pf) : road(u, p, v, p, w, sw, SF, pf); }
       };
-      for (const l of xs) run(l[0], l[1], l[2], true, zs); for (const l of zs) run(l[0], l[1], l[2], false, xs);
+      for (const l of xs) run(l[0], l[1], l[2], true, zs); for (const l of zs) run(l[0], l[1], l[2], false, xs);   // (STR: a run of the old centre of a grid may be one of a one-way pair, see run)
       if (!rin && rnd() < .4) { const a = rnd() * Math.PI; road(c - Math.cos(a) * Re, c - Math.sin(a) * Re, c + Math.cos(a) * Re, c + Math.sin(a) * Re, RW[0], SW, SF); }   // a diagonal avenue
       if (!rin) {   // the central block becomes a square or a park
         const br = arr => { let a = c - 60, b = c + 60; for (const l of arr) { if (l[0] <= c) a = l[0]; else { b = l[0]; break; } } return [a, b]; }, bx = br(xs), bz = br(zs);
@@ -229,7 +247,7 @@ const Settle = {
     const lay = s.layout;
     if (lay === 'grid') { grid(0); plaza = [c, c, 20]; }
     else if (lay === 'radial') {
-      const rp = rnd.int(26, 40), n0 = rnd.int(5, 8), a0 = rnd() * TAU, stepR = rnd.int(84, 110), rings = [];
+      const rp = rnd.int(26, 40), n0 = rnd.int(5, 8), a0 = rnd() * TAU, stepR = Math.round(rnd.int(84, 110) * (STR ? 1.35 : 1)), rings = [];
       fillDisc(c, c, rp, PLAZA, true); plaza = [c, c, rp];
       for (let r = rp + stepR; r < Re - 30; r += stepR) rings.push(r);
       for (const r of rings) ring(r, RW[1], Math.max(0, SW - 1), SF);
@@ -239,7 +257,7 @@ const Settle = {
       }
     }
     else if (lay === 'organic') { organic(Re, kind + 1); plaza = [c, c, 0]; }
-    else if (lay === 'mixed') { const rin = Math.round(Re * .42); organic(rin - 6, 2); ring(rin, RW[0], SW, SF); grid(rin); plaza = [c, c, 0]; }
+    else if (lay === 'mixed') { const rin = Math.round(Re * .42); organic(rin - 6, 2); oldOn = false; ring(rin, RW[0], SW, SF); grid(rin); plaza = [c, c, 0]; }
     else if (lay === 'linear') { const a0 = rnd() * TAU, A = walk(c, c, a0, 2 * R, RW[0], 0, SF, Re, .22), Bk = walk(c, c, a0 + Math.PI, 2 * R, RW[0], 0, SF, Re, .22); for (const pts of [A, Bk]) for (let i = 3; i < pts.length - 2; i += 4 + rnd.int(0, 3)) { const p = pts[i]; walk(p[0], p[1], p[2] + (rnd() < .5 ? 1 : -1) * Math.PI / 2, rnd.range(50, 110), RW[2], 0, SF, Re, .2); } plaza = [c, c, 0]; }
     else if (lay === 'green') {
       const rg = rnd.int(26, 40), n = rnd.int(3, 5), a0 = rnd() * TAU; fillDisc(c, c, rg, PARK, true); ring(rg + RW[1] + 1, RW[1], 0, SF);
@@ -254,7 +272,7 @@ const Settle = {
     //     meet a street of the plan: a motorway becomes a main street, a road a side street, a track a lane ---
     if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined') for (const e of Roads.into(L.T, s)) {
       const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1, r0 = Re - 1, w = kind === 0 ? RW[e.cls > 1 ? 0 : 1] : e.cls > 2 ? RW[0] : e.cls === 2 ? Math.max(RW[1], 6) : RW[2];
-      walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1);
+      walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1, STR ? cp(SP[Math.max(0, RW.indexOf(w))]) : null);
     }
 
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
@@ -262,7 +280,7 @@ const Settle = {
     //     (at the gate and before the square, on both sides) and the parking places along the kerbs are used by the traffic (see Town) ---
     let aveStops = [];
     { const lk = L.T.link; if (lk && lk.s === s) {
-      const big = kind > 0, w = big ? 21 : 12, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14));
+      const big = kind > 0, w = big ? 21 : 12, sw = big ? Math.max(SW, 3) : 0, rr = Math.max(Math.abs(plaza[2]) + 9, 24), zo = c + rr, zg = c + Re, n = Math.max(16, Math.round(TAU * rr / 14)); cur = 65535;   // STR: the avenue paints its own lines
       for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; piece(c + Math.cos(a) * rr, c + Math.sin(a) * rr, c + Math.cos(b) * rr, c + Math.sin(b) * rr, 7, sw, SF, false); }
       for (let z = zo; z < c + R; z += 40) piece(c, z, c, Math.min(c + R, z + 40), w, sw, SF, false);
       if (big) for (let z = zo + 12; z < zg; z++) { const q = z * S + c; if ((z % 20 + 20) % 20 < 10) { m[q] = LINE; m[q - 1] = LINE; } if ((z % 6 + 6) % 6 < 3) { m[q + 12] = LINE; m[q - 12] = LINE; } }
@@ -275,6 +293,13 @@ const Settle = {
       }
       P.ave = { x: ox + c, w, rr, lane: 6.5, bay: big ? w - 5.2 : 6.5, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
     } }
+
+    // --- STR: the one-way lanes that would cut a part of the town off become two-way there (Street.join), then the markings ---
+    if (STR && kind > 0) {
+      const G = Street.join(Urban.ave(P, segs.map(g => [g[0] + ox, g[1] + oz, g[2] + ox, g[3] + oz, g[4], g[7]])));
+      segs.length = 0; for (const g of G) if (!g[5].av) { const ax = g[0] - ox, az = g[1] - oz, bx = g[2] - ox, bz = g[3] - oz; segs.push([ax, az, bx, bz, g[4], SW ? g[5].sw : 0, Math.hypot(bx - ax, bz - az), g[5]]); }
+      Street.paint({ segs, m, S, own, ROAD, LINE });
+    }
 
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
     const W1 = S + 1, sat = new Int32Array(W1 * W1), satS = new Int32Array(W1 * W1);   // sat: everything taken; satS: what a lot may face (streets, parks)
@@ -441,6 +466,7 @@ const Settle = {
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
     for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
     for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
+    if (STR && kind > 0) P.kerb = Street.bays({ P, segs, m, S, own, ROAD, LINE, WALK, LOT: SM.LOT });   // kerb parking bays (Town.lots puts parked cars there)
     if (URB) Urban.finish(P, s, { segs, c });
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
@@ -864,3 +890,127 @@ const Settle = {
 };
 // small palette helpers used by the architect
 const L_glass = (I, rnd) => rnd.pick(I.tints);
+
+// ---------- the streets of towns made since GENV.gw 16 (STR_GW): profiles with lanes, directions and markings ----------
+// A street is no longer a width alone but a profile: how many lanes each way, how wide a lane is (a car is 8.5 cells wide, a lane 12 or 13),
+// whether it is one-way, a parking strip at each kerb, the sidewalk. A city has avenues of two lanes each way, its streets one lane each way
+// with a parking strip at both kerbs, and the old centre (where the culture of the town keeps one) narrow one-way lanes. Towns are the same one
+// size smaller, villages have plain two-way lanes. A profile belongs to one street (all the pieces it is drawn in share it, `id` = whose asphalt
+// a cell is), so markings, the cars of the residents (37_urban.js), the navigator and the services (73_navi.js) read the same lanes.
+// Directions: the right-hand side of a piece going from (ax, az) to (bx, bz) is (-uz, ux), like the lanes of 37_urban.js and 74_town.js.
+const STR_GW = 16;
+// how many of the side streets of the old centre are one-way, by the family of the town's culture (a town draws its own share around it)
+const STR_OW = { euro: .7, medit: .75, asian: .55, adobe: .65, nordic: .45, brick: .5, modern: .3, rustic: .12, tropic: .3 };
+const Street = {
+  // c: class (0 avenue, 1 street, 2 narrow two-way lane, 3 one-way lane), n: lanes each way (one-way: all of them), ow: one-way (along the
+  // piece), lw: lane width, cl: half the gap between the two directions, pk: the parking strip at each kerb, sw: the sidewalk, w: half the asphalt
+  mk(c, n, ow, lw, cl, pk, sw) { return { c, n, ow, lw, cl, pk, sw, w: ow ? n * lw / 2 + 1.5 + pk : cl + n * lw + pk, id: 0 }; },
+  // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
+  set(kind) {
+    const M = (...a) => this.mk(...a);
+    return (this._set || (this._set = [
+      [M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0)],
+      [M(1, 1, 0, 13, 0, 8, 5), M(1, 1, 0, 12, 0, 0, 4), M(2, 1, 0, 10, 0, 0, 3), M(3, 1, 1, 12, 0, 0, 3), M(1, 2, 1, 12, 0, 0, 4)],
+      [M(0, 2, 0, 13, 1.5, 0, 6), M(1, 1, 0, 13, 0, 8, 5), M(2, 1, 0, 11, 0, 0, 3), M(3, 1, 1, 12, 0, 0, 3), M(1, 2, 1, 12, 0, 0, 5)],
+    ]))[kind];
+  },
+  // the same street both ways (a one-way lane that turned out to be a dead end, or the piece the net cannot do without): the width stays
+  two(p) { return Object.assign({}, p, { c: p.c === 3 ? 2 : p.c, ow: 0, n: 1, lw: p.w - p.pk, cl: 0 }); },
+  // how far right of the middle of the piece lane k drives: two-way k = 0 the inner lane … n − 1 the kerb lane; one-way k = 0 the left … n − 1 the right
+  off(p, k) { return p.ow ? (k + .5) * p.lw - p.n * p.lw / 2 : p.cl + (k + .5) * p.lw; },
+  // the lane a car keeps to: the kerb lane, on two lanes each way some take the inner one (r: a number of the drive, 0..1)
+  lane(p, r) { return this.off(p, p.n > 1 && r > .62 ? p.n - 2 : p.n - 1); },
+  v(p) { return [28, 22, 15, 13][p.c]; },        // cells a second
+  cost(p) { return [.85, 1, 1.5, 1.25][p.c]; },  // the price of a cell of it for a car
+  // may a car go along edge e (of Urban.graph: a → b is the way of its piece) leaving node n
+  go(e, n) { return !e.p || !e.p.ow || e.a === n; },
+
+  // The net of the plan must stay one where every place can be reached from every other by car: a one-way piece that leads out of the part
+  // that is (a dead end, a stub past the last crossing, a loop of one-way lanes) becomes two-way there. G: [x0, z0, x1, z1, w, profile] of
+  // every piece; returns the pieces with the two-way parts cut out of their one-way streets.
+  join(G) {
+    if (typeof Urban === 'undefined' || !G.some(g => g[5] && g[5].ow)) return G;
+    for (let it = 0; it < 8; it++) {
+      const { N, E, main } = Urban.graph(G), n = N.length, comp = this.scc(N, E, main);
+      const sz = new Map(); for (let i = 0; i < n; i++) if (comp[i] >= 0) sz.set(comp[i], (sz.get(comp[i]) || 0) + 1);
+      let big = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; big = k; }
+      const cut = new Map();   // piece → [[t0, t1], …] that become two-way
+      for (const e of E) if (e.p && e.p.ow && e.gi != null && N[e.a].g === main && (comp[e.a] !== big || comp[e.b] !== big || it === 7)) { let l = cut.get(e.gi); if (!l) cut.set(e.gi, l = []); l.push([e.t0, e.t1]); }
+      if (!cut.size) break;
+      const out = [];
+      G.forEach((g, i) => {
+        const l = cut.get(i); if (!l) { out.push(g); return; }
+        l.sort((a, b) => a[0] - b[0]); const R = []; for (const r of l) { const q = R[R.length - 1]; if (q && r[0] <= q[1] + 1e-6) q[1] = Math.max(q[1], r[1]); else R.push(r.slice()); }
+        const tw = this.two(g[5]), pt = t => [g[0] + (g[2] - g[0]) * t, g[1] + (g[3] - g[1]) * t], piece = (t0, t1, p) => { if (t1 - t0 < 1e-6) return; const a = pt(t0), b = pt(t1); out.push([a[0], a[1], b[0], b[1], g[4], p]); };
+        let t = 0; for (const r of R) { piece(t, r[0], g[5]); piece(r[0], r[1], tw); t = r[1]; } piece(t, 1, g[5]);
+      });
+      G = out;
+    }
+    return G;
+  },
+  // strongly connected parts of the part `main` of a net (Tarjan without recursion): comp[node] (−1 outside main)
+  scc(N, E, main) {
+    const n = N.length, idx = new Int32Array(n).fill(-1), low = new Int32Array(n), on = new Uint8Array(n), comp = new Int32Array(n).fill(-1), S = [], C = [];
+    let k = 0, nc = 0;
+    for (let r = 0; r < n; r++) {
+      if (idx[r] >= 0 || N[r].g !== main) continue;
+      C.push([r, 0]); idx[r] = low[r] = k++; S.push(r); on[r] = 1;
+      while (C.length) {
+        const f = C[C.length - 1], v = f[0], es = N[v].e;
+        if (f[1] < es.length) {
+          const e = E[es[f[1]++]]; if (!this.go(e, v)) continue; const w = e.a === v ? e.b : e.a;
+          if (idx[w] < 0) { idx[w] = low[w] = k++; S.push(w); on[w] = 1; C.push([w, 0]); } else if (on[w]) low[v] = Math.min(low[v], idx[w]);
+        } else {
+          C.pop(); if (C.length) { const u = C[C.length - 1][0]; low[u] = Math.min(low[u], low[v]); }
+          if (low[v] === idx[v]) { let w; do { w = S.pop(); on[w] = 0; comp[w] = nc; } while (w !== v); nc++; }
+        }
+      }
+    }
+    return comp;
+  },
+
+  // Markings, painted once all the streets are laid (before the lots): the line between the two directions (dashed, double and solid on an
+  // avenue), the lines between lanes, the edge of the parking strip, arrows on one-way streets. Only on the asphalt of the street itself
+  // (own[cell] = its id): a crossing stays clean.
+  paint(o) {
+    const { segs, m, S, own, ROAD, LINE } = o, len0 = new Map();
+    for (const g of segs) {
+      const p = g[7]; if (!p || !p.mk) continue;
+      const [ax, az, bx, bz, w] = g, len = g[6], ux = (bx - ax) / len, uz = (bz - az) / len, rx = -uz, rz = ux, L0 = len0.get(p.id) || 0; len0.set(p.id, L0 + len);
+      const put = (t, s) => { const x = Math.round(ax + ux * t + rx * s), z = Math.round(az + uz * t + rz * s); if (x < 0 || z < 0 || x >= S || z >= S) return; const q = z * S + x; if (m[q] === ROAD && own[q] === p.id) m[q] = LINE; };
+      const line = (s, dash) => { for (let t = 0; t <= len; t += .5) if (!dash || (L0 + t) % 12 < 6) put(t, s); };
+      if (p.ow) {
+        for (let k = 1; k < p.n; k++) line(k * p.lw - p.n * p.lw / 2, true);
+        // an arrow in every lane where the street passes a multiple of 70 cells (the whole arrow on this piece)
+        const at = Math.ceil((L0 + 8) / 70) * 70 - L0; if (at <= len - 8) for (let k = 0; k < p.n; k++) { const s0 = this.off(p, k); for (let t = at - 7; t <= at + 1; t += .5) put(t, s0); for (let j = 0; j <= 4; j++) for (let s = -(4 - j); s <= 4 - j; s += .5) put(at + 1 + j, s0 + s); }
+      } else if (p.n > 1) {
+        line(-p.cl + .5, false); line(p.cl - .5, false);
+        for (let k = 1; k < p.n; k++) for (const sd of [1, -1]) line(sd * (p.cl + k * p.lw), true);
+      } else if (p.lw >= 9) line(0, true);
+      if (p.pk) for (const sd of [1, -1]) line(sd * (w - p.pk), false);
+    }
+  },
+  // Kerb parking: bays of 23 cells along the parking strips, where the kerb has sidewalk all along (no crossing, no car park, no zebra,
+  // no bus stop). Each bay's two ends are painted. Returns [{ x, z, yaw }] (world cells; yaw the way the nose points: with the traffic of that side)
+  bays(o) {
+    const { P, segs, m, S, own, ROAD, LINE, WALK, LOT } = o, out = [], at = (x, z) => { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= S || z >= S ? -1 : z * S + x; };
+    for (const g of segs) {
+      const p = g[7]; if (!p || !p.pk || !p.mk) continue;
+      const [ax, az, bx, bz, w, sw] = g, len = g[6], ux = (bx - ax) / len, uz = (bz - az) / len, rx = -uz, rz = ux;
+      for (const sd of [1, -1]) for (let t = 13; t <= len - 13; t += 23) {
+        let ok = true;
+        for (let a = -11.5; a <= 11.5 && ok; a += 1) {
+          for (let s = w - p.pk + 1; s <= w - .5 && ok; s += 1) { const q = at(ax + ux * (t + a) + rx * s * sd, az + uz * (t + a) + rz * s * sd); if (q < 0 || m[q] !== ROAD || own[q] !== p.id) ok = false; }
+          const k = at(ax + ux * (t + a) + rx * (w + 1) * sd, az + uz * (t + a) + rz * (w + 1) * sd), j = at(ax + ux * (t + a) + rx * (w + sw + 1.5) * sd, az + uz * (t + a) + rz * (w + sw + 1.5) * sd);
+          if (k < 0 || m[k] !== WALK || j >= 0 && m[j] === LOT) ok = false;
+        }
+        const s0 = sd * (w - p.pk / 2), x = ax + ux * t + rx * s0, z = az + uz * t + rz * s0;
+        if (!ok || P.stops.some(q => Math.hypot(q.x - P.ox - x, q.z - P.oz - z) < 22) || P.zeb.some(q => Math.hypot(q[0] - P.ox - x, q[1] - P.oz - z) < 16)) continue;
+        for (const a of [-11.5, 11.5]) for (let s = w - p.pk; s <= w - .5; s += .5) { const q = at(ax + ux * (t + a) + rx * s * sd, az + uz * (t + a) + rz * s * sd); if (q >= 0 && m[q] === ROAD && own[q] === p.id) m[q] = LINE; }
+        const fwd = p.ow || sd > 0;   // the right-hand kerb faces the way of the piece; the left one of a two-way street the other way
+        out.push({ x: P.ox + x, z: P.oz + z, yaw: Math.atan2(ux, uz) + (fwd ? 0 : Math.PI) });
+      }
+    }
+    return out;
+  },
+};
