@@ -356,13 +356,13 @@ const Fauna = {
   tap(c, mode) {
     const nm = (c.it.meta.emoji || '🐾') + ' ' + c.it.name;
     if (mode === 'del') {
-      if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break'); Save.touch(); toast(tr('{0} — отпущен на волю', '{0} — set free', nm)); }
+      if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break', c); Save.touch(); toast(tr('{0} — отпущен на волю', '{0} — set free', nm)); }
       else if (c.aq) { Aqua.spook(c.aq, Walk.p); toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       return;
     }
     if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs
-    Sfx.animal(c.it.id); c.go = false; c.wait = 1.5; if (!c.aq) c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
+    Sfx.animal(c.it.id, c); c.go = false; c.wait = 1.5; if (!c.aq) c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
   },
 };
