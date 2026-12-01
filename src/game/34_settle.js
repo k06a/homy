@@ -444,7 +444,7 @@ const Settle = {
     if (URB) Urban.finish(P, s, { segs, c });
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
-    for (const b of P.bld) add(b, b.x0, b.z0, b.x1, b.z1);
+    for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)
     for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
     for (const t of P.trees) { const r = t.rr || 12; add(t, t.x - r, t.z - r, t.x + r, t.z + r); }
     this.lru.push(s); if (this.lru.length > 14) this.lru.shift().plan = null;
@@ -812,7 +812,7 @@ const Settle = {
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
-    for (const b of g.b) if (b.shop && b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here
+    for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here
   },
   tree(L, t, X0, Z0, X1, Z1, put) {
     const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;

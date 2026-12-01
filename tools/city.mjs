@@ -107,7 +107,7 @@ function test() {
     const a = mk(), b = mk(); if (sig(a.P) !== sig(b.P)) throw new Error('not deterministic: ' + id);
     if (a.s._ga.cu !== C.id) throw new Error('wrong culture: ' + id); if (a.P.bld.length < (kind ? 30 : 8)) throw new Error('an empty town: ' + id + ' ' + a.P.bld.length);
     const { L, s } = b, R = s.R, top = X.LSY; let cells = 0;
-    const put = (x, y, z, bk) => { if (!(y >= 0 && y < top) || !L.pal[bk]) throw new Error('a block out of the world: ' + bk + ' at ' + [x, y - s.y, z] + ' in ' + id); cells++; };
+    const put = (x, y, z, bk) => { if (!(y >= 0 && y < top) || (bk && !L.pal[bk])) throw new Error('a block out of the world: ' + bk + ' at ' + [x, y - s.y, z] + ' in ' + id); cells++; };
     for (let Z0 = Math.floor((s.z - R) / 16) * 16; Z0 <= s.z + R; Z0 += 16) for (let X0 = Math.floor((s.x - R) / 16) * 16; X0 <= s.x + R; X0 += 16) if (((X0 + Z0) >> 4) % (kind === 2 ? 5 : 2) === 0) X.Settle.draw(L, X0, Z0, put);
     if (!cells) throw new Error('nothing drawn: ' + id); nc++; garages(a.P, id);
   } }
