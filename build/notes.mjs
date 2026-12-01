@@ -2,13 +2,85 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  298: {
+  306: {
     ru: ['🚗 Машины стали просторнее: на четверть шире и на десятую длиннее, высота прежняя. В салоне больше места, сиденья дальше друг от друга',
       '🛣️ Улицы новых миров выросли под новые машины, как в жизни: полоса почти в две машины шириной, парковка у тротуара 2.4 м, места на стоянках шире, а сами города и деревни чуть больше',
       '🚶 Тротуары новых миров шире: 3 м на проспектах, 2.4 м на главных улицах, 2 м на обычных'],
     en: ['🚗 Cars are roomier: a quarter wider and a tenth longer, the same height. More room inside, the seats further apart',
       '🛣️ The streets of new worlds grew for the new cars, as in real life: a lane is almost two cars wide, kerb parking is 2.4 m, car park stalls are wider, and towns and villages are a little bigger',
       '🚶 Sidewalks in new worlds are wider: 3 m on avenues, 2.4 m on main streets, 2 m on ordinary ones'],
+  },
+  305: {
+    ru: ['🗺️ Большая карта теперь в двух режимах с общим каркасом: слева сверху «где я», справа сверху ✕. 🎮 Игра: только кольцо джойстика под большим пальцем, действия и кнопка 🗺️. 🗺️ Карта: + − 🎯 🔍 и большая «🎮 Играть»',
+      '👆 Из игры в карту переходишь сам собой: потяни карту пальцем вне джойстика (или мышью) либо сильно отдали щипком или колесом. Обратно: «🎮 Играть» или просто начни идти, камера плавно садится к тебе',
+      '🔍 Список мест: дом, твои метки, игроки и ближайшие сёла и города по расстоянию. Тап переносит карту туда',
+      '➤ Если цель за краем экрана, у края видна стрелка к ней с расстоянием, и в игре, и на карте'],
+    en: ['🗺️ The big map now has two modes in one frame: where am I top left, ✕ top right. 🎮 Play: just the joystick ring under your thumb, the actions and a 🗺️ button. 🗺️ Map: + − 🎯 🔍 and a big “🎮 Play”',
+      '👆 Play turns into the map by itself: drag the map with a finger away from the joystick (or with the mouse), or zoom far out with a pinch or the wheel. Back again: “🎮 Play” or just start walking, and the camera glides down to you',
+      '🔍 A list of places: home, your marks, the players and the nearest villages and towns by distance. A tap flies the map there',
+      '➤ When the destination is off the screen, an arrow on the edge points to it with the distance, in play and on the map'],
+  },
+  304: {
+    ru: ['💥 Сто динамитов разом больше не подвешивают игру: на компьютере взрыв и всё, что за ним падает, занимают 2,6 с игрового времени вместо 13,5, самый долгий кадр ~0,2 с вместо ~0,5, кадров дольше 33 мс 9 вместо 160. На телефоне самый долгий кадр ~0,25 с вместо 1,7 с',
+      '🦀 Rust-ядро берёт на себя то, что обходит каждую клетку: шар, который вырывает заряд, снимок мира для гравитации и место, куда ложится каждый обломок, считаются в ядре рядом с копией чанков. JS-двойники остались эталоном: проверка на тех же зарядах даёт те же клетки, мир после взрывов совпадает блок в блок',
+      '🧱 Заряды одного кадра делят один снимок мира для гравитации (раньше каждый снимал свой), блоки взрыва убираются одним проходом, а грани после массовых правок размечает воркер, пока видны старые',
+      '💡 Свет после правок пересчитывается не чаще четырёх раз в секунду: обломки сыплются секундами, и раньше каждый кадр пересчитывал всё окно света',
+      '📱 На телефонах без фоновых воркеров гравитация большого взрыва теперь тоже считается не в главном потоке, а в маленьком воркере Rust-ядра'],
+    en: ['💥 A hundred dynamite charges at once no longer freeze the game: on a computer the blast and everything that falls after it take 2.6 s of game time instead of 13.5, the longest frame is ~0.2 s instead of ~0.5, and 9 frames take longer than 33 ms instead of 160. On a phone the longest frame is ~0.25 s instead of 1.7 s',
+      '🦀 The Rust core takes over what walks every cell: the ball a charge tears out, the picture of the world for gravity and the spot where each piece of rubble lands are worked out in the core next to a copy of the chunks. The JS twins stay the reference: on the same charges they give the same cells, and the world after the blasts is the same block for block',
+      '🧱 The charges of one frame share one picture of the world for gravity (each used to take its own), the blocks of a blast leave in one pass, and the faces after a mass of edits are meshed by the worker while the old ones stay drawn',
+      '💡 After edits the light is worked out again at most four times a second: rubble keeps landing for seconds, and every frame used to light the whole window again',
+      '📱 On phones without background workers the gravity of a big blast is no longer solved on the main thread either, but in the small worker of the Rust core'],
+  },
+  302: {
+    ru: ['📱 Свёрнутый браузер больше не останавливает совместную игру: мир, жители, машины и связь продолжают идти без картинки, а друзья не видят тебя замершим и не теряют. Хозяин мира в фоне продолжает передавать всё остальным', '🎙️ Если в игре вместе включён голос, при сворачивании друзей по-прежнему слышно, как в звонке', '🔌 Связь с точкой встречи держится и в фоне, даже когда браузер притормаживает таймеры вкладки до раза в минуту'],
+    en: ['📱 A minimised browser no longer stops playing together: the world, the residents, the cars and the link go on without the picture, and friends do not see you frozen or lose you. A world owner in the background keeps passing everything to the others', '🎙️ With voice on while playing together, friends stay heard when the browser is minimised, like in a call', '🔌 The link to the meeting point holds in the background too, even when the browser slows the tab\'s timers to one a minute'],
+  },
+  301: {
+    ru: ['🚪 В новых мирах в каждое здание города можно войти: дверь, упёртая в соседний дом или в глухой двор, переезжает на свободную сторону, а дверной проём больше ничем не заставлен (ни стеной соседнего корпуса, ни ящиком с цветами)', '🪜 Лестницы ведут на все этажи: в домах с магазином внизу она начинается на первом этаже, в своём холле за магазином; в кварталах, башнях и ступенчатых террасах поднимается в верхние корпуса; в узких домах идёт вдоль боковой стены', '🏡 У домов на сваях ступени разворачиваются вдоль фасада, если сад перед домом короткий, и в перилах веранды есть проход; у детских садов калитка и у двери, у складов рампа на ступень ниже', '🧪 Новая проверка: «игрок» шагает с улиц по 123 городам на 12 сидах и ищет путь на каждый этаж. Раньше без входа было 27% зданий, теперь 0,65%. Старые миры не меняются', '🛗 Эскалатор универмага больше не упирается в потолок: он поднимается на второй этаж через проём в перекрытии, наверху вокруг проёма перила (в новых мирах)'],
+    en: ['🚪 In new worlds every town building can be entered: a door that opened onto the next house or a shut yard moves to a free side, and nothing stands in a doorway any more (not the wall of another part, not a flower box)', '🪜 Stairs reach every storey: in a house with a shop below they start on the ground floor, in a hall of their own behind the shop; in blocks, towers and stepped terraces they climb into the upper parts; in narrow houses they run along a side wall', '🏡 Houses on stilts turn their steps along the front when the garden is short, and the veranda railing has a gap; kindergartens get a gate at the door too, warehouse loading docks are a step lower', '🧪 A new check: a walker sets off from the streets of 123 towns on 12 seeds and looks for a way onto every storey. Before, 27% of the buildings had no way in, now 0.65%. Old worlds stay as they were', '🛗 A department store\'s escalator no longer runs into the ceiling: it climbs to the first floor through an opening in it, with a railing round the opening upstairs (in new worlds)'],
+  },
+  300: {
+    ru: ['🚦 Релиз со скриншотами больше не ждёт полчаса установки шрифтов на GitHub: ставится только то, что нужно скриншотам этой версии, и без перестройки справочника man'],
+    en: ['🚦 A release with screenshots no longer waits half an hour for fonts to install on GitHub: only what the screenshots of that build need is installed, and without rebuilding the man page index'],
+  },
+  303: {
+    ru: ['🕹️ Игра сверху: пешком джойстик снова экранный. Куда тащишь палец, туда персонаж и бежит, север всегда сверху',
+      '⌨️ Клавиши пешком и за рулём остаются «от тела»: ↑ вперёд, куда смотришь, ← → поворот. Джойстик за рулём тоже: вверх газ, вниз назад, в стороны руль'],
+    en: ['🕹️ Playing from above: on foot the joystick is of the screen again. Drag a finger and the character runs that way, north stays up',
+      '⌨️ The keys stay those of the body, on foot and at the wheel: ↑ forward where you face, ← → turn. The joystick at the wheel too: up is the gas, down reverse, the sides steer'],
+  },
+  302: {
+    ru: ['📱 Свёрнутый браузер больше не останавливает совместную игру: мир, жители, машины и связь продолжают идти без картинки, а друзья не видят тебя замершим и не теряют. Хозяин мира в фоне продолжает передавать всё остальным', '🎙️ Если в игре вместе включён голос, при сворачивании друзей по-прежнему слышно, как в звонке', '🔌 Связь с точкой встречи держится и в фоне, даже когда браузер притормаживает таймеры вкладки до раза в минуту'],
+    en: ['📱 A minimised browser no longer stops playing together: the world, the residents, the cars and the link go on without the picture, and friends do not see you frozen or lose you. A world owner in the background keeps passing everything to the others', '🎙️ With voice on while playing together, friends stay heard when the browser is minimised, like in a call', '🔌 The link to the meeting point holds in the background too, even when the browser slows the tab\'s timers to one a minute'],
+  },
+  301: {
+    ru: ['🚪 В новых мирах в каждое здание города можно войти: дверь, упёртая в соседний дом или в глухой двор, переезжает на свободную сторону, а дверной проём больше ничем не заставлен (ни стеной соседнего корпуса, ни ящиком с цветами)', '🪜 Лестницы ведут на все этажи: в домах с магазином внизу она начинается на первом этаже, в своём холле за магазином; в кварталах, башнях и ступенчатых террасах поднимается в верхние корпуса; в узких домах идёт вдоль боковой стены', '🏡 У домов на сваях ступени разворачиваются вдоль фасада, если сад перед домом короткий, и в перилах веранды есть проход; у детских садов калитка и у двери, у складов рампа на ступень ниже', '🧪 Новая проверка: «игрок» шагает с улиц по 123 городам на 12 сидах и ищет путь на каждый этаж. Раньше без входа было 27% зданий, теперь 0,65%. Старые миры не меняются', '🛗 Эскалатор универмага больше не упирается в потолок: он поднимается на второй этаж через проём в перекрытии, наверху вокруг проёма перила (в новых мирах)'],
+    en: ['🚪 In new worlds every town building can be entered: a door that opened onto the next house or a shut yard moves to a free side, and nothing stands in a doorway any more (not the wall of another part, not a flower box)', '🪜 Stairs reach every storey: in a house with a shop below they start on the ground floor, in a hall of their own behind the shop; in blocks, towers and stepped terraces they climb into the upper parts; in narrow houses they run along a side wall', '🏡 Houses on stilts turn their steps along the front when the garden is short, and the veranda railing has a gap; kindergartens get a gate at the door too, warehouse loading docks are a step lower', '🧪 A new check: a walker sets off from the streets of 123 towns on 12 seeds and looks for a way onto every storey. Before, 27% of the buildings had no way in, now 0.65%. Old worlds stay as they were', '🛗 A department store\'s escalator no longer runs into the ceiling: it climbs to the first floor through an opening in it, with a railing round the opening upstairs (in new worlds)'],
+  },
+  300: {
+    ru: ['🚦 Релиз со скриншотами больше не ждёт полчаса установки шрифтов на GitHub: ставится только то, что нужно скриншотам этой версии, и без перестройки справочника man'],
+    en: ['🚦 A release with screenshots no longer waits half an hour for fonts to install on GitHub: only what the screenshots of that build need is installed, and without rebuilding the man page index'],
+  },
+  299: {
+    ru: ['☄️ Огнемёт бьёт настоящей струёй длиной в два роста человечка: у сопла белое раскалённое ядро, дальше оно раздувается в жёлтые, оранжевые и красные языки пламени, которые лижут стены и землю, поднимаются вверх и уходят тёмным дымом',
+      '🌙 Пламя освещает всё вокруг: ночью стены, деревья и земля рядом со струёй мерцают оранжевым',
+      '🌲 Дерево, до которого достаёт струя, загорается, а машина под огнём через секунду вспыхивает',
+      '💦 Ведро воды стало водомётом: плотная струя той же длины рассыпается на капли, дугой падает вниз и разлетается брызгами от земли и стен, а на воде поднимает всплески. Пожар в лесу и горящую машину она тушит',
+      '🔊 Огнемёт ревёт и потрескивает, водомёт шипит; в руке у каждого своя модель с соплом, откуда и бьёт струя'],
+    en: ['☄️ The flamethrower shoots a real jet two heights of a person long: a white-hot core at the nozzle swells into yellow, orange and red tongues of fire that lick walls and the ground, rise and leave dark smoke',
+      '🌙 The flame lights everything around it: at night walls, trees and the ground near the jet flicker orange',
+      '🌲 A tree the jet reaches catches fire, and a car under the fire bursts into flames a second later',
+      '💦 The bucket of water became a water cannon: a solid stream of the same length breaks into drops, arcs down and splashes back off the ground and walls, and raises splashes on water. It puts out a forest fire and a burning car',
+      '🔊 The flamethrower roars and crackles, the water cannon hisses; each has its own model in the hand with a nozzle the jet comes out of'],
+  },
+  298: {
+    ru: ['🛠️ Обновление больше не застревает на старой версии, если по дороге страницу меняют: антивирус или прокси, вставляющие свой скрипт, раньше навсегда ломали проверку («скачанная версия не совпала с опубликованной»). Теперь сверяется сам код игры, а страница, пришедшая одинаковой дважды подряд, принимается. В карточке обновлений видно размер страницы и чужие скрипты в ней',
+      '⏱️ Сразу после выкладки новая версия скачивается повторно через 4, 12 и 30 секунд, если сервер ещё отдаёт старые файлы вперемешку с новыми',
+      '🚦 Проверки на GitHub идут 8 задачами вместо 61 на каждое изменение: выкладка на сайт и скриншоты больше не ждут в очереди по 10 минут'],
+    en: ['🛠️ Updating no longer gets stuck on the old version when the page is changed on the way: an antivirus or a proxy that puts its own script into pages used to break the check for good ("the downloaded version did not match the published one"). Now the game code itself is compared, and a page that comes the same twice in a row is accepted. The update card shows the size of the page and any foreign scripts in it',
+      '⏱️ Right after a deploy the new version is downloaded again after 4, 12 and 30 seconds if the server still mixes old and new files',
+      '🚦 The checks on GitHub run as 8 jobs instead of 61 for every change: the site deploy and the screenshots no longer wait in the queue for 10 minutes'],
   },
   297: {
     ru: ['🏡 Улицы в деревнях новых миров тоже стали шире: главная улица, обычные улицы и переулки везде пропускают две встречные машины, а машины держатся правой стороны. Деревни чуть просторнее, чтобы домам хватило места. Старые миры не меняются',

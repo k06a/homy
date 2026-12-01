@@ -471,7 +471,7 @@ Bldg.MK = {
   warehouse(H, F, C, R) {
     const h = 20, gt = []; for (let g = -F.mid + 10; g < F.mid - 8; g += 14) gt.push(g);
     const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, h, { wl: H.L.bid(MAT.siding, R.pick(['#8a8f96', '#5a7a9a', '#a8a49c', '#6a7a6a'])), w2: C.dark, fh: h, gl: 0, acc: 4, par: 0, rt: 'gable', rid: C.grey, k: .22, o: 1, slab: 0, door: F.dir, dw: 4, dh: 15, gt, gx: F.hz ? 1 : 0 });
-    F.paint(0, 1, F.len - 1, 10, SM.LOT); F.bx(0, 1, 0, F.len - 1, 4, 2, C.hard);
+    F.paint(0, 1, F.len - 1, 10, SM.LOT); F.bx(0, 1, 0, F.len - 1, 4, H.P.ent ? 1 : 2, C.hard);   // the loading dock (gw 20: one step lower, a person steps up onto it)
     for (let i = 0; i < 4; i++) { const u = R.int(2, F.len - 8); F.bx(u, 6, 0, u + 4, 8, 1, C.wood); F.bx(u, 6, 2, u + 4, 8, 4, H.L.bid(MAT.plain, '#b8905a')); }
     const lu = gt.length > 1 ? F.mid + gt[1] - 4 : 2, col = R.pick([C.white, C.blue, C.red]);   // the lorry backed up to a door
     F.bx(lu, 5, 0, lu, 26, 1, C.black); F.bx(lu + 8, 5, 0, lu + 8, 26, 1, C.black); F.bx(lu, 5, 2, lu + 8, 20, 11, col, 1); F.bx(lu, 21, 2, lu + 8, 27, 9, C.red, 1); F.bx(lu + 1, 27, 6, lu + 7, 27, 8, C.glass);
@@ -714,8 +714,18 @@ Bldg.IN = {
     const { a, b, e, mid, F, spot, R } = K;
     for (const u of [mid - 12, mid + 8]) { F(u, 0, 6, u + 4, 3, 9, C.white); F(u, 4, 6, u + 4, 4, 9, 0, K.heap(C.home, .2, 2)); spot('staff', u + 2, 11, 0); spot('browse', u + 2, 4, 2); }
     for (let u = a + 3; u <= b - 3; u += 6) if (Math.abs(u - mid) > 16) for (let w = 14; w + 8 <= e - 10; w += 12) { F(u, 0, w, u, 7, w, I.dark); F(u, 0, w + 8, u, 7, w + 8, I.dark); F(u, 7, w, u, 7, w + 8, I.dark); F(u, 3, w + 1, u, 6, w + 7, 0, { k: 3, ids: C.cloth, ax: K.aw, sd: K.v.seed }); spot('browse', u + 2, w + 4, 3); }
-    for (let i = 0; i < 12 && mid + 4 + i <= b - 2; i++) F(mid - 3, i, e - 12 + i, mid + 3, i, e - 12 + i, C.steel);   // the escalator
-    F(mid - 4, 0, e - 13, mid - 4, 13, e, I.dark); F(mid + 4, 0, e - 13, mid + 4, 13, e, I.dark);
+    const fh = K.v.fh, n = fh - 1, w0 = e - n - 2, w1 = w0 + n - 1;
+    if (K.P.ent && w0 >= 6) {
+      // gw 20: the escalator climbs a cell a step to the floor above, through an opening cut in that floor (id -1); it ends two cells
+      // short of the back wall, so one steps off onto the floor; a railing round the opening upstairs
+      for (let i = 0; i < n; i++) F(mid - 3, i, w0 + i, mid + 3, i, w0 + i, C.steel);
+      F(mid - 3, fh - 1, w0, mid + 3, fh - 1, w1, -1);
+      for (const u of [mid - 4, mid + 4]) { F(u, 0, w0, u, fh - 1, w1, I.dark); F(u, fh, w0, u, fh + 2, w1, I.dark); }
+      F(mid - 4, fh, w0 - 1, mid + 4, fh + 2, w0 - 1, I.dark);
+    } else {   // before gw 20: twelve steps that end under the ceiling
+      for (let i = 0; i < 12 && mid + 4 + i <= b - 2; i++) F(mid - 3, i, e - 12 + i, mid + 3, i, e - 12 + i, C.steel);
+      F(mid - 4, 0, e - 13, mid - 4, 13, e, I.dark); F(mid + 4, 0, e - 13, mid + 4, 13, e, I.dark);
+    }
     for (const u of [a + 2, b - 2]) K.mannequin(u, 2); void R;
     return Bldg.IN.done(K);
   },
