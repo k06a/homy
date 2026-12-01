@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  188: {
+    ru: ['«Горизонт лучом» стал легче. Луч теперь перешагивает целиком пустые и низкие участки (небо, равнины): на замере проход идёт в 2,3 раза быстрее. Текстура высот занимает вчетверо меньше памяти на телефоне. Из-за этой нагрузки игра сама снижала дальность, и лес за домом уходил в туман'],
+    en: ['"Ray-traced horizon" is lighter. The ray now steps over whole empty and low areas (the sky, plains): the pass measured 2.3 times faster. The height texture takes a quarter of the memory on a phone. That load used to make the game lower its own view distance, and the wood behind the house went into the fog'],
+  },
   187: {
     ru: ['Без дороги соседи остаются: при «Дорога: нет» дома рядом стоят хутором в глуши, без улицы, машин и парковки у магазина. Сколько их и стоят ли вплотную, по-прежнему решают «Соседи» и «Рядом»'],
     en: ['Neighbours stay when there is no road: with "Road: none" the houses nearby stand as a hamlet in the wild, with no street, no cars and no car park at the shop. How many they are and whether they stand next door is still set by "Neighbours" and "Nearby"'],

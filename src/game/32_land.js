@@ -802,7 +802,7 @@ class Land {
   // ---- far simplified tiles: heights and "boxes" straight from the landscape function ----
   buildLod(tx, tz, size, step, quant, k) { return this.lodTile(this.lodData(tx, tz, size, step, quant, this.rayK(k)), k); }
   // is level k drawn by the ray (see 33_ray.js): then its tiles are fields of columns, not meshes
-  rayK(k) { return this.inf && !this.opt.hole && RayFar.on && k >= RAYK && Walk.w === this ? 1 : 0; }
+  rayK(k) { return this.inf && !this.opt.hole && RayFar.on && k >= RAYK && Walk.w === this ? RayFar.ts : 0; }
   // the far tiles of the levels the ray may take are dropped (the switch was turned): they come back in the other kind
   rayDrop() { for (let k = RAYK; k < LODN; k++) { const m = this.lods[k]; for (const l of m.values()) l.mesh.free(); m.clear(); } this.lplan = null; this.lready.length = 0; }
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
@@ -925,14 +925,14 @@ class Land {
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {
-      const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = ((tx >> 5) & 1) | ((tz >> 5) & 1) << 1;
+      const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = ((tx >> fld) & 1) | ((tz >> fld) & 1) << 1;   // fld is the wrap of the texture in tiles, as a shift
       for (let q = 0; q < n * n; q++) {
         this._fill(fi[q], u8, 0); o[q] = (clamp(ft[q], 0, 511) | par << 9 | 1 << 11 | (u8[8] >> 2) << 13 | (u8[9] >> 1) << 19 | (u8[10] >> 2) << 26) >>> 0;
         if (!fc || !fct[q]) continue;
         const cb = clamp(Math.max(fcb[q], ft[q]), 0, 511), th = Math.min(63, fct[q] - cb + 1 >> 1); if (th <= 0) continue;
         this._fill(fci[q], u8, 0); o[n * n + q] = (cb | th << 9 | ftr[q] << 15 | (u8[8] >> 3) << 16 | (u8[9] >> 2) << 21 | (u8[10] >> 3) << 27) >>> 0;
       }
-      return { f: 1, buf: o.buffer, no: 0, nt: 0, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size };
+      return { f: fld, buf: o.buffer, no: 0, nt: 0, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size };
     }
     const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
     quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);

@@ -7,13 +7,13 @@
 // a "holds data" bit, then the colour as 6-7-6 bits. The first RAYC levels (the ones that still have trees) get a second
 // layer for the crowns, slabs with air under them: 9 bits of the bottom, 6 of the thickness (in twos), a "trunk" bit (a thin
 // trunk stands in the middle of the cell, from the ground to the crown), the colour as 5-6-5 bits.
-const RAYK = 3, RAYS = 1024, RAYFAR = 2, RAYC = 2;   // the first level the ray takes (cubes of 3.2 m); how many times farther the view reaches with it
+const RAYK = 3, RAYFAR = 2, RAYC = 2;   // the first level the ray takes (cubes of 3.2 m); how many times farther the view reaches with it
 const VS_RAY = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p*2. - 1., 1., 1.); }`;
 const FS_RAY = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform vec4 uRect, uPl; uniform vec3 uF, uR, uU, uEye, uSun, uAmb, uSunC, uFogCol, uDirt, uBark;
-uniform float uTime, uFogR, uLodC, uFar, uShOn; uniform int uTop; uniform sampler2DArray uClip;
+uniform float uTime, uFogR, uLodC, uFar, uShOn; uniform int uTop, uMsk, uSh, uSkip; uniform sampler2DArray uClip, uMax;
 out vec4 o;
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 ${typeof FOG_GLSL === 'undefined' ? '' : FOG_GLSL}
@@ -31,23 +31,33 @@ void main(){
 #define U32(t) (uint(t.r*255. + .5) | uint(t.g*255. + .5) << 8 | uint(t.b*255. + .5) << 16 | uint(t.a*255. + .5) << 24)
 #define SAT(r) (-qb + sqrt(max(0., qb*qb - qc + (r)*(r))))
   int k = ${RAYK}, ax = 0; float s = SAT(float(2 << k)*uLodC/dth), sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth);
-  int kind = 0, tax = 0; float hs = 0., hy = 0., hp = -1., drop = 1e9; uint w = 0u;
+  int kind = 0, tax = 0, lk = -1; ivec2 lt = ivec2(0); float hs = 0., hy = 0., hp = -1., drop = 1e9; uint w = 0u;
   for (int i = 0; i < 900; i++) {
     if (s >= sEnd) { if (k >= uTop) break; k++; sEnd = k >= uTop ? SAT(uFar + 40.) : SAT(float(4 << k)*uLodC/dth); continue; }
     float st = float(2 << k), yin = uEye.y + sl*s + bend(s);
     if (yin > 400. && sl + 2.*uPl.z*max(0., s - uPl.w) > 0.) break;   // above everything and rising
     ivec2 c = ivec2(floor((e + dir*(s + st*.002))/st));
+    // a new tile: its highest top is known (a tiny texture, zero for a tile not loaded), and a ray that stays above it crosses
+    // the whole tile in one step. The ray is convex (the planet bends it up), so its lowest point is at one of the ends
+    // when it only rises or only falls there.
+    ivec2 tc = c >> 5;
+    if (uSkip == 1 && (tc != lt || k != lk)) {
+      lt = tc; lk = k;
+      float m = texelFetch(uMax, ivec3(tc & (uMsk >> 5), k - ${RAYK}), 0).r*510.;
+      vec2 tt = ((vec2(tc) + sg)*st*32. - e)*inv; float sT = min(min(tt.x, tt.y), sEnd), yT = uEye.y + sl*sT + bend(sT);
+      if ((sl + 2.*uPl.z*max(0., s - uPl.w) >= 0. && yin > m) || (sl + 2.*uPl.z*max(0., sT - uPl.w) <= 0. && yT > m)) { hp = -1.; ax = tt.x < tt.y ? 0 : 1; s = max(sT, s + st*.001); continue; }
+    }
     vec2 tb = ((vec2(c) + sg)*st - e)*inv; float se = min(min(tb.x, tb.y), sEnd);
-    vec4 t = texelFetch(uClip, ivec3(c & ${RAYS - 1}, k - ${RAYK}), 0);
+    vec4 t = texelFetch(uClip, ivec3(c & uMsk, k - ${RAYK}), 0);
     uint v = U32(t);
-    if (((v >> 11) & 1u) == 1u && ((v >> 9) & 3u) == uint(((c.x >> 10) & 1) | (((c.y >> 10) & 1) << 1))) {
+    if (((v >> 11) & 1u) == 1u && ((v >> 9) & 3u) == uint(((c.x >> uSh) & 1) | (((c.y >> uSh) & 1) << 1))) {
       // kinds of a hit: 1 the side of a column, 2 its top; 3-5 the side, top and underside of a crown; 6 a trunk
       float h = float(v & 511u), yout = uEye.y + sl*se + bend(se), best = 1e9;
-      if (yin < h) { best = s; kind = 1; hy = yin; w = v; drop = hp < 0. ? 1e9 : h - hp; }
+      if (yin < h) { best = s; kind = 1; hy = yin; w = v; drop = hp < 0. ? 0. : h - hp; }
       else {
         if (yout < h) { best = s + (se - s)*(yin - h)/(yin - yout); kind = 2; hy = h; w = v; }
         if (k < ${RAYK + RAYC}) {
-          uint u = U32(texelFetch(uClip, ivec3(c & ${RAYS - 1}, k + ${LODN - 2 * RAYK}), 0)); float th = float((u >> 9) & 63u)*2.;
+          uint u = U32(texelFetch(uClip, ivec3(c & uMsk, k + ${LODN - 2 * RAYK}), 0)); float th = float((u >> 9) & 63u)*2.;
           if (th > 0.) {
             // a crown is a slab over the column with air under it: the ray passes below, between the trunks
             float cb = float(u & 511u), ct = cb + th, sc = 1e9, cy = 0.; int kc = 0;
@@ -86,38 +96,50 @@ void main(){
   o = vec4(mix(c, fogC(uFogCol, fN), fw2), 1.);
 }`;
 const RayFar = {
-  on: !IN_WORKER && store.get('ray', 0) === 1, P: null, tex: null, own: null, zero: null, land: null, dirt: [.4, .3, .2], bark: [.3, .2, .1], ms: 0, n: 0,
+  on: !IN_WORKER && store.get('ray', 0) === 1, P: null, tex: null, mx: null, rs: 512, ts: 4, skip: 1, bench: 0, own: null, zero: null, land: null, dirt: [.4, .3, .2], bark: [.3, .2, .1], ms: 0, n: 0,
   // the texture belongs to one land at a time (the world the player walks in)
+  // The side of the texture follows the ring it has to hold (four times lodC cubes across): 512 texels are enough on a phone,
+  // a big sharp screen takes 1024. The size is told to the workers too (ts: the wrap in tiles as a shift), see Land.rayK.
+  need(L) { return L.lodC > (this.rs === 512 ? 126 : 110) ? 1024 : 512; },
   bind(L) {
     if (this.land === L && this.tex) return;
     if (!this.P) this.P = compile(VS_RAY, FS_RAY);
-    if (this.tex) gl.deleteTexture(this.tex);
-    const n = LODN - RAYK + RAYC; this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, RAYS, RAYS, n);
+    if (this.tex) { gl.deleteTexture(this.tex); gl.deleteTexture(this.mx); }
+    const n = LODN - RAYK + RAYC, rs = this.rs, nt = rs >> 5; this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, rs, rs, n);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    this.own = []; for (let i = 0; i < LODN - RAYK; i++) this.own.push(new Float64Array(1024).fill(NaN));
-    this.zero = this.zero || new Uint8Array(LODT * LODT * 4); this.land = L; Mem.setTex('ray', RAYS * RAYS * n * 4);
+    // the highest top of every tile, in twos (0: no tile there): the ray skips a tile it flies over
+    this.mx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, nt, nt, LODN - RAYK);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    this.own = []; for (let i = 0; i < LODN - RAYK; i++) this.own.push(new Float64Array(nt * nt).fill(NaN));
+    this.zero = this.zero || new Uint8Array(LODT * LODT * 4); this.land = L; Mem.setTex('ray', rs * rs * n * 4);
     const u8 = new Uint8Array(16); L._fill(L.B.dirt, u8, 0); this.dirt = [u8[8] / 255, u8[9] / 255, u8[10] / 255]; L._fill(L.B.bark, u8, 0); this.bark = [u8[8] / 255, u8[9] / 255, u8[10] / 255];
   },
-  drop(L) { if (this.land !== L) return; if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.land = null; Mem.setTex('ray', 0); },
+  drop(L) { if (this.land !== L) return; if (this.tex) { gl.deleteTexture(this.tex); gl.deleteTexture(this.mx); } this.tex = null; this.land = null; Mem.setTex('ray', 0); },
   // a tile of the field goes into its place in the texture; the tile that lay there (one turn of the texture away) is forgotten
   put(L, k, tx, tz, d) {
     this.bind(L);
-    const l = k - RAYK, sl = (tx & 31) + (tz & 31) * 32, key = ckey(tx, tz), old = this.own[l][sl];
+    const l = k - RAYK, tm = (1 << this.ts) - 1, X = tx & tm, Z = tz & tm, sl = X + (Z << this.ts), key = ckey(tx, tz), old = this.own[l][sl];
     if (old === old && old !== key) L.lods[k].delete(old);
     this.own[l][sl] = key;
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, (tx & 31) * LODT, (tz & 31) * LODT, l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buf, 0, LODT * LODT * 4));
-    if (l < RAYC) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, (tx & 31) * LODT, (tz & 31) * LODT, LODN - RAYK + l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buf, LODT * LODT * 4, LODT * LODT * 4));
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, X * LODT, Z * LODT, l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buf, 0, LODT * LODT * 4));
+    if (l < RAYC) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, X * LODT, Z * LODT, LODN - RAYK + l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buf, LODT * LODT * 4, LODT * LODT * 4));
+    const u = new Uint32Array(d.buf), nn = LODT * LODT; let m = 1;
+    for (let q = 0; q < nn; q++) { let h = u[q] & 511; if (u.length > nn) { const c = u[nn + q], th = (c >>> 9 & 63) * 2; if (th && (c & 511) + th > h) h = (c & 511) + th; } if (h > m) m = h; }
+    this.one = this.one || new Uint8Array(1); this.one[0] = Math.min(255, m + 1 >> 1);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, X, Z, l, 1, 1, 1, gl.RED, gl.UNSIGNED_BYTE, this.one); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     return { f: 1, no: 0, nt: 0, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: 0, y1: 0, M: null, mesh: { free: () => this.clear(L, k, tx, tz) } };
   },
   clear(L, k, tx, tz) {
     if (this.land !== L || !this.tex) return;
-    const l = k - RAYK, sl = (tx & 31) + (tz & 31) * 32; if (this.own[l][sl] !== ckey(tx, tz)) return;
-    this.own[l][sl] = NaN; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, (tx & 31) * LODT, (tz & 31) * LODT, l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.zero);
-    if (l < RAYC) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, (tx & 31) * LODT, (tz & 31) * LODT, LODN - RAYK + l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.zero);
+    const l = k - RAYK, tm = (1 << this.ts) - 1, X = tx & tm, Z = tz & tm, sl = X + (Z << this.ts); if (this.own[l][sl] !== ckey(tx, tz)) return;
+    this.own[l][sl] = NaN; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, X * LODT, Z * LODT, l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.zero);
+    if (l < RAYC) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, X * LODT, Z * LODT, LODN - RAYK + l, LODT, LODT, 1, gl.RGBA, gl.UNSIGNED_BYTE, this.zero);
+    this.one[0] = 0; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, X, Z, l, 1, 1, 1, gl.RED, gl.UNSIGNED_BYTE, this.one); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
   },
   // one pass over the pixels nothing nearer has covered (the depth test against the far plane does that for free)
   draw(L, cam, ro) {
+    { const rs = this.need(L); if (rs !== this.rs) { this.rs = rs; this.ts = rs === 512 ? 4 : 5; L.rayDrop(); this.drop(L); } }   // another size: the tiles come again
     const top = L.lodTop(); if (top < RAYK || this.land !== L || !this.tex || !ro.fogR) return;
     const u = this.P.u, t = Math.tan(cam.fov / 2), r = Render.cur, sx = cam.sx || t * cam.aspect, sy = cam.sy || t, dy = Render.day;
     gl.useProgram(this.P.p);
@@ -127,8 +149,10 @@ const RayFar = {
     gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Sky.classic ? -1 : 0);
     gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform3fv(u.uDirt, this.dirt); gl.uniform3fv(u.uBark, this.bark); gl.uniform1f(u.uTime, Render.time); gl.uniform1f(u.uFogR, ro.fogR);
     gl.uniform1f(u.uLodC, L.lodC); gl.uniform1f(u.uFar, L.farR()); gl.uniform1i(u.uTop, top);
-    gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uClip, 9); gl.activeTexture(gl.TEXTURE0);
-    gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.CULL_FACE); Stats.draws++;
+    gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.uniform1i(u.uClip, 9); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.mx); gl.uniform1i(u.uMax, 10); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uMsk, this.rs - 1); gl.uniform1i(u.uSh, this.ts + 5); gl.uniform1i(u.uSkip, this.skip);
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (this.bench) { const px = new Uint8Array(4), n = this.bench, t0 = now(); for (let i = 0; i < n; i++) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); this.ms = (now() - t0) / n; this.bench = 0; }   // a measurement: the pass alone, n times (G.RayFar.bench = n, the answer in ms)
+    gl.enable(gl.CULL_FACE); Stats.draws++;
   },
   // the switch in the menu: the far tiles of the other kind are dropped and come back in the new one
   set(on, L) {
