@@ -102,7 +102,7 @@ const Taxi = {
     this.car = c; this.st = 1; this.t = 0; this.road('come', p.x, p.z, TAXI.seen);
   },
   // the ride: from where the car is to the kerb nearest to the place
-  ride() { this.road('go', this.x, this.z); this.t = 0; },
+  ride() { this.road('go', this.x, this.z); this.t = 0; this.dd = this.dt3 = 0; },
   // the car goes its way and is forgotten far from the player
   leave() {
     const c = this.car, p = Walk.p; this.st = c ? 5 : 0; this.t = 0; if (!c) return this.ui();
@@ -202,6 +202,7 @@ const Taxi = {
       if (!c.hid && c.lg && c.lg.l && this.q && Math.hypot(q.x - this.q[0], q.z - this.q[1]) > TAXI.far && this.t > 2) { this.st = 1; this.t = 0; this.road('come', q.x, q.z); }
       if (this.st === 2 && this.t > TAXI.wait) { toast(tr('🚕 Такси не дождалось и уехало', '🚕 The taxi waited and drove off'), 2600); this.leave(); }
     } else if (this.st === 3 || this.st === 4) {
+      if (this.st === 3 && !c.hid) { this.dd = (this.dd || 0) + Math.max(0, c.v || 0) * dt; this.dt3 = (this.dt3 || 0) + dt; }   // the pace of this ride (ui: the time left)
       if (!inside && !Drive.tr) { if (this.st === 3) toast(tr('🚕 Вы вышли: такси уезжает', '🚕 You got out: the taxi drives off'), 2000); return this.leave(); }
       if (this.st === 4 && this.t > .6 && inside && !Drive.tr && (this.ready(w, c) || this.t > 10)) Drive.exit();   // the doors open: out onto the pavement (once the blocks there are made)
     } else if (this.st === 5) {
@@ -221,7 +222,7 @@ const Taxi = {
   // same back seat and drives on along a way found anew from there. A taxi that was there or driving away is not brought back.
   restore(p) {
     const r = this.pend, w = Walk.w, has = r.cx != null; if (!w || !w.inf || !Town.it('car_taxi') || !Town.loaded(p.x, p.z)) return false;   // (the car of a ride or a wait is by the player; one on its way may be far)
-    this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0;
+    this.pend = null; this.x = r.x; this.z = r.z; this.n = r.n || 0; this.t = r.t || 0; this.dd = this.dt3 = 0;
     if (r.s === 1 && !has) { this.send(); this.ui(); return true; }
     const seed = r.seed >>> 0, c = Town.build('car_taxi', r.cx, r.cz, r.yaw || 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) { this.ui(); return true; }
     Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 0 }); c.y = Law.ground(r.cx, r.cz); Town.place(c, 0); Town.cars.push(c); this.car = c;
@@ -245,8 +246,11 @@ const Taxi = {
     const hud = Walk.hud; if (!hud) return;
     let b = this.el; if (!b || !b.isConnected) { b = this.el = el(`<div id="taxb" class="hidden"><span></span><button class="xb btn" data-act="taxi-x"><i class="xx"></i></button></div>`); hud.appendChild(b); }
     const s = this.st, c = this.car, L = c && c.lg, km = d => BigMap.dist(d / 5);
-    const txt = s === 1 ? (c && !c.hid && L && L.l ? tr('🚕 Такси едет к вам · {0}', '🚕 The taxi is coming · {0}', km(Math.max(0, L.l.L - L.s))) : tr('🚕 Ищем машину…', '🚕 Finding a car…'))
-      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') : s === 3 ? tr('🚕 Едем · {0}', '🚕 On the way · {0}', km(L && L.l ? Math.max(0, L.l.L - L.s) : Math.hypot(this.x - c.x, this.z - c.z))) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
+    // how long is left: the way left at the pace of this trip so far, which starts from the average pace of a taxi (TAXI.avg) and moves to
+    // what the car really makes (towns, bends, waits for the land) as the seconds go by
+    const left = L && L.l ? Math.max(0, L.l.L - L.s) : c ? Math.hypot(this.x - c.x, this.z - c.z) : 0, pace = ((this.dd || 0) + TAXI.avg * 10) / ((this.dt3 || 0) + 10), sec = Math.round(left / Math.max(pace, 4)), mmss = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    const txt = s === 1 ? (c && !c.hid && L && L.l ? tr('🚕 Такси едет к вам · ⏱{0} · {1}', '🚕 The taxi is coming · ⏱{0} · {1}', Math.floor(Math.round(left / L.V) / 60) + ':' + String(Math.round(left / L.V) % 60).padStart(2, '0'), km(left)) : tr('🚕 Ищем машину…', '🚕 Finding a car…'))
+      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') : s === 3 ? tr('🚕 Едем · ⏱{0} · {1}', '🚕 On the way · ⏱{0} · {1}', mmss, km(left)) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
     const sp = b.firstChild; if (sp._t !== String(txt)) { sp._t = String(txt); sp.textContent = txt; }
     b.classList.toggle('hidden', !s || s >= 4);
   },
