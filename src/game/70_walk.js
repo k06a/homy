@@ -695,7 +695,7 @@ const Walk = {
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
     const m = this.w && this.w.meta, p = this.p; if (!m || !m.rooms) return null;
-    const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+    const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / (m.fh || FH)), x = p.x - m.ox, z = p.z - m.oz;
     for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) return r[1];
     return '';
   },
@@ -709,7 +709,7 @@ const Walk = {
       txt = Plane.hint() || Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ') : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.lf === 1 ? RELIEF_UI.canyon.join(' ') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
       txt += ' · ' + tr('{0} м от дома', '{0} m from home', Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5));
     } else if (m.rooms) {
-      const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+      const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / (m.fh || FH)), x = p.x - m.ox, z = p.z - m.oz;
       txt = tr('🌳 Сад', '🌳 Garden');
       for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? ' · ' + tr('{0} эт.', 'floor {0}', f + 1) : ''); break; }
     }

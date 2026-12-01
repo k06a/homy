@@ -1,30 +1,23 @@
-// v293: riding along in another player's vehicle (81_net.js paxTick / crewIn, 78_drive.js find). The release machine runs one page, so
-// the other player is played here: Net.role 'host' with nobody connected, a player 5 whose pose says "I sit in seat 1 of player 0's
-// car" (the owner's device keeps the seat and draws the body there), and a player 6 who drives a car of their own (its units follow
-// that player's pose) with a free seat this page takes. The real exchange between two browsers is tools/pax.test.mjs.
-import { game, TOWN, LOAD } from './lib.mjs';
-// spot(): a place near home where a car stands free and can roll ahead → [x, y, z, yaw]
-const SETUP = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p; W.night = false; G.Fp && (G.Fp.on = false); N.role = 'host'; N.pid = 0;
-  window.spot = (from, skip) => { for (let r = 10; r < 120; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = from[0] + Math.cos(a) * r, z = from[1] + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null || skip && Math.hypot(x - skip[0], z - skip[2]) < 16) continue;
-    const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = D.worldFree(c, x, z, a, 1.4) && [8, 16].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
-  window.run = s => { for (let i = 0; i < 60 * s; i++) { W.update(1 / 60); N.tick(1 / 60); } return 1; }; return 1 })()`.replace(/\n/g, ' ');
-// I drive my car, Mila (player 5) sits next to me; the third-person camera looks at the car from her side
-const DRIVER = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p, s = spot([p.x, p.z]); if (!s) return 'no spot'; window.S1 = s;
-  const c = D.own('car', null, s[0], s[1], s[2], s[3], 0); D.enter({ u: c, n: 0, now: 1 }); window.HC = c;
-  N.addPlayer({ id: 5, n: 'Mila', u: 'mila', z: '🦊', me: G.Me.random() }); const pl = N.players.get(5), a = new Float32Array(9); a[1] = c.x; a[2] = c.y; a[3] = c.z; a[4] = c.yaw; a[5] = 0; a[6] = 1; a[7] = 1 << 3 | 256; pl.to = a;
-  W.tp = 1; W.tpZ = .8; p.yaw = c.yaw + 2.2; p.pitch = -.3; run(2); return HC.units[0].np && HC.units[0].np[1] === 5 ? 'Mila in seat 1' : 'not seated' })()`.replace(/\n/g, ' ');
-// Mila is out; Oleg (player 6) drives his car and I sit next to him: from outside, then my own view from the seat
-const PAX = `(()=>{ const N = G.Net, D = G.Drive, W = G.Walk, p = W.p; N.players.get(5).to = null; N.unbody(N.players.get(5)); N.players.delete(5); D.exit(true); run(1); const w = W.w, i = w.insts.find(i => i && i.id === 'car' && Math.hypot(i.x - S1[0], i.z - S1[2]) < 12); if (i) w.removeInst(i);
-  const s = spot([p.x, p.z], S1); if (!s) return 'no spot';
-  N.addPlayer({ id: 6, n: 'Oleg', u: 'oleg', z: '🐻', me: G.Me.random(), v: [['car~7', null, 0, [1, 0, 0, 0, 0]]] }); const pl = N.players.get(6), a = new Float32Array(14);
-  a[1] = s[0]; a[2] = s[1]; a[3] = s[2]; a[4] = s[3]; a[6] = 0; a[7] = 1 << 3 | 64; a[8] = 1; a[9] = s[0]; a[10] = s[1]; a[11] = s[2]; a[12] = s[3]; N.got(pl, a); run(1);
-  const u = pl.vu && pl.vu[0]; if (!u) return 'no car'; D.enter({ u, n: 1, pl, now: 1 }); W.tp = 1; W.tpZ = .8; p.yaw = u.yaw - 2.2; p.pitch = -.3; run(2); return W.ride === u ? 'riding with Oleg' : 'not in' })()`.replace(/\n/g, ' ');
-const FIRST = `(()=>{ const W = G.Walk, p = W.p; W.tp = 0; p.yaw = W.ride.yaw + .9; p.pitch = -.05; run(1); return 1 })()`;   // (run: the camera comes back into the head)
-export default {
-  start: [...game(TOWN, 20261129, true), SETUP, LOAD, 'wait:8000'],
-  shots: [
-    { name: 'friend-rides-with-you', title: 'You drive, a friend rides as a passenger: your device keeps the seat for them and draws them in it', steps: [DRIVER, LOAD, 'wait:20000'] },
-    { name: 'ride-with-a-friend', title: 'You ride in a friend\'s car: walk up to a passenger door, "Ride as a passenger", and the car carries you', steps: [PAX, LOAD, 'wait:20000'] },
-    { name: 'passenger-seat-view', title: 'The view from the passenger seat rides with the car; the friend is at the wheel', steps: [FIRST, 'wait:15000'] },
-  ],
-};
+// v293: every room half as big again in width, depth and height. The same options and seed built by the generators of build 292
+// (gh 4, gl 3, gw 17) and by the new ones (gh 5, gl 4, gw 18): the living room, a bedroom upstairs, the stairs and the house from the street
+import { READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: [], outs: ['shed'], yard: ['flowers'], trees: 1, fence: 1, roof: 'gable', style: 'brick', site: [], biome: 'meadow', town: 0, nb: 'none', life: [] };
+// a new game of these options; gv — the generator versions to build it with (the old ones for the "before" pictures)
+const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE, 'G.Wx.mode = 1; 1'];
+// the camera on storey f at eye height (dy over the floor): fn(plan) gives [u, v, tu, tv] in plan cells, looking from (u, v) at (tu, tv)
+const at = (fn, f = 0, dy = 0, pitch = -.1) => `G=>{const m=G.Walk.w.meta, pl=G.Walk.w.lot.meta.plan, fh=m.fh||15, [u,v,tu,tv]=(${fn})(pl), y=(m.ly||0)+11+${f}*fh+${dy}; return [m.ox+u, m.oz+v, y, Math.atan2(tu-u, tv-v), ${pitch}]}`;
+const put = fn => [`(()=>{const W=G.Walk,p=W.p; W.night=false; p.fly=true; const [x,z,y,yaw,pitch]=(${fn})(G); p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=pitch; for(let i=0;i<30;i++){ p.x=x; p.z=z; p.y=y; W.update(1/60) } return 1})()`, 'wait:20000'];
+// the biggest room of type t on storey f, from just inside its door towards the far wall
+const ROOM = (t, f) => at(`pl=>{const fl=pl.floors[${f}], r=fl.rooms.filter(r=>r.type==='${t}').sort((a,b)=>(b.x1-b.x0)*(b.z1-b.z0)-(a.x1-a.x0)*(a.z1-a.z0))[0], near=r.z0===0?r.z1:r.z0, far=r.z0===0?r.z0:r.z1, s=near>far?-1:1, d=fl.doors.find(d=>d.ax==='x'&&d.z===near&&d.x>=r.x0&&d.x<r.x1), x=d?d.x+d.w/2:(r.x0+r.x1)/2; return [x, near+s*1.5, (r.x0+r.x1)/2, far]}`, f);
+// up the stairs from the foot of the first flight
+const STAIRS = at(`pl=>{const s=pl.stairs, a=s.flip?s.x0+9.5:s.x0+3.5, ze=s.zs||pl.D; return [a, pl.zc+2, a, ze]}`, 0, 0, .25);
+// the house from the street, a little above eye height
+const FRONT = at(`pl=>[pl.W/2, -42, pl.W/2, pl.D/2]`, 0, 6, -.02);
+const pair = (id, title, P, seed) => ['before', 'after'].map(k => ({ id: id + '-' + k, w: 1280, h: 720, dpr: 1, start: start(P, seed, k === 'before' ? { gh: 4, gl: 3, gw: 17 } : { gh: 5, gl: 4, gw: 18 }), shots: [
+  { name: `${id}-living-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: ${title}, the living room`, steps: put(ROOM('living', 0)) },
+  { name: `${id}-bed-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the main bedroom upstairs`, steps: put(ROOM('bed', 1)) },
+  { name: `${id}-stairs-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the stairs${k === 'after' ? ' (3.8 m ceilings, 21 rises a storey)' : ' (2.6 m ceilings, 15 rises a storey)'}`, steps: put(STAIRS) },
+  { name: `${id}-front-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the house from the street`, steps: put(FRONT) }] }));
+const VILLA = { ...P, type: 'villa', floors: 2, roof: 'flat', style: 'modern', area: 4, water: ['pool'] };
+export default { scenes: [...pair('cottage', 'a two-storey cottage of 160 m²', P, 23), ...pair('villa', 'a two-storey villa of 240 m²', VILLA, 41)] };
