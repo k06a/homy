@@ -181,9 +181,8 @@ const Law = {
     const ox = c.x, oz = c.z, dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, sp * dt), ld = Town.loaded(c.x, c.z) && Town.loaded(tx, tz);
     let r = 1;
     const pf = c.swat ? LAW_SW : LAW_COP;
-    if (ld && c.blk < 4) r = Nav.go(c, tx, tz, k, pf); else { c.x += dx / d * k; c.z += dz / d * k; c.nx = dx / d; c.nz = dz / d; }
-    if (r < 0) c.blk += dt; else if (r > 0 && c.blk < 4) c.blk = 0;
-    if (c.blk >= 4 && (c.blk += dt) > 7) c.blk = 0;   // walled in for good: straight on for a few seconds, then search again
+    if (ld) r = Nav.go(c, tx, tz, k, pf); else { c.x += dx / d * k; c.z += dz / d * k; c.nx = dx / d; c.nz = dz / d; }   // (not loaded in detail: straight)
+    if (r < 0) c.blk += dt; else if (r > 0) c.blk = 0;   // walled in: waits and searches again (never through the wall)
     if (r > 0 && ld) {
       const f = Nav.feet(Math.floor(c.x), Math.floor(c.z), Math.floor(c.y + .01), pf, 1);
       if (f > c.y + 2.5) { c.cl = { x: c.x, z: c.z, y: f }; c.x = ox; c.z = oz; }   // a wall: up its face
@@ -408,6 +407,8 @@ const Law = {
   },
   // the officers are bodies the others walk around (Nav.crowd, see Town.gather)
   gather() { for (const o of this.cops) if (!o.cl) Nav.add(o, 1, false, Law.aside); },
+  // the officers on foot are kept out of the walls (Nav.keep); one who climbs is on the face of a wall on purpose
+  mind() { for (const o of this.cops) if (!o.cl) Nav.mind(o, o.swat ? LAW_SW : LAW_COP, 0); },
   aside(o, dx, dz) { if (Nav.free(o.x + dx, o.z + dz, o.y, LAW_COP)) { o.x += dx; o.z += dz; } },
   // ---- on screen: the line at the top, the words over the heads of the inmates, the black moment ----
   ui() {

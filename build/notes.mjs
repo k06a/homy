@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  238: {
+    ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
+      '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
+      '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
+      '🐛 Исправлено: замурованные соседи, пожарные и полицейские через несколько секунд шли прямо сквозь стену. После загрузки сохранения и при появлении никто не оказывается внутри стены'],
+    en: ['🧱 People and animals no longer walk through walls, get stuck in them or appear inside blocks. Every step of everybody on their feet (neighbours, townsfolk, dogs, animals, police, firefighters) is checked against the real cubes: where there is a wall, there is a wall',
+      '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
+      '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
+      '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
   237: {
     ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
       '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',

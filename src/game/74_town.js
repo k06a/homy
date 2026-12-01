@@ -357,10 +357,12 @@ const Town = {
     const trot = (a, dx, dz) => { if (Nav.free(a.x + dx, a.z + dz, a.y, Nav.DOG)) { a.x += dx; a.z += dz; } };
     const hop = (a, dx, dz) => { if (Fauna.foot(a, a.x + dx, a.z + dz) !== null) { a.x += dx; a.z += dz; } };
     const onRoad = q => { const z = q.z + (q.vz || 0) * .7; if (q.z < ROAD.z1 + 1 && q.z > ROAD.z0 - 1 || z < ROAD.z1 && z > ROAD.z0) road.push(q); };
-    for (const a of this.ppl) { const s = a.steps[0]; Nav.add(a, 1.1, !(s && s.on && (s.t === 'go' || s.t === 'roam') && a.gait > .3), walk); onRoad(a); }
-    for (const d of Life.dogs) { Nav.add(d, .8, d.gait < .3, trot); onRoad(d); }
-    for (const c of Folk.list) if (c.ag) Nav.add(c, 1.1, !c.mob, Folk.aside); else if (c.dog) Nav.add(c, .8, true, null);
-    for (const c of Fauna.list) if (!c.in && !c.surfer && (c.mv === 'walk' || c.mv === 'hop')) { Nav.add(c, c.cr, !c.go || c.frozen, hop); onRoad(c); }
+    // and whoever stands on their feet is kept out of the walls at the end of the frame (Nav.keep): not those who sit, lie, use a thing
+    // or ride, nor those another device moves
+    for (const a of this.ppl) { const s = a.steps[0]; Nav.add(a, 1.1, !(s && s.on && (s.t === 'go' || s.t === 'roam') && a.gait > .3), walk); onRoad(a); if (!a.hide && !a.seat && (!s || s.t !== 'do' && s.t !== 'hide') && !a.inst.legs && !Net.puppet(a)) Nav.mind(a, Nav.MAN, 0); }
+    for (const d of Life.dogs) { Nav.add(d, .8, d.gait < .3, trot); onRoad(d); if (!d.hide) Nav.mind(d, Nav.DOG, 0); }
+    for (const c of Folk.list) if (c.ag) { Nav.add(c, 1.1, !c.mob, Folk.aside); if (c.inst.legs !== 1 && !c.on && !c.hide) Nav.mind(c, Nav.MAN, 1); } else if (c.dog) { Nav.add(c, .8, true, null); Nav.mind(c, Nav.DOG, 1); }
+    for (const c of Fauna.list) if (!c.in && !c.surfer && (c.mv === 'walk' || c.mv === 'hop')) { Nav.add(c, c.cr, !c.go || c.frozen, hop); onRoad(c); if (!c.frozen && !Net.led(c)) Nav.mind(c, c.no, 0); }
     Law.gather();   // the police officers on foot (79_law.js)
     if (!Walk.ride && !p.fly) Nav.add(p, 1.1, true, null);
     for (const b of Net.walkers()) { Nav.add(b, 1.1, true, null); onRoad(b); }   // the other players: everybody walks around them, the traffic waits for them (81_net.js)
@@ -701,7 +703,7 @@ const Town = {
       const A = g.pts[i - 1], B = g.pts[i], f = (d - g.L[i - 1]) / (g.L[i] - g.L[i - 1] || 1); let x = A[0] + (B[0] - A[0]) * f, z = A[1] + (B[1] - A[1]) * f + (d < .05 ? (k - 1) * 1.6 - .8 : 0), yaw = Math.atan2((B[0] - A[0]) * (back ? -1 : 1), (B[1] - A[1]) * (back ? -1 : 1)), move = d > .05 && d < far - .05 || d > .05 && back;
       if (carry && dBack <= 0) { x = c.x - sn * (c.len / 2 + 1.3); z = c.z - cs * (c.len / 2 + 1.3); yaw = c.yaw; move = 0; }   // at the boot
       else if (d < .05) yaw = Math.atan2(c.x - x, c.z - z);
-      o.x = x; o.z = z; o.y = this.hAt(x, z); o.yaw = yaw; o.gait = move ? 1 : 0; o.inst.legs = 0; o.inst.arms = carry ? (dBack <= 0 ? 4 : 7) : 0; one(o);
+      o.x = x; o.z = z; o.y = this.hAt(x, z); o.yaw = yaw; o.gait = move ? 1 : 0; o.inst.legs = 0; o.inst.arms = carry ? (dBack <= 0 ? 4 : 7) : 0; Nav.mind(o, Nav.MAN, 1); one(o);
       if (carry) { const b = v.bagO || (v.bagO = Folk.prop('bag', o, g.bag)); if (b) { if (b.col !== g.bag) { b.col = b.inst.slots[0][0] = g.bag; instColors(b.inst); } const bc = Math.cos(yaw), bs = Math.sin(yaw); if (dBack <= 0) { b.x = x + bs * .9; b.z = z + bc * .9; b.y = o.y + 1.3; } else { b.x = x + bc * 1.45; b.z = z - bs * 1.45; b.y = o.y + Math.max(0, o.inst.hip - 7) / 4; } b.yaw = yaw; one(b); } }
     }
   },
