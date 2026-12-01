@@ -51,10 +51,11 @@ M['street.stall'] = Cl(+grab('34_settle', /const PIT = \(\(P\.L\.opt \|\| 0\)\.g
 M['street.stop'] = Cl(X.STOP ? X.STOP(GENV.gw) : +grab('34_settle', /P\.stops\.some\(q => Math\.hypot\(q\.x - P\.ox - x, q\.z - P\.oz - z\) < (\d+)\)/, 'kerb bay stop clearance')[1]);
 if (X.LAMP) { const L = X.LAMP(GENV.gw); M['lamp.town'] = Cl(L.town); M['lamp.city'] = Cl(L.city); M['lamp.village'] = Cl(L.village); }
 else { M['lamp.town'] = Cl(13 + 4); M['lamp.city'] = Cl(24 + 1); M['lamp.village'] = Cl(7 + 2); }   // the iron lamp of a town, the modern of a city, the rustic of a village (34_settle lamp())
-{ const g = X.GAR.dims(1, 4, GENV.gw); M['carpark.stall'] = Cl(g.pit || 12); M['carpark.level'] = Cl(X.GAR.GAR_H); }
+{ const g = X.GAR.dims(1, 4, GENV.gw); M['carpark.stall'] = Cl(g.PIT || 12); M['carpark.level'] = Cl(X.GAR.GAR_H); }
 
 // ---- roads between towns, bridges, interchanges ----
 const RD = new Function('return ' + grab('35_roads', /const RD_CLS = (\[.*?\]);/, 'RD_CLS')[1])();
+{ const g = +grab('35_roads', /const RDW_GW = (\d+)/, 'RDW_GW')[1], W1 = new Function('return ' + grab('35_roads', /RD_W1 = (\[.*?\]);/, 'RD_W1')[1])(); if (GENV.gw >= g) RD.forEach((c, i) => c && W1[i] && Object.assign(c, W1[i])); }   // the widths of the current worlds (Roads.use)
 const laneOf = C => (C.w - 2.6 - C.md - 1.4) / C.ln;   // the lane of a class (35_roads: the edge lines at w − 2.6, the median md, 1.4 to the first line)
 M['road.track'] = Cl(RD[1].w * 2); M['road.lane'] = rng([RD[2], RD[3], RD[4]], C => Cl(laneOf(C))); M['road.ramp'] = Cl(RD[6].w * 2);
 M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
@@ -65,8 +66,9 @@ M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
   const { hm, st } = new Function(lines + '; return { hm: houseM({ gh: ' + GENV.gh + ' }), st: stairOf };')();
   M['house.storey'] = Cl(hm.fh); M['house.room'] = hm.k; M['house.corridor'] = Cl(hm.cw); M['house.door.w'] = Cl(hm.dw); M['house.door.h'] = Cl(hm.dh);   // the clear opening (gw 22: 5 × 11 cells = 1.0 × 2.2 m)
   const t = hm.st || 1; M['house.stair'] = Math.atan2(1, t) * 180 / Math.PI;   // one cell of rise on t cells of tread
-  const g = s.match(/hf\(g0 \+ (\d+), GY \+ 1, 0, g1 - \d+, GY \+ (\d+), 0, 0\)/), gw = s.match(/const gar = plan\.garage \? (\d+)/);
-  if (g && gw) { M['house.garage.door.w'] = Cl(+gw[1] - 2 * +g[1] + 1); M['house.garage.door.h'] = Cl(+g[2]); }
+  // the garage of 40_house.js: ga of the metrics (GA0 before gh 7), its door from g0 + di to g1 - di and di cells tall
+  const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
+  M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
 M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => st.fh)));
 

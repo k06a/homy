@@ -21,14 +21,22 @@ const GAR_P = ['11110', '10001', '10001', '11110', '10000', '10000', '10000'];
 const Garage = {
   pend: null,   // [plan, settlement, hour, day, bucket] while a car park is still being filled (see cars)
   // the layout of a garage with one or two rows of n stalls
-  dims(two, n) { return two ? { two, n, W: 71, D: 26 + 12 * n, A: [14, 35], I: [36, 47], B: [48, 69] } : { two, n, W: 49, D: 26 + 12 * n, A: null, I: [14, 25], B: [26, 47] }; },
+  // the measures of a layout: RL the last cell of the ramp lane (the core wall is at RL + 1), RW the depth of a row of stalls, AI the aisle
+  // between the rows, PIT the width of a stall, FA / BA the front and the back cross aisles. Worlds since SCL_GW (34_settle.js) are on the
+  // scale of the 2.1 m car and the 3.2 m bus (build/scale.mjs): stalls 2.8 m wide and 5.2 m deep, a 4.4 m aisle, a 3.2 m ramp lane
+  dims(two, n, gw) {
+    const q = (gw | 0) >= SCL_GW ? { RL: 16, RW: 26, AI: 22, PIT: 14, FA: 20, BA: 20 } : { RL: 12, RW: 22, AI: 12, PIT: 12, FA: 12, BA: 12 };
+    const CO = q.RL + 1, D = q.FA + q.PIT * n + q.BA + 2;
+    return Object.assign(q, two ? { two, n, CO, W: CO + 2 * q.RW + q.AI + 2, D, A: [CO + 1, CO + q.RW], I: [CO + q.RW + 1, CO + q.RW + q.AI], B: [CO + q.RW + q.AI + 1, CO + 2 * q.RW + q.AI] }
+      : { two, n, CO, W: CO + q.AI + q.RW + 2, D, A: null, I: [CO + 1, CO + q.AI], B: [CO + q.AI + 1, CO + q.AI + q.RW] });
+  },
   // which quarters get one and where: beside a street a car can drive, the front towards it. o: { place, A, m, S, segs, resat, clear } of Settle.plan
   plan(P, s, o) {
     P.garages = [];
     const R = RNG((s.seed ^ 0x6a7a9e) >>> 0), city = s.kind === 2, old = P.urb.old, m = o.m, S = o.S, LIM = LSY - 12 - s.y;
     const kmax = Math.floor((LIM - 20) / GAR_H); if (kmax < 2 || !city && (s.style === 'rustic' || s.style === 'tropic')) return;   // no garage in a farm village or a stilt town
     let left = city ? 3 : 1;
-    const shapes = []; for (const two of [1, 0]) for (let n = 6; n >= 4; n--) shapes.push(this.dims(two, n));
+    const shapes = [], gw = (P.L.opt || 0).gw | 0; for (const two of [1, 0]) for (let n = 6; n >= 4; n--) shapes.push(this.dims(two, n, gw));
     const tried = new Set();
     for (const zn of P.zones.concat(city ? P.zones : [])) {   // a city that found no room where it wanted one takes the first quarter that has it
       if (!left || tried.has(zn) && P.garages.length) break;
@@ -48,14 +56,14 @@ const Garage = {
       fit: for (const sh of shapes) for (let i = 0; i < C.length && i < 90; i++) {
         const q = C[i], off = q[5] + (sh.D >> 1), px = Math.round(q[1] + q[3] * off), pz = Math.round(q[2] + q[4] * off);
         if (px < 8 || pz < 8 || px >= S - 8 || pz >= S - 8 || m[pz * S + px]) continue;
-        const r = o.place(px, pz, sh.W, sh.D, 3, 1); if (!r || !this.reach(P, r, sh.I[1])) continue;
+        const r = o.place(px, pz, sh.W, sh.D, 3, 1); if (!r || !this.reach(P, r, sh.I[1], sh.RL)) continue;
         this.build(P, s, o, r, sh, R.int(city ? (zn.role === 'core' ? 4 : 3) : 2, city ? 5 : 3), zn, R, kmax); left--; C.done = 1; break fit;
       }
       // winding streets seldom leave a straight front: any free place of the quarter that sees a street will do
       if (!C.done) fit2: for (let i = 0; i < 160; i++) {
         const a = R() * TAU, rr = R() * 150, px = Math.round(zn.lx + Math.cos(a) * rr), pz = Math.round(zn.lz + Math.sin(a) * rr);
         if (px < 8 || pz < 8 || px >= S - 8 || pz >= S - 8 || m[pz * S + px] || P.zoneAt(px, pz) !== zn) continue;
-        for (const sh of shapes) { const r = o.place(px, pz, sh.W, sh.D, 3, 1); if (r && this.reach(P, r, sh.I[1])) { this.build(P, s, o, r, sh, R.int(city ? (zn.role === 'core' ? 4 : 3) : 2, city ? 5 : 3), zn, R, kmax); left--; break fit2; } }
+        for (const sh of shapes) { const r = o.place(px, pz, sh.W, sh.D, 3, 1); if (r && this.reach(P, r, sh.I[1], sh.RL)) { this.build(P, s, o, r, sh, R.int(city ? (zn.role === 'core' ? 4 : 3) : 2, city ? 5 : 3), zn, R, kmax); left--; break fit2; } }
       }
     }
     o.resat(1);
@@ -63,9 +71,9 @@ const Garage = {
 
   // how far the street is from the front of lot r (local cells) straight out of both ways in (the ramp lane at a = 6 and the aisle ending at a = i1):
   // the cells to pave, 0 — no street there (a lot may face a park too), or something built stands in the way
-  reach(P, r, i1) {
+  reach(P, r, i1, rl = 12) {
     const m = P.m, S = P.S, FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let d = 0;
-    for (const a of [6, i1 - 5]) {
+    for (const a of [rl >> 1, i1 - 5]) {
       const [x0, z0] = r.dir === 0 ? [r.x0 + a, r.z0] : r.dir === 1 ? [r.x1, r.z0 + a] : r.dir === 2 ? [r.x0 + a, r.z1] : [r.x0, r.z0 + a]; let k = 1;
       for (; k <= 14; k++) { const x = x0 + FX[r.dir] * k, z = z0 + FZ[r.dir] * k; if (x < 0 || z < 0 || x >= S || z >= S) return 0; const v = m[z * S + x]; if (v === SM.ROAD || v === SM.LINE) break; if (v === SM.BLD || v === SM.WATER || v === SM.PARK || v === SM.FIELD || v === SM.FIELD2) return 0; }
       if (k > 14) return 0; d = Math.max(d, k - 1);
@@ -75,60 +83,60 @@ const Garage = {
   // the garage of layout g on lot r0 (local cells, r0.dir — the side towards the street), K decks above the street level
   build(P, s, o, r0, g, K, zn, R, kmax) {
     K = Math.min(K, kmax);
-    const A = o.A, G = A.gar, L = P.L, I = P.I, H = GAR_H, r = G.W(r0), dir = r.dir, n = g.n, Wa = g.W, Db = g.D, bs = 13 + 12 * n, we = Wa - 1, m = P.m, S = P.S;
+    const A = o.A, G = A.gar, L = P.L, I = P.I, H = GAR_H, r = G.W(r0), dir = r.dir, n = g.n, Wa = g.W, Db = g.D, we = Wa - 1, m = P.m, S = P.S, { RL, CO, PIT, FA, BA } = g, bs = FA + 1 + PIT * n, lb = j => FA + 1 + PIT * j, cb = j => lb(j) + (PIT >> 1);   // lb: the line before stall j, cb: its middle
     const [i0, i1] = g.I, [b0, b1] = g.B, ta = Wa - 13, mid = (i0 + i1) >> 1;
     const F = (a, b) => G.front(r, dir, a, -b), Fl = (a, b) => G.front(r0, dir, a, -b);
     const bx = (a0, c0, y0, a1, c1, y1, id, lod) => { const p = F(a0, c0), q = F(a1, c1); A.box(p[0], y0, p[1], q[0], y1, q[1], id, lod); };
     const deck = L.bid(MAT.concrete, '#9c9a94'), wall = L.bid(MAT.concrete, '#c4c1b9'), acc = L.bid(MAT.plain, R.pick(GAR_ACC)), line = I.line, lit = I.lit, dark = I.dark;
     const blue = L.bid(MAT.plain, '#2f6fd8'), white = I.white, yel = L.bid(MAT.plain, '#f2c14e');
-    const rise = b => b <= 12 ? 0 : b >= bs ? H : Math.round(H * (b - 12) / (12 * n + 1));
+    const rise = b => b <= FA ? 0 : b >= bs ? H : Math.round(H * (b - FA) / (PIT * n + 1));
     // the ground: asphalt inside, a strip of yard around, a drive across the sidewalk to the street
     for (let b = -1; b <= Db; b++) for (let a = -1; a <= Wa; a++) { const p = Fl(a, b); if (p[0] < 0 || p[1] < 0 || p[0] >= S || p[1] >= S) continue; const q = p[1] * S + p[0]; if (a >= 0 && b >= 0 && a < Wa && b < Db) m[q] = SM.LOT; else if (!m[q]) m[q] = SM.YARD; }
-    const dk = this.reach(P, r0, i1);
+    const dk = this.reach(P, r0, i1, RL);
     for (let k = 1; k <= dk; k++) for (let a = 1; a <= i1; a++) { const p = Fl(a, -k); if (p[0] < 0 || p[1] < 0 || p[0] >= S || p[1] >= S) continue; const q = p[1] * S + p[0]; if (m[q] !== SM.ROAD && m[q] !== SM.LINE) m[q] = SM.LOT; }
     if (dk) { const p = Fl(0, -dk), q = Fl(i1 + 1, -1); o.clear(Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])); }
     // decks, the stall lines on them and the lamps under them
     const stalls = [], yawA = dir & 1 ? 0 : Math.PI / 2, rows = g.A ? [g.A, g.B] : [g.B];
     for (let k = 0; k <= K; k++) {
       const y = k * H - 1;
-      if (k) { bx(1, 1, y, ta - 1, 12, y, deck, 1); bx(ta, 12, y, we - 1, 12, y, deck, 1); bx(13, 13, y, we - 1, bs - 1, y, deck, 1); bx(1, bs, y, we - 1, Db - 2, y, deck, 1); }
-      for (let j = 0; j <= n; j++) { const b = 13 + 12 * j; if (g.A) bx(g.A[0], b, y, g.A[1] - 1, b, y, line); bx(b0 + 1, b, y, b1, b, y, line); }
-      for (let j = 0; j < n; j++) for (const w of rows) { const c = F((w[0] + w[1]) >> 1, 19 + 12 * j); stalls.push({ x: c[0] + .5, z: c[1] + .5, y: k * H, k, yaw: yawA }); }
+      if (k) { bx(1, 1, y, ta - 1, FA, y, deck, 1); bx(ta, 12, y, we - 1, FA, y, deck, 1); bx(CO, FA + 1, y, we - 1, bs - 1, y, deck, 1); bx(1, bs, y, we - 1, Db - 2, y, deck, 1); }
+      for (let j = 0; j <= n; j++) { const b = lb(j); if (g.A) bx(g.A[0], b, y, g.A[1] - 1, b, y, line); bx(b0 + 1, b, y, b1, b, y, line); }
+      for (let j = 0; j < n; j++) for (const w of rows) { const c = F((w[0] + w[1]) >> 1, cb(j)); stalls.push({ x: c[0] + .5, z: c[1] + .5, y: k * H, k, yaw: yawA }); }
       if (k < K) {
         const yl = (k + 1) * H - 2;
-        for (let j = 0; j < n; j++) bx(mid, 19 + 12 * j, yl, mid, 19 + 12 * j, yl, lit);
-        bx(mid, 6, yl, mid, 6, yl, lit); bx(mid, bs + 6, yl, mid, bs + 6, yl, lit); bx(6, bs + 6, yl, 6, bs + 6, yl, lit);
+        for (let j = 0; j < n; j++) bx(mid, cb(j), yl, mid, cb(j), yl, lit);
+        bx(mid, FA >> 1, yl, mid, FA >> 1, yl, lit); bx(mid, bs + (BA >> 1), yl, mid, bs + (BA >> 1), yl, lit); bx(RL >> 1, bs + (BA >> 1), yl, RL >> 1, bs + (BA >> 1), yl, lit);
         // columns at the ends of the rows, every other stall line
-        for (let j = 0; j <= n; j += 2) for (const a of g.A ? [i0 - 1, i1 + 1] : [i1 + 1]) bx(a, 13 + 12 * j, k * H, a, 13 + 12 * j, yl, wall);
+        for (let j = 0; j <= n; j += 2) for (const a of g.A ? [i0 - 1, i1 + 1] : [i1 + 1]) bx(a, lb(j), k * H, a, lb(j), yl, wall);
       }
     }
     // the ramps: ramp k climbs from deck k at the front to deck k + 1 at the back; runs of one height are one box
-    for (let k = 0; k < K; k++) for (let b = 13; b < bs;) {
+    for (let k = 0; k < K; k++) for (let b = FA + 1; b < bs;) {
       const h = rise(b); let e = b; while (e + 1 < bs && rise(e + 1) === h) e++;
-      const y = k * H - 1 + h; if (y >= 0) bx(1, b, k ? y : 0, 12, e, y, deck, 1);
+      const y = k * H - 1 + h; if (y >= 0) bx(1, b, k ? y : 0, RL, e, y, deck, 1);
       bx(0, b, k ? y : 0, 0, e, y + 4, wall, 1); bx(0, b, y + 5, 0, e, y + 5, acc, 1);   // the sloped parapet, the stripe on it
       b = e + 1;
     }
     // the wall between the ramp lane and the stalls, with a lamp every two stalls
-    bx(13, 13, 0, 13, bs - 1, K * H + 3, wall, 1);
-    for (let k = 0; k < K; k++) for (let j = 1; j < n; j += 2) bx(13, 13 + 12 * j, k * H + 9, 13, 13 + 12 * j, k * H + 9, lit);
+    bx(CO, FA + 1, 0, CO, bs - 1, K * H + 3, wall, 1);
+    for (let k = 0; k < K; k++) for (let j = 1; j < n; j += 2) bx(CO, lb(j), k * H + 9, CO, lb(j), k * H + 9, lit);
     // parapets with the stripe: every deck, all round (the street level is open at the front)
     for (let k = 0; k <= K; k++) {
       const y0 = k ? k * H : 0, y1 = k * H + 4, yc = k * H + 5;
       const run = (a0, c0, a1, c1) => { bx(a0, c0, y0, a1, c1, y1, wall, 1); bx(a0, c0, yc, a1, c1, yc, acc, 1); };
-      run(0, Db - 1, we, Db - 1); run(we, 12, we, Db - 1); run(0, 0, 0, 12); run(0, bs, 0, Db - 1);
+      run(0, Db - 1, we, Db - 1); run(we, 12, we, Db - 1); run(0, 0, 0, FA); run(0, bs, 0, Db - 1);
       if (k) run(1, 0, ta - 1, 0); else { if (g.A) bx(g.A[0], 0, 0, g.A[1], 0, 2, wall, 1); bx(i1 + 1, 0, 0, ta - 1, 0, 2, wall, 1); }
     }
-    bx(1, 12, K * H, 12, 12, K * H + 3, wall, 1);   // on the roof: a railing where the last ramp comes up
+    bx(1, FA, K * H, RL, FA, K * H + 3, wall, 1);   // on the roof: a railing where the last ramp comes up
     // columns all the way up at the corners and along the sides
     const top = K * H + 5;
-    for (const a of g.A ? [0, 13, i0 - 1, i1 + 1] : [0, 13, i1 + 1]) bx(a, 0, 0, a, 0, top, wall, 1);
-    for (const a of [0, 13, i1 + 1, we]) bx(a, Db - 1, 0, a, Db - 1, top, wall, 1);
-    for (let j = 0; j <= n; j += 2) { bx(we, 13 + 12 * j, 0, we, 13 + 12 * j, top, wall, 1); bx(0, 13 + 12 * j, 0, 0, 13 + 12 * j, top, wall, 1); }
+    for (const a of g.A ? [0, CO, i0 - 1, i1 + 1] : [0, CO, i1 + 1]) bx(a, 0, 0, a, 0, top, wall, 1);
+    for (const a of [0, CO, i1 + 1, we]) bx(a, Db - 1, 0, a, Db - 1, top, wall, 1);
+    for (let j = 0; j <= n; j += 2) { bx(we, lb(j), 0, we, lb(j), top, wall, 1); bx(0, lb(j), 0, 0, lb(j), top, wall, 1); }
     bx(0, bs, 0, 0, bs, top, wall, 1);
     // the height bar over the way in (yellow and black) and lamp posts on the roof
     for (let a = 1; a <= i1; a += 2) bx(a, 0, H - 3, Math.min(i1, a + 1), 0, H - 3, (a >> 1) & 1 ? dark : yel);
-    for (let j = 1; j < n; j += 2) for (const a of [i0 - 1, i1 + 1]) if (a > 13) { bx(a, 13 + 12 * j, K * H, a, 13 + 12 * j, K * H + 9, dark, 1); bx(a, 13 + 12 * j, K * H + 10, a, 13 + 12 * j, K * H + 10, lit); }
+    for (let j = 1; j < n; j += 2) for (const a of [i0 - 1, i1 + 1]) if (a > CO) { bx(a, lb(j), K * H, a, lb(j), K * H + 9, dark, 1); bx(a, lb(j), K * H + 10, a, lb(j), K * H + 10, lit); }
     // the stair tower at the front corner, with the P on its front
     const t0 = F(ta, 0), t1 = F(we, 11), th = K * H + 14;
     const tv = G.vol(Math.min(t0[0], t1[0]), Math.min(t0[1], t1[1]), Math.max(t0[0], t1[0]), Math.max(t0[1], t1[1]), 0, th, { wl: R.pick(I.walls), fh: H, wp: 5, ww: 2, ws: 4, wh: 8, rt: 'flat', rid: I.slab, k: 1, o: 0, door: dir, dw: 2, acc: 2, par: 1, fl: I.floor, nd: 1 });   // nd: no rooms inside (49_dwell.js)
