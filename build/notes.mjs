@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  327: {
+    ru: ['🛣️ Дороги между городами в новых мирах стали шире под новые машины: каждая полоса 4 м, почти в две машины, с обочиной. На трассах по две и по три таких полосы в каждую сторону, грунтовки 4 м, пешеходные тропы 1.6 м'],
+    en: ['🛣️ Roads between towns in new worlds are wider for the new cars: every lane is 4 m, almost two cars wide, with a shoulder. Motorways have two or three such lanes each way, dirt tracks are 4 m and footpaths 1.6 m'],
+  },
   326: {
     ru: ['🧨 Можно ставить до 32 зарядов сразу (было 8)',
       '💣 Мощность заряда теперь до 14: после 8 (радиус 18) идут радиусы 24, 32, 44, 60, 80 и 100 блоков. В огромном взрыве большая часть вырванного становится пылью, разлетаются не больше 20 000 блоков, а отмена всё равно возвращает всё'],
