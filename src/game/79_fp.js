@@ -81,10 +81,12 @@ const Fp = {
     const R = [rx, 0, rz], U = [-rz * f[1], rz * f[0] - rx * f[2], rx * f[1]];
     // the body: under the eyes and a little behind them, further back when the player looks straight down (the neck bends, the chest
     // leaves the middle of the view); on a seat, where the seat is
-    const yaw = qs ? p.yaw + _wrap((v ? v.yaw : me.yaw) - p.yaw) * qs : p.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
+    let yaw = qs ? p.yaw + _wrap((v ? v.yaw : me.yaw) - p.yaw) * qs : p.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
     const back = k * 3 + Math.max(0, -f[1] - .5) * 1.3, O = [p.x - sy * back, W.eyeY - s0 * eyeV / 4, p.z - cy * back];
     if (qs) { const sx = v ? p.x : me.x, sz = v ? p.z : me.z, sY = v ? (st != null ? v.y + (v.jy || 0) + st / 4 : p.y + EYE - (inst.hip + 17) / 4) : me.y; O[0] += (sx - O[0]) * qs; O[1] += (sY - O[1]) * qs; O[2] += (sz - O[2]) * qs; }
-    const tl = qs && !v ? (me.tilt || 0) * qs : 0, tc = Math.cos(tl), ts = Math.sin(tl);
+    // flying, the body lies along the flight path (Walk.meTick): it hangs from the eyes and trails behind them
+    const ft = qs || !me.ft ? 0 : me.ft, tl = qs && !v ? (me.tilt || 0) * qs : ft, tc = Math.cos(tl), ts = Math.sin(tl);
+    if (ft) { const fy = me.yaw, fs = Math.sin(fy), fc = Math.cos(fy), hh = s0 * eyeV / 4; yaw = fy; sy = fs; cy = fc; O[0] = p.x - fs * (back * tc + hh * ts); O[1] = W.eyeY - hh * tc + back * ts; O[2] = p.z - fc * (back * tc + hh * ts); }
     const X = [cy, 0, -sy], Y = [sy * ts, tc, cy * ts], Z = [sy * tc, -ts, cy * tc], cx = mdl.size[0] / 2, zc = b.bz != null ? b.bz + 2.5 : 1 + Math.floor((b.hd - 5) / 2) + 2.5;
     this.frame(this.M, O, X, Y, Z, k, [cx, 0, zc]);
     inst.M.set(this.M); inst.gait = v ? 0 : me.gait || 0; inst.legs = v ? (qs > .5 && st == null ? 1 : 0) : me.inst.legs || 0;
@@ -99,7 +101,7 @@ const Fp = {
     }
     // the arms and what they hold: over the world
     const g = Math.min(1.2, inst.gait), ph = TAU * Anim.t / .55, mode = Build.mode, tool = W.fov >= 80 && !p.hung && !Jam.on && !(W.wet && !p.fly) && !(v && qs > .5) ? this.tool(mode) : null;
-    const tv = Math.min(1, Math.tan(cam.fov / 2)), th = Math.min(1.25, Math.tan(cam.fov / 2) * cam.aspect), down = Math.max(sm((-f[1] - .35) / .55), qs * .85), G = this.G || (this.G = [0, 0, 0, 0]);
+    const tv = Math.min(1, Math.tan(cam.fov / 2)), th = Math.min(1.25, Math.tan(cam.fov / 2) * cam.aspect), down = Math.max(sm((-f[1] - .35) / .55) * Math.max(0, Math.cos(ft)), qs * .85), G = this.G || (this.G = [0, 0, 0, 0]);
     gl.depthRange(0, .08);
     for (const pt of arms) {
       const a = pt.a, side = a.p[0] < cx ? 1 : -1, ai = side > 0 ? 0 : 1; this.goal(side, g, ph, qs, tool, G);

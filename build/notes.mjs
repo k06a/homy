@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  201: {
+    ru: ['В полёте человечек летит головой вперёд по направлению движения: в ровном полёте вытягивается горизонтально с руками вперёд, в наборе высоты поднимает голову, в пикировании опускает. Разворачивается туда, куда летит, на любой скорости (раньше на ×16 переставал). Зависая на месте и спускаясь прямо вниз, стоит вертикально и приземляется на ноги', 'От первого лица в полёте тело тянется позади взгляда, а не стоит под ним; другие игроки видят ту же позу'],
+    en: ['In flight the character flies head first along the way it moves: stretched out flat with the arms ahead in level flight, head up in a climb, head down in a dive. It turns to where it flies at any speed (at ×16 it used to stop). Hovering and coming straight down it stays upright and lands on its feet', 'In first person the flying body trails behind the eyes instead of standing under them; other players see the same pose'],
+  },
   200: {
     ru: ['В меню ☰ на вкладке 🌍 Мир появился переключатель 🌎 «Маленькая планета». Включён, как раньше: мир вдали загибается вниз, и горизонт становится дугой. Выключите его, и мир станет плоским до самой дымки на краю видимости. Переключается сразу, запоминается на устройстве и работает в VR'],
     en: ['The ☰ menu has a 🌎 "Little planet" switch on the 🌍 World tab. It is on, as before: the far world bends down and the horizon is a curve. Turn it off and the world lies flat up to the haze at the edge of the view. It applies at once, is remembered on the device and works in VR'],
