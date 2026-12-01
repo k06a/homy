@@ -470,7 +470,7 @@ const Folk = {
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 ? 1 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    c.y = y + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx;
+    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx;   // a crater under them: down into it, and out again (Boom.sink)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the right hand, in the colours of the shop
     if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } b.x = c.x + cs * 1.45; b.z = c.z - sn * 1.45; b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;

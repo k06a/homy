@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  254: {
+    ru: ['После взрыва ничего не висит в воздухе. В двойном радиусе взрыва вещи, которые больше ничего не держит (пол, стена, потолок, стол под ними), падают на дно воронки, а стоящие машины проваливаются в неё. Люди и звери, у которых под ногами открылась яма, падают на её дно и выбираются по склону, продолжая свои дела. Отмена возвращает всё одним шагом'],
+    en: ['Nothing hangs in the air after a blast. Within twice its reach, things that nothing holds any more (the floor, a wall, a ceiling, the table under them) come down to the bottom of the crater, and parked cars drop into it. People and animals with a hole opening under their feet fall to its bottom and climb out up the slope, going on with their day. Undo puts it all back in one step'],
+  },
   253: {
     ru: ['🌊 Вода затекает в ямы: взорвал яму у моря, реки или озера, выкопал кирками канал к воде, обрушилась стена у берега, и вода втекает в открывшееся место. Сначала заполняется самое низкое, и уровень поднимается до уровня воды, из которой она пришла: выше не поднимается, сухая яма выше уровня остаётся сухой. Шахта под рекой становится водопадом, а пещера под ней затапливается',
       '↩️ Вода, которая затекла, принадлежит тому же действию: одна отмена убирает и яму, и воду, повтор возвращает обе',
