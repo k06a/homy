@@ -144,7 +144,7 @@ const CULT = (() => {
     { id: 'yemen', e: '🏜️', f: 'adobe', b: 1, bio: [0, 0, 3, 0, 0, 0, 1, 0, 0], sq: 'medina', park: 'oasis', fur: 'stone', pal: { stone: '#b0825a', accent: '#f4f1e8', water: '#3a9ab0' } },
     { id: 'pueblo', e: '🌵', f: 'adobe', b: 0, bio: [0, 0, 3, 0, 0, 0, 2, 0, 0], sq: 'plain', park: 'oasis', fur: 'wood', pal: { stone: '#c09870', accent: '#3aa8a8', water: '#3a9ab0' },
       walls: P(0, '#c8946a', '#b8845a', '#d4a478', '#c08860'), tr: P(2, '#6a4a30'), ac: P(0, '#3aa8a8', '#3a8ab8'), arcT: .3,
-      st: { lm: 'church', road: [12, '#b08860'], walk: [12, '#c09870'], plaza: [12, '#c8a078'], path: [12, '#b08860'] },
+      st: { lm: 'church', roofs: P(12, '#8a6a48', '#7a5a3c'), road: [12, '#b08860'], walk: [12, '#c09870'], plaza: [12, '#c8a078'], path: [12, '#b08860'] },
       fa: { pb: { wp: 9, ww: 2, ws: 5, wh: 5, vg: 1, cm: 3, fr: 3 } },
       ty: [
         [['stack', 4, { n: [2, 4], fa: 'pb', shop: .5, aw: 1, wr: 1 }], ['block', 1, { n: [2, 2], fa: 'pb', roof: 'flat', par: 2, court: 1, shop: .5, wr: 1, lw: [50, 58], ld: [54, 62] }]],
@@ -158,7 +158,7 @@ const CULT = (() => {
       names: [['Is', 'Shir', 'Ya', 'Kash', 'Tab', 'Ham', 'Ker'], ['fahan', 'az', 'zd', 'an', 'riz', 'adan', 'man']] },
     { id: 'rajput', e: '🐪', f: 'adobe', b: 0, bio: [0, 0, 2, 1, 0, 0, 3, 0, 0], sq: 'medina', park: 'formal', fur: 'stone', pal: { stone: '#e0c8a8', accent: '#d8a030', water: '#3aa0b0' },
       pals: [P(5, '#e0907a', '#d88068', '#e8a090', '#d8987a'), P(0, '#5a8ac8', '#7aa0d8', '#4a7ab8', '#8ab0e0', '#f4f1e8'), P(5, '#d8b060', '#c8a050', '#e0c070')],
-      tr: P(0, '#f4f1e8'), ac: P(0, '#2f6a6a', '#d8a030'), to: { orm: .9 }, st: { lm: 'dome' },
+      tr: P(0, '#f4f1e8'), ac: P(0, '#2f6a6a', '#d8a030'), to: { orm: .9 }, st: { lm: 'dome', roofs: P(5, '#e8d0a8', '#d8b888') },
       names: [['Jai', 'Udai', 'Jodh', 'Bika', 'Pushk', 'Ajm', 'Chit'], ['pur', 'garh', 'nagar', 'abad', 'mer', 'sar', 'kot']] },
     // ---- modern cities ----
     { id: 'downtown', e: '🏙️', f: 'modern', b: 0, bio: [2, 1, 1, 2, 1, 1, 1, 0, 0], sq: 'civic', park: 'english', fur: 'modern', pal: { stone: '#d8d4cc', accent: '#3d4450', water: '#3a90c0' } },
