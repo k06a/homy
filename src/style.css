@@ -567,6 +567,11 @@ body.clean #netj{display:none!important}
 #bmap canvas.bmr{left:-25%;top:-25%;width:150%;height:150%;transform-origin:50% 50%;image-rendering:auto;pointer-events:none;z-index:1}   /* BM_RM = 1.5 times the screen */
 #bmap>i{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
 .bmp{width:0;height:0;margin:-10px -8px;border:8px solid transparent;border-top:0;border-bottom:20px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:8px 10px}
+.bmo{position:absolute;left:0;top:0;z-index:2;pointer-events:none;will-change:transform}   /* another player (BigMap.others): an arrow of their colour and their name */
+.bmo>i{position:absolute;left:-7px;top:-9px;width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:18px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:7px 9px}
+.bmo>span{position:absolute;left:0;top:12px;transform:translateX(-50%);padding:1px 7px;background:rgba(24,20,37,.78);border:2px solid var(--line);border-radius:8px;font-size:13px;white-space:nowrap;color:#fff}
+.bmo.out>span{top:-34px}
+.bmo.on>span{border-color:#2ce8f5}
 .bmh,.bmy{width:28px;height:28px;margin:-14px;font:normal 22px/28px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .bmy{margin:-26px -14px 0;font-size:26px}
 .bmm{position:absolute;z-index:2;left:0;top:0;width:30px;height:30px;margin:-28px -15px 0;font:normal 22px/30px sans-serif;text-align:center;pointer-events:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);transition:font-size .15s}
