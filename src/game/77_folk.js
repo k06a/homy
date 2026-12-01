@@ -500,7 +500,7 @@ const Folk = {
     // where the day puts the person, plus the step aside they took to let somebody pass (Nav.crowd); the step fades when the way is clear again
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
-    c.inst.legs = ride ? 2 : st.pose === 2 ? 1 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
+    c.inst.legs = ride ? 2 : st.pose === 2 ? 6 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
     c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || '';   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the right hand, in the colours of the shop

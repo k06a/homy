@@ -47,10 +47,29 @@ const Ent = {
     for (const name in this.kinds) { const K = this.kinds[name]; try { const t = this.cols(K.save(w) || [], K.q); t.v = K.v || 1; k[name] = t; } catch (e) { console.error('ent save', name, e); } }
     return { v: 1, t: Date.now(), k };
   },
-  // d — what pack() returned (null for a new world or a save made before the store: every kind then starts from the seed)
-  load(d, w) {
-    for (const name in this.kinds) { const K = this.kinds[name], t = d && d.k && d.k[name]; try { K.load(this.rows(t), t ? t.v : 0, w); } catch (e) { console.error('ent load', name, e); } }
+  // d — what pack() returned (null for a new world or a save made before the store: every kind then starts from the seed).
+  // A kind with own: 1 is the player's own state, not the world's (the police after them, their taxi ride): it follows the player, not the
+  // world. mine — those kinds as mine() gave them; when it is given (also null), they come from it and never from d: a guest does not take
+  // the owner's arrest from the world they are sent, and keeps their own across a reload or an update; a world whose surroundings are rebuilt
+  // (a newer generator) drops everybody who lived there, but not the player's own story
+  load(d, w, mine) {
+    for (const name in this.kinds) {
+      const K = this.kinds[name]; let rows, v;
+      if (K.own && mine !== undefined) { const m = mine && mine[name]; rows = m && Array.isArray(m.r) ? m.r : []; v = m ? m.v | 0 : 0; }
+      else { const t = d && d.k && d.k[name]; rows = this.rows(t); v = t ? t.v : 0; }
+      try { K.load(rows, v, w); } catch (e) { console.error('ent load', name, e); }
+    }
   },
+  // the player's own kinds as plain rows { name: { v, r } } (JSON-safe): of a packed state d (none: {}), or (now) of the game right now
+  mine(d, live) {
+    const out = {};
+    for (const name in this.kinds) {
+      const K = this.kinds[name]; if (!K.own) continue;
+      try { if (live) out[name] = { v: K.v || 1, r: K.save(Walk.w) || [] }; else { const t = d && d.k && d.k[name]; if (t) out[name] = { v: t.v, r: this.rows(t) }; } } catch (e) { console.error('ent mine', name, e); }
+    }
+    return out;
+  },
+  mineNow() { return this.mine(null, true); },
   // bytes taken by the columns of a packed state (for the curious and for the tests): { kind: [rows, bytes] }
   size(d) {
     const out = {};
