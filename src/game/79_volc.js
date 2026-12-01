@@ -4,6 +4,7 @@
 // all read off one number, the hours since its eruption began. So an eruption survives a reload, looks the same to every player of a
 // shared world, and a volcano nobody is looking at costs nothing. Land.gen asks Volc.reach while it draws a lava flow; when the reach
 // changes, only the loaded columns that the flows cross are drawn again.
+// Where a flow reaches water the land already carries the black stone it froze into (Terr.lavaPlan); steam rises there while lava arrives.
 const VOLC = { dur: 2.2, cool: 5, see: 1800, base: .3 };   // hours an eruption lasts, hours the fresh lava takes to cool, how far it is seen and heard (cells), the reach of the lava while the volcano rests
 const Volc = {
   w: null, cur: null, shift: 0, tick: 0, acc: 0, snd: 0, q: [], rs: new Map(), told: -1, evt: 0, hot: 0,
@@ -45,8 +46,15 @@ const Volc = {
         else if (u < .95) Crash.dust(x, v.lv + 6, z, rn() < .5 ? R.ash : R.bas[1], (rn() - .5) * 8 + 5, 26 + rn() * 26, (rn() - .5) * 8, 8 + rn() * 4, 7 + rn() * 9, -1.2);
         else Crash.dust(x, v.lv + 2, z, R.cool, Math.cos(a) * (25 + rn() * 35), 60 + rn() * 40, Math.sin(a) * (25 + rn() * 35), 6, 3 + rn() * 2, 11);   // a bomb: a block of half-cooled lava thrown far out
       }
+      // lava at the water: steam boils off the black stone it froze into, thick while the lava runs there, a wisp while it cools
+      if (v.lp && d < 1500) { const ag = this.age(v), hot = this.reach(v) > .88 ? 1 : ag < VOLC.dur + VOLC.cool ? .2 : 0, st = hot ? w.steam() : 0;
+        if (hot) for (const F of v.lp) if (F.dr) {
+          this.stm = (this.stm || 0) + dt * 26 * hot;
+          for (; this.stm >= 1; this.stm--) { const a = rn() * TAU, r = F.dr * (.55 + rn() * .6); Crash.dust(F.dx + Math.cos(a) * r, F.wl + rn() * 2, F.dz + Math.sin(a) * r, st, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 3 + rn() * 3.5, 1.5 + rn() * 2.5, -.8); }
+          if (hot === 1 && (this.hiss = (this.hiss || 0) - dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && Math.hypot(F.dx - p.x, F.dz - p.z) < 260) { this.hiss = .5 + rn() * .7; Sfx.noise(.7, .12 * clamp(1.2 - Math.hypot(F.dx - p.x, F.dz - p.z) / 260, 0, 1), 2600 + rn() * 1800); }
+        } }
       if (pw > 0) {
-        if ((this.snd -= dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && k > 0) { this.snd = .9 + rn() * 1.6; Sfx.noise(.9 + rn() * .6, .3 * pw * k, 120 + rn() * 80); Sfx.tone(62, 34, .9, 'sine', .22 * pw * k); }
+        if ((this.snd -= dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && k > 0) { this.snd = .9 + rn() * 1.6; Sfx.from([v.x, v.lv, v.z], 260, () => { Sfx.noise(.9 + rn() * .6, .3 * pw, 120 + rn() * 80); Sfx.tone(62, 34, .9, 'sine', .22 * pw); }); }   // the rumble comes from the crater: a ridge in between dulls it
         if ((this.evt -= dt) <= 0) { this.evt = 8; Evt.emit({ k: 'erupt', x: v.x, y: v.y, z: v.z, r: 900, life: 12 }); }
         const day = Math.floor((Life.T + this.shift - v.h0) / 24);
         if (this.told !== day) { this.told = day; toast(tr('🌋 Вулкан проснулся: над кратером столб огня и пепла, по склонам пошла лава', '🌋 The volcano is awake: fire and ash rise over the crater, lava runs down its flanks'), 4200); }
@@ -55,7 +63,7 @@ const Volc = {
     // lava underfoot: it throws you back up
     if (!p.fly && p.ground && (this.hot -= dt) < 0) {
       const id = w.get(Math.floor(p.x), Math.floor(p.y - .5), Math.floor(p.z));
-      if (id && w.pm[id] === MAT.lava) { p.vy = 22; p.ground = false; p.air = 1; this.hot = .3; Sfx.play('break'); for (let i = 0; i < 8; i++) Crash.dust(p.x - .5, p.y, p.z - .5, id, (Math.random() - .5) * 8, 6 + Math.random() * 6, (Math.random() - .5) * 8, .7, .5);
+      if (id && w.pm[id] === MAT.lava) { p.vy = 22; p.ground = false; p.air = 1; this.hot = .3; Sfx.play('break', p); for (let i = 0; i < 8; i++) Crash.dust(p.x - .5, p.y, p.z - .5, id, (Math.random() - .5) * 8, 6 + Math.random() * 6, (Math.random() - .5) * 8, .7, .5);
         if (!(this.warn > Life.T)) { this.warn = Life.T + .3; toast(tr('🔥 Горячо! По лаве не пройти', '🔥 Hot! Nobody walks on lava'), 2400); } }
     }
   },

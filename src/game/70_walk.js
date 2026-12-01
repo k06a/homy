@@ -4,7 +4,7 @@ const PHC = 5.6, EYEC = 5, DUCK = .45;   // crouching: the height and the eye he
 const STEP = 2, KNEE = 2, HAND = 7;   // STEP: a ledge this high is walked onto without a jump; climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
 // tools taken from the catalog (🧰): [picture, name]; how they work is in Tool (79_fire.js)
-const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Ведро воды', 'Bucket of water')] };
+const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Ведро воды', 'Bucket of water')], boom: ['🧨', tr('Динамит', 'Dynamite')] };
 // the offsets tried when an item does not fit where it is aimed: up to 5 cells away, the nearest first
 const SNAP = (() => { const a = []; for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) if (x || z) a.push([x, z]); return a.sort((p, q) => p[0] * p[0] + p[1] * p[1] - q[0] * q[0] - q[1] * q[1]); })();
 
@@ -46,7 +46,7 @@ const Build = {
   setBlocks(cells) {
     const w = Walk.w, rec = [];
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
-    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block'); }
+    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
     return rec.length;
   },
   undoLast() {
@@ -202,13 +202,13 @@ const Build = {
     { const j = Use.act.indexOf(i); if (j >= 0) Use.act[j] = n; }
     Sfx.play('ok'); Save.touch(); this.select(n);
   },
-  delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); this.exec(Cmd.del(i)); },
+  delSel() { const i = this.sel; if (!i) return; Sfx.play('break', i); this.exec(Cmd.del(i)); },
 };
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, fvy: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
   fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), mtab: store.get('mtab', 'w'), planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
@@ -217,7 +217,7 @@ const Walk = {
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Wind.world(w.seed); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
+    Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     this.buildHud(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
@@ -326,7 +326,7 @@ const Walk = {
   exit() {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
     try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
-    Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
+    Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0); Sfx.rain(0); Sfx.deaf();
     Mouse.unlock(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -433,6 +433,7 @@ const Walk = {
       const m = { KeyE: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
+      if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
       if (e.code === 'Space') e.preventDefault();
     });
     addEventListener('keyup', e => { this.keys[e.code] = false; if (Jam.on) Jam.kbd(e.code, false); else if (e.code === 'KeyG' && this.gT) { this.gT = 0; if (Game.state === 'walk') this.act(Build.mode === 'look' ? 'go' : 'ride'); } });
@@ -457,13 +458,14 @@ const Walk = {
       case 'h-back': HistPanel.close(); break;
       case 'night': if (Net.role === 'guest') Net.night(!this.night); else this.setNight(!this.night); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); break;   // a guest asks the owner: the clock is theirs
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
+      case 'm-wx': Wx.setMode(+b.dataset.m || 0); this.menu(1); break;   // the weather: as the world goes, or the one chosen here
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
       case 'm-ray': RayFar.set(!RayFar.on, this.w); this.said('🔭 ', tr('Горизонт лучом', 'Ray-traced horizon'), RayFar.on); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
-      case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = 0; this.keys.hold_up = this.keys.hold_down = false; this.refreshActs(); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
+      case 'fly': if (this.ride) Drive.exit(true); Sit.end(); this.p.fly = !this.p.fly; this.p.vy = this.fvy = 0; this.keys.hold_up = this.keys.hold_down = false; this.refreshActs(); toast(this.p.fly ? tr('🪽 Полёт: 🔼 🔽', '🪽 Flying: 🔼 🔽') : tr('🚶 Пешком', '🚶 Walking')); break;
       case 'tp': this.setZoom(this.zm > 0 ? 0 : this.zmL, true); if (this.tp && VR.two) toast(tr('🎥 Вид со стороны включится после выхода из VR', '🎥 Third person will turn on after leaving VR'), 1500); break;
       case 'm-me': Me.open(); break;
       case 'cat': if (typeof Catalog !== 'undefined') Catalog.toggle(); else toast(tr('🚧 Каталог — в следующей версии', '🚧 Catalog is coming soon')); break;
@@ -473,6 +475,7 @@ const Walk = {
       case 'clean': { $('#menu', this.hud).classList.add('hidden'); const on = this.hud.classList.toggle('clean'); document.body.classList.toggle('clean', on); if (on) { if (typeof Catalog !== 'undefined') Catalog.close(); toast(tr('👁️ Интерфейс скрыт — нажми 👁️, чтобы вернуть', '👁️ Interface hidden — tap 👁️ to bring it back'), 2500); } break; }
       case 'esc': if (BigMap.on) BigMap.close(); else if (Me.on) Me.close(); else if (HistPanel.isOpen()) HistPanel.close(); else if (B.ghost) B.cancel(); else if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); else if (B.mode !== 'look') this.toggleMode(B.mode); else B.select(null); break;
       case 'dig-': case 'dig+': B.setDig(B.dig + (a === 'dig+' ? 1 : -1)); break;
+      case 'pow-': case 'pow+': Boom.setPow(Boom.pow + (a === 'pow+' ? 1 : -1)); break;
       case 'unpin': B.unpin(); break;
       case 'n-l': case 'n-r': case 'n-f': case 'n-b': case 'n-u': case 'n-d': B.nudge(a[2]); break;
       case 'sz0-': case 'sz0+': case 'sz1-': case 'sz1+': case 'sz2-': case 'sz2+': B.resize(+a[2], a[3] === '+' ? 1 : -1); break;
@@ -554,6 +557,7 @@ const Walk = {
       (T === 'w' ?
         `<div class="mrow mw"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` +
         (Save.id || Net.role ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button><button class="btn sm" data-act="net-pals">${tr('друзья', 'friends')}</button></div>` : '') +
+        `<div class="mrow mw"><i>🌦️</i><span>${tr('Погода', 'Weather')}</span>${WX_UI.map((q, i) => `<button class="btn sm${Wx.mode === i ? ' on' : ''}" data-act="m-wx" data-m="${i}" title="${q[1]}">${q[0]}</button>`).join('')}</div>` +
         `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` +
         (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
       (T === 'c' ?
@@ -590,8 +594,9 @@ const Walk = {
       s.innerHTML = `<button class="btn sm" data-act="blk"><span class="sw" style="background:${B.blk.c}"></span>${mu[1]} ${mu[2]}</button><button class="btn sm${B.pick ? ' on' : ''}" data-act="pick">💉</button>` +
         (m === 'paint' ? `<button class="btn sm${B.fill ? ' on' : ''}" data-act="fill">🪣</button>` : '') + `<button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
     } else if (m === 'del') s.innerHTML = `<button class="btn sm" data-act="dig-">➖</button><b class="digv">⛏️ ${B.dig}×${B.dig}×${B.dig}</b><button class="btn sm" data-act="dig+">➕</button><button class="btn sm${B.area ? ' on' : ''}" data-act="area">📐 ${tr('Область', 'Area')}</button>`;
+    else if (m === 'boom') s.innerHTML = `<button class="btn sm" data-act="pow-">➖</button><b class="digv">🧨 ${Boom.pow} · ⌀${BOOM.R(Boom.pow) * 2}</b><button class="btn sm" data-act="pow+">➕</button>`;
     else s.innerHTML = '';
-    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)') }[m] || (TOOLS[m] ? TOOLS[m][0] + ' ' + TOOLS[m][1] : '');
+    $('#hint', this.hud).textContent = { look: '', add: tr('🧱 Тап — поставить блок', '🧱 Tap to place a block'), del: tr('⛏️ Тап — убрать блок', '⛏️ Tap to remove a block'), paint: tr('🎨 Тап — перекрасить', '🎨 Tap to repaint'), fire: tr('🔥 Тап по дереву в лесу — поджечь, по горящему — потушить', '🔥 Tap a forest tree to set it on fire, a burning one to put it out'), place: tr('🎯 Наведи и жми ✅ (тап — закрепить место)', '🎯 Aim and press ✅ (tap to pin the spot)'), boom: tr('🧨 Тап: поставить динамит. Через 10 секунд взрыв', '🧨 Tap to set the dynamite. It goes off in 10 seconds') }[m] || (TOOLS[m] ? TOOLS[m][0] + ' ' + TOOLS[m][1] : '');
     if (typeof BlockPal !== 'undefined' && m !== 'add' && m !== 'paint') BlockPal.close();
   },
   // The right hand column, bottom up: crouch and wings, jump, the green button with its caption; above them the rows of what is selected.
@@ -737,13 +742,15 @@ const Walk = {
     const sp = (p.fly ? 26 * this.fspd : p.duck ? 17 * DUCK : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
     const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
     const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft;
-    if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); p.vy = (upK ? vv : 0) - (dnK ? vv : 0) + VR.climb(p, sp * mz); }
+    // flying up and down: the held button sets the speed to reach, the speed itself eases to it (a soft start and a soft stop)
+    if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); this.fvy += ((upK ? vv : 0) - (dnK ? vv : 0) - this.fvy) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.fvy) < .02) this.fvy = 0; p.vy = this.fvy + VR.climb(p, sp * mz); }
     else {
+      this.fvy = 0;
       p.vy -= (inWater ? 20 : 62) * dt;
       // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
-      if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step'); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
+      if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
       if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
@@ -767,12 +774,14 @@ const Walk = {
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
     // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
     if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
-    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
+    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step', [p.x, p.y, p.z]); } }
     { this.dayT = ((this.dayT || 0) + dt) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 18 minutes of day, 6 minutes of night
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     this.stepY = (this.stepY || 0) * Math.exp(-dt * 14); if (this.stepY > -.01) this.stepY = 0;
-    const ty = p.y + (p.duck ? EYEC : EYE); this.eyeY = Math.abs(ty - this.eyeY) > 3 ? ty : this.eyeY + (ty - this.eyeY) * (1 - Math.exp(-dt * 16));
+    // the eye follows the body softly (steps, crouching). It may fall behind by a cell and a half at most: a fast climb, descent or fall
+    // carries it along smoothly (snapping to the body once it was 3 cells behind made a jerk every few frames); a jump far away moves it at once
+    { const ty = p.y + (p.duck ? EYEC : EYE), d = ty - this.eyeY; this.eyeY = Math.abs(d) > 40 ? ty : ty - clamp(d * Math.exp(-dt * 16), -1.5, 1.5); }
     if (!w.meta.furn && Lib.done && Lib.loaded >= Lib.total) furnishWorld(w, P);
     // furniture from the save waiting for the library to load
     if (this.pending && this.pending.length) {
@@ -785,8 +794,8 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Crash.update(dt); Splash.tick(dt);
-    { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
+    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Crash.update(dt); Splash.tick(dt);
+    { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
   },
   // a ray from a screen point → hit on a block / furniture / a "flat" item
@@ -869,9 +878,11 @@ const Walk = {
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
     const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf && this.planet; ro.sh = true;   // little planet (a switch in ☰): the horizon curves away and the edge of the loaded world stays below it; off = a flat world that ends in the fog of war
     // one view, or one per eye in VR
+    Sfx.hear(cam, w, this.under(cam.eye));   // the ears are where the eyes are
     ro.uw = Render.uw = this.under(cam.eye); if (ro.uw) Render.fogD = Math.min(Render.fogD || 1e9, 150);   // under water: its own light, no sky, the surface seen from below
+    Wx.live = Wx.on ? 1 : 0;   // the weather belongs to the views of the walk only (not to the screens with a neighbour's view or the catalog)
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
-    Render.uw = null;
+    Render.uw = null; Wx.live = 0;
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
     Minimap.tick(w, p); BigMap.tick(w, p);
   },
@@ -967,11 +978,13 @@ const Walk = {
       else if (B.mode === 'del' && !B.pick && !B.area && B.dig > 1 && hit.id) { const e = .02, bx = B.digBox(hit), n = B.dig + 2 * e; Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, .25, .2, .3]); Render.box(cam, bx[0] - e, bx[1] - e, bx[2] - e, n, n, n, [1, 1, 1, 1], 1); }
       else { const e = .02; Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, B.mode === 'del' && !B.pick ? [1, .25, .2, .35] : [c[0], c[1], c[2], .35]); Render.box(cam, hit.x - e, hit.y - e, hit.z - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, 1, 1, 1], 1); }
     }
+    if (B.mode === 'boom') { const c = Boom.cell(hit); if (c) { const R = BOOM.R(Boom.pow), e = .02; Render.box(cam, c[0] - e, c[1] - e, c[2] - e, 1 + 2 * e, 1 + 2 * e, 1 + 2 * e, [1, .25, .2, .45]); Render.box(cam, c[0] + .5 - R, c[1] + .5 - R, c[2] + .5 - R, 2 * R, 2 * R, 2 * R, [1, .35, .2, .9], 1); } }   // the charge and how far the blast reaches
     if (this.histBox) { const b = this.histBox, e = .06, k = .6 + .4 * Math.sin(t * 6), a = [b[0] - e, b[1] - e, b[2] - e, b[3] - b[0] + 1 + 2 * e, b[4] - b[1] + 1 + 2 * e, b[5] - b[2] + 1 + 2 * e]; Render.box(cam, ...a, [1, .85, .2, .12]); Render.box(cam, ...a, [1, .85, .2, k], 1); }   // the step of the history that is being looked at
     const rb = B.regBox();
     if (rb) { const e = .03, c = B.mode === 'del' ? [1, .25, .2, .3] : B.mode === 'paint' ? [.3, .6, 1, .3] : [.3, 1, .4, .3]; Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, c); Render.box(cam, rb[0] - e, rb[1] - e, rb[2] - e, rb[3] - rb[0] + 1 + 2 * e, rb[4] - rb[1] + 1 + 2 * e, rb[5] - rb[2] + 1 + 2 * e, [1, 1, 1, 1], 1); }
     if (B.sel) { const i = B.sel, d = instDims(i.it, i.r), e = .04, pulse = .6 + .4 * Math.sin(t * 6); Render.box(cam, i.x - e, i.y - e, i.z - e, d[0] + 2 * e, Math.max(.3, i.it.model.size[1] / 4) + 2 * e, d[2] + 2 * e, [1, .85, .2, pulse], 1); }
     gl.enable(gl.CULL_FACE);
+    Wx.draw(cam);
     Render.blend(false);
   },
 };

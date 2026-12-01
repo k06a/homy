@@ -75,6 +75,9 @@ const Settle = {
     }
     return out;
   },
+  // the most a cell can hold by its hash alone (-1 nothing, 0 a village, 1 a town, 2 a city): the relief may only make it smaller. For code that
+  // looks for towns or cities around (35_roads.js) and need not look at the land of the cells that cannot have one
+  kmax(T, gx, gz) { const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1; return near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2); },
   site(T, gx, gz) {
     const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2;
     // next to home there is almost always something to walk to; further away settlements are rarer
@@ -117,7 +120,7 @@ const Settle = {
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
-  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name; },
+  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
 
   // ---- the plan ----
   plan(L, s) {
@@ -126,6 +129,7 @@ const Settle = {
     const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st0 = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
     // NEW: the grammar of 36_arch.js (worlds made since GENV.gw 1); older worlds keep their towns. A town draws one variant of its style and may change any trait of the style with it
     const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = NEW ? GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)] : null, st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
+    const URB = NEW && ((L.opt || 0).gw | 0) >= 4 && kind > 0;   // a planned town: districts, offices, car parks of the residents (37_urban.js)
     const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
     const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
     const I = {
@@ -240,6 +244,13 @@ const Settle = {
     else { const a0 = rnd() * TAU; for (let i = 0; i < 4; i++) grow(walk(c, c, a0 + i * Math.PI / 2 + (rnd() - .5) * .3, 2 * R, RW[0], SW, SF, Re, .2), 2, kind + 1, Re); plaza = [c, c, 0]; }
     if (plaza[2] === 0) { const rp = kind === 0 ? rnd.int(10, 16) : rnd.int(18, 30); fillDisc(c, c, rp, kind === 0 ? PATH : PLAZA, true); plaza[2] = rp; }
 
+    // --- the roads of the network (35_roads.js, worlds since GENV.gw 5) come in at the edge and run on as streets towards the square until they
+    //     meet a street of the plan: a motorway becomes a main street, a road a side street, a track a lane ---
+    if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined') for (const e of Roads.into(L.T, s)) {
+      const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1, r0 = Re - 1, w = kind === 0 ? RW[e.cls > 1 ? 0 : 1] : e.cls > 2 ? RW[0] : e.cls === 2 ? Math.max(RW[1], 6) : RW[2];
+      walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1);
+    }
+
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
     //     also a strip for parking along both kerbs. The avenue ends in a one-way roundabout around the central square. Four bus stops
     //     (at the gate and before the square, on both sides) and the parking places along the kerbs are used by the traffic (see Town) ---
@@ -293,6 +304,7 @@ const Settle = {
     };
     P.sw = SW;
     const A = this.arch(P, s, st, I, rnd);
+    if (URB) Urban.zone(P, s, { c, Re, plaza });
     // car parks beside the avenue (new towns): a supermarket behind its car park on one side, a public car park on the other. The traffic from the home
     // street turns into their places nose first and leaves them backwards (Town.path), so they are places of the avenue like the ones along the kerb
     let aveM = 0;
@@ -341,6 +353,7 @@ const Settle = {
       for (let k = 0; k < 6; k++) { const fx = rnd.int(x0 + 3, x0 + w - 4), fz = rnd.int(z0 + 3, z0 + d - 4); if (m[fz * S + fx] === PARK && !snow) A.bed(ox + fx, oz + fz); }   // flower beds
       if (n & 1) for (let k = 0; k < 3; k++) { const qx = k === 1 ? mx + (w >> 2) : mx - (w >> 2), qz = k === 2 ? mz + (d >> 2) : mz - (d >> 2); if (m[qz * S + qx] === PARK) A.play(ox + qx, oz + qz, k, true); }   // a playground in every other park
     }
+    if (URB) Urban.lots(P, s, { place, carpark: r => A.carpark(r), segs, m, S, resat });
     resat();   // the parks are taken: houses will face them like they face a street
     // candidates from the centre outwards, so the middle fills up first (and gets the landmark and the tall houses)
     const rings = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) { const d = Math.hypot(x - c, z - c); if (d < Rb) (rings[d >> 3] || (rings[d >> 3] = [])).push(x, z); }
@@ -351,9 +364,13 @@ const Settle = {
     if (NEW) {   // the grammar of the style picks a building type for the zone, the type asks for its lot (36_arch.js)
       const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz) => {
         if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || m[pz * S + px]) return;
-        const t = Math.hypot(px - c, pz - c) / Re, z = t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
+        const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
         const r = place(px, pz, q.w, q.d, q.sb, q.g) || place(px, pz, Math.max(20, Math.round(q.w * .62)), Math.max(24, Math.round(q.d * .8)), q.sb, q.g);
-        if (r) { mark(r, q.g); A.lotB(r, q, z); }
+        if (r && zn) {   // the quarter decides what the building is for (Urban.shopP, Urban.pick)
+          const h0 = P.homes.length, s0 = P.shops.length; P.zone = zn; P.znear = Math.hypot(px - zn.lx, pz - zn.lz) < 75;
+          mark(r, q.g); A.lotB(r, q, z); P.zone = null;
+          for (let i = h0; i < P.homes.length; i++) { P.homes[i].zn = zn.i; zn.homes++; } for (let i = s0; i < P.shops.length; i++) P.shops[i].zn = zn.i;
+        } else if (r) { mark(r, q.g); A.lotB(r, q, z); }
       };
       // first the lots along the streets, from the middle of the town outwards: houses stand shoulder to shoulder and make street walls
       segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
@@ -415,6 +432,7 @@ const Settle = {
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
     for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
     for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
+    if (URB) Urban.finish(P, s, { segs, c });
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) add(b, b.x0, b.z0, b.x1, b.z1);

@@ -74,7 +74,7 @@ const Crash = {
     }
     cmd.grow(before);
     if (fresh) { Build.push(cmd); if (nAll >= 12) Evt.emit({ k: 'crash', x, z }); } else { Save.touch(); Walk.refreshHist(); }
-    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash'); } } c.shake = 1; Drive.wild += Math.min(1.2, S.cost / 120);
+    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = 1; Drive.wild += Math.min(1.2, S.cost / 120);
     return true;
   },
   // ---- gravity (77_fall.js) ----
@@ -231,7 +231,7 @@ const Crash = {
       if (k++ % Math.max(1, p.n >> 4) === 0) { const h = hash2(X, Z, Y); this.dust(X, Y, Z, id, (h - .5) * 7, 2 + h * 4, (hash2(Z, X, Y + 9) - .5) * 7, .5 + h * .3, .7); }
     }
     if (p.cmd.rec.length > add) p.cmd.grow(add);
-    Save.touch(); const tn = now(); if (p.n > 6 && tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash'); } if (c && c === Walk.ride && p.n > 40) c.shake = Math.max(c.shake || 0, .6);
+    Save.touch(); const tn = now(); if (p.n > 6 && tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', p.fin.find(r => r) || p.o); } if (c && c === Walk.ride && p.n > 40) c.shake = Math.max(c.shake || 0, .6);
   },
   // where a block comes to rest near (X, Z): a free cell on solid ground, one block per column; off a lone bump it rolls down beside it
   spot(c, X, Z, y) {

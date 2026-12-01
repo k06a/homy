@@ -96,7 +96,7 @@ const Sit = {
     v.oi = v.k === 'i' && !v.u ? Walk.w.insts.indexOf(v.inst) + 1 : 0;   // for the third-person camera: its rays pass through the seat
     this.dy = _wrap(O.yaw - p.yaw); this.dp = clamp(p.pitch, -.35, .3) - p.pitch;
     if (v.a) { const i = this.fade.indexOf(v.inst); if (i >= 0) this.fade.splice(i, 1); if (!v.inst.sw || v.inst.sw.a !== v.a) v.inst.sw = { a: v.a, k: 1 }; }
-    this.book(O); this.near = null; this.lab = 'on'; Sfx.play('step'); Walk.refreshActs();
+    this.book(O); this.near = null; this.lab = 'on'; Sfx.play('step', Walk.p); Walk.refreshActs();
   },
   // the feet position that puts the eyes of the seated player where a sitter's eyes are
   seat(o) { return [o.x + o.ux * SIT_HEAD, o.y + .1 + o.uy * SIT_HEAD - EYE, o.z + o.uz * SIT_HEAD]; },

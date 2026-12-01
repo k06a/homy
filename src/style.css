@@ -475,6 +475,9 @@ html.rtl #pals,html.rtl #palk{direction:rtl}
 #mm #netl .npc{display:flex;align-items:center;gap:6px;padding:3px 8px;min-height:30px;min-width:0;font-size:13px;flex:none;text-align:start;background:rgba(24,20,37,.78)}
 #mm #netl .npc span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mm #netl .npc.past{opacity:.6}
+#mm #netl .npc:has(.nst){flex-wrap:wrap;gap:0 6px;padding-bottom:4px}
+#netl .nst{flex-basis:100%;font-style:normal;font-size:11px;line-height:1.2;color:#fff;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#netm .nsx{opacity:1;color:#fff;font-variant-numeric:tabular-nums}
 #mm #netl .npc.on{border-color:#feae34}
 #mm #netl .npc.talk,.ntag.talk{border-color:#63c74d;box-shadow:0 0 0 1px #63c74d}
 .ntag.talk span::before{content:'🔊 '}
@@ -544,6 +547,7 @@ body.clean #netj{display:none!important}
 #bmap{position:absolute;inset:0;z-index:40;background:#12131f;overflow:hidden;pointer-events:auto!important;touch-action:none}
 #bmap .bmc{position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
 #bmap canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated}
+#bmap canvas.bmr{width:100%;height:100%;image-rendering:auto;pointer-events:none;z-index:1}
 #bmap>i{position:absolute;left:0;top:0;pointer-events:none}
 .bmp{width:0;height:0;margin:-10px -8px;border:8px solid transparent;border-top:0;border-bottom:20px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:8px 10px}
 .bmh,.bmy{width:28px;height:28px;margin:-14px;font:normal 22px/28px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
