@@ -18,7 +18,7 @@ const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;   // c
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
   dr: { tame: 0, t: 0 }, in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null, tr: null, sit: 0, slid: [], halt: 0, back: null,
-  reset() { this.back = null; this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; this.tr = null; this.sit = 0; this.slid = []; this.halt = 0; Walk.ride = null; Walk.seat = 0; this.label = ''; },
+  reset() { Horn.reset(); this.back = null; this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; this.tr = null; this.sit = 0; this.slid = []; this.halt = 0; Walk.ride = null; Walk.seat = 0; this.label = ''; },
   // a world point in the frame of a unit: [along from its middle (+ ahead), sideways (the same side as the seats' x)]
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
@@ -355,7 +355,7 @@ const Drive = {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }
-        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk', k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
+        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Horn.toot(k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
         k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
@@ -658,7 +658,7 @@ const Drive = {
     if (c) c.v = 30; else D.t = 5;
   },
   tick(dt, p) {
-    this.cool -= dt; this.dragonTick(dt, p);
+    this.cool -= dt; this.dragonTick(dt, p); Horn.frame();
     if (this.back) { const c = this.back; this.back = null; if (!Walk.ride && Fauna.list.indexOf(c) >= 0) { const yaw = p.yaw, pitch = p.pitch; this.enter({ beast: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } }   // the dragon the player was riding when the world was saved
     for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
     for (let i = this.slid.length - 1; i >= 0; i--) { const o = this.slid[i]; if ((o.sl[3] -= dt * 2.2) <= 0) { o.sl = null; this.slid.splice(i, 1); } }

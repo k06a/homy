@@ -2,7 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  317: {
+  318: {
+    ru: ['📯 Гудок в машине: держи 📯 (или H) за рулём, сколько держишь, столько и гудит. У каждой машины свои две ноты, у автобуса и пожарной низкий аккорд, у мопеда писк, у велосипеда звонок. Соседи по миру слышат твой гудок оттуда, где стоит машина, а жители его замечают',
+      '📻 Радио в машине: 7 станций (🎠 Карусель, ☁️ Облака, ✨ Поп-волна, 🎷 Джаз-кафе, 🎸 Рок-гараж, 🎻 Классика, 🌴 Тропики). Каждая машина настроена на свою волну, 📻 (или R) переключает, после последней радио выключается',
+      '🎶 Песни не записаны, а сочиняются на лету из частоты станции и времени по UTC: куплеты, припевы, бридж, концовка. Поэтому у всех игроков на одной волне в один момент звучит одна и та же нота, даже в разных мирах. В начале часа позывной станции, в конце шесть сигналов точного времени',
+      '🚗 Радио проезжающих машин слышно снаружи, приглушённо и из самой машины. Пока играет радио, фоновая музыка молчит',
+      '🌐 По сети идут только действия игрока: нажал и отпустил гудок (с меткой общего времени, поэтому длина гудка у всех одинаковая) и какую волну выбрал. Всё остальное каждый компьютер считает сам'],
+    en: ['📯 A car horn: hold 📯 (or H) at the wheel and it sounds as long as you hold it. Every car has its own two notes, buses and fire engines a deep chord, mopeds a beep, bicycles a bell. Other players hear your horn from where the car is, and the people in the world notice it',
+      '📻 A car radio: 7 stations (🎠 Carousel, ☁️ Clouds, ✨ Pop Wave, 🎷 Jazz Café, 🎸 Rock Garage, 🎻 Classics, 🌴 Tropics). Every car is tuned to a station of its own, 📻 (or R) switches, after the last one the radio is off',
+      '🎶 The songs are not recorded, they are composed on the fly from the frequency of the station and the time in UTC: verses, choruses, a bridge, an ending. So every player on one station hears the same note at the same moment, even in different worlds. Every hour starts with the call sign and ends with the six pips of the time signal',
+      '🚗 The radio of a car going by is heard outside, muffled, from the car itself. While the radio plays, the background music keeps quiet',
+      '🌐 Only what a player does travels over the network: the horn pressed and let go (stamped with the shared clock, so a horn lasts as long for everybody) and the station chosen. Everything else every computer works out by itself'],
+  },  317: {
     ru: ['📏 Дома новых миров построены по росту человечка (1,75 м), а не «в полтора раза больше на глаз»: потолки 3,0 м вместо 3,8, двери 1,0 × 2,2 м (полотно 0,9 × 2,1 в коробке), коридор 1,6 м, спальни 16–27 м², гостиная 35–45 м². Мебель и так была настоящего размера, теперь комнаты ей под стать и с запасом на ширину человечка',
       '🪜 Лестницы пологие, как в жизни: ступень 20 см высотой и 40 см глубиной (около 27°) вместо крутой стремянки 45°',
       '🚶 Через проходную комнату всегда есть свободная дорожка от двери к двери: кровать или стол больше не перегораживают путь',
