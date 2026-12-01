@@ -76,7 +76,32 @@ const FOLK_DO = {};
   A('garden', '🌷', tr('возится в саду у дома', 'is pottering in the garden'), { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
   A('stroll', '🚶', tr('гуляет по центру', 'is strolling in the centre'), { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
   A('books', '📚', tr('сидит в библиотеке', 'is at the library'), { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
-  A('rest', '⛲', tr('отдыхает у фонтана', 'is resting by the fountain'), { at: 'sqrest', who: 'ao', per: 3, h: [10, 19], d: [.3, .6], we: 1.6, t: 'soc' });   // last: a new rule must not shift the dice of the older ones
+  A('rest', '⛲', tr('отдыхает у фонтана', 'is resting by the fountain'), { at: 'sqrest', who: 'ao', per: 3, h: [10, 19], d: [.3, .6], we: 1.6, t: 'soc' });
+  // The occupations of characters (79_mind.js puts the toys in their hands). v — the step of the map of values it speaks to most (i: the "I" axis, w: the "We" axis,
+  // 0..3; the hobbies are drawn with weights by how close a person's own steps are, Mind.like), lr — on a walk round a park they run, this many times
+  // the strolling pace; st — they stay at one point of it. New rules go after the older ones: the dice of a rule follow from its place in the list.
+  A('net', '🦋', tr('ловит бабочек сачком', 'is catching butterflies with a net'), { at: 'park', who: 'k', per: 2, h: [10, 18.5], d: [.3, .6], hob: 1, v: 'i1', lr: 2.2 });
+  A('squirt', '💦', tr('играет в водные пистолетики', 'is having a water pistol fight'), { at: 'park', who: 'k', per: 2, h: [11, 18.5], d: [.3, .5], hob: 1, v: 'i1', lr: 2.4 });
+  A('kite', '🪁', tr('запускает воздушного змея', 'is flying a kite'), { at: 'park', who: 'ka', per: 3, h: [10, 18], d: [.4, .7], hob: 1, v: 'i2', st: 1 });
+  A('bubbles', '🫧', tr('пускает мыльные пузыри', 'is blowing soap bubbles'), { at: 'centre', who: 'k', per: 2.5, h: [10, 19], d: [.2, .4], hob: 1, v: 'w2', st: 1 });
+  A('balloon', '🎈', tr('гуляет с воздушным шариком', 'is out with a balloon'), { at: 'centre', who: 'k', per: 3, h: [10, 19], d: [.3, .5], hob: 1, v: 'w0' });
+  A('ball', '⚽', tr('гоняет мяч', 'is kicking a ball around'), { at: 'park', who: 'ka', per: 2, h: [13, 19.5], d: [.4, .8], hob: 1, v: 'i1', lr: 2.4 });
+  A('hide', '🙈', tr('играет в прятки', 'is playing hide and seek'), { at: 'park', who: 'k', per: 2.5, h: [12, 19], d: [.3, .6], hob: 1, v: 'w0', lr: 2.6 });
+  A('chalk', '🖍️', tr('рисует мелками на асфальте', 'is drawing with chalk on the pavement'), { at: 'centre', who: 'k', per: 3, h: [10, 18], d: [.3, .5], hob: 1, v: 'i2', st: 1 });
+  A('skip', '🪢', tr('прыгает через скакалку', 'is skipping rope'), { at: 'yard', who: 'k', per: 2, h: [9, 19], d: [.2, .4], hob: 1, v: 'i1' });
+  A('photo', '📷', tr('фотографирует город', 'is taking photos of the town'), { at: 'centre', who: 'ao', per: 3, h: [9, 19], d: [.3, .6], hob: 1, v: 'i3' });
+  A('sketch', '🎨', tr('рисует в блокноте на лавочке', 'is sketching on a bench'), { at: 'seat', per: 3, d: [.5, 1], hob: 1, v: 'i3' });
+  A('yoga', '🧘', tr('занимается йогой в парке', 'is doing yoga in the park'), { at: 'park', who: 'a', per: 2.5, h: [7.5, 10.5], d: [.3, .5], hob: 1, v: 'w3', st: 1 });
+  A('guitar', '🎸', tr('играет на гитаре для прохожих', 'is playing guitar for passers-by'), { at: 'sqseat', who: 'ak', per: 3, h: [11, 20], d: [.5, 1], hob: 1, v: 'w2' });
+  A('phone', '📱', tr('болтает по телефону', 'is chatting on the phone'), { at: 'walk', who: 'ak', per: 2, d: [.1, .25], hob: 1, v: 'w0' });
+  A('litter', '🧤', tr('собирает мусор в парке', 'is picking up litter in the park'), { at: 'park', who: 'ao', per: 4, h: [8, 17], d: [.3, .6], hob: 1, v: 'w3' });
+  A('chess', '♟️', tr('играет в шахматы на лавочке', 'is playing chess on a bench'), { at: 'sqseat', who: 'oa', per: 2, h: [10, 18.5], d: [.6, 1.1], hob: 1, v: 'i3' });
+  A('knit', '🧶', tr('вяжет на лавочке', 'is knitting on a bench'), { at: 'seat', who: 'o', per: 2, h: [9, 18], d: [.5, 1], hob: 1, v: 'w2' });
+  A('paper', '📰', tr('читает газету на лавочке', 'is reading the paper on a bench'), { at: 'seat', who: 'oa', per: 2, h: [8, 13], d: [.3, .6], hob: 1, v: 'w1' });
+  A('taichi', '🌅', tr('делает утреннюю гимнастику в парке', 'is doing morning exercises in the park'), { at: 'park', who: 'o', per: 2, h: [7.3, 10], d: [.2, .4], hob: 1, v: 'w3', st: 1 });
+  A('watch', '👀', tr('смотрит, как играют дети', 'is watching the children play'), { at: 'sqrest', who: 'o', per: 3, h: [11, 18], d: [.3, .6], hob: 1, v: 'w2' });
+  A('drill', '📋', tr('проверяет, всё ли в порядке на улице', 'is checking that all is in order on the street'), { at: 'walk', who: 'ao', per: 4, d: [.15, .3], hob: 1, v: 'w1' });
+  A('race', '🏁', tr('бегает наперегонки с друзьями', 'is racing friends'), { at: 'park', who: 'k', per: 2.5, h: [13, 19], d: [.2, .4], hob: 1, v: 'i2', lr: 2.8 });
 })();
 
 const Folk = {
@@ -139,7 +164,9 @@ const Folk = {
     // (so friendship is mutual, friends live in the same part of town and nobody has to search for them; the second ones of every household make a round of their own)
     for (const g of 'ako') { const L = A.filter(a => a.role === g).map(a => [a.hh.mem.filter(m => m.role === g).indexOf(a) * 9 + Math.atan2(a.hh.home.z - s.z, a.hh.home.x - s.x) + hash2(a.i, 3, s.seed) * .7, a]).sort((a, b) => a[0] - b[0]).map(a => a[1]), n = L.length; if (n > 1) L.forEach((a, i) => { a.fr = n > 2 ? [L[(i + 1) % n], L[(i + n - 1) % n]] : [L[1 - i]]; }); }
     const hobs = Object.values(FOLK_DO).filter(r => r.hob);
-    for (const a of A) { const q = RNG(a.seed + 9), L = hobs.filter(r => r.who.includes(a.role) && (typeof r.at === 'string' || P.shops.some(sh => r.at.includes(sh.kind)))); if (L.length) a.hob = [q.pick(L).id, q.pick(L).id]; }
+    // two hobbies, drawn with weights: what a person holds dear (their steps on the map of values, 79_mind.js) makes some occupations likelier
+    const wpk = (q, L, w) => { let t = q() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) if ((t -= w[i]) < 0) return L[i]; return L[L.length - 1]; };
+    for (const a of A) { const q = RNG(a.seed + 9), L = hobs.filter(r => r.who.includes(a.role) && (typeof r.at === 'string' || P.shops.some(sh => r.at.includes(sh.kind)))), w = L.map(r => Mind.like(a, r.v)); if (L.length) a.hob = [wpk(q, L, w).id, wpk(q, L, w).id]; }
     P.hh = HH; P.folk = A; if (urb) this.carPop(P, s, A, HH);   // who has a car and where it sleeps (77_folk_cars.js)
     return A;
   },
@@ -298,6 +325,7 @@ const Folk = {
       if (v.cb) v.c = v.cb; if (v.bag && v.p.sh) c = VENUES[v.p.sh.kind].c;
       V.push(v);
     }
+    if (kid && !bk && ag.age > 5) for (let i = 0; i < V.length; i++) if (!V[i].w && hash2(ag.seed % 65521, D * 31 + i, 83) < .35) V[i].w = { sp: sp * 1.7 };   // kids run some of their ways (the plan counts the quicker pace)
     if (drv) this.carDay(P, ag, V);   // which legs of the day are driven (77_folk_cars.js)
     return ag.day = { D, wd, V, sp, bk, k: 0 };
   },
@@ -402,7 +430,7 @@ const Folk = {
     const v = V[k], A = k ? V[k - 1].p : ag.hh.pl, B = v.p, o = this._o;
     const tp = this.trip(P, ag, day, k); if (!tp) return undefined;
     const r = tp.r, w = v.w || null, sp = tp.sp, lag = tp.lag, dist = (h - ed) * sp - lag;
-    o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.seat = o.seats = null; o.go = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0;
+    o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.seat = o.seats = null; o.go = 0; o.lr = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0;
     if (tp.car) {   // a driven leg: on foot to the car, the drive, on foot from the stall
       const t = h - ed;
       if (t < tp.t1) { o.r = tp.r1; o.dist = t * sp; this.along(tp.r1, o.dist, o, ag.ox, ag.oz); o.move = t > 0 ? 1 : 0; o.go = 1; return o; }
@@ -414,11 +442,12 @@ const Folk = {
     o.move = 0; const t0 = ed + tp.dur, t1 = k + 1 < V.length ? this.left(P, ag, day, k + 1) : 99, sh = B.sh;
     if (sh) { if (sh.v.y0) return null; this.inside(P, ag, v, t0, t1, h, o); }   // a house on stilts: gone inside
     else if (B.seat) { o.x = B.x; o.z = B.z; o.yaw = B.seat.yaw; o.pose = 2; }
-    else if (B.lp) {   // round and round the walk at a strolling pace, whole rounds that fit the stay; a short stay: halfway out and back
-      const lp = B.lp, stay = Math.max(.01, t1 - t0), u = clamp(h - t0, 0, stay), v0 = ag.sp * .6, n = Math.round(stay * v0 / lp.len), half = u > stay / 2;
+    else if (B.lp && v.id && FOLK_DO[v.id] && FOLK_DO[v.id].st) { o.x = B.x; o.z = B.z; o.yaw = (ag.seed % 628) / 100; }   // a kite, chalk, exercises: at one point of the walk
+    else if (B.lp) {   // round and round the walk at a strolling pace (running games: faster), whole rounds that fit the stay; a short stay: halfway out and back
+      const lp = B.lp, stay = Math.max(.01, t1 - t0), u = clamp(h - t0, 0, stay), v0 = ag.sp * .6 * ((v.id && FOLK_DO[v.id] && FOLK_DO[v.id].lr) || 1), n = Math.round(stay * v0 / lp.len), half = u > stay / 2;
       const d = n >= 1 ? u / stay * n * lp.len : (half ? stay - u : u) * v0;
       Plaza.lpt(lp, B.u + d, o); if (n < 1 && half) o.yaw += Math.PI;
-      o.move = u > 0 && u < stay ? 1 : 0; o.go = 1; o.bike = 0; o.r = null; return o;
+      o.move = u > 0 && u < stay ? 1 : 0; o.go = 1; o.bike = 0; o.r = null; o.lr = (v.id && FOLK_DO[v.id] && FOLK_DO[v.id].lr) || 0; return o;
     }
     else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = (ag.seed % 628) / 100; o.pose = v.pose | 0; }
     return o;
@@ -501,7 +530,7 @@ const Folk = {
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 ? 1 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || '';   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
+    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || ''; c.aid = st.v.id || ''; c.away = st.go && !!st.r; c.run = st.move && (st.lr > 1 || !!(st.r && st.w && st.w.sp > ag.sp * 1.3)) ? 1 : 0;   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the right hand, in the colours of the shop
     if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } b.x = c.x + cs * 1.45; b.z = c.z - sn * 1.45; b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
@@ -573,5 +602,5 @@ const Folk = {
   open(P, x, z) { const nv = this.nav(P), ix = Math.floor(x - P.ox) >> 1, iz = Math.floor(z - P.oz) >> 1; return ix < 0 || iz < 0 || ix >= nv.W || iz >= nv.W || nv.c[iz * nv.W + ix] > 0; },
   // giving way: the step aside is kept as an offset from the place the day gives (the day itself is a pure function of the clock)
   aside(c, dx, dz) { const x = c.px + dx, z = c.pz + dz; if (x * x + z * z < 12 && Folk.open(Folk.P, c.x + dx, c.z + dz)) { c.px = x; c.pz = z; c.x += dx; c.z += dz; } },
-  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); if (typeof Who !== 'undefined') Who.open(this.P, c.ag); else toast(`👋 ${c.name} · ${this.say(this.P, c.ag)} · 🕗 ${Life.time()}`, 3200); },
+  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); Mind.say(c, 'hi'); if (typeof Who !== 'undefined') Who.open(this.P, c.ag); else toast(`👋 ${c.name} · ${this.say(this.P, c.ag)} · 🕗 ${Life.time()}`, 3200); },
 };
