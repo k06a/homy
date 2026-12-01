@@ -1,29 +1,33 @@
-// v232: lava flows as a liquid (src/game/79_lava.js). During an eruption the vents on the flanks pour lava that runs down the real
-// relief cell by cell (an integer cellular automaton, in a worker, in WebAssembly), grows a crust, sets into stone, freezes black in water.
-// The cameras find the flow through its picture (G.Lava.pic): the front is the wet cell farthest from the crater.
-import { game, view } from './lib.mjs';
-const V = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, lot: 4, site: ['sea'], biome: 'meadow', town: 1, relief: ['volcano'] };
-// the eruption at hour h, the camera near the volcano until the worker has answered and the columns are drawn again
-const at = h => [`G.Lava.hold = false; G.Volc.go(${h}); 1`, ...view('G => { const v = G.Walk.w.T.hfm[0]; return [v.x + v.R * 1.2, v.z, v.lv + 90, -Math.PI / 2, -.5]; }', 2, 2000),
-  'until:G.Lava.ready && G.Lava.pic && G.Lava.pic.k >= G.Lava.want - 40', 'wait:3000', 'G.Lava.hold = true; 1', 'until:!G.Lava.q.length && !G.Volc.q.length', 'wait:2000'];
-// fn(v, p, cell) gives [x, z, y, tx, tz, ty]; cell(i) = [x, z, top, rock, heat] of the picture; front — the liquid cell farthest from the crater
-const look = (fn, secs = 1, settle = 50000) => view(`G => { const v = G.Walk.w.T.hfm[0], p = G.Lava.pic, cs = 2;
-  const cell = i => [p.x0 + (i % p.w) * cs + 1, p.z0 + Math.floor(i / p.w) * cs + 1, p.top[i], p.rk[i], p.ht[i]];
-  let front = -1, fd = 0, rock = -1, rd = 0; for (let i = 0; i < p.w * p.h; i++) { const c = cell(i), d = Math.hypot(c[0] - v.x, c[1] - v.z); if (p.top[i] && d > fd) { fd = d; front = i; } if (p.rk[i] && d > rd) { rd = d; rock = i; } }
-  const a = (${fn})(v, p, cell, front >= 0 ? cell(front) : cell(rock), rock >= 0 ? cell(rock) : null);
-  return [a[0], a[1], a[2], Math.atan2(a[3] - a[0], a[4] - a[1]), Math.atan2(a[5] - a[2], Math.hypot(a[3] - a[0], a[4] - a[1]))]; }`, secs, settle);   // no wait for idle: one worker of a CI machine takes many minutes to fill the horizon
-// from outside the cone, beyond point c, d cells further out and s to the side, h above it
-const out = (d, s, h) => `(v, p, cell, c) => { const dx = c[0] - v.x, dz = c[1] - v.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; return [c[0] + ux * ${d} - uz * ${s}, c[1] + uz * ${d} + ux * ${s}, (c[2] || c[3]) + ${h}, c[0], c[1], c[2] || c[3]]; }`;
-const QUIET = 'G.Volc.shift = 0; G.Life.T = Math.floor(G.Life.T / 24) * 24 + ((G.Walk.w.T.hfm[0].h0 + 12) % 24); 1';
-export default {
-  scenes: [
-    { id: 'lava', start: [...game(V, 3), 'G.Quality.lock = 5; 1', QUIET],
-      shots: [
-        { name: 'lava-front', title: 'An eruption, an hour in: the front of a lava tongue creeps down the slope, its surface moving the way it runs; dark crust on the cooler edges', steps: [...at(1), ...look(out(26, 14, 22))] },
-        { name: 'lava-flank', title: 'The whole flank: each vent feeds a flow that follows the relief, fills hollows and spreads into lobes on gentle ground', steps: [...at(1.8), ...look('(v, p, cell, c) => { const dx = c[0] - v.x, dz = c[1] - v.z, l = Math.hypot(dx, dz) || 1; return [v.x + dx / l * v.R * 1.35 + dz / l * 60, v.z + dz / l * v.R * 1.35 - dx / l * 60, v.lv + 60, v.x + dx / l * v.R * .55, v.z + dz / l * v.R * .55, v.lv - 70]; }', 1, 150000)] },
-        { name: 'lava-crust', title: 'The eruption is over: the lava thickens under a dark crust and sets into stone from the thin edges inward', steps: [...at(3.2), ...look(out(22, -12, 18))] },
-        { name: 'lava-night', title: 'At night the running lava glows through the cracks of its crust', steps: [...at(1.4), ...look(out(24, 10, 20), 1, 30000), 'G.Walk.night = true; G.Walk.dayT = 1260; 1', 'wait:25000'] },
-        { name: 'lava-stone-field', title: 'Hours later: a new field of black stone lies on the flank where the lava ran', steps: [...at(9), ...look('(v, p, cell, c, r) => { const dx = r[0] - v.x, dz = r[1] - v.z, l = Math.hypot(dx, dz) || 1; return [r[0] + dx / l * 40 + dz / l * 30, r[1] + dz / l * 40 - dx / l * 30, r[3] + 45, (r[0] + v.x) / 2, (r[1] + v.z) / 2, r[3]]; }')] },
-      ] },
-  ],
-};
+// v232: roomier houses. The same options and seed built by the old generators (gh 1, gl 1, gw 6) and by the new ones (gh 2, gl 2, gw 7):
+// the hallway, the doors and the rooms seen at eye height and from behind the player
+import { READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: [], outs: ['shed'], yard: ['flowers'], trees: 1, fence: 1, roof: 'gable', style: 'brick', site: [], biome: 'meadow', town: 0, nb: 'none', life: [] };
+// a new game of these options; gv — the generator versions to build it with (the old ones for the "before" pictures)
+const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE, 'G.Wx.mode = 1; 1'];
+// the camera at eye height on the ground floor: (u, v) in plan cells of the house, looking at (tu, tv)
+// c — the longest hallway of the ground floor
+const at = (fn) => `G=>{const m=G.Walk.w.meta, pl=G.Walk.w.lot.meta.plan, F=pl.floors[0].rooms, L=r=>Math.max(r.x1-r.x0,r.z1-r.z0), c=F.filter(r=>r.type==='corr').sort((a,b)=>L(b)-L(a))[0], [u,v,tu,tv]=(${fn})(pl,c,F), y=(m.ly||0)+11; return [m.ox+u, m.oz+v, y, Math.atan2(tu-u, tv-v), -.08]}`;
+const put = fn => [`(()=>{const W=G.Walk,p=W.p; W.night=false; p.fly=true; const [x,z,y,yaw,pitch]=(${fn})(G); p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=pitch; for(let i=0;i<30;i++){ p.x=x; p.z=z; p.y=y; W.update(1/60) } return 1})()`, 'wait:20000'];
+// along the hallway from its end; through the door of a front room from the far side of the hallway; the entrance hall from the front door
+// along the hallway from the end away from the stairs (k = 0) or from its middle (k = .5, for the camera behind the player)
+const ALONG = k => at(`(pl,c)=>{const ax=c.x1-c.x0>=c.z1-c.z0, a0=ax?c.x0:c.z0, a1=ax?c.x1:c.z1, s=pl.stairs?pl.stairs.x0+6:0, far=ax&&pl.stairs&&Math.abs(s-a1)>Math.abs(s-a0)?-1:1, m=(ax?c.z0+c.z1:c.x0+c.x1)/2+.5, a=far>0?a0+2.5+(a1-a0-5)*${k}:a1-2.5-(a1-a0-5)*${k}, b=far>0?a1:a0; return ax?[a,m,b,m]:[m,a,m,b]}`);
+const HALLWAY = ALONG(0), MID = ALONG(.35);
+// a door on a long wall of the hallway, seen from the other side of the hallway
+const DOOR = at(`(pl,c,F)=>{const ax=c.x1-c.x0>=c.z1-c.z0, ds=pl.floors[0].doors.filter(d=>d.h<13&&(ax?d.ax==='x'&&(d.z===c.z0||d.z===c.z1)&&d.x>c.x0&&d.x<c.x1:d.ax==='z'&&(d.x===c.x0||d.x===c.x1)&&d.z>c.z0&&d.z<c.z1)), d=ds[ds.length>>1], a=(ax?d.x:d.z)+d.w/2, near=ax?d.z:d.x, far=ax?(d.z===c.z0?c.z1:c.z0):(d.x===c.x0?c.x1:c.x0), o=far+(near>far?1.5:-1.5); return ax?[a,o,a,near]:[o,a,near,a]}`);
+const ENTRY = at(`(pl,c,F)=>{const d=pl.door; return [d.x+d.w/2, 2.5, d.x+d.w/2, pl.zf+4]}`);
+const TP = `(()=>{const W=G.Walk; if(!W.tp) W.act('tp'); return 1})()`;
+const pair = (id, title, P, seed) => [
+  { id: id + '-before', w: 1280, h: 720, dpr: 1, start: start(P, seed, { gh: 1, gl: 1, gw: 6 }), shots: [
+    { name: id + '-hallway-before', title: `Before: ${title}, along the hallway (1.2 m)`, steps: put(HALLWAY) },
+    { name: id + '-door-before', title: `Before: a door of 1.0 × 2.2 m`, steps: put(DOOR) },
+    { name: id + '-entry-before', title: 'Before: the entrance hall from the front door', steps: put(ENTRY) },
+    { name: id + '-third-before', title: 'Before: the hallway behind the player in third person', steps: [...put(MID), TP, 'wait:15000'] }] },
+  { id: id + '-after', w: 1280, h: 720, dpr: 1, start: start(P, seed, { gh: 2, gl: 2, gw: 7 }), shots: [
+    { name: id + '-hallway-after', title: `After: the same house roomier, along the hallway (1.6 m)`, steps: put(HALLWAY) },
+    { name: id + '-door-after', title: 'After: a door of 1.2 × 2.4 m', steps: put(DOOR) },
+    { name: id + '-entry-after', title: 'After: the entrance hall from the front door', steps: put(ENTRY) },
+    { name: id + '-third-after', title: 'After: the hallway behind the player in third person', steps: [...put(MID), TP, 'wait:15000'] }] },
+];
+const VILLA = { ...P, type: 'villa', floors: 1, roof: 'flat', style: 'modern', area: 4, water: ['pool'] };
+export default { scenes: [...pair('cottage', 'a two-storey cottage of 160 m²', P, 23), ...pair('villa', 'a one-storey villa of 240 m²', VILLA, 41)] };
