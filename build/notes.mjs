@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  324: {
+  328: {
     ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
       '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
       '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
@@ -13,6 +13,27 @@ export const NOTES = {
       '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
       '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
       '🌍 Worlds made before stay as they were'] },
+  327: {
+    ru: ['🛣️ Дороги между городами в новых мирах стали шире под новые машины: каждая полоса 4 м, почти в две машины, с обочиной. На трассах по две и по три таких полосы в каждую сторону, грунтовки 4 м, пешеходные тропы 1.6 м'],
+    en: ['🛣️ Roads between towns in new worlds are wider for the new cars: every lane is 4 m, almost two cars wide, with a shoulder. Motorways have two or three such lanes each way, dirt tracks are 4 m and footpaths 1.6 m'],
+  },
+  326: {
+    ru: ['🧨 Можно ставить до 32 зарядов сразу (было 8)',
+      '💣 Мощность заряда теперь до 14: после 8 (радиус 18) идут радиусы 24, 32, 44, 60, 80 и 100 блоков. В огромном взрыве большая часть вырванного становится пылью, разлетаются не больше 20 000 блоков, а отмена всё равно возвращает всё'],
+    en: ['🧨 Up to 32 charges at once (was 8)',
+      '💣 Charge power now goes up to 14: after 8 (reach 18) come reaches of 24, 32, 44, 60, 80 and 100 blocks. In a huge blast most of what it tears out turns to dust, at most 20,000 blocks fly, and undo still brings all of it back'],
+  },
+  325: {
+    ru: ['🚪 Двери в домах новых миров чуть шире и выше: проём 1,2 × 2,4 м, в свету 1,0 × 2,2 м, как у настоящей двери с поправкой на ширину человечка',
+      '🚐 Ворота гаража 3,0 × 2,4 м вместо 2,6 × 2,0: фургон высотой 2,1 м теперь заезжает внутрь. Старые миры не меняются'],
+    en: ['🚪 Doors in the houses of new worlds are a little wider and taller: a 1.2 × 2.4 m opening, 1.0 × 2.2 m clear, like a real door allowing for the width of the person',
+      '🚐 The garage door is 3.0 × 2.4 m instead of 2.6 × 2.0: a 2.1 m tall van now gets inside. Old worlds stay as they were'],
+  },
+  324: {
+    ru: ['🤝 В игре вместе ремонтники теперь одинаковые у всех: грузовик выезжает, едет, бригада выходит, работает и уезжает в один и тот же момент на каждом экране. По сети идут только решения (когда выехали, каким путём, какой список работ), а не позиции 15 раз в секунду',
+      '⏱️ Под этим новое ядро «один мир на всех»: мировой тик 20 раз в секунду по часам хозяина мира, своя тригонометрия, которая даёт одинаковые биты в Chrome и Safari, события с меткой времени, откат при опоздавшем событии и сверка хэшей каждые 2 секунды с исправлением от хозяина. Следом на него переедут такси, полиция и остальные жители'],
+    en: ['🤝 Playing together, the repair crews are now the same for everybody: the truck sets out, drives up, the crew gets out, works and drives off at the same moment on every screen. Only the decisions travel (when it set out, which way, what the list of work is), not positions 15 times a second',
+      '⏱️ Underneath is a new core, one world for all: a world tick 20 times a second by the clock of the owner of the world, own trigonometry that gives the same bits in Chrome and Safari, events stamped with their time, a step back when an event comes late, and a hash check every 2 seconds that the owner puts right. The taxi, the police and the other inhabitants move onto it next'] },
   323: {
     ru: ['💡 Уличные фонари в рост города: в деревнях 3,6 м и выше, в городах от 4,6 м, на проспектах больших городов 8 м. Раньше были 2 до 5 м, ниже человека с поднятой рукой',
       '🚏 У автобусной остановки бордюр свободен на 7 м в обе стороны: новый 12-метровый автобус встаёт к остановке, а не между машинами',

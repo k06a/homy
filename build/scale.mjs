@@ -54,8 +54,8 @@ export const SCALE = [
   C('lamp.city', 'street lamp of a city avenue (modern)', 7, 11, '8-10', 'scale'),
   C('lamp.village', 'street lamp of a village', 3.5, 6, '3.5-5', 'scale'),
   // ---- roads between towns (RD_CLS) ----
-  C('road.track', 'dirt track, whole width', 3.0, 4.5, '3-3.5 (one car)', 'roads between towns', 1),
-  C('road.lane', 'lane of a 1+1, 2+2 or 3+3 road', 3.8, 4.4, '3.5-3.75 × 1.15', 'roads between towns', 1),
+  C('road.track', 'dirt track, whole width', 3.0, 4.5, '3-3.5 (one car)', 'roads between towns'),
+  C('road.lane', 'lane of a 1+1, 2+2 or 3+3 road', 3.8, 4.4, '3.5-3.75 × 1.15', 'roads between towns'),
   C('road.ramp', 'interchange ramp, whole width', 4.6, 6.5, '4-5.5 (one lane + shoulders) × 1.15', 'bridges and interchanges', 1),
   // ---- bridges, interchanges, tunnels ----
   C('span.level', 'height between the two levels of an interchange', 4.8, 6.5, '4.5-5.0 clear + deck', 'bridges and interchanges'),
@@ -71,8 +71,8 @@ export const SCALE = [
   C('house.door.w', 'house door opening width', 0.9, 1.3, '0.8-0.9 × 1.15', 'houses'),
   C('house.door.h', 'house door opening height', 2.1, 2.5, '2.0-2.1', 'houses'),
   C('house.stair', 'stair pitch (degrees, not metres)', 25, 38, '30-37°', 'houses'),
-  C('house.garage.door.w', 'home garage door width', 2.8, 3.4, '2.4-2.5 × 1.15', 'houses', 1),
-  C('house.garage.door.h', 'home garage door height', 2.2, 2.6, '2.0-2.25', 'houses', 1),
+  C('house.garage.door.w', 'home garage door width', 2.8, 3.4, '2.4-2.5 × 1.15', 'houses'),
+  C('house.garage.door.h', 'home garage door height', 2.2, 2.6, '2.0-2.25', 'houses'),
   C('town.storey', 'town building storey, floor to floor (lowest of the styles)', 3.0, 4.2, '3.0-3.5 (shops 4)', 'town buildings', 1),
   C('carpark.stall', 'multistorey car park stall width', 2.8, 3.2, '2.5 × 1.15', 'scale'),
   C('carpark.level', 'multistorey car park, deck to deck', 2.8, 3.4, '2.6-3.0', 'scale'),

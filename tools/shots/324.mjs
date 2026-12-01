@@ -1,33 +1,22 @@
-// v324: geography far from home (31_terrgeo.js): seas, rivers in their valleys; towns where people would put them (34_settle.js geoSite);
-// roads through the mountains in lit tunnels (35_tunnel.js). Worlds since GENV.gw 26.
-import { game, TOWN, LOAD } from './lib.mjs';
-// tun(mode): the nearest tunnel at least 160 cells long; 'out' — from the cutting in front of its portal, 'in' — inside, along the road
-// town(geo): the nearest settlement of that kind of place well out of the home's own scene, seen from over its water (river, coast) or from the slope above it (mount)
-const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
-  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
-window.tun = mode => { const T = G.Walk.w.T, L = G.Tunnel.find(T, 0, 0, 9000).filter(o => o.t.L >= 160).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); if (!L.length) return 'no tunnel';
-  const o = L[0], r = o.r, t = o.t, P = i => [r.px[i], r.pz[i], r.hy[i]];
-  if (mode === 'in') { const i = Math.min(t.i1 - 3, t.i0 + 4), a = P(i), b = P(i + 3), l = r.cls >= 3 ? 9 : 4, ux = b[0] - a[0], uz = b[1] - a[1], ul = Math.hypot(ux, uz) || 1; camAt(a[0] + uz / ul * l, a[1] - ux / ul * l, a[2] + 15, b[0] + uz / ul * l, b[1] - ux / ul * l, a[2] + 13); }
-  else { const i = Math.max(0, t.i0 - 9), a = P(i), b = P(t.i0); camAt(a[0], a[1], Math.max(a[2] + 30, T.at(a[0], a[1]) + 12), b[0], b[1], b[2] + 10); }
-  return 'tunnel at ' + [o.x, o.z, o.y].map(Math.round) + ', ' + t.L + ' cells long, road class ' + r.cls; };
-window.town = geo => { const T = G.Walk.w.T, S = G.Settle; let best = null;
-  const M = geo === 'coast' ? 14 : 7; for (let gz = -M; gz <= M; gz++) for (let gx = -M; gx <= M; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && Math.hypot(s.x - T.lx / 2, s.z - T.lz / 2) > 3600 && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
-  if (!best) return 'no ' + geo; const s = best, R = s.R; let dx = 1, dz = 0;
-  const p = geo === 'river' ? T.geoPull(s.x, s.z, 0, 0, 3000) : geo === 'coast' ? T.geoPull(s.x, s.z, 1, -60, 3000) : null;
-  if (p) { dx = p[0] - s.x; dz = p[1] - s.z; } else { let lo = 1e9; for (let a = 0; a < 6.28; a += .5) { const h = T.at(s.x + Math.cos(a) * R * 2, s.z + Math.sin(a) * R * 2); if (h < lo) { lo = h; dx = Math.cos(a); dz = Math.sin(a); } } }
-  const l = Math.hypot(dx, dz) || 1, D = p ? l + R * 1.2 : R * 1.9, cx = s.x + dx / l * D, cz = s.z + dz / l * D, f = p ? .3 : 0;   /* by the water: from beyond it, looking at the waterfront */
-  camAt(cx, cz, Math.max(s.y + R * (p ? 1.1 : .75), T.at(cx, cz) + 40), s.x + dx * f, s.z + dz * f, s.y); return geo + ' town ' + s.name + ' at ' + [s.x, s.z, s.y] + ', R ' + R; }; 1`.replace(/\n/g, ' ');
-const START = (P, seed) => [...game(P, seed), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
-const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
+// v324: the repair crews run on the shared world tick (Lock, 71_lock.js), so every player sees the same truck, crew and cells at the same
+// moment. The pictures follow one crew from the street; tools/lockfix.test.mjs (SHOTS=dir) makes the side-by-side of two devices.
+import { game, TOWN } from './lib.mjs';
+// run(s): s seconds of the world. till(cond): run until cond (at most 300 s). look(x, y, z, yaw, pitch): the player flies there.
+// A0(): the state of the crew's Lock agent (ph 1 drive out, 2 work, 3 board, 4 drive back). The police are kept away (Law.harm)
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.till = (f, max) => { let i = 0; for (; i < (max || 300) * 10 && !f(); i++) run(.1); return i / 10; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.A0 = () => { const a = [...G.Lock.A.values()].find(a => a.k === 'fix' && !a.gone); return a && a.s; }; 1`.replace(/\n/g, ' ');
+const TOP = 'look(-57, 122, -46, 0, -.78)', NEAR = 'look(-60, 82, -4, 0, -.42)', SIDE = 'look(-28, 86, -30, -.55, -.38)';
 export default {
-  scenes: [
-    { id: 'geo', start: START({ ...TOWN }, 20261139), shots: [
-      { name: 'tunnel-portal', title: 'A road goes into a ridge: the cutting, then the stone portal of a tunnel', steps: go(`tun('out')`) },
-      { name: 'tunnel-inside', title: 'Inside the tunnel: an arched concrete tube, lamps in the crown and in the walls, walkways on both sides', steps: go(`tun('in')`) },
-      { name: 'town-river', title: 'A town on a river bank: the river runs along its quay', steps: go(`town('river')`) },
-      { name: 'town-coast', title: 'A town on the sea coast', steps: go(`town('coast')`) },
-      { name: 'town-mountain', title: 'A town levelled into a mountain valley', steps: go(`town('mount')`) },
-      { name: 'town-lake', title: 'A town on a lake shore', steps: go(`town('lake')`) },
-    ] },
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.FIX.wait = 3; G.Walk.dayT = 420; return 1 })()', TOP, 'wait:4000',
+    '(()=>{ G.Boom.blast({ x: -60, y: 65, z: 29, n: 3, own: true }); run(3); G.Crash.settle(); return G.Fix.sites.length })()'],
+  shots: [
+    { name: 'lock-arrive', title: 'The works truck has come along the street and the crew is out: on every player’s screen at the same tick, from one route event', steps: [
+      'till(() => A0() && A0().ph === 2 && A0().t > 40)', TOP, 'wait:6000'] },
+    { name: 'lock-work', title: 'The crew at work: which cell is done at which tick follows from the job event alone, so every device shows the same holes filled', steps: [
+      'till(() => A0() && A0().ph === 2 && A0().w > 300)', NEAR, 'wait:5000'] },
+    { name: 'lock-done', title: 'Done: the wall is as the world made it, the crew boards and the truck drives off', steps: [
+      'till(() => !A0() || A0().ph >= 3)', 'run(1)', SIDE, 'wait:5000'] },
   ],
 };
