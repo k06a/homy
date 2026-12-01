@@ -2,6 +2,35 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  294: {
+    ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
+      '🪑 Ты едешь в своём кресле вместе с машиной: вид плавно следует за её поворотами и наклонами, а водитель и другие игроки видят тебя на этом месте. Выйти можно в любой момент, на ходу сразу',
+      '🙋 Одно место — один человек: если двое садятся на одно кресло, водитель отдаёт его первому, а второй пересаживается на соседнее. Житель на этом месте пересаживается сам. Работает и по прямой связи, и в обход через точку встречи',
+      '🛞 Машины других игроков теперь едут плавно, без рывков на каждом сетевом кадре'],
+    en: ['🚗 You can now ride as a passenger in another player\'s car: walk up to a door of their car, bus or standing plane and a "Ride as a passenger" button appears (key G). The wheel stays with the driver',
+      '🪑 You ride in your seat along with the car: the view smoothly follows its turns and leans, and the driver and the other players see you in that seat. You can get out at any moment, at once on the move',
+      '🙋 One seat, one person: when two players take the same seat, the driver gives it to the first and the other moves over to the next one. A resident in that seat moves over by themselves. Works both on a direct link and round through the meeting point',
+      '🛞 Other players\' cars now move smoothly, without a jerk at every network frame'],
+  },
+  293: {
+    ru: ['🏠 Комнаты в новых мирах в полтора раза больше по ширине, глубине и высоте, чтобы мебель смотрелась на своём месте: потолки 3,8 м вместо 2,6, коридор 2,4 м, окна выше и шире, лестницы длиннее на столько же ступенек. Касается своего дома, вилл, построек на участке и домов соседей; площадь в настройках та же, что выбрана',
+      '🏘️ Соседский дом, которому стало тесно на участке, строится в два-три этажа или чуть меньше. Старые миры остаются как были'],
+    en: ['🏠 Rooms in new worlds are half as big again in width, depth and height, so the furniture looks in place: 3.8 m ceilings instead of 2.6, a 2.4 m hallway, taller and wider windows, and stairs with as many more steps. This covers your own house, villas, the outbuildings on the lot and the neighbours\' houses; the floor area in the options means what you picked',
+      '🏘️ A neighbour\'s house that no longer fits its lot gets another storey or shrinks a little. Old worlds stay as they were'],
+  },
+  292: {
+    ru: ['⏱️ Наказание короче: 3 минуты в камере, потом полиция везёт домой, и ещё 3 минуты УДО, когда можно гулять, но нельзя копать, строить, взрывать, красить и ставить',
+      '🔒 Перезагрузка страницы больше не выпускает из тюрьмы: розыск, арест, поездка в участок, камера с оставшимся сроком, дорога домой и УДО возвращаются точно такими, какими были',
+      '🚓 Полицейские машины едут весь путь от участка и обратно без перемотки: поездка с вами на заднем сиденье проходит целиком, по сторонам видно весь город',
+      '🛞 Полиция водит как настоящая машина: разгоняется и тормозит, сбрасывает скорость перед поворотом по радиусу, останавливается перед стеной и человеком и объезжает их, никогда не проезжает сквозь дома',
+      '🚗 Машину, которая стоит на пути, полиция через секунду аккуратно сталкивает в сторону, как это делает игрок',
+      '👥 В игре вместе все видят полицию друг друга: патрульные машины, катера, вертолёты и офицеров, в том числе при игре через обходной путь'],
+    en: ['⏱️ A shorter sentence: 3 minutes in the cell, then the police drive you home, and 3 more minutes of parole when you may walk around but not dig, build, blast, paint or place',
+      '🔒 Reloading the page no longer lets you out of jail: wanted, arrested, the ride to the station, the cell with the time left, the ride home and the parole all come back exactly as they were',
+      '🚓 Police cars drive the whole way from the station and back, with no skipping: a ride with you on the back seat is driven in full, the town goes by outside',
+      '🛞 The police drive like real cars: they speed up and brake, slow down before a bend by its radius, stop in front of a wall or a person and go round, and never drive through houses',
+      '🚗 A car standing in their way is gently pushed aside after a second, the way the player does it',
+      '👥 Playing together, everybody sees everybody\'s police: patrol cars, boats, helicopters and officers, also over the way round through the meeting point'] },
   291: {
     ru: ['🛣 Улицы в городах новых миров стали гораздо шире и в основном двусторонние: в больших городах проспекты по две полосы в каждую сторону с двойной сплошной, обычные улицы по полосе в каждую сторону с парковочными карманами вдоль тротуаров, тротуары шире. Сами города на 20% просторнее, кварталы крупнее',
       '🏘 В старых центрах узкие переулки, часть из них с односторонним движением: сколько таких, решает культура города (в средиземноморских и старых европейских больше, в современных меньше). В середине некоторых городов-сеток есть пары встречных односторонних улиц',

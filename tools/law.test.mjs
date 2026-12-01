@@ -4,7 +4,7 @@
 // player); 4. an officer has to hold on to the player for two seconds before the arrest; 5. a player who drives off is followed by the cars
 // and caught once they stop; 6. a swimmer gets a police boat that comes over the water from far away and takes them; 7. a player on a dragon
 // gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
-// or saw the player alone near the blast.
+// or saw the player alone near the blast. 4b: a reload brings back the arrest, the cell with the time left, the ride home and the parole.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
@@ -59,8 +59,8 @@ try {
   // 3. the cars come from the station along the roads
   {
     const r = await ev(`(() => { const L = G.Law, p = G.Walk.p, S = L.sta; let first = null, far = 0;
-      for (let i = 0; i < 90 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; }
-      const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: c && c.lg && c.lg.l && c.lg.l.pts.length, done: c && c.lg && c.lg.done } })()`);
+      for (let i = 0; i < 150 * 30 && !(L.cars[0] && L.cars[0].lg && L.cars[0].lg.done); i++) { G.Walk.update(1 / 30); const c = L.cars[0]; if (c && !c.hid && !first) first = [c.x, c.z]; if (c && c.lg && c.lg.l) far = Math.max(far, c.lg.l.pts.length); }
+      const c = L.cars[0]; return { S: S && [S.x, S.z], first, d0: first && Math.hypot(first[0] - p.x, first[1] - p.z), dS: first && S && Math.hypot(first[0] - S.x, first[1] - S.z), road: far, done: c && c.lg && c.lg.done } })()`);
     assert(r.S && r.first, 'a station and a car: ' + JSON.stringify(r));
     assert(r.dS < 60, 'the car sets out from the station: ' + JSON.stringify(r)); assert(r.d0 > 300, 'not next to the player');
     assert(r.road > 4, 'its way follows the roads'); assert(r.done, 'it arrives');
@@ -74,13 +74,37 @@ try {
     assert(r, 'officers out'); assert.equal(r[0], 1, 'not yet after 1.5 s'); assert.equal(r[1], 2, 'arrested after 2 s');
     console.log('arrest after two seconds');
   }
+  // 4b. a reload keeps it all: handcuffed → on the back seat to the station, the cell with the time that was left, the ride home, the parole
+  // (the restore waits for the town around the player and the station: real seconds while the land loads, hence `until`)
+  {
+    await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, K = G.Ent.kinds.law; window.R4 = {}; window.reload = () => { const rows = JSON.parse(JSON.stringify(K.save(w))); if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w); K.load(rows, K.v, w); return rows[0] && rows[0].s; }; return 1 })()`);
+    const R = k => ev(`(() => { const W = G.Walk, L = G.Law; return { st: L.st, t: Math.round(L.t), ride: !!(W.ride && L.car && W.ride.car === L.car), k: L.car && L.car.lg && L.car.lg.k } })()`);
+    // a ride is driven the whole way (no black moment): run it in short steps with real time between them, for the land to load on the way
+    const drive = async (st, what) => { const t = Date.now(); while (await ev(`run(3, () => G.Law.st === ${st})`) !== st) { if (Date.now() - t > 1200000) throw new Error('timed out: the ride ' + what); await sleep(250); } };
+    const st0 = await ev('G.Law.st'); assert.equal(st0, 2, 'handcuffed before the reload');
+    await ev('reload()'); await until('!G.Law.pend', 'the restore of the arrest'); const r2 = await R();
+    assert(r2.st === 3 && r2.ride && r2.k === 'go', 'handcuffed: after a reload on the back seat to the station ' + JSON.stringify(r2));
+    await drive(4, 'to the cell'); await sleep(3000); await ev('run(3)'); const t0 = await ev('G.Law.t');
+    assert.equal(await ev('G.Law.st'), 4, 'in the cell');
+    await ev('reload()'); await until('!G.Law.pend', 'the restore of the cell'); const r4 = await R(), inCell = await ev('(() => { const C = G.Law.cell(), p = G.Walk.p; return C ? Math.hypot(p.x - C.x, p.z - C.z) : -1 })()');
+    assert(r4.st === 4 && Math.abs(r4.t - t0) <= 3 && inCell >= 0 && inCell < 5, 'the cell after a reload, the same time left ' + JSON.stringify({ r4, t0, inCell }));
+    await ev('G.Law.t = .5; run(10, () => G.Law.st === 5)'); assert.equal(await ev('G.Law.st'), 5, 'out of the cell into the car');
+    await ev('reload()'); await until('!G.Law.pend', 'the restore of the ride home'); const r5 = await R();
+    assert(r5.st === 5 && r5.ride && r5.k === 'home', 'the ride home after a reload ' + JSON.stringify(r5));
+    await drive(6, 'home'); assert.equal(await ev('G.Law.st'), 6, 'home on parole');
+    await ev('G.Law.t = 123; reload()'); await until('!G.Law.pend', 'the restore of the parole'); const r6 = await R();
+    assert(r6.st === 6 && Math.abs(r6.t - 123) <= 1, 'the parole after a reload ' + JSON.stringify(r6));
+    console.log('reload: handcuffed, the cell (' + Math.round(t0) + ' s left), the ride home and the parole all come back as they were');
+  }
   // 5. the chase by car: the officers get back in, the car follows the player at the wheel, they are caught once they stop
   {
     const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w);
       const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
-      let chase = 0, best = 1e9; for (let i = 0; i < 30 * 30; i++) { W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
-      W.joy = [0, 0]; for (let i = 0; i < 60 * 30 && L.st === 1; i++) { W.update(1 / 30); for (const q of L.cars) if (!q.hid) best = Math.min(best, Math.hypot(q.x - c.x, q.z - c.z)); }
-      return { m: L.m, chase, st: L.st, best: Math.round(best), far: Math.round(Math.hypot(c.x - gx, c.z - gz)) } })()`);
+      let chase = 0, best = 1e9; for (let i = 0; i < 120 * 30 && !(chase && i > 30 * 30); i++) { W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
+      W.joy = [0, 0]; window.HC = c; window.HB = best; window.HG = [gx, gz]; return { chase } })()`);
+    // stopped: the cars come up in short steps with real time between them (the land where the player drove to loads meanwhile)
+    for (let k = 0; k < 75 && await ev('G.Law.st') === 1; k++) { await ev(`(() => { const L = G.Law; for (let i = 0; i < 60 && L.st === 1; i++) { G.Walk.update(1 / 30); for (const q of L.cars) if (!q.hid) HB = Math.min(HB, Math.hypot(q.x - HC.x, q.z - HC.z)); } return 1 })()`); await sleep(250); }
+    Object.assign(r, await ev(`(() => { const L = G.Law; return { m: L.m, st: L.st, best: Math.round(HB), far: Math.round(Math.hypot(HC.x - HG[0], HC.z - HG[1])) } })()`));
     assert(r.far > 300, 'the player drove off: ' + JSON.stringify(r)); assert(r.chase, 'a car follows them'); assert.equal(r.st, 2, 'caught after they stop: ' + JSON.stringify(r));
     console.log(`drove ${r.far} cells away: followed and caught (a car came within ${r.best})`);
   }
