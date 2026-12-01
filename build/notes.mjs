@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  269: {
+  271: {
     ru: ['🚕 Вместо телепорта такси: отметь место на большой карте, нажми на метку и 🚕. Машина выезжает из ближайшего города и едет к тебе по настоящим дорогам и улицам, останавливается у ближайшего бордюра и ждёт',
       '🚪 «Сесть в такси» сажает тебя назад, пассажиром: за руль вызванного такси не сесть. Такси везёт до бордюра рядом с меткой (метку в воде до ближайшего берега), камера едет вместе с машиной. Длинная дорога пролетает в короткой затемнённой паузе',
       '🛑 «Выйти» по дороге: такси прижимается и останавливается, выпускает тебя и уезжает. ✕ в строке сверху отменяет вызов. Пока ищет полиция или под арестом, такси не приедет',
@@ -13,6 +13,18 @@ export const NOTES = {
       '🛑 “Get out” on the way: the taxi pulls over, lets you out and drives off. ✕ in the line at the top cancels the call. No taxi comes while the police are after you or holding you',
       '⏩ Time speed in ☰ → 🌍 World: a slider from ×1 to ×60. The sun, the moon, the weather and the schedules of the residents hurry, while people and cars still move at their own pace. In a shared world the owner sets the speed',
       '🌙 The day and night button moved to ☰ → 🌍 World, and the menu has no map button any more: the map opens with a tap on the minimap or the M key'],
+  },
+  270: {
+    ru: ['🧠 Дальние города больше не копятся в памяти: магазин, оставшийся далеко позади, забывается вместе с планом своего города (раньше каждый посещённый город держался до перезапуска). На телефонах в памяти держится меньше планов городов',
+      '⚡ Парковки у магазинов и площадей заполняются машинами по нескольку за кадр, а не все сразу: приезд в незнакомый район больше не замирает на секунду, пока рисуются модели машин'],
+    en: ['🧠 Far towns no longer pile up in memory: a shop left far behind is forgotten together with the plan of its town (before, every town visited stayed until a restart). Phones keep fewer town plans in memory',
+      '⚡ Car parks by shops and squares fill with cars a few per frame instead of all at once: arriving in an unknown district no longer freezes for a second while the car models are drawn'],
+  },
+  269: {
+    ru: ["🦀 Свет из окон, от ламп и светящихся растений снова считается в WebAssembly на Rust: при слиянии двух версий его модуль выпал из сборки, и игра молча считала свет на JS, вдвое медленнее",
+      "🧪 Вернулись проверки телепорта, света и истории правок: им снова видны модули игры, которые потерялись при том же слиянии"],
+    en: ["🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust again: a merge of two versions had dropped its module from the build, and the game quietly fell back to JS, twice as slow",
+      "🧪 The checks of the teleport, the light and the history of edits are back: they see the parts of the game that the same merge had lost"],
   },
   268: {
     ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',

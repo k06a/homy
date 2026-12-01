@@ -447,7 +447,7 @@ const Settle = {
     for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)
     for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
     for (const t of P.trees) { const r = t.rr || 12; add(t, t.x - r, t.z - r, t.x + r, t.z + r); }
-    this.lru.push(s); if (this.lru.length > 14) this.lru.shift().plan = null;
+    this.lru.push(s); const keep = !IN_WORKER && typeof Mem !== 'undefined' && Mem.small() ? 8 : 14; while (this.lru.length > keep) this.lru.shift().plan = null;   // a city plan is a few MB: a phone keeps fewer (travelling fast visits one city after another)
     return P;
   },
 

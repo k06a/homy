@@ -14,10 +14,12 @@
 const GAR_GW = 11;   // the world generator version that brings them (GENV.gw)
 const GAR_H = 14;   // cells from deck to deck: a van is 11 tall with its roof box, the ramp of 1 cell above it leaves 13
 const GAR_ACC = ['#f2c14e', '#2f6fd8', '#e8604c', '#3aa0a0', '#63c74d', '#e8862a'];   // the stripe along the parapets
+const GAR_MS = 4;   // ms of filling car parks with cars per frame (see cars)
 // the letter P, 5 × 7, top row first
 const GAR_P = ['11110', '10001', '10001', '11110', '10000', '10000', '10000'];
 
 const Garage = {
+  pend: null,   // [plan, settlement, hour, day, bucket] while a car park is still being filled (see cars)
   // the layout of a garage with one or two rows of n stalls
   dims(two, n) { return two ? { two, n, W: 71, D: 26 + 12 * n, A: [14, 35], I: [36, 47], B: [48, 69] } : { two, n, W: 49, D: 26 + 12 * n, A: null, I: [14, 25], B: [26, 47] }; },
   // which quarters get one and where: beside a street a car can drive, the front towards it. o: { place, A, m, S, segs, resat, clear } of Settle.plan
@@ -142,15 +144,22 @@ const Garage = {
   },
   // standing cars on the decks of the garages near p (Town.lots): how full follows from the hour and the quarter, which car from the stall and the day,
   // the same on every device. The upper decks are emptier, the roof the emptiest. h — the hour, D — the day, hb — the 4-hour bucket of the day
+  // A car park comes within reach (on foot, or several at once after a fast jump) and is filled a few cars per frame (GAR_MS of work):
+  // a car of a look not seen yet draws its model, and forty of them in one frame stalled the game for a second
   cars(P, s, p, h, D, hb) {
+    const t0 = now(); this.pend = null;
     for (const g of P.garages) {
       const near = Math.hypot(g.x - p.x, g.z - p.z) < 230;
       if (near && !g.seen) {
         const role = P.zones[g.zn].role, day = h > 7.5 && h < 20.5, f0 = role === 'res' ? (day ? .45 : .8) : day ? (h > 9 && h < 18 ? .9 : .6) : .15;
-        let n = 0; const L = g.ord || (g.ord = g.stalls.map((q, i) => [hash2(q.x * 3 + q.k, q.z, 57), i]).sort((a, b) => a[0] - b[0]).map(e => g.stalls[e[1]]));   // a fixed shuffle: the limit leaves gaps on every deck, not empty upper ones
-        for (const q of L) if (n < 40 && hash2(q.x * 3 + q.k, q.z, 913 + hb) < f0 * (1 - .5 * q.k / (g.K + 1)) && Town.still((hash2(q.x + q.k * 131, q.z, 79 + D) * 4294967296) >>> 0, q.x, q.z, s.y + q.y, q.yaw)) n++;
+        let n = g.fn || 0, i = g.fi || 0; const L = g.ord || (g.ord = g.stalls.map((q, i) => [hash2(q.x * 3 + q.k, q.z, 57), i]).sort((a, b) => a[0] - b[0]).map(e => g.stalls[e[1]]));   // a fixed shuffle: the limit leaves gaps on every deck, not empty upper ones
+        for (; i < L.length && n < 40; i++) {
+          if (now() - t0 > GAR_MS) break;
+          const q = L[i]; if (hash2(q.x * 3 + q.k, q.z, 913 + hb) < f0 * (1 - .5 * q.k / (g.K + 1)) && Town.still((hash2(q.x + q.k * 131, q.z, 79 + D) * 4294967296) >>> 0, q.x, q.z, s.y + q.y, q.yaw)) n++;
+        }
+        if (i < L.length && n < 40) { g.fi = i; g.fn = n; this.pend = [P, s, h, D, hb]; continue; }   // the rest in the next frames (Town.update calls again while pend)
       }
-      g.seen = near;
+      g.fi = g.fn = 0; g.seen = near;
     }
   },
   // a point of garage g in its own cells (a along the front, b into it, see the plan above) → world cell [x, z]
