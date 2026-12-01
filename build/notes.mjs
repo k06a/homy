@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  285: {
+    ru: ['☄️ Огнемёт бьёт настоящей струёй длиной в два роста человечка: у сопла белое раскалённое ядро, дальше оно раздувается в жёлтые, оранжевые и красные языки пламени, которые лижут стены и землю, поднимаются вверх и уходят тёмным дымом',
+      '🌙 Пламя освещает всё вокруг: ночью стены, деревья и земля рядом со струёй мерцают оранжевым',
+      '🌲 Дерево, до которого достаёт струя, загорается, а машина под огнём через секунду вспыхивает',
+      '💦 Ведро воды стало водомётом: плотная струя той же длины рассыпается на капли, дугой падает вниз и разлетается брызгами от земли и стен, а на воде поднимает всплески. Пожар в лесу и горящую машину она тушит',
+      '🔊 Огнемёт ревёт и потрескивает, водомёт шипит; в руке у каждого своя модель с соплом, откуда и бьёт струя'],
+    en: ['☄️ The flamethrower shoots a real jet two heights of a person long: a white-hot core at the nozzle swells into yellow, orange and red tongues of fire that lick walls and the ground, rise and leave dark smoke',
+      '🌙 The flame lights everything around it: at night walls, trees and the ground near the jet flicker orange',
+      '🌲 A tree the jet reaches catches fire, and a car under the fire bursts into flames a second later',
+      '💦 The bucket of water became a water cannon: a solid stream of the same length breaks into drops, arcs down and splashes back off the ground and walls, and raises splashes on water. It puts out a forest fire and a burning car',
+      '🔊 The flamethrower roars and crackles, the water cannon hisses; each has its own model in the hand with a nozzle the jet comes out of'],
+  },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
       '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
