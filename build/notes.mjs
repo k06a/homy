@@ -2,13 +2,17 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  226: {
+  227: {
     ru: ['Рыболовный домик теперь появляется всегда. У воды (море, озеро, река, остров) он стоит на воде за садом у мостков, и теперь виден уже в превью на экране создания мира; его кнопка там горит сама и подсказывает, где он',
       'Без воды домик ставится в сад, даже если там уже бассейн, пруд и другие постройки: когда места не хватает, участок становится немного глубже. То же для бани, теплицы, беседки и садового домика',
       'Исправлено: при соседях по улице река за садом засыпалась ровной площадкой, и домик стоял на сухом месте. Теперь река идёт за всем рядом домов, море и озеро подходят прямо к забору'],
     en: ['The fishing hut always appears now. By the water (a sea, a lake, a river, an island) it stands on the water behind the garden by the boardwalk, and it is seen already in the preview of the world creation screen; its button there lights up by itself and tells where it is',
       'Without water the hut goes into the garden even when a pool, a pond and other buildings are already there: when there is no room, the lot gets a little deeper. The same holds for the bathhouse, the greenhouse, the gazebo and the garden house',
       'Fixed: with next-door neighbours the river behind the garden was filled in as level ground and the hut stood on dry land. Now the river runs behind the whole row of houses, and the sea and a lake come right up to the fence'],
+  },
+  226: {
+    ru: ['Нитро 🔥 в скоростных машинах: спорткар, купе, кабриолет и мотоцикл. За рулём такой машины кнопка прыжка становится 🔥: держи её вместе с газом, и машина рвёт вперёд сильнее и быстрее своей максималки, а из выхлопа бьёт пламя. Заряд виден прямо на кнопке, хватает на 3–4 секунды и восстанавливается за 18–22. На клавиатуре это пробел. Удар на нитро считается по той же энергии ½·m·v², так что разрушает он заметно сильнее'],
+    en: ['Nitro 🔥 in the fast vehicles: sports car, coupe, convertible and motorcycle. At the wheel of one the jump button turns into 🔥: hold it with the throttle and the car pulls harder and goes past its own top speed, with flames from the exhaust. The charge shows right on the button, lasts 3 to 4 seconds and comes back in 18 to 22. On a keyboard it is Space. A blow on nitro follows the same energy ½·m·v², so it breaks noticeably more'],
   },
   225: {
     ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],

@@ -116,7 +116,7 @@ const Drive = {
         toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
       } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
     }
-    c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0;
+    c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0; Walk.refreshActs();
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     // the climb in: from where the player stands to the seat, turning to look ahead on the way (n.now: at once, after a reload)
     this.tr = { k: 'in', u, seat, t: 0, T: c.kind === 'dragon' ? clamp(.6 + Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z) * .04, .6, 1.5) : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0 };
@@ -147,7 +147,7 @@ const Drive = {
   },
   leave(u, seat, at) {
     const c = u.car, p = Walk.p, [a, b] = this.seatAB(u, seat);
-    Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0]; this.sit = 0;
+    Walk.ride = null; u.occ[seat] = null; this.yaw0 = null; this.in = [0, 0]; this.sit = 0; c.nos = false; Walk.refreshActs();
     if (c.own) this.park(c);
     if (at) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }
     else { const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5; if (c.kind === 'dragon') p.fly = true; }   // off a dragon in the air: the player flies on
@@ -364,10 +364,28 @@ const Drive = {
     Town.place(c, dt);
   },
   // the pedals: the pull of the class fades towards its top speed (as if through the gears), the brakes of the class, a slow roll when let go
+  // Nitro (K.nos, the fast classes): while 🔥 is held with the throttle down, more pull and a higher top, and flames from the exhaust; the charge
+  // (c.nq, 0..1) burns down in K.nos[2] seconds and comes back in K.nos[3]. Let go, the car rolls back down to its own top on the drag
   pedal(c, K, thr, dt) {
-    const top = K.top, f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2;
-    if (thr > .05) c.v += (c.v < 0 ? K.brk : K.acc * f * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? K.brk : K.acc * .6 * f * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
-    c.v = clamp(c.v, -top * .3, top);
+    const N = K.nos, k = Walk.keys, on = !!(N && c.mode === 'you' && Walk.ride && Walk.ride.car === c && Walk.seat === 0 && (k.nitro || k.Space) && thr > .05 && c.v > 1 && c.nq > .02);
+    if (N) { c.nq = c.nq == null ? 1 : clamp(c.nq + (on ? -dt / N[2] : dt / N[3]), 0, 1); if (on && !c.nos) Sfx.play('swish', c); c.nos = on; this.nosBar(c); }
+    const top = K.top * (on ? N[1] : 1), f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2, acc = K.acc * (on ? 1 + N[0] : 1);
+    if (c.v > top) c.v = Math.max(top, c.v - (thr < -.05 ? K.brk : 14) * dt);   // above the top (after the nitro): the drag takes it back gently
+    else { if (thr > .05) c.v += (c.v < 0 ? K.brk : acc * f * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? K.brk : K.acc * .6 * f * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt); c.v = clamp(c.v, -K.top * .3, top); }
+    if (on) this.flames(c);
+  },
+  // the charge on the 🔥 button (the jump button turns into it in a car with nitro: 70_walk.js refreshActs)
+  nosBar(c) {
+    const a = Walk.hud && $('#acts', Walk.hud), b = a && a._n && a._n[3]; if (!b || b.dataset.hold !== 'nitro') return;
+    const q = Math.round(c.nq * 20) * 5; if (b._q === q) return; b._q = q;
+    b.style.background = `linear-gradient(to top, rgba(255,120,30,.75) ${q}%, rgba(40,40,46,.85) ${q}%)`; b.classList.toggle('off', q < 5);
+  },
+  flames(c) {
+    const w = Walk.w, ids = this._fl || (this._fl = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.flame, '#ff8a2a'), w.bid(MAT.glow, '#6fc3ff')]), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), r = () => Math.random() - .5;
+    for (const sd of c.veh.lean ? [0] : [-.25, .25]) {
+      const x = c.x - fx * (c.len / 2 + .3) + fz * c.wid * sd, z = c.z - fz * (c.len / 2 + .3) - fx * c.wid * sd, v = c.v * .55;
+      for (let i = 0; i < 3; i++) Crash.dust(x - .5 + r() * .4, c.y + 1.2 + r() * .3, z - .5 + r() * .4, ids[(Math.random() * 3) | 0], fx * v - fx * 14 + r() * 3, r() * 2 + 1, fz * v - fz * 14 + r() * 3, .16 + Math.random() * .14, .8, -2);
+    }
   },
   // the steering wheel or the handlebars follow the hands; a two-wheeler leans into the turn, and the view of its rider with it (see up)
   turn(c, st, rate, dt) {
