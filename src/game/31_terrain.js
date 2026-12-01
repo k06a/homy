@@ -258,6 +258,7 @@ class Terr {
   river(x) { if (this.cliff && !this.rs) return this.cedge(x) + 62; const k = this.kx(x); return lerp(this.lz + (this.rs && !this.cliff && !this.isl ? 96 : this.shore ? 42 : 74), SLOT + 112, k) + (fbm(x / 300, 3.3, this.s + 71, 2) - .5) * 90 * this.wind * k; }
   // "natural" height without buildings and waterfalls (also fills this.m, this.f, this.b, this.sand)
   nat(x, z) {
+    if (!this._nf) this.lavaReady(x, z);
     const s = this.s, e = fbm(x / 700, z / 700, s + 1, 4, this.oc(700, 4, 2.03)), st = this.site;
     let h = LG + (e - this.wet) * this.amp + (fbm(x / 64, z / 64, s + 7, 3, this.oc(64, 3, 2.03)) - .5) * 8;
     // random mountains start some distance away from the house; nearby there is only the "home" mountain
@@ -350,6 +351,9 @@ class Terr {
     const F = this.fer;   // the fairway of the ferry between its two quays: deep enough everywhere
     if (F && (x - F.xi) * F.e > 0 && (x - F.xm) * F.e < 0) { const k = 1 - sstep(15, 22, Math.abs(z - F.z)); if (k > 0 && h > WL0 - 6) h = lerp(h, WL0 - 6, k); }
     if (hd === h) { this.wl = 0; WL = 0; } else if (hd >= 0) { this.lf = 0; this.lq = 0; }   // the crack of a rift is dry, unless other water took its place
+    if (this.dl > 0) {   // lava met this water: black stone stands in it (see Terr.lavaPlan)
+      const t = this.dw + .6 + 2.6 * Math.sqrt(this.dl); if (t > h) { h = t; if (this.lf !== 4) { this.lf = 4; this.lq = 2; } this.sand = 0; this.f = 0; }
+    }
     return h;
   }
   // 1 near the home → 0 far along the street: the chosen location (sea, river) only shapes the neighbourhood,
@@ -476,19 +480,40 @@ class Terr {
     return fl;
   }
   // waterfall: a rock ledge with a stream and a pool. One per 900×900 "square" in the mountains (+ the home one on the nearest mountain)
+  // Its water goes on down the slope: the plunge pool and the stream are laid by Terr.stream (31_terrforms.js) the first time a point near it is asked for.
   fall(gx, gz, home) {
     const key = home ? 'h' : gx + ',' + gz; let w = this.falls.get(key); if (w !== undefined) return w;
-    let x, z;
-    if (home) { const st = this.site; x = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
-    else { x = Math.round((gx + .2 + hash2(gx, gz, this.s + 61) * .6) * 900); z = Math.round((gz + .2 + hash2(gx, gz, this.s + 62) * .6) * 900); }
-    const q = this.q; this.q = 0; const base = Math.max(WL0, Math.round(this.nat(x, z))); this.q = q;   // cached: always at full detail
-    w = !home && (this.m < .5 || this.vo || this.lf || hash2(gx, gz, this.s + 63) > .65 || this.flatAt(x, z) > 0) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
+    // The ledge faces -z, so the fall wants a place where the land drops away that way: the water then has a slope to run down.
+    // A few candidate spots, the one with the steepest drop in front wins (the home fall always stands, the others need a real drop).
+    const q = this.q; this.q = 0;   // cached: always at full detail
+    let x = 0, z = 0, best = -1e9, ok = 0, x0, z0;
+    if (home) { const st = this.site; x0 = Math.round(this.mx - this.ms * (st === 'sea' ? 150 : 250)); z0 = Math.round(this.mz - (st === 'sea' ? 250 : 330)); }
+    for (let i = 0; i < (home ? 16 : 6); i++) {   // the home fall: its old place first, then a 5 × 3 grid of spots around it
+      const cx = home ? x0 + (i ? ((i - 1) % 5 - 2) * 55 : 0) : Math.round((gx + .2 + hash2(gx, gz, this.s + 61 + i * 7) * .6) * 900), cz = home ? z0 + (i ? (Math.floor((i - 1) / 5) - 1) * 60 : 0) : Math.round((gz + .2 + hash2(gx, gz, this.s + 62 + i * 7) * .6) * 900);
+      const h = this.nat(cx, cz), good = home || !(this.m < .5 || this.vo || this.lf || this.flatAt(cx, cz) > 0); if (!good) continue;
+      if (home && (this.m < .3 || this.flatAt(cx, cz) > 0) && !(cx === x0 && cz === z0)) continue;
+      const d = h - Math.max(this.nat(cx, cz - 22), this.nat(cx, cz - 44)) + (home && cx === x0 && cz === z0 ? 3 : 0);   // the old place of the home fall keeps a small edge
+      if (d > best) { best = d; x = cx; z = cz; ok = 1; }
+    }
+    const base = ok ? Math.max(WL0, Math.round(this.nat(x, z))) : 0; this.q = q;
+    const hm = this.home; if (!home && hm && Math.abs(x - hm.x) < 900 && Math.abs(z - hm.z) < 900) ok = 0;   // the home fall has its valley to itself
+    w = !ok || (!home && (best < 5 || hash2(gx, gz, this.s + 63) > .65)) ? null : { x, z, base, top: Math.min(LSY - 40, base + 110 + Math.floor(hash2(gx, gz, this.s + 64) * 60)), half: 30 };
     this.falls.set(key, w); return w;
   }
   fallNear(x, z) {
     const h = this.home; if (h && Math.abs(x - h.x) < 80 && z > h.z - 60 && z < h.z + 90) return h;
     const gx = Math.floor(x / 900), gz = Math.floor(z / 900), w = this.fall(gx, gz, false);
     return w && Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90 ? w : null;
+  }
+  // the waterfall whose ledge, plunge pool or stream may reach a point (the stream is only laid at full detail)
+  fallAt(x, z) {
+    const h = this.home, gx = Math.floor(x / 900), gz = Math.floor(z / 900);
+    for (let i = 0; i < 2; i++) {
+      const w = i ? this.fall(gx, gz, false) : h; if (!w) continue;
+      if (Math.abs(x - w.x) < 80 && z > w.z - 60 && z < w.z + 90) { this.stream(w); return w; }
+      if (!this.q) { const S = this.stream(w); if (S.n && x >= S.x0 - 9 && x <= S.x1 + 9 && z >= S.z0 - 9 && z <= S.z1 + 9) return w; }
+    }
+    return null;
   }
   // final surface height (fractional) + this.m/f/b/flat/pool/rk/sand
   // ---- the road to town ----
@@ -521,7 +546,7 @@ class Terr {
   at(x, z) {
     if (this.link === undefined) this.mkLink();
     const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0;   // the road network (35_roads.js); looked up first as well
-    const wf = this.fallNear(x, z);   // looked up first: finding a waterfall for the first time samples other points
+    const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
@@ -530,7 +555,19 @@ class Terr {
       const w = wf;
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
         if (z >= w.z && z < w.z + 56 && dx <= w.half) { const t = w.top - (dx < 5 ? 3 : 0) + (dx < 5 ? 0 : hash2(x >> 2, z >> 2, 5) * 4 | 0); if (t > h) { h = t; this.rk = 1; } }     // the rock ledge (the channel at the top is 3 lower)
-        const pd = Math.hypot(x - w.x, z - (w.z - 18)); if (pd < 20) { h = Math.min(h, w.base - 7 + sstep(12, 20, pd) * 7); this.pool = w.base - 1; this.rk = 1; }  // the stone pool
+        // the plunge pool: a stone bowl sunk to the level of the lowest ground around it; its rim never stands lower than the water
+        const S = w.st, lp = w.lp, pd = Math.hypot(x - w.x, z - (w.z - 11));
+        if (pd < 11) { h = Math.min(h, lp - 6 + sstep(3, 11, pd) * 5); this.pool = lp; this.rk = 1; }
+        else if (pd < 14 && h < lp) { h = lp; this.rk = 1; }
+        else if (S.n && !this.q && !(z >= w.z && z < w.z + 56 && dx <= w.half)) {
+          // the stream: a stony bed one or two cells deep along the traced line, the water flush with the ground, stepping down with the slope
+          const i = this.flowAt(S, x, z), P = S.P;
+          if (i >= 0) { const L = Math.floor(P[i * 4 + 2]), d = this._fd; if (d < 2.6) { h = Math.min(h, L - 1 - 1.2 * (1 - d * d / 6.76)); this.pool = L; this.rk = 1; } else if (d < 4.2) { const b = Math.floor(this._fm); if (h < b) h = b; } }
+          if (S.end !== 'water') {   // on dry land it ends in a pond the ground holds
+            const e = (S.n - 1) * 4, pe = Math.hypot(x - P[e], z - P[e + 1]), L = Math.floor(P[e + 2]);
+            if (pe < 6.5) { h = Math.min(h, L - 1 - 2.2 * (1 - pe * pe / 42.25)); this.pool = L; this.rk = 1; } else if (pe < 8.5 && h < L && !this.pool) h = L;
+          }
+        }
         this.m = m; this.f = f; this.b = b; this.sea = se; this.sand = this.rk ? 0 : sd; }
     }
     // the road to town: the land is levelled to the road across its width and blends back over the next 40 cells

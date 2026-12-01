@@ -475,6 +475,9 @@ html.rtl #pals,html.rtl #palk{direction:rtl}
 #mm #netl .npc{display:flex;align-items:center;gap:6px;padding:3px 8px;min-height:30px;min-width:0;font-size:13px;flex:none;text-align:start;background:rgba(24,20,37,.78)}
 #mm #netl .npc span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mm #netl .npc.past{opacity:.6}
+#mm #netl .npc:has(.nst){flex-wrap:wrap;gap:0 6px;padding-bottom:4px}
+#netl .nst{flex-basis:100%;font-style:normal;font-size:11px;line-height:1.2;color:#fff;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#netm .nsx{opacity:1;color:#fff;font-variant-numeric:tabular-nums}
 #mm #netl .npc.on{border-color:#feae34}
 #mm #netl .npc.talk,.ntag.talk{border-color:#63c74d;box-shadow:0 0 0 1px #63c74d}
 .ntag.talk span::before{content:'🔊 '}

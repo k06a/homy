@@ -4,7 +4,7 @@ const Sfx = {
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
-    this.ctx = null; this.wn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
+    this.ctx = null; this.wn = null; this.rn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
     this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
   },
@@ -51,6 +51,25 @@ const Sfx = {
     const t = c.currentTime, k = this.on ? Math.min(1.5, s) : 0;
     this.wn.g.gain.setTargetAtTime(k * k * (indoor ? .05 : .2), t, .25); this.wn.f.frequency.setTargetAtTime(260 + 420 * k, t, .3);
   },
+  // rain: looped white noise through a band-pass filter; a hiss in the open, a dull patter on the roof indoors
+  rain(k, indoor) {
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.rn && k < .01) return;
+    if (!this.rn) {
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
+      f.type = 'bandpass'; f.Q.value = .45; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
+      this.rn = { f, g };
+    }
+    const t = c.currentTime, v = this.on ? Math.min(1, k) : 0;
+    this.rn.g.gain.setTargetAtTime(Math.sqrt(v) * (indoor ? .05 : .11), t, .4); this.rn.f.frequency.setTargetAtTime(indoor ? 520 : 1500 + 1300 * v, t, .4);
+  },
+  // thunder: k = 1 right overhead (a crack and a boom), small k far away (a long low rumble)
+  thunder(k) {
+    if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+    this.noise(4.2 - 2.4 * k, .14 + .5 * k, 120 + 220 * k);
+    if (k > .55) { this.noise(.25, .7 * k, 2800); this.tone(95, 36, .8, 'sawtooth', .13 * k); }
+  },
   // animal voices: short synthesized sounds
   animal(id) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
@@ -68,6 +87,9 @@ const Sfx = {
   },
   // something drops into water: a hiss of spray over a dull thump, both growing with the strength k
   splash(k) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || k <= 0) return; k = Math.min(k, 1.6); this.noise(.16 + .3 * k, .07 + .16 * k, 2400 - 700 * k); this.noise(.1 + .12 * k, .1 + .2 * k, 500); if (k > .4) this.tone(130, 55, .16 + .1 * k, 'sine', .07 * k); },
+  // the timer of a charge (the last second sounds higher) and its blast; v: how loud it is at this distance
+  beep(v, last) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || v <= .02) return; this.tone(last ? 2400 : 1850, last ? 2400 : 1850, .045, 'square', .07 * v * v); },
+  boom(v) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || v <= .02) return; this.noise(1.3, .55 * v, 170); this.noise(.35, .5 * v, 900); this.tone(95, 26, .9, 'sine', .4 * v); this.tone(160, 40, .35, 'triangle', .25 * v); },
   play(k) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     switch (k) {

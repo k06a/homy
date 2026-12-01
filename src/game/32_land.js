@@ -254,8 +254,9 @@ class Land {
   rfx() {
     return this._rf || (this._rf = { red: ['#b5673f', '#c8794a', '#a4552f', '#d9a066', '#b5673f', '#8f4a2c', '#c8794a', '#e0b47a', '#a4552f', '#c8794a', '#d9a066', '#8f4a2c'].map(c => this.bid(MAT.stone, c)),
       bas: ['#3a3836', '#2e2c2b', '#45413e'].map(c => this.bid(MAT.stone, c)), ash: this.bid(MAT.sand, '#5d5754'), lava: this.bid(MAT.lava, '#ff6a1e'), cool: this.bid(MAT.stone, '#241f1e'),
-      crys: ['#c58bff', '#7fe8ff', '#ffd27a'].map(c => this.bid(MAT.glow, c)) });
+      crys: ['#c58bff', '#7fe8ff', '#ffd27a'].map(c => this.bid(MAT.glow, c)), steam: 0 });
   }
+  steam() { const R = this.rfx(); return R.steam || (R.steam = this.bid(MAT.plain, '#f2f5f7')); }   // made apart from the rest: the palettes of worlds saved before it keep their order
   // surface block (and this._u — the layer below): biome b, mountains m, forest f, height h, slope sl; rk — rock, sd — beach;
   // lf — the ground of a landform (1 red rock, 2 basalt, 3 ash, 4 a lava flow: hot — the lava is running, otherwise it has cooled)
   surf(x, z, h, sl, b, m, f, rk, sd, lod, lf, hot) {
@@ -658,8 +659,14 @@ class Land {
     if (wf && X1 >= wf.x - 5 && X0 <= wf.x + 5) {
       for (let x = Math.max(X0, wf.x - 4); x <= Math.min(X1, wf.x + 4); x++) {
         for (let z = Math.max(Z0, wf.z); z <= Math.min(Z1, wf.z + 55); z++) for (let y = wf.top - 3; y < wf.top; y++) put(x, y, z, B.water, true);
-        for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = wf.base - 2; y < wf.top; y++) put(x, y, z, B.water, true);
+        for (let z = Math.max(Z0, wf.z - 2); z <= Math.min(Z1, wf.z - 1); z++) for (let y = T.stream(wf).lp; y < wf.top; y++) put(x, y, z, B.water, true);
       }
+    }
+    // --- cascades: where running water steps down by two cells or more, it falls as a curtain onto the lower water ---
+    if (pmax) for (let k = 1; k <= 16; k++) for (let i = 1; i <= 16; i++) {
+      const q = k * 18 + i, L = _pl[q]; if (!L) continue;
+      const up = Math.max(_pl[q - 1], _pl[q + 1], _pl[q - 18], _pl[q + 18]); if (up < L + 2 || up > L + 60) continue;
+      for (let y = L; y < up; y++) put(X0 + i - 1, y, Z0 + k - 1, B.water, true);
     }
     Settle.draw(this, X0, Z0, put);   // streets and buildings of towns and villages
     // uniform chunks are stored as a single number
@@ -982,7 +989,7 @@ class Land {
     if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = t.sp ? Sp.cr(t) : Math.max(3, t.H * .26); if (!r || (t.b === 2 && !t.palm)) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
-    if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
+    if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
     if (Z0 < SLOT && Z0 + size > 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor((X0 + size - 1) / SLOT); i++) if (T.built(i)) {
       const sl = this.slot(i); if (big) { hbox(sl.box); continue; }

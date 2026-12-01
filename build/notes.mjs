@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  204: {
+  210: {
     ru: ['Сеть дорог в новых мирах: города, городки и деревни соединены дорогами. Между большими городами идут автомагистрали по две и по три полосы в каждую сторону с разделительной, между городками дороги по одной полосе, к деревням ведут просёлки. Дороги огибают горы и воду, идут по рельефу с выемками и насыпями, через воду перекинуты мосты',
       'Вокруг больших городов кольцевая дорога, в неё впадают магистрали; каждая дорога входит в город и продолжается его улицей. Домашняя улица больше не тянется через весь мир: её концы переходят в дороги к ближайшим городам. По дорогам ездят машины',
       'Большая карта отдаляется в 8 раз дальше, чем раньше: до 26 км в поперечнике. Дороги и города нарисованы линиями и точками с названиями: вблизи видны все дороги, дальше только дороги и магистрали, ещё дальше сеть магистралей между городами. Новый масштаб появляется сразу крупными пятнами и дорисовывается на ходу',
@@ -11,6 +11,40 @@ export const NOTES = {
       'A ring road runs around every big city and the motorways end on it; every road enters its town and goes on as a street. The home street no longer runs across the whole world: its ends become roads to the nearest towns. Cars drive along the roads',
       'The big map zooms out 8 times further than before: up to 26 km across. Roads and towns are drawn as lines and dots with names: close up every road, further out the roads and motorways, further still the motorway net between the cities. A new scale appears at once in coarse blocks and sharpens as you look',
       'Worlds that already exist do not change: the road network appears in worlds made from this version on'],
+  },
+  209: {
+    ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
+      'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
+    en: ['The game is lighter: 822 KB instead of 867 to download. The translations into 25 languages are packed by a compressor of our own that knows a translation follows its English text line by line, and that related languages (Belarusian after Ukrainian, Portuguese after Spanish) are closer still. A small WebAssembly module unpacks it, with the same one in JavaScript for older browsers',
+      'The first start is faster: the translations sit at the very end of the file, and the game starts while they are still arriving. On a slow network (2 Mbit/s) it starts a third sooner'],
+  },
+  208: {
+    ru: ['В игре по сети под именем каждого игрока теперь две цифры: задержка до него в миллисекундах и трафик, которым вы обменялись за эту игру. В меню игрока трафик разложен на отправленный ↑ и полученный ↓. Считается всё, что реально прошло по соединению: игра, голос и служебные данные',
+      'Гости общаются через хозяина мира, поэтому у гостя строка хозяина показывает всё соединение, а у другого гостя стоит ≈ задержка через хозяина и ↓ то, что от него пришло'],
+    en: ['In a shared game every player of the list has two numbers under the name: the delay to them in milliseconds and the traffic you have exchanged in this game. The menu of a player splits the traffic into sent ↑ and received ↓. Everything that really went over the connection counts: the game, the voice and the service data',
+      'Guests talk through the owner of the world, so on a guest\'s screen the owner\'s row shows the whole connection, and another guest has ≈ the delay through the owner and ↓ what came from them'],
+  },
+  207: {
+    ru: ['Вода течёт по склону. Чаша под водопадом больше не висит в воздухе: она утоплена в землю на уровне самой низкой точки вокруг, а из неё вниз по рельефу бежит ручей в каменистом русле, со ступеньками и маленькими каскадами. Ручей доходит до ближайшей реки, озера или моря, а если на пути ложбина без выхода, собирается в заводь там, где её держит земля', 'Лава тоже течёт по рельефу: каждый поток вулкана ложится в русло, которое сам нашёл на склоне. Лава вязкая, поэтому идёт плавнее воды и переваливает через мелкие бугры', 'Где лава дошла до воды, она застыла чёрным камнем, а во время извержения над этим местом клубится пар', 'Окрестности уже созданных миров перестроятся под новые правила; дом и участок остаются как были'],
+    en: ['Water runs down the slope. The pool under a waterfall no longer hangs in the air: it is sunk into the ground at the level of the lowest land around it, and a stream leaves it down the relief in a stony bed, with steps and small cascades. The stream reaches the nearest river, lake or sea, and where a hollow has no way out it gathers in a pond the ground holds', 'Lava follows the relief too: every flow of a volcano lies in the bed it found down the flank. Lava is thick, so it turns more gently than water and overtops small bumps', 'Where lava reached water it froze into black stone, and during an eruption steam boils up over that place', 'The surroundings of worlds made earlier are rebuilt by the new rules; the house and the lot stay as they were'],
+  },
+  206: {
+    ru: ['Погода. По миру плывут настоящие облака из вокселей: у каждого своё место, размер и срок жизни, они растут, тают и идут по ветру. Под плотной тучей идёт дождь (в снежных краях снег), под самой тёмной гремит гроза с молниями. Всё происходит ровно там, где стоит туча: её тень ползёт по земле, дождь висит под ней серой завесой, и грозу видно издалека', 'Погода считается из сида и часов мира: в том же мире в тот же час небо одинаково на любом устройстве и у всех игроков', 'В грозу темнеет, усиливается ветер, вспышка молнии освещает всё вокруг, а гром приходит с задержкой по расстоянию. Под крышей сухо, шум дождя в доме глуше. Соседи, которых дождь застал на улице, бегут домой', 'Меню ☰ → 🌍 Мир → 🌦️ Погода: «авто» (как идёт в мире) или своя: ☀️ ясно, ⛅ облака, 🌧️ дождь, ⛈️ гроза'],
+    en: ['Weather. Real clouds made of voxels travel over the world: each has a place, a size and a lifetime of its own, they grow, melt and go with the wind. It rains under a dense cloud (it snows in the snowy lands), and under the darkest one a thunderstorm rages with lightning. Everything happens exactly where the cloud stands: its shadow creeps over the land, the rain hangs under it as a grey veil, and a storm is seen from far away', 'The weather is computed from the seed and the clock of the world: in the same world at the same hour the sky is the same on every device and for every player', 'In a storm it gets dark, the wind picks up, a flash of lightning lights everything around, and the thunder comes late by the distance. Under a roof it is dry and the rain sounds muffled indoors. Neighbours caught by the rain in the street run home', 'Menu ☰ → 🌍 World → 🌦️ Weather: "auto" (as the world goes) or your own: ☀️ clear, ⛅ clouds, 🌧️ rain, ⛈️ thunderstorm'],
+  },
+  205: {
+    ru: ['Новый инструмент 🧨 Динамит в каталоге, раздел 🧰 Инструменты. Тап ставит заряд, и у вас 10 секунд, чтобы убежать: таймер пищит всё чаще, последнюю секунду выше тоном, лампочка мигает в такт',
+      'Мощность от 1 до 8 кнопками ➖ ➕ (или клавишами [ ]), красная рамка показывает, докуда достанет взрыв: от 1 до 3,4 метра в радиусе. Камень и бетон держатся чуть лучше, земля и дерево хуже',
+      'Взрыв: вспышка, огненный шар, дым, тряска, кубики разлетаются и ложатся вокруг обычными блоками, а то, что висело на выбитых блоках, падает. Рядом стоящего подбрасывает, животные разбегаются, соседи бегут прочь, а кто-то звонит в полицию. Заряды рядом детонируют следом',
+      'Весь взрыв вместе с обломками отменяется одним шагом ↩️. Вместе по сети все видят заряд, слышат таймер и взрыв'],
+    en: ['A new tool, 🧨 Dynamite, in the catalog under 🧰 Tools. A tap sets a charge and you have 10 seconds to run: the timer beeps faster and faster, higher in the last second, and its lamp blinks along',
+      'Power from 1 to 8 with ➖ ➕ (or the [ ] keys); a red frame shows how far the blast reaches, from 1 to 3.4 metres around. Stone and concrete hold a little better, earth and wood worse',
+      'The blast: a flash, a fireball, smoke, a shake, blocks fly out and land around as ordinary blocks, and whatever hung on the blocks that were blown out comes down. Whoever stands close is thrown up, animals bolt, neighbours run away and somebody phones the police. Charges nearby go off right after',
+      'The whole blast with its rubble is undone in one step ↩️. Playing together, everybody sees the charge and hears the timer and the blast'],
+  },
+  204: {
+    ru: ['Полёт вверх и вниз стал плавным: при зажатых 🔼 и 🔽 камера больше не дёргается на высокой скорости полёта и при низком FPS. Набор и спуск мягко разгоняются и мягко останавливаются. Быстрое падение тоже идёт без рывков'],
+    en: ['Flying up and down is smooth: with 🔼 or 🔽 held the camera no longer jerks at a high flying speed or a low frame rate. Climbing and sinking ease in and ease out. A fast fall is free of jerks too'],
   },
   203: {
     ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
