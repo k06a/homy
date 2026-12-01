@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  285: {
+    ru: ['👥 Другие игроки теперь видны на большой карте на любом масштабе: стрелка их цвета показывает, куда они смотрят, рядом имя. Кто за краем экрана, тот висит на краю в свою сторону. Вблизи видны и сами их тела и машины. Работает и через релей'],
+    en: ['👥 Other players now show on the big map at every scale: an arrow of their colour shows where they look, with their name next to it. Anyone off the screen waits at its edge in their direction. Close in their bodies and vehicles are seen too. Works through the relay as well'],
+  },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
       '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
