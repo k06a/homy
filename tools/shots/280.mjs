@@ -1,19 +1,16 @@
-// front wheels that steer: every vehicle on wheels turns them by the steering and swings about its rear axle (73_kin.js); trailers on the hitch
-import { game, TOWN } from './lib.mjs';
-import S157 from './157.mjs';
-const LIB = S157.start.find(s => s.startsWith('window.row'));
-// lock(a): every vehicle of the row has its front wheels turned by a (radians)
-const LOCK = `window.lock = a => { for (const c of G.Town.cars) { c.wa = a; G.Town.place(c, 0); } return G.Town.cars.length; }; 1`;
-// tow(kind, seed): a vehicle with a trailer behind, the player at the wheel (seeds are tried until the trailer comes)
-const TOW = `window.tow = (kind, x, z, yaw) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
-  let c = null; for (let s = 1; s < 400 && !(c && c.units.length > 1); s++) c = T.build(kind, x, z, yaw, { seed: s * 7919 }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
-  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.units.length; }; 1`.replace(/\n/g, ' ');
+// v280: a car keeps to the highways, roads and dirt tracks: the navigator's way by car never takes a footpath, a path of a park or a sidewalk
+import { game, TOWN, LOAD } from './lib.mjs';
+// a mark in the settlement of cell (gx, gz), at (fx, fz) of its radius from its middle; by car or on foot; wait until the route is found
+const MARK = (gx, gz, fx, fz, car) => `(()=>{const w=G.Walk.w,s=G.Settle.cell(w.T,${gx},${gz}).s; G.Navi.car=()=>${!!car}; w.marks=[]; w.mark=-1; G.Navi.add(w,s.x+s.R*${fx},s.z+s.R*${fz},0); return 1})()`;
+// open the big map at the scale z over the settlement of cell (gx, gz) (f: from the player towards it, 1 = its middle)
+const Z = (z, gx, gz, f = 1) => `(()=>{const B=G.BigMap,p=G.Walk.p,s=G.Settle.cell(G.Walk.w.T,${gx},${gz}).s; if(!B.on) B.open(); B.follow=false; B.cx=p.x+(s.x-p.x)*${f}; B.cz=p.z+(s.z-p.z)*${f}; B.zt=${z}; B.setZ(${z}); B.moved=true; return 1})()`;
+const START = [...game(TOWN, 20261139), 'G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); 1', LOAD, 'wait:5000'];
+const ROUTE = 'until:!!G.Navi.rt && !G.Navi.job';
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, LOCK, TOW, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
-  shots: [
-    { name: 'wheels-turned', title: 'Front wheels that steer: a saloon, a pickup, a quad bike, a golf cart and a motorcycle with the wheel turned', steps: ['row(["car", "car_pickup", "quad", "golf", "moto"], -34, -13.5, 12, 0, 900)', 'lock(.5)', 'look(-44, GY + 8, 6, 2.2, -.3)', 'wait:9000'] },
-    { name: 'big-wheels-turned', title: 'The bus, the fire engine and the tractor steer their front wheels too', steps: ['row(["tractor", "car_fire", "car_bus"], -34, -16, 18, 0, 77)', 'lock(.5)', 'look(-52, GY + 15, 18, 2.3, -.36)', 'wait:9000'] },
-    { name: 'turn-third-person', title: 'At the wheel: the car turns about its rear axle, the front wheels show the turn (the smallest circle follows from the wheelbase and the full lock of the class)', steps: ['car("car", -40, -13.5, Math.PI / 2, 900)', 'go(45)', 'go(22, -.4, -1)', 'cam(Math.PI / 2 + 2.3, -.3)', 'go(2, -.4, -1)', 'wait:6000'] },
-    { name: 'trailer-hitch', title: 'A trailer hangs on the hitch: in a bend it swings about it and follows its own wheels', steps: ['tow("tractor", -40, -13.5, Math.PI / 2)', 'go(50, -1, 0)', 'go(40, -.6, -1)', 'cam(Math.PI / 2 + 2.1, -.45)', 'go(2, -.6, -1)', 'wait:6000'] },
+  scenes: [
+    { id: 'elgvik', start: START, shots: [
+      { name: 'route-village-walk', title: '🚶 On foot to a village 1 km away: the footpath across the fields is the short way', steps: [MARK(2, -2, 0, 0, false), ROUTE, Z(16, 2, -2, .5), 'wait:50000'] },
+      { name: 'route-village-car', title: '🚗 The same mark by car: only highways, roads and dirt tracks, the footpath is left to the walkers', steps: [MARK(2, -2, 0, 0, true), ROUTE, Z(16, 2, -2, .5), 'wait:30000'] },
+    ] },
   ],
 };
