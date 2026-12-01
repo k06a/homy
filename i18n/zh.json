@@ -450,7 +450,7 @@
 "{0} km": "{0} 公里",
 "📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport": "📍 点一下地图来设置标记：🧭 前往的路线或 🌀 传送",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map": "🎮 俯视游玩：↑ 朝面对的方向前进，↓ 后退，← → 转向（WASD 相同），步行和驾驶都一样。鼠标滚轮调节高度，👁️ 只看地图",
-"🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map": "🎮 俯视游玩：手指按在任意位置就是摇杆：向上朝面对的方向前进，向下后退，左右转向，步行和驾驶都一样。双指调节高度，👁️ 只看地图",
+"🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map": "🎮 俯视游玩：手指按在任意位置就是摇杆。步行时拖向哪里就跑向哪里；驾驶时向上是油门，向下倒车，左右转向。双指调节高度，👁️ 只看地图",
 "📍 Point removed": "📍 标记已移除",
 "Mike": "迈克",
 "Pete": "皮特",
@@ -2487,13 +2487,5 @@
 "Green light": "绿灯",
 "White light": "白灯",
 "Instruments": "仪表",
-"Shopping bag": "购物袋",
-"Bucket of water": "一桶水",
-"Ten minutes without tools is going easy on you": "十分钟不能用工具，这已经算宽大处理了",
-"🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ 你到家了。假释：10 分钟内可以走动，但不能挖、建造、爆破、上色或放置",
-"Play together": "一起玩",
-"world is open": "世界已开放",
-"🤝 Connecting…": "🤝 正在连接…",
-"📦 Loading the world…": "📦 正在加载世界…",
-"📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…": "📡 无法建立直接连接。请尝试使用同一个 Wi-Fi 网络。正在重试…"
+"Shopping bag": "购物袋"
 }

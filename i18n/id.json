@@ -450,7 +450,7 @@
 "{0} km": "{0} km",
 "📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport": "📍 Ketuk peta untuk memasang titik: 🧭 jalan ke sana atau 🌀 teleportasi",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map": "🎮 Main dari atas: ↑ maju ke arah hadapmu, ↓ mundur, ← → berbelok (WASD sama), saat berjalan maupun menyetir. Roda mouse mengatur ketinggian, 👁️ hanya peta",
-"🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map": "🎮 Main dari atas: jari di mana saja adalah joystick: atas maju ke arah hadapmu, bawah mundur, samping berbelok, saat berjalan maupun menyetir. Dua jari mengatur ketinggian, 👁️ hanya peta",
+"🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map": "🎮 Main dari atas: jari di mana saja adalah joystick. Saat berjalan kamu berlari ke arah seretanmu; saat menyetir atas gas, bawah mundur, samping setir. Dua jari mengatur ketinggian, 👁️ hanya peta",
 "📍 Point removed": "📍 Titik dihapus",
 "Mike": "Mike",
 "Pete": "Pete",
@@ -2487,13 +2487,5 @@
 "Green light": "Lampu hijau",
 "White light": "Lampu putih",
 "Instruments": "Instrumen",
-"Shopping bag": "Tas belanja",
-"Bucket of water": "Seember air",
-"Ten minutes without tools is going easy on you": "Sepuluh menit tanpa alat itu masih ringan",
-"🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ Kamu sudah di rumah. Bebas bersyarat: selama 10 menit kamu boleh jalan-jalan, tapi tidak menggali, membangun, meledakkan, mengecat, atau menaruh",
-"Play together": "Main bersama",
-"world is open": "dunia terbuka",
-"🤝 Connecting…": "🤝 Menyambung…",
-"📦 Loading the world…": "📦 Memuat dunia…",
-"📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…": "📡 Koneksi langsung tidak terbentuk. Coba jaringan Wi-Fi yang sama. Mencoba lagi…"
+"Shopping bag": "Tas belanja"
 }

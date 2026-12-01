@@ -28,8 +28,8 @@
 // with its furniture, the walls as dark lines between the rooms, like a floor plan.
 // PLAYING FROM ABOVE (🎮, the other mode of the map; 👁 is the map to look at): the same body walks, drives and flies with the same
 // physics, only the camera is the map. It follows the player with a lead in the direction of travel and rises with the speed (close on foot,
-// higher in a car, high on a plane or a dragon); + − and the fingers only correct that height. The controls are those of the body or the
-// seat: ↑ forward where it faces, ↓ back, ← → turn, on foot and at the wheel (steer()); the map stays north up; moving while just looking at the map switches to play mode. A finger anywhere on the map is the joystick. Whatever rises over the player near them (a crown, a roof, a bridge, the floor
+// higher in a car, high on a plane or a dragon); + − and the fingers only correct that height. The keys are those of the body or the
+// seat: ↑ forward where it faces, ↓ back, ← → turn, on foot and at the wheel; the stick on foot runs where it is pushed (steer()); the map stays north up; moving while just looking at the map switches to play mode. A finger anywhere on the map is the joystick. Whatever rises over the player near them (a crown, a roof, a bridge, the floor
 // above) is drawn through a screen door that lets the body show, and the floor cut leaves the floor above as a ghost (FS_MAIN uOcc).
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
@@ -108,7 +108,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const on = this.on && this.play, b = $('[data-bm=play]', this.el);
     this.el.classList.toggle('play', on); Walk.hud.classList.toggle('bmplay', this.on && on); b.textContent = on ? '👁️' : '🎮'; b.classList.toggle('on', on); $('[data-bm=me]', this.el).classList.toggle('hidden', on);
   },
-  hint() { toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Колесо мыши — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map') : tr('🎮 Игра сверху: палец в любом месте — джойстик: вверх — вперёд, куда смотришь, вниз — назад, в стороны — поворот, пешком и за рулём. Два пальца — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map'), 3600); },
+  hint() { toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Колесо мыши — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map') : tr('🎮 Игра сверху: палец в любом месте — джойстик. Пешком куда тащишь, туда и бежишь, за рулём вверх — газ, вниз — назад, в стороны — руль. Два пальца — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map'), 3600); },
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
     const W = Walk, jb = W.hud && $('#joyb', W.hud), jk = W.hud && $('#joyk', W.hud);
@@ -116,11 +116,11 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
     W.stick((x - this.jy.x0) / 56, (y - this.jy.y0) / 56);   // past the edge of the ring: running, as with the walking joystick
   },
-  // The input on the map (mx right, mz up) → what Walk.update moves with. The controls are those of the body or the seat, keys and stick
-  // alike (Anton: "up is forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn
-  // (on foot the body turns BM_TURN rad/s, at the wheel ← → is the wheel). The screen never turns anything by itself and stays north up.
-  // A dragon or a plane flies the same way: the rider's gaze stays along its own way (they follow the gaze, see Drive.fly, Plane.fly), so
-  // the input alone steers and pulls it.
+  // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: "up is
+  // forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn (on foot the body
+  // turns BM_TURN rad/s, at the wheel ← → is the wheel); the stick at the wheel too. The stick on foot is of the screen (below).
+  // The map never turns and stays north up. A dragon or a plane flies the same way: the rider's gaze stays along its own way (they
+  // follow the gaze, see Drive.fly, Plane.fly), so the input alone steers and pulls it.
   steer(mx, mz, dt) {
     const W = Walk, p = W.p, v = W.ride;
     if (v) {
@@ -129,6 +129,14 @@ const BigMap = Object.assign(Object.create(Minimap), {
       return [mx, mz];
     }
     if (Sit.on) return [mx, mz];
+    // on foot the joystick (a finger, a gamepad stick) is of the screen (Anton: "куда тащишь, туда и бежит"): the body turns to where
+    // it is pushed and runs there, north up; the keys stay those of the body
+    if (Math.hypot(W.joy[0], W.joy[1]) > .05) {
+      if (Math.hypot(mx, mz) < .05) return [0, 0];
+      p.yaw = _turn(p.yaw, Math.atan2(mx, -mz), dt * 12); p.pitch += (-.35 - p.pitch) * Math.min(1, dt * 4);
+      const s = Math.sin(p.yaw), q = Math.cos(p.yaw), dz = -mz;
+      return [dz * s - mx * q, mx * s + dz * q];   // [sideways, ahead] of the body's turn
+    }
     p.yaw -= mx * BM_TURN * dt; p.pitch += (-.35 - p.pitch) * Math.min(1, dt * 4);   // → turns the body to its right (the yaw falls, as a car's wheel to the right); the eyes a little down (what is at hand: the green button)
     return [0, mz];
   },
