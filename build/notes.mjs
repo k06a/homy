@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  288: {
+    ru: ['🧹 В сетевой игре на компьютере в правом верхнем углу больше не висит длинный id вроде uSX5PG7…: кнопки игроков под мини-картой ошибочно получали подпись клавиши, и браузер выводил их ключи в углу экрана. Так же почищены строки истории правок'],
+    en: ['🧹 In a shared game on a computer the top right corner no longer shows a long id like uSX5PG7…: the buttons of the players under the minimap were mistaken for keyboard keys, and the browser printed their keys in the corner. The rows of the edit history are cleaned the same way'],
+  },
   287: {
     ru: ['🔄 Видно, что с обновлениями: в ☰ → «Экран и звук» строка «Версия», а тап по номеру версии в углу открывает карточку: что запущено, что на сервере, что уже скачано, работает ли служба обновлений и почему кнопки «Обновить» сейчас нет (новая версия ещё выкладывается, загрузка прервалась, нет связи, нет места). Там же «🔍 Проверить» сейчас',
       '🛠️ Проверка обновлений больше не может зависнуть навсегда: каждый запрос к серверу ограничен по времени, поэтому соединение, повисшее после сна ноутбука, не отключает кнопку обновления до перезагрузки'],
