@@ -7,6 +7,9 @@
 // The rest of the game only calls four hooks: Settle.pad (Terr.at), Settle.draw (Land.gen),
 // Settle.lodSurf / Settle.lodBox (Land.buildLod), plus Settle.label for the on-screen place name.
 const ST_G = 1600, ST_SK = 96;
+// worlds since GENV.gw GEO_GW (31_terrgeo.js): how much a cell wants each kind of place it has (a river bank, the sea coast, a lake shore,
+// a mountain valley, open land), and how many spots of the cell are looked at
+const ST_GEO = { river: 4, coast: 4, lake: 2, mount: .6, plain: 1 }, ST_GEO_TRY = 5;
 // public institutions. n — how many in a village / town / city (a fraction is a chance), w, d — the lot, sb — the depth of the forecourt,
 // yard — what the forecourt is (lot: parking, apron: a drive for the engines, yard: a paved school yard, play: a fenced playground),
 // F — floors by settlement size, wl / w2 — own wall colours (otherwise the walls of the local style), mid — stands by the main square
@@ -79,6 +82,7 @@ const Settle = {
   // looks for towns or cities around (35_roads.js) and need not look at the land of the cells that cannot have one
   kmax(T, gx, gz) { const r = hash2(gx, gz, T.s + 700), near = Math.max(Math.abs(gx - Math.floor(T.lx / 2 / ST_G)), Math.abs(gz - Math.floor(T.lz / 2 / ST_G))) <= 1; return near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2); },
   site(T, gx, gz) {
+    if (T.gw >= GEO_GW) return this.geoSite(T, gx, gz);
     const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2;
     // next to home there is almost always something to walk to; further away settlements are rarer
     const near = Math.max(Math.abs(gx - Math.floor(hx / ST_G)), Math.abs(gz - Math.floor(hz / ST_G))) <= 1, r = h(0);
@@ -98,23 +102,81 @@ const Settle = {
         if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
       }
       if (!ok || wet > 6 || hi - lo > [34, 44, 56][kind]) continue;
+      const o = this.dress(T, gx, gz, h, kind, x, z, R, Math.max(WL + 4, Math.round(sum / n))); if (o) return o;
+    }
+    return null;
+  },
+  // the character of a settlement that has its place: style or culture, layout, name
+  dress(T, gx, gz, h, kind, x, z, R, y, geo) {
+    {
       const b = T.biome(x, z), W = ST_BIOME[b]; let tot = 0, style = null, cu = null;
       if (T.gw >= 9) { const C = Cult.pick(T, gx, gz, b, kind, h); if (C) { style = C.f; cu = C.id; } }   // worlds since GENV.gw 9: the culture of the region (36_cult.js)
       else {
         for (const k in W) if (ST_STYLES[k].kinds[kind]) tot += W[k];
         let pick = h(4) * tot; for (const k in W) if (ST_STYLES[k].kinds[kind]) { if (!style) style = k; pick -= W[k]; if (pick < 0) { style = k; break; } }
       }
-      if (!style) continue;
+      if (!style) return null;
       let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
       // since gw 19 a village grows 6% for its wider streets once its place is chosen, so villages stand where they stood (and the roads between them stay)
       // since gw 21 (cars 25% wider, lanes 1.85 cars) towns grow 12% more and villages 10% (not 6%) the same way
       // gw 24: a village reaches further along its roads (it levels only what it covers, 34_vill.js), as far as its cell, the home and the home street let it
-      const Rv = () => Math.round(Math.max(R, Math.min(R * 2, Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - VIL_SK - VIL_G)));
-      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R: !kind && T.gw >= VGR_GW ? Rv() : Math.round(R * (T.gw >= CAR_GW ? (kind ? 1.12 : 1.1) : !kind && T.gw >= VIL_GW ? 1.06 : 1)), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+      const hx = T.lx / 2, hz = T.lz / 2, Rv = () => Math.round(Math.max(R, Math.min(R * 2, Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - VIL_SK - VIL_G)));
+      return { gx, gz, x, z, y, R: !kind && T.gw >= VGR_GW ? Rv() : Math.round(R * (T.gw >= CAR_GW ? (kind ? 1.12 : 1.1) : !kind && T.gw >= VIL_GW ? 1.06 : 1)), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP, geo: geo || '',
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
+  },
+  // ---- worlds since GENV.gw GEO_GW: a settlement stands where people would have put it ----
+  // GEO_TRY spots of the cell are read for what they offer: a river bank (the river passes along the edge of the town), a sea coast, a lake
+  // shore, a mountain valley (the land may be rougher there: the town is levelled into it) or open land. The cell rolls which of these it
+  // wants by ST_GEO among the ones it has, then takes the best spot of that kind: by the water, flat, low in its valley.
+  geoSite(T, gx, gz) {
+    const h = k => hash2(gx, gz, T.s + 700 + k), hx = T.lx / 2, hz = T.lz / 2;
+    const near = Math.max(Math.abs(gx - Math.floor(hx / ST_G)), Math.abs(gz - Math.floor(hz / ST_G))) <= 1, r = h(0);
+    let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
+    for (; kind >= 0; kind--) {
+      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind ? 1.2 : 1)), Rs = R + ST_SK, C = [], has = {};
+      for (let tr = 0; tr < ST_GEO_TRY; tr++) {
+        const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
+        if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
+        if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
+        const c = this.look(T, x, z, R, kind); if (c) { C.push(c); has[c.t] = 1; }
+        if (tr < 2) for (let k = 0; k < 2; k++) {   // the bank of the nearest river and the nearest coast, if they pass through the cell: the spot pulled there
+          const p = T.geoPull(x, z, k, R + (k ? 30 : 60), 900); if (!p || p[0] < gx * ST_G + Rs || p[0] > (gx + 1) * ST_G - Rs || p[1] < gz * ST_G + Rs || p[1] > (gz + 1) * ST_G - Rs) continue;
+          if (p[1] + Rs > -130 && p[1] - Rs < SLOT + 150 || Math.hypot(p[0] - hx, p[1] - hz) < Rs + 260) continue;
+          const q = this.look(T, p[0], p[1], R, kind); if (q) { C.push(q); has[q.t] = 1; }
+        }
+      }
+      if (!C.length) continue;
+      let tot = 0; for (const t in ST_GEO) if (has[t]) tot += ST_GEO[t];
+      let p = h(10) * tot, want = C[0].t; for (const t in ST_GEO) if (has[t]) { p -= ST_GEO[t]; if (p < 0) { want = t; break; } }
+      if (want === 'mount' && h(11) < .4 || want === 'plain' && kind && h(11) < .3) continue;   // the mountains and the open land away from the water hold fewer and smaller places
+      let best = null; for (const c of C) if (c.t === want && (!best || c.sc > best.sc)) best = c;
+      const o = this.dress(T, gx, gz, h, kind, best.x, best.z, R, best.y, want); if (o) return o;
+    }
     return null;
+  },
+  // what the spot (x, z) offers to a settlement of radius R: { t: river | coast | lake | mount | plain, sc: how good, y: its level } or null
+  look(T, x, z, R, kind) {
+    const v0 = T.nat(x, z); if (v0 < WL + 1.5 || T.gco < .002) return null;
+    const m0 = T.m, grw = T.grw, rb = T.grd < 1e8 ? T.geoDist(x, z) - grw : 1e9, mt = m0 > .2;
+    let lo = v0, hi = v0, sum = v0, n = 1, wet = 0, steep = 0, ws = 0, wl = 0, ring = 0;
+    for (let i = 1; i < 21; i++) {   // the disc: 8 points half way out, 12 at the edge (a few wet ones are filled: a quay, a harbour)
+      const a = i * 2.4, rr = i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+      if (T.m > .2) steep++;
+      if (v < WL + 1.5) { wet++; if (i < 9 && wet > 2 || wet > 7) return null; continue; }
+      if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
+    }
+    for (let i = 0; i < 10; i++) {   // the shore around: what lies just outside the town
+      const a = i * TAU / 10 + .26, v = T.nat(x + Math.cos(a) * (R + 70), z + Math.sin(a) * (R + 70));
+      if (v < WL - .5) { if (T.sea || T.gco < 0) ws++; else wl++; } else ring += v;
+    }
+    const t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain';
+    const rel = hi - lo, lim = [34, 44, 56][kind] * (t === 'mount' ? 2.4 : 1);
+    if (rel > lim || t !== 'mount' && (mt || steep)) return null;   // off the mountains a town keeps to land without a mountain in it, as before gw 29
+    const val = ring && 10 - ws - wl ? ring / (10 - ws - wl) - sum / n : 0;   // how much lower it lies than the land around it (a valley floor)
+    const sc = -rel / lim - wet * .06 + (t === 'river' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' ? ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
+    return { x, z, t, sc, y: Math.max(WL + 4, Math.round(sum / n)) };
   },
   // Terr.at hook: inside a settlement the ground is levelled at s.y (with a smooth skirt around). Returns true when it applied.
   pad(T, x, z, h) {
@@ -124,6 +186,7 @@ const Settle = {
     const dx = x - s.x, dz = z - s.z, Ro = s.R + ST_SK; if (dx > Ro || dx < -Ro || dz > Ro || dz < -Ro) return false;
     if (s.kind === 0 && T.gw >= VGR_GW) return Vill.pad(T, s, x, z, h);   // a village of these worlds levels only where its plan stands (34_vill.js)
     const d = Math.sqrt(dx * dx + dz * dz); if (d >= Ro) return false;
+    if (d > s.R && h < WL - .5 && T.gw >= GEO_GW) return false;   // worlds since GENV.gw GEO_GW: the water around a town stays (its edge is a quay, not a filled shore)
     const w = d <= s.R ? 1 : 1 - sstep(s.R, Ro, d);
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;

@@ -61,8 +61,8 @@ export const SCALE = [
   C('span.level', 'height between the two levels of an interchange', 4.8, 6.5, '4.5-5.0 clear + deck', 'bridges and interchanges'),
   C('span.rail', 'parapet or railing height of a bridge', 1.0, 1.4, '1.0-1.1', 'bridges and interchanges', 1),
   C('span.foot', 'footbridge or pedestrian deck width', 2.2, 4, '2-3 × 1.15', 'bridges and interchanges', 1),
-  C('tunnel.h', 'road tunnel clear height', 4.6, 6.5, '4.5-5', 'tunnels', 1),
-  C('tunnel.walk', 'walkway beside the lanes in a tunnel (each side)', 0.8, 1.4, '0.75-1.0', 'tunnels', 1),
+  C('tunnel.h', 'road tunnel clear height', 4.6, 6.5, '4.5-5', 'tunnels'),
+  C('tunnel.walk', 'walkway beside the lanes in a tunnel (each side)', 0.8, 1.4, '0.75-1.0', 'tunnels'),
   C('underpass.h', 'pedestrian underpass clear height', 2.5, 3.2, '2.5-3', 'tunnels', 1),
   // ---- buildings ----
   C('house.storey', 'house storey, floor to floor', 3.0, 3.6, '2.8-3.2', 'houses'),

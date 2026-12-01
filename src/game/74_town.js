@@ -541,6 +541,7 @@ const Town = {
     if (P && P.rd) {   // a path of the road network: the blocks where they are loaded (a bridge deck too), the generator's road level further away
       if (y != null && this.loaded(x, z)) { const g = this.ground(x, z, y); if (g != null) return g; }
       const T = this.w.T, h = T.at(x, z);
+      if (T.tn && T.tnr === P.rd) return Math.floor(T.tn);   // the floor of a tunnel of this road (35_tunnel.js)
       if (T.dk) { for (const e of T.dk) if (e.r === P.rd) return Math.floor(e.y); return Math.floor(h); }   // gw 15: the deck of this very road, or the ground under somebody else's bridge
       return Math.floor(T.rdb > h ? T.rdb : h);
     }
