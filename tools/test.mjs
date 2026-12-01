@@ -1,0 +1,103 @@
+// All the tests at once: node tools/test.mjs [name|name:part ...] [-j N] [--shard i/n] [--list] [--json] [-v]
+// Every tools/*.test.mjs is a job of its own (a separate node process with its own browser, port and TMPDIR), so they run side by side.
+// Directives in the first comment lines of a test:
+//   // @parts VAR=a,b,c   the test can run in pieces: one job per piece, the piece goes in env VAR (a run with no VAR does all of them)
+//   // @needs A,B         the test runs only when these env variables are set (it is listed as skipped otherwise)
+// The slowest jobs start first (times of the last run are kept in tmp/test-times.json). -j node processes at once (default: the
+// cores), of them at most -b browser jobs (default: a quarter of the cores, at least one). With no GPU, headless Chrome draws the
+// game in software on about four cores, so two browsers on a 4-core box only halve each other's speed, and tests that wait on
+// the page's clock (sound, net) then run out of time. On GitHub every job has a machine of its own (.github/workflows/tests.yml).
+// --shard i/n runs the i-th of n equal shares (by time) of the jobs; --list prints the jobs (--json for a CI matrix).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TIMES = path.join(ROOT, 'tmp/test-times.json');
+const argv = process.argv.slice(2), opt = { j: os.availableParallelism(), names: [] };
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (a === '-j' || a === '--jobs') opt.j = +argv[++i];
+  else if (a === '--shard') opt.shard = argv[++i].split('/').map(Number);
+  else if (a === '--list') opt.list = true;
+  else if (a === '--json') opt.json = true;
+  else if (a === '-v') opt.v = true;
+  else opt.names.push(a.replace(/\.test\.mjs$/, '').replace(/^tools\//, ''));
+}
+opt.j = Math.max(1, opt.j || 1);
+opt.b = Math.max(1, Math.min(opt.j, opt.b || Math.floor(os.availableParallelism() / 4)));
+const LIMIT = +(process.env.TEST_TIMEOUT || 1200) * 1000;
+
+// ---- the jobs ----
+const jobs = [];
+for (const f of fs.readdirSync(path.join(ROOT, 'tools')).filter(f => f.endsWith('.test.mjs')).sort()) {
+  const name = f.slice(0, -9), src = fs.readFileSync(path.join(ROOT, 'tools', f), 'utf8'), head = src.split('\n').slice(0, 30).join('\n');
+  const browser = /puppeteer-core|tools\/shot\.mjs/.test(src);
+  const needs = (/^\/\/ @needs (.+)$/m.exec(head) || [, ''])[1].split(',').map(s => s.trim()).filter(Boolean);
+  const pm = /^\/\/ @parts (\w+)=(.+)$/m.exec(head), parts = pm ? pm[2].split(',').map(s => s.trim()) : [null];
+  for (const part of parts) jobs.push({ id: part ? name + ':' + part : name, name, file: f, browser, needs, env: part ? { [pm[1]]: part } : {} });
+}
+let pick = jobs;
+if (opt.names.length) {
+  pick = jobs.filter(j => opt.names.some(n => n === j.id || n === j.name));
+  const miss = opt.names.filter(n => !jobs.some(j => n === j.id || n === j.name)); if (miss.length) { console.error('no such test: ' + miss.join(' ')); process.exit(2); }
+}
+const known = fs.existsSync(TIMES) ? JSON.parse(fs.readFileSync(TIMES, 'utf8')) : {};
+const est = j => known[j.id] || (j.browser ? 120 : 10);
+pick = pick.slice().sort((a, b) => est(b) - est(a) || a.id.localeCompare(b.id));
+if (opt.shard) {   // longest first into the least loaded share: the same split on every machine that has the same times
+  const [i, n] = opt.shard, load = new Array(n).fill(0), mine = [];
+  for (const j of pick) { let k = 0; for (let q = 1; q < n; q++) if (load[q] < load[k]) k = q; load[k] += est(j); if (k === i - 1) mine.push(j); }
+  pick = mine;
+}
+const skip = pick.filter(j => j.needs.some(v => !process.env[v])); pick = pick.filter(j => !skip.includes(j));
+if (opt.list) {
+  if (opt.json) console.log(JSON.stringify(pick.map(j => ({ id: j.id, browser: j.browser }))));
+  else for (const j of pick) console.log(j.id.padEnd(22), j.browser ? 'browser' : 'node   ', '~' + Math.round(est(j)) + ' s');
+  process.exit(0);
+}
+
+// ---- running ----
+const T0 = Date.now(), res = [], queue = pick.slice(), live = new Set(), fmt = ms => (ms / 1000).toFixed(1) + ' s';
+let free = opt.j, freeB = opt.b;
+console.log(`${pick.length} jobs, ${opt.j} at once, ${opt.b} of them in a browser` + (skip.length ? `, skipped: ${skip.map(j => j.id + ' (needs ' + j.needs.join(', ') + ')').join(', ')}` : ''));
+const run = j => new Promise(done => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'homy-test-')), t0 = Date.now(), out = [];
+  const p = spawn(process.execPath, [path.join('tools', j.file)], { cwd: ROOT, env: { ...process.env, ...j.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  const add = d => { out.push(d); if (opt.v) process.stdout.write(String(d).replace(/^(?=.)/gm, `[${j.id}] `)); };
+  p.stdout.on('data', add); p.stderr.on('data', add);
+  const kill = setTimeout(() => { out.push(Buffer.from(`\n(killed after ${fmt(LIMIT)})\n`)); try { process.kill(-p.pid, 'SIGKILL'); } catch {} }, LIMIT);
+  p.on('close', code => {
+    clearTimeout(kill); try { process.kill(-p.pid, 'SIGKILL'); } catch {}   // a browser left behind by a failed test
+    fs.rmSync(tmp, { recursive: true, force: true });
+    const ms = Date.now() - t0, text = Buffer.concat(out).toString(), ok = code === 0;
+    res.push({ j, ok, ms, code });
+    const last = text.trim().split('\n').pop() || '';
+    console.log(`${ok ? '✓' : '✗'} ${j.id.padEnd(22)} ${fmt(ms).padStart(8)}  ${ok ? last.slice(0, 100) : 'exit ' + code}`);
+    if (!ok && !opt.v) console.log(text.replace(/^/gm, `  │ `));
+    done();
+  });
+});
+await new Promise(all => {
+  const next = () => {
+    if (!queue.length && !live.size) return all();
+    // the first job in the queue that fits (node jobs slip in beside the browsers)
+    for (let i = 0; i < queue.length && free > 0; i++) {
+      const j = queue[i], b = j.browser ? 1 : 0;
+      if (b > freeB) continue;
+      queue.splice(i--, 1); free--; freeB -= b; const pr = run(j); live.add(pr);
+      pr.then(() => { live.delete(pr); free++; freeB += b; next(); });
+    }
+  };
+  next();
+});
+
+const bad = res.filter(r => !r.ok), wall = Date.now() - T0, sum = res.reduce((s, r) => s + r.ms, 0);
+console.log(`\n${res.length - bad.length}/${res.length} passed in ${fmt(wall)} (the jobs one after another: ${fmt(sum)})` + (bad.length ? `\nfailed: ${bad.map(r => r.j.id).join(' ')}` : ''));
+if (!opt.shard) {   // keep the times for the order of the next run
+  for (const r of res) known[r.j.id] = Math.round(r.ms / 1000);
+  fs.mkdirSync(path.dirname(TIMES), { recursive: true }); fs.writeFileSync(TIMES, JSON.stringify(known, null, 1));
+}
+process.exit(bad.length ? 1 : 0);

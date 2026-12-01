@@ -20,6 +20,7 @@ const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256)
 // back the finished vertices as a transferable buffer: nothing is copied and the main thread only uploads it.
 // The number of workers follows the cores of the device and leaves room for the game itself and the browser.
 // Without workers (an old browser, a failure inside one) the tiles are built on the main thread as before.
+const _mj = [0, 0, 0, 0];
 const LodPool = {
   ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0,
   init() {
@@ -40,6 +41,7 @@ const LodPool = {
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
       const m = L.meta, sp = m.spawn, msg = { t: 'land', id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      FarCache.begin(msg);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
@@ -69,7 +71,7 @@ const LodPool = {
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
     if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
-    j.L.lpend.delete(j.id); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
+    j.L.lpend.delete(j.id); FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
   // inside a worker: the lands it was told about and the answers
   lands: new Map(),
@@ -81,6 +83,72 @@ const LodPool = {
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };
   },
+};
+// ---------- far tiles kept between visits ----------
+// A far tile from a worker depends only on the seed, the options of the world, the lot and the build of the game, so it is
+// kept in IndexedDB and the next visit (a reload, the same world again) takes it from there instead of building it: the
+// horizon is back in a moment and the cores stay free. Only tiles from the workers are kept: edited tiles and the near lot
+// are built on this thread and never come from here. One namespace per world and build; the least recently used worlds
+// go first when the cache grows over its size (smaller on a phone).
+const FarCache = {
+  p: null, pk: null, on: false, ns: '', have: null, q: [], rd: 0, hit: 0, put0: 0, b: 0,
+  db() {
+    return this.p || (this.p = new Promise((res, rej) => { const r = indexedDB.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })
+      .catch(() => { this.on = false; return null; }));
+  },
+  cap() { return (Mem.phone || Mem.budget < 600 ? 64 : 256) * 1048576; },
+  range(ns) { return IDBKeyRange.bound(ns + '|', ns + '|\uffff'); },
+  // a world starts using the pool: its namespace, room for it, and the list of tiles kept for it (until that list is read,
+  // every tile goes to the workers as before: the cache never makes the horizon wait)
+  begin(msg) {
+    this.on = false; this.q.length = 0;
+    if (IN_WORKER || typeof indexedDB === 'undefined' || store.get('nofarc', 0)) return;
+    const s = JSON.stringify([BUILD.n, GEN, msg.seed, msg.opt, msg.sx, msg.sz, msg.meta]); let h1 = 0x811c9dc5, h2 = 0x1234567;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 + c, 2246822519) ^ (h2 >>> 13); }
+    const ns = this.ns = (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36), all = store.get('farc', []), cur = all.find(e => e.ns === ns) || { ns, b: 0 };
+    let tot = cur.b; const keep = [cur], gone = [];
+    for (const e of all) if (e.ns !== ns) { if (tot + e.b <= this.cap() * .75) { keep.push(e); tot += e.b; } else gone.push(e.ns); }
+    this.b = cur.b; store.set('farc', keep); this.on = true;
+    this.pre().then(all => {
+      if (this.ns !== ns) return;
+      this.have = all;   // the keys of all worlds: a key holds its namespace
+      if (gone.length) { for (const k of all) if (gone.includes(k.slice(0, k.indexOf('|')))) all.delete(k); }
+      if (gone.length) this.db().then(db => { try { const o = db.transaction('t', 'readwrite').objectStore('t'); for (const g of gone) o.delete(this.range(g)); } catch (e) {} });
+    });
+  },
+  // the keys of every kept tile, read once as the page starts (a short list of strings), so a world knows its kept tiles
+  // the moment it starts, before the first far tile is planned
+  pre() {
+    return this.pk || (this.pk = typeof indexedDB === 'undefined' || IN_WORKER ? Promise.resolve(new Set()) : this.db().then(db => db ? new Promise(res => { try { const q = db.transaction('t', 'readonly').objectStore('t').getAllKeys(); q.onsuccess = () => res(new Set(q.result)); q.onerror = () => res(new Set()); } catch (e) { res(new Set()); } }) : new Set()));
+  },
+  key(k, tx, tz, f) { return this.ns + '|' + k + ',' + tx + ',' + tz + ',' + (f || 0); },
+  // is the tile kept; then it is read instead of built
+  kept(L, t) { return this.on && !!this.have && this.have.has(this.key(t[0], t[1], t[2], L.rayK(t[0]))); },
+  // read a kept tile; meanwhile it counts as handed out (lpend), so the plan does not ask twice. The reads of one frame
+  // go in one transaction
+  ask(L, t, id) {
+    const j = ++LodPool.seq; L.lpend.set(id, j); this.rd++;
+    if (this.q.push({ L, t, id, j, key: this.key(t[0], t[1], t[2], L.rayK(t[0])) }) > 1) return;
+    setTimeout(() => this.db().then(db => {
+      const Q = this.q.splice(0), back = (r, d) => {
+        this.rd--; const L = r.L; if (L.lpend.get(r.id) !== r.j) return; L.lpend.delete(r.id);
+        if (d && d.x0 != null) { this.hit++; L.lready.push({ k: r.t[0], tx: r.t[1], tz: r.t[2], d }); } else { if (this.have) this.have.delete(r.key); L.ltodo.push(r.t); }
+        L.lodFeed();
+      };
+      try { const o = db.transaction('t', 'readonly').objectStore('t'); for (const r of Q) { const g = o.get(r.key); g.onsuccess = () => back(r, g.result); g.onerror = () => back(r, null); } }
+      catch (e) { for (const r of Q) back(r, null); }
+    }), 0);
+  },
+  // a tile a worker built (before it goes to the graphics card: the store copies it now)
+  put(k, tx, tz, d) {
+    if (!this.on || this.b > this.cap() * .75) return;
+    const n = (d.buf ? d.buf.byteLength : 0) + (d.sbuf ? d.sbuf.byteLength : 0) + (d.gbuf ? d.gbuf.byteLength : 0) + 64, key = this.key(k, tx, tz, d.f);
+    if (this.have && this.have.has(key)) return;
+    this.b += n; this.put0++; if (this.have) this.have.add(key);
+    this.db().then(db => { if (!db) return; try { db.transaction('t', 'readwrite').objectStore('t').put(d, key); } catch (e) {} });
+    if (!(this.put0 & 31)) this.save();
+  },
+  save() { const L = store.get('farc', []), e = L.find(e => e.ns === this.ns); if (e) { e.b = this.b; store.set('farc', L); } },
 };
 class Land {
   constructor(seed, lot, pal, opt) {
@@ -252,7 +320,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 10 ? 3 : ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       const hx = 20 + plan.wl, sx = hx + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
@@ -334,6 +402,16 @@ class Land {
     else s = B.bg[b];
     if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = this.ffx().g[c]; }   // a field
     this._u = u; return s;
+  }
+  // The ground of a far cube in the colour most of its area has: fields are smaller than the coarse cubes (from 32 m on;
+  // measured: none changes at 8 and 16 m, 2% of grass cubes at 32 m, 9% at 64 m), and the one
+  // point in the middle of a cube would pick a field at random (a far patchwork that changes from level to level). Four
+  // points of its quarters vote, the middle breaks a tie; the height and the biome stay those of the middle.
+  surfMaj(x, z, h, step, s0) {
+    const T = this.T, d = step / 4, a = _mj; let best = s0, bn = 1;
+    for (let i = 0; i < 4; i++) a[i] = this.surf(x + (i & 1 ? d : -d), z + (i & 2 ? d : -d), h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, false);
+    for (let i = 0; i < 4; i++) { let n = 0; for (let j = 0; j < 4; j++) if (a[j] === a[i]) n++; if (n > bn || n === bn && a[i] === s0) { bn = n; best = a[i]; } }
+    return best;
   }
   // blocks of the fields, the tall grass and the floor of a thicket (worlds since GENV.gw 3), made on first use so that the palettes of old worlds keep their order
   ffx() {
@@ -952,6 +1030,7 @@ class Land {
       else if (T.lk) s = B.asph;
       else if (rdv) s = rdv === 1 ? B.dirt : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
+      if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
@@ -1173,6 +1252,7 @@ class Land {
     while (T.length) {
       const t = T[T.length - 1], id = t[0] + ckey(t[1], t[2]) * 8;
       if (this.lods[t[0]].has(ckey(t[1], t[2])) || this.lpend.has(id)) { T.pop(); continue; }
+      if (FarCache.kept(this, t)) { if (FarCache.rd >= 48) break; T.pop(); FarCache.ask(this, t, id); continue; }
       if (!LodPool.send(this, t, id)) break;
       T.pop();
     }

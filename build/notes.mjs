@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  239: {
+  248: {
     ru: ['🦶 Легенды: в мире живут 20 редких сказочных существ, у каждого свои места, часы и привычки. ❄️ Йети бродит по снежным и горным лесам, 🦶 бигфут по обычным, 🌳 лесной дух замирает, пока на него смотрят, 🍄 грибной народец ходит семьями по ночам, ✨ блуждающие огоньки уводят за собой, 🦊 лиса-дух идёт следом на расстоянии, 🦌 ледяной олень светится рогами в снегах, 🧙 странствующий волшебник машет рукой на дорогах, 🐢 черепаха-мудрец с деревцем на панцире, 🐇 рогатый заяц, 👻 привидение после полуночи, 🧹 ведьма на метле над городами, 🪨 каменный тролль, который днём просто валун, ⚡ громовая птица только в грозу, 🔥 жар-птица над пустыней и горами, 🧞 джинн в песках, 🦕 озёрное чудище, 🐉 морской змей, 🐙 кракен и 🧜 русалка',
       '🎲 Все встречи следуют из мира и часов: в одном и том же месте в тот же час любой игрок мира увидит то же существо, а выходят они не каждый день. Кто прячется в лесу, кто убегает, кто ныряет, кто исчезает в облачке искр',
       '😱 Жители замечают легенды: от чудищ разбегаются и звонят в полицию, на чудеса собираются посмотреть',
@@ -11,6 +11,70 @@ export const NOTES = {
       '🎲 Every encounter follows from the world and its clock: at the same place and hour every player of the world meets the same creature, and they do not come out every day. Some hide in the wood, some run, some dive, some vanish in a puff of sparks',
       '😱 Townsfolk notice legends: they run from monsters and phone the police, and gather to watch the wonders',
       '📖 Every new legend goes into your record: "Legends met: 3 of 20". All 20 are in the 🐾 catalog too, on a new "Legends" shelf'],
+  },
+  247: {
+    ru: ['🚧 Ремонтные бригады: если на дороге, на улице или в городе что-то сломано машиной, взрывом или киркой, через полминуты из стройдвора ближайшего города выезжает жёлтый пикап с оранжевыми маячками и тремя строителями в касках и едет по дорогам, как полиция',
+      '🧱 Строители выходят, идут к дому через калитку (сквозь изгороди и стены не ходят), сначала собирают обломки и кидают их в кузов, потом молотками кубик за кубиком возвращают стены, крыши и дорогу ровно такими, какими их создал мир. Чем больше разрушения, тем быстрее они работают, но дольше двух с половиной минут не задерживаются',
+      '🪑 Мебель не чинят: её разлетевшиеся кубики просто собирают до конца и увозят. Твой собственный участок и дом не трогают никогда',
+      '🌍 Если ты далеко, ремонт идёт и без тебя в том же темпе; бригада, обломки и ход работ переживают перезагрузку'],
+    en: ['🚧 Repair crews: when something on a road, a street or in a town is broken by a car, a blast or a pickaxe, half a minute later a yellow pickup with amber lamps and three builders in hard hats leaves the works yard of the nearest town and drives along the roads, like the police',
+      '🧱 The builders get out, walk to the house through the gate (never through hedges or walls), first gather the debris and toss it into the bed, then hammer the walls, roofs and the road back cube by cube, exactly as the world made them. The more damage, the faster they work, but they never stay longer than two and a half minutes',
+      '🪑 Furniture is not repaired: its scattered cubes are simply gathered up and carried off. Your own lot and house are never touched',
+      '🌍 When you are far away the repair goes on at the same pace without you; the crew, the debris and the progress survive a reload'],
+  },
+  246: {
+    ru: ['⌨️ Клавиша E рядом с W теперь главное действие: сесть за руль и выйти, сесть на скамейку и встать, пройти на посадку в аэропорту, задёрнуть шторы, включить лампу, взять инструмент. Это та же зелёная кнопка: короткое нажатие действует, удержание раскрывает лепестки (✋ 🎨 📋 🗑️). С кубиками E ставит или копает, пока держишь',
+      '🛋️ Каталог переехал на B. G по-прежнему работает как зелёная кнопка',
+      '🔤 На компьютере на кнопках видны их клавиши: E на зелёной, ␣ на прыжке, C, F, B, Z и 1–5 на остальных. Подсказка при входе и помощь тоже говорят про E'],
+    en: ['⌨️ The E key next to W is now the main action: get in and out of a car, sit down on a bench and stand up, board a plane at the airport, draw the curtains, switch a lamp, take an instrument. It is the same green button: a short press acts, holding it opens the petals (✋ 🎨 📋 🗑️). With blocks, E places or digs for as long as you hold it',
+      '🛋️ The catalog moved to B. G still works as the green button',
+      '🔤 On a computer the buttons show their keys: E on the green one, ␣ on jump, C, F, B, Z and 1–5 on the others. The hint on entering and the help mention E too'],
+  },
+  245: {
+    ru: ['🅿️ Многоэтажные парковки в городах: в центре и деловом квартале каждого города, а иногда и в городке поменьше, стоит паркинг на 3–6 уровней с открытыми этажами, цветной полосой по парапетам, лестничной башней с большой буквой P и въездом с улицы',
+      '🚗 Можно заехать на любой машине: прямой пандус ведёт на следующий этаж, по центральному проезду к следующему пандусу, и так до самой крыши, где тоже паркуются',
+      'На этажах стоят машины горожан: днём в деловом квартале паркинг почти полон, ночью пуст, у жилых кварталов наоборот; нижние этажи занимают первыми. Ночью этажи освещены',
+      'Внутри паркинга подсказка показывает «🅿️ Многоэтажная парковка» и число уровней. Паркинги появляются только в новых мирах, старые города не меняются'],
+    en: ['🅿️ Multi-storey car parks in towns: the centre and the business quarter of every city, and sometimes a smaller town, get a car park of 3 to 6 levels with open decks, a coloured stripe along the parapets, a stair tower with a big P and a way in from the street',
+      '🚗 Any car can drive in: a straight ramp leads to the next deck, the middle aisle to the next ramp, and so on up to the roof, which is parked on too',
+      'The decks hold the cars of townsfolk: by day the car park of the business quarter is nearly full and at night empty, by the homes the other way round; the lower decks fill first. At night the decks are lit',
+      'Inside, the hint shows “🅿️ Multi-storey car park” and the number of levels. Car parks come in new worlds only, old towns stay as they were'],
+  },
+  244: {
+    ru: ['📱 Настройки нового мира больше не ездят вбок на узких телефонах: всё помещается по ширине экрана от 320 до 430 точек и лёжа. Шкалы площади и размера участка встают под название во всю ширину, кнопки переносятся на следующую строку, а список листается только вверх и вниз'],
+    en: ['📱 The new world options no longer slide sideways on narrow phones: everything fits the width of the screen from 320 to 430 points and on its side. The floor area and lot size scales go under their names at full width, buttons wrap to the next line, and the list scrolls only up and down'],
+  },
+  243: {
+    ru: ['🌾 Самые дальние кубы земли берут цвет, который занимает большую часть их площади, а не цвет случайной точки в середине: поля у горизонта больше не превращаются в пёструю случайную мозаику'],
+    en: ['🌾 The farthest ground cubes take the colour that covers most of their area instead of the colour of one point in the middle: fields near the horizon no longer turn into a random patchwork'],
+  },
+  242: {
+    ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',
+      '🚪 Инварианты: в каждом типе дома можно дойти до каждой комнаты и двери, мебель не стоит в стенах, здания городов всех стилей не налезают друг на друга и на проезжую часть, двери выходят к улицам, жители не ходят сквозь стены, сеть дорог связывает все поселения, ничего не висит в воздухе и вода не стоит на воздухе',
+      '📊 Доли по сотне зёрен (биомы, места, типы домов, стили городов, вода, поселения) и golden-хэши слоёв нескольких миров для каждой версии генератора: старые миры игроков не должны меняться',
+      '🔎 Тесты уже нашли: соломенная крыша тропической виллы висит над стенами, в тропических деревнях деревья растут сквозь дома на сваях, саванна, болото и грибной лес никогда не выпадают в случайном мире. Это записано как известные проблемы'],
+    en: ['🧪 The world generator is under test (node tools/gen.test.mjs, no browser, the parts run side by side): one seed gives the same world in a fresh copy of the game, with the questions asked in the opposite order, in worker threads and in WebAssembly against JS, byte for byte',
+      '🚪 Invariants: in every house type every room and door can be walked to, no furniture stands in a wall, the buildings of towns of every style overlap neither each other nor the carriageway, doors open onto the streets, residents do not walk through walls, the road network joins every settlement, nothing hangs in the air and no water stands on air',
+      '📊 Shares over a hundred seeds (biomes, places, house types, town styles, water, settlements) and golden hashes of the layers of a few worlds for every generator version: the old worlds of the players must not change',
+      '🔎 What the tests found already: the thatch of the tropical villa hovers above its walls, in tropical villages trees grow through the houses on stilts, savanna, swamp and mushroom forest never come in a random world. They are listed as known problems'],
+  },
+  241: {
+    ru: ['💾 Дальние плитки мира теперь сохраняются на устройстве: при повторном входе или перезагрузке горизонт появляется из кэша, а не строится заново, и процессор свободен для игры. Кэш свой для каждого мира, старые миры вытесняются сами, на телефоне он меньше'],
+    en: ['💾 Far tiles of the world are now kept on the device: on the next visit or after a reload the horizon comes from the cache instead of being built again, and the processor stays free for the game. Each world has its own cache, old worlds make room by themselves, and a phone keeps a smaller one'],
+  },
+  240: {
+    ru: ['Полиция ездит по дорогам: каждая патрульная машина выезжает из участка ближайшего города и мчится к тебе кратчайшим путём по дорожной сети, как навигатор, по городу по его улицам, по своей полосе и притормаживая в поворотах. Из ниоткуда рядом с тобой никто больше не появляется, вертолёт тоже вылетает из участка. Если ты далеко от дороги, машина едет по бездорожью, объезжая дома, заборы, деревья и глубокую воду (мелкое место проезжает вброд), а куда не проехать, дальше бегут полицейские',
+      'Каждую минуту машин всё больше: сначала одна, потом две, три и так до пяти за раз. Чтобы арестовать, полицейскому нужно две секунды продержаться рядом с тобой',
+      'Свой дом ломать можно: взрыв, авария или кирка, начатые на твоём участке, не вызывают полицию, даже если задели соседский забор. С задержанным полиция едет в участок и домой тоже по дорогам; долгую дорогу пропускает короткое затемнение',
+      'Пожарные машины едут тем же маршрутом, туда и обратно по своей стороне, и успевают к прежнему времени'],
+    en: ['The police drive along the roads: every patrol car sets out from the station of the nearest town and races to you by the shortest way over the road network, like the navigator, through the town along its streets, in its own lane and slowing down in the bends. Nobody appears next to you out of nowhere any more; the helicopter takes off from the station too. When you are far from any road, the car drives across the country around houses, fences, trees and deep water (it fords the shallows), and where no car gets through the officers run on',
+      'Every minute brings more cars: first one, then two, three and so on up to five at a time. To arrest you an officer has to hold on to you for two seconds',
+      'Your own house is yours to break: a blast, a crash or the pickaxe started on your lot calls no police even when it reaches the neighbours’ fence. With the arrested player the police drive to the station and home along the roads too; a short black moment skips a long ride',
+      'Fire engines take the same ways, there and back on their own side, and still arrive in time'],
+  },
+  239: {
+    ru: ['Виллы выпадают часто. Раньше при типе дома 🎲 вилла была одним типом из двадцати двух, и смелая вилла попадалась примерно в одном доме из двадцати пяти. Теперь сид делает виллой почти каждый второй дом: чаще всего современную, со своими приёмами (бокс над бассейном, второй свет, белая рама, ламели, терраса на крыше, утопленный дворик), на юге виллу с патио, в тропиках тропическую. Сами приёмы тоже выпадают чаще', 'Вилла выбирается и напрямую: Тип → 🏙️ Новое время → 🏙️ Вилла. Соседи в новых мирах строят так же. Уже созданные миры не меняются'],
+    en: ['Villas come up often. With the 🎲 house type a villa used to be one type of twenty-two, and a bold villa came up in about one house in twenty-five. Now the seed makes nearly every second house a villa: most often the modern one with its moves (a box over the pool, a double-height room, a white frame, fins, a roof deck, a sunken court), a patio villa in the south, a tropical one in the tropics. The moves themselves come up more often too', 'A villa can be picked directly: Type → 🏙️ Modern times → 🏙️ Villa. Neighbours in new worlds build the same way. Worlds that already exist do not change'],
   },
   238: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
