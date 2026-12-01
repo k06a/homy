@@ -2,6 +2,26 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  329: {
+    ru: [
+      '🧭 У каждого жителя свой характер по двум осям: «Я» (выживание, сила, достижение, ясность) и «Мы» (стая, порядок, тепло, целостность), с наклоном в одну сторону. Карточка жителя показывает ступени, наклон, настроение и силы',
+      '💬 Люди говорят разное, каждый со своей ступени: на бибиканье один огрызается, другой ссылается на правило, третий спокойно уступает. У детей озорство, у мудрых стариков мудрость. Это модели поведения, которые дети видят и сравнивают',
+      '😴 Отдых поднимает, а усталость к вечеру, злость и страх опускают человека на ступени ниже: уставший или напуганный говорит проще и грубее',
+      '🚗 Жители отпрыгивают, если на них едет машина, реагируют на гудок, ворчат, если встать у них на пути, пугаются взрывов, пожаров и аварий',
+      '🪁 22 новых занятия с вещами: дети ловят бабочек сачком, бегают с водными пистолетами, запускают воздушного змея, пускают мыльные пузыри, гоняют мяч, рисуют мелками, прыгают через скакалку, играют в прятки и догонялки; взрослые фотографируют, рисуют, играют на гитаре, занимаются йогой, убирают мусор; старики играют в шахматы, вяжут, читают газету, делают зарядку',
+      '👴 Старики ходят медленнее и чуть сутулясь, многие с тростью; дети бегают',
+      '🌐 В игре вместе гудок, наезд и «стоишь на пути» идут по сети короткими событиями с меткой мирового времени, так что реакции одинаковы у всех. Всё остальное следует из сида и часов мира',
+    ],
+    en: [
+      '🧭 Every resident has a character on two axes: "I" (survival, strength, achievement, clarity) and "We" (tribe, order, warmth, wholeness), tilted to one side. The card of a resident shows the steps, the tilt, the mood and the energy',
+      '💬 People say different things, each from their own step: at a horn one snaps back, another quotes the rule, a third calmly makes way. Kids are mischievous, the wise old are wise. These are patterns of behaviour that kids can see and compare',
+      '😴 Rest lifts a person, while tiredness by evening, anger and fear drop them to lower steps: a tired or frightened person speaks more simply and roughly',
+      '🚗 Residents jump out of the way of a car coming at them, react to the horn, grumble if you stand in their way, and get scared of blasts, fires and crashes',
+      '🪁 22 new pastimes with things: kids catch butterflies with a net, run about with water pistols, fly kites, blow soap bubbles, kick a ball, draw with chalk, skip rope, play hide and seek and tag; adults take photos, sketch, play the guitar, do yoga, pick up litter; the old play chess, knit, read the paper, do morning exercises',
+      '👴 The old walk more slowly and a little bent, many with a walking stick; kids run',
+      '🌐 Playing together, a horn, a rushing car and "standing in the way" travel as short events stamped with the world time, so the reactions are the same for everybody. Everything else follows from the seed and the world clock',
+    ],
+  },
   328: {
     ru: ['🦀 Куда ложится каждый обломок взрыва, теперь считает Rust-ядро: один вызов на заряд вместо тысяч переходов между JS и ядром. JS-двойник даёт те же клетки бит в бит: синус, косинус и арктангенс теперь свои, одинаковые в JS и Rust (обычные Math.sin/atan2 на разных движках могут отличаться в последнем знаке). Сто динамитов разом: на компьютере 2,7 с игрового времени вместо 3,0, мелких сборок мусора 62 вместо 242',
       '⚡ Вспышка от зарядов одного кадра одна, а не по одной на заряд (каждая заставляла страницу заново раскладываться), журнал отмены сразу берёт место под весь взрыв'],
