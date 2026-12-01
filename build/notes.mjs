@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  233: {
+  234: {
     ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
       'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',
       'Полёт пилотом: у ангара каждого аэропорта стоит свой самолёт. ✈️ За штурвал, джойстик вперёд на взлётной полосе, 🔼 на скорости, и в небе он летит туда, куда смотришь. Садиться мягко и на ровное: на полосу или поле'],
     en: ['Airports: next to the big towns there are airfields with a runway, taxiways, an apron, a terminal, a tower and a hangar, with a road from the town. Planes fly between neighbouring airports on a timetable',
       'Flying as a passenger: walk up to the check-in desk in the terminal and tap ✈️ Board. You are led through the hall and up the stairs to a window seat; the plane taxies, takes off and lands in another town, and you walk out into its terminal',
       'Flying as the pilot: a plane of your own stands by the hangar of every airport. ✈️ Take the controls, joystick forward on the runway, 🔼 once fast, and in the sky it flies where you look. Land gently on level ground: a runway or a field'],
+  },
+  233: {
+    ru: ['Лава теперь течёт как жидкость: во время извержения жерла на склонах вулкана изливают лаву, и она стекает по настоящему рельефу клетка за клеткой: по линии наибольшего уклона, заполняет ложбины и переливается через их край, растекается языками на пологом. Поверхность движется по направлению течения, на крутом быстрее. Остывая, лава покрывается тёмной коркой, густеет и застывает камнем, после извержения на склоне остаётся новое каменное поле',
+      'Где лава доходит до воды, она мгновенно застывает чёрным камнем и шипит паром; камень наращивает мыс, а следующая лава течёт уже по нему',
+      'Течение лавы считается в отдельном потоке на WebAssembly (в 1,6 раза быстрее того же расчёта на JS, результат совпадает до бита), поэтому игра не тормозит. Всё детерминировано: извержение одинаково у всех игроков и после перезагрузки'],
+    en: ['Lava now flows as a liquid: during an eruption the vents on the flanks pour out lava and it runs down the real relief cell by cell: along the steepest way down, filling hollows and spilling over their lowest edge, spreading into lobes on gentle ground. Its surface moves the way it flows, faster where it is steep. As it cools it grows a dark crust, thickens and sets into stone, and after the eruption a new field of stone remains on the flank',
+      'Where lava reaches water it freezes at once into black stone and hisses with steam; the stone builds a cape out into the water and the next lava runs over it',
+      'The flow of lava is worked out in a separate thread in WebAssembly (1.6 times faster than the same work in JS, with the very same numbers), so the game does not stutter. All of it is deterministic: an eruption is the same for every player and after a reload'],
   },
   232: {
     ru: ["🏠 Дома стали просторнее примерно на четверть: комнаты в 1,25 раза шире и глубже, коридор 1,6 м вместо 1,2 (двое расходятся), двери 1,2 × 2,4 м вместо 1 × 2,2 с новыми широкими полотнами, прихожая и галереи вилл шире. Площадь в настройках та же, просто внутри больше воздуха для камеры и от третьего лица", "🛖 Садовые постройки (сарай, баня, теплица, беседка, рыболовный домик, стеклянный дом) и дома соседей тоже просторнее, а в городах шире двери магазинов и проёмы в школах, больницах и офисах", "🌍 Только в новых мирах: уже созданные миры, дома и участки остаются кубик в кубик как были"],
