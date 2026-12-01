@@ -478,6 +478,7 @@ const Walk = {
   },
   act(a, b) {
     const B = Build;
+    Log.crumb(a);   // the taps before a crash (see Log)
     if (Law.stop(a)) return;   // under arrest or on parole (79_law.js)
     if (Net.ro && NET_RO.has(a)) return Net.deny();
     switch (a) {
@@ -503,6 +504,7 @@ const Walk = {
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'm-ver': News.diag(); break;
+      case 'm-log': News.log(); break;   // 🧾 next to the version: the log of this visit and of the last crash
       case 'board': Plane.board(); break;   // the check-in desk of an airport (77_plane.js)
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
@@ -618,7 +620,7 @@ const Walk = {
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
       `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${ic('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
       // the version and the state of updates; a tap opens the card that says why no update is offered (99_main.js News.diag)
-      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button></div>` +
+      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button><button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +

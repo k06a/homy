@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  320: {
+  321: {
     ru: ['🏘️ Деревни больше не круглые: они растут вдоль улиц, как настоящие. Уличные деревни, ряд домов вдоль реки, кучевые с кривыми переулками, деревни вокруг луга с прудом, хутора у перекрёстка, сетка дорог на равнине, развилки. Вид зависит от культуры края',
       '🛤️ Улицы прокладываются по местности: идут по долинам и вдоль склонов, обходят кручи, тянутся к дорогам, что приходят в деревню. Ровняется только то, что застроено',
       '🌾 Дома густо в центре и реже к окраине, с пропусками; дальше стоят фермы с подъездами, позади участков полосы огородов и полей'],
     en: ['🏘️ Villages are no longer round: they grow along their streets like real ones. Street villages, a row of houses along a river, clustered villages with crooked lanes, green villages round a pond, crossroads hamlets, grids on the plains, fork villages. The mix follows the culture of the region',
       '🛤️ Streets follow the land: along valleys and slopes, round the steep places, out to the roads that come in. Only what is built on is levelled',
       '🌾 Houses stand close in the core and thin out with gaps; further out farms with their drives, strips of fields behind the plots'],
+  },
+  320: {
+    ru: ['🧾 Журнал сбоев: игра сама записывает ошибки, потерю графики, сбои фоновых потоков и состояние каждые 2 секунды (экран, память, качество), и этот журнал переживает падение страницы',
+      '💥 Если прошлый запуск оборвался, при следующем открытии появится карточка «Игра упала» с журналом: его можно скопировать или отправить через «Поделиться» (файлом .txt, например в Telegram)',
+      '🔄 Журнал можно открыть в любой момент: ☰ → Экран и звук → 🧾 рядом с версией, или кнопка 🧾 Журнал в карточке обновлений'],
+    en: ['🧾 Crash log: the game records errors, a lost graphics context, background thread failures and its state every 2 seconds (screen, memory, quality), and the log survives a crash of the page',
+      '💥 If the last run broke off, the next start shows a "The game crashed" card with the log: copy it or send it with Share (as a .txt file, e.g. to Telegram)',
+      '🔄 The log opens at any time: ☰ → Screen and sound → 🧾 next to the version, or the 🧾 Log button on the updates card'],
   },
   319: {
     ru: ['🚆 В новых мирах появились железные дороги: кольцевые линии проходят мимо городов, у каждого города станция с платформой, навесом, скамейками, фонарями и табличкой с названием. Пути идут по насыпям, мостам и через тоннели в горах, не поднимаясь круче, чем может поезд',

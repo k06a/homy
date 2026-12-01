@@ -107,7 +107,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     addEventListener('resize', () => { if (this.on) this.size(); });
   },
   open() {
-    const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make();
+    const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make(); Log.add('ui', 'bigmap open · ' + Log.snap());
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
     this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); if (this.flyTo(1)) this.el.style.opacity = 0;
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
