@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  204: {
+    ru: ['Новый инструмент 🧨 Динамит в каталоге, раздел 🧰 Инструменты. Тап ставит заряд, и у вас 10 секунд, чтобы убежать: таймер пищит всё чаще, последнюю секунду выше тоном, лампочка мигает в такт',
+      'Мощность от 1 до 8 кнопками ➖ ➕ (или клавишами [ ]), красная рамка показывает, докуда достанет взрыв: от 1 до 3,4 метра в радиусе. Камень и бетон держатся чуть лучше, земля и дерево хуже',
+      'Взрыв: вспышка, огненный шар, дым, тряска, кубики разлетаются и ложатся вокруг обычными блоками, а то, что висело на выбитых блоках, падает. Рядом стоящего подбрасывает, животные разбегаются, соседи бегут прочь, а кто-то звонит в полицию. Заряды рядом детонируют следом',
+      'Весь взрыв вместе с обломками отменяется одним шагом ↩️. Вместе по сети все видят заряд, слышат таймер и взрыв'],
+    en: ['A new tool, 🧨 Dynamite, in the catalog under 🧰 Tools. A tap sets a charge and you have 10 seconds to run: the timer beeps faster and faster, higher in the last second, and its lamp blinks along',
+      'Power from 1 to 8 with ➖ ➕ (or the [ ] keys); a red frame shows how far the blast reaches, from 1 to 3.4 metres around. Stone and concrete hold a little better, earth and wood worse',
+      'The blast: a flash, a fireball, smoke, a shake, blocks fly out and land around as ordinary blocks, and whatever hung on the blocks that were blown out comes down. Whoever stands close is thrown up, animals bolt, neighbours run away and somebody phones the police. Charges nearby go off right after',
+      'The whole blast with its rubble is undone in one step ↩️. Playing together, everybody sees the charge and hears the timer and the blast'],
+  },
   203: {
     ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
       'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
