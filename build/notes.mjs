@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  285: {
+    ru: ['🚕 Такси, полиция, пожарные и ремонтники едут от дома по дорогам, даже если цель далеко в поле: раньше без дороги рядом с целью путь шёл одной прямой через сады и заборы. Навигатор на машине теперь тоже доводит по дорогам до ближайшей к метке точки'],
+    en: ['🚕 Taxis, the police, the fire brigade and repair crews leave the house along the roads even when the goal lies far out in the fields: with no road near the goal the way used to be one straight line through gardens and fences. The navigator by car also takes the roads to the point nearest to the mark'],
+  },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
       '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
