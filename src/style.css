@@ -44,14 +44,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start .seedrow span{white-space:nowrap}
 #start .seedin{flex:1;min-width:0;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.35);border:3px solid var(--line);padding:6px 9px;outline:none;user-select:text;-webkit-user-select:text}
 #start .seedin:focus{border-color:#feae34}
-#start .opts{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
+#start .opts{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 18px;padding:4px 2px 8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:50px}
 .opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
 .opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .opt.dis{opacity:.35;pointer-events:none}
 .ticks{flex:1;display:flex;height:38px;min-width:0;touch-action:none;cursor:pointer;background:#12131f;border:3px solid var(--line)}
-.ticks i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);border-right:2px solid #2a2f4a;pointer-events:none;padding:0 3px}
+.ticks i{flex:1 1 0;min-width:0;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);border-right:2px solid #2a2f4a;pointer-events:none;padding:0 3px}
 .ticks i:last-child{border-right:0}
 .ticks i.lo{background:var(--panel2)}
 .ticks i.on{background:#feae34;color:#181425;font-weight:700}
@@ -65,6 +65,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .ctl .brk{flex-basis:100%;height:0}
 .opt .btn.sub{border-style:dashed}
 .opt .btn.sub.on{border-style:solid}
+@media (max-width:480px),(max-height:520px){.opt:not(.wide){flex-wrap:wrap;row-gap:4px}}
+@media (max-width:480px){.opt.wide:has(.ticks){flex-direction:column;align-items:stretch;gap:2px;padding:3px 0}.opt.wide:has(.ticks) .lab{flex-basis:auto}.opt.wide:has(.ticks) .lab span{flex-direction:row;gap:8px;align-items:baseline}.ticks i{padding:0 1px;font-size:11px}}
+@media (max-width:340px){.opt.wide{flex-direction:column;align-items:stretch;gap:2px;padding:3px 0}.opt.wide .lab{flex-basis:auto}.opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 @media (max-width:480px){.opt.wr{flex-direction:column;align-items:flex-start;gap:4px;padding:4px 0}.opt.wr .lab{flex-basis:auto}.opt.wr .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 .opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -162,6 +165,9 @@ body.clean #news{display:none!important}
 #acts .selname{flex:none;width:max-content;max-width:44vw;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acts .xr{flex:none;width:max-content}
 #acts .more{position:absolute;left:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#10301a;opacity:.6}
+/* a computer: the letter of the key on its button (data-k), white on a dark chip so it reads on any button colour */
+#hud.desk .btn[data-k]::after{content:attr(data-k);position:absolute;right:2px;top:2px;font-size:10px;line-height:1;font-weight:bold;color:#fff;background:rgba(16,12,24,.72);padding:2px 3px;border-radius:3px;pointer-events:none;text-shadow:none}
+#hud.desk #acts .big[data-k]::after{font-size:12px;right:3px;top:3px}
 #hud{--hb:44px;--gb:64px}
 @media (min-width:900px) and (min-height:700px) and (pointer:coarse){#hud{--hb:56px;--gb:80px}}
 #pet{position:absolute;inset:0;pointer-events:none!important;z-index:26}
@@ -336,7 +342,7 @@ body.clean #ver,body.clean #upd{display:none!important}
 
 /* the list of the start screen: "New world" (opens its options in place), then the saved worlds */
 #start.home .new,#start:not(.home) .home{display:none!important}
-#start .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:2px}
+#start .list{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:2px}
 #start .list>*{flex:none}
 #start .foot .go{flex:1}
 .nrow{font:inherit;color:var(--ink);text-align:start;display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:3px solid var(--line);padding:9px 10px;cursor:pointer}
@@ -370,7 +376,8 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt.wide{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0}
   .opt.wide .lab{flex-basis:auto}
   .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
-  .opt.wide .ctl{flex-wrap:nowrap;align-self:stretch}
+  .opt.wide .ctl{align-self:stretch}
+  .opt.wide:has(.ticks) .ctl{flex-wrap:nowrap}
   .opt.wr .ctl{flex-wrap:wrap}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
@@ -553,6 +560,7 @@ body.clean #netj{display:none!important}
 .it.tl.on{background:var(--acc);color:#2b1d0e}
 
 /* the big map over the whole screen (73_minimap_big.js) */
+#hud.bmap>*:not(#bmap):not(#upd):not(#news):not(#libload){visibility:hidden}   /* close in the map is see-through (the real picture lies under it): what it covers is hidden */
 #bmap{position:absolute;inset:0;z-index:40;background:#12131f;overflow:hidden;pointer-events:auto!important;touch-action:none}
 #bmap .bmc{position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
 #bmap canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated}

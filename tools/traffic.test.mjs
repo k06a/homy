@@ -6,6 +6,7 @@
 // and the house again as if the world had no road to town (street: buses come along the street with the rest of the traffic).
 // A vehicle counts once, when it first drives (v > 1) within R cells of the watcher. Cars = car, car_mini, car_van, car_pickup (all looks);
 // buses = car_bus. Fails unless there is about one bus per 20 cars (14 to 30) over all the worlds, or if no bus came on any bus line.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

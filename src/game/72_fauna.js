@@ -31,7 +31,7 @@ const Fauna = {
   list: [], w: null, pending: null, spT: 0, kinds: null, n: 0, homes: new Map(), hT: 0,
   // saved — own animals in the format of saves made before Ent: [id, home x, y, z, yaw, slots]
   reset(w, saved) {
-    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w);
+    this.list = []; this.w = w; this.spT = 3; this.kinds = null; this.homes = new Map(); this.stash = new Map(); this.hT = 1; Aqua.reset(w); Legend.reset(w);
     this.pending = saved && saved.length ? saved.map(s => ({ sp: s[0], x: s[1], y: s[2], z: s[3], yaw: s[4], sl: s[5] ? JSON.stringify(s[5]) : '', fl: 1 })) : null;
   },
   on(k) { return lifeOn(this.w && this.w.opt, k); },
@@ -39,7 +39,7 @@ const Fauna = {
   // switch a category in a running world: creatures of a category that went off leave (own ones stay)
   toggle(k) {
     const o = this.w.opt; if (!Array.isArray(o.life)) o.life = LIFE.filter(c => lifeOn(o, c));
-    const i = o.life.indexOf(k); if (i < 0) o.life.push(k); else { o.life.splice(i, 1); this.list = this.list.filter(c => { if (c.own || c.aq || lifeOf(c.it) !== k) return true; if (c.home) this.stow(c); return false; }); if (k === 'people') Town.ppl = []; }
+    const i = o.life.indexOf(k); if (i < 0) o.life.push(k); else { o.life.splice(i, 1); this.list = this.list.filter(c => { if (c.own || c.aq || c.lg || lifeOf(c.it) !== k) return true; if (c.home) this.stow(c); return false; }); if (k === 'people') Town.ppl = []; }
     Save.touch();
   },
   // ---- creation ----
@@ -211,6 +211,7 @@ const Fauna = {
   // a vehicle is waiting for this animal to get off the road: it trots away to the side it is nearer to
   shoo(c, x, z, yaw) {
     const fx = Math.sin(yaw), fz = Math.cos(yaw), side = (c.x - x) * fz - (c.z - z) * fx >= 0 ? 1 : -1;
+    if (c.lg) { c.ax += fz * side * 3; c.az -= fx * side * 3; return; }   // a legend steps off the road and goes on its way (72_legend.js)
     c.tx = c.x + fz * side * 24 + fx * 5; c.tz = c.z - fx * side * 24 + fz * 5; c.go = true; c.run = 1.8; c.goHome = false; c.perch = false; c.nv = null; c.wait = 0; c.stuck = 0;
   },
   // ---- surfers (the sea with a beach) ----
@@ -308,10 +309,11 @@ const Fauna = {
     }
     let n = 0; const wild = this.wild();
     Aqua.update(dt, p, ready && w.inf && this.on('wild'));
+    Legend.update(dt, p, ready && w.inf && this.on('magic'));
     if (!wild && this.homes.size) this.homes.clear();
     this.hT -= dt; if (this.hT <= 0 && ready && wild) { this.hT = 1; this.settle(p); }
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const c = this.list[i]; if (c.aq) continue;   // water life: placed by Aqua
+      const c = this.list[i]; if (c.aq || c.lg) continue;   // water life: placed by Aqua; legends: by Legend
       const d = Math.hypot(c.x - p.x, c.z - p.z);
       if (c.home) { if (d > Sim.R + 150 || !this.loaded(c.x, c.z)) { this.stow(c); this.list.splice(i, 1); continue; } }
       else if (!c.own) { if (d > 185 || !this.loaded(c.x, c.z)) { this.list.splice(i, 1); continue; } n++; }
@@ -324,21 +326,22 @@ const Fauna = {
     if (this.spT <= 0 && ready) { this.spT = .6; if (this.wild() && n < FAUNA_MAX) this.spawn(p); }
   },
   // ---- drawing ----
-  draw(cam) {
+  // pass 1: the see-through parts (a ghost's sheet, a saucer's dome) after the rest of the world
+  draw(cam, pass = 0) {
     if (!this.list.length) return;
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (c.in || d > (c.vis || 70 + c.rad * 45) || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
+      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
-      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
+      M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq || c.lg ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;
       if (c.pit) {   // nose up or down (leaps, dives, up-ending): a turn around the middle of the body
         const cp = Math.cos(c.pit), sp = Math.sin(c.pit), hy = s[1] / 2;
         M[4] = -sn * sp; M[5] = .25 * cp; M[6] = -cs * sp; M[8] = sn * cp; M[9] = .25 * sp; M[10] = cs * cp;
         M[12] = c.x - (M[0] * hx + M[4] * hy + M[8] * hz); M[13] = c.y + hy * .25 - (M[5] * hy + M[9] * hz); M[14] = c.z - (M[2] * hx + M[6] * hy + M[10] * hz);
       }
-      I.gait = c.gait; Anim.t = c.aq ? c.at : t0 + c.ph; drawInst(I, 0);
+      I.gait = c.gait; Anim.t = c.aq || c.lg ? c.at : t0 + c.ph; drawInst(I, pass);
     }
     Anim.t = t0;
   },
@@ -358,10 +361,12 @@ const Fauna = {
     const nm = (c.it.meta.emoji || '🐾') + ' ' + c.it.name;
     if (mode === 'del') {
       if (c.own) { this.list.splice(this.list.indexOf(c), 1); Sfx.play('break', c); Save.touch(); toast(tr('{0} — отпущен на волю', '{0} — set free', nm)); }
+      else if (c.lg) return Legend.tap(c, mode);
       else if (c.aq) { Aqua.spook(c.aq, Walk.p); toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       else { c.tx = c.x + (c.x - Walk.p.x) * 4; c.tz = c.z + (c.z - Walk.p.z) * 4; c.go = true; c.run = 1.8; toast(tr('{0} — кыш!', '{0} — shoo!', nm)); }
       return;
     }
+    if (c.lg) return Legend.tap(c, mode);
     if (c.it.id === 'dragon' && !c.own && !Drive.dr.tame) return Drive.tame(c);   // the first dragon the player touches becomes theirs
     Sfx.animal(c.it.id, c); c.go = false; c.wait = 1.5; if (!c.aq) c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z);
     toast(nm + (FAUNA_SAY[c.it.id] ? ': ' + FAUNA_SAY[c.it.id] : '') + (c.own ? ' ❤️' : ''), 1600);
@@ -375,7 +380,7 @@ Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx
     const out = (Fauna.pending || []).slice();
     // a dragon the player rides right now is out of the list (see Drive.mount): it is saved where it flies, fl 8 puts the player back on it
     { const u = Walk.ride, c = u && u.fa; if (c) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
-    for (const c of Fauna.list) if (!c.home && !c.aq) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
+    for (const c of Fauna.list) if (!c.home && !c.aq && !c.lg) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
     return out;
   },
   load(rows, v) { if (v) Fauna.pending = rows.length ? rows : null; },   // v = 0: a save made before Ent, the own animals come from its old list

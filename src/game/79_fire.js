@@ -48,7 +48,7 @@ const Fire = {
     if (s === 1) { for (const f of this.list) if (f.live && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; } Sfx.play('break', best); return toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
     if (s === 2) return q ? 0 : toast(tr('🌱 Здесь уже всё сгорело. Лес отрастёт сам', '🌱 It has all burnt here already. The forest will grow back'), 2200);
     const f = { gx, gz, a: 0, o: 1e5, sd: (hash2(gx, gz, w.seed | 0) * 1e6) | 0, x: best.x, y: best.y, z: best.z, c0: 0, cA: 0, fx: 0, fz: 0, live: 1, seen: 0, who: '' };
-    this.list.push(f); Sfx.play('break', f); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f }); Law.arson(f);   // whoever sees it phones the police too
+    this.list.push(f); Sfx.play('break', f); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f }); Law.arson(f, hit);   // whoever sees it phones the police too
     if (!q) toast(tr('🔥 Дерево загорелось. Огонь перекинется на соседние, пока его не потушат', '🔥 The tree is on fire. It will spread to the next ones until somebody puts it out'), 3200);
   },
   // a service was called (Evt.on.call): the nearest town sends its brigade; when it arrives and when the fire is out is known at once
@@ -117,13 +117,13 @@ const Fire = {
         if (c.at !== want && d < .5) c.at = want;
         if (c.at !== want && dt > 0) {
           const k = Math.min(d, 7 * dt), ld = Town.loaded(c.x, c.z); let r = 1;
-          if (ld && c.blk < 3) r = Nav.go(c, tx, tz, k, Nav.MAN); else { c.x += dx / d * k; c.z += dz / d * k; c.nx = dx / d; c.nz = dz / d; }   // (not loaded in detail, or walled in for good: straight)
-          if (r < 0) { if (d < 6) c.at = want; else c.blk += dt; } else if (r > 0 && c.blk < 3) c.blk = 0;   // the very spot is taken by a trunk: near enough
+          if (ld) r = Nav.go(c, tx, tz, k, Nav.MAN); else { c.x += dx / d * k; c.z += dz / d * k; c.nx = dx / d; c.nz = dz / d; }   // (not loaded in detail: straight)
+          if (r < 0) { if (d < 6) c.at = want; else if ((c.blk += dt) > 3) c.at = want; } else if (r > 0) c.blk = 0;   // the very spot is taken by a trunk, or no way there at all: as near as it gets
           if (c.nx != null) c.yaw = _turn(c.yaw, Math.atan2(c.nx, c.nz), dt * 8);
           const g = ld ? Town.ground(c.x, c.z, c.y) : null; if (g != null) Nav.lift(c, g, dt); else c.y = gy(c.x, c.z);
           c.gait += ((r > 0 ? 1 : 0) - c.gait) * Math.min(1, dt * 9); c.inst.arms = 0;
         } else if (c.at === want) { if (home) return; c.gait += (0 - c.gait) * Math.min(1, dt * 9); c.inst.arms = 1; c.jy = 0; c.yaw = _turn(c.yaw, Math.atan2(f.x - c.x, f.z - c.z), dt * 6); }   // (back at the engine: inside)
-        U.push(c);
+        U.push(c); if (c.at !== 2) Nav.mind(c, Nav.MAN, 0);
       });
       if (!f.told && f.a >= f.cA) { f.told = 1; toast(tr('🚒 Пожарные на месте: огонь дальше не пойдёт', '🚒 The fire brigade is here: the fire will not spread any further'), 2800); Sfx.play('ui'); }
     }

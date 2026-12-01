@@ -6,6 +6,7 @@
 //    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture;
 // 5. nothing hangs over a hole: the ground under people and animals is found at the bottom of a pit (Town.ground, Boom.sink,
 //    Fauna.foot) and they climb back out; a table over a crater comes down into it, a car too, and one undo step puts them back.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,10 +44,10 @@ try {
     await ev(`window.S0 = snapR(${x}, ${y}, ${z}, ${R + 45}); 1`);
     assert.equal(await ev(`put(${x}, ${y}, ${z}, ${n})`), 1, 'a charge is set');
     await ev('run(10.4)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(3)'); await ev('G.Crash.settle(); 1');
-    const c = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; return [G.Hist.at, c.e, c.rec.filter(r => !r[4]).length, c.rec.length] })()`);
+    const c = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; return [G.Hist.at, c.e, c.rec.rows().filter(r => !r[4]).length, c.rec.length] })()`);
     assert.equal(c[0], h0 + 1, 'one step of the history'); assert.equal(c[1], '🧨');
     assert(c[2] > 0, `power ${n}: blocks were blown out`);
-    const kept = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; let out = 0, back = 0; for (const r of c.rec) { if (r[3] && !r[4]) out++; if (!r[3] && r[4]) back++; } return [out, back]; })()`); assert(kept[1] >= kept[0] * .9, `power ${n}: the blocks land around (${kept})`);
+    const kept = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; let out = 0, back = 0; for (const r of c.rec.rows()) { if (r[3] && !r[4]) out++; if (!r[3] && r[4]) back++; } return [out, back]; })()`); assert(kept[1] >= kept[0] * .9, `power ${n}: the blocks land around (${kept})`);
     const after = await ev(`sum(${x}, ${y}, ${z}, ${R + 45})`); assert.notEqual(after, before);
     await ev('G.Build.undoLast(); 1'); const lost = await ev(`diff(S0, snapR(${x}, ${y}, ${z}, ${R + 45}))`); if (lost.length) console.log(lost); assert.equal(await ev(`sum(${x}, ${y}, ${z}, ${R + 45})`), before, `power ${n} at ${x},${z}: one undo gives the world back`);
     console.log(`power ${n} at ${x},${z}: ${c[2]} blocks out, ${c[3]} changes, undone`);
@@ -70,7 +71,7 @@ try {
     await ev('put(8, gy(8, 16), 16, 2)'); await ev('put(-40, gy(-40, 19), 19, 6)'); await ev('run(10.5)');
     const a = await ev('[C1.dmg, !!C1.burn, C2.dmg, !!C2.burn, G.Town.cars.includes(C2)]');
     assert(a[0] >= .2 && a[0] < .6 && a[1], 'the near car burns: ' + a); assert(a[2] >= .6 && !a[3] && !a[4], 'the close car is wrecked at once and gone: ' + a);
-    await ev('run(30)'); const b = await ev('[C1.dmg, !!C1.burn, G.Town.cars.includes(C1)]');
+    for (let i = 0; i < 40; i++) { await ev('run(1)'); await sleep(150); if (await ev('C1.dmg === 0')) break; } const b = await ev('[C1.dmg, !!C1.burn, G.Town.cars.includes(C1)]');
     assert(b[0] === 0 && !b[1] && b[2], 'the fire brigade came and repaired it: ' + b);
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('G.Crash.settle(); 1');
     assert.equal(await ev('G.Hist.at'), h0 + 2, 'two blasts, two steps');
@@ -100,13 +101,13 @@ try {
       G.Boom.add((b[0] + b[3]) >> 1, t.y - 10, (b[2] + b[5]) >> 1, 4, .2, true); G.Boom.add(8, Math.round(CC.y) - 11, 22, 6, .25, true); Object.assign(G.Walk.p, { x: 20, y: t.y + 20, z: 60 }); return t.y })()`);
     for (let i = 0; i < 12; i++) { await ev('run(1)'); await sleep(300); }
     await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(5)');
-    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC)] })()`);
+    const t1 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t !== TT, CC.y, G.Town.cars.includes(CC), CY] })()`);
     assert(t1[0] < t0 && t1[1], 'the table came down into the crater: ' + t0 + ' -> ' + t1);
-    assert(!t1[3] || t1[2] < CY - 3, 'the car went down into its crater (or was blown apart): ' + CY + ' -> ' + t1);
+    assert(!t1[3] || t1[2] < t1[4] - 3, 'the car went down into its crater (or was blown apart): ' + t1);
     await ev('G.Build.undoLast(); G.Build.undoLast(); run(.2); 1');
-    const t2 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t === TT, CC.y] })()`);
-    assert(t2[0] === t0 && t2[1] && Math.abs(t2[2] - CY) < .01, 'one undo step each puts the table and the car back: ' + t2);
-    console.log(`a pit: bottom ${r[1]} under ${r[0]}; the table ${t0} -> ${t1[0]}, the car ${CY} -> ${t1[2]}; undone`);
+    const t2 = await ev(`(() => { const t = G.Walk.w.insts.find(i => i && /garden table/i.test(G.Cmd.iname(i))); return [t.y, t === TT, CC.y - CY] })()`);
+    assert(t2[0] === t0 && t2[1] && Math.abs(t2[2]) < .01, 'one undo step each puts the table and the car back: ' + t2);
+    console.log(`a pit: bottom ${r[1]} under ${r[0]}; the table ${t0} -> ${t1[0]}, the car ${t1[4]} -> ${t1[2]}; undone`);
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');

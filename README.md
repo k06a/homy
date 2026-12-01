@@ -122,7 +122,8 @@ What comes next in the world, as batches of one pull request each: [docs/ROADMAP
 | Look | drag a finger over the rest of the screen | drag with the mouse button held |
 | Field of view | pinch with two fingers (landscape), or the ☰ menu slider | mouse wheel |
 | Pick an item / action | short tap | click |
-| Catalog | 🛋️ | `E` |
+| Use: doors of cars, seats, check-in desks, curtains, lamps, instruments | the green button (hold for more) | `E` (hold for more) |
+| Catalog | 🛋️ | `B` |
 | Place / rotate / 45° | ✅ / 🔄 / ↗️ | `Enter` / `R` / `T` |
 | Blocks: place, remove, paint | 🧱 ⛏️ 🎨 | `2` `3` `4` |
 | Fly, jump | 🪽, ⤴️ | `F`, `Space` |
@@ -148,9 +149,13 @@ node tools/shot.mjs ...       # run in headless Chrome: steps, touch gestures, s
 ./tools/screens.sh            # refresh preview.png (the link preview picture)
 DRY=1 BUILD=readme node tools/release.mjs   # take the README screenshots into tmp/release/ to look at them
 node tools/icons.mjs          # regenerate the icons
+node tools/test.mjs           # every tools/*.test.mjs side by side (name or name:part runs only those; --list shows the jobs)
+                              # GitHub runs each test, and each part of a long one, as a job of its own on every push (workflow "tests")
 node tools/undo.test.mjs      # undo / redo: the command model, then the buttons and the history panel in headless Chrome
 node tools/place.test.mjs     # placing furniture: the offered spot is never behind a wall (a stage of blocks and a scan of the house in headless Chrome)
 A=dir B=dir node tools/update.test.mjs   # updates: two builds (index.html + version.json each) behind a failing server, the button only after a whole download, the update with no network
+node tools/gen.test.mjs [part]    # the world generator without a browser: determinism (also in workers and Rust vs JS), houses, towns, land, roads, shares over many seeds, golden hashes
+node tools/gen/view.mjs house '{"seed":5,"type":"riad"}' out.ppm   # a picture of a lot (or `land … cx cz n`) to look at a failure of the generator tests
 ```
 
 - Game sources live in `src/game/*.js` (concatenated in name order), styles in `src/style.css`.

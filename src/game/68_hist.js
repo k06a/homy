@@ -3,6 +3,24 @@
 // [x0, y0, z0, x1, y1, z1] (the frame of the preview), cells its weight in the memory budget.
 // Undo, redo, the history panel and the preview all walk the same list: Hist.at commands of Hist.list are applied to the world.
 // A block command keeps a voxel diff in typed arrays (10 bytes per cell), never a snapshot of the world.
+// A growing list of cell changes (x, y, z, old id, new id) in typed arrays: 16 bytes a change. A JS array per change took about 90 bytes
+// of the heap and twenty blasts of dynamite remember half a million of them. A change is addressed by its index (what push returns).
+class Recs {
+  constructor(m = 64) { this.n = 0; this.p = new Int32Array(m * 3); this.a = new Uint16Array(m); this.b = new Uint16Array(m); }
+  get length() { return this.n; }
+  push(x, y, z, a, b) { if (this.n === this.a.length) this.size(this.n * 2); const i = this.n++, j = i * 3; this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; this.a[i] = a; this.b[i] = b; return i; }
+  size(m) { const p = new Int32Array(m * 3), a = new Uint16Array(m), b = new Uint16Array(m), k = Math.min(m, this.n); p.set(this.p.subarray(0, k * 3)); a.set(this.a.subarray(0, k)); b.set(this.b.subarray(0, k)); this.p = p; this.a = a; this.b = b; this.n = k; }
+  pack() { if (this.a.length > this.n + 16) this.size(this.n); }   // the slack of the doubling goes once nothing more is added
+  x(i) { return this.p[i * 3]; } y(i) { return this.p[i * 3 + 1]; } z(i) { return this.p[i * 3 + 2]; } was(i) { return this.a[i]; } to(i) { return this.b[i]; }
+  move(i, x, y, z) { const j = i * 3; this.p[j] = x; this.p[j + 1] = y; this.p[j + 2] = z; }
+  set(i, b) { this.b[i] = b; }
+  get bytes() { return this.a.length * 16; }
+  row(i) { return [this.p[i * 3], this.p[i * 3 + 1], this.p[i * 3 + 2], this.a[i], this.b[i]]; }
+  rows() { const o = []; for (let i = 0; i < this.n; i++) o.push(this.row(i)); return o; }   // for tests and pictures
+  do(w) { const p = this.p, b = this.b; for (let i = 0; i < this.n; i++) w.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], b[i]); }
+  undo(w) { const p = this.p, a = this.a; for (let i = this.n - 1; i >= 0; i--) w.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], a[i]); }
+}
+
 const Cmd = {
   // rec: [[x, y, z, old id, new id], ...]; kind: 'add' | 'del' | 'paint'
   blocks(kind, rec) {
@@ -37,16 +55,18 @@ const Cmd = {
 
 const Hist = {
   list: [], at: 0, cells: 0, MAX: 300, MAXC: 400000,   // at most 300 steps and 400 000 changed cells (about 4 MB) are remembered
-  reset() { this.list = []; this.at = 0; this.cells = 0; },
+  reset() { this.list = []; this.at = 0; this.cells = 0; if (typeof Flood !== "undefined") Flood.reset(); },
   // a command that has just been done: everything that was undone before it is forgotten, the oldest steps leave when the budget is over
   push(c) {
     for (let i = this.at; i < this.list.length; i++) this.cells -= this.list[i].cells;
+    const prev = this.list[this.at - 1]; if (prev && prev.rec && prev.rec.pack) prev.rec.pack();
     this.list.length = this.at; this.list.push(c); this.at++; this.cells += c.cells;
     while (this.list.length > 1 && (this.list.length > this.MAX || this.cells > this.MAXC)) { this.cells -= this.list.shift().cells; this.at--; }
   },
-  exec(w, c) { c.do(w); this.push(c); },
-  undo(w) { if (!this.at) return null; const c = this.list[--this.at]; c.undo(w); return c; },
-  redo(w) { if (this.at >= this.list.length) return null; const c = this.list[this.at++]; c.do(w); return c; },
+  exec(w, c) { Flood.cur = c; try { c.do(w); } finally { Flood.cur = null; } this.push(c); },
+  // c.wet: the water that ran into what the command opened (Flood); it goes first and comes back last. Undo and redo wake no water
+  undo(w) { if (!this.at) return null; const c = this.list[--this.at]; Flood.mute++; try { Flood.cancel(c); if (c.wet) c.wet.undo(w); c.undo(w); } finally { Flood.mute--; } return c; },
+  redo(w) { if (this.at >= this.list.length) return null; const c = this.list[this.at++]; Flood.mute++; try { c.do(w); if (c.wet) c.wet.do(w); } finally { Flood.mute--; } return c; },
   // the world as it was after k commands
   go(w, k) { k = Math.max(0, Math.min(this.list.length, k | 0)); while (this.at > k) this.undo(w); while (this.at < k) this.redo(w); },
 };

@@ -5,6 +5,7 @@
 // 2. a wall between the ear and the source makes it quieter and duller, each material in its own way, a doorway lets it through;
 // 3. a closed room answers with an echo: the bigger and the harder, the longer; cloth walls swallow it; the open air has none;
 // 4. the live listener follows the camera every frame, a head under water hears everything dull; the rays are cheap.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

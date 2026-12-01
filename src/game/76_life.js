@@ -97,6 +97,7 @@ function posed(a, inst, ang, t) {
     case 7: return right ? 0 : ang;                                                                         // a bag in the hand
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
     case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
+    case 9: return right ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
   }
   return ang;
 }
@@ -212,6 +213,21 @@ const Life = {
       const c = this.freeCell(f, f.door.x - 8, 6, f.door.x + 8, f.box.z0 - 4, f.R) || [f.door.x, f.door.z - 6], d = f.dog, r = this.saved.get(f.i * 16 + 15); d.hx = c[0]; d.hz = c[1];
       if (r) { this.saved.delete(f.i * 16 + 15); d.x = d.tx = r.x; d.z = d.tz = r.z; d.y = r.y; d.yaw = r.yaw; d.own0 = r.fl & 4 ? f.mem[r.ld] || null : null; } else { d.x = d.tx = c[0]; d.z = d.tz = c[1]; d.y = Town.ground(d.x, d.z, f.y0 + 1) || f.y0; }
       this.dogs.push(d);
+    }
+  },
+  // a block of the lot was built, dug, blown up or furnished: the grid around it is measured again, so the ways planned from now on
+  // know about it (and the floor under the feet is the real one)
+  touch(x, z) {
+    const X = Math.floor(x), Z = Math.floor(z), s0 = Math.floor(x / SLOT);
+    for (let s = s0 - 1; s <= s0 + 1; s++) {
+      const f = this.fams.get(s); if (!f || !f.ready || !f.hh) continue;
+      const W = f.gw, D = f.gd, i0 = X - f.gx, k0 = Z - f.gz, H = f.hh; if (i0 < -2 || k0 < -2 || i0 > W + 1 || k0 > D + 1) continue;
+      for (let k = Math.max(0, k0 - 1); k <= Math.min(D - 1, k0 + 1); k++) for (let i = Math.max(0, i0 - 1); i <= Math.min(W - 1, i0 + 1); i++) H[k * W + i] = this.feet(f, f.gx + i, f.gz + k);
+      for (let k = Math.max(1, k0 - 2); k <= Math.min(D - 2, k0 + 2); k++) for (let i = Math.max(1, i0 - 2); i <= Math.min(W - 2, i0 + 2); i++) {
+        const q = k * W + i, h = H[q]; let ok = h >= 0 ? 1 : 0;
+        for (let b = -1; b <= 1 && ok; b++) for (let a = -1; a <= 1; a++) { const n = H[q + b * W + a]; if (n < 0 || Math.abs(n - h) > 1) { ok = 0; break; } }
+        f.ok[q] = ok;
+      }
     }
   },
   cell(f, x, z) { const i = Math.floor(x) - f.gx, k = Math.floor(z) - f.gz; return i < 0 || k < 0 || i >= f.gw || k >= f.gd ? -1 : k * f.gw + i; },
@@ -519,12 +535,14 @@ const Life = {
     const k = Math.min(d, sp * dt);
     // inside a lot the points come from its walking grid; on the street the way is checked against the world itself, and whatever
     // stands there (a lamp, a bench, something the player has built) is walked around
-    if (this.lotAt(a.x, a.z) || !Town.loaded(a.x, a.z)) { a.x += dx / d * k; a.z += dz / d * k; a.nv = null; a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); }
+    // (on a lot the grid is kept up to date with every edit, see touch; what the player has put right in the way is walked round too)
+    const L = this.lotAt(a.x, a.z), nx = a.x + dx / d * k, nz = a.z + dz / d * k;
+    if (!Town.loaded(a.x, a.z) || L && !a.nv && (L.ok[this.cell(L, nx, nz)] || !L.ok[this.cell(L, a.x, a.z)]) && Nav.free(nx, nz, a.y, Nav.MAN)) { a.x = nx; a.z = nz; a.nv = null; a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); }
     else {
       const r = Nav.go(a, q[0], q[1], k, Nav.MAN);
       if (r > 0) { a.block = 0; a.yaw = _turn(a.yaw, Math.atan2(a.nx, a.nz), dt * 8); }
-      else if (r < 0 && (a.block = (a.block || 0) + dt) > 8) { a.x += dx / d * k; a.z += dz / d * k; }   // walled in for good: the day has to go on
-      else { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return true; }
+      else if (r < 0 && (a.block = (a.block || 0) + dt) > 8 && d < 3) { s.i++; a.nv = null; return s.i < s.p.length; }   // the very point is walled off, but it is right here: near enough
+      else { a.gait += (0 - a.gait) * Math.min(1, dt * 9); return true; }   // walled in: waits until there is a way (it is searched for again every second or so)
     }
     const g = this.floor(a); if (g != null) Nav.lift(a, g, dt);
     a.gait += (1 - a.gait) * Math.min(1, dt * 9);

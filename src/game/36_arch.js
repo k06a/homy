@@ -197,12 +197,12 @@ const Arch = {
     const storeys = (o, z) => clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 && o.n[1] > 2 ? 1 : 0), 1, Math.floor(LIM / fh) - 3);
     const K = {
       TH, fa, fm, mass, tree: H.tree,
-      // a row of houses wall to wall, each with its own colour, height and gable
+      // a row of houses wall to wall, each with its own colour, height and gable (o.even: one height and one cornice line along the street)
       row(r0, r, dir, z, o) {
         const f = fm(r, dir), nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), n0 = storeys(o, z); let last = 0;
         for (let i = 0; i < nu; i++) {
           const u0 = Math.round(f.len * i / nu), u1 = Math.round(f.len * (i + 1) / nu) - 1, c = cols(o); if (c.wl === last) c.wl = rnd.pick(TH.walls); last = c.wl;
-          const n = clamp(n0 + (rnd() < .4 ? rnd.int(-1, 1) : 0), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
+          const dn = rnd() < .4 ? rnd.int(-1, 1) : 0, n = clamp(n0 + (o.even ? 0 : dn), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
           const pw = (i > 0 || o.pwE ? 1 << ((dir + (dir & 2 ? 1 : 3)) & 3) : 0) | (i < nu - 1 || o.pwE ? 1 << ((dir + (dir & 2 ? 3 : 1)) & 3) : 0);
           const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, ge = Array.isArray(o.ge) ? rnd.pick(o.ge) : o.ge;
           const m = mass(f.rc(u0, 0, u1, f.dep - 1 - (o.back ? rnd.int(0, o.back) : 0)), dir, Object.assign({}, o, c, { n, sk, pw, ap: (1 << dir) | (1 << ((dir + 2) & 3)), roof, ge, jet: o.jet && rnd() < o.jet, arc: o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0, orm: o.orm && rnd() < o.orm ? (u1 - u0 > 26 && rnd() < .4 ? 2 : 1) : 0, dorm: o.dorm && rnd() < o.dorm ? 1 : 0, chim: o.chim && rnd() < .8 ? o.chim : 0, k: o.k ? rnd.range(o.k[0], o.k[1]) : 0, aw: o.aw ? c.aw : 0 }));
@@ -226,7 +226,7 @@ const Arch = {
           if (fg >= 5) { const pv = vol(...f.rc(u0, fg - 4, u0 + hw - 1, fg - 1), y0, 11, { F: fa('ver'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); for (const u of [u0, u0 + hw - 1]) bx(f, u, fg - 4, 0, u, fg - 4, y0 - 2, c.w2); }
           const w0 = fg >= 5 ? fg - 5 : fg - 1; for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
-        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if (!v.y0 && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);
+        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if ((!v.y0 || (v.y0 < 9 && ((H.P.L.opt || 0).gw | 0) >= 13)) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);   // since GENV.gw 13 a house on posts too: no tree grows through its floor
         done(m, dir, sk);
         // the garden: a hedge, a fence or a wall along the street with a gate, a path to the door, a tree, flowers
         const gk = o.gard || 0, gid = gk === 1 ? hedge : gk === 2 ? c.w2 : gk === 3 ? I.stone : gk === 4 ? I.white : 0, gh = gk === 1 ? 3 : gk === 3 ? 4 : 2;

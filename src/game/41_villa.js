@@ -35,7 +35,8 @@ function villaTry(P, seed, type, am, nx, parti) {
   am *= k * k;
   // the bold moves draw from a stream of their own, so the calm rules below draw what they always drew
   const bold = (P.gh | 0) >= 1 && V.bold && !tight && (ROOFS[P.roof] ? P.roof : K.roofs[0]) === 'flat', Rb = RNG((seed ^ 0x5b01d) >>> 0), cross = parti === 'cross';
-  const bd = bold ? { ov: Rb.int(4, 7), round: Rb.chance(.6), fins: Rb.chance(.45), frame: Rb.chance(.6), deck: F > 1 && Rb.chance(.45), dh: F > 1 && Rb.chance(.5), sunk: Rb.chance(.4), thru: Rb.chance(.7) } : null;
+  const lo = (P.gh | 0) < 3, pc = (a, b) => lo ? a : b;   // since GENV.gh 3 every move comes up more often (the same draws, other odds: older houses stay as they were)
+  const bd = bold ? { ov: Rb.int(4, 7), round: Rb.chance(pc(.6, .7)), fins: Rb.chance(pc(.45, .55)), frame: Rb.chance(pc(.6, .8)), deck: F > 1 && Rb.chance(pc(.45, .6)), dh: F > 1 && Rb.chance(pc(.5, .6)), sunk: Rb.chance(pc(.4, .55)), thru: Rb.chance(pc(.7, .85)) } : null;
   if (cross && (!bold || F !== 2)) return null;
   const dR = clamp(Math.round(R.int(19, 23) * Math.sqrt(am)), sc(17), sc(27)), Df = g + dR + 1, dW = clamp(Math.round(R.int(17, 20) * Math.sqrt(am)), sc(16), sc(24)), Dw = g + dW + 1;
   const S = (type, a0, a1, minW, o) => Object.assign({ type, area: Math.round(R.int(a0, a1) * am), minW: sc(minW), maxW: sc(VIL_MAXW[type] || 40) }, o);
@@ -378,11 +379,13 @@ function villaBody(c) {
       }
     } else {
       // a hip over every bar; where bars meet the higher roof wins
-      const H = new Int8Array(GW * GD).fill(-1);
+      // houses since GENV.gh 4: the roof sits on the walls (its height over the wall line is 0) and the eaves hang down beside them;
+      // before, the eaves lay at the top of the walls and a steep roof (sl × ov ≥ 2) stood above them with a slit under it
+      const H = new Int8Array(GW * GD).fill(-128), drop = (P.gh | 0) >= 4 ? Math.floor(ov * sl) : 0;
       for (const b of V.bars[f]) for (let z = Math.max(-M, b.z0 - ov); z <= Math.min(D + M, b.z1 + ov); z++) for (let x = Math.max(-M, b.x0 - ov); x <= Math.min(W + M, b.x1 + ov); x++) {
-        if (C(f + 1, x, z)) continue; const h = Math.min(cap, Math.floor(Math.min(x - b.x0 + ov, b.x1 + ov - x, z - b.z0 + ov, b.z1 + ov - z) * sl)); if (h > H[q(x, z)]) H[q(x, z)] = h;
+        if (C(f + 1, x, z)) continue; const h = Math.min(cap, Math.floor(Math.min(x - b.x0 + ov, b.x1 + ov - x, z - b.z0 + ov, b.z1 + ov - z) * sl)) - drop; if (h > H[q(x, z)]) H[q(x, z)] = h;
       }
-      for (let z = -M; z <= D + M; z++) for (let x = -M; x <= W + M; x++) { const h = H[q(x, z)]; if (h < 0) continue; hf(x, ry + Math.max(0, h - 1), z, x, ry + h, z, rid); if (bio === 1) hp(x, ry + h + 1, z, snowId); }
+      for (let z = -M; z <= D + M; z++) for (let x = -M; x <= W + M; x++) { const h = H[q(x, z)]; if (h === -128) continue; hf(x, ry + (drop ? h - 1 : Math.max(0, h - 1)), z, x, ry + h, z, rid); if (bio === 1) hp(x, ry + h + 1, z, snowId); }
     }
   }
   if (Bb && flat) villaBold(c, C, ov);
