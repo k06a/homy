@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  311: {
+    ru: ['🗺️ Починена карта: после поиска 🔍 она пропадала целиком, а список мест исчезал. Полёт к карте и поиск больше не мешают друг другу'],
+    en: ['🗺️ The map is fixed: after a search 🔍 it disappeared entirely and the list of places was gone. The flight to the map and the search no longer get in each other\'s way'],
+  },
   310: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
