@@ -1,30 +1,36 @@
-// v292: riding along in another player's vehicle (81_net.js paxTick / crewIn, 78_drive.js find). The release machine runs one page, so
-// the other player is played here: Net.role 'host' with nobody connected, a player 5 whose pose says "I sit in seat 1 of player 0's
-// car" (the owner's device keeps the seat and draws the body there), and a player 6 who drives a car of their own (its units follow
-// that player's pose) with a free seat this page takes. The real exchange between two browsers is tools/pax.test.mjs.
+// v292: the police drive like real cars the whole way (no black moment), push a car out of their way, and a reload keeps the cell
 import { game, TOWN, LOAD } from './lib.mjs';
-// spot(): a place near home where a car stands free and can roll ahead → [x, y, z, yaw]
-const SETUP = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p; W.night = false; G.Fp && (G.Fp.on = false); N.role = 'host'; N.pid = 0;
-  window.spot = (from, skip) => { for (let r = 10; r < 120; r += 3) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = from[0] + Math.cos(a) * r, z = from[1] + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null || skip && Math.hypot(x - skip[0], z - skip[2]) < 16) continue;
-    const c = D.own('car', null, x, y, z, a, 0); if (!c) continue; const ok = D.worldFree(c, x, z, a, 1.4) && [8, 16].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3)); T.cars.splice(T.cars.indexOf(c), 1); if (ok) return [x, y, z, a]; } return null; };
-  window.run = s => { for (let i = 0; i < 60 * s; i++) { W.update(1 / 60); N.tick(1 / 60); } return 1; }; return 1 })()`.replace(/\n/g, ' ');
-// I drive my car, Mila (player 5) sits next to me; the third-person camera looks at the car from her side
-const DRIVER = `(()=>{ const N = G.Net, D = G.Drive, T = G.Town, W = G.Walk, p = W.p, s = spot([p.x, p.z]); if (!s) return 'no spot'; window.S1 = s;
-  const c = D.own('car', null, s[0], s[1], s[2], s[3], 0); D.enter({ u: c, n: 0, now: 1 }); window.HC = c;
-  N.addPlayer({ id: 5, n: 'Mila', u: 'mila', z: '🦊', me: G.Me.random() }); const pl = N.players.get(5), a = new Float32Array(9); a[1] = c.x; a[2] = c.y; a[3] = c.z; a[4] = c.yaw; a[5] = 0; a[6] = 1; a[7] = 1 << 3 | 256; pl.to = a;
-  W.tp = 1; W.tpZ = .8; p.yaw = c.yaw + 2.2; p.pitch = -.3; run(2); return HC.units[0].np && HC.units[0].np[1] === 5 ? 'Mila in seat 1' : 'not seated' })()`.replace(/\n/g, ' ');
-// Mila is out; Oleg (player 6) drives his car and I sit next to him: from outside, then my own view from the seat
-const PAX = `(()=>{ const N = G.Net, D = G.Drive, W = G.Walk, p = W.p; N.players.get(5).to = null; N.unbody(N.players.get(5)); N.players.delete(5); D.exit(true); run(1); const w = W.w, i = w.insts.find(i => i && i.id === 'car' && Math.hypot(i.x - S1[0], i.z - S1[2]) < 12); if (i) w.removeInst(i);
-  const s = spot([p.x, p.z], S1); if (!s) return 'no spot';
-  N.addPlayer({ id: 6, n: 'Oleg', u: 'oleg', z: '🐻', me: G.Me.random(), v: [['car~7', null, 0, [1, 0, 0, 0, 0]]] }); const pl = N.players.get(6), a = new Float32Array(14);
-  a[1] = s[0]; a[2] = s[1]; a[3] = s[2]; a[4] = s[3]; a[6] = 0; a[7] = 1 << 3 | 64; a[8] = 1; a[9] = s[0]; a[10] = s[1]; a[11] = s[2]; a[12] = s[3]; N.got(pl, a); run(1);
-  const u = pl.vu && pl.vu[0]; if (!u) return 'no car'; D.enter({ u, n: 1, pl, now: 1 }); W.tp = 1; W.tpZ = .8; p.yaw = u.yaw - 2.2; p.pitch = -.3; run(2); return W.ride === u ? 'riding with Oleg' : 'not in' })()`.replace(/\n/g, ' ');
-const FIRST = `(()=>{ const W = G.Walk, p = W.p; W.tp = 0; p.yaw = W.ride.yaw + .9; p.pitch = -.05; run(1); return 1 })()`;   // (run: the camera comes back into the head)
+// TK(s, cond): s seconds of the world (until cond). shoot(tx, ty, tz, d, ang, up): the police stand still (Law.hold), a free camera looks at
+// (tx, ty, tz) from d cells away, up cells higher. back(): the player returns and the world goes on. off(): out of whatever the player rides
+const LIB = `window.TK = (s, cond) => { const W = G.Walk; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return G.Law.st; };
+window.shoot = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p, L = G.Law; L.hold = 1; W.joy = [0, 0]; W.keys = {};
+  if (!window.P0) window.P0 = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+  const x = tx + Math.sin(ang) * d, z = tz + Math.cos(ang) * d, y = ty + up; p.fly = true; Object.assign(p, { x, y, z, vy: 0, yaw: Math.atan2(tx - x, tz - z), pitch: Math.atan2(ty - y, d) }); return 1; };
+window.back = () => { const W = G.Walk, p = W.p; if (window.P0) { p.fly = false; Object.assign(p, P0, { vy: 0 }); window.P0 = null; } G.Law.hold = 0; return 1; };
+window.off = () => { const W = G.Walk, L = G.Law; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } return 1; }; 1`.replace(/\n/g, ' ');
+const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
 export default {
-  start: [...game(TOWN, 20261129, true), SETUP, LOAD, 'wait:8000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, day, 'wait:4000'],
   shots: [
-    { name: 'friend-rides-with-you', title: 'You drive, a friend rides as a passenger: your device keeps the seat for them and draws them in it', steps: [DRIVER, LOAD, 'wait:20000'] },
-    { name: 'ride-with-a-friend', title: 'You ride in a friend\'s car: walk up to a passenger door, "Ride as a passenger", and the car carries you', steps: [PAX, LOAD, 'wait:20000'] },
-    { name: 'passenger-seat-view', title: 'The view from the passenger seat rides with the car; the friend is at the wheel', steps: [FIRST, 'wait:15000'] },
+    { name: 'push-car', title: 'A car stands in the way of a patrol car: it slows down, stops, and after a second pushes the car aside, the way the player does', steps: [
+      // a parked car on the home street and a patrol car coming along it
+      `(()=>{ const W = G.Walk, L = G.Law, w = W.w; L.reset(w); L.wanted(); L.next = 1e9; const [gx, gz] = L.gate(), y = L.ground(gx, gz);
+        const k = G.Drive.own('car', null, gx + 40, y, gz, Math.PI / 2, 0); G.Town.place(k, 0); window.PK = k; window.PK0 = [k.x, k.z];
+        const c = L.make('car_police', gx - 40, gz, Math.PI / 2); c.y = y; G.Town.place(c, 0); G.Town.cars.push(c); L.cars.push(c); window.PC = c;
+        c.lg = { k: 'leave', l: G.Navi.line([[gx - 40, gz], [gx + 160, gz]]), s: 0, V: 40 }; c.gen = 1; return 1 })()`,
+      'TK(12, () => Math.hypot(PK.x - PK0[0], PK.z - PK0[1]) > 3)',
+      '(()=>{ const c = PC, k = PK; return shoot((c.x + k.x) / 2, c.y + 2, (c.z + k.z) / 2, 38, Math.atan2(k.x - c.x, k.z - c.z) + 1.9, 18) })()', LOAD, 'wait:12000'] },
+    { name: 'ride-full', title: 'Caught: the ride to the station is driven the whole way, through the town, with no black moment', steps: [
+      `(()=>{ back(); const W = G.Walk, L = G.Law, w = W.w; off(); L.reset(w); const p = W.p; p.fly = false; const [gx, gz] = L.gate(); p.x = gx; p.z = gz + 14; p.y = L.ground(p.x, p.z) + 1; TK(1); L.wanted(); L.next = 1e9; L.send(); return 1 })()`,
+      'until:(()=>{ G.Law.TK = TK(3, () => G.Law.cops.length || G.Law.cars.some(c => c.lg && c.lg.done)); const L = G.Law; if (!L.cops.length && L.cars[0] && L.cars[0].lg && L.cars[0].lg.done) L.out(L.cars[0]); return L.cops.length > 0 })()',
+      '(()=>{ const L = G.Law; L.arrest(L.cops[0]); return 1 })()',
+      // a third of the way to the station, in steps with real time between them for the land to load on the way
+      'until:(()=>{ const L = G.Law; TK(3); const c = L.car, g = c && c.lg; return L.st === 3 && g && g.k === "go" && g.l && g.s > Math.min(900, g.l.L * .35) })()',
+      '(()=>{ const W = G.Walk; G.Law.hold = 1; W.p.pitch = -.05; return 1 })()', 'wait:8000'] },
+    { name: 'cell-reload', title: 'Reloaded in the cell: you are still there, with the time that was left', steps: [
+      '(()=>{ G.Law.hold = 0; return 1 })()', 'until:(()=>{ TK(3); return G.Law.st === 4 })()', 'TK(20)',
+      // what a reload does: the saved state is read back into a reset police (Ent 'law'), and restored once the town is there
+      `(()=>{ const W = G.Walk, L = G.Law, K = G.Ent.kinds.law, rows = JSON.parse(JSON.stringify(K.save(W.w))); L.reset(W.w); K.load(rows, K.v, W.w); return 1 })()`,
+      'until:(()=>{ TK(.1); return !G.Law.pend })()', 'TK(1.5)', '(()=>{ G.Law.hold = 1; return 1 })()', 'wait:3000'] },
   ],
 };
