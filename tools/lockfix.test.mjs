@@ -98,11 +98,24 @@ try {
   for (let i = 0; i < 60 && !(await host.evaluate(() => [...G.Lock.A.values()].some(a => a.k === 'fix'))); i++) { await both(.5); await sleep(100); }
   for (let i = 0; i < 60 && !(await guest.evaluate(() => [...G.Lock.A.values()].some(a => a.k === 'fix'))); i++) { await both(.5); await sleep(100); }
   const st = p => p.evaluate(() => { const a = [...G.Lock.A.values()].find(a => a.k === 'fix'); if (!a || !a.s) return { none: 1, n: G.Lock.n, at: +G.Lock.at().toFixed(1), A: [...G.Lock.A.keys()], net: G.Net.st, gone: a && a.gone }; const V = a.v, c = V && V.car; return { n: G.Lock.n, ph: a.s.ph, t: a.s.t, w: a.s.w, job: a.s.job ? a.s.job.n : -1, way: !!a.s.rt, car: c ? [+c.x.toFixed(2), +c.z.toFixed(2)] : null, crew: V && V.crew ? V.crew.length : 0 }; });
-  const seen = new Set(); let truckBoth = 0, jobs = 0;
+  const seen = new Set(); let truckBoth = 0, jobs = 0, shot = 0;
   for (let i = 0; i < 400; i++) {
     let [a, b] = await Promise.all([st(host), st(guest)]); if (a.none && b.none && seen.size) break; if (a.none) a = null; if (b.none) { if (i % 5 === 0) console.log('guest has none', JSON.stringify(b)); b = null; }
     if (a) seen.add(a.ph); if (a && b && a.car && b.car) truckBoth++; if (a && b && a.job > 0 && a.job === b.job) jobs = a.job;
     if (i % 5 === 0) console.log('owner', JSON.stringify(a), '\nguest', JSON.stringify(b));
+    // SHOTS=dir: both screens from the same spot at the same moment of the work, side by side
+    if (SHOTS && !shot && a && b && a.ph === 2 && b.ph === 2 && a.w > 160) {
+      shot = 1; const cam = () => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; G.Walk.dayT = 420; Object.assign(p, { x: -60, y: 82, z: -4, vy: 0, yaw: 0, pitch: -.42 }); return 1; };
+      const T = Math.max(a.n, b.n) + 10; for (const p of [host, guest]) await p.evaluate(T => { G.Lock.cap = T; }, T);   // both stop at one tick
+      for (const p of [host, guest]) { await p.setViewport({ width: 640, height: 420, deviceScaleFactor: 1, hasTouch: true }); await p.evaluate(cam); }
+      for (let i = 0; i < 30 && (await Promise.all([host, guest].map(p => p.evaluate(() => RUN(.2))))).some(n => n < T); i++);
+      await sleep(25000); for (const p of [host, guest]) await p.evaluate(cam);
+      const t0 = await Promise.all([host, guest].map(p => p.evaluate(() => G.Lock.n)));
+      const [A, B] = await Promise.all([host.screenshot({ type: 'png' }), guest.screenshot({ type: 'png' })]);
+      fs.writeFileSync(path.join(SHOTS, 'owner.png'), A); fs.writeFileSync(path.join(SHOTS, 'guest.png'), B);
+      console.log('shots at ticks', t0.join('/'));
+      for (const p of [host, guest]) { await p.setViewport({ width: 360, height: 260, deviceScaleFactor: 1, hasTouch: true }); await p.evaluate(() => { G.Lock.cap = Infinity; }); }
+    }
     if (a && a.ph >= 4 && seen.has(2)) break;
     await both(1); await sleep(100);
   }

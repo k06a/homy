@@ -67,7 +67,7 @@ const Lock = {
   K: Object.create(null),   // kinds
   A: new Map(),             // agents by id
   H: new Map(),             // the owner of the world: hashes by tick (to compare the guests' with)
-  seq: 0, re: 0, live: false, J: null, sent: 0, got: 0, fixes: 0, trace: null,
+  seq: 0, re: 0, live: false, J: null, sent: 0, got: 0, fixes: 0, trace: null, cap: Infinity,
   reg(k, K) { this.K[k] = K; },
   // ---- the clock ----
   // the world clock in ticks: the game time of the owner of the world (the frames' dt, so a paused game stops it and a test may run it
@@ -86,6 +86,7 @@ const Lock = {
     if (this.J) { this.join(this.J); this.J = null; }
     this.gt += Math.min(Math.max(dt || 0, 0), .25) * LOCK.HZ; const T = this.at(); if (T > this.gt) this.gt = T;   // (a guest that loses the owner goes on from the owner's time)
     let to = Math.floor(T); if (to - this.n > LOCK.burst) to = this.n + LOCK.burst;   // far behind: caught up over a few frames
+    if (to > this.cap) to = this.cap;   // (pictures: every device stops at one tick)
     while (this.n < to) this.step(this.n + 1);
     this.f = clamp(this.at() - this.n, 0, 1);
     for (const a of this.A.values()) { const K = this.K[a.k]; if (K && K.view && !a.gone) K.view(a, this.f); }
@@ -226,7 +227,7 @@ const Lock = {
   sync(o) {
     const t = now(), rtt = t - o.a; if (!(rtt >= 0 && rtt < 5000) || typeof o.k !== 'number') return;
     const R = this.rtt; R.push([rtt, o.k + rtt / 2 * this.rate, t]); if (R.length > 8) R.shift();
-    if (R.length >= 3 && t - R[0][2] > 1500) { const r = (R[R.length - 1][1] - R[0][1]) / (t - R[0][2]); if (r >= 0) this.rate = clamp(this.rate * .6 + r * .4, 0, LOCK.HZ / 1000 * 1.5); }   // the owner's pace (a slow page runs slow)
+    const q = R[Math.max(0, R.length - 4)]; if (R.length >= 3 && t - q[2] > 1500) { const r = (R[R.length - 1][1] - q[1]) / (t - q[2]); if (r >= 0) this.rate = clamp(this.rate * .5 + r * .5, 0, LOCK.HZ / 1000 * 1.5); }   // the owner's pace over the last few answers (a slow page runs slow)
     const b = R.reduce((x, y) => y[0] < x[0] ? y : x), want = b[1] + (t - b[2]) * this.rate, cur = this.synced && this.B ? this.at() : want, d = want - cur;   // the quickest answer of the last eight says most
     this.B = { k: cur + (Math.abs(d) > LOCK.late ? d : d * .3), t }; this.synced = true;
   },
