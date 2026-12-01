@@ -39,7 +39,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   R.roam = roam; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } HC.v = 0; G.Town.cars.splice(0);
   const X0 = Math.round(sp.x) + 40, blk = w.get(Math.floor(sp.x), Math.floor(sp.y) - 1, Math.floor(sp.z)) || 1, wall = []; for (let z = -34; z <= -7; z++) for (let Y = 64; Y < 70; Y++) for (let x = X0; x < X0 + 2; x++) { w.set(x, Y, z, blk); wall.push([x, Y, z]); }
   const h0 = G.Hist.at; let t = 0, first = null, gap = null, who = ''; W.p.x = X0 - 30; W.p.z = 0; W.p.y = 64; W.p.fly = true;
-  for (; t < 300 && gap == null; t += 1 / 30) { G.Town.update(1 / 30, W.p); for (const c of G.Town.cars) if (c.ram && first == null) { first = t; who = G.Vcls.get(c).cls; }
+  for (; t < 600 && gap == null; t += 1 / 30) { G.Town.update(1 / 30, W.p); for (const c of G.Town.cars) if (c.ram && first == null) { first = t; who = G.Vcls.get(c).cls; }
     if ((t * 30 | 0) % 30 === 0) { const lane = wall.filter(q => q[2] > -16 && q[2] < -11 || q[2] > -30 && q[2] < -25); if (lane.some(q => !w.get(q[0], q[1], q[2]))) gap = t; } }
   R.ram = [first == null ? '-' : first.toFixed(0), who, gap == null ? '-' : gap.toFixed(0), wall.filter(q => !w.get(q[0], q[1], q[2])).length, G.Vcls ? w.pm[blk] : 0];
   while (G.Hist.at > h0) G.Build.undoLast(); for (const q of wall) w.set(q[0], q[1], q[2], 0);

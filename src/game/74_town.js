@@ -324,7 +324,9 @@ const Town = {
     c.stopT += dt; c.honkT -= dt;
     if (wall) {   // a wall across the road: honking now and then, and after two to three minutes (the driver's own patience) the ram
       c.wallT = (c.wallT || 0) + dt;
-      if (c.wallT > TOWN_RAGE[0] + hash2(c.seed | 0, 3, 77) * TOWN_RAGE[1] && !c.ram && c.kind !== 'bike' && c.kind !== 'scoot' && c.kind !== 'rider') { c.ramN = 0; this.ramFrom(c); if (Math.hypot(c.x - p.x, c.z - p.z) < 120) toast((TOWN_EMO[c.id] || '🚗') + tr(' 😡 Ну всё! Сейчас я это снесу!', ' 😡 That is it! I am going through!'), 2200); }
+      const fed = c.wallT > TOWN_RAGE[0] + hash2(c.seed | 0, 3, 77) * TOWN_RAGE[1] && !c.ram, weak = c.kind === 'bike' || c.kind === 'scoot' || c.kind === 'rider' || c.kind === 'wagon' || Vcls.get(c).m < .4;
+      if (fed && weak) { c.wallT = 0; if (c.mode === 'lane') { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; } else c.gone = 1; return; }   // horses and the light ones only honk, then turn back (or leave the road once nobody looks)
+      if (fed) { c.ramN = 0; this.ramFrom(c); if (Math.hypot(c.x - p.x, c.z - p.z) < 120) toast((TOWN_EMO[c.id] || '🚗') + tr(' 😡 Ну всё! Сейчас я это снесу!', ' 😡 That is it! I am going through!'), 2200); }
       if (c.stopT > 2.5 && c.honkT <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 90) { c.honkT = 9 + hash2(c.seed | 0, c.wallT | 0, 5) * 8; Sfx.play('honk', c); if (c.wallT < 40) toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Кто загородил дорогу?', ' Beep beep! Who blocked the road?'), 1500); }
       return;
     }
@@ -739,7 +741,7 @@ const Town = {
     R.s += c.v * dt; c.dist += c.v * dt;
     if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; }   // a closed loop: the next round
     if (R.s >= P.n - 30) return false;
-    this.placeRoute(c, dt); this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
+    this.placeRoute(c, dt); this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); if (c.gone && Math.hypot(c.x - p.x, c.z - p.z) > 60) return false; this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
     return true;
   },
   // every unit lies on the path as a chord (from near its tail to its front axle), so long vehicles and trailers swing through the bends

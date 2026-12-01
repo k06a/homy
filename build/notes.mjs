@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  225: {
+    ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],
+    en: ['Horse wagons, bicycles, scooters and motorbikes no longer ram a wall on the road: they honk, then turn around and go back, so the drivers of heavier vehicles get to the wall and break it'],
+  },
   224: {
     ru: ['У машин теперь свои классы, и у каждого своя максималка, разгон, тормоза и масса: спорткар, купе, кабриолет, седан, универсал, хэтчбек, внедорожник, малолитражка, минивэн, фургон, пикап, пожарная, автобус, трактор, мотоцикл, мотороллер, квадроцикл, гольф-кар, самокаты и велосипед. Класс машины на улице виден по кузову: спорткар уходит со старта за секунду, автобус разгоняется лениво, гольф-кар еле ползёт',
       'Движение на дорогах тоже по классам: у каждого водителя свой темп, а у каждой дороги своё ограничение (грунтовка, 1+1, 2+2, 3+3, город). На грунтовке все едут медленно, на широкой трассе быстрые машины уходят вперёд',
