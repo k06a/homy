@@ -3,10 +3,10 @@
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
   272: {
-    ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит вдвое меньше времени, так что кадры при полёте ровнее',
+    ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит на 35–50% меньше времени (остаётся только копия блоков), так что кадры при полёте ровнее',
       '📱 Этот воркер весит всего несколько мегабайт, поэтому работает и на телефоне, где для больших воркеров дальних тайлов памяти не хватает',
       '⛏️ Правки (кирка, взрывы, стройка) по-прежнему перестраиваются сразу в том же кадре; грани из воркера проверены и побайтно совпадают с теми, что строит главный поток'],
-    en: ['🧵 New land is built on a thread of its own: the columns that load while you walk, drive or fly are turned into faces by the Rust core in a light worker. The main thread only hands it the blocks and spends half the time on meshing it did, so frames in flight are smoother',
+    en: ['🧵 New land is built on a thread of its own: the columns that load while you walk, drive or fly are turned into faces by the Rust core in a light worker. The main thread only hands it the blocks and spends 35 to 50% less time on meshing (only the copy of the blocks is left), so frames in flight are smoother',
       '📱 The worker weighs only a few megabytes, so a phone has it too, where the big far-tile workers do not fit in memory',
       '⛏️ Edits (the pickaxe, blasts, building) are still rebuilt at once in the same frame; the faces from the worker are checked to be the same, byte for byte, as the main thread makes them'],
   },
