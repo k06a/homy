@@ -79,7 +79,7 @@ const Quality = {
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
     Mem.world = w.mem(); const mo = Mem.over();
     if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
-    if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
+    if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; Log.add('mem', `over budget ×${mo.toFixed(2)}: Q${this.cur().toFixed(1)} lowered`); this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
