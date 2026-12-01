@@ -309,7 +309,8 @@ const Roads = {
     const G = RD_PG, a = f.a, ax = a.x, az = a.z, bx = f.x, bz = f.z, m = Math.max(160, Math.hypot(bx - ax, bz - az) * .3), hz = N.hz;
     const X0 = Math.floor((Math.min(ax, bx) - m) / G), Z0 = Math.floor((Math.min(az, bz) - m) / G), W = Math.ceil((Math.max(ax, bx) + m) / G) - X0 + 1, H = Math.ceil((Math.max(az, bz) + m) / G) - Z0 + 1, n = W * H;
     const ap = Air.ok(T); let A = null; const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
-    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.nat(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) ? -2e4 : h; } return v; };
+    const by = T.gw >= 16, oth = (x, z) => { const o = Settle.at(T, x, z); return !!o && o !== a && o !== f.b && Math.hypot(x - o.x, z - o.z) < o.R + 30; };   // gw 16: round the settlements it does not go to
+    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.nat(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) || by && oth(x, z) ? -2e4 : h; } return v; };
     const gr = q => .82 + .36 * hash2(X0 + q % W, Z0 + (q / W | 0), 77);   // the grain: some ground is easier to walk
     const s = Math.round(az / G - Z0) * W + Math.round(ax / G - X0), e = Math.round(bz / G - Z0) * W + Math.round(bx / G - X0), ex = e % W, ez = e / W | 0;
     const D = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1, 2, 1, 2, -1, -2, 1, -2, -1, 1, 2, 1, -2, -1, 2, -1, -2];
@@ -357,6 +358,38 @@ const Roads = {
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
     for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; N.inc.set(k, L); return L;
+  },
+  // the footpaths that end in the settlement s: [{ r, x, z }] (where the line stops inside it; Settle.plan runs it on to a street, gw 16)
+  feetInto(T, s) {
+    if (!this.ok(T) || T.gw < 6) return [];
+    const N = T._rn || this.init(T), q0 = T.q, w0 = WL, L = []; T.q = 0;
+    for (let gz = s.gz - 1; gz <= s.gz; gz++) for (let gx = s.gx - 1; gx <= s.gx + 1; gx++) for (const f of this.foot(T, N, gx, gz)) {
+      if (f.a !== s && f.b !== s || f.no) continue; const r = f.r || (f.r = this.walk(T, N, f)); if (!r) { f.no = 1; continue; }
+      const j = f.a === s ? 0 : r.n - 1; L.push({ r, x: r.px[j], z: r.pz[j] });
+    }
+    T.q = q0; WL = w0; return L;
+  },
+  // gw 16: the corridors of the network across a town's plan square (S × S cells from ox, oz): every cell within reach of a road, a ramp
+  // or a footpath that Terr.at would flag (T.rd) is set to v where the plan left it empty, so no lot is put over a road.
+  keep(T, m, S, ox, oz, v) {
+    const N = T._rn || this.init(T), q0 = T.q, w0 = WL, seen = new Map(); T.q = 0;
+    for (let gz = Math.floor(oz / ST_G); gz <= Math.floor((oz + S - 1) / ST_G); gz++) for (let gx = Math.floor(ox / ST_G); gx <= Math.floor((ox + S - 1) / ST_G); gx++) {
+      const c = this.cell(T, N, gx, gz), X0 = gx * ST_G, Z0 = gz * ST_G;
+      for (let b = 0; b < c.bk.length; b++) {
+        const bk = c.bk[b]; if (!bk) continue; const bx = X0 + (b % RD_NB) * RD_BK, bz = Z0 + Math.floor(b / RD_NB) * RD_BK;
+        if (bx > ox + S || bx + RD_BK < ox || bz > oz + S || bz + RD_BK < oz) continue;
+        for (let q = 0; q < bk.length; q += 2) {
+          const r = bk[q], i = bk[q + 1]; let u = seen.get(r); if (!u) seen.set(r, u = new Uint8Array(r.n)); if (u[i]) continue; u[i] = 1;
+          const w = RD_CLS[r.cls].w + (r.cls === 5 ? 1.5 : 3), ax = r.px[i] - ox, az = r.pz[i] - oz, dx = r.px[i + 1] - r.px[i], dz = r.pz[i + 1] - r.pz[i], ll = dx * dx + dz * dz || 1;
+          const x0 = Math.max(0, Math.floor(Math.min(ax, ax + dx) - w)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, ax + dx) + w)), z0 = Math.max(0, Math.floor(Math.min(az, az + dz) - w)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, az + dz) + w));
+          for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+            const k = z * S + x; if (m[k]) continue; const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1);
+            if (Math.hypot(x - ax - dx * t, z - az - dz * t) <= w) m[k] = v;
+          }
+        }
+      }
+    }
+    T.q = q0; WL = w0;
   },
   // ---- the network as a graph, for the navigator (73_navi.js) ----
   // Nodes: 's' + cell key: a settlement (everything that ends there meets in its middle) · 'h-1', 'h1': the two ends of the home street ·

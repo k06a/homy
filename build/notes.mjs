@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  281: {
+  282: {
     ru: ['👥 Всё для игры вместе теперь в одной вкладке меню ☰ → 👥 Вместе: открыть мир для гостей или закрыть его, код приглашения с 📋 ссылкой и 🔳 QR-кодом, ваше имя и зверёк, 🎙️ микрофон и 🔊 звук других игроков, 🤝 друзья',
       '🌍 Вкладка «Мир» стала короче: в ней остались время, существа, погода и сид. Кнопка 👥 вверху экрана во время игры вместе открывает эту же вкладку, отдельной панели больше нет',
       '🧍 Сами игроки остаются в списке под миникартой: тап по игроку открывает его карточку (переместиться, путь, не слышать, отменить действия, выставить)'],
     en: ['👥 Everything for playing together now lives on one tab of the ☰ menu → 👥 Together: open the world to guests or close it, the invitation code with a 📋 link and a 🔳 QR code, your name and animal, the 🎙️ microphone and 🔊 the sound of the others, 🤝 friends',
       '🌍 The World tab got shorter: time, creatures, weather and the seed stay there. The 👥 button at the top of the screen in a shared game opens the same tab, there is no separate panel anymore',
       '🧍 The players themselves stay in the list under the minimap: a tap on one opens their card (go to them, the way, mute, undo their actions, show out)'],
+  },
+  281: {
+    ru: ['🏘 В новых мирах дороги и тропинки больше не проходят сквозь дома: город и деревня оставляют под каждую дорогу, съезд развязки и тропу свой коридор, и ни один дом на нём не встаёт',
+      '🥾 Тропинка, которая ведёт в деревню, больше не обрывается у крайних домов: она идёт дальше тропой до ближайшей улицы. А тропа к соседней деревне обходит чужие сёла стороной',
+      '🧪 Новая проверка генератора на 12 сидах: ни одна стена здания не стоит на дороге или тропе (до правки так было в 10 городах из 124). Старые миры не меняются'],
+    en: ['🏘 In new worlds roads and footpaths no longer run through houses: a town or a village leaves a corridor for every road, interchange ramp and footpath, and no house is built on it',
+      '🥾 A footpath that leads to a village no longer stops at the first houses: it runs on as a path to the nearest street. A footpath to the next village goes round the other villages on its way',
+      '🧪 A new generator check over 12 seeds: no wall of a building stands on a road or a footpath (before the fix 10 towns of 124 had one). Old worlds stay as they were'],
   },
   280: {
     ru: ['🚗 Машины держатся шоссе, дорог и грунтовых колей: маршрут навигатора на машине больше не идёт по пешеходным тропам, дорожкам парков и тротуарам. Пешком, на велосипеде, самокате или верхом тропы по-прежнему открыты',
