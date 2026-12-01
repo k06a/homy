@@ -24,11 +24,11 @@ The person is 1.75 m tall (eyes 1.6 m), 0.6 m wide; the car is 2.1 m wide. Width
 | tractor length | 4 | 3.8…5 | 4-5 | vehicles | ✓ |
 | airliner length (regional jet) | 12.5 | 26…34 | 30 (E-Jet, A220) | planes and airports | to do |
 | airliner wing span | 12.4 | 24…32 | 28 | planes and airports | to do |
-| railway car width | — | 3.2…3.6 | 2.9-3.0 × 1.15 | trains | to do |
-| railway car height over the rail | — | 3.8…4.4 | 3.8-4.3 | trains | to do |
-| passenger coach length | — | 18…27 | 20-26.4 | trains | to do |
-| track gauge | — | 1.4…1.7 | 1.435 | trains | to do |
-| platform height over the rail | — | 0.55…1.1 | 0.55-0.96 | trains | to do |
+| railway car width | 3.4 | 3.2…3.6 | 2.9-3.0 × 1.15 | trains | ✓ |
+| railway car height over the rail | 3.9 | 3.8…4.4 | 3.8-4.3 | trains | ✓ |
+| passenger coach length | 20 | 18…27 | 20-26.4 | trains | ✓ |
+| track gauge | 1.4 | 1.4…1.7 | 1.435 | trains | ✓ |
+| platform height over the rail | 0.8 | 0.55…1.1 | 0.55-0.96 | trains | ✓ |
 | lane of a two-way avenue or main street | 3.8…4 | 3.8…4.4 | 3.5 × 1.15 (1.8 car widths) | streets | ✓ |
 | lane of a side street or a one-way lane | 2.8…3.4 | 2.8…4.4 | 2.75 × 1.15 | streets | ✓ |
 | lane of a village street | 2.4…3.4 | 2.8…4 | 2.5-3.0 × 1.15 | streets, villages | to do |

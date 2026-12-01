@@ -39,7 +39,7 @@ const Drive = {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
         // a train (79_train.js): a carriage, only while it stands at a platform, from anywhere along it into the nearest free seat; never the cab
-        if (c.kind === 'train') { if (u === c || !Train.open(c) || bd <= 1 || Math.abs(pa) > u.len / 2 + 1 || Math.abs(pb) > hw + 5) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj >= 0) { bd = 1; best = { u, n: fj }; } continue; }
+        if (c.kind === 'train') { if (!u.coach || !Train.open(c) || bd <= 1 || Math.abs(pa) > u.len / 2 + 1 || Math.abs(pb) > hw + 5) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj >= 0) { bd = 1; best = { u, n: fj }; } continue; }
         // a plane: the ones of the timetable are boarded at the check-in desk (77_plane.js); one's own from beside its front door, into the captain's seat
         if (u.id === 'plane') { if (c.mode === 'air' || c.air) continue; const d = Math.hypot(pa - 18.5, pb + hw) * .6; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
         // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
@@ -180,7 +180,7 @@ const Drive = {
     this.halt = 0;
     if (c.own && !force && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
-    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -c.tr.r.st[c.tr.k].side : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
+    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, c.tr.r.st[c.tr.k].side) : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
       if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { done = [x, y, z]; break; }
@@ -689,7 +689,7 @@ Ent.reg('dragon', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
   save() {
     const D = Drive.dr; if (!D.tame) return []; if (D.row) return [D.row];
     const c = Town.cars.find(k => k.kind === 'dragon' && !k.fa), r = { t: Math.round(Math.max(0, D.t || 0)), sl: D.sl || '', st: 0 };
-    if (c && c.pet !== 'leave') Object.assign(r, { st: Walk.ride === c ? 3 : c.pet === 'visit' ? 2 : 1, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw) });
+    if (c && c.pet !== 'leave') Object.assign(r, { st: Walk.ride === c ? (Net.pk ? 0 : 3) : c.pet === 'visit' ? 2 : 1, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw) });
     return [r];
   },
   load(rows) { const r = rows[0]; Drive.dr = r ? { tame: 1, t: r.t || 0, sl: r.sl || '', row: r.st ? r : null } : { tame: 0, t: 0 }; },

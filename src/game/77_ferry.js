@@ -156,6 +156,6 @@ const Boat = {
   },
 };
 Ent.reg('boat', { v: 1, q: { x: 8, z: 8, yaw: 40 },
-  save() { const P = Boat.pos; return P ? [{ x: P[0], z: P[1], yaw: _ang(P[2]), you: Walk.ride && Boat.c && Walk.ride.car === Boat.c ? 1 : 0 }] : []; },
+  save() { const P = Boat.pos; if (Net.pk && Walk.ride && Boat.c && Walk.ride.car === Boat.c) return []; return P ? [{ x: P[0], z: P[1], yaw: _ang(P[2]), you: Walk.ride && Boat.c && Walk.ride.car === Boat.c ? 1 : 0 }] : []; },
   load(rows) { const r = rows[0]; if (r) { Boat.pos = [r.x, r.z, r.yaw]; Boat.pend = r.you ? 1 : 0; } },
 });
