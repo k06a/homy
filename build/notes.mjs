@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  247: {
+    ru: ['🚓 Погоня: если уехать от полиции на машине, полицейские садятся обратно и едут следом, по дорогам издалека и напрямик вблизи, быстрее тебя, и встают прямо за тобой. Остановишься, и через две секунды рядом с офицером ты арестован',
+      '🚤 Уплыл или ушёл на лодке: из ближайшей к участку воды, соединённой с твоей, выходит полицейский катер, догоняет и забирает тебя на борт, а на берегу ждёт машина в участок',
+      '🚁 Улетел на драконе или самолёте: за тобой поднимаются полицейские вертолёты и держатся сбоку и сзади; когда приземлишься, они кружат над тобой и светят прожектором ночью',
+      '📈 Каждую минуту погоня растёт, и приходит то, что до тебя доберётся: машины на суше, катера на воде, вертолёты в воздухе. Сверху видно, сколько их: 🚓 🚤 🚁',
+      '🧨 Динамит у чужого дома вызывает полицию, только если кто-то видел, как ты ставил заряд, или видел тебя одного рядом со взрывом. Убежал и никто не видел: никто и не знает, кто это сделал',
+      '🪽 Как только тебя ищет полиция, полёт отключается: падаешь на землю и не взлетишь, пока всё не кончится',
+      '🧱 Полицейские больше не лазают по стенам: обходят, как все'],
+    en: ['🚓 The chase: drive away from the police and the officers get back in and follow you, along the roads from afar and straight across up close, faster than you, and pull up right behind you. Stop, and two seconds next to an officer means arrest',
+      '🚤 Swim or row away: a police boat sets out from the water nearest to the station that joins yours, catches up and takes you on board, and a car waits on the shore to take you to the station',
+      '🚁 Fly away on a dragon or a plane: police helicopters take off after you and keep close, behind and off to the side; once you land they circle you, with the searchlight on you by night',
+      '📈 Every minute the chase grows, and what comes is what can reach you: cars on land, boats on the water, helicopters in the air. The line at the top counts them: 🚓 🚤 🚁',
+      '🧨 Dynamite at somebody else\'s house brings the police only when somebody saw you set the charge, or saw you alone near the blast. Ran away and nobody saw you: nobody knows who did it',
+      '🪽 Once the police look for you, flying is over: you fall to the ground and cannot take off until it is over',
+      '🧱 Police officers no longer climb walls: they go round, like everybody else'],
+  },
   246: {
     ru: ['⌨️ Клавиша E рядом с W теперь главное действие: сесть за руль и выйти, сесть на скамейку и встать, пройти на посадку в аэропорту, задёрнуть шторы, включить лампу, взять инструмент. Это та же зелёная кнопка: короткое нажатие действует, удержание раскрывает лепестки (✋ 🎨 📋 🗑️). С кубиками E ставит или копает, пока держишь',
       '🛋️ Каталог переехал на B. G по-прежнему работает как зелёная кнопка',

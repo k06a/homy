@@ -3,7 +3,8 @@
 // 2. a hole in the neighbours' house does; 3. the patrol cars set out from the police station and drive the roads (never appear next to the
 // player); 4. an officer has to hold on to the player for two seconds before the arrest; 5. a player who drives off is followed by the cars
 // and caught once they stop; 6. a swimmer gets a police boat that comes over the water from far away and takes them; 7. a player on a dragon
-// gets a helicopter that keeps close behind them.
+// gets a helicopter that keeps close behind them; 8. dynamite at the neighbours' only brings the police when somebody saw the charge being set
+// or saw the player alone near the blast.
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,8 +46,9 @@ try {
     console.log(`own lot: ${n} pickaxe holes and 8 blasts, no police`);
   }
   // 2. the neighbours' house
+  let b;
   {
-    const b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
+    b = await ev(`(() => { const w = G.Walk.w, T = w.T, L = G.Law, ok = (x, y, z) => { const id = w.get(x, y, z); return id && !L.nat.includes(w.pm[id]) && w.transp[id] !== 2 && L.born(x, y, z, id); };
       for (let x = -30; x > -170; x--) for (let z = 4; z < 60; z++) { const g = Math.floor(T.at(x, z)); let wall = true; for (let y = g + 1; y < g + 4 && wall; y++) if (!ok(x, y, z)) wall = false; if (wall) return [x, z]; } return null })()`);
     assert(b, 'a neighbours\' house');
     await ev(`(() => { G.Law.reset(G.Walk.w); return dig(${b[0]}, ${b[1]}) })()`);
@@ -102,6 +104,19 @@ try {
       W.keys = {}; return { m: L.m, n: L.air.length, d: Math.round(d), cars: L.cars.length } })()`);
     assert.equal(r.m, 'air', 'flying: ' + JSON.stringify(r)); assert(r.n >= 1 && r.d < 150, 'a helicopter keeps close: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no cars after a dragon');
     console.log(`on a dragon: ${r.n} helicopter(s), the nearest within ${r.d} cells`);
+  }
+  // 8. dynamite: who saw what (the people around are stubbed: L.folks)
+  {
+    const r = await ev(`(() => { const W = G.Walk, w = W.w, L = G.Law, p = W.p, f0 = L.folks, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } W.keys = {};
+      const b = ${JSON.stringify(b)}, one = (k, wit0, wit1, far, other) => { L.reset(w); let wit = wit0; L.folks = (x, z, r) => [...wit, ...(other ? [{ x: b[0] + 5, z: b[1] + 5, name: 'Other' }] : [])].filter(c => Math.hypot(c.x - x, c.z - z) < r);
+        const h0 = G.Hist.at; p.fly = false; p.x = b[0] + 12.5; p.z = b[1] + .5; p.y = gy(b[0] + 12, b[1]); run(.5); put(b[0], b[1], 3); wit = wit1; if (far) p.x += 200; run(14); out[k] = called(); while (G.Hist.at > h0) G.Build.undoLast(); };
+      const P = () => [{ x: b[0] + 72, z: b[1], name: 'Witness' }];
+      one('nobody', [], [], 0, 0); one('setSeen', P(), [], 1, 0); one('aloneSeen', [], P(), 0, 0); one('notAlone', [], P(), 0, 1); one('farUnseen', [], P(), 1, 0);
+      L.folks = f0; L.reset(w); return out })()`);
+    assert.equal(r.nobody, 0, 'nobody around: no police ' + JSON.stringify(r)); assert(r.setSeen, 'seen setting the charge: police ' + JSON.stringify(r));
+    assert(r.aloneSeen, 'seen alone near the blast: police ' + JSON.stringify(r)); assert.equal(r.notAlone, 0, 'somebody else near the blast: no police ' + JSON.stringify(r));
+    assert.equal(r.farUnseen, 0, 'far from the blast and nobody saw the charge: no police ' + JSON.stringify(r));
+    console.log('dynamite: police only when the charge was seen being set or the player was seen alone near the blast');
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');

@@ -22,7 +22,7 @@ const Boom = {
     const c = this.cell(hit), t = now(); if (!c || t - this.last < BOOM.gap * 1000) return;
     if (this.list.some(d => d.x === c[0] && d.y === c[1] && d.z === c[2])) return;
     if (this.list.filter(d => d.own).length >= BOOM.live) return toast(tr('🧨 Слишком много зарядов сразу', '🧨 Too many charges at once'), 1600);
-    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
+    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); d.seen = Law.eye(Walk.p.x, Walk.p.z); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
     if (!this.told) { this.told = 1; toast(tr('🧨 Динамит поставлен: 10 секунд, бегите!', '🧨 The dynamite is set: 10 seconds, run!'), 2600); }
   },
   add(x, y, z, n, t, own) {
@@ -81,7 +81,7 @@ const Boom = {
       this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); w.removeInst(i);
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
-    if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z);   // somebody else's house: the police (79_law.js)
+    if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
