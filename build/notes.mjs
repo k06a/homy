@@ -2,6 +2,42 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  298: {
+    ru: ['🛠️ Обновление больше не застревает на старой версии, если по дороге страницу меняют: антивирус или прокси, вставляющие свой скрипт, раньше навсегда ломали проверку («скачанная версия не совпала с опубликованной»). Теперь сверяется сам код игры, а страница, пришедшая одинаковой дважды подряд, принимается. В карточке обновлений видно размер страницы и чужие скрипты в ней',
+      '⏱️ Сразу после выкладки новая версия скачивается повторно через 4, 12 и 30 секунд, если сервер ещё отдаёт старые файлы вперемешку с новыми',
+      '🚦 Проверки на GitHub идут 8 задачами вместо 61 на каждое изменение: выкладка на сайт и скриншоты больше не ждут в очереди по 10 минут'],
+    en: ['🛠️ Updating no longer gets stuck on the old version when the page is changed on the way: an antivirus or a proxy that puts its own script into pages used to break the check for good ("the downloaded version did not match the published one"). Now the game code itself is compared, and a page that comes the same twice in a row is accepted. The update card shows the size of the page and any foreign scripts in it',
+      '⏱️ Right after a deploy the new version is downloaded again after 4, 12 and 30 seconds if the server still mixes old and new files',
+      '🚦 The checks on GitHub run as 8 jobs instead of 61 for every change: the site deploy and the screenshots no longer wait in the queue for 10 minutes'],
+  },
+  297: {
+    ru: ['🏡 Улицы в деревнях новых миров тоже стали шире: главная улица, обычные улицы и переулки везде пропускают две встречные машины, а машины держатся правой стороны. Деревни чуть просторнее, чтобы домам хватило места. Старые миры не меняются',
+      '🎪 У беседок и эстрад на площадях новых миров верх крыши больше не висит в воздухе'],
+    en: ['🏡 Village streets in new worlds are wider too: the main street, the streets and the lanes all let two cars pass, and cars keep to the right. Villages are a little roomier so the houses still fit. Old worlds stay as they were',
+      '🎪 The tops of gazebo and bandstand roofs on the squares of new worlds no longer float in the air'],
+  },
+  296: {
+    ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
+      'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
+      'Движения других игроков приходят чаще, до 12 раз в секунду, и предсказываются по скорости: чужое тело и машина друга видны там, где они сейчас, а не где были, когда ушло сообщение'],
+    en: ['The way round is faster: every two seconds the game measures the delay through every invitation service and sends through the fastest ones. Reliable messages go along two paths at once and the first to arrive wins, the moves of the players go along the fastest',
+      'The ping of a player is now the delay of the fastest path, and the menu of the player shows the delays of all paths',
+      'The moves of the other players come more often, up to 12 times a second, and are predicted from their speed: another body and a friend\'s car are seen where they are now, not where they were when the message left'],
+  },
+  295: {
+    ru: ['🌉 Дорога въезжает на мост без разрыва: на стыке с настилом больше нет полосы травы, кустов и заборов поперёк дороги. Касается всех мостов всех видов в мирах с мостами, тест проверяет каждый стык'],
+    en: ['🌉 The road goes onto a bridge without a gap: no more strip of grass, bushes and fences across it where the deck begins. For every bridge of every kind in worlds with bridges; a test checks each end'],
+  },
+  294: {
+    ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
+      '🪑 Ты едешь в своём кресле вместе с машиной: вид плавно следует за её поворотами и наклонами, а водитель и другие игроки видят тебя на этом месте. Выйти можно в любой момент, на ходу сразу',
+      '🙋 Одно место — один человек: если двое садятся на одно кресло, водитель отдаёт его первому, а второй пересаживается на соседнее. Житель на этом месте пересаживается сам. Работает и по прямой связи, и в обход через точку встречи',
+      '🛞 Машины других игроков теперь едут плавно, без рывков на каждом сетевом кадре'],
+    en: ['🚗 You can now ride as a passenger in another player\'s car: walk up to a door of their car, bus or standing plane and a "Ride as a passenger" button appears (key G). The wheel stays with the driver',
+      '🪑 You ride in your seat along with the car: the view smoothly follows its turns and leans, and the driver and the other players see you in that seat. You can get out at any moment, at once on the move',
+      '🙋 One seat, one person: when two players take the same seat, the driver gives it to the first and the other moves over to the next one. A resident in that seat moves over by themselves. Works both on a direct link and round through the meeting point',
+      '🛞 Other players\' cars now move smoothly, without a jerk at every network frame'],
+  },
   293: {
     ru: ['🏠 Комнаты в новых мирах в полтора раза больше по ширине, глубине и высоте, чтобы мебель смотрелась на своём месте: потолки 3,8 м вместо 2,6, коридор 2,4 м, окна выше и шире, лестницы длиннее на столько же ступенек. Касается своего дома, вилл, построек на участке и домов соседей; площадь в настройках та же, что выбрана',
       '🏘️ Соседский дом, которому стало тесно на участке, строится в два-три этажа или чуть меньше. Старые миры остаются как были'],

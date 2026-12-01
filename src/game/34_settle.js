@@ -86,7 +86,7 @@ const Settle = {
     // a city that does not fit the relief tries a few other spots in its cell, then shrinks to a town, then to a village
     for (; kind >= 0; kind--) for (let tr = 0; tr < 4; tr++) {
       const R0 = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1));   // worlds since GENV.gw 17: towns 20% wider for their wider streets
-      const R = !kind && T.gw >= VIL_GW ? R0 * 2 : R0, Rs = R + ST_SK;   // gw 20: a village reaches further along its roads (it levels only what it covers, 34_vill.js); the land is checked within R0
+      const R = !kind && T.gw >= VGR_GW ? R0 * 2 : R0, Rs = R + ST_SK;   // gw 20: a village reaches further along its roads (it levels only what it covers, 34_vill.js); the land is checked within R0
       const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
       if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
       if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
@@ -108,7 +108,8 @@ const Settle = {
       if (!style) continue;
       let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
-      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+      // since gw 19 a village grows 6% for its wider streets once its place is chosen, so villages stand where they stood (and the roads between them stay)
+      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R: !kind && T.gw >= VIL_GW ? Math.round(R * 1.06) : R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
     return null;
@@ -119,7 +120,7 @@ const Settle = {
     if (T._std) { T._std = 0; T.nat(x, z); }     // looking the cell up for the first time sampled other points: restore the fields of this one
     if (!s) return false;
     const dx = x - s.x, dz = z - s.z, Ro = s.R + ST_SK; if (dx > Ro || dx < -Ro || dz > Ro || dz < -Ro) return false;
-    if (s.kind === 0 && T.gw >= VIL_GW) return Vill.pad(T, s, x, z, h);   // a village of these worlds levels only where its plan stands (34_vill.js)
+    if (s.kind === 0 && T.gw >= VGR_GW) return Vill.pad(T, s, x, z, h);   // a village of these worlds levels only where its plan stands (34_vill.js)
     const d = Math.sqrt(dx * dx + dz * dz); if (d >= Ro) return false;
     const w = d <= s.R ? 1 : 1 - sstep(s.R, Ro, d);
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
@@ -150,11 +151,11 @@ const Settle = {
     const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0 };   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
-    // worlds since GENV.gw 20 (VIL_GW): a village grows along its streets from the land and the roads that come in (34_vill.js); "inside" is where its pad is level
-    const VIL = NEW && ((L.opt || 0).gw | 0) >= VIL_GW && kind === 0, V = VIL ? Vill.make(L.T, s) : null;
+    // worlds since GENV.gw 20 (VGR_GW): a village grows along its streets from the land and the roads that come in (34_vill.js); "inside" is where its pad is level
+    const VIL = NEW && ((L.opt || 0).gw | 0) >= VGR_GW && kind === 0, V = VIL ? Vill.make(L.T, s) : null;
     const disc = V ? (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r && Vill.d(V, ox + x, oz + z) <= -3 : (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     // worlds since GENV.gw 17 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
-    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind) : null;
+    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind, ((L.opt || 0).gw | 0) >= VIL_GW) : null;
     const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
       blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
@@ -924,7 +925,7 @@ const L_glass = (I, rnd) => rnd.pick(I.tints);
 // size smaller, villages have plain two-way lanes. A profile belongs to one street (all the pieces it is drawn in share it, `id` = whose asphalt
 // a cell is), so markings, the cars of the residents (37_urban.js), the navigator and the services (73_navi.js) read the same lanes.
 // Directions: the right-hand side of a piece going from (ax, az) to (bx, bz) is (-uz, ux), like the lanes of 37_urban.js and 74_town.js.
-const STR_GW = 17;
+const STR_GW = 17, VIL_GW = 19;   // VIL_GW: the lanes of a village are wide enough for two cars to pass (8.5 cells a car)
 // how many of the side streets of the old centre are one-way, by the family of the town's culture (a town draws its own share around it)
 const STR_OW = { euro: .7, medit: .75, asian: .55, adobe: .65, nordic: .45, brick: .5, modern: .3, rustic: .12, tropic: .3 };
 const Street = {
@@ -932,8 +933,9 @@ const Street = {
   // piece), lw: lane width, cl: half the gap between the two directions, pk: the parking strip at each kerb, sw: the sidewalk, w: half the asphalt
   mk(c, n, ow, lw, cl, pk, sw) { return { c, n, ow, lw, cl, pk, sw, w: ow ? n * lw / 2 + 1.5 + pk : cl + n * lw + pk, id: 0 }; },
   // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
-  set(kind) {
+  set(kind, vil) {
     const M = (...a) => this.mk(...a);
+    if (!kind && vil) return this._vil || (this._vil = [M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 9, 0, 0, 0), M(2, 1, 0, 9, 0, 0, 0), M(2, 1, 0, 10, 0, 0, 0)]);   // gw 19: every lane of a village two cars wide
     return (this._set || (this._set = [
       [M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0)],
       [M(1, 1, 0, 13, 0, 8, 5), M(1, 1, 0, 12, 0, 0, 4), M(2, 1, 0, 10, 0, 0, 3), M(3, 1, 1, 12, 0, 0, 3), M(1, 2, 1, 12, 0, 0, 4)],
