@@ -125,7 +125,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   flyTo(k1) {
     if (VR.two || Game.state !== 'walk' || !this.el || !Walk.w || !Walk.w.inf) return false;
     const k0 = this.flt ? this.flk : 1 - k1;
-    this.flt = { t0: now(), k0, k1, ms: BM_FLY * Math.abs(k1 - k0) }; this.flk = k0; this.el.style.pointerEvents = k1 ? '' : 'none'; return true;
+    this.flt = { t0: now(), k0, k1, ms: BM_FLY * Math.abs(k1 - k0) }; this.flk = k0; Log.add('ui', 'map flight ' + k0.toFixed(2) + ' → ' + k1); this.el.style.pointerEvents = k1 ? '' : 'none'; return true;
   },
   // once a frame from the walk before its camera is set: where the flight is (−1: none). flHold holds it still (the shots of the flight)
   flyTick() {
@@ -133,7 +133,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (VR.two || Game.state !== 'walk') { this.flt = null; this.el.style.opacity = this.el.style.pointerEvents = ''; if (!this.on) this.el.classList.add('hidden'); return this.flk = -1; }
     const u = f.ms > 0 ? (now() - f.t0) / f.ms : 1, k = this.flHold != null ? this.flHold : f.k0 + (f.k1 - f.k0) * bmEase(u);
     this.el.style.opacity = bmSm((k - .6) / .4).toFixed(3);   // the marks, the roads drawn over it and the buttons come at the end
-    if (u >= 1 && this.flHold == null) { this.flt = null; this.el.style.opacity = this.el.style.pointerEvents = ''; if (!f.k1) this.el.classList.add('hidden'); return this.flk = -1; }
+    if (u >= 1 && this.flHold == null) { Log.add('ui', 'map flight done ' + f.k1); this.flt = null; this.el.style.opacity = this.el.style.pointerEvents = ''; if (!f.k1) this.el.classList.add('hidden'); return this.flk = -1; }
     return this.flk = k;
   },
   // the camera of the walk on its way: it turns to look straight down (north up, as the map), its pivot glides from the eyes to the ground
@@ -144,7 +144,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const e = cam.eye, f = cam.f, r = Render.cur, g = Render.rt.k / Render.dpr * this.z / this.k, Hh = r[3] * g / 2, T = w.T, q0 = T.q, w0 = WL;
     T.q = 0; const gy = Math.max(T.at(this.cx, this.cz), WL); T.q = q0; WL = w0;
     const o = bmSm(k / .7), t0 = Math.tan(cam.fov / 2), t1 = Math.min(t0, Math.max(.002, g / 80)), D1 = Hh / t1, d0 = 2, D = d0 * Math.pow(D1 / d0, k) - d0 * (1 - k);
-    if (!(D >= 0 && D < 1e7 && gy > -1e6 && k >= 0 && k <= 1)) { this.flt.ms = 0; return 0; }   // never a broken camera: the flight ends on the next frame instead
+    if (!(D >= 0 && D < 1e7 && gy > -1e6 && k >= 0 && k <= 1)) { Log.add('ui', 'map flight: broken camera k ' + k + ' D ' + D + ' gy ' + gy); this.flt.ms = 0; return 0; }   // never a broken camera: the flight ends on the next frame instead
     const y0 = Math.atan2(f[0], f[2]), p0 = Math.asin(clamp(f[1], -1, 1)); let dy = Math.PI - y0; dy -= TAU * Math.round(dy / TAU);
     const yw = y0 + dy * o, pt = p0 + (1e-3 - Math.PI / 2 - p0) * o, cp = Math.cos(pt);
     f[0] = cp * Math.sin(yw); f[1] = Math.sin(pt); f[2] = cp * Math.cos(yw);
