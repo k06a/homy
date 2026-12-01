@@ -1,0 +1,57 @@
+// ---------- classes of vehicles: how fast each kind goes, how quickly it gets there and how heavy it is ----------
+// One row per class, and everything that moves on wheels takes its numbers from here: the player's driving (78_drive.js), the traffic
+// (74_town.js: each driver keeps an own pace below the class top, and the roads have limits of their own, RD_CLS[].vl in 35_roads.js)
+// and the crashes (78_crash.js: the energy of a blow is ½·m·v², so twice the speed breaks four times as much, and a bus breaks what
+// a golf cart only scratches). Speeds are in cells per second (5 cells = 1 m), the scale of the world: the tops are real speeds squeezed
+// so a town of a few hundred metres still works; their order and the gaps between the classes are the real ones.
+// top — the top speed, acc — the pull from standstill (cells/s², it fades towards the top), brk — the brakes, m — tonnes with a usual load,
+// p — the share of the top a driver of the traffic goes at when the road allows (.85 if not given: pedals, hooves and small engines are kept lower),
+// nos — nitro, only in the fast ones: [extra pull (share), top speed while it burns (×), seconds a full charge lasts, seconds to refill it].
+const VCLS = {
+  sport:   { top: 72, acc: 34, brk: 85, m: 1.45, nos: [.9, 1.3, 4, 18] },
+  coupe:   { top: 62, acc: 27, brk: 75, m: 1.4, nos: [.7, 1.22, 3.5, 20] },
+  cabrio:  { top: 58, acc: 24, brk: 72, m: 1.5, nos: [.6, 1.2, 3, 22] },
+  sedan:   { top: 54, acc: 21, brk: 70, m: 1.45 },
+  estate:  { top: 52, acc: 19, brk: 70, m: 1.6 },
+  hatch:   { top: 50, acc: 20, brk: 70, m: 1.2 },
+  suv:     { top: 50, acc: 17, brk: 62, m: 2.2 },
+  mini:    { top: 44, acc: 16, brk: 66, m: .95 },
+  minivan: { top: 46, acc: 14, brk: 60, m: 1.9 },
+  van:     { top: 42, acc: 12, brk: 55, m: 2.4 },
+  pickup:  { top: 48, acc: 15, brk: 58, m: 2.2 },
+  truck:   { top: 46, acc: 10, brk: 45, m: 14 },     // the fire engine
+  bus:     { top: 36, acc: 8, brk: 40, m: 12 },
+  tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75 },
+  moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
+  moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7 },
+  escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66 },
+  kick:    { top: 15, acc: 7, brk: 30, m: .085, p: .7 },
+  bike:    { top: 26, acc: 10, brk: 45, m: .095, p: .55 },
+  quad:    { top: 44, acc: 24, brk: 60, m: .42, p: .6 },
+  golf:    { top: 18, acc: 7, brk: 35, m: .5, p: .66 },
+  horse:   { top: 34, acc: 22, brk: 70, m: .55, p: .5 },
+  unicorn: { top: 38, acc: 24, brk: 70, m: .55, p: .5 },
+  cart:    { top: 20, acc: 7, brk: 40, m: .6, p: .65 },      // trailers: only their mass counts
+  trailer: { top: 30, acc: 7, brk: 40, m: 1.5 },
+  dragon:  { top: 70, acc: 30, brk: 60, m: 3 },
+};
+// the class of a car follows from its body (CAR.body in build/items/71_cars.mjs: the same order)
+const VCLS_BODY = { car: ['sedan', 'hatch', 'estate', 'coupe', 'cabrio', 'sport', 'suv'], car_mini: ['mini', 'mini', 'mini'], car_van: ['minivan', 'van', 'van'], car_pickup: ['pickup', 'pickup', 'pickup'] };
+const VCLS_ID = { car_bus: 'bus', car_fire: 'truck', tractor: 'tractor', motorcycle: 'moto', scooter: 'moped', escooter: 'escoot', kick_scooter: 'kick', bicycle: 'bike', quad: 'quad', golf_cart: 'golf', horse: 'horse', unicorn: 'unicorn', cart_hay: 'cart', trailer_horse: 'trailer', dragon: 'dragon' };
+const Vcls = {
+  // the class name of one unit: a look of the car generator (u.it.vn), a catalog car (CAR.cat) or a kind of its own
+  name(u) {
+    const id = u.id, it = u.it;
+    if (VCLS_BODY[id]) return VCLS_BODY[id][it && it.vn != null ? CAR.look(id, it.vn)[1] : CAR.cat[id] ? CAR.cat[id][1] : 0] || 'sedan';
+    const q = CAR.cat[id]; if (q) return VCLS_BODY[q[0]][q[1]] || 'sedan';
+    return VCLS_ID[id] || 'sedan';
+  },
+  // the numbers of a whole vehicle: the one in front pulls, whatever it pulls adds its mass and takes from the pull (kept on the vehicle)
+  get(c) {
+    if (c.vc && c.vc.n === c.units.length) return c.vc;
+    const A = VCLS[this.name(c)]; let m = A.m; for (const u of c.units) if (u !== c) m += VCLS[this.name(u)].m;
+    return (c.vc = { n: c.units.length, cls: this.name(c), top: A.top, acc: A.acc * A.m / m, brk: A.brk, m, nos: c.units.length === 1 ? A.nos : null });   // no nitro with a trailer
+  },
+  // the energy of a blow, kJ: ½·m·v² with v in m/s
+  energy(c, v) { const s = v / 5; return .5 * this.get(c).m * s * s; },
+};

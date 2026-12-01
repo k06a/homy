@@ -502,6 +502,7 @@ function buildHouse(plan, P) {
   // outbuildings and a pond need a back yard: a lot that is too shallow for them gets a little deeper
   const nOut = (P.outs || []).length + (P.pond ? 1 : 0) + ((P.outs || []).includes('glass') ? (P.pool ? 2 : 1) : 0);   // the panoramic house is big: it counts as two, as three beside a pool
   if (P.lot && nOut) { const q = [0, 40, 54, 66, 78, 90, 100, 114, 128, 142][Math.min(9, nOut)]; mB = Math.max(mB, q); mB0 = Math.max(mB0, q); const m = Math.min(mB, mB0); G = m < 34 ? 0 : m < 70 ? 1 : 2; }
+  if (P.deep) mB += 16 * P.deep;   // a second try with a deeper garden: the outbuildings asked for did not all fit (see below)
   const lotK = P.lot ? Math.floor(Math.max(0, Math.min(mB, mB0) - 86) / 60) : 0;   // a really big garden: more trees and flower beds
   const wl = plan.wl || 0, wr = plan.wr || 0, wb = plan.wb || 0; if (wb) mB = Math.max(mB, wb + 12);
   if (P.maxZ) mB = Math.max(wb + 10, Math.min(mB, P.maxZ - (mF + D + 1)));   // a neighbour's lot has to fit its slot on the street
@@ -996,6 +997,8 @@ function buildHouse(plan, P) {
     if (corners) { const zb = SZ - 8 - bd; c.push([7, zb], [SX - 14 - bw, zb]); if (R() < .5) c.reverse(); }
     for (const q of c) if (ok(q[0], q[1])) return q;
     for (let t = 0; t < 160; t++) { const x = R.int(7, Math.max(7, SX - 14 - bw)), z = R.int(t < 90 ? Math.min(backZ + 6, SZ - 8 - bd) : 10, Math.max(10, SZ - 8 - bd)); if (ok(x, z)) return [x, z]; }
+    // random tries missed a narrow gap (a pool and a pond take most of a small garden): look at every place, from the back fence forward
+    for (let z = SZ - 8 - bd; z >= 9; z--) for (let x = 7; x <= SX - 14 - bw; x++) if (ok(x, z)) return [x, z];
     return null;
   };
   const want = k => (P.outs || []).includes(k);
@@ -1019,6 +1022,9 @@ function buildHouse(plan, P) {
     }
   }
   for (const k of ['shed', 'hut', 'bath', 'green', 'gazebo']) if (want(k) && !outs.some(o => o.k === k)) { R = sub(10 + OUT_KEYS.indexOf(k)); const q = spot(OUT_SIZE[k][0], OUT_SIZE[k][1], k !== 'gazebo'); if (q) mkOut(k, q[0], q[1]); }
+  // Whatever was asked for is built: when the garden is too full for it (a pool, a pond and several buildings on a narrow lot), the whole lot
+  // is made again a little deeper. Lots where everything fits are not touched, so they stay as they were
+  if (P.lot && !P.maxZ && (P.deep | 0) < 8 && (P.outs || []).some(k => OUT_SIZE[k] && !outs.some(o => o.k === k))) return buildHouse(plan, Object.assign({}, P, { deep: (P.deep | 0) + 1 }));
   R = sub(6);
   if (P.flowers) {
     const soil = B(MAT.dirt, '#5a4030');

@@ -46,6 +46,7 @@ const Build = {
   setBlocks(cells) {
     const w = Walk.w, rec = [];
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
+    if (rec.length && this.mode === 'del') { const sm = [], st = Math.max(1, Math.floor(rec.length / 48)); for (let i = 0; i < rec.length; i += st) sm.push(rec[i][0], rec[i][1], rec[i][2], rec[i][3]); Law.harm(sm, 4, 'pick'); }   // somebody else's house: the police (79_law.js)
     if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
     return rec.length;
   },
@@ -270,10 +271,10 @@ const Walk = {
     if (lab) { const q = /data-act="([^"]+)">([\s\S]*?)<\/button>/.exec(lab); m = { a: q[1], l: q[2], e: loc(q[2]).split(' ')[0] }; }
     const i = B.sel || (this.ride || Sit.on ? null : this.foc);
     if (i) {
-      const pet = Net.ro ? null : [['move', '✋', ''], ['color', '🎨', ''], ['copy', '📋', ''], ['del', '🗑️', 'red']], l = i.it.meta.emoji + ' ' + esc(i.it.name);
+      const pet = Net.ro || Law.ro() ? null : [['move', '✋', ''], ['color', '🎨', ''], ['copy', '📋', ''], ['del', '🗑️', 'red']], l = i.it.meta.emoji + ' ' + esc(i.it.name);
       // the seat, the instrument or the vehicle nearby is offered only when it is this very piece: looking at a table next to a chair is about the table
       const mine = m && (this.ride || Sit.on || (m.a === 'jam' ? (B.sel ? !!JAM[i.it.id] : Jam.near === i) : m.a === 'sit' ? Sit.near && Sit.near.inst === i : Drive.near && Drive.near.inst === i));
-      return mine ? { ...m, pet, i } : Use.can(i) ? { e: '👆', a: 'use', l, pet, i } : { e: '✋', a: Net.ro ? '' : 'move', l, pet, i };
+      return mine ? { ...m, pet, i } : Use.can(i) ? { e: '👆', a: 'use', l, pet, i } : { e: '✋', a: Net.ro || Law.ro() ? '' : 'move', l, pet, i };
     }
     return m || { e: '👆', a: '' };
   },
@@ -441,6 +442,7 @@ const Walk = {
   },
   act(a, b) {
     const B = Build;
+    if (Law.stop(a)) return;   // under arrest or on parole (79_law.js)
     if (Net.ro && NET_RO.has(a)) return Net.deny();
     switch (a) {
       case 'menu': if (this.hud.classList.contains('clean')) { this.hud.classList.remove('clean'); document.body.classList.remove('clean'); break; } this.menu(); break;
@@ -578,7 +580,8 @@ const Walk = {
   },
   setMode(m) {
     const B = Build;
-    if (Net.ro && m !== 'look') { Net.deny(); m = 'look'; }   // a guest who may only look keeps the hands free
+    if (Net.ro && m !== 'look') { Net.deny(); m = 'look'; }
+    if (Law.ro() && m !== 'look') { Law.deny(); m = 'look'; }   // under arrest or on parole: hands free (79_law.js)   // a guest who may only look keeps the hands free
     if (B.ghost && m !== 'place') { const g = B.ghost; B.ghost = null; if (g.moving) this.w.addInst(g.moving); }
     if (typeof HistPanel !== 'undefined') HistPanel.close();
     B.mode = m; B.pick = false; B.reg = null; if (m !== 'look') B.sel = null;
@@ -620,7 +623,8 @@ const Walk = {
     const g = N[2]; put(2, f.e + (f.pet ? '<i class="more"></i>' : '')); g.classList.toggle('off', !(f.a || f.hold || f.pet));
     if (f.hold) { g.dataset.hold = f.hold; delete g.dataset.act; } else { g.dataset.act = 'go'; if (g.dataset.hold) { this.keys[g.dataset.hold] = false; g.classList.remove('down'); } delete g.dataset.hold; }
     if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
-    const j = N[3], jh = up ? 'hold_up' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down'); } put(3, up ? '🔼' : '⤴️');
+    const nos = !up && this.ride && this.seat === 0 && this.ride.car && this.ride.car.units && Vcls.get(this.ride.car).nos;   // at the wheel of a fast car the jump is the nitro (78_drive.js pedal)
+    const j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : '⤴️');
     put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
@@ -727,6 +731,7 @@ const Walk = {
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     // crouching: the ⤵️ button switches it, C or Shift hold it; a jump stands the player up. Under a low ceiling the body stays down until it fits
@@ -751,7 +756,7 @@ const Walk = {
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
       if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
-      if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      if (!Law.frozen() && (this.jumpQ || upK || k.jump)) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
     }
@@ -794,7 +799,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Crash.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Law.update(dt, p); Crash.update(dt); Splash.tick(dt);
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
   },
@@ -903,7 +908,7 @@ const Walk = {
   meTick(dt) {
     const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z, p.y]);
     const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0, vy = dt > 0 ? (p.y - L[2]) / dt : 0; L[0] = p.x; L[1] = p.z; L[2] = p.y;
-    if (!me || this.ride) { if (me) me.ft = 0; return; }   // in a vehicle the body is seated and drawn by the vehicle code
+    if (!me || this.ride) { if (me) { me.ft = 0; me.inst.arms = Law.cuff ? 8 : me.inst.arms === 8 ? 0 : me.inst.arms; } return; }   // in a vehicle the body is seated and drawn by the vehicle code
     if (Sit.on) { me.ft = 0; return Sit.body(me); }   // on a seat (see 78_sit.js)
     const dk = this.duckK = (this.duckK || 0) + ((p.duck ? 1 : 0) - (this.duckK || 0)) * Math.min(1, dt * 12);   // crouched: knees bent, the back leaning forward
     me.inst.legs = dk > .5 ? 3 : 0;
@@ -922,7 +927,7 @@ const Walk = {
     // the lean turns the body around its middle, not around the feet: the player stays inside their own body
     const h = me.ht * .5, o = h * Math.sin(me.ft), base = p.y + (this.stepY || 0) - 1.5 * dk;
     me.x = p.x - o * Math.sin(me.yaw); me.y = base + h * (1 - Math.cos(me.ft)); me.z = p.z - o * Math.cos(me.yaw);
-    me.inst.flat = p.fly && tl > .9; me.inst.arms = p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
+    me.inst.flat = p.fly && tl > .9; me.inst.arms = Law.cuff ? 8 : p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
   },
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.

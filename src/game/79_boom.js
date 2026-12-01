@@ -7,10 +7,10 @@
 // Nothing is random in what the blast does to the world: it follows from the place, the power and the world as it is at that moment.
 // Playing together: the charge itself travels as one message ('dy': place, power, time left) and every device shows it, counts it down
 // and plays the blast; only the device of whoever put it changes the blocks, and those travel like any other edit (81_net.js).
-const BOOM = { fuse: 10, live: 8, gap: .45, R: n => 2 + n * 2 };   // seconds, charges at once, seconds between two placements, cells
+const BOOM = { fuse: 10, live: 8, gap: .45, R: n => 2 + n * 2, fire: .2, wreck: .6, burn: 30, fix: 8 };   // seconds, charges at once, seconds between two placements, cells; a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works
 const Boom = {
   list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, 8), last: 0, sh: 0, off: 0, el: null,
-  reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; },
+  reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
   land(p) { const r = p.rec, w = Walk.w; if (!p.cmd.on || !w) return; if (w.get(r[0], r[1], r[2])) { const to = Crash.rest(w, r[0], r[1] + 1, r[2], 3, 7); if (!to) { r[4] = 0; return; } r[0] = to[0]; r[1] = to[1]; r[2] = to[2]; } Net.cr = 1; w.set(r[0], r[1], r[2], p.id); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
@@ -42,6 +42,7 @@ const Boom = {
     // the picture shakes after a blast: an offset of the look that is taken back the next frame
     if (this.off) { Walk.p.pitch -= this.off; this.off = 0; }
     if (this.sh > 0) { this.sh -= dt * 2.2; if (this.sh > 0 && !VR.two) { this.off = (Math.random() - .5) * .05 * this.sh; Walk.p.pitch += this.off; } }
+    if (!Crash.hold) this.burnTick(dt);
     if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q; for (const p of Q) { p.t -= dt; if (p.t <= 0) this.land(p); else Q[k++] = p; } Q.length = k; }
     const L = this.list; if (!L.length || Crash.hold) return;
     for (let i = L.length - 1; i >= 0; i--) {
@@ -52,12 +53,20 @@ const Boom = {
     }
   },
   lamp(d, on) { const w = Walk.w; if (d.lamp) { d.lamp.id = on ? w.bid(MAT.glow, '#ff3020') : w.bid(MAT.metal, '#2a2a30'); d.lamp.s = d.lamp.s0 = on ? .3 : .2; Crash.dirty = true; } },
+  // A blast: d = { x, y, z, n — power, own — this device writes the blocks, car — the burning car that goes off (or none) }
   blast(d) {
     const w = Walk.w, R = BOOM.R(d.n), cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     this.fx(d, R);
     for (const o of this.list) if (Math.hypot(o.x - d.x, o.y - d.y, o.z - d.z) < R * 1.4) o.t = Math.min(o.t, .1 + .25 * hash2(o.x + o.y * 57, o.z, 3));   // the charges near it go off after it
-    if (!d.own || Net.ro || !w) return;
-    const cells = [], sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1);
+    if (!w) return;
+    const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), cells = [], loose = [];
+    // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt
+    for (const c of Town.cars.slice()) {
+      if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call') continue;
+      const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
+      if (loss > .01) this.hurt(c, loss, cmd, loose, cx, cz);
+    }
+    if (!own) return;
     for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
       const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || !w.inb(x, y, z)) continue;
@@ -65,30 +74,39 @@ const Boom = {
       if (Math.sqrt(r2) / R + (hash2(x + y * 57, z, sd) - .5) * .16 + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06 > 1) continue;
       cells.push(x, y, z, id);
     }
-    if (!cells.length) return;
-    Net.cr = 1; const n0 = cells.length, nobody = { units: [] };
-    const cmd = Crash.cmd(); cmd.e = '🧨'; Crash.cur = null;
+    // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
+    for (const i of w.insts) {
+      if (!i || !i.it || !i.it.model) continue; const b = Cmd.ibox(i);
+      const qx = clamp(cx, b[0], b[3] + 1), qy = clamp(cy, b[1], b[4] + 1), qz = clamp(cz, b[2], b[5] + 1); if (Math.hypot(qx - cx, qy - cy, qz - cz) > R * .9) continue;
+      this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); w.removeInst(i);
+    }
+    if (!cells.length && !loose.length && !cmd.ops.length) return;
+    if (cells.length) Law.harm(cells, 4, 'boom');   // somebody else's house: the police (79_law.js)
+    Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
-    if (Crash.bat) Crash.flush();
-    Crash.note(cells, cmd, nobody, cx, cz, 0, 0);
+    if (n0) { if (Crash.bat) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0); }
     for (let i = 0; i < n0; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
-    // Nothing is lost: every block is thrown out of the crater along its own arc and lands as a block around it. The push falls off
-    // from the centre to the edge of the ball, light and fine things (leaves, glass, cloth) fly farther, stone and brick stay nearer; a
-    // block that comes down on others rolls off them (Crash.rest), so the near ones build the rim of the crater and the far ones lie
-    // scattered. All of it follows from the place, the power and the world (hash2), and all the removals come first in the command,
-    // the landings after them, so undo (which walks the command backwards) always ends with the world as it was.
-    for (let i = 0; i < n0; i += 4) cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]);
-    const n = n0 >> 2, show = Math.max(0, Math.min(140 + 50 * d.n, CRASH.max - Crash.list.length - 90)), ps = show / n; let puffs = 50;
+    for (let i = 0; i < n0; i += 4) cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]);   // all removals come first: undo walks backwards
+    this.fling(cells.concat(loose), cx, cy, cz, R, cmd, sd);
+    cmd.grow(0); Build.push(cmd); Crash.flush();
+  },
+  // Nothing is lost: every block is thrown out along its own arc and lands as a block around the crater. The push falls off from the
+  // centre to the edge of the ball, light and fine things (leaves, glass, cloth) fly farther, stone and brick stay nearer; a block that
+  // comes down on others rolls off them (Crash.rest), so the near ones build the rim of the crater and the far ones lie scattered.
+  // All of it follows from the place, the power and the world (hash2); the landings are recorded after every removal of the command.
+  fling(cells, cx, cy, cz, R, cmd, sd) {
+    const w = Walk.w, n0 = cells.length, n = n0 >> 2; if (!n) return;
+    const show = Math.max(0, Math.min(140 + 12 * R, CRASH.max - Crash.list.length - 90)), ps = show / n; let puffs = 50;
     for (let i = 0; i < n0; i += 4) {
       const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd + 1), h2 = hash2(Z - Y * 31, X, sd + 9);
       const dx = X + .5 - cx, dy = Y + .5 - cy, dz = Z + .5 - cz, r = Math.hypot(dx, dy, dz) / R, dh = Math.hypot(dx, dz), a0 = dh > .7 ? Math.atan2(dx, dz) : h * TAU;
-      const fine = CRASH_DUST[w.pm[id]] ? 1.6 : clamp(1.35 - (CRASH_S[w.pm[id]] || 1.5) * .12, .8, 1.25), far = R * (.3 + 2.2 * Math.max(0, 1 - r) * (.65 + .7 * h)) * fine * (dy > -1 ? 1 : .75);
+      const fine = CRASH_DUST[w.pm[id]] ? 1.6 : clamp(1.35 - (CRASH_S[w.pm[id]] || 1.5) * .12, .8, 1.25), far = R * (.3 + 2.2 * Math.max(.15, 1 - r) * (.65 + .7 * h)) * fine * (dy > -1 ? 1 : .75);
       if (h2 < .03 && puffs-- > 0) Crash.dust(X, Y, Z, id, Math.sin(a0) * 9, 6 + h * 8, Math.cos(a0) * 9);
       let to = null;
       for (let k = 0; k < 4 && !to; k++) {
         const a = a0 + (hash2(X + k * 7, Z + Y, sd + 21 + k) - .5) * (.7 + k * .9), dist = far * (1 - k * .18) + k;
-        to = Crash.rest(w, Math.floor(X + .5 + Math.sin(a) * dist), Math.max(Y, d.y) + 2, Math.floor(Z + .5 + Math.cos(a) * dist), 3, (h * 64) | 0);
+        to = Crash.rest(w, Math.floor(X + .5 + Math.sin(a) * dist), Math.max(Y, Math.floor(cy)) + 2, Math.floor(Z + .5 + Math.cos(a) * dist), 3, (h * 64) | 0);
       }
       if (!to) continue;   // into the water: gone
       const rec = [to[0], to[1], to[2], 0, id]; cmd.rec.push(rec); Crash.rc.add(Crash.ck(to[0], to[1], to[2]));
@@ -96,7 +114,79 @@ const Boom = {
       if (hash2(X, Z + Y * 13, sd + 3) < ps) Crash.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -h2 * .1, T, h: H, id, cmd, s: 1 });
       else this.q.push({ t: T, rec, cmd, id });   // too many to draw: lands unseen at the moment it would
     }
-    cmd.grow(0); Build.push(cmd); Crash.flush();
+  },
+  // the command of a blast: the block diff of a crash (Crash.cmd) plus ops for furniture and vehicles (done before the blocks, undone after)
+  cmd() {
+    const c = Crash.cmd(), d0 = c.do, u0 = c.undo; c.ops = [];
+    c.do = function (w) { for (const o of this.ops) o.do(w); d0.call(this, w); };
+    c.undo = function (w) { u0.call(this, w); for (let i = this.ops.length - 1; i >= 0; i--) this.ops[i].undo(w); };
+    return c;
+  },
+  // the cells of a thing as blocks of the world, each in the colour and material of the part of the model it belongs to (mask: slot + 1)
+  parts(i, put) {
+    const w = Walk.w, ids = i.slots.map(s => w.bid(s[1] === MAT.glass || s[1] === MAT.water ? MAT.glass : s[1] || MAT.plain, s[0]));
+    maskCells(i.it, i.r, (a, b, k, v) => put(i.x + a, i.y + b, i.z + k, ids[Math.max(0, (v || 1) - 1)] || ids[0]), i.h);
+  },
+  // the cells of a vehicle where it stands now (its model is turned by any angle): model cell centres through its matrix
+  carCells(c, put) {
+    const m = c.it.model, w = Walk.w, s = m.size, a = Math.cos(c.yaw) * .25, b = Math.sin(c.yaw) * .25, M = [a, 0, -b, 0, 0, .25, 0, 0, b, 0, a, 0, 0, c.y, 0, 1], ids = c.inst.slots.map(s => w.bid(s[1] || MAT.plain, s[0])), cw = m.cw, ch = m.ch, cd = m.cd;
+    M[12] = c.x - (a * s[0] + b * s[2]) / 2; M[14] = c.z - (-b * s[0] + a * s[2]) / 2;   // as Town.draw turns it (without a tilt)
+    for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
+      const v = m.mask[(j * cd + k) * cw + i]; if (!v) continue; const x = i * 4 + 2, y = j * 4 + 2, z = k * 4 + 2;
+      put(Math.floor(M[0] * x + M[4] * y + M[8] * z + M[12]), Math.floor(M[1] * x + M[5] * y + M[9] * z + M[13]), Math.floor(M[2] * x + M[6] * y + M[10] * z + M[14]), ids[v - 1] || ids[0], hash2(i + j * 31, k, 77));
+    }
+  },
+  // ---- vehicles: damage is the share of the mass lost (c.dmg, 0…1). Every blow throws off the blocks of that share (the same blocks
+  // every time: the cells of the model ordered by a hash), so the mass is kept: what flies off now never flies off again later.
+  // Less than 20 % lost: the car is scorched and goes on. 20…60 %: it catches fire; the fire brigade is called and repairs it if they come
+  // in time, otherwise it goes off by itself. More than 60 % (less than 40 % of it left): it goes off at once, and all of its blocks lie
+  // scattered around; nothing burns after that.
+  hurt(c, loss, cmd, loose, cx, cz) {
+    const d0 = c.dmg || 0, d1 = Math.min(1, d0 + loss), wreck = d1 >= BOOM.wreck; if (d1 <= d0) return;
+    if (cmd) { this.carCells(c, (x, y, z, id, h) => { if (h >= d0 && (wreck || h < d1)) loose.push(x, y, z, id); }); }
+    const was = c.burn; c.dmg = d1;
+    if (wreck) { this.unburn(c); this.drop(c); } else if (d1 >= BOOM.fire && !c.burn) this.ignite(c); this.tint(c);
+    if (cmd) cmd.ops.push({ do: () => { c.dmg = d1; if (wreck) { this.unburn(c); this.drop(c); } this.tint(c); }, undo: () => { c.dmg = d0; if (!was) this.unburn(c); if (wreck && Town.cars.indexOf(c) < 0) { Town.cars.push(c); this.gone.delete(c); } this.tint(c); } });
+  },
+  gone: new Set(),
+  drop(c) { this.gone.add(c); if (Walk.ride && (Walk.ride === c || Walk.ride.car === c)) Drive.exit(true); const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); },
+  // scorched: the colours of the car go darker with the share it lost
+  tint(c) { if (!c.inst) return; instColors(c.inst); const k = 1 - Math.min(.8, (c.dmg || 0) * 1.3); if (k < 1) for (let i = 0; i < c.inst.cols.length; i++) c.inst.cols[i] *= k; },
+  fires: [],
+  ignite(c) {
+    if (!(Evt.on.call && Evt.on.call.boom)) { const prev = Evt.on.call, f = (service, ev, who) => ev && ev.car ? this.call(ev, who) : prev ? prev(service, ev, who) : false; f.boom = 1; Evt.on.call = f; }   // a burning car is phoned in here (79_fire.js sets the hook after this file)
+    const b = c.burn = { t: BOOM.burn, a: 0, live: 1, x: c.x, z: c.z, cA: 0, c, id: 'car' + (++this.nf) };
+    c.v = 0; if (c.mode !== 'park' && c.mode !== 'call') c.mode = 'park'; this.fires.push(b);
+    b.ev = Evt.emit({ k: 'fire', x: c.x, y: c.y, z: c.z, f: b, car: c, life: BOOM.burn + 20 });
+    if (Walk.ride && (Walk.ride === c || Walk.ride.car === c)) { Drive.exit(true); toast(tr('🔥 Машина горит! Отбегите подальше', '🔥 The car is on fire! Get well away from it'), 2800); }
+    else toast(tr('🔥 Машина загорелась. Если пожарные не успеют, она взорвётся', '🔥 A car has caught fire. If the fire brigade is not in time, it will blow up'), 3000);
+  },
+  nf: 0,
+  unburn(c) { const b = c.burn; if (!b) return; b.live = 0; c.burn = null; this.fires = this.fires.filter(f => f !== b); },
+  // somebody phoned the fire brigade about a burning car: the nearest station sends an engine (Town.dispatch); it puts the fire out
+  // and repairs the car when it is there
+  call(ev, who) {
+    const b = ev.f, w = Walk.w; if (!b || !b.live || b.cA) return !!(b && b.cA);
+    let best = null, bd = 1e9; const gx0 = Math.floor(b.x / ST_G), gz0 = Math.floor(b.z / ST_G);
+    for (let gz = gz0 - 1; gz <= gz0 + 1; gz++) for (let gx = gx0 - 1; gx <= gx0 + 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (!s) continue; const d = Math.hypot(s.x - b.x, s.z - b.z) * (s.kind ? 1 : 1.5); if (d < bd) { bd = d; best = s; } }
+    if (!best) { toast(tr('📞 Пожарных поблизости нет', '📞 No fire brigade around'), 2400); return false; }
+    const st = best.plan && best.plan.shops.find(q => q.kind === 'fire'), fx = st ? st.x : best.x, fz = st ? st.z : best.z, drive = clamp(Math.hypot(fx - b.x, fz - b.z) / FIRE.drive, 6, 25);
+    b.cA = b.a + 3 + drive;
+    const k = 1 / HOUR_S, T = Life.T, d = Math.hypot(fx - b.x, fz - b.z) || 1, ux = (fx - b.x) / d, uz = (fz - b.z) / d;
+    if (Town.dispatch) Town.dispatch({ id: b.id, kind: 'fire', from: { x: fx, z: fz }, to: { x: b.x, z: b.z }, curb: { x: b.x + ux * 14, z: b.z + uz * 14, ux, uz }, t0: T, tArrive: T + (b.cA - b.a) * k, tDone: T + (b.cA + BOOM.fix - b.a) * k, tBack: T + (b.cA + BOOM.fix + 6 - b.a) * k });
+    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + tr('«Горит машина!» 🚒 Пожарные из {0} будут через {1} с', '“A car is on fire!” 🚒 The fire brigade from {0} arrives in {1} s', best.name, Math.round(b.cA - b.a)), 3600);
+    return true;
+  },
+  burnTick(dt) {
+    const w = Walk.w, F = this.fires; if (!F.length || !w) return;
+    const fl = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.flame, '#ff8a2a'), w.bid(MAT.plain, '#3a3634')];
+    for (const b of F.slice()) {
+      const c = b.c; b.a += dt; b.t -= dt; b.x = c.x; b.z = c.z;
+      if ((b.fT = (b.fT || 0) - dt) <= 0) { b.fT = .07; const r = () => Math.random() - .5, h = c.ht || 6, s = (c.len || 8) * .4; for (let i = 0; i < 3; i++) Crash.dust(c.x + r() * s, c.y + h * (.5 + Math.random() * .4), c.z + r() * s, fl[i], r() * 2, 4 + Math.random() * 4, r() * 2, .5 + Math.random() * .6, i === 2 ? 1.2 : .7, i === 2 ? -3 : -1.5); }
+      if (!b.cA && !b.asked && b.a > 6) { b.asked = 1; if (b.ev && !b.ev.called) Evt.call('fire', b.ev, null); }   // nobody of the street phoned: a passer-by does
+      if (b.cA && b.a >= b.cA + BOOM.fix) { this.unburn(c); c.dmg = 0; this.tint(c); toast(tr('🚒 Пожарные потушили машину и починили её', '🚒 The fire brigade put the car out and repaired it'), 3000); Sfx.play('ok'); continue; }
+      if (b.t <= 0 && !(b.cA && b.a >= b.cA)) { this.unburn(c); try { this.blast({ x: Math.floor(c.x), y: Math.floor(c.y) + 1, z: Math.floor(c.z), n: 2, own: Net.role !== 'guest', car: c }); } catch (e) { console.error('boom car', e); } }
+    }
   },
   // what everybody sees and hears: the flash, the fireball, the smoke, the thump; whoever is near is thrown up, animals bolt, people run
   fx(d, R) {

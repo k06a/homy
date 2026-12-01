@@ -591,8 +591,7 @@ class Land {
     // It is laid out in its own frame (u across the walkway, w along it to the water; see Terr.hutW). ---
     const hp = T.hutPlan();
     if (hp) {
-      const R = hp.rot, u0 = hp.x - 3, u1 = hp.hx + 26, w0 = hp.s0 || hp.hz - 4, w1 = hp.w1 + 6, A = T.hutW(u0, w0), Bq = T.hutW(u1, w1);
-      const bx0 = Math.max(X0, Math.min(A[0], Bq[0])), bx1 = Math.min(X1, Math.max(A[0], Bq[0])), bz0 = Math.max(Z0, Math.min(A[1], Bq[1])), bz1 = Math.min(Z1, Math.max(A[1], Bq[1]));
+      const R = hp.rot, hb = T.hutBox(), bx0 = Math.max(X0, hb[0]), bx1 = Math.min(X1, hb[2]), bz0 = Math.max(Z0, hb[1]), bz1 = Math.min(Z1, hb[3]);
       const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz, way = hp.cliff || hp.way, ber = !hp.cliff;
       for (let z = bz0; z <= bz1; z++) for (let x = bx0; x <= bx1; x++) {
         const u = R ? hp.x + z - R.oz : x, w = R ? (x - R.ox) * R.e : z;
@@ -978,7 +977,35 @@ class Land {
     const ft = fld ? new Int16Array(n * n) : null, fi = fld ? new Uint16Array(n * n) : null;
     const fc = fld && step <= 2 << RAYK + RAYC - 1, fg = fc ? new Int16Array(n * n) : null, fcb = fc ? new Int16Array(n * n) : null, fct = fc ? new Int16Array(n * n) : null, fci = fc ? new Uint16Array(n * n) : null, ftr = fc ? new Uint8Array(n * n) : null;
     if (fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; if (wsf[q]) { ft[k * n + i] = wls[q]; fi[k * n + i] = wsf[q]; } else { ft[k * n + i] = hs[q] + 1; fi[k * n + i] = sf[q]; } if (fc) fg[k * n + i] = ft[k * n + i]; }
-    if (!fld) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+    // From the 0.8 m level out a cell is about the size of a pixel or smaller, and the ground is one sloped surface (GridMesh):
+    // a third of the triangles of steps with their side walls, and no step can be seen at that size anyway. Each cell stays
+    // one flat colour; a steep one takes the colour of a cliff, as a side wall would.
+    // Only where it is the smaller choice: a plain or a lake is a few big merged tops, cheaper than the fixed 17 KB grid;
+    // hills, where side walls are most of the faces, become the grid (fewer bytes and about a third of the triangles).
+    let slope = !fld && step >= 4 && step <= 128 && n === GRID_N, gbuf = null;
+    if (slope) {
+      let f = 0; for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) { const q = k * N + i, h = hs[q]; f += (hs[q + 1] < h) + (hs[q - 1] < h) + (hs[q + N] < h) + (hs[q - N] < h); }
+      const kk = new Int32Array(n * n); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; kk[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+      for (let k = 0; k < n && f <= (n + 1) * (n + 1); k++) for (let i = 0; i < n;) {   // the greedy tops, only counted
+        const m = kk[k * n + i]; if (!m) { i++; continue; }
+        let w = 1, d = 1; while (i + w < n && kk[k * n + i + w] === m) w++;
+        grow: for (; k + d < n; d++) for (let j = 0; j < w; j++) if (kk[(k + d) * n + i + j] !== m) break grow;
+        for (let b = 0; b < d; b++) for (let j = 0; j < w; j++) kk[(k + b) * n + i + j] = 0;
+        f++; i += w;
+      }
+      slope = f > (n + 1) * (n + 1);   // a face record and a grid vertex are both 16 bytes
+    }
+    if (slope) {
+      const V = n + 1, i16 = new Int16Array(V * V * 8), u8 = new Uint8Array(i16.buffer), lim = quant * 5; gbuf = i16.buffer;
+      for (let b = 0; b < V; b++) for (let a = 0; a < V; a++) {
+        const q00 = b * N + a, y = (hs[q00] + hs[q00 + 1] + hs[q00 + N] + hs[q00 + N + 1]) / 4 + 1, v = b * V + a, o = v * 16;
+        i16[v * 8] = a * step * 4; i16[v * 8 + 1] = Math.round(y * 4); i16[v * 8 + 2] = b * step * 4; i16[v * 8 + 3] = 0;
+        const q = (b ? b : 1) * N + (a ? a : 1), h = hs[q], id = sf[q];   // the vertex of cell (a−1, b−1): its own colour
+        const st = Math.max(Math.abs(hs[q + 1] - h), Math.abs(hs[q - 1] - h), Math.abs(hs[q + N] - h), Math.abs(hs[q - N] - h)) > lim;
+        this._fill(st ? (red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id)) : id, u8, o); u8[o + 11] = 255; u8[o + 12] = 6; u8[o + 15] = 0;
+      }
+    }
+    if (!fld && !slope) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
       let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
@@ -1009,7 +1036,7 @@ class Land {
       }
     };
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    if (!fld) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+    if (!fld && !slope) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
     if (!fld) top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
@@ -1062,6 +1089,8 @@ class Land {
     const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
+    { const r = T.hutRect(); if (r && r[2] >= X0 && r[0] < X0 + size && r[3] >= Z0 && r[1] < Z0 + size) { const fy = T.hutPlan().fy;   // the fishing hut on the water
+      box(_lq, r[0] - X0, fy - 3, r[1] - Z0, r[2] - X0, fy + 8, r[3] - Z0, this.bid(MAT.wood, '#7a5a3a')); box(_lq, r[0] - 1 - X0, fy + 9, r[1] - 1 - Z0, r[2] + 1 - X0, fy + 13, r[3] + 1 - Z0, this.bid(MAT.roof, '#4a5a52')); } }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // lots since GENV.gl 1: a tall tree is drawn in cubes on the near levels, a low one is too small for a box
       const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {
@@ -1087,7 +1116,7 @@ class Land {
     }
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
-    return { buf, sbuf, nq, ns, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
+    return { buf, sbuf, gbuf, nq, ns, no: no + (gbuf ? GRID_N * GRID_N * 2 : 0), nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
   farR() { return this.fogR; }
@@ -1169,7 +1198,11 @@ class Land {
       if (df > rm || dn > r * 1.2) continue;
       // the start-screen preview looks at the lot from outside: beyond the lot only the neighbours' lots get exact voxels (their houses are
       // seen as they are, with furniture), nearest first; the nature around stays in the 0.4 m cubes, which look the same from that far
-      if (this.opt.hole) { if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]); continue; }
+      // and so does the fishing hut on the water (Terr.hutBox), which belongs to the home as much as the lot does
+      if (this.opt.hole) { const hb = this.T.hutBox();
+        if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]);
+        else if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        continue; }
       const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
     }
     list.sort((a, b) => a[2] - b[2]);

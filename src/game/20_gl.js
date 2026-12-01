@@ -39,6 +39,7 @@ uniform vec4 uPlanet;
 uniform vec3 uSlotCol[16];
 uniform float uSlotMat[16];
 out vec3 vPos, vWorld, vCol;
+flat out vec3 vColF;   // the colour of the provoking vertex: a sloped far cell is one flat colour (GridMesh)
 out vec2 vUV;
 out float vAO;
 flat out vec3 vN, vWN;
@@ -70,7 +71,7 @@ void main(){
   }
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
-  vAO = ao;
+  vColF = vCol; vAO = ao;
   vec4 w = uModel * vec4(lp, 1.0);
   // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
@@ -107,6 +108,7 @@ in vec2 vUV;
 in float vAO;
 flat in vec3 vN, vWN;
 flat in float vMat, vRot, vSm;
+flat in vec3 vColF;
 flat in vec3 vSea;
 flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
@@ -172,7 +174,7 @@ void main(){
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
   vec2 ab = an.x > .5 ? t.zy : an.y > .5 ? t.xz : t.xy;
   int m = int(vMat + .5);
-  vec3 c = vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0.;
+  vec3 c = vSm > .5 ? vColF : vCol, sn = vec3(0., 1., 0.); float al = 1., em = 0., gw = 0.;
   float n1 = h3(t);
   if (m == 0 || m == 23) c *= .97 + .06*n1;
   else if (m == 1) { // brick
@@ -530,7 +532,7 @@ class Mesh {
 const QCorner = [[1, 2, 3, 4], [5, 6, 7, 8]].map(v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(v), gl.STATIC_DRAW); return b; });
 class QMesh {
   // near: the records of near columns (see packQuads) instead of those of far tiles
-  constructor(near) { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; this.near = near ? 1 : 0; }
+  constructor(near) { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = this.gm = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; this.near = near ? 1 : 0; }
   _vao(off) {
     const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, off); gl.vertexAttribDivisor(0, 1);
@@ -542,22 +544,47 @@ class QMesh {
   }
   // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
   upload(d) {
-    if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); this.vo = this.vt = this.sm = null;
+    if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free(); this.vo = this.vt = this.sm = this.gm = null;
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); Mem.gpu += d.buf.byteLength - this.bytes; this.bytes = d.buf.byteLength;
     this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
     if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
     if (this.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
+    if (d.gbuf) this.gm = new GridMesh(d.gbuf);
   }
   // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
   draw(q0) {
-    if (q0 || !(this.nq + this.ns)) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }   // nothing opaque: (0, n) asks for the see-through faces
+    if (q0 || !(this.nq + this.ns || this.gm)) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }   // nothing opaque: (0, n) asks for the see-through faces
     if (this.vo) { gl.bindVertexArray(this.vo); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nq); }
     if (this.sm) this.sm.draw(0, this.ns);
+    if (this.gm) this.gm.draw();
   }
   free() {
-    if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free();
-    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = null; Mem.gpu -= this.bytes; this.bytes = 0;
+    if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); if (this.gm) this.gm.free();
+    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = this.gm = null; Mem.gpu -= this.bytes; this.bytes = 0;
   }
+}
+
+// The ground of a far tile as one sloped surface: a grid of 33×33 shared vertices (16 bytes each), two triangles a cell, one
+// index list for all tiles. Every cell has a vertex of its own as the last of both its triangles (the provoking vertex),
+// which carries the colour of the cell: the cells stay flat patches of one colour, lit by the slope of each triangle.
+const GRID_N = 32, GridIdx = (() => {
+  const n = GRID_N, V = n + 1, a = new Uint16Array(n * n * 6);
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+    const o = (k * n + i) * 6, va = k * V + i, vb = va + 1, vc = va + V, vd = vc + 1;
+    a[o] = vb; a[o + 1] = va; a[o + 2] = vd; a[o + 3] = va; a[o + 4] = vc; a[o + 5] = vd;   // both end on d: the cell's own vertex
+  }
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a, gl.STATIC_DRAW); return b;
+})();
+class GridMesh {
+  constructor(buf) {
+    this.vao = gl.createVertexArray(); this.vbo = gl.createBuffer(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, false, 16, 12);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GridIdx); gl.bindVertexArray(null); this.bytes = buf.byteLength; Mem.gpu += this.bytes;
+  }
+  draw() { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, GRID_N * GRID_N * 6, gl.UNSIGNED_SHORT, 0); }
+  free() { if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0; }
 }
 
 // unit cube (edges as lines and faces) for block highlights and ghosts
