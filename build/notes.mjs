@@ -2,6 +2,46 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  246: {
+    ru: ['⌨️ Клавиша E рядом с W теперь главное действие: сесть за руль и выйти, сесть на скамейку и встать, пройти на посадку в аэропорту, задёрнуть шторы, включить лампу, взять инструмент. Это та же зелёная кнопка: короткое нажатие действует, удержание раскрывает лепестки (✋ 🎨 📋 🗑️). С кубиками E ставит или копает, пока держишь',
+      '🛋️ Каталог переехал на B. G по-прежнему работает как зелёная кнопка',
+      '🔤 На компьютере на кнопках видны их клавиши: E на зелёной, ␣ на прыжке, C, F, B, Z и 1–5 на остальных. Подсказка при входе и помощь тоже говорят про E'],
+    en: ['⌨️ The E key next to W is now the main action: get in and out of a car, sit down on a bench and stand up, board a plane at the airport, draw the curtains, switch a lamp, take an instrument. It is the same green button: a short press acts, holding it opens the petals (✋ 🎨 📋 🗑️). With blocks, E places or digs for as long as you hold it',
+      '🛋️ The catalog moved to B. G still works as the green button',
+      '🔤 On a computer the buttons show their keys: E on the green one, ␣ on jump, C, F, B, Z and 1–5 on the others. The hint on entering and the help mention E too'],
+  },
+  245: {
+    ru: ['🅿️ Многоэтажные парковки в городах: в центре и деловом квартале каждого города, а иногда и в городке поменьше, стоит паркинг на 3–6 уровней с открытыми этажами, цветной полосой по парапетам, лестничной башней с большой буквой P и въездом с улицы',
+      '🚗 Можно заехать на любой машине: прямой пандус ведёт на следующий этаж, по центральному проезду к следующему пандусу, и так до самой крыши, где тоже паркуются',
+      'На этажах стоят машины горожан: днём в деловом квартале паркинг почти полон, ночью пуст, у жилых кварталов наоборот; нижние этажи занимают первыми. Ночью этажи освещены',
+      'Внутри паркинга подсказка показывает «🅿️ Многоэтажная парковка» и число уровней. Паркинги появляются только в новых мирах, старые города не меняются'],
+    en: ['🅿️ Multi-storey car parks in towns: the centre and the business quarter of every city, and sometimes a smaller town, get a car park of 3 to 6 levels with open decks, a coloured stripe along the parapets, a stair tower with a big P and a way in from the street',
+      '🚗 Any car can drive in: a straight ramp leads to the next deck, the middle aisle to the next ramp, and so on up to the roof, which is parked on too',
+      'The decks hold the cars of townsfolk: by day the car park of the business quarter is nearly full and at night empty, by the homes the other way round; the lower decks fill first. At night the decks are lit',
+      'Inside, the hint shows “🅿️ Multi-storey car park” and the number of levels. Car parks come in new worlds only, old towns stay as they were'],
+  },
+  244: {
+    ru: ['📱 Настройки нового мира больше не ездят вбок на узких телефонах: всё помещается по ширине экрана от 320 до 430 точек и лёжа. Шкалы площади и размера участка встают под название во всю ширину, кнопки переносятся на следующую строку, а список листается только вверх и вниз'],
+    en: ['📱 The new world options no longer slide sideways on narrow phones: everything fits the width of the screen from 320 to 430 points and on its side. The floor area and lot size scales go under their names at full width, buttons wrap to the next line, and the list scrolls only up and down'],
+  },
+  243: {
+    ru: ['🌾 Самые дальние кубы земли берут цвет, который занимает большую часть их площади, а не цвет случайной точки в середине: поля у горизонта больше не превращаются в пёструю случайную мозаику'],
+    en: ['🌾 The farthest ground cubes take the colour that covers most of their area instead of the colour of one point in the middle: fields near the horizon no longer turn into a random patchwork'],
+  },
+  242: {
+    ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',
+      '🚪 Инварианты: в каждом типе дома можно дойти до каждой комнаты и двери, мебель не стоит в стенах, здания городов всех стилей не налезают друг на друга и на проезжую часть, двери выходят к улицам, жители не ходят сквозь стены, сеть дорог связывает все поселения, ничего не висит в воздухе и вода не стоит на воздухе',
+      '📊 Доли по сотне зёрен (биомы, места, типы домов, стили городов, вода, поселения) и golden-хэши слоёв нескольких миров для каждой версии генератора: старые миры игроков не должны меняться',
+      '🔎 Тесты уже нашли: соломенная крыша тропической виллы висит над стенами, в тропических деревнях деревья растут сквозь дома на сваях, саванна, болото и грибной лес никогда не выпадают в случайном мире. Это записано как известные проблемы'],
+    en: ['🧪 The world generator is under test (node tools/gen.test.mjs, no browser, the parts run side by side): one seed gives the same world in a fresh copy of the game, with the questions asked in the opposite order, in worker threads and in WebAssembly against JS, byte for byte',
+      '🚪 Invariants: in every house type every room and door can be walked to, no furniture stands in a wall, the buildings of towns of every style overlap neither each other nor the carriageway, doors open onto the streets, residents do not walk through walls, the road network joins every settlement, nothing hangs in the air and no water stands on air',
+      '📊 Shares over a hundred seeds (biomes, places, house types, town styles, water, settlements) and golden hashes of the layers of a few worlds for every generator version: the old worlds of the players must not change',
+      '🔎 What the tests found already: the thatch of the tropical villa hovers above its walls, in tropical villages trees grow through the houses on stilts, savanna, swamp and mushroom forest never come in a random world. They are listed as known problems'],
+  },
+  241: {
+    ru: ['💾 Дальние плитки мира теперь сохраняются на устройстве: при повторном входе или перезагрузке горизонт появляется из кэша, а не строится заново, и процессор свободен для игры. Кэш свой для каждого мира, старые миры вытесняются сами, на телефоне он меньше'],
+    en: ['💾 Far tiles of the world are now kept on the device: on the next visit or after a reload the horizon comes from the cache instead of being built again, and the processor stays free for the game. Each world has its own cache, old worlds make room by themselves, and a phone keeps a smaller one'],
+  },
   240: {
     ru: ['Полиция ездит по дорогам: каждая патрульная машина выезжает из участка ближайшего города и мчится к тебе кратчайшим путём по дорожной сети, как навигатор, по городу по его улицам, по своей полосе и притормаживая в поворотах. Из ниоткуда рядом с тобой никто больше не появляется, вертолёт тоже вылетает из участка. Если ты далеко от дороги, машина едет по бездорожью, объезжая дома, заборы, деревья и глубокую воду (мелкое место проезжает вброд), а куда не проехать, дальше бегут полицейские',
       'Каждую минуту машин всё больше: сначала одна, потом две, три и так до пяти за раз. Чтобы арестовать, полицейскому нужно две секунды продержаться рядом с тобой',
