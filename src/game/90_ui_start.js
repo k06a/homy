@@ -49,7 +49,7 @@ const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
 if (!Array.isArray(P.relief)) P.relief = RELIEF.slice();
-// every landform of the Relief option is on by default (Anton, build 317): the choice saved while the default was none starts again from all of them
+// every landform of the Relief option is on by default (Anton, build 319): the choice saved while the default was none starts again from all of them
 if (!P.rv) { P.relief = RELIEF.slice(); P.rv = 1; }
 if (!WAYS.includes(P.way)) P.way = 'any';
 // options saved before the Neighbours scale: the number of neighbours and the 'street' feature of the place become one step of it

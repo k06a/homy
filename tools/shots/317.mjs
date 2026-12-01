@@ -1,33 +1,29 @@
-// v317: geography far from home (31_terrgeo.js): seas, rivers in their valleys; towns where people would put them (34_settle.js geoSite);
-// roads through the mountains in lit tunnels (35_tunnel.js). Worlds since GENV.gw 22.
-import { game, TOWN, LOAD } from './lib.mjs';
-// tun(mode): the nearest tunnel at least 160 cells long; 'out' — from the cutting in front of its portal, 'in' — inside, along the road
-// town(geo): the nearest settlement of that kind of place well out of the home's own scene, seen from over its water (river, coast) or from the slope above it (mount)
-const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
-  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
-window.tun = mode => { const T = G.Walk.w.T, L = G.Tunnel.find(T, 0, 0, 9000).filter(o => o.t.L >= 160).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); if (!L.length) return 'no tunnel';
-  const o = L[0], r = o.r, t = o.t, P = i => [r.px[i], r.pz[i], r.hy[i]];
-  if (mode === 'in') { const i = Math.min(t.i1 - 3, t.i0 + 4), a = P(i), b = P(i + 3), l = r.cls >= 3 ? 9 : 4, ux = b[0] - a[0], uz = b[1] - a[1], ul = Math.hypot(ux, uz) || 1; camAt(a[0] + uz / ul * l, a[1] - ux / ul * l, a[2] + 15, b[0] + uz / ul * l, b[1] - ux / ul * l, a[2] + 13); }
-  else { const i = Math.max(0, t.i0 - 9), a = P(i), b = P(t.i0); camAt(a[0], a[1], Math.max(a[2] + 30, T.at(a[0], a[1]) + 12), b[0], b[1], b[2] + 10); }
-  return 'tunnel at ' + [o.x, o.z, o.y].map(Math.round) + ', ' + t.L + ' cells long, road class ' + r.cls; };
-window.town = geo => { const T = G.Walk.w.T, S = G.Settle; let best = null;
-  const M = geo === 'coast' ? 14 : 7; for (let gz = -M; gz <= M; gz++) for (let gx = -M; gx <= M; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && Math.hypot(s.x - T.lx / 2, s.z - T.lz / 2) > 3600 && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
-  if (!best) return 'no ' + geo; const s = best, R = s.R; let dx = 1, dz = 0;
-  const p = geo === 'river' ? T.geoPull(s.x, s.z, 0, 0, 3000) : geo === 'coast' ? T.geoPull(s.x, s.z, 1, -60, 3000) : null;
-  if (p) { dx = p[0] - s.x; dz = p[1] - s.z; } else { let lo = 1e9; for (let a = 0; a < 6.28; a += .5) { const h = T.at(s.x + Math.cos(a) * R * 2, s.z + Math.sin(a) * R * 2); if (h < lo) { lo = h; dx = Math.cos(a); dz = Math.sin(a); } } }
-  const l = Math.hypot(dx, dz) || 1, D = p ? l + R * 1.2 : R * 1.9, cx = s.x + dx / l * D, cz = s.z + dz / l * D, f = p ? .3 : 0;   /* by the water: from beyond it, looking at the waterfront */
-  camAt(cx, cz, Math.max(s.y + R * (p ? 1.1 : .75), T.at(cx, cz) + 40), s.x + dx * f, s.z + dz * f, s.y); return geo + ' town ' + s.name + ' at ' + [s.x, s.z, s.y] + ', R ' + R; }; 1`.replace(/\n/g, ' ');
-const START = (P, seed) => [...game(P, seed), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
-const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
-export default {
-  scenes: [
-    { id: 'geo', start: START({ ...TOWN }, 20261139), shots: [
-      { name: 'tunnel-portal', title: 'A road goes into a ridge: the cutting, then the stone portal of a tunnel', steps: go(`tun('out')`) },
-      { name: 'tunnel-inside', title: 'Inside the tunnel: an arched concrete tube, lamps in the crown and in the walls, walkways on both sides', steps: go(`tun('in')`) },
-      { name: 'town-river', title: 'A town on a river bank: the river runs along its quay', steps: go(`town('river')`) },
-      { name: 'town-coast', title: 'A town on the sea coast', steps: go(`town('coast')`) },
-      { name: 'town-mountain', title: 'A town levelled into a mountain valley', steps: go(`town('mount')`) },
-      { name: 'town-lake', title: 'A town on a lake shore', steps: go(`town('lake')`) },
-    ] },
-  ],
-};
+// v317: houses true to the scale of the person. The same options and seed built by the generators of build 316 (gh 5, gl 4, gw 21: rooms ×1.5
+// by eye, 3.8 m ceilings) and by the new ones (gh 6, gl 5, gw 22: 3.0 m ceilings, 1.0 × 2.2 m doors, stairs of 40 cm treads): the living room,
+// the player in third person at the door of the main bedroom upstairs, the stairs and the house from the street
+import { READY } from './lib.mjs';
+const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
+const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: [], outs: ['shed'], yard: ['flowers'], trees: 1, fence: 1, roof: 'gable', style: 'brick', site: [], biome: 'meadow', town: 0, nb: 'none', life: [] };
+// a new game of these options; gv — the generator versions to build it with (the old ones for the "before" pictures)
+const start = (P, seed, gv) => ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(${seed}); Object.assign(G.P, ${JSON.stringify(gv)}); G.UIStart.build(); 1`, 'wait:25000', READY, 'G.Game.play(); 1', 'until:!!G.Walk.w', 'wait:12000', HIDE, 'G.Wx.mode = 1; 1'];
+// the camera on storey f at eye height (dy over the floor): fn(plan) gives [u, v, tu, tv] in plan cells, looking from (u, v) at (tu, tv)
+const at = (fn, f = 0, dy = 0, pitch = -.1) => `G=>{const m=G.Walk.w.meta, pl=G.Walk.w.lot.meta.plan, fh=m.fh||15, [u,v,tu,tv]=(${fn})(pl), y=(m.ly||0)+11+${f}*fh+${dy}; return [m.ox+u, m.oz+v, y, Math.atan2(tu-u, tv-v), ${pitch}]}`;
+const put = fn => [`(()=>{const W=G.Walk,p=W.p; W.night=false; p.fly=true; const [x,z,y,yaw,pitch]=(${fn})(G); p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=pitch; for(let i=0;i<30;i++){ p.x=x; p.z=z; p.y=y; W.update(1/60) } return 1})()`, 'wait:20000'];
+// the biggest room of type t on storey f, from just inside its door towards the far wall
+const ROOM = (t, f) => at(`pl=>{const fl=pl.floors[${f}], r=fl.rooms.filter(r=>r.type==='${t}').sort((a,b)=>(b.x1-b.x0)*(b.z1-b.z0)-(a.x1-a.x0)*(a.z1-a.z0))[0], near=r.z0===0?r.z1:r.z0, far=r.z0===0?r.z0:r.z1, s=near>far?-1:1, d=fl.doors.find(d=>d.ax==='x'&&d.z===near&&d.x>=r.x0&&d.x<r.x1), x=d?d.x+d.w/2:(r.x0+r.x1)/2; return [x, near+s*1.5, (r.x0+r.x1)/2, far]}`, f);
+// the player (third person) inside the biggest room of type t on storey f, beside its door and facing it: the camera behind, in the room
+const DOOR = (t, f) => at(`pl=>{const fl=pl.floors[${f}], r=fl.rooms.filter(r=>r.type==='${t}').sort((a,b)=>(b.x1-b.x0)*(b.z1-b.z0)-(a.x1-a.x0)*(a.z1-a.z0))[0], near=r.z0===0?r.z1:r.z0, far=r.z0===0?r.z0:r.z1, s=near>far?-1:1, d=fl.doors.find(d=>d.ax==='x'&&d.z===near&&d.x>=r.x0&&d.x<r.x1), c=d?d.x+d.w/2:(r.x0+r.x1)/2, x=c+(c-r.x0>r.x1-c?-1:1)*(d?d.w/2+1.6:0); return [x, near+s*2.2, x, near]}`, f, 0, .02);
+const tp = fn => [`(()=>{const W=G.Walk,p=W.p; W.night=false; if(!W.tp) W.act('tp'); p.fly=false; const [x,z,y,yaw,pitch]=(${fn})(G); p.x=x; p.z=z; p.y=y+.2; p.vy=0; p.yaw=yaw; p.pitch=pitch; for(let i=0;i<60;i++){ p.x=x; p.z=z; W.update(1/60) } return 1})()`, 'wait:20000'];
+const fp = `(()=>{const W=G.Walk; if(W.tp) W.act('tp'); return 1})()`;
+// up the stairs from the foot of the first flight
+const STAIRS = at(`pl=>{const s=pl.stairs, a=s.flip?s.x0+9.5:s.x0+3.5, ze=s.zs||pl.D; return [a, pl.zc+2, a, ze]}`, 0, 0, .25);
+// the house from the street, a little above eye height
+const FRONT = at(`pl=>[pl.W/2, -42, pl.W/2, pl.D/2]`, 0, 6, -.02);
+const pair = (id, title, P, seed) => ['before', 'after'].map(k => ({ id: id + '-' + k, w: 1280, h: 720, dpr: 1, start: start(P, seed, k === 'before' ? { gh: 5, gl: 4, gw: 21 } : { gh: 6, gl: 5, gw: 22 }), shots: [
+  { name: `${id}-person-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: ${title}, a person of 1.75 m beside the bedroom door upstairs`, steps: tp(DOOR('bed', 1)) },
+  { name: `${id}-living-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the living room`, steps: [fp, ...put(ROOM('living', 0))] },
+  { name: `${id}-bed-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the main bedroom upstairs`, steps: put(ROOM('bed', 1)) },
+  { name: `${id}-stairs-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the stairs${k === 'after' ? ' (3.0 m ceilings, 20 cm risers on 40 cm treads)' : ' (3.8 m ceilings, 20 cm risers on 20 cm treads)'}`, steps: put(STAIRS) },
+  { name: `${id}-front-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the house from the street`, steps: put(FRONT) }] }));
+const VILLA = { ...P, type: 'villa', floors: 2, roof: 'flat', style: 'modern', area: 4, water: ['pool'] };
+export default { scenes: [...pair('cottage', 'a two-storey cottage of 160 m²', P, 23), ...pair('villa', 'a two-storey villa of 240 m²', VILLA, 41)] };

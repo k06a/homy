@@ -284,5 +284,29 @@
   "town modern": "af8b35b8",
   "land in the town": "0852266b",
   "roads": "42c49b76"
+ },
+ "{\"seed\":20261201,\"type\":\"cottage\",\"site\":[\"town\",\"river\"],\"biome\":\"meadow\",\"outs\":[\"shed\",\"glass\"],\"gh\":6,\"gl\":5,\"gw\":22}": {
+  "house": "d683502c",
+  "furniture": "f9f3a882",
+  "terrain": "37e3ad5a",
+  "land at home": "df830582",
+  "land in the wild": "3ec8c057",
+  "far tile level 2": "4d67a7dd",
+  "far tile level 5": "c047e643",
+  "town modern": "af8b35b8",
+  "land in the town": "0852266b",
+  "roads": "42c49b76"
+ },
+ "{\"seed\":31337,\"type\":\"villa\",\"site\":[\"island\"],\"biome\":\"tropic\",\"floors\":2,\"gh\":6,\"gl\":5,\"gw\":22}": {
+  "house": "9e9cba28",
+  "furniture": "ebf45a0b",
+  "terrain": "522f54c9",
+  "land at home": "f7169223",
+  "land in the wild": "2ef5f4ed",
+  "far tile level 2": "618c8818",
+  "far tile level 5": "84b2bc7d",
+  "town tropic": "269d7352",
+  "land in the town": "ea760895",
+  "roads": "fcfc8656"
  }
 }

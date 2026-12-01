@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  317: {
+  319: {
     ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
       '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
       '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
@@ -13,6 +13,27 @@ export const NOTES = {
       '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
       '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
       '🌍 Worlds made before stay as they were'] },
+  318: {
+    ru: ['📯 Гудок в машине: держи 📯 (или H) за рулём, сколько держишь, столько и гудит. У каждой машины свои две ноты, у автобуса и пожарной низкий аккорд, у мопеда писк, у велосипеда звонок. Соседи по миру слышат твой гудок оттуда, где стоит машина, а жители его замечают',
+      '📻 Радио в машине: 7 станций (🎠 Карусель, ☁️ Облака, ✨ Поп-волна, 🎷 Джаз-кафе, 🎸 Рок-гараж, 🎻 Классика, 🌴 Тропики). Каждая машина настроена на свою волну, 📻 (или R) переключает, после последней радио выключается',
+      '🎶 Песни не записаны, а сочиняются на лету из частоты станции и времени по UTC: куплеты, припевы, бридж, концовка. Поэтому у всех игроков на одной волне в один момент звучит одна и та же нота, даже в разных мирах. В начале часа позывной станции, в конце шесть сигналов точного времени',
+      '🚗 Радио проезжающих машин слышно снаружи, приглушённо и из самой машины. Пока играет радио, фоновая музыка молчит',
+      '🌐 По сети идут только действия игрока: нажал и отпустил гудок (с меткой общего времени, поэтому длина гудка у всех одинаковая) и какую волну выбрал. Всё остальное каждый компьютер считает сам'],
+    en: ['📯 A car horn: hold 📯 (or H) at the wheel and it sounds as long as you hold it. Every car has its own two notes, buses and fire engines a deep chord, mopeds a beep, bicycles a bell. Other players hear your horn from where the car is, and the people in the world notice it',
+      '📻 A car radio: 7 stations (🎠 Carousel, ☁️ Clouds, ✨ Pop Wave, 🎷 Jazz Café, 🎸 Rock Garage, 🎻 Classics, 🌴 Tropics). Every car is tuned to a station of its own, 📻 (or R) switches, after the last one the radio is off',
+      '🎶 The songs are not recorded, they are composed on the fly from the frequency of the station and the time in UTC: verses, choruses, a bridge, an ending. So every player on one station hears the same note at the same moment, even in different worlds. Every hour starts with the call sign and ends with the six pips of the time signal',
+      '🚗 The radio of a car going by is heard outside, muffled, from the car itself. While the radio plays, the background music keeps quiet',
+      '🌐 Only what a player does travels over the network: the horn pressed and let go (stamped with the shared clock, so a horn lasts as long for everybody) and the station chosen. Everything else every computer works out by itself'],
+  },  317: {
+    ru: ['📏 Дома новых миров построены по росту человечка (1,75 м), а не «в полтора раза больше на глаз»: потолки 3,0 м вместо 3,8, двери 1,0 × 2,2 м (полотно 0,9 × 2,1 в коробке), коридор 1,6 м, спальни 16–27 м², гостиная 35–45 м². Мебель и так была настоящего размера, теперь комнаты ей под стать и с запасом на ширину человечка',
+      '🪜 Лестницы пологие, как в жизни: ступень 20 см высотой и 40 см глубиной (около 27°) вместо крутой стремянки 45°',
+      '🚶 Через проходную комнату всегда есть свободная дорожка от двери к двери: кровать или стол больше не перегораживают путь',
+      '🏘️ Соседские дома и постройки на участке по тем же меркам. Старые миры не меняются'],
+    en: ['📏 Houses in new worlds are built to the height of the person (1.75 m) instead of "half as big again by eye": 3.0 m ceilings instead of 3.8, 1.0 × 2.2 m doors (a 0.9 × 2.1 m leaf in its frame), a 1.6 m hallway, bedrooms of 16–27 m², a living room of 35–45 m². The furniture was real size already, now the rooms match it with room to spare for the width of the person',
+      '🪜 Stairs are as gentle as real ones: steps 20 cm high and 40 cm deep (about 27°) instead of a steep 45° ladder',
+      '🚶 A room you walk through to another always keeps a clear way from door to door: no bed or table blocks it any more',
+      '🏘️ The neighbours\' houses and the outbuildings of the lot follow the same measures. Old worlds stay as they were'],
+  },
   316: {
     ru: ['🛣️ Там, где тропинка пересекает дорогу, дорога остаётся целой: тропа подходит к её краю и продолжается за ней, а не забирает себе полосу дороги, из-за которой машины и навигатор видели в дороге разрыв',
       '🧭 Маршрут навигатора и такси объезжает островок кольцевой развязки справа, как машины, а не идёт напрямик через газон'],

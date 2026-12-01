@@ -9,7 +9,9 @@
 //  · draw carves the bore out of the column: an arched tube with a concrete lining, a raised walkway on each side, lamps in the crown and in the
 //    walls (they light the light volume like any lamp), two tubes with a wall between them for a motorway, and a portal at each end.
 // The far tiles and the maps keep the mountain: from afar a tunnel is not seen, the road goes into the rock and comes out on the other side.
-const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_CUT = 22, TN_DEEP = 30, TN_MIN = 3, TN_M = 5, TN_HS = 13;
+// TN_HS — the side walls (3.2 m), the crown rises up to TN_HC more over the middle of a tube (TN_HR of its half width): 4.8 to 5.4 m clear (build/scale.mjs tunnel.h 4.6-6.5 m);
+// TN_WK — the walkway beside the lanes on each side, 5 cells = 1.0 m (tunnel.walk 0.8-1.4 m); TN_M — how far past the lanes the bore reaches
+const TN_WIN = [0, 0, 30, 46, 46, 0, 0], TN_CUT = 22, TN_DEEP = 34, TN_MIN = 3, TN_HS = 16, TN_HC = 11, TN_HR = .6, TN_WK = 5, TN_M = TN_WK + 3;
 const _tn = new Float32Array(18 * 18), _tnl = new Float32Array(18 * 18), _tnt = new Float32Array(18 * 18), _tnr = new Array(18 * 18).fill(null);
 const Tunnel = {
   // the land the road follows: g with the narrow ridges taken off where that cuts deeper than TN_CUT (null: this road has no tunnels)
@@ -38,18 +40,18 @@ const Tunnel = {
   },
   // the crown of the bore over the floor at l across the road (cells), or -1 on the wall between the two tubes of a motorway, or 0 outside
   crown(C, l) {
-    const al = Math.abs(l), W = C.w + 2;
+    const al = Math.abs(l), W = C.w + TN_WK;
     if (al > W) return 0;
     let a = l, wt = W;
     if (C.md) { if (al < C.md + 1) return -1; const ct = (C.md + 1 + W) / 2; wt = (W - C.md - 1) / 2; a = al - ct; }
-    const ha = Math.min(11, wt * .45); return TN_HS + Math.round(ha * Math.sqrt(Math.max(0, 1 - (a / wt) * (a / wt))));
+    const ha = Math.min(TN_HC, wt * TN_HR); return TN_HS + Math.round(ha * Math.sqrt(Math.max(0, 1 - (a / wt) * (a / wt))));
   },
   // Land.gen: carve the bores that pass the column (after the base fill and the caves), keeping the wild plants out of the rock over them
   draw(L, col, X0, Z0, kp) {
     const P = this.pal(L);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1; if (!_tn[q]) continue;
-      const r = _tnr[q], C = RD_CLS[r.cls], l = _tnl[q], al = Math.abs(l), t = _tnt[q], y = Math.floor(_tn[q]), x = X0 + i, z = Z0 + k, o = k << 4 | i, W = C.w + 2;
+      const r = _tnr[q], C = RD_CLS[r.cls], l = _tnl[q], al = Math.abs(l), t = _tnt[q], y = Math.floor(_tn[q]), x = X0 + i, z = Z0 + k, o = k << 4 | i, W = C.w + TN_WK;
       const ti = r.tni[Math.min(r.n - 1, Math.round(t / RD_STEP))], run = ti >= 0 ? r.tns[ti] : null, a = run ? t - (run.i0 - .5) * RD_STEP : 9, Lr = run ? run.L : 99, portal = a < 3 || a > Lr - 3;
       const wr = (Y, id) => { if (Y > 0 && Y < LSY) L.arr(col, Y >> 4)[(Y & 15) << 8 | o] = id; };
       const st = Span.style(r, t / RD_STEP), face = P.stone[st] || P.lin2, c = this.crown(C, l);

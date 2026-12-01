@@ -115,6 +115,19 @@ try {
   assert.equal(await guest.evaluate(() => G.Net.seatCode(G.Net.players.get(0), 0, 0)), 1, 'the wheel is taken');
   assert.equal(await guest.evaluate(() => G.Net.seatFree(G.Net.players.get(0), 0, 0)), false, 'the wheel is never offered');
 
+  // ----- the radio and the horn (78_radio.js): the guest learns the station of the owner's car, the horn travels as two stamped events -----
+  assert.ok(await guest.evaluate(() => Math.abs(G.Radio.skew) < 2000), 'the guest knows the owner\'s clock');
+  const st0 = await host.evaluate(() => G.Radio.mine()); assert.ok(st0 >= 0, 'the car has a station');
+  await until(guest, `G.Net.players.get(0).rd === ${st0}`, 'the guest learns the station of the owner\'s car', 30000);
+  const st1 = await host.evaluate(() => { G.Radio.next(1); return G.Radio.mine(); }); assert.notEqual(st1, st0);
+  await until(guest, `G.Net.players.get(0).rd === ${st1}`, 'and the next one when the driver switches', 30000);
+  const got0 = await guest.evaluate(() => G.Horn.got || 0);
+  await host.evaluate(() => { G.Walk.keys.horn = true; }); await until(host, '!!G.Horn.on', 'the driver sounds the horn', 30000);
+  await until(guest, `(G.Horn.got || 0) > ${got0}`, 'the guest hears the horn', 30000);
+  await sleep(1500); await host.evaluate(() => { G.Walk.keys.horn = false; }); await until(host, '!G.Horn.on', 'let go', 30000);
+  await until(guest, 'G.Horn.gotD != null', 'the horn stops on the guest\'s side too', 30000);
+  const held = await guest.evaluate(() => G.Horn.gotD); assert.ok(held > 1 && held < 15, 'as long as it was held: ' + held); console.log('radio and horn ok, horn held', held.toFixed(2), 's');
+
   // ----- the guest walks up to a passenger door: the button, and in -----
   const door = () => guest.evaluate(() => { const pl = G.Net.players.get(0), u = pl.vu[0], D = G.Drive, [a, b] = D.seatAB(u, 1), hw = (u.veh.hw || u.wid / 2) + .8, [x, z] = D.world(u, a, Math.sign(b || 1) * hw), p = G.Walk.p; p.fly = false; Object.assign(p, { x, z, y: u.y + .2, vy: 0 }); p.yaw = Math.atan2(u.x - x, u.z - z); });
   await door();
@@ -128,6 +141,7 @@ try {
   await until(guest, `G.Net.seatCode(G.Net.players.get(0), 0, ${seat}) === ${gid + 2}`, 'and the guest learns that the seat is theirs', 60000);
   const inSeat = `(()=>{ const pl = G.Net.players.get(${gid}), c = pl && pl.c, u = HC.units[0], D = G.Drive, [a, b] = D.seatAB(u, ${seat}), [x, z] = D.world(u, a, b); return c && pl.e && Math.hypot(c.x - x, c.z - z) < .3 && c.inst.legs === 1 && Math.abs(c.y - u.y) < 3 })()`;
   await until(host, inSeat, 'the owner sees the guest sitting in that seat', 60000);
+  await until(guest, `G.Radio.mine() === ${st1}`, 'the passenger listens to the driver\'s station', 30000); assert.equal(await guest.evaluate(() => G.Radio.can()), false, 'and does not switch it');
   if (SHOTS) {
     await host.evaluate(() => { G.Walk.tp = true; G.Walk.p.yaw = HC.yaw + 2.4; G.Walk.p.pitch = -.25; }); await guest.evaluate(() => { G.Walk.tp = true; G.Walk.p.pitch = -.2; });
     await shot(host, 'driver-sees-passenger'); await shot(guest, 'passenger-third-person');
