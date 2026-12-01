@@ -811,7 +811,8 @@ const Settle = {
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
-    for (const b of g.b) if (b.shop && b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); }   // shop fittings: the finest level, generated here
+    for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
+    for (const b of g.b) if (b.shop && b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here
   },
   tree(L, t, X0, Z0, X1, Z1, put) {
     const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;

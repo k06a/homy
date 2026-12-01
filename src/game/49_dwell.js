@@ -1,0 +1,221 @@
+// ---------- inside the buildings of towns: stairs between the floors, rooms and their furniture ----------
+// A building of a settlement plan (34_settle.js, 36_arch.js) is a set of volumes with floor slabs and nothing inside. Here it gets
+// a stairwell that climbs through every storey, partitions that cut each storey into rooms, and the furniture of each room by what
+// the room is for: a living room, a kitchen, bedrooms and a bathroom in a house; flats on the floors of a block; desks over an office.
+//   lay(P, b)   — the plan of the inside: a pure function of the building, computed once (b.dw) and never stored
+//   draw(…)     — the stairs, the holes in the slabs, the railings and the partitions, written into a column (Settle.draw hook)
+//   tick(…)     — the furniture: real catalog items, placed by the same room code as the player's house (furnKit, 45_furnish.js),
+//                 only in buildings near the player and only on the storeys that can be seen; taken away again far from them
+// The furniture is put into the world as ordinary instances (one can sit on it, take it, blow it up), marked `tmp`: they are not saved
+// and not sent over the network (every device makes the same ones), and what the player has taken away is remembered (w.dg).
+const DW = { R: 150, OUT: 230, SW: 4 };   // R — furnished within this distance (cells); OUT — taken away beyond it; SW — width of a flight
+const DW_ROOMS = {
+  // what the rooms of a storey are for, in the order along the front; the room with the stairs is a hall / a corridor
+  one: [['living'], ['living', 'bed'], ['kitchen', 'living', 'bed'], ['kitchen', 'living', 'bed', 'bath'], ['kitchen', 'living', 'bed', 'bath', 'bed']],
+  ground: ['living', 'kitchen', 'dining', 'office', 'play'],
+  upper: ['bed', 'bath', 'bed', 'office', 'bed', 'play'],
+  tall: ['kl', 'bb', 'bed', 'office', 'bed', 'play'],   // a narrow house of one room a storey: kitchen with the living room below, bedrooms with a bath above
+  flat: ['living', 'kitchen', 'bed', 'bath', 'bed', 'living', 'kitchen', 'bed', 'bath'],
+};
+const DW_UMB = ['#e8564a', '#2f6f8f', '#3f7a4a', '#f2f0e8', '#c99a2e', '#6a4a8a'];   // canopy colours of café parasols
+const Dwell = {
+  u: new Map(),     // café → { P, sh, gy, q: [parasols] | null }
+  m: new Map(),     // building → { P, b, gy, lv: Map(storey → [instances]) }
+  busy: 0,          // set while Dwell itself takes its furniture away (that is not the player taking it)
+  // ---- the plan ----
+  lay(P, b) {
+    if (b.dw !== undefined) return b.dw;
+    b.dw = null; const sh = b.shop, T = sh && VENUES[sh.kind];
+    if (b.lmk || (T && T.civ)) return null;
+    const vs = b.vols.filter(v => v.slab && v.gl !== 0 && v.fh >= 11 && v.h >= v.fh && v.rt !== 'dome' && v.x1 - v.x0 >= 8 && v.z1 - v.z0 >= 8);
+    let base = null; for (const v of vs) if (v.door >= 0 && (!base || v.y0 < base.y0)) base = v;
+    if (!base) return null;
+    const dir = base.door, fh = base.fh, hz = !(dir & 1), len = hz ? base.x1 - base.x0 + 1 : base.z1 - base.z0 + 1, dep = hz ? base.z1 - base.z0 + 1 : base.x1 - base.x0 + 1;
+    const a = 1, bb = len - 2, e = dep - 2, mid = len >> 1, sd = base.seed | 0;
+    const mr = hash2(sd, 7, 31) < .5;   // the stairs at the right or at the left end of the back wall
+    // local frame of the base: u along the front, w into the building (as in Venue.inner); mirrored when the stairs are on the left
+    const pt = (u, w) => { if (mr) u = len - 1 - u; return dir === 0 ? [base.x0 + u, base.z0 + w] : dir === 1 ? [base.x1 - w, base.z0 + u] : dir === 2 ? [base.x0 + u, base.z1 - w] : [base.x0 + w, base.z0 + u]; };
+    const rect = (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; };
+    const inside = (v, r) => r[0] > v.x0 && r[1] > v.z0 && r[2] < v.x1 && r[3] < v.z1;
+    // the stairs: two flights with a landing at the side wall, the first one along the back wall. A tower that steps back as it rises
+    // gets them further in (ins cells from the back and the side), where they reach the most storeys
+    const h1 = (fh - 2) >> 1, SW = e >= 2 * DW.SW + 3 + 8 ? DW.SW : 3, chain = blk => {
+      const lv = [];
+      for (const v of vs) if (v.fh === fh && inside(v, blk)) for (let f = 0; f * fh < v.h; f++) { const y = v.y0 + f * fh; if (y >= base.y0 && !lv.some(q => q.y === y)) lv.push({ y, v }); }
+      lv.sort((p, q) => p.y - q.y); let n = 0; while (n < lv.length && lv[n].y === base.y0 + n * fh) n++; lv.length = n; return lv;
+    };
+    let st = null, lv = chain(rect(a, 1, bb, e));
+    for (let ins = 0; ins <= 12; ins += 2) {
+      const u0 = bb - ins - h1 - 3, uE = bb - ins, eb = e - ins, wr = eb - 2 * SW - 2; if (u0 - 3 < a || wr < 6) break;
+      const l2 = chain(rect(u0 - 3, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0)));
+      if (!st || l2.length > st.n) st = { h1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2 };
+    }
+    if (st && st.n >= 2) lv = st.lv; else st = null;
+    const n = lv.length; if (st) { delete st.lv; delete st.n; }
+    if (!n) return null;
+    if (sh && n < 3) st = null;   // a shop with one flat above it: no stairs
+    const s0 = sh ? 1 : 0; if (s0 >= n) return null;   // a shop keeps its ground floor (47_venue.js); the stairs start from the first floor of the flats
+    // the rooms of each storey: cut along the front by partitions with a doorway near the front wall; the stairwell stays in the last room
+    const tot = bb - a + 1, nr = tot < 26 ? 1 : Math.max(2, Math.round(tot / 21)), cuts = [];
+    for (let i = 1; i < nr; i++) { let c = a + Math.round(i * tot / nr); if (st && c >= st.u0 - 4) c = st.u0 - 4; if (c - (cuts.length ? cuts[cuts.length - 1] : a - 1) >= 9 && bb - c >= 9) cuts.push(c); }
+    const office = sh && sh.kind === 'office', big = tot * e > 900 || n >= 4, rooms = [];
+    for (let i = s0; i < n; i++) {
+      const k = cuts.length + 1, seq = office && i ? null : big || sh ? DW_ROOMS.flat : n - s0 === 1 ? DW_ROOMS.one[Math.min(k, 5) - 1] : k === 1 ? [DW_ROOMS.tall[Math.min(i - s0, 5)]] : i === s0 ? DW_ROOMS.ground : DW_ROOMS.upper, rs = [];
+      for (let j = 0; j < k; j++) {
+        const ua = j ? cuts[j - 1] + 1 : a, ub = j < cuts.length ? cuts[j] - 1 : bb, stair = st && j === k - 1, t = seq ? (stair && k > 1 ? (i === s0 ? 'hall' : 'corr') : seq[j % seq.length]) : 'work';
+        rs.push({ t, r: rect(ua, 1, ub, stair ? st.wr - 1 : e) });
+      }
+      rooms.push({ i, y: lv[i].y, rs });
+    }
+    const L = P.L, I = P.I, ids = Dwell.pal(L);
+    return b.dw = { base, dir, fh, len, dep, e, mid, mr, pt, rect, st, n, s0, cuts, rooms, sd, tread: s0 || hash2(sd, 3, 5) < .5 ? I.floor : ids.stone, rail: I.dark, part: ids.wall, door: pt(mid, 0) };
+  },
+  pal(L) { return L._dw || (L._dw = { wall: L.bid(MAT.plain, '#ece6da'), stone: L.bid(MAT.stone, '#b8b2a6') }); },
+  // ---- the blocks: Settle.draw hook, after the volumes of the building ----
+  draw(P, b, gy, X0, Z0, X1, Z1, put) {
+    const d = this.lay(P, b); if (!d) return;
+    const { pt, st, fh, e } = d, yb = gy + d.base.y0;
+    // a box in local cells (u, w) and storey heights (y relative to the floor of storey i)
+    const F = (i, u0, y0, w0, u1, y1, w1, id) => {
+      const p = pt(u0, w0), q = pt(u1, w1), xa = Math.max(X0, Math.min(p[0], q[0])), xb = Math.min(X1, Math.max(p[0], q[0])), za = Math.max(Z0, Math.min(p[1], q[1])), zb = Math.min(Z1, Math.max(p[1], q[1]));
+      if (xa > xb || za > zb) return; const Y = yb + i * fh;
+      for (let z = za; z <= zb; z++) for (let x = xa; x <= xb; x++) for (let y = y0; y <= y1; y++) put(x, Y + y, z, id);
+    };
+    const r = d.rect(1, 1, d.len - 2, e); if (r[2] < X0 || r[0] > X1 || r[3] < Z0 || r[1] > Z1) return;
+    for (let i = d.s0; i < d.n; i++) {
+      // partitions: a wall across the storey with a doorway 5 cells wide (2.2 m high) one cell from the front wall
+      for (const c of d.cuts) { F(i, c, 0, 1, c, fh - 2, e, d.part); F(i, c, 0, 2, c, 10, 6, 0); }
+      if (!st) continue;
+      const { h1, L, SW, u0, uE, wr, ins } = st, se = st.e, wa = se - SW + 1, wv = se - SW, wb = se - 2 * SW;
+      if (i > d.s0) {
+        // the hole in this floor over the stairs below, and a railing around it (on the open sides of a stairwell inside a tower too)
+        F(i, u0, -1, wr + 1, uE, -1, wv - 1, 0); F(i, u0, -1, wv + 1, uE, -1, se, 0); F(i, u0 + h1, -1, wv, uE, -1, wv, 0);
+        const rl = (u, w) => F(i, u, (u + w) % 2 ? 3 : 0, w, u, 3, w, d.rail);
+        for (let u = u0; u <= uE; u++) { rl(u, wr); if (ins) rl(u, se + 1); }
+        if (ins) for (let w = wr; w <= se + 1; w++) rl(uE + 1, w);
+        if (i === d.n - 1) F(i, u0, 0, wv, u0 + h1 - 1, 3, wv, d.part);   // on the top storey the wall between the flights ends as a parapet
+      }
+      if (i < d.n - 1) {
+        // up: the first flight along the back wall, the landing at the side wall, the second flight back, a wall between them
+        for (let j = 1; j <= h1; j++) F(i, u0 + j - 1, Math.max(0, j - 2), wa, u0 + j - 1, j - 1, se, d.tread);
+        F(i, u0 + h1, L - 2, wb, uE, L - 1, se, d.tread);
+        for (let m = 1; m <= h1; m++) F(i, u0 + h1 - m, L + m - 2, wb, u0 + h1 - m, L + m - 1, wv - 1, d.tread);
+        F(i, u0, 0, wv, u0 + h1 - 1, fh - 1, wv, d.part);
+      }
+    }
+  },
+  // ---- the furniture ----
+  // a café terrace: its parasols are items (they fold and open), put up near the player like the furniture
+  terr(P, sh, gy) { if (!IN_WORKER && !this.u.has(sh)) this.u.set(sh, { P, sh, gy, q: null, d: 1e9 }); },
+  seen(P, b, gy) { if (!IN_WORKER && !this.m.has(b) && this.lay(P, b)) this.m.set(b, { P, b, gy, lv: new Map(), d: 1e9 }); },
+  // the storeys worth furnishing: the lower ones (seen through the windows from the street) and the ones around the player
+  want(e, py) {
+    const d = e.b.dw, out = new Set(); for (let i = d.s0; i < d.n && i < d.s0 + 3; i++) out.add(i);
+    const k = Math.floor((py - e.gy - d.base.y0) / d.fh); for (let i = k - 1; i <= k + 1; i++) if (i >= d.s0 && i < d.n) out.add(i);
+    return out;
+  },
+  key(d, i, k) { const p = d.door; return p[0] + ',' + p[1] + ',' + i + ',' + k; },
+  // furnish storey i of the building: plan every room into a stand-in world first, then put the instances into the land at once
+  furnish(w, e, i) {
+    const d = e.b.dw, gy = e.gy, R = RNG((d.sd ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0), TH = THEMES[(d.sd >>> 3) % THEMES.length], occ = new Set(), out = [];
+    const K = (x, y, z) => ((x + 1048576) * 2097152 + (z + 1048576)) * 512 + y;
+    let accent = TH.a;
+    const W = {
+      get: (x, y, z) => w.get(x, y, z), transp: w.transp, insts: out,
+      canPlace(it, x, y, z, r, ign, h) {
+        let ok = true; const walk = it.meta.walk;
+        maskCells(it, r, (a, b, c) => { if (!ok) return; const X = x + a, Y = y + b, Z = z + c, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) ok = false; else if (!walk && (occ.has(K(X, Y, Z)) || w.occAt(X, Y, Z))) ok = false; }, h);
+        return ok;
+      },
+    };
+    const add = (it, x, y, z, r, vo, h) => {
+      if (!it || !W.canPlace(it, x, y, z, r, 0, h)) return null;
+      const q = makeInst(it, x, y, z, r, themeSlots(it, TH, accent), vo, h); q.inside = true;
+      if (!it.meta.walk) maskCells(it, r, (a, b, c) => occ.add(K(x + a, y + b, z + c)), h);
+      out.push(q); return q;
+    };
+    const keep = (u0, w0, u1, w1, Y) => { const r = d.rect(u0, w0, u1, w1); for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) { occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } };
+    const Y = gy + d.base.y0 + i * d.fh, st = d.st;
+    // the ways stay free: the front door, the doorways of the partitions, the stairwell with the way onto it
+    if (i === 0) keep(d.mid - 4, 1, d.mid + 4, 7, Y);
+    for (const c of d.cuts) keep(c - 4, 1, c + 4, 8, Y);
+    if (st) keep(st.u0 - 3, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0), Y);
+    const kit = furnKit(W, R, id => Lib.get(id), add, { seed: d.sd + i, TH, acc: c => { accent = c; } });
+    const rm0 = d.rooms.find(q => q.i === i); if (!rm0) return [];
+    for (const q of rm0.rs) {
+      const rm = { t: q.t, y: Y, X0: q.r[0], Z0: q.r[1], X1: q.r[2], Z1: q.r[3], up: d.fh - 15 };
+      if (rm.X1 - rm.X0 < 5 || rm.Z1 - rm.Z0 < 5) continue;
+      accent = TH.a;
+      if (q.t === 'work') this.work(kit, rm, R);
+      else if (q.t === 'living' && rm0.rs.length === 1) { kit.room(Object.assign({}, rm, { t: 'bed' })); kit.room(rm); }   // a studio
+      else if (q.t === 'kl' || q.t === 'bb') for (const t of q.t === 'kl' ? ['kitchen', 'living'] : ['bath', 'bed']) kit.room(Object.assign({}, rm, { t }));   // two rooms in one
+      else kit.room(rm, q.t === 'kitchen' && R() < .3);
+    }
+    // lamps start switched off (a tap on one turns it on): a town full of lit lamps would only cost light computations
+    for (const q of out) if (Use.lamp(q)) { q.on = q.use = 1; instColors(q); }
+    return out;
+  },
+  // an open office: rows of desks with chairs and computers, shelves and plants along the walls
+  work(K, rm, R) {
+    const sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1, al = sx >= sz;
+    for (let a = 4; a + 6 <= (al ? sx : sz) - 2; a += 11) for (let b = 4; b + 6 <= (al ? sz : sx) - 2; b += 12) {
+      const cx = (al ? rm.X0 + a : rm.X0 + b) + 3, cz = (al ? rm.Z0 + b : rm.Z0 + a) + 3, dk = K.mid(rm, 'desk', al ? 0 : 1, cx, cz);
+      if (dk) { K.inFront(dk, R() < .5 ? 'office_chair' : 'chair_exec', 0, 'to') || K.inFront(dk, 'office_chair', 0, 'to'); K.onTop(dk, 'computer', .3); if (R() < .4) K.onTop(dk, 'desk_lamp', .9); }
+    }
+    K.wallAny(rm, 'bookshelf', 'corner'); K.wallAny(rm, 'bookcase_low', 'center'); K.wallAny(rm, 'plant', 'corner', 0, K.rank(rm, K.sunny)); K.wallAny(rm, 'plant', 'corner');
+    K.wallAny(rm, 'printer', 'center'); K.wallAny(rm, 'wall_clock', 'center', 7); K.lamp(rm, 'ceiling_lamp');
+  },
+  // put the instances of storey i into the land, or take them away (keep: they stay where the player is)
+  put(w, e, i, list) {
+    const dg = w.dg, kd = e.b.dw; Net.mute++;
+    try { list.forEach((q, k) => { q.tmp = this.key(kd, i, k); if (!(dg && dg.has(q.tmp))) w.addInst(q); }); } finally { Net.mute--; }
+    e.lv.set(i, list);
+  },
+  drop(w, e, i) {
+    const list = e.lv.get(i); if (!list) return; e.lv.delete(i);
+    this.busy++; Net.mute++; try { for (const q of list) { if (Sit.on && Sit.on.inst === q) continue; w.removeInst(q); } } finally { Net.mute--; this.busy--; }
+  },
+  // every frame: furnish one storey of the nearest building that needs it (ms of work at most), drop what is far behind
+  tick(w, p, ms) {
+    if (!w.inf) return; const t0 = now();
+    if ((this.t = (this.t || 0) + 1) % 8 === 0) this.terrTick(w, p);
+    if (this.t % 8 === 0) for (const [b, e] of this.m) {
+      if (e.P.L !== w) { this.m.delete(b); continue; }
+      const r = b; e.d = Math.hypot(Math.max(r.x0 - p.x, 0, p.x - r.x1), Math.max(r.z0 - p.z, 0, p.z - r.z1));
+      if (e.d > DW.OUT) { for (const i of [...e.lv.keys()]) this.drop(w, e, i); if (e.d > DW.OUT + 300) this.m.delete(b); continue; }
+      const want = this.want(e, p.y); for (const i of [...e.lv.keys()]) if (!want.has(i) && Math.abs(i - Math.floor((p.y - e.gy - b.dw.base.y0) / b.dw.fh)) > 2) this.drop(w, e, i);
+    }
+    for (let n = 0; n < 4 && now() - t0 < ms; n++) {
+      let best = null, bi = -1, bd = DW.R;
+      for (const e of this.m.values()) if (e.d < bd && e.P.L === w) { for (const i of this.want(e, p.y)) if (!e.lv.has(i)) { best = e; bi = i; bd = e.d; break; } }
+      if (!best) return;
+      let list; try { list = this.furnish(w, best, bi); } catch (err) { console.error('dwell', err); list = []; }
+      this.put(w, best, bi, list);
+    }
+  },
+  // the parasols of the terraces near the player: open while it rains on them (Wx: only when the weather is on), folded round the pole otherwise
+  terrTick(w, p) {
+    for (const [sh, e] of this.u) {
+      if (e.P.L !== w) { this.u.delete(sh); continue; }
+      const inn = sh.inn, d = Math.hypot(inn.door[0] - p.x, inn.door[1] - p.z);
+      if (d > DW.OUT) { if (e.q) { this.busy++; Net.mute++; try { for (const q of e.q) w.removeInst(q); } finally { Net.mute--; this.busy--; } e.q = null; } if (d > DW.OUT + 300) this.u.delete(sh); continue; }
+      if (!e.q && d < DW.R) {
+        const it = Lib.get('parasol'); if (!it) continue; e.q = []; Net.mute++;
+        try {
+          inn.umb.forEach((c, k) => {
+            const sl = defSlots(it); sl[0][0] = DW_UMB[(sh.v.seed >>> 2) % DW_UMB.length];
+            const q = makeInst(it, Math.floor(c[0]) - 4, e.gy + sh.v.y0, Math.floor(c[1]) - 4, 0, sl); q.on = q.use = 1; instColors(q);
+            q.tmp = 'u' + this.key({ door: inn.door.map(Math.floor) }, 0, k); e.q.push(q); if (!(w.dg && w.dg.has(q.tmp))) w.addInst(q);
+          });
+        } finally { Net.mute--; }
+      }
+      if (e.q) for (const q of e.q) { const on = Wx.at(q.x + 4.5, q.z + 4.5, 1) > .12 ? 0 : 1; if ((q.on || 0) !== on) Use.set(q, on); }
+    }
+  },
+  // the player took a piece of town furniture (or it was blown up): it does not come back
+  took(w, q) { if (q.tmp && !this.busy) (w.dg || (w.dg = new Set())).add(q.tmp); },
+  back(w, q) { if (q.tmp && w.dg && !this.busy) w.dg.delete(q.tmp); },
+  reset() { this.m.clear(); this.u.clear(); },
+  // for tests: how much is furnished
+  stat() { let b = 0, lv = 0, items = 0; for (const e of this.m.values()) if (e.lv.size) { b++; lv += e.lv.size; for (const l of e.lv.values()) items += l.length; } return { seen: this.m.size, buildings: b, storeys: lv, items }; },
+};

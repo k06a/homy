@@ -85,7 +85,7 @@ const Venue = {
   inner(P, sh) {
     const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
     const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2, e = dep - 2;
-    const out = [], spots = { staff: [], browse: [], queue: [], sit: [], lie: [], cell: [] };
+    const out = [], spots = { staff: [], browse: [], queue: [], sit: [], lie: [], cell: [], out: [] }, umb = [];   // out — chairs of the terrace, umb — where its parasols stand
     // local frame: u along the front, w into the building (w < 0 is the street side); the door is at u = mid, w = 0
     const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
     const F = (u0, ya, w0, u1, yb, w1, id, pat) => { const p = pt(u0, w0), q = pt(u1, w1); out.push([Math.min(p[0], q[0]), y0 + ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y0 + yb, Math.max(p[1], q[1]), id, pat]); };
@@ -124,7 +124,17 @@ const Venue = {
       else if (ex === 'box') { F(ul, 0, -2, ul + 1, 4, -1, C.blue); F(ul, 5, -2, ul + 1, 5, -1, C.steel); }
       else if (ex === 'crate') { crate(a + 1, -2, Math.max(a + 2, mid - v.dw - 3), -1, C.veg); if (b - 1 - (mid + v.dw + 3) >= 2) crate(mid + v.dw + 3, -2, b - 1, -1, C.veg); }
       else if (ex === 'pots') for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1);
-      else if (ex === 'table') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 4) { F(u, 0, -2, u, 3, -2, I.dark); F(u, 4, -2, u, 4, -2, C.white); F(u - 2, 0, -2, u - 2, 1, -2, I.w2); F(u + 2, 0, -2, u + 2, 1, -2, I.w2); }
+      else if (ex === 'table') {
+        // a terrace on the pavement: tables with a parasol through the middle (an item, see Dwell.umb) and two chairs each; only where the
+        // plan has pavement or a square for the whole of it (never on the road), away from the door and from the sign
+        const su = Math.min(b - 1, mid + v.dw + 3), S = P.S, ok = (u0, w0, u1, w1) => { for (let u = u0; u <= u1; u++) for (let w = w0; w <= w1; w++) { const q = pt(u, w), lx = q[0] - P.ox, lz = q[1] - P.oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S) return false; const m = P.m[lz * S + lx]; if (m !== SM.WALK && m !== SM.PLAZA && m !== SM.YARD && m !== SM.PARK) return false; } return true; };
+        for (let u = a + 4; u <= b - 4; u += 10) {
+          if (Math.abs(u - mid) <= v.dw + 5 || Math.abs(u - su) <= 5 || !ok(u - 4, -9, u + 4, -1)) continue;
+          F(u - 1, 3, -6, u + 1, 3, -6, C.white); F(u - 1, 3, -4, u + 1, 3, -4, C.white); F(u - 1, 3, -5, u - 1, 3, -5, C.white); F(u + 1, 3, -5, u + 1, 3, -5, C.white);   // the top, open in the middle for the pole
+          for (const k of [-1, 1]) { F(u + 3 * k, 0, -5, u + 3 * k, 1, -5, I.w2); F(u + 4 * k, 2, -5, u + 4 * k, 4, -5, I.w2); spot('out', u + 3 * k, -5, k < 0 ? 1 : 3, [[mid, -2], [u + 3 * k, -2]]); }
+          umb.push(P2(u, -5));
+        }
+      }
     };
     if (T.inn && typeof Bldg !== 'undefined') { if (!T.nos) { sign(); outside(); } return Bldg.inner(T.inn, { sh, v, P, L, I, C, R, T, F, spot, pt, P2, a, b, e, mid, H, len, dep, au, aw, hz, y0, out, spots, shelf, heap, wallShelf, gondU, gondW, fridge, chest, crate, table, pots, mannequin, lamps }); }   // the kinds of 79_bldg.js
     if (!T.nos) sign(); outside();
@@ -264,7 +274,7 @@ const Venue = {
     if (cen === 'rack') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 2) mannequin(u, 2);
     if (cen === 'tank' && c1 - c0 >= 5) for (const u of [mid - 8, mid + 6]) if (u > a + 4 && u + 2 < b - 4) { F(u, 0, c0, u + 2, 3, c0 + 2, I.dark2); F(u, 4, c0, u + 2, 7, c0 + 2, I.dark); }   // cages
     lamps(8);
-    return { x: out, spots, door: P2(mid, 1) };
+    return { x: out, spots, door: P2(mid, 1), umb };
   },
   // one cell of a patterned box (0 — nothing)
   cell(p, x, ry, y, z) {
