@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  201: {
+    ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
+      'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
+    en: ['Screen settings are denser: 4 rows instead of 7. Sounds and language share a row, and the picture switches are one row of icons: 🌅 realistic light, 🔭 ray-traced horizon and 🌎 little planet, which moved here from the World tab. A tap on an icon names it and its new state',
+      'The ⚖️ slider has a short name now, Distance, and its track is much longer: left is sharper 🔍, right is farther 🏔️'],
+  },
   200: {
     ru: ['В меню ☰ на вкладке 🌍 Мир появился переключатель 🌎 «Маленькая планета». Включён, как раньше: мир вдали загибается вниз, и горизонт становится дугой. Выключите его, и мир станет плоским до самой дымки на краю видимости. Переключается сразу, запоминается на устройстве и работает в VR'],
     en: ['The ☰ menu has a 🌎 "Little planet" switch on the 🌍 World tab. It is on, as before: the far world bends down and the horizon is a curve. Turn it off and the world lies flat up to the haze at the edge of the view. It applies at once, is remembered on the device and works in VR'],
