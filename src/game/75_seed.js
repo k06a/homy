@@ -37,7 +37,9 @@
 //   and the services keep to their lane and to the direction of a one-way street
 // gh 5 · gl 4 · gw 18: every room half as big again in width, depth and height, so that the furniture looks in place (40_house.js HM_XL):
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
-const GENV = { gh: 5, gl: 4, gw: 18 };
+// gw 19: railways (35_track.js, 79_train.js): loops of track past the towns with stations, bridges, tunnels and level crossings with gates;
+//   trains of a loco and five carriages run by the timetable of the world clock and carry the townsfolk
+const GENV = { gh: 5, gl: 4, gw: 19 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
