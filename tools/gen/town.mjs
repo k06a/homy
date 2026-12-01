@@ -30,7 +30,10 @@ export async function run(R, W) {
     }
     for (const [bi, v] of vols) { let n = 0; for (let z = v.z0 + 1; z < v.z1; z++) for (let x = v.x0 + 1; x < v.x1; x++) { const i = x - ox, k = z - oz; if (inP(i, k) && CARRIAGE.has(m[k * S + i])) n++; } R.ok(!n, () => `${id}: building ${bi} stands on ${n} cells of the carriageway at ${v.x0},${v.z0}`); }
     // 2. the streets (carriageways and village paths; car parks join them across the sidewalk, see tools/urban.test.mjs): one net (8 neighbours: a diagonal street is drawn in steps)
+    // the footpaths of parks (38_plaza.js, PATH cells inside P.parks) are walks of their own, not streets
+    const pk = new Uint8Array(S * S); for (const k of P.parks || []) if (k.fl) for (let z = Math.floor(k.z - k.d / 2) - 1; z <= k.z + k.d / 2 + 1; z++) for (let x = Math.floor(k.x - k.w / 2) - 1; x <= k.x + k.w / 2 + 1; x++) { const i = x - ox, j = z - oz; if (inP(i, j)) pk[j * S + i] = 1; }
     const comp = new Int32Array(S * S); let nc = 0; const sizes = [];
+    for (let q = 0; q < S * S; q++) if (pk[q] && m[q] === SM.PATH) comp[q] = -1;
     for (let q = 0; q < S * S; q++) { if (comp[q] || !NET.has(m[q])) continue; nc++; let n = 0; const st = [q]; comp[q] = nc;
       while (st.length) { const p = st.pop(), x = p % S, z = (p / S) | 0; n++; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (!inP(X, Z)) continue; const r = Z * S + X; if (!comp[r] && NET.has(m[r])) { comp[r] = nc; st.push(r); } } }
       sizes.push(n); }

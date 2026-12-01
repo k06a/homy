@@ -56,11 +56,14 @@ const Nav = {
     return h;
   },
   // a straight walk (no jumps) from (x0, z0) at height y to (x1, z1), in window coordinates?
+  // (a diagonal step needs one of the two cells beside it: no slipping between two blocks that meet at a corner)
   line(x0, z0, y, x1, z1) {
-    const o = this.o, n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 2); let pq = -1;
+    const o = this.o, n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 3); let px = Math.floor(x0), pz = Math.floor(z0);
     for (let i = 1; i <= n; i++) {
       const t = i / n, x = Math.floor(x0 + (x1 - x0) * t), z = Math.floor(z0 + (z1 - z0) * t); if (x < 0 || z < 0 || x >= NAV_N || z >= NAV_N) return false;
-      const q = z * NAV_N + x; if (q === pq) continue; pq = q; const h = this.node(q, y); if (h < 0 || h > y + o.up || h < y - o.dn) return false; y = h;
+      if (x === px && z === pz) continue;
+      if (x !== px && z !== pz && this.node(pz * NAV_N + x, y) < 0 && this.node(z * NAV_N + px, y) < 0) return false;
+      const h = this.node(z * NAV_N + x, y); if (h < 0 || h > y + o.up || h < y - o.dn) return false; y = h; px = x; pz = z;
     }
     return true;
   },
@@ -127,7 +130,8 @@ const Nav = {
     b.nx = dx / d; b.nz = dz / d;
     // straight ahead only on foot; along a way that was searched for also over what has to be climbed or jumped
     const j = v && v.p ? 1 : 0, y = Math.floor(b.y + .01), lx = Math.floor(b.x + dx / d * lead), lz = Math.floor(b.z + dz / d * lead), fa = this.loaded(lx, lz) ? this.feet(lx, lz, y, o, j) : y;
-    if (fa >= 0 && this.free(nx, nz, b.y, o, j)) { b.x = nx; b.z = nz; b.ny = fa > y + 1 ? fa : -1; if (v) v.bad = 0; return 1; }
+    const cx = Math.floor(b.x), cz = Math.floor(b.z), ex = Math.floor(nx), ez = Math.floor(nz), cut = cx !== ex && cz !== ez && !this.free(nx, b.z, b.y, o, j) && !this.free(b.x, nz, b.y, o, j);   // between two blocks that meet at a corner
+    if (fa >= 0 && !cut && this.free(nx, nz, b.y, o, j)) { b.x = nx; b.z = nz; b.ny = fa > y + 1 ? fa : -1; if (v) v.bad = 0; return 1; }
     // something is in the way: look for the way round (not more often than once in a while for one body)
     if (v && v.t > this.t) return v.p && v.bad < 5 ? 0 : -1;
     const p = this.find(b.x, b.y, b.z, tx, tz, o); if (p === undefined) return 0;
@@ -279,13 +283,15 @@ const Nav = {
   chase(o, pf, tx, tz, ty, dt) {
     const d = Math.hypot(tx - o.x, tz - o.z), k = (pf.sp || 7.5) * dt;
     if (d < k * 1.5 || d < .3) { const y = this.pass(o.x, o.z, Math.round(o.y), tx, tz, pf); if (y >= 0) { o._d = 0; o.x = tx; o.z = tz; o.y = Math.max(ty, y); return; } }
-    if (d > 90) { const q = { x: tx, z: tz, y: ty }; if (!this.inside(q, pf) || this.out(q, pf)) { o._d = 0; o.x = q.x; o.z = q.z; o.y = q.y; o.nv = null; return; } }   // the plan has gone far away (a drive): it is picked up there
+    if (d > 90 && this.unseen(o)) { const q = { x: tx, z: tz, y: ty }; if (!this.inside(q, pf) || this.out(q, pf)) { o._d = 0; o.x = q.x; o.z = q.z; o.y = q.y; o.nv = null; return; } }   // the plan has gone far away (a drive): it is picked up there, never before the player's eyes (walled in near them it waits)
     const x0 = o.x, z0 = o.z, r = this.go(o, tx, tz, k, pf);
-    if (r > 0) { const y = this.stand(Math.floor(o.x), Math.floor(o.z), Math.round(o.y), pf, this.kup(pf)); if (y >= 0) o.y = y; else { o.x = x0; o.z = z0; } }
+    if (r > 0) { const y = this.pass(x0, z0, Math.round(o.y), o.x, o.z, pf); if (y >= 0) o.y = y; else { o.x = x0; o.z = z0; o.nv = null; } }   // the step is walked over the voxels too
     const m = Math.hypot(o.x - x0, o.z - z0);
     if (m > 1e-3) o.yaw = Math.atan2(o.x - x0, o.z - z0);
     if (o.gait != null) o.gait = m > 1e-3 ? 1 : 0;
   },
+  // far enough from the player not to be seen jumping
+  unseen(o) { const p = typeof Walk !== 'undefined' && Walk.p; return !p || Math.hypot(o.x - p.x, o.z - p.z) > 48; },
   // the world was edited: the walking grids of the lots learn it at once
   edits() {
     const w = this.w, E = w.ed; if (!E || !E.length) return;

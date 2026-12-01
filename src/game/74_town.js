@@ -33,9 +33,10 @@ for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
 })();
 // The airliner (build/items/96_town.mjs, PLANE): the captain (0) and the first officer (1) in the nose, then nine rows of 2 + 2 seats,
 // window seats first in every row (x ±21, then ±9); hw is half the fuselage, the side a door is looked for at
+TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
 TOWN_VEH.plane = { hip: 36, hw: 8.5, seats: [[9, 224], [-9, 224]] };   // the captain on the left (the model's +x)
 for (const z of [76, 90, 104, 118, 132, 146, 160, 174, 188]) for (const x of [-21, 21, -9, 9]) TOWN_VEH.plane.seats.push([x, z + 6]);
-const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
+const TOWN_EMO = { ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
 const BUS_EVERY = 20, BUS_SEE = 220;
@@ -115,7 +116,14 @@ const Town = {
     return { it, inst, x, y, z, yaw, rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, gait: 0 };
   },
   // ground under a walker: the first free cell above something solid around the street level
-  ground(x, z, y) { const w = this.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 3; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
+  ground(x, z, y) {
+    const w = this.w, X = Math.floor(x), Z = Math.floor(z); let Y = Math.floor(y) + 3;
+    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y;
+    // nothing within a step or two, only air below: a pit (a crater, a hole blown or dug). What stands here goes down to its bottom;
+    // water on the way means a lake or the sea, where nothing walks
+    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y; }
+    return null;
+  },
   loaded(x, z) { return Fauna.loaded(x, z); },
   // may a walker start crossing at x? Only if every car coming towards the crossing can still stop in front of it
   safe(x) {
@@ -206,7 +214,7 @@ const Town = {
         break;
       }
       case 'car_fire': sit(c, 0, 'a', 1, 4); sit(c, 1, 'a', 1, 0); break;
-      case 'car_police': break;   // the officers are seated by Law.send (79_law.js)
+      case 'car_police': case 'boat_police': break;   // the officers are seated by Law.make (79_law.js)
       case 'car_works': break;    // the builders are seated by Fix (79_fix.js)
       case 'tractor': sit(c, 0, grown(), 1, 4); c.dv = R(); if (R.chance(.65)) hook(unit('cart_hay'), false, .5); break;
       case 'rider': sit(c, 0, R.chance(.25) ? 'k' : 'a', 0, 4); c.dv = R(); break;
@@ -855,7 +863,7 @@ const Town = {
     if (!pass && Net.role) for (const c of Net.bodies()) one(c);   // the other players (81_net.js)
     { const me = Walk.me; if (!pass && me && !Walk.ride && (Walk.body || cam === Feed.cam || cam.sh)) one(me); }
     { const L = this.lights(); if (L) for (const l of L) one(l.st[this.sigState(l.g)]); }
-    if (Law.H) one(Law.H);   // the police helicopter (79_law.js): its glass in the second pass
+    if (Law.H) one(Law.H); for (const h of Law.air) one(h);   // the police helicopters (79_law.js): their glass in the second pass
     for (const v of this.cars) for (const c of v.units) {
       one(c);
       // those inside sit in their seats and ride along (in a car only heads and shoulders show in the windows)

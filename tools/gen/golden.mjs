@@ -33,6 +33,9 @@ export const WORLDS = [
   // build 251: GENV gh 4, gl 3, gw 13 (the fixes of tools/gen/known.mjs: villa hip roofs on their walls, trees that hang together, stilt houses in the plan)
   { seed: 1812929753, type: 'pavilion', site: ['sea'], biome: 'tropic', gh: 4, gl: 3, gw: 13 },
   { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 4, gl: 3, gw: 13 },
+  // build 258: GENV gw 14 (squares and parks from independent parts, 38_plaza.js)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 4, gl: 3, gw: 14 },
+  { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 4, gl: 3, gw: 14 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);

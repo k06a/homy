@@ -1228,7 +1228,7 @@ class Land {
     return { buf, sbuf, gbuf, nq, ns, no: no + (gbuf ? GRID_N * GRID_N * 2 : 0), nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
-  farR() { return this.fogR; }
+  farR() { return Math.max(this.fogR, this.mapR || 0); }   // the big map may reach further than the walk (73_minimap_big.js)
   // ---- far levels ----
   // Things shrink on screen in proportion to 1/distance, so a cube twice as big looks the same from twice as far.
   // Level k is made of cubes of 2^(k+1) cells and takes over at the distance where such a cube covers the allowed number
@@ -1301,7 +1301,7 @@ class Land {
   // xkeep is a little wider than the wanted set, so turning the head back and forth does not unload and rebuild.
   extra(tx, tz) {
     const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;   // exact voxels are wanted up to r and must end before the second far level starts
-    const n = this.opt.hole ? 6 : 4;   // the preview reaches out to the fishing hut
+    const n = this.opt.hole ? 6 : this.noX ? 1 : 4;   // the preview reaches out to the fishing hut; the big map far out needs no exact voxels beyond the 3×3
     for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
       if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
       const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
@@ -1357,7 +1357,8 @@ class Land {
       for (let cz = (tz - 1) * 4; cz < (tz + 2) * 4; cz++) for (let cx = (tx - 1) * 4; cx < (tx + 2) * 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) want.push([cx, cz, Math.hypot(cx * 16 + 8 - px, cz * 16 + 8 - pz)]); }
       want.sort((a, b) => a[2] - b[2]); this.queue = want;
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
-      for (const [k, c] of this.cols) if ((Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) && !(this.xkeep && this.xkeep.has(ckey(c.cx >> 2, c.cz >> 2)))) {
+      const kt = this.keepT;   // the big map has moved the focus away: the columns around the player stay (they carry the player, the people and the cars)
+      for (const [k, c] of this.cols) if ((Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) && !(this.xkeep && this.xkeep.has(ckey(c.cx >> 2, c.cz >> 2))) && !(kt && Math.abs((c.cx >> 2) - kt[0]) <= 2 && Math.abs((c.cz >> 2) - kt[1]) <= 2)) {
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
         if (!c.mod) { this.cfree(c); if (c.occ) this.occs.set(k, c.occ); this.cols.delete(k); }   // the blocks come back from the generator; only what the furniture takes is kept
       }
@@ -1389,7 +1390,7 @@ class Land {
     return done && !this.queue.length;
   }
   drawPass(cam, pass) {
-    const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse, tk = !!cam.take;   // coarse: the far shadow map takes the 0.8 m tiles even where exact voxels stand
+    const u = PM.u, R = this.farR() + 40, px = this.px, pz = this.pz, coarse = cam.coarse || this.noX, tk = !!cam.take;   // coarse: the far shadow map takes the 0.8 m tiles even where exact voxels stand; so does the big map where a cell is smaller than a pixel (noX)
     // One owner for every place. Exact voxels, the 0.4 m level and every coarser level never draw the same spot, also while
     // the world is still loading: two surfaces in one place would flicker.
     // - a tile of exact voxels is drawn when all of it is built (or when there is no 0.4 m tile to stand in for it),
@@ -1404,6 +1405,7 @@ class Land {
       const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
       const tx = Math.floor(g.x0 / TILE), tz = Math.floor(g.z0 / TILE);
       if (this.inf && !fine(tx, tz) && l0.has(ckey(tx, tz))) continue;
+      if (this.keepT && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1) continue;   // the kept columns around the player, far from the focus of the map: the far levels own that place
       if (cut) {
         const c = Math.hypot(Math.max(px - g.x0, g.x1 - px), Math.max(pz - g.z0, g.z1 - pz)) > r1 * .94 && l1.has(ckey(Math.floor(g.x0 / s1), Math.floor(g.z0 / s1))) ? r1 : 1e9;
         if (c < 1e9 && Math.hypot(Math.max(g.x0 - px, 0, px - g.x1), Math.max(g.z0 - pz, 0, pz - g.z1)) > r1 * 1.06) continue;

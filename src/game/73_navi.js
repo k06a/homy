@@ -119,13 +119,14 @@ const Navi = {
   // within the half width of a car (a house, a fence, a tree, a rock: any solid block from 2 to 8 cells over the ground, where the world is
   // built; tree trunks from the terrain where it is not) or when the water there is deeper than NAVI_WET cells (a ford is fine). An end in a
   // closed cell moves to the nearest open one. Returns the points (the corners cut where the straight line stays open) or null.
-  off(w, a, b) {
+  // wet: the other way round, for a boat: only water at least NAVI_KEEL deep with nothing standing in it (piles, jetties, rocks)
+  off(w, a, b, wet) {
     const T = w.T, G = 2, M = 40, x0 = Math.floor(Math.min(a[0], b[0]) - M), z0 = Math.floor(Math.min(a[1], b[1]) - M), nx = Math.ceil((Math.max(a[0], b[0]) + M - x0) / G) + 1, nz = Math.ceil((Math.max(a[1], b[1]) + M - z0) / G) + 1, N = nx * nz;
     if (N > 160000) return null;
     const raw = new Int8Array(N).fill(-1), fr = new Int8Array(N).fill(-1);
-    for (const t of T.smalls(x0, z0, x0 + nx * G, z0 + nz * G, [])) { const ci = Math.round((t.x - x0) / G), cj = Math.round((t.z - z0) / G); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) if (i >= 0 && j >= 0 && i < nx && j < nz) raw[j * nx + i] = 1; }
-    const solid = k => { let v = raw[k]; if (v >= 0) return v; const x = x0 + (k % nx) * G, z = z0 + ((k / nx) | 0) * G, h = T.at(x, z), wl = WL; v = wl - h > NAVI_WET ? 1 : 0;
-      if (!v && Town.loaded(x, z)) { const g = Math.floor(Math.max(h, wl)); for (let y = g + 2; y <= g + 8 && !v; y++) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) v = 1; } }
+    if (!wet) for (const t of T.smalls(x0, z0, x0 + nx * G, z0 + nz * G, [])) { const ci = Math.round((t.x - x0) / G), cj = Math.round((t.z - z0) / G); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) if (i >= 0 && j >= 0 && i < nx && j < nz) raw[j * nx + i] = 1; }
+    const solid = k => { let v = raw[k]; if (v >= 0) return v; const x = x0 + (k % nx) * G, z = z0 + ((k / nx) | 0) * G, h = T.at(x, z), wl = WL; v = wet ? (wl - h < NAVI_KEEL ? 1 : 0) : wl - h > NAVI_WET ? 1 : 0;
+      if (!v && Town.loaded(x, z)) { const g = Math.floor(Math.max(h, wl)); for (let y = wet ? g - 1 : g + 2; y <= g + (wet ? 4 : 8) && !v; y++) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) v = 1; } }
       return raw[k] = v; };
     const open = k => { let v = fr[k]; if (v >= 0) return v; const i = k % nx, j = (k / nx) | 0; v = 1; for (let dj = -2; dj <= 2 && v; dj++) for (let di = -2; di <= 2; di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz || solid(jj * nx + ii)) { v = 0; break; } } return fr[k] = v; };
     const near = q => { const i0 = Math.round((q[0] - x0) / G), j0 = Math.round((q[1] - z0) / G); for (let r = 0; r <= 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const i = i0 + di, j = j0 + dj; if (i >= 0 && j >= 0 && i < nx && j < nz && open(j * nx + i)) return j * nx + i; } return -1; };
@@ -143,6 +144,30 @@ const Navi = {
     for (let i = 0; i < chain.length - 1;) { let j = Math.min(chain.length - 1, i + 120); while (j > i + 1 && !see(chain[i], chain[j])) j--; out.push(xy(chain[j])); i = j; }
     if (e === Math.round((b[1] - z0) / G) * nx + Math.round((b[0] - x0) / G)) out.push(b);   // the end itself is open: right up to it
     return out;
+  },
+  // the water joined to a (a swimmer or a boat), searched outwards up to NAVI_SEA cells on a grid of 4 (cells with open water round them):
+  // where a police boat sets out (of the cells at least rmin away the one nearest to `to`, the station; the farthest one if none is that far)
+  // and its way from there to a, the corners cut. null: a is not on open water, or the water is a pond less than 40 cells across
+  sea(w, a, to, rmin) {
+    const T = w.T, G = 4, R = NAVI_SEA, n = 2 * R / G + 1, x0 = a[0] - R, z0 = a[1] - R, N = n * n, ok = new Int8Array(N).fill(-1);
+    const wet = k => { let v = ok[k]; if (v >= 0) return v; const x = x0 + (k % n) * G, z = z0 + ((k / n) | 0) * G, h = T.at(x, z), wl = WL; v = wl - h >= NAVI_KEEL ? 1 : 0;
+      if (v && Town.loaded(x, z)) { const g = Math.floor(wl); for (let y = g - 1; y <= g + 4 && v; y++) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) v = 0; } }
+      return ok[k] = v; };
+    const open = k => { const i = k % n, j = (k / n) | 0; if (i < 1 || j < 1 || i > n - 2 || j > n - 2) return 0; for (let d = 0; d < 8; d++) if (!wet((j + NAVI_D8[d * 2 + 1]) * n + i + NAVI_D8[d * 2])) return 0; return wet(k); };
+    const c = (n * n - 1) / 2; let s = -1; for (let r = 0; r <= 3 && s < 0; r++) for (let dj = -r; dj <= r && s < 0; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && open(c + dj * n + di)) { s = c + dj * n + di; break; }
+    if (s < 0) return null;
+    const prev = new Int32Array(N).fill(-1), Q = new Int32Array(N); let h = 0, t = 0; Q[t++] = s; prev[s] = s;
+    const ax = a[0], az = a[1], xy = k => [x0 + (k % n) * G, z0 + ((k / n) | 0) * G];
+    let best = -1, bs = 1e9, far = s, fd = 0;
+    while (h < t) { const k = Q[h++], i = k % n, j = (k / n) | 0, [x, z] = xy(k), d = Math.hypot(x - ax, z - az);
+      if (d > fd) { fd = d; far = k; } if (d >= rmin) { const e = to ? Math.hypot(x - to[0], z - to[1]) : -d; if (e < bs) { bs = e; best = k; } }
+      for (let q = 0; q < 8; q++) { const di = NAVI_D8[q * 2], dj = NAVI_D8[q * 2 + 1], m = (j + dj) * n + i + di; if (i + di < 0 || j + dj < 0 || i + di >= n || j + dj >= n || prev[m] >= 0 || !open(m) || di && dj && !(open(j * n + i + di) && open((j + dj) * n + i))) continue; prev[m] = k; Q[t++] = m; } }
+    if (best < 0) { if (fd < 40) return null; best = far; }
+    const chain = []; for (let k = best; ; k = prev[k]) { chain.push(k); if (k === s) break; }
+    const see = (p, q) => { const pi = p % n, pj = (p / n) | 0, qi = q % n, qj = (q / n) | 0, m = Math.max(Math.abs(qi - pi), Math.abs(qj - pj)) * 2; for (let k = 1; k < m; k++) if (!open(Math.round(pj + (qj - pj) * k / m) * n + Math.round(pi + (qi - pi) * k / m))) return false; return true; };
+    const out = [xy(chain[0])];
+    for (let i = 0; i < chain.length - 1;) { let j = Math.min(chain.length - 1, i + 60); while (j > i + 1 && !see(chain[i], chain[j])) j--; out.push(xy(chain[j])); i = j; }
+    out.push([ax, az]); return out;
   },
   // from p to q on the streets of the settlement s: a breadth-first search on its plan (every second cell), then the corners are cut where the
   // straight line keeps off the kerbs, and every corner is moved to the middle of its street (up the clearance: how far the nearest cell that
@@ -173,4 +198,4 @@ const Navi = {
     const out = [p]; for (const c of V) out.push(xy(c)); out.push(q); return out;
   },
 };
-const NAVI_WET = 3, NAVI_LANE = 5, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];
+const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];

@@ -71,11 +71,12 @@ const FOLK_DO = {};
   // hobbies
   A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
   A('read', '📖', tr('читает на лавочке', 'is reading on a bench'), { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
-  A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'seat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
+  A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'sqseat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
   A('park', '🌳', tr('гуляет', 'is out for a walk'), { at: 'park', per: 2, d: [.4, .9], hob: 1 });
   A('garden', '🌷', tr('возится в саду у дома', 'is pottering in the garden'), { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
   A('stroll', '🚶', tr('гуляет по центру', 'is strolling in the centre'), { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
   A('books', '📚', tr('сидит в библиотеке', 'is at the library'), { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
+  A('rest', '⛲', tr('отдыхает у фонтана', 'is resting by the fountain'), { at: 'sqrest', who: 'ao', per: 3, h: [10, 19], d: [.3, .6], we: 1.6, t: 'soc' });   // last: a new rule must not shift the dice of the older ones
 })();
 
 const Folk = {
@@ -164,13 +165,22 @@ const Folk = {
   spot(P, ag, at, R, wd) {
     const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
     if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
-    if (at === 'centre') return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
+    if (at === 'centre') {
+      const lp = P.loops && P.loops.find(l => l.sq);   // the main square (38_plaza.js): a round of it, from a point of the ring round the fountain
+      if (lp) return Math.hypot(h.x - s.x, h.z - s.z) > 260 ? null : this.onLoop(lp, R() * lp.len, '⛲ ' + tr('площадь', 'the square'));
+      return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
+    }
+    if (at === 'sqseat' || at === 'sqrest') {   // a bench of a square or a park: the nearest few to the house (sqrest: there or nowhere)
+      let L = ag.sqs; if (!L) { L = ag.sqs = []; P.seats.forEach((q, j) => { if (!q.sq) return; const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < 280) L.push([d + 50 * hash2(j, ag.i, 5), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 4); }
+      return L.length ? this.seatPl(P, R.pick(L)[1]) : at === 'sqseat' ? this.spot(P, ag, 'seat', R, wd) : null;
+    }
     if (at === 'seat') {
       let L = ag.seats; if (!L) { L = ag.seats = []; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d > 14 && d < 150) L.push([d + 60 * hash2(j, ag.i, 3), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 5); }
       return L.length ? this.seatPl(P, R.pick(L)[1]) : null;
     }
     if (at === 'park' || at === 'walk') {
       let b = null, bd = 1e9; for (const q of P.parks) { const d = Math.hypot(q.x - h.x, q.z - h.z) * (.7 + .6 * hash2(q.x, ag.i, 4)); if (d < bd && d < 190) { bd = d; b = q; } }
+      if (b && b.lp && at === 'park') return this.onLoop(b.lp, R() * b.lp.len, '🌳 ' + tr('парк', 'the park'));   // a round of the park's walk (38_plaza.js)
       if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
       const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 ' + tr('круг по улицам', 'a round of the streets'));
@@ -183,6 +193,8 @@ const Folk = {
     }
     const sh = b2 && R.chance(.25) ? b2 : best; return sh ? this.shopPl(sh) : null;
   },
+  // a place on a closed walk: whoever comes there walks round it for the stay and is back at the same point when it is time to go on
+  onLoop(lp, u, nm) { const o = {}; Plaza.lpt(lp, u, o); return { x: o.x, z: o.z, lp, u, nm }; },
   seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: '🪑 ' + tr('лавочка', 'a bench') }); },
   // work and school: fixed hours at the place the census gave; a long shift has a lunch break
   work(P, ag, D, wd, W, tt) {
@@ -395,6 +407,12 @@ const Folk = {
     o.move = 0; const t0 = ed + tp.dur, t1 = k + 1 < V.length ? this.left(P, ag, day, k + 1) : 99, sh = B.sh;
     if (sh) { if (sh.v.y0) return null; this.inside(P, ag, v, t0, t1, h, o); }   // a house on stilts: gone inside
     else if (B.seat) { o.x = B.x; o.z = B.z; o.yaw = B.seat.yaw; o.pose = 2; }
+    else if (B.lp) {   // round and round the walk at a strolling pace, whole rounds that fit the stay; a short stay: halfway out and back
+      const lp = B.lp, stay = Math.max(.01, t1 - t0), u = clamp(h - t0, 0, stay), v0 = ag.sp * .6, n = Math.round(stay * v0 / lp.len), half = u > stay / 2;
+      const d = n >= 1 ? u / stay * n * lp.len : (half ? stay - u : u) * v0;
+      Plaza.lpt(lp, B.u + d, o); if (n < 1 && half) o.yaw += Math.PI;
+      o.move = u > 0 && u < stay ? 1 : 0; o.go = 1; o.bike = 0; o.r = null; return o;
+    }
     else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = (ag.seed % 628) / 100; o.pose = v.pose | 0; }
     return o;
   },
@@ -470,7 +488,7 @@ const Folk = {
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 ? 1 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    c.y = y + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx;
+    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || '';   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the right hand, in the colours of the shop
     if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } b.x = c.x + cs * 1.45; b.z = c.z - sn * 1.45; b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
@@ -479,7 +497,7 @@ const Folk = {
     // the dog trots ahead on the leash and sits down next to its owner
     if (st.dog) {
       let d = c.pet; if (!d) { const R = RNG(ag.hh.seed + 5), fur = R.pick(LIFE_FUR); d = c.pet = this.prop('pet_dog', c, fur[0]); if (d) { d.inst.slots[1][0] = fur[1]; instColors(d.inst); d.dog = true; d.owner = c; d.leash = true; d.name = ag.hh.dog.name; } }
-      if (d) { const q = this._q || (this._q = {}); d.on = 1; d.y = y; if (st.go) { this.along(st.r, st.dist + 4.5, q, -ag.oz * 2.5, ag.ox * 2.5); d.x = q.x; d.z = q.z; d.yaw = q.yaw; d.gait += ((st.move ? 1 : 0) - d.gait) * Math.min(1, dt < 0 ? 1 : dt * 9); } else { d.x = c.x + cs * 2.2 + sn * 1.5; d.z = c.z - sn * 2.2 + cs * 1.5; d.yaw = c.yaw; d.gait *= .8; } }
+      if (d) { const q = this._q || (this._q = {}); d.on = 1; d.y = y; if (st.go && st.r) { this.along(st.r, st.dist + 4.5, q, -ag.oz * 2.5, ag.ox * 2.5); d.x = q.x; d.z = q.z; d.yaw = q.yaw; d.gait += ((st.move ? 1 : 0) - d.gait) * Math.min(1, dt < 0 ? 1 : dt * 9); } else { d.x = c.x + cs * 2.2 + sn * 1.5; d.z = c.z - sn * 2.2 + cs * 1.5; d.yaw = c.yaw; d.gait *= .8; } }
     } else if (c.pet) c.pet.on = 0;
   },
   // One person per place on a bench. Every day is planned on its own, so two people may head for the same place: whoever sits down
