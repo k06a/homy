@@ -23,7 +23,7 @@ export async function run(R, W) {
     const S = walkable(w, [m.spawn.x, m.spawn.y, m.spawn.z]); let E = null;   // E: the same walk in the empty house, to tell walls from furniture
     const why = (...box) => (E = E || walkable(w, [m.spawn.x, m.spawn.y, m.spawn.z], { furniture: false })).any(...box) ? 'furniture blocks the way' : 'walls block the way';
     R.ok(S.n > 0, `${id}: the player has no place to stand at the spawn point ${[m.spawn.x, m.spawn.y, m.spawn.z]}`);
-    for (const [f, type, x0, z0, x1, z1] of m.rooms) { rooms++; const y = GY + f * FH + 1; const b = [ox + x0 + 1, y - 1, oz + z0 + 1, ox + x1 - 1, y + 3, oz + z1 - 1]; R.ok(S.any(...b), () => `${id}: the ${type} on floor ${f} (${ox + x0},${oz + z0} .. ${ox + x1},${oz + z1}) cannot be walked to from the gate: ${why(...b)}`); }
+    for (const [f, type, x0, z0, x1, z1] of m.rooms) { rooms++; const y = GY + f * (m.fh || FH) + 1; const b = [ox + x0 + 1, y - 1, oz + z0 + 1, ox + x1 - 1, y + 3, oz + z1 - 1]; R.ok(S.any(...b), () => `${id}: the ${type} on floor ${f} (${ox + x0},${oz + z0} .. ${ox + x1},${oz + z1}) cannot be walked to from the gate: ${why(...b)}`); }
     for (const [did, x, y, z] of m.doors) { doors++; const b = [x - 2, y - 2, z - 2, x + 6, y + 2, z + 6]; R.ok(S.any(...b), () => `${id}: the ${did} at ${[x, y, z]} cannot be walked to from the gate: ${why(...b)}`); }
     // furniture
     const own = new Map();

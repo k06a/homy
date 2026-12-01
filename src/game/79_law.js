@@ -4,18 +4,18 @@
 // a patrol car comes every minute and brings two officers who hunt the player on foot: they find their way with Nav (71_nav.js) and,
 // like anybody, never climb walls (Anton: no climbing police). Caught, the player is handcuffed (hands behind the back), put on the back seat and driven to the police station
 // of the nearest town, spends three minutes in the cell with other inmates who explain why one should not do that, is driven home and set
-// free there on parole: ten more minutes of walking only (no digging, building, blasting, painting or placing), with a countdown on screen.
+// free there on parole: three more minutes of walking only (no digging, building, blasting, painting or placing), with a countdown on screen.
 // Whoever gets away is chased by what can reach them: the cars follow a driver, police boats a swimmer or a rower, helicopters a player in the
 // air, and more of them every minute. The player's own lot is theirs: nothing done there is a crime. Every player has their own record: the police of a device hunt the player
 // of that device only. All of it is a handful of numbers; the officers are a few bodies, simulated only while they hunt.
 const LAW = {
-  every: 60, cars: 10, near: 24, come: 70, ride: 90, fetch: 30, run: 15.5, catch: 2.4, lose: 240, see: 70, cell: 180, parole: 600, alarm: 6, far: 600,
-  // the roads: a car is seen driving at most `road` cells of its way (it set out from the station earlier); it stops on the road when the player
-  // is more than `off` cells from it (the officers run the rest); a leaving car is gone `gone` cells away; a long ride with the player skips
-  // to its last `tail` cells in a black moment after `skip` cells
-  road: 1500, off: 150, gone: 900, skip: 1000, tail: 700,
+  every: 60, cars: 10, near: 24, come: 70, ride: 100, fetch: 30, run: 15.5, catch: 2.4, lose: 240, see: 70, cell: 180, parole: 180, alarm: 6, far: 600,
+  // the roads: a car drives the whole of its way, from the station to the player and back (nothing appears half way, no black moment on a
+  // ride); it stops on the road when the player is more than `off` cells from it (the officers run the rest); a leaving car is gone `gone`
+  // cells away. A real car: it speeds up at `acc` cells/s², brakes at `brk`, takes a bend of radius R at √(grip · R) at most; a car standing
+  // in its way is pushed aside at `push` cells/s after a second (houses, walls and people never: it stops and goes round)
+  off: 150, gone: 900, acc: 16, brk: 32, grip: 45, push: 7,
   // the cars race from the station so that they arrive within `dash` seconds, at up to `top` cells a second; waves grow by a car a minute up to
-  // `wave`, with at most `max` cars out; an officer has to hold on to the player for `grab` seconds to arrest them
   dash: 45, top: 170, wave: 5, max: 9, grab: 2,
   // the helicopter after the last car: a SWAT team of four, faster on foot and on walls; it flies at hUp cells over the ground, lets the
   // team down from hRope on ropes at rope cells a second, then circles the player at hR with the searchlight on them by night
@@ -41,7 +41,7 @@ const LAW_TALK = [
   tr('Хочешь копать и взрывать — делай это на своём участке', 'Want to dig and blast? Do it on your own plot'),
   tr('Строй своё, а не ломай чужое', 'Build your own, don’t break other people’s'),
   tr('Выйдешь — извинись перед соседями', 'When you get out, say sorry to the neighbours'),
-  tr('Десять минут без инструментов — это ещё по-доброму', 'Ten minutes without tools is going easy on you'),
+  tr('Три минуты без инструментов — это ещё по-доброму', 'Three minutes without tools is going easy on you'),
   tr('Давай без глупостей, и больше сюда не попадай', 'No more silly stuff, and don’t end up here again'),
 ];
 const LAW_UNI = ['#2f3f6a', '#1f2a44'];   // the uniform: the jacket and the trousers
@@ -52,7 +52,8 @@ const Law = {
   nat: LAW_NAT,
   reset(w) {
     for (const c of this.cars) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); }
-    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.gc = new Map();
+    for (const E of this.rem.values()) for (const o of E.m.values()) this.unRem(o);
+    this.st = 0; this.t = 0; this.cars = []; this.cops = []; this.H = null; this.air = []; this.m = 'foot'; this.sent = 0; this.units = []; this.ins = []; this.cuff = false; this.let = 0; this.fade = null; this.alarm = null; this.sta = null; this.pend = null; this.gc = new Map(); this.rem = new Map(); this.rh = []; this.rp = [];
     this.R = RNG(((w && w.seed | 0) ^ 0x1a77) >>> 0); this.ui();
   },
   // ---- what the rest of the game asks ----
@@ -190,7 +191,7 @@ const Law = {
   boat() {
     const p = Walk.p, S = this.sta; if (!Town.it('boat_police')) return false;
     const P = Navi.sea(Walk.w, [p.x, p.z], S ? [S.x, S.z] : null, 120); if (!P) return false;
-    const l0 = Navi.line(P), e = Navi.at(l0, Math.max(0, l0.L - 18)), l = Navi.line([...P.slice(0, e.i + 1), [e.x, e.z]]), s = Math.max(0, l.L - LAW.road), a = Navi.at(l, s), c = this.make('boat_police', a.x, a.z, a.yaw); if (!c) return false;
+    const l0 = Navi.line(P), e = Navi.at(l0, Math.max(0, l0.L - 18)), l = Navi.line([...P.slice(0, e.i + 1), [e.x, e.z]]), s = 0, a = Navi.at(l, s), c = this.make('boat_police', a.x, a.z, a.yaw); if (!c) return false;
     c.y = this.float(a.x, a.z); c.gen = 1; c.lg = { k: 'come', l, s, V: clamp((l.L - s) / LAW.dash, LAW.bV, LAW.bV * 1.6) };
     Town.cars.push(c); this.cars.push(c);
     if (!this.cars.some(q => q.boat && q !== c)) toast(tr('🚤 За вами вышел полицейский катер', '🚤 A police boat is coming after you'), 3200);
@@ -199,7 +200,7 @@ const Law = {
   // the water line under a boat at (x, z), with the waves
   float(x, z) { Walk.w.T.at(x, z); return WL - .45 + Sea.lift(x, z); },
   // a short drive from where the car is to (x, z) at speed V, across a yard or a field: around houses, trees and deep water (Navi.off)
-  leg(c, k, x, z, V, wet) { const a = [c.x, c.z], b = [x, z], P = Navi.off(Walk.w, a, b, wet); if (!P && wet) return; c.gen = (c.gen || 0) + 1; c.lg = { k, l: Navi.line(P || [a, b]), s: 0, V }; },
+  leg(c, k, x, z, V, wet) { const a = [c.x, c.z], b = [x, z], P = Navi.off(Walk.w, a, b, wet); if (!P) return wet ? undefined : this.road(c, k, x, z, V); c.gen = (c.gen || 0) + 1; c.lg = { k, l: Navi.line(P), s: 0, V }; },   // (no way across: along the roads, never straight through)
   // a drive along the roads: the way is searched first (a few frames; meanwhile the car waits); a car still at the station (c.hid) appears on it,
   // at most `seen` cells before its end; `dash`: it races, so that a way of any length takes at most that many seconds (up to LAW.top)
   // keep: the car drives on along its old way until the new one is found, then joins it at the point of it nearest to where the car is now
@@ -212,25 +213,79 @@ const Law = {
       if (c.hid) { c.hid = 0; const a = Navi.at(l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = this.ground(a.x, a.z); if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
     });
   },
-  // a car on its way: along the line at V cells a second, slower before a bend
+  // a car on its way along its line, driven like a real car: it speeds up at LAW.acc and brakes at LAW.brk, is never faster than it can take
+  // the bends ahead (sideways grip LAW.grip), than it can stop before the end of its way or before whatever stands in it (Law.ahead: a wall,
+  // a car, a person; the police never drive through them). With the player on board the whole way is driven, no black moment; where the
+  // land ahead is not loaded yet it slows down. Blocked for a while: a way round (Law.detour)
   drive(c, dt, p) {
+    if (c.nrem) return this.netStep(c, dt);   // a copy of another player's police (Law.netIn)
     if (this.hold) return Town.place(c, 0);
     const L = c.lg; if (!L) return; if (!L.l) { c.v = 0; return Town.place(c, dt); }
-    const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
-    L.s = Math.min(l.L, L.s + L.V * Math.max(.35, 1 - Math.abs(db) * .55) * dt);
-    const a = Navi.at(l, L.s), x = a.x, z = a.z, mv = L.s < l.L && l.L > 0;
+    const l = L.l, left = l.L - L.s; let v = Math.max(0, c.v || 0);
+    let V = Math.min(L.V, Math.sqrt(2 * LAW.brk * left) + (left > .3 ? 3 : 0));   // to a stop at the end of the way
+    if (!c.boat && dt) {
+      V = Math.min(V, this.bends(l, L.s, v));
+      if (this.car === c && (this.st === 3 || this.st === 5)) for (const k of [30, 60, 100, 150, 220]) { if (k > left) break; const q = Navi.at(l, L.s + k); if (!Town.loaded(q.x, q.z)) { V = Math.min(V, Math.max(12, Math.sqrt(2 * LAW.brk * (k - 20)))); break; } }   // it could stop before the land that is not there yet
+      const b = this.ahead(c, l, L.s, v);
+      if (b < 1e9) {
+        const car = c.bo && c.bo.units && c.bo !== (Walk.ride && Walk.ride.car);   // a car in the way: after a moment the police push it aside, like the player does
+        V = Math.min(V, Math.max(car && c.blkT > 1 ? LAW.push : 0, Math.sqrt(2 * LAW.brk * Math.max(0, b - 2))));
+        if (V < 2) { V = 0; if (left < c.len + 30 && v < 1) { this.stopHere(c, L); c.blkT = 0; } else if ((c.blkT = (c.blkT || 0) + dt) > 2.5 && this.detour(c, L)) return; }   // (something stands at the very end: it is there)
+        else if (car) c.blkT = (c.blkT || 0) + dt; else c.blkT = 0;
+      } else c.blkT = 0;
+    }
+    v = dt ? clamp(V, v - LAW.brk * 2 * dt, v + LAW.acc * dt) : V; if (V <= 0 && v < 1) v = 0;
+    L.s = Math.min(l.L, L.s + v * dt);
+    const a = Navi.at(l, L.s), x = a.x, z = a.z, mv = L.s < l.L - .01 && l.L > 0;
     const kin = !c.boat && L.yaw == null && Kin.geo(c).st;   // a patrol car: its front axle on the way, the rear one trailing (73_kin.js)
-    if (kin) Kin.follow(c, l, L.s, mv ? dt : 0); else if (mv) c.yaw = L.yaw != null ? L.yaw : dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw;
-    // a long ride with the player on the back seat: after a while a black moment, and the car is near the end of the way
-    if (mv && (L.k === 'go' || L.k === 'home') && !L.sk && L.s > LAW.skip && l.L - L.s > LAW.tail * 1.5 && !this.fade) { L.sk = 1; this.fadeTo(() => { L.s = Math.max(L.s, l.L - LAW.tail); }); }
+    c.v = mv ? v : 0; c.dist += c.v * dt;
+    if (kin) Kin.follow(c, l, L.s, mv ? dt : 0); else { if (mv && v > .2 || !dt) c.yaw = L.yaw != null ? L.yaw : dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw; c.x = x; c.z = z; }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
-    if (!kin) { c.x = x; c.z = z; } c.v = mv ? L.V : 0; c.dist += c.v * dt;
     if (c.boat) { c.y += (this.float(x, z) - c.y) * e; c.tilt = (c.tilt || 0) + ((mv ? -.06 : 0) - (c.tilt || 0)) * e; }   // a boat rides the water, the bow up while it goes
     else { const gf = this.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = this.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e; }
     c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA;   // the beacons: blue, red, blue…
     if (mv && L.k !== 'leave' && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(x - p.x, z - p.z) < 500) { c.sirT = 1.3; Sfx.play('siren', c); }
-    Town.place(c, dt);
+    Town.place(c, dt); if (!c.boat && c.v > .5 && dt) Drive.shove(c, dt, c.v);   // what it touches moves out of the way (cars, people), as for the player's car
     if (!mv && !L.done) { L.done = 1; this.arrived(c, L.k); }
+  },
+  // the fastest speed at s that still takes every bend of the next stopping distance: a bend of radius R is taken at √(grip · R) at most,
+  // and k cells before it the car may be as fast as it can still brake down to that
+  bends(l, s, v) {
+    const D = Math.min(l.L - s, v * v / (2 * LAW.brk) + 30), st = Math.max(8, D / 30); let V = 1e9;
+    for (let k = 0; k <= D; k += st) {
+      const a = Navi.at(l, s + k), b = Navi.at(l, s + k + 10); if (b.i === a.i && k) continue;
+      let d = b.yaw - a.yaw; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); if (d < .02) continue;
+      V = Math.min(V, Math.sqrt(LAW.grip * 10 / d + 2 * LAW.brk * k));
+    }
+    return V;
+  },
+  // how far along its line the car can go before its body would be in a wall (more than a step above the road) or on top of another vehicle
+  // or a person (Drive.buried, Drive.free); 1e9: free as far as it can see (its stopping distance and a little more). Only where the land is
+  // loaded; whatever the car is already in at its pose does not count (like Drive.free: nothing gets stuck for good)
+  ahead(c, l, s, v) {
+    const D = Math.min(l.L - s, v * v / (2 * LAW.brk) + c.len / 2 + 6), y0 = c.y, t0 = c.tilt, wall = !(Town.loaded(c.x, c.z) && Drive.buried(c, c.x, c.z, c.yaw, 1)); c.tilt = 0;   // (already in something: that does not count, it drives out)
+    const p = Walk.p, me = !Walk.ride && Math.abs(p.y - y0) < 8; let out = 1e9;
+    for (let k = 2; k <= D; k = k < 8 ? k + 3 : k * 1.5) {
+      const a = Navi.at(l, s + k); if (!Town.loaded(a.x, a.z)) break;
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), hl = c.len * .35, gf = this.ground(a.x + fx * hl, a.z + fz * hl, y0), gr = this.ground(a.x - fx * hl, a.z - fz * hl, y0);   // the pose there: on the ground and tilted with it, as it will drive
+      c.y = (gf + gr) / 2; c.tilt = clamp(Math.atan2(gr - gf, hl * 2), -.45, .45);
+      if (wall && Drive.buried(c, a.x, a.z, a.yaw, 1)) { out = k; c.bo = null; break; }
+      if (!Drive.free(c, a.x, a.z, a.yaw)) { out = k; c.bo = Drive.who || Town.cars.reduce((b, q) => q !== c && (!b || Math.hypot(q.x - a.x, q.z - a.z) < Math.hypot(b.x - a.x, b.z - a.z)) ? q : b, null); break; }
+      if (me && Drive.inside(c, a.x, a.z, a.yaw, p.x, p.z, 1.5) && !Drive.inside(c, c.x, c.z, c.yaw, p.x, p.z, 1.5)) { out = k; c.bo = p; break; }   // the player on foot: never run over
+    }
+    c.y = y0; c.tilt = t0; return out;
+  },
+  // stuck in front of something for a while: off the line round it (Navi.off, around houses, trees, deep water and the car or person that
+  // stands in the way, c.bo) to a point of the line behind it, and the rest of the line from there. false: no way round now (it waits and tries again)
+  detour(c, L) {
+    c.blkT = 0; const l = L.l, P = l.pts, q = Navi.at(l, Math.min(l.L, L.s + 70 + c.len)), o = c.bo, R = Navi.off(Walk.w, [c.x, c.z], [q.x, q.z], 0, o ? [[o.x, o.z, (o.len || 2) / 2 + c.wid / 2 + 3]] : null);
+    if (!R || Math.hypot(R[R.length - 1][0] - q.x, R[R.length - 1][1] - q.z) > 4) return false;
+    c.gen = (c.gen || 0) + 1; c.lg = Object.assign({}, L, { l: Navi.line([...R, ...P.slice(q.i + 1)]), s: 0, done: 0 }); return true;
+  },
+  // the way ends where the car stands (something stands at its very end): with the front axle where it is (Kin.follow puts it at s + af)
+  stopHere(c, L) {
+    const k = c.kt, g = !c.boat && Kin.geo(c), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), ex = k && g && g.st ? k.fx - fx * g.af : c.x, ez = k && g && g.st ? k.fz - fz * g.af : c.z;
+    L.l = Navi.line([[ex - fx * .1, ez - fz * .1], [ex, ez]]); L.s = L.l.L;
   },
   arrived(c, k) {
     if (k === 'come' || k === 'chase') { if (c.boat) return; if (this.st !== 1) { if (k === 'come') c.lgT = 1; else this.gone(c); } else if (this.m !== 'drive') this.out(c); }   // after a driver the crew stays in
@@ -276,7 +331,6 @@ const Law = {
     return r;
   },
   hunt(dt, p) {
-    if (this.pendSta) { this.pendSta = 0; this.sta = this.station(p.x, p.z); }
     const m = this.where(p); if (m !== this.m) { this.m = m; if (LAW.every - this.next > 20 && this.next > 6) this.next = 6; }   // somewhere else: the next wave of the kind that gets there comes sooner
     let near = 1e9, stuck = 0;
     for (const c of this.cops) {
@@ -518,11 +572,12 @@ const Law = {
   },
   gate() { const T = Walk.w.T; return [T.lx / 2, T.noRoad ? -12 : TOWN_LANE[1]]; },
   // ---- the cell ----
-  jail() {
+  // t: the seconds still left (a reload in the cell)
+  jail(t) {
     const C = this.cell(), p = Walk.p; this.let = 1; Drive.exit(true); this.let = 0;
     if (!C) { this.st = 5; Drive.enter({ u: this.car.units[0], n: 2, now: 1 }); this.road(this.car, 'home', ...this.gate(), LAW.ride); return this.ui(); }
     const x = C.x + C.ux * 2.4, z = C.z + C.uz * 2.4, y = Town.ground(x, z, C.y + 2); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
-    this.st = 4; this.t = LAW.cell; this.talkT = 3; this.talkN = 0; this.cuff = false;
+    this.st = 4; this.t = t != null ? t : LAW.cell; this.talkT = 3; this.talkN = 0; this.cuff = false;
     // the other inmates: three on the bench at the back wall, facing the newcomer at the bars
     const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 1 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
     this.ins = [];
@@ -532,7 +587,7 @@ const Law = {
       put(o, C.bx + vx * k - C.ux * .5, C.bz + vz * k - C.uz * .5, 1, Math.atan2(C.ux, C.uz));
     }
     Sfx.play('door', p); Sfx.play('click', p);
-    toast(tr('🔒 Три минуты в камере. Послушайте, что говорят соседи по камере', '🔒 Three minutes in the cell. Listen to what your cellmates say'), 4200);
+    toast(t != null ? tr('🔒 Вы всё ещё в камере: осталось {0}', '🔒 You are still in the cell: {0} left', this.mmss(t)) : tr('🔒 Три минуты в камере. Послушайте, что говорят соседи по камере', '🔒 Three minutes in the cell. Listen to what your cellmates say'), 4200);
     this.ui();
   },
   cellTick(dt, p) {
@@ -554,15 +609,37 @@ const Law = {
     if (Walk.ride) { this.let = 1; Drive.exit(); this.let = 0; }
     this.st = 6; this.t = LAW.parole; this.cuff = false;
     const c = this.car; this.car = null; if (c) { c.lgT = 2.5; c.lg = null; c.v = 0; c.gen = (c.gen || 0) + 1; }
-    toast(tr('🕊️ Вы дома. Условно-досрочное: 10 минут можно гулять, но нельзя копать, строить, взрывать, красить и ставить', '🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place'), 5200);
+    toast(tr('🕊️ Вы дома. Условно-досрочное: 3 минуты можно гулять, но нельзя копать, строить, взрывать, красить и ставить', '🕊️ You are home. Parole: for 3 minutes you may walk around but not dig, build, blast, paint or place'), 5200);
     this.ui(); Save.touch();
+  },
+  // ---- after a reload (Ent 'law'): the saved state, once the town around the player (and around the station for the cell) is there ----
+  restore(p) {
+    const r = this.pend;
+    if (r.s === 1) { this.pend = null; this.st = 1; this.next = 0; this.lost = 0; this.megaT = 8; this.m = 'foot'; this.sent = r.n || 0; this.sta = this.station(p.x, p.z); this.ui(); return true; }
+    if (r.s === 6) { this.pend = null; this.st = 6; this.t = r.t; this.cuff = false; this.ui(); return true; }
+    if (!Town.loaded(p.x, p.z) || !Town.it('car_police')) return false;
+    const S = this.sta = r.sx != null ? this.station(r.sx, r.sz) : this.station(p.x, p.z);
+    if (r.s === 4 && S && !Town.loaded(S.x, S.z)) return false;
+    this.pend = null; this.cuff = true;
+    const at = r.s === 4 && S ? [S.x, S.z, Math.atan2(S.dx, S.dz)] : [p.x, p.z, Walk.ride && Walk.ride.car ? Walk.ride.car.yaw : p.yaw];
+    if (Walk.ride) { this.let = 1; Drive.exit(true); this.let = 0; }
+    const c = this.make('car_police', at[0], at[1], at[2]);
+    if (!c) { this.st = 6; this.t = LAW.parole; this.cuff = false; this.homeQ = 1; this.ui(); return true; }
+    c.y = this.ground(at[0], at[1]); Town.place(c, 0); Town.cars.push(c); this.cars.push(c); this.car = c;
+    if (r.s === 4) { this.st = 3; this.jail(r.t); return true; }
+    Drive.enter({ u: c.units[0], n: 2, now: 1 });
+    if (r.s === 5 || !S) { this.st = 5; this.road(c, 'home', ...this.gate(), LAW.ride); }
+    else { this.st = 3; this.road(c, 'go', S.x, S.z, LAW.ride); }
+    this.ui(); return true;
   },
   // ---- a black moment between two places ----
   fadeTo(fn) { this.fade = { t: 0, fn, done: 0 }; this.ui(); },
   // ---- every frame (Walk.update) ----
   update(dt, p) {
     const w = Walk.w; if (!w || !w.inf) return;
+    if (this.rem.size) this.netTick(dt);   // the police of the other players
     if (this.hold) { this.ui(); return; }   // frozen for a picture (tools/shots/223.mjs)
+    if (this.pend && !this.restore(p)) return this.ui();   // after a reload: until the town is there, everything waits
     if (this.homeQ) { this.homeQ = 0; const [x, z] = this.gate(); p.x = x; p.z = z; p.y = this.ground(x, z) + 1; p.vy = 0; p.fly = false; }
     if (this.alarm && (this.alarm.t -= dt) <= 0) { const { ev, who } = this.alarm; this.alarm = null; if (!this.st && !ev.called) Evt.call('police', ev, who || null); }
     if (this.fade) { const f = this.fade; f.t += dt; if (f.t >= .7 && !f.done) { f.done = 1; f.fn(); } if (f.t >= 1.6) this.fade = null; }
@@ -576,8 +653,59 @@ const Law = {
     this.airTick(dt, p);
     for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.lgT > 0 && (c.lgT -= dt) <= 0) this.gone(c); else if (c.lg && c.lg.k === 'leave' && c.lg.l && Math.hypot(c.x - p.x, c.z - p.z) > LAW.gone && c !== this.car) this.drop(c); }
     if (this.st === 3 || this.st === 5) { const c = this.car; if (c && Walk.ride !== c.units[0] && !Drive.tr && !this.fade) Drive.enter({ u: c.units[0], n: 2, now: 1 }); }   // nobody gets out on the way
-    const U = this.units; U.length = 0; for (const o of this.cops) U.push(o); for (const o of this.ins) U.push(o); if (this.H) for (const o of this.H.sw) U.push(o);
+    const U = this.units; U.length = 0; for (const o of this.cops) U.push(o); for (const o of this.ins) U.push(o); if (this.H) for (const o of this.H.sw) U.push(o); for (const o of this.rp) U.push(o);
     if ((this.uiT = (this.uiT || 0) - dt) <= 0) { this.uiT = .25; this.ui(); }
+  },
+  // ---- playing together (81_net.js): the police of every player are seen by everybody ----
+  // The police hunt the player of their own device, and only that device works them out; the others get what to draw a few times a second:
+  // every vehicle, helicopter and officer as a row [id, kind, x, y, z, yaw, a, b] (kind 0 car, 1 boat, 2 helicopter, 3 officer, 4 SWAT;
+  // a, b: car tilt and crew on board, helicopter tilt and bank, officer gait and arms·10 + legs). They draw copies that glide to those poses
+  // (Law.rem: per player a map id → copy); a player who stops telling (no police left, or gone) takes their copies along within 3 s.
+  // The car the player rides in is not sent: the others draw it under that player already (Net.rideNow)
+  nid: 0, rem: new Map(), rh: [], rp: [],
+  netRows() {
+    const q = v => Math.round(v * 10) / 10, out = [], id = o => o.nid || (o.nid = ++this.nid), seen = new Set(), me = Walk.ride && Walk.ride.car;
+    for (const c of this.cars) if (!c.hid && c !== me) out.push([id(c), c.boat ? 1 : 0, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.tilt || 0), c.units[0].crew.filter(o => o.cop).length]);
+    for (const h of this.H ? [this.H, ...this.air] : this.air) out.push([id(h), 2, q(h.x), q(h.y), q(h.z), q(_ang(h.yaw)), q(h.tilt || 0), q(h.bank || 0)]);
+    for (const o of this.H ? [...this.cops, ...this.H.sw] : this.cops) if (!seen.has(o)) { seen.add(o); out.push([id(o), o.swat ? 4 : 3, q(o.x), q(o.y), q(o.z), q(_ang(o.yaw)), q(o.gait || 0), (o.inst.arms | 0) * 10 + (o.inst.legs | 0)]); }
+    return out.length > 64 ? out.slice(0, 64) : out;
+  },
+  netIn(from, rows) {
+    if (!Array.isArray(rows) || rows.length > 64 || !Walk.w) return;
+    let E = this.rem.get(from); if (!E) this.rem.set(from, E = { t: 0, m: new Map() }); E.t = now(); const got = new Set();
+    for (const r of rows) {
+      if (!Array.isArray(r) || r.length !== 8 || !r.every(Number.isFinite) || r[1] < 0 || r[1] > 4) continue;
+      const [id, k, x, y, z, yaw, a, b] = r; got.add(id); let o = E.m.get(id);
+      if (o && o.nk !== k) { this.unRem(o); o = null; }
+      if (!o) { o = this.mkRem(k, x, y, z, yaw); if (!o) continue; o.nk = k; o.net = from; E.m.set(id, o); }
+      o.tx = x; o.ty = y; o.tz = z; o.tyaw = yaw; o.ta = a; o.tb = b;
+      if (k < 2 && o.ncrew !== b) { const u = o.units[0]; for (const m of u.crew.slice()) if (m.cop && u.crew.filter(q => q.cop).length > b) { Town.vacate(u, m); u.crew.splice(u.crew.indexOf(m), 1); } o.ncrew = b; }
+    }
+    for (const [id, o] of E.m) if (!got.has(id)) { this.unRem(o); E.m.delete(id); }
+  },
+  // a copy to draw: a car or a boat of the police (in Town.cars, mode 'cop', moved by Law.netStep), a helicopter, an officer
+  mkRem(k, x, y, z, yaw) {
+    if (k < 2) { const c = this.make(k ? 'boat_police' : 'car_police', x, z, yaw); if (!c) return null; c.y = y; c.nrem = 1; Town.place(c, 0); Town.cars.push(c); return c; }
+    if (k === 2) { const h = this.copter('net'); if (!h) return null; Object.assign(h, { x, y, z, yaw }); this.rh.push(h); return h; }
+    const R = this.R, o = Life.person(R, 'a', R.chance(.7) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) return null;
+    const U = k === 4 ? LAW_SWAT : LAW_UNI; o.inst.slots[2][0] = U[0]; o.inst.slots[3][0] = U[1]; instColors(o.inst); Object.assign(o, { x, y, z, yaw, gait: 0, ph: R() * 9 }); this.rp.push(o); return o;
+  },
+  unRem(o) {
+    if (o.units) { const i = Town.cars.indexOf(o); if (i >= 0) Town.cars.splice(i, 1); return; }
+    let i = this.rh.indexOf(o); if (i >= 0) this.rh.splice(i, 1); i = this.rp.indexOf(o); if (i >= 0) this.rp.splice(i, 1);
+  },
+  // every frame: the copies glide to the last poses told (a car's wheels turn by themselves in Town.place), the beacons blink
+  netTick(dt) {
+    const t = now(), e = Math.min(1, dt * 6), glide = o => { const dx = o.tx - o.x, dz = o.tz - o.z, far = Math.hypot(dx, dz) > 60; o.x = far ? o.tx : o.x + dx * e; o.z = far ? o.tz : o.z + dz * e; o.y += (o.ty - o.y) * (far ? 1 : e); let d = o.tyaw - o.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); o.yaw += d * (far ? 1 : e); return Math.hypot(dx, dz) * 6; };
+    for (const [from, E] of this.rem) if (t - E.t > 3000) { for (const o of E.m.values()) this.unRem(o); this.rem.delete(from); }
+    for (const h of this.rh) { glide(h); h.tilt += (h.ta - h.tilt) * e; h.bank += (h.tb - h.bank) * e; h.inst = Math.floor(Anim.t * 3) % 2 ? h.instB : h.instA; }
+    for (const o of this.rp) { glide(o); o.gait += (o.ta - o.gait) * e; o.inst.arms = Math.floor(o.tb / 10); o.inst.legs = o.tb % 10; }
+  },
+  netStep(c, dt) {
+    const x0 = c.x, z0 = c.z, e = Math.min(1, dt * 6), dx = c.tx - c.x, dz = c.tz - c.z, far = Math.hypot(dx, dz) > 60;
+    c.x = far ? c.tx : c.x + dx * e; c.z = far ? c.tz : c.z + dz * e; c.y += (c.ty - c.y) * (far ? 1 : e); let d = c.tyaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * (far ? 1 : e);
+    c.tilt = (c.tilt || 0) + (c.ta - (c.tilt || 0)) * e; c.v = dt && !far ? Math.hypot(c.x - x0, c.z - z0) / dt : 0; c.dist += c.v * dt;
+    c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA; Town.place(c, dt);
   },
   // the officers are bodies the others walk around (Nav.crowd, see Town.gather)
   gather() { for (const o of this.cops) if (!o.cl) Nav.add(o, 1, false, Law.aside); },
@@ -613,12 +741,14 @@ const Law = {
 };
 // the phone calls about the player go to the police; the rest as before (the fire brigade, 79_fire.js)
 { const prev = Evt.on.call; Evt.on.call = (s, ev, who) => s === 'police' && ev && ev.law ? Law.call(ev, who) : prev ? prev(s, ev, who) : false; }
-// between sessions: what state and how long it still lasts. Whoever reloads in the hands of the police comes back on a longer parole
-Ent.reg('law', { v: 1, q: { t: 4 },
-  save: () => Law.st ? [{ s: Law.st, t: Law.st === 4 || Law.st === 6 ? Law.t : 0 }] : [],
-  load(rows) {
+// between sessions: the state exactly as it was. Wanted stays wanted (with the strength of the waves); handcuffed or on the way to the station
+// comes back on the back seat of a car on its way there; the cell comes back with the time that was left; the ride home and the parole go on.
+// The cars and the cell need the town around them, so the rest waits in Law.pend until it is loaded (Law.restore)
+Ent.reg('law', { v: 2, q: { t: 4 },
+  save: () => { const L = Law, r = L.pend; if (r) return [r]; if (!L.st) return []; const S = L.sta; return [{ s: L.st, t: L.st === 4 || L.st === 6 ? L.t : 0, n: L.sent || 0, sx: S ? Math.round(S.x) : undefined, sz: S ? Math.round(S.z) : undefined }]; },
+  load(rows, v) {
     const r = rows[0]; if (!r || !r.s) return;
-    if (r.s === 1) { Law.st = 1; Law.next = 0; Law.lost = 0; Law.megaT = 8; Law.sta = null; Law.pendSta = 1; return; }
-    Law.st = 6; Law.t = r.s === 6 ? r.t : r.s === 4 ? LAW.parole + r.t : r.s === 5 ? LAW.parole : LAW.parole + LAW.cell; Law.homeQ = r.s < 6;   // the locked cell or a seat of a car that is gone: home
+    if (v < 2 && r.s !== 1 && r.s !== 6) { Law.st = 6; Law.t = r.s === 4 ? LAW.parole + r.t : r.s === 5 ? LAW.parole : LAW.parole + LAW.cell; Law.homeQ = 1; return; }   // (an old save knows no station)
+    Law.st = r.s; Law.t = r.t || 0; Law.cuff = r.s >= 2 && r.s <= 5; Law.pend = r;
   },
 });

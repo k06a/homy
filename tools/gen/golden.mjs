@@ -39,6 +39,9 @@ export const WORLDS = [
   // build 281: GENV gw 16 (roads and footpaths keep their corridors through towns: no house stands on a road)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 4, gl: 3, gw: 16 },
   { seed: 8080, type: 'any', site: ['forest', 'lake'], biome: 'autumn', gh: 4, gl: 3, gw: 16 },
+  // build 293: GENV gh 5, gl 4, gw 18 (rooms half as big again in width, depth and height: 40_house.js HM_XL)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], gh: 5, gl: 4, gw: 18 },
+  { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 5, gl: 4, gw: 18 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
