@@ -10,8 +10,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 { // ----- 1. the model -----
   const src = fs.readFileSync(path.join(ROOT, 'src/game/68_hist.js'), 'utf8');
-  const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {};
-  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', src + '; return { Cmd, Hist };')(tr, instDims, instColors);
+  const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {}, Net = { tint() {} };
+  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', src + '; return { Cmd, Hist };')(tr, instDims, instColors, Net);
   const cells = new Map(), insts = new Set(), key = (x, y, z) => x + ',' + y + ',' + z;
   const w = { set: (x, y, z, id) => { id ? cells.set(key(x, y, z), id) : cells.delete(key(x, y, z)); }, get: (x, y, z) => cells.get(key(x, y, z)) || 0, addInst: i => insts.add(i), removeInst: i => insts.delete(i), markInst() {} };
   const state = () => [...cells].sort().join(' ') + ' | ' + [...insts].map(i => i.id + ':' + i.slots).sort().join(' ');

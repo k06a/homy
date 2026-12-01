@@ -42,9 +42,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # the menu is measured in all 27 languages: their scripts need real fonts
+      # the menu is measured in all 27 languages: their scripts need real fonts. The interface font (system-ui) is Inter, as in
+      # the cloud containers the tests are written in; the runner's default DejaVu Sans is wider than any font a phone has
       - if: startsWith(matrix.job.id, 'hud')
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter fonts-noto-core fonts-noto-cjk
+          mkdir -p ~/.config/fontconfig
+          printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>%s%s</fontconfig>' \
+            '<alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>' \
+            '<alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f >/dev/null; fc-match system-ui; fc-match sans-serif
       - run: node tools/test.mjs '${{ matrix.job.id }}'
         env:
           CHROME: /usr/bin/google-chrome

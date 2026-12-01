@@ -70,7 +70,7 @@ const open = async (url, name, w = 900, h = 700) => {
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
   await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
-  await p.goto(url); return p;
+  await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
 };
 const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
@@ -298,7 +298,7 @@ try {
   await host.evaluate(() => { G.Net.stop(); });
   // ----- friends: who is in the game, asking to join -----
   assert.deepEqual(await host.evaluate(() => [...G.Pal.load().keys()]), [uid], 'the owner remembers the guest as a friend'); assert.ok(await guest.evaluate(h => G.Pal.load().has(h), hid), 'and the guest the owner');
-  await guest.goto(URL0); await until(guest, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total && !G.Net.role', 'the guest is at the start screen, no invitation');
+  await guest.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 0 }); await until(guest, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total && !G.Net.role', 'the guest is at the start screen, no invitation');
   await guest.evaluate(() => document.querySelector('[data-act=pals]').click());
   await until(guest, `G.Pal.live(${JSON.stringify(hid)}) && G.Pal.on.get(${JSON.stringify(hid)}).g === 1 && !!document.querySelector('#pals .npl.on [data-act=pal-ask]')`, 'the guest sees that the owner is in the game', 60000); await shot(guest, 'friends');
   assert.ok(!payloads.slice(-6).some(b => /"t":|code|Mila/.test(b.toString('latin1'))), 'what friends say to each other is sealed');
