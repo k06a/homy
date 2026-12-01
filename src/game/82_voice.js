@@ -39,6 +39,7 @@ const Voice = {
   // ---- the lines ----
   // the owner, once a guest has the world
   async hostLink(P) {
+    if (P.link) return;   // a guest whose link goes round through the meeting point (Net.rlLink) has no media connection: no voice for them
     const pc = P.pc, L = { P, tr: [], slot: new Array(VOICE_SLOTS).fill(-1), ok: false, mic: 0, all: 0, m: new Set(), ts: 0, sent: '' }; this.links.set(P, L);
     try {
       for (let i = 0; i < VOICE_SLOTS; i++) { const t = pc.addTransceiver('audio', { direction: i ? 'sendonly' : 'sendrecv' }); this.opusOnly(t); L.tr.push(t); }

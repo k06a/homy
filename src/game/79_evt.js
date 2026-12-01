@@ -19,6 +19,7 @@ const EVT = {
   boom: { e: '🧨', r: 70, t: 14, call: 'police', far: 34, w: [4, .5], n: tr('взрыв', 'an explosion') },
   vandal: { e: '🔨', r: 60, t: 20, call: 'police', far: 16, w: [.8, 2], n: tr('погром', 'vandalism') },   // the player wrecks somebody's house (79_law.js)
   arson: { e: '🔥', r: 70, t: 15, call: 'police', far: 24, w: [1, 2], n: tr('поджог', 'arson') },
+  ufo: { e: '🛸', r: 80, t: 3, call: 'police', far: 30, w: [2.2, 2.4], n: tr('летающая тарелка', 'a flying saucer') },   // a saucer low over the roofs (79_ufo.js); ev.ph: what the caller says
   erupt: { e: '🌋', r: 900, t: 12, far: 140, w: [1.2, 2], n: tr('извержение вулкана', 'a volcano erupting') },
   noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: tr('шум', 'a noise') },
 };
@@ -46,7 +47,7 @@ const Evt = {
     if (ev.called) return true; ev.called = service; const S = EVT_SVC[service];
     if (this.on.call && this.on.call(service, ev, who || null)) return true;
     if (!S || this.cool[ev.k] > 0) return false; this.cool[ev.k] = 60;
-    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + tr('«{0}»', '“{0}”', S[3]) + ' ' + S[1], 3200); Sfx.play('hi'); return false;
+    toast('📞 ' + (who && who.name ? who.name + ': ' : '') + tr('«{0}»', '“{0}”', ev.ph || S[3]) + ' ' + S[1], 3200); Sfx.play('hi'); return false;
   },
   // what this person does about this event: 'help', 'flee', 'watch', 'look' or 'pass'
   pick(ag, ev) {
@@ -74,7 +75,7 @@ const Evt = {
       if (ev.f) { ev.x = ev.f.x; ev.z = ev.f.z; }
       // the neighbours of the home street who are outdoors: the same generator decides; the frightened run home, the others stop and look for a while
       if (E.far) for (const c of Town.ppl) {
-        if (!c.fam || c.hide || c === ev.nb) continue;
+        if (!c.fam || c.hide || c === ev.nb || c.ufo || c.ufoL) continue;
         if (!(c.evMax >= ev.id) && Math.hypot(c.x - ev.x, c.z - ev.z) < E.r && !Life.inHouse(c.fam, c.x, c.z)) {
           c.evMax = ev.id; const ag = c.evAg || (c.evAg = { role: c.role, seed: ((c.fam.i * 16 + c.n) * 2654435761) >>> 0, go: hash2(c.fam.i, c.n, 7), soc: hash2(c.fam.i, c.n, 8), job: {} }), a = this.pick(ag, ev);
           c.evW = a === 'flee' || a === 'pass' ? 0 : 5 + c.n * 1.5; c.evL = ev; if (a === 'flee') Life.flee(c, this.text('flee', ev));
@@ -83,7 +84,7 @@ const Evt = {
       }
       // on the home street the nearest neighbour who sees it stops and phones (the residents of settlements: see body())
       if (E.call && !ev.who && !ev.called && ev.age > 1) {
-        let best = null, bd = ev.r; for (const c of Town.ppl) if (!c.hide && c.inst && c.inst.hip) { const d = Math.hypot(c.x - ev.x, c.z - ev.z); if (d < bd) { bd = d; best = c; } }
+        let best = null, bd = ev.r; for (const c of Town.ppl) if (!c.hide && !c.ufo && !c.ufoL && c.inst && c.inst.hip) { const d = Math.hypot(c.x - ev.x, c.z - ev.z); if (d < bd) { bd = d; best = c; } }
         if (best) { ev.who = best; ev.dial = 3; ev.nb = best; ev.nb0 = best.inst.arms; best.inst.arms = 2; if (best.pause != null) best.pause = Math.max(best.pause, 3.2); }
       }
       if (ev.who && !ev.called && (ev.dial -= dt) <= 0) { const c = ev.who; if (ev.nb) { ev.nb.inst.arms = ev.nb0; ev.nb = null; } this.call(E.call, ev, { name: c.ag ? c.ag.full : c.name || '', ag: c.ag || null }); }

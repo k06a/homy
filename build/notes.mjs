@@ -2,6 +2,44 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  279: {
+    ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
+    en: ['👽 Aliens left walking the streets from older saves are gone: now they only fly at night in their saucers. Aliens you placed from the catalog stay'],
+  },
+  278: {
+    ru: ['Игра вместе работает на любой сети: если прямое соединение между устройствами не выходит (раздача интернета с телефона, мобильная сеть, гостевой Wi-Fi), через 12 секунд игра сама идёт в обход через тот же сервис приглашений, по которому прошло приглашение',
+      'Обходной путь запечатан тем же ключом приглашения, кадры нумеруются и при потере отправляются снова. Он медленнее прямого, но поднимается везде, где дошло приглашение. Голосовой чат работает только при прямом соединении',
+      'Карточка входа показывает, что происходит и сколько секунд: прямое соединение, обход и причину, загрузку мира в килобайтах. В списке игроков такой путь помечен 🛰️',
+      'По сети по-прежнему идут только решения: жители, машины и животные считаются на каждом устройстве сами'],
+    en: ['Playing together works on any network: when no direct connection between the devices comes up (a phone sharing its internet, a mobile network, a guest Wi-Fi), after 12 seconds the game goes round by itself through the same invitation service the invitation came through',
+      'The way round is sealed with the key of the invitation, its frames are numbered and sent again when lost. It is slower than a direct link but comes up wherever the invitation did. Voice chat works only over a direct connection',
+      'The entry card shows what is going on and for how many seconds: the direct try, the way round and the reason, the loading of the world in kilobytes. The list of players marks such a link with 🛰️',
+      'Only decisions travel over the network, as before: the residents, the cars and the animals are worked out on every device by itself'],
+  },
+  277: {
+    ru: ['🕹️ Игра сверху теперь управляется как от первого лица: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот. Одинаково пешком и за рулём, стрелки, WASD и палец-джойстик. Карта при этом не вращается, север всегда сверху',
+      '🚗 За рулём ↑ газ, ↓ тормоз и задний ход, ← → руль: машина больше не доворачивает сама к направлению на экране. Дракон и самолёт тоже рулятся стрелками',
+      '👁️ В просмотре карты бегать нельзя: первое же движение сразу включает игру сверху 🎮',
+      '💬 Длинные подсказки переносятся на несколько строк, а не уезжают за края экрана'],
+    en: ['🕹️ Playing from above now steers like first person: ↑ forward where you face, ↓ back, ← → turn. The same on foot and at the wheel, with the arrows, WASD and the finger joystick. The map itself never turns, north stays up',
+      '🚗 At the wheel ↑ is the gas, ↓ the brake and reverse, ← → the wheel: the car no longer turns by itself towards a direction on the screen. A dragon and a plane are steered by the arrows too',
+      '👁️ No running around while just looking at the map: the first move switches it to playing from above 🎮',
+      '💬 Long hints wrap onto several lines instead of running off the edges of the screen'],
+  },
+  276: {
+    ru: ['🛸 Инопланетяне теперь прилетают только ночью и только летают: днём их больше нет, и зелёные человечки не бродят по земле. Где и когда прилетит тарелка, решает сид мира: у всех игроков она появляется над теми же крышами в тот же час',
+      '🔦 Тарелка зависает над домами и светит вниз ярким лучом, ступенчатым конусом из целых клеток. Луч освещает землю, крыши и всех, кто в него попал',
+      '🧲 Кого застанет на улице, того и затягивает в луч: прохожего, соседа во дворе, корову. Если улицы пусты, огни выманивают кого-нибудь из дома посмотреть, и его поднимает к люку',
+      '📍 Похищенного высаживают неподалёку, в 10–30 м: горожанина там, где ходят люди, соседа на тротуаре дальше по улице. Он оглядывается и идёт домой, дальше его день идёт как обычно',
+      '🧍 Шагни в луч сам, и тебя тоже заберут: висишь в свете под тарелкой, пока она несёт тебя над крышами, и тебя опускают где-то рядом',
+      '😱 Кто видит тарелку над крышами, убегает или смотрит, а кто-нибудь звонит в полицию. Выключатель 👽 «Инопланетяне» в настройках мира убирает прилёты'],
+    en: ['🛸 Aliens now come only at night and only fly: they are gone by day, and no little green men walk the land. Where and when a saucer comes follows from the seed of the world: every player sees it over the same roofs at the same hour',
+      '🔦 The saucer hovers over the houses and shines a bright beam down, a stepped cone of whole cells. The beam lights the ground, the roofs and whoever is in it',
+      '🧲 Whoever it finds out of doors is drawn up the beam: a late walker, a neighbour in the yard, a cow. When the streets are empty, the lights lure somebody out of the house to look, and the beam lifts them to the hatch',
+      '📍 The abducted are put down nearby, 10 to 30 m away: townsfolk where people walk, a neighbour on the sidewalk further along the street. They look round and walk home, and their day goes on as usual',
+      '🧍 Step into the beam yourself and you are taken too: you hang in the light under the saucer while it carries you over the roofs, and it puts you down somewhere near',
+      '😱 Whoever sees a saucer over the roofs runs or stares, and somebody phones the police. The 👽 Aliens switch of the world turns the visits off'],
+  },
   275: {
     ru: ['🌉 Мосты двенадцати видов в новых мирах: балочный, каменная арка, виадук на высоких опорах, стальная ферма, арка с затяжкой, висячий, вантовый, крытый деревянный, верёвочный, разводной, понтонный и арка под настилом. Вид выбирается по пролёту, глубине, воде, классу дороги и стилю ближайшего города',
       '🏞 Дорога больше не засыпает ущелья и каньоны насыпью: перекидывается мостом от края до края, а над рекой и озером встаёт выше воды. Тропинки переходят ручьи по доскам, а пропасти по верёвочным мостикам',
