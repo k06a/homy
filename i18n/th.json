@@ -1062,6 +1062,7 @@
 "🚕 The taxi is cancelled": "🚕 ยกเลิกแท็กซี่แล้ว",
 "🚕 A taxi is on its way: here in {0} s": "🚕 แท็กซี่กำลังมา: อีก {0} วินาที",
 "🚕 The way is blocked: please get out here": "🚕 ทางข้างหน้าถูกปิด: กรุณาลงที่นี่",
+"🚕 No way through here: taking a detour": "🚕 ผ่านตรงนี้ไม่ได้: ขอเลี่ยงไปอีกทาง",
 "🚕 Your taxi is here: get in the back": "🚕 แท็กซี่มาถึงแล้ว: นั่งด้านหลังเลย",
 "🚕 Here we are!": "🚕 ถึงแล้ว!",
 "🚕 The driver saw the police and drove off": "🚕 คนขับเห็นตำรวจเลยขับหนีไป",

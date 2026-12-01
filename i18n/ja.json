@@ -1062,6 +1062,7 @@
 "🚕 The taxi is cancelled": "🚕 タクシーをキャンセルしました",
 "🚕 A taxi is on its way: here in {0} s": "🚕 タクシーが向かっています：あと {0} 秒",
 "🚕 The way is blocked: please get out here": "🚕 この先は通れません：ここで降りてください",
+"🚕 No way through here: taking a detour": "🚕 ここは通れません：迂回します",
 "🚕 Your taxi is here: get in the back": "🚕 タクシーが着きました：後ろに乗ってください",
 "🚕 Here we are!": "🚕 着きました！",
 "🚕 The driver saw the police and drove off": "🚕 運転手は警察を見て行ってしまった",

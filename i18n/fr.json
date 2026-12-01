@@ -1062,6 +1062,7 @@
 "🚕 The taxi is cancelled": "🚕 Taxi annulé",
 "🚕 A taxi is on its way: here in {0} s": "🚕 Un taxi arrive : dans {0} s",
 "🚕 The way is blocked: please get out here": "🚕 La route est bloquée : descendez ici, s’il vous plaît",
+"🚕 No way through here: taking a detour": "🚕 Impossible de passer ici : on fait un détour",
 "🚕 Your taxi is here: get in the back": "🚕 Votre taxi est là : montez à l’arrière",
 "🚕 Here we are!": "🚕 Nous y voilà !",
 "🚕 The driver saw the police and drove off": "🚕 Le chauffeur a vu la police et est reparti",
