@@ -597,11 +597,31 @@ body.clean #netj{display:none!important}
 /* playing from above (🎮): the action buttons and the joystick of the walk come over the map, the buttons of the map move to the top */
 #hud.bmap.bmplay>#acts,#hud.bmap.bmplay>#pet,#hud.bmap.bmplay>#joyb{visibility:visible!important;z-index:41}
 #hud.bmap.bmplay>#joyb{z-index:42}
-#bmap.play .bmb{bottom:auto;top:calc(10px + var(--sat))}
-#bmap.play .bmb .btn{min-width:calc(var(--gb,64px)*.78);height:calc(var(--gb,64px)*.78);font-size:21px}
-#bmap.play .bmt{top:auto;bottom:calc(10px + var(--sab))}
-#hud.lh #bmap.play .bmt{left:auto;right:calc(10px + var(--sar))}
-#bmap .bmb .btn.on{border-color:#fff}
+#bmap .bmb .btn.on{border-color:#fff;background:#4a4f7a}
+/* the frame both modes share: where am I top left, ✕ (and 🗺️ while playing) top right. The map (🗺) adds + − 🎯 🔍 bottom right and the
+   big 🎮 Play where the thumb of the joystick is; playing adds nothing but the ring of the joystick and the actions of the walk */
+#bmap .bmw{font-size:13px;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bmap .bmw:empty{display:none}
+#bmap .bmx{position:absolute;z-index:2;right:calc(10px + var(--sar));top:calc(10px + var(--sat));display:flex;gap:8px}
+#bmap .bmx .btn{min-width:calc(var(--gb,64px)*.78);height:calc(var(--gb,64px)*.78);padding:0 8px;font-size:21px}
+#bmap:not(.play) .bmx [data-bm=play],#bmap.play .bmb,#bmap.play .bmg,#bmap.play .bms{display:none}
+#bmap .bmg{position:absolute;z-index:2;left:calc(10px + var(--sal));bottom:calc(10px + var(--sab));height:var(--gb,64px);padding:0 20px;font-size:22px;background:#f5c542;color:#1d1830;border-color:#fff}
+#hud.lh #bmap .bmg{left:auto;right:calc(10px + var(--sar))}
+@media (max-aspect-ratio:1/1){#bmap .bmb{flex-direction:column-reverse;flex-wrap:nowrap}#hud.lh #bmap .bmb{flex-direction:column-reverse}}   /* upright: the buttons of the map in a column, the 🎮 Play beside it */
+#bmap .bms{position:absolute;z-index:3;left:calc(10px + var(--sal));top:calc(76px + var(--sat));width:min(340px,calc(100% - 20px));max-height:calc(100% - var(--gb,64px) - 110px - var(--sat) - var(--sab));overflow-y:auto;padding:6px;border-radius:14px;background:rgba(24,20,37,.94);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#bmap .bms.hidden{display:none}
+#bmap .bmsl{display:flex;flex-direction:column;gap:4px}
+#bmap .bmsl .btn{display:flex;align-items:center;justify-content:flex-start;gap:8px;height:42px;padding:0 10px;font-size:15px;text-align:left}
+#bmap .bmsl .btn i{font-style:normal;font-size:20px}
+#bmap .bmsl .btn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bmap .bmsl .btn b{font-weight:normal;font-size:13px;opacity:.8}
+#bmap .bmsw{text-align:center;opacity:.6;padding:2px}
+#bmap>i.bmz{display:none;top:auto;left:22%;bottom:calc(20% + var(--sab));width:120px;height:120px;margin:0 0 -60px -60px;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:rgba(255,255,255,.07);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#hud.lh #bmap>i.bmz{left:78%}
+#bmap.play:not(.desk):not(.jy)>i.bmz{display:block}
+.bme{width:0;height:0}
+.bme>b{position:absolute;left:-10px;top:-12px;width:0;height:0;border:10px solid transparent;border-top:0;border-bottom:24px solid #2ce8f5;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);transform-origin:10px 12px}
+.bme>span{position:absolute;left:0;top:16px;transform:translateX(-50%);padding:1px 7px;background:rgba(24,20,37,.85);border:2px solid #2ce8f5;border-radius:8px;font-size:13px;font-style:normal;white-space:nowrap;color:#fff}
 
 /* the ☰ menu: actions as tiles on top, settings by owner, the way out alone at the bottom */
 #menu .mtiles{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:8px}
