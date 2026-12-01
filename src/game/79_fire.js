@@ -142,6 +142,7 @@ const Tool = {
   n: 0,
   use(k, hit) {
     if (k === 'fire') return Fire.tap(hit);
+    if (k === 'boom') return Boom.put(hit);
     const W = Walk, f = W.cam.f, w = W.w, p = W.p, n = this.n++, fl = k === 'flame', far = hit && hit.t ? hit.t : 50, v = fl ? 55 : 38;
     // the stream: bits that fly from the hands along the look and die where it ends
     const id = w.bid('plain', fl ? (n & 1 ? '#ff7a1a' : '#ffd23e') : (n & 1 ? '#6fc3ff' : '#d6f1ff')), r = () => (Math.random() - .5) * 8;

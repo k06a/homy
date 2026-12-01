@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  204: {
+  206: {
     ru: ['Вода течёт по склону. Чаша под водопадом больше не висит в воздухе: она утоплена в землю на уровне самой низкой точки вокруг, а из неё вниз по рельефу бежит ручей в каменистом русле, со ступеньками и маленькими каскадами. Ручей доходит до ближайшей реки, озера или моря, а если на пути ложбина без выхода, собирается в заводь там, где её держит земля', 'Лава тоже течёт по рельефу: каждый поток вулкана ложится в русло, которое сам нашёл на склоне. Лава вязкая, поэтому идёт плавнее воды и переваливает через мелкие бугры', 'Где лава дошла до воды, она застыла чёрным камнем, а во время извержения над этим местом клубится пар', 'Окрестности уже созданных миров перестроятся под новые правила; дом и участок остаются как были'],
     en: ['Water runs down the slope. The pool under a waterfall no longer hangs in the air: it is sunk into the ground at the level of the lowest land around it, and a stream leaves it down the relief in a stony bed, with steps and small cascades. The stream reaches the nearest river, lake or sea, and where a hollow has no way out it gathers in a pond the ground holds', 'Lava follows the relief too: every flow of a volcano lies in the bed it found down the flank. Lava is thick, so it turns more gently than water and overtops small bumps', 'Where lava reached water it froze into black stone, and during an eruption steam boils up over that place', 'The surroundings of worlds made earlier are rebuilt by the new rules; the house and the lot stay as they were'],
+  },
+  205: {
+    ru: ['Новый инструмент 🧨 Динамит в каталоге, раздел 🧰 Инструменты. Тап ставит заряд, и у вас 10 секунд, чтобы убежать: таймер пищит всё чаще, последнюю секунду выше тоном, лампочка мигает в такт',
+      'Мощность от 1 до 8 кнопками ➖ ➕ (или клавишами [ ]), красная рамка показывает, докуда достанет взрыв: от 1 до 3,4 метра в радиусе. Камень и бетон держатся чуть лучше, земля и дерево хуже',
+      'Взрыв: вспышка, огненный шар, дым, тряска, кубики разлетаются и ложатся вокруг обычными блоками, а то, что висело на выбитых блоках, падает. Рядом стоящего подбрасывает, животные разбегаются, соседи бегут прочь, а кто-то звонит в полицию. Заряды рядом детонируют следом',
+      'Весь взрыв вместе с обломками отменяется одним шагом ↩️. Вместе по сети все видят заряд, слышат таймер и взрыв'],
+    en: ['A new tool, 🧨 Dynamite, in the catalog under 🧰 Tools. A tap sets a charge and you have 10 seconds to run: the timer beeps faster and faster, higher in the last second, and its lamp blinks along',
+      'Power from 1 to 8 with ➖ ➕ (or the [ ] keys); a red frame shows how far the blast reaches, from 1 to 3.4 metres around. Stone and concrete hold a little better, earth and wood worse',
+      'The blast: a flash, a fireball, smoke, a shake, blocks fly out and land around as ordinary blocks, and whatever hung on the blocks that were blown out comes down. Whoever stands close is thrown up, animals bolt, neighbours run away and somebody phones the police. Charges nearby go off right after',
+      'The whole blast with its rubble is undone in one step ↩️. Playing together, everybody sees the charge and hears the timer and the blast'],
+  },
+  204: {
+    ru: ['Полёт вверх и вниз стал плавным: при зажатых 🔼 и 🔽 камера больше не дёргается на высокой скорости полёта и при низком FPS. Набор и спуск мягко разгоняются и мягко останавливаются. Быстрое падение тоже идёт без рывков'],
+    en: ['Flying up and down is smooth: with 🔼 or 🔽 held the camera no longer jerks at a high flying speed or a low frame rate. Climbing and sinking ease in and ease out. A fast fall is free of jerks too'],
   },
   203: {
     ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',

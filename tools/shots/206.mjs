@@ -1,4 +1,4 @@
-// v204: liquids run downhill (Terr.flow in src/game/31_terrforms.js). The stream of a waterfall: a plunge pool sunk into the ground at the
+// v206: liquids run downhill (Terr.flow in src/game/31_terrforms.js). The stream of a waterfall: a plunge pool sunk into the ground at the
 // foot of the fall, a stony bed down the slope to the nearest water or to a pond in a hollow. Lava flows lie in the beds they found down
 // the flanks of the volcano; where one reaches water it stands on a fan of black stone, and steam rises while lava arrives.
 // The cameras find everything through the generator: T.home.st (samples x, z, level, way) and T.hfm[0].lp (the lava flows).
