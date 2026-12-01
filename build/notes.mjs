@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  276: {
+    ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
+      "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
+      "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
+      "🔊 Стена между тобой и звуком (или голосом другого игрока) глушит одинаково, где бы вы ни стояли: толщина считается по длине луча внутри каждого кубика, а не по шагам, поэтому громкость больше не прыгает, когда сдвигаешься на полкубика"],
+    en: ["🚗 A car no longer ends up on the roof of a house: when a front wheel climbs a kerb under a low door lintel or an eave, the body does not get into them, it stops or breaks through by the energy of the blow. Before, the game pushed the car out of the blocks straight up, twenty cells and more",
+      "🚌 A bus and the cars that drive back to their lane by themselves no longer push their body into a low wall or an eave either",
+      "🚁 The SWAT helicopter comes again: sending it made the game fail with an error",
+      "🔊 A wall between you and a sound (or another player's voice) muffles it the same wherever you stand: its thickness is the length of the line inside each block, not a count of steps, so the loudness no longer jumps when you move half a block"],
+  },
   275: {
     ru: ['🌉 Мосты двенадцати видов в новых мирах: балочный, каменная арка, виадук на высоких опорах, стальная ферма, арка с затяжкой, висячий, вантовый, крытый деревянный, верёвочный, разводной, понтонный и арка под настилом. Вид выбирается по пролёту, глубине, воде, классу дороги и стилю ближайшего города',
       '🏞 Дорога больше не засыпает ущелья и каньоны насыпью: перекидывается мостом от края до края, а над рекой и озером встаёт выше воды. Тропинки переходят ручьи по доскам, а пропасти по верёвочным мостикам',
