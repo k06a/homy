@@ -97,7 +97,7 @@ const Span = {
     // the shape of each kind
     if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
     else if (ty === BRT.VIA) sp.P = dep > 60 ? 64 : 48;
-    else if (ty === BRT.TRUSS) { sp.ns = Math.max(1, Math.ceil(L / 176)); sp.H = 17 + (L / sp.ns > 120 ? 6 : 0); }
+    else if (ty === BRT.TRUSS) { sp.ns = Math.max(1, Math.ceil(L / 176)); sp.H = (r.rail ? 25 : 17) + (L / sp.ns > 120 ? 6 : 0); }   // a train is 19 cells tall
     else if (ty === BRT.TIED) { sp.ns = Math.max(1, Math.ceil(L / 240)); sp.R = Math.min(L / sp.ns * .22, 52); }
     else if (ty === BRT.SUSP) { const f = L > 600 ? .2 : .25; sp.a0 = L * f; sp.a1 = L * (1 - f); sp.yt = Math.min(LSY - 8, y1 + Math.max(28, (sp.a1 - sp.a0) * .11 + 14)); }
     else if (ty === BRT.STAY) { sp.py = L < 420 ? [L / 2] : [L * .28, L * .72]; sp.fan = L < 420 ? L / 2 - 6 : L * .22; sp.yt = Math.min(LSY - 8, y1 + Math.max(24, sp.fan * .3 + 10)); }
@@ -115,6 +115,7 @@ const Span = {
   pick(r, L, dep, wf, st, near, lowB, forced, h) {
     const c = r.cls, old = st === 'euro' || st === 'medit' || st === 'asian' || st === 'adobe', rust = st === 'rustic' || st === 'nordic', ind = st === 'brick', mod = st === 'modern' || st === 'tropic' || !st;
     if (c === 5) return L >= 24 ? BRT.ROPE : BRT.BEAM;
+    if (r.rail) return forced || L < 64 ? BRT.BEAM : wf < .3 ? (dep > 40 ? BRT.VIA : old && L < 400 && h < .6 ? BRT.ARCH : BRT.VIA) : L > 160 && h < .7 ? BRT.TRUSS : BRT.BEAM;   // a railway: beams, viaducts, stone arches, steel trusses
     if (r.ramp || forced) return !r.ramp && old && L <= 96 && h < .5 ? BRT.ARCH : BRT.BEAM;   // over another road
     if (wf < .3) {   // a gorge, a canyon, a rift, a dry valley
       if (L <= 48) return rust && c <= 2 && h < .5 ? BRT.COVER : old && h < .6 ? BRT.ARCH : BRT.BEAM;
@@ -171,12 +172,14 @@ const Span = {
     return h;
   },
   lay(T, x, z, r, i, t, d, h) {
-    const C = RD_CLS[r.cls], w = 1 - sstep(C.w + 2, C.w + 2 + C.sk, d); if (w <= 0) return h;
+    const C = RD_CLS[r.cls], W = r.wd ? r.wd[i] : C.w, w = 1 - sstep(W + 2, W + 2 + C.sk, d); if (w <= 0) return h;   // wd: a railway is wider at its platforms
     const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
     if (r.tn && r.tn[i] + (r.tn[i + 1] - r.tn[i]) * t >= .5) {   // a tunnel: the mountain stays as it is, the bore is carved by Land.gen (35_tunnel.js)
       if (d <= C.w + TN_M) { T.tn = hr; T.tnl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.tnt = (i + t) * RD_STEP; T.tnr = r; }
       return h;
     }
+    if (r.rtun && r.rtun[i] && r.rtun[i + 1]) { if (d <= RL_W + 1.5) { T.rtn = hr; T.rtl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rtt = (i + t) * RD_STEP; T.rtr = r; } return h; }   // a railway tunnel: the land stays, Land.gen bores it (35_track.js)
+    if (r.rail && d <= RL_W && bf < .5) { T.rrl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rrr = r; }   // the rails, also where a road crosses them (Land.gen)
     if (bf >= .5) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
       // (the first half of the step from the land onto the deck is road on the land, the abutment: no strip without road or deck between them)
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
@@ -185,14 +188,14 @@ const Span = {
     if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
     h += (hr - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
-    if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
+    if (d <= W) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
     return h;
   },
   // ---- the blocks ----
   pal(L) {
     if (L._spP) return L._spP; const b = (m, c) => L.bid(m, c), B = L.B;
     const stone = { euro: '#9c968c', medit: '#cdb48c', asian: '#8d918a', adobe: '#c49a6c', rustic: '#8a8378', nordic: '#7e7a74', brick: '#9a5a3e', modern: '#b5b2aa', tropic: '#a89a84' };
-    const P = L._spP = { conc: b(MAT.concrete, '#b9b6ae'), conc2: b(MAT.concrete, '#a19e96'), dark: b(MAT.concrete, '#6d6b66'), wood: b(MAT.wood, '#a47b52'), wood2: b(MAT.wood, '#6e4a2e'),
+    const P = L._spP = { L, conc: b(MAT.concrete, '#b9b6ae'), conc2: b(MAT.concrete, '#a19e96'), dark: b(MAT.concrete, '#6d6b66'), wood: b(MAT.wood, '#a47b52'), wood2: b(MAT.wood, '#6e4a2e'),
       rope: b(MAT.fabric, '#c8a670'), float: b(MAT.metal, '#4c5560'), cable: b(MAT.metal, '#d6d8dc'), cwall: b(MAT.wood, '#8e3b2e'), croof: b(MAT.roof, '#4a3a30'), win: b(MAT.glass, '#9fc7dc'),
       white: b(MAT.plain, '#ecebe6'), rail: b(MAT.metal, '#9aa0a8'), roofB: b(MAT.roof, '#3f5a6a'), glow: B.glow, metal: B.metal, asph: B.asph, line: B.line, curb: B.curb, dirt: B.dirt, stone: {}, steel: {}, tower: {} };
     for (const k in stone) P.stone[k] = b(MAT.stone, stone[k]);
@@ -216,7 +219,8 @@ const Span = {
     if (y <= g) return;
     const col = (y0, y1, id) => { for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
     const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1;
-    const surf = () => { const k = Roads.surf(cls, e.l, t, x, z); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
+    const surf = r.rail ? () => { const k = Rail.surf(r, e.l, t, x, z), Q = Rail.pal(P.L); return k === 1 ? Q.slp : k === 4 ? Q.bal2 : Q.bal; } : () => { const k = Roads.surf(cls, e.l, t, x, z); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
+    if (r.rail && deckIn && Math.abs(al - RL_RAIL) < .5) put(x, y, z, Rail.pal(P.L).rail);   // the rails on a railway bridge
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); put(x, y, z, id); put(x, y + 1, z, P.rail); } };
     switch (ty) {
@@ -352,7 +356,7 @@ const XG_CLR = 24, XG_RL = 72;   // the height between the two levels (a bus is 
 const Xing = {
   // the junctions of two roads (the same objects whichever of the two asks)
   pair(T, N, A, B) {
-    if (A === B || A.ring && B.ring || A.cls > 4 || B.cls > 4) return [];
+    if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (gw 23, 35_track.js)
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);
@@ -385,6 +389,7 @@ const Xing = {
   // the height the road would have here without the junction: the mean land along it
   free(T, R, c) { let s = 0, n = 0; for (let d = -8; d <= 8; d += 2) { const [x, z] = this.pt(R, c + d), h = T.nat(x, z); s += Math.max(WL + 3, h); n++; } return s / n; },
   make(T, A, B, iA, iB, x, z) {
+    if (A.rail || B.rail) return Rail.junc(this, T, A, B, iA, iB, x, z);   // a level crossing or a bridge (35_track.js)
     const ta = this.tan(A, iA), tb = this.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), wet = y0n < WL - 1, wlx = WL, yg = wet ? wlx + 7 : Math.max(wlx + 3, y0n);
     const pA = this.pin(A, iA), pB = this.pin(B, iB), fA = pA != null ? pA : this.free(T, A, iA), fB = pB != null ? pB : this.free(T, B, iB);
     const nA = pA == null ? this.npin(A, iA) : null, nB = pB == null ? this.npin(B, iB) : null, rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y;   // a held point of a road close by: its level here stays within reach of it
@@ -447,7 +452,7 @@ const Xing = {
   // the holds of every junction on road r: { c (index), y, k (exact half width, points), kb (bridge half width), j }
   holds(T, N, r) {
     const H = [];
-    for (const o of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) for (const j of this.pair(T, N, r, o)) {
+    for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) {
       const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = RD_CLS[oth.cls].w, sn = Math.max(.42, j.sn);
       let k, kb = 0;
       if (j.ty === XG.ROUND) k = (j.rr + 26) / RD_STEP;

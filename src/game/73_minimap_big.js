@@ -107,7 +107,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     addEventListener('resize', () => { if (this.on) this.size(); });
   },
   open() {
-    const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make();
+    const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make(); Log.add('ui', 'bigmap open · ' + Log.snap());
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
     this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); if (this.flyTo(1)) this.el.style.opacity = 0;
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
@@ -311,7 +311,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (best) {
         const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
         if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
-        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
+        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); for (const r of Rail.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
         this.rcd.set(k, c | 1 << mode); this.rdD = true;
       }
     }
@@ -383,6 +383,10 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
       c.strokeStyle = pass ? COL[cls] : CAS[cls]; c.lineWidth = pass ? wd : wd + 2 * d; if (cls === 1 && pass) c.setLineDash([4 * d, 3 * d]); else if (cls === 5) c.setLineDash([2 * d, 2.5 * d]); else c.setLineDash([]); c.stroke();
     }
+    // the railways (35_track.js): a dark line with white dashes, the stations as white bars across it
+    if (!mode) { let any = false; c.beginPath(); for (const r of this.rds.values()) { if (!r.rail || r.x0 > x1 || r.x1 < x0 || r.z0 > z1 || r.z1 < z0) continue; const st = z > 24 ? 3 : 1, n = r.n; c.moveTo(r.px[0] * f + ox, r.pz[0] * f + oz); for (let i = st; i < n; i += st) c.lineTo(r.px[i] * f + ox, r.pz[i] * f + oz); c.lineTo(r.px[n - 1] * f + ox, r.pz[n - 1] * f + oz); any = true; }
+      if (any) { const wd = Math.max(2.4 * d, 2 * RL_W * f); c.setLineDash([]); c.strokeStyle = '#26262c'; c.lineWidth = wd + 1.5 * d; c.stroke(); c.strokeStyle = '#f4f1ea'; c.lineWidth = wd * .55; c.setLineDash([5 * d, 5 * d]); c.stroke(); c.setLineDash([]);
+        c.fillStyle = '#fff'; c.strokeStyle = '#26262c'; c.lineWidth = 1.5 * d; for (const r of this.rds.values()) if (r.rail && r.st) for (const q of r.st) { const x = r.px[q.i] * f + ox, y = r.pz[q.i] * f + oz, q2 = Math.max(3 * d, RL_PW[1] * f); c.beginPath(); c.arc(x, y, q2, 0, TAU); c.fill(); c.stroke(); } } }
     c.setLineDash([]); c.globalAlpha = 1; this.drawWay(f, ox, oz);
     // the settlements: a dot by size (close up the town itself is on the picture) and the name
     c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3 * d;

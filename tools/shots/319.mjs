@@ -1,33 +1,23 @@
-// v319: geography far from home (31_terrgeo.js): seas, rivers in their valleys; towns where people would put them (34_settle.js geoSite);
-// roads through the mountains in lit tunnels (35_tunnel.js). Worlds since GENV.gw 23.
+// Build 319: railways (35_track.js, 79_train.js, GENV gw 23): a train at a station, a level crossing with a car waiting, a ride, the map
 import { game, TOWN, LOAD } from './lib.mjs';
-// tun(mode): the nearest tunnel at least 160 cells long; 'out' — from the cutting in front of its portal, 'in' — inside, along the road
-// town(geo): the nearest settlement of that kind of place well out of the home's own scene, seen from over its water (river, coast) or from the slope above it (mount)
-const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
-  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
-window.tun = mode => { const T = G.Walk.w.T, L = G.Tunnel.find(T, 0, 0, 9000).filter(o => o.t.L >= 160).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); if (!L.length) return 'no tunnel';
-  const o = L[0], r = o.r, t = o.t, P = i => [r.px[i], r.pz[i], r.hy[i]];
-  if (mode === 'in') { const i = Math.min(t.i1 - 3, t.i0 + 4), a = P(i), b = P(i + 3), l = r.cls >= 3 ? 9 : 4, ux = b[0] - a[0], uz = b[1] - a[1], ul = Math.hypot(ux, uz) || 1; camAt(a[0] + uz / ul * l, a[1] - ux / ul * l, a[2] + 15, b[0] + uz / ul * l, b[1] - ux / ul * l, a[2] + 13); }
-  else { const i = Math.max(0, t.i0 - 9), a = P(i), b = P(t.i0); camAt(a[0], a[1], Math.max(a[2] + 30, T.at(a[0], a[1]) + 12), b[0], b[1], b[2] + 10); }
-  return 'tunnel at ' + [o.x, o.z, o.y].map(Math.round) + ', ' + t.L + ' cells long, road class ' + r.cls; };
-window.town = geo => { const T = G.Walk.w.T, S = G.Settle; let best = null;
-  const M = geo === 'coast' ? 14 : 7; for (let gz = -M; gz <= M; gz++) for (let gx = -M; gx <= M; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && Math.hypot(s.x - T.lx / 2, s.z - T.lz / 2) > 3600 && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
-  if (!best) return 'no ' + geo; const s = best, R = s.R; let dx = 1, dz = 0;
-  const p = geo === 'river' ? T.geoPull(s.x, s.z, 0, 0, 3000) : geo === 'coast' ? T.geoPull(s.x, s.z, 1, -60, 3000) : null;
-  if (p) { dx = p[0] - s.x; dz = p[1] - s.z; } else { let lo = 1e9; for (let a = 0; a < 6.28; a += .5) { const h = T.at(s.x + Math.cos(a) * R * 2, s.z + Math.sin(a) * R * 2); if (h < lo) { lo = h; dx = Math.cos(a); dz = Math.sin(a); } } }
-  const l = Math.hypot(dx, dz) || 1, D = p ? l + R * 1.2 : R * 1.9, cx = s.x + dx / l * D, cz = s.z + dz / l * D, f = p ? .3 : 0;   /* by the water: from beyond it, looking at the waterfront */
-  camAt(cx, cz, Math.max(s.y + R * (p ? 1.1 : .75), T.at(cx, cz) + 40), s.x + dx * f, s.z + dz * f, s.y); return geo + ' town ' + s.name + ' at ' + [s.x, s.z, s.y] + ', R ' + R; }; 1`.replace(/\n/g, ' ');
-const START = (P, seed) => [...game(P, seed), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
-const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
+// run the world for secs of game time with the camera held where it is (unless riding)
+const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<60*${secs};i++){ W.update(1/60); if(!W.ride){p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt;} } return 1 })()`;
+// the station nearest home; its next train is due in 20 s (the timetable of the loop is shifted, it is a pure function of the world clock)
+const station = `(()=>{ const T=G.Walk.w.T, L=G.Rail.list(T,-9000,-9000,9000,9000,1); let b=null; for(const r of L) for(const q of r.st){ const d=Math.hypot(r.px[q.i],r.pz[q.i]); if(!b||d<b.d) b={r,q,d}; } window._b=b;
+  const r=b.r, tt=G.Rail.tt(r), k=r.st.indexOf(b.q), g=tt.seg.find(g=>g.k===k), S=G.Wx.clock(); tt.ph=((g.t0-50-S)%tt.P+tt.P)%tt.P;
+  const W=G.Walk, p=W.p, [x,z]=G.Train.pt(r, b.q.i*16+190, b.q.side*44), [x2,z2]=G.Train.pt(r, b.q.i*16-30, 0); W.night=false; p.fly=true; p.x=x; p.z=z; p.y=b.q.y+30; p.yaw=Math.atan2(x2-x, z2-z); p.pitch=-0.3; return b.q.name })()`;
+// the level crossing of a two-lane road nearest home; a train reaches it in 12 s and a car drives up to it
+const crossing = `(()=>{ const T=G.Walk.w.T, L=G.Rail.list(T,-12000,-12000,12000,12000,1); let b=null; for(const r of L) for(const j of r.xs){ const O=j.A.rail?j.B:j.A, d=Math.hypot(j.x,j.z)+(O.cls>=2?0:5000); if(!b||d<b.d) b={r,j,d}; }
+  const r=b.r, j=b.j, tt=G.Rail.tt(r), S=G.Wx.clock(); tt.ph=((G.Rail.when(r,(j.A.rail?j.iA:j.iB)*16)-12-S)%tt.P+tt.P)%tt.P; window._x=b;
+  const tO=j.A.rail?j.tb:j.ta, W=G.Walk, p=W.p; W.night=false; p.fly=true; p.x=j.x-tO[0]*70-tO[1]*4; p.z=j.z-tO[1]*70+tO[0]*4; p.y=j.yA+14; p.yaw=Math.atan2(j.x-p.x, j.z-p.z); p.pitch=-0.18; return 1 })()`;
+const car = `(()=>{ const j=window._x.j, O=j.A.rail?j.B:j.A, near=P=>{ let bi=0,bd=1e9; for(let i=0;i<P.n;i++){ const d=Math.hypot(P.x[i]-j.x,P.z[i]-j.z); if(d<bd){bd=d;bi=i;} } return bi; };
+  let P=G.Town.rdPath(O,0,0), e=near(P)-90; if(e<0){ P=G.Town.rdPath(O,1,0); e=near(P)-90; } const c=G.Town.addRoute('car', P, Math.max(0,e), [], {solo:true}); if(c) c.rdn=1; return !!c })()`;
 export default {
-  scenes: [
-    { id: 'geo', start: START({ ...TOWN }, 20261139), shots: [
-      { name: 'tunnel-portal', title: 'A road goes into a ridge: the cutting, then the stone portal of a tunnel', steps: go(`tun('out')`) },
-      { name: 'tunnel-inside', title: 'Inside the tunnel: an arched concrete tube, lamps in the crown and in the walls, walkways on both sides', steps: go(`tun('in')`) },
-      { name: 'town-river', title: 'A town on a river bank: the river runs along its quay', steps: go(`town('river')`) },
-      { name: 'town-coast', title: 'A town on the sea coast', steps: go(`town('coast')`) },
-      { name: 'town-mountain', title: 'A town levelled into a mountain valley', steps: go(`town('mount')`) },
-      { name: 'town-lake', title: 'A town on a lake shore', steps: go(`town('lake')`) },
-    ] },
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true)],
+  shots: [
+    { name: 'crossing', title: 'A level crossing: the lights flash, the arms are down, a car waits while the train goes by', steps: [crossing, 'wait:12000', LOAD, car, run(12), 'wait:5000'] },
+    { name: 'station', title: 'A station: the train of a loco and five carriages stands at the platform, the doors are open, people get off and on', steps: [station, 'wait:12000', LOAD, run(24), 'wait:6000'] },
+    { name: 'carriage', title: 'Inside a carriage at the station: two and two seats, the doors in the vestibule open onto the platform', steps: [`(()=>{ const c=G.Town.cars.find(c=>c.kind==='train'); if(!c||!G.Train.open(c)) return 'closed'; const u=c.units[1]; G.Drive.enter({u,n:42,now:1}); return 1 })()`, run(1), `(()=>{ G.Walk.p.yaw+=Math.PI; G.Walk.p.pitch=-0.1; return 1 })()`, 'wait:8000'] },
+    { name: 'map', title: 'The big map: the railway loops with their stations run past the towns', steps: ['G.Drive.exit && G.Drive.exit(); 1', `(()=>{ G.BigMap.open && G.BigMap.open(); return 1 })()`, 'wait:8000', `(()=>{ const B=G.BigMap; B.zt=B.z=8; return B.z })()`, 'wait:15000'] },
   ],
 };

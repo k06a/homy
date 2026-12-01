@@ -12,6 +12,9 @@ const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf =
 const _kp = new Int16Array(256), KEEP = 34;
 // gw 15: the decks over each cell of the column with their roads (Terr.dk, 35_span.js) and whether the road under the cell lies on the ground
 const _dk = new Array(18 * 18).fill(null), _rg = new Uint8Array(18 * 18);
+// gw 18: the railway of a cell (35_track.js): the loop and how far across from its rails (99: none), also under a level crossing
+const _rr = new Array(18 * 18).fill(null), _rrl = new Float32Array(18 * 18);
+const _rtn = new Float32Array(18 * 18), _rtl = new Float32Array(18 * 18), _rtt = new Float32Array(18 * 18), _rtr = new Array(18 * 18).fill(null);   // a railway tunnel under the cell: the track height (0: none), across, along, the loop
 const _lq = new QuadBuf(), _lt = new QuadBuf();
 // the coarse grid of lodTrees (32×32 cubes, the whole height): leaf voxels and their id, wood voxels, their id and their extent inside the cube
 const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256), _tb = new Uint8Array(32 * 32 * 256), _tw = new Uint16Array(32 * 32 * 256), _tx = new Uint8Array(32 * 32 * 256 * 4);
@@ -34,9 +37,9 @@ const LodPool = {
       // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
       const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
-      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.fail(); }; this.ws.push(w); }
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); Log.add('worker', 'far tiles: ' + (e && e.message || 'error') + (e && e.lineno ? ' @' + e.lineno : '')); this.fail(); }; this.ws.push(w); }
       this.ok = true;
-    } catch (e) { this.fail(); }
+    } catch (e) { Log.add('worker', 'far tiles: ' + Log.str(e)); this.fail(); }
   },
   fail() { this.ok = false; if (!IN_WORKER) Crash.jobs.clear(); for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) { j.L.lpend.delete(j.id); if (j.g != null) { j.L.gpend.delete(j.g); j.L.gneed.delete(j.g); } } this.jobs.clear(); },
   // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
@@ -590,7 +593,7 @@ class Land {
     let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0, ntn = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rb[q] = T.rdb; _dk[q] = T.dk; _rg[q] = T.rdg; _rrl[q] = T.rrl; _rr[q] = T.rd === 7 ? T.rdr : T.rrl < 50 ? T.rrr : null; _rtn[q] = T.rtn; if (T.rtn) { _rtl[q] = T.rtl; _rtt[q] = T.rtt; _rtr[q] = T.rtr; } if (T.rdb || T.dk) nrb++; _tn[q] = T.tn; if (T.tn) { _tnl[q] = T.tnl; _tnt[q] = T.tnt; _tnr[q] = T.tnr; ntn++; }
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
@@ -607,8 +610,11 @@ class Land {
       else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
+      } else if (_rd[q] === 7 && _rg[q]) {   // a railway (35_track.js): ballast, sleepers, the platform of a station
+        const P = Rail.pal(this); rk = Rail.surf(_rr[q], _rl[q], _rt[q], x, z); s = rk === 1 ? P.slp : rk === 2 ? P.plat : rk === 3 ? P.edge : rk === 4 ? P.bal2 : P.bal; u = B.stone;
       } else if (_rd[q] && (T.gw >= 15 ? _rg[q] : !_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone;
+        if (Math.abs(Math.abs(_rrl[q]) - RL_RAIL) < .5) s = Rail.pal(this).rail;   // a level crossing: the rails lie flush in the road
       } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
     }
@@ -688,6 +694,7 @@ class Land {
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
     // --- bridges of the road network: a deck two cells thick with kerb rails, on piers every 64 cells; the water and the land below stay ---
+    if (T.gw >= RL_GW) Rail.draw(this, X0, Z0, put, (k, i) => { const q = (k + 1) * 18 + i + 1; return _rtn[q] ? [_rtl[q], _rtt[q], _rtr[q], Math.floor(_rtn[q]), 1] : _rd[q] === 7 && _rg[q] && _rr[q] ? [_rl[q], _rt[q], _rr[q], _hs[q], 0] : null; });   // the rails, the platforms (35_track.js)
     if (nrb && T.gw >= 15) Span.draw(this, X0, Z0, put);   // gw 15: twelve kinds of bridges and the ramps of the interchanges (35_span.js)
     else if (nrb) {
       const wood = this.bid(MAT.wood, '#a47b52');
@@ -1127,7 +1134,7 @@ class Land {
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
-      else if (rdv) s = rdv === 1 ? B.dirt : B.asph;
+      else if (rdv) s = rdv === 1 ? B.dirt : rdv === 7 ? Rail.pal(this).bal : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
       if (step >= 32 && T.gw >= 3 && !this._nc && !rs && !T.lk && !rdv && (s === B.grass || s === B.agrass || s === B.pgrass || this._ff && this._ff.k.has(s))) s = this.surfMaj(x, z, h, step, s);
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar

@@ -117,9 +117,9 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
     }
   }
   // what is left (0.6 % at gw 20): a building whose every side faces another lot that was put over its yard. The bar stops a regression
-  // since gw 23 (towns by geography, 34_settle.js geoSite) about twice as many cities find a place round home, and cities keep more of these
-  // shut yards than towns and villages: 0.9 % there against 0.68 % at gw 21 and 22, from the same town planner (not from the new sites)
-  const MAX = +(process.env.MAX || (GW >= 23 ? .0105 : .0075)), fail = nbad > blds * MAX;
+  // since gw 24 (towns by geography, 34_settle.js geoSite) about twice as many cities find a place round home, and cities keep more of these
+  // shut yards than towns and villages: 0.9 % there against 0.68 % at gw 21 to 23, from the same town planner (not from the new sites)
+  const MAX = +(process.env.MAX || (GW >= 24 ? .0105 : .0075)), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }

@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  319: {
+  321: {
     ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
       '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
       '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
@@ -13,6 +13,26 @@ export const NOTES = {
       '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
       '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
       '🌍 Worlds made before stay as they were'] },
+  320: {
+    ru: ['🧾 Журнал сбоев: игра сама записывает ошибки, потерю графики, сбои фоновых потоков и состояние каждые 2 секунды (экран, память, качество), и этот журнал переживает падение страницы',
+      '💥 Если прошлый запуск оборвался, при следующем открытии появится карточка «Игра упала» с журналом: его можно скопировать или отправить через «Поделиться» (файлом .txt, например в Telegram)',
+      '🔄 Журнал можно открыть в любой момент: ☰ → Экран и звук → 🧾 рядом с версией, или кнопка 🧾 Журнал в карточке обновлений'],
+    en: ['🧾 Crash log: the game records errors, a lost graphics context, background thread failures and its state every 2 seconds (screen, memory, quality), and the log survives a crash of the page',
+      '💥 If the last run broke off, the next start shows a "The game crashed" card with the log: copy it or send it with Share (as a .txt file, e.g. to Telegram)',
+      '🔄 The log opens at any time: ☰ → Screen and sound → 🧾 next to the version, or the 🧾 Log button on the updates card'],
+  },
+  319: {
+    ru: ['🚆 В новых мирах появились железные дороги: кольцевые линии проходят мимо городов, у каждого города станция с платформой, навесом, скамейками, фонарями и табличкой с названием. Пути идут по насыпям, мостам и через тоннели в горах, не поднимаясь круче, чем может поезд',
+      '🚃 По кольцам ходят настоящие поезда: локомотив и пять вагонов по 44 места, точно по расписанию мира, так что после перезагрузки и у друзей поезд там же. В вагонах едут жители, на станциях одни выходят и уходят по платформе, а ожидающие садятся',
+      '🎫 На станции можно сесть в вагон и проехать до другого города: двери открываются только на остановках, объявляется название станции, слышен стук колёс',
+      '🚧 Переезды со шлагбаумами: перед поездом мигают красные огни, звенит звонок, опускаются шлагбаумы, машины останавливаются и ждут, а после поезда едут дальше. Поезд гудит перед переездом и сталкивает с путей того, кто на них стоит. Большие дороги и дороги у станций проходят над путями по мосту',
+      '🗺️ Железные дороги и станции видны на большой карте. Старые миры остаются без изменений'],
+    en: ['🚆 New worlds have railways: loop lines run past the towns, and every town has a station with a platform, a roof, benches, lamps and a name board. The track runs on embankments, over bridges and through tunnels in the hills, never steeper than a train can climb',
+      '🚃 Real trains run round the loops: a loco and five carriages of 44 seats, exactly by the world timetable, so after a reload and for your friends the train is at the same place. Townsfolk ride in the carriages; at the stations some get out and walk off along the platform, and those waiting get on',
+      '🎫 At a station you can get into a carriage and ride to another town: the doors open only at the stops, the station is announced, and the wheels clatter',
+      '🚧 Level crossings with gates: before a train the red lights flash, the bell rings, the arms come down, cars stop and wait, and drive on after the train. The train sounds its horn before a crossing and pushes off whoever stands on the track. Big roads and roads by the stations pass over the track on a bridge',
+      '🗺️ The railways and stations show on the big map. Old worlds stay as they were'],
+  },
   318: {
     ru: ['📯 Гудок в машине: держи 📯 (или H) за рулём, сколько держишь, столько и гудит. У каждой машины свои две ноты, у автобуса и пожарной низкий аккорд, у мопеда писк, у велосипеда звонок. Соседи по миру слышат твой гудок оттуда, где стоит машина, а жители его замечают',
       '📻 Радио в машине: 7 станций (🎠 Карусель, ☁️ Облака, ✨ Поп-волна, 🎷 Джаз-кафе, 🎸 Рок-гараж, 🎻 Классика, 🌴 Тропики). Каждая машина настроена на свою волну, 📻 (или R) переключает, после последней радио выключается',
