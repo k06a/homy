@@ -355,14 +355,14 @@ const Town = {
       const fed = c.wallT > TOWN_RAGE[0] + hash2(c.seed | 0, 3, 77) * TOWN_RAGE[1] && !c.ram, weak = c.kind === 'bike' || c.kind === 'scoot' || c.kind === 'rider' || c.kind === 'wagon' || Vcls.get(c).m < .4;
       if (fed && weak) { c.wallT = 0; if (c.mode === 'lane') { c.dir = -c.dir; c.mode = 'back'; c.stuck = 0; c.rev = 0; c.lost = 0; } else c.gone = 1; return; }   // horses and the light ones only honk, then turn back (or leave the road once nobody looks)
       if (fed) { c.ramN = 0; this.ramFrom(c); if (Math.hypot(c.x - p.x, c.z - p.z) < 120) toast((TOWN_EMO[c.id] || '🚗') + tr(' 😡 Ну всё! Сейчас я это снесу!', ' 😡 That is it! I am going through!'), 2200); }
-      if (c.stopT > 2.5 && c.honkT <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 90) { c.honkT = 9 + hash2(c.seed | 0, c.wallT | 0, 5) * 8; Sfx.play('honk', c); if (c.wallT < 40) toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Кто загородил дорогу?', ' Beep beep! Who blocked the road?'), 1500); }
+      if (c.stopT > 2.5 && c.honkT <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 90) { c.honkT = 9 + hash2(c.seed | 0, c.wallT | 0, 5) * 8; Horn.toot(c, 3); if (c.wallT < 40) toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Кто загородил дорогу?', ' Beep beep! Who blocked the road?'), 1500); }
       return;
     }
     if (c.stopT > 2.5 && c.honkT <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 90) {
       c.honkT = 5;
       if (c.kind === 'rider' || c.kind === 'wagon') { Sfx.animal('horse', c); toast(tr('🐎 Тпру! Дайте проехать', '🐎 Whoa! Let us through'), 1500); }
       else if (c.edge) { Sfx.play('bell', c); toast(tr('🚲 Дзынь-дзынь! Дайте проехать', '🚲 Ring ring! Let me through'), 1500); }
-      else { Sfx.play('honk', c); toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Дайте проехать', ' Beep beep! Let me through'), 1500); }
+      else { Horn.toot(c); toast((TOWN_EMO[c.id] || '🚗') + tr(' Бип-бип! Дайте проехать', ' Beep beep! Let me through'), 1500); }
     }
   },
   // an animal stands in the way: the driver waits a little, then sounds the horn and the animal trots off the road
@@ -370,7 +370,7 @@ const Town = {
     if (!a) { c.shooT = 0; return; }
     if ((c.shooT = (c.shooT || 0) + dt) < 1.6) return; c.shooT = 0;
     const u = c.units[0]; Fauna.shoo(a, u.x, u.z, u.yaw);
-    if (c.kind === 'rider' || c.kind === 'wagon') Sfx.animal('horse', c); else Sfx.play(c.edge ? 'bell' : 'honk', c);
+    if (c.kind === 'rider' || c.kind === 'wagon') Sfx.animal('horse', c); else Horn.toot(c);
   },
   // ---- everybody who has a body, for Nav.crowd: walkers give way to each other, to those who stand or sit, to the player and to vehicles ----
   gather(p) {
@@ -962,13 +962,13 @@ const Town = {
     if (c.id === 'dragon') { Sfx.animal('dragon', c); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
     // a wave at passing traffic: it stops and waits, so that the player can walk up and get in or take the wheel
     if (c.car && (c.car.mode === 'lane' || c.car.mode === 'route') && !(c.car.hail > 0) && !c.car.call) {
-      const k = c.car; k.hail = 12; k.hailT = 0; Net.touch(k); Sfx.play(k.kind === 'bike' || k.kind === 'scoot' ? 'bell' : k.kind === 'rider' || k.kind === 'wagon' ? 'ui' : 'honk', k); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse', k);
+      const k = c.car; k.hail = 12; k.hailT = 0; Net.touch(k); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.play('ui', k); else Horn.toot(k); if (k.kind === 'rider' || k.kind === 'wagon') Sfx.animal('horse', k);
       return toast((TOWN_EMO[k.id] || '🚗') + (k.kind === 'car_bus' ? tr(' Водитель: «Останавливаюсь, заходите!»', ' Driver: “Pulling up, hop in!”') : k.kind === 'rider' || k.kind === 'wagon' ? tr(' «Тпру! Подходите, подвезу»', ' “Whoa! Come over, I will give you a lift”') : k.kind === 'bike' ? tr(' «Торможу! Хотите прокатиться?»', ' “Stopping! Fancy a ride?”') : tr(' Водитель: «Останавливаюсь! Садитесь рядом или за руль»', ' Driver: “Pulling up! Sit next to me or take the wheel”')), 2600);
     }
     if (c.dir) {
       if (c.id === 'horse') { Sfx.animal('horse', c); toast(tr('🐎 Иго-го!', '🐎 Neigh!'), 1400); }
       else if (c.id === 'bicycle') { Sfx.play('bell', c); toast(tr('🚲 Дзынь-дзынь!', '🚲 Ring ring!'), 1400); }
-      else { Sfx.play('honk', c); Evt.emit({ k: 'noise', x: c.x, z: c.z }); toast((TOWN_EMO[c.car.id] || '🚗') + tr(' Бип-бип!', ' Beep beep!'), 1400); }
+      else { Horn.toot(c.car || c, 2, c); Evt.emit({ k: 'noise', x: c.x, z: c.z }); toast((TOWN_EMO[c.car.id] || '🚗') + tr(' Бип-бип!', ' Beep beep!'), 1400); }
       return;
     }
     if (c.folk) return Folk.tap(c);

@@ -58,7 +58,7 @@ M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
 {
   const s = src('40_house'), lines = s.split('\n').filter(l => /^const (HM_\w+|houseM|stairOf)\b/.test(l)).join('\n');
   const { hm, st } = new Function(lines + '; return { hm: houseM({ gh: ' + GENV.gh + ' }), st: stairOf };')();
-  M['house.storey'] = Cl(hm.fh); M['house.room'] = hm.k; M['house.corridor'] = Cl(hm.cw); M['house.door.w'] = Cl(hm.dw - 1); M['house.door.h'] = Cl(hm.dh - 1);
+  M['house.storey'] = Cl(hm.fh); M['house.room'] = hm.k; M['house.corridor'] = Cl(hm.cw); M['house.door.w'] = Cl(hm.dw); M['house.door.h'] = Cl(hm.dh);   // the clear opening (gw 22: 5 × 11 cells = 1.0 × 2.2 m)
   const t = hm.st || 1; M['house.stair'] = Math.atan2(1, t) * 180 / Math.PI;   // one cell of rise on t cells of tread
   const g = s.match(/hf\(g0 \+ (\d+), GY \+ 1, 0, g1 - \d+, GY \+ (\d+), 0, 0\)/), gw = s.match(/const gar = plan\.garage \? (\d+)/);
   if (g && gw) { M['house.garage.door.w'] = Cl(+gw[1] - 2 * +g[1] + 1); M['house.garage.door.h'] = Cl(+g[2]); }
