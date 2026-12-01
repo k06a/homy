@@ -6,6 +6,7 @@
 // Each part below loads its own world, so the parts run side by side (tools/test.mjs): PART=menu1 node tools/hud.test.mjs runs one,
 // PART=green+zoom several, no PART all of them in one page.
 // @parts PART=layout,column,menu1,menu2,green,zoom,catalog,map
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

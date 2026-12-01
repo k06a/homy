@@ -2,6 +2,7 @@
 // 1. charges of every power at a house wall and on open ground go off without an error; the blast and what gravity brings down after it
 //    (77_fall.js, through Crash.note / flush) are one command of the history, and one undo step gives back exactly the world before it;
 // 2. an error inside a blast never stops the game loop; 3. a charge restored from a save with its fuse almost out waits a few seconds.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

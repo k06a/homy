@@ -4,6 +4,7 @@
 // through the owner, the other guest; Opus runs with DTX and FEC under the bitrate cap; direction, distance and walls shape
 // the sound; muting a player, switching the sound off and the microphone off stop the voice at the owner; a reloaded guest
 // gets its lines again; the three states of the microphone (off, near, everywhere) and the ducking of the game sounds. NO_BROWSER=1 runs only the first part. SHOTS=dir also writes pictures.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
 import assert from 'node:assert';

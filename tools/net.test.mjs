@@ -4,6 +4,7 @@
 // connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
 // follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
 // SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
 import assert from 'node:assert';

@@ -2,6 +2,7 @@
 // 1. the Command model on a fake world; 2. the built game in headless Chrome: ↩️ ↪️ sit in the bottom row of world tools on a phone
 // screen (upright and on its side), a tap undoes exactly one step, a hold opens the history panel, a tap on a step shows the world
 // right after it, "as it was" puts everything back. NO_BROWSER=1 runs only the first part.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';

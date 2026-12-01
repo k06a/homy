@@ -11,6 +11,7 @@
 // starts, so a buffer the game forgot to count or to free shows up here.
 // Limits are the measured values plus about a quarter; a change that needs more must raise them on purpose.
 // @parts ONLY=computer,phone
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
