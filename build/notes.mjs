@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  189: {
+    ru: ['Новый мир: «Соседи» стали одной шкалой уединённости. Никого, хутор (несколько домов поодаль), рядом (соседи вплотную), квартал (плотная застройка). 🎲 оставляет выбор сиду',
+      'Чип «Улица» из строки «Рядом» ушёл в эту шкалу: дорога, соседи и место теперь выбираются отдельно. Ваши прежние настройки перенесены, уже созданные миры не меняются'],
+    en: ['New world: "Neighbours" is now one scale of seclusion. Nobody, a hamlet (a few houses at a distance), next door, a block (densely built). 🎲 leaves the choice to the seed',
+      'The "Street" chip of the "Nearby" row has moved into this scale: the road, the neighbours and the place are now chosen apart. Your earlier settings are carried over; worlds that already exist do not change'],
+  },
   188: {
     ru: ['«Горизонт лучом» стал легче. Луч теперь перешагивает целиком пустые и низкие участки (небо, равнины): на замере проход идёт в 2,3 раза быстрее. Текстура высот занимает вчетверо меньше памяти на телефоне. Из-за этой нагрузки игра сама снижала дальность, и лес за домом уходил в туман'],
     en: ['"Ray-traced horizon" is lighter. The ray now steps over whole empty and low areas (the sky, plains): the pass measured 2.3 times faster. The height texture takes a quarter of the memory on a phone. That load used to make the game lower its own view distance, and the wood behind the house went into the fog'],

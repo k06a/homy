@@ -50,6 +50,10 @@ try {
   const rt = await page.evaluate(`['any', 'none', 'track', 'road', 'highway'].map(w => G.Seed.dec(G.Seed.enc(Object.assign({}, G.P, { way: w }), 4242)).P.way).join()`);
   assert.equal(rt, 'any,none,track,road,highway');
   assert.equal(await page.evaluate(`G.Seed.dec('0136efcdab0100407c0000a019114a0c01').P.way`), 'any');
+  // the Neighbours scale: a step sets how many houses the row has and whether they stand next door, whatever the place; 🎲 leaves both as they were
+  const nb = await page.evaluate(`['any', 'none', 'hamlet', 'street', 'dense'].map(k => { const U = G.UIStart; Object.assign(G.P, { site: ['lake', 'town'], town: 2, nb: k }); const b = U.make(4242, 4242), r = b.PP.town + ':' + b.PP.site.join('+'); b.world.free(); return r; }).join()`);
+  assert.equal(nb, '2:lake+town,0:lake,1:lake,1:town+lake,2:town+lake');
+  assert.equal(await page.evaluate(`G.Seed.dec(G.Seed.enc(Object.assign({}, G.P, { nb: 'hamlet' }), 4242)).P.nb + G.Seed.dec('0136efcdab0100407c0000a019114a0c01').P.nb`), 'hamletany');
   assert.deepEqual(errs, [], 'page errors');
   console.log(`way: ok (${n} worlds × 5 choices, street forms: ${[...kinds].join(', ')})`);
 } finally { await browser.close(); }
