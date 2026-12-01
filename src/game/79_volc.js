@@ -7,12 +7,13 @@
 // Where a flow reaches water the land already carries the black stone it froze into (Terr.lavaPlan); steam rises there while lava arrives.
 const VOLC = { dur: 2.2, cool: 5, see: 1800, base: .3 };   // hours an eruption lasts, hours the fresh lava takes to cool, how far it is seen and heard (cells), the reach of the lava while the volcano rests
 const Volc = {
-  w: null, cur: null, shift: 0, tick: 0, acc: 0, snd: 0, q: [], rs: new Map(), told: -1, evt: 0, hot: 0,
-  reset(w) { this.w = w; this.cur = null; this.q.length = 0; this.rs.clear(); this.told = -1; this.shift = 0; },
+  w: null, cur: null, sp: [], shift: 0, tick: 0, acc: 0, snd: 0, q: [], rs: new Map(), told: -1, evt: 0, hot: 0,
+  reset(w) { this.w = w; this.cur = null; this.q.length = 0; this.rs.clear(); this.told = -1; this.shift = 0; this.sp.length = 0; Lava.reset(); },
   // hours since the last eruption of v began
   age(v) { return (((Life.T + this.shift - v.h0) % 24) + 24) % 24; },
   // how far down their beds the lava flows run now (0..1 of their length); a sleeping volcano has none
-  reach(v) { if (!v.act) return 0; if (IN_WORKER) return VOLC.base; const a = this.age(v); return VOLC.base + (1 - VOLC.base) * sstep(.1 * VOLC.dur, .75 * VOLC.dur, a) * (1 - sstep(VOLC.dur, VOLC.dur + VOLC.cool, a)); },
+  // (once the simulated flow is drawn (79_lava.js) the traced beds are only cold stone under it: the crater lake alone stays hot)
+  reach(v) { if (!v.act) return 0; if (IN_WORKER) return VOLC.base; if (Lava.on(v)) return .002; const a = this.age(v); return VOLC.base + (1 - VOLC.base) * sstep(.1 * VOLC.dur, .75 * VOLC.dur, a) * (1 - sstep(VOLC.dur, VOLC.dur + VOLC.cool, a)); },
   // how hard the crater works right now: 0 at rest, 1 at the height of an eruption
   power(v) { if (!v.act) return 0; const a = this.age(v); return a < VOLC.dur ? sstep(0, .1 * VOLC.dur, a) * (1 - sstep(.8 * VOLC.dur, VOLC.dur, a)) : 0; },
   // the volcanoes within sight of a point, the nearest first
@@ -23,6 +24,15 @@ const Volc = {
   },
   // for tests and pictures: the nearest awake volcano starts to erupt now (h — hours into the eruption)
   go(h) { const v = this.cur || this.around(this.w.T, Walk.p.x, Walk.p.z, 6000).find(v => v.act); if (!v) return null; this.shift += (h || 0) - this.age(v); this.tick = 0; return v; },
+  // lava froze in water at these cells since the last picture of the flow ([x, y, z, amount, …], see LavaSim.pic): steam rises there.
+  // Nearby cells join one plume (a plume per 8 cells), at most 24 plumes
+  steamAt(a) {
+    for (let i = 0; i < a.length; i += 4) {
+      const x = a[i], y = a[i + 1], z = a[i + 2], n = a[i + 3], s = this.sp.find(s => Math.abs(s.x - x) < 8 && Math.abs(s.z - z) < 8);
+      if (s) { s.a += n; s.t = 1.6; } else if (this.sp.length < 24) this.sp.push({ x, y, z, a: n, t: 1.6, acc: 0 });
+    }
+    for (const s of this.sp) s.a *= .5;
+  },
   update(dt, p, w) {
     this.w = w; const T = w.T;
     if ((this.tick -= dt) <= 0) {
@@ -34,6 +44,7 @@ const Volc = {
         else if (r !== r0) { this.rs.set(v.sd, r); const lo = Math.min(r, r0) - .02, hi = Math.max(r, r0) + .02; for (const c of w.cols.values()) if (c.vq && c.vq.sd === v.sd && c.lq1 >= lo && c.lq0 <= hi && !this.q.includes(c.key)) this.q.push(c.key); } }
     }
     for (let i = 0; i < 2 && this.q.length; i++) { const k = this.q.shift(); w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768); }
+    Lava.update(dt, w, this.cur);
     const v = this.cur;
     if (v) {
       const pw = this.power(v), d = Math.hypot(v.x - p.x, v.z - p.z), R = w.rfx(), k = clamp(1.15 - d / VOLC.see, 0, 1), rn = Math.random;
@@ -48,10 +59,17 @@ const Volc = {
       }
       // lava at the water: steam boils off the black stone it froze into, thick while the lava runs there, a wisp while it cools
       if (v.lp && d < 1500) { const ag = this.age(v), hot = this.reach(v) > .88 ? 1 : ag < VOLC.dur + VOLC.cool ? .2 : 0, st = hot ? w.steam() : 0;
-        if (hot) for (const F of v.lp) if (F.dr) {
+        if (hot && !Lava.on(v)) for (const F of v.lp) if (F.dr) {
           this.stm = (this.stm || 0) + dt * 26 * hot;
           for (; this.stm >= 1; this.stm--) { const a = rn() * TAU, r = F.dr * (.55 + rn() * .6); Crash.dust(F.dx + Math.cos(a) * r, F.wl + rn() * 2, F.dz + Math.sin(a) * r, st, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 3 + rn() * 3.5, 1.5 + rn() * 2.5, -.8); }
           if (hot === 1 && (this.hiss = (this.hiss || 0) - dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && Math.hypot(F.dx - p.x, F.dz - p.z) < 260) { this.hiss = .5 + rn() * .7; Sfx.noise(.7, .12 * clamp(1.2 - Math.hypot(F.dx - p.x, F.dz - p.z) / 260, 0, 1), 2600 + rn() * 1800); }
+        } }
+      // steam where the simulated lava runs into water (steamAt): thick while it pours in, gone a few seconds after it stops
+      if (this.sp.length) { const st = w.steam();
+        for (let i = this.sp.length - 1; i >= 0; i--) { const s = this.sp[i]; if ((s.t -= dt) <= 0) { this.sp.splice(i, 1); continue; }
+          s.acc += dt * Math.min(18, 3 + s.a / 40);
+          for (; s.acc >= 1; s.acc--) Crash.dust(s.x + (rn() - .5) * 4, s.y + rn(), s.z + (rn() - .5) * 4, st, (rn() - .5) * 3, 5 + rn() * 7, (rn() - .5) * 3, 3 + rn() * 3.5, 1.5 + rn() * 2.5, -.8);
+          if ((this.hiss = (this.hiss || 0) - dt / this.sp.length) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && Math.hypot(s.x - p.x, s.z - p.z) < 260) { this.hiss = .5 + rn() * .7; Sfx.noise(.7, .12 * clamp(1.2 - Math.hypot(s.x - p.x, s.z - p.z) / 260, 0, 1), 2600 + rn() * 1800); }
         } }
       if (pw > 0) {
         if ((this.snd -= dt) <= 0 && Sfx.on && Sfx.ctx && Sfx.ctx.state === 'running' && k > 0) { this.snd = .9 + rn() * 1.6; Sfx.from([v.x, v.lv, v.z], 260, () => { Sfx.noise(.9 + rn() * .6, .3 * pw, 120 + rn() * 80); Sfx.tone(62, 34, .9, 'sine', .22 * pw); }); }   // the rumble comes from the crater: a ridge in between dulls it
