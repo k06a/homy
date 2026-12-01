@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  226: {
+    ru: ['Рыболовный домик теперь появляется всегда. У воды (море, озеро, река, остров) он стоит на воде за садом у мостков, и теперь виден уже в превью на экране создания мира; его кнопка там горит сама и подсказывает, где он',
+      'Без воды домик ставится в сад, даже если там уже бассейн, пруд и другие постройки: когда места не хватает, участок становится немного глубже. То же для бани, теплицы, беседки и садового домика',
+      'Исправлено: при соседях по улице река за садом засыпалась ровной площадкой, и домик стоял на сухом месте. Теперь река идёт за всем рядом домов, море и озеро подходят прямо к забору'],
+    en: ['The fishing hut always appears now. By the water (a sea, a lake, a river, an island) it stands on the water behind the garden by the boardwalk, and it is seen already in the preview of the world creation screen; its button there lights up by itself and tells where it is',
+      'Without water the hut goes into the garden even when a pool, a pond and other buildings are already there: when there is no room, the lot gets a little deeper. The same holds for the bathhouse, the greenhouse, the gazebo and the garden house',
+      'Fixed: with next-door neighbours the river behind the garden was filled in as level ground and the hut stood on dry land. Now the river runs behind the whole row of houses, and the sea and a lake come right up to the fence'],
+  },
   225: {
     ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],
     en: ['Horse wagons, bicycles, scooters and motorbikes no longer ram a wall on the road: they honk, then turn around and go back, so the drivers of heavier vehicles get to the wall and break it'],

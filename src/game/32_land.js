@@ -576,8 +576,7 @@ class Land {
     // It is laid out in its own frame (u across the walkway, w along it to the water; see Terr.hutW). ---
     const hp = T.hutPlan();
     if (hp) {
-      const R = hp.rot, u0 = hp.x - 3, u1 = hp.hx + 26, w0 = hp.s0 || hp.hz - 4, w1 = hp.w1 + 6, A = T.hutW(u0, w0), Bq = T.hutW(u1, w1);
-      const bx0 = Math.max(X0, Math.min(A[0], Bq[0])), bx1 = Math.min(X1, Math.max(A[0], Bq[0])), bz0 = Math.max(Z0, Math.min(A[1], Bq[1])), bz1 = Math.min(Z1, Math.max(A[1], Bq[1]));
+      const R = hp.rot, hb = T.hutBox(), bx0 = Math.max(X0, hb[0]), bx1 = Math.min(X1, hb[2]), bz0 = Math.max(Z0, hb[1]), bz1 = Math.min(Z1, hb[3]);
       const fy = hp.fy, wood = this.bid(MAT.wood, '#7a5a3a'), wood2 = this.bid(MAT.wood, '#8a6a48'), rf = this.bid(MAT.roof, '#4a5a52'), gl = this.bid(MAT.glass, '#bfe3f2'), hx = hp.hx, hz = hp.hz, way = hp.cliff || hp.way, ber = !hp.cliff;
       for (let z = bz0; z <= bz1; z++) for (let x = bx0; x <= bx1; x++) {
         const u = R ? hp.x + z - R.oz : x, w = R ? (x - R.ox) * R.e : z;
@@ -1153,7 +1152,11 @@ class Land {
       if (df > rm || dn > r * 1.2) continue;
       // the start-screen preview looks at the lot from outside: beyond the lot only the neighbours' lots get exact voxels (their houses are
       // seen as they are, with furniture), nearest first; the nature around stays in the 0.4 m cubes, which look the same from that far
-      if (this.opt.hole) { if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]); continue; }
+      // and so does the fishing hut on the water (Terr.hutBox), which belongs to the home as much as the lot does
+      if (this.opt.hole) { const hb = this.T.hutBox();
+        if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]);
+        else if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        continue; }
       const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
     }
     list.sort((a, b) => a[2] - b[2]);
