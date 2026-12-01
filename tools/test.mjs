@@ -3,8 +3,10 @@
 // Directives in the first comment lines of a test:
 //   // @parts VAR=a,b,c   the test can run in pieces: one job per piece, the piece goes in env VAR (a run with no VAR does all of them)
 //   // @needs A,B         the test runs only when these env variables are set (it is listed as skipped otherwise)
-// The slowest jobs start first (times of the last run are kept in tmp/test-times.json). A browser job takes BROWSER_COST slots
-// of -j (default 2: headless Chrome draws with swiftshader on several threads), a plain node job takes one.
+// The slowest jobs start first (times of the last run are kept in tmp/test-times.json). -j node processes at once (default: the
+// cores), of them at most -b browser jobs (default: a quarter of the cores, at least one). With no GPU, headless Chrome draws the
+// game in software on about four cores, so two browsers on a 4-core box only halve each other's speed, and tests that wait on
+// the page's clock (sound, net) then run out of time. On GitHub every job has a machine of its own (.github/workflows/tests.yml).
 // --shard i/n runs the i-th of n equal shares (by time) of the jobs; --list prints the jobs (--json for a CI matrix).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,7 +27,8 @@ for (let i = 0; i < argv.length; i++) {
   else opt.names.push(a.replace(/\.test\.mjs$/, '').replace(/^tools\//, ''));
 }
 opt.j = Math.max(1, opt.j || 1);
-const COST = Math.min(opt.j, +(process.env.BROWSER_COST || 2)), LIMIT = +(process.env.TEST_TIMEOUT || 1200) * 1000;
+opt.b = Math.max(1, Math.min(opt.j, opt.b || Math.floor(os.availableParallelism() / 4)));
+const LIMIT = +(process.env.TEST_TIMEOUT || 1200) * 1000;
 
 // ---- the jobs ----
 const jobs = [];
@@ -58,8 +61,8 @@ if (opt.list) {
 
 // ---- running ----
 const T0 = Date.now(), res = [], queue = pick.slice(), live = new Set(), fmt = ms => (ms / 1000).toFixed(1) + ' s';
-let free = opt.j;
-console.log(`${pick.length} jobs, ${opt.j} slots (a browser job takes ${COST})` + (skip.length ? `, skipped: ${skip.map(j => j.id + ' (needs ' + j.needs.join(', ') + ')').join(', ')}` : ''));
+let free = opt.j, freeB = opt.b;
+console.log(`${pick.length} jobs, ${opt.j} at once, ${opt.b} of them in a browser` + (skip.length ? `, skipped: ${skip.map(j => j.id + ' (needs ' + j.needs.join(', ') + ')').join(', ')}` : ''));
 const run = j => new Promise(done => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'homy-test-')), t0 = Date.now(), out = [];
   const p = spawn(process.execPath, [path.join('tools', j.file)], { cwd: ROOT, env: { ...process.env, ...j.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -80,12 +83,12 @@ const run = j => new Promise(done => {
 await new Promise(all => {
   const next = () => {
     if (!queue.length && !live.size) return all();
-    // the first job in the queue that fits the free slots (a node job can slip in beside the browsers)
-    for (let i = 0; i < queue.length; i++) {
-      const j = queue[i], c = j.browser ? COST : 1;
-      if (c > free && live.size) continue;
-      queue.splice(i--, 1); free -= c; const pr = run(j); live.add(pr);
-      pr.then(() => { live.delete(pr); free += c; next(); });
+    // the first job in the queue that fits (node jobs slip in beside the browsers)
+    for (let i = 0; i < queue.length && free > 0; i++) {
+      const j = queue[i], b = j.browser ? 1 : 0;
+      if (b > freeB) continue;
+      queue.splice(i--, 1); free--; freeB -= b; const pr = run(j); live.add(pr);
+      pr.then(() => { live.delete(pr); free++; freeB += b; next(); });
     }
   };
   next();

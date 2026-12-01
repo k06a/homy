@@ -102,7 +102,7 @@ try {
   await until(host, 'G.Voice.links.size === 2 && [...G.Voice.links.values()].every(L => L.ok)', 'the owner has a line to each guest'); await until(A, linked, 'A has its line'); await until(B, linked, 'B has its line');
   assert.deepEqual(await B.evaluate(() => [G.Voice.ears.size, !!G.Voice.mic, G.Voice.spk]), [3, false, true], 'three slots to listen to, the microphone is off until asked');
   assert.deepEqual(await host.evaluate(() => [...G.Voice.links.values()].map(L => L.slot)), [[-1, -1, -1], [-1, -1, -1]]);
-  assert.ok(await B.evaluate(() => !!document.querySelector('#netl .nvr [data-act=net-vmic].off') && !!document.querySelector('#netl .nvr [data-act=net-vspk]')), 'the two switches stand above the list of players');
+  await until(B, `!!document.querySelector('#netl .nvr [data-act=net-vmic].off') && !!document.querySelector('#netl .nvr [data-act=net-vspk]')`, 'the two switches stand above the list of players', 30000);   // the list is drawn in the next frame
   const stats = p => p.evaluate(async () => { const P = [...G.Net.peers.values()][0], out = { codecs: [], sent: 0, recv: 0, state: P.pc.connectionState }; (await P.pc.getStats()).forEach(s => { if (s.type === 'codec') out.codecs.push(s.mimeType + ' ' + s.sdpFmtpLine); if (s.type === 'outbound-rtp') out.sent += s.bytesSent; if (s.type === 'inbound-rtp') out.recv += s.bytesReceived; }); return out; });
   assert.equal((await stats(A)).sent, 0, 'no microphone: nothing is sent');
   assert.deepEqual(await A.evaluate(() => [G.Net.st, G.Net.peers.get('host').r.readyState]), ['on', 'open'], 'the game channels live through the new lines');
@@ -150,7 +150,8 @@ try {
   const b0 = await B.evaluate(() => B0);
   const putA = async (dx, dy, dz) => { await A.evaluate((x, y, z) => { const p = G.Walk.p; p.fly = true; window.HOLD = [x, y, z]; if (!window.HT) window.HT = setInterval(() => { p.x = HOLD[0]; p.y = HOLD[1]; p.z = HOLD[2]; p.vy = 0; }, 30); }, b0[0] + dx, b0[1] + dy, b0[2] + dz);
     await until(B, `(()=>{ const t = G.Net.players.get(${a}).to; return t && Math.hypot(t[1] - ${b0[0] + dx}, t[3] - ${b0[2] + dz}) < 1 && Math.abs(G.Walk.cam.eye[0] - ${b0[0]}) < 1 })()`, 'A is seen at the new place'); await sleep(1500); };
-  const ear = () => B.evaluate(a => { const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e && { far: e.far, gain: e.gain, wall: e.wall, x: e.at[0], z: e.at[2], lp: e.at[3], hp: 60 + 340 * e.far }; }, a);   // what the voice is steered to (the audio parameters glide there)
+  // the voice is steered in the game's frame: wait for two frames first (software rendering draws about one a second)
+  const ear = () => B.evaluate(a => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => B.evaluate(a => { const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e && { far: e.far, gain: e.gain, wall: e.wall, x: e.at[0], z: e.at[2], lp: e.at[3], hp: 60 + 340 * e.far }; }, a));   // what the voice is steered to (the audio parameters glide there)
   await B.evaluate(() => { window.BT = setInterval(() => { const p = G.Walk.p; p.x = B0[0]; p.y = B0[1]; p.z = B0[2]; p.vy = 0; p.yaw = 0; p.pitch = 0; }, 30); });
   await sleep(1500); const R = await B.evaluate(() => [...G.Walk.cam.r]), EO = await B.evaluate(() => G.Walk.cam.eye[1] - B0[1]) - 7;   // the right hand of B's camera; EO puts A's head level with B's eyes
   await putA(R[0] * 8, EO, R[2] * 8); let e = await ear(); console.log('right', JSON.stringify(e));
