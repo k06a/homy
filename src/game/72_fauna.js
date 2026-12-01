@@ -276,7 +276,7 @@ const Fauna = {
     for (let t = 0; t < 5 && !ok; t++) { const a = Math.random() * TAU, r = 50 + Math.random() * 65; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; const fwd = Math.sin(p.yaw) * Math.cos(a) + Math.cos(p.yaw) * Math.sin(a); ok = this.loaded(x, z) && (fwd < .35 || r > 95); }
     if (!ok) return;
     const tag = this.tagAt(x, z); if (!tag) return;
-    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' && (it.id !== 'camel' || this.w.T.gw < 21) || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
+    const wet = this.w.T.h < WL - 1, list = (this.kinds[tag] || []).filter(it => { const m = it.meta.animal.move; return this.on(lifeOf(it)) && lifeOf(it) !== 'alien' && (tag === 'town' || tag === 'desert' && (it.id !== 'camel' || this.w.T.gw < 28) || !FAUNA_HOMED[it.id]) && (m === 'fly' || (wet ? m === 'swim' : m !== 'swim')); });
     if (!list.length) return;
     let it = null; for (let t = 0; t < 6 && !it; t++) { const c = list[Math.floor(Math.random() * list.length)]; if (Math.random() < (FAUNA_RARE[c.id] || 1)) it = c; }
     if (!it) return;
@@ -336,7 +336,7 @@ const Fauna = {
     const t0 = Anim.t, e = cam.eye;
     for (const c of this.list) {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]);
-      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) && !cam.ortho || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
+      if (c.in || pass && !c.it.model.see || d > (c.vis || 70 + c.rad * 45) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, c.y - 1, c.z - r, c.x + r, c.y + c.ht + 2, c.z + r)) continue;
       const I = c.surfer && c.sf !== 2 && c.lie || c.inst, M = I.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = 0; M[5] = .25; M[6] = 0; M[7] = 0; M[8] = sn; M[9] = 0; M[10] = cs; M[11] = 0;
       M[12] = c.x - (cs * hx + sn * hz); M[13] = c.y + c.hop + (c.mv !== 'swim' || c.surfer || c.aq || c.lg ? 0 : c.deep ? Sea.h(c.x, c.z) * Sea.fade(WL - c.y) : Sea.lift(c.x, c.z)); M[14] = c.z - (-sn * hx + cs * hz); M[15] = 1;

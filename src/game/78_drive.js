@@ -19,7 +19,7 @@ const CAMEL_JUMP = 3.4, CAMEL_KNEEL = 4.8, CAMEL_T = 2.6;   // cells: a camel on
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
   dr: { tame: 0, t: 0 }, in: [0, 0], near: null, nearT: 0, label: '', wild: 0, cool: 0, fast: 0, scared: [], who: null, yaw0: null, tr: null, sit: 0, slid: [], halt: 0, back: null,
-  reset() { this.back = null; this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; this.tr = null; this.sit = 0; this.slid = []; this.halt = 0; Walk.ride = null; Walk.seat = 0; this.label = ''; },
+  reset() { Horn.reset(); this.back = null; this.in = [0, 0]; this.near = null; this.nearT = 0; this.wild = 0; this.cool = 0; this.fast = 0; this.scared = []; this.yaw0 = null; this.tr = null; this.sit = 0; this.slid = []; this.halt = 0; Walk.ride = null; Walk.seat = 0; this.label = ''; },
   // a world point in the frame of a unit: [along from its middle (+ ahead), sideways (the same side as the seats' x)]
   local(u, x, z) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw), dx = x - u.x, dz = z - u.z; return [dx * s + dz * c, dx * c - dz * s]; },
   world(u, a, b) { const s = Math.sin(u.yaw), c = Math.cos(u.yaw); return [u.x + s * a + c * b, u.z + c * a - s * b]; },
@@ -39,6 +39,8 @@ const Drive = {
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
+        // a train (79_train.js): a carriage, only while it stands at a platform, from anywhere along it into the nearest free seat; never the cab
+        if (c.kind === 'train') { if (u === c || !Train.open(c) || bd <= 1 || Math.abs(pa) > u.len / 2 + 1 || Math.abs(pb) > hw + 5) continue; let fj = -1, fd = 1e9; for (let j = 0; j < S.length; j++) if (!u.occ[j]) { const d = Math.abs(this.seatAB(u, j)[0] - pa); if (d < fd) { fd = d; fj = j; } } if (fj >= 0) { bd = 1; best = { u, n: fj }; } continue; }
         // a plane: the ones of the timetable are boarded at the check-in desk (77_plane.js); one's own from beside its front door, into the captain's seat
         if (u.id === 'plane') { if (c.mode === 'air' || c.air) continue; const d = Math.hypot(pa - 18.5, pb + hw) * .6; if (d < bd) { bd = d; best = { u, n: 0 }; } continue; }
         // a bus is boarded from anywhere along its side (the nearest free seat); its front door leads to the driver's seat
@@ -105,7 +107,7 @@ const Drive = {
   // (up: to standing place n instead)
   move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
-  seatP(u, seat) { if (u.id === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), [x, z] = this.world(u, a, b); return [x, u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE, z]; },
+  seatP(u, seat) { if (u.id === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), [x, z] = this.world(u, a, b); return [x, u.y + (u.jy || 0) + (u.veh.hip + 18) / 4 - EYE, z]; },
   // The first person view rides along with what carries the player: the nose going up or down pitches it, a banking dragon rolls it.
   // Looking sideways swaps the two. While the gaze itself commands the climb (c.lk) the pitch is already in the look and is not added twice.
   up(yaw) {   // the "up" of the body (its pitch and bank) along the look and to the right of it
@@ -124,8 +126,9 @@ const Drive = {
   // seated: the eyes in the seat, and the view turns with the vehicle
   hold(u, p) {
     const [a, b] = this.seatAB(u, Walk.seat), [x, z] = this.world(u, a, b);
-    p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
-    if (u.veh.sway && u.bank) { const r = Math.sin(u.bank) * 17 / 4; p.x -= Math.cos(u.yaw) * r; p.z += Math.sin(u.yaw) * r; }   // on a camel the head swings with the roll about the saddle (Drive.stride) p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
+    p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 18) / 4 - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
+    if (u.veh.sway && u.bank) { const r = Math.sin(u.bank) * 18 / 4; p.x -= Math.cos(u.yaw) * r; p.z += Math.sin(u.yaw) * r; }   // on a camel the head swings with the roll about the saddle (Drive.stride)
+    p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
   },
   toggle() { if (this.tr || this.halt) return; if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
   // ---- getting in ----
@@ -176,11 +179,12 @@ const Drive = {
     if (this.tr) { if (!force) return; this.end(); if (!Walk.ride) return; }
     if (!force && c.kind === 'plane' && Plane.exit()) return;   // a plane of the timetable: only at the gate
     if (c.kind === 'plane' && c.air) { this.halt = 0; this.in = [0, 0]; return this.leave(u, seat, null); }   // out of one's own plane in the air: the player flies on
+    if (!force && c.kind === 'train' && !Train.open(c)) { Sfx.play('err'); return toast(tr('🚃 Двери откроются на станции', '🚃 The doors open at the next station'), 2200); }
     if (!force && (c.mode === 'you' || c.mode === 'taxi') && c.kind !== 'dragon' && Math.abs(c.v) > 1.5) { this.halt = 1; return; }   // still rolling: it brakes first, then the door opens (see step and tick; a taxi pulls up, 79_taxi.js)
     this.halt = 0;
     if (c.own && !force && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort
-    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = b < 0 ? -1 : 1; let done = false;
+    const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -c.tr.r.st[c.tr.k].side : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
       if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { done = [x, y, z]; break; }
@@ -319,7 +323,9 @@ const Drive = {
     // not stand well (uneven ground, an edge) may still move, but only to where its body is not in the blocks either: a wall or a hill is
     // never passed through, it is hit (Crash.hit) and broken or not by the energy of the blow
     if (!c.ghost && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c);
-    const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) || stuck && !this.buried(c, x, z, yaw);
+    // (worldFree looks at the space above the ground under each point; the body of a vehicle half way up a kerb stands higher than that
+    // ground, so a lintel or an eave just above it is checked on the body itself: buried)
+    const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) && !this.buried(c, x, z, yaw, 1) || stuck && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
@@ -356,7 +362,7 @@ const Drive = {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }
-        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk', k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
+        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Horn.toot(k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
         k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
@@ -385,18 +391,28 @@ const Drive = {
     this.turn(c, st, rate, dt);
     if (you) { const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }   // in steps shorter than a cell: a long frame does not jump a thin fence
     else if (d || rate) {
-      if (this.free(c, c.x + Math.sin(ny + b) * d, c.z + Math.cos(ny + b) * d, ny)) { c.yaw = ny; c.x += Math.sin(ny + b) * d; c.z += Math.cos(ny + b) * d; fx = Math.sin(ny); fz = Math.cos(ny); }
-      else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw)) { c.x += fx * d; c.z += fz * d; }
+      const nx = c.x + Math.sin(ny + b) * d, nz = c.z + Math.cos(ny + b) * d;   // (free looks at the ground under each point, buried at the body itself: see glide)
+      if (this.free(c, nx, nz, ny) && (c.ghost || !this.buried(c, nx, nz, ny, 1))) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x = nx; c.z = nz; }
+      else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw) && (c.ghost || !this.buried(c, c.x + fx * d, c.z + fz * d, c.yaw, 1))) { c.x += fx * d; c.z += fz * d; }
       else { if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); c.v = 0; }
     }
     c.dist += c.v * dt;
     // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
     const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
-    let bump = 0;
-    if (gf != null && gr != null) { const gy = (gf + gr) / 2; bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); c.vy = 0; }
-    else if (gf == null && gr == null && !c.ghost && !this.buried(c, c.x, c.z, c.yaw)) {   // nothing under either axle: it falls (off a cliff, out of a broken floor) and lands
-      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.y += c.vy * dt;
-      const g = Town.ground(c.x, c.z, c.y); if (g != null && g >= c.y - .05) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; }
+    let bump = 0; const gm = gf != null && gr != null ? (gf + gr) / 2 : null, drop = gm != null && !c.ghost && (c.vy < 0 || gm < c.y - DRIVE_STEP - .5);   // off a ledge the ground goes away under both axles at once: the vehicle falls, it does not sink slowly
+    if (gm != null && !drop) {
+      const gy = gm, y0 = c.y, t0 = c.tilt || 0; bump = Math.abs(gy - c.y);
+      c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = t0 + (Math.atan2(gr - gf, hl * 2) - t0) * Math.min(1, dt * 6); c.vy = 0;
+      // a wheel on a kerb under a lintel, a nose dipping at a low wall: the body does not move into them (a vehicle at rest costs nothing here)
+      if (!c.ghost && (Math.abs(c.y - y0) > 1e-4 || Math.abs(c.tilt - t0) > 1e-5) && this.buried(c, c.x, c.z, c.yaw, 1)) { const y1 = c.y, t1 = c.tilt; c.y = y0; c.tilt = t0; if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; } }
+    }
+    else if (!c.ghost && (drop || gf == null && gr == null || Town.ground(c.x, c.z, c.y + 1) == null) && !this.buried(c, c.x, c.z, c.yaw)) {
+      // nothing under either axle, or under the middle with one axle over a void or water: it falls (off a cliff, out of a broken floor,
+      // into water that ran into a broken quay) with gravity, slowly in water, and lands on the first solid thing under it
+      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); if (this.wet(c.x, c.y + .5, c.z)) c.vy = Math.max(c.vy, -4);
+      const y1 = c.y + c.vy * dt; let g = null;
+      for (let k = -1; k <= 1; k++) { const q = this.bed(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
+      if (g != null && g >= y1) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; } else c.y = y1;
     }
     // what the people inside think of it
     if (you) {
@@ -588,6 +604,9 @@ const Drive = {
     Town.cars.push(u); return u;
   },
   // what a flyer may land on at (x, z): the ground, a roof, water (the generator answers where the world is not built yet)
+  // the first solid thing under (x, y, z) within a fall, water passed through; null: nothing loaded there
+  bed(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 72 && Y > 0; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
+  wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   floor(x, z, y) {
     if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) if (w.get(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return y - 70; }
     return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
@@ -669,7 +688,7 @@ const Drive = {
     if (c) c.v = 30; else D.t = 5;
   },
   tick(dt, p) {
-    this.cool -= dt; this.dragonTick(dt, p);
+    this.cool -= dt; this.dragonTick(dt, p); Horn.frame();
     if (this.back) { const c = this.back; this.back = null; if (!Walk.ride && Fauna.list.indexOf(c) >= 0) { const yaw = p.yaw, pitch = p.pitch; this.enter({ beast: c, n: 0, now: 1 }); p.yaw = yaw; p.pitch = pitch; } }   // the dragon the player was riding when the world was saved
     for (let i = this.scared.length - 1; i >= 0; i--) { const s = this.scared[i]; if ((s.t -= dt) <= 0) { if (s.o.inst.arms === 5) s.o.inst.arms = s.arms; this.scared.splice(i, 1); } }
     for (let i = this.slid.length - 1; i >= 0; i--) { const o = this.slid[i]; if ((o.sl[3] -= dt * 2.2) <= 0) { o.sl = null; this.slid.splice(i, 1); } }

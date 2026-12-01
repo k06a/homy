@@ -85,7 +85,7 @@ const Navi = {
     const L = [], A = J.A, B = J.B; let cur = [], open = null;
     const flush = () => { if (cur.length) L.push({ pts: cur }); cur = []; };
     const ln = r => { const C = RD_CLS[r.cls]; return !C ? NAVI_LANE : C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5; };   // the kerb lane, as Town.rdPath drives it
-    const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), seg = [], l = ln(r); for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); for (const q of seg) put(q); };
+    const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), l = ln(r); let seg = []; for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); if (r.isl) seg = this.isle(r.isl, seg, l); for (const q of seg) put(q); };
     const put = q => { if (open) { open.b = q; L.push(open); open = null; } cur.push(q); };
     const town = (id, a) => { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; if (s) { flush(); open = { s, a, b: null }; } };
     if (A.s) town(A.id, J.a); else { put(J.a); put([A.x, A.z]); }
@@ -103,6 +103,20 @@ const Navi = {
     if (B.s) { if (open) { open.b = J.b; L.push(open); open = null; } else { const p = cur.length ? cur[cur.length - 1] : J.a; flush(); L.push({ s: B.s, a: p, b: J.b }); } }
     else { put([B.x, B.z]); cur.push(J.b); }
     flush(); return L;
+  },
+  // gw 15: the way round the island of a roundabout on the right-hand side (as Town.rdPath drives it), not across it: the points of
+  // the road's axis inside the ring become an arc from where the way comes in to where it leaves, a point every 5 cells
+  isle(I, seg, l) {
+    for (const s of I) {
+      const R = s.ri + 4.5; let i0 = -1, i1 = -1; for (let i = 0; i < seg.length; i++) if (Math.hypot(seg[i][0] - s.x, seg[i][1] - s.z) < R) { if (i0 < 0) i0 = i; i1 = i; }
+      if (i0 < 0) continue;
+      const p = seg[Math.max(0, i0 - 1)], q = seg[Math.min(seg.length - 1, i1 + 1)], dx = q[0] - p[0], dz = q[1] - p[1], dl = Math.hypot(dx, dz) || 1;
+      const a0 = Math.atan2(p[1] - s.z, p[0] - s.x), a1 = Math.atan2(q[1] - s.z, q[0] - s.x), am = Math.atan2(dx / dl, -dz / dl);   // am: the right-hand side, the way rdPath offsets a lane
+      const ccw = (((am - a0) % TAU) + TAU) % TAU <= (((a1 - a0) % TAU) + TAU) % TAU, sw = ccw ? (((a1 - a0) % TAU) + TAU) % TAU : -((((a0 - a1) % TAU) + TAU) % TAU), n = Math.max(2, Math.ceil(Math.abs(sw) * R / 5)), arc = [];
+      for (let k = 1; k < n; k++) { const a = a0 + sw * k / n; arc.push([s.x + Math.cos(a) * R, s.z + Math.sin(a) * R, l]); }
+      seg = seg.slice(0, i0).concat(arc, seg.slice(i1 + 1));
+    }
+    return seg;
   },
   // the legs as one line: points that sit on top of each other dropped, the corners rounded
   join(L, road) {

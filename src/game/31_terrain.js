@@ -143,7 +143,7 @@ class Terr {
       this.rm = { x: x + 14 * e, z: this.river(x), e };
     }
     if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
-    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0];
+    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0]; if (typeof Roads !== 'undefined') Roads.use(this);
     // result of the last at() call
     this.rd = 0; this.rdl = 0; this.rdt = 0; this.rdb = 0; this.rdr = null; this.se0 = 0; this.se1 = 0; this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
@@ -567,7 +567,7 @@ class Terr {
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
-    const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0;   // the road network (35_roads.js); looked up first as well
+    const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0; this.dk = null; this.rdg = 0; this.rrl = 99; this.rtn = 0;   // the road network (35_roads.js); looked up first as well
     const ap = this.gw >= 8 && this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
@@ -696,8 +696,8 @@ class Terr {
     let e;
     if (shore) e = b === 1 ? null : sea ? pick([['rocknest', 'seagull', 2, 3], ['crabs', 'crab', 3, 3], ['sandnest', 'turtle', 1, 2]]) : pick([['reednest', 'duck', 3, 4], ['reednest', 'swan', 2, 2], ['reeds', 'frog', 2, 3], ['sandnest', 'turtle', 1, 1]]);
     else if (m > .3) e = pick([['eyrie', 'eagle', 1, 3], ['cave', 'wolf', 2, 2], ['cave', 'bear', 1, 2], ['bed', 'goat', 2, 2], ['bed', 'sheep', 3, 1]]);
-    else if (b === 2 || b === 6) {   // the dry lands: no homes before GENV.gw 21; since then camels live there, by an oasis in the desert and on a bed of dry grass in the savanna
-      if (this.gw < 21 || r > (b === 2 ? .55 : .3)) return null;
+    else if (b === 2 || b === 6) {   // the dry lands: no homes before GENV.gw 28; since then camels live there, by an oasis in the desert and on a bed of dry grass in the savanna
+      if (this.gw < 28 || r > (b === 2 ? .55 : .3)) return null;
       if (b === 2) { let lo = 1e9, hi = -1e9; for (let i = 0; i < 8; i++) { const q = this.at(x + Math.cos(i * .785) * 8, z + Math.sin(i * .785) * 8); lo = Math.min(lo, q); hi = Math.max(hi, q); } this.at(x, z); if (hi - lo > 5) return null; }   // an oasis wants a hollow, not the crest of a dune
       e = b === 2 ? ['oasis', 'camel', 3, 1] : ['bed', 'camel', 2, 1];
     }

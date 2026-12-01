@@ -31,14 +31,14 @@ const VIL_PARTIS = ['bar', 'ell', 'court', 'aitch', 'atrium'], VIL_BOLD = ['bar'
 
 // one attempt: am — the room area multiplier, nx — extra rooms; null when the rooms do not fit the parti
 function villaTry(P, seed, type, am, nx, parti) {
-  const K = HTYPES[type], V = K.vil, R = RNG(seed), F = P.floors, M = houseM(P), k = M.k, sc = v => Math.round(v * k), g = M.g, tight = P.wings === 0, sO = stairOf(M.fh);   // M — the interior metrics (40_house.js)
+  const K = HTYPES[type], V = K.vil, R = RNG(seed), F = P.floors, M = houseM(P), k = M.k, sc = v => Math.round(v * k), g = M.g, tight = P.wings === 0, sO = stairOf(M.fh, M.st || 1);   // M — the interior metrics (40_house.js)
   am *= k * k;
   // the bold moves draw from a stream of their own, so the calm rules below draw what they always drew
   const bold = (P.gh | 0) >= 1 && V.bold && !tight && (ROOFS[P.roof] ? P.roof : K.roofs[0]) === 'flat', Rb = RNG((seed ^ 0x5b01d) >>> 0), cross = parti === 'cross';
   const lo = (P.gh | 0) < 3, pc = (a, b) => lo ? a : b;   // since GENV.gh 3 every move comes up more often (the same draws, other odds: older houses stay as they were)
   const bd = bold ? { ov: Rb.int(4, 7), round: Rb.chance(pc(.6, .7)), fins: Rb.chance(pc(.45, .55)), frame: Rb.chance(pc(.6, .8)), deck: F > 1 && Rb.chance(pc(.45, .6)), dh: F > 1 && Rb.chance(pc(.5, .6)), sunk: Rb.chance(pc(.4, .55)), thru: Rb.chance(pc(.7, .85)) } : null;
   if (cross && (!bold || F !== 2)) return null;
-  const dR = clamp(Math.round(R.int(19, 23) * Math.sqrt(am)), sc(17), sc(27)), Df = g + dR + 1, dW = clamp(Math.round(R.int(17, 20) * Math.sqrt(am)), sc(16), sc(24)), Dw = g + dW + 1;
+  const dR = Math.max(clamp(Math.round(R.int(19, 23) * Math.sqrt(am)), sc(17), sc(27)), F > 1 && M.st ? sO.sd : 0), Df = g + dR + 1, dW = clamp(Math.round(R.int(17, 20) * Math.sqrt(am)), sc(16), sc(24)), Dw = g + dW + 1;
   const S = (type, a0, a1, minW, o) => Object.assign({ type, area: Math.round(R.int(a0, a1) * am), minW: sc(minW), maxW: sc(VIL_MAXW[type] || 40) }, o);
   // --- the programme: day rooms, night units (a bedroom with its bathroom), service rooms, spare rooms ---
   const day = [S('living', 620, 800, 16, { full: 1 }), S('dining', 280, 360, 12, { full: 1 }), S('kitchen', 340, 450, 13, { full: 1 })];
@@ -324,7 +324,7 @@ function villaBody(c) {
   const C = (f, x, z) => f >= 0 && x >= -M && x <= W + M && z >= -M && z <= D + M && cov[f][q(x, z)] > 0;
   const lgm = new Uint8Array(GW * GD); for (const r of V.lg) for (let z = r.z0; z <= r.z1; z++) lgm.fill(1, q(r.x0, z), q(r.x1, z) + 1);
   const flat = plan.roof === 'flat', ov = Bb && flat ? Bb.ov : Math.min(K.ov, 5), deckOn = !!(Bb && Bb.deck && flat && plan.stairs), sl = Math.min(K.sl, 1), cap = K.cap || 12, wood = B(MAT.wood, '#a47b52'), frame = B(MAT.wood, K.fc || '#5a4632');
-  let bedN = 0; const fh = fhOf(plan), ct = fh - 2, sO = stairOf(fh);   // fh — the storey of this plan (40_house.js HM_XL)
+  let bedN = 0; const fh = fhOf(plan), ct = fh - 2, sO = stairM(plan);   // fh — the storey of this plan (40_house.js HM_XL)
   for (let f = 0; f < F; f++) {
     const fy = GY + f * fh, fl = plan.floors[f], wf = wallOf(f), s = plan.stairs;
     const ext = (x, z) => { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!C(f, x + dx, z + dz)) return true; return false; };
@@ -332,7 +332,7 @@ function villaBody(c) {
     for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) if (C(f, x, z) && cov[f][q(x, z)] === 1) { hp(x, fy, z, f ? corrFl : ext(x, z) ? plinth : corrFl); if (f && !C(f - 1, x, z)) hp(x, fy - 1, z, trim); }
     for (const r of fl.rooms) { let d = ROOM[r.type].fl; if (r.type === 'bed') d = plan.bedFloors[bedN++ % plan.bedFloors.length]; hf(r.x0 + 1, fy, r.z0 + 1, r.x1 - 1, fy, r.z1 - 1, B(d[0], d[1])); }
     const a0 = s ? (s.flip ? s.x0 + 7 : s.x0 + 1) : 0, b0 = s ? (s.flip ? s.x0 + 1 : s.x0 + 7) : 0, mid = s ? s.x0 + 6 : 0, zs = s ? s.zs : 0;
-    if (s && f > 0) stairHole(hf, fy, sO.sd, a0, b0, mid, zs);
+    if (s && f > 0) stairHole(hf, fy, sO, a0, b0, mid, zs);
     // walls one block thick: the facade material where the wall meets the open air, plaster between rooms; the street wall of the hall is rough stone
     for (const r of fl.rooms) {
       for (let z = r.z0; z <= r.z1; z++) for (let x = r.x0; x <= r.x1; x++) if (x === r.x0 || x === r.x1 || z === r.z0 || z === r.z1) hf(x, fy + 1, z, x, fy + ct + 1, z, !ext(x, z) ? inner : f === 0 && r.type === 'hall' && z === 0 ? rough : wf);
@@ -360,9 +360,9 @@ function villaBody(c) {
     }
     for (const d of plan.xd) if (d.f === f) { const dw = d.w || 5, dh = d.h || 11; d.ax === 'x' ? hf(d.x, fy + 1, d.z, d.x + dw - 1, fy + dh, d.z, 0) : hf(d.x, fy + 1, d.z, d.x, fy + dh, d.z + dw - 1, 0); }   // a door without w is an old 5 × 11 one
     if (s && (f < F - 1 || deckOn)) {   // two flights with a landing (the last one goes on to a roof deck)
-      stairRun(hf, fy, fh, s.x0, a0, b0, mid, zs, stepId, inner);
+      stairRun(hf, fy, sO, s.x0, a0, b0, mid, zs, stepId, inner);
     }
-    if (s && f === F - 1 && f > 0 && !deckOn) stairRail(hf, fy, a0, zs - sO.sd, rail);
+    if (s && f === F - 1 && f > 0 && !deckOn) stairRail(hf, fy, a0, zs - sO.s1 - 1, rail);
     // --- the roof of everything that has no storey above ---
     const ry = fy + fh, top = (x, z) => (C(f, x, z) || (f === 0 && lgm[q(x, z)])) && !C(f + 1, x, z);
     if (flat) {
@@ -426,7 +426,7 @@ function villaBody(c) {
 
 // the bold moves of a villa that are pure building (see the head of the file): fins, the frame, the roof deck. C(f, x, z) — is the cell inside storey f
 function villaBold(c, C, ov) {
-  const { plan, hf, hp, hg, B, trim, glass, K, bio, snowId } = c, V = plan.vil, Bb = V.b, { W, D, F } = plan, fh = fhOf(plan), sd = stairOf(fh).sd, ry = GY + F * fh, dark = B(MAT.wood, K.fc || '#5a4632');
+  const { plan, hf, hp, hg, B, trim, glass, K, bio, snowId } = c, V = plan.vil, Bb = V.b, { W, D, F } = plan, fh = fhOf(plan), S = stairM(plan), sd = S.sd, ry = GY + F * fh, dark = B(MAT.wood, K.fc || '#5a4632');
   if (Bb.fins) {   // vertical fins on a lip of the slab: along the street face, and along the closed long side of a crossing box
     const fin = B(MAT.wood, '#8a6a48'), fs = V.bars[F - 1][0].fs, dirs = fs ? [[0, -1], [fs === 'x1' ? -1 : 1, 0]] : [[0, -1]];
     const gal = (x, z) => plan.floors[0].rooms.some(r => r.type === 'corr' && x > r.x0 && x < r.x1 && z >= r.z0 && z <= r.z1);   // a house of one storey screens its gallery only
@@ -449,12 +449,12 @@ function villaBold(c, C, ov) {
   }
   if (Bb.deck && plan.stairs) {   // the roof deck: the stairwell comes out in a glass headhouse; a pergola stands at the far end of the roof
     const s = plan.stairs, zs = s.zs, a0 = s.flip ? s.x0 + 7 : s.x0 + 1, b0 = s.flip ? s.x0 + 1 : s.x0 + 7, mid = s.x0 + 6, x0 = s.x0, x1 = s.x0 + 12, z0 = zs - sd - 6;
-    hf(a0, ry - 1, zs - sd + 1, a0 + 4, ry + 1, zs - 1, 0); hf(b0, ry - 1, zs - sd + 1, b0 + 4, ry + 1, zs - 1, 0); hf(b0, ry, zs - sd, b0 + 4, ry + 1, zs - sd, 0); hf(mid, ry - 1, zs - 5, mid, ry, zs - 1, 0);
+    hf(a0, ry - 1, zs - S.s1, a0 + 4, ry + 1, zs - 1, 0); hf(b0, ry - 1, zs - sd + S.t, b0 + 4, ry + 1, zs - 1, 0); hf(b0, ry, zs - sd, b0 + 4, ry + 1, zs - sd + S.t - 1, 0); hf(mid, ry - 1, zs - 5, mid, ry, zs - 1, 0);
     for (let z = z0; z <= zs; z++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || z === z0 || z === zs) hf(x, ry + 1, z, x, ry + 12, z, (x === x0 || x === x1) && (z === z0 || z === zs) ? trim : glass);
     hf(x0 + 1, ry + 1, z0 + 1, x1 - 1, ry + 1, zs - sd, 0);   // no snow inside
     hf(x0 - 2, ry + 13, z0 - 2, x1 + 2, ry + 13, zs + 2, trim); if (bio === 1) hf(x0 - 2, ry + 14, z0 - 2, x1 + 2, ry + 14, zs + 2, snowId);
     hf(b0, ry + 1, z0, b0 + 4, ry + 11, z0, 0);
-    stairRail(hf, ry, a0, zs - sd, B(MAT.wood, '#6e4a2e'));
+    stairRail(hf, ry, a0, zs - S.s1 - 1, B(MAT.wood, '#6e4a2e'));
     const tb = V.bars[F - 1][0], lf = x0 - tb.x0, rt = tb.x1 - x1, sp = Math.min(20, Math.max(lf, rt) - 6);
     if (sp >= 10 && tb.z1 - tb.z0 >= 20) {
       const px0 = rt >= lf ? tb.x1 - 3 - sp : tb.x0 + 3, px1 = px0 + sp, pz1 = tb.z1 - 3, pz0 = pz1 - 13;

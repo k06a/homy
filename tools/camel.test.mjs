@@ -1,4 +1,4 @@
-// Riding a camel (78_drive.js stride / kneel, 81_net.js paced; camel homes of GENV.gw 21 in 31_terrain.js lair): node tools/camel.test.mjs
+// Riding a camel (78_drive.js stride / kneel, 81_net.js paced; camel homes of GENV.gw 28 in 31_terrain.js lair): node tools/camel.test.mjs
 // A desert world: camels live by oases, the same for the same seed; one rests kneeling, the 🐪 button, it kneels for the rider and rises,
 // the ride is between a run and a car and sways from side to side; a guest sees the rider in the saddle, the camel pace, sway and kneel.
 // Same meeting point and browser set-up as pax.test.mjs.
@@ -72,7 +72,7 @@ try {
   await host.evaluate(P => { Object.assign(G.P, P); G.UIStart.setSeed(777); }, P);
   await sleep(1500); await host.evaluate(() => { G.Game.play(); }); await until(host, '!!G.Walk.w && G.Game.state === "walk"', 'host world');
   const homes = await host.evaluate(() => { const T = G.Walk.w.T, p = G.Walk.p, q = () => T.lairs(p.x - 600, p.z - 600, p.x + 600, p.z + 600, []).filter(l => l.sp === 'camel').map(l => [l.kind, l.x, l.y, l.z, l.n].join()).sort(); const a = q(); T.lc.clear(); return [T.gw, a, q()]; });
-  assert.ok(homes[0] >= 21, 'a world of GENV.gw 21 or later'); assert.ok(homes[1].length > 3, 'camel homes around a desert home: ' + homes[1].length);
+  assert.ok(homes[0] >= 28, 'a world of GENV.gw 28 or later'); assert.ok(homes[1].length > 3, 'camel homes around a desert home: ' + homes[1].length);
   assert.deepEqual(homes[1], homes[2], 'the homes follow from the seed alone'); assert.ok(homes[1].some(h => h.startsWith('oasis')), 'an oasis among them');
   await host.evaluate(() => { const W = G.Walk, p = W.p, L = W.w.T.lairs(p.x - 600, p.z - 600, p.x + 600, p.z + 600, []).filter(l => l.sp === 'camel'); L.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     p.fly = true; Object.assign(p, { x: L[0].x - 20, z: L[0].z - 20, y: L[0].y + 20, vy: 0 }); });   // over the nearest home: the land loads, its camels come out

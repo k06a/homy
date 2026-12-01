@@ -21,7 +21,7 @@ const VCLS = {
   van:     { top: 42, acc: 12, brk: 55, m: 2.4 },
   pickup:  { top: 48, acc: 15, brk: 58, m: 2.2 },
   truck:   { top: 46, acc: 10, brk: 45, m: 14, sa: .55 },     // the fire engine
-  bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .62 },
+  bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .7 },      // a 12 m bus turns sharper than a car (its wheelbase is 7 m)
   tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75, sa: .7 },
   moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
   moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7, sa: .7 },

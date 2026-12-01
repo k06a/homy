@@ -1,4 +1,4 @@
-// v306: riding a camel (78_drive.js stride / kneel, build/items/95_animals.mjs camel) and the camel homes of the dry lands (GENV.gw 21)
+// v330: riding a camel (78_drive.js stride / kneel, build/items/95_animals.mjs camel) and the camel homes of the dry lands (GENV.gw 28)
 import { game } from './lib.mjs';
 const P = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 1, terrace: 0, fence: 1, furnish: 1, roof: 'any', style: 'any', site: ['forest'], biome: 'desert', town: 0, pets: 1 };
 // oasis(): the nearest oasis, the camera above it. camel(): one of its camels led out onto open sand, standing still, the player beside it.
@@ -31,6 +31,6 @@ export default {
     { name: 'camel-sway-behind', title: '🐪 From behind: the roll of the pace', steps: ['pin(0)', 'ride(12)', 'pin(1)', 'side(3.14, -.08)', 'wait:15000'] },
     { name: 'camel-first-person', title: '👀 In first person the horizon sways with the saddle, the neck nods ahead', steps: ['pin(0)', `(()=>{ G.Walk.tp = 0; return 1 })()`, 'ride(30)', 'pin(1)', `(()=>{ G.Walk.p.yaw = hc().yaw; G.Walk.p.pitch = -.12; return 1 })()`, 'wait:15000'] },
     { name: 'camel-from-above', title: '🎮 Riding a camel in play from above on the big map', steps: ['pin(0)', `(()=>{ const B = G.BigMap; if (!B.on) G.Walk.act('bmplay'); else if (!B.play) B.setPlay(true); return 1 })()`, 'ride(60, .3)', 'wait:25000'] },
-    { name: 'camel-friend', title: '👥 Playing together: a friend rides past on a camel, swaying and in the saddle', steps: [`(()=>{ const B = G.BigMap; if (B.on) B.close(); return 1 })()`, `(()=>{ hc().v = 0; G.Drive.exit(true); return 1 })()`, 'step(20)', 'mila(40)', `(()=>{ const W = G.Walk, p = W.p; W.tp = 0; p.yaw = Math.atan2(MX.x - p.x, MX.z - p.z) + .1; p.pitch = -.05; return 1 })()`, 'mila(1)', 'wait:15000'] },
+    { name: 'camel-friend', title: '👥 Playing together: a friend rides past on a camel, swaying and in the saddle', steps: [`(()=>{ const B = G.BigMap; if (B.on) B.close(); return 1 })()`, `(()=>{ hc().v = 0; G.Drive.exit(true); return 1 })()`, 'step(20)', `(()=>{ const p = G.Walk.p; p.x -= 8; p.z -= 14; p.y = G.Fauna.drop(p.x, p.y + 12, p.z) || p.y; return 1 })()`, 'step(10)', 'mila(40)', `(()=>{ const W = G.Walk, p = W.p; W.tp = 0; p.yaw = Math.atan2(MX.x - p.x, MX.z - p.z) + .1; p.pitch = -.05; return 1 })()`, 'mila(1)', 'wait:15000'] },
   ],
 };

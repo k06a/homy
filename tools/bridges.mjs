@@ -5,7 +5,7 @@
 import { load } from './roads.mjs';
 const X = load(), R = X.Roads, G = X.ST_G, A = 3;
 const SEEDS = (process.env.SEEDS || '20261139,20261140,7,123456,99,5150,4242,1,2,3,4,5,6,8').split(',').map(Number), SITES = [['town'], ['river', 'mount']];
-const world = (seed, site) => new X.Terr(seed, 120, 124, { site, gw: 15 });
+const world = (seed, site) => new X.Terr(seed, 120, 124, { site, gw: +process.env.GW || 15 });
 function scan(T) {
   const roads = R.list(T, -A * G, -A * G, A * G, A * G, 1), paths = R.paths(T, -A * G, -A * G, A * G, A * G); for (const r of paths) R.fprof(T, r);
   const J = X.Xing.find(T, 0, 0, A * G); return { roads, paths, J };

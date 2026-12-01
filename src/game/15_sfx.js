@@ -3,6 +3,7 @@
 //   block: how much quieter a sound gets through it, muffle: how much of its highs it takes away (both: 1 = a voxel of a plain wall),
 //   absorb: the share of a sound it does not give back as an echo (0 a mirror, 1 open sky). Stone, glass and metal ring,
 //   wood is warmer, cloth, books, leaves and earth swallow; glass and thin things let sound through, earth and stone do not.
+const SFX_IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent || '') || /Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);   // iPhone, iPad (also as a Mac)
 const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 {
   const T = { plain: [.8, 1, .08], brick: [1.1, 1.2, .04], wood: [.6, .9, .12], tile: [1, 1.1, .02], grass: [1, 1.4, .3], stone: [1.2, 1.3, .05], concrete: [1.2, 1.3, .03], metal: [.9, .7, .04], glass: [.3, .45, .04], water: [.15, .9, .2],
@@ -14,24 +15,39 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
+const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, horn: 140, xbell: 26, clack: 30, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
+  ios: SFX_IOS,
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
     this.ctx = null; this.wn = null; this.rn = null; this.jn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
-    this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
+    const c = this.ctx; c.onstatechange = () => { if (!document.hidden && this.ctx === c) this.back(); };   // an interruption while in front (a call, Siri)
   },
   // resume a context the system has put to sleep: 'suspended', or 'interrupted' on iOS after the app was in the background
   wake() {
     const c = this.ctx; if (!c || c.state === 'running' || c.state === 'closed') return;
     try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   },
-  // called from a user gesture: create, resume or, if the context no longer comes back to life, replace it
+  // back in front (visibilitychange, pageshow, focus): resume, then check that the clock really moves; a context that stays asleep or
+  // frozen is replaced at once, and everything that plays builds its nodes again on the new one (they all compare the context).
+  // iOS may refuse to start the new one without a touch: then the next gesture starts it (init).
+  back() {
+    const c = this.ctx; if (!c || document.hidden || c.state === 'closed') return;
+    this.wake(); const t0 = c.currentTime; clearTimeout(this.bk);
+    this.bk = setTimeout(() => {
+      if (this.ctx !== c || document.hidden) return;
+      if (c.state === 'running' && c.currentTime > t0) return;
+      if (performance.now() - this.born > 1000) { this.make(); this.wake(); this.n = (this.n || 0) + 1; }
+    }, 600);
+  },
+  // called from a user gesture: create, resume or, if the context no longer comes back to life, replace it. On iOS the first touch
+  // after the background always starts a new context: an old one there can say 'running' with a moving clock and still be silent
   init() {
-    if (!this.ctx || this.ctx.state === 'closed' || (this.dead && performance.now() - this.born > 3000)) this.make();
+    const away = this.away && this.ios; this.away = 0;
+    if (!this.ctx || this.ctx.state === 'closed' || away || (this.dead && performance.now() - this.born > 1000)) { if (this.ctx) this.n = (this.n || 0) + 1; this.make(); }
     const c = this.ctx; if (!c) return;
     this.wake();
     // iOS can leave a context that stays non-running or reports 'running' with a frozen clock: check that time really moves
@@ -66,10 +82,24 @@ const Sfx = {
   L: { ok: 0, x: 0, y: 0, z: 0, f: [0, 0, 1], u: [0, 1, 0], w: null, i: 0, d: new Float32Array(24), a: new Float32Array(24).fill(1), rt: 0, wet: 0, open: 1, len: 0, abs: 1 },
   oc: [0, 0],
   pos(o) { const P = this.P || (this.P = [0, 0, 0]); if (o.length) { P[0] = o[0]; P[1] = o[1]; P[2] = o[2]; } else { P[0] = o.x; P[1] = o.y == null ? this.L.y : o.y + 4; P[2] = o.z; } return P; },   // a creature or a car sounds from a little above its feet
-  // one ray: what the cells between two points do to a sound, summed into oc = [loudness, highs]
+  // one ray: what the cells between two points do to a sound, summed into oc = [loudness, highs]. Each cell counts by the length of the
+  // line inside it (a walk from cell to cell), so a wall weighs the same wherever the two points stand within their voxels; the first and
+  // last 1.6 cells (the ear's own head, the source's own body) are left out. A very long line is sampled instead (SFX_RAY points).
   ray(w, ax, ay, az, bx, by, bz) {
-    const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz), n = Math.min(SFX_RAY, Math.ceil(d)), st = d / (n || 1), A = SFX_AC; let g = 0, m = 0;
-    for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (t * d < 1.6 || (1 - t) * d < 1.6) continue; const k = w.ac(Math.floor(ax + dx * t), Math.floor(ay + dy * t), Math.floor(az + dz * t)); if (k) { g += A[k * 3] * st; m += A[k * 3 + 1] * st; } }
+    const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz), A = SFX_AC; let g = 0, m = 0;
+    if (d > SFX_RAY) {
+      const n = SFX_RAY, st = d / n;
+      for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (t * d < 1.6 || (1 - t) * d < 1.6) continue; const k = w.ac(Math.floor(ax + dx * t), Math.floor(ay + dy * t), Math.floor(az + dz * t)); if (k) { g += A[k * 3] * st; m += A[k * 3 + 1] * st; } }
+    } else if (d > 3.2) {
+      let t = 1.6 / d; const t1 = 1 - t, sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
+      let X = Math.floor(ax + dx * t), Y = Math.floor(ay + dy * t), Z = Math.floor(az + dz * t);
+      const ix = sx ? sx / dx : Infinity, iy = sy ? sy / dy : Infinity, iz = sz ? sz / dz : Infinity;   // t per cell along each axis
+      let tx = sx ? ((sx > 0 ? X + 1 : X) - ax) / dx : Infinity, ty = sy ? ((sy > 0 ? Y + 1 : Y) - ay) / dy : Infinity, tz = sz ? ((sz > 0 ? Z + 1 : Z) - az) / dz : Infinity;
+      for (let n = 0; t < t1 && n < SFX_RAY * 3; n++) {
+        const tn = Math.min(tx, ty, tz, t1), k = w.ac(X, Y, Z); if (k) { const l = (tn - t) * d; g += A[k * 3] * l; m += A[k * 3 + 1] * l; }
+        t = tn; if (tx <= ty && tx <= tz) { X += sx; tx += ix; } else if (ty <= tz) { Y += sy; ty += iy; } else { Z += sz; tz += iz; }
+      }
+    }
     this.oc[0] = g; this.oc[1] = m;
   },
   // from the listener to a point: [loudness loss, loss of highs] in voxels of a stone wall
@@ -259,6 +289,9 @@ const Sfx = {
       case 'honk': this.tone(415, 405, .13, 'square', .05); this.tone(415, 400, .2, 'square', .05, .17); break;
       case 'siren': this.tone(660, 660, .55, 'square', .035); this.tone(495, 495, .55, 'square', .035, .62); break;
       case 'rotor': for (let i = 0; i < 4; i++) this.tone(88, 52, .08, 'triangle', .2, i * .2); this.noise(.8, .05, 260); break;   // the blades of a helicopter: whop whop whop
+      case 'horn': for (const f of [311, 370, 466]) this.tone(f, f - 3, 1.1, 'sawtooth', .022); break;   // a train horn: a chord of three reeds
+      case 'xbell': this.tone(1320, 1310, .07, 'triangle', .07); this.tone(990, 985, .16, 'triangle', .05, .02); break;   // the bell of a level crossing, one stroke
+      case 'clack': this.noise(.05, .22, 420); this.noise(.05, .18, 380); break;   // wheels over a rail joint
       case 'bell': this.tone(1760, 1760, .09, 'triangle', .06); this.tone(1760, 1740, .22, 'triangle', .05, .13); break;
       case 'eek': this.tone(720, 1500, .16, 'sine', .06); this.tone(1500, 1100, .22, 'sine', .05, .15); break;
       case 'click': this.noise(.02, .22, 3200); this.tone(1500, 900, .025, 'square', .03); break;
@@ -275,9 +308,10 @@ for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListen
 // back from the background: iOS leaves the context 'interrupted', so try to resume right away (the next gesture retries)
 document.addEventListener('visibilitychange', () => {
   const c = Sfx.ctx; if (!c) return;
-  if (document.hidden && Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
-  if (document.hidden) { clearTimeout(Sfx.chk); if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-  else Sfx.wake();
+  if (!document.hidden) return Sfx.back();
+  Sfx.away = 1; clearTimeout(Sfx.chk); clearTimeout(Sfx.bk);
+  if (Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
+  if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
 });
-addEventListener('pageshow', () => Sfx.wake());
-addEventListener('focus', () => Sfx.wake());
+addEventListener('pageshow', () => Sfx.back());
+addEventListener('focus', () => Sfx.back());
