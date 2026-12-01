@@ -163,10 +163,12 @@ const Save = {
       const d = await DB.get(id); if (!d) { toast(tr('Мир не найден', 'World not found')); this.forget(id); return false; }
       const e = this.list().find(x => x.id === id), w = this.unpack(d), pl = store.get('pl.' + id);
       // the living world: the fresh record written with the player position, or the one inside the world (an imported file); none after a rebuild of the surroundings
-      let ent = null; if (!w.old) { try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent; }
+      // (the player's own story, as the police holding them, goes on even then: Ent own kinds)
+      let ent = null; try { ent = await DB.get(id + '.e'); } catch (e) {} if (d.ent && (!ent || (d.ent.t || 0) > (ent.t || 0))) ent = d.ent;
+      const mine = w.old ? Ent.mine(ent) : undefined; if (w.old) ent = null;
       this.id = id; this.name = e ? e.name : id; store.set('cur', id); this.thumbT = now(); if (e && (e.seed == null || (w.code && !e.code))) this.index({ seed: w.seed >>> 0, code: w.code }, id);
       UIStart.hide(); Picker.close();
-      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent });
+      Walk.enter(w, { player: pl || null, insts: d.insts, fauna: d.fauna, ent, ...(w.old ? { mine } : {}) });
       if (pl) { if (pl.night && !(Walk.dayT > DAY_S)) Walk.dayT = DAY_S + .01;   // a save from before the cycle became permanent: its night stays a night
         Walk._night = Walk.dayT > DAY_S; Walk.p.fly = !!pl.fly; Walk.syncButtons(); }
       if (w.old) { this.touch(); toast(tr('🌍 Мир обновлён: окрестности построены заново', '🌍 World updated: the surroundings were rebuilt'), 3500); }
