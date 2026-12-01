@@ -875,7 +875,7 @@ const Net = {
     if (t - this.faT < 300) return; this.faT = t; if (!this.players.size) return;
     const out = [], q = v => Math.round(v * 10) / 10;
     for (const c of Fauna.list) {
-      if (c.aq || c.surfer || c.frozen) continue;
+      if (c.aq || c.lg || c.surfer || c.frozen) continue;
       let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 260 && Math.abs(pl.to[3] - c.z) < 260) { near = true; break; }
       if (!near) { c.faS = ''; continue; }
       if (c.netT > t - 8000 && c.netF < this.pid) continue;
@@ -896,7 +896,7 @@ const Net = {
       if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 32 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
       ok.push(a); const nid = a[0], fl = a[9] | 0; let c = null;
       if (nid < 0) { const k = -nid - 1, h = Fauna.homes.get(Math.floor(k / 16)); c = h && h.c[k % 16] || null; }
-      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq) by.set(k.nid, k); } c = by.get(nid) || null; }
+      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg) by.set(k.nid, k); } c = by.get(nid) || null; }
       if (c && c.it.id !== a[1]) continue;
       if (!c) {
         // somebody new: a wild animal another player has near them
