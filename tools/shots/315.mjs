@@ -1,4 +1,4 @@
-// v297: a footpath never overwrites a car road where the two cross (35_roads.js and 35_span.js lay); the navigator's way goes round
+// v315: a footpath never overwrites a car road where the two cross (35_roads.js and 35_span.js lay); the navigator's way goes round
 // the island of a roundabout (73_navi.js isle). The shots find, at run time, the crossing nearest to a point where the old code laid the footpath over the road (seed 20261101).
 import { game, TOWN, LOAD } from './lib.mjs';
 const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;

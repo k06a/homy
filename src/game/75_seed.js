@@ -37,7 +37,15 @@
 //   and the services keep to their lane and to the direction of a one-way street
 // gh 5 · gl 4 · gw 18: every room half as big again in width, depth and height, so that the furniture looks in place (40_house.js HM_XL):
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
-const GENV = { gh: 5, gl: 4, gw: 18 };
+// gw 19: the streets of a village are two cars wide everywhere (half widths 12, 10 and 9 cells for its main street, streets and lanes; a car is
+//   8.5 wide) and a village is 6% wider for them (34_settle.js Street.set)
+// gw 20: every town building has a way in (tools/doors.test.mjs): a door that opens onto another building or a shut yard moves to a free side,
+//   stairs start on the ground floor behind a shop, run up into the upper parts of blocks, towers and terraces or along a side wall of a narrow
+//   house; verandas, fences and loading docks have a way through, flower boxes stay out of doorways; a
+//   department store's escalator rises through an opening in the floor above
+// gw 21: the cars are 25% wider (build/items/71_cars.mjs CAR.grown), so the streets are too: a lane is 1.85 cars (19 or 20 cells), parking
+//   strips 12, sidewalks 6 to 15, kerb bays 27 long, stalls of car parks 14 wide; towns 12% and villages 10% wider once placed (34_settle.js CAR_GW)
+const GENV = { gh: 5, gl: 4, gw: 21 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

@@ -1,6 +1,7 @@
 // Classes of vehicles (73_vcls.js) in a real game, headless: node tools/vcls.test.mjs
 // 1) the pull: seconds from standstill to 30 cells/s and the top speed each class reaches with the throttle held;
-// 2) the blow: how many blocks one ram at the same house wall breaks, per class and per speed (energy ½·m·v²: twice the speed, four times
+// 2) the blow: how many blocks one ram at the same brick wall (built on the test strip, not a generated house, which moves whenever the
+//    generator changes) breaks, per class and per speed (energy ½·m·v²: twice the speed, four times
 //    the blocks, up to going through); 3) steps: a step of 1 and 2 cells is climbed at a crawl, one of 3 stops the vehicle;
 // 4) the traffic: the pace drivers of each class keep. Fails when the order of the classes is wrong.
 import { execFileSync } from 'node:child_process';
@@ -16,11 +17,13 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
     for (let i = 0; i < 60 * 14 && HC.z < 400; i++) { W.update(1 / 60); t += 1 / 60; if (t30 == null && HC.v >= 30) t30 = t; }
     W.joy = [0, 0]; pull.push([k, G.Vcls.get(HC).cls, t30 == null ? '-' : t30.toFixed(1), HC.v.toFixed(0)]); HC.v = 0; }
   R.pull = pull;
+  let wb = 1; for (let i = 1; i < w.pm.length; i++) if (w.pm[i] === 1 && !w.transp[i]) { wb = i; break; }
+  const bw = () => { for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, wb); };
   const blow = []; for (const [k, v] of [['golf_cart', 18], ['car', 16], ['car', 24], ['car', 34], ['car', 48], ['car_sport', 70], ['car_bus', 24], ['car_bus', 36]]) {
-    car(k, 78.5, 0, 0); const L = HC.len; let z0 = 32.5 - L / 2; car(k, 78.5, z0, 0); while (!G.Drive.worldFree(HC, HC.x, z0, 0, 2.6) && z0 > 32.5 - L / 2 - 6) { z0 -= .5; } HC.z = z0; G.Town.place(HC, 0); const free = G.Drive.worldFree(HC, HC.x, HC.z, HC.yaw, 2.6), h0 = G.Hist.at; HC.v = v; W.joy = [0, 0]; let n = 0; for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, v); W.update(1 / 60); }
+    bw(); car(k, .5, 0, 0); const L = HC.len; let z0 = 32.5 - L / 2; car(k, .5, z0, 0); HC.y = y0; while (!G.Drive.worldFree(HC, HC.x, z0, 0, 2.6) && z0 > 32.5 - L / 2 - 6) { z0 -= .5; } HC.z = z0; HC.y = y0; G.Town.place(HC, 0); const free = G.Drive.worldFree(HC, HC.x, HC.z, HC.yaw, 2.6), h0 = G.Hist.at; HC.v = v; W.joy = [0, 0]; let n = 0; for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, v); W.update(1 / 60); }
     const c = G.Hist.at > h0 ? G.Hist.list[G.Hist.at - 1] : null, b = c ? c.rec.rows().filter(r => r[3] && !r[4]).length : 0;
     blow.push([k, G.Vcls.get(HC).cls, v, Math.round(G.Vcls.energy(HC, v)), b, (HC.z + L / 2).toFixed(1), free ? '' : 'stuck at start']); HC.v = 0; if (c) G.Build.undoLast(); }
-  R.blow = blow;
+  R.blow = blow; for (let x = -10; x <= 10; x++) for (let z = 33; z <= 72; z++) for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0);
   const step = []; for (const h of [1, 2, 3]) {
     for (let z = 0; z <= 30; z++) for (let x = -10; x <= 10; x++) { for (let Y = y0; Y < y0 + 4; Y++) w.set(x, Y, z, 0); if (z >= 10) for (let Y = y0; Y < y0 + h; Y++) w.set(x, Y, z, 1); }
     car('car', .5, -4, 0); HC.y = y0; G.Town.place(HC, 0); W.joy = [0, -.35]; for (let i = 0; i < 60 * 5; i++) { W.update(1 / 60); if (HC.v > 6) HC.v = 6; } W.joy = [0, 0];

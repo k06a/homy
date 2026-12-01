@@ -64,7 +64,9 @@ const QR = {
 
 // A minimal MQTT 3.1.1 client over a WebSocket: connect, subscribe, publish and receive at QoS 0, keep alive. It reconnects by itself
 class Mq {
-  constructor(url, on) { this.url = url; this.on = on; this.subs = new Set(); this.ok = false; this.dead = false; this.back = 600; this.open(); }
+  constructor(url, on) { this.url = url; this.on = on; this.subs = new Set(); this.ok = false; this.dead = false; this.back = 600; this.pT = 0; Mq.all.add(this); this.open(); }
+  // the keep-alive: from its own timer and from the beats of a hidden tab (Bg in 99_main.js), where a browser may hold timers back for a minute
+  ping() { const t = now(); if (this.ok && t - this.pT > 15000) { this.pT = t; try { this.ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} } }
   static str(s) { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; }
   static pkt(h, parts) {
     let n = 0; for (const p of parts) n += p.length; const len = []; let r = n; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r);
@@ -83,7 +85,7 @@ class Mq {
     for (;;) {
       if (b.length < 2) break; let len = 0, sh = 0, i = 1, more = true; while (more && i < b.length && i < 5) { len |= (b[i] & 127) << sh; sh += 7; more = (b[i++] & 128) !== 0; }
       if (more || b.length < i + len) break; const type = b[0] >> 4, body = b.subarray(i, i + len); b = b.subarray(i + len);
-      if (type === 2) { if (body[1] === 0) { this.ok = true; this.back = 600; for (const t of this.subs) this.sendSub(t); clearInterval(this.pt); this.pt = setInterval(() => { if (this.ok) this.ws.send(new Uint8Array([0xc0, 0])); }, 20000); if (this.up) this.up(); } else this.ws.close(); }
+      if (type === 2) { if (body[1] === 0) { this.ok = true; this.back = 600; for (const t of this.subs) this.sendSub(t); clearInterval(this.pt); this.pT = now(); this.pt = setInterval(() => this.ping(), 5000); if (this.up) this.up(); } else this.ws.close(); }
       else if (type === 3) { const tl = body[0] << 8 | body[1], at = 2 + tl; try { this.on(new TextDecoder().decode(body.subarray(2, 2 + tl)), body.slice(at)); } catch (e) { console.error(e); } }
     }
     this.buf = b.slice();
@@ -91,8 +93,10 @@ class Mq {
   sendSub(t) { this.ws.send(Mq.pkt(0x82, [[0, 1], Mq.str(t), [0]])); }
   sub(t) { this.subs.add(t); if (this.ok) this.sendSub(t); }
   pub(t, bytes) { if (this.ok) try { this.ws.send(Mq.pkt(0x30, [Mq.str(t), bytes])); } catch (e) {} }
-  close() { this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
+  close() { Mq.all.delete(this); this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
 }
+
+Mq.all = new Set();
 
 const NET_DIRECT = 12000, NET_ROUND = 30000;   // how long a direct connection may take before the game goes round through the meeting point, and how long that may take
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
@@ -518,12 +522,13 @@ const Net = {
     // the owner's key signs the one-time number of this guest: the same owner can be told the next time
     const hu = o.hu || {}, hid = hu.pk ? await this.signer(hu.pk, hu.sg, 'homy-id-1|w|' + this.code + '|' + this.myc) : this.plain(hu.u); if (this.role !== 'guest') return;
     let kept = null; try { kept = JSON.parse(sessionStorage.getItem('hsh.gpos') || 'null'); sessionStorage.removeItem('hsh.gpos'); } catch (e) {} if (!kept || kept.c !== this.code || !Array.isArray(kept.p) || !kept.p.every(Number.isFinite)) kept = null;   // where this guest stood before the page was reloaded
-    const w = Save.unpack(d), re = this.inWorld && Game.state === 'walk' && Walk.p, pl = re ? { x: Walk.p.x, y: Walk.p.y, z: Walk.p.z, yaw: Walk.p.yaw, pitch: Walk.p.pitch } : kept ? { x: kept.p[0], y: kept.p[1], z: kept.p[2], yaw: kept.p[3], pitch: kept.p[4] } : o.pl, fly = re ? Walk.p.fly : kept && kept.f;
+    const re0 = this.inWorld && Game.state === 'walk' && Walk.p, mine = re0 ? Ent.mineNow() : kept && kept.m && typeof kept.m === 'object' ? kept.m : null;   // the guest's own story, never the owner's
+    const w = Save.unpack(d), re = re0, pl = re ? { x: Walk.p.x, y: Walk.p.y, z: Walk.p.z, yaw: Walk.p.yaw, pitch: Walk.p.pitch } : kept ? { x: kept.p[0], y: kept.p[1], z: kept.p[2], yaw: kept.p[3], pitch: kept.p[4] } : o.pl, fly = re ? Walk.p.fly : kept && kept.f;
     this.swap = true; try { if (Game.state === 'walk') Walk.exit(); } finally { this.swap = false; }
     UIStart.hide(); Picker.close(); Save.id = null; Save.name = o.name || '';
     this.pid = o.id; this.z = o.zz || this.myZ(); this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
     if (hid) for (const p of o.pp) if (p && p.id !== o.id) Pal.met(p.id ? String(p.u || '') : hid, p.n, p.z, p.xk, o.name);   // everybody here is a friend from now on
-    Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent });
+    Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent, mine });
     if (fly) { Walk.p.fly = true; Walk.syncButtons(); }
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
     if (hid) { this.host = { u: hid, n: String((o.pp[0] || {}).n || '') }; const f = store.get('netf', {}); f[hid] = { n: this.host.n, me: (o.pp[0] || {}).me, w: Save.name, code: this.code, t: Date.now() }; const ks = Object.keys(f).sort((a, b) => f[b].t - f[a].t); for (const k of ks.slice(30)) delete f[k]; store.set('netf', f); }   // the owners this device has visited
@@ -612,7 +617,7 @@ const Net = {
   // Seated (64 in my own vehicle, 256 in the vehicle of player a[5], see paxTick) a[6] is the unit × 64 + the seat: the others put the body there.
   pose() {
     const p = Walk.p, me = Walk.me, v = Walk.ride, pax = !!(v && v.car && v.car.net != null), U = v && v.car && !pax ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
-    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 17) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64); }
+    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64); }
     else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
@@ -795,7 +800,9 @@ const Net = {
   // leads back into the world, and the guest stands where they stood.
   hereNote(last) { if (this.role !== 'host' || this.frozen) return; if (last) { this.frozen = true; this.logSave(); }   // the last note before the page goes: guests who hang up after it stay in it
     this.hereT = now(); const u = []; for (const P of this.peers.values()) if (P.ready && P.uid && P.uid[0] !== '~') u.push(P.uid); for (const [k, till] of this.back) if (till > Date.now() && !u.includes(k)) u.push(k); if (u.length) store.set('neth.' + Save.id, { t: Date.now(), u }); else store.del('neth.' + Save.id); },
-  posNote() { if (this.role !== 'guest' || !this.inWorld || Game.state !== 'walk') return; const p = Walk.p; try { sessionStorage.setItem('hsh.gpos', JSON.stringify({ c: this.code, p: [p.x, p.y, p.z, p.yaw, p.pitch], f: p.fly ? 1 : 0 })); } catch (e) {} },
+  // a guest has no save of their own: before a reload (an update too) where they stand and their own story (the police, a taxi ride: Ent own
+  // kinds) go to this tab's session, and come back with the next welcome
+  posNote() { if (this.role !== 'guest' || !this.inWorld || Game.state !== 'walk') return; const p = Walk.p; try { sessionStorage.setItem('hsh.gpos', JSON.stringify({ c: this.code, p: [p.x, p.y, p.z, p.yaw, p.pitch], f: p.fly ? 1 : 0, m: Ent.mineNow() })); } catch (e) {} },
   // News.update is about to load the page again with the build n
   updating(n) { if (this.role === 'host') { this.hereNote(true); for (const P of this.peers.values()) if (P.ready) try { this.tx(P, { t: 'x', why: 'upd', b: n > 0 ? n : BUILD.n + 1 }); } catch (e) {} } else this.posNote(); },
   async autoUpd() {

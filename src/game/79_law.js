@@ -394,7 +394,7 @@ const Law = {
   // ---- the helicopter: after ten patrol cars a SWAT team comes by air ----
   heli() {
     const H = this.copter('in'); if (!H) return; this.H = H;
-    toast(tr('🚁 Десять машин не справились: летит вертолёт со спецназом', '🚁 Ten patrol cars were not enough: a helicopter with a SWAT team is on its way'), 4200); Sfx.play('siren', p);
+    toast(tr('🚁 Десять машин не справились: летит вертолёт со спецназом', '🚁 Ten patrol cars were not enough: a helicopter with a SWAT team is on its way'), 4200); Sfx.play('siren', Walk.p);
   },
   // a police helicopter over the station (or far away when there is none), in state k
   copter(k) {
@@ -579,7 +579,7 @@ const Law = {
     const x = C.x + C.ux * 2.4, z = C.z + C.uz * 2.4, y = Town.ground(x, z, C.y + 2); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
     this.st = 4; this.t = t != null ? t : LAW.cell; this.talkT = 3; this.talkN = 0; this.cuff = false;
     // the other inmates: three on the bench at the back wall, facing the newcomer at the bars
-    const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 1 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
+    const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 6 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
     this.ins = [];
     for (const k of [-3.3, 0, 3.3]) {
       const o = Life.person(R, R.chance(.15) ? 'o' : 'a', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) continue;
@@ -743,12 +743,15 @@ const Law = {
 { const prev = Evt.on.call; Evt.on.call = (s, ev, who) => s === 'police' && ev && ev.law ? Law.call(ev, who) : prev ? prev(s, ev, who) : false; }
 // between sessions: the state exactly as it was. Wanted stays wanted (with the strength of the waves); handcuffed or on the way to the station
 // comes back on the back seat of a car on its way there; the cell comes back with the time that was left; the ride home and the parole go on.
-// The cars and the cell need the town around them, so the rest waits in Law.pend until it is loaded (Law.restore)
-Ent.reg('law', { v: 2, q: { t: 4 },
+// The cars and the cell need the town around them, so the rest waits in Law.pend until it is loaded (Law.restore).
+// It is the player's own (Ent own): an update, a newer world generator or a guest's reload keep it; a guest never takes the owner's.
+// A save of an older build (v1: no station yet) comes back the same way, the station is the one nearest to the player; the times are cut
+// to the terms of now (3 minutes in the cell, 3 of parole)
+Ent.reg('law', { v: 2, q: { t: 4 }, own: 1,
   save: () => { const L = Law, r = L.pend; if (r) return [r]; if (!L.st) return []; const S = L.sta; return [{ s: L.st, t: L.st === 4 || L.st === 6 ? L.t : 0, n: L.sent || 0, sx: S ? Math.round(S.x) : undefined, sz: S ? Math.round(S.z) : undefined }]; },
   load(rows, v) {
     const r = rows[0]; if (!r || !r.s) return;
-    if (v < 2 && r.s !== 1 && r.s !== 6) { Law.st = 6; Law.t = r.s === 4 ? LAW.parole + r.t : r.s === 5 ? LAW.parole : LAW.parole + LAW.cell; Law.homeQ = 1; return; }   // (an old save knows no station)
+    if (r.s === 4) r.t = clamp(r.t || 0, 0, LAW.cell); else if (r.s === 6) r.t = clamp(r.t || 0, 0, LAW.parole);
     Law.st = r.s; Law.t = r.t || 0; Law.cuff = r.s >= 2 && r.s <= 5; Law.pend = r;
   },
 });

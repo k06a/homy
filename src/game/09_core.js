@@ -42,6 +42,7 @@ Core.init();
 // packed quads. The worker is just the core and the packing of quads, a few MB, so a phone has it too (the far-tile workers are
 // whole copies of the game and a small device has none). Edits stay on this thread: their new mesh is there in the same frame.
 // When the worker has enough in hand the rest is meshed here as before. Off: localStorage hsh.meshw = 0 (or G.MeshW.on = false).
+const MESHW_EDITS = 32;   // chunks waiting to be meshed from which edits go to the worker too (one blow of the pickaxe stays in its frame)
 const MeshW = {
   w: null, on: true, n: 0, j: 0, max: 96, over: 0, sent: 0, jobs: new Map(), pool: [], land: null, palN: 0, cnt: 0,
   // may a chunk of this land go to the worker now
@@ -54,10 +55,12 @@ const MeshW = {
     this.w = 0;
     if (IN_WORKER || !Core.mod || typeof Worker === 'undefined' || !store.get('meshw', 1)) return;
     try {
-      const src = `'use strict';const AOI=new Uint8Array([${[..._AOI]}]),PQ=(${packQuads.toString()});let x,pad,tab,u8,oo,ot;
+      const src = `'use strict';const AOI=new Uint8Array([${[..._AOI]}]),PQ=(${packQuads.toString()});let x,pad,tab,u8,oo,ot,fm=null,fk=0,fx=null;
 onmessage=e=>{const m=e.data;
 if(m.mod){x=new WebAssembly.Instance(m.mod,{}).exports;const b=x.memory.buffer;pad=new Uint16Array(b,x.pad_ptr(),6480);tab=new Uint8Array(b,x.tables_ptr(),7*65536);u8=new Uint8Array(b);oo=x.out_o_ptr();ot=x.out_t_ptr();return;}
 if(m.tab){for(let i=0;i<7;i++)tab.set(m.tab[i],i*65536);return;}
+if(m.fmod){fm=m.fmod;fk=m.keep;return;}
+if(m.g){try{const g=m.g,n=g.length,h=m.hit,s=n<=fk,y=s&&fx||new WebAssembly.Instance(fm,{}).exports;fx=s?y:null;const gp=y.begin(n,h.length);new Uint8Array(y.memory.buffer,gp,n).set(g);new Int32Array(y.memory.buffer,y.hit_ptr(),h.length).set(h);const k=y.run(m.nx,m.ny,m.nz,h.length),b=y.memory.buffer,np=y.pieces(),r={idx:new Int32Array(b,y.idx_ptr(),k).slice(),comp:new Int32Array(b,y.comp_ptr(),np+1).slice(),att:new Uint8Array(b,y.att_ptr(),np).slice()};postMessage({fj:m.fj,r},[r.idx.buffer,r.comp.buffer,r.att.buffer]);}catch(e){fx=null;postMessage({fj:m.fj,bad:1,g:m.g,hit:m.hit,nx:m.nx,ny:m.ny,nz:m.nz});}return;}
 pad.set(m.p);const r=x.mesh_chunk(m.ax,m.ay,m.az),no=r&65535,nt=r>>>16;
 if(!no&&!nt){postMessage({j:m.j,p:m.p},[m.p.buffer]);return;}
 const vo=PQ(u8.subarray(oo,oo+no*64),AOI),vt=PQ(u8.subarray(ot,ot+nt*64),AOI);postMessage({j:m.j,p:m.p,vo,vt,no,nt},[m.p.buffer,vo.buffer,vt.buffer]);};`;
@@ -66,7 +69,8 @@ const vo=PQ(u8.subarray(oo,oo+no*64),AOI),vt=PQ(u8.subarray(ot,ot+nt*64),AOI);po
       w.postMessage({ mod: Core.mod }); this.w = w;
     } catch (e) { this.fail(); }
   },
-  fail() { try { if (this.w) this.w.terminate(); } catch (e) {} this.w = 0; for (const J of this.jobs.values()) J.L.fin(J.col); this.jobs.clear(); this.n = 0; },
+  // (its gravity jobs end as if nothing came down)
+  fail() { try { if (this.w) this.w.terminate(); } catch (e) {} this.w = 0; if (this.fq) { for (const j of this.fq) Crash.solved(j, { idx: new Int32Array(0), comp: [0], att: [] }); this.fq.clear(); } for (const J of this.jobs.values()) J.L.fin(J.col); this.jobs.clear(); this.n = 0; },
   // a buffer for the padded chunk (they come back with the answers)
   buf() { return this.pool.pop() || new Uint16Array(18 * 20 * 18); },
   send(L, col, cy, P, ax, ay, az) {
@@ -77,7 +81,15 @@ const vo=PQ(u8.subarray(oo,oo+no*64),AOI),vt=PQ(u8.subarray(ot,ot+nt*64),AOI);po
     const j = ++this.j; this.jobs.set(j, { L, col, cy }); this.n++; this.sent++; (col.mj || (col.mj = new Int32Array(LNCY)))[cy] = j;
     this.w.postMessage({ j, p: P, ax, ay, az }, [P.buffer]);
   },
+  // a job of the gravity kernel (77_fall.js, its Rust twin) when there are no far-tile workers to take it (a phone): this worker is
+  // small enough to be there everywhere, so the picture of a big blast is not solved on the main thread → its number (< 0), or 0
+  fn: 0, fj: 0, fall(m, tr) {
+    if (this.w === null) this.init(); const fm = Fall.module(); if (!this.w || !fm || !Fall.wasm) return 0;
+    if (!this.fsent) { this.w.postMessage({ fmod: fm, keep: FALL.keep }); this.fsent = true; }
+    m.fj = -(++this.fj); try { this.w.postMessage(m, tr); } catch (e) { return 0; } (this.fq || (this.fq = new Set())).add(m.fj); return m.fj;
+  },
   got(m) {
+    if (m.fj) { if (!this.fq || !this.fq.delete(m.fj)) return; Crash.solved(m.fj, m.bad ? Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit) : m.r); return; }   // (failed there: solved here)
     const J = this.jobs.get(m.j); if (m.p) this.pool.push(m.p); if (!J) return; this.jobs.delete(m.j); this.n--; this.cnt++;
     const { L, col, cy } = J; if (L.cols.get(col.key) !== col || !col.mesh) return;   // unloaded meanwhile
     if (col.mj[cy] === m.j) { col.mesh[cy] = m.vo ? { vo: m.vo, vt: m.vt, no: m.no, nt: m.nt } : null; L.gdirty.add(ckey(col.cx >> 1, col.cz >> 1)); }   // (else meshed again since)
