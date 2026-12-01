@@ -50,6 +50,18 @@ const Drive = {
         }
       }
     }
+    // the vehicle of another player (81_net.js): any free seat but the wheel, from its door; a plane only while it stands
+    if (Net.role) for (const pl of Net.players.values()) {
+      const U = pl.vn ? pl.vu : null; if (!U) continue;
+      for (const u of U) {
+        const S = u.veh.seats; if (!S || this.solo(u) || Math.abs(p.y - u.y) > 7 || Math.abs(u.x - p.x) > 60 || Math.abs(u.z - p.z) > 60 || u.id === 'plane' && u.car.spd > 1) continue;
+        const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
+        for (let n = 1; n < S.length; n++) {
+          if (!Net.seatFree(pl, u.ui, n)) continue; const [a, b] = this.seatAB(u, n);
+          for (const sb of !S[n][0] ? [hw, -hw] : [Math.sign(b) * hw]) { const d = Math.hypot(pa - a, pb - sb); if (d < bd) { bd = d; best = { u, n, pl }; } }
+        }
+      }
+    }
     if (best) return best;
     // any dragon around, wild or settled from the catalog: it is mounted from the ground under it or from the air next to it (see saddle)
     for (const c of Fauna.list) {
@@ -76,6 +88,7 @@ const Drive = {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    if (n.pl) return `<button class="btn go" data-act="ride">${e + tr(' Сесть пассажиром', ' Ride as a passenger')}</button>`;
     if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
     return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
@@ -107,40 +120,56 @@ const Drive = {
     const T = this.tr; if (!T) return; this.tr = null; if (T.u.inst.dr) T.u.inst.dr.fill(0);
     if (T.k === 'in') { this.sit = 1; const p = Walk.p; p.yaw += T.dy * (1 - T.s); p.pitch += T.dp * (1 - T.s); } else this.leave(T.u, T.seat, T.at);
   },
+  // seated: the eyes in the seat, and the view turns with the vehicle
+  hold(u, p) {
+    const [a, b] = this.seatAB(u, Walk.seat), [x, z] = this.world(u, a, b);
+    p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0; p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
+  },
   toggle() { if (this.tr || this.halt) return; if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
   // ---- getting in ----
   enter(n) {
     const p = Walk.p; let u = n.u, mine = 0; if (n.inst) { u = this.adopt(n.inst); if (!u) return; } if (n.beast) { mine = n.beast.it.id === 'dragon' && !this.dr.tame; u = this.mount(n.beast); if (!u) return; mine = mine && !u.fa; }
-    const c = u.car, seat = n.n, o = u.occ[seat];
-    if (o) {   // somebody sits here: they move over to the nearest free seat
-      const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
-      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
-      const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
-      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); toast(tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200); }   // a full bus: they stand up next to the seat
-      else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
-        const i = u.crew.indexOf(o); if (i < 0) { Sfx.play('err'); return toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); }
-        u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
-        // they wait next to the vehicle, a step behind the door
-        { const hw = (u.veh.hw || u.wid / 2) + 1.6, [x, z] = this.world(u, a - 3.4, (b < 0 ? -1 : 1) * hw), y = Town.ground(x, z, u.y + 1); o.wp = y != null && Math.abs(y - u.y) < 5 ? [x, y, z, Math.atan2(u.x - x, u.z - z)] : null; }
-        toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
-      } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
-    }
+    const c = u.car, seat = n.n;
+    if (!this.cede(u, seat, 1)) return;
+    if (n.pl) Net.paxT = now();   // riding along with another player (81_net.js): their device keeps the seat
     c.empty = false; u.occ[seat] = 'you'; Walk.ride = u; Walk.seat = seat; this.yaw0 = u.yaw; this.in = [0, 0]; this.wild = 0; this.fast = 0; Walk.refreshActs();
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     // the climb in: from where the player stands to the seat, turning to look ahead on the way (n.now: at once, after a reload)
     this.tr = { k: 'in', u, seat, t: 0, T: c.kind === 'dragon' ? clamp(.6 + Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z) * .04, .6, 1.5) : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0 };
     this.sit = 0; Sfx.play('door', c); if (n.now) this.end();
-    if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
+    if (n.pl) toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем вместе с игроком {0}', ' Riding along with {0}', Net.label(n.pl, 1)), 2600);
+    else if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
     else if (c.kind === 'plane' && seat === 0 && c.mode !== 'air') { c.mode = 'you'; c.empty = false; toast(tr('✈️ Джойстик вперёд — полная тяга, назад — сбросить тягу и тормозить, в стороны — руль. На скорости 🔼 поднимает нос, а в небе самолёт летит туда, куда ты смотришь', '✈️ Joystick forward: full power, back: cut the power and brake, sideways: steer. Fast enough, 🔼 lifts the nose, and in the sky the plane flies where you look'), 6000); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
     this.label = ''; this.nearT = 0;
   },
+  // whoever sits in this seat gives it up: they move over to the nearest free seat, stand up in a bus, or (a full vehicle) get out and wait
+  // beside it until the player leaves (see leave). False: nobody can make room (a seat kept for somebody, a crew that is not here)
+  cede(u, seat, say) {
+    const o = u.occ[seat];
+    if (o) {   // somebody sits here: they move over to the nearest free seat
+      if (typeof o === 'string') { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
+      const [a, b] = this.seatAB(u, seat); let free = -1, fd = 1e9;
+      for (let j = 0; j < u.veh.seats.length; j++) { if (j === seat || u.occ[j]) continue; const q = this.seatAB(u, j), d = Math.hypot(q[0] - a, q[1] - b); if (d < fd) { fd = d; free = j; } }
+      const up = free < 0 ? Town.room(u, o.sx, o.sz) : -1;
+      if (up >= 0) { if (o.back == null) o.back = seat; this.move(u, o, up, 1); if (say) toast(tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200); }   // a full bus: they stand up next to the seat
+      else if (free < 0) {   // a full vehicle: whoever sits here gets out and gives the seat up until the player leaves (see exit)
+        const i = u.crew.indexOf(o); if (i < 0) { if (say) { Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2200); } return false; }
+        u.crew.splice(i, 1); (u.out = u.out || []).push(o); if (o.back == null) o.back = seat; u.occ[seat] = null; o.seat = null;
+        // they wait next to the vehicle, a step behind the door
+        { const hw = (u.veh.hw || u.wid / 2) + 1.6, [x, z] = this.world(u, a - 3.4, (b < 0 ? -1 : 1) * hw), y = Town.ground(x, z, u.y + 1); o.wp = y != null && Math.abs(y - u.y) < 5 ? [x, y, z, Math.atan2(u.x - x, u.z - z)] : null; }
+        if (say) toast(seat === 0 ? tr('🙋 Водитель уступил вам руль и подождёт', '🙋 The driver lets you take the wheel and will wait') : tr('🙋 Вам уступили место', '🙋 Somebody gave you the seat'), 2200);
+      } else { if (o.back == null) o.back = seat; this.move(u, o, free); if (seat === 0) o.inst.arms = 0; }
+    }
+    return true;
+  },
   // ---- getting out ----
   exit(force) {
     const u = Walk.ride; if (!u) return; const c = u.car, seat = Walk.seat, p = Walk.p;
     if (!force && Law.held() && !Law.let) return Law.deny();   // under arrest: the doors are locked (79_law.js)
+    if (c.net != null && c.spd > 3) force = true;   // another player's vehicle on the move: out at once, it does not wait (81_net.js)
     if (this.tr) { if (!force) return; this.end(); if (!Walk.ride) return; }
     if (!force && c.kind === 'plane' && Plane.exit()) return;   // a plane of the timetable: only at the gate
     if (c.kind === 'plane' && c.air) { this.halt = 0; this.in = [0, 0]; return this.leave(u, seat, null); }   // out of one's own plane in the air: the player flies on
@@ -619,7 +648,7 @@ const Drive = {
     for (let i = this.slid.length - 1; i >= 0; i--) { const o = this.slid[i]; if ((o.sl[3] -= dt * 2.2) <= 0) { o.sl = null; this.slid.splice(i, 1); } }
     if (this.halt && Walk.ride && !this.tr) this.exit();
     const u = Walk.ride, T = this.tr;
-    if (u && Town.cars.indexOf(u.car) < 0) { Walk.ride = null; this.tr = null; this.sit = 0; this.label = ''; return; }
+    if (u && u.car.net == null && Town.cars.indexOf(u.car) < 0) { Walk.ride = null; this.tr = null; this.sit = 0; this.label = ''; return; }
     if (T) {
       // the door opens (the first third), the player moves between the ground and the seat, the door shuts (the last third)
       const k = Math.min(1, (T.t += dt) / T.T), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, m = sm((k - .22) / .5), s = T.k === 'in' ? m : 1 - m, q = this.seatP(u, T.seat);
@@ -627,10 +656,7 @@ const Drive = {
       p.x = T.at[0] + (q[0] - T.at[0]) * s; p.y = T.at[1] + (q[1] - T.at[1]) * s; p.z = T.at[2] + (q[2] - T.at[2]) * s; p.vy = 0; p.ground = true;
       p.yaw += T.dy * (m - T.s); p.pitch += T.dp * (m - T.s); T.s = m; this.sit = s; this.yaw0 = u.yaw;
       if (k >= 1) this.end();
-    } else if (u) {
-      const [a, b] = this.seatAB(u, Walk.seat), [x, z] = this.world(u, a, b);
-      p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 17) / 4 - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0; p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
-    }
+    } else if (u) this.hold(u, p);
     if ((this.nearT -= dt) <= 0) {
       this.nearT = .2; const n = this.near = Walk.ride ? null : this.find(p), lab = Walk.ride ? 'out' : n ? (n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id) + n.n : '';
       if (lab !== this.label) { this.label = lab; Walk.refreshActs(); }
