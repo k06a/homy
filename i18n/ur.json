@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 علاقے کے دو کونوں پر ٹیپ کریں",
 "on": "آن",
 "off": "آف",
-"auto": "خودکار",
 "World": "دنیا",
 "Controls": "کنٹرول",
 "Screen and sound": "اسکرین اور آواز",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 بس چہل قدمی، موسم بہت اچھا ہے!",
 "🛍️ Taking my shopping home": "🛍️ خریداری گھر لے جا رہا ہوں",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 گزرتی گاڑی پر ٹیپ کریں: وہ رک جائے گی، اور آپ ڈرائیور کے ساتھ بیٹھ سکتے ہیں یا خود چلا سکتے ہیں",
+" 😡 That is it! I am going through!": " 😡 بس! میں اسے توڑ کر نکلوں گا!",
+" Beep beep! Who blocked the road?": " پوں پوں! سڑک کس نے روکی؟",
 "🐎 Whoa! Let us through": "🐎 ہو! راستہ دیں",
 "🚲 Ring ring! Let me through": "🚲 ٹِرن ٹِرن! راستہ دیں",
 " Beep beep! Let me through": " پِیں پِیں! راستہ دیں",
@@ -2169,5 +2170,6 @@
 "Hull": "کشتی کا ڈھانچہ",
 "Benches": "بینچز",
 "Oars": "چپو",
-"Shopping bag": "شاپنگ بیگ"
+"Shopping bag": "شاپنگ بیگ",
+"auto": "خودکار"
 }

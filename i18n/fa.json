@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 روی دو گوشهٔ محدوده بزنید",
 "on": "روشن",
 "off": "خاموش",
-"auto": "خودکار",
 "World": "جهان",
 "Controls": "کنترل",
 "Screen and sound": "صفحه و صدا",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 فقط قدم می‌زنم، هوا عالی است!",
 "🛍️ Taking my shopping home": "🛍️ خریدهایم را به خانه می‌برم",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 روی وسیلهٔ نقلیهٔ در حال عبور بزنید: می‌ایستد و می‌توانید کنار راننده بنشینید یا خودتان برانید",
+" 😡 That is it! I am going through!": " 😡 بس است! از وسطش رد می‌شوم!",
+" Beep beep! Who blocked the road?": " بوق بوق! کی جاده را بسته؟",
 "🐎 Whoa! Let us through": "🐎 هُش! راه بدهید",
 "🚲 Ring ring! Let me through": "🚲 دینگ دینگ! راه بدهید",
 " Beep beep! Let me through": " بوق بوق! راه بدهید",
@@ -2169,5 +2170,6 @@
 "Hull": "بدنهٔ قایق",
 "Benches": "نیمکت‌ها",
 "Oars": "پاروها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"auto": "خودکار"
 }

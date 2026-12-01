@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Gusa pembe mbili za eneo",
 "on": "washa",
 "off": "zima",
-"auto": "otomatiki",
 "World": "Dunia",
 "Controls": "Udhibiti",
 "Screen and sound": "Skrini na sauti",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Natembea tu, hali ya hewa ni nzuri!",
 "🛍️ Taking my shopping home": "🛍️ Napeleka manunuzi nyumbani",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Gusa gari linalopita: litasimama, na unaweza kukaa kando ya dereva au kushika usukani",
+" 😡 That is it! I am going through!": " 😡 Imetosha! Napita kwa nguvu!",
+" Beep beep! Who blocked the road?": " Pi pi! Nani amefunga barabara?",
 "🐎 Whoa! Let us through": "🐎 Hoo! Tupisheni",
 "🚲 Ring ring! Let me through": "🚲 Kring kring! Nipisheni",
 " Beep beep! Let me through": " Pipi pipi! Nipisheni",
@@ -2169,5 +2170,6 @@
 "Hull": "Mbavu za mashua",
 "Benches": "Viti vya mashua",
 "Oars": "Makasia",
-"Shopping bag": "Mfuko wa manunuzi"
+"Shopping bag": "Mfuko wa manunuzi",
+"auto": "otomatiki"
 }

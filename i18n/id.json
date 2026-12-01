@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Ketuk dua sudut area",
 "on": "nyala",
 "off": "mati",
-"auto": "otomatis",
 "World": "Dunia",
 "Controls": "Kontrol",
 "Screen and sound": "Layar dan suara",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Jalan-jalan saja, cuacanya cerah!",
 "🛍️ Taking my shopping home": "🛍️ Membawa belanjaan pulang",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Ketuk kendaraan yang lewat: ia berhenti, dan Anda bisa duduk di samping pengemudi atau mengambil kemudi",
+" 😡 That is it! I am going through!": " 😡 Cukup! Aku tabrak saja!",
+" Beep beep! Who blocked the road?": " Tin tin! Siapa yang menghalangi jalan?",
 "🐎 Whoa! Let us through": "🐎 Hus! Beri jalan",
 "🚲 Ring ring! Let me through": "🚲 Kring kring! Beri jalan",
 " Beep beep! Let me through": " Tin tin! Beri jalan",
@@ -2169,5 +2170,6 @@
 "Hull": "Lambung",
 "Benches": "Bangku-bangku",
 "Oars": "Dayung",
-"Shopping bag": "Tas belanja"
+"Shopping bag": "Tas belanja",
+"auto": "otomatis"
 }

@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Tippe auf zwei Ecken des Bereichs",
 "on": "an",
 "off": "aus",
-"auto": "auto",
 "World": "Welt",
 "Controls": "Steuerung",
 "Screen and sound": "Bild und Ton",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Nur ein Spaziergang, herrliches Wetter!",
 "🛍️ Taking my shopping home": "🛍️ Ich trage meine Einkäufe heim",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Tippe auf ein vorbeifahrendes Fahrzeug: Es hält an, und du kannst neben dem Fahrer sitzen oder selbst lenken",
+" 😡 That is it! I am going through!": " 😡 Jetzt reicht's! Ich fahr da durch!",
+" Beep beep! Who blocked the road?": " Hup hup! Wer hat die Straße zugebaut?",
 "🐎 Whoa! Let us through": "🐎 Brr! Lasst uns durch",
 "🚲 Ring ring! Let me through": "🚲 Kling kling! Lasst mich durch",
 " Beep beep! Let me through": " Tut tut! Lasst mich durch",
@@ -2169,5 +2170,6 @@
 "Hull": "Bordwände",
 "Benches": "Ruderbänke",
 "Oars": "Ruder",
-"Shopping bag": "Einkaufstasche"
+"Shopping bag": "Einkaufstasche",
+"auto": "auto"
 }

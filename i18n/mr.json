@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 क्षेत्राच्या दोन कोपऱ्यांवर टॅप करा",
 "on": "चालू",
 "off": "बंद",
-"auto": "ऑटो",
 "World": "जग",
 "Controls": "नियंत्रण",
 "Screen and sound": "स्क्रीन आणि आवाज",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 नुसता फेरफटका, हवा छान आहे!",
 "🛍️ Taking my shopping home": "🛍️ खरेदी घरी नेतो आहे",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 जाणाऱ्या वाहनावर टॅप करा: ते थांबेल, आणि तुम्ही चालकाशेजारी बसू शकता किंवा स्वतः चालवू शकता",
+" 😡 That is it! I am going through!": " 😡 बस झालं! मी हे तोडून जाणार!",
+" Beep beep! Who blocked the road?": " पीं-पीं! रस्ता कोणी अडवला?",
 "🐎 Whoa! Let us through": "🐎 हो! वाट द्या",
 "🚲 Ring ring! Let me through": "🚲 ट्रिंग ट्रिंग! वाट द्या",
 " Beep beep! Let me through": " पों पों! वाट द्या",
@@ -2169,5 +2170,6 @@
 "Hull": "होडीच्या कडा",
 "Benches": "होडीतील बाक",
 "Oars": "वल्ही",
-"Shopping bag": "खरेदीची पिशवी"
+"Shopping bag": "खरेदीची पिशवी",
+"auto": "ऑटो"
 }

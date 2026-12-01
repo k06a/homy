@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 範囲の角を 2 か所タップ",
 "on": "オン",
 "off": "オフ",
-"auto": "自動",
 "World": "ワールド",
 "Controls": "操作",
 "Screen and sound": "画面と音",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 ただの散歩、いい天気！",
 "🛍️ Taking my shopping home": "🛍️ 買った物を持って帰るところ",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 通りかかった乗り物をタップ：止まるので、運転手の隣に座るか自分で運転できます",
+" 😡 That is it! I am going through!": " 😡 もう我慢できない！突っ込むぞ！",
+" Beep beep! Who blocked the road?": " ブッブー！誰が道をふさいだの？",
 "🐎 Whoa! Let us through": "🐎 どうどう！通してください",
 "🚲 Ring ring! Let me through": "🚲 チリンチリン！通してください",
 " Beep beep! Let me through": " ブッブー！通してください",
@@ -2169,5 +2170,6 @@
 "Hull": "船べり",
 "Benches": "腰掛け板",
 "Oars": "オール",
-"Shopping bag": "買い物袋"
+"Shopping bag": "買い物袋",
+"auto": "自動"
 }

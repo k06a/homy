@@ -1,7 +1,10 @@
 // ---------- crashes: a vehicle driven fast enough breaks through fences and walls, and their blocks scatter around ----------
 // One rule, no simulation. When the player's vehicle is stopped by blocks (Drive.glide), the blocks inside its body at the next pose are the
-// obstacle. Each has a strength by material; the blow has the energy mass × speed². Enough energy → the blocks leave the world, the vehicle
-// keeps going and loses that much speed; not enough → nothing breaks and it slides along as before. The ground, water and furniture never break.
+// obstacle (a step of one or two cells is not: the wheels climb it). Each has a strength by material; the blow has the energy ½·m·v² of the
+// class of the vehicle (73_vcls.js). Enough energy → the blocks leave the world, the vehicle keeps going and loses that much speed, and the next
+// moment hits the next layer; not enough → a dent: the blocks nearest to the bumper go as far as the energy reaches, a few around its rim
+// crumble with them, and the vehicle bounces back. So a wall is chipped by a slow blow, holed by a fast one and gone through by a heavy fast
+// one, and how deep the dent is follows the energy. Anything breaks, the hill and the rock too; only water and furniture stop the blow.
 // Whatever lost its support comes down too, as if there were gravity (the kernel in 77_fall.js): the masonry over a hole, the wall and the
 // edge of the floor over a long cut, a tree or a lamp post cut through. The pieces are rigid while they move: a part of a building drops
 // straight down, a tree or a post turns about its foot and lies down. Where each of their blocks ends up is known before they start, so
@@ -9,62 +12,88 @@
 // The blocks are not lost: each flies along an arc to a free place on the ground nearby that is known at the moment of the blow, and becomes
 // an ordinary block there. So the rubble costs nothing once it lies, is saved with the world like any edit, and the whole crash is one
 // command of the history (68_hist.js): undo puts the wall back and takes the rubble away. Glass, leaves and cloth just burst into dust.
-const CRASH = { v0: 16, K: .31, max: 800, wave: 1.2, G: 45, lose: .12 };   // cells per second, energy per unit of strength, flying cubes, seconds one crash lasts, gravity of the falling pieces (cells/s²), the share of their blocks that crumbles to dust
-const CRASH_M = { car: 1, car_mini: .7, car_van: 1.4, car_pickup: 1.3, car_fire: 2.2, car_bus: 2.6, tractor: 1.8 };   // mass; whatever is not listed is too light to break anything
-// strength of a block by material (0 — the ground: never breaks) and the materials that leave no rubble
-const CRASH_S = (() => { const s = new Float32Array(64).fill(1.5), M = MAT; for (const [m, v] of [[M.brick, 3], [M.wood, 1], [M.tile, 2], [M.grass, 0], [M.stone, 3.5], [M.concrete, 3.5], [M.metal, 3], [M.glass, .3], [M.water, 0], [M.fabric, .3], [M.dirt, 0], [M.sand, 0], [M.leaves, .1], [M.glow, .5], [M.marble, 3.5], [M.leather, .5], [M.screen, .5], [M.siding, 1.2], [M.books, .5], [M.flame, .1], [M.checker, 2], [M.petal, .05], [M.biolum, .1]]) s[m] = v; return s; })();
+const CRASH = { v0: 8, v1: 2, K: 11, max: 800, wave: 1.2, G: 45, lose: .12, rim: .3 };   // below this speed (cells/s) a wall gets a push, not a blow (no dent); below v1 nothing breaks at all, above it light things (a bush, a stump, a picket fence) go even at a crawl when the energy is enough; units of strength one kJ breaks; flying cubes, seconds one crash lasts, gravity of the falling pieces (cells/s²), the share of their blocks that crumbles to dust; how many blocks around a dent crumble with it
+// strength of a block by material (0 — water: never breaks) and the materials that leave no rubble
+const CRASH_S = (() => { const s = new Float32Array(64).fill(1.5), M = MAT; for (const [m, v] of [[M.brick, 3], [M.wood, 1], [M.tile, 2], [M.grass, 2], [M.stone, 3.5], [M.concrete, 3.5], [M.metal, 3], [M.glass, .3], [M.water, 0], [M.fabric, .3], [M.dirt, 2], [M.sand, 1.2], [M.leaves, .1], [M.glow, .5], [M.marble, 3.5], [M.leather, .5], [M.screen, .5], [M.siding, 1.2], [M.books, .5], [M.flame, .1], [M.checker, 2], [M.petal, .05], [M.biolum, .1]]) s[m] = v; return s; })();
 const CRASH_DUST = (() => { const s = new Uint8Array(64), M = MAT; for (const m of [M.glass, M.fabric, M.leaves, M.glow, M.flame, M.petal, M.biolum, M.screen]) s[m] = 1; return s; })();
+const CRASH_SOIL = (() => { const s = new Uint8Array(64), M = MAT; for (const m of [M.grass, M.dirt, M.sand]) s[m] = 1; return s; })();   // the ground: it breaks, but a hill holds itself up (an anchor for gravity)
 const CRASH_N = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];
 const Crash = {
   list: [], res: new Set(), cur: null, t: 0, mesh: null, buf: null, n: 0, dirty: false, M: new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]),
   parts: [], rc: new Set(), bat: null, jobs: new Map(), cls: new Uint8Array(65536), sync: 0, PMx: new Float32Array(16),
   reset() { this.list.length = 0; this.res.clear(); this.cur = null; this.t = 0; this.n = 0; for (const p of this.parts) p.mesh.free(); this.parts.length = 0; this.rc.clear(); this.bat = null; this.jobs.clear(); this.cls.fill(0); },
-  // the blocks inside the body of the vehicle at a pose: { cells: [x, y, z, id, ...], cost }, or null when something there cannot be broken
+  // the blocks inside the body of the vehicle at a pose: { cells: [x, y, z, id, ...], cost, hard }, or null when nothing there is in the way.
+  // hard: something there cannot be broken (furniture, water), so at most a dent
   scan(c, x, z, yaw) {
-    const w = Walk.w, T = w.T, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), seen = new Set(), cells = []; let cost = 0;
+    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), seen = new Set(), cells = []; let cost = 0, hard = false;
     for (const u of c.units) {
       const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 + .1, hw = u.wid / 2 + .1, na = Math.ceil(hl * 2), nb = Math.ceil(hw * 2), top = clamp(Math.ceil(u.ht), 4, 14);
       for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
         const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), k = (X + 32768) * 65536 + Z + 32768;
         if (seen.has(k)) continue; seen.add(k);
-        const by = Math.round(c.y - slope * (u.off + a));   // where the wheels are; one cell up is a kerb, anything higher is in the way
-        let any = false; for (let Y = by + 1; Y < by + top; Y++) if (w.solid(X, Y, Z)) { any = true; break; }
+        const by = Math.round(c.y - slope * (u.off + a));   // where the wheels are; two cells up are a step they climb, anything higher is in the way
+        let any = false; for (let Y = by + 2; Y < by + top; Y++) if (w.solid(X, Y, Z)) { any = true; break; }
         if (!any) continue;
-        let th = null;
         for (let Y = by; Y < by + top; Y++) {
           const id = w.get(X, Y, Z);
-          if (!id) { if (w.occAt(X, Y, Z)) return null; continue; }   // furniture stays
+          if (!id) { if (w.occAt(X, Y, Z)) hard = true; continue; }   // furniture stays
           if (w.transp[id] === 2) continue;
-          const st = CRASH_S[w.pm[id]]; if (th == null) th = Math.floor(T.at(X, Z));
-          if (!st || Y < th) { if (Y > by) return null; continue; }   // the ground itself: a hillside, a rock face
+          const st = CRASH_S[w.pm[id]]; if (!st) { hard = true; continue; }
+          if (CRASH_SOIL[w.pm[id]] && Y < by + DRIVE_STEP) continue;   // a hillside is cut down to a step the wheels then climb
           cells.push(X, Y, Z, id); cost += st;
         }
       }
     }
-    return cells.length ? { cells, cost } : null;
+    return cells.length || hard ? { cells, cost, hard } : null;
   },
-  // the blow. True when the way has been cleared
+  // a blow too weak to go through: the blocks nearest to the middle of the bumper go first, as long as the energy lasts (a round dent with
+  // a ragged edge), then a share of the blocks around its rim crumbles with them. Returns the cells, in the order of scan
+  dent(c, S, E, x, z, yaw) {
+    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), sg = Math.sign(c.v || 1), yb = c.y + 3, src = S.cells, ord = [];
+    for (let i = 0; i < src.length; i += 4) {
+      const dx = src[i] + .5 - x, dz = src[i + 2] + .5 - z, al = (dx * s + dz * cs) * sg, lat = dx * cs - dz * s;
+      ord.push([al * 1.4 + Math.abs(lat) * .45 + Math.abs(src[i + 1] + .5 - yb) * .55 + hash2(src[i] * 7 + src[i + 1], src[i + 2], 41) * 1.2, i]);
+    }
+    ord.sort((a, b) => a[0] - b[0]);
+    const out = [], got = new Set(), key = (X, Y, Z) => (X & 1023) + (Z & 1023) * 1024 + (Y & 1023) * 1048576; let left = E;
+    for (const [, i] of ord) { const st = CRASH_S[w.pm[src[i + 3]]]; if (st > left) continue; left -= st; out.push(src[i], src[i + 1], src[i + 2], src[i + 3]); got.add(key(src[i], src[i + 1], src[i + 2])); }
+    if (!out.length) return out;
+    // the rim: neighbours across the face of the blow (up, down and to both sides) may crumble too; whatever hangs over the dent then is gravity's (note)
+    const ax = Math.abs(cs) > Math.abs(s) ? [1, 0] : [0, 1], n0 = out.length, fl = Math.floor(c.y), cap = Math.ceil(n0 / 4 * .6) * 4;
+    for (let i = 0; i < n0 && out.length - n0 < cap; i += 4) {
+      const X = out[i], Y = out[i + 1], Z = out[i + 2];
+      for (const [ex, ey, ez] of [[0, 1, 0], [0, -1, 0], [ax[0], 0, ax[1]], [-ax[0], 0, -ax[1]]]) {
+        const nx = X + ex, ny = Y + ey, nz = Z + ez, k = key(nx, ny, nz); if (ny < fl || got.has(k)) continue;
+        const id = w.get(nx, ny, nz); if (!id || w.transp[id] === 2 || !CRASH_S[w.pm[id]] || hash2(nx * 13 + ny, nz, 77) > CRASH.rim) continue;
+        got.add(k); out.push(nx, ny, nz, id); if (out.length - n0 >= cap) break;
+      }
+    }
+    return out;
+  },
+  // the blow: 1 — the way has been cleared, 2 — a dent (the vehicle bounced back), 0 — nothing broke
   hit(c, x, z, yaw) {
-    const M = CRASH_M[c.id] || 0, sp = Math.abs(c.v), w = Walk.w; if (!M || sp < CRASH.v0 || c.ghost || !w.inf || !w.T || Net.ro) return false;
-    const S = this.scan(c, x, z, yaw); if (!S) return false;
-    const E = M * sp * sp * CRASH.K; if (S.cost > E) return false;
+    const sp = Math.abs(c.v), w = Walk.w; if (sp < CRASH.v1 || c.ghost || !w.inf || !w.T || Net.ro) return 0;
+    const S = this.scan(c, x, z, yaw); if (!S) return 0;
+    const E = Vcls.energy(c, sp) * CRASH.K, dent = S.hard || S.cost > E; if (dent && sp < CRASH.v0) return 0;
+    const cells = dent ? this.dent(c, S, E, x, z, yaw) : S.cells; if (!cells.length) return 0;
     Net.cr = 1;   // playing together: the owner's record of this guest's actions marks it as a crash
-    c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
-    const cells = S.cells, ox = Math.floor(x), oz = Math.floor(z);
+    const sg = Math.sign(c.v || 1);   // the way it was going
+    if (dent) c.v = -Math.sign(c.v) * Math.min(3, sp * .12); else c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
+    const ox = Math.floor(x), oz = Math.floor(z);
     // one command for the whole crash: the blows of the next moments join it
     let cmd = this.cur; const fresh = !cmd || this.t <= 0 || Hist.list[Hist.at - 1] !== cmd;
     if (this.bat && (fresh || !this.fits(this.bat, cells))) this.flush();
     if (fresh) cmd = this.cur = this.cmd(); this.t = CRASH.wave;
-    this.note(cells, cmd, c, x, z, Math.sin(yaw) * Math.sign(c.v || 1), Math.cos(yaw) * Math.sign(c.v || 1));   // the building as it stood before the blow: gravity is worked out from it a moment later
+    this.note(cells, cmd, c, x, z, Math.sin(yaw) * sg, Math.cos(yaw) * sg);   // the building as it stood before the blow: gravity is worked out from it a moment later
     for (let i = 0; i < cells.length; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
-    const fx = Math.sin(yaw) * Math.sign(c.v || 1), fz = Math.cos(yaw) * Math.sign(c.v || 1), nAll = cells.length / 4, sd = (ox * 73 + oz * 31 + cmd.rec.length) | 0, before = cmd.rec.length;
+    const fb = dent ? -.4 : 1, fx = Math.sin(yaw) * sg * fb, fz = Math.cos(yaw) * sg * fb, nAll = cells.length / 4, sd = (ox * 73 + oz * 31 + cmd.rec.length) | 0, before = cmd.rec.length;
     for (let i = 0; i < cells.length; i += 4) cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]);   // all removals before the landings: undo walks backwards
     for (let i = 0, q = 0; i < cells.length; i += 4, q++) {
       const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), h2 = hash2(Z - Y * 31, X, sd + 9);
       if (CRASH_DUST[w.pm[id]]) { if (q % 3 === 0) this.dust(X, Y, Z, id, fx * sp * .3 + (h - .5) * 8, 3 + h2 * 6, fz * sp * .3 + (h2 - .5) * 8); continue; }
       let to = null;
       for (let k = 0; k < 3 && !to; k++) {
-        const hk = hash2(X + k * 7, Z + Y, sd + 21 + k), a = Math.atan2(fx, fz) + (hk - .5) * (2.2 + k), d = 2 + h * (3 + sp * .12 + Math.sqrt(nAll) * .3) + k * 2;
+        const hk = hash2(X + k * 7, Z + Y, sd + 21 + k), a = Math.atan2(fx, fz) + (hk - .5) * (dent ? 3.4 : 2.2 + k), d = dent ? 1 + h * 3 + k : 2 + h * (3 + sp * .12 + Math.sqrt(nAll) * .3) + k * 2;   // a dent: the rubble pours down at the foot of the wall, back towards the vehicle and aside
         to = this.spot(c, Math.floor(X + .5 + Math.sin(a) * d), Math.floor(Z + .5 + Math.cos(a) * d), Y);
       }
       if (!to || this.list.length >= CRASH.max) { this.dust(X, Y, Z, id, (h - .5) * 6, 2 + h2 * 3, (h2 - .5) * 6); continue; }
@@ -74,8 +103,8 @@ const Crash = {
     }
     cmd.grow(before);
     if (fresh) { Build.push(cmd); if (nAll >= 12) Evt.emit({ k: 'crash', x, z }); } else { Save.touch(); Walk.refreshHist(); }
-    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = 1; Drive.wild += Math.min(1.2, S.cost / 120);
-    return true;
+    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = 1; Drive.wild += Math.min(1.2, (dent ? E : S.cost) / 120);
+    return dent ? 2 : 1;
   },
   // ---- gravity (77_fall.js) ----
   // The blows of one pass through a wall are worked out together: the first takes a picture of the blocks around (snap), the next ones
@@ -93,7 +122,7 @@ const Crash = {
         for (let Y = Y0; Y <= Y1; Y++) for (let Z = Z0; Z <= Z1; Z++) for (let X = X0; X <= X1; X++) {
           const o = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15), id = uni ? ch : ch[o];
           if (!id) { if (oc && oc[o]) { const ly = Y - y0; g[(ly * nz + Z - z0) * nx + X - x0] = 255; if (ly > top) top = ly; } continue; }   // furniture stands and holds what rests on it
-          let v = cls[id]; if (!v) { const m = pm[id]; v = cls[id] = tp[id] === 2 ? 1 : CRASH_S[m] ? FALL_L[m] : 255; } if (v === 1) continue;
+          let v = cls[id]; if (!v) { const m = pm[id]; v = cls[id] = tp[id] === 2 ? 1 : CRASH_S[m] && !CRASH_SOIL[m] ? FALL_L[m] : 255; } if (v === 1) continue;
           const lx = X - x0, ly = Y - y0, lz = Z - z0; if (lx === 1 || lx === nx - 2 || lz === 1 || lz === nz - 2 || ly === 1) v = 255;
           g[(ly * nz + lz) * nx + lx] = v; if (ly > top) top = ly;
         }

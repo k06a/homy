@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 اضغط على زاويتَي المنطقة",
 "on": "تشغيل",
 "off": "إيقاف",
-"auto": "تلقائي",
 "World": "العالم",
 "Controls": "التحكم",
 "Screen and sound": "الشاشة والصوت",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 مجرد نزهة، الطقس جميل!",
 "🛍️ Taking my shopping home": "🛍️ أحمل مشترياتي إلى البيت",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 اضغط على مركبة عابرة: ستتوقف، ويمكنك الجلوس بجانب السائق أو تولّي القيادة",
+" 😡 That is it! I am going through!": " 😡 كفى! سأخترقه!",
+" Beep beep! Who blocked the road?": " بيب بيب! من سدّ الطريق؟",
 "🐎 Whoa! Let us through": "🐎 هوو! أفسحوا الطريق",
 "🚲 Ring ring! Let me through": "🚲 رن رن! أفسحوا الطريق",
 " Beep beep! Let me through": " بيب بيب! أفسحوا الطريق",
@@ -2169,5 +2170,6 @@
 "Hull": "بدن القارب",
 "Benches": "مقاعد القارب",
 "Oars": "مجاديف",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"auto": "تلقائي"
 }
