@@ -18,7 +18,7 @@
 // tiles and the maps read the same flags: T.rd the class under the point, T.rdl the signed distance from the axis, T.rdt the distance along,
 // T.rdb the deck height on a bridge.
 // half width, skirt (the land blends back over it), slope per cell, lanes each way, median half width
-const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 7, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
+const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 12, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {

@@ -53,6 +53,7 @@ const RD = new Function('return ' + grab('35_roads', /const RD_CLS = (\[.*?\]);/
 const laneOf = C => (C.w - 2.6 - C.md - 1.4) / C.ln;   // the lane of a class (35_roads: the edge lines at w − 2.6, the median md, 1.4 to the first line)
 M['road.track'] = Cl(RD[1].w * 2); M['road.lane'] = rng([RD[2], RD[3], RD[4]], C => Cl(laneOf(C))); M['road.ramp'] = Cl(RD[6].w * 2);
 M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
+M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.foot'] = Cl(2 * grab('35_span', /SP_FOOT = ([\d.]+)/, 'SP_FOOT')[1]);   // parapet over the deck; the footbridge deck, both halves
 
 // ---- buildings ----
 {

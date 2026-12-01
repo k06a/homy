@@ -2,7 +2,7 @@
 // A probe as wide as the asphalt drives every span (with its approaches), every road through a junction and every ramp, along lines
 // one to three cells apart across the whole width of the road, cell by cell. At each cell it stands on the highest solid block it can
 // reach from where it was: a step up or down of more than one block, a hole, or anything solid in the clearance over the road (a bus,
-// DRV_HC cells: a pier, a wall of a cutting, a lamp, a tree, a truss portal, the deck of another road) is a fault. The slope over 16 cells
+// 17 cells: a pier, a wall of a cutting, a lamp, a tree, a truss portal, the deck of another road) is a fault. The slope over 16 cells
 // may not pass the climb of a car. Env: SEEDS (comma list), R (cells round the house, default 6000), V=1 (every fault), PAGE.
 import './chrome.mjs';   // Chrome as shipped in cloud containers
 import path from 'node:path';
@@ -15,7 +15,7 @@ const P0 = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, 
 // the probe, run in the page
 const PROBE = (RAD, V) => {
   const { Roads, Span, Xing, RD_CLS, BRT_NAME, XG_NAME } = G, w = G.Walk.w, T = w.T, N = T._rn || Roads.init(T);
-  const HC = 15, CLIMB = .26;   // a bus is 13 cells high (2.6 m) and a little air over it; a car climbs a slope of 1 in 4
+  const HC = 17, CLIMB = .26;   // a bus is 16 cells high (3.2 m, build/scale.mjs) and a little air over it; a car climbs a slope of 1 in 4
   const roads = Roads.list(T, -RAD, -RAD, RAD, RAD, 1).filter(r => r.cls !== 5), jobs = [];
   for (const r of roads) for (const sp of r.sp || []) jobs.push({ r, f0: sp.i0 - 3, f1: sp.i1 + 3, what: BRT_NAME[sp.ty] + (r.fo && r.fo[(sp.i0 + sp.i1) >> 1] ? ' over a road' : '') });
   for (const { j } of Xing.find(T, 0, 0, RAD)) {
@@ -24,12 +24,13 @@ const PROBE = (RAD, V) => {
     jobs.push({ r: j.B, f0: j.iB - 10, f1: j.iB + 10, what: nm + (j.up === 1 ? ' (upper road)' : j.up === 0 ? ' (lower road)' : '') });
     for (const r of Xing.ramps(T, N, j)) if (!r.rnd) jobs.push({ r, f0: 0, f1: r.n - 1, what: nm + ' ramp' });
   }
+  const isl = []; for (const { j } of Xing.find(T, 0, 0, RAD + 600)) for (const s of j.isl) isl.push(s);
   const sol = (x, y, z) => w.solid(x, y, z), clear = (x, y, z) => { for (let k = 0; k < HC; k++) if (sol(x, y + k, z)) return k; return -1; };
   const stand = (x, z, y) => sol(x, y - 1, z) && clear(x, y, z) < 0;
   const out = [], cnt = {}, kinds = {}; let cells = 0;
   for (const J of jobs) {
     const r = J.r, n = r.n, f0 = Math.max(0, J.f0), f1 = Math.min(n - 1.001, J.f1); if (f1 <= f0) continue;
-    const W = RD_CLS[r.cls].w, lines = [0]; for (let l = 1.5; l < W - 1; l += 3) lines.push(l, -l); if (W > 2.5) lines.push(W - 1.5, 1.5 - W);
+    const C = RD_CLS[r.cls], W = C.w, m0 = C.md ? C.md + 1.5 : 0, lines = m0 ? [] : [0]; for (let l = m0 || 1.5; l < W - 1; l += 3) lines.push(l, -l); if (W > 2.5) lines.push(W - 1.5, 1.5 - W);   // (not along the median of a divided road)
     kinds[J.what] = (kinds[J.what] || 0) + 1; let bad = 0; const fl = [];
     // the length of the run in cells: points are RD_STEP apart along the line
     const len = Math.round((f1 - f0) * 16);
@@ -38,13 +39,14 @@ const PROBE = (RAD, V) => {
       for (let u = 0; u <= len; u++) {
         const f = f0 + u / 16, [px, pz] = Xing.pt(r, f), [tx, tz] = Xing.tan(r, f), x = Math.floor(px - tz * l), z = Math.floor(pz + tx * l);
         if (x === ux && z === uz && u) continue; ux = x; uz = z; cells++;
+        if (isl.some(s => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.ri + 2) ** 2)) { cur = null; continue; }   // the island of a roundabout: driven round, not over
         const hy = Xing.hy(r, f);
         if (cur === null) { for (let y = Math.round(hy) + 3; y >= Math.round(hy) - 5; y--) if (stand(x, z, y)) { cur = y; break; } if (cur === null) continue; hist = [cur]; continue; }
         let nx = null; for (const y of [cur, cur + 1, cur - 1]) if (stand(x, z, y)) { nx = y; break; }
         if (nx !== null) { cur = nx; hist.push(cur); if (hist.length > 16) hist.shift(); if (hist.length === 16 && Math.abs(hist[15] - hist[0]) / 15 > CLIMB + .07) { fl.push({ k: 'steep', x, z, y: cur, l, d: hist[15] - hist[0] }); hist = [cur]; } continue; }
         // a fault: what is there
         let up = null, dn = null; for (let y = cur + 2; y <= cur + 8; y++) if (stand(x, z, y)) { up = y; break; } for (let y = cur - 2; y >= cur - 30; y--) if (stand(x, z, y)) { dn = y; break; }
-        const c = clear(x, cur, z), id = c >= 0 ? w.get(x, cur + c, z) : 0;
+        const c = clear(x, cur, z), b = c >= 0 ? w.get(x, cur + c, z) : 0, pm = w.pal[b], id = pm ? (Object.keys(G.MAT).find(k => G.MAT[k] === pm[0]) || pm[0]) + pm[1] : b;
         const k = c >= 2 ? 'low clearance' : c >= 0 && up !== null ? 'step up ' + (up - cur) : c >= 0 ? 'wall' : dn !== null ? (cur - dn > 8 ? 'hole' : 'step down ' + (cur - dn)) : 'no ground';
         fl.push({ k, x, z, y: cur, l, c, id, hy: +hy.toFixed(1) });
         const ny = [up, dn].filter(v => v !== null).sort((a, b) => Math.abs(a - hy) - Math.abs(b - hy))[0];   // go on from the level nearest the road's profile
