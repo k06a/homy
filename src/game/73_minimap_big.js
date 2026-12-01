@@ -2,7 +2,7 @@
 // North is up. Drag moves the map (it glides on after a flick), + − (wheel, pinch) change the scale, 🎯 returns to the player.
 // A tap puts a mark (up to NAVI_MAX, each with a sign from a picker) and makes it the current one: the navigator (73_navi.js) lays the way to it
 // along the roads, drawn here and on the minimap, until the player gets there. A tap on a mark opens the picker for it: another sign,
-// 🧭 the way to it (or no way), 🗑️ remove. The marks are kept in the save.
+// 🧭 the way to it (or no way), 🌀 teleport there (79_tp.js), 🗑️ remove. The marks are kept in the save.
 // The picture is the minimap's own sampler (the top blocks of loaded columns, the landscape function further out) on a second
 // 256 × 256 bitmap: BigMap inherits Minimap and only has buffers, an origin and a scale of its own.
 // SMOOTH BY CONSTRUCTION: what the fingers do never waits for the picture.
@@ -36,7 +36,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   toggle() { this.on ? this.close() : this.open(); },
   make() {
     const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><b class="bmk"></b><i class="bmp"></i>
-      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
+      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn" data-bm="tp">🌀</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
       <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
       <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
@@ -63,6 +63,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
       else if (a === 'ic') { Navi.sign(this.w, this.sel, +b.dataset.i); this.edit(this.sel); }
       else if (a === 'go') { Navi.pick(this.w, this.w.mark === this.sel ? -1 : this.sel); this.edit(this.sel); }
+      else if (a === 'tp') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Tp.go(m.x, m.z); } }
       else if (a === 'rm') { Navi.del(this.w, this.sel); this.edit(-1); }
       else if (a === 'ok') this.edit(-1);
       else this.scale(a === '+' ? -1 : 1); });
@@ -73,7 +74,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
     this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap');
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
-    if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить точку', '📍 Tap the map to set a point'), 2200);
+    if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить точку: 🧭 путь к ней или 🌀 телепорт', '📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport'), 2600);
   },
   close() { if (!this.on) return; this.on = false; this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap'); },
   size() { this.vw = this.el.clientWidth; this.vh = this.el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); this.rcv.width = Math.round(this.vw * d); this.rcv.height = Math.round(this.vh * d); this.rdp = d; this.rdD = true; this.k = Math.max(this.vw, this.vh) / (MM_S - 24); this.lsig = ''; this.moved = true; },
