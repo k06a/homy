@@ -1,7 +1,8 @@
 // Landforms of the world generator (src/game/31_terrforms.js): node tools/relief.test.mjs
 // Runs the height function of the game without a browser: 1. the same seed gives the same land whatever is asked first; 2. every landform
 // of the "Relief" option really stands in sight of the house; 3. without the option the land around the home is free of them;
-// 4. far away the seed makes all of them; 5. caves stay inside their cells and above the bottom of the world.
+// 4. far away the seed makes all of them; 5. caves stay inside their cells and above the bottom of the world; 6. streams and lava flows
+// run downhill, the same whatever was asked first, and no water hangs in the air.
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -14,7 +15,7 @@ const G = new Function(pre + read('31_terrain.js') + read('31_terrforms.js') + '
 const { Terr, RELIEF, LG, WL0, LSY } = G, mk = (seed, relief, site) => new Terr(seed, 150, 200, { site: site || ['town'], biome: 'meadow', town: 1, relief });
 const pts = (n, R, s) => { const o = []; for (let i = 0; i < n; i++) o.push([Math.round((G.hash2(i, 1, s) - .5) * 2 * R), Math.round((G.hash2(i, 2, s) - .5) * 2 * R)]); return o; };
 const sig = (T, P) => P.map(([x, z]) => [T.at(x, z).toFixed(3), T.lf, T.wl, T.rk, T.pool, T.lq.toFixed(3)].join(':')).join('|');
-let cones = 0, awake = 0, sinks = 0, rifts = 0, table = 0, caves = 0, grots = 0;
+let cones = 0, awake = 0, sinks = 0, rifts = 0, table = 0, caves = 0, grots = 0, streams = 0, joined = 0, ponds = 0, wet = 0, lavas = 0, quench = 0;
 for (let seed = 1; seed <= 12; seed++) {
   // 1. determinism: another order of questions, another scale asked first
   const P = pts(400, 6000, seed), A = mk(seed, RELIEF), B = mk(seed, RELIEF.slice());
@@ -44,6 +45,21 @@ for (let seed = 1; seed <= 12; seed++) {
   for (const c of N.caves(-3000, -3000, 3000, 3000, [])) { caves++; if (c.wet) grots++;
     assert.ok(c.n.length >= 12 && c.x1 - c.x0 < 2 * G.CAVE_R + 60, 'a cave is too small or too wide');
     for (let i = 0; i < c.n.length; i += 4) { assert.ok(c.n[i + 1] - c.n[i + 3] * .55 >= 1 && c.n[i + 1] + c.n[i + 3] < LSY, 'a cave leaves the world'); assert.ok(Math.hypot(c.n[i] - 75, c.n[i + 2] - 100) > 120, 'a cave under the home'); } }
+  // 6. liquids run downhill (Terr.flow): the stream of every waterfall and the lava flows of the volcano are the same whatever was asked
+  // first, a flow never climbs, running water is held by the ground on every side, and lava that met water stands on black stone
+  { const fl = T2 => { const o = [T2.home]; for (let gz = -3; gz < 3; gz++) for (let gx = -3; gx < 3; gx++) { const w = T2.fall(gx, gz, false); if (w) o.push(w); } return o; };
+    const FA = fl(A), FB = fl(B); assert.equal(FA.length, FB.length);
+    FA.forEach((w, i) => { const S = A.stream(w), S2 = B.stream(FB[i]); assert.ok(w.x === FB[i].x && w.lp === FB[i].lp && S.n === S2.n && (!S.n || (S.end === S2.end && S.P.join() === S2.P.join())), 'seed ' + seed + ': a stream depends on what was asked first');
+      streams++; if (!S.n) return; if (S.end === 'water') joined++; else ponds++;
+      for (let j = 1; j < S.n; j++) assert.ok(S.P[j * 4 + 2] <= S.P[j * 4 - 2] && S.P[j * 4 + 3] > S.P[j * 4 - 1], 'seed ' + seed + ': a stream runs uphill');
+      const x0 = Math.floor(Math.min(w.x - 20, S.x0)), x1 = Math.ceil(Math.max(w.x + 20, S.x1)), z0 = Math.floor(Math.min(w.z - 30, S.z0)), z1 = Math.ceil(Math.max(w.z + 5, S.z1)), Wd = x1 - x0 + 3, Hd = z1 - z0 + 3, hs = new Int16Array(Wd * Hd), pl = new Int16Array(Wd * Hd), wl = new Int16Array(Wd * Hd);
+      for (let z = z0 - 1; z <= z1 + 1; z++) for (let x = x0 - 1; x <= x1 + 1; x++) { const q = (z - z0 + 1) * Wd + x - x0 + 1; hs[q] = Math.floor(A.at(x, z)); pl[q] = A.pool; wl[q] = A.wl; }
+      for (let z = 1; z < Hd - 1; z++) for (let x = 1; x < Wd - 1; x++) { const q = z * Wd + x, L = pl[q]; if (!L || hs[q] >= L) continue; wet++;
+        for (const n of [q - 1, q + 1, q - Wd, q + Wd]) assert.ok(pl[n] > hs[n] || Math.max(hs[n], wl[n] > hs[n] ? wl[n] : 0) >= L, 'seed ' + seed + ': water hangs in the air at ' + (x + x0 - 1) + ',' + (z + z0 - 1)); } });
+    const V2 = B.hfm.find(f => f.t === 0); A.at(V.x + 60, V.z); B.at(V2.x - 60, V2.z);
+    assert.ok(V.lp.length === V.fl.length && V.lp.every((F, j) => F.end === V2.lp[j].end && F.P.join() === V2.lp[j].P.join()), 'seed ' + seed + ': a lava flow depends on what was asked first');
+    for (const F of V.lp) { lavas++; assert.ok(F.L >= 40, 'seed ' + seed + ': a lava flow of ' + F.L + ' cells'); for (let j = 1; j < F.n; j++) assert.ok(F.P[j * 4 + 3] >= F.P[j * 4 - 1], 'the way along a lava flow runs back');
+      if (F.dr) { quench++; const y = A.at(Math.round(F.dx), Math.round(F.dz)); assert.ok(y > F.wl && A.lf === 4, 'seed ' + seed + ': no black stone where lava met the water'); } } }
 }
 assert.ok(cones > 20 && awake > 8 && awake < cones && sinks > 60 && rifts > 60 && table > 400 && caves > 100, 'the seed makes too few landforms: ' + JSON.stringify({ cones, awake, sinks, rifts, table, caves, grots }));
-console.log('relief: ok,', JSON.stringify({ volcanoes: cones, awake, sinkholes: sinks, rifts, tablePoints: table, caves, grottos: grots }), 'in 12 worlds');
+console.log('relief: ok,', JSON.stringify({ volcanoes: cones, awake, sinkholes: sinks, rifts, tablePoints: table, caves, grottos: grots, streams, joined, ponds, wetCells: wet, lavaFlows: lavas, metWater: quench }), 'in 12 worlds');

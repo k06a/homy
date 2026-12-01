@@ -205,7 +205,7 @@ const Urban = {
     const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };
     const vOf = w => URB_V[w >= 8 ? 0 : w >= 5 ? 1 : 2], ax = a.x + .5, az = a.z + .5, bx = b.x + .5, bz = b.z + .5, d0 = dir[0], dn = dir[n - 2], back = 9;
     // backwards out of the stall, turning the tail against the way to go
-    const fa = URB_FW[a.lot.dir & 3], fb = URB_FW[b.lot.dir & 3], sx0 = ax - fa[0] * 14, sz0 = az - fa[1] * 14, tx0 = bx - fb[0] * 14, tz0 = bz - fb[1] * 14;   // straight out of the stall and straight into it, clear of the cars beside
+    const fa = URB_FW[a.lot.dir & 3], fb = URB_FW[b.lot.dir & 3], sx0 = ax - fa[0] * 20, sz0 = az - fa[1] * 20, tx0 = bx - fb[0] * 20, tz0 = bz - fb[1] * 20;   // straight out of the stall and straight into it, clear of the cars beside
     add(ax, az, URB_V[3]); add(sx0, sz0, URB_V[3]); const q0 = [O[0][0] - d0[0] * back, O[0][1] - d0[1] * back]; bez(sx0, sz0, O[0][0], O[0][1], q0[0], q0[1], URB_V[3], 8); const revN = out.length >> 1;
     add(O[0][0], O[0][1], URB_V[3]);
     for (let i = 1; i < n - 1; i++) {   // a rounded corner

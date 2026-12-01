@@ -14,8 +14,8 @@ export default {
   shots: [
     { name: 'districts', title: 'A planned town from above: the centre, the business quarter with offices and workshops, residential quarters with a grocery and car parks of their own', steps: [`(()=>{const p=G.Walk.p,s=G.__s; p.x=s.x+s.R*.5; p.z=s.z+s.R*.5; p.y=s.y+s.R*.55; p.yaw=Math.atan2(-1,-1); p.pitch=-.62; return 1})()`, 'wait:45000'] },
     { name: 'office', title: 'The business quarter at half past ten: offices with people at their desks, the staff car park beside them', steps: [over(`G.Folk.P.shops.find(s=>s.kind==='office')`, 70, 50), run(60), 'wait:20000'] },
-    { name: 'home-lot', title: 'Seven in the morning, a residents’ car park in a residential quarter: every car belongs to a household nearby and stands nose in; by half past ten they are at work', steps: [hour(6.6), over(`G.Folk.P.parking.filter(l=>l.nOwn).sort((a,b)=>b.nOwn-a.nOwn)[0]`, 40, 34), run(60), 'wait:20000'] },
+    { name: 'home-lot', title: 'Seven in the morning in a residential quarter: the small car park by the houses, both cars belong to neighbours and stand nose in in their own stalls; by half past ten they are at work', steps: [hour(6.6), over(`G.Folk.P.parking.filter(l=>l.nOwn>1).sort((a,b)=>b.stalls.length-a.stalls.length)[0]`, 55, 30), run(60), 'wait:20000'] },
     { name: 'commute', title: 'Morning: a resident backs out of the stall and drives to work; the card shows whose car it is and where it goes', steps: [hour(7.3), drive(), run(24), `(()=>{G.Who.open(G.Folk.P,G.__ag); return 1})()`, run(6), 'wait:15000'] },
-    { name: 'evening-bar', title: 'Evening in the leisure quarter: the bar is open, people come after work', steps: [`(()=>{G.Who.close(); return 1})()`, hour(19.2), over(`G.Folk.P.shops.find(s=>s.kind==='bar')||G.Folk.P.shops.find(s=>s.kind==='cafe')`, 60, 45), run(90), 'wait:20000'] },
+    { name: 'evening-bar', title: 'Evening in the leisure quarter: the bar is open, people come after work', steps: [`(()=>{G.Who.close(); return 1})()`, hour(19.2), over(`G.Folk.P.shops.find(s=>s.kind==='bar')||G.Folk.P.shops.find(s=>s.kind==='cafe')`, 90, 70), run(90), 'wait:20000'] },
   ],
 };
