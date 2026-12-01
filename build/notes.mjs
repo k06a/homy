@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  284: {
+    ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
+      '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
+      '🏡 Участки дома, соседей и магазинов вдоль улицы, а также земля под лавой извержения по-прежнему строятся в главном потоке. На телефонах с малой памятью воркеров нет, там всё как раньше'],
+    en: ['🏗️ New land is now also made on background threads: the columns of blocks that load while you walk, drive or fly are generated in workers, and the Rust core meshes them in its own worker. The main thread only takes in what is ready: it spends about a third less time loading land in flight, so frames are smoother',
+      '🎨 Columns from the workers are the same, byte for byte, as the page makes them (checked on 1645 columns: towns, the sea, forests, roads); new colours a worker meets first are added to the page\'s palette and mapped',
+      '🏡 The lots of the house, the neighbours and the shops along the street, and the land under the lava of an eruption, are still made on the main thread. Phones with little memory have no workers, everything there is as before'],
+  },
   283: {
     ru: ['🛞 Передние колёса поворачиваются: у машин, автобуса, пожарной, трактора, квадроцикла, гольфкара, мотоцикла и самокатов колёса и руль поворачиваются вместе с рулением, а колёса крутятся на ходу',
       '🚗 Машины больше не крутятся на месте: корпус поворачивает вокруг задней оси, как у настоящей машины. Самый крутой поворот следует из колёсной базы и угла руля класса: малолитражка разворачивается теснее автобуса, на скорости руль поворачивается меньше',
