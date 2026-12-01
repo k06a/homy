@@ -12,6 +12,7 @@
 // Everything is a pure function of the seed. Worlds made before BLDG_GW keep their towns: Settle.plan calls Bldg.place only for newer ones,
 // and the new venues weigh nothing anywhere else.
 const BLDG_GW = 12;
+SM.DIRT = 13;   // bare ground inside a lot (a building site, a substation): drawn like a path, but no street and not driven on
 
 // [id, emoji, ru, en, where]: 'have' — already in the game (venue / CIVIC / homes / places), 'ven' — a new ground-floor venue, 'own' —
 // a new building of its own, 'thread' — made by a parallel piece of work (multistorey garages, airports)
@@ -157,7 +158,7 @@ const Bldg = {
   // o: { A, place, mark, resat, c, Re, Rb, plaza } of Settle.plan
   place(P, s, o) {
     const R = RNG((s.seed ^ 0x6b1d9e) >>> 0), kind = s.kind, S = P.S, m = P.m, c = o.c, Rb = o.Rb, Re = o.Re, pl = o.plaza, Z = P.zones;
-    P.menu = this.menu(); P.place = []; P.faith = BLDG_FAITH[s.style] || 'church';
+    P.menu = this.menu(); P.place = []; P.faith = BLDG_FAITH[s.style] || 'church'; P.sf[SM.DIRT] = P.lf[SM.DIRT] = P.I.path;   // bare ground of a site: looks like a path, but no street (cars do not drive in, it is no piece of the street net)
     if (Z) for (const q of Z) {   // more musts for the quarters: the ground floors of the centre become shoe shops, opticians, restaurants…
       const M = BLDG_MUST[q.role]; if (!M) continue; const L = M[1].filter(k => !P.urb.old || VENUES[k].old);
       for (let i = 0, n = M[0][kind] < 1 ? +(R() < M[0][kind]) : M[0][kind]; i < n && L.length; i++) {   // a repeated must gives its place up (the third office); otherwise it comes early, as the second or fourth shop
@@ -350,7 +351,7 @@ Bldg.MK = {
   cemetery(H, F, C, R) {
     const cross = (BLDG_FAITH[H.s.style] || 'church') === 'church', st = H.L.bid(MAT.stone, '#9a9890'), st2 = H.L.bid(MAT.stone, '#6f6d68');
     this.Bf(F, 1, 6, H.s.style === 'rustic' || H.s.style === 'nordic' ? C.wood : C.dark, 3);
-    F.paint(F.mid - 2, -1, F.mid + 2, -(F.dep - 3), SM.PATH);
+    F.paint(F.mid - 2, -1, F.mid + 2, -(F.dep - 3), SM.WALK);
     for (let o = 8; o < F.dep - 6; o += 7) for (let u = 5; u < F.len - 5; u += 5) {
       if (Math.abs(u - F.mid) < 5 || R() < .12) continue; const id = R() < .7 ? st : st2, hh = R.int(3, 5);
       F.bx(u, -o, 0, u + 2, -o, hh, id); if (cross && R() < .45) { F.bx(u + 1, -o, hh + 1, u + 1, -o, hh + 4, id); F.bx(u, -o, hh + 3, u + 2, -o, hh + 3, id); }
@@ -480,7 +481,7 @@ Bldg.MK = {
   site(H, F, C, R) {
     const hoard = R.pick([C.blue, C.green, C.white, C.yellow]), L = F.len, D = F.dep, fh = H.st.fh, n = R.int(2, 4);
     for (const [u0, o0, u1, o1] of [[0, 0, F.mid - 6, 0], [F.mid + 6, 0, L - 1, 0], [0, -(D - 1), L - 1, -(D - 1)], [0, 0, 0, -(D - 1)], [L - 1, 0, L - 1, -(D - 1)]]) F.bx(u0, o0, 0, u1, o1, 8, hoard);
-    F.paint(1, -1, L - 2, -(D - 2), SM.PATH);
+    F.paint(1, -1, L - 2, -(D - 2), SM.DIRT);
     const a0 = 6, a1 = L - 20, b0 = -8, b1 = -(D - 8);
     for (let f = 0; f <= n; f++) { const y = f * fh; for (let u = a0; u <= a1; u += 10) for (let o = b0; o >= b1; o -= 10) if (f < n || R() < .6) F.bx(u, o, y, u + 1, o - 1, Math.min(y + fh - 1, n * fh), C.hard, f === 0); if (f && f < n) F.bx(a0, b0, y, a1 + 1, b1 - 1, y, C.hard, 1); }
     for (let u = a0; u <= a1; u += 10) for (let o = b0; o >= b1; o -= 10) F.bx(u, o, n * fh, u, o, n * fh + 4, C.dark);   // rebar sticking out
@@ -507,7 +508,7 @@ Bldg.MK = {
   },
   // a substation: transformers behind a mesh fence, a steel gantry, a warning sign
   substation(H, F, C, R) {
-    Bldg.fence(F, 1, 8, C.dark, 2); F.paint(2, -2, F.len - 3, -(F.dep - 3), SM.PATH);
+    Bldg.fence(F, 1, 8, C.dark, 2); F.paint(2, -2, F.len - 3, -(F.dep - 3), SM.DIRT);
     for (let u = 5; u + 6 < F.len - 4; u += 10) { F.bx(u, -6, 0, u + 5, -11, 6, C.grey); for (let k = 0; k < 6; k += 2) F.bx(u + k, -5, 1, u + k, -5, 5, C.dark); for (const d of [1, 4]) { F.bx(u + d, -8, 7, u + d, -8, 10, C.white); F.bx(u + d, -8, 11, u + d, -8, 11, C.dark); } }
     F.bx(3, -15, 0, 3, -15, 18, C.steel, 1); F.bx(F.len - 4, -15, 0, F.len - 4, -15, 18, C.steel, 1); F.bx(3, -15, 18, F.len - 4, -15, 18, C.steel, 1);
     F.bx(F.mid + 4, 0, 4, F.mid + 6, 0, 6, C.yellow);
