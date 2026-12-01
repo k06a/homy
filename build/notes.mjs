@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  321: {
+    ru: ['🧾 Журнал сбоев теперь записывает начало и конец полёта к карте, чтобы падение на iPhone было видно по шагам'],
+    en: ['🧾 The crash log now records the start and end of the flight to the map, so a crash on an iPhone shows step by step'],
+  },
   320: {
     ru: ['🧾 Журнал сбоев: игра сама записывает ошибки, потерю графики, сбои фоновых потоков и состояние каждые 2 секунды (экран, память, качество), и этот журнал переживает падение страницы',
       '💥 Если прошлый запуск оборвался, при следующем открытии появится карточка «Игра упала» с журналом: его можно скопировать или отправить через «Поделиться» (файлом .txt, например в Telegram)',
