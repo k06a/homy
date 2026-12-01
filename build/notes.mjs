@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  335: {
+    ru: ['🌾 Высокая трава больше не стена: сквозь неё проходят, и стебли расходятся от ног и встают обратно за спиной. Так же у жителей, полиции, животных и других игроков',
+      '🚗 Любая машина (своя, такси, полиция, автобусы, жители) оставляет в высокой траве две колеи шин до земли и примятую полосу под днищем',
+      '🌱 Следы зарастают по клетке в минуту по часам мира, поэтому у всех игроков одинаково. Колеи сохраняются в мире и передаются по сети',
+      '🌻 Трава, цветы, камыш и посевы больше не препятствие: машина не «разбивает» их и не ездит поверх, а люди не ходят по верхушкам'],
+    en: ['🌾 Tall grass is no longer a wall: you walk through it, the stems part around your legs and stand up again behind you. The same for residents, police, animals and other players',
+      '🚗 Any car (your own, taxis, police, buses, residents) leaves two tyre ruts down to the ground in tall grass and a pressed band under its body',
+      '🌱 Tracks grow back a cell a minute by the world clock, so every player sees the same. The ruts are saved with the world and sent over the net',
+      '🌻 Grass, flowers, reeds and crops are no longer obstacles: a car does not "crash" them or ride on top, and people do not walk on the tips'],
+  },
   334: {
     ru: ['🐪 На верблюде можно ездить: подойди к любому верблюду и нажми «🐪 В седло». Он опускается на колени, ты садишься в седло между горбом и попоной, и он встаёт сначала на задние ноги',
       '🐪 Верблюд идёт иноходью: обе ноги одной стороны шагают вместе, поэтому он качается с боку на бок, а ты вместе с ним, и от первого лица, и со стороны. Быстрее бегущего человека, медленнее лошади, разгоняется не спеша, по песку и дюнам идёт без дороги',
