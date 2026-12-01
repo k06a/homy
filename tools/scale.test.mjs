@@ -46,7 +46,7 @@ M['street.stall'] = Cl(+grab('34_settle', /const PIT = \(\(P\.L\.opt \|\| 0\)\.g
 M['street.stop'] = Cl(X.STOP ? X.STOP(GENV.gw) : +grab('34_settle', /P\.stops\.some\(q => Math\.hypot\(q\.x - P\.ox - x, q\.z - P\.oz - z\) < (\d+)\)/, 'kerb bay stop clearance')[1]);
 if (X.LAMP) { const L = X.LAMP(GENV.gw); M['lamp.town'] = Cl(L.town); M['lamp.city'] = Cl(L.city); M['lamp.village'] = Cl(L.village); }
 else { M['lamp.town'] = Cl(13 + 4); M['lamp.city'] = Cl(24 + 1); M['lamp.village'] = Cl(7 + 2); }   // the iron lamp of a town, the modern of a city, the rustic of a village (34_settle lamp())
-{ const g = X.GAR.dims(1, 4, GENV.gw); M['carpark.stall'] = Cl(g.pit || 12); M['carpark.level'] = Cl(X.GAR.GAR_H); }
+{ const g = X.GAR.dims(1, 4, GENV.gw); M['carpark.stall'] = Cl(g.PIT || 12); M['carpark.level'] = Cl(X.GAR.GAR_H); }
 
 // ---- roads between towns, bridges, interchanges ----
 const RD = new Function('return ' + grab('35_roads', /const RD_CLS = (\[.*?\]);/, 'RD_CLS')[1])();

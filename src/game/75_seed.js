@@ -52,7 +52,9 @@
 // gw 24: villages grow instead of filling a disc (34_vill.js): street villages, rows along a river, clustered villages, green villages, crossroads
 //   hamlets, highway grids, farmsteads, fork villages by the culture's mix; the streets follow the land and the roads that come in, houses
 //   thin out from the core with gaps and farms far out, strips of field behind; only what the plan covers is levelled
-const GENV = { gh: 6, gl: 5, gw: 24 };
+// gw 25: street furniture on the scale of the person and the 11.8 m bus (34_settle.js SCL_GW, build/scale.mjs): street lamps 3.6 to 8.2 m
+//   tall, the kerb free 36 cells each way of a bus stop, multistorey car parks with 2.8 m stalls, 5.2 m rows, a 4.4 m aisle and a 3.2 m ramp
+const GENV = { gh: 6, gl: 5, gw: 25 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
