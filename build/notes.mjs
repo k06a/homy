@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  307: {
+  309: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
       "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
@@ -23,6 +23,30 @@ export const NOTES = {
       "🧱 When a block appears right inside a person, they are pushed out to the nearest place they could walk to, never through the next wall",
       "↩️ A quick tap on Undo on a slow phone no longer opens the history instead of undoing a step",
       "🚙 A car that goes off a cliff or a ledge falls faster and faster and lands, instead of sinking slowly as if it hung in the air. If the quay under it is broken and water runs in, it goes down to the bottom"],
+  },
+  308: {
+    ru: ['🚕 Такси едет весь маршрут целиком, без чёрного экрана и прыжков посередине: быстрее на прямых дорогах, медленнее в поворотах и в городах, а где земля ещё не догрузилась, притормаживает и ждёт',
+      '🚧 Такси больше не проезжает сквозь дома, стены и машины: тормозит перед машинами, людьми и препятствиями, сигналит, объезжает стену, а машину, которая не уступает, аккуратно подталкивает, как это делает игрок',
+      '🛞 Колёса такси поворачивают по-настоящему: передние рулят, задние идут за ними',
+      '🛣️ Такси забирает и высаживает только на улице у тротуара, а не во дворах и не внутри зданий: остаток пути проходишь пешком',
+      '⏱️ В карточке метки на карте у 🚕 видно, сколько ехать (ожидание машины плюс дорога) и 🕐 во сколько по игровым часам приедешь',
+      '💾 Поездка на такси переживает перезагрузку и обновление игры: машина появляется там же, ты на том же заднем сиденье, и она едет дальше по тому же маршруту',
+      '🛑 Если дорога впереди непроезжаема, такси останавливается и предлагает выйти здесь, вместо того чтобы проехать сквозь препятствие'],
+    en: ['🚕 The taxi drives the whole way, with no black screen and no jump in the middle: faster on straight roads, slower in bends and towns, and where the land is not loaded yet it slows down and waits',
+      '🚧 The taxi no longer drives through houses, walls and cars: it brakes for cars, people and obstacles, honks, goes round a wall, and gently nudges a car that does not give way, as the player does',
+      '🛞 The taxi\'s wheels really turn: the front ones steer, the rear ones follow',
+      '🛣️ The taxi picks you up and drops you off only on the street at the kerb, never in yards or inside buildings: you walk the rest',
+      '⏱️ The card of a mark on the map shows at 🚕 how long the trip takes (the wait for the car plus the ride) and 🕐 what time on the game clock you arrive',
+      '💾 A taxi trip survives a reload and a game update: the car comes back where it was, you on the same back seat, and it drives on along the same way',
+      '🛑 When the road ahead cannot be passed, the taxi stops and lets you out there instead of driving through the obstacle'],
+  },
+  307: {
+    ru: ['🚗 Машины стали просторнее: на четверть шире и на десятую длиннее, высота прежняя. В салоне больше места, сиденья дальше друг от друга',
+      '🛣️ Улицы новых миров выросли под новые машины, как в жизни: полоса почти в две машины шириной, парковка у тротуара 2.4 м, места на стоянках шире, а сами города и деревни чуть больше',
+      '🚶 Тротуары новых миров шире: 3 м на проспектах, 2.4 м на главных улицах, 2 м на обычных'],
+    en: ['🚗 Cars are roomier: a quarter wider and a tenth longer, the same height. More room inside, the seats further apart',
+      '🛣️ The streets of new worlds grew for the new cars, as in real life: a lane is almost two cars wide, kerb parking is 2.4 m, car park stalls are wider, and towns and villages are a little bigger',
+      '🚶 Sidewalks in new worlds are wider: 3 m on avenues, 2.4 m on main streets, 2 m on ordinary ones'],
   },
   306: {
     ru: ['🦅 Вылет из тела: карта открывается полётом камеры. Взгляд опускается вниз, камера поднимается над тобой и плавно превращается в вид карты сверху, без склейки. Закрытие ныряет обратно в глаза. Кривая времени как у Apple (ease-in-out), 0,8 секунды',

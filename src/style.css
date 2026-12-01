@@ -521,8 +521,6 @@ html.rtl #netm,html.rtl #netu{direction:rtl}
 #taxb{position:absolute;left:50%;top:calc(54px + var(--sat));transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;background:rgba(24,20,37,.92);border:3px solid #f2c230;color:#fff;font-size:14px;white-space:nowrap;max-width:calc(100vw - 24px)}
 #taxb span{overflow:hidden;text-overflow:ellipsis}
 #taxb .xb{min-width:32px;min-height:32px}
-#taxf{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:58}
-#taxf.on{opacity:1}
 #lawt{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .ntag.say{white-space:normal;max-width:240px;text-align:center;background:rgba(250,248,240,.95);color:#1b1b1f;border-color:#1b1b1f;font-size:14px}
 .ntag small{margin-left:5px;opacity:.75;font-size:11px}
