@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  219: {
+    ru: ['Кнопка приседа ⤵️ (в полёте ▼) теперь ровно такого же размера, как кнопка прыжка над ней, и не обрезается ни на маленьком телефоне, ни на Pro Max, ни стоя, ни лёжа'],
+    en: ['The crouch button ⤵️ (▼ in flight) is now exactly the size of the jump button above it and is not cut on any phone, small or Pro Max, upright or on its side'],
+  },
   218: {
     ru: ['Автобусы стали редкими: в среднем один автобус на 20 машин. Маршрут и остановки остались, просто следующий автобус выходит на линию, когда мимо проехало около двадцати машин. Так соотношение держится и на тихой улице, и на оживлённой, днём и ночью'],
     en: ['Buses are rare now: about one bus for every 20 cars. The line and its stops stay, the next bus simply sets out once about twenty cars have gone by. So the ratio holds on a quiet street and a busy one, by day and by night'],
