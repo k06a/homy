@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  279: {
+    ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
+    en: ['👽 Aliens left walking the streets from older saves are gone: now they only fly at night in their saucers. Aliens you placed from the catalog stay'],
+  },
   278: {
     ru: ['Игра вместе работает на любой сети: если прямое соединение между устройствами не выходит (раздача интернета с телефона, мобильная сеть, гостевой Wi-Fi), через 12 секунд игра сама идёт в обход через тот же сервис приглашений, по которому прошло приглашение',
       'Обходной путь запечатан тем же ключом приглашения, кадры нумеруются и при потере отправляются снова. Он медленнее прямого, но поднимается везде, где дошло приглашение. Голосовой чат работает только при прямом соединении',
