@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  322: {
+    ru: ['🏘️ Деревни больше не круглые: они растут вдоль улиц, как настоящие. Уличные деревни, ряд домов вдоль реки, кучевые с кривыми переулками, деревни вокруг луга с прудом, хутора у перекрёстка, сетка дорог на равнине, развилки. Вид зависит от культуры края',
+      '🛤️ Улицы прокладываются по местности: идут по долинам и вдоль склонов, обходят кручи, тянутся к дорогам, что приходят в деревню. Ровняется только то, что застроено',
+      '🌾 Дома густо в центре и реже к окраине, с пропусками; дальше стоят фермы с подъездами, позади участков полосы огородов и полей'],
+    en: ['🏘️ Villages are no longer round: they grow along their streets like real ones. Street villages, a row of houses along a river, clustered villages with crooked lanes, green villages round a pond, crossroads hamlets, grids on the plains, fork villages. The mix follows the culture of the region',
+      '🛤️ Streets follow the land: along valleys and slopes, round the steep places, out to the roads that come in. Only what is built on is levelled',
+      '🌾 Houses stand close in the core and thin out with gaps; further out farms with their drives, strips of fields behind the plots'],
+  },
   321: {
     ru: ['🧾 Журнал сбоев теперь записывает начало и конец полёта к карте, чтобы падение на iPhone было видно по шагам'],
     en: ['🧾 The crash log now records the start and end of the flight to the map, so a crash on an iPhone shows step by step'],

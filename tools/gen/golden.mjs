@@ -53,6 +53,9 @@ export const WORLDS = [
   // build 319: GENV gw 23 (railways: loops of track past the towns, stations, bridges and level crossings, 35_track.js)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 23 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 6, gl: 5, gw: 23 },
+  // build 322: GENV gw 24 (villages grow along their streets and the land instead of filling a disc: 34_vill.js)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 24 },
+  { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 6, gl: 5, gw: 24 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
