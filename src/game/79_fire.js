@@ -48,7 +48,7 @@ const Fire = {
     if (s === 1) { for (const f of this.list) if (f.live && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; } Sfx.play('break', best); return toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
     if (s === 2) return q ? 0 : toast(tr('🌱 Здесь уже всё сгорело. Лес отрастёт сам', '🌱 It has all burnt here already. The forest will grow back'), 2200);
     const f = { gx, gz, a: 0, o: 1e5, sd: (hash2(gx, gz, w.seed | 0) * 1e6) | 0, x: best.x, y: best.y, z: best.z, c0: 0, cA: 0, fx: 0, fz: 0, live: 1, seen: 0, who: '' };
-    this.list.push(f); Sfx.play('break', f); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f });
+    this.list.push(f); Sfx.play('break', f); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f }); Law.arson(f);   // whoever sees it phones the police too
     if (!q) toast(tr('🔥 Дерево загорелось. Огонь перекинется на соседние, пока его не потушат', '🔥 The tree is on fire. It will spread to the next ones until somebody puts it out'), 3200);
   },
   // a service was called (Evt.on.call): the nearest town sends its brigade; when it arrives and when the fire is out is known at once

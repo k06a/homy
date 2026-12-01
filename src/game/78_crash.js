@@ -72,10 +72,11 @@ const Crash = {
   },
   // the blow: 1 — the way has been cleared, 2 — a dent (the vehicle bounced back), 0 — nothing broke
   hit(c, x, z, yaw) {
-    const sp = Math.abs(c.v), w = Walk.w; if (sp < CRASH.v1 || c.ghost || !w.inf || !w.T || Net.ro) return 0;
+    const sp = Math.abs(c.v), w = Walk.w, me = !!Walk.ride && (Walk.ride === c || Walk.ride.car === c); if (sp < CRASH.v1 || c.ghost || !w.inf || !w.T || Net.ro || me && Law.ro()) return 0;
     const S = this.scan(c, x, z, yaw); if (!S) return 0;
     const E = Vcls.energy(c, sp) * CRASH.K, dent = S.hard || S.cost > E; if (dent && sp < CRASH.v0) return 0;
     const cells = dent ? this.dent(c, S, E, x, z, yaw) : S.cells; if (!cells.length) return 0;
+    if (me) Law.harm(cells, 4, 'crash');   // the player broke into somebody else's house: the police (79_law.js); an angry driver is not the player
     Net.cr = 1;   // playing together: the owner's record of this guest's actions marks it as a crash
     const sg = Math.sign(c.v || 1);   // the way it was going
     if (dent) c.v = -Math.sign(c.v) * Math.min(3, sp * .12); else c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
