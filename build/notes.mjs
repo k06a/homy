@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  216: {
+    ru: ['Автобусы стали редкими: в среднем один автобус на 20 машин. Маршрут и остановки остались, просто следующий автобус выходит на линию, когда мимо проехало около двадцати машин. Так соотношение держится и на тихой улице, и на оживлённой, днём и ночью'],
+    en: ['Buses are rare now: about one bus for every 20 cars. The line and its stops stay, the next bus simply sets out once about twenty cars have gone by. So the ratio holds on a quiet street and a busy one, by day and by night'],
+  },
   215: {
     ru: ['Погода: под крышей больше не идёт дождь. Капли проверяют сам блок, где летят, и в доме их нет, а за окном дождь виден. Капли у самых глаз больше не перечёркивают весь экран', 'Кнопка «авто» в строке 🌦️ Погода стала значком 🔄 и помещается даже на самом узком телефоне'],
     en: ['Weather: no more rain under a roof. A drop checks the very block it flies through, so there are none in the house while the rain is still seen through the window. Drops right at the eye no longer streak across the whole screen', 'The "auto" button of the 🌦️ Weather row is now the 🔄 icon and fits even the narrowest phone'],
