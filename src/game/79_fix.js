@@ -1,0 +1,364 @@
+// ---------- repair crews: builders come and put the roads and the houses back the way the world made them ----------
+// Anton's design: whatever a crash, a blast or a pickaxe breaks on a road or in a house of the world is mended by builders who drive out
+// from the works yard of the nearest town. They bring back the blocks the world was made with, block by block, and clear the debris
+// away; furniture is not repaired: its broken bits are simply picked up and carried off. The player's own lot is never touched.
+// What "as it was made" means needs no memory: a column of the world is the generator's answer for its place (Law.born uses the same
+// fact), so the work list of a site is the difference between the blocks there now and the generator's blocks. Only one thing cannot be
+// recomputed: which of the extra blocks lying around are debris (and not something the player built). Those cells are noted when the
+// debris lands (Crash.cmd → grow, the one place every crash, collapse and blast writes its landings) and kept with the site.
+// A site lives by its own clock (age in seconds of play, like a fire): it waits a little after the last blow, then the truck leaves the
+// yard, arrives, the crew gets out and works through the list at a pace that fits its length, and the truck drives off. Far from the
+// player the same clock runs without bodies: the blocks come back at the same pace, nobody is drawn.
+const FIX = {
+  wait: 30, V: 30, far: 420, near: 360, crew: 3, per: 20, dur: [18, 150], reach: 9, up: 16, run: 8, give: 5, back: 25, span: 2000, max: 16, pad: 12,
+};
+// wait — seconds after the last blow before the truck leaves; V — its speed (cells/s); far — at most this far away it starts; near — bodies are
+// drawn this near the player; crew — builders; per, dur — cells a second for the whole crew, and the shortest / longest work in seconds;
+// reach — how far a builder reaches from where he stands (a cube flies from his hands), up — how much higher; run — walking speed;
+// give — seconds a builder tries to walk round before he works from where he is; back — at most this long to get back in;
+// span — the largest site (cells); max — sites at once; pad — how close new damage must be to join a site
+const FIX_COL = { vest: '#f07a1a', legs: '#2c3a52', hat: '#f6c516', boots: '#4a3626' };
+const FIX_PUT = { on: true }, FIX_TAKE = { on: false };   // the flying cubes (Crash.list): one lands as a block, the other only flies
+const Fix = {
+  sites: [], units: [], gc: new Map(), cmds: new WeakMap(), looks: new Map(), n: 0, on: 1,
+  reset(w) {
+    for (const s of this.sites) this.unbody(s);
+    this.sites = []; this.units = []; this.gc.clear(); this.cmds = new WeakMap(); this.n = 0; this.w = w;
+  },
+  // ---- what counts: a road, a street of the home, a town; never the player's own lot ----
+  own(x, z) { return Law.own(x, z); },
+  zone(T, x, z) {
+    if (this.own(x, z)) return 0;
+    const s = Settle.on ? Settle.at(T, x, z) : null; if (s && Math.hypot(x - s.x, z - s.z) < s.R) return 1;
+    if (!T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return 1;
+    T.at(x, z); return T.rd > 0 ? 1 : 0;
+  },
+  // ---- the damage: rec = [[x, y, z, was, now], …] of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
+  // a block put down (was = 0) by a crash is debris. A command keeps its site, so a collapse that comes a moment later joins it ----
+  rec(cmd, from) {
+    const w = Walk.w; if (!this.on || !w || !w.inf || !w.T || Net.ro) return;
+    const R = cmd.rec || cmd, T = w.T; let s = cmd.rec ? this.cmds.get(cmd) : null;
+    if (s && (this.sites.indexOf(s) < 0 || s.ph >= 3)) s = null;   // (a site that is being finished takes nothing new)
+    if (!s) {   // does anything here count?
+      const zc = new Map(), st = Math.max(1, Math.floor((R.length - from) / 64));
+      for (let i = from; i < R.length && !s; i += st) {
+        const r = R[i]; if (!r[3] === !r[4]) continue; const k = ckey(r[0] >> 4, r[2] >> 4); let q = zc.get(k); if (q == null) { q = this.zone(T, r[0], r[2]); zc.set(k, q); }
+        if (q) s = this.find(r[0], r[2]) || this.make(r[0], r[1], r[2]);
+      }
+      if (!s) return;
+      if (cmd.rec) this.cmds.set(cmd, s);
+    }
+    let add = 0;
+    for (let i = from; i < R.length; i++) {
+      const r = R[i], x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z)) continue;
+      if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (z < s.z0) s.z0 = z; if (z > s.z1) s.z1 = z; if (y < s.y0) s.y0 = y; if (y > s.y1) s.y1 = y;
+      if (!r[3]) s.rub.add(Crash.ck(x, y, z)); add++;
+    }
+    if (!add) return;
+    s.rs = null; if (s.ph === 0) s.a = 0; else s.dirty = 1;   // waiting: the clock starts again; on the way or at work: the list is made again
+  },
+  find(x, z) { const d = FIX.pad; for (const s of this.sites) if (x >= s.x0 - d && x <= s.x1 + d && z >= s.z0 - d && z <= s.z1 + d && s.ph < 3 && s.x1 - s.x0 < FIX.span && s.z1 - s.z0 < FIX.span) return s; return null; },
+  make(x, y, z) {
+    if (this.sites.length >= FIX.max) { const o = this.sites.shift(); this.unbody(o); }
+    const s = { id: ++this.n, x0: x, x1: x, z0: z, z1: z, y0: y, y1: y, rub: new Set(), a: 0, ph: 0, t: 0, rs: null, dirty: 0, job: null, P: null, car: null, crew: null };
+    this.sites.push(s); return s;
+  },
+  mid(s) { return [(s.x0 + s.x1 + 1) / 2, (s.z0 + s.z1 + 1) / 2]; },
+  // ---- the yard: the works of the nearest town (planned towns, 37_urban.js), else its town hall, else its middle; no towns: down the road ----
+  yard(s) {
+    if (s.yd) return s.yd;
+    const w = Walk.w, T = w.T, [mx, mz] = this.mid(s), cx = Math.floor(mx / ST_G), cz = Math.floor(mz / ST_G), all = [];
+    if (Settle.on) for (let gz = cz - 2; gz <= cz + 2; gz++) for (let gx = cx - 2; gx <= cx + 2; gx++) { const t = Settle.cell(T, gx, gz).s; if (t && t.kind) all.push([Math.hypot(t.x - mx, t.z - mz), t]); }
+    all.sort((a, b) => a[0] - b[0]);
+    for (const [, t] of all.slice(0, 2)) {
+      const P = Settle.plan(w, t), sh = P && (P.shops.find(q => q.kind === 'works') || P.shops.find(q => q.kind === 'townhall'));
+      return s.yd = { x: sh ? sh.x : t.x, z: sh ? sh.z : t.z, name: t.name };
+    }
+    return s.yd = { x: mx + 2000, z: T.noRoad ? mz : TOWN_LANE[1], name: '' };
+  },
+  // where the truck stands: the best spot with room for it just outside the damage, on a road if one is near, on the side of the yard.
+  // It comes along a straight line (u: from the stand back towards where it comes from); on the home street it comes along the road
+  park(s) {
+    if (s.pk) return s.pk;
+    const w = Walk.w, T = w.T, [mx, mz] = this.mid(s), Y = this.yard(s), d = Math.hypot(Y.x - mx, Y.z - mz) || 1, yx = (Y.x - mx) / d, yz = (Y.z - mz) / d;
+    const r0 = Math.max(s.x1 - s.x0, s.z1 - s.z0) / 2 + 5; let best = null, bs = 1e9;
+    for (let k = 0; k < 16; k++) for (let r = r0; r <= r0 + 60; r += 3) {
+      const a = k / 16 * TAU, x = mx + Math.sin(a) * r, z = mz + Math.cos(a) * r; if (this.own(x, z)) continue;
+      const home = !T.noRoad && z > ROAD.z0 + 3 && z < ROAD.z1 - 3, road = home || (T.at(x, z), T.rd > 0 && T.rd < 5);
+      const sc = r + (road ? -30 : 0) + (1 - Math.sin(a) * yx - Math.cos(a) * yz) * 8; if (sc >= bs) continue;
+      let ux = home ? Math.sign(Y.x - x) || 1 : Y.x - x, uz = home ? 0 : Y.z - z; const L = Math.hypot(ux, uz) || 1; ux /= L; uz /= L;
+      if (Town.loaded(x, z) && !this.room(x, z, ux, uz)) continue;
+      best = [x, z, ux, uz]; bs = sc;
+    }
+    if (!best) best = [mx + yx * r0, mz + yz * r0, yx, yz];
+    const D = Math.min(FIX.far, Math.max(60, Math.hypot(Y.x - best[0], Y.z - best[1])));
+    return s.pk = { x: best[0], z: best[1], ux: best[2], uz: best[3], D, dT: D / FIX.V };
+  },
+  // the ways along the roads (Navi.way, as the police and the fire brigade drive): from the yard to the stand (s.rt) and back (s.rb). Asked once
+  // when the truck is near the player; until they are found the truck waits in the yard (it is not drawn)
+  route(s) {
+    if (s.rq || !Navi.way) return; s.rq = 1; const Y = this.yard(s), pk = this.park(s), a = [Y.x, Y.z], b = [pk.x, pk.z], w = Walk.w;
+    // the bends of the way near the stand (to the middle of the road and back to the kerb) are left out: it pulls over in one smooth line
+    const cut = l => Navi.line(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12));
+    Navi.way(w, a, b, l => { if (this.sites.indexOf(s) >= 0) s.rt = cut(l); });
+    Navi.way(w, b, a, l => { if (this.sites.indexOf(s) >= 0) s.rb = cut(l); });
+  },
+  // which way the parked truck faces: along the road it came by
+  pyaw(s) { const pk = this.park(s), P = s.rt && s.rt.pts, n = P ? P.length : 0; if (n >= 3) return Math.atan2(P[n - 2][0] - P[n - 3][0], P[n - 2][1] - P[n - 3][1]); return Math.atan2(-pk.ux, -pk.uz); },
+  // a flat patch of the truck's size along (ux, uz) with nothing standing on it
+  room(x, z, ux, uz) {
+    const w = Walk.w, g = Law.ground(x, z);
+    for (let i = -3; i <= 3; i++) for (let j = -1; j <= 1; j++) { const X = Math.floor(x + ux * i * 2.6 + uz * j * 3), Z = Math.floor(z + uz * i * 2.6 - ux * j * 3), h = Law.ground(X, Z, g); if (Math.abs(h - g) > 2) return false; for (let k = 0; k < 7; k++) if (w.solid(X, h + k, Z)) return false; }
+    return true;
+  },
+  // ---- the list of work: the difference between the world and the generator inside the site, one column a frame ----
+  gen(cx, cz) {
+    const k = ckey(cx, cz); let g = this.gc.get(k); if (g) return g;
+    if (this.gc.size > 12) this.gc.delete(this.gc.keys().next().value);
+    g = Walk.w.gen(cx, cz).ch; this.gc.set(k, g); return g;
+  },
+  prep(s) {
+    const w = Walk.w;
+    if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [] }; s.job = null; }
+    const P = s.P;
+    while (P.i < P.cols.length) {
+      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue;
+      const g = this.gen(cx, cz), X0 = Math.max(s.x0, cx * 16), X1 = Math.min(s.x1, cx * 16 + 15), Z0 = Math.max(s.z0, cz * 16), Z1 = Math.min(s.z1, cz * 16 + 15);
+      for (let cy = Math.max(0, s.y0 - 2) >> 4; cy <= Math.min(LNCY - 1, (s.y1 + 2) >> 4); cy++) {
+        if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
+        for (let y = Math.max(cy * 16, s.y0 - 2); y <= Math.min(cy * 16 + 15, s.y1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
+          const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v || this.own(x, z)) continue;
+          if (v) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }
+          else if (s.rub.has(Crash.ck(x, y, z))) P.out.push(x, y, z, u, 0);
+        }
+      }
+      return false;   // one column a frame
+    }
+    this.split(s, P.out); s.P = null; return true;
+  },
+  // the list among the builders: along the long side of the site in equal shares; each clears the debris first (from the top of a heap
+  // down), then builds up from the lowest blocks, sweeping along its share
+  split(s, L) {
+    const n = L.length / 5, ax = s.x1 - s.x0 >= s.z1 - s.z0 ? 0 : 2, ord = Array.from({ length: n }, (_, i) => i), key = i => L[i * 5 + ax];
+    ord.sort((a, b) => key(a) - key(b) || a - b);
+    const nb = FIX.crew, per = Math.ceil(n / nb), parts = [];
+    for (let b = 0; b < nb; b++) {
+      const q = ord.slice(b * per, (b + 1) * per);
+      q.sort((i, j) => L[i * 5 + 4] - L[j * 5 + 4] || (L[i * 5 + 4] ? L[i * 5 + 1] - L[j * 5 + 1] : L[j * 5 + 1] - L[i * 5 + 1]) || key(i) - key(j) || L[i * 5 + 2 - ax] - L[j * 5 + 2 - ax]);
+      parts.push({ q, i: 0, c: 0, tries: 0 });
+    }
+    const dur = clamp(n / FIX.per, FIX.dur[0], FIX.dur[1]);
+    s.job = { L, parts, n, rate: n / dur / nb, done: 0 };
+  },
+  // ---- one cell of the list: back to what the world made (k = 1) or debris taken away (k = 0); o — the builder (null: nobody is drawn) ----
+  // returns false when the cell has to wait (somebody stands in it)
+  one(s, j, o, truck) {
+    const w = Walk.w, L = s.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3], k = L[j * 5 + 4], p = Walk.p;
+    if (k) {
+      if (w.get(x, y, z) === id) return true;
+      if (s.rub.delete(Crash.ck(x, y, z))) s.rs = null;   // debris lay where a block belongs: it goes too
+      if (Math.abs(x + .5 - p.x) < 1.3 && Math.abs(z + .5 - p.z) < 1.3 && y >= Math.floor(p.y) - 1 && y <= p.y + EYE + 1) return false;   // the player stands there
+      if (!o || Crash.list.length >= CRASH.max - 40) { w.set(x, y, z, id); return true; }
+      if (w.get(x, y, z)) w.set(x, y, z, 0);
+      const hx = o.x + Math.sin(o.yaw) * .9, hy = o.y + o.ht * .62, hz = o.z + Math.cos(o.yaw) * .9, d = Math.hypot(x - hx, y - hy, z - hz);
+      Crash.list.push({ x0: hx - .5, y0: hy - .5, z0: hz - .5, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * .09, h: 1 + d * .12, id, cmd: FIX_PUT, s: 1 });
+      return true;
+    }
+    const v = w.get(x, y, z); if (!v) return true;
+    w.set(x, y, z, 0); s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
+    if (o && Crash.list.length < CRASH.max - 40) {   // into the bed of the truck when it is near, else into the builder's hands
+      const tb = truck && Math.hypot(truck.x - x, truck.z - z) < 40, tx = tb ? truck.x - Math.sin(truck.yaw) * truck.len * .3 : o.x, tz = tb ? truck.z - Math.cos(truck.yaw) * truck.len * .3 : o.z, ty = tb ? truck.y + 3 : o.y + o.ht * .6, d = Math.hypot(tx - x, tz - z);
+      Crash.list.push({ x0: x, y0: y, z0: z, x1: tx - .5, y1: ty - .5, z1: tz - .5, t: 0, T: .35 + Math.sqrt(d) * .1, h: 1.5 + d * .15, id: v, cmd: FIX_TAKE, s: 1 });
+    }
+    return true;
+  },
+  // the work of a frame: every builder spends the cells his pace gives him. Far from the player the same pace, without bodies
+  work(s, dt, crew) {
+    const J = s.job; if (!J) return;
+    const truck = s.car; let snd = 0, at = null;
+    J.parts.forEach((P, b) => {
+      if (P.i >= P.q.length) {   // his share is done: he takes over the far half of what is left to the busiest one
+        let Q = null; for (const R of J.parts) if (R !== P && R.q.length - R.i > (Q ? Q.q.length - Q.i : 7)) Q = R;
+        if (!Q) return; P.q = Q.q.splice(Q.q.length - ((Q.q.length - Q.i) >> 1)); P.i = 0; P.c = 0; P.tries = 0;
+      }
+      const o = crew ? s.crew[b] : null; P.c = Math.min(P.c + J.rate * dt, Math.max(2, J.rate * 4));   // time spent walking is made up for once he is there
+      if (o && o.go) return;   // still walking there
+      while (P.c >= 1 && P.i < P.q.length) {
+        const j = P.q[P.i]; if (o && !o.any && !this.within(o, J.L, j)) break;
+        if (!this.one(s, j, o, truck)) { if (++P.tries > 3) { P.i++; P.tries = 0; } else { P.q.push(j); P.i++; } break; }
+        P.i++; P.c -= 1; J.done++; snd++; if (o) at = o;
+      }
+    });
+    if (snd) { Save.touch(); if (at && (this.sT = (this.sT || 0) - dt) <= 0) { this.sT = .22; Sfx.play('block', [at.x, at.y + 2, at.z]); } }
+  },
+  within(o, L, j) { const x = L[j * 5] + .5, y = L[j * 5 + 1], z = L[j * 5 + 2] + .5; return Math.hypot(x - o.x, z - o.z) <= FIX.reach && y - o.y <= FIX.up && o.y - y <= FIX.up; },
+  left(s) { const J = s.job; if (!J) return 1; let n = 0; for (const P of J.parts) n += P.q.length - P.i; return n; },
+  // ---- the bodies: a works truck with three builders in hard hats ----
+  look(k) {
+    let it = this.looks.get(k); if (it) return it;
+    const R = RNG(9001 + k * 77); it = Ppl.bake({ b: R.pick([1, 2, 2, 3]), h: R.pick([0, 1, 1, 3]), f: R.pick([0, 0, 1, 2, 3]), g: 0, t: 8, s: 0, o: 0, x: 0 });
+    this.looks.set(k, it); return it;
+  },
+  man(s, k) {
+    const R = RNG(s.id * 131 + k * 7 + 3), it = this.look((s.id + k) % 5), C = TOWN_COL;
+    const o = Town.make(it, [R.pick(C.skin), R.pick(C.hair), FIX_COL.vest, FIX_COL.legs, FIX_COL.boots, '#1b1b1f', FIX_COL.hat, '#1b1b1f', FIX_COL.vest].map((v, i) => [v, MAT[PPL.slots[i][2]]]), 0, LG, 0, 0);
+    o.role = 'a'; o.sex = R.chance(.8) ? 'm' : 'f'; o.name = R.pick(TOWN_NAMES[o.sex]); o.inst.hip = it.hip; o.inst.legs = 0; o.inst.arms = 0; o.blk = 0; o.ph = R() * 9; o.fix = s;
+    return o;
+  },
+  truck(s, x, z, yaw) {
+    if (!Town.it('car_works')) return null;
+    const seed = (s.id * 2654435761) >>> 0, c = Town.build('car_works', x, z, yaw, { R: RNG(seed), seed, solo: true, col: '#f2b21b' }); if (!c) return null;
+    if (c.inst.slots.length > 12) { const sl = c.inst.slots.map(q => q.slice()); sl[11][0] = '#5a3a08'; sl[12][0] = '#5a3a08'; c.instA = c.inst; c.instB = makeInst(c.it, 0, 0, 0, 0, sl); }
+    Object.assign(c, { mode: 'fix', ghost: true, v: 0, edge: false, dir: 1, empty: false, fix: s });
+    c.y = Law.ground(x, z); Town.place(c, 0); Town.cars.push(c); return c;
+  },
+  body(s, p) {
+    const pk = this.park(s);
+    if (s.ph === 1 || s.ph === 4) {   // on the road: in the cab
+      if (s.rq && !(s.ph === 1 ? s.rt : s.rb || s.car)) return;   // the way is still being found: the truck is not out yet
+      const c = s.car || (s.car = this.truck(s, pk.x, pk.z, 0)); if (!c) return;
+      if (!c.crew.length) for (let k = 0; k < FIX.crew; k++) { const o = this.man(s, k); o.inst.legs = 1; o.inst.arms = k ? 0 : 4; Town.seat(c, o, k); c.crew.push(o); }
+      s.crew = null; return;
+    }
+    if (!s.car) { s.car = this.truck(s, pk.x, pk.z, this.pyaw(s)); if (!s.car) return; }
+    if (!s.crew && s.car.crew.length) this.out(s);
+    if (!s.crew) { s.crew = []; for (let k = 0; k < FIX.crew; k++) { const o = this.man(s, k), [x, z] = Drive.world(s.car, 0, (k - 1) * 3.2); o.x = x - Math.sin(s.car.yaw) * (s.car.len / 2 + 2); o.z = z - Math.cos(s.car.yaw) * (s.car.len / 2 + 2); o.y = Law.ground(o.x, o.z, s.car.y); o.yaw = s.car.yaw; s.crew.push(o); } }
+  },
+  unbody(s) {
+    const c = s.car; if (c) { const i = Town.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) Town.cars.splice(i, 1); }
+    s.car = null; s.crew = null;
+  },
+  // the crew gets out at the doors of the cab
+  out(s) {
+    const c = s.car; if (!c) return; s.crew = [];
+    const hw = c.wid / 2 + 1.4;
+    for (const o of c.crew.slice()) { const [a] = Drive.seatAB(c, o.seat), sd = o.seat % 2 ? -1 : 1, [x, z] = Drive.world(c, a, sd * hw); Town.vacate(c, o); o.inst.legs = 0; o.inst.arms = 0; o.x = x; o.z = z; o.y = Law.ground(x, z, c.y); o.yaw = c.yaw; o.nv = null; o.gait = 0; o.jy = 0; o.blk = 0; s.crew.push(o); }
+    c.crew.length = 0; Sfx.play('door', c);
+  },
+  // and back in when the work is done; whoever is not back in time comes on board unseen
+  board(s, dt) {
+    const c = s.car; if (!c || !s.crew) return true;
+    for (let i = s.crew.length - 1; i >= 0; i--) {
+      const o = s.crew[i], n = c.crew.length, [a] = Drive.seatAB(c, n), [x, z] = Drive.world(c, a, (n % 2 ? -1 : 1) * (c.wid / 2 + 1.4));
+      if (Math.hypot(x - o.x, z - o.z) < 1 || s.t > FIX.back) { s.crew.splice(i, 1); o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(c, o, n); c.crew.push(o); Sfx.play('door', c); continue; }
+      this.walk(o, x, z, dt);
+    }
+    return !s.crew.length;
+  },
+  // one step of a builder towards (tx, tz): Nav finds the way round walls and furniture, what cannot be walked round is climbed a little
+  walk(o, tx, tz, dt) {
+    const dx = tx - o.x, dz = tz - o.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, FIX.run * dt), ld = Town.loaded(o.x, o.z) && Town.loaded(tx, tz); let r = 1;
+    if (ld && o.blk < FIX.give) r = Nav.go(o, tx, tz, k, Nav.MAN); else { o.x += dx / d * k; o.z += dz / d * k; o.nx = dx / d; o.nz = dz / d; }
+    if (r < 0 || r === 0) o.blk += dt; else if (o.blk < FIX.give) o.blk = Math.max(0, o.blk - dt);
+    if (o.nx != null) o.yaw = _turn(o.yaw, Math.atan2(o.nx, o.nz), dt * 8);
+    const g = ld ? Town.ground(o.x, o.z, o.y) : null; if (g != null) Nav.lift(o, g, dt); else o.y = Law.ground(o.x, o.z, o.y);
+    o.gait += ((r > 0 ? 1 : 0) - o.gait) * Math.min(1, dt * 9); o.inst.arms = 0;
+    return r;
+  },
+  // at work: to the next cell of his share, then cubes go from his hands (a hammer for blocks, both hands for debris)
+  crewTick(s, dt) {
+    const J = s.job; if (!s.crew) return;
+    s.crew.forEach((o, b) => {
+      const P = J && J.parts[b], j = P && P.i < P.q.length ? P.q[P.i] : -1;
+      if (j < 0) { o.go = 0; o.any = 0; o.gait += (0 - o.gait) * Math.min(1, dt * 9); o.inst.arms = 0; o.jy = 0; return; }
+      const L = J.L, x = L[j * 5] + .5, z = L[j * 5 + 2] + .5, ok = this.within(o, L, j);
+      if (ok || o.blk >= FIX.give) {   // near enough, or walled off for good: he works from where he stands, and a while later tries to walk again
+        if (!ok && (o.blk += dt) > FIX.give + 8) o.blk = 0;
+        o.go = 0; o.any = !ok; o.gait += (0 - o.gait) * Math.min(1, dt * 9); o.yaw = _turn(o.yaw, Math.atan2(x - o.x, z - o.z), dt * 7); o.inst.arms = L[j * 5 + 4] ? 9 : 4; o.jy = 0;
+        return;
+      }
+      // the stand: a step short of the cell, on the side he comes from
+      const d = Math.hypot(x - o.x, z - o.z) || 1;
+      // no nearer for a while: a hedge or a wall slides him along it (straight ahead looks free to Nav.go, 71_nav.js keeps his shoulders
+      // off it), so the way round is searched for (a gate, the garden path); still no nearer after that: as walled off
+      if (o.tj !== j) { const k = Math.min(d, 2.5); o.tj = j; o.bd = d; o.bt = 0; o.fs = 0; o.sx = x - (x - o.x) / d * k; o.sz = z - (z - o.z) / d * k; }
+      else if (d < o.bd - .5) { o.bd = d; o.bt = 0; }
+      else if ((o.bt += dt) > 1.2 && !o.fs) { const q = Nav.find(o.x, o.y, o.z, o.sx, o.sz, Nav.MAN); if (q !== undefined) { o.fs = 1; o.bt = 0; o.nv = q && q.length ? { gx: o.sx, gz: o.sz, p: q, i: 0, t: Nav.t + .4, bad: 1 } : null; } }
+      else if (o.bt > FIX.give * 2) { o.blk = FIX.give; o.tj = -1; }
+      o.go = 1; o.any = 0; this.walk(o, o.sx, o.sz, dt);
+    });
+  },
+  // ---- every frame ----
+  update(dt, p) {
+    const w = Walk.w; if (!w || !w.inf || !this.sites.length) { this.units.length = 0; return; }
+    if (this.hold) return;   // frozen for a picture
+    let prepped = false;
+    for (let i = this.sites.length - 1; i >= 0; i--) {
+      const s = this.sites[i]; s.a += dt; s.t += dt;
+      const [mx, mz] = this.mid(s), near = Math.hypot(mx - p.x, mz - p.z) < FIX.near;
+      if (s.ph === 0) { if (s.a >= FIX.wait) { s.ph = 1; s.t = 0; s.yd = null; s.pk = null; const Y = this.yard(s); if (near) toast(Y.name ? tr('🚧 Строители из {0} выехали чинить разрушения', '🚧 Builders from {0} are on their way to repair the damage', Y.name) : tr('🚧 Строители выехали чинить разрушения', '🚧 Builders are on their way to repair the damage'), 3600); } else continue; }
+      const pk = this.park(s);
+      if (!prepped && (s.ph === 1 || s.ph === 2) && (s.P || s.dirty || !s.job)) {   // one column of one site a frame
+        prepped = true;
+        if (this.prep(s) && !s.job.n && s.ph === 1) { s.ph = 4; s.t = Math.max(0, pk.dT - s.t); }   // nothing to do any more (undone): the truck turns back
+      }
+      if (s.ph === 1 && s.t >= pk.dT) { s.ph = 2; s.t = 0; if (s.car && near) this.out(s); if (near) Sfx.play('door', p); }
+      if (s.ph === 2 && s.job && !s.P && !s.dirty && !this.left(s) && !Crash.list.some(q => q.cmd === FIX_PUT)) {   // (the last blocks have landed)
+        s.ph = 3; s.t = 0; if (near && s.job.done) { toast(tr('✅ Строители всё починили и увезли мусор', '✅ The builders have repaired everything and taken the debris away'), 3200); Sfx.play('ok'); } }
+      if (s.ph === 3 && (!near || !s.car || this.board(s, dt))) { s.ph = 4; s.t = 0; }
+      if (s.ph >= 3 && !s.tid) s.tid = this.tidy(s);
+      if (s.ph === 4 && s.t >= pk.dT && s.tid) { this.unbody(s); this.sites.splice(i, 1); continue; }
+      // bodies only near the player
+      if (near && (s.ph === 1 || s.ph === 4)) this.route(s);
+      if (near) this.body(s, p); else this.unbody(s);
+      if (s.ph === 2 && s.job && !s.P) { if (near) this.crewTick(s, dt); this.work(s, dt, near && !!s.crew); }
+      if (s.car) this.drive(s, s.car, dt);
+    }
+    const U = this.units; U.length = 0; for (const s of this.sites) if (s.crew) for (const o of s.crew) { U.push(o); Nav.mind(o, Nav.MAN, 0); }   // (on their feet: kept out of the walls, 71_nav.js)
+  },
+  // the truck: the last pk.D cells of its way along the roads from the yard (s.t on that stretch), the amber lamps blink while it works; back
+  // along the roads when the work is done. Without a way (not asked yet: far from the player) a straight line
+  drive(s, c, dt) {
+    const pk = this.park(s), go = s.ph === 1, away = s.ph === 4, f = go ? clamp(1 - s.t / pk.dT, 0, 1) : away ? clamp(s.t / pk.dT, 0, 1) : 0, R = go ? s.rt : away ? s.rb : null;
+    let x, z, yaw; const mv = (go || away) && f > 0 && f < 1;
+    if (R) {
+      const D = Math.min(pk.D, R.L) * f, q = go ? R.L - D : D, a = Navi.at(R, q); x = a.x; z = a.z;
+      yaw = go && R.L - q < 8 ? this.pyaw(s) : Navi.at(R, q + 6).yaw;
+    }
+    else { const D = pk.D * f, k = away ? -1 : 1; x = pk.x + pk.ux * D * k; z = pk.z + pk.uz * D * k; yaw = go || away ? Math.atan2(-pk.ux * k, -pk.uz * k) : this.pyaw(s); }
+    c.yaw = dt && c.dr ? _turn(c.yaw, yaw, dt * 4) : yaw; c.dr = 1;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, gf = Law.ground(x + fx * hl, z + fz * hl, c.y), gr = Law.ground(x - fx * hl, z - fz * hl, c.y), e = dt ? Math.min(1, dt * 10) : 1;
+    c.x = x; c.z = z; c.v = mv ? FIX.V : 0; c.dist += c.v * dt; c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+    if (c.instB) c.inst = s.ph >= 1 && s.ph <= 3 && Math.floor(Anim.t * 3 + s.id) % 2 ? c.instB : c.instA;
+    Town.place(c, dt);
+  },
+  // the work is done: the parts of the columns that are the generator's again are given back to it (the save keeps only real edits).
+  // One column a frame; true when all are through
+  tidy(s) {
+    const w = Walk.w, Q = s.td || (s.td = { cx: s.x0 >> 4, cz: s.z0 >> 4 });
+    while (Q.cz <= s.z1 >> 4) {
+      const cx = Q.cx, cz = Q.cz; if (++Q.cx > s.x1 >> 4) { Q.cx = s.x0 >> 4; Q.cz++; }
+      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; const g = this.gen(cx, cz);
+      for (let cy = 0; cy < LNCY; cy++) {
+        if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy]; let same = a === b;
+        if (!same && typeof a !== 'number') { same = true; if (typeof b === 'number') { for (let i = 0; i < 4096; i++) if (a[i] !== b) { same = false; break; } } else for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } }
+        if (same) { col.ch[cy] = typeof b === 'number' ? b : b.slice(); col.mod &= ~(1 << cy); }
+      }
+      Save.touch(); return false;
+    }
+    return true;
+  },
+  // ---- between sessions: the box, the age, the phase and the debris (cells relative to the box, 11 + 11 + 9 bits) ----
+  pack(s) {
+    if (s.rs != null) return s.rs;
+    const a = new Uint32Array(s.rub.size); let n = 0;
+    for (const k of s.rub) { const x = k % 65536 - 32768, z = Math.floor(k / 65536) % 65536 - 32768, y = Math.floor(k / 4294967296), dx = x - s.x0, dz = z - s.z0; if (dx < 0 || dz < 0 || dx > 2047 || dz > 2047 || y < 0 || y >= LSY) continue; a[n++] = (dx | dz << 11 | y << 22) >>> 0; }
+    const b = new Uint8Array(a.buffer, 0, n * 4); let str = ''; for (let i = 0; i < b.length; i += 8192) str += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return s.rs = btoa(str);
+  },
+  unpack(s, str) {
+    if (!str) return; let b; try { b = Uint8Array.from(atob(str), c => c.charCodeAt(0)); } catch (e) { return; }
+    const a = new Uint32Array(b.buffer, 0, b.length >> 2);
+    for (const v of a) s.rub.add(Crash.ck(s.x0 + (v & 2047), v >>> 22, s.z0 + (v >>> 11 & 2047)));
+  },
+};
+Ent.reg('fix', { v: 1, q: { a: 4, t: 4 },
+  save: () => Fix.sites.filter(s => s.ph < 3).map(s => ({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y0: s.y0, y1: s.y1, a: s.a, t: s.t, ph: s.ph, id: s.id, r: Fix.pack(s) })),
+  load(rows) {
+    for (const r of rows || []) {
+      if (![r.x0, r.x1, r.z0, r.z1, r.y0, r.y1].every(Number.isFinite)) continue;
+      const s = Fix.make(r.x0, r.y0, r.z0); Object.assign(s, { x1: r.x1, z1: r.z1, y1: r.y1, a: r.a || 0, t: r.t || 0, ph: r.ph | 0, id: r.id || s.id }); Fix.n = Math.max(Fix.n, s.id);
+      Fix.unpack(s, r.r);
+    }
+  },
+});
