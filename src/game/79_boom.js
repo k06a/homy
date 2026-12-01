@@ -7,7 +7,7 @@
 // Nothing is random in what the blast does to the world: it follows from the place, the power and the world as it is at that moment.
 // Playing together: the charge itself travels as one message ('dy': place, power, time left) and every device shows it, counts it down
 // and plays the blast; only the device of whoever put it changes the blocks, and those travel like any other edit (81_net.js).
-const BOOM = { fuse: 10, live: 8, gap: .45, R: n => 2 + n * 2, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96 };   // seconds, charges at once, seconds between two placements, cells; a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts)
+const BOOM = { fuse: 10, live: 32, gap: .45, top: 14, fly: 20000, big: 1 << 20, R: n => n <= 8 ? 2 + n * 2 : [24, 32, 44, 60, 80, 100][n - 9] || 100, fire: .2, wreck: .6, burn: 30, fix: 8, span: 96 };   // seconds, charges at once, seconds between two placements, the strongest power, the most blocks one blast throws (the rest is dust), the most cells of a ball staged in the core; reach in cells by power (8 → 18, 14 → 100); a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works; the widest box of charges of one frame that share a picture for gravity (blasts)
 // ---- blasts in the Rust core (wasm/src/world.rs) ----
 // The two loops of a blast that walk every cell of a box run in the core next to a copy of the chunks: the picture of the world for
 // gravity (Crash.snap) and the ball a charge tears out (Boom.scan). Boom.blasts copies the chunks of the box of a frame's charges once
@@ -68,12 +68,12 @@ const BoomCore = {
   snap(r) { Core.views(); const b = this.box, top = Core.x.boom_snap(r.x0, r.y0, r.z0, r.nx, r.nyA, r.nz, r.y1, b.g); return [new Uint8Array(Core.buf, b.g, r.nx * (top + 2) * r.nz).slice(), top]; },
 };
 const Boom = {
-  list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, 8), last: 0, sh: 0, off: 0, el: null,
+  list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, BOOM.top), last: 0, sh: 0, off: 0, el: null,
   reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
   land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } Net.cr = 1; w.set(x, y, z, p.id); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
-  setPow(n) { n = clamp(n | 0, 1, 8); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
+  setPow(n) { n = clamp(n | 0, 1, BOOM.top); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
   // the free cell a charge would stand in for this hit of the crosshair
   cell(hit) { const w = Walk.w; if (!hit || hit.x == null || hit.winst) return null; const x = hit.x + (hit.nx || 0), y = hit.y + (hit.ny || 0), z = hit.z + (hit.nz || 0); return w.inb(x, y, z) && !w.get(x, y, z) ? [x, y, z] : null; },
   // the tool: a charge at the crosshair
@@ -85,7 +85,7 @@ const Boom = {
     if (!this.told) { this.told = 1; toast(tr('🧨 Динамит поставлен: 10 секунд, бегите!', '🧨 The dynamite is set: 10 seconds, run!'), 2600); }
   },
   add(x, y, z, n, t, own) {
-    const d = { x: x | 0, y: y | 0, z: z | 0, n: clamp(n | 0, 1, 8), t: clamp(+t || 0, .05, BOOM.fuse), own: !!own, nb: 0, lit: 0, lamp: null }; d.nb = d.t - .3;
+    const d = { x: x | 0, y: y | 0, z: z | 0, n: clamp(n | 0, 1, BOOM.top), t: clamp(+t || 0, .05, BOOM.fuse), own: !!own, nb: 0, lit: 0, lamp: null }; d.nb = d.t - .3;
     this.list.push(d); this.body(d); return d;
   },
   // the charge is drawn with the flying cubes (they simply do not fly): three red sticks, a timer box and its lamp
@@ -120,7 +120,7 @@ const Boom = {
     while (D.length) {
       const d0 = D.shift(), C = [d0], E = d => Math.ceil(BOOM.R(d.n) * 1.1); let ax = d0.x - E(d0), bx = d0.x + E(d0), az = d0.z - E(d0), bz = d0.z + E(d0), ay = d0.y - E(d0), by = d0.y + E(d0);
       for (let k = 0; k < D.length;) { const d = D[k], e = E(d); if (Math.max(bx, d.x + e) - Math.min(ax, d.x - e) <= BOOM.span && Math.max(bz, d.z + e) - Math.min(az, d.z - e) <= BOOM.span) { C.push(d); D.splice(k, 1); ax = Math.min(ax, d.x - e); bx = Math.max(bx, d.x + e); az = Math.min(az, d.z - e); bz = Math.max(bz, d.z + e); ay = Math.min(ay, d.y - e); by = Math.max(by, d.y + e); } else k++; }
-      const own = !!w && C.some(d => d.own), cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3));
+      const cap = Math.max(...C.map(d => (2 * E(d) + 1) ** 3)), own = !!w && C.some(d => d.own) && cap <= BOOM.big;   // own: staged in the core; a ball too big for it (power 11 and up) runs on the JS twins
       if (own && C.length > 1) { const r = Crash.reg([ax, Math.max(1, ay), az, 0, bx, Math.max(1, by), bz, 0]); if (Crash.bat) Crash.flush(); Crash.bat = Crash.snap(r, BoomCore.stage(w, r.x0 + 1, Math.max(0, r.y0 + 1), r.z0 + 1, r.x0 + r.nx - 2, r.y1, r.z0 + r.nz - 2, cap, r.nx * r.nyA * r.nz)); }
       else if (own) BoomCore.stage(w, ax, Math.max(1, ay), az, bx, by, bz, cap, 0);   // one charge: the picture for gravity stays in JS, after the furniture it blew away is gone
       // the things near enough to any of them, found once (a blast looks at what stands within twice its reach)
@@ -165,7 +165,9 @@ const Boom = {
     if (n0) { if (Crash.bat && !Crash.fits(Crash.bat, cells)) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0); }   // one picture for the charges of this frame (blasts)
     Flood.cur = cmd; try { w.clear(cells); } finally { Flood.cur = null; }   // the water that runs in belongs to this command (77_flood.js)
     for (let i = 0; i < n0; i += 4) cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals come first: undo walks backwards
-    this.fling(cells.concat(loose), cx, cy, cz, R, cmd, sd);
+    let fl = cells.concat(loose); const nf = fl.length >> 2;
+    if (nf > BOOM.fly) { const k = BOOM.fly / nf, o = []; for (let i = 0; i < fl.length; i += 4) if (hash2(fl[i] * 3 + fl[i + 2], fl[i + 1], sd + 5) < k) o.push(fl[i], fl[i + 1], fl[i + 2], fl[i + 3]); fl = o; }   // a huge blast: most of it is dust, a share is thrown
+    this.fling(fl, cx, cy, cz, R, cmd, sd);
     cmd.grow(0); Build.push(cmd);
   },
   // the cells a charge at d of reach R tears out (the JS twin of BoomCore.ball): soft things give way a little further out, stone and

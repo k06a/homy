@@ -61,8 +61,9 @@ M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
   const { hm, st } = new Function(lines + '; return { hm: houseM({ gh: ' + GENV.gh + ' }), st: stairOf };')();
   M['house.storey'] = Cl(hm.fh); M['house.room'] = hm.k; M['house.corridor'] = Cl(hm.cw); M['house.door.w'] = Cl(hm.dw); M['house.door.h'] = Cl(hm.dh);   // the clear opening (gw 22: 5 × 11 cells = 1.0 × 2.2 m)
   const t = hm.st || 1; M['house.stair'] = Math.atan2(1, t) * 180 / Math.PI;   // one cell of rise on t cells of tread
-  const g = s.match(/hf\(g0 \+ (\d+), GY \+ 1, 0, g1 - \d+, GY \+ (\d+), 0, 0\)/), gw = s.match(/const gar = plan\.garage \? (\d+)/);
-  if (g && gw) { M['house.garage.door.w'] = Cl(+gw[1] - 2 * +g[1] + 1); M['house.garage.door.h'] = Cl(+g[2]); }
+  // the garage of 40_house.js: ga of the metrics (GA0 before gh 7), its door from g0 + di to g1 - di and di cells tall
+  const ga = hm.ga || new Function(s.split('\n').filter(l => /^const GA0\b/.test(l)).join('\n') + '; return GA0;')();
+  M['house.garage.door.w'] = Cl(ga.w - 2 * ga.di + 1); M['house.garage.door.h'] = Cl(ga.dh);
 }
 M['town.storey'] = Cl(Math.min(...Object.values(X.ST_STYLES).map(st => st.fh)));
 

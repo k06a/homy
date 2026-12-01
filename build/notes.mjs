@@ -2,9 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  325: {
+  327: {
     ru: ['🛣️ Дороги между городами в новых мирах стали шире под новые машины: каждая полоса 4 м, почти в две машины, с обочиной. На трассах по две и по три таких полосы в каждую сторону, грунтовки 4 м, пешеходные тропы 1.6 м'],
     en: ['🛣️ Roads between towns in new worlds are wider for the new cars: every lane is 4 m, almost two cars wide, with a shoulder. Motorways have two or three such lanes each way, dirt tracks are 4 m and footpaths 1.6 m'],
+  },
+  326: {
+    ru: ['🧨 Можно ставить до 32 зарядов сразу (было 8)',
+      '💣 Мощность заряда теперь до 14: после 8 (радиус 18) идут радиусы 24, 32, 44, 60, 80 и 100 блоков. В огромном взрыве большая часть вырванного становится пылью, разлетаются не больше 20 000 блоков, а отмена всё равно возвращает всё'],
+    en: ['🧨 Up to 32 charges at once (was 8)',
+      '💣 Charge power now goes up to 14: after 8 (reach 18) come reaches of 24, 32, 44, 60, 80 and 100 blocks. In a huge blast most of what it tears out turns to dust, at most 20,000 blocks fly, and undo still brings all of it back'],
+  },
+  325: {
+    ru: ['🚪 Двери в домах новых миров чуть шире и выше: проём 1,2 × 2,4 м, в свету 1,0 × 2,2 м, как у настоящей двери с поправкой на ширину человечка',
+      '🚐 Ворота гаража 3,0 × 2,4 м вместо 2,6 × 2,0: фургон высотой 2,1 м теперь заезжает внутрь. Старые миры не меняются'],
+    en: ['🚪 Doors in the houses of new worlds are a little wider and taller: a 1.2 × 2.4 m opening, 1.0 × 2.2 m clear, like a real door allowing for the width of the person',
+      '🚐 The garage door is 3.0 × 2.4 m instead of 2.6 × 2.0: a 2.1 m tall van now gets inside. Old worlds stay as they were'],
   },
   324: {
     ru: ['🤝 В игре вместе ремонтники теперь одинаковые у всех: грузовик выезжает, едет, бригада выходит, работает и уезжает в один и тот же момент на каждом экране. По сети идут только решения (когда выехали, каким путём, какой список работ), а не позиции 15 раз в секунду',
