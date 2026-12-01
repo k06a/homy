@@ -144,10 +144,44 @@ class Land {
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
-    const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; col.mod |= 1 << cy; this.ltDirty = true;
+    const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
+  }
+  // Edits seen from afar. Far tiles come from the seed, so a tile whose ground holds edited columns (modC) is built on this
+  // thread with the real blocks laid over the generated heights (lodData), and an edit rebuilds the far tiles it falls in,
+  // in a batch a second and a half after the last edit. Edits are sparse: a few tiles, the rest of the world pays nothing.
+  modMark(cx, cz) {
+    const C = this.modC || (this.modC = new Set()); if (C.has(ckey(cx, cz))) return; C.add(ckey(cx, cz));
+    const T = this.modT || (this.modT = Array.from({ length: LODN }, () => new Set()));
+    for (let k = 0; k < LODN; k++) { const sz = LODT * (2 << k); T[k].add(ckey(Math.floor(cx * 16 / sz), Math.floor(cz * 16 / sz))); }
+  }
+  modEdit(x, z) {
+    if (!this.inf || !this.modT) return; const Q = this.modQ || (this.modQ = new Map()); this.modQt = now();
+    for (let k = 0; k < LODN; k++) { const sz = LODT * (2 << k), tx = Math.floor(x / sz), tz = Math.floor(z / sz); Q.set(k + ckey(tx, tz) * 8, [k, tx, tz]); }
+  }
+  // one waiting rebuild per call, once the edits have stopped for a moment; the old tile stays drawn until the new one replaces it
+  modPump() {
+    const Q = this.modQ; if (!Q || !Q.size || now() - this.modQt < 1500) return false;
+    for (const [id, t] of Q) { Q.delete(id); const m = this.lods[t[0]], key = ckey(t[1], t[2]), old = m.get(key); if (!old) continue;
+      const st = 2 << t[0]; m.set(key, this.buildLod(t[1], t[2], LODT * st, st, Math.max(1, st >> 1), t[0])); old.mesh.free(); return true; }
+    return false;
+  }
+  // the real blocks of edited columns over the generated heights of a far tile: each sample point inside an edited column
+  // takes the top of that column there (the water on top as water, the ground under it as the ground)
+  modLay(X0, Z0, step, quant, N, hs, hf, sf, wsf, wls) {
+    const C = this.modC; if (!C || !C.size) return; const x0 = X0 - step, z0 = Z0 - step, x1 = x0 + N * step, z1 = z0 + N * step;
+    for (const key of C) {
+      const c = this.cols.get(key); if (!c || !c.mod) continue; const cx = c.cx * 16, cz = c.cz * 16; if (cx + 16 <= x0 || cx >= x1 || cz + 16 <= z0 || cz >= z1) continue;
+      const i0 = Math.max(0, Math.ceil((cx - x0 - step / 2) / step)), i1 = Math.min(N - 1, Math.floor((cx + 15 - x0 - step / 2) / step));
+      const k0 = Math.max(0, Math.ceil((cz - z0 - step / 2) / step)), k1 = Math.min(N - 1, Math.floor((cz + 15 - z0 - step / 2) / step));
+      for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
+        const x = Math.floor(x0 + i * step + step / 2), z = Math.floor(z0 + k * step + step / 2), q = k * N + i; let y = LSY - 1, id = 0, w = 0, wl = 0;
+        for (; y > 0; y--) { id = this.get(x, y, z); if (!id) continue; if (this.pm[id] === MAT.water && !w) { w = id; wl = y + 1; continue; } break; }
+        hs[q] = Math.floor(y / quant) * quant; hf[q] = y; sf[q] = id || sf[q]; wsf[q] = w; if (w) wls[q] = wl;
+      }
+    }
   }
   occAt(x, y, z) { if (y < 0 || y >= LSY) return 0; const col = this.col(x >> 4, z >> 4), o = col.occ && col.occ[y >> 4]; return o ? o[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] : 0; }
   occPut(x, y, z, v) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); if (!col.occ) col.occ = new Array(LNCY).fill(null); const cy = y >> 4; (col.occ[cy] || (col.occ[cy] = new Uint16Array(4096)))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = v; }
@@ -890,7 +924,7 @@ class Land {
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
   lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new QMesh(); mesh.upload(d); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
   // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
-  lodLocal(k, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0; }
+  lodLocal(k, tx, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0 || !!this.modT && this.modT[k].has(ckey(tx, tz)); }
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
@@ -905,8 +939,9 @@ class Land {
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
-    let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     Settle.lodSurf(this, X0, Z0, step, N, sf);
+    this.modLay(X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
+    let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     T.q = 0;
     // Ordinary trees are smaller than a cube of the coarse levels, so there a wood is part of the ground: a cube turns into
     // a crown as often as crowns cover its cell (the same wood up close and from afar, cube for cube in neighbouring tiles).
@@ -1067,7 +1102,7 @@ class Land {
     }
     todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, R, 0];
     // with worker threads the few tiles only this thread can build go to a list of their own
-    if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[2])); } else { this.ltodo = todo; this.lloc = []; }
+    if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
   }
   // One far tile built right here, on the main thread (the way without workers, and for the tiles only this thread can build).
   lodStep() {
@@ -1180,6 +1215,7 @@ class Land {
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;
     else { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep()) n++; }
+    if (this.modPump()) n++;   // a far tile that holds a fresh edit
     // exact voxels grow outwards one tile at a time, where the player looks first
     let more = false;
     if (done && !this.queue.length) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
