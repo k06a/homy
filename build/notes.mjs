@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  213: {
+    ru: ['Погода: под крышей больше не идёт дождь. Капли проверяют сам блок, где летят, и в доме их нет, а за окном дождь виден. Капли у самых глаз больше не перечёркивают весь экран', 'Кнопка «авто» в строке 🌦️ Погода стала значком 🔄 и помещается даже на самом узком телефоне'],
+    en: ['Weather: no more rain under a roof. A drop checks the very block it flies through, so there are none in the house while the rain is still seen through the window. Drops right at the eye no longer streak across the whole screen', 'The "auto" button of the 🌦️ Weather row is now the 🔄 icon and fits even the narrowest phone'],
+  },
   212: {
     ru: ['Города в новых мирах спланированы по районам: центр с площадью, деловой квартал с офисами 🏢 и мастерскими 🛠️, квартал отдыха с барами 🍸 и кафе, жилые кварталы. В каждом жилом квартале свой продуктовый магазин и свои стоянки. Район виден в подписи города и в карточке жителя',
       'У многих семей теперь есть машина со своим местом на стоянке у дома. Жители идут к машине, выезжают задом, едут по своей полосе на работу, ставят машину на стоянке у офиса, вечером заезжают в магазин или кафе и всегда возвращают машину домой. Тап по машине показывает, чья она',
