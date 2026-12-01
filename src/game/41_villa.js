@@ -313,6 +313,7 @@ function villaBody(c) {
   for (const o of V.out) {
     if (o.k === 'pave' || o.k === 'deck') { const id = o.k === 'deck' ? wood : tile; for (let z = o.z0; z <= o.z1; z++) for (let x = o.x0; x <= o.x1; x++) if (open(x, z) && !lgm[q(x, z)]) hp(x, GY, z, id); }
     else if (o.k === 'water') { if (o.x1 - o.x0 < 2 || o.z1 - o.z0 < 2) continue; hf(o.x0 - 1, GY - 2, o.z0 - 1, o.x1 + 1, GY, o.z1 + 1, stone); hf(o.x0, GY - 1, o.z0, o.x1, GY - 1, o.z1, wat); hf(o.x0, GY, o.z0, o.x1, GY, o.z1, 0); }
+    else if (o.k === 'tree' && open(o.x0, o.z0) && (P.gl | 0) >= 1 && bio !== 2 && bio !== 3 && bio !== 6) { hf(o.x0 - 2, GY, o.z0 - 2, o.x0 + 3, GY, o.z0 + 3, 0); const k = R.pick(bio === 1 ? ['spruce', 'fir'] : bio === 5 ? ['sakura', 'jmaple', 'bpine'] : bio === 4 ? ['maple', 'jmaple'] : ['jmaple', 'birch', 'sakura', 'maple', 'apple', 'bpine']); lotPlant(w, { x: ox + o.x0, z: oz + o.z0, y: GY, H: Math.min(SP[k].H[1], R.int(12, 26)), sp: k, seed: (R() * 1e9) | 0, b: bio, lot: 1 }, null); }
     else if (o.k === 'tree' && open(o.x0, o.z0)) { hf(o.x0 - 2, GY, o.z0 - 2, o.x0 + 3, GY, o.z0 + 3, 0); growTree(w, R, ox + o.x0, oz + o.z0, R.pick(bio === 1 ? ['pine'] : bio === 2 || bio === 3 || bio === 6 ? ['palm'] : bio === 5 ? ['sakura'] : bio === 4 ? ['maple'] : K.small || ['oak', 'birch', 'sakura', 'maple'])); }
   }
   if (V.pool) {

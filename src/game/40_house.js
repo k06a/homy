@@ -393,6 +393,14 @@ function genPlan(P, seed, kind, hint) {
   return best;
 }
 
+// Lots made since GENV.gl 1 grow the species of the world (33_species.js) at every size. A tree or a bush that fits the dense
+// world of the lot is written into it; a taller tree goes to the list `flora` and the land draws it over the lot (Land.trees).
+const LOT_T = { at: () => GY }, LOT_SP = { snowy: 'spruce', pine: 'pine', oak: 'oak', maple: 'maple', birch: 'birch', sakura: 'sakura', willow: 'willow', apple: 'apple' };
+function lotPlant(w, t, flora) {
+  if (flora && t.H > 30) { flora.push(t); return; }
+  w.T = LOT_T; const put = (X, Y, Z, id) => { if (w.inb(X, Y, Z) && !w.get(X, Y, Z)) w.put(X, Y, Z, id); };
+  if (t.kind) Sp.under(w, t, 0, 0, w.sx - 1, w.sz - 1, put, () => GY); else Sp.draw(w, t, 0, 0, w.sx - 1, w.sz - 1, put); w.T = null;
+}
 function growTree(w, R, x, z, kind) {
   const B = (m, c) => w.bid(m, c);
   const leaf = (X, Y, Z, id) => { if (w.inb(X, Y, Z) && !w.get(X, Y, Z)) w.put(X, Y, Z, id); };
@@ -1023,7 +1031,43 @@ function buildHouse(plan, P) {
     for (let i = 0, t = 0; i < (G + lotK) * 2 && t < 60; t++) { const bw = R.int(6, 12), bd = R.int(4, 7), x = R.int(6, SX - bw - 6), z = R.int(oz + D + 6, Math.max(oz + D + 6, SZ - bd - 6)); if (isFree(x - 1, z - 1, x + bw + 1, z + bd + 1)) { bed(x, z, x + bw, z + bd); i++; } }
   }
   const trees = [];   // big trees of the lot: [x, z, height, crown radius, leaf colour], for the view from afar
-  if (P.trees) {
+  const flora = [];   // lots since GENV.gl 1: the trees too tall for the dense world of the lot, drawn by the land
+  if (P.trees && (P.gl | 0) >= 1) {
+    // The main trees take the roomiest spots and grow as tall as the room lets their kind: a slim birch or a spruce rises high in a
+    // corner, an oak needs a lawn to spread. Fruit and ornamental trees fill smaller gaps, bushes of the biome stand between.
+    const hx0 = ox - wl - 2, hz0 = oz - 8, hx1 = ox + W + gar + wr + 2, hz1 = backZ + 1, sb = bio === 2 ? 0 : bio;
+    const bigKinds = bio === 1 ? ['spruce', 'spruce', 'fir', 'birch', 'pine', 'larch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak', 'linden', 'larch'] : bio === 5 ? ['sakura', 'sakura', 'willow', 'ginkgo', 'bpine'] : bio === 6 ? ['acacia', 'acacia', 'baobab'] :
+      bio === 3 ? ['jtree', 'fig', 'kapok', 'jtree'] : bio === 7 ? ['willow', 'cypress'] : K.big ? K.big.map(k => LOT_SP[k] || 'oak') : ['oak', 'oak', 'maple', 'birch', 'linden', 'willow', 'pine', 'elm', 'spruce', 'aspen', 'sakura'];
+    const nBig = bio === 2 ? 0 : P.trees === 1 ? 1 + (G > 0 ? 1 : 0) + lotK : 2 + (G + lotK) * 2, hcap = [56, 74, 92][Math.min(2, G)] + lotK * 16;
+    for (let i = 0; i < nBig; i++) {
+      R = sub(20 + i); let best = null;
+      for (let t = 0; t < 70; t++) {
+        const x = R.int(10, SX - 12), z = R.int(10, SZ - 12); if (!isFree(x - 3, z - 3, x + 4, z + 4)) continue;
+        let r = Math.min(x - 1, SX - 3 - x, z - 1, SZ - 3 - z) * 1.3, rh = dRect(x + 1, z + 1, hx0, hz0, hx1, hz1) - 1; if (rh < 8) continue; r = Math.min(r, rh * 1.25);
+        for (const o of [pool, pond].concat(outs)) if (o) r = Math.min(r, dRect(x + 1, z + 1, o.x0, o.z0, o.x1, o.z1) + 3);
+        for (const o of trees) r = Math.min(r, Math.hypot(x - o[0], z - o[1]) - o[3] * .7);
+        if (r >= 9 && (!best || r > best[2])) best = [x, z, r];
+        if (best && best[2] >= 24) { best[2] = 24; break; }   // roomy enough: the first such spot is taken, so the tree stays where it is when the house beside it changes
+      }
+      if (!best) break;
+      const sp = R.pick(bigKinds), S = SP[sp]; let H = Math.round(Math.min(hcap, S.H[1], Math.max(26, best[2] / (Sp.cr({ sp, H: 1 }) * .8))) * R.range(.8, 1));
+      // a neighbour's tall tree stays inside the columns of its own slot of the street: only those columns know the lot
+      if (P.maxZ) { const xl = best[0] + 1 + ((SLOT - SX) >> 1), room = Math.min(xl, SLOT - xl, best[1] + 1, SLOT - best[1] - 1) - 1; while (H > 30 && Sp.reach(sp, H) > room) H -= 2; }
+      const t = { x: best[0] + 1, z: best[1] + 1, y: GY, H, sp, seed: (R() * 1e9) | 0, b: sb, lot: 1 };
+      lotPlant(w, t, flora); mark(best[0] - 3, best[1] - 3, best[0] + 4, best[1] + 4); trees.push([t.x, t.z, H, Sp.cr(t), (bio === 4 && S.al || S.lf)[0], H > 30]);
+    }
+    const kinds = bio === 1 ? ['spruce', 'fir', 'birch'] : bio === 2 ? ['palm'] : bio === 3 ? ['palm', 'palm', 'jtree', 'bamboo'] : bio === 4 ? ['maple', 'birch', 'apple', 'jmaple'] : bio === 5 ? ['sakura', 'jmaple', 'bamboo', 'bpine'] : bio === 6 ? ['palm', 'acacia'] :
+      K.small ? K.small.map(k => k === 'palm' ? k : LOT_SP[k] || 'apple') : ['apple', 'apple', 'birch', 'spruce', 'sakura', 'maple', 'jmaple', 'linden'];
+    const n = (P.trees === 1 ? 1 + G + lotK : 3 + (G + lotK) * 2) + (bio === 2 ? 2 + G : 0);
+    const clear = (x, z) => trees.every(o => Math.hypot(x - o[0], z - o[1]) > Math.min(o[3], 9) + 4);
+    for (let i = 0, t = 0; i < n && t < 300; t++) {
+      R = sub(100 + t); const x = R.int(8, SX - 10), z = R.int(8, SZ - 10); if (!isFree(x - 6, z - 6, x + 7, z + 7) || !clear(x, z)) continue;
+      const k = R.pick(kinds); if (k === 'palm') growTree(w, R, x, z, k); else lotPlant(w, { x, z, y: GY, H: Math.min(SP[k].H[1], R.int(k === 'apple' ? 10 : 12, k === 'apple' || k === 'jmaple' ? 20 : 28)), sp: k, seed: (R() * 1e9) | 0, b: sb, lot: 1 }, null);
+      mark(x - 3, z - 3, x + 4, z + 4); i++;
+    }
+    R = sub(8);
+    for (let i = 0, t = 0; i < n + 3 + G * 2 && t < 240; t++) { const x = R.int(6, SX - 8), z = R.int(6, SZ - 8); if (isFree(x - 4, z - 4, x + 4, z + 4)) { lotPlant(w, { x, z, y: GY, kind: 'bush', b: sb, th: 0, seed: (R() * 1e9) | 0, v: R(), a: 0, R: 6 }, null); mark(x - 3, z - 3, x + 3, z + 3); i++; } }
+  } else if (P.trees) {
     // majestic trees: look for the most spacious spots; the crown does not touch the house and does not hang over the pool
     const hx0 = ox - wl - 2, hz0 = oz - 8, hx1 = ox + W + gar + wr + 2, hz1 = backZ + 1;
     const bigKinds = bio === 1 ? ['snowy', 'snowy', 'birch'] : bio === 4 ? ['maple', 'maple', 'birch', 'oak'] : bio === 5 ? ['sakura', 'sakura', 'willow'] : bio === 2 || bio === 6 ? ['oak'] : bio === 3 ? ['oak', 'willow'] : bio === 7 ? ['willow', 'oak'] :
@@ -1073,6 +1117,6 @@ function buildHouse(plan, P) {
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type !== 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   plan.floors.forEach((fl, f) => { for (const r of fl.rooms) if (r.type === 'corr') rooms.push([f, r.type, r.x0, r.z0, r.x1, r.z1]); });
   const box = { x0: ox, z0: oz, x1: ox + W + 1, z1: oz + D + 1, h: F * FH, rh: Math.max(2, roofH - 1), wm: st.mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor };   // simplified view of the house from afar
-  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, box, trees, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
+  w.meta = { garden: G, ox, oz, plan, doors, pool, pond, outs, terrace: terr, rooms, nf: F, box, trees, flora, back: bx, spawn: { x: px + .5, y: GY, z: 3.5, yaw: 0 } };
   return w;
 }

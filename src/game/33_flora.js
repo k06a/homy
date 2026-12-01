@@ -8,13 +8,14 @@
 // along the ground, dipping in and out of the soil.
 // Everything is a pure function of the tree's seed and the landscape, so every device grows the same tree.
 const Flora = {
-  cache: new Map(),
+  cache: new Map(), bytes: 0,
   // a tree, memoised by key (columns of the same tree ask for it many times)
   get(key, make) {
     let t = this.cache.get(key);
     if (t) { this.cache.delete(key); this.cache.set(key, t); return t; }
-    t = make(); this.cache.set(key, t);
-    if (this.cache.size > 600) this.cache.delete(this.cache.keys().next().value);
+    t = make(); this.cache.set(key, t); this.bytes += t.seg.length * 4 + t.leaf.length * 4;
+    // old trees give way to new ones by count and by size (a big tree is tens of kilobytes of branches)
+    while (this.cache.size > 600 || (this.bytes > 6e6 && this.cache.size > 24)) { const k = this.cache.keys().next().value, o = this.cache.get(k); this.bytes -= o.seg.length * 4 + o.leaf.length * 4; this.cache.delete(k); }
     return t;
   },
   // o: { x, y, z — base (cell coords, the trunk axis goes through x, z), seed, top — height of the trunk before it starts branching,
@@ -121,10 +122,10 @@ const Flora = {
     return { seg: new Float32Array(seg), leaf: new Float32Array(leaf), box };
   },
   // rasterise a tree into a column: X0..X1 × Z0..Z1 (inclusive), put(x, y, z, id, soft)
-  // bark — wood id; lf(x, y, z) → leaf id (or 0 to leave a hole); mac — size of the leaf "macro blocks" (1 or 2)
+  // bark — wood id or bark(x, y, z) → id; lf(x, y, z) → leaf id (or 0 to leave a hole); mac — size of the leaf "macro blocks" (1 or 2)
   draw(t, X0, Z0, X1, Z1, put, bark, lf, mac) {
     const b = t.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
-    const S = t.seg;
+    const S = t.seg, bf = typeof bark === 'function';
     for (let i = 0; i < S.length; i += 8) {
       const ax = S[i], ay = S[i + 1], az = S[i + 2], bx = S[i + 3], by = S[i + 4], bz = S[i + 5], ra = S[i + 6], rb = S[i + 7], rm = Math.max(ra, rb);
       const x0 = Math.max(X0, Math.floor(Math.min(ax, bx) - rm)), x1 = Math.min(X1, Math.floor(Math.max(ax, bx) + rm));
@@ -135,7 +136,7 @@ const Flora = {
       for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const px = x + .5 - ax, py = y + .5 - ay, pz = z + .5 - az, u = clamp((px * dx + py * dy + pz * dz) / ll, 0, 1);
         const qx = px - dx * u, qy = py - dy * u, qz = pz - dz * u, rr = ra + (rb - ra) * u;
-        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bark);
+        if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z) : bark);
       }
     }
     const F = t.leaf, m = mac || 1;

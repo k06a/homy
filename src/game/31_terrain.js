@@ -143,7 +143,7 @@ class Terr {
       this.rm = { x: x + 14 * e, z: this.river(x), e };
     }
     if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
-    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this._c = [0, 0, 0, 0, 0];
+    this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0];
     // result of the last at() call
     this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
@@ -536,18 +536,25 @@ class Terr {
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell
   giants(x0, z0, x1, z1, out) {
-    const G = 56, R = 110, s = this.s;
+    const G = 56, R = 110, memo = this.gw >= 2;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
-      const r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
-      const h = this.at(x, z), b = this.b;
-      if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16)) continue;
-      if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) continue;   // the crown of a giant would hang over the house
-      if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) continue;
-      const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95)), rad = H * .5;
-      if (x + rad < x0 || x - rad > x1 || z + rad < z0 || z - rad > z1) continue;
-      out.push({ x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b });
+      let g;
+      if (memo) {   // worlds since GENV.gw 2 remember the giant of a cell (the trees under its crown ask for it again and again)
+        const key = (gx + 32768) * 65536 + (gz + 32768); g = this.gc.get(key);
+        if (g === undefined) { const q0 = this.q, w0 = WL; this.q = 0; g = this.giant1(gx, gz); this.q = q0; WL = w0; if (this.gc.size > 20000) this.gc.clear(); this.gc.set(key, g); }
+      } else g = this.giant1(gx, gz);
+      if (g && !(g.x + g.H * .5 < x0 || g.x - g.H * .5 > x1 || g.z + g.H * .5 < z0 || g.z - g.H * .5 > z1)) out.push(g);
     }
     return out;
+  }
+  giant1(gx, gz) {
+    const G = 56, s = this.s, r = hash2(gx, gz, s + 101), x = Math.floor((gx + .15 + hash2(gx, gz, s + 102) * .7) * G), z = Math.floor((gz + .15 + hash2(gx, gz, s + 103) * .7) * G);
+    const h = this.at(x, z), b = this.b;
+    if (this.flat > 0 || h < WL + 3 || this.m > .45 || this.pool || this.sand || this.rk || this.lf > 1 || this.deck(x, z, 16)) return null;
+    if (this.ed > 0 && dRect(x, z, 0, 0, this.lx, this.lz) < 44) return null;   // the crown of a giant would hang over the house
+    if (b === 8 ? r > .3 : (b === 1 || b === 2 || b === 6 || b === 7 || r > this.f * .92)) return null;
+    const H = (b === 8 ? 60 : 110) + Math.floor(hash2(gx, gz, s + 104) * (b === 8 ? 70 : 95));
+    return { x, z, y: Math.floor(h), H, r: 4 + hash2(gx, gz, s + 105) * 3.5, seed: (gx * 73856093) ^ (gz * 19349663) ^ s, kind: hash2(gx, gz, s + 106) < .3 ? 1 : 0, b };
   }
   // cloud-like crowns of a giant tree: [cx, cy, cz, rx, ry] (ellipsoids, rz = rx)
   clumps(t) {
@@ -666,8 +673,91 @@ class Terr {
     else kind = pick(['bush', 'patch', 'patch', 'boulder']);
     return { x, z, y, kind, b, d: Math.floor(H(4) * 4), seed: (gx * 83492791) ^ (gz * 19349663) ^ s, r: H(5) };
   }
+  // The tree of a cell of the 30×30 grid in worlds made since GENV.gw 2 (memoised), or null. The rules, in order:
+  //   where — as before: dry level ground off the roads; how dense — the biome, thinned and thickened by a noise (glades and
+  //     dense woods), and every cell is taken in a thicket (th: a slow noise over wooded land);
+  //   who — the species that rules the stand (a slow noise walks through the list of the biome), others mix in; willows at the
+  //     water, the mountain species higher up, the dark one in a thicket; palms, cacti and mushrooms stay as they were (no sp);
+  //   how tall — the age of the stand (a slow noise), older in a thicket, plus the tree's own luck; one in eight is a youngster;
+  //     under the crown of a giant and beside the lot a tree stays low.
+  small(gx, gz) {
+    const key = (gx + 32768) * 65536 + (gz + 32768); let t = this.smc.get(key); if (t !== undefined) return t;
+    const G = 30, s = this.s, q0 = this.q, w0 = WL, U = k => hash2(gx, gz, s + k); this.q = 0; t = null;
+    const r = U(111), x = Math.floor((gx + .1 + U(112) * .8) * G), z = Math.floor((gz + .1 + U(113) * .8) * G);
+    const h = this.at(x, z), b = this.b, f = this.f, m = this.m, ed = this.ed, sand = this.sand, wl = WL, beach = sand && (b === 0 || b === 2 || b === 3 || b === 6);
+    if (!(this.flat > 0 || h < wl + 2 || m > .5 || this.pool || this.rk || this.lf > 1 || this.deck(x, z, 3))) {
+      const BS = SP_BIOME[b], wood = !BS || b === 6 ? 0 : b ? 1 : sstep(.3, .5, f), th = wood * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
+      const dens = sand ? (beach ? .16 : 0) : Math.max(!BS ? TREE_DENS[b] : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) : .08 + f * .7, ed * .6, th);
+      if (r <= dens) {
+        const k = Math.floor(U(115) * 5), palm = beach || (b === 2 && h < wl + 5) ? 1 : 0, y = Math.floor(h), seed = (gx * 83492791) ^ (gz * 19349663) ^ s;
+        let sp = null, H = 12 + Math.floor(U(114) * 26), R = 17;
+        if (BS && !palm && !sand && !(b === 3 && k < 1)) {
+          const L = BS.t, n = L.length, r2 = U(116);
+          sp = BS.w && h < wl + 4 && r2 < .7 ? BS.w : BS.a && m > .3 && r2 < .75 ? BS.a : BS.d && th > .5 && r2 < .6 ? BS.d : r2 < .62 ? L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n] : L[Math.floor(U(117) * n)];
+          const S = SP[sp]; let cap = LSY - y - 28, a = clamp(vnoise(x / 260, z / 260, s + 133) * 1.7 - .35 + th * .35 + (U(114) - .5) * .6, 0, 1);
+          if (wood < .5) a = a * .55 + .15;   // open land: a middling tree with room around it
+          if (U(118) < .13) a *= .15;
+          const dl = dRect(x, z, 0, 0, this.lx, this.lz); if (ed > 0 || dl < 70) cap = Math.min(cap, 14 + dl * 2.2);
+          if (b !== 1 && b !== 7) for (const g of this.giants(x, z, x, z, [])) { const d = Math.hypot(g.x - x, g.z - z); if (d < g.r + 5) cap = 0; else if (d < g.H * .36) cap = Math.min(cap, g.H * .3); }
+          H = Math.round(Math.min(cap, S.H[0] + (S.H[1] - S.H[0]) * Math.pow(a, 1.25)));
+          if (H < 6) sp = null; else R = Math.ceil(Sp.reach(sp, H));
+        }
+        if (sp || !BS || palm || sand || (b === 3 && k < 1)) t = { x, z, y, H: sp ? H : 12 + Math.floor(U(114) * 26), k: !sp && b === 3 ? 0 : k, seed, b, palm, sp, th, R };
+      }
+    }
+    this.q = q0; WL = w0; if (this.smc.size > 30000) this.smc.clear(); this.smc.set(key, t); return t;
+  }
+  // The undergrowth of worlds made since GENV.gw 2: a 10×10 grid, at most one thing per cell (memoised). In a wood: ferns, bushes,
+  // young trees of the stand, stumps and fallen trunks, all of it denser in a thicket; in open land a few bushes and tussocks.
+  unders(x0, z0, x1, z1, out) {
+    for (let gz = Math.floor((z0 - 24) / 10); gz <= Math.floor((z1 + 24) / 10); gz++) for (let gx = Math.floor((x0 - 24) / 10); gx <= Math.floor((x1 + 24) / 10); gx++) {
+      const p = this.under(gx, gz); if (p && p.x + p.R >= x0 && p.x - p.R <= x1 && p.z + p.R >= z0 && p.z - p.R <= z1) out.push(p);
+    }
+    return out;
+  }
+  under(gx, gz) {
+    const key = (gx + 32768) * 65536 + (gz + 32768); let p = this.uc.get(key); if (p !== undefined) return p;
+    const s = this.s, U = k => hash2(gx, gz, s + 500 + k), r = U(0); p = null;
+    const x = Math.floor((gx + .1 + U(1) * .8) * 10), z = Math.floor((gz + .1 + U(2) * .8) * 10);
+    if (r < .66 && !(x > -8 && z > ROAD.side0 - 8 && x < this.lx + 8 && z < this.lz + 8)) {
+      const q0 = this.q, w0 = WL; this.q = 0;
+      const h = this.at(x, z), b = this.b, f = this.f, m = this.m, BS = SP_BIOME[b];
+      if (BS && !(this.flat > 0 || h < WL + 2 || m > .5 || this.pool || this.rk || this.sand || this.lf > 1 || this.deck(x, z, 5) || this.crop(x, z, b, m, f))) {
+        const wood = b === 6 ? 0 : b ? TREE_DENS[b] * (.45 + 1.5 * vnoise(x / 90, z / 90, s + 134)) > .2 ? 1 : .4 : sstep(.3, .5, f), th = (b === 6 ? 0 : b ? 1 : wood) * sstep(.6, .72, vnoise(x / 230, z / 230, s + 131));
+        if (r < (wood > .3 ? .2 * wood + th * .46 : .045)) {
+          const v = U(3), y = Math.floor(h), seed = (gx * 2654435761) ^ (gz * 40503) ^ s, o = { x, z, y, b, th, seed, v: U(4), a: U(5) * TAU, R: 6, kind: 'bush' };
+          if (wood <= .3) { if (v > .7 && b !== 1) { o.kind = 'tuss'; o.R = 4; } }
+          else if (v < .07 + th * .07) {
+            o.kind = 'log'; o.len = 5 + U(6) * 8 + th * 5; o.rad = 1 + U(7) * (1 + th); o.R = Math.ceil(o.len + o.rad * 3 + 3);
+            o.y0 = Math.floor(this.at(x - Math.cos(o.a) * o.len, z - Math.sin(o.a) * o.len)); o.y1 = Math.floor(this.at(x + Math.cos(o.a) * o.len, z + Math.sin(o.a) * o.len));
+            if (Math.abs(o.y0 - o.y1) > o.len || Math.min(o.y0, o.y1) < WL + 1) o.kind = 'fern';   // too steep for a trunk to lie, or it would lie in the water
+          }
+          else if (v < .12 + th * .08) { o.kind = 'stump'; o.R = 4; }
+          else if (v < .26 + th * .1) { const L = BS.t, n = L.length; o.kind = 'sap'; o.sp = L[Math.floor(vnoise(x / 190, z / 190, s + 132) * 4.3 * n) % n]; o.H = Math.round(Math.max(6, Math.min(18, SP[o.sp].H[0] * (.35 + U(6) * .5)))); o.R = Math.ceil(Sp.reach(o.sp, o.H)); o.lot = 1; }
+          else if (v < .66) { o.kind = 'fern'; o.R = 8; }
+          p = o;
+        }
+      }
+      this.q = q0; WL = w0;
+    }
+    if (this.uc.size > 60000) this.uc.clear(); this.uc.set(key, p); return p;
+  }
+  // Crops (worlds since GENV.gw 2): farmland comes in districts on open level land of the mild biomes, cut into plots laid like
+  // bricks with a balk between them. 0 — no field, 1 wheat, 2 green rye, 3 sunflowers, 4 lavender, 5 a ploughed field, 6 a hay meadow
+  crop(x, z, b, m, f) {
+    if ((b !== 0 && b !== 4 && b !== 5) || f > .2 || m > .08) return 0;
+    const s = this.s; if (vnoise(x / 420, z / 420, s + 140) < .56) return 0;
+    const gz = Math.floor(z / 112), xo = x + (gz & 1) * 32, gx = Math.floor(xo / 64); if (xo - gx * 64 < 2 || z - gz * 112 < 2) return 0;
+    return 1 + Math.floor(hash2(gx, gz, s + 141) * 6);
+  }
   // ordinary trees, cacti, palms, mushrooms: a 30×30 grid. b — biome, palm — a palm on the beach
   smalls(x0, z0, x1, z1, out) {
+    if (this.gw >= 2) {   // species with sizes of their own: a tree knows how far it reaches (t.R)
+      for (let gz = Math.floor((z0 - 64) / 30); gz <= Math.floor((z1 + 64) / 30); gz++) for (let gx = Math.floor((x0 - 64) / 30); gx <= Math.floor((x1 + 64) / 30); gx++) {
+        const t = this.small(gx, gz); if (t && t.x + t.R >= x0 && t.x - t.R <= x1 && t.z + t.R >= z0 && t.z - t.R <= z1) out.push(t);
+      }
+      return out;
+    }
     const G = 30, R = 17, s = this.s;
     for (let gz = Math.floor((z0 - R) / G); gz <= Math.floor((z1 + R) / G); gz++) for (let gx = Math.floor((x0 - R) / G); gx <= Math.floor((x1 + R) / G); gx++) {
       const r = hash2(gx, gz, s + 111), x = Math.floor((gx + .1 + hash2(gx, gz, s + 112) * .8) * G), z = Math.floor((gz + .1 + hash2(gx, gz, s + 113) * .8) * G);
