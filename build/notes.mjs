@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  270: {
+    ru: ['🧠 Дальние города больше не копятся в памяти: магазин, оставшийся далеко позади, забывается вместе с планом своего города (раньше каждый посещённый город держался до перезапуска). На телефонах в памяти держится меньше планов городов',
+      '⚡ Парковки у магазинов и площадей заполняются машинами по нескольку за кадр, а не все сразу: приезд в незнакомый район больше не замирает на секунду, пока рисуются модели машин'],
+    en: ['🧠 Far towns no longer pile up in memory: a shop left far behind is forgotten together with the plan of its town (before, every town visited stayed until a restart). Phones keep fewer town plans in memory',
+      '⚡ Car parks by shops and squares fill with cars a few per frame instead of all at once: arriving in an unknown district no longer freezes for a second while the car models are drawn'],
+  },
   269: {
     ru: ["🦀 Свет из окон, от ламп и светящихся растений снова считается в WebAssembly на Rust: при слиянии двух версий его модуль выпал из сборки, и игра молча считала свет на JS, вдвое медленнее",
       "🧪 Вернулись проверки телепорта, света и истории правок: им снова видны модули игры, которые потерялись при том же слиянии"],

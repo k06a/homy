@@ -109,7 +109,8 @@ const Stock = {
     for (const e of this.m.values()) {
       if (e.P.L !== w) { this.free(e); this.m.delete(e.sh); continue; }
       const v = e.sh.v, d = Math.hypot(Math.max(v.x0 - x, 0, x - v.x1), Math.max(v.z0 - z, 0, z - v.z1));
-      if (e.st && d > this.R + 120) this.free(e); else if (e.st < 2 && d < bd && e.sh.inn) { bd = d; best = e; }
+      if (d > this.R + 120) { this.free(e); this.m.delete(e.sh); }   // far behind: forgotten (the entry holds the plan of its town; Settle.draw makes it again when the shop is near)
+      else if (e.st < 2 && d < bd && e.sh.inn) { bd = d; best = e; }
     }
     const e = best; if (!e) return;
     if (!e.st) {
