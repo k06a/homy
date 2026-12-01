@@ -2,13 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  280: {
+  281: {
     ru: ['🏘 В новых мирах дороги и тропинки больше не проходят сквозь дома: город и деревня оставляют под каждую дорогу, съезд развязки и тропу свой коридор, и ни один дом на нём не встаёт',
       '🥾 Тропинка, которая ведёт в деревню, больше не обрывается у крайних домов: она идёт дальше тропой до ближайшей улицы. А тропа к соседней деревне обходит чужие сёла стороной',
       '🧪 Новая проверка генератора на 12 сидах: ни одна стена здания не стоит на дороге или тропе (до правки так было в 10 городах из 124). Старые миры не меняются'],
     en: ['🏘 In new worlds roads and footpaths no longer run through houses: a town or a village leaves a corridor for every road, interchange ramp and footpath, and no house is built on it',
       '🥾 A footpath that leads to a village no longer stops at the first houses: it runs on as a path to the nearest street. A footpath to the next village goes round the other villages on its way',
       '🧪 A new generator check over 12 seeds: no wall of a building stands on a road or a footpath (before the fix 10 towns of 124 had one). Old worlds stay as they were'],
+  },
+  280: {
+    ru: ['🚗 Машины держатся шоссе, дорог и грунтовых колей: маршрут навигатора на машине больше не идёт по пешеходным тропам, дорожкам парков и тротуарам. Пешком, на велосипеде, самокате или верхом тропы по-прежнему открыты',
+      '🚓 Полиция, пожарные, такси и ремонтники едут по тем же правилам, а городские машины больше не проезжают сквозь дома, поставленные на перекрёсток'],
+    en: ['🚗 Cars keep to highways, roads and dirt tracks: the navigator\'s way by car no longer takes footpaths, park paths or sidewalks. On foot, by bicycle, scooter or on horseback the footpaths stay open',
+      '🚓 The police, fire brigade, taxis and repair crews drive by the same rules, and town cars no longer drive through houses that stand on a junction'],
   },
   279: {
     ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
