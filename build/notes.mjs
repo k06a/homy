@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  285: {
+    ru: ['🏃 Бег! Shift на клавиатуре, джойстик за край круга на экране (круг и ручка светлеют), клик левого стика на геймпаде и контроллере VR, в VR голыми руками — щипок и протянуть руку дальше, сантиметров на десять. Бегом примерно в 1,8 раза быстрее, прыжок с разбега дальше',
+      '🦵 Тело бежит по-настоящему: шаги чаще, руки и ноги машут шире, корпус наклонён вперёд. От первого лица кулаки работают перед грудью, а голова чуть проседает на каждом шаге (в шлеме VR не качает). Шаги звучат чаще и твёрже',
+      '👥 В игре вместе другие игроки видят, что вы бежите. ⌨️ Присед теперь только на C (Shift отдан бегу), в полёте Shift по-прежнему снижает'],
+    en: ['🏃 Running! Shift on a keyboard, the joystick pushed past the edge of its ring on a screen (the ring and the knob light up), a click of the left stick on a gamepad or a VR controller, and with bare hands in VR a pinch dragged farther, about ten centimetres. Running is about 1.8 times faster, and a running jump goes farther',
+      '🦵 The body really runs: quicker steps, wider swings of the arms and legs, the body leaning forward. In first person the fists pump in front of the chest and the head dips a little with every step (never in a VR headset). Footsteps sound quicker and harder',
+      '👥 Playing together, the others see you run. ⌨️ Crouching is now on C only (Shift went to running); flying, Shift still takes you down'],
+  },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
       '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',

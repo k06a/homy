@@ -112,10 +112,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
     const W = Walk, jb = W.hud && $('#joyb', W.hud), jk = W.hud && $('#joyk', W.hud);
-    if (id == null) { if (this.jy) { this.jy = null; W.joy[0] = W.joy[1] = 0; if (jb) jb.classList.add('hidden'); } return; }
+    if (id == null) { if (this.jy) { this.jy = null; W.stick(0, 0); if (jb) jb.classList.add('hidden'); } return; }
     if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
-    let jx = (x - this.jy.x0) / 56, jz = (y - this.jy.y0) / 56; const l = Math.hypot(jx, jz); if (l > 1) { jx /= l; jz /= l; }
-    W.joy[0] = jx; W.joy[1] = jz; if (jk) jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jz * 44}px)`;
+    W.stick((x - this.jy.x0) / 56, (y - this.jy.y0) / 56);   // past the edge of the ring: running, as with the walking joystick
   },
   // The input on the map (mx right, mz up) → what Walk.update moves with. The controls are those of the body or the seat, keys and stick
   // alike (Anton: "up is forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn
