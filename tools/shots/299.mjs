@@ -1,26 +1,30 @@
-// v299: the taxi drives the whole way (no black moment that skips the middle), brakes for cars, people and walls, nudges a car that does
-// not give way, stops only on the street; 🚕 in the picker of a mark says how long the ride takes and the hour of arrival
+// flamethrower and water cannon: the jet of about two heights of a person, the light of the flame at night, a forest tree set on fire and put out
 import { game, TOWN, LOAD } from './lib.mjs';
-// RUN(done, max): the frames of the walk until done() (or max seconds of real time); the taxi does not wait for the land here (TAXI.land = 0:
-// a picture run never yields to the workers inside RUN; the LOAD step makes the land before each picture)
-const LIB = `window.RUN = (done, max = 60) => { G.Taxi.hold = 0; const W = G.Walk, w = W.w, t0 = performance.now(); while (performance.now() - t0 < max * 1000) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); if (done()) break; } return 1; };
-window.MARK = (x, z) => { const B = G.BigMap, w = G.Walk.w; if (!B.on) B.open(); const i = G.Navi.add(w, x, z); B.edit(i); return i; };
-window.MAP = (x, z, zoom) => { const B = G.BigMap, p = G.Walk.p; if (!B.on) B.open(); B.follow = false; B.cx = (x + p.x) / 2; B.cz = (z + p.z) / 2; B.zt = zoom; B.setZ(zoom); B.moved = true; return 1; };
-window.CALL = (x, z) => { MARK(x, z); document.querySelector('#bmap [data-bm=taxi]').click(); return 1; };
-window.BOARD = () => { const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5)); p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; RUN(() => true); const s0 = T.st, f = D.find(p); G.Walk.act('ride'); RUN(() => !D.tr, 5); return JSON.stringify({ s0, f: f ? [f.u === u, f.n] : 0, in: G.Walk.ride === u, st: T.st, hold: T.hold }); };
-window.TP = z => { G.Walk.setZoom(z, true); return 1; };
-window.KEEP = () => { document.querySelectorAll('.toast-keep').forEach(e => e.remove()); const t = document.querySelector('#toast'); if (t && !t.classList.contains('hidden')) { const c = t.cloneNode(true); c.id = ''; c.classList.add('toast-keep'); t.parentNode.appendChild(c); } return 1; };
-window.TOWNAT = () => { const N = G.Town.net(), p = G.Walk.p; if (!N) return [p.x + 2400, p.z]; const dx = N.kx - p.x, dz = N.cz - p.z; return [Math.round(N.kx + dx * .8), Math.round(N.cz + dz * .8)]; };
-window.AIM = (yaw, pitch, z) => { const p = G.Walk.p; TP(z); p.yaw = yaw; p.pitch = pitch; G.Walk.tpL = null; G.Taxi.hold = 1; return 1; }; 1`.replace(/\n/g, ' ');
-const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; G.TAXI.land = 0; return 1 })()';
+// run(s, k): s seconds of game time with the tool k held (none: nothing held). stand(x, z, yaw, pitch): the player on the ground there.
+// freeze(): the jet stops where it is (for the picture). side(a): the third person camera swings by a around the standing body.
+// tree(): the nearest forest tree with open ground on one side; the player stands 13 cells from it, facing it.
+const LIB = `window.run = (s, k) => { const W = G.Walk; G.Jet.hold = 0; G.Crash.hold = 0; for (let i = 0; i < s * 60; i++) { if (k) G.Jet.press(k); W.update(1 / 60); } return G.Jet.list.length; };
+window.tool = k => { G.Walk.setMode(k); return 1; };
+window.freeze = () => { G.Jet.hold = 1; G.Crash.hold = 1; return G.Jet.list.length; };
+window.stand = (x, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (p.fly) W.act('fly'); Object.assign(p, { x, z, y: Math.floor(W.w.T.at(x, z)), vy: 0, yaw, pitch }); run(.5); return p.y; };
+window.tp = v => { const W = G.Walk; if (!!W.tp !== v) W.act('tp'); return 1; };
+window.side = (a, pitch) => { const p = G.Walk.p; p.yaw += a; p.pitch = pitch; return 1; };
+window.noon = () => { const W = G.Walk; W.setNight(false); W.dayT = 1080 * .45; return 1; }; window.night = v => { G.Walk.setNight(!!v); if (v) G.Walk.dayT += 150; return 1; };
+window.tree = () => { const W = G.Walk, w = W.w, p = W.p, T = w.T; const gy = (x, z) => { let y = Math.floor(T.at(x, z)) + 8; while (y > 0 && !w.get(x, y - 1, z)) y--; return y; };
+  const ts = T.smalls(p.x - 500, p.z - 500, p.x + 500, p.z + 500, []).filter(t => t.H > 12 && t.H < 30).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+  for (const t of ts) for (let a = 0; a < 8; a++) { const dx = Math.round(Math.cos(a * .785) * 10) / 10, dz = Math.round(Math.sin(a * .785) * 10) / 10, X = Math.round(t.x + dx * 13), Z = Math.round(t.z + dz * 13), y0 = gy(X, Z); let ok = T.at(X, Z) > T.wl + 1;
+    for (let i = 0; ok && i < 9; i++) { const x = Math.round(X - dx * i), z = Math.round(Z - dz * i), y = gy(x, z); if (Math.abs(y - y0) > 1) ok = false; for (let h = 0; ok && h < 9; h++) if (w.get(x, y + h, z)) ok = false; }
+    if (ok) { window.TT = t; window.TP = [X + .5, Z + .5, Math.atan2(t.x - X, t.z - Z)]; return [t.x, t.z, X, Z]; } }
+  return 'none'; };`.replace(/\n/g, ' ');
+const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
 export default {
-  start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, Q, 'wait:8000'],
   shots: [
-    { name: 'taxi-eta', title: 'A mark on the big map: 🚕 in its picker says how long a taxi takes there (⏱ minutes:seconds, the wait and the ride) and the hour of the game clock on arrival (🕐)', steps: [
-      '(()=>{ const [x, z] = TOWNAT(); window.TG = [x, z]; MAP(x, z, 9); MARK(x, z); return 1 })()', 'until:/⏱/.test(document.querySelector("#bmap [data-bm=taxi]").textContent)', 'wait:20000'] },
-    { name: 'taxi-whole-way', title: 'The whole way is driven: the taxi takes the streets all the way to the mark, slower in bends and behind other cars, never through them', steps: [
-      '(()=>{ document.querySelector("#bmap [data-bm=taxi]").click(); RUN(() => G.Taxi.st === 2, 120); TP(0); BOARD(); RUN(() => G.Taxi.car && G.Taxi.car.lg && G.Taxi.car.lg.s > 300, 120); const c = G.Taxi.car; return AIM(c.yaw + .7, -.42, 1) })()', LOAD, 'wait:20000'] },
-    { name: 'taxi-arrival', title: 'Here we are: the taxi stops on the street at the kerb nearest to the mark (never in a yard), the doors open and you step out', steps: [
-      '(()=>{ RUN(() => G.Taxi.st === 4, 180); KEEP(); RUN(() => !G.Walk.ride, 12); const c = G.Taxi.car, p = G.Walk.p; return AIM(c ? Math.atan2(c.x - p.x, c.z - p.z) + .5 : p.yaw, -.5, .9) })()', LOAD, 'wait:20000'] },
+    { name: 'flame-jet', title: 'The flamethrower: a white-hot rod at the nozzle swells into rolling tongues of fire about two heights of a person long, with smoke rising above', steps: ['stand(8.5, 22, Math.PI, -.06)', 'tool("flame")', 'wait:3000', 'run(1.4, "flame")', 'freeze()', 'wait:9000'] },
+    { name: 'flame-night', title: 'At night the flame lights the fence, the lawn and the trees around it', steps: ['night(1)', 'run(1.4, "flame")', 'freeze()', 'wait:9000'] },
+    { name: 'flame-side', title: 'From the side: the jet is about two heights of the player long', steps: ['tp(true)', 'wait:3000', 'run(1.6, "flame")', 'freeze()', 'side(1.25, -.2)', 'wait:12000'] },
+    { name: 'water-jet', title: 'The water cannon in the hands, first person', steps: ['noon()', 'side(-1.25, .03)', 'tool("water")', 'tp(false)', 'wait:8000', 'run(1.6, "water")', 'freeze()', 'wait:9000'] },
+    { name: 'flame-tree', title: 'A forest tree the jet reaches catches fire', steps: ['run(1.5)', 'tree()', 'stand(TP[0], TP[1], TP[2], .06)', 'wait:15000', LOAD, 'stand(TP[0], TP[1], TP[2], .06)', '[G.Walk.p.x, G.Walk.p.y, G.Walk.p.z, Math.hypot(G.Walk.p.x - TT.x, G.Walk.p.z - TT.z)].map(Math.round)', 'tool("flame")', 'wait:3000', 'run(2.5, "flame")', 'run(3)', 'wait:3000', 'run(.4, "flame")', 'freeze()', 'wait:12000'] },
+    { name: 'water-tree', title: 'The water cannon puts the burning tree out', steps: ['tool("water")', 'wait:2000', 'run(2, "water")', 'freeze()', 'wait:12000'] },
   ],
 };
