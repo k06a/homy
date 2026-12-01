@@ -64,7 +64,9 @@ const QR = {
 
 // A minimal MQTT 3.1.1 client over a WebSocket: connect, subscribe, publish and receive at QoS 0, keep alive. It reconnects by itself
 class Mq {
-  constructor(url, on) { this.url = url; this.on = on; this.subs = new Set(); this.ok = false; this.dead = false; this.back = 600; this.open(); }
+  constructor(url, on) { this.url = url; this.on = on; this.subs = new Set(); this.ok = false; this.dead = false; this.back = 600; this.pT = 0; Mq.all.add(this); this.open(); }
+  // the keep-alive: from its own timer and from the beats of a hidden tab (Bg in 99_main.js), where a browser may hold timers back for a minute
+  ping() { const t = now(); if (this.ok && t - this.pT > 15000) { this.pT = t; try { this.ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} } }
   static str(s) { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; }
   static pkt(h, parts) {
     let n = 0; for (const p of parts) n += p.length; const len = []; let r = n; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r);
@@ -83,7 +85,7 @@ class Mq {
     for (;;) {
       if (b.length < 2) break; let len = 0, sh = 0, i = 1, more = true; while (more && i < b.length && i < 5) { len |= (b[i] & 127) << sh; sh += 7; more = (b[i++] & 128) !== 0; }
       if (more || b.length < i + len) break; const type = b[0] >> 4, body = b.subarray(i, i + len); b = b.subarray(i + len);
-      if (type === 2) { if (body[1] === 0) { this.ok = true; this.back = 600; for (const t of this.subs) this.sendSub(t); clearInterval(this.pt); this.pt = setInterval(() => { if (this.ok) this.ws.send(new Uint8Array([0xc0, 0])); }, 20000); if (this.up) this.up(); } else this.ws.close(); }
+      if (type === 2) { if (body[1] === 0) { this.ok = true; this.back = 600; for (const t of this.subs) this.sendSub(t); clearInterval(this.pt); this.pT = now(); this.pt = setInterval(() => this.ping(), 5000); if (this.up) this.up(); } else this.ws.close(); }
       else if (type === 3) { const tl = body[0] << 8 | body[1], at = 2 + tl; try { this.on(new TextDecoder().decode(body.subarray(2, 2 + tl)), body.slice(at)); } catch (e) { console.error(e); } }
     }
     this.buf = b.slice();
@@ -91,8 +93,10 @@ class Mq {
   sendSub(t) { this.ws.send(Mq.pkt(0x82, [[0, 1], Mq.str(t), [0]])); }
   sub(t) { this.subs.add(t); if (this.ok) this.sendSub(t); }
   pub(t, bytes) { if (this.ok) try { this.ws.send(Mq.pkt(0x30, [Mq.str(t), bytes])); } catch (e) {} }
-  close() { this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
+  close() { Mq.all.delete(this); this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
 }
+
+Mq.all = new Set();
 
 const NET_DIRECT = 12000, NET_ROUND = 30000;   // how long a direct connection may take before the game goes round through the meeting point, and how long that may take
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
