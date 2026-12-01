@@ -12,7 +12,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   make() {
     const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas></div><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><i class="bmp"></i>
       <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
-      <div class="bmb"><button class="btn" data-bm="x">✖</button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="btn red hidden" data-bm="del">📍✖</button></div></div>`);
+      <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
     this.cv = $('canvas', e); this.ctx = this.cv.getContext('2d'); this.img = this.ctx.createImageData(S, S); this.out = new Uint32Array(this.img.data.buffer);
     this.rgb = new Uint32Array(S * S); this.hgt = new Int16Array(S * S); this.src = new Uint8Array(S * S); this.hex = new Map();

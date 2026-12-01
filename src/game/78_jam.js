@@ -133,7 +133,7 @@ const Jam = {
     }
     const songs = o.dr ? '' : JAM_SONGS.map((s, i) => `<button class="btn sm${this.sg && this.sg.s === i ? ' on' : ''}" data-act="jam-s${i}">${s[0]}</button>`).join('');
     const r = this.root = el(`<div id="jam" class="px${o.kb ? '' : ' pads'}"><div class="jh"><b>${o.inst.it.meta.emoji || '🎵'}</b>${songs}<span class="sp"></span>` +
-      (o.dr ? '' : `<button class="btn sm" data-act="jam-o-">◀</button><button class="btn sm" data-act="jam-o+">▶</button>`) + `<button class="btn sm red" data-act="jam-x">✖</button></div><div class="jk">${ks}</div></div>`);
+      (o.dr ? '' : `<button class="btn sm" data-act="jam-o-">◀</button><button class="btn sm" data-act="jam-o+">▶</button>`) + `<button class="xb btn sm red" data-act="jam-x"><i class="xx"></i></button></div><div class="jk">${ks}</div></div>`);
     hud.appendChild(r); hud.classList.add('jam');
     const K = $('.jk', r), at = e => { const t = document.elementFromPoint(e.clientX, e.clientY), k = t && t.closest && t.closest('#jam .k'); return k ? +k.dataset.n : null; };
     const set = (e, m) => { const id = e.pointerId, was = this.ptr.get(id); if (was === m) return; if (was != null) this.up(was); if (m == null) this.ptr.delete(id); else { this.ptr.set(id, m); this.down(m, 1); } };

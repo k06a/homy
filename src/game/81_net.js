@@ -666,7 +666,7 @@ const Net = {
     if (!this.logU || !this.logRoot) return; const L = this.logs.get(this.logU) || { list: [], at: 0 }, r = this.roster.get(this.logU) || {}, rows = [];
     for (let k = L.list.length; k >= 1; k--) { const [e, n] = this.logName(L.list[k - 1]); rows.push(`<button class="btn sm hr${k === L.at ? ' on' : k > L.at ? ' un' : ''}" data-act="net-lgo" data-k="${k}"><span>${e}</span><span class="ht">${n}</span></button>`); }
     if (L.list.length) rows.push(`<button class="btn sm hr${L.at ? '' : ' on'}" data-act="net-lgo" data-k="0"><span>🌱</span><span class="ht">${tr('До всех этих действий', 'Before all these actions')}</span></button>`);
-    this.logRoot.innerHTML = `<div class="dhd"><div class="dn">🕘 ${this.label(r)}</div><button class="btn sm" data-act="net-lx">✖</button></div>` +
+    this.logRoot.innerHTML = `<div class="dhd"><div class="dn">🕘 ${this.label(r)}</div><button class="xb btn sm" data-act="net-lx"><i class="xx"></i></button></div>` +
       (L.list.length ? `<div class="hl scroll">${rows.join('')}</div><div class="hn">${tr('Тапни шаг: всё, что этот игрок сделал после него, будет отменено', 'Tap a step: everything this player did after it is taken back')}</div>` : `<div class="hn">${tr('Этот игрок пока ничего не менял', 'This player has changed nothing yet')}</div>`);
   },
   // the menu of one player of the list
@@ -677,7 +677,7 @@ const Net = {
     const host = this.role === 'host', pl = q.pl, r = this.roster.get(q.u), L = host && q.u ? this.logs.get(q.u) : null, n = L ? L.at : 0, ro = !!(r && r.ro), boss = pl && pl.id === 0, bt = (act, txt, more) => `<button class="btn sm${more || ''}" data-act="${act}">${txt}</button>`;
     const d = pl && pl.to ? Math.hypot(pl.to[1] - Walk.p.x, pl.to[3] - Walk.p.z) / 5 : -1;
     const st = (boss ? tr('⭐ хозяин мира', '⭐ owner of the world') : pl ? tr('🟢 в игре', '🟢 in the game') : tr('⚪ не в игре', '⚪ not in the game')) + (d >= 0 ? ' · ' + (d < 1000 ? tr('{0} м', '{0} m', Math.round(d)) : tr('{0} км', '{0} km', (d / 1000).toFixed(1))) : '') + (ro ? ' · 👁️' : '');
-    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="btn sm" data-act="net-p" data-k="">✖</button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}</div>` +
+    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-k=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}</div>` +
       (pl ? bt('net-go', tr('🚀 Переместиться к игроку', '🚀 Go to the player')) + (host ? bt('net-bring', tr('🧲 Переместить ко мне', '🧲 Bring to me')) : '') + bt('net-path', tr('🧭 Путь на карте', '🧭 Way on the map'), this.track === pl.id ? ' on' : '') + Voice.row(q) : '') +
       (host ? `<button class="btn sm${n ? '' : ' dim'}" data-act="net-undo" data-long="net-log">${tr('↩️ Отменить действие', '↩️ Undo an action')}${n ? ' · ' + n : ''}</button><div class="hn">${tr('Зажмите ↩️, чтобы увидеть все действия игрока', 'Hold ↩️ to see all the actions of the player')}</div>` +
         bt('net-ro', tr('👁️ Только смотреть', '👁️ Looking only'), ro ? ' on' : '') + (pl ? bt('net-kick', tr('🚪 Выставить', '🚪 Show out'), ' red') : '') : '');
@@ -937,8 +937,8 @@ const Net = {
     if (this.isOpen()) {
       if (!this.role) this.close();
       else {
-        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.look(), z: this.z }, took = new Set([...this.players.values()].map(p => p.z)), row = (p, mine, kick) => `<div class="npl"><span>${this.label(p)}${mine ? ' ⭐' : ''}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="btn sm red" data-act="net-kick" data-id="${p.id}">✖</button>` : ''}</div>`;
-        this.root.innerHTML = `<div class="dhd"><div class="dn">👥 ${tr('Играть вместе', 'Play together')}</div><button class="btn sm" data-act="net-x">✖</button></div>` +
+        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.look(), z: this.z }, took = new Set([...this.players.values()].map(p => p.z)), row = (p, mine, kick) => `<div class="npl"><span>${this.label(p)}${mine ? ' ⭐' : ''}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="xb btn sm red" data-act="net-kick" data-id="${p.id}"><i class="xx"></i></button>` : ''}</div>`;
+        this.root.innerHTML = `<div class="dhd"><div class="dn">👥 ${tr('Играть вместе', 'Play together')}</div><button class="xb btn sm" data-act="net-x"><i class="xx"></i></button></div>` +
           (host ? `<div class="nqr">${QR.svg(link)}</div><div class="nhint">${tr('Наведите камеру телефона на код или отправьте ссылку. Каждого гостя вы впускаете сами', 'Point a phone camera at the code or send the link. You let every guest in yourself')}</div>
             <div class="ncode"><b>${this.code}</b><button class="btn sm" data-act="net-copy">${tr('📋 Ссылка', '📋 Link')}</button>${navigator.share ? `<button class="btn sm" data-act="net-share">📤</button>` : ''}</div>
             <div class="nst">${this.linked() ? tr('📡 Ждём гостей', '📡 Waiting for guests') : tr('📡 Нет связи с сервисом приглашений…', '📡 No link to the invitation service…')}</div>` : '') +

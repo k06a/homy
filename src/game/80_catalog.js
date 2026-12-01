@@ -57,7 +57,7 @@ const Catalog = {
     const r = this.root = el(`<div id="cat" class="hidden"><div class="cprog"><div class="libbar"><b></b><span></span></div></div><div class="ctree"></div><div class="pv hidden"></div><div class="cbody px scroll hidden"></div></div>`);
     this.fb = el('<div class="fb scroll"></div>');
     // the search row: the first "folder"; what is found shows under it
-    const qr = this.qrow = el(`<label class="fd q"><span>🔎</span><input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tr('Поиск', 'Search')}"><button data-act="qx">✖</button></label>`), qi = this.qi = $('input', qr);
+    const qr = this.qrow = el(`<label class="fd q"><span>🔎</span><input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${tr('Поиск', 'Search')}"><button class="xb" data-act="qx"><i class="xx"></i></button></label>`), qi = this.qi = $('input', qr);
     $('.ctree', r).appendChild(qr);
     qi.addEventListener('focus', () => { this.qload(); if (this.nav !== 'q' || this.det) this.go('q'); });
     qi.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') qi.blur(); e.stopPropagation(); });
@@ -192,7 +192,7 @@ const Catalog = {
       const on = s[0] === this.sub; let h = flat ? '' : row(' sf', 'sub', s[0], s[1], s[2].length, on);
       if (on) h += fav ? (s[2].length ? `<div class="grid3">` + s[2].map((f, i) => {
         const it = Lib.byId[f.id]; if (!it) return '';
-        return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}">✖</i></button>` : this.card(it);
+        return it.state === 2 ? `<button class="it" data-fav="${i}"><img src="${this.favThumb(f)}" alt=""><span>${esc(it.name)}</span><i class="rm" data-rm="${i}"><i class="xx"></i></i></button>` : this.card(it);
       }).join('') + `</div>` : `<div class="empty">${tr('Пока пусто. Открой предмет в каталоге и нажми ⭐ — он сохранится вместе с цветами и материалами.', 'Nothing here yet. Open an item in the catalog and tap ⭐ — it is saved together with its colors and materials.')}</div>`)
         : `<div class="grid3${flat ? ' pics' : ''}">${s[2].map(i => this.card(i)).join('')}</div>`;
       return h;
@@ -293,7 +293,7 @@ const BlockPal = {
   changed() { store.set('blk', Build.blk); this.render(); Walk.refreshSub(); },
   render() {
     const k = Build.blk;
-    this.root.innerHTML = `<div class="dhd"><div class="dn">${tr('🧱 Блок 20×20×20 см', '🧱 Block 20×20×20 cm')}</div><button class="btn sm" data-act="x">✖</button></div>
+    this.root.innerHTML = `<div class="dhd"><div class="dn">${tr('🧱 Блок 20×20×20 см', '🧱 Block 20×20×20 cm')}</div><button class="xb btn sm" data-act="x"><i class="xx"></i></button></div>
       <div class="mats">${MAT_UI.map(u => `<button class="btn sm${k.m === u[0] ? ' on' : ''}" data-mat="${u[0]}">${u[1]}<small>${u[2]}</small></button>`).join('')}</div><div class="pal">${palHtml(k.c)}</div>`;
   },
 };
