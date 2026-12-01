@@ -261,11 +261,30 @@ function furnishWorld(w, P) {
   // keep the areas in front of doors free: temporarily mark them in the occupancy grid
   const keep = [], fh = fhOf(plan);   // fh — the storey of the plan (40_house.js HM_XL)
   const zone = (x0, y, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let yy = y; yy < y + 2; yy++) if (w.inb(x, yy, z)) { const q = (yy * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } } };
+  // houses true to scale (40_house.js HM_REAL) have rooms just as big as their furniture needs, so a room one walks through to another
+  // keeps a way 3 cells wide (0.6 m) from each of its doors to the first one: straight in from a door, across, straight to the other
+  const walkway = (r, f, y) => {
+    const fl = plan.floors[f], ds = [], X0 = r.x0 + 1, X1 = r.x1 - 1, Z0 = r.z0 + 1, Z1 = r.z1 - 1;
+    const at = (ax, x, z, w) => { if (ax === 'x' ? (z === r.z0 || z === r.z1) && x + w > X0 && x <= X1 : (x === r.x0 || x === r.x1) && z + w > Z0 && z <= Z1) ds.push({ ax, c: (ax === 'x' ? x : z) + (w >> 1), e: ax === 'x' ? (z === r.z0 ? Z0 : Z1) : (x === r.x0 ? X0 : X1) }); };
+    for (const d of fl.doors) at(d.ax, d.x, d.z, d.w);
+    for (const d of plan.xd || []) if (d.f === f) at(d.ax, d.x, d.z, d.w || 5);
+    if (!f) at('x', plan.door.x, 0, plan.door.w);
+    if (!f && plan.gdoor) at('x', plan.gdoor.x, D, plan.gdoor.w);
+    const lane = (a0, b0, a1, b1) => zone(ox + Math.max(X0, Math.min(a0, a1) - 1), y, oz + Math.max(Z0, Math.min(b0, b1) - 1), ox + Math.min(X1, Math.max(a0, a1) + 1), oz + Math.min(Z1, Math.max(b0, b1) + 1));
+    const pt = d => d.ax === 'x' ? [d.c, d.e] : [d.e, d.c];
+    for (let i = 1; i < ds.length; i++) {
+      const A = ds[0], B = ds[i], [ax, az] = pt(A), [bx, bz] = pt(B);
+      if (A.ax === B.ax) { if (A.ax === 'x') { const m = (az + bz) >> 1; lane(ax, az, ax, m); lane(ax, m, bx, m); lane(bx, m, bx, bz); } else { const m = (ax + bx) >> 1; lane(ax, az, m, az); lane(m, az, m, bz); lane(m, bz, bx, bz); } }
+      else if (A.ax === 'x') { lane(ax, az, ax, bz); lane(ax, bz, bx, bz); }
+      else { lane(ax, az, bx, az); lane(bx, az, bx, bz); }
+    }
+  };
   plan.floors.forEach((fl, f) => {
     const y = GY + f * fh + 1;
     for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
     if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + (plan.stairs.zs || D) - 1);
     for (const d of plan.xd || []) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + (d.w || 5) - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + (d.w || 5) - 1);
+    if ((plan.hm || 0).st) for (const r of fl.rooms) if (r.type !== 'stairs') walkway(r, f, y);
   });
   zone(ox + plan.door.x, GY + 1, oz, ox + plan.door.x + plan.door.w - 1, oz + 6);
   if (plan.gdoor) zone(ox + plan.gdoor.x, GY + 1, oz + D - 6, ox + plan.gdoor.x + plan.gdoor.w - 1, oz + D);

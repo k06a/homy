@@ -164,6 +164,8 @@ body.clean #news{display:none!important}
 #acts .low2{display:flex;gap:6px;flex:none;align-items:flex-end;width:max-content}
 /* the row is a .row2, whose buttons share its width (flex:1): here each keeps its own size, so crouch (and ▼ in flight) is exactly as large as the jump above it */
 #acts .low2 .btn{flex:none}
+#acts .low2 [data-act=radio]{position:relative}
+#acts .rdf{position:absolute;left:0;right:0;bottom:3px;font-size:11px;line-height:1;font-style:normal;font-weight:bold;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
 #acts .low2 .big:first-child{width:var(--jb);height:var(--jb);font-size:calc(var(--jb)*.46)}
 #acts.col{width:var(--gb)}
 #acts .selname{flex:none;width:max-content;max-width:44vw;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
