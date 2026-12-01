@@ -347,7 +347,7 @@ const VR = {
     gtap.onEnded = p => {
       const B = Build; if (Game.state !== 'walk') return;
       if (p.hand === 'right') { const o = ['look', 'add', 'del', 'paint'], n = o[(o.indexOf(B.mode) + 1) % 4]; Walk.setMode(n); this.flash({ look: '👆', add: '🧱', del: '⛏️', paint: '🎨' }[n]); }
-      else if (B.mode === 'boom') { Boom.setPow(Boom.pow % 8 + 1); this.flash('🧨', Boom.pow); }
+      else if (B.mode === 'boom') { Boom.setPow(Boom.pow % BOOM.top + 1); this.flash('🧨', Boom.pow); }
       else { B.setDig(B.dig % 8 + 1); this.flash('⛏️', B.dig); }
     };
     // How far the hand was dragged, sideways and forward, in units of a full deflection (7 cm). A drag is a move of the hand both in the room

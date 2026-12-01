@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  326: {
+    ru: ['🧨 Можно ставить до 32 зарядов сразу (было 8)',
+      '💣 Мощность заряда теперь до 14: после 8 (радиус 18) идут радиусы 24, 32, 44, 60, 80 и 100 блоков. В огромном взрыве большая часть вырванного становится пылью, разлетаются не больше 20 000 блоков, а отмена всё равно возвращает всё'],
+    en: ['🧨 Up to 32 charges at once (was 8)',
+      '💣 Charge power now goes up to 14: after 8 (reach 18) come reaches of 24, 32, 44, 60, 80 and 100 blocks. In a huge blast most of what it tears out turns to dust, at most 20,000 blocks fly, and undo still brings all of it back'],
+  },
   325: {
     ru: ['🚪 Двери в домах новых миров чуть шире и выше: проём 1,2 × 2,4 м, в свету 1,0 × 2,2 м, как у настоящей двери с поправкой на ширину человечка',
       '🚐 Ворота гаража 3,0 × 2,4 м вместо 2,6 × 2,0: фургон высотой 2,1 м теперь заезжает внутрь. Старые миры не меняются'],
