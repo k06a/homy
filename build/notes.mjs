@@ -2,6 +2,28 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  310: {
+    ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
+      "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
+      "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
+      "🔊 Стена между тобой и звуком (или голосом другого игрока) глушит одинаково, где бы вы ни стояли: толщина считается по длине луча внутри каждого кубика, а не по шагам, поэтому громкость больше не прыгает, когда сдвигаешься на полкубика",
+      "🏡 Соседи за ближайшим забором оживают первыми: раньше игра могла сначала «разбудить» семью через два участка, а ближайшая ещё стояла",
+      "🧱 Житель больше не зависает в воздухе, когда блоки под ним убрали, выкопали или взорвали: он падает на пол ниже",
+      "🧍 Прохожего, которого оттолкнуло от стены, больше не вдавливает в блоки по колено: толчок идёт только по тому же полу или на ступеньку",
+      "🧱 Если блок появился прямо в человеке, его выталкивает на ближайшее место, куда можно дойти, а не сквозь соседнюю стену",
+      "↩️ Быстрое нажатие на «Отменить» на медленном телефоне больше не открывает историю вместо отмены шага",
+      "🚙 Машина, слетевшая с обрыва или уступа, падает с ускорением и приземляется, а не опускается медленно, будто висит. Если под ней разбили набережную и туда натекла вода, она уходит на дно"],
+    en: ["🚗 A car no longer ends up on the roof of a house: when a front wheel climbs a kerb under a low door lintel or an eave, the body does not get into them, it stops or breaks through by the energy of the blow. Before, the game pushed the car out of the blocks straight up, twenty cells and more",
+      "🚌 A bus and the cars that drive back to their lane by themselves no longer push their body into a low wall or an eave either",
+      "🚁 The SWAT helicopter comes again: sending it made the game fail with an error",
+      "🔊 A wall between you and a sound (or another player's voice) muffles it the same wherever you stand: its thickness is the length of the line inside each block, not a count of steps, so the loudness no longer jumps when you move half a block",
+      "🏡 The neighbours over the nearest fence come to life first: before, the game could wake a family two lots away while the one next door still stood still",
+      "🧱 A resident no longer hangs in the air when the blocks under their feet are taken away, dug out or blown up: they come down to the floor below",
+      "🧍 A passer-by pushed off a wall is no longer pressed into knee-high blocks: the push goes only along the same floor or onto a step",
+      "🧱 When a block appears right inside a person, they are pushed out to the nearest place they could walk to, never through the next wall",
+      "↩️ A quick tap on Undo on a slow phone no longer opens the history instead of undoing a step",
+      "🚙 A car that goes off a cliff or a ledge falls faster and faster and lands, instead of sinking slowly as if it hung in the air. If the quay under it is broken and water runs in, it goes down to the bottom"],
+  },
   309: {
     ru: ['🔊 Звук возвращается после сворачивания: игра проверяет, что звук действительно идёт, и если система его не отпустила, сама перезапускает звук. На iPhone и iPad первое касание после возврата всегда запускает звук заново, потому что iOS может оставить его включённым, но немым. Музыка, инструменты и голоса друзей подхватываются сами'],
     en: ['🔊 Sound comes back after minimising: the game checks that sound really plays, and if the system did not let it go, it restarts the sound by itself. On iPhone and iPad the first touch after returning always starts sound afresh, because iOS can leave it on but mute. The music, instruments and friends\' voices pick up by themselves'],
