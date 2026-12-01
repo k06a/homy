@@ -653,3 +653,5 @@ body.clean #netj{display:none!important}
 .otabs+.oh{margin-top:0;padding-top:4px;font-size:12px;border-bottom:0}
 .otabs+.oh .btn{opacity:1;white-space:nowrap}
 .otabs+.oh{opacity:1}.otabs+.oh span{color:var(--mut)}
+#menu .mrow b[data-rv=bias]{min-width:26px}
+#menu .mrow .langsel{flex:0 1 150px;min-width:0}
