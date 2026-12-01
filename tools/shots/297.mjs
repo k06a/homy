@@ -17,8 +17,8 @@ const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
 export default {
   scenes: [
     { id: 'path-crossing', start: START(TOWN, 20261101), shots: [
-      { name: 'footpath-crosses-road', title: 'A footpath crosses a road: the road stays whole, the path stops at its edge and goes on behind it', steps: go(`xing(46, 40, -402, -1221)`) },
-      { name: 'footpath-crosses-road-close', title: 'The same crossing close up: the surface of the road runs on through the crossing, no strip of footpath across it', steps: go(`xing(18, 14, -402, -1221)`) },
+      { name: 'footpath-crosses-road', title: 'A footpath crosses a country track: the track stays whole (before, the footpath took over 14 cells of it, and cars and the navigator saw a gap in the road)', steps: go(`xing(46, 40, -402, -1221)`) },
+      { name: 'footpath-crosses-road-close', title: 'The same crossing close up: the track runs on through the crossing, the footpath meets it at its edge', steps: go(`xing(18, 14, -402, -1221)`) },
     ] },
   ],
 };
