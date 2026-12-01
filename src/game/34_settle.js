@@ -519,6 +519,7 @@ const Settle = {
   // ---- the architect: turns lots into volumes and boxes ----
   arch(P, s, st, I, rnd) {
     const kind = s.kind, ox = P.ox, oz = P.oz, snow = s.b === 1, LIM = LSY - 12 - s.y;
+    const LGW = ((P.L && P.L.opt) || 0).gw | 0;   // the generator version of this world (lamp heights: SCL_GW)
     const box = (x0, y0, z0, x1, y1, z1, id, lod) => { const b = [Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), id, lod ? 1 : 0]; P.boxes.push(b); return b; };
     const vol = (x0, z0, x1, z1, y0, h, o) => Object.assign({ x0, z0, x1, z1, y0, h, fh: st.fh, wl: I.walls[0], w2: I.w2, acc: st.acc, gl: I.glass, lit: I.lit, wp: st.win[0], ww: st.win[1], ws: st.win[2], wh: st.win[3], rt: 'flat', rid: I.slab, k: st.k, o: 0, cap: 999, door: -1, dw: 2, dh: 11, gt: null, slab: 1, fl: I.floor, sl: I.slab, lift: 0, gf: 0, par: 1, band: 0, seed: rnd.int(0, 1e6) }, o);
     const build = (vols, lmk) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const v of vols) { const o = Math.max(v.o, v.F ? v.F.dp | 0 : 0) + 1; x0 = Math.min(x0, v.x0 - o); z0 = Math.min(z0, v.z0 - o); x1 = Math.max(x1, v.x1 + o); z1 = Math.max(z1, v.z1 + o); } const b = { x0, z0, x1, z1, vols, lmk: lmk ? 1 : 0, _t: 0 }; P.bld.push(b); return b; };
@@ -566,10 +567,10 @@ const Settle = {
         if (fu) {
           const w = I.dark2, k = I.dark;
           if (fu === 'stone') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); box(x, 8, z, x, 8, z, I.stone); }
-          else if (fu === 'modern') { const h = kind === 2 ? 24 : 18; box(x, 0, z, x, h, z, k); box(x - 2, h + 1, z, x + 2, h + 1, z, k); box(x - 2, h, z, x - 1, h, z, I.lit); box(x + 1, h, z, x + 2, h, z, I.lit); }
-          else if (fu === 'wood') { box(x, 0, z, x, 11, z, w); box(x - 1, 12, z, x + 1, 12, z, w); box(x - 1, 10, z, x - 1, 11, z, I.lit); box(x + 1, 10, z, x + 1, 11, z, I.lit); box(x - 1, 13, z - 1, x + 1, 13, z + 1, w); }
-          else if (fu === 'rustic') { box(x, 0, z, x, 7, z, w); box(x, 8, z, x, 8, z, I.lit); box(x - 1, 9, z - 1, x + 1, 9, z + 1, w); }
-          else { const h = kind === 2 ? 16 : 13; box(x - 1, 0, z - 1, x + 1, 1, z + 1, k); box(x, 2, z, x, h, z, k); box(x, h + 1, z, x, h + 2, z, I.lit); box(x - 1, h + 3, z - 1, x + 1, h + 3, z + 1, k); box(x, h + 4, z, x, h + 4, z, k); if (kind === 2) { box(x - 3, h - 1, z, x + 3, h - 1, z, k); box(x - 3, h - 3, z, x - 3, h - 2, z, I.lit); box(x + 3, h - 3, z, x + 3, h - 2, z, I.lit); } }   // iron
+          else if (fu === 'modern') { const h = lampH(fu, kind, LGW); box(x, 0, z, x, h, z, k); box(x - 2, h + 1, z, x + 2, h + 1, z, k); box(x - 2, h, z, x - 1, h, z, I.lit); box(x + 1, h, z, x + 2, h, z, I.lit); }
+          else if (fu === 'wood') { const h = lampH(fu, kind, LGW); box(x, 0, z, x, h, z, w); box(x - 1, h + 1, z, x + 1, h + 1, z, w); box(x - 1, h - 1, z, x - 1, h, z, I.lit); box(x + 1, h - 1, z, x + 1, h, z, I.lit); box(x - 1, h + 2, z - 1, x + 1, h + 2, z + 1, w); }
+          else if (fu === 'rustic') { const h = lampH(fu, kind, LGW); box(x, 0, z, x, h, z, w); box(x, h + 1, z, x, h + 1, z, I.lit); box(x - 1, h + 2, z - 1, x + 1, h + 2, z + 1, w); }
+          else { const h = lampH('iron', kind, LGW); box(x - 1, 0, z - 1, x + 1, 1, z + 1, k); box(x, 2, z, x, h, z, k); box(x, h + 1, z, x, h + 2, z, I.lit); box(x - 1, h + 3, z - 1, x + 1, h + 3, z + 1, k); box(x, h + 4, z, x, h + 4, z, k); if (kind === 2) { box(x - 3, h - 1, z, x + 3, h - 1, z, k); box(x - 3, h - 3, z, x - 3, h - 2, z, I.lit); box(x + 3, h - 3, z, x + 3, h - 2, z, I.lit); } }   // iron
           return;
         }
         if (s.style === 'asian') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); return; }
@@ -970,7 +971,14 @@ const L_glass = (I, rnd) => rnd.pick(I.tints);
 // size smaller, villages have plain two-way lanes. A profile belongs to one street (all the pieces it is drawn in share it, `id` = whose asphalt
 // a cell is), so markings, the cars of the residents (37_urban.js), the navigator and the services (73_navi.js) read the same lanes.
 // Directions: the right-hand side of a piece going from (ax, az) to (bx, bz) is (-uz, ux), like the lanes of 37_urban.js and 74_town.js.
-const STR_GW = 17, VIL_GW = 19, CAR_GW = 21;   // VIL_GW: the lanes of a village are wide enough for two cars to pass (8.5 cells a car)
+const STR_GW = 17, VIL_GW = 19, CAR_GW = 21;
+// SCL_GW: the street furniture on the scale of the 1.75 m person and the 11.8 m bus (build/scale.mjs): street lamps 4 to 8 m tall instead of
+// 2 to 5 m, the kerb kept free 36 cells each way of a bus stop (a bus is 59 cells long), car parks with stalls 14 wide (37_garage.js)
+const SCL_GW = 25;
+const LAMP_TOP = { modern: 1, iron: 4, wood: 2, rustic: 2 };   // the top of a lamp over the height h of its post
+const lampH = (fu, kind, gw) => { const n = gw >= SCL_GW; return fu === 'modern' ? (n ? [26, 26, 40][kind] : kind === 2 ? 24 : 18) : fu === 'wood' ? (n ? [17, 21, 23][kind] : 11) : fu === 'rustic' ? (n ? [16, 21, 21][kind] : 7) : (n ? [18, 22, 28][kind] : kind === 2 ? 16 : 13); };
+const LAMP_H = gw => { const t = k => Math.min(...Object.keys(LAMP_TOP).map(f => lampH(f, k, gw) + LAMP_TOP[f])); return { village: t(0), town: t(1), city: lampH('modern', 2, gw) + 1 }; };   // the lowest lamp top of a village and a town, the lamp of a city avenue (tools/scale.test.mjs)
+const STOP_R = gw => gw >= SCL_GW ? 36 : 22;   // no parked car this near a bus stop   // VIL_GW: the lanes of a village are wide enough for two cars to pass (8.5 cells a car)
 // CAR_GW: the cars grew to 10.5 cells (11.5 with the mirrors; build/items/71_cars.mjs CAR.grown), so a lane is 1.85 cars as in life (a car
 // 1.8 m, a lane 3.3 m): 19 or 20 cells, a parking strip 12 (2.4 m), sidewalks 6 to 15 (1.2 to 3 m: two people pass on a lane, a crowd on an avenue), the gap between the halves of an avenue 4
 // how many of the side streets of the old centre are one-way, by the family of the town's culture (a town draws its own share around it)
@@ -1098,7 +1106,7 @@ const Street = {
           if (k < 0 || m[k] !== WALK || j >= 0 && m[j] === LOT) ok = false;
         }
         const s0 = sd * (w - p.pk / 2), x = ax + ux * t + rx * s0, z = az + uz * t + rz * s0;
-        if (!ok || P.stops.some(q => Math.hypot(q.x - P.ox - x, q.z - P.oz - z) < 22) || P.zeb.some(q => Math.hypot(q[0] - P.ox - x, q[1] - P.oz - z) < 16)) continue;
+        if (!ok || P.stops.some(q => Math.hypot(q.x - P.ox - x, q.z - P.oz - z) < STOP_R((P.L.opt || 0).gw | 0)) || P.zeb.some(q => Math.hypot(q[0] - P.ox - x, q[1] - P.oz - z) < 16)) continue;
         for (const a of [-bh, bh]) for (let s = w - p.pk; s <= w - .5; s += .5) { const q = at(ax + ux * (t + a) + rx * s * sd, az + uz * (t + a) + rz * s * sd); if (q >= 0 && m[q] === ROAD && own[q] === p.id) m[q] = LINE; }
         const fwd = p.ow || sd > 0;   // the right-hand kerb faces the way of the piece; the left one of a two-way street the other way
         out.push({ x: P.ox + x, z: P.oz + z, yaw: Math.atan2(ux, uz) + (fwd ? 0 : Math.PI) });

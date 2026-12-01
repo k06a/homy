@@ -2,11 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  323: {
+  324: {
     ru: ['🤝 В игре вместе ремонтники теперь одинаковые у всех: грузовик выезжает, едет, бригада выходит, работает и уезжает в один и тот же момент на каждом экране. По сети идут только решения (когда выехали, каким путём, какой список работ), а не позиции 15 раз в секунду',
       '⏱️ Под этим новое ядро «один мир на всех»: мировой тик 20 раз в секунду по часам хозяина мира, своя тригонометрия, которая даёт одинаковые биты в Chrome и Safari, события с меткой времени, откат при опоздавшем событии и сверка хэшей каждые 2 секунды с исправлением от хозяина. Следом на него переедут такси, полиция и остальные жители'],
     en: ['🤝 Playing together, the repair crews are now the same for everybody: the truck sets out, drives up, the crew gets out, works and drives off at the same moment on every screen. Only the decisions travel (when it set out, which way, what the list of work is), not positions 15 times a second',
       '⏱️ Underneath is a new core, one world for all: a world tick 20 times a second by the clock of the owner of the world, own trigonometry that gives the same bits in Chrome and Safari, events stamped with their time, a step back when an event comes late, and a hash check every 2 seconds that the owner puts right. The taxi, the police and the other inhabitants move onto it next'] },
+  323: {
+    ru: ['💡 Уличные фонари в рост города: в деревнях 3,6 м и выше, в городах от 4,6 м, на проспектах больших городов 8 м. Раньше были 2 до 5 м, ниже человека с поднятой рукой',
+      '🚏 У автобусной остановки бордюр свободен на 7 м в обе стороны: новый 12-метровый автобус встаёт к остановке, а не между машинами',
+      '🅿️ Многоэтажные парковки под настоящие машины: места 2,8 м шириной и 5,2 м глубиной, проезд 4,4 м, пандус 3,2 м. Раньше машина еле влезала в место 2,4 м, а проезд был в одну машину',
+      '📏 Это для новых миров; появилась единая таблица размеров мира и тест, который следит, чтобы ничего не уезжало от масштаба человека'],
+    en: ['💡 Street lamps as tall as in real towns: 3.6 m and more in villages, from 4.6 m in towns, 8 m on city avenues. Before they were 2 to 5 m, lower than a person with a raised hand',
+      '🚏 The kerb at a bus stop is kept free 7 m each way: the new 12 m bus pulls in to the stop, not between parked cars',
+      '🅿️ Multistorey car parks for real cars: stalls 2.8 m wide and 5.2 m deep, a 4.4 m aisle, a 3.2 m ramp. Before a car barely fitted a 2.4 m stall and the aisle was one car wide',
+      '📏 This is for new worlds; there is now one table of the sizes of the world and a test that keeps everything on the scale of the person'],
+  },
   322: {
     ru: ['🏘️ Деревни больше не круглые: они растут вдоль улиц, как настоящие. Уличные деревни, ряд домов вдоль реки, кучевые с кривыми переулками, деревни вокруг луга с прудом, хутора у перекрёстка, сетка дорог на равнине, развилки. Вид зависит от культуры края',
       '🛤️ Улицы прокладываются по местности: идут по долинам и вдоль склонов, обходят кручи, тянутся к дорогам, что приходят в деревню. Ровняется только то, что застроено',
