@@ -428,6 +428,7 @@ const Net = {
     let n = 0; for (const x of P.fr) n += x.length; const m = new Uint8Array(n); n = 0; for (const x of P.fr) { m.set(x, n); n += x.length; } P.fr = [];
     let o, bin; try { const jl = new DataView(m.buffer).getUint32(0); o = JSON.parse(new TextDecoder().decode(m.subarray(4, 4 + jl))); bin = m.slice(4 + jl); } catch (e) { return; }
     // the echo that measures the delay answers at once, ahead of everything that waits in the chain
+    if (o.t === 'Lq') return this.tx(P, Lock.ans(o)); if (o.t === 'Lr') return Lock.sync(o);   // the world tick (71_lock.js), as quick as the echo
     if (o.t === 'pg') return this.tx(P, { t: 'po', c: o.c }); if (o.t === 'po') { if (typeof o.c === 'number') this.statMs(P, now() - o.c); return; }
     if (this.role === 'guest' && o.t !== 'w') {
       if (o.t === 'ns') { this.hping.clear(); if (Array.isArray(o.p)) for (const e of o.p.slice(0, 64)) if (Array.isArray(e) && e[1] >= 0) this.hping.set(e[0] | 0, +e[1]); return; }
@@ -457,7 +458,7 @@ const Net = {
       // the world as it would be written to the disk, with everybody who lives in it
       Crash.settle(); const z = typeof CompressionStream !== 'undefined';
       const at = this.spawnFor(w);
-      const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), rd: Radio.mine(), u: mine.uid, z: this.z, xk: mine.xk || '' }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, rd: q.rd, u: q.u, z: q.z, xk: q.xk || '' }))] };
+      const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), lk: Lock.pack(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), rd: Radio.mine(), u: mine.uid, z: this.z, xk: mine.xk || '' }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, rd: q.rd, u: q.u, z: q.z, xk: q.xk || '' }))] };
       let data; this.pk = true; try { data = new TextEncoder().encode(Save.enc(Save.pack(w))); } finally { this.pk = false; }   // pk: what I ride stays mine (Ent rows of the vehicles)
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
@@ -484,11 +485,13 @@ const Net = {
     else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
+    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
     else if (o.t === 'nm') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { pl.n = String(o.n || '').slice(0, 24); if (r) r.n = pl.n; this.cast({ t: 'nm', id: P.pid, n: pl.n }, null, P); this.rosterPut(); } }
     else if (o.t === 'va' || o.t === 'vm') await Voice.msg(P, o);
+    else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, P.pid);   // agents of the world tick: events, hashes (71_lock.js)
   },
   kick(pid) { for (const P of this.peers.values()) if (P.pid === pid) { this.ok.delete(P.k); this.no.add(P.k); this.back.delete(P.uid); this.tx(P, { t: 'x', why: 'kick' }); setTimeout(() => this.drop(P), 300); } },
   // ---- a guest's side ----
@@ -513,8 +516,10 @@ const Net = {
     else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
     else if (o.t === 'lw') { if ((o.f | 0) !== this.pid) Law.netIn(o.f | 0, o.r); }
     else if (o.t === 'dy') this.boomIn(o);
+    else if (o.t === 'md') Mind.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
+    else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0);
     else if (o.t === 'x') {
       if (o.why === 'kick') { this.stop(); toast(tr('🚪 Хозяин мира закрыл для вас вход', '🚪 The owner of the world closed the door for you'), 5000); if (Game.state === 'walk') Walk.exit(); }
       else if (o.why === 'upd') { this.drop(P, true); this.hostB = o.b | 0; this.setSt('ver'); toast(tr('🔄 Хозяин мира обновил игру: обновляемся и возвращаемся…', '🔄 The owner of the world updated the game: updating and coming back…'), 6000); this.autoUpd(); }
@@ -549,7 +554,7 @@ const Net = {
     if (fly) { Walk.p.fly = true; Walk.syncButtons(); }
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
     if (hid) { this.host = { u: hid, n: String((o.pp[0] || {}).n || '') }; const f = store.get('netf', {}); f[hid] = { n: this.host.n, me: (o.pp[0] || {}).me, w: Save.name, code: this.code, t: Date.now() }; const ks = Object.keys(f).sort((a, b) => f[b].t - f[a].t); for (const k of ks.slice(30)) delete f[k]; store.set('netf', f); }   // the owners this device has visited
-    this.clockIn(o.c, true); this.inWorld = true; this.tries = 0; this.setSt('on');
+    this.clockIn(o.c, true); Lock.J = o.lk || null; this.inWorld = true; this.tries = 0; this.setSt('on');
     const cp = Save.visit((hid || '?') + '|' + this.code, o.name, this.host && this.host.n);   // a local copy of this world among my worlds
     if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
@@ -1153,8 +1158,10 @@ const Net = {
     for (let i = 0; i < out.length; i += 60) { const o = { t: 'fa', f: this.pid, r: out.slice(i, i + 60) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } }
   },
   // a charge of dynamite somebody put (79_boom.js): its place, power and the time left; here it only ticks and shows, the blocks come from its owner
+  // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
+  mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
-  boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 64) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
+  boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
   faIn(rows, from) {
     const ok = [], t = now(), p = Walk.p; if (!Array.isArray(rows) || rows.length > 80 || from === this.pid || !Fauna.w || Fauna.w !== Walk.w || Fauna.pending) return ok;
     let by = null;

@@ -23,8 +23,9 @@ const RL_SM = 10, RL_TUN = 24, RL_BORE = 21;   // the smoothing window of the gr
 const RL_V = 60, RL_A = 5, RL_DW = 30, RL_CL = 15;   // top speed (cells/s), acceleration and braking, the stop at a station (s), lights before the train (s)
 RD_CLS[7] = { w: RL_W, sk: 46, sl: 1 / 22, ln: 0, md: 0, vl: 0, rail: 1 };
 SP_WIN[7] = 10;
-// a train: the loco and RL_CARS carriages, each unit RL_U cells long with RL_GAP between them
-const RL_CARS = 5, RL_U = 62, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_CARS * RL_GAP;
+// a train: the loco and RL_CARS coaches, each RL_U cells (20 m) long with RL_GAP between them (79_train.js); RL_NOX: the points either side of a
+// station with no level crossing (from the train of build 319, 6 units of 62 cells: the worlds keep their crossings)
+const RL_CARS = 3, RL_U = 100, RL_GAP = 1.5, RL_LEN = (RL_CARS + 1) * RL_U + RL_CARS * RL_GAP, RL_NOX = 379.5 / 2 / RD_STEP + 6;
 const Rail = {
   on: true,
   ok(T) { return this.on && T.gw >= RL_GW && Roads.ok(T); },
@@ -221,7 +222,7 @@ const Rail = {
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty: XG.CROSS, st: '', up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z), lc: 0 };
     const set = (yr, yo) => { if (rA) { j.yA = yr; j.yB = yo; } else { j.yA = yo; j.yB = yr; } };
     // no level crossing where a train stands at a platform: there the road goes over the track
-    const P = R.n - 1, atSt = R.st && R.st.some(q => { const d = Math.abs(iR - q.i); return Math.min(d, P - d) <= RL_LEN / 2 / RD_STEP + 6; });
+    const P = R.n - 1, atSt = R.st && R.st.some(q => { const d = Math.abs(iR - q.i); return Math.min(d, P - d) <= RL_NOX; });
     const big = O.rail || O.ring || O.cls >= 3 || wet || sn < .3 || atSt;
     if (!big && Math.abs(yR - fO) <= 14 && Math.abs(rch(nO, pO != null ? pO : yR) - yR) <= 2) {   // a level crossing: the track and the road at one height
       const y = pO != null ? pO : yR; set(y, y); j.lc = 1;

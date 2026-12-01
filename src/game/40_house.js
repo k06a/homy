@@ -17,8 +17,13 @@ const GY = 10;   // ground level (top of the grass)
 const HM_OLD = { k: 1, cw: 6, hw: 10, g: 7, dw: 5, dh: 11, door: 'door', glass: 'door_glass', fh: 15, wk: 1 }, HM_NEW = { k: 1.25, cw: 8, hw: 12, g: 9, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 15, wk: 1 };
 const HM_XL = { k: 1.875, cw: 12, hw: 18, g: 13, dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', fh: 21, wk: 1.5 };
 const HM_REAL = { k: 1.2, cw: 8, hw: 12, g: 9, dw: 5, dh: 11, door: 'door', glass: 'door_glass', fh: 17, wk: 1, st: 2 };
-const houseM = P => (P && P.gh | 0) >= 6 ? HM_REAL : (P && P.gh | 0) >= 5 ? HM_XL : (P && P.gh | 0) >= 2 ? HM_NEW : HM_OLD;
-const outM = P => (P.gl | 0) >= 5 ? HM_REAL : (P.gl | 0) >= 4 ? HM_XL : (P.gl | 0) >= 2 ? HM_NEW : HM_OLD;   // outM — the outbuildings of a lot
+// Since GENV.gh 7 (HM_R7, build/scale.mjs): door openings 1.2 × 2.4 m, 1.0 × 2.2 m clear inside the frame (widths are ×1.15 of real, as the
+// person is drawn 0.6 m wide), and a garage a 2.1 m tall van gets into: ga — the garage, w × d cells outside, h — its wall, di — the door
+// inset from each side wall, dh — the door height (old garages: a door 2.6 × 2.0 m, now 3.0 × 2.4 m)
+const HM_R7 = Object.assign({}, HM_REAL, { dw: 6, dh: 12, door: 'door_w', glass: 'door_glass_w', ga: { w: 18, d: 30, h: 14, di: 2, dh: 12 } });
+const GA0 = { w: 18, d: 30, h: 12, di: 3, dh: 10 };
+const houseM = P => (P && P.gh | 0) >= 7 ? HM_R7 : (P && P.gh | 0) >= 6 ? HM_REAL : (P && P.gh | 0) >= 5 ? HM_XL : (P && P.gh | 0) >= 2 ? HM_NEW : HM_OLD;
+const outM = P => (P.gl | 0) >= 6 ? HM_R7 : (P.gl | 0) >= 5 ? HM_REAL : (P.gl | 0) >= 4 ? HM_XL : (P.gl | 0) >= 2 ? HM_NEW : HM_OLD;   // outM — the outbuildings of a lot
 // the stairs of a storey fh cells tall: two flights 5 cells wide with a landing at the end ze of the stairwell (12 cells wall to wall across).
 // The first flight climbs n1 steps of one cell, the landing one more, the second flight (n2 steps) the rest; t — the tread of a step in cells.
 // sd — the depth of the stairwell (where the second flight comes out), s1 — where the first flight starts, both counted back from the landing end.
@@ -532,7 +537,7 @@ function buildHouse(plan, P) {
   let R = RNG(plan.seed * 31 + 7); const { W, D, F, zf, zc } = plan, st = STYLES[plan.style], ht = plan.type || 'cottage', K = HTYPES[ht] || HTYPES.cottage;
   // fh — the storey of this plan (FH before GENV.gh 5), ct — the top of its walls over the floor, wk / vs — the window factors (see HM_XL)
   const hmB = planM(plan), fh = hmB.fh || FH, ct = fh - 2, wk = hmB.wk || 1, vs = v => Math.round(v * ct / 13), sO = stairM(plan);
-  const gar = plan.garage ? 18 : 0, V = plan.vil;   // V — a villa: its storeys, roofs and courts are built by villaBody
+  const GA = planM(plan).ga || GA0, gar = plan.garage ? GA.w : 0, V = plan.vil;   // V — a villa: its storeys, roofs and courts are built by villaBody
   let mL = 20, mR = 20 + gar, mB = [16, 52, 86][P.garden], G = P.garden, mF = 32;
   // P.lot — the target lot area in m²: the side margins grow a little with the lot, the rest goes into the depth of the garden.
   // G — garden level 0..2 (as the old "garden" option): it decides the terrace, the pool, how much is planted
@@ -812,7 +817,7 @@ function buildHouse(plan, P) {
     const c = hex2rgb(plan.wallColor), lo = B(st.mat, rgb2hex(Math.round(c[0] * .72), Math.round(c[1] * .72), Math.round(c[2] * .72))), end = B(MAT.wood, '#d9b98a');
     const x0 = -(plan.wl || 0), x1 = W + (plan.wr || 0), z1 = D + (plan.wb || 0);
     for (let y = GY + 1; y < ry + roofH; y++) if ((y - GY) & 1) for (let z = 0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (hg(x, y, z) === wall) hp(x, y, z, lo);
-    const tip = (x, y, z) => { if (!inWing(x, z) && !(gar && x > W && y <= GY + 13)) hf(x, y, z, x, y + 1, z, end); };
+    const tip = (x, y, z) => { if (!inWing(x, z) && !(gar && x > W && y <= GY + GA.h + 1)) hf(x, y, z, x, y + 1, z, end); };
     if (!V) for (let y = GY + 1; y < ry - 1; y += 2) for (const cx of [0, W]) for (const cz of [0, D]) { if ((y - GY) & 2) tip(cx ? W + 1 : -1, y, cz); else tip(cx, y, cz ? D + 1 : -1); }
   }
   if (K.stepg) {   // stepped gables on the street and garden fronts: they stand above any roof; a hoist beam with a hook at the top
@@ -893,12 +898,12 @@ function buildHouse(plan, P) {
   }
   // --- garage ---
   if (gar) {
-    const g0 = W, g1 = W + gar, gz = 30, gh = 12;
+    const g0 = W, g1 = W + gar, gz = GA.d, gh = GA.h;
     hf(g0, GY, 0, g1, GY, gz, B(MAT.concrete, '#a5a5a0'));
     hf(g0, GY + 1, 0, g1, GY + gh, 0, wall); hf(g0, GY + 1, gz, g1, GY + gh, gz, wall); hf(g1, GY + 1, 0, g1, GY + gh, gz, wall);
     hf(g0, GY, 0, g1, GY, 0, plinth); hf(g1, GY, 0, g1, GY, gz, plinth); hf(g0, GY, gz, g1, GY, gz, plinth);
     hf(g0, GY + gh + 1, 0, g1, GY + gh + 1, gz, B(MAT.concrete, '#8d8f92')); hf(g0, GY + gh + 2, 0, g1, GY + gh + 2, 0, trim); hf(g1, GY + gh + 2, 0, g1, GY + gh + 2, gz, trim); hf(g0, GY + gh + 2, gz, g1, GY + gh + 2, gz, trim);
-    hf(g0 + 3, GY + 1, 0, g1 - 3, GY + 10, 0, 0);
+    hf(g0 + GA.di, GY + 1, 0, g1 - GA.di, GY + GA.dh, 0, 0);
     hf(g0 + 4, GY + 1, gz, g0 + 8, GY + 11, gz, 0);
     hf(g1, GY + 6, 10, g1, GY + 9, 18, glass);
     w.fill(ox + g0 + 2, GY - 1, 0, ox + g1 - 2, GY - 1, oz - 1, B(MAT.concrete, '#b3b1aa'));

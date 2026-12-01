@@ -49,7 +49,16 @@
 //   a 3.0 m ceiling, 1.0 × 2.2 m door openings, a 1.6 m hallway, rooms ×1.2 of those before gh 2, stairs of 20 cm risers and 40 cm treads
 // gw 23: railways (35_track.js, 79_train.js): loops of track past the towns with stations, bridges, tunnels and level crossings with gates;
 //   trains of a loco and five carriages run by the timetable of the world clock and carry the townsfolk
-const GENV = { gh: 6, gl: 5, gw: 23 };
+// gw 24: villages grow instead of filling a disc (34_vill.js): street villages, rows along a river, clustered villages, green villages, crossroads
+//   hamlets, highway grids, farmsteads, fork villages by the culture's mix; the streets follow the land and the roads that come in, houses
+//   thin out from the core with gaps and farms far out, strips of field behind; only what the plan covers is levelled
+// gw 25: street furniture on the scale of the person and the 11.8 m bus (34_settle.js SCL_GW, build/scale.mjs): street lamps 3.6 to 8.2 m
+//   tall, the kerb free 36 cells each way of a bus stop, multistorey car parks with 2.8 m stalls, 5.2 m rows, a 4.4 m aisle and a 3.2 m ramp
+// gh 7 · gl 6 · gw 26: door openings 1.2 × 2.4 m (1.0 × 2.2 m clear in the frame) and a garage door of 3.0 × 2.4 m that a van gets through
+//   (40_house.js HM_R7, build/scale.mjs)
+// gw 27: the roads between settlements are built for the grown cars (35_roads.js RDW_GW): a lane of 20 cells (4 m, 1.9 cars) with shoulders,
+//   1+1 roads 48 wide, motorways 96 and 136, dirt tracks 20 (4 m), footpaths 8
+const GENV = { gh: 7, gl: 6, gw: 27 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

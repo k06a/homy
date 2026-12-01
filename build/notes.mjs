@@ -2,11 +2,84 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  322: {
+  331: {
     ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
       '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
     en: ['👋 A new player appears on foot next to the world owner, on a free spot beside their car, boat or dragon, not at the start point somewhere far away',
       '🚗 The owner\'s vehicle is no longer copied to the newcomer: before, whoever joined got a second identical car (or boat, plane, dragon) and sat in it right away. Now there is one car, and you can ride in it as a passenger'],
+  },
+  330: {
+    ru: ['🚃 Поезда стали в настоящий масштаб: вагон 20 м длиной, 3,4 м шириной и 3,9 м высотой над рельсами (раньше 12 м и 3 м). В вагоне 80 мест по два и два у прохода шириной с человека и 12 стоячих в тамбурах',
+      '🚆 Локомотив двухкабинный, тоже 20 м: кабины с фарами смотрят в обе стороны',
+      '📏 Колея 1,4 м, платформа на 0,8 м выше рельсов, как и раньше; теперь всё это проверяется вместе с остальными размерами мира. Поезд из локомотива и трёх вагонов длиннее прежнего и по-прежнему встаёт на платформу целиком'],
+    en: ['🚃 The trains are now to scale: a coach is 20 m long, 3.4 m wide and 3.9 m tall over the rails (it was 12 m and 3 m). A coach seats 80, two and two by an aisle as wide as a person, with 12 standing places in the vestibules',
+      '🚆 The loco has a cab at each end and is 20 m long too, its headlights looking both ways',
+      '📏 The gauge is 1.4 m and the platform 0.8 m over the rails, as before; now they are checked with the other sizes of the world. A train of a loco and three coaches is longer than before and still fits its platform'],
+  },
+  329: {
+    ru: [
+      '🧭 У каждого жителя свой характер по двум осям: «Я» (выживание, сила, достижение, ясность) и «Мы» (стая, порядок, тепло, целостность), с наклоном в одну сторону. Карточка жителя показывает ступени, наклон, настроение и силы',
+      '💬 Люди говорят разное, каждый со своей ступени: на бибиканье один огрызается, другой ссылается на правило, третий спокойно уступает. У детей озорство, у мудрых стариков мудрость. Это модели поведения, которые дети видят и сравнивают',
+      '😴 Отдых поднимает, а усталость к вечеру, злость и страх опускают человека на ступени ниже: уставший или напуганный говорит проще и грубее',
+      '🚗 Жители отпрыгивают, если на них едет машина, реагируют на гудок, ворчат, если встать у них на пути, пугаются взрывов, пожаров и аварий',
+      '🪁 22 новых занятия с вещами: дети ловят бабочек сачком, бегают с водными пистолетами, запускают воздушного змея, пускают мыльные пузыри, гоняют мяч, рисуют мелками, прыгают через скакалку, играют в прятки и догонялки; взрослые фотографируют, рисуют, играют на гитаре, занимаются йогой, убирают мусор; старики играют в шахматы, вяжут, читают газету, делают зарядку',
+      '👴 Старики ходят медленнее и чуть сутулясь, многие с тростью; дети бегают',
+      '🌐 В игре вместе гудок, наезд и «стоишь на пути» идут по сети короткими событиями с меткой мирового времени, так что реакции одинаковы у всех. Всё остальное следует из сида и часов мира',
+    ],
+    en: [
+      '🧭 Every resident has a character on two axes: "I" (survival, strength, achievement, clarity) and "We" (tribe, order, warmth, wholeness), tilted to one side. The card of a resident shows the steps, the tilt, the mood and the energy',
+      '💬 People say different things, each from their own step: at a horn one snaps back, another quotes the rule, a third calmly makes way. Kids are mischievous, the wise old are wise. These are patterns of behaviour that kids can see and compare',
+      '😴 Rest lifts a person, while tiredness by evening, anger and fear drop them to lower steps: a tired or frightened person speaks more simply and roughly',
+      '🚗 Residents jump out of the way of a car coming at them, react to the horn, grumble if you stand in their way, and get scared of blasts, fires and crashes',
+      '🪁 22 new pastimes with things: kids catch butterflies with a net, run about with water pistols, fly kites, blow soap bubbles, kick a ball, draw with chalk, skip rope, play hide and seek and tag; adults take photos, sketch, play the guitar, do yoga, pick up litter; the old play chess, knit, read the paper, do morning exercises',
+      '👴 The old walk more slowly and a little bent, many with a walking stick; kids run',
+      '🌐 Playing together, a horn, a rushing car and "standing in the way" travel as short events stamped with the world time, so the reactions are the same for everybody. Everything else follows from the seed and the world clock',
+    ],
+  },
+  328: {
+    ru: ['🦀 Куда ложится каждый обломок взрыва, теперь считает Rust-ядро: один вызов на заряд вместо тысяч переходов между JS и ядром. JS-двойник даёт те же клетки бит в бит: синус, косинус и арктангенс теперь свои, одинаковые в JS и Rust (обычные Math.sin/atan2 на разных движках могут отличаться в последнем знаке). Сто динамитов разом: на компьютере 2,7 с игрового времени вместо 3,0, мелких сборок мусора 62 вместо 242',
+      '⚡ Вспышка от зарядов одного кадра одна, а не по одной на заряд (каждая заставляла страницу заново раскладываться), журнал отмены сразу берёт место под весь взрыв'],
+    en: ['🦀 Where each piece of rubble of a blast lands is now worked out by the Rust core: one call per charge instead of thousands of hops between JS and the core. The JS twin gives the same cells bit for bit: sine, cosine and arctangent are our own now, the same in JS and Rust (the usual Math.sin/atan2 may differ in the last digit between engines). A hundred dynamite charges at once: 2.7 s of game time on a computer instead of 3.0, 62 minor garbage collections instead of 242',
+      '⚡ The charges of one frame give one flash, not one each (each made the page lay itself out again), and the undo record takes room for the whole blast at once'],
+  },
+  327: {
+    ru: ['🛣️ Дороги между городами в новых мирах стали шире под новые машины: каждая полоса 4 м, почти в две машины, с обочиной. На трассах по две и по три таких полосы в каждую сторону, грунтовки 4 м, пешеходные тропы 1.6 м'],
+    en: ['🛣️ Roads between towns in new worlds are wider for the new cars: every lane is 4 m, almost two cars wide, with a shoulder. Motorways have two or three such lanes each way, dirt tracks are 4 m and footpaths 1.6 m'],
+  },
+  326: {
+    ru: ['🧨 Можно ставить до 32 зарядов сразу (было 8)',
+      '💣 Мощность заряда теперь до 14: после 8 (радиус 18) идут радиусы 24, 32, 44, 60, 80 и 100 блоков. В огромном взрыве большая часть вырванного становится пылью, разлетаются не больше 20 000 блоков, а отмена всё равно возвращает всё'],
+    en: ['🧨 Up to 32 charges at once (was 8)',
+      '💣 Charge power now goes up to 14: after 8 (reach 18) come reaches of 24, 32, 44, 60, 80 and 100 blocks. In a huge blast most of what it tears out turns to dust, at most 20,000 blocks fly, and undo still brings all of it back'],
+  },
+  325: {
+    ru: ['🚪 Двери в домах новых миров чуть шире и выше: проём 1,2 × 2,4 м, в свету 1,0 × 2,2 м, как у настоящей двери с поправкой на ширину человечка',
+      '🚐 Ворота гаража 3,0 × 2,4 м вместо 2,6 × 2,0: фургон высотой 2,1 м теперь заезжает внутрь. Старые миры не меняются'],
+    en: ['🚪 Doors in the houses of new worlds are a little wider and taller: a 1.2 × 2.4 m opening, 1.0 × 2.2 m clear, like a real door allowing for the width of the person',
+      '🚐 The garage door is 3.0 × 2.4 m instead of 2.6 × 2.0: a 2.1 m tall van now gets inside. Old worlds stay as they were'],
+  },
+  324: {
+    ru: ['🤝 В игре вместе ремонтники теперь одинаковые у всех: грузовик выезжает, едет, бригада выходит, работает и уезжает в один и тот же момент на каждом экране. По сети идут только решения (когда выехали, каким путём, какой список работ), а не позиции 15 раз в секунду',
+      '⏱️ Под этим новое ядро «один мир на всех»: мировой тик 20 раз в секунду по часам хозяина мира, своя тригонометрия, которая даёт одинаковые биты в Chrome и Safari, события с меткой времени, откат при опоздавшем событии и сверка хэшей каждые 2 секунды с исправлением от хозяина. Следом на него переедут такси, полиция и остальные жители'],
+    en: ['🤝 Playing together, the repair crews are now the same for everybody: the truck sets out, drives up, the crew gets out, works and drives off at the same moment on every screen. Only the decisions travel (when it set out, which way, what the list of work is), not positions 15 times a second',
+      '⏱️ Underneath is a new core, one world for all: a world tick 20 times a second by the clock of the owner of the world, own trigonometry that gives the same bits in Chrome and Safari, events stamped with their time, a step back when an event comes late, and a hash check every 2 seconds that the owner puts right. The taxi, the police and the other inhabitants move onto it next'] },
+  323: {
+    ru: ['💡 Уличные фонари в рост города: в деревнях 3,6 м и выше, в городах от 4,6 м, на проспектах больших городов 8 м. Раньше были 2 до 5 м, ниже человека с поднятой рукой',
+      '🚏 У автобусной остановки бордюр свободен на 7 м в обе стороны: новый 12-метровый автобус встаёт к остановке, а не между машинами',
+      '🅿️ Многоэтажные парковки под настоящие машины: места 2,8 м шириной и 5,2 м глубиной, проезд 4,4 м, пандус 3,2 м. Раньше машина еле влезала в место 2,4 м, а проезд был в одну машину',
+      '📏 Это для новых миров; появилась единая таблица размеров мира и тест, который следит, чтобы ничего не уезжало от масштаба человека'],
+    en: ['💡 Street lamps as tall as in real towns: 3.6 m and more in villages, from 4.6 m in towns, 8 m on city avenues. Before they were 2 to 5 m, lower than a person with a raised hand',
+      '🚏 The kerb at a bus stop is kept free 7 m each way: the new 12 m bus pulls in to the stop, not between parked cars',
+      '🅿️ Multistorey car parks for real cars: stalls 2.8 m wide and 5.2 m deep, a 4.4 m aisle, a 3.2 m ramp. Before a car barely fitted a 2.4 m stall and the aisle was one car wide',
+      '📏 This is for new worlds; there is now one table of the sizes of the world and a test that keeps everything on the scale of the person'],
+  },
+  322: {
+    ru: ['🏘️ Деревни больше не круглые: они растут вдоль улиц, как настоящие. Уличные деревни, ряд домов вдоль реки, кучевые с кривыми переулками, деревни вокруг луга с прудом, хутора у перекрёстка, сетка дорог на равнине, развилки. Вид зависит от культуры края',
+      '🛤️ Улицы прокладываются по местности: идут по долинам и вдоль склонов, обходят кручи, тянутся к дорогам, что приходят в деревню. Ровняется только то, что застроено',
+      '🌾 Дома густо в центре и реже к окраине, с пропусками; дальше стоят фермы с подъездами, позади участков полосы огородов и полей'],
+    en: ['🏘️ Villages are no longer round: they grow along their streets like real ones. Street villages, a row of houses along a river, clustered villages with crooked lanes, green villages round a pond, crossroads hamlets, grids on the plains, fork villages. The mix follows the culture of the region',
+      '🛤️ Streets follow the land: along valleys and slopes, round the steep places, out to the roads that come in. Only what is built on is levelled',
+      '🌾 Houses stand close in the core and thin out with gaps; further out farms with their drives, strips of fields behind the plots'],
   },
   321: {
     ru: ['🧾 Журнал сбоев теперь записывает начало и конец полёта к карте, чтобы падение на iPhone было видно по шагам'],

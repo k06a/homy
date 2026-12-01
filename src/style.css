@@ -312,7 +312,7 @@ html.rtl .fd{direction:rtl}
 .lc{text-transform:lowercase}
 html:lang(de) .lc{text-transform:none}
 /* right-to-left languages: the text panels mirror, the controls of the game stay where the hands expect them */
-html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #lawb,html.rtl #taxb,html.rtl .ntag.say,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
+html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #lawb,html.rtl #taxb,html.rtl .ntag.say,html.rtl .ntag.say.mind,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
 html.rtl #news ul{padding-left:0;padding-right:20px}
 
 /* no-UI mode: only a translucent 👁️ button stays (the joystick and looking still work) */
@@ -526,6 +526,7 @@ html.rtl #netm,html.rtl #netu{direction:rtl}
 #taxb .xb{min-width:32px;min-height:32px}
 #lawt{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .ntag.say{white-space:normal;max-width:240px;text-align:center;background:rgba(250,248,240,.95);color:#1b1b1f;border-color:#1b1b1f;font-size:14px}
+.ntag.say.mind{max-width:220px;font-size:13px;line-height:1.25;transition:opacity .2s}
 .ntag small{margin-left:5px;opacity:.75;font-size:11px}
 .netb.on{animation:updp 1.2s ease-in-out infinite}
 .improw{display:flex;gap:6px;flex-wrap:wrap}
