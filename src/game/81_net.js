@@ -725,7 +725,7 @@ const Net = {
       else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; c.yaw += this.ang(a[4] - c.yaw) * k; }
       c.bank = 0; c.bp = 0;
       if (a[7] & 320) { c.gait = 0; c.tilt = 0; c.inst.flat = false; continue; }   // seated in something not drawn here (yet)
-      c.gait += (a[5] - c.gait) * k; c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.flat = c.tilt > .9;
+      c.gait += (a[5] - c.gait) * k; Walk.cad(c, dt); c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.flat = c.tilt > .9;
     }
     this.tags();
     if (this.lbox && !this.lbox.isConnected && Minimap.root) this.ui();   // the minimap is built on the first frame of a world
@@ -820,7 +820,7 @@ const Net = {
   },
   statUi() {
     if (!this.lbox || !this.lbox.isConnected) return; let ppl = null;
-    for (const b of this.lbox.children) { const e = b.lastElementChild; if (!e || !e.classList.contains('nst')) continue; ppl = ppl || this.people(); const s = loc(this.statText(ppl.find(x => x.k === b.dataset.k)) || '…'); if (e._s !== s) { e._s = s; e.textContent = s; } }
+    for (const b of this.lbox.children) { const e = b.lastElementChild; if (!e || !e.classList.contains('nst')) continue; ppl = ppl || this.people(); const s = loc(this.statText(ppl.find(x => x.k === b.dataset.pk)) || '…'); if (e._s !== s) { e._s = s; e.textContent = s; } }
     if (this.sel) this.menuUi();
   },
   // ---- moving to each other ----
@@ -905,8 +905,8 @@ const Net = {
   logUi() {
     if (this.sel) this.menuUi();
     if (!this.logU || !this.logRoot) return; const L = this.logs.get(this.logU) || { list: [], at: 0 }, r = this.roster.get(this.logU) || {}, rows = [];
-    for (let k = L.list.length; k >= 1; k--) { const [e, n] = this.logName(L.list[k - 1]); rows.push(`<button class="btn sm hr${k === L.at ? ' on' : k > L.at ? ' un' : ''}" data-act="net-lgo" data-k="${k}"><span>${e}</span><span class="ht">${n}</span></button>`); }
-    if (L.list.length) rows.push(`<button class="btn sm hr${L.at ? '' : ' on'}" data-act="net-lgo" data-k="0"><span>🌱</span><span class="ht">${tr('До всех этих действий', 'Before all these actions')}</span></button>`);
+    for (let k = L.list.length; k >= 1; k--) { const [e, n] = this.logName(L.list[k - 1]); rows.push(`<button class="btn sm hr${k === L.at ? ' on' : k > L.at ? ' un' : ''}" data-act="net-lgo" data-i="${k}"><span>${e}</span><span class="ht">${n}</span></button>`); }
+    if (L.list.length) rows.push(`<button class="btn sm hr${L.at ? '' : ' on'}" data-act="net-lgo" data-i="0"><span>🌱</span><span class="ht">${tr('До всех этих действий', 'Before all these actions')}</span></button>`);
     this.logRoot.innerHTML = `<div class="dhd"><div class="dn">🕘 ${this.label(r)}</div><button class="xb btn sm" data-act="net-lx"><i class="xx"></i></button></div>` +
       (L.list.length ? `<div class="hl scroll">${rows.join('')}</div><div class="hn">${tr('Тапни шаг: всё, что этот игрок сделал после него, будет отменено', 'Tap a step: everything this player did after it is taken back')}</div>` : `<div class="hn">${tr('Этот игрок пока ничего не менял', 'This player has changed nothing yet')}</div>`);
   },
@@ -918,14 +918,14 @@ const Net = {
     const host = this.role === 'host', pl = q.pl, r = this.roster.get(q.u), L = host && q.u ? this.logs.get(q.u) : null, n = L ? L.at : 0, ro = !!(r && r.ro), boss = pl && pl.id === 0, bt = (act, txt, more) => `<button class="btn sm${more || ''}" data-act="${act}">${txt}</button>`;
     const sx = this.statText(q, 1), d = pl && pl.to ? Math.hypot(pl.to[1] - Walk.p.x, pl.to[3] - Walk.p.z) / 5 : -1;
     const st = (boss ? tr('⭐ хозяин мира', '⭐ owner of the world') : pl ? tr('🟢 в игре', '🟢 in the game') : tr('⚪ не в игре', '⚪ not in the game')) + (d >= 0 ? ' · ' + (d < 1000 ? tr('{0} м', '{0} m', Math.round(d)) : tr('{0} км', '{0} km', (d / 1000).toFixed(1))) : '') + (ro ? ' · 👁️' : '');
-    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-k=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}${sx ? '<br><span class="nsx">📶 ' + sx + '</span>' : ''}</div>` +
+    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-pk=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}${sx ? '<br><span class="nsx">📶 ' + sx + '</span>' : ''}</div>` +
       (pl ? bt('net-go', tr('🚀 Переместиться к игроку', '🚀 Go to the player')) + (host ? bt('net-bring', tr('🧲 Переместить ко мне', '🧲 Bring to me')) : '') + bt('net-path', tr('🧭 Путь на карте', '🧭 Way on the map'), this.track === pl.id ? ' on' : '') + Voice.row(q) : '') +
       (host ? `<button class="btn sm${n ? '' : ' dim'}" data-act="net-undo" data-long="net-log">${tr('↩️ Отменить действие', '↩️ Undo an action')}${n ? ' · ' + n : ''}</button><div class="hn">${tr('Зажмите ↩️, чтобы увидеть все действия игрока', 'Hold ↩️ to see all the actions of the player')}</div>` +
         bt('net-ro', tr('👁️ Только смотреть', '👁️ Looking only'), ro ? ' on' : '') + (pl ? bt('net-kick', tr('🚪 Выставить', '🚪 Show out'), ' red') : '') : '');
     if (m._h !== html) { m._h = html; m.innerHTML = html; }
     m.classList.remove('hidden');
     // beside its row of the list, inside the screen
-    const b = this.lbox && [...this.lbox.children].find(x => x.dataset.k === q.k), H = hud.getBoundingClientRect(), R = b ? b.getBoundingClientRect() : H, mh = m.offsetHeight, mw = m.offsetWidth;
+    const b = this.lbox && [...this.lbox.children].find(x => x.dataset.pk === q.k), H = hud.getBoundingClientRect(), R = b ? b.getBoundingClientRect() : H, mh = m.offsetHeight, mw = m.offsetWidth;
     let x = R.right + 8 - H.left, y = R.top - H.top; if (x + mw > H.width - 6) { x = Math.max(6, H.width - 6 - mw); y = R.bottom + 6 - H.top; }
     m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(clamp(y, 6, Math.max(6, H.height - mh - 6))) + 'px';
   },
@@ -1120,29 +1120,48 @@ const Net = {
   // the game has entered a world (Walk.enter): an owner who was sharing it before a page reload shares it again
   entered() { if (!this.role && Save.id && store.get('neton') === Save.id) this.hostStart(); },
   // ---- what the player sees ----
-  root: null, card: null, kbox: null,
-  isOpen() { return !!this.root && !this.root.classList.contains('hidden'); },
-  close() { if (this.root) this.root.classList.add('hidden'); },
+  // Everything of playing together lives on the 👥 tab of the ☰ menu (Walk.menu draws tab() there): the world open or closed, the invitation
+  // with its QR code, the own name and animal, the voice, friends. The players themselves stay in the list under the minimap, each with a card
+  card: null, kbox: null, pane: '', tabH: '',
+  can() { return !!(Save.id || this.role); },   // a world of one's own can be shared; a guest is in somebody else's
+  isOpen() { const m = Walk.hud && $('#menu', Walk.hud); return !!m && !m.classList.contains('hidden') && Walk.mtab === 'n' && !Walk.helpOn; },
+  close() { if (this.isOpen()) $('#menu', Walk.hud).classList.add('hidden'); this.pane = ''; },
+  // 👥 of the HUD or "invite" on the tab: the owner starts sharing (once), the menu shows the tab
   async open() {
-    if (!Walk.hud) return; $('#menu', Walk.hud).classList.add('hidden');
+    if (!Walk.hud) return;
     if (!this.role) { if (!Save.id) return; if (!await this.hostStart()) return; }
-    if (!this.root) { this.root = el('<div id="net" class="px hidden"></div>'); Walk.hud.appendChild(this.root); }
-    this.root.classList.remove('hidden'); this.ui();
+    Walk.mtab = 'n'; Walk.helpOn = false; store.set('mtab', 'n'); Walk.menu(1);
+  },
+  tab() {
+    const host = this.role === 'host', guest = this.role === 'guest', z = this.role ? this.z : this.myZ(), P = this.pane;
+    const bt = (act, txt, on, t) => `<button class="btn sm${on ? ' on' : ''}" data-act="${act}"${t ? ` title="${t}"` : ''}>${txt}</button>`;
+    let h = `<div class="mrow"><i>🌐</i><span>${host ? (this.linked() ? tr('📡 Ждём гостей', '📡 Waiting for guests') : tr('📡 Нет связи…', '📡 No link…')) : guest ? tr('в гостях', 'visiting') : tr('Гости', 'Guests')}</span>` +
+      (host ? bt('net-stop', tr('🚪 Закрыть для гостей', '🚪 Close for guests')) : guest ? bt('net-stop', tr('🚪 Выйти из мира', '🚪 Leave the world')) : bt('net-open', tr('пригласить', 'invite'))) + `</div>`;
+    if (host) {
+      h += `<div class="mrow ncode"><i>🔗</i><b>${this.code}</b>${bt('net-copy', '📋', 0, tr('📋 Ссылка', '📋 Link'))}${navigator.share ? bt('net-share', '📤') : ''}${bt('net-qr', '🔳', P === 'qr', 'QR')}</div>`;
+      if (P === 'qr') h += `<div class="nqr">${QR.svg(this.link())}</div><div class="nhint">${tr('Наведите камеру телефона на код или отправьте ссылку. Каждого гостя вы впускаете сами', 'Point a phone camera at the code or send the link. You let every guest in yourself')}</div>`;
+    }
+    h += `<div class="mrow"><i>🪪</i><span>${this.nick() ? esc(this.nick()) : tr('Имя', 'Name')}</span>${bt('net-zp', z, P === 'zoo', tr('Ваш зверёк', 'Your animal'))}${bt('net-name', '✏️', 0, tr('Ваше имя для других игроков', 'Your name for the other players'))}</div>`;
+    if (P === 'zoo') { const took = new Set([...this.players.values()].map(p => p.z)); h += `<div class="nzoo">${NET_ZOO.map(q => `<button class="${q === z ? 'on' : took.has(q) ? 'dim' : ''}" data-act="net-z" data-z="${q}">${q}</button>`).join('')}</div>`; }
+    if (this.role) h += `<div class="mrow"><i>🎙️</i><span>${tr('Голос', 'Voice')}</span>${bt('net-vmic', Voice.mic && Voice.mode === 2 ? '📡' : '🎙️', !!Voice.mic, tr('Микрофон: выключен, слышно рядом, слышно везде', 'Microphone: off, heard nearby, heard everywhere'))}${bt('net-vspk', Voice.spk ? '🔊' : '🔇', Voice.spk, tr('Звук: слышите ли вы других', 'Sound: whether you hear the others'))}</div>`;
+    h += `<div class="mrow"><i>🤝</i><span>${tr('Друзья', 'Friends')}</span>${bt('net-pals', tr('друзья', 'friends'))}</div>`;
+    return h;
   },
   act(a, b) {
-    if (a.startsWith('net-v')) return Voice.act(a);
-    if (a === 'net-pals') return Pal.open();
+    if (a.startsWith('net-v')) { Voice.act(a); return this.ui(); }
+    if (a === 'net-pals') { $('#menu', Walk.hud).classList.add('hidden'); return Pal.open(); }
     if (a === 'net') { if (this.isOpen()) this.close(); else this.open(); }
-    else if (a === 'net-x') this.close();
-    else if (a === 'net-stop') { if (this.role === 'guest') { this.stop(); this.close(); Walk.exit(); } else { this.stop(); this.close(); } }
+    else if (a === 'net-open') this.open();
+    else if (a === 'net-qr' || a === 'net-zp') { const p = a === 'net-qr' ? 'qr' : 'zoo'; this.pane = this.pane === p ? '' : p; this.ui(); }
+    else if (a === 'net-stop') { this.pane = ''; if (this.role === 'guest') { this.stop(); this.close(); Walk.exit(); } else { this.stop(); this.ui(); } }
     else if (a === 'net-copy') { const v = this.link(); try { navigator.clipboard.writeText(v).then(() => toast(tr('🔗 Ссылка скопирована', '🔗 Link copied'), 2000), () => prompt('', v)); } catch (e) { try { prompt('', v); } catch (e2) {} } }
     else if (a === 'net-share') { try { navigator.share({ title: 'Homy', url: this.link() }).catch(() => {}); } catch (e) {} }
     else if (a === 'net-yes' || a === 'net-no') this.answer(b.dataset.g, a === 'net-yes');
     else if (a === 'net-kick') { const q = this.cur(); this.kick(b.dataset.id ? +b.dataset.id : q && q.pl ? q.pl.id : -1); }
-    else if (a === 'net-p') { const k = b.dataset.k || ''; this.sel = this.sel === k ? '' : k; this.ui(); }
+    else if (a === 'net-p') { const k = b.dataset.pk || ''; this.sel = this.sel === k ? '' : k; this.ui(); }
     else if (a === 'net-lx') this.logClose();
-    else if (a === 'net-z') this.zSet(b.dataset.z);
-    else if (a === 'net-lgo') this.logGo(this.logU, +b.dataset.k);
+    else if (a === 'net-z') { this.zSet(b.dataset.z); this.pane = ''; this.ui(); }
+    else if (a === 'net-lgo') this.logGo(this.logU, +b.dataset.i);
     else if (a !== 'net-name' && a !== 'net-z') {
       const q = this.cur(); if (!q) return;
       if (a === 'net-go') { this.goTo(q.pl); this.sel = ''; this.ui(); }
@@ -1168,7 +1187,7 @@ const Net = {
     if (hud) {
       const mm = $('#mm', hud), ppl = this.role && walk && (this.role === 'host' || this.inWorld) ? this.people() : [];
       if (!this.lbox) this.lbox = el('<div id="netl"></div>'); if (mm && this.lbox.parentNode !== mm) mm.appendChild(this.lbox);
-      const html = Voice.bar() + ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}${Voice.mark(q)}${q.pl ? '<i class="nst">…</i>' : ''}</button>`; }).join('');
+      const html = Voice.bar() + ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-pk="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}${Voice.mark(q)}${q.pl ? '<i class="nst">…</i>' : ''}</button>`; }).join('');
       if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; this.statUi(); $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 16 : 0) + 'px'); }
       hud.classList.toggle('ro', this.role === 'guest' && this.ro && this.inWorld);
       this.menuUi(); if (!this.role) this.logClose();
@@ -1178,19 +1197,8 @@ const Net = {
       if (!this.kbox) { this.kbox = el('<div id="netk"></div>'); hud.appendChild(this.kbox); }
       this.kbox.innerHTML = [...this.knocks.values()].map(k => `<div class="px nk"><div class="nkn">🙋 ${tr('{0} хочет войти в ваш мир', '{0} wants to enter your world', this.label(k))}</div>${k.u ? `<div class="hn">${this.roster.has(k.u) ? tr('✅ Этот игрок уже был в вашем мире', '✅ This player has been in your world before') : tr('🆕 Этот игрок у вас впервые', '🆕 This player is new here')} · 🔑 ${esc(k.u.slice(0, 4) + '-' + k.u.slice(4, 8))}</div>` : ''}<div class="nkb"><button class="btn sm go" data-act="net-yes" data-g="${esc(k.g)}">${tr('✅ Впустить', '✅ Let in')}</button><button class="btn sm" data-act="net-no" data-g="${esc(k.g)}">${tr('🚫 Отказать', '🚫 Refuse')}</button></div></div>`).join('');
     }
-    // the panel: the invitation and who is here
-    if (this.isOpen()) {
-      if (!this.role) this.close();
-      else {
-        const host = this.role === 'host', link = this.link(), me = { n: this.nick(), me: this.look(), z: this.z }, took = new Set([...this.players.values()].map(p => p.z)), row = (p, mine, kick) => `<div class="npl"><span>${this.label(p)}${mine ? ' ⭐' : ''}</span>${mine ? `<button class="btn sm" data-act="net-name" title="${tr('Ваше имя для других игроков', 'Your name for the other players')}">✏️</button>` : kick ? `<button class="xb btn sm red" data-act="net-kick" data-id="${p.id}"><i class="xx"></i></button>` : ''}</div>`;
-        this.root.innerHTML = `<div class="dhd"><div class="dn">👥 ${tr('Играть вместе', 'Play together')}</div><button class="xb btn sm" data-act="net-x"><i class="xx"></i></button></div>` +
-          (host ? `<div class="nqr">${QR.svg(link)}</div><div class="nhint">${tr('Наведите камеру телефона на код или отправьте ссылку. Каждого гостя вы впускаете сами', 'Point a phone camera at the code or send the link. You let every guest in yourself')}</div>
-            <div class="ncode"><b>${this.code}</b><button class="btn sm" data-act="net-copy">${tr('📋 Ссылка', '📋 Link')}</button>${navigator.share ? `<button class="btn sm" data-act="net-share">📤</button>` : ''}</div>
-            <div class="nst">${this.linked() ? tr('📡 Ждём гостей', '📡 Waiting for guests') : tr('📡 Нет связи с сервисом приглашений…', '📡 No link to the invitation service…')}</div>` : '') +
-          `<div class="npls">${row(me, true)}<div class="nzoo">${NET_ZOO.map(z => `<button class="${z === this.z ? 'on' : took.has(z) ? 'dim' : ''}" data-act="net-z" data-z="${z}">${z}</button>`).join('')}</div>${[...this.players.values()].map(p => row(p, false, host)).join('')}</div>` +
-          `<div class="nf"><button class="btn sm" data-act="net-stop">${host ? tr('🚪 Закрыть для гостей', '🚪 Close for guests') : tr('🚪 Выйти из мира', '🚪 Leave the world')}</button></div>`;
-      }
-    }
+    // the 👥 tab of an open menu follows the session (drawn again only when it changed: a tap in progress keeps its button)
+    if (hud && this.isOpen() && this.tab() !== this.tabH) Walk.menu(1);
     // a guest on the way in: a card over the start screen
     const show = this.role === 'guest' && !this.inWorld;
     if (show && !this.card) { this.card = el('<div id="netj" class="px hidden"></div>'); $('#ui').appendChild(this.card); this.card.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'upd') return News.update(); this.stop(); }); }

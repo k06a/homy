@@ -1,0 +1,111 @@
+// ---------- how a vehicle on wheels turns: the kinematic bicycle ----------
+// A car does not turn about its middle. Its rear wheels roll only where they point, the front ones are turned by the steering, and the body
+// swings about a point on the line of the rear axle: the smallest circle it can drive is wheelbase / tan(full lock). Everything on wheels
+// takes this from three numbers of its model (Kin.geo: the wheelbase and where the two axles are) and one of its class (VCLS[].sa, how far
+// the front wheels turn at full lock):
+//  - the player at the wheel and a driver steering back to the lane (Drive.step) drive the bicycle itself: the steering turns the front
+//    wheels (less at speed, as a driver does), the heading changes by v·tan(δ)/wb and the middle moves a little inwards (β);
+//  - traffic that follows a path (routes and buses, the police, the taxi, the fire engine) puts its front axle on the path and drags the rear
+//    axle after it (Kin.track: the tractrix of a towed point), so the rear cuts a bend inwards the way a real one does; backing up, the rear
+//    axle leads and the front one follows. Nothing is stored but the two axle points;
+//  - whatever moves a vehicle, its front wheels show where its front axle really goes (Kin.wheels, from Town.place): lane cars, the cars of
+//    the townsfolk, the works truck and the cars of other players turn their wheels with no rules of their own.
+// The ways along the roads get their corners rounded to a radius a car can drive (Kin.round, Navi.carWay).
+// API for the drivers of the game (the taxi, the police…): Kin.follow(c, line, s, dt) puts the car with its middle at s along a Navi line;
+// Kin.rmin(c) is the smallest radius it can turn; Kin.round(points, R) rounds the corners of a way; Kin.drive(c, st, dt) is one step of the
+// steering of a driven car (st: -1 … 1, the joystick) and gives the yaw rate.
+const KIN_R = 26;   // the corners of a way along the roads: a fire engine (the widest turn of the services) still makes them
+const Kin = {
+  // the axles of a model, in cells from its middle (+ ahead): wb — the wheelbase, af / ar — the front and the rear axle, st — the front wheels steer
+  geo(u) {
+    const m = u.it.model; if (m.kin) return m.kin;
+    let zf = -1e9, zr = 1e9, zs = -1e9;
+    for (const p of m.parts) { const a = p.a; if (!a || !a.walk || !a.p) continue; if (a.t === 'wheel') zs = Math.max(zs, a.p[2]); else if (a.t === 'spin' && a.axis === 'x') { zf = Math.max(zf, a.p[2]); zr = Math.min(zr, a.p[2]); } }
+    const D = m.size[2], h = D / 2, st = zs > -1e9;
+    if (st) zf = zs;
+    if (zr > 1e8 || zf - zr < 4) { zf = D * .75; zr = D * .25; }   // no wheels of its own (a horse): as if it had them under the legs
+    return (m.kin = { wb: (zf - zr) / 4, af: (zf - h) / 4, ar: (zr - h) / 4, st });
+  },
+  rmin(c) { const g = this.geo(c); return g.wb / Math.tan(Vcls.get(c).sa); },
+  // one step of the steering of a driven vehicle: the wheels follow the hands (all the way at a crawl, less and less above 12 cells/s, as a
+  // driver turns the wheel less at speed); returns the yaw rate, c.kb — how far the middle moves off the heading (β)
+  drive(c, st, dt) {
+    const g = this.geo(c), sa = Vcls.get(c).sa, v = Math.abs(c.v), t = -clamp(st, -1, 1) * sa / (1 + Math.max(0, v - 12) / 22);
+    if (st || v > .5) c.wa = (c.wa || 0) + (t - (c.wa || 0)) * Math.min(1, dt * 8);   // standing with the hands off: the wheels stay where they were
+    c.wk = 1;
+    const tn = Math.tan(c.wa || 0), b = Math.atan(-g.ar * tn / g.wb); c.kb = b;
+    return c.v * Math.cos(b) * tn / g.wb;
+  },
+  // the front wheels of a vehicle moved by anything else: the way its front axle went since the last look (every .15 cells at least,
+  // so the noise of a frame does not shake them); standing, they stay as they were. Drive.drive set them itself this frame: c.wk
+  wheels(c, dt) {
+    if (c.wk) { c.wk = 0; c.kp = null; return true; }
+    const g = this.geo(c); if (!g.st) return false;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), x = c.x + fx * g.af, z = c.z + fz * g.af, q = c.kp;
+    if (!q || !dt) { c.kp = [x, z]; return false; }
+    const mx = x - q[0], mz = z - q[1], d = mx * mx + mz * mz; if (d < .0225) return false;
+    q[0] = x; q[1] = z; if (d > 64) return false;   // a jump (a car put somewhere else)
+    let a = _wrap(Math.atan2(mx, mz) - c.yaw); if (Math.abs(a) > Math.PI / 2) a = _wrap(a + Math.PI);   // backing up
+    const sa = Vcls.get(c).sa * 1.1; c.wa = (c.wa || 0) + (clamp(a, -sa, sa) - (c.wa || 0)) * Math.min(1, dt * 10);
+    return false;
+  },
+  // the steering wheel of a car whose driver is not the player: as far as the front wheels are turned
+  hands(c) { return -(c.wa || 0) / Vcls.get(c).sa; },
+  // a vehicle led by one of its axles: (gx, gz) is where the front axle should be (rev: the rear one, backing up), gyaw — the heading of the
+  // vehicle there. The other axle trails at the wheelbase. When the leading axle changes (the turn of a car backing out of a parking place)
+  // the car stays where it is and closes the gap to the path within a moment. c.kt keeps the two axles.
+  track(c, gx, gz, gyaw, rev, dt) {
+    const g = this.geo(c), wb = g.wb; let k = c.kt;
+    const gap = k ? Math.hypot((rev ? k.rx : k.fx) - k.ox - gx, (rev ? k.rz : k.fz) - k.oz - gz) : 0, mv = Math.abs(c.v || 0) * (dt || 0) + 1;
+    if (!k || !dt || gap > 3 * wb + mv + 6) {   // first placed, or put somewhere else
+      const sx = Math.sin(gyaw) * wb, sz = Math.cos(gyaw) * wb;
+      k = c.kt = rev ? { rx: gx, rz: gz, fx: gx + sx, fz: gz + sz, ox: 0, oz: 0, rev } : { fx: gx, fz: gz, rx: gx - sx, rz: gz - sz, ox: 0, oz: 0, rev };
+    }
+    // the other axle leads now (backing out of a parking place), or the way itself jumped (a new way from where the car stands): the car stays
+    // where it is and closes the gap within a moment
+    if (k.rev !== rev || gap > mv) { k.rev = rev; k.ox = (rev ? k.rx : k.fx) - gx; k.oz = (rev ? k.rz : k.fz) - gz; }
+    const e = Math.exp(-dt * 1.6), px = gx + (k.ox *= e), pz = gz + (k.oz *= e);
+    if (rev) { const dx = k.fx - px, dz = k.fz - pz, l = Math.hypot(dx, dz) || 1; k.rx = px; k.rz = pz; k.fx = px + dx / l * wb; k.fz = pz + dz / l * wb; }
+    else { const dx = px - k.rx, dz = pz - k.rz, l = Math.hypot(dx, dz) || 1; k.fx = px; k.fz = pz; k.rx = px - dx / l * wb; k.rz = pz - dz / l * wb; }
+    c.yaw = Math.atan2(k.fx - k.rx, k.fz - k.rz);
+    c.x = k.rx - Math.sin(c.yaw) * g.ar; c.z = k.rz - Math.cos(c.yaw) * g.ar;
+  },
+  // a car with its middle at s along a Navi line (73_navi.js), heading along it: its front axle on the line, the rear one trailing
+  follow(c, l, s, dt) {
+    const g = this.geo(c), f = s + g.af;
+    if (f <= l.L) { const a = Navi.at(l, f); this.track(c, a.x, a.z, a.yaw, false, dt); return; }
+    const a = Navi.at(l, l.L), o = f - l.L; this.track(c, a.x + Math.sin(a.yaw) * o, a.z + Math.cos(a.yaw) * o, a.yaw, false, dt);   // past the end: straight on
+  },
+  // what a vehicle tows (units behind it, u.off < 0: a horse box, a hay cart) hangs on the hitch at its rear bumper and turns about it: the
+  // tip of the drawbar stays on the hitch, the axle of the trailer trails it (the same tractrix), so in a bend it swings inwards and
+  // straightens out behind on its own. u.ka keeps the axle; nothing else is stored
+  tow(c, dt) {
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    for (const u of c.units) {
+      if (u === c || u.off >= 0) continue;
+      const ho = u.off + u.len / 2, hx = c.x + fx * ho, hz = c.z + fz * ho;   // the hitch: where the tip of the drawbar was hooked on (Town.build)
+      const g = this.geo(u), am = (g.af + g.ar) / 2, dl = u.len / 2 - am; let k = u.ka;
+      if (!k || !dt || Math.abs(Math.hypot(hx - k[0], hz - k[1]) - dl) > 3) k = u.ka = [hx - fx * dl, hz - fz * dl];
+      const dx = hx - k[0], dz = hz - k[1], l = Math.hypot(dx, dz) || 1; k[0] = hx - dx / l * dl; k[1] = hz - dz / l * dl;
+      u.yaw = Math.atan2(dx, dz);
+      if (c.v < 0 || c.kt && c.kt.rev) { u.yaw = _turn(u.yaw, c.yaw, dt * 1.5); k[0] = hx - Math.sin(u.yaw) * dl; k[1] = hz - Math.cos(u.yaw) * dl; }   // pushed back it would jackknife: a driver backing up keeps it straight u.x = k[0] - Math.sin(u.yaw) * am; u.z = k[1] - Math.cos(u.yaw) * am; u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
+    }
+  },
+  // the corners of a way (points [x, z]) rounded into arcs of radius R, or as much of it as the two pieces next to a corner leave room for
+  round(P, R) {
+    if (P.length < 3) return P; const out = [P[0]];
+    for (let i = 1; i < P.length - 1; i++) {
+      const A = P[i - 1], B = P[i], C = P[i + 1];
+      let ux = B[0] - A[0], uz = B[1] - A[1], vx = C[0] - B[0], vz = C[1] - B[1]; const l1 = Math.hypot(ux, uz), l2 = Math.hypot(vx, vz);
+      if (l1 < 1e-3 || l2 < 1e-3) continue;
+      ux /= l1; uz /= l1; vx /= l2; vz /= l2;
+      const th = Math.acos(clamp(ux * vx + uz * vz, -1, 1)); if (th < .03 || th > 3) { out.push([B[0], B[1]]); continue; }
+      const t = Math.min(R * Math.tan(th / 2), l1 * .5, l2 * .5), r = t / Math.tan(th / 2);
+      let wx = vx - ux, wz = vz - uz; const wl = Math.hypot(wx, wz); wx /= wl; wz /= wl;   // towards the middle of the arc
+      const h = r / Math.cos(th / 2), ox = B[0] + wx * h, oz = B[1] + wz * h, sx = B[0] - ux * t - ox, sz = B[1] - uz * t - oz, ex = B[0] + vx * t - ox, ez = B[1] + vz * t - oz;
+      const a0 = Math.atan2(sx, sz), da = _wrap(Math.atan2(ex, ez) - a0), n = Math.max(2, Math.ceil(Math.abs(da) / .14));
+      for (let j = 0; j <= n; j++) { const a = a0 + da * j / n; out.push([ox + Math.sin(a) * r, oz + Math.cos(a) * r]); }
+    }
+    out.push([P[P.length - 1][0], P[P.length - 1][1]]); return out;
+  },
+};

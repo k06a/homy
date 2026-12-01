@@ -141,7 +141,13 @@ function swingAng(a, inst, t) { return a.amp * (a.walk ? (inst.gait || 0) : inst
 function partState(a, inst) {
   const t = Anim.t; let lit = 1, ang = null;
   switch (a.t) {
-    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : t * a.speed; break;   // walk: wheels roll with the distance driven; steer: a steering wheel or handlebars
+    case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : a.wa ? (inst.wa || 0) * a.wa : t * a.speed; break;   // walk: wheels roll with the distance driven; steer: a steering wheel; wa: handlebars, as far as the front wheel turns
+    case 'wheel': {   // a steered wheel: rolls about its axle (x) and turns about its own upright (y) through p by the angle of the front wheels (73_kin.js)
+      const b = inst.roll || 0, w = inst.wa || 0, cb = Math.cos(b), sb = Math.sin(b), ca = Math.cos(w), sa = Math.sin(w), L = _L, p = a.p; L.fill(0); L[15] = 1;
+      L[0] = ca; L[2] = -sa; L[4] = sa * sb; L[5] = cb; L[6] = ca * sb; L[8] = sa * cb; L[9] = -sb; L[10] = ca * cb;   // Ry(w)·Rx(b), the same senses as rotL
+      L[12] = p[0] - (L[0] * p[0] + L[4] * p[1] + L[8] * p[2]); L[13] = p[1] - (L[5] * p[1] + L[9] * p[2]); L[14] = p[2] - (L[2] * p[0] + L[6] * p[1] + L[10] * p[2]);
+      M4.mul(_PM, inst.M, L); return 1;
+    }
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
     case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
     case 'act': { const k = inst.act || 0; ang = k * (a.lift + a.amp * Math.sin(TAU * t / a.period)) + (a.walk ? (1 - k) * (inst.gait || 0) * a.wa * Math.sin(TAU * t / a.wp + (a.ph || 0)) : 0); break; }   // a gesture (inst.act: 0 … 1) that a rule set plays: a raised waving arm (72_legend.js); with walk it swings like an arm otherwise

@@ -23,6 +23,8 @@ const _tc = new Uint16Array(32 * 32 * 256), _ti = new Uint16Array(32 * 32 * 256)
 // The number of workers follows the cores of the device and leaves room for the game itself and the browser.
 // Without workers (an old browser, a failure inside one) the tiles are built on the main thread as before.
 const _mj = [0, 0, 0, 0];
+// columns of exact voxels made in the workers: how many each may have in hand, how near (cells) a column is made here when they are all busy
+const GENW = { on: true, per: 4, near: 40, tap: null, here: 0, no: 0 };   // here, no: columns made here because the workers were busy, because a worker may not make them
 const LodPool = {
   ws: null, ok: false, seq: 0, nid: 0, jobs: new Map(), ms: 0, cnt: 0,
   init() {
@@ -32,23 +34,31 @@ const LodPool = {
       // a worker is a second copy of the game (about 50 MB): a device with little memory builds far tiles on the main thread, as before
       const hc = navigator.hardwareConcurrency || 4, n = Math.min(clamp((hc >> 1) - 1, 1, 6), Math.floor(Mem.budget / 400)); if (n < 1) return;
       const url = URL.createObjectURL(new Blob([SELF_SRC], { type: 'text/javascript' }));
-      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.fail(); }; this.ws.push(w); }
+      for (let i = 0; i < n; i++) { const w = new Worker(url); w.busy = 0; w.gb = 0; w.onmessage = e => this.done(w, e.data); w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); this.fail(); }; this.ws.push(w); }
       this.ok = true;
     } catch (e) { this.fail(); }
   },
-  fail() { this.ok = false; if (!IN_WORKER) Crash.jobs.clear(); for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) j.L.lpend.delete(j.id); this.jobs.clear(); },
+  fail() { this.ok = false; if (!IN_WORKER) Crash.jobs.clear(); for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) { j.L.lpend.delete(j.id); if (j.g != null) { j.L.gpend.delete(j.g); j.L.gneed.delete(j.g); } } this.jobs.clear(); },
   // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
   use(L) {
     if (!this.ws) this.init();
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
-      const m = L.meta, sp = m.spawn, msg = { t: 'land', id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
-      FarCache.begin(msg);
+      const m = L.meta, sp = m.spawn, msg = { t: 'land', id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, pal: L.pal.slice(1), sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      L.wpal = L.pal.length; FarCache.begin(msg);
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
   },
-  drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.lready.length = 0; },
+  drop(L) { if (!L.pid || !this.ok) return; for (const w of this.ws) w.postMessage({ t: 'drop', id: L.pid }); L.pid = 0; L.lpend.clear(); L.gpend.clear(); L.gneed.clear(); L.gmaps.clear(); L.lready.length = 0; },
+  // a column of exact voxels for a worker to generate (Land.gen there, from the seed alone); false when every worker has enough columns in hand
+  gen(L, cx, cz) {
+    let b = null; for (const w of this.ws) if (w.gb < GENW.per && (!b || w.gb < b.gb)) b = w;
+    if (!b) return false;
+    const j = ++this.seq, k = ckey(cx, cz); this.jobs.set(j, { L, g: k, cx, cz }); L.gpend.set(k, j); b.busy++; b.gb++;
+    b.postMessage({ t: 'gen', id: L.pid, j, cx, cz });
+    return true;
+  },
   // hand a tile to the least busy worker; false when all of them have enough in hand (a few tiles each: a slow frame must not leave a worker idle)
   send(L, t, id) {
     let b = null; for (const w of this.ws) if (w.busy < 6 && (!b || w.busy < b.busy)) b = w;
@@ -71,15 +81,32 @@ const LodPool = {
     if (m.lava) { Lava.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
+    if (m.gen) { w.busy--; w.gb--; const J = this.jobs.get(m.j); if (J) { this.jobs.delete(m.j); J.L.gotGen(J, m, w); } return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
     if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
     j.L.lpend.delete(j.id); FarCache.put(j.k, j.tx, j.tz, m.d); j.L.lready.push({ k: j.k, tx: j.tx, tz: j.tz, d: m.d }); j.L.lodMs += m.ms; this.ms += m.ms; this.cnt++; j.L.lodFeed();
   },
   // inside a worker: the lands it was told about and the answers
-  lands: new Map(),
+  lands: new Map(), glands: new Map(), lmsg: new Map(),
+  // the land a worker generates columns with: apart from the one of the far tiles, it starts with the palette of the page in the page's
+  // order; the colours it makes later go to the page with the column that made them (the page maps them onto its own ids)
+  gland(id) {
+    let L = this.glands.get(id); if (L) return L; const m = this.lmsg.get(id); if (!m) return null;
+    L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, m.pal, m.opt); L.meta.outs = m.meta.outs; L.gsent = m.pal.length + 1;   // gsent: the colours the page knows
+    this.glands.set(id, L); return L;
+  },
   serve(m) {
-    if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); return null; }
-    if (m.t === 'drop') { this.lands.delete(m.id); return null; }
+    if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); this.lmsg.set(m.id, m); return null; }
+    if (m.t === 'gen') {   // a column of exact voxels; bad: the page makes it itself (a colour the page does not have yet, the lava of a volcano, a failure)
+      const L = this.gland(m.id), t0 = now(); let col = null;
+      let why = !L ? 'land' : L.gsick || '';
+      if (!why) { try { col = L.gen(m.cx, m.cz); } catch (e) { col = null; L.gsick = why = 'failed: ' + String(e && e.stack || e); } if (col && col.vq) { col = null; why = 'volcano'; } }
+      const at = L ? L.gsent : 0, add = L && L.pal.length > at ? L.pal.slice(at) : null; if (add) L.gsent = L.pal.length;   // new colours go with the answer, also with a bad one
+      if (!col) return { j: m.j, gen: 1, bad: why, at, add };
+      const tr = []; for (const a of col.ch) if (typeof a !== 'number') tr.push(a.buffer);
+      return { j: m.j, gen: 1, ch: col.ch, at, add, ms: now() - t0, tr };
+    }
+    if (m.t === 'drop') { this.lands.delete(m.id); this.glands.delete(m.id); this.lmsg.delete(m.id); return null; }
     if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
@@ -203,7 +230,7 @@ class Land {
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
-    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
@@ -1391,6 +1418,43 @@ class Land {
     for (const k of this.fgone) { const o = this.forg(k); if (far(o[0], o[1], o[0] + 32, o[1] + 32) < 900) { this.fgone.delete(k); this.fdirty.add(k); } }
     if (this.slots.size > 48) { const i0 = Math.floor(px / SLOT); for (const [i, s] of this.slots) if (!s.w && Math.abs(i - i0) > 20) this.slots.delete(i); }
   }
+  // columns a worker may generate: not the lot and the lots of the neighbours and shops along the street (their houses are built here), not under the lava of an eruption
+  genOk(cx, cz, k) { const z0 = cz * 16, x0 = cx * 16; return GENW.on && LodPool.ok && !!this.pid && !(z0 < SLOT && z0 + 15 >= 0 && (x0 < this.lot.sx && x0 + 15 >= 0 || this.T.built(Math.floor(x0 / SLOT)))) && !Lava.over(Lava.pic, cx * 16 - 16, z0 - 16, cx * 16 + 32, z0 + 32) && !this.gbad.has(k); }
+  // a column from a worker: it joins the land as if made here, unless it was made here meanwhile or the player has gone far away
+  gotGen(J, m, wk) {
+    // the ids of that worker → the page's: the same up to the palette the page had when it told the worker about the land; the colours the
+    // worker made since are added here (in the page's order, so they may get other ids: then the column is mapped)
+    let M = this.gmaps.get(wk); if (!M) { M = { map: new Uint16Array(65536), lo: 65536 }; for (let i = 0; i < this.wpal; i++) M.map[i] = i; this.gmaps.set(wk, M); }
+    if (m.add) for (let i = 0; i < m.add.length; i++) { const a = m.at + i, id = M.map[a] = this.bid(m.add[i][0], m.add[i][1]); if (id !== a && a < M.lo) M.lo = a; }
+    const k = J.g; if (this.gpend.get(k) !== m.j) return; this.gpend.delete(k);
+    const need = this.gneed.delete(k);   // to be drawn, not only a neighbour of what is drawn
+    if (m.bad) { this.gbad.add(k); if (need) this.queue.unshift([J.cx, J.cz, 0]); this.gcheck(J.cx, J.cz); return; }
+    let col = this.cols.get(k);
+    if (!col) {
+      const ch = m.ch; if (M.lo < 65536) { const map = M.map; for (let cy = 0; cy < LNCY; cy++) { const a = ch[cy]; if (typeof a === 'number') ch[cy] = map[a]; else for (let i = 0; i < 4096; i++) a[i] = map[a[i]]; } }
+      if (GENW.tap) return GENW.tap(k, ch, m);   // tests: the column as it would join
+      const t = this.ft; if (!need && !this.gnear(J.cx, J.cz) && (!t || (Math.abs((J.cx >> 2) - t[0]) > 2 || Math.abs((J.cz >> 2) - t[1]) > 2) && !(this.xkeep && this.xkeep.has(ckey(J.cx >> 2, J.cz >> 2))))) return;   // the player has gone far away
+      col = { cx: J.cx, cz: J.cz, key: k, ch, occ: null, mod: 0, mesh: null, todo: 0, ready: false, t: this.tick };
+      const o = this.occs.get(k); if (o) { col.occ = o; this.occs.delete(k); }
+      this.cols.set(k, col); this.genMs += m.ms; this.genN++;
+    }
+    if (need && !col.ready && !col.todo) { col.todo = LNCY; this.gwait.add(k); }
+    this.gcheck(J.cx, J.cz);
+  }
+  // a column to be drawn is meshed once its eight neighbours are there (the mesher reads their borders): the missing ones are asked from the
+  // workers too, so the mesher does not make them here (only the ones a worker may not make)
+  gcheck(cx, cz) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = ckey(cx + dx, cz + dz); if (this.gwait.has(k)) this.gtest(cx + dx, cz + dz, k); } }
+  gnear(cx, cz) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (this.gwait.has(ckey(cx + dx, cz + dz))) return true; return false; }
+  gtest(cx, cz, k) {
+    let ok = true;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue; const x = cx + dx, z = cz + dz, nk = ckey(x, z); if (this.cols.has(nk)) continue;
+      if (this.gpend.has(nk)) { ok = false; continue; }
+      if (this.genOk(x, z, nk)) { LodPool.gen(this, x, z); ok = false; continue; }   // all busy: asked again on the next frame
+      this.col(x, z);
+    }
+    if (!ok) return; this.gwait.delete(k); for (let cy = 0; cy < LNCY; cy++) this.dirty.add(k * 32 + cy);
+  }
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
@@ -1412,11 +1476,21 @@ class Land {
       }
       this.lastCol = null; this.trim();
     }
+    // columns waiting for their neighbours from the workers
+    const gw = GENW.on && LodPool.ok && !!this.pid;
+    if (this.gwait.size) for (const k of this.gwait) { const c = this.cols.get(k); if (!c || !c.todo) { this.gwait.delete(k); continue; } this.gtest(c.cx, c.cz, k); }
     // first generate and queue the nearest columns
     while (this.queue.length && now() - t0 < ms && this.dirty.size < 400) {
-      const q = this.queue.shift(), col = this.col(q[0], q[1]);
+      const q = this.queue.shift(), k = ckey(q[0], q[1]);
+      if (!this.cols.has(k) && this.genOk(q[0], q[1], k)) {   // generated in a worker (gotGen); the nearest are made here when the workers have enough in hand
+        if (this.gpend.has(k) || LodPool.gen(this, q[0], q[1])) { this.gneed.add(k); continue; }
+        if (q[2] > GENW.near) { this.queue.unshift(q); break; }
+        GENW.here++;
+      } else if (!this.cols.has(k)) GENW.no++;
+      const col = this.col(q[0], q[1]);
       if (col.ready || col.todo) continue;
-      col.todo = LNCY; for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
+      col.todo = LNCY;
+      if (gw) { this.gwait.add(k); this.gtest(q[0], q[1], k); } else for (let cy = 0; cy < LNCY; cy++) this.dirty.add(col.key * 32 + cy);
     }
     const done = this.remesh(Math.max(2, ms - (now() - t0)));
     // far tiles: when everything nearby is ready (or one per frame)
@@ -1430,10 +1504,10 @@ class Land {
     // exact voxels grow outwards one tile at a time, where the player looks first
     let more = false;
     if (done && !this.queue.length && !this.noGen) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
-      for (let cz = t[1] * 4; cz < t[1] * 4 + 4; cz++) for (let cx = t[0] * 4; cx < t[0] * 4 + 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) this.queue.push([cx, cz, 0]); }
+      for (let cz = t[1] * 4; cz < t[1] * 4 + 4; cz++) for (let cx = t[0] * 4; cx < t[0] * 4 + 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) this.queue.push([cx, cz, Math.hypot(cx * 16 + 8 - px, cz * 16 + 8 - pz)]); }
       if (this.queue.length) { more = true; break; }
     }
-    this._idle = done && !this.queue.length && !n && !more;
+    this._idle = done && !this.queue.length && !n && !more && !this.gpend.size && !this.gwait.size;
     if (done) this.populate();
     return done && !this.queue.length;
   }

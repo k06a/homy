@@ -32,17 +32,24 @@ const Navi = {
     else if (!this.rt || !this.t || t - this.t > 1500 && Math.hypot(p.x - this.atP[0], p.z - this.atP[1]) > 40) this.job = this.start(w, p, m, car);
     return this.rt;
   },
-  // where an end of the way meets the network: the settlement it stands in ({ s, id }), else the nearest road or footpath (Roads.snap)
-  anchor(T, x, z, car) {
+  // where an end of the way meets the network: the settlement it stands in ({ s, id }), else the nearest road or footpath (Roads.snap), up to NAVI_REACH away
+  // (o: the other end: in the wilds with no road within NAVI_REACH the road is looked for on the way towards it, and the end is that far off)
+  anchor(T, x, z, car, o) {
     const S = Settle.on ? Settle.over(T, x - 1, z - 1, x + 1, z + 1, []) : [];
     for (const s of S) if (s.kind != null && Math.hypot(x - s.x, z - s.z) < s.R - 6) return { s, id: 's' + Roads.key(s.gx, s.gz), d: 0 };
-    return Roads.snap(T, x, z, 900, !car);
+    const r = Roads.snap(T, x, z, 900, !car) || Roads.snap(T, x, z, NAVI_REACH, !car); if (r || !o) return r;   // a mark in the open far from any road: the nearest road all the same (a car has no footpaths to snap to)
+    const L = Math.hypot(o[0] - x, o[1] - z);
+    for (let t = NAVI_REACH * .75; t < L; t += NAVI_REACH * .75) { const q = Roads.snap(T, x + (o[0] - x) * t / L, z + (o[1] - z) * t / L, NAVI_REACH, !car); if (q) { q.d = Math.hypot(q.x - x, q.z - z); return q; } }
+    return null;
   },
   start(w, p, m, car) {
     const T = w.T, J = { a: [p.x, p.z], b: [m.x, m.z], car: !!car, out: null, open: null, legs: null, k: 0 }, direct = Math.hypot(m.x - p.x, m.z - p.z);
-    const A = this.anchor(T, p.x, p.z, car), B = this.anchor(T, m.x, m.z, car), line = () => { J.out = { pts: [J.a, J.b], len: direct, road: 0 }; return J; };
+    const A = this.anchor(T, p.x, p.z, car, [m.x, m.z]), B = this.anchor(T, m.x, m.z, car, [p.x, p.z]), line = () => { J.out = { pts: [J.a, J.b], len: direct, road: 0 }; return J; };
     if (A && B && A.s && A.s === B.s) { J.legs = [{ s: A.s, a: J.a, b: J.b }]; return J; }   // both in one settlement: its streets only
-    if (!A || !B || !Roads.ok(T) || (A.d || 0) + (B.d || 0) + 60 > direct) return line();
+    // a mark nearer than the roads are is gone to straight; but a car that stands on a road or a street (the home street, a drive) and a car
+    // going to one keep to the roads, however far the open country makes them go round (a river, a cliff, the gardens and their fences)
+    const da = A ? A.d || 0 : 0, db = B ? B.d || 0 : 0;
+    if (!A || !B || !Roads.ok(T) || direct < 60 || da + db + 60 > direct && !(car && Math.min(da, db) <= NAVI_ONRD)) return line();
     J.A = A; J.B = B; J.oa = A.d || 0; J.ob = B.d || 0;
     if (A.r && A.r === B.r) { J.legs = this.build(T, J, null); return J; }
     // A*: from the settlement the player is in (or both ends of the road he is at), to the settlement of the mark (or either end of its road)
@@ -77,7 +84,7 @@ const Navi = {
   build(T, J, last) {
     const L = [], A = J.A, B = J.B; let cur = [], open = null;
     const flush = () => { if (cur.length) L.push({ pts: cur }); cur = []; };
-    const ln = r => Math.min(NAVI_LANE, RD_CLS[r.cls] ? RD_CLS[r.cls].w * .45 : NAVI_LANE);
+    const ln = r => { const C = RD_CLS[r.cls]; return !C ? NAVI_LANE : C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (C.ln - .5) : C.w * .5; };   // the kerb lane, as Town.rdPath drives it
     const part = (r, i0, i1) => { const a = Math.min(i0, i1), b = Math.max(i0, i1), seg = [], l = ln(r); for (let i = Math.ceil(a); i <= Math.floor(b); i++) seg.push([r.px[i], r.pz[i], l]); if (i0 > i1) seg.reverse(); for (const q of seg) put(q); };
     const put = q => { if (open) { open.b = q; L.push(open); open = null; } cur.push(q); };
     const town = (id, a) => { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; if (s) { flush(); open = { s, a, b: null }; } };
@@ -130,13 +137,13 @@ const Navi = {
     if (P._tg !== undefined) return P._tg;
     if (!P.sg || !P.sg.length || typeof Urban === 'undefined') return P._tg = null;
     const m = P.m, S = P.S, ok = v => v === SM.ROAD || v === SM.LINE || v === SM.PATH || v === SM.PLAZA, at = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i < 0 || j < 0 || i >= S || j >= S ? 0 : m[j * S + i]; };
-    const G = Urban.keep(P, Urban.ave(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4]])), ok);
+    const G = Urban.keep(P, Urban.ave(P, P.sg.map(g => [g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4], g[7]])), ok);   // g[7]: the profile of a street with lanes (Street)
     if (!G.length) return P._tg = null;
     const { N, E } = Urban.graph(G), cx = P.ox + (S >> 1), cz = P.oz + (S >> 1);
     const vil = kind === 0, drv = v => this.drv(v, vil);
-    const e2c = w => w >= 7 ? 1 : w >= 5 ? 1.35 : w >= 4 ? 2 : w >= NAVI_CARW ? 3 : Infinity;   // a car keeps to the broad streets, a narrow lane is the last resort
+    const e2c = (w, p) => w < NAVI_CARW ? Infinity : p ? Street.cost(p) : w >= 7 ? 1 : w >= 5 ? 1.35 : w >= 4 ? 2 : 3;   // a car keeps to the broad streets, a narrow lane is the last resort
     const free = (ax, az, bx, bz, sq, car) => { const d = Math.hypot(bx - ax, bz - az); for (let t = car ? 0 : 1; t < d + (car ? 1 : 0); t += 1.5) { const u = Math.min(t, d), v = at(ax + (bx - ax) * u / d, az + (bz - az) * u / d); if (car ? !drv(v) : !(ok(v) || sq && (v === SM.PARK || v === SM.WALK))) return false; } return true; };
-    for (const e of E) { const A = N[e.a], B = N[e.b]; e.fc = e.len; e.cc = free(A.x, A.z, B.x, B.z, false, true) ? e.len * e2c(e.w) : Infinity; }
+    for (const e of E) { const A = N[e.a], B = N[e.b]; e.fc = e.len; e.cc = free(A.x, A.z, B.x, B.z, false, true) ? e.len * e2c(e.w, e.p) : Infinity; }
     const link = (i, j, w, d, sq) => { N[i].e.push(E.length); N[j].e.push(E.length); const A = N[i], B = N[j]; E.push({ a: i, b: j, w, len: d, fc: d, cc: free(A.x, A.z, B.x, B.z, false, true) ? d * (sq ? 2.5 : e2c(w)) : Infinity }); };
     // loose ends: a street that stops short of the one it was meant to join (the two come within a few cells, the mask between is street)
     const n0 = N.length;
@@ -146,7 +153,7 @@ const Navi = {
       if (!best) continue; const ei = best[0], e = E[ei], A = N[e.a], B = N[e.b], t = best[1], x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t; if (!free(q.x, q.z, x, z)) continue;
       let j; if (t * e.len < 4) j = e.a; else if ((1 - t) * e.len < 4) j = e.b; else {   // the edge is split at the foot of the weld
         j = N.length; N.push({ x, z, e: [], g: -1 }); const ob = e.b, l0 = t * e.len, l1 = e.len - l0;
-        N[ob].e[N[ob].e.indexOf(ei)] = E.length; N[j].e.push(ei, E.length); const k = e.len ? e.cc / e.len : e2c(e.w); E.push({ a: j, b: ob, w: e.w, len: l1, fc: l1, cc: l1 * k }); e.b = j; e.len = l0; e.fc = l0; e.cc = l0 * k; }
+        N[ob].e[N[ob].e.indexOf(ei)] = E.length; N[j].e.push(ei, E.length); const k = e.len ? e.cc / e.len : e2c(e.w, e.p); E.push({ a: j, b: ob, w: e.w, p: e.p, len: l1, fc: l1, cc: l1 * k }); e.b = j; e.len = l0; e.fc = l0; e.cc = l0 * k; }
       link(i, j, Math.min(w0, e.w), Math.max(.5, Math.hypot(N[j].x - q.x, N[j].z - q.z)), false);
     }
     const part = k => { for (const q of N) q[k] = -1; let nc = 0; for (let i = 0; i < N.length; i++) { if (N[i][k] >= 0) continue; const st = [i]; N[i][k] = nc; while (st.length) { const j = st.pop(); for (const ei of N[j].e) { const e = E[ei], o = e.a === j ? e.b : e.a; if (N[o][k] < 0 && !(k === 'g' && e.cc === Infinity)) { N[o][k] = nc; st.push(o); } } } nc++; } };
@@ -157,6 +164,7 @@ const Navi = {
     }
     part('g');
     part('gf');   // the parts that hang together: g for a car, gf for a walker (with the square)
+    if (P.str) { const sz = new Map(); for (const q of N) sz.set(q.g, (sz.get(q.g) || 0) + 1); let main = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; main = k; } Street.fix(N, E, main); }   // a car can come back from every street (Street.fix)
     const H = new Map(); E.forEach((e, i) => { const a = N[e.a], b = N[e.b]; for (let bz = Math.floor(Math.min(a.z, b.z) / 32); bz <= Math.floor(Math.max(a.z, b.z) / 32); bz++) for (let bx = Math.floor(Math.min(a.x, b.x) / 32); bx <= Math.floor(Math.max(a.x, b.x) / 32); bx++) { const k = bx * 65536 + bz; let l = H.get(k); if (!l) H.set(k, l = []); l.push(i); } });
     return P._tg = { N, E, H };
   },
@@ -188,20 +196,22 @@ const Navi = {
     for (const [g, o] of NA) { const q = NB.get(g); if (q && o.d + q.d < bd) { bd = o.d + q.d; sa = o; sb = q; } }
     // no part of the net has both ends near it (a house was put over a junction): the street mask decides, else the nearest part all the same
     if (!sa || bd > 24) { const q = this.streets(w, s, a, b, car); if (q) return q; if (!sa) return [a, [s.x, s.z], b]; }
-    const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => car ? Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE)) : 0;
+    // a car keeps to the kerb lane of a street with lanes (e.p, worlds since GENV.gw 17) and drives a one-way piece only from its a to its b
+    const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
+    const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
     const out = [a, [sa.x, sa.z, lane(ea)]];
-    if (sa.e === sb.e) { out.push([sb.x, sb.z, lane(eb)], b); return out; }
+    if (sa.e === sb.e && (!owA || sb.t >= sa.t)) { out.push([sb.x, sb.z, lane(eb)], b); return out; }
     // Dijkstra from the two ends of the first street piece to either end of the last (a binary heap on [cost, node])
     const n = N.length, d = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), via = new Int32Array(n).fill(-1), H = [];
     const push = (c, k) => { H.push([c, k]); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } };
     const pop = () => { const t = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { const x = 2 * i + 1, y = x + 1; let m = i; if (x < H.length && H[x][0] < H[m][0]) m = x; if (y < H.length && H[y][0] < H[m][0]) m = y; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m; } } return t; };
     const seed = (k, c) => { if (c < d[k]) { d[k] = c; from[k] = -1; via[k] = sa.e; push(c, k); } };
-    seed(ea.a, sa.t * cost(ea)); seed(ea.b, (1 - sa.t) * cost(ea));
+    if (!owA) seed(ea.a, sa.t * cost(ea)); seed(ea.b, (1 - sa.t) * cost(ea));
     let end2 = -1, best = Infinity;
     while (H.length) {
       const [c, k] = pop(); if (c > d[k]) continue; if (c >= best) break;
-      if (k === eb.a || k === eb.b) { const f = c + (k === eb.a ? sb.t : 1 - sb.t) * cost(eb); if (f < best) { best = f; end2 = k; } }
-      for (const ei of N[k].e) { const e = E[ei], o = e.a === k ? e.b : e.a, f = c + cost(e); if (f < d[o]) { d[o] = f; from[o] = k; via[o] = ei; push(f, o); } }
+      if (k === eb.a || k === eb.b && !owB) { const f = c + (k === eb.a ? sb.t : 1 - sb.t) * cost(eb); if (f < best) { best = f; end2 = k; } }
+      for (const ei of N[k].e) { const e = E[ei]; if (car && e.p && !Street.go(e, k)) continue; const o = e.a === k ? e.b : e.a, f = c + cost(e); if (f < d[o]) { d[o] = f; from[o] = k; via[o] = ei; push(f, o); } }
     }
     if (end2 < 0) return this.streets(w, s, a, b, car) || [a, [s.x, s.z], b];
     const seq = []; for (let k = end2; k >= 0; k = from[k]) seq.push(k); seq.reverse();
@@ -217,8 +227,10 @@ const Navi = {
   way(w, a, b, cb) { const J = this.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); J.cb = cb; J.w = w; this.jobs.push(J); return J; },
   work(w) {
     const t = now();
-    while (this.jobs.length && now() - t < 5) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, 3)) break; this.jobs.shift(); const raw = this.ends(w, J.out.pts); J.cb(this.line(this.lane(raw)), raw); }
+    while (this.jobs.length && now() - t < 5) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, 3)) break; this.jobs.shift(); const raw = this.ends(w, J.out.pts); J.cb(this.carWay(raw), raw); }
   },
+  // a way for a car: to the right lane, the corners rounded to a turn a car can drive (Kin.round, 73_kin.js)
+  carWay(raw, R) { return this.line(Kin.round(this.lane(raw), R || KIN_R)); },
   line(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; },
   // the point at s along a line: { x, z, yaw (the direction of the line there), i (its piece) }
   at(l, s) {
@@ -230,10 +242,10 @@ const Navi = {
   // a line driven the other way
   back(l) { return this.line(l.pts.slice().reverse()); },
   // keep right: every point but the two ends moves to the right of the way by its third number (the lane of its road or street; none: not
-  // on a road). A car that goes +x keeps to −z, as on the home street
+  // on a road). A car that goes +x keeps to +z, as on the home street (its +x lane is the one nearer the houses) and on the roads (Town.rdPath)
   lane(P) {
     if (P.length < 3) return P; const out = [P[0]];
-    for (let i = 1; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dz = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dz) || 1, o = P[i][2] || 0; out.push([P[i][0] + dz / d * o, P[i][1] - dx / d * o]); }
+    for (let i = 1; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i - 1][0], dz = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dz) || 1, o = P[i][2] || 0; out.push([P[i][0] - dz / d * o, P[i][1] + dx / d * o]); }
     out.push(P[P.length - 1]); return out;
   },
   // the pieces of the way off the roads (from the start to the first road, from the last road to the end, or all of it where there are no
@@ -330,5 +342,7 @@ const Navi = {
   },
 };
 const NAVI_LIGHT = new Set(['bicycle', 'bike', 'kick_scooter', 'escooter', 'horse', 'unicorn', 'rider', 'dragon']);   // what is ridden where a walker goes (the dragon flies)
+const NAVI_REACH = 2400;   // how far from an end of the way a road is still looked for (cells, 480 m); beyond, the way is a straight line
+const NAVI_ONRD = 40;   // an end of a car's way this near a road (cells) is on it: the way keeps to the roads
 const NAVI_CARW = 3;   // the least half width of a street a car takes: the lane of a village, where a dirt track runs on (34_settle.js); a footpath is 2.4
 const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];
