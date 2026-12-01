@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  307: {
+    ru: ['🚗 Машины стали просторнее: на четверть шире и на десятую длиннее, высота прежняя. В салоне больше места, сиденья дальше друг от друга',
+      '🛣️ Улицы новых миров выросли под новые машины, как в жизни: полоса почти в две машины шириной, парковка у тротуара 2.4 м, места на стоянках шире, а сами города и деревни чуть больше',
+      '🚶 Тротуары новых миров шире: 3 м на проспектах, 2.4 м на главных улицах, 2 м на обычных'],
+    en: ['🚗 Cars are roomier: a quarter wider and a tenth longer, the same height. More room inside, the seats further apart',
+      '🛣️ The streets of new worlds grew for the new cars, as in real life: a lane is almost two cars wide, kerb parking is 2.4 m, car park stalls are wider, and towns and villages are a little bigger',
+      '🚶 Sidewalks in new worlds are wider: 3 m on avenues, 2.4 m on main streets, 2 m on ordinary ones'],
+  },
   306: {
     ru: ['🦅 Вылет из тела: карта открывается полётом камеры. Взгляд опускается вниз, камера поднимается над тобой и плавно превращается в вид карты сверху, без склейки. Закрытие ныряет обратно в глаза. Кривая времени как у Apple (ease-in-out), 0,8 секунды',
       '🎮 Так же входит и выходит игра сверху, а в доме потолок приподнимается уже в начале полёта, как на плане этажа',
