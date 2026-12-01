@@ -47,7 +47,9 @@
 //   strips 12, sidewalks 6 to 15, kerb bays 27 long, stalls of car parks 14 wide; towns 12% and villages 10% wider once placed (34_settle.js CAR_GW)
 // gh 6 · gl 5 · gw 22: houses true to the scale of the person (1.75 m) and of the furniture instead of ×1.5 by eye (40_house.js HM_REAL):
 //   a 3.0 m ceiling, 1.0 × 2.2 m door openings, a 1.6 m hallway, rooms ×1.2 of those before gh 2, stairs of 20 cm risers and 40 cm treads
-const GENV = { gh: 6, gl: 5, gw: 22 };
+// gw 23: railways (35_track.js, 79_train.js): loops of track past the towns with stations, bridges, tunnels and level crossings with gates;
+//   trains of a loco and five carriages run by the timetable of the world clock and carry the townsfolk
+const GENV = { gh: 6, gl: 5, gw: 23 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

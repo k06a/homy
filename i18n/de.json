@@ -2502,5 +2502,12 @@
 "Green light": "Grünes Licht",
 "White light": "Weißes Licht",
 "Instruments": "Instrumente",
-"Shopping bag": "Einkaufstasche"
+"Shopping bag": "Einkaufstasche",
+"🚃 The doors open at the next station": "🚃 Die Türen öffnen sich am nächsten Bahnhof",
+"🚂 Watch out, a train! Keep off the track": "🚂 Achtung, ein Zug! Runter von den Gleisen",
+"🚉 Station: {0}": "🚉 Bahnhof: {0}",
+"The train stands at {0}, the doors are open: get in!": "Der Zug steht in {0}, die Türen sind offen: einsteigen!",
+"The train runs round the loop {0}. Next station: {1}": "Der Zug fährt auf der Ringstrecke {0}. Nächster Halt: {1}",
+"Railway carriage": "Eisenbahnwagen",
+"Level crossing gate": "Bahnschranke"
 }

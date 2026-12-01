@@ -2502,5 +2502,12 @@
 "Green light": "பச்சை விளக்கு",
 "White light": "வெள்ளை விளக்கு",
 "Instruments": "கருவிகள்",
-"Shopping bag": "ஷாப்பிங் பை"
+"Shopping bag": "ஷாப்பிங் பை",
+"🚃 The doors open at the next station": "🚃 கதவுகள் அடுத்த நிலையத்தில் திறக்கும்",
+"🚂 Watch out, a train! Keep off the track": "🚂 கவனம், ரயில்! தண்டவாளத்தில் நிற்காதீர்கள்",
+"🚉 Station: {0}": "🚉 நிலையம்: {0}",
+"The train stands at {0}, the doors are open: get in!": "ரயில் {0} இல் நிற்கிறது, கதவுகள் திறந்துள்ளன: ஏறுங்கள்!",
+"The train runs round the loop {0}. Next station: {1}": "ரயில் {0} சுற்றுப்பாதையில் ஓடுகிறது. அடுத்த நிலையம்: {1}",
+"Railway carriage": "ரயில் பெட்டி",
+"Level crossing gate": "ரயில்வே கேட்"
 }

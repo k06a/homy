@@ -2502,5 +2502,12 @@
 "Green light": "سبز بتی",
 "White light": "سفید بتی",
 "Instruments": "آلات",
-"Shopping bag": "شاپنگ بیگ"
+"Shopping bag": "شاپنگ بیگ",
+"🚃 The doors open at the next station": "🚃 دروازے اگلے اسٹیشن پر کھلیں گے",
+"🚂 Watch out, a train! Keep off the track": "🚂 خبردار، ٹرین! پٹری سے دور رہیں",
+"🚉 Station: {0}": "🚉 اسٹیشن: {0}",
+"The train stands at {0}, the doors are open: get in!": "ٹرین {0} پر کھڑی ہے، دروازے کھلے ہیں: سوار ہو جائیں!",
+"The train runs round the loop {0}. Next station: {1}": "ٹرین دائرے {0} پر چلتی ہے۔ اگلا اسٹیشن: {1}",
+"Railway carriage": "ریل کا ڈبہ",
+"Level crossing gate": "ریلوے پھاٹک"
 }

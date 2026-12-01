@@ -2502,5 +2502,12 @@
 "Green light": "چراغ سبز",
 "White light": "چراغ سفید",
 "Instruments": "نمایشگرها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"🚃 The doors open at the next station": "🚃 درها در ایستگاه بعدی باز می‌شوند",
+"🚂 Watch out, a train! Keep off the track": "🚂 مراقب باشید، قطار! روی ریل نایستید",
+"🚉 Station: {0}": "🚉 ایستگاه: {0}",
+"The train stands at {0}, the doors are open: get in!": "قطار در {0} ایستاده و درها باز است: سوار شوید!",
+"The train runs round the loop {0}. Next station: {1}": "قطار روی حلقهٔ {0} می‌چرخد. ایستگاه بعدی: {1}",
+"Railway carriage": "واگن قطار",
+"Level crossing gate": "راه‌بند تقاطع راه‌آهن"
 }

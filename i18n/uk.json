@@ -2502,5 +2502,12 @@
 "Green light": "Зелений вогонь",
 "White light": "Білий вогонь",
 "Instruments": "Прилади",
-"Shopping bag": "Сумка з покупками"
+"Shopping bag": "Сумка з покупками",
+"🚃 The doors open at the next station": "🚃 Двері відчиняться на станції",
+"🚂 Watch out, a train! Keep off the track": "🚂 Обережно, потяг! Не стійте на коліях",
+"🚉 Station: {0}": "🚉 Станція «{0}»",
+"The train stands at {0}, the doors are open: get in!": "Потяг стоїть на станції «{0}», двері відчинені: заходьте!",
+"The train runs round the loop {0}. Next station: {1}": "Потяг їде по кільцю {0}. Наступна станція: «{1}»",
+"Railway carriage": "Вагон",
+"Level crossing gate": "Шлагбаум переїзду"
 }

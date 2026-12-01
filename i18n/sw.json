@@ -2502,5 +2502,12 @@
 "Green light": "Taa ya kijani",
 "White light": "Taa nyeupe",
 "Instruments": "Vipimo",
-"Shopping bag": "Mfuko wa manunuzi"
+"Shopping bag": "Mfuko wa manunuzi",
+"🚃 The doors open at the next station": "🚃 Milango itafunguka kituo kijacho",
+"🚂 Watch out, a train! Keep off the track": "🚂 Tahadhari, treni! Usisimame kwenye reli",
+"🚉 Station: {0}": "🚉 Kituo: {0}",
+"The train stands at {0}, the doors are open: get in!": "Treni imesimama {0}, milango iko wazi: panda!",
+"The train runs round the loop {0}. Next station: {1}": "Treni inazunguka njia ya mzunguko {0}. Kituo kijacho: {1}",
+"Railway carriage": "Behewa la treni",
+"Level crossing gate": "Kizuizi cha kivuko cha reli"
 }

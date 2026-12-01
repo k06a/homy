@@ -2502,5 +2502,12 @@
 "Green light": "పచ్చ దీపం",
 "White light": "తెల్ల దీపం",
 "Instruments": "పరికరాలు",
-"Shopping bag": "షాపింగ్ బ్యాగ్"
+"Shopping bag": "షాపింగ్ బ్యాగ్",
+"🚃 The doors open at the next station": "🚃 తలుపులు తదుపరి స్టేషన్‌లో తెరుచుకుంటాయి",
+"🚂 Watch out, a train! Keep off the track": "🚂 జాగ్రత్త, రైలు! పట్టాలపై నిలబడకండి",
+"🚉 Station: {0}": "🚉 స్టేషన్: {0}",
+"The train stands at {0}, the doors are open: get in!": "రైలు {0} వద్ద ఆగి ఉంది, తలుపులు తెరిచి ఉన్నాయి: ఎక్కండి!",
+"The train runs round the loop {0}. Next station: {1}": "రైలు {0} వలయ మార్గంలో నడుస్తుంది. తదుపరి స్టేషన్: {1}",
+"Railway carriage": "రైలు బోగీ",
+"Level crossing gate": "రైల్వే గేటు"
 }

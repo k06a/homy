@@ -2502,5 +2502,12 @@
 "Green light": "हरी बत्ती",
 "White light": "सफ़ेद बत्ती",
 "Instruments": "उपकरण",
-"Shopping bag": "ख़रीदारी का थैला"
+"Shopping bag": "ख़रीदारी का थैला",
+"🚃 The doors open at the next station": "🚃 दरवाज़े अगले स्टेशन पर खुलेंगे",
+"🚂 Watch out, a train! Keep off the track": "🚂 सावधान, ट्रेन! पटरी से दूर रहें",
+"🚉 Station: {0}": "🚉 स्टेशन: {0}",
+"The train stands at {0}, the doors are open: get in!": "ट्रेन {0} पर खड़ी है, दरवाज़े खुले हैं: चढ़ जाइए!",
+"The train runs round the loop {0}. Next station: {1}": "ट्रेन {0} घेरे पर चलती है। अगला स्टेशन: {1}",
+"Railway carriage": "रेल डिब्बा",
+"Level crossing gate": "रेलवे फाटक"
 }
