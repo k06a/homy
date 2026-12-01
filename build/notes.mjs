@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  332: {
+    ru: ['🛣️ В новых мирах деревенские улицы в масштабе машины: полоса не уже 2,8 м, главная улица шире переулков',
+      '🚶 Жители больше не идут сквозь дома к колодцу на площади: точка прогулки не попадает внутрь сруба'],
+    en: ['🛣️ In new worlds village streets are to the scale of the car: no lane narrower than 2.8 m, the main street wider than the lanes',
+      '🚶 Residents no longer walk through houses to the well on the square: a walk never ends inside its rim'],
+  },
   331: {
     ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
       '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
