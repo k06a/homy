@@ -1,6 +1,6 @@
 // Blasts in the Rust core (BoomCore in src/game/79_boom.js, wasm/src/world.rs) against their JS twins: node tools/boomw.test.mjs
 // 1. with G.Core.verify every kernel call is checked against the JS loop at the same moment (the ball of a charge, the picture for
-//    gravity, where a thrown block comes to rest): no difference allowed;
+//    gravity, where each thrown block lands): no difference allowed;
 // 2. the same charges in a page without them: they run on the JS twins alone, with no errors and about the same amount moved.
 // Charges: a 10 × 10 grid by the house going off in one frame (one shared picture), a strong one inside the house (furniture), a few
 // on their own along the street.
@@ -27,7 +27,7 @@ const run = async core => {
   await ev(`(async () => { const W = G.Walk, w = W.w, p = W.p; window.requestAnimationFrame = () => 0; if (!p.fly) W.act('fly'); Object.assign(p, { x: 60, y: 140, z: -60, vy: 0, pitch: -.6 });
     const t = performance.now(); while (performance.now() - t < 90000) { w.update(p.x, p.y, p.z, 12, w.fx, w.fz); if (w._idle) break; await new Promise(r => setTimeout(r, 4)); } return 1 })()`);
   return ev(`(async () => { const W = G.Walk, w = W.w, p = W.p, B = G.Boom, BC = G.BoomCore; BC.use = ${core}; G.Core.verify = ${core}; G.Core.bad = 0; G.Crash.sync = true;   // gravity solved in the frame (a worker answers whenever it answers: the two pages would differ by that)
-    const n = { ball: 0, rest: 0, snap: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
+    const n = { ball: 0, rest: 0, snap: 0, fling: 0 }; for (const k of Object.keys(n)) { const f = BC[k]; BC[k] = function (...a) { n[k]++; return f.apply(this, a); }; }
     const gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     const step = () => { W.update(1 / 30); w.update(p.x, p.y, p.z, 8, w.fx, w.fz); };
     const st = [], cnt = () => { let n = 0; for (let x = -60; x <= 140; x++) for (let z = -100; z <= 60; z++) for (let y = 0; y < 160; y++) if (w.get(x, y, z)) n++; return n; };
@@ -41,10 +41,10 @@ const run = async core => {
 };
 try {
   const a = await run(true); console.log('kernels:', JSON.stringify(a));
-  assert(a.n.ball >= 100 && a.n.rest > 1000 && a.n.snap >= 1, 'the kernels ran');
+  assert(a.n.ball >= 100 && a.n.fling >= 100 && a.n.snap >= 1, 'the kernels ran');
   assert.equal(a.bad, 0, 'every kernel call gave what its JS twin gives');
   const b = await run(false); console.log('JS only:', JSON.stringify(b));
-  assert.equal(b.n.ball + b.n.rest + b.n.snap, 0, 'no kernels without them');
+  assert.equal(b.n.ball + b.n.rest + b.n.snap + b.n.fling, 0, 'no kernels without them');
   // two page loads are not the same world to the block (traffic, people and the clock differ between them, two JS-only pages differ by
   // about as much), so the identity is checked call by call above; here the same blasts only have to do the same amount
   for (let k = 0; k < 3; k++) assert(Math.abs(a.st[k][0] - b.st[k][0]) < a.st[k][0] * .02, 'about as many cells moved at stage ' + k);
