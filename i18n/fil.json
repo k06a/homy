@@ -326,6 +326,8 @@
 "{0} lives here now": "Dito na nakatira si {0}",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ I-click ang mundo para hulihin ang mouse · WASD para maglakad · E — gamitin",
 "🕹️ Left side — move, right side — look": "🕹️ Kaliwang bahagi: galaw, kanang bahagi: tingin",
+"Day": "Araw",
+"Night": "Gabi",
 "Realistic light": "Makatotohanang liwanag",
 "Little planet": "Munting planeta",
 "Ray-traced horizon": "Horizon na ray-traced",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 lipad · 🌙 gabi · ↩️ i-undo, pindutin nang matagal para sa kasaysayan ng mga aksyon",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ i-click ang mundo — hulihin ang mouse · kaliwang button — aksyon · kanang button — ang kabaligtaran · gulong — tool o zoom · Esc — bitawan",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — gumalaw · Space — tumalon · C — yumuko · F — lumipad · E — gamitin (pindutin nang matagal — higit pa) · B — katalogo · V — third person · 1–5 — mga tool",
-"Day": "Araw",
-"Night": "Gabi",
 "To the gate": "Sa tarangkahan",
-"Map": "Mapa",
 "Character": "Karakter",
 "Photo": "Larawan",
 "Help": "Tulong",
+"Time": "Oras",
 "Creatures": "Mga nilalang",
 "Play together": "Maglaro nang magkasama",
 "visiting": "bumibisita",
@@ -2412,5 +2412,6 @@
 "Green light": "Berdeng ilaw",
 "White light": "Puting ilaw",
 "Instruments": "Mga instrumento",
-"Shopping bag": "Supot ng pinamili"
+"Shopping bag": "Supot ng pinamili",
+"Map": "Mapa"
 }

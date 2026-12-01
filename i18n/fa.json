@@ -326,6 +326,8 @@
 "{0} lives here now": "حالا {0} اینجا زندگی می‌کند",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ برای گرفتن ماوس روی جهان کلیک کنید · WASD برای راه رفتن · E — استفاده",
 "🕹️ Left side — move, right side — look": "🕹️ سمت چپ — حرکت، سمت راست — نگاه",
+"Day": "روز",
+"Night": "شب",
 "Realistic light": "نور واقع‌گرایانه",
 "Little planet": "سیاره کوچک",
 "Ray-traced horizon": "افق با ردیابی پرتو",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 پرواز · 🌙 شب · ↩️ واگرد، برای تاریخچهٔ کارها نگه دارید",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ برای گرفتن ماوس روی جهان کلیک کنید · دکمهٔ چپ — عمل · دکمهٔ راست — برعکس آن · چرخ — ابزار یا زوم · Esc — رها کردن",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — حرکت · Space — پرش · C — خم شدن · F — پرواز · E — استفاده (نگه داشتن — بیشتر) · B — کاتالوگ · V — سوم‌شخص · 1–5 — ابزارها",
-"Day": "روز",
-"Night": "شب",
 "To the gate": "به دروازه",
-"Map": "نقشه",
 "Character": "شخصیت",
 "Photo": "عکس",
 "Help": "راهنما",
+"Time": "زمان",
 "Creatures": "موجودات",
 "Play together": "بازی با هم",
 "visiting": "مهمان هستید",
@@ -2412,5 +2412,6 @@
 "Green light": "چراغ سبز",
 "White light": "چراغ سفید",
 "Instruments": "نمایشگرها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"Map": "نقشه"
 }

@@ -326,6 +326,8 @@
 "{0} lives here now": "{0}: अब यहीं घर है",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ माउस पकड़ने के लिए दुनिया पर क्लिक करें · चलने के लिए WASD · E — उपयोग",
 "🕹️ Left side — move, right side — look": "🕹️ बायाँ हिस्सा: चलना, दायाँ हिस्सा: देखना",
+"Day": "दिन",
+"Night": "रात",
 "Realistic light": "यथार्थवादी रोशनी",
 "Little planet": "छोटा ग्रह",
 "Ray-traced horizon": "किरण से बना क्षितिज",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 उड़ान · 🌙 रात · ↩️ पूर्ववत, इतिहास के लिए दबाए रखें",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ माउस पकड़ने के लिए दुनिया पर क्लिक करें · बायाँ बटन — क्रिया · दायाँ बटन — उलटी क्रिया · पहिया — औज़ार या ज़ूम · Esc — छोड़ें",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — चलना · Space — कूदना · C — झुकना · F — उड़ना · E — उपयोग (दबाए रखें — और) · B — कैटलॉग · V — तीसरा व्यक्ति · 1–5 — औज़ार",
-"Day": "दिन",
-"Night": "रात",
 "To the gate": "फाटक पर",
-"Map": "नक्शा",
 "Character": "पात्र",
 "Photo": "फ़ोटो",
 "Help": "मदद",
+"Time": "समय",
 "Creatures": "जीव",
 "Play together": "साथ खेलें",
 "visiting": "मेहमान हैं",
@@ -2412,5 +2412,6 @@
 "Green light": "हरी बत्ती",
 "White light": "सफ़ेद बत्ती",
 "Instruments": "उपकरण",
-"Shopping bag": "ख़रीदारी का थैला"
+"Shopping bag": "ख़रीदारी का थैला",
+"Map": "नक्शा"
 }

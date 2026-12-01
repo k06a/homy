@@ -125,7 +125,7 @@ const Wx = {
   // ---- every frame of the walk ----
   tick(dt, p, w, indoor) {
     if (!this.on) return;
-    const tw = this.clock(), jump = Math.abs(tw - this.tw) > 5, R = WX.N * WX.S / 2; this.tw = tw; this.dx = this.vx * tw; this.dz = this.vz * tw;
+    const tw = this.clock(), jump = Math.abs(tw - this.tw) > 5 + 3 * dt * (Walk.tk || 1), R = WX.N * WX.S / 2; this.tw = tw; this.dx = this.vx * tw; this.dz = this.vz * tw;
     const qx = p.x - this.dx, qz = p.z - this.dz;
     if (!this.map || jump || this.dirty) { this.dirty = false; this.begin(qx, qz); while (this.job) this.step(1e9); }
     else if (this.job) this.step(70);

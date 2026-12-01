@@ -118,7 +118,7 @@ try {
         assert.deepEqual(bad, [], `${w}×${h}, ${l}, tab ${tab}: the menu does not fit`);
         // the structure: actions as tiles on top, the way out is the last thing in the menu, at its bottom edge and in sight without scrolling
         assert.ok(st.last && st.seen && st.bottom >= 0 && st.bottom <= 20 && st.h >= 44, `${w}×${h}, ${l}: Exit is the last button, at the bottom of the menu and in sight ` + JSON.stringify(st));
-        assert.ok(st.first && st.tiles === 6 && st.secs === 3, `${w}×${h}, ${l}: six action tiles on top, three sections of settings ` + JSON.stringify(st));
+        assert.ok(st.first && st.tiles === 4 && st.secs === 3, `${w}×${h}, ${l}: four action tiles on top, three sections of settings ` + JSON.stringify(st));
         assert.ok((tab === '?' || !st.scroll) && st.tabsSeen && st.top >= 0, `${w}×${h}, ${l}: the whole menu is in sight, nothing scrolls (tab ${tab}) ` + JSON.stringify(st));
       }
     }

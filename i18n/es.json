@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} ahora vive aquí",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ Haz clic en el mundo para capturar el ratón · WASD para caminar · E — usar",
 "🕹️ Left side — move, right side — look": "🕹️ Lado izquierdo: moverse; lado derecho: mirar",
+"Day": "Día",
+"Night": "Noche",
 "Realistic light": "Luz realista",
 "Little planet": "Pequeño planeta",
 "Ray-traced horizon": "Horizonte por trazado de rayos",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 volar · 🌙 noche · ↩️ deshacer, mantenlo pulsado para ver el historial",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ clic en el mundo — capturar el ratón · botón izquierdo — acción · botón derecho — lo contrario · rueda — herramienta o zoom · Esc — soltar",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — moverse · Espacio — saltar · C — agacharse · F — volar · E — usar (mantener — más) · B — catálogo · V — tercera persona · 1–5 — herramientas",
-"Day": "Día",
-"Night": "Noche",
 "To the gate": "A la puerta",
-"Map": "Mapa",
 "Character": "Personaje",
 "Photo": "Foto",
 "Help": "Ayuda",
+"Time": "Tiempo",
 "Creatures": "Criaturas",
 "Play together": "Jugar juntos",
 "visiting": "de visita",
@@ -2412,5 +2412,6 @@
 "Green light": "Luz verde",
 "White light": "Luz blanca",
 "Instruments": "Instrumentos",
-"Shopping bag": "Bolsa de la compra"
+"Shopping bag": "Bolsa de la compra",
+"Map": "Mapa"
 }

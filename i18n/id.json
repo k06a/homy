@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} sekarang tinggal di sini",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ Klik dunia untuk menangkap mouse · WASD untuk berjalan · E — gunakan",
 "🕹️ Left side — move, right side — look": "🕹️ Sisi kiri: bergerak, sisi kanan: melihat",
+"Day": "Siang",
+"Night": "Malam",
 "Realistic light": "Cahaya realistis",
 "Little planet": "Planet mungil",
 "Ray-traced horizon": "Cakrawala dengan sinar",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 terbang · 🌙 malam · ↩️ urungkan, tahan untuk riwayat tindakan",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ klik dunia — menangkap mouse · tombol kiri — aksi · tombol kanan — kebalikannya · roda — alat atau zoom · Esc — lepas",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — bergerak · Spasi — lompat · C — jongkok · F — terbang · E — gunakan (tahan — lainnya) · B — katalog · V — orang ketiga · 1–5 — alat",
-"Day": "Siang",
-"Night": "Malam",
 "To the gate": "Ke gerbang",
-"Map": "Peta",
 "Character": "Karakter",
 "Photo": "Foto",
 "Help": "Bantuan",
+"Time": "Waktu",
 "Creatures": "Makhluk",
 "Play together": "Main bersama",
 "visiting": "bertamu",
@@ -2412,5 +2412,6 @@
 "Green light": "Lampu hijau",
 "White light": "Lampu putih",
 "Instruments": "Instrumen",
-"Shopping bag": "Tas belanja"
+"Shopping bag": "Tas belanja",
+"Map": "Peta"
 }
