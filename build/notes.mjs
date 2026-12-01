@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  268: {
+    ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',
+      '🪜 Между этажами лестницы: два марша с площадкой у стены, проём в перекрытии с перилами. По ним можно подняться на любой этаж, даже в высотке',
+      '☕ В кафе, пиццериях и кафе-мороженом на тротуаре стоят столики с зонтами. Посетители садятся и внутри, и на террасе, и каждый на свой стул: если место занято, гость садится на соседнее свободное',
+      '☔ Когда начинается дождь, зонты над уличными столиками раскрываются, а после дождя складываются',
+      '⚡ Мебель расставляется только в домах рядом с тобой и только на ближних этажах, дальние комнаты убираются: город не тяжелеет ни по памяти, ни по скорости. Всё детерминировано: у всех игроков одинаково'],
+    en: ['🏢 Town houses have a life inside now: rooms behind partitions with doorways, each furnished for its purpose from the catalog: living room, kitchen, bedrooms, bathroom, study, nursery. Flats above the shops, rows of desks with computers in the offices',
+      '🪜 Stairs between the floors: two flights with a landing by the wall, an opening in the floor with a railing. Walk up to any floor, even in a tower',
+      '☕ Cafés, pizzerias and ice cream parlours have tables with parasols on the pavement. Guests sit both inside and on the terrace, each on a chair of their own: when a seat is taken the guest takes the next free one',
+      '☔ When it starts to rain the parasols over the street tables open, and fold again after the rain',
+      '⚡ Furniture is put only into the houses near you and only on the nearby floors, far rooms are cleared away: the town gets no heavier in memory or speed. All of it is deterministic: the same for every player'],
+  },
   267: {
     ru: ['🧊 Мир, на который никто не смотрит, сжимается: колонны блоков вдали от игрока, к которым ничего не обращалось секунд двадцать, упаковываются в память Rust-ядра. В каждом чанке своя короткая палитра, 1–8 бит на блок вместо 16. Колонна распаковывается мгновенно, как только она снова нужна. После 20 мощных взрывов блоки мира занимают 10 МБ вместо 21,5',
       '🏗️ Обрушение после взрыва или удара машины считает ядро гравитации на Rust: те же блоки и куски, что и раньше, примерно вдвое быстрее. Память большого взрыва отдаётся сразу после расчёта',

@@ -41,8 +41,11 @@ item('picnic_table', { name: 'Стол для пикника', cat: 'gfurn', emo
 item('parasol', { name: 'Зонт от солнца', cat: 'gfurn', emoji: '⛱️', size: [36, 48, 36], slots: [['Купол', '#e8564a', 'fabric'], ['Полосы', '#f4efe2', 'fabric'], ['Стойка', '#8a6a4a', 'wood'], ['Основание', '#8a8f96', 'concrete']] }, m => {
   m.cyl(18, 0, 18, 4.9, 2, 3); m.cyl(18, 2, 18, 2.2, 1, 3, 3); m.box(17, 2, 17, 2, 45, 2, 2);
   const sec = an => Math.floor((an + Math.PI) / (Math.PI / 4) + .5) % 2;
-  ring(m, 18, 18, 16.6, 17.9, 39, 1, (a, b, d, an) => [sec(an), 3]);
-  for (let j = 0; j < 8; j++) { const r = 17.9 - j * 2.3; ring(m, 18, 18, Math.max(0, r - 3.4), r, 40 + j, 1, (a, b, d, an) => [sec(an), d > r - 1.2 ? 4 : 5]); }
+  // the canopy folds round the pole on a tap (a café folds its parasols when the rain is over, see 49_dwell.js)
+  m.part({ t: 'draw', axis: 'xz', p: [18, 0, 18], s: [1, .12] }, () => {
+    ring(m, 18, 18, 16.6, 17.9, 39, 1, (a, b, d, an) => [sec(an), 3]);
+    for (let j = 0; j < 8; j++) { const r = 17.9 - j * 2.3; ring(m, 18, 18, Math.max(0, r - 3.4), r, 40 + j, 1, (a, b, d, an) => [sec(an), d > r - 1.2 ? 4 : 5]); }
+  });
 });
 
 // ---------- fire ----------
