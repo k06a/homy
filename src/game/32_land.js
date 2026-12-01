@@ -6,7 +6,7 @@ const TILE = 64,   // a tile of exact voxels: 64 cells (12.8 m)
   LW = 160, LH = 128;
 const LODN = 8, LODT = 32;   // far levels: cubes of 2, 4 … 256 cells (0.4 … 51 m), 32×32 cubes in a tile
 const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
-const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18);
+const _pad = new Uint16Array(18 * 20 * 18), _hs = new Int16Array(18 * 18), _mf = new Float32Array(18 * 18 * 2), _fl = new Uint8Array(18 * 18), _pl = new Int16Array(18 * 18), _wl = new Uint8Array(18 * 18), _rk = new Uint8Array(18 * 18), _bi = new Uint8Array(18 * 18), _sd = new Uint8Array(18 * 18), _se = new Uint8Array(18 * 18), _lf = new Uint8Array(18 * 18), _fq = new Float32Array(18 * 18), _rd = new Uint8Array(18 * 18), _rl = new Float32Array(18 * 18), _rt = new Float32Array(18 * 18), _rb = new Float32Array(18 * 18);
 // Where people built something wild plants keep out: for every cell of a column, the height below which nature writes nothing
 // (a road with the clearance for a bus, a bridge deck, a walkway). 0 — the cell is free.
 const _kp = new Int16Array(256), KEEP = 34;
@@ -358,10 +358,10 @@ class Land {
   gen(cx, cz) {
     const T = this.T, B = this.B, X0 = cx * 16, Z0 = cz * 16, lot = this.lot;
     const col = { cx, cz, key: ckey(cx, cz), ch: new Array(LNCY), occ: null, mod: 0, mesh: null, todo: 0, ready: false };
-    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0;
+    let hmin = 1e9, hmax = -1e9, wet = false, pmax = 0, wmax = 0, vol = null, lq0 = 9, lq1 = 0, nrb = 0;
     for (let k = 0; k < 18; k++) for (let i = 0; i < 18; i++) {
       const q = k * 18 + i, h = Math.floor(T.at(X0 + i - 1, Z0 + k - 1));
-      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq;
+      _hs[q] = h; _mf[q * 2] = T.m; _mf[q * 2 + 1] = T.f; _fl[q] = T.flat > .999 ? 1 : 0; _pl[q] = T.pool; _wl[q] = WL; _rk[q] = T.rk; _bi[q] = T.b; _sd[q] = T.sand; _se[q] = T.sea; _lf[q] = T.lf; _fq[q] = T.lq; _rd[q] = T.rd; _rl[q] = T.rdl; _rt[q] = T.rdt; _rb[q] = T.rdb; if (T.rdb) nrb++;
       if (T.lq > .01) { vol = T.vq; if (T.lq < lq0) lq0 = T.lq; if (T.lq > lq1) lq1 = T.lq; }
       if (i > 0 && i < 17 && k > 0 && k < 17) { if (h < hmin) hmin = h; if (h > hmax) hmax = h; if (h < WL) { wet = true; if (WL > wmax) wmax = WL; } if (T.pool > pmax) pmax = T.pool; }
     }
@@ -371,15 +371,17 @@ class Land {
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, h = _hs[q], x = X0 + i, z = Z0 + k; WL = _wl[q];
       const sl = Math.max(Math.abs(h - _hs[q - 1]), Math.abs(h - _hs[q + 1]), Math.abs(h - _hs[q - 18]), Math.abs(h - _hs[q + 18]));
-      let s, u;
+      let s, u, rk;
       const rs = _fl[q] ? T.road(x, z) : 0;   // the street: asphalt, sidewalks, markings or the bare earth of a track
       if (_fl[q] && z >= ROAD.side0 && z <= ROAD.side1 && lkx && z < ROAD.z0 && x >= lk.x - lk.w && x < lk.x + lk.w) { u = B.stone; s = B.asph; }   // the junction with the road to town
       else if (rs === 1 && lkx && z >= ROAD.z0 && z <= ROAD.z1 && (z > -20 ? x === lk.x - 15 || x === lk.x - 16 : z < -21 && (x === lk.x + 15 || x === lk.x + 16))) { u = B.stone; s = B.line; }   // stop lines at the traffic lights
       else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
+      } else if (_rd[q] && (!_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
+        s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone;
       } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
-      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs ? h + KEEP : 0;   // nothing wild on a road or over it up to the height of a bus
+      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + KEEP : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
@@ -452,6 +454,18 @@ class Land {
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP);
+    // --- bridges of the road network: a deck two cells thick with kerb rails, on piers every 64 cells; the water and the land below stay ---
+    if (nrb) {
+      const wood = this.bid(MAT.wood, '#a47b52');
+      for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
+        const q = (k + 1) * 18 + i + 1, rb = _rb[q]; if (!rb) continue;
+        const y = Math.floor(rb), h = _hs[q], x = X0 + i, z = Z0 + k, c = _rd[q], a = Math.abs(_rl[q]); if (y <= h) continue;
+        if (!c) { put(x, y - 1, z, B.stone); put(x, y - 2, z, B.stone); put(x, y, z, B.curb); put(x, y + 1, z, B.curb); if ((x + z) % 6 === 0) put(x, y + 2, z, B.curb); continue; }   // the edge beam with a rail
+        const rk = Roads.surf(c, _rl[q], _rt[q], x, z);
+        put(x, y - 1, z, c === 1 ? wood : rk === 1 ? B.line : rk === 2 ? B.curb : B.asph); put(x, y - 2, z, c === 1 ? wood : B.stone);
+        if (_rt[q] % 64 < 4 && (a > RD_CLS[c].w - 5 ? a < RD_CLS[c].w - 1 : a < 2 && c > 2)) for (let Y = Math.max(1, h - 2); Y < y - 2; Y++) put(x, Y, z, c === 1 ? wood : B.stone);   // a pier
+      }
+    }
     // --- the street: street lamps every 64 cells ---
     if (Z0 <= ROAD.side0 + 3 && Z1 >= ROAD.side0 + 3) for (let x = Math.ceil((X0 - 36) / 64) * 64 + 32; x <= X1 + 4; x += 64) {
       const z = ROAD.side0 + 3; if (!(T.flatAt(x, z) > .999) || T.road(x, z) !== 2) continue;
@@ -861,11 +875,12 @@ class Land {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
     for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
-      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway
+      const x = X0 + (i - 1) * step + step / 2, z = Z0 + (k - 1) * step + step / 2, ib = (T.isl || T.rv) && z >= ROAD.side0 && z <= ROAD.side1 && T.brg(x), h0 = ib ? Math.max(T.at(x, z), LG) : T.at(x, z), rdv = T.rd && 2 * RD_CLS[T.rd].w >= step * .75 ? T.rd : 0, h = rdv && T.rdb > h0 ? T.rdb : h0, hq = Math.floor(h / quant) * quant;   // ib: the bridge to the island, from afar a solid causeway (the bridges of the road network too)
       let s;
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
+      else if (rdv) s = rdv === 1 ? B.dirt : B.asph;
       else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;

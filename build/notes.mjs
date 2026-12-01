@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  __N__: {
+    ru: ['Сеть дорог в новых мирах: города, городки и деревни соединены дорогами. Между большими городами идут автомагистрали по две и по три полосы в каждую сторону с разделительной, между городками дороги по одной полосе, к деревням ведут просёлки. Дороги огибают горы и воду, идут по рельефу с выемками и насыпями, через воду перекинуты мосты',
+      'Вокруг больших городов кольцевая дорога, в неё впадают магистрали; каждая дорога входит в город и продолжается его улицей. Домашняя улица больше не тянется через весь мир: её концы переходят в дороги к ближайшим городам. По дорогам ездят машины',
+      'Большая карта отдаляется почти без предела, до 100 км в поперечнике. Дороги и города нарисованы линиями и точками с названиями: вблизи видны все дороги, дальше только дороги и магистрали, ещё дальше сеть магистралей между городами. Новый масштаб появляется сразу крупными пятнами и дорисовывается на ходу',
+      'Уже созданные миры не меняются: сеть дорог появляется в мирах, созданных начиная с этой версии'],
+    en: ['A road network in new worlds: cities, towns and villages are joined by roads. Motorways with two and three lanes each way and a median run between the big cities, roads with a lane each way between the towns, dirt tracks lead to the villages. Roads go around mountains and water, follow the land with cuttings and embankments, and cross water on bridges',
+      'A ring road runs around every big city and the motorways end on it; every road enters its town and goes on as a street. The home street no longer runs across the whole world: its ends become roads to the nearest towns. Cars drive along the roads',
+      'The big map zooms out almost without end, up to 100 km across. Roads and towns are drawn as lines and dots with names: close up every road, further out the roads and motorways, further still the motorway net between the cities. A new scale appears at once in coarse blocks and sharpens as you look',
+      'Worlds that already exist do not change: the road network appears in worlds made from this version on'],
+  },
   202: {
     ru: ['Ближний мир занимает в 4 раза меньше памяти: грань каждого блока хранится одной записью в 16 байт вместо четырёх вершин, и в памяти, и на видеокарте. На телефоне это около 50 МБ запаса: новые леса, подлесок и поля больше не заставляют игру урезать дальность и чёткость'],
     en: ['The near world takes a quarter of the memory: every block face is one 16-byte record instead of four vertices, both in memory and on the graphics card. On a phone that is about 50 MB of headroom: the new forests, undergrowth and fields no longer make the game cut the distance and the sharpness'],
