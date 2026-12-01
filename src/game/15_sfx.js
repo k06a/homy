@@ -3,6 +3,7 @@
 //   block: how much quieter a sound gets through it, muffle: how much of its highs it takes away (both: 1 = a voxel of a plain wall),
 //   absorb: the share of a sound it does not give back as an echo (0 a mirror, 1 open sky). Stone, glass and metal ring,
 //   wood is warmer, cloth, books, leaves and earth swallow; glass and thin things let sound through, earth and stone do not.
+const SFX_IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent || '') || /Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);   // iPhone, iPad (also as a Mac)
 const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 {
   const T = { plain: [.8, 1, .08], brick: [1.1, 1.2, .04], wood: [.6, .9, .12], tile: [1, 1.1, .02], grass: [1, 1.4, .3], stone: [1.2, 1.3, .05], concrete: [1.2, 1.3, .03], metal: [.9, .7, .04], glass: [.3, .45, .04], water: [.15, .9, .2],
@@ -17,21 +18,36 @@ const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03
 const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
+  ios: SFX_IOS,
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
     this.ctx = null; this.wn = null; this.rn = null; this.jn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
-    this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
+    const c = this.ctx; c.onstatechange = () => { if (!document.hidden && this.ctx === c) this.back(); };   // an interruption while in front (a call, Siri)
   },
   // resume a context the system has put to sleep: 'suspended', or 'interrupted' on iOS after the app was in the background
   wake() {
     const c = this.ctx; if (!c || c.state === 'running' || c.state === 'closed') return;
     try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
   },
-  // called from a user gesture: create, resume or, if the context no longer comes back to life, replace it
+  // back in front (visibilitychange, pageshow, focus): resume, then check that the clock really moves; a context that stays asleep or
+  // frozen is replaced at once, and everything that plays builds its nodes again on the new one (they all compare the context).
+  // iOS may refuse to start the new one without a touch: then the next gesture starts it (init).
+  back() {
+    const c = this.ctx; if (!c || document.hidden || c.state === 'closed') return;
+    this.wake(); const t0 = c.currentTime; clearTimeout(this.bk);
+    this.bk = setTimeout(() => {
+      if (this.ctx !== c || document.hidden) return;
+      if (c.state === 'running' && c.currentTime > t0) return;
+      if (performance.now() - this.born > 1000) { this.make(); this.wake(); this.n = (this.n || 0) + 1; }
+    }, 600);
+  },
+  // called from a user gesture: create, resume or, if the context no longer comes back to life, replace it. On iOS the first touch
+  // after the background always starts a new context: an old one there can say 'running' with a moving clock and still be silent
   init() {
-    if (!this.ctx || this.ctx.state === 'closed' || (this.dead && performance.now() - this.born > 3000)) this.make();
+    const away = this.away && this.ios; this.away = 0;
+    if (!this.ctx || this.ctx.state === 'closed' || away || (this.dead && performance.now() - this.born > 1000)) { if (this.ctx) this.n = (this.n || 0) + 1; this.make(); }
     const c = this.ctx; if (!c) return;
     this.wake();
     // iOS can leave a context that stays non-running or reports 'running' with a frozen clock: check that time really moves
@@ -275,9 +291,10 @@ for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListen
 // back from the background: iOS leaves the context 'interrupted', so try to resume right away (the next gesture retries)
 document.addEventListener('visibilitychange', () => {
   const c = Sfx.ctx; if (!c) return;
-  if (document.hidden && Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
-  if (document.hidden) { clearTimeout(Sfx.chk); if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-  else Sfx.wake();
+  if (!document.hidden) return Sfx.back();
+  Sfx.away = 1; clearTimeout(Sfx.chk); clearTimeout(Sfx.bk);
+  if (Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
+  if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
 });
-addEventListener('pageshow', () => Sfx.wake());
-addEventListener('focus', () => Sfx.wake());
+addEventListener('pageshow', () => Sfx.back());
+addEventListener('focus', () => Sfx.back());
