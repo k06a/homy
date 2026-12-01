@@ -15,7 +15,7 @@ const Nav = {
   w: null, left: NAV_PER, n: 0, ms: 0, stamp: 0, bodies: [], bn: 0, t: 0, fms: 0,   // fms — milliseconds the searches of this frame took (no new search after 3)
   H: new Int16Array(NAV_N * NAV_N), ok: new Uint8Array(NAV_N * NAV_N), st: new Uint16Array(NAV_N * NAV_N), cl: new Uint16Array(NAV_N * NAV_N),
   g: new Float32Array(NAV_N * NAV_N), from: new Int16Array(NAV_N * NAV_N), op: new Uint16Array(NAV_N * NAV_N), ld: new Uint8Array(64),
-  reset(w) { this.w = w; this.bodies = []; this.bn = 0; this.left = NAV_PER; },
+  reset(w) { this.w = w; this.bodies = []; this.bn = 0; this.left = NAV_PER; this.kn = 0; if (w) w.ed = []; },
   // what a body needs: up/dn — the step it takes up and down, hh — its height, r — free cells it needs around itself, l — how far ahead of itself it looks,
   // ju/jd — how high it climbs or jumps and how deep it jumps down when walking does not get it there (only along a way that was searched for)
   MAN: { up: 1, dn: 2, ju: 3, jd: 4, hh: 8, r: 1, l: .7 }, DOG: { up: 1, dn: 3, hh: 3, r: 0, l: .8 },
@@ -167,5 +167,130 @@ const Nav = {
         if (kb) { b.mv(b.o, (ux + sx) * push * kb, (uz + sz) * push * kb); b.o.jam = Math.min(3, (b.o.jam || 0) + dt * 1.5); }
       }
     }
+  },
+
+  // ---- nobody is ever inside a wall ----
+  // The last word on every body that stands on its feet, whoever moved it this frame (a way of Nav.go, the walking grid of a lot,
+  // the clock of a resident, a reaction to an event, a reload): Nav.mind(o, pf, fol) puts it on the list of the frame, Nav.keep runs
+  // after all of them and checks the move since the last frame against the real voxels:
+  //   · the first time a body is seen (born, restored from a save, out of a car, back in the loaded part of the world) it must stand
+  //     on a free floor, otherwise it is put on the nearest one (Nav.out): nobody appears inside a wall;
+  //   · a move is walked cell by cell (Nav.pass): a cell with no floor within reach, or with no room for the body, is a wall. Whoever
+  //     moves on their own (fol 0) slides along it or stays; whoever only follows a plan (fol 1, the residents whose day is a function
+  //     of the clock) leaves the plan and goes after its point along a way round (Nav.go), and takes it up again once they meet;
+  //   · a block that appears inside a body (built, fallen, thrown by a blast) lifts it on top or moves it to the nearest free floor;
+  //   · a body keeps its width off the walls: a wall within its radius pushes it away (Nav.wall), so shoulders do not sink into walls.
+  // Edits of the world (World.set → w.ed) refresh the walking grids of the lots right away (Life.touch). The cost is a few dozen voxel
+  // lookups per body per frame; nothing is stored but the last good place of a body (o._k).
+  kn: 0, kl: [], fr: 0, bad: 0, fix: 0,
+  // a body of profile pf, fol — it follows a plan (its place is given anew every frame)
+  mind(o, pf, fol) { const L = this.kl, e = L[this.kn] || (L[this.kn] = {}); this.kn++; e.o = o; e.pf = pf; e.fol = fol ? 1 : 0; },
+  // the room a body needs: its height in cells less a little (a head may brush a lintel), at least 2
+  kh(pf) { return pf.hh > 4 ? pf.hh - 2 : Math.max(2, pf.hh | 0); },
+  // how high a body gets in one go: what it climbs or jumps
+  kup(pf) { return pf.ju || pf.up + 1; },
+  // the floor a body of profile pf can stand on in column (X, Z), coming from floor height y: up to `up` cells higher, down to 8 lower,
+  // with room above it; -1 — none (a wall)
+  stand(X, Z, y, pf, up) {
+    const w = this.w, hh = this.kh(pf);
+    for (let Y = y + up; Y >= y - 8; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) { for (let k = 1; k < hh; k++) if (w.solid(X, Y + k, Z)) return -1; return Y; }
+    return -1;
+  },
+  // is a body inside the blocks? (any solid cell from a cell above its feet up to its head: a foot that is sinking into a step it is
+  // about to climb is not counted)
+  inside(o, pf) { const w = this.w, X = Math.floor(o.x), Z = Math.floor(o.z), Y = Math.floor(o.y + .01), hh = this.kh(pf); for (let k = 1; k < hh; k++) if (w.solid(X, Y + k, Z)) return true; return false; },
+  // a walk from (x0, z0), floor y, to (x1, z1): the floor height where it ends, -1 — a wall on the way. A diagonal step between two
+  // cells needs one of the two cells beside it open too (no squeezing through the corner where two blocks meet)
+  pass(x0, z0, y, x1, z1, pf) {
+    const up = this.kup(pf); let pX = Math.floor(x0), pZ = Math.floor(z0);
+    { const f = this.stand(pX, pZ, y, pf, up); if (f < 0) return -1; y = f; }
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 3);
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, X = Math.floor(x0 + (x1 - x0) * t), Z = Math.floor(z0 + (z1 - z0) * t); if (X === pX && Z === pZ) continue;
+      if (X !== pX && Z !== pZ && this.stand(X, pZ, y, pf, up) < 0 && this.stand(pX, Z, y, pf, up) < 0) return -1;
+      const f = this.stand(X, Z, y, pf, up); if (f < 0) return -1; y = f; pX = X; pZ = Z;
+    }
+    return y;
+  },
+  // the nearest free floor around a body that is inside the blocks: the same column when its floor only rose by a cell (one block put
+  // under somebody's feet: they stand on it), then rings around it, then the top of whatever was put there. false — nothing within 9 cells
+  out(o, pf) {
+    const X = Math.floor(o.x), Z = Math.floor(o.z), y = Math.round(o.y), up = this.kup(pf);
+    { const f = this.stand(X, Z, y, pf, 1); if (f >= 0) { o.y = f; return true; } }
+    for (let r = 1; r <= 9; r++) {
+      let bx = 0, bz = 0, bf = -1, bd = 1e9;
+      for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const f = this.stand(X + a, Z + b, y, pf, up); if (f < 0) continue;
+        const d = a * a + b * b + Math.abs(f - y) * .5; if (d < bd) { bd = d; bx = a; bz = b; bf = f; }
+      }
+      if (bf >= 0) { o.x = X + bx + .5; o.z = Z + bz + .5; o.y = bf; o.nv = null; return true; }
+    }
+    const f = this.stand(X, Z, y, pf, 24); if (f >= 0) { o.y = f; return true; }
+    return false;
+  },
+  // a wall within radius r of a body pushes it away (the walls are the columns that rise above its knees)
+  wall(o, pf, r, y) {
+    const w = this.w, X = Math.floor(o.x), Z = Math.floor(o.z), hh = this.kh(pf), k0 = Math.min(2, hh - 1); let px = 0, pz = 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      if (!a && !b) continue; let s = false; for (let k = k0; k < hh && !s; k++) s = w.solid(X + a, y + k, Z + b); if (!s) continue;
+      const qx = clamp(o.x, X + a, X + a + 1), qz = clamp(o.z, Z + b, Z + b + 1), dx = o.x - qx, dz = o.z - qz, d = Math.hypot(dx, dz);
+      if (d < r && d > 1e-4) { px += dx / d * (r - d); pz += dz / d * (r - d); }
+    }
+    if (!px && !pz) return;
+    const m = Math.hypot(px, pz); if (m > r) { px *= r / m; pz *= r / m; }
+    if (this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf) >= 0) { o.x += px; o.z += pz; }
+  },
+  // the radius a body keeps off the walls
+  rad(o, pf) { return pf.kr || (o.cr ? Math.min(o.cr * .7, 1.4) : pf === this.DOG ? .55 : .9); },
+  keep(dt) {
+    const L = this.kl, n = this.kn, fr = ++this.fr; this.kn = 0; if (!this.w) return;
+    this.edits();
+    for (let i = 0; i < n; i++) { const e = L[i], o = e.o; e.o = null; if (o) this.one(o, e.pf, e.fol, dt, fr); }
+  },
+  one(o, pf, fol, dt, fr) {
+    if (!this.loaded(Math.floor(o.x), Math.floor(o.z))) { o._k = null; o._d = 0; return; }
+    let K = o._k; if (K && K.f !== fr - 1) K = null;   // not looked after in the last frame: as if seen for the first time
+    const tx = o.x, tz = o.z, ty = o.y;
+    if (!K) { K = o._k || (o._k = { x: 0, y: 0, z: 0, f: 0 }); o._d = 0; }
+    else if (o._d) { o.x = K.x; o.z = K.z; o.y = K.y; }
+    else if (!o._d && Math.hypot(tx - K.x, tz - K.z) <= 8) {
+      // an ordinary step: walked over the voxels from the last good place
+      let y = this.pass(K.x, K.z, Math.round(K.y), tx, tz, pf);
+      if (y < 0) {
+        this.bad++;
+        if (fol) { o._d = 1; o.x = K.x; o.z = K.z; o.y = K.y; }   // leaves its plan: goes round (below)
+        else {   // slides along the wall, or stays
+          const ry = Math.round(K.y); let a = this.pass(K.x, K.z, ry, tx, K.z, pf);
+          if (a >= 0) { o.x = tx; o.z = K.z; y = a; } else if ((a = this.pass(K.x, K.z, ry, K.x, tz, pf)) >= 0) { o.x = K.x; o.z = tz; y = a; } else { o.x = K.x; o.z = K.z; y = this.stand(Math.floor(K.x), Math.floor(K.z), ry, pf, this.kup(pf)); }
+          o.nv = null; if (y >= 0 && o.y < y) o.y = y;
+        }
+      } else if (o.y < y - .9) o.y = y;   // a floor that rose under the feet (the plan of a town knows no steps): on top of it
+    }
+    if (o._d) this.chase(o, pf, tx, tz, ty, dt);
+    if (this.inside(o, pf)) { this.fix++; if (!this.out(o, pf)) { K.f = fr; return; } }   // born in a wall, or a block appeared inside: out to the nearest free floor
+    this.wall(o, pf, this.rad(o, pf), Math.round(o.y));
+    // what hangs on a resident (the shopping bag, the bicycle under a rider) goes along with them
+    const mx = o.x - tx, mz = o.z - tz, my = o.y - ty;
+    if (fol && (mx || mz || my)) for (const q of [o.bag, o.bike]) if (q && q.on && Math.abs(q.x - tx) < 2 && Math.abs(q.z - tz) < 2) { q.x += mx; q.z += mz; q.y += my; }
+    K.x = o.x; K.y = o.y; K.z = o.z; K.f = fr;
+  },
+  // a resident off its plan goes after the place the plan gives (tx, tz) on foot, round whatever is in the way; when it is near and the
+  // way to it is free, the plan has it again
+  chase(o, pf, tx, tz, ty, dt) {
+    const d = Math.hypot(tx - o.x, tz - o.z), k = (pf.sp || 7.5) * dt;
+    if (d < k * 1.5 || d < .3) { const y = this.pass(o.x, o.z, Math.round(o.y), tx, tz, pf); if (y >= 0) { o._d = 0; o.x = tx; o.z = tz; o.y = Math.max(ty, y); return; } }
+    if (d > 90) { const q = { x: tx, z: tz, y: ty }; if (!this.inside(q, pf) || this.out(q, pf)) { o._d = 0; o.x = q.x; o.z = q.z; o.y = q.y; o.nv = null; return; } }   // the plan has gone far away (a drive): it is picked up there
+    const x0 = o.x, z0 = o.z, r = this.go(o, tx, tz, k, pf);
+    if (r > 0) { const y = this.stand(Math.floor(o.x), Math.floor(o.z), Math.round(o.y), pf, this.kup(pf)); if (y >= 0) o.y = y; else { o.x = x0; o.z = z0; } }
+    const m = Math.hypot(o.x - x0, o.z - z0);
+    if (m > 1e-3) o.yaw = Math.atan2(o.x - x0, o.z - z0);
+    if (o.gait != null) o.gait = m > 1e-3 ? 1 : 0;
+  },
+  // the world was edited: the walking grids of the lots learn it at once
+  edits() {
+    const w = this.w, E = w.ed; if (!E || !E.length) return;
+    const S = this._es || (this._es = new Set()); S.clear();
+    for (let i = 0; i < E.length; i += 2) { const k = ckey(E[i], E[i + 1]); if (S.has(k)) continue; S.add(k); if (typeof Life !== 'undefined' && Life.touch) Life.touch(E[i], E[i + 1]); }
+    E.length = 0;
   },
 };

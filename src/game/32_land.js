@@ -145,6 +145,7 @@ class Land {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
@@ -202,7 +203,7 @@ class Land {
   addInst(inst) {
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return -1;
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
-    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1), inst.h);
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1); if (!j && this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); }, inst.h);
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
     inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(1, inst);
@@ -212,7 +213,7 @@ class Land {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
-    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); }, inst.h);
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
   }
   fkey(inst) { return ckey(inst.x >> 5, inst.z >> 5); }

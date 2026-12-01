@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  230: {
+    ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
+      '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
+      '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
+      '🐛 Исправлено: замурованные соседи, пожарные и полицейские через несколько секунд шли прямо сквозь стену. После загрузки сохранения и при появлении никто не оказывается внутри стены'],
+    en: ['🧱 People and animals no longer walk through walls, get stuck in them or appear inside blocks. Every step of everybody on their feet (neighbours, townsfolk, dogs, animals, police, firefighters) is checked against the real cubes: where there is a wall, there is a wall',
+      '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
+      '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
+      '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
   229: {
     ru: ['Взрыв ломает всё: мебель в доме разлетается на кубики, а машины теряют массу. Если машина потеряла от 20 до 60% кубиков, она загорается. Прохожие вызывают пожарных, и если те успевают, они тушат и чинят машину, а если нет, через полминуты она взрывается. Если от машины осталось меньше 40%, гореть уже нечему: она разлетается сразу, и её кубики просто лежат вокруг. Отмена возвращает и машины, и мебель одним шагом'],
     en: ['A blast breaks everything: furniture in the house flies apart into cubes, and cars lose mass. A car that lost 20 to 60% of its cubes catches fire. Passers-by call the fire brigade, and if it comes in time it puts the car out and repairs it; if not, the car blows up half a minute later. A car with less than 40% left has nothing left to burn: it flies apart at once and its cubes simply lie around. Undo brings back cars and furniture in one step'],
