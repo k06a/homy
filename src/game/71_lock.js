@@ -63,26 +63,29 @@ const Lock = {
   DT: 1 / LOCK.HZ,
   n: 0,          // the last tick stepped
   f: 0,          // where the moment drawn is between tick n−1 and n (0..1)
-  base: 0, off: 0, rtt: [], qT: 0, synced: false,
+  gt: 0, B: null, rate: LOCK.HZ / 1000, rtt: [], qT: 0, synced: false,
   K: Object.create(null),   // kinds
   A: new Map(),             // agents by id
   H: new Map(),             // the owner of the world: hashes by tick (to compare the guests' with)
-  seq: 0, re: 0, live: false, J: null, sent: 0, got: 0, fixes: 0,
+  seq: 0, re: 0, live: false, J: null, sent: 0, got: 0, fixes: 0, trace: null,
   reg(k, K) { this.K[k] = K; },
   // ---- the clock ----
-  at() { return (now() - this.base) * LOCK.HZ / 1000 + this.off; },
-  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.base = now(); this.off = 0; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; },
+  // the world clock in ticks: the game time of the owner of the world (the frames' dt, so a paused game stops it and a test may run it
+  // faster than real time); a guest runs the owner's clock as its answers say: the quickest answer of the last eight, at the owner's
+  // pace measured between answers
+  at() { const B = this.B; return B && this.synced && this.me() !== 0 && this.net() ? B.k + (now() - B.t) * this.rate : this.gt; },
+  reset() { this.A.clear(); this.H.clear(); this.n = 0; this.f = 0; this.gt = 0; this.B = null; this.rate = LOCK.HZ / 1000; this.rtt = []; this.synced = false; this.J = null; this.seq = 0; this.live = true; },
   stop() { for (const a of this.A.values()) this.unview(a); this.A.clear(); this.live = false; },
   me() { return typeof Net !== 'undefined' && Net.role === 'guest' ? Net.pid : 0; },
   net() { return typeof Net !== 'undefined' && !!Net.role && (Net.role === 'guest' ? Net.inWorld : Net.peers.size > 0); },
   // the agent's decisions are made on this device: its owner, or the owner of the world for an owner who has left
   mine(a) { const me = this.me(); return a.o === me || me === 0 && a.o !== 0 && !(typeof Net !== 'undefined' && Net.role && Net.players.has(a.o)); },
   // ---- every frame: step to the tick of the clock, then draw ----
-  tick() {
+  tick(dt) {
     if (!this.live) return;
     if (this.J) { this.join(this.J); this.J = null; }
-    let to = Math.floor(this.at());
-    if (to - this.n > LOCK.burst) { if (this.net()) to = this.n + LOCK.burst; else { this.off -= to - this.n - 1; to = this.n + 1; } }   // alone: a long pause is skipped, not caught up
+    this.gt += Math.min(Math.max(dt || 0, 0), .25) * LOCK.HZ; const T = this.at(); if (T > this.gt) this.gt = T;   // (a guest that loses the owner goes on from the owner's time)
+    let to = Math.floor(T); if (to - this.n > LOCK.burst) to = this.n + LOCK.burst;   // far behind: caught up over a few frames
     while (this.n < to) this.step(this.n + 1);
     this.f = clamp(this.at() - this.n, 0, 1);
     for (const a of this.A.values()) { const K = this.K[a.k]; if (K && K.view && !a.gone) K.view(a, this.f); }
@@ -95,6 +98,7 @@ const Lock = {
       if (a.gone && t - a.gone > LOCK.keep) { this.A.delete(a.id); this.unview(a); }
     }
     this.hashTick(t);
+    if (this.trace && this.trace.size > 6000) this.trace.delete(this.trace.keys().next().value);
   },
   // one tick of one agent: its events of that tick, then its rule
   adv(a, t) {
@@ -103,6 +107,7 @@ const Lock = {
     a.p = a.s && this.copy(a.s);
     if (a.s && K && K.step(a.s, a, t) === 'end') { a.s = null; a.gone = t; this.unview(a); }   // (a rule may end its agent: the same tick everywhere)
     a.at = t;
+    if (this.trace) { let m = this.trace.get(t); if (!m) this.trace.set(t, m = new Map()); if (a.s) m.set(a.id, this.hashOf(a)); else m.delete(a.id); }   // (tests: every agent's hash at every tick)
     if (t % LOCK.cp === 0) { a.cp.push([t, a.s && this.copy(a.s)]); this.trim(a); }
     if (this.re && t % LOCK.hash === 0) { const H = this.H.get(t); if (H) { if (a.s) { H.h.set(a.id, this.hashOf(a)); H.s.set(a.id, this.copy(a.s)); } else H.h.delete(a.id); } }   // (a step back changed what the owner of the world compares with)
   },
@@ -220,15 +225,15 @@ const Lock = {
   ans(o) { return { t: 'Lr', a: o.a, k: this.at(), n: this.n }; },
   sync(o) {
     const t = now(), rtt = t - o.a; if (!(rtt >= 0 && rtt < 5000) || typeof o.k !== 'number') return;
-    this.rtt.push([rtt, o.k + rtt / 2 * LOCK.HZ / 1000, t]); if (this.rtt.length > 8) this.rtt.shift();
-    const b = this.rtt.reduce((x, y) => y[0] < x[0] ? y : x), want = b[1] + (t - b[2]) * LOCK.HZ / 1000, d = want - this.at();   // the quickest answer of the last eight says most
-    if (!this.synced || Math.abs(d) > LOCK.late) this.off += d; else this.off += d * .3;
-    this.synced = true;
+    const R = this.rtt; R.push([rtt, o.k + rtt / 2 * this.rate, t]); if (R.length > 8) R.shift();
+    if (R.length >= 3 && t - R[0][2] > 1500) { const r = (R[R.length - 1][1] - R[0][1]) / (t - R[0][2]); if (r >= 0) this.rate = clamp(this.rate * .6 + r * .4, 0, LOCK.HZ / 1000 * 1.5); }   // the owner's pace (a slow page runs slow)
+    const b = R.reduce((x, y) => y[0] < x[0] ? y : x), want = b[1] + (t - b[2]) * this.rate, cur = this.synced && this.B ? this.at() : want, d = want - cur;   // the quickest answer of the last eight says most
+    this.B = { k: cur + (Math.abs(d) > LOCK.late ? d : d * .3), t }; this.synced = true;
   },
   // a guest that comes in: the agents as the owner had them (the message 'w' carries Lock.pack())
   pack() { return { n: this.n, a: [...this.A.values()].map(a => this.pack1(a, a.at, a.s)) }; },
   join(J) {
-    if (!J || !Array.isArray(J.a)) return; this.n = Math.max(this.n, J.n | 0); this.off += this.n - Math.floor(this.at());
+    if (!J || !Array.isArray(J.a)) return; this.n = Math.max(this.n, J.n | 0); this.gt = Math.max(this.gt, this.n);
     for (const a of this.A.values()) this.unview(a); this.A.clear();
     this.load(this.n, J.a.map(r => (r[5] = Array.isArray(r[5]) ? r[5] : [], r)));
   },

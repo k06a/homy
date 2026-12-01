@@ -322,7 +322,7 @@ const Fix = {
       const S = this.sites[i]; S.a += dt;
       if (S.ph === 0) { if (S.a >= FIX.wait) this.depart(S, p); continue; }
       const a = Lock.A.get(S.lk), A = a && a.s;
-      if (S.ph === 1 && (!A || A.ph >= 3)) S.ph = 3;   // (a site being finished takes nothing new)
+      if (S.ph === 1 && (!a || a.gone || A && A.ph >= 3)) S.ph = 3;   // (a site being finished takes nothing new; a.s is null until the tick the truck sets out)
       if (S.ph === 1 && !prepped && (S.P || S.dirty || !S.job)) {   // one column of one site a frame
         prepped = true;
         if (this.prep(S)) { const J = S.job; Lock.ev(S.lk, 'job', { L: Array.from(J.L), src: Array.from(J.src), P: J.parts.map(q => q.q.slice()), n: J.n, r: J.n / J.dur / FIX.crew / LOCK.HZ }); }

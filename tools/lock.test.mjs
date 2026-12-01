@@ -53,7 +53,7 @@ function kinds(M, useMath) {
 const WAY = [[0, 0], [40, 0], [60, 20], [60, 80], [20, 120], [-30, 120], [-30, 30]];
 
 // ---- three devices, events late and out of order ----
-function run(useMath, breakIt, slow = 1) {
+function run(useMath, breakIt, slow = 1, hostPace = 1) {
   clockMs = 0; const H = device('host', 0), G1 = device('guest', 1), G2 = device('guest', 2), D = [H, G1, G2];
   for (const M of D) kinds(M, useMath);
   const wire = [];   // [deliver at ms, to device, message]
@@ -76,7 +76,7 @@ function run(useMath, breakIt, slow = 1) {
     if (hit(30000)) { H.Lock.ev('taxi.0', 'way', { r: H.Lock.way(WAY.slice().reverse()) }); made++; }
     if (hit(41000) && breakIt) { const a = G2.Lock.A.get('wan.1'); a.s.x += 3; }   // a guest's copy goes wrong: the check must put it right
     if (hit(50000)) G2.Lock.end('wan.2');
-    for (const M of D) M.Lock.tick();
+    for (const M of D) M.Lock.tick(M === H ? .016 * hostPace : .016);
     flush();
     for (let i = wire.length - 1; i >= 0; i--) if (wire[i][0] <= ms) { const [, j, o, from] = wire[i]; wire.splice(i, 1); const M = D[j];
       if (o.t === 'Lq') { /* the clock answer is immediate */ M.out.push(M.Lock.ans(o)); }
@@ -85,7 +85,7 @@ function run(useMath, breakIt, slow = 1) {
     }
   }
   // let the last messages arrive and the clocks agree on one tick
-  for (let ms = 60016; ms <= 64000; ms += 16) { clockMs = ms; for (const M of D) M.Lock.tick(); flush(); for (let i = wire.length - 1; i >= 0; i--) if (wire[i][0] <= ms) { const [, j, o, from] = wire[i]; wire.splice(i, 1); const M = D[j]; if (o.t === 'Lq') M.out.push(M.Lock.ans(o)); else if (o.t === 'Lr') M.Lock.sync(o); else M.Lock.rx(j === 0 ? { open: true, pid: from } : P, o, from); } }
+  for (let ms = 60016; ms <= 64000; ms += 16) { clockMs = ms; for (const M of D) M.Lock.tick(.016); flush(); for (let i = wire.length - 1; i >= 0; i--) if (wire[i][0] <= ms) { const [, j, o, from] = wire[i]; wire.splice(i, 1); const M = D[j]; if (o.t === 'Lq') M.out.push(M.Lock.ans(o)); else if (o.t === 'Lr') M.Lock.sync(o); else M.Lock.rx(j === 0 ? { open: true, pid: from } : P, o, from); } }
   const at = M => { const out = {}; for (const [id, a] of M.Lock.A) out[id] = a.s ? Object.fromEntries(Object.entries(a.s).filter(([k, v]) => typeof v === 'number').map(([k, v]) => [k, v])) : null; return out; };
   // the hashes at one tick: the devices behind step up to the one ahead
   const sig = M => { const h = []; for (const [id, a] of [...M.Lock.A].sort()) h.push(id + ':' + M.Lock.hashOf(a)); return h.join(' '); };
@@ -105,6 +105,10 @@ function run(useMath, breakIt, slow = 1) {
 {
   const r = run(false, false, 4);
   check('agree with slow links (up to 3 s)', r.sig[0] === r.sig[1] && r.sig[1] === r.sig[2], `owner sent ${r.fixes} fixes`);
+}
+{
+  const r = run(false, false, 1, .4);
+  check('agree when the owner runs slow', r.sig[0] === r.sig[1] && r.sig[1] === r.sig[2], `ticks ${r.n.join('/')}, owner sent ${r.fixes} fixes`);
 }
 {
   const r = run(false, true);
