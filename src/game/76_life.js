@@ -589,7 +589,7 @@ const Life = {
     for (const f of this.fams.values()) {
       if (!f.ready) continue;
       for (const a of f.mem) {
-        if (this.live(a.x, a.z)) this.step(a, dt, p); if (a.hide) continue; v.push(a);
+        if (this.live(a.x, a.z) && !a.ufo) this.step(a, dt, p); if (a.hide) continue; v.push(a);   // a.ufo: carried by a flying saucer (79_ufo.js)
         const col = a.cur === a.steps[0] && a.cur && a.cur.bag;   // the shopping hangs in the right hand
         if (col) { const b = a.bagO || (a.bagO = Folk.prop('bag', a, col)); if (b) { if (b.col !== col) { b.col = b.inst.slots[0][0] = col; instColors(b.inst); } const cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); b.x = a.x + cs * 1.45; b.z = a.z - sn * 1.45; b.y = a.y + Math.max(0, a.inst.hip - 7) / 4; b.yaw = a.yaw; bags.push(b); } }
       }
