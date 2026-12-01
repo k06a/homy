@@ -450,7 +450,7 @@
 "{0} km": "{0} กม.",
 "📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport": "📍 แตะแผนที่เพื่อปักหมุด: 🧭 เส้นทางไปที่นั่น หรือ 🌀 วาร์ป",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map": "🎮 เล่นจากมุมสูง: ↑ เดินหน้าไปทางที่หันอยู่ ↓ ถอยหลัง ← → หมุน (WASD เหมือนกัน) ทั้งเดินและขับ ล้อเมาส์ปรับความสูง 👁️ ดูแผนที่อย่างเดียว",
-"🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map": "🎮 เล่นจากมุมสูง: นิ้วแตะตรงไหนก็เป็นจอยสติ๊ก: ขึ้นคือเดินหน้าไปทางที่หันอยู่ ลงคือถอยหลัง ด้านข้างคือหมุน ทั้งเดินและขับ สองนิ้วปรับความสูง 👁️ ดูแผนที่อย่างเดียว",
+"🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map": "🎮 เล่นจากมุมสูง: นิ้วแตะตรงไหนก็เป็นจอยสติ๊ก เดินแล้วลากไปทางไหนก็วิ่งไปทางนั้น ขณะขับ ขึ้นคือคันเร่ง ลงคือถอย ด้านข้างคือพวงมาลัย สองนิ้วปรับความสูง 👁️ ดูแผนที่อย่างเดียว",
 "📍 Point removed": "📍 เอาหมุดออกแล้ว",
 "Mike": "ไมค์",
 "Pete": "พีท",
@@ -2487,13 +2487,5 @@
 "Green light": "ไฟเขียว",
 "White light": "ไฟขาว",
 "Instruments": "เครื่องวัด",
-"Shopping bag": "ถุงช้อปปิ้ง",
-"Bucket of water": "ถังน้ำ",
-"Ten minutes without tools is going easy on you": "สิบนาทีไม่มีเครื่องมือ ถือว่ายังเบาแล้ว",
-"🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ ถึงบ้านแล้ว พักโทษ: 10 นาทีเดินเล่นได้ แต่ห้ามขุด สร้าง ระเบิด ทาสี หรือวางของ",
-"Play together": "เล่นด้วยกัน",
-"world is open": "โลกเปิดอยู่",
-"🤝 Connecting…": "🤝 กำลังเชื่อมต่อ…",
-"📦 Loading the world…": "📦 กำลังโหลดโลก…",
-"📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…": "📡 เชื่อมต่อโดยตรงไม่สำเร็จ ลองใช้เครือข่าย Wi-Fi เดียวกัน กำลังลองอีกครั้ง…"
+"Shopping bag": "ถุงช้อปปิ้ง"
 }

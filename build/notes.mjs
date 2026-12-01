@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  303: {
+  304: {
     ru: ['💥 Сто динамитов разом больше не подвешивают игру: на компьютере взрыв и всё, что за ним падает, занимают 2,6 с игрового времени вместо 13,5, самый долгий кадр ~0,2 с вместо ~0,5, кадров дольше 33 мс 9 вместо 160. На телефоне самый долгий кадр ~0,25 с вместо 1,7 с',
       '🦀 Rust-ядро берёт на себя то, что обходит каждую клетку: шар, который вырывает заряд, снимок мира для гравитации и место, куда ложится каждый обломок, считаются в ядре рядом с копией чанков. JS-двойники остались эталоном: проверка на тех же зарядах даёт те же клетки, мир после взрывов совпадает блок в блок',
       '🧱 Заряды одного кадра делят один снимок мира для гравитации (раньше каждый снимал свой), блоки взрыва убираются одним проходом, а грани после массовых правок размечает воркер, пока видны старые',
@@ -13,6 +13,24 @@ export const NOTES = {
       '🧱 The charges of one frame share one picture of the world for gravity (each used to take its own), the blocks of a blast leave in one pass, and the faces after a mass of edits are meshed by the worker while the old ones stay drawn',
       '💡 After edits the light is worked out again at most four times a second: rubble keeps landing for seconds, and every frame used to light the whole window again',
       '📱 On phones without background workers the gravity of a big blast is no longer solved on the main thread either, but in the small worker of the Rust core'],
+  },
+  302: {
+    ru: ['📱 Свёрнутый браузер больше не останавливает совместную игру: мир, жители, машины и связь продолжают идти без картинки, а друзья не видят тебя замершим и не теряют. Хозяин мира в фоне продолжает передавать всё остальным', '🎙️ Если в игре вместе включён голос, при сворачивании друзей по-прежнему слышно, как в звонке', '🔌 Связь с точкой встречи держится и в фоне, даже когда браузер притормаживает таймеры вкладки до раза в минуту'],
+    en: ['📱 A minimised browser no longer stops playing together: the world, the residents, the cars and the link go on without the picture, and friends do not see you frozen or lose you. A world owner in the background keeps passing everything to the others', '🎙️ With voice on while playing together, friends stay heard when the browser is minimised, like in a call', '🔌 The link to the meeting point holds in the background too, even when the browser slows the tab\'s timers to one a minute'],
+  },
+  301: {
+    ru: ['🚪 В новых мирах в каждое здание города можно войти: дверь, упёртая в соседний дом или в глухой двор, переезжает на свободную сторону, а дверной проём больше ничем не заставлен (ни стеной соседнего корпуса, ни ящиком с цветами)', '🪜 Лестницы ведут на все этажи: в домах с магазином внизу она начинается на первом этаже, в своём холле за магазином; в кварталах, башнях и ступенчатых террасах поднимается в верхние корпуса; в узких домах идёт вдоль боковой стены', '🏡 У домов на сваях ступени разворачиваются вдоль фасада, если сад перед домом короткий, и в перилах веранды есть проход; у детских садов калитка и у двери, у складов рампа на ступень ниже', '🧪 Новая проверка: «игрок» шагает с улиц по 123 городам на 12 сидах и ищет путь на каждый этаж. Раньше без входа было 27% зданий, теперь 0,65%. Старые миры не меняются', '🛗 Эскалатор универмага больше не упирается в потолок: он поднимается на второй этаж через проём в перекрытии, наверху вокруг проёма перила (в новых мирах)'],
+    en: ['🚪 In new worlds every town building can be entered: a door that opened onto the next house or a shut yard moves to a free side, and nothing stands in a doorway any more (not the wall of another part, not a flower box)', '🪜 Stairs reach every storey: in a house with a shop below they start on the ground floor, in a hall of their own behind the shop; in blocks, towers and stepped terraces they climb into the upper parts; in narrow houses they run along a side wall', '🏡 Houses on stilts turn their steps along the front when the garden is short, and the veranda railing has a gap; kindergartens get a gate at the door too, warehouse loading docks are a step lower', '🧪 A new check: a walker sets off from the streets of 123 towns on 12 seeds and looks for a way onto every storey. Before, 27% of the buildings had no way in, now 0.65%. Old worlds stay as they were', '🛗 A department store\'s escalator no longer runs into the ceiling: it climbs to the first floor through an opening in it, with a railing round the opening upstairs (in new worlds)'],
+  },
+  300: {
+    ru: ['🚦 Релиз со скриншотами больше не ждёт полчаса установки шрифтов на GitHub: ставится только то, что нужно скриншотам этой версии, и без перестройки справочника man'],
+    en: ['🚦 A release with screenshots no longer waits half an hour for fonts to install on GitHub: only what the screenshots of that build need is installed, and without rebuilding the man page index'],
+  },
+  303: {
+    ru: ['🕹️ Игра сверху: пешком джойстик снова экранный. Куда тащишь палец, туда персонаж и бежит, север всегда сверху',
+      '⌨️ Клавиши пешком и за рулём остаются «от тела»: ↑ вперёд, куда смотришь, ← → поворот. Джойстик за рулём тоже: вверх газ, вниз назад, в стороны руль'],
+    en: ['🕹️ Playing from above: on foot the joystick is of the screen again. Drag a finger and the character runs that way, north stays up',
+      '⌨️ The keys stay those of the body, on foot and at the wheel: ↑ forward where you face, ← → turn. The joystick at the wheel too: up is the gas, down reverse, the sides steer'],
   },
   302: {
     ru: ['📱 Свёрнутый браузер больше не останавливает совместную игру: мир, жители, машины и связь продолжают идти без картинки, а друзья не видят тебя замершим и не теряют. Хозяин мира в фоне продолжает передавать всё остальным', '🎙️ Если в игре вместе включён голос, при сворачивании друзей по-прежнему слышно, как в звонке', '🔌 Связь с точкой встречи держится и в фоне, даже когда браузер притормаживает таймеры вкладки до раза в минуту'],

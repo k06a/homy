@@ -450,7 +450,7 @@
 "{0} km": "{0} கி.மீ",
 "📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport": "📍 புள்ளி வைக்க வரைபடத்தைத் தட்டவும்: 🧭 அங்கு செல்லும் வழி அல்லது 🌀 டெலிபோர்ட்",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map": "🎮 மேலிருந்து விளையாடு: ↑ பார்க்கும் திசையில் முன்னே, ↓ பின்னால், ← → திரும்புதல் (WASD-உம் அப்படியே), நடக்கும்போதும் ஓட்டும்போதும். மவுஸ் சக்கரம் உயரத்தை மாற்றும், 👁️ வெறும் வரைபடம்",
-"🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map": "🎮 மேலிருந்து விளையாடு: எங்கு வைத்தாலும் விரலே ஜாய்ஸ்டிக்: மேலே பார்க்கும் திசையில் முன்னே, கீழே பின்னால், பக்கங்கள் திரும்புதல், நடக்கும்போதும் ஓட்டும்போதும். இரு விரல்கள் உயரத்தை மாற்றும், 👁️ வெறும் வரைபடம்",
+"🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map": "🎮 மேலிருந்து விளையாடு: எங்கு வைத்தாலும் விரலே ஜாய்ஸ்டிக். நடக்கும்போது இழுக்கும் பக்கம் ஓடுவீர்கள்; ஓட்டும்போது மேலே வேகம், கீழே பின்னால், பக்கங்கள் ஸ்டீயரிங். இரு விரல்கள் உயரத்தை மாற்றும், 👁️ வெறும் வரைபடம்",
 "📍 Point removed": "📍 புள்ளி நீக்கப்பட்டது",
 "Mike": "மைக்",
 "Pete": "பீட்",
@@ -2487,13 +2487,5 @@
 "Green light": "பச்சை விளக்கு",
 "White light": "வெள்ளை விளக்கு",
 "Instruments": "கருவிகள்",
-"Shopping bag": "ஷாப்பிங் பை",
-"Bucket of water": "ஒரு வாளி தண்ணீர்",
-"Ten minutes without tools is going easy on you": "கருவி இல்லாம பத்து நிமிஷம்னா இன்னும் மென்மையான தண்டனைதான்",
-"🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ நீங்கள் வீட்டில். பரோல்: 10 நிமிடம் சுற்றலாம், ஆனால் தோண்டவோ, கட்டவோ, வெடிக்கவோ, வண்ணம் பூசவோ, வைக்கவோ கூடாது",
-"Play together": "சேர்ந்து விளையாடு",
-"world is open": "உலகம் திறந்துள்ளது",
-"🤝 Connecting…": "🤝 இணைக்கிறோம்…",
-"📦 Loading the world…": "📦 உலகம் ஏற்றப்படுகிறது…",
-"📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…": "📡 நேரடி இணைப்பு அமையவில்லை. ஒரே Wi-Fi வலையமைப்பை முயற்சிக்கவும். மீண்டும் முயற்சிக்கிறோம்…"
+"Shopping bag": "ஷாப்பிங் பை"
 }
