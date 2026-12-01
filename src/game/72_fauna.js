@@ -300,6 +300,7 @@ const Fauna = {
     if (this.pending && ready) {
       this.pending = this.pending.filter(s => {
         const it = Lib.byId[s.sp], own = s.fl & 1; if (!it || it.state !== 2 || !it.meta.animal || !(own || this.on(lifeOf(it)))) return false;
+        if (!own && lifeOf(it) === 'alien') return false;   // aliens no longer walk about (since v276 they only fly at night, 79_ufo.js): a wild one from an older save is gone
         if (!own && !(s.fl & 8) && !this.loaded(s.x, s.z)) return Math.hypot(s.x - p.x, s.z - p.z) < 185;
         const c = this.make(it, s.x, s.y, s.z, s.yaw, s.sl ? JSON.parse(s.sl) : null, own); if (s.id > 0) c.nid = s.id;
         if (s.hx != null) { c.hx = s.hx; c.hy = s.hy; c.hz = s.hz; } if (s.fl & 2) c.den = 1; this.aim(c, s.fl & 4, s.tx, s.ty, s.tz, s.alt); if (s.fl & 8) Drive.back = c;
