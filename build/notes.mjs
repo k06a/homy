@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  297: {
+    ru: ['🛣️ Там, где тропинка пересекает дорогу, дорога остаётся целой: тропа обрывается у её края и продолжается за ней, а не прорезает асфальт полосой травы и гравия',
+      '🧭 Маршрут навигатора и такси объезжает островок кольцевой развязки справа, как машины, а не идёт напрямик через газон'],
+    en: ['🛣️ Where a footpath crosses a road the road stays whole: the path stops at its edge and goes on behind it instead of cutting the asphalt with a strip of grass and gravel',
+      '🧭 The way of the navigator and the taxi goes round the island of a roundabout on the right, as the cars do, instead of straight across the lawn'],
+  },
   296: {
     ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
       'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
