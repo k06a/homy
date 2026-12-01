@@ -338,10 +338,11 @@ void main(){
     c = mix(c, lum > .6 ? vec3(.25,.3,.45) : vec3(1.), max(ln.x, max(ln.y, ln.z))*fade*.5);
   }
   float fd = distance(vWorld, uEye);
-  // regular haze + the pixel "fog of war" at the edge of the view: a few flat bands that dissolve into each other through a 2×2-pixel dither
-  float fN = uFogR < 1e8 ? fogN(normalize(vWorld - uEye), uTime) : .5;   // the edge of the fog billows: puffs reach in and out
-  float fw2 = smoothstep(uFogR*.45, uFogR*.8, distance(vWorld, uFogO)*(1. + .3*(fN - .5)));   // measured from the player; on the start screen from the lot
-  if (fw2 > 0. && fw2 < 1.) { ivec2 fp = ivec2(gl_FragCoord.xy) >> 1; fw2 = clamp(floor(fw2*6. + (FOGB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.); }
+  // regular haze + the pixel "fog of war" at the edge of the view (a flat world): opaque billows, not a tint. A pixel is either
+  // clear or wholly cloud; where the cloud starts follows a slow noise, so puffs reach in and out, and the cloud is shaded in a
+  // few flat tones by the same noise. What stands behind a puff is hidden, not washed out
+  float fN = uFogR < 1e8 ? fogN(normalize(vWorld - uEye), uTime) : .5;
+  float fw2 = step(uFogR*.6, distance(vWorld, uFogO)*(1. + .45*(fN - .5)));   // measured from the player; on the start screen from the lot
   if (uUW.w > 0.) {   // the eye is under water: the water itself is seen, and the light in it
     float dw = uUW.x - vWorld.y;
     if (gl_FrontFacing && dw > 0.) {
@@ -402,7 +403,7 @@ void main(){
   if (uFogA > 0.) {   // the fog of war rises from the horizon in the same dithered bands
     float fN = fogN(d, uTime), fa = 1. - smoothstep(0., .14 + .4*fN, d.y); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
     const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-    c = mix(c, fogC(uFogC, fN), uFogA*clamp(floor(fa*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+    c = mix(c, fogC(uFogC, fN), uFogA*step(.5, fa));   // the same opaque billows over the horizon
   }
   if (sd > .99875 && d.y > -.03) c = mix(c, uSunC*1.12, uDay);   // the disc of the sun (about 3° across)
   float md = dot(d, uMoon);
@@ -464,7 +465,7 @@ void main(){
   float w = W(p);
   float lx = W(p + ivec2(1,0)) + W(p - ivec2(1,0)) - 2.*w, ly = W(p + ivec2(0,1)) + W(p - ivec2(0,1)) - 2.*w;
   float e = max(lx, ly)/w;
-  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - smoothstep(uFogD*.45, uFogD*.8, 1./w));   // no outlines inside the fog of war: it must hide shapes, not trace them
+  c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the billows of the fog of war may be: they must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   if (uRay.a > .5) {
     int v = uRay.a > 1.5 && float(p.x) >= uVw[1].x && float(p.x) < uVw[1].x + uVw[1].z && float(p.y) >= uVw[1].y ? 1 : 0;

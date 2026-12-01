@@ -31,6 +31,7 @@ const Quality = {
   // pixel or one minute of arc (what a sharp eye resolves), whichever is bigger; a level twice as coarse moves a surface by half
   // a cube at most, so a cube may cover two budgets. Walk.draw measures it every frame (fine); never coarser than 3 pixels.
   fine: 3,
+  lodK: 1,   // tests: rings this many times further out (a finer reference picture to compare with)
   acuity(pa) { this.fine = Math.min(3, 2 * Math.max(1, 2.909e-4 / pa)); },   // pa: the angle of one game pixel as the eye sees it, radians
   // The player's one choice besides the frame rate: where the same budget goes (☰ → ⚖️). bias < 0 spends it on sharpness
   // (more pixels, a shorter view), bias > 0 on distance (a far horizon in bigger pixels). Far cubes are measured in pixels,
