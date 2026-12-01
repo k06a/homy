@@ -145,7 +145,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { FarLayer, Roads, RD_CLS, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { FarLayer, FarCache, Roads, RD_CLS, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
@@ -156,6 +156,7 @@ if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хва
 // a worker thread only answers requests (see LodPool); the page starts the game
 if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
 // start: if the player was in a world, return them right there (a page reload loses nothing)
+if (!IN_WORKER && !store.get('nofarc', 0)) FarCache.pre();   // the list of kept far tiles, ready before the first world starts
 if (!IN_WORKER) (async () => {
   await Save.legacy();
   // an invitation link: the world of somebody else is entered instead of one's own

@@ -11,7 +11,7 @@
 // at the front, takes the ramp, turns into the back aisle of the next deck, drives down the middle aisle to the front and takes the next ramp; the
 // last ramp ends on the roof, which is parked on too. A stair tower with a big P stands at the front corner.
 // Stalls are filled with standing cars as the garage comes into view (Town.garages): which and how many follows from the hour and the day.
-const GAR_GW = 10;   // the world generator version that brings them (GENV.gw)
+const GAR_GW = 11;   // the world generator version that brings them (GENV.gw)
 const GAR_H = 14;   // cells from deck to deck: a van is 11 tall with its roof box, the ramp of 1 cell above it leaves 13
 const GAR_ACC = ['#f2c14e', '#2f6fd8', '#e8604c', '#3aa0a0', '#63c74d', '#e8862a'];   // the stripe along the parapets
 // the letter P, 5 × 7, top row first
