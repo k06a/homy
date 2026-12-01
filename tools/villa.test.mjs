@@ -2,11 +2,13 @@
 // Runs the plan generator and the builder (src/game/41_villa.js inside buildHouse) over many seeds, sizes and storeys and checks that
 // 1. a villa type nearly always gets a villa plan (the ordinary block is only the fallback), 2. every room can be reached from the hall,
 // 3. rooms never overlap and stay inside the plan, 4. the same seed gives the same plan, 5. the builder runs and the house fits its lot.
+// 6. the bold moves (GENV.gh 1) come out of the seed often enough and old houses (gh 0) are the very same blocks as before (a golden hash).
 // With a folder it also draws a few lots there (oblique views as PPM, the plans as plans.json).
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
@@ -17,14 +19,19 @@ const { genPlan, buildHouse, HTYPES, GY, FH } = ctx.T;
 const TYPES = Object.keys(HTYPES).filter(k => HTYPES[k].vil), AREAS = [0, 80, 120, 160, 240, 320, 480];
 const stat = {}, dump = [], want = process.argv[2];
 let n = 0, fall = 0, bad = 0; const say = t => { bad++; if (bad < 30) console.log('✗ ' + t); };
-for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
+const gold = crypto.createHash('sha256');
+for (const gh of [0, 1]) for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i = 0; i < 60; i++) {
+  if (gh && !HTYPES[type].vil.bold) continue;
   const seed = 1000 + i * 7 + floors * 131, beds = 1 + i % 5, baths = 1 + i % 3, area = AREAS[i % AREAS.length];
-  const P = { type, floors, beds, baths, area, size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: 'meadow', wings: 1, outs: [], furnish: 1 };
+  const P = { type, floors, beds, baths, area, size: 1, garage: i % 4 === 0 ? 1 : 0, garden: 2, lot: [0, 600, 1200, 2400][i % 4], pool: i % 3 ? 1 : 0, trees: i % 2, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: 'meadow', wings: 1, outs: [], furnish: 1, gh };
   const plan = genPlan(P, seed, i & 3), again = genPlan(P, seed, i & 3); n++;
   assert.deepStrictEqual(JSON.parse(JSON.stringify(plan, (k, v) => k === 'gal' ? undefined : v)), JSON.parse(JSON.stringify(again, (k, v) => k === 'gal' ? undefined : v)), 'the same seed gives another plan');
-  const id = `${type} F${floors} beds${beds} area${area} seed${seed}`;
+  const id = `${type}${gh ? ' bold' : ''} F${floors} beds${beds} area${area} seed${seed}`;
+  if (!gh) gold.update(JSON.stringify(plan, (k, v) => k === 'gal' ? undefined : v));
   if (!plan.vil) { fall++; continue; }
-  const key = type + ' ' + plan.vil.parti; stat[key] = (stat[key] || 0) + 1;
+  const key = type + (gh ? ' bold ' : ' ') + plan.vil.parti; stat[key] = (stat[key] || 0) + 1;
+  if (!gh && plan.vil.b) say(`${id}: an old house makes a bold move`);
+  if (gh) { const b = plan.vil.b || {}; for (const k of ['dh', 'frame', 'fins', 'deck', 'sunk']) if (b[k]) stat['bold ' + k] = (stat['bold ' + k] || 0) + 1; if (plan.vil.parti === 'aitch' && plan.vil.pool) stat['bold thru'] = (stat['bold thru'] || 0) + 1; }
   if (area && Math.abs(Math.log(plan.area / area)) > .45) stat['area off'] = (stat['area off'] || 0) + 1;
   plan.floors.forEach((fl, f) => {
     const rs = fl.rooms;
@@ -39,11 +46,12 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
   });
   if (!plan.xd.some(d => d.f === 0)) say(`${id}: no glass door to the court or the garden`);
   const w = buildHouse(plan, P), m = w.meta;
+  if (!gh) { gold.update(Buffer.from(w.blk.buffer)); gold.update(JSON.stringify(w.pal)); }
   if (m.ox + plan.W + 8 > w.sx || m.oz + plan.D + 8 > w.sz) say(`${id}: the house does not fit the lot`);
   if (floors > 1) { const s = plan.stairs, y = GY + FH; if (w.get(m.ox + s.x0 + 3, y, m.oz + s.zs - 8) && w.get(m.ox + s.x0 + 9, y, m.oz + s.zs - 8)) say(`${id}: the stairwell is closed`); }
-  if (want && i < 12 && (floors < 3 || i < 4)) {
+  if (want && i < 12 && (floors < 3 || i < 4) && (gh || !HTYPES[type].vil.bold)) {
     // two oblique pictures (from the garden and from the street) and the plans of the storeys, as PPM files
-    const S = 3, name = `${type}-F${floors}-${String(i).padStart(2, '0')}-${plan.vil.parti}-${plan.area}m2`;
+    const S = 3, name = `${type}${gh ? '-bold' : ''}-F${floors}-${String(i).padStart(2, '0')}-${plan.vil.parti}-${plan.area}m2`;
     for (const side of ['garden', 'street']) {
       const IW = w.sx * S, IH = Math.round(w.sz * S * .6) + w.sy * S + 8, img = Buffer.alloc(IW * IH * 3, 235);
       const px = (X, Y, r, g, b) => { if (X >= 0 && Y >= 0 && X < IW && Y < IH) { const o = (Y * IW + X) * 3; img[o] = r; img[o + 1] = g; img[o + 2] = b; } };
@@ -61,4 +69,8 @@ for (const type of TYPES) for (let floors = 1; floors <= 3; floors++) for (let i
 console.log(JSON.stringify(stat, null, 1));
 console.log(`${n} houses, ${fall} fell back to an ordinary block, ${bad} problems`);
 if (want) fs.writeFileSync(path.join(want, 'plans.json'), JSON.stringify(dump));
-assert(bad === 0, 'villa plans are broken'); assert(fall < n * .05, 'too many villas fall back to an ordinary block');
+assert(bad === 0, 'villa plans are broken');
+for (const k of ['villa bold cross', 'bold dh', 'bold frame', 'bold fins', 'bold deck', 'bold sunk', 'bold thru']) assert(stat[k] >= 3, 'the seed hardly ever draws: ' + k);
+// THE PROMISE OF GENV: a house made by an older build stays the same blocks for ever. A change of this hash means an old world would be rebuilt:
+// gate the change by the generator version (P.gh) instead of changing the number here
+const GOLD = '2674cab0720f4ac7e05d08a449006e8d47753bb30ef05226fdf860515589ef69', got = gold.digest('hex'); if (process.env.GOLD) console.log(got); else assert.strictEqual(got, GOLD, 'houses of gh 0 have changed'); assert(fall < n * .05, 'too many villas fall back to an ordinary block');
