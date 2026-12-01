@@ -146,6 +146,12 @@ class Land {
   occPut(x, y, z, v) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); if (!col.occ) col.occ = new Array(LNCY).fill(null); const cy = y >> 4; (col.occ[cy] || (col.occ[cy] = new Uint16Array(4096)))[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = v; }
   solid(x, y, z) { if (y < 0) return true; if (y >= LSY) return false; const id = this.get(x, y, z); if (id && this.transp[id] !== 2) return true; return this.occAt(x, y, z) !== 0; }
   initOcc() {}
+  // what a sound meets in this cell (15_sfx.js): 0 air, material + 1, SFX_FURN furniture. Never generates a column: land that is not there yet is air
+  ac(x, y, z) {
+    if (y < 0) return MAT.dirt + 1; if (y >= LSY) return 0; const col = this.cols.get(ckey(x >> 4, z >> 4)); if (!col) return 0;
+    const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), c = col.ch[y >> 4], id = typeof c === 'number' ? c : c[i]; if (id) return this.pm[id] + 1;
+    const o = col.occ && col.occ[y >> 4]; return o && o[i] ? SFX_FURN : 0;
+  }
   markAll() {}
   canPlace(it, x, y, z, r, ignore, h) {
     let ok = true; const walk = it.meta.walk;

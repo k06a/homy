@@ -2,7 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  210: {
+  211: {
+    ru: ['Весь звук мира живёт в пространстве: шаги, голоса людей и зверей, гудки, сирены, двери, всплески, аварии, заряды и вулкан звучат оттуда, где они есть. В наушниках слышно, слева или справа, спереди или сзади, выше или ниже; дальний звук тише. В VR звук поворачивается вместе с головой',
+      'Стены приглушают звук по своему материалу: камень, кирпич и бетон глушат сильно и срезают верха, дерево мягче, стекло пропускает больше, ткань пропускает громкость, но съедает звон, листва почти не мешает. Открытая дверь или окно рядом пропускают звук в обход',
+      'Помещения звучат по своей форме и отделке: каменный зал гулкий, деревянная комната тёплая и короткая, комната с тканями глухая, в поле эха нет. Ветер и дождь слышны по тому, насколько закрыто место: в любом доме, пещере или под навесом, а не только в своём доме. Под водой всё глухо'],
+    en: ['All the sound of the world lives in space: steps, the voices of people and animals, horns, sirens, doors, splashes, crashes, charges and the volcano sound from where they are. With headphones you hear left or right, ahead or behind, above or below; a far sound is quieter. In VR the sound turns with the head',
+      'Walls muffle sound by their material: stone, brick and concrete block a lot and take the highs away, wood is softer, glass lets more through, cloth lets the loudness through but eats the ring, leaves hardly matter. An open door or a window nearby lets sound round the wall',
+      'Rooms sound by their shape and finish: a stone hall echoes, a wooden room is warm and short, a room with cloth is dead, the open field has no echo. Wind and rain are heard by how closed the place is: in any house, cave or under a canopy, not only in your own house. Under water everything is dull'],
+  },  209: {
+    ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
+      'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
+    en: ['The game is lighter: 822 KB instead of 867 to download. The translations into 25 languages are packed by a compressor of our own that knows a translation follows its English text line by line, and that related languages (Belarusian after Ukrainian, Portuguese after Spanish) are closer still. A small WebAssembly module unpacks it, with the same one in JavaScript for older browsers',
+      'The first start is faster: the translations sit at the very end of the file, and the game starts while they are still arriving. On a slow network (2 Mbit/s) it starts a third sooner'],
+  },  210: {
     ru: ['Сеть дорог в новых мирах: города, городки и деревни соединены дорогами. Между большими городами идут автомагистрали по две и по три полосы в каждую сторону с разделительной, между городками дороги по одной полосе, к деревням ведут просёлки. Дороги огибают горы и воду, идут по рельефу с выемками и насыпями, через воду перекинуты мосты',
       'Вокруг больших городов кольцевая дорога, в неё впадают магистрали; каждая дорога входит в город и продолжается его улицей. Домашняя улица больше не тянется через весь мир: её концы переходят в дороги к ближайшим городам. По дорогам ездят машины',
       'Большая карта отдаляется в 8 раз дальше, чем раньше: до 26 км в поперечнике. Дороги и города нарисованы линиями и точками с названиями: вблизи видны все дороги, дальше только дороги и магистрали, ещё дальше сеть магистралей между городами. Новый масштаб появляется сразу крупными пятнами и дорисовывается на ходу',

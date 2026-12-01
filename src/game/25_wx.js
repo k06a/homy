@@ -137,7 +137,7 @@ const Wx = {
     this.snow += ((this.cold || 0) - this.snow) * Math.min(1, dt * .5);
     Wind.wx = .5 * this.r + .9 * this.s;
     for (let i = 0; i < 3; i++) Sky.ray[i] *= 1 - .9 * Math.min(1, this.c * 1.4);   // no beams of light under a cloud
-    Sfx.rain(this.r * (1 - .75 * this.snow), indoor);
+    Sfx.rain(this.r * (1 - .75 * this.snow));
     // lightning
     const si = Math.floor(tw / WX.slot); if (si !== this.si) { this.si = si; this.strikes(si, p); }
     for (let i = this.plan.length - 1; i >= 0; i--) { const q = this.plan[i]; if (tw >= q.t) { this.plan.splice(i, 1); if (tw - q.t < 1) this.strike(q, p, w); } }

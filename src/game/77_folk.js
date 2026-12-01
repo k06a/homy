@@ -509,5 +509,5 @@ const Folk = {
   open(P, x, z) { const nv = this.nav(P), ix = Math.floor(x - P.ox) >> 1, iz = Math.floor(z - P.oz) >> 1; return ix < 0 || iz < 0 || ix >= nv.W || iz >= nv.W || nv.c[iz * nv.W + ix] > 0; },
   // giving way: the step aside is kept as an offset from the place the day gives (the day itself is a pure function of the clock)
   aside(c, dx, dz) { const x = c.px + dx, z = c.pz + dz; if (x * x + z * z < 12 && Folk.open(Folk.P, c.x + dx, c.z + dz)) { c.px = x; c.pz = z; c.x += dx; c.z += dz; } },
-  tap(c) { if (c.of) c = c.of; Sfx.play('hi'); if (typeof Who !== 'undefined') Who.open(this.P, c.ag); else toast(`👋 ${c.name} · ${this.say(this.P, c.ag)} · 🕗 ${Life.time()}`, 3200); },
+  tap(c) { if (c.of) c = c.of; Sfx.play('hi', c); if (typeof Who !== 'undefined') Who.open(this.P, c.ag); else toast(`👋 ${c.name} · ${this.say(this.P, c.ag)} · 🕗 ${Life.time()}`, 3200); },
 };

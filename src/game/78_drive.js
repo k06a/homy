@@ -118,8 +118,8 @@ const Drive = {
     if (p.fly) { p.fly = false; Walk.syncButtons(); }
     // the climb in: from where the player stands to the seat, turning to look ahead on the way (n.now: at once, after a reload)
     this.tr = { k: 'in', u, seat, t: 0, T: c.kind === 'dragon' ? clamp(.6 + Math.hypot(u.x - p.x, u.y - p.y, u.z - p.z) * .04, .6, 1.5) : this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: [p.x, p.y, p.z], dy: _wrap(u.yaw - p.yaw), dp: Math.max(p.pitch, -.3) - p.pitch, s: 0 };
-    this.sit = 0; Sfx.play('door'); if (n.now) this.end();
-    if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon'); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
+    this.sit = 0; Sfx.play('door', c); if (n.now) this.end();
+    if (c.kind === 'dragon') { c.mode = 'you'; c.met = 1; Walk.refreshActs(); Sfx.animal('dragon', c); toast(mine ? tr('🐉 Дракон теперь твой и будет прилетать в гости! Вперёд, и он летит туда, куда ты смотришь. 🔼 🔽 тоже меняют высоту', '🐉 The dragon is yours now and will come to visit! Push forward and it flies where you look. 🔼 🔽 change the height too') : tr('🐉 Вперёд, и дракон летит туда, куда ты смотришь. Джойстик в стороны поворачивает, 🔼 🔽 меняют высоту', '🐉 Push forward and the dragon flies where you look. The joystick sideways turns it, 🔼 🔽 change the height'), mine ? 6000 : 4200); }
     else if (seat === 0 && u === c && this.steed(c)) { c.mode = 'you'; c.stuck = 0; c.vy = 0; toast(tr('🐎 Джойстик правит, ⤴️ прыжок. Конь перешагнёт уступ и пройдёт там, где нет дороги', '🐎 The joystick steers, ⤴️ jumps. The horse steps over ledges and goes where there is no road'), 3600); }
     else if (seat === 0 && u === c) { c.mode = 'you'; c.stuck = 0; toast(tr('🕹️ Джойстик: вперёд и назад — газ и тормоз, в стороны — руль', '🕹️ Joystick: forward and back to go and brake, sideways to steer'), 3200); }
     else toast((TOWN_EMO[u.id] || '🚗') + tr(' Едем пассажиром', ' Riding as a passenger'), 1800);
@@ -140,7 +140,7 @@ const Drive = {
     }
     // the climb out: the door opens and the player steps to that spot; the rest happens when they stand there (see leave)
     this.in = [0, 0];
-    if (done && !force) { this.tr = { k: 'out', u, seat, t: 0, T: this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: done, dy: 0, dp: 0, s: 0 }; Sfx.play('door'); return; }
+    if (done && !force) { this.tr = { k: 'out', u, seat, t: 0, T: this.door(u, seat) < 0 ? .6 : .95, d: this.door(u, seat), at: done, dy: 0, dp: 0, s: 0 }; Sfx.play('door', Walk.p); return; }
     this.leave(u, seat, done || null);
   },
   leave(u, seat, at) {
@@ -155,7 +155,7 @@ const Drive = {
       f.x = c.x; f.y = c.y; f.z = c.z; f.yaw = c.yaw; f.go = false; f.wait = 2; f.tx = c.x; f.ty = c.y; f.tz = c.z; if (f.own) { f.hx = c.x; f.hy = this.floor(c.x, c.z, c.y); f.hz = c.z; }
       if (Fauna.list.indexOf(f) < 0) Fauna.list.push(f); Save.touch();
     }
-    p.vy = 0; if (!at) Sfx.play('door'); if (Walk.me) Walk.me.inst.legs = 0;
+    p.vy = 0; if (!at) Sfx.play('door', Walk.p); if (Walk.me) Walk.me.inst.legs = 0;
     // everybody takes their own seat again; the driver drives back to the lane and goes on
     if (u.out) { for (const o of u.out) { u.crew.push(o); o.wp = null; } u.out = null; }
     for (const o of u.crew) if (o.back != null && !u.occ[o.back]) { this.move(u, o, o.back); o.back = null; if (o.seat === 0) o.inst.arms = 4; }
@@ -177,7 +177,7 @@ const Drive = {
   mount(b) {
     if (b.it.id === 'dragon') return this.saddle(b);   // a dragon is a vehicle of its own kind (see fly)
     const u = this.own(b.it.id, b.inst.slots, b.x, b.y, b.z, b.yaw, b.own ? 1 : 0); if (!u) return null;
-    u.beast = b; const i = Fauna.list.indexOf(b); if (i >= 0) Fauna.list.splice(i, 1); Sfx.animal(b.it.id); return u;
+    u.beast = b; const i = Fauna.list.indexOf(b); if (i >= 0) Fauna.list.splice(i, 1); Sfx.animal(b.it.id, b); return u;
   },
   // …and goes on with its life where the player leaves it (after a reload in the saddle the animal is made anew; own.vo keeps "from the catalog")
   release(c) {
@@ -267,7 +267,7 @@ const Drive = {
       if (ok(c.x + mx, c.z + mz, yaw)) { c.x += mx; c.z += mz; c.yaw = yaw; }
       else if (ok(c.x + mx, c.z + mz, c.yaw)) { c.x += mx; c.z += mz; }
       else continue;
-      c.v *= 1 - Math.min(.9, dt * (side || (mx * fx + mz * fz) / d < .3 ? 5 : .8));   // scraping costs a little speed, squeezing sideways a lot if ((c.scrape = (c.scrape || 0) + dt) > .5 && Math.abs(c.v) > 8) { c.scrape = 0; Sfx.play('step'); }
+      c.v *= 1 - Math.min(.9, dt * (side || (mx * fx + mz * fz) / d < .3 ? 5 : .8));   // scraping costs a little speed, squeezing sideways a lot if ((c.scrape = (c.scrape || 0) + dt) > .5 && Math.abs(c.v) > 8) { c.scrape = 0; Sfx.play('step', c); }
       return;
     }
     if (ok(c.x, c.z, ny)) c.yaw = ny;   // head-on: it can still turn on the spot and back away
@@ -282,7 +282,7 @@ const Drive = {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }
-        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk'); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
+        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk', k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
         k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
@@ -324,7 +324,7 @@ const Drive = {
       const lat = Math.abs(rate * c.v), dv = Math.abs(c.v - v0) / Math.max(dt, .001);
       this.wild = Math.max(0, this.wild - .5 * dt) + dt * (Math.max(0, lat - 16) / 8 + (dv > 50 && Math.abs(v0) > 16 ? 2.5 : 0) + (bump > .45 && Math.abs(c.v) > 10 ? 3 : 0));
       this.fast = Math.abs(c.v) > top * .9 ? this.fast + dt : 0;
-      if (dv > 50 && Math.abs(v0) > 20 && this.cool <= 0) Sfx.play('brake');
+      if (dv > 50 && Math.abs(v0) > 20 && this.cool <= 0) Sfx.play('brake', c);
       if ((this.wild > 1 || this.fast > 4) && this.cool <= 0) this.scream(c);
       c.shake = Math.max(0, (c.shake || 0) - dt * 2.5);
       c.jy = c.shake > 0 ? Math.sin(Anim.t * 46) * .07 * c.shake : 0;
@@ -363,7 +363,7 @@ const Drive = {
     if (swim && !c.swim && Math.abs(c.v) + Math.abs(c.vy || 0) > 6) Splash.at(c.x, surf, c.z, .35 + (Math.abs(c.v) + Math.abs(c.vy || 0)) / 45); c.swim = swim;   // a horse runs or jumps into deep water
     if (swim) { c.v = clamp(c.v, -5, HORSE_SWIM); c.gnd = false; }
     this.jq = Math.max(0, (this.jq || 0) - dt);
-    if (you && !O && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step'); }
+    if (you && !O && this.jq > 0 && c.gnd && !this.halt) { c.vy = Math.sqrt(2 * 62 * HORSE_JUMP); c.gnd = false; this.jq = 0; Sfx.play('step', c); }
     if (swim) c.vy = (c.vy || 0) + (clamp((surf - HORSE_DRAFT - c.y) * 7, -12, 12) - (c.vy || 0)) * Math.min(1, dt * 5); else c.vy = Math.max(-90, (c.vy || 0) - 62 * dt);
     c.hv = c.hv || 0;
     // unlike a car it turns on the spot: the steering does not wait for speed (and is not mirrored when it backs up)
@@ -386,7 +386,7 @@ const Drive = {
       }
       const yy = c.y + c.vy * h;
       if (this.horseFits(c, c.x, c.z, c.yaw, yy)) { c.y = yy; if (c.vy < 0) c.gnd = false; }
-      else { if (c.vy < 0) { c.y = Math.ceil(yy - 1e-9); if (!c.gnd && c.vy < -12) Sfx.play('step'); c.gnd = true; } c.vy = 0; }
+      else { if (c.vy < 0) { c.y = Math.ceil(yy - 1e-9); if (!c.gnd && c.vy < -12) Sfx.play('step', c); c.gnd = true; } c.vy = 0; }
     }
     c.dist += c.v * dt; if (you) this.shove(c, dt, v0);
     // drawing: on the ground the body lies on what is under the front and the hind legs; in the air it follows the arc of the jump
@@ -403,13 +403,13 @@ const Drive = {
   scream(c) {
     this.wild = 0; this.fast = 0; this.cool = 3.5; c.shake = 1; let n = 0, beast = null;
     for (const u of c.units) for (const o of u.crew) { if (o.inst.hip) { n++; this.scared.push({ o, t: 1.7, arms: o.inst.arms }); o.inst.arms = 5; } else beast = o; }
-    if (n) { Sfx.play('eek'); toast(DRIVE_SAY[Math.floor(Math.random() * DRIVE_SAY.length)], 1900); } else if (beast) Sfx.animal(beast.it.id);
+    if (n) { Sfx.play('eek', c); toast(DRIVE_SAY[Math.floor(Math.random() * DRIVE_SAY.length)], 1900); } else if (beast) Sfx.animal(beast.it.id, c);
   },
   // somebody outside who nearly got in the way
   startle(q) {
     if (this.cool > 0) return; this.cool = 2.5;
-    if (q.inst && q.inst.hip) { this.scared.push({ o: q, t: 1.4, arms: q.inst.arms }); q.inst.arms = 5; if (q.pause != null) q.pause = Math.max(q.pause, 1.4); Sfx.play('eek'); toast(tr('😠 Эй! Смотри, куда едешь!', '😠 Hey! Watch where you are going!'), 1900); }
-    else if (q.it) Sfx.animal(q.it.id);
+    if (q.inst && q.inst.hip) { this.scared.push({ o: q, t: 1.4, arms: q.inst.arms }); q.inst.arms = 5; if (q.pause != null) q.pause = Math.max(q.pause, 1.4); Sfx.play('eek', q); toast(tr('😠 Эй! Смотри, куда едешь!', '😠 Hey! Watch where you are going!'), 1900); }
+    else if (q.it) Sfx.animal(q.it.id, q);
   },
   // the driver alone again: steer back to the lane, back up if stuck, and merge into the traffic
   pilot(c, dt) {
@@ -446,7 +446,7 @@ const Drive = {
     this.dr = { tame: 1, t: 0, sl: c.inst.slots ? JSON.stringify(c.inst.slots) : '' };
     const i = Fauna.list.indexOf(c); if (i >= 0) Fauna.list.splice(i, 1);
     const d = this.dragon(c.x, c.y, c.z, c.yaw); if (d) d.met = 1;
-    Sfx.animal('dragon'); Save.touch();
+    Sfx.animal('dragon', c); Save.touch();
     toast(tr('🐉 Дракон: «Р-р-рау! Ты коснулся меня и приручил. Теперь я твой: буду прилетать в гости. Садись верхом, полетаем!» 🔥', '🐉 Dragon: “Rooaar! You touched me, so you tamed me. I am yours now: I will come to visit. Climb on my back and we will fly!” 🔥'), 6500);
   },
   // a dragon of the fauna under the player: the first wild one becomes theirs for good (as with a touch), any other one (when the player
@@ -487,7 +487,7 @@ const Drive = {
       const a = Math.atan2(c.x - p.x, c.z - p.z); return go(c.x + Math.sin(a) * 90, Math.min(LG + 220, c.y + 40), c.z + Math.cos(a) * 90, 44);
     }
     if (c.pet === 'visit') {   // sits and watches the player; follows if they walk away; leaves when the visit is over
-      c.petT -= dt; if (dp > 55 || Math.abs(p.y - c.y) > 14) { c.pet = 'come'; c.spot = null; } else if (c.petT <= 0 && dp > 7) { c.pet = 'leave'; Sfx.animal('dragon'); toast(tr('🐉 Дракон улетел по своим делам. Он ещё вернётся', '🐉 The dragon is off on its own business. It will be back'), 2400); }
+      c.petT -= dt; if (dp > 55 || Math.abs(p.y - c.y) > 14) { c.pet = 'come'; c.spot = null; } else if (c.petT <= 0 && dp > 7) { c.pet = 'leave'; Sfx.animal('dragon', c); toast(tr('🐉 Дракон улетел по своим делам. Он ещё вернётся', '🐉 The dragon is off on its own business. It will be back'), 2400); }
       const a = _wrap(Math.atan2(p.x - c.x, p.z - c.z) - c.yaw); return [c.v > 0 ? -1 : 0, Math.abs(a) > .3 ? clamp(-a * 2, -1, 1) : 0, -1];
     }
     // on the way: high at first, down at the end; with nowhere to land (indoors, a forest, the player is flying) it stays in the air nearby
@@ -496,7 +496,7 @@ const Drive = {
     const s = c.spot;
     if (!s) return p.fly ? go(p.x + Math.cos(p.yaw) * 13, p.y - 3, p.z - Math.sin(p.yaw) * 13, 60) : go(p.x, p.y + 26, p.z, 46);
     const d = Math.hypot(s[0] - c.x, s[2] - c.z);
-    if (d < 2 && c.y - s[1] < .6) { c.pet = 'visit'; if (!c.met) { c.met = 1; Sfx.animal('dragon'); toast(tr('🐉 Твой дракон прилетел в гости. Подойди и садись верхом!', '🐉 Your dragon has come to visit. Walk up and climb on!'), 3200); } }
+    if (d < 2 && c.y - s[1] < .6) { c.pet = 'visit'; if (!c.met) { c.met = 1; Sfx.animal('dragon', c); toast(tr('🐉 Твой дракон прилетел в гости. Подойди и садись верхом!', '🐉 Your dragon has come to visit. Walk up and climb on!'), 3200); } }
     return go(s[0], s[1] + clamp((d - 5) * .5, 0, 70), s[2], 48);
   },
   // one step of the dragon: in the air it flies where it is steered, on the ground it walks and follows the land
