@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  262: {
+    ru: ['🌀 Телепорт: поставь точку на большой карте, в её меню рядом с 🧭 путём теперь есть 🌀, одно касание, и ты там',
+      '✨ Пока земля на месте ещё строится, экран закрывает вихрь: в недостроенный мир не попадёшь, а приземлишься только когда всё готово',
+      '🦶 Высадка всегда безопасная: на землю или пол ближе всего к точке, где помещаешься, не в стене, не в дереве, не в машине и не в воде. Точка в море переносится на ближайший берег',
+      '🚨 Пока ищет полиция или ты под арестом, телепорт не работает; в рейсовом самолёте тоже: сначала долети. Машину, скамейку или инструмент оставляешь на месте; в сетевой игре переносишься только ты'],
+    en: ['🌀 Teleport: set a point on the big map, and its menu now has 🌀 next to 🧭 the way: one tap and you are there',
+      '✨ While the land there is still being made, a swirl covers the screen: you never drop into a half-built world and land only when it is ready',
+      '🦶 Always a safe landing: on the ground or floor nearest to the point where you fit, never in a wall, a tree, a car or the water. A point out at sea moves to the nearest shore',
+      '🚨 No teleport while the police are after you or hold you, nor on a scheduled flight: land first. A car, a bench or an instrument stays where it is; in multiplayer only you move'],
+  },
   261: {
     ru: ['📋 Побывал в гостях в чужом мире, и он остаётся у тебя: копия этого мира сама сохраняется в «Моих мирах» под именем «📋 Копия: название мира (хозяин)». Потом в неё можно зайти одному, без хозяина и без сети',
       '🔄 Каждый новый визит в тот же мир обновляет ту же копию, а не плодит новые. Если же ты что-то поменял в копии у себя, она становится твоей, и следующий визит сохранит новую копию рядом',
