@@ -318,3 +318,68 @@ item('rowboat', { name: 'Лодка', cat: 'town', emoji: '🚣', size: [68, 14,
     m.box(x0 - (sg > 0 ? 8 : 0), 10, 29, 26, 2, 2, 3); m.box(sg > 0 ? 62 : 2, 8, 28, 5, 5, 3, 3, 3);
   });
 });
+
+// ---------- the airliner (src/game/77_plane.js) ----------
+// A short-haul jet of the toy world: 12.8 m of wing, 13.6 m long, two engines under a low swept wing, a T-less tail. The cabin has nine
+// rows of 2 + 2 seats (a person is 12 wide, so the places are 12 apart: x ±9 and ±21, an aisle of 6 between) and the two pilots sit in the
+// nose. Doors on the left (−x, the port side): one behind the cockpit (z 214…228), one at the back. The places are listed in TOWN_VEH.plane
+// (src/game/74_town.js) and checked by tools/seats.test.mjs; the stairs at the stands of an airport meet the front door (38_air.js).
+// (models are at most 250 voxels along every side: a small regional jet, 12.4 × 12.5 m, nine rows of 2 + 2 at a pitch of 70 cm)
+export const PLANE = { W: 248, H: 128, D: 250, floor: 26, hip: 36, rows: [76, 90, 104, 118, 132, 146, 160, 174, 188], cols: [-21, -9, 9, 21], pilots: 224, door: [192, 206] };
+item('plane', { name: 'Самолёт', en: 'Airliner', cat: 'town', emoji: '✈️', size: [PLANE.W, PLANE.H, PLANE.D], slots: [['Корпус', '#f4f1ea', 'metal'], ['Стёкла', '#2f4f6a', 'glass'], ['Хвост', '#3a5fa8', 'metal'], ['Полоса', '#d8443c', 'metal'], ['Двигатели', '#c9ccd2', 'metal'], ['Шасси', '#2a2a30', 'plain'], ['Кресла', '#3a5fa8', 'fabric'], ['Пол', '#6e7480', 'fabric'], ['Красный огонь', '#ff3a2a', 'glow'], ['Зелёный огонь', '#3cff6a', 'glow'], ['Белый огонь', '#fff2c0', 'glow'], ['Приборы', '#22242a', 'plain'], ['Салон', '#e9ecef', 'plain']] }, m => {
+  const P = PLANE, cx = P.W / 2, pw = 2.4;
+  // the fuselage: a rounded box section (a superellipse of power pw) along z; the nose closes as a half ellipsoid, the tail cone rises and narrows
+  const sec = z => {
+    if (z >= 210) { const t = Math.min(.999, (z - 210) / 40), k = Math.sqrt(1 - t * t); return { a: 32 * k, b: 30 * k, c: 48 - 8 * t }; }
+    if (z >= 56) return { a: 32, b: 30, c: 48 };
+    const t = (56 - z) / 52, lo = 18 + 38 * t; return { a: 32 - 22 * t, b: (78 - lo) / 2, c: (78 + lo) / 2 };
+  };
+  const ext = (a, b, dy) => { const q = 1 - Math.abs(dy / b) ** pw; return q > 0 ? a * q ** (1 / pw) : -1; };
+  for (let z = 4; z < P.D; z++) {
+    const s = sec(z), y0 = Math.floor(s.c - s.b), y1 = Math.ceil(s.c + s.b);
+    for (let y = Math.max(0, y0); y <= y1 && y < P.H; y++) {
+      const dy = y + .5 - s.c, xo = ext(s.a, s.b, dy); if (xo < 0) continue;
+      const xi = z > 6 && z < P.D - 3 ? ext(s.a - 2, s.b - 2, dy) : -1, o = Math.round(xo), i = xi < 0 ? -1 : Math.round(xi);
+      const sh = y < s.c - s.b * .55 ? 3 : 4;   // the belly a shade darker
+      if (i < 0) m.box(cx - o, y, z, 2 * o, 1, 1, 0, sh);
+      else if (o > i) { m.box(cx - o, y, z, o - i, 1, 1, 0, sh); m.box(cx + i, y, z, o - i, 1, 1, 0, sh); }
+    }
+  }
+  // the livery: a stripe under the windows, the cheat line along the nose
+  for (let z = 30; z < 214; z++) { const s = sec(z), y = 44, xo = Math.round(ext(s.a, s.b, y + .5 - s.c)); if (xo > 2) for (const x of [cx - xo, cx + xo - 1]) m.box(x, y, z, 1, 3, 1, 3); }
+  // the cabin: a floor, a lining, the windows (one per row), the seats, overhead bins
+  m.box(cx - 30, 24, 40, 60, 2, 174, 7);
+  for (const zr of P.rows) {
+    for (const x of [cx - 32, cx + 29]) m.box(x, 48, zr + 4, 3, 7, 6, 1);
+    for (const sx of P.cols) { const x = cx + sx - 6; m.box(x, 26, zr + 2, 12, 9, 7, 6); m.box(x, 35, zr, 12, 12, 2, 6, 3); m.box(x, 35, zr + 2, 1, 3, 6, 6, 2); m.box(x + 11, 35, zr + 2, 1, 3, 6, 6, 2); }
+  }
+  m.box(cx - 30, 26, 210, 60, 44, 2, 12, 4); m.del(cx - 4, 26, 210, 8, 34, 2);   // the cockpit wall with its door
+  m.box(cx - 30, 26, 70, 60, 6, 2, 12, 5);   // the galley at the back
+  // the doors: outlined on the port side (front and back)
+  for (const [z0, z1] of [[P.door[0], P.door[1]], [58, 70]]) { const s = sec((z0 + z1) / 2); for (let y = 26; y < 64; y++) { const xo = Math.round(ext(s.a, s.b, y + .5 - s.c)); m.set(cx - xo, y, z0, 0, 2); m.set(cx - xo, y, z1, 0, 2); } for (let z = z0; z <= z1; z++) { m.set(cx - 30, 64, z, 0, 2); m.set(cx - 30, 25, z, 0, 2); } }
+  // the cockpit: two seats, the panel, the windscreen
+  for (const sx of [-9, 9]) { const x = cx + sx - 6, z = P.pilots - 6; m.box(x, 26, z + 2, 12, 9, 7, 5, 5); m.box(x, 35, z, 12, 14, 2, 5, 5); }
+  m.box(cx - 18, 34, 232, 36, 10, 6, 11); m.box(cx - 12, 44, 233, 24, 3, 3, 11, 6);
+  for (const sx of [-9, 9]) { m.box(cx + sx - 1, 34, 230, 2, 8, 2, 5); m.box(cx + sx - 4, 41, 229, 8, 2, 2, 5); }
+  for (let z = 216; z < 244; z++) { const s = sec(z); for (let y = 54; y < 64; y++) { const dy = y + .5 - s.c, xo = ext(s.a, s.b, dy); if (xo < 0) continue; const o = Math.round(xo), i = Math.max(0, Math.round(ext(s.a - 2, s.b - 2, dy))); if (z < 232) { if (o > i) { m.box(cx - o, y, z, Math.max(1, o - i), 1, 1, 1); m.box(cx + Math.max(i, o - 2), y, z, Math.max(1, o - Math.max(i, o - 2)), 1, 1, 1); } } else if (o > 0) { if (z === 232) continue; m.box(cx - o, y, z, 2 * o, 1, 1, 1); } } }
+  // the wings: swept back, a little dihedral, thinner towards the tips, winglets in the colour of the tail; navigation lights at the tips
+  for (const sg of [-1, 1]) {
+    for (let e = 30; e <= 122; e++) {
+      const t = (e - 30) / 92, zle = Math.round(168 - 30 * t), ch = Math.round(56 - 32 * t), yb = Math.round(22 + 8 * t), th = Math.max(2, Math.round(5 - 3 * t)), x = sg < 0 ? cx - 1 - e : cx + e;
+      m.box(x, yb, zle - ch, 1, th, ch, 0, 5); m.box(x, yb, zle - ch, 1, 1, ch, 0, 3);
+      if (e > 118) m.box(x, yb + th, zle - ch + 4, 1, 14, ch - 6, 2);
+      if (e === 122) m.box(x, yb + 1, zle - 3, 1, 2, 2, sg > 0 ? 8 : 9);   // the model's +x is the left (port) side in the world: red light there, green on the right
+    }
+    // the engine under the wing: a nacelle, a dark intake, a pylon
+    const ex = cx + sg * 56; m.cyl(ex, 150, 13, 9, 36, 4, 4, 'z'); m.cyl(ex, 185, 13, 7, 1, 5, 2, 'z'); m.cyl(ex, 150, 13, 6, 1, 5, 1, 'z');
+    m.box(ex - 1, 21, 160, 2, 4, 18, 4, 3);
+  }
+  // the tail: the fin (with a strobe on top) and the horizontal stabilisers
+  for (let y = 70; y < 126; y++) { const t = Math.max(0, (y - 76) / 50), zl = Math.round(58 - 34 * t), zt = Math.round(8 - 6 * t); m.box(cx - 2, y, zt, 4, 1, zl - zt, 2); }
+  m.box(cx - 1, 126, 4, 2, 2, 4, 10);
+  for (const sg of [-1, 1]) for (let e = 0; e <= 56; e++) { const t = e / 56, zl = Math.round(46 - 16 * t), ch = Math.round(28 - 12 * t), x = sg < 0 ? cx - 1 - e : cx + e; m.box(x, 62, zl - ch, 1, 2, ch, 0, 5); }
+  // the landing gear: two wheels under the nose, two pairs under the wings
+  m.box(cx - 1, 6, 217, 2, 14, 2, 4, 3); m.cyl(5, cx - 5, 218, 5, 3, 5, 2, 'x'); m.cyl(5, cx + 2, 218, 5, 3, 5, 2, 'x');
+  for (const sg of [-1, 1]) { const x = cx + sg * 22; m.box(x - 1, 8, 131, 2, 16, 2, 4, 3); m.cyl(6, x - 5, 132, 6, 3, 5, 2, 'x'); m.cyl(6, x + 2, 132, 6, 3, 5, 2, 'x'); }
+  m.box(cx - 2, 76, 150, 4, 1, 3, 8);   // the red beacon on the back
+});

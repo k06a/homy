@@ -19,8 +19,11 @@
 // gw 4: towns and cities are planned in districts (centre, residential, business and leisure quarters, a shop for every quarter), residents own cars
 // gw 5: a road network between settlements, approach streets into towns
 // gw 6: footpaths between neighbours, to the hill tops and to the water (35_roads.js)
-// gw 9: multistorey car parks in the centre and the business quarter of cities and some towns (37_garage.js, GAR_GW)
-const GENV = { gh: 1, gl: 1, gw: 9 };
+// gh 2 · gl 2 · gw 7: roomier houses (40_house.js HM_NEW): rooms ×1.25, a 1.6 m hallway, 1.2 × 2.4 m doors; the outbuildings of the lot and the neighbours' houses too
+// gw 8: airports next to the big towns, with a road to the town; the other roads go around them (38_air.js)
+// gw 9: towns belong to regional cultures (46, 36_cult.js) and each town draws its own genes: palette tint, heights, roofs, facades, street furniture
+// gw 10: multistorey car parks in the centre and the business quarter of cities and some towns (37_garage.js, GAR_GW)
+const GENV = { gh: 2, gl: 2, gw: 10 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

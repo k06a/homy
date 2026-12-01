@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  232: {
+  239: {
     ru: ['🅿️ Многоэтажные парковки в городах: в центре и деловом квартале каждого города, а иногда и в городке поменьше, стоит паркинг на 3–6 уровней с открытыми этажами, цветной полосой по парапетам, лестничной башней с большой буквой P и въездом с улицы',
       '🚗 Можно заехать на любой машине: прямой пандус ведёт на следующий этаж, по центральному проезду к следующему пандусу, и так до самой крыши, где тоже паркуются',
       'На этажах стоят машины горожан: днём в деловом квартале паркинг почти полон, ночью пуст, у жилых кварталов наоборот; нижние этажи занимают первыми. Ночью этажи освещены',
@@ -11,6 +11,56 @@ export const NOTES = {
       '🚗 Any car can drive in: a straight ramp leads to the next deck, the middle aisle to the next ramp, and so on up to the roof, which is parked on too',
       'The decks hold the cars of townsfolk: by day the car park of the business quarter is nearly full and at night empty, by the homes the other way round; the lower decks fill first. At night the decks are lit',
       'Inside, the hint shows “🅿️ Multi-storey car park” and the number of levels. Car parks come in new worlds only, old towns stay as they were'],
+  },
+  238: {
+    ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
+      '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
+      '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
+      '🐛 Исправлено: замурованные соседи, пожарные и полицейские через несколько секунд шли прямо сквозь стену. После загрузки сохранения и при появлении никто не оказывается внутри стены'],
+    en: ['🧱 People and animals no longer walk through walls, get stuck in them or appear inside blocks. Every step of everybody on their feet (neighbours, townsfolk, dogs, animals, police, firefighters) is checked against the real cubes: where there is a wall, there is a wall',
+      '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
+      '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
+      '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
+  237: {
+    ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
+      '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',
+      '🧬 У каждого города свои гены: оттенок палитры, какие стены и крыши он берёт, этаж выше или ниже, смесь типов домов, уклон крыш, ставни, ящики с цветами, балконы, ограды садов, бульвары и аркады. Два города одной культуры похожи, но не одинаковы',
+      '🏮 Фонари и скамейки по культуре: чугунные, деревянные, каменные, современные и деревенские. Эмодзи культуры видно в названии города',
+      'Только в новых мирах: уже созданные миры не меняются'],
+    en: ['🏘️ Towns in different cultures: 46 styles instead of 18: half-timbered, Hanseatic, Paris with mansards, Dutch canals, baroque, Georgian terraces, the Cotswolds, Highland crofts, Tuscany, the Cyclades, Andalusia, azulejos, Provence, the Adriatic, Norwegian harbours, Alpine chalets, Russian wooden towns with onion domes 🪆, Iceland, Sweden, machiya, Huizhou, Chinese red towns, hanok, Siam, Kowloon, the medina, Yemeni towers, pueblos, Persia, pink and blue Rajput cities, downtown, panel blocks, brutalism, art deco 🦩, Nordic modern, mill towns, brownstones, lofts, farms, the frontier, the savanna, stilts, colonial ports, Latin America, the Antilles, the Pacific',
+      '🗺️ The world is cut into culture regions: neighbouring towns of one climate build in one culture, a town near the border of a region may take the neighbour\'s, and now and then a town is a minority of its region',
+      '🧬 Every town has its own genes: a tint of the palette, which walls and roofs it takes, a storey more or less, its mix of building types, roof pitch, shutters, flower boxes, balconies, garden walls, boulevards and arcades. Two towns of one culture look alike but never the same',
+      '🏮 Street lamps and benches follow the culture: cast iron, wood, stone, modern and rustic. The culture\'s emoji shows in the town\'s name',
+      'New worlds only: worlds made before stay as they were'],
+  },
+  236: {
+    ru: ['Умная раскладка кнопок под правой рукой: кнопка полёта 🪽 ищет свободное место. Обычно она стоит рядом с приседом, а если туда доходит строка инструмента (⛏️ ➖ 3×3×3 ➕ 📐 Область, 🧨 ➖ ➕), поднимается к прыжку или к зелёной кнопке; если места нет нигде, весь столбец встаёт над строками. Больше ничего не перекрывается ни на одном телефоне, стоя и лёжа, пешком и в полёте, для обеих рук'],
+    en: ['A smart layout of the buttons under the right hand: the fly button 🪽 looks for a free place. It stands next to crouch as before, and when the tool\'s row reaches it (⛏️ ➖ 3×3×3 ➕ 📐 Area, 🧨 ➖ ➕) it moves up next to the jump or the green button; with no room anywhere the whole column rises above the rows. Nothing overlaps any more on any phone, upright or on its side, on foot or flying, for either hand'],
+  },
+  235: {
+    ru: ['🎣 Рыболовный домик сам выбирает воду: если рядом с участком и море (или озеро), и река, сид мира решает, где он встанет. Примерно в половине миров он стоит на море за садом, в другой половине на реке: сбоку от участка у мостков с берега или выше устья, где река впадает в море'],
+    en: ['🎣 The fishing hut picks its water itself: when the lot has both a sea (or a lake) and a river, the seed of the world decides where it stands. In about half of the worlds it is on the sea behind the garden, in the other half on the river: beside the lot by a walkway from the bank, or above the mouth where the river runs into the sea'],
+  },
+  234: {
+    ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
+      'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',
+      'Полёт пилотом: у ангара каждого аэропорта стоит свой самолёт. ✈️ За штурвал, джойстик вперёд на взлётной полосе, 🔼 на скорости, и в небе он летит туда, куда смотришь. Садиться мягко и на ровное: на полосу или поле'],
+    en: ['Airports: next to the big towns there are airfields with a runway, taxiways, an apron, a terminal, a tower and a hangar, with a road from the town. Planes fly between neighbouring airports on a timetable',
+      'Flying as a passenger: walk up to the check-in desk in the terminal and tap ✈️ Board. You are led through the hall and up the stairs to a window seat; the plane taxies, takes off and lands in another town, and you walk out into its terminal',
+      'Flying as the pilot: a plane of your own stands by the hangar of every airport. ✈️ Take the controls, joystick forward on the runway, 🔼 once fast, and in the sky it flies where you look. Land gently on level ground: a runway or a field'],
+  },
+  233: {
+    ru: ['Лава теперь течёт как жидкость: во время извержения жерла на склонах вулкана изливают лаву, и она стекает по настоящему рельефу клетка за клеткой: по линии наибольшего уклона, заполняет ложбины и переливается через их край, растекается языками на пологом. Поверхность движется по направлению течения, на крутом быстрее. Остывая, лава покрывается тёмной коркой, густеет и застывает камнем, после извержения на склоне остаётся новое каменное поле',
+      'Где лава доходит до воды, она мгновенно застывает чёрным камнем и шипит паром; камень наращивает мыс, а следующая лава течёт уже по нему',
+      'Течение лавы считается в отдельном потоке на WebAssembly (в 1,6 раза быстрее того же расчёта на JS, результат совпадает до бита), поэтому игра не тормозит. Всё детерминировано: извержение одинаково у всех игроков и после перезагрузки'],
+    en: ['Lava now flows as a liquid: during an eruption the vents on the flanks pour out lava and it runs down the real relief cell by cell: along the steepest way down, filling hollows and spilling over their lowest edge, spreading into lobes on gentle ground. Its surface moves the way it flows, faster where it is steep. As it cools it grows a dark crust, thickens and sets into stone, and after the eruption a new field of stone remains on the flank',
+      'Where lava reaches water it freezes at once into black stone and hisses with steam; the stone builds a cape out into the water and the next lava runs over it',
+      'The flow of lava is worked out in a separate thread in WebAssembly (1.6 times faster than the same work in JS, with the very same numbers), so the game does not stutter. All of it is deterministic: an eruption is the same for every player and after a reload'],
+  },
+  232: {
+    ru: ["🏠 Дома стали просторнее примерно на четверть: комнаты в 1,25 раза шире и глубже, коридор 1,6 м вместо 1,2 (двое расходятся), двери 1,2 × 2,4 м вместо 1 × 2,2 с новыми широкими полотнами, прихожая и галереи вилл шире. Площадь в настройках та же, просто внутри больше воздуха для камеры и от третьего лица", "🛖 Садовые постройки (сарай, баня, теплица, беседка, рыболовный домик, стеклянный дом) и дома соседей тоже просторнее, а в городах шире двери магазинов и проёмы в школах, больницах и офисах", "🌍 Только в новых мирах: уже созданные миры, дома и участки остаются кубик в кубик как были"],
+    en: ["🏠 Houses are about a quarter roomier: rooms 1.25 times wider and deeper, a 1.6 m hallway instead of 1.2 (two people pass), 1.2 × 2.4 m doors instead of 1 × 2.2 with new wide leaves, a wider entrance hall and villa galleries. The floor area in the settings is the same, there is just more air inside for the camera, also in third person", "🛖 Garden buildings (shed, bathhouse, greenhouse, gazebo, fishing hut, glass house) and the neighbours' houses are roomier too, and in towns shop doors and the doorways of schools, hospitals and offices are wider", "🌍 New worlds only: worlds, houses and lots made before stay exactly as they were, block for block"],
   },
   231: {
     ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',

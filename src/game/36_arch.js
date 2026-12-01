@@ -139,7 +139,7 @@ const Arch = {
   // ---- building types ----
   // H — the tools of the plan's architect (Settle.arch): vol, box, build, front, flen, shop, tree and the plan itself
   kit(H) {
-    const { P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM } = H, A = st.A, top9 = Math.max(2, Math.floor(LIM / st.fh) - 3), fh = st.fh, snow = s.b === 1, L = P.L, id = p => L.bid(p[0], p[1]);
+    const { P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM } = H, A = st.A, top9 = Math.max(2, Math.floor(LIM / st.fh) - 3), fh = st.fh, snow = s.b === 1, L = P.L, id = p => L.bid(p[0], p[1]), sdw = ((L.opt || 0).gw | 0) >= 7 ? 4 : 3;   // sdw — half the width of a shop door: 9 cells (1.8 m) in worlds since GENV.gw 7, 7 before
     // the facade programs of this plan: the style's ones with the plan's block ids and the depth they need
     const FA = {}, fa = (k, shop) => {
       const key = k + (shop ? '$' : ''); let F = FA[key];
@@ -167,9 +167,9 @@ const Arch = {
       const split = n > 1 && (arc || jet || shop || o.gm), y0 = o.y0 | 0;
       let G, T;
       if (split) {
-        G = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? 3 : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, par: 0 });
+        G = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? sdw : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, par: 0 });
         T = V(f.rc(0, -jet, f.len - 1, f.dep - 1), y0 + fh, (n - 1) * fh, { F: fa(o.fa), f0: 1, orm: o.orm });
-      } else G = T = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, n * fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? 3 : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, orm: o.orm });
+      } else G = T = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, n * fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? sdw : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, orm: o.orm });
       if (arc) V(f.rc(0, 0, f.len - 1, arc - 1), y0, fh, { F: fa(o.arcF || 'arc'), door: dir, wl: o.awl || o.wl, gl: 0, fl: I.plaza, par: 0, pw: 0, sl: n > 1 ? I.slab : o.rid || I.slab, f0: 0, nf: 1 });
       // the roof
       const rf = o.roof, top = y0 + n * fh, rid = o.rid || roofOf();
@@ -197,12 +197,12 @@ const Arch = {
     const storeys = (o, z) => clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 && o.n[1] > 2 ? 1 : 0), 1, Math.floor(LIM / fh) - 3);
     const K = {
       TH, fa, fm, mass, tree: H.tree,
-      // a row of houses wall to wall, each with its own colour, height and gable
+      // a row of houses wall to wall, each with its own colour, height and gable (o.even: one height and one cornice line along the street)
       row(r0, r, dir, z, o) {
         const f = fm(r, dir), nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), n0 = storeys(o, z); let last = 0;
         for (let i = 0; i < nu; i++) {
           const u0 = Math.round(f.len * i / nu), u1 = Math.round(f.len * (i + 1) / nu) - 1, c = cols(o); if (c.wl === last) c.wl = rnd.pick(TH.walls); last = c.wl;
-          const n = clamp(n0 + (rnd() < .4 ? rnd.int(-1, 1) : 0), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
+          const dn = rnd() < .4 ? rnd.int(-1, 1) : 0, n = clamp(n0 + (o.even ? 0 : dn), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
           const pw = (i > 0 || o.pwE ? 1 << ((dir + (dir & 2 ? 1 : 3)) & 3) : 0) | (i < nu - 1 || o.pwE ? 1 << ((dir + (dir & 2 ? 3 : 1)) & 3) : 0);
           const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, ge = Array.isArray(o.ge) ? rnd.pick(o.ge) : o.ge;
           const m = mass(f.rc(u0, 0, u1, f.dep - 1 - (o.back ? rnd.int(0, o.back) : 0)), dir, Object.assign({}, o, c, { n, sk, pw, ap: (1 << dir) | (1 << ((dir + 2) & 3)), roof, ge, jet: o.jet && rnd() < o.jet, arc: o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0, orm: o.orm && rnd() < o.orm ? (u1 - u0 > 26 && rnd() < .4 ? 2 : 1) : 0, dorm: o.dorm && rnd() < o.dorm ? 1 : 0, chim: o.chim && rnd() < .8 ? o.chim : 0, k: o.k ? rnd.range(o.k[0], o.k[1]) : 0, aw: o.aw ? c.aw : 0 }));

@@ -31,6 +31,7 @@ try {
   const rects = `(() => { const h = G.Walk.hud, q = (n, s) => [...h.querySelectorAll(s)].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0).map(r => [n, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]);
     return [...q('hands', '#tools .btn'), ...q('sub', '#sub .btn'), ...q('acts', '#acts .btn'), ...q('zoom', '#zoom'), ...q('top', '#tr > *'), ...q('map', '.mmw, .mmz'), ...q('pet', '#pet .btn')]; })()`;
   for (const [w, h, min] of SCREENS) for (const lh of [0, 1]) for (const mode of ['look', 'del', 'pet']) {
+    if (!lh && mode === 'look') mark('layout ' + w + '×' + h);
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
     await ev(`(() => { const W = G.Walk; if (!!W.lh !== !!${lh}) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('${mode === 'del' ? 'del' : 'look'}');
       if ('${mode}' === 'pet') { G.Build.select(W.w.insts.find(i => i && !i.it.meta.walk)); W.act('pet'); } W.layoutHud(); return 1; })()`);
@@ -55,6 +56,7 @@ try {
   await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); return 1; })()`);
   // crouch (▼ in flight) is exactly the size of the jump (▲) above it, and the whole column is in sight, from the smallest phone to the largest, upright and on its side
   for (const [w, h] of [[320, 568], [375, 667], [393, 852], [430, 932], [430, 740], [568, 320], [667, 375], [932, 430], [932, 380]]) for (const fly of [0, 1]) for (const lh of [0, 1]) {
+    if (!fly && !lh) mark('crouch ' + w + '×' + h);
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
     await ev(`(() => { const W = G.Walk; if (!!W.lh !== !!${lh}) W.act('m-hand'); if (!!W.p.fly !== !!${fly}) W.act('fly'); W.layoutHud(); return 1; })()`); await sleep(250);
     const [j, d, col] = await ev(`(() => { const h = G.Walk.hud, r = s => { const q = h.querySelector(s).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(v => Math.round(v * 10) / 10); };
@@ -65,6 +67,20 @@ try {
     for (const q of col) assert(q[0] >= 0 && q[1] >= 0 && q[2] <= w + .5 && q[3] <= h + .5, `${tag}: a button of the hand column is cut by the screen edge: ${q}`);
   }
   await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); if (W.p.fly) W.act('fly'); return 1; })()`);
+  // every tool with its row of options (⛏️ ➖ 3×3×3 ➕ 📐 Область is the longest), on foot and flying: no button touches another and none leaves the screen
+  // (the wings beside crouch stood on the pickaxe row of an iPhone and hid 📐)
+  const q0 = await ev(`G.Quality.lock`); await ev(`G.Quality.lock = 0; 1`);   // layout only: the smallest picture keeps software rendering fast
+  for (const [w, h] of [[320, 568], [375, 667], [430, 838], [667, 375]]) { mark('tools ' + w + '×' + h); await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(300); for (const lh of [0, 1]) for (const fly of [0, 1]) for (const m of ['add', 'del', 'boom']) {
+    await ev(`(() => { const W = G.Walk; G.I18N.set('ru', true); if (!!W.lh !== !!${lh}) W.act('m-hand'); if (!!W.p.fly !== !!${fly}) W.act('fly'); W.setMode('${m}'); G.Build.dig = 3; W.refreshSub(); W.layoutHud(); return 1; })()`); await sleep(200);
+    const o = await ev(`(() => { const h = G.Walk.hud, q = (n, s) => [...h.querySelectorAll(s)].map(e => [n + ' ' + (e.dataset.act || e.dataset.mode || e.dataset.hold || e.textContent.trim().slice(0, 9)), e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0);
+      const R = [...q('hands', '#tools .btn'), ...q('sub', '#sub .btn, #sub .digv'), ...q('acts', '#acts .btn, #acts > .selname'), ...q('zoom', '#zoom'), ...q('top', '#tr > *'), ...q('map', '.mmw, .mmz')], o = [], s = r => [r.left, r.top, r.right, r.bottom].map(Math.round).join();
+      for (const [n, r] of R) if (r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) o.push(n + ' [' + s(r) + '] leaves the screen');
+      for (let i = 0; i < R.length; i++) for (let k = i + 1; k < R.length; k++) { const [a, A] = R[i], [b, B] = R[k]; if (a.split(' ')[0] !== b.split(' ')[0] && A.left < B.right && B.left < A.right && A.top < B.bottom && B.top < A.bottom) o.push(a + ' [' + s(A) + '] overlaps ' + b + ' [' + s(B) + ']'); }
+      return o; })()`);
+    assert.deepEqual(o, [], `${w}×${h} ${lh ? 'left' : 'right'} hand, ${m}${fly ? ', flying' : ''}`);
+  } }
+  await ev(`G.Quality.lock = ${q0}; 1`);
+  await ev(`(() => { const W = G.Walk; G.I18N.set('en', true); if (W.lh) W.act('m-hand'); if (W.p.fly) W.act('fly'); W.setMode('look'); return 1; })()`);
   // the ☰ menu in every language on the narrowest phones: no label leaves its button, no button leaves the panel
   // …and the whole menu in sight with nothing to scroll, tab by tab, from the smallest phone to a tablet, upright and on its side
   // (430 × 740 and 932 × 380: the largest iPhone inside the browser, with its bars)

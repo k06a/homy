@@ -98,13 +98,16 @@ const Settle = {
         if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
       }
       if (!ok || wet > 6 || hi - lo > [34, 44, 56][kind]) continue;
-      const b = T.biome(x, z), W = ST_BIOME[b]; let tot = 0, style = null;
-      for (const k in W) if (ST_STYLES[k].kinds[kind]) tot += W[k];
-      let pick = h(4) * tot; for (const k in W) if (ST_STYLES[k].kinds[kind]) { if (!style) style = k; pick -= W[k]; if (pick < 0) { style = k; break; } }
+      const b = T.biome(x, z), W = ST_BIOME[b]; let tot = 0, style = null, cu = null;
+      if (T.gw >= 9) { const C = Cult.pick(T, gx, gz, b, kind, h); if (C) { style = C.f; cu = C.id; } }   // worlds since GENV.gw 9: the culture of the region (36_cult.js)
+      else {
+        for (const k in W) if (ST_STYLES[k].kinds[kind]) tot += W[k];
+        let pick = h(4) * tot; for (const k in W) if (ST_STYLES[k].kinds[kind]) { if (!style) style = k; pick -= W[k]; if (pick < 0) { style = k; break; } }
+      }
       if (!style) continue;
       let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
-      const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = st.names;
-      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R, kind, b, style, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+      const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
+      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
     return null;
@@ -120,7 +123,7 @@ const Settle = {
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
-  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
+  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.cu ? ' ' + CULT_BY[s.cu].e : '') + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
 
   // ---- the plan ----
   plan(L, s) {
@@ -128,7 +131,8 @@ const Settle = {
     const { ROAD, WALK, PLAZA, LINE, PATH, FIELD, FIELD2, PARK, WATER, YARD, BLD } = SM;
     const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st0 = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
     // NEW: the grammar of 36_arch.js (worlds made since GENV.gw 1); older worlds keep their towns. A town draws one variant of its style and may change any trait of the style with it
-    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = NEW ? GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)] : null, st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
+    // Since GENV.gw 9 the character is the town's regional culture with its own genes (36_cult.js)
+    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = !NEW ? null : ((L.opt || 0).gw | 0) >= 9 && s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
     const URB = NEW && ((L.opt || 0).gw | 0) >= 4 && kind > 0;   // a planned town: districts, offices, car parks of the residents (37_urban.js)
     const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
     const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
@@ -472,7 +476,7 @@ const Settle = {
       // (P.seats holds its places in pairs: 2k and 2k + 1 are the two halves of one bench; one person per place, see Folk.claim)
       bench(x, z, hz, sg) {
         for (const d of [-1.5, 1.5]) P.seats.push(hz ? { x: x + d + .5, z: z + .5, yaw: sg > 0 ? Math.PI : 0 } : { x: x + .5, z: z + d + .5, yaw: -sg * Math.PI / 2 });   // two places, a person's width (3 cells) apart
-        const w = I.floor, k = I.dark;
+        const fu = st.A && st.A.fur, w = fu === 'stone' ? I.stone : fu === 'modern' ? P.L.bid(MAT.wood, '#b8946a') : I.floor, k = fu === 'stone' ? I.stone : fu === 'modern' ? I.slab : fu === 'wood' || fu === 'rustic' ? I.dark2 : I.dark;
         if (hz) { box(x - 2, 0, z, x - 2, 0, z, k); box(x + 2, 0, z, x + 2, 0, z, k); box(x - 2, 1, z - sg, x + 2, 1, z, w); box(x - 2, 2, z + sg, x + 2, 3, z + sg, w); box(x - 2, 0, z + sg, x - 2, 1, z + sg, k); box(x + 2, 0, z + sg, x + 2, 1, z + sg, k); }
         else { box(x, 0, z - 2, x, 0, z - 2, k); box(x, 0, z + 2, x, 0, z + 2, k); box(x - sg, 1, z - 2, x, 1, z + 2, w); box(x + sg, 2, z - 2, x + sg, 3, z + 2, w); box(x + sg, 0, z - 2, x + sg, 1, z - 2, k); box(x + sg, 0, z + 2, x + sg, 1, z + 2, k); }
       },
@@ -489,6 +493,16 @@ const Settle = {
       },
       bed(x, z) { box(x - 2, 0, z - 1, x + 2, 0, z + 1, I.soil); for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) if ((dx + dz) & 1) box(x + dx, 1, z + dz, x + dx, 1, z + dz, I.flowers[(dx + dz * 3 + 12) % I.flowers.length]); },
       lamp(x, z) {
+        const fu = st.A && st.A.fur;   // worlds since GENV.gw 9: the street furniture of the town's culture
+        if (fu) {
+          const w = I.dark2, k = I.dark;
+          if (fu === 'stone') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); box(x, 8, z, x, 8, z, I.stone); }
+          else if (fu === 'modern') { const h = kind === 2 ? 24 : 18; box(x, 0, z, x, h, z, k); box(x - 2, h + 1, z, x + 2, h + 1, z, k); box(x - 2, h, z, x - 1, h, z, I.lit); box(x + 1, h, z, x + 2, h, z, I.lit); }
+          else if (fu === 'wood') { box(x, 0, z, x, 11, z, w); box(x - 1, 12, z, x + 1, 12, z, w); box(x - 1, 10, z, x - 1, 11, z, I.lit); box(x + 1, 10, z, x + 1, 11, z, I.lit); box(x - 1, 13, z - 1, x + 1, 13, z + 1, w); }
+          else if (fu === 'rustic') { box(x, 0, z, x, 7, z, w); box(x, 8, z, x, 8, z, I.lit); box(x - 1, 9, z - 1, x + 1, 9, z + 1, w); }
+          else { const h = kind === 2 ? 16 : 13; box(x - 1, 0, z - 1, x + 1, 1, z + 1, k); box(x, 2, z, x, h, z, k); box(x, h + 1, z, x, h + 2, z, I.lit); box(x - 1, h + 3, z - 1, x + 1, h + 3, z + 1, k); box(x, h + 4, z, x, h + 4, z, k); if (kind === 2) { box(x - 3, h - 1, z, x + 3, h - 1, z, k); box(x - 3, h - 3, z, x - 3, h - 2, z, I.lit); box(x + 3, h - 3, z, x + 3, h - 2, z, I.lit); } }   // iron
+          return;
+        }
         if (s.style === 'asian') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); return; }
         const tall = s.style === 'modern' || s.style === 'brick', h = tall ? 22 : 15; box(x, 0, z, x, h, z, I.dark);
         if (tall) { box(x - 1, h + 1, z - 1, x + 1, h + 1, z + 1, I.dark); box(x - 1, h, z - 1, x + 1, h, z + 1, I.lit); box(x, h, z, x, h, z, I.dark); } else { box(x, h + 1, z, x, h + 2, z, I.lit); box(x - 1, h + 3, z - 1, x + 1, h + 3, z + 1, I.dark); }
@@ -612,7 +626,7 @@ const Settle = {
         const p = front(r, dir, 0, -25), q = front(r, dir, 2, -25); box(p[0], 0, p[1], p[0], 14, p[1], I.dark, 1); box(p[0], 11, p[1], q[0], 14, q[1], P.L.bid(MAT.plain, '#2f6fd8'), 1);   // the blue P sign
         P.parking.push(lot);
       },
-      lmSize() { return ({ church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
+      lmSize() { return ({ onion: [44, 64], church: [40, 78], dome: [48, 60], stave: [44, 44], pagoda: [48, 48], mosque: [56, 56], tower: [64, 64], factory: [84, 60], windmill: [30, 30], longhouse: [58, 34] })[st.lm]; },
       // the landmark next to the main square
       landmark(r0) {
         const r = W(r0), dir = r.dir, fh = st.fh, lx = r.x1 - r.x0 + 1, lz = r.z1 - r.z0 + 1, cx = (r.x0 + r.x1) >> 1, cz = (r.z0 + r.z1) >> 1, vols = [];
@@ -622,6 +636,12 @@ const Settle = {
         if (lm === 'church') {
           vols.push(vol(r.x0 + (dir & 1 ? 0 : 6), r.z0 + (dir & 1 ? 6 : 0), r.x1 - (dir & 1 ? 0 : 6), r.z1 - (dir & 1 ? 6 : 0), 0, 28, { wl: stone, acc: 5, w2: stone, fh: 28, wp: 9, ww: 3, ws: 7, wh: 14, rt: 'gable', rid: roofId(), k: 1.4, o: 1, slab: 0, gx: dir & 1 ? 1 : 0, fl: I.plaza }));
           vols.push(tw(16, 0, 0, Math.min(LIM - 50, 78), { wl: stone, acc: 2, w2: stone, fh: 26, wp: 8, ww: 2, ws: 12, wh: 8, rt: 'hip', rid: I.dark, k: 3.2, o: 1, slab: 0, door: dir, dw: 3, fl: I.plaza }));
+        } else if (lm === 'onion') {   // an Orthodox church: a white nave, a drum with an onion dome over the crossing, a bell tower at the front
+          const wh = I.white, dm = rnd.pick([I.gold, P.L.bid(MAT.metal, '#3a6ab8'), P.L.bid(MAT.metal, '#3a8a5a')]), mx = r.x0 + (dir & 1 ? 0 : 6), mz = r.z0 + (dir & 1 ? 6 : 0), Mx = r.x1 - (dir & 1 ? 0 : 6), Mz = r.z1 - (dir & 1 ? 6 : 0);
+          vols.push(vol(mx, mz, Mx, Mz, 0, 24, { wl: wh, acc: 2, w2: I.w2, fh: 24, wp: 8, ww: 2, ws: 9, wh: 10, rt: 'gable', rid: rnd.pick(I.roofs.length ? I.roofs : [I.dark]), k: .9, o: 1, slab: 0, gx: dir & 1 ? 1 : 0, fl: I.plaza }));
+          const ccx = (mx + Mx) >> 1, ccz = (mz + Mz) >> 1; vols.push(vol(ccx - 6, ccz - 6, ccx + 6, ccz + 6, 24, 14, { wl: wh, acc: 2, w2: I.w2, fh: 14, wp: 6, ww: 2, ws: 5, wh: 6, rt: 'dome', on: 1, rid: dm, slab: 0, par: 0 }));
+          const th = Math.min(LIM - 30, 56); vols.push(tw(12, 0, 0, th, { wl: wh, acc: 2, w2: I.w2, fh: 14, wp: 6, ww: 2, ws: 5, wh: 6, rt: 'dome', on: 1, rid: dm, slab: 0, door: dir, dw: 2, fl: I.plaza, par: 0 }));
+          const ty = 38 + Math.round(6.5 * 3.2); box(ccx, ty, ccz, ccx, ty + 4, ccz, I.gold); box(ccx - 1, ty + 2, ccz, ccx + 1, ty + 2, ccz, I.gold);   // the cross
         } else if (lm === 'dome') {
           vols.push(vol(r.x0 + 4, r.z0 + 4, r.x1 - 4, r.z1 - 4, 0, 30, { wl: I.white, acc: 8, fh: 30, wp: 9, ww: 3, ws: 8, wh: 12, rt: 'dome', rid: I.w2, slab: 0, door: dir, dw: 3, fl: I.plaza }));
           const p = front(r, dir, 0, -11); vols.push(vol(Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)), Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)), Math.min(p[0], p[0] + (dir === 1 ? -11 : 0)) + 11, Math.min(p[1], p[1] + (dir === 2 ? -11 : 0)) + 11, 0, Math.min(LIM - 30, 72), { wl: I.white, acc: 8, fh: 18, wp: 6, ww: 2, ws: 8, wh: 6, rt: 'hip', rid: rnd.pick(I.roofs), k: .9, o: 1, slab: 0 }));
