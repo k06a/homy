@@ -103,17 +103,18 @@ try {
     check(s.slots <= 48, `lots of the street kept: ${s.slots} ≤ 48`);
 
     // ----- 6. out to the start screen and in again -----
+    // the measure is the world as it was left (after the trips more houses have their furniture, and the preview shows it too)
     const first = await T.stat();
     for (let i = 0; i < 3; i++) {
       await T.ev('G.Walk.exit(); 1'); await T.until('G.Game.state === "start" && !!G.UIStart.demo', 'the start screen again'); await sleep(5000);
-      if (!i) { const z = await T.stat(); show('6. start screen again', z); check(z.buf <= idle.buf + 4 && z.cols === 0, `the world is gone from the graphics card (the start screen shows the saved world from afar): ${r1(z.buf)} MB against ${r1(idle.buf)} in the world`); }
+      if (!i) { const z = await T.stat(); show('6. start screen again', z); check(z.buf <= first.buf + 4 && z.cols === 0, `the world is gone from the graphics card (the start screen shows the saved world from afar): ${r1(z.buf)} MB against ${r1(first.buf)} in the world`); }
       await T.play(3);
     }
     s = await T.stat(); show('6. entered 3 more times', s);
     check(s.buf <= idle.buf * 1.15 + 4 && s.nbuf <= idle.nbuf * 1.2 + 12, `vertex buffers after entering again: ${r1(s.buf)} MB in ${s.nbuf} against ${r1(idle.buf)} MB in ${idle.nbuf}`);
     check(s.mem <= idle.mem * 1.15 + 5, `the count after entering again: ${r1(s.mem)} MB against ${r1(idle.mem)}`);
     check(!T.errs.length, 'no errors on the page' + (T.errs.length ? ': ' + T.errs.slice(0, 3).join(' | ') : ''));
-    void first; await T.page.close();
+    await T.page.close();
   }
   if (ONLY !== 'computer') { // ----- a phone -----
     const T = await open(true);

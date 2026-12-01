@@ -30,6 +30,8 @@ const VS_MAIN = `#version 300 es
 layout(location=0) in vec4 aPos;
 layout(location=1) in vec4 aCol;
 layout(location=2) in vec4 aMisc;
+layout(location=3) in float aExt;      // a face of a far tile (QMesh): its height; its width is aPos.w
+layout(location=4) in float aCorner;   // and which corner of it this is, 1..4 (0 — an ordinary mesh with four vertices per face)
 uniform mat4 uVP, uModel;
 uniform vec4 uWind;
 uniform vec2 uWindP;
@@ -47,18 +49,25 @@ const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),ve
 void main(){
   int ni = int(aMisc.x + .5); vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
   vec3 n = NRM[ni > 5 ? 2 : ni]; vSea = vec3(0.); vSg = vec2(0.);
-  int slot = int(aMisc.z + .5);
+  int slot = int(aMisc.z + .5); vec3 lp = aPos.xyz; float uvw = aPos.w, rot = aMisc.w;
+  if (aCorner > .5) {
+    // a far tile keeps one record per face (cell, width, height, colour, side, material, wind): the corners are made here.
+    // Drawn as a strip: + faces go (0,0) (w,0) (0,h) (w,h), − faces the other way round, so both face outwards.
+    int cn = int(aCorner + .5) - 1, ax = ni >> 1; bool neg = (ni & 1) == 1, odd = (cn & 1) == 1, hi = cn > 1;
+    vec3 d = vec3(neg ? 0. : 1., (neg ? hi : odd) ? aPos.w : 0., (neg ? odd : hi) ? aExt : 0.);
+    lp = (lp + (ax == 0 ? d : ax == 1 ? d.zxy : d.yzx)) * 4.; uvw = 0.; rot = aMisc.z; slot = 255;
+  }
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
   vAO = aCol.a;
-  vec4 w = uModel * vec4(aPos.xyz, 1.0);
+  vec4 w = uModel * vec4(lp, 1.0);
   // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
-  vWN = normalize(mat3(uModel) * n); vRot = aMisc.w;
-  vUV = aPos.w > .5 ? vec2(mod(aPos.w - 1., 128.), floor((aPos.w - 1.)/128.))/127. : vec2(-1.);   // screens: where on the picture
+  vWN = normalize(mat3(uModel) * n); vRot = rot;
+  vUV = uvw > .5 ? vec2(mod(uvw - 1., 128.), floor((uvw - 1.)/128.))/127. : vec2(-1.);   // screens: where on the picture
   // wind: leaves, stems and flowers (wind byte = 2..5) lean with the wind; light and pattern use the original position
-  if (aMisc.w > 2.5 && aMisc.w < 7.5 && uWind.z > 0.) {
-    float wf = (aMisc.w - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
+  if (rot > 2.5 && rot < 7.5 && uWind.z > 0.) {
+    float wf = (rot - 2.)/3., d = dot(w.xz, uWind.xy), s = dot(w.xz, vec2(-uWind.y, uWind.x));
     float g = .62*sin(d*.045 - uWindP.x + 1.3*sin(s*.031)) + .38*sin(d*.13 - uWindP.y + s*.05 + w.y*.06);   // a long wave sways the whole tree, a short one runs as ripples
     float lean = uWind.z*(.5 + .5*g)*.42*clamp((w.y - 40.)/70., .45, 2.)*wf;                                  // tall crowns sway more
     w.xz += uWind.xy*lean + vec2(sin(w.y*1.7 + w.z*.9 + uWind.w*5.3), sin(w.x*1.3 - w.y*.8 + uWind.w*4.7))*(.02*uWind.z*wf);
@@ -450,6 +459,40 @@ class Mesh {
   upload(buf, nq) { QuadIdx.ensure(nq); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW); this.nq = nq; if (this.vao) { Mem.gpu += buf.byteLength - this.bytes; this.bytes = buf.byteLength; } }
   draw(q0, n) { if (n > 0) { gl.bindVertexArray(this.vao); gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_INT, q0 * 24); } }
   free() { if (!this.vao) return; gl.deleteVertexArray(this.vao); gl.deleteBuffer(this.vbo); this.vao = this.vbo = null; Mem.gpu -= this.bytes; this.bytes = 0; }
+}
+
+// A far tile: one record of 16 bytes per face instead of four vertices of 16 (a quarter of the memory); the vertex shader
+// makes the corners. Record: x, y, z, width (shorts, in cells) · height (short) · r, g, b · side, material, wind.
+// The opaque faces come first, the see-through ones after them; the few sloped faces (four free corners) stay an ordinary mesh.
+const QCorner = (() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array([1, 2, 3, 4]), gl.STATIC_DRAW); return b; })();
+class QMesh {
+  constructor() { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; }
+  _vao(off) {
+    const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, off); gl.vertexAttribDivisor(0, 1);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.UNSIGNED_SHORT, false, 16, off + 8); gl.vertexAttribDivisor(3, 1);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.UNSIGNED_BYTE, true, 16, off + 10); gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.UNSIGNED_BYTE, false, 16, off + 13); gl.vertexAttribDivisor(2, 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, QCorner); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 1, 0);
+    gl.bindVertexArray(null); return v;
+  }
+  // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
+  upload(d) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); this.bytes = d.buf.byteLength; Mem.gpu += this.bytes;
+    this.nq = d.nq; this.nt = d.nt; this.ns = d.ns;
+    if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
+    if (d.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
+  }
+  // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
+  draw(q0) {
+    if (q0) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }
+    if (this.vo) { gl.bindVertexArray(this.vo); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nq); }
+    if (this.sm) this.sm.draw(0, this.ns);
+  }
+  free() {
+    if (!this.vbo) return; if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free();
+    gl.deleteBuffer(this.vbo); this.vbo = this.vo = this.vt = this.sm = null; Mem.gpu -= this.bytes; this.bytes = 0;
+  }
 }
 
 // unit cube (edges as lines and faces) for block highlights and ghosts

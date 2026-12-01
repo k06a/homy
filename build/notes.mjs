@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  198: {
+    ru: ['Дальний пейзаж занимает в 4 раза меньше памяти видеокарты: каждая грань дальних кубов хранится одной записью, а углы строит шейдер. На телефоне это возвращает дальний горизонт и чёткость, которые игра урезала из-за нехватки памяти после появления подробных дальних деревьев', 'Деревья-великаны вдали рисуются в своих блоках по 80 см: та же форма при вдвое меньшем числе граней'],
+    en: ['The far landscape takes a quarter of the graphics memory: every face of the far cubes is one record and the shader makes its corners. On a phone this brings back the far horizon and the sharpness the game had cut for lack of memory since the detailed far trees arrived', 'Giant trees far away are drawn in their own 80 cm blocks: the same shape in half the faces'],
+  },
   197: {
     ru: ['Меню ☰ помещается на любом экране: настройки разложены по трём вкладкам (🌍 Мир, 🎮 Управление, 🖥️ Экран и звук), быстрые действия сверху и «Выйти» внизу всегда на виду. На телефоне, лежащем на боку, меню встаёт в две колонки',
       'Новый мир состоит из трёх частей со своими опциями и своим 🎲: 🏠 Дом, 🌳 Участок, 🌍 Мир. Тап по шапке «Новый мир» сворачивает и разворачивает опции. При смене опции пересобирается только затронутая часть: дорога или соседи больше не перестраивают дом',
