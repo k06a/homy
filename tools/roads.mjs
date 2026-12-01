@@ -10,7 +10,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '35_track', '35_tunnel', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Air, Span: typeof Span === "undefined" ? null : Span, Xing: typeof Xing === "undefined" ? null : Xing, SP_NAME: typeof BRT_NAME === "undefined" ? null : BRT_NAME, XG_NAME: typeof XG_NAME === "undefined" ? null : XG_NAME, Roads: typeof Roads === "undefined" ? null : Roads, ST_G, LG, hash2, ROAD, getWL: () => WL, Navi: typeof Navi === "undefined" ? null : Navi, Rail: typeof Rail === "undefined" ? null : Rail, Wl: () => WL };', ctx);
   return ctx.X;
@@ -29,7 +29,7 @@ export function drawMap(X, T, file, cx, cz, span, W) {
     const o = (j * W + i) * 3; img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2];
   }
   T.q = 0;
-  if (R && sc > 3) { const col = [0, [120, 80, 40], [30, 30, 34], [240, 130, 20], [220, 40, 40], [255, 245, 200]]; for (const r of R.list(T, cx - span / 2, cz - span / 2, cx + span / 2, cz + span / 2, process.env.HY).concat(R.paths(T, cx - span / 2, cz - span / 2, cx + span / 2, cz + span / 2))) for (let i = 0; i < r.n; i++) { const u = Math.round((r.px[i] - cx) / sc + W / 2), v = Math.round((r.pz[i] - cz) / sc + W / 2), c = r.br && r.br[i] ? [255, 255, 255] : col[r.cls]; for (let a = 0; a < (r.cls > 2 ? 2 : 1); a++) for (let b = 0; b < (r.cls > 2 ? 2 : 1); b++) if (u + a >= 0 && v + b >= 0 && u + a < W && v + b < W) { const o = ((v + b) * W + u + a) * 3; img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2]; } } }
+  if (R && sc > 3) { const col = [0, [120, 80, 40], [30, 30, 34], [240, 130, 20], [220, 40, 40], [255, 245, 200]]; for (const r of R.list(T, cx - span / 2, cz - span / 2, cx + span / 2, cz + span / 2, process.env.HY).concat(R.paths(T, cx - span / 2, cz - span / 2, cx + span / 2, cz + span / 2))) for (let i = 0; i < r.n; i++) { const u = Math.round((r.px[i] - cx) / sc + W / 2), v = Math.round((r.pz[i] - cz) / sc + W / 2), c = r.tn && r.tn[i] ? [255, 0, 255] : r.br && r.br[i] ? [255, 255, 255] : col[r.cls]; for (let a = 0; a < (r.cls > 2 ? 2 : 1); a++) for (let b = 0; b < (r.cls > 2 ? 2 : 1); b++) if (u + a >= 0 && v + b >= 0 && u + a < W && v + b < W) { const o = ((v + b) * W + u + a) * 3; img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2]; } } }
   ppm(file, W, W, img);
 }
 const cmd = import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href ? process.argv[2] : null;   // only when run, not when imported (tools/bridges.mjs)
@@ -88,7 +88,7 @@ if (cmd === 'test') {
     // every settlement near home has a road
     for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = X.Settle.cell(A, gx, gz).s; if (s && !R.into(A, s).length && !(A.link && A.link.s === s)) console.log('note: no road into', s.name, 'seed', seed); }
     // the land under a road is the road
-    for (const r of LA.slice(0, 12)) { const i = r.n >> 1, h = A.at(r.px[i], r.pz[i]); if (!A.rd) fail(`${r.key}: no road flag on its own axis`); else if (!A.rdb && Math.abs(h - r.hy[i]) > 1.5 && A.rdr === r) fail(`${r.key}: land ${h.toFixed(1)} under a road at ${r.hy[i].toFixed(1)}`); }
+    for (const r of LA.slice(0, 12)) { const i = r.n >> 1, h = A.at(r.px[i], r.pz[i]); if (A.tn && A.tnr === r) continue; if (!A.rd) fail(`${r.key}: no road flag on its own axis`); else if (!A.rdb && Math.abs(h - r.hy[i]) > 1.5 && A.rdr === r) fail(`${r.key}: land ${h.toFixed(1)} under a road at ${r.hy[i].toFixed(1)}`); }
   }
   if (GW >= 6) console.log(`footpaths: ${paths} (${kinds.join(' / ')} between settlements / to hill tops / to water), ${(plen / Math.max(1, pstr)).toFixed(2)} times the straight line, steepest ${pmax.toFixed(2)}, ${psteep} pieces steeper than 0.6`);
   console.log(`${bad ? 'FAILED' : 'ok'}: ${roads} roads, ${bridges} with bridges, ${steep} steep steps, steepest step ${worst.toFixed(2)} cells per 16`);

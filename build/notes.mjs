@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  330: {
+  334: {
     ru: ['🐪 На верблюде можно ездить: подойди к любому верблюду и нажми «🐪 В седло». Он опускается на колени, ты садишься в седло между горбом и попоной, и он встаёт сначала на задние ноги',
       '🐪 Верблюд идёт иноходью: обе ноги одной стороны шагают вместе, поэтому он качается с боку на бок, а ты вместе с ним, и от первого лица, и со стороны. Быстрее бегущего человека, медленнее лошади, разгоняется не спеша, по песку и дюнам идёт без дороги',
       '🏝️ Стада верблюдов теперь живут в засушливых краях, всегда в одних и тех же местах для одного зерна мира: у оазисов с водой, травой и пальмами в пустыне и на подстилках из сухой травы в саванне. Отдыхают, опустившись на колени',
@@ -11,6 +11,37 @@ export const NOTES = {
       '🐪 A camel paces: both legs of one side step together, so it rolls from side to side and you roll with it, in first person and from outside. Faster than a running man, slower than a horse, slow to get going, and it crosses sand and dunes where there is no road',
       '🏝️ Herds of camels now live in the dry lands, always in the same places for a world seed: by oases with water, grass and palms in the desert and on beds of dry grass in the savanna. They rest kneeling',
       '👥 Playing together, the others see you in the saddle, and their camel sways and kneels too. Riding works the same in 🎮 play from above on the big map'] },
+  333: {
+    ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
+      '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
+      '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
+      '⛰️ В конструкторе мира весь рельеф теперь включён сразу: каньон, пещеры, вулкан, разлом и карстовый провал видны от дома, лишнее можно выключить',
+      '🌍 Уже созданные миры остаются как были'],
+    en: ['🌊 New worlds have seas with beaches and rocky headlands far from home, and rivers that wind for kilometres, link the lakes and run into the sea. In the mountains the rivers cut valleys, the Swiss way',
+      '🏘️ Towns and villages stand where people would put them: on a river bank, on the sea coast, by a lake, more rarely in a mountain valley, the rest on open land. Each kind of place has its own chance, by the water most often, and the edge of a town at the water is a quay',
+      '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
+      '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
+      '🌍 Worlds made before stay as they were'] },
+  332: {
+    ru: ['🛣️ В новых мирах деревенские улицы в масштабе машины: полоса не уже 2,8 м, главная улица шире переулков',
+      '🚶 Жители больше не идут сквозь дома к колодцу на площади: точка прогулки не попадает внутрь сруба'],
+    en: ['🛣️ In new worlds village streets are to the scale of the car: no lane narrower than 2.8 m, the main street wider than the lanes',
+      '🚶 Residents no longer walk through houses to the well on the square: a walk never ends inside its rim'],
+  },
+  331: {
+    ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
+      '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
+    en: ['👋 A new player appears on foot next to the world owner, on a free spot beside their car, boat or dragon, not at the start point somewhere far away',
+      '🚗 The owner\'s vehicle is no longer copied to the newcomer: before, whoever joined got a second identical car (or boat, plane, dragon) and sat in it right away. Now there is one car, and you can ride in it as a passenger'],
+  },
+  330: {
+    ru: ['🚃 Поезда стали в настоящий масштаб: вагон 20 м длиной, 3,4 м шириной и 3,9 м высотой над рельсами (раньше 12 м и 3 м). В вагоне 80 мест по два и два у прохода шириной с человека и 12 стоячих в тамбурах',
+      '🚆 Локомотив двухкабинный, тоже 20 м: кабины с фарами смотрят в обе стороны',
+      '📏 Колея 1,4 м, платформа на 0,8 м выше рельсов, как и раньше; теперь всё это проверяется вместе с остальными размерами мира. Поезд из локомотива и трёх вагонов длиннее прежнего и по-прежнему встаёт на платформу целиком'],
+    en: ['🚃 The trains are now to scale: a coach is 20 m long, 3.4 m wide and 3.9 m tall over the rails (it was 12 m and 3 m). A coach seats 80, two and two by an aisle as wide as a person, with 12 standing places in the vestibules',
+      '🚆 The loco has a cab at each end and is 20 m long too, its headlights looking both ways',
+      '📏 The gauge is 1.4 m and the platform 0.8 m over the rails, as before; now they are checked with the other sizes of the world. A train of a loco and three coaches is longer than before and still fits its platform'],
+  },
   329: {
     ru: [
       '🧭 У каждого жителя свой характер по двум осям: «Я» (выживание, сила, достижение, ясность) и «Мы» (стая, порядок, тепло, целостность), с наклоном в одну сторону. Карточка жителя показывает ступени, наклон, настроение и силы',

@@ -1,4 +1,4 @@
-// Riding a camel (78_drive.js stride / kneel, 81_net.js paced; camel homes of GENV.gw 28 in 31_terrain.js lair): node tools/camel.test.mjs
+// Riding a camel (78_drive.js stride / kneel, 81_net.js paced; camel homes of GENV.gw 30 in 31_terrain.js lair): node tools/camel.test.mjs
 // A desert world: camels live by oases, the same for the same seed; one rests kneeling, the 🐪 button, it kneels for the rider and rises,
 // the ride is between a run and a car and sways from side to side; a guest sees the rider in the saddle, the camel pace, sway and kneel.
 // Same meeting point and browser set-up as pax.test.mjs.
@@ -72,7 +72,7 @@ try {
   await host.evaluate(P => { Object.assign(G.P, P); G.UIStart.setSeed(777); }, P);
   await sleep(1500); await host.evaluate(() => { G.Game.play(); }); await until(host, '!!G.Walk.w && G.Game.state === "walk"', 'host world');
   const homes = await host.evaluate(() => { const T = G.Walk.w.T, p = G.Walk.p, q = () => T.lairs(p.x - 600, p.z - 600, p.x + 600, p.z + 600, []).filter(l => l.sp === 'camel').map(l => [l.kind, l.x, l.y, l.z, l.n].join()).sort(); const a = q(); T.lc.clear(); return [T.gw, a, q()]; });
-  assert.ok(homes[0] >= 28, 'a world of GENV.gw 28 or later'); assert.ok(homes[1].length > 3, 'camel homes around a desert home: ' + homes[1].length);
+  assert.ok(homes[0] >= 30, 'a world of GENV.gw 30 or later'); assert.ok(homes[1].length > 3, 'camel homes around a desert home: ' + homes[1].length);
   assert.deepEqual(homes[1], homes[2], 'the homes follow from the seed alone'); assert.ok(homes[1].some(h => h.startsWith('oasis')), 'an oasis among them');
   await host.evaluate(() => { const W = G.Walk, p = W.p, L = W.w.T.lairs(p.x - 600, p.z - 600, p.x + 600, p.z + 600, []).filter(l => l.sp === 'camel'); L.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     p.fly = true; Object.assign(p, { x: L[0].x - 20, z: L[0].z - 20, y: L[0].y + 20, vy: 0 }); });   // over the nearest home: the land loads, its camels come out
@@ -81,12 +81,12 @@ try {
   // ----- it rests kneeling, the 🐪 button, and in: it kneels, takes the rider and rises -----
   await host.evaluate(() => { const W = G.Walk, p = W.p, c = G.Fauna.list.find(c => c.it.id === 'camel' && c.home); window.CM = c; c.go = false; c.wait = 1e9; W.night = false; p.fly = false;
     Object.assign(p, { x: c.x + Math.cos(c.yaw) * 4.5, z: c.z - Math.sin(c.yaw) * 4.5, y: c.y + .2, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z);
-    window.step = n => { for (let i = 0; i < n; i++) G.Walk.update(1 / 60); }; step(260); });
+    window.step = n => { for (let i = 0; i < n; i++) { G.Walk.update(1 / 60); for (const o of G.Fauna.list) if (o !== CM && o.it.id === 'camel' && Math.hypot(o.x - p.x, o.z - p.z) < 14) { const a = Math.atan2(o.x - p.x, o.z - p.z); o.x = p.x + Math.sin(a) * 14; o.z = p.z + Math.cos(a) * 14; o.tx = o.x; o.tz = o.z; } } }; step(260); });   // the rest of the herd stays a little away, so the button is for this one
   assert.ok(await host.evaluate(() => CM.kn > .95), 'a camel left standing kneels down to rest');
   await until(host, 'G.Drive.label === "camel0"', 'the mount button next to the camel', 30000);
   assert.ok(await host.evaluate(() => /Mount/.test(document.querySelector('#acts').textContent)), 'the button says Mount');
-  const climb = await host.evaluate(() => { G.Walk.act('ride'); const u = G.Walk.ride, r = []; for (let i = 0; i < 200 && G.Drive.tr; i++) { step(1); if (i % 10 === 0) r.push([+(u.inst.act || 0).toFixed(2), +G.Drive.sit.toFixed(2)]); } return { id: u.id, r, solo: G.Fauna.list.indexOf(CM) < 0 }; });
-  assert.equal(climb.id, 'camel'); assert.ok(climb.solo, 'while ridden the camel is a vehicle, not an animal of the list');
+  const climb = await host.evaluate(() => { G.Walk.act('ride'); const u = G.Walk.ride, r = []; for (let i = 0; i < 200 && G.Drive.tr; i++) { step(1); if (i % 10 === 0) r.push([+(u.inst.act || 0).toFixed(2), +G.Drive.sit.toFixed(2)]); } return { id: u.id, r, solo: G.Fauna.list.indexOf(CM) < 0, same: u.beast === CM }; });
+  assert.equal(climb.id, 'camel'); assert.ok(climb.same, 'the camel next to the player is mounted'); assert.ok(climb.solo, 'while ridden the camel is a vehicle, not an animal of the list');
   assert.ok(climb.r[0][0] > .9, 'a resting camel stays down for the rider: ' + JSON.stringify(climb.r[0]));
   assert.ok(climb.r.some(([k, s]) => k > .9 && s > 0 && s < 1), 'the rider climbs on while it kneels');
   assert.ok(climb.r[climb.r.length - 1][0] < .1, 'and it stands up again');
