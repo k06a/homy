@@ -1,7 +1,8 @@
 // The fishing hut and the other yard outbuildings without a browser: node tools/hut.test.mjs
 // 1. On a lot without real water every outbuilding that was asked for is built, whatever the house, the lot size, the pool and the pond
 //    (a full garden used to drop the fishing hut without a word).
-// 2. By a sea, a lake, a river or on an island the fishing hut is the boathouse on the water (Terr.hutPlan): it is there for every seed,
+// 2. By a sea, a lake, a river or on an island the fishing hut switched on is the boathouse on the water (Terr.hutPlan): it is there for every seed,
+//    switched off it is not there at all;
 //    its porch stands over the water, and Terr.hutBox covers it (the start-screen preview builds exact voxels over that box).
 // 3. Without water the world builds no boathouse (on a dry cliff it used to stand on the ground under the cliff, next to the lot's own hut).
 import assert from 'node:assert';
@@ -37,9 +38,10 @@ const SITESETS = [['sea'], ['lake'], ['river'], ['island'], ['cliff', 'sea'], ['
   ['sea', 'river'], ['sea', 'lake', 'river'], ['mount', 'river'], ['town', 'river'], ['town', 'sea'], ['town', 'lake', 'mount'], ['cliff'], ['town'], ['forest'], ['mount'], []];
 let boats = 0;
 for (const site of SITESETS) for (let s = 0; s < 30; s++) {
-  const seed = 5 + s * 31, lx = 90 + (s * 13) % 70, lz = 90 + (s * 29) % 120, T = new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1 }), ss = siteSet(site), h = T.hutPlan(), id = `${site.join('+') || 'field'} seed ${seed}`;
+  const seed = 5 + s * 31, lx = 90 + (s * 13) % 70, lz = 90 + (s * 29) % 120, T = new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1, hut: 1 }), ss = siteSet(site), h = T.hutPlan(), id = `${site.join('+') || 'field'} seed ${seed}`;
   if (!(ss.wat || ss.island)) { assert.equal(h, null, id + ': a boathouse without water'); continue; }
   assert.ok(h, id + ': no boathouse by the water'); boats++;
+  assert.equal(new Terr(seed, lx, lz, { site, biome: 'meadow', town: 1, bx: lx >> 1, hut: 0 }).hutPlan(), null, id + ': the fishing hut is switched off but stands there');
   // the porch: on stilts above the water
   let wet = 0; for (let du = 1; du <= 11; du++) { const c = T.hutW(h.hx + du, h.hz + 13); if (T.at(c[0], c[1]) < h.fy) wet++; }
   assert.ok(wet >= 6, `${id}: the porch of the boathouse stands on the ground (${wet} of 11 cells over water or below the floor)`);
