@@ -19,7 +19,7 @@
 // An agent: { id, k (kind), o (owner: the pid of the player whose decisions drive it, 0 the owner of the world), t0, s (state: numbers,
 // strings and arrays that are replaced, never changed in place, so that a shallow copy is a checkpoint), ev (its events), cp (checkpoints
 // [tick, state]), at (its last tick stepped), p (the state a tick before: drawing goes between p and s), v (whatever its drawing keeps) }.
-// A kind: Lock.reg(k, { make(d, a) → state, step(s, a, t), on(s, e, a), hash?(s) → numbers, view?(a, f), gone?(a) }).
+// A kind: Lock.reg(k, { make(d, a) → state, step(s, a, t) (returns 'end' to end the agent), on(s, e, a), hash?(s) → numbers, view?(a, f), gone?(a) }).
 // make/step/on must be pure: the state, the event, the tick and functions of the seed; no Math.random, Date, frame dt, player, Walk.w.
 const LOCK = { HZ: 20, lead: 6, cp: 4, keep: 240, hash: 40, burst: 400, sync: 2000, late: 2 };
 
@@ -101,7 +101,7 @@ const Lock = {
     const K = this.K[a.k], E = a.ev;
     while (a.i < E.length && E[a.i].t <= t) this.apply(a, E[a.i++], K, t);
     a.p = a.s && this.copy(a.s);
-    if (a.s && K) K.step(a.s, a, t);
+    if (a.s && K && K.step(a.s, a, t) === 'end') { a.s = null; a.gone = t; this.unview(a); }   // (a rule may end its agent: the same tick everywhere)
     a.at = t;
     if (t % LOCK.cp === 0) { a.cp.push([t, a.s && this.copy(a.s)]); this.trim(a); }
     if (this.re && t % LOCK.hash === 0) { const H = this.H.get(t); if (H) { if (a.s) { H.h.set(a.id, this.hashOf(a)); H.s.set(a.id, this.copy(a.s)); } else H.h.delete(a.id); } }   // (a step back changed what the owner of the world compares with)
