@@ -489,7 +489,7 @@ const Net = {
   pose() {
     const p = Walk.p, me = Walk.me, v = Walk.ride, U = v && v.car ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
     if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 17) / 4; a[3] = p.z; a[4] = v.yaw; a[7] = 1 << 3 | 64; }
-    else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3; }
+    else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
     return a;
@@ -531,7 +531,7 @@ const Net = {
       const a = pl.to, c = a && this.body(pl); if (!c) continue;
       if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }
       else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; let d = (a[4] - c.yaw) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; c.yaw += d * k; }
-      c.gait += (a[5] - c.gait) * k; c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
+      c.gait += (a[5] - c.gait) * k; c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
       const U = a[8] ? this.units(pl) : null; pl.vn = U && U.length === a[8] ? U.length : 0;
       for (let i = 0; i < pl.vn; i++) {
         const u = U[i], o = 9 + i * 5;
@@ -808,7 +808,7 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 64)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; },
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'ferry' || c.seed == null; },
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'ferry' || c.seed == null; },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;

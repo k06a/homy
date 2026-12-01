@@ -29,7 +29,7 @@ const Drive = {
   find(p) {
     let best = null, bd = 4;
     for (const c of Town.cars) {
-      if (Math.abs(c.x - p.x) > 60 || Math.abs(c.z - p.z) > 60) continue;
+      if (Math.abs(c.x - p.x) > 60 || Math.abs(c.z - p.z) > 60 || c.mode === 'cop') continue;   // a patrol car (79_law.js) takes nobody on its own
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
@@ -65,6 +65,7 @@ const Drive = {
   },
   // the button for the action column (see Walk.refreshActs)
   btn() {
+    if (Walk.ride && Law.held()) return '';
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
@@ -130,6 +131,7 @@ const Drive = {
   // ---- getting out ----
   exit(force) {
     const u = Walk.ride; if (!u) return; const c = u.car, seat = Walk.seat, p = Walk.p;
+    if (!force && Law.held() && !Law.let) return Law.deny();   // under arrest: the doors are locked (79_law.js)
     if (this.tr) { if (!force) return; this.end(); if (!Walk.ride) return; }
     if (!force && c.mode === 'you' && c.kind !== 'dragon' && Math.abs(c.v) > 1.5) { this.halt = 1; return; }   // still rolling: it brakes first, then the door opens (see step and tick)
     this.halt = 0;
