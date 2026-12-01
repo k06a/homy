@@ -39,10 +39,15 @@
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
 // gw 19: the streets of a village are two cars wide everywhere (half widths 12, 10 and 9 cells for its main street, streets and lanes; a car is
 //   8.5 wide) and a village is 6% wider for them (34_settle.js Street.set)
-// gw 20: villages grow instead of filling a disc (34_vill.js): street villages, rows along a river, clustered villages, green villages, crossroads
+// gw 20: every town building has a way in (tools/doors.test.mjs): a door that opens onto another building or a shut yard moves to a free side,
+//   stairs start on the ground floor behind a shop, run up into the upper parts of blocks, towers and terraces or along a side wall of a narrow
+//   house; verandas, fences and loading docks have a way through, flower boxes stay out of doorways; a
+//   department store's escalator rises through an opening in the floor above
+// gw 21: kept for the streets thread (wider town streets)
+// gw 22: villages grow instead of filling a disc (34_vill.js): street villages, rows along a river, clustered villages, green villages, crossroads
 //   hamlets, highway grids, farmsteads, fork villages by the culture's mix; the streets follow the land and the roads that come in, houses
 //   thin out from the core with gaps and farms far out, strips of field behind; only what the plan covers is levelled
-const GENV = { gh: 5, gl: 4, gw: 20 };
+const GENV = { gh: 5, gl: 4, gw: 22 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

@@ -1,0 +1,123 @@
+// Every building of a town has a way in: the whole world generator (Terr + Settle + Roads + every town grammar) in a Node vm,
+// the blocks of each town drawn by Settle.draw (the same columns the game makes), and a walker as wide and as tall as the player
+// (2 × 2 cells, 9 cells of headroom, steps of 2 cells up and 4 down) let loose from the streets, the pavements, the squares and the
+// footpaths. A building passes when the walker gets onto the floor of its lowest storey, and onto every storey with rooms and stairs
+// (49_dwell.js) up to the height the test draws, and up the escalator of a department store onto its first floor. Before gw 20 a quarter of the buildings failed (GW=16 shows it).
+//   node tools/doors.test.mjs            — 12 seeds (the seeds and sites of corridor.test.mjs); GW=n another generator version, V=1 per town
+//   node tools/doors.test.mjs list       — the same, every building without a way in printed (SRC=1: which generator built it)
+//   DUMP=n [ONLY=kind] [PIC=1]           — for the first n of each kind: the cells across its doorway, or (PIC) a map of its ground storey
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
+export function load() {
+  const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
+    Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now(), IN_WORKER: true });
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '35_span', '36_arch', '36_cult', '37_garage', '37_urban', '38_air', '38_plaza', '47_venue', '49_dwell', '73_navi', '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  let code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
+  if (process.env.SRC) code = code.replace('P.bld.push(b); return b;', 'P.bld.push(b); b.src = new Error().stack.split("\\n").slice(2, 5).map(l => l.trim().replace(/^at /, "").replace(/ \\(.*:(\\d+):\\d+\\)$/, "@$1")).join(" < "); return b;');
+  vm.runInContext(code + '\n;globalThis.X = { Terr, Settle, Roads, Dwell, VENUES, SM, MAT };', ctx);
+  return ctx.X;
+}
+export function fakeLand(X) {
+  const pal = [null], key = new Map(), bid = (m, c) => { const k = m + c; let i = key.get(k); if (!i) { i = pal.length; pal.push([m, c]); key.set(k, i); } return i; };
+  const B = new Proxy({}, { get: (o, k) => o[k] || (o[k] = typeof k === 'string' && /^(flower|bg|leaf|tleaf|aleaf|wleaf|cap3|bio)$/.test(k) ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : bid(1, String(k))) });
+  return { pal, bid, B, opt: {}, T: null, sleaf: () => 1 };
+}
+const PW = 2, HEAD = 9, UP = 2, DOWN = 4, YLO = 8, HY = 96;   // the walker; the drawn slab of a town: YLO cells below its ground, HY cells in all
+// walk a town: which buildings can be entered from its streets. Returns [{ b, why }] for the ones that cannot
+export function walkTown(X, L, s, P) {
+  const T = L.T, S = P.S, ox = P.ox, oz = P.oz, gy = s.y, YB = gy - YLO, N = S * S, SM = X.SM, m = P.m;
+  const vox = new Uint8Array(N * HY), WATER = L.B.water;   // 0 air, 1 solid, 2 water
+  // the ground: a town is levelled to s.y within its radius (Settle.pad); outside it the walker does not go
+  const hg = new Int16Array(N).fill(-1), R2 = s.R * s.R;
+  for (let lz = 0; lz < S; lz++) for (let lx = 0; lx < S; lx++) {
+    const q = lz * S + lx, dx = ox + lx - s.x, dz = oz + lz - s.z; vox.fill(1, q * HY, q * HY + YLO); if (dx * dx + dz * dz <= R2) hg[q] = gy;
+  }
+  const ids = process.env.DUMP ? new Uint16Array(N * HY) : null;
+  const put = (x, y, z, id, soft) => { if (soft) return; const lx = x - ox, lz = z - oz, yy = y - YB; if (lx < 0 || lz < 0 || lx >= S || lz >= S || yy < 0 || yy >= HY) return; const q = (lz * S + lx) * HY + yy; vox[q] = !id ? 0 : id === WATER ? 2 : 1; if (ids) ids[q] = id; };
+  for (let Z0 = Math.floor(oz / 16) * 16; Z0 < oz + S; Z0 += 16) for (let X0 = Math.floor(ox / 16) * 16; X0 < ox + S; X0 += 16) X.Settle.draw(L, X0, Z0, put);
+  // a place to stand: the walker's corner column (lx, lz), feet in cell yy
+  const stand = (lx, lz, yy) => {
+    if (lx < 0 || lz < 0 || lx + PW > S || lz + PW > S || yy < 1 || yy + HEAD > HY) return false;
+    let sup = 0;
+    for (let a = 0; a < PW; a++) for (let c = 0; c < PW; c++) { const q = (lz + c) * S + lx + a, o = q * HY; if (hg[q] < 0) return false; for (let y = yy; y < yy + HEAD; y++) if (vox[o + y]) return false; if (vox[o + yy - 1] === 1) sup = 1; }
+    return sup;
+  };
+  const seen = new Uint8Array(N * HY), Q = new Int32Array(N * 4); let qh = 0, qt = 0; const grow = () => { if (qt >= Q.length) throw new Error('queue'); };
+  const push = (lx, lz, yy) => { const i = (lz * S + lx) * HY + yy; if (seen[i]) return; seen[i] = 1; if (qt >= Q.length) return; Q[qt++] = i; };
+  const STREET = new Set([SM.ROAD, SM.WALK, SM.PLAZA, SM.PATH, SM.LINE]);
+  for (let lz = 0; lz + PW <= S; lz++) for (let lx = 0; lx + PW <= S; lx++) {
+    if (!STREET.has(m[lz * S + lx])) continue; const yy = hg[lz * S + lx] - YB;
+    for (let d = 0; d <= 3; d++) if (stand(lx, lz, yy + d)) { push(lx, lz, yy + d); break; }
+  }
+  while (qh < qt) {
+    const i = Q[qh++], yy = i % HY, c = (i - yy) / HY, lx = c % S, lz = (c - lx) / S;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = lx + dx, nz = lz + dz;
+      for (let y = yy + UP; y >= yy - DOWN; y--) if (stand(nx, nz, y)) { push(nx, nz, y); break; }
+    }
+  }
+  const got = (x0, z0, x1, z1, ya, yb) => { for (let z = z0; z <= z1 - PW + 1; z++) for (let x = x0; x <= x1 - PW + 1; x++) { const lx = x - ox, lz = z - oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S) continue; for (let y = Math.max(0, ya - YB); y <= Math.min(HY - 1, yb - YB); y++) if (seen[(lz * S + lx) * HY + y]) return true; } return false; };
+  const bad = [];
+  bad.map2 = (b, yo = 0) => {   // a picture of the ground storey of b: # wall at the walker's knees, . reached, o stood on but not reached, space free
+    const lines = [], v0 = b.vols.filter(v => !v.lo).reduce((a, v) => v.y0 < a.y0 ? v : a), yy = gy + v0.y0 + yo - YB;
+    for (let z = b.z0 - 6; z <= b.z1 + 6; z++) { let l = ''; for (let x = b.x0 - 6; x <= b.x1 + 6; x++) { const lx = x - ox, lz = z - oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S) { l += '?'; continue; } const o = (lz * S + lx) * HY; let r = 0; for (let y = yy - 1; y <= yy + 1; y++) if (seen[o + y]) r = 1; l += r ? '.' : vox[o + yy + 1] ? '#' : vox[o + yy + 4] ? '=' : vox[o + yy - 1] ? 'o' : ' '; } lines.push(l); }
+    return lines.join('\n');
+  };
+  bad.door = b => {   // the column profile through the doorway of each volume with a door: w −3…+3 across the wall at the middle, feet and up
+    const out = [];
+    for (const v of b.vols) { if (v.door < 0 || v.lo) continue; const d = v.door, hz = !(d & 1), len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, mid = len >> 1;
+      const pt = (u, w) => d === 0 ? [v.x0 + u, v.z0 + w] : d === 1 ? [v.x1 - w, v.z0 + u] : d === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
+      const yy = gy + v.y0 - YB; let l = `vol y0 ${v.y0} door ${d} dw ${v.dw} len ${len} F ${v.F ? 1 : 0}:`;
+      for (let w = -3; w <= 3; w++) { const [x, z] = pt(mid, w), o = ((z - oz) * S + x - ox) * HY; let c = ''; for (let y = yy - 1; y < yy + 12; y++) c += vox[o + y] === 1 ? '#' : vox[o + y] ? '~' : seen[o + y] ? '*' : '.'; l += ' ' + c; if (w === -1) for (let y = yy; y < yy + 9; y++) if (vox[o + y] === 1) l += '[' + (y - yy) + ':' + (L.pal[ids[o + y]] || []).join('/').replace(/\[object Object\]/, 'm') + ']'; }
+      const [fx, fz] = pt(mid, -2), hit = P.bld.filter(c => c !== b && c.x0 <= fx && c.x1 >= fx && c.z0 <= fz && c.z1 >= fz); for (const c of hit) l += '\n    in front: ' + what(X, c) + ' ' + (c.src || '') + ' ' + [c.x0, c.z0, c.x1, c.z1]; l += ' mask in front ' + [-1, -2, -4, -8].map(w => { const [x, z] = pt(mid, w); return m[(z - oz) * S + x - ox]; });
+      out.push(l); }
+    return out.join('\n');
+  };
+  for (const b of P.bld) {
+    const vs = b.vols.filter(v => !v.lo); if (!vs.length) continue;
+    const y0 = Math.min(...vs.map(v => v.y0)), low = vs.filter(v => v.y0 === y0);
+    if (gy + y0 + HEAD >= YB + HY) continue;
+    if (y0 > 3 && !low.some(v => v.door >= 0) && !low.some(v => v.slab)) continue;   // an ornament on a roof (a dome, a lantern) made as a building of its own
+    if (!low.some(v => got(v.x0 + 1, v.z0 + 1, v.x1 - 1, v.z1 - 1, gy + v.y0 - 1, gy + v.y0 + 1))) { bad.push({ b, why: 'shut' }); continue; }
+    const d = X.Dwell.lay(P, b);
+    if (!d) {   // a department store: the escalator rises through an opening onto the first floor
+      const sv = b.shop && b.shop.kind === 'dept' && b.shop.v, Y = sv && gy + sv.y0 + sv.fh;
+      if (sv && Y + HEAD < YB + HY && !got(sv.x0 + 1, sv.z0 + 1, sv.x1 - 1, sv.z1 - 1, Y - 1, Y + 1)) bad.push({ b, why: 'storey 1 up the escalator' });
+      continue;
+    }
+    const v = d.base, Y0 = gy + v.y0;
+    for (let i = d.s0; i < d.n; i++) { const Y = Y0 + i * d.fh; if (Y + HEAD >= YB + HY) break; if (!got(v.x0 + 1, v.z0 + 1, v.x1 - 1, v.z1 - 1, Y - 1, Y + 1)) { bad.push({ b, why: 'storey ' + i + (d.s0 ? ' over a shop' : '') + (d.st ? '' : ' without stairs') + (process.env.DIM ? ` len ${d.len} dep ${d.dep} fh ${d.fh} n ${d.n}` : '') }); break; } }
+  }
+  return bad;
+}
+// what a building is, for the report
+export function what(X, b) {
+  const v = b.vols.find(v => !v.lo) || b.vols[0];
+  if (b.shop) return 'shop:' + b.shop.kind;
+  if (b.lmk) return 'landmark';
+  return (v.F ? 'arch' : 'vol') + (v.door >= 0 ? '' : ':nodoor') + (v.y0 ? ':y' + v.y0 : '') + (v.gl === 0 ? ':blind' : '');
+}
+const cmd = process.argv[2] || 'test';
+if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href) {
+  const X = load(), GW = +(process.env.GW || /gw: (\d+) \}/.exec(fs.readFileSync(path.join(ROOT, 'src/game/75_seed.js'), 'utf8'))[1]);
+  const seeds = (process.env.SEEDS || '20261139,20261140,7,123456,99,20261133,4242,31337,555,8080,2718,161803').split(',').map(Number), SITES = [['town'], ['river'], ['island', 'sea'], ['forest'], ['lake'], ['cliff', 'sea']];
+  let towns = 0, blds = 0, nbad = 0; const by = {}, t0 = performance.now();
+  for (const [n, seed] of seeds.entries()) for (const site of process.env.ALL ? SITES : [SITES[n % SITES.length]]) {
+    const T = new X.Terr(seed, 120, 124, { site, gw: GW }), L = fakeLand(X); L.T = T; L.opt = { gw: GW };
+    for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) {
+      const s = X.Settle.cell(T, gx, gz).s; if (!s) continue; towns++;
+      const t1 = performance.now(), P = X.Settle.plan(L, s), bad = walkTown(X, L, s, P);
+      blds += P.bld.length; nbad += bad.length;
+      for (const { b, why } of bad) { const k = what(X, b) + ' ' + why.replace(/ \d+/, ''); by[k] = (by[k] || 0) + 1; if (process.env.DUMP && (by[k] <= +process.env.DUMP) && (!process.env.ONLY || k.includes(process.env.ONLY))) console.log(k, b.src || '', '\n' + (process.env.PIC ? bad.map2(b, +(process.env.YO || 0)) : bad.door(b))); if (cmd === 'list') console.log(`  seed ${seed} ${site} ${s.name}: ${what(X, b)} at ${b.x0},${b.z0}..${b.x1},${b.z1} ${why}${b.src ? ' ' + b.src : ''}`); }
+      if (process.env.V) console.log(seed, site + '', s.name, 'kind', s.kind, 'S', P.S, P.bld.length, 'buildings', bad.length, 'shut', Math.round(performance.now() - t1), 'ms');
+    }
+  }
+  // what is left (0.6 % at gw 20): a building whose every side faces another lot that was put over its yard. The bar stops a regression
+  const MAX = +(process.env.MAX || .0075), fail = nbad > blds * MAX;
+  console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
+  process.exit(fail ? 1 : 0);
+}

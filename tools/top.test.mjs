@@ -1,7 +1,7 @@
 // Playing from above on the big map (🎮, src/game/73_minimap_big.js) in the built game: node tools/top.test.mjs [shots dir]
 // 1. P opens the map in play mode; the mode is this device's only: the save of the world holds nothing of it and the code that
 //    saves or shares the world never looks at it;
-// 2. the controls are those of the body (tank-like): W goes forward where the body faces, S back, A D turn it, the stick alike;
+// 2. the controls are those of the body (tank-like): W goes forward where the body faces, S back, A D turn it; the stick on foot runs where it is pushed on the screen;
 // 3. the camera follows the player with a lead along the way and rises with the speed, + − only correct that height;
 // 4. at the wheel the controls are those of the driver's seat: ↑ forward where the car faces, ↓ brake and back, ← → the wheel; a dragon
 //    or a plane keeps the rider's gaze along its own way, so the input alone steers it; a move while just looking at the map (👁) switches to 🎮;
@@ -37,7 +37,7 @@ try {
   await ev(`G.Walk.act('bmplay'); 1`);
   assert(await ev('G.BigMap.on && G.BigMap.play && G.BigMap.top()'), 'P opens the map in play mode');
   assert(await ev(`G.Walk.hud.classList.contains('bmplay') && document.querySelector('#bmap').classList.contains('play')`), 'the HUD knows it is play mode');
-  { const s1 = await ev('pack()'), k = t => Object.keys(JSON.parse(t)).join(); assert.equal(k(s1), k(s0), 'the save has the same parts in play mode'); assert(!/bmplay|"play"/.test(s1), 'and nothing of the mode'); }
+  { const s1 = await ev('pack()'), k = t => Object.keys(JSON.parse(t)).join(); assert.equal(k(s1), k(s0), 'the save has the same parts in play mode'); const m = s1.match(/.{0,80}(bmplay|"play").{0,80}/); assert(!m || s0.includes(m[0]), 'and nothing of the mode: ' + (m && m[0])); }
   // 2. body-relative walking: put the player on open ground first (the street in front of the house)
   await ev(`(() => { const W = G.Walk, p = W.p, w = W.w; p.fly = true; p.y += 40; return 1 })()`);
   const walk = async (keys, secs, yaw) => ev(`(() => { const W = G.Walk, p = W.p; ${yaw != null ? `p.yaw = ${yaw};` : ''} const x = p.x, z = p.z, y0 = p.yaw; W.keys = ${JSON.stringify(keys)}; run(${secs}); W.keys = {}; const dx = p.x - x, dz = p.z - z;
@@ -46,7 +46,7 @@ try {
   { const r = await walk({ KeyS: true }, 1, 2); assert(r.fwd < -5 && Math.abs(r.turn) < .01, 'S goes back: ' + JSON.stringify(r)); }
   { const r = await walk({ KeyD: true }, .3, 2); assert(r.turn < -.6 && Math.hypot(r.fwd, r.side) < 2, 'D turns the body to its right where it stands: ' + JSON.stringify(r)); }
   { const r = await walk({ KeyA: true, KeyW: true }, .5, 2); assert(r.turn > 1 && r.fwd > 2, 'A with W: forward, turning left: ' + JSON.stringify(r)); }
-  { const r = await ev(`(() => { const W = G.Walk, p = W.p; p.yaw = 0; const x = p.x, z = p.z; W.joy[0] = 0; W.joy[1] = -1; run(1); const f = p.z - z; W.joy[0] = .8; W.joy[1] = 0; run(.3); W.joy[0] = W.joy[1] = 0; return [f, Math.abs(p.x - x), p.yaw] })()`); assert(r[0] > 10 && r[1] < 2 && r[2] < -.5, 'the stick alike: up is forward (yaw 0: +z), right turns: ' + r); }
+  { const r = await ev(`(() => { const W = G.Walk, p = W.p; p.yaw = 2; const x = p.x, z = p.z; W.joy[0] = .7; W.joy[1] = .7; run(1); W.joy[0] = W.joy[1] = 0; return [p.x - x, p.z - z, p.yaw] })()`); assert(r[0] > 8 && r[1] > 8 && Math.abs(r[0] - r[1]) < Math.max(r[0], r[1]) * .25, 'the stick on foot: dragged down-right, it runs down-right on the screen: ' + r); assert(Math.abs(r[2] - Math.PI / 4) < .1, 'facing that way: ' + r[2]); }
   // the map just to look at (👁) does not walk: the first move switches it to play from above
   { const r = await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(false); p.fly = true; p.yaw = Math.PI; const x = p.x, z = p.z; W.keys = { ArrowUp: true }; run(1); W.keys = {}; return [p.x - x, p.z - z, B.play] })()`); assert(r[2] === true, '👁: a move switches the map to 🎮'); assert(r[1] < -10 && Math.abs(r[0]) < Math.abs(r[1]) * .2, 'and goes where the body faces (yaw π: up the screen): ' + r); }
   // 3. the camera: a lead along the way and a height from the speed

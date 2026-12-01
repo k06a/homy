@@ -3,7 +3,7 @@
 // players in separate browser profiles, with a small MQTT broker of this test as the meeting point: a guest knocks and nothing
 // connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
 // follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
-// SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
+// BG_ONLY=1 stops after the hidden tab check. SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -114,6 +114,30 @@ try {
     for (const p of [host, guest]) await until(p, '[...G.Net.peers.values()].every(P => P.link && P.link.best[0] === 1 && P.link.rt[0] != null && P.link.rt[1] != null)', 'the fast path is found', 120000);
     const rt = await guest.evaluate(() => { const L = G.Net.peers.get('host').link; return [L.rt[0], L.rt[1], G.Net.rlMs(G.Net.peers.get('host')), G.Net.rlPaths(L)]; }); console.log('paths', JSON.stringify(rt));
     assert.ok(rt[0] > rt[1] && rt[2] === rt[1], 'the main delay is that of the fastest path');
+  }
+
+  // ----- the owner's tab is hidden (browser minimised): no frames, the world and the link still go on (Bg in 99_main.js) -----
+  {
+    const hide = on => host.evaluate(on => {
+      if (on) { G.Bg.rf = G.Render.frame; G.Render.frame = () => {}; } else { G.Render.frame = G.Bg.rf; }   // a hidden tab draws nothing, and nothing ticks from the frames
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => on ? 'hidden' : 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, on);
+    await hide(true);
+    assert.ok(await host.evaluate(() => !!G.Bg.w), 'a hidden owner ticks from the worker');
+    const n0 = await host.evaluate(() => G.Bg.n);
+    await host.evaluate(() => { G.Walk.p.x += 6; });   // the owner's body moves while the tab is hidden (a car that rolls on, a push)
+    await sleep(500); const x0 = await host.evaluate(() => G.Net.pose()[1]);
+    await until(guest, `(()=>{ const pl = [...G.Net.players.values()].find(q => q.id === 0); return pl && pl.to && Math.abs(pl.to[1] - (${x0})) < .5; })()`, 'a hidden owner still sends its pose', 15000).catch(async e => { throw new Error(e.message + ' | x0 ' + x0 + ' guest ' + await guest.evaluate(() => JSON.stringify([...G.Net.players.values()].map(q => [q.id, q.to && Array.from(q.to).slice(0, 4)]))) + ' host ' + await host.evaluate(() => JSON.stringify([G.Bg.n, !!G.Bg.w, G.Walk.p.x, Array.from(G.Net.pose()).slice(0, 4)]))); });
+    await sleep(3000);
+    const n1 = await host.evaluate(() => G.Bg.n); console.log('hidden owner steps in ~3 s:', n1 - n0);
+    assert.ok(n1 - n0 > 30, 'the hidden world steps about 20 times a second');
+    assert.equal(await guest.evaluate(() => G.Net.st), 'on', 'the guest stays connected');
+    await hide(false);
+    assert.ok(await host.evaluate(() => !G.Bg.w), 'back in front: the frames tick again, the worker stops');
+    await host.evaluate(() => { G.Walk.p.x -= 6; });
+    console.log('hidden tab ok');
+    if (process.env.BG_ONLY) { await browser.close(); server.close(); process.exit(0); }
   }
 
   // ----- the same world on both sides -----

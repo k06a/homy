@@ -1,4 +1,4 @@
-// ---------- villages that grew (worlds made since GENV.gw 20, VGR_GW) ----------
+// ---------- villages that grew (worlds made since GENV.gw 22, VGR_GW) ----------
 // A village is not a disc filled with houses. It starts at a core (a crossing, a church, a ford, a well) and grows along the ways people
 // already walk: the road through, the river bank, the lanes to the fields, unevenly, a house here and a gap there, a farm far out on its own.
 // Real villages keep a handful of plans, and every culture keeps its own mix of them (VIL_TW):
@@ -16,7 +16,7 @@
 // streets as polylines, the slots of the houses, the strips of field behind them, the square or the green. From it a distance field D
 // (cells outside the levelled ground, negative inside) on an 8-cell grid: Settle.pad levels only where the plan stands (the land between the
 // arms keeps its relief and its forest, which comes up to the gardens), Settle.plan draws only inside it.
-const VGR_GW = 20;
+const VGR_GW = 22;
 const VIL_TY = ['strasse', 'river', 'haufen', 'anger', 'cross', 'grid', 'scatter', 'fork'];
 // the mix of plans of a culture (36_cult.js ids), else of its family: weights in the order of VIL_TY
 const VIL_TW = {
@@ -58,7 +58,7 @@ const Vill = {
 
   // ---- the plan ----
   grow(T, s) {
-    const R = s.R, R1 = R * .5, X = s.x, Z = s.z, Y = s.y, rnd = RNG(s.seed ^ 0x6a09e667), nat = typeof T.nat === 'function';
+    const R = s.R, R1 = Math.max(R * .5, 110), X = s.x, Z = s.z, Y = s.y, rnd = RNG(s.seed ^ 0x6a09e667), nat = typeof T.nat === 'function';
     const adf = (a, b) => Math.abs(((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI);
     // the fit of the land: how far it lies from the village level (blocks), 99 for water
     const FN = Math.ceil(2 * R / VIL_FS) + 2, fx0 = X - R - VIL_FS, fz0 = Z - R - VIL_FS, F = new Float32Array(FN * FN);
@@ -188,12 +188,12 @@ const Vill = {
     }
     else if (TY === 'haufen') {
       // crooked lanes out of the core at uneven angles, branching again; a lane that runs into another one joins it (loops)
-      const n = rnd.int(4, 6), as = []; for (let k = 0; k < n; k++) { let a, t = 0; do a = rnd() * TAU; while (t++ < 20 && as.some(b => adf(a, b) < .8)); as.push(a); }
+      const n = R < 240 ? rnd.int(3, 4) : rnd.int(4, 6), as = []; for (let k = 0; k < n; k++) { let a, t = 0; do a = rnd() * TAU; while (t++ < 20 && as.some(b => adf(a, b) < .8)); as.push(a); }   // a small village has fewer lanes
       if (thr) { as[0] = thr[0].a; as[1] = thr[1].a; }
       if (lk) for (let k = as.length - 1; k >= 0; k--) if (adf(as[k], Math.PI / 2) < .6) as.splice(k, 1);
       const lanes = [];
       for (let k = 0; k < as.length; k++) { const q = add(arm(as[k], { curl: 1.2, stiff: 3, jit: 2, free: 30, L: R1 * rnd.range(.8, 1.3) }), k < 2 ? 0 : 1); if (q) { lanes.push(q); G[q.i] = { core: R1 * rnd.range(.55, .8), p: .95, fall: 70, tail: .2, step: [32, 39], fd: [0, 0] }; } }
-      for (let it = 0, nb = rnd.int(5, 9); it < nb && lanes.length; it++) {
+      for (let it = 0, nb = Math.round(rnd.int(5, 9) * Math.min(1, R / 320)); it < nb && lanes.length; it++) {
         const q = rnd.pick(lanes), L = len(q.p), t = rnd.range(24, Math.max(30, L * .7)), P = this.at(q.p, t); if (!P) continue;
         const a = Math.atan2(P[3], P[2]) + (rnd() < .5 ? 1 : -1) * rnd.range(.6, 1.7), r = add(trace(P[0], P[1], a, rnd.range(60, 130), { curl: 1.2, stiff: 3, jit: 2, free: 36 }), 2);
         if (r) { G[r.i] = { core: rnd.range(40, 90), p: .9, fall: 50, tail: .1, step: [32, 39], fd: [0, 0] }; if (rnd() < .4) lanes.push(r); }
