@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  234: {
+  235: {
     ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
       '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',
       '🧬 У каждого города свои гены: оттенок палитры, какие стены и крыши он берёт, этаж выше или ниже, смесь типов домов, уклон крыш, ставни, ящики с цветами, балконы, ограды садов, бульвары и аркады. Два города одной культуры похожи, но не одинаковы',
@@ -13,6 +13,14 @@ export const NOTES = {
       '🧬 Every town has its own genes: a tint of the palette, which walls and roofs it takes, a storey more or less, its mix of building types, roof pitch, shutters, flower boxes, balconies, garden walls, boulevards and arcades. Two towns of one culture look alike but never the same',
       '🏮 Street lamps and benches follow the culture: cast iron, wood, stone, modern and rustic. The culture\'s emoji shows in the town\'s name',
       'New worlds only: worlds made before stay as they were'],
+  },
+  234: {
+    ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
+      'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',
+      'Полёт пилотом: у ангара каждого аэропорта стоит свой самолёт. ✈️ За штурвал, джойстик вперёд на взлётной полосе, 🔼 на скорости, и в небе он летит туда, куда смотришь. Садиться мягко и на ровное: на полосу или поле'],
+    en: ['Airports: next to the big towns there are airfields with a runway, taxiways, an apron, a terminal, a tower and a hangar, with a road from the town. Planes fly between neighbouring airports on a timetable',
+      'Flying as a passenger: walk up to the check-in desk in the terminal and tap ✈️ Board. You are led through the hall and up the stairs to a window seat; the plane taxies, takes off and lands in another town, and you walk out into its terminal',
+      'Flying as the pilot: a plane of your own stands by the hangar of every airport. ✈️ Take the controls, joystick forward on the runway, 🔼 once fast, and in the sky it flies where you look. Land gently on level ground: a runway or a field'],
   },
   233: {
     ru: ['Лава теперь течёт как жидкость: во время извержения жерла на склонах вулкана изливают лаву, и она стекает по настоящему рельефу клетка за клеткой: по линии наибольшего уклона, заполняет ложбины и переливается через их край, растекается языками на пологом. Поверхность движется по направлению течения, на крутом быстрее. Остывая, лава покрывается тёмной коркой, густеет и застывает камнем, после извержения на склоне остаётся новое каменное поле',

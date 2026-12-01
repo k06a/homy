@@ -99,7 +99,7 @@ const Settle = {
       }
       if (!ok || wet > 6 || hi - lo > [34, 44, 56][kind]) continue;
       const b = T.biome(x, z), W = ST_BIOME[b]; let tot = 0, style = null, cu = null;
-      if (T.gw >= 8) { const C = Cult.pick(T, gx, gz, b, kind, h); if (C) { style = C.f; cu = C.id; } }   // worlds since GENV.gw 8: the culture of the region (36_cult.js)
+      if (T.gw >= 9) { const C = Cult.pick(T, gx, gz, b, kind, h); if (C) { style = C.f; cu = C.id; } }   // worlds since GENV.gw 9: the culture of the region (36_cult.js)
       else {
         for (const k in W) if (ST_STYLES[k].kinds[kind]) tot += W[k];
         let pick = h(4) * tot; for (const k in W) if (ST_STYLES[k].kinds[kind]) { if (!style) style = k; pick -= W[k]; if (pick < 0) { style = k; break; } }
@@ -131,8 +131,8 @@ const Settle = {
     const { ROAD, WALK, PLAZA, LINE, PATH, FIELD, FIELD2, PARK, WATER, YARD, BLD } = SM;
     const R = s.R, S = 2 * R + 1, m = new Uint8Array(S * S), rnd = RNG(s.seed), st0 = ST_STYLES[s.style], c = R, kind = s.kind, B = L.B;
     // NEW: the grammar of 36_arch.js (worlds made since GENV.gw 1); older worlds keep their towns. A town draws one variant of its style and may change any trait of the style with it
-    // Since GENV.gw 8 the character is the town's regional culture with its own genes (36_cult.js)
-    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = !NEW ? null : ((L.opt || 0).gw | 0) >= 8 && s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
+    // Since GENV.gw 9 the character is the town's regional culture with its own genes (36_cult.js)
+    const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = !NEW ? null : ((L.opt || 0).gw | 0) >= 9 && s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
     const URB = NEW && ((L.opt || 0).gw | 0) >= 4 && kind > 0;   // a planned town: districts, offices, car parks of the residents (37_urban.js)
     const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
     const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
@@ -492,7 +492,7 @@ const Settle = {
       },
       bed(x, z) { box(x - 2, 0, z - 1, x + 2, 0, z + 1, I.soil); for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) if ((dx + dz) & 1) box(x + dx, 1, z + dz, x + dx, 1, z + dz, I.flowers[(dx + dz * 3 + 12) % I.flowers.length]); },
       lamp(x, z) {
-        const fu = st.A && st.A.fur;   // worlds since GENV.gw 8: the street furniture of the town's culture
+        const fu = st.A && st.A.fur;   // worlds since GENV.gw 9: the street furniture of the town's culture
         if (fu) {
           const w = I.dark2, k = I.dark;
           if (fu === 'stone') { box(x, 0, z, x, 3, z, I.stone); box(x - 1, 4, z - 1, x + 1, 4, z + 1, I.stone); box(x, 5, z, x, 6, z, I.lit); box(x - 1, 7, z - 1, x + 1, 7, z + 1, I.stone); box(x, 8, z, x, 8, z, I.stone); }

@@ -93,8 +93,8 @@ function test() {
     for (let Z0 = Math.floor((s.z - R) / 16) * 16; Z0 <= s.z + R; Z0 += 16) for (let X0 = Math.floor((s.x - R) / 16) * 16; X0 <= s.x + R; X0 += 16) if (((X0 + Z0) >> 4) % (kind === 2 ? 5 : 2) === 0) X.Settle.draw(L, X0, Z0, put);
     if (!cells) throw new Error('nothing drawn: ' + id); n++;
   }
-  // worlds since GENV.gw 8: every regional culture (36_cult.js) in every size it may have, with the genes of two towns
-  let nc = 0; if ((+process.env.GW || 1) >= 8) { X.Arch.force = null; for (const C of X.CULT) for (const kind of [0, 1, 2]) if ((C.kd || X.ST_STYLES[C.f].kinds)[kind]) for (const seed of [3, 11, 29]) {
+  // worlds since GENV.gw 9: every regional culture (36_cult.js) in every size it may have, with the genes of two towns
+  let nc = 0; if ((+process.env.GW || 1) >= 9) { X.Arch.force = null; for (const C of X.CULT) for (const kind of [0, 1, 2]) if ((C.kd || X.ST_STYLES[C.f].kinds)[kind]) for (const seed of [3, 11, 29]) {
     const layout = X.ST_LAYOUTS[kind][(C.i + seed) % 4], link = kind > 0 && seed === 3, id = [C.id, kind, layout, seed].join(' ');
     const mk = () => { const L = fakeLand(X, link || null), s = town(X, L, { style: C.f, cu: C.id, kind, layout, seed }), t = performance.now(), P = X.Settle.plan(L, s); worst = Math.max(worst, performance.now() - t); return { L, s, P }; };
     const a = mk(), b = mk(); if (sig(a.P) !== sig(b.P)) throw new Error('not deterministic: ' + id);
