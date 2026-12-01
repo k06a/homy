@@ -136,35 +136,47 @@ const Fix = {
       }
       return false;   // one column a frame
     }
-    this.split(s, P.out); s.P = null; return true;
+    this.split(s, Int32Array.from(P.out)); s.P = null; return true;   // typed: a crater holds a million cells for minutes
   },
   // the list among the builders. Every hole is matched with the nearest fallen block of the same kind (the bricks did not go anywhere: they
   // lie scattered around): that block goes back into it (J.src: hole → debris). Holes with no such block get a new one from the truck;
   // what is left over (broken furniture, what does not belong here) is gathered into the bed at the end. Shares along the long side of
   // the site; each builds up from the lowest blocks, sweeping along its share, then clears what is left from the top of a heap down
   split(s, L) {
-    const N = L.length / 5, src = new Int32Array(N).fill(-1), used = new Uint8Array(N), by = new Map();
-    for (let i = 0; i < N; i++) if (!L[i * 5 + 4]) { const id = L[i * 5 + 3]; let a = by.get(id); if (!a) by.set(id, a = []); a.push(i); }
-    const puts = []; for (let i = 0; i < N; i++) if (L[i * 5 + 4]) puts.push(i);
-    puts.sort((i, j) => L[i * 5 + 1] - L[j * 5 + 1] || i - j);
-    for (const i of puts) {
-      const a = by.get(L[i * 5 + 3]); if (!a || !a.length) continue;
-      const x = L[i * 5], y = L[i * 5 + 1], z = L[i * 5 + 2]; let bk = -1, bd = FIX.pick * FIX.pick;
-      for (let k = 0; k < a.length; k++) { const j = a[k], dx = L[j * 5] - x, dy = L[j * 5 + 1] - y, dz = L[j * 5 + 2] - z, d = dx * dx + dy * dy * 2 + dz * dz; if (d < bd) { bd = d; bk = k; } }
-      if (bk < 0) continue; const j = a[bk]; a[bk] = a[a.length - 1]; a.pop(); src[i] = j; used[j] = 1;
-    }
+    const N = L.length / 5, src = new Int32Array(N).fill(-1), used = new Uint8Array(N), P = FIX.pick, puts = [], fall = [];
+    for (let i = 0; i < N; i++) (L[i * 5 + 4] ? puts : fall).push(i);
+    if (puts.length * fall.length <= 4e7) {   // a house: each hole, from the lowest up, takes the nearest fallen block of its kind
+      this.tsort(puts, i => L[i * 5 + 1]);
+      const by = new Map(); for (const i of fall) { const id = L[i * 5 + 3]; let a = by.get(id); if (!a) by.set(id, a = []); a.push(i); }
+      for (const i of puts) {
+        const a = by.get(L[i * 5 + 3]); if (!a || !a.length) continue; const x = L[i * 5], y = L[i * 5 + 1], z = L[i * 5 + 2]; let bk = -1, bd = P * P;
+        for (let k = 0; k < a.length; k++) { const j = a[k], dx = L[j * 5] - x, dy = L[j * 5 + 1] - y, dz = L[j * 5 + 2] - z, d = dx * dx + dy * dy * 2 + dz * dz; if (d < bd) { bd = d; bk = k; } }
+        if (bk < 0) continue; const j = a[bk]; a[bk] = a[a.length - 1]; a.pop(); src[i] = j; used[j] = 1;
+      }
+    }   // a crater of a huge blast (a million holes, most of it went to dust): the truck brings the blocks, the rubble is carted off
     const ord = [], ax = s.x1 - s.x0 >= s.z1 - s.z0 ? 0 : 2, key = i => L[i * 5 + ax];
     for (let i = 0; i < N; i++) if (!used[i]) ord.push(i);
-    const n = ord.length; s.mv = puts.reduce((c, i) => c + (src[i] >= 0), 0);
-    ord.sort((a, b) => key(a) - key(b) || a - b);
+    const n = ord.length; s.mv = fall.reduce((c, j) => c + used[j], 0);
+    let k0 = 1e9, k1 = -1e9, o0 = 1e9, o1 = -1e9, y0 = 1e9, y1 = -1e9; for (const i of ord) { const a = key(i), b = L[i * 5 + 2 - ax], y = L[i * 5 + 1]; if (a < k0) k0 = a; if (a > k1) k1 = a; if (b < o0) o0 = b; if (b > o1) o1 = b; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    this.tsort(ord, i => key(i) - k0);
+    const KW = k1 - k0 + 1, OW = o1 - o0 + 1, YW = y1 - y0 + 1;
     const nb = FIX.crew, per = Math.ceil(n / nb), parts = [];
     for (let b = 0; b < nb; b++) {
       const q = ord.slice(b * per, (b + 1) * per);
-      q.sort((i, j) => L[j * 5 + 4] - L[i * 5 + 4] || (L[i * 5 + 4] ? L[i * 5 + 1] - L[j * 5 + 1] : L[j * 5 + 1] - L[i * 5 + 1]) || key(i) - key(j) || L[i * 5 + 2 - ax] - L[j * 5 + 2 - ax]);
+      // holes first, from the lowest up; then the debris from the top of a heap down; each along the long side, then across
+      if (!this.tsort(q, i => (((L[i * 5 + 4] ? 0 : YW) + (L[i * 5 + 4] ? L[i * 5 + 1] - y0 : y1 - L[i * 5 + 1])) * KW + key(i) - k0) * OW + L[i * 5 + 2 - ax] - o0, 2 * YW * KW * OW))
+        q.sort((i, j) => L[j * 5 + 4] - L[i * 5 + 4] || (L[i * 5 + 4] ? L[i * 5 + 1] - L[j * 5 + 1] : L[j * 5 + 1] - L[i * 5 + 1]) || key(i) - key(j) || L[i * 5 + 2 - ax] - L[j * 5 + 2 - ax]);
       parts.push({ q, i: 0, c: 0, tries: 0 });
     }
     const dur = clamp(n / FIX.per, FIX.dur[0], FIX.dur[1]);
     s.job = { L, src, parts, n, rate: n / dur / nb, done: 0 };
+  },
+  // a stable sort of the numbers a by key(v), a whole number from 0 below top, in place: the keys and the places packed into one typed
+  // array of doubles (a sort with a function over a million cells of a crater took seconds); false when they do not fit into 53 bits
+  tsort(a, key, top = 2 ** 31) {
+    const n = a.length, m = 2 ** Math.ceil(Math.log2(n + 1)); if (top * m > 2 ** 53) return false;
+    const f = new Float64Array(n), b = a.slice(); for (let k = 0; k < n; k++) f[k] = key(b[k]) * m + k;
+    f.sort(); for (let k = 0; k < n; k++) a[k] = b[f[k] % m]; return true;
   },
   // ---- one cell of the list: back to what the world made (k = 1) or debris taken away (k = 0); o — the builder (null: nobody is drawn) ----
   // returns false when the cell has to wait (somebody stands in it)

@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  305: {
+    ru: ['🧨 Можно ставить до 32 зарядов сразу (было 8)',
+      '💣 Мощность заряда теперь до 14: после 8 (радиус 18) идут радиусы 24, 32, 44, 60, 80 и 100 блоков. В огромном взрыве большая часть вырванного становится пылью, разлетаются не больше 20 000 блоков, а отмена всё равно возвращает всё'],
+    en: ['🧨 Up to 32 charges at once (was 8)',
+      '💣 Charge power now goes up to 14: after 8 (reach 18) come reaches of 24, 32, 44, 60, 80 and 100 blocks. In a huge blast most of what it tears out turns to dust, at most 20,000 blocks fly, and undo still brings all of it back'],
+  },
   304: {
     ru: ['💥 Сто динамитов разом больше не подвешивают игру: на компьютере взрыв и всё, что за ним падает, занимают 2,6 с игрового времени вместо 13,5, самый долгий кадр ~0,2 с вместо ~0,5, кадров дольше 33 мс 9 вместо 160. На телефоне самый долгий кадр ~0,25 с вместо 1,7 с',
       '🦀 Rust-ядро берёт на себя то, что обходит каждую клетку: шар, который вырывает заряд, снимок мира для гравитации и место, куда ложится каждый обломок, считаются в ядре рядом с копией чанков. JS-двойники остались эталоном: проверка на тех же зарядах даёт те же клетки, мир после взрывов совпадает блок в блок',
