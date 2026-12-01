@@ -17,11 +17,11 @@ export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261133), FIND, 'wait:8000'],
   shots: [
     { name: 'garage-street', title: 'A multistorey car park in the city: open decks with a coloured stripe, the ramps seen through the side, the stair tower with a big P, the way in from the street', steps: [`look(-30, -40, G.__g.K * 14 + 10, G.__g.W >> 1, G.__g.D >> 1, 20, 1)`, 'wait:30000'] },
-    { name: 'garage-front', title: 'The front: the way in under the height bar, the stair tower with the P', steps: [`look(G.__g.W >> 1, -70, G.__g.K * 9, G.__g.W >> 1, 0, G.__g.K * 7, 1)`, 'wait:30000'] },
+    { name: 'garage-front', title: 'The car park among the houses of its quarter, seen from over the street it faces', steps: [`look(G.__g.W >> 1, -70, G.__g.K * 9, G.__g.W >> 1, 0, G.__g.K * 7, 1)`, 'wait:30000'] },
     { name: 'garage-ramp-side', title: 'The ramp side: one straight ramp per storey, stacked up to the roof, the sloped parapets follow them', steps: [`look(-45, G.__g.D >> 1, G.__g.K * 7 + 8, 6, G.__g.D >> 1, G.__g.K * 7, 1)`, 'wait:30000'] },
     { name: 'garage-deck', title: 'Inside, on the first deck: stalls on both sides of the aisle, lamps under the deck above, cars of townsfolk', steps: [`look(G.__g.two ? 42 : 20, G.__g.D - 6, 22, G.__g.two ? 42 : 20, 4, 15)`, 'wait:25000'] },
     { name: 'garage-roof', title: 'The roof deck is parked on too, the last ramp comes up through it', steps: [`look(G.__g.W + 20, G.__g.D + 20, G.__g.K * 14 + 40, G.__g.W >> 1, G.__g.D >> 1, G.__g.K * 14, 1)`, 'wait:30000'] },
     { name: 'garage-night', title: 'At night the decks are lit', steps: [`(()=>{${SETH} setH(22.5); G.Walk.night=true; return 1})()`, `look(-30, -40, G.__g.K * 14 + 10, G.__g.W >> 1, G.__g.D >> 1, 20, 1)`, 'wait:30000'] },
-    { name: 'garage-drive', title: 'Any car drives in and up the ramp to the next deck', steps: [`(()=>{${SETH} setH(11); G.Walk.night=false; return 1})()`, DRIVE, `(()=>{const W=G.Walk,p=W.p; if(!W.tp) W.act('tp'); p.yaw+=2.6; p.pitch=-.25; for(let i=0;i<30;i++) W.update(1/60); return 1})()`, 'wait:25000'] },
+    { name: 'garage-drive', title: 'Any car drives in and up the ramp to the next deck (3.5 s from the street)', steps: [`(()=>{${SETH} setH(11); G.Walk.night=false; return 1})()`, DRIVE, `(()=>{const W=G.Walk,p=W.p; if(!W.tp) W.act('tp'); p.yaw+=2.6; p.pitch=-.25; for(let i=0;i<30;i++) W.update(1/60); return 1})()`, 'wait:25000'] },
   ],
 };
