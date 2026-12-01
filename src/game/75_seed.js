@@ -54,7 +54,9 @@
 //   thin out from the core with gaps and farms far out, strips of field behind; only what the plan covers is levelled
 // gw 25: street furniture on the scale of the person and the 11.8 m bus (34_settle.js SCL_GW, build/scale.mjs): street lamps 3.6 to 8.2 m
 //   tall, the kerb free 36 cells each way of a bus stop, multistorey car parks with 2.8 m stalls, 5.2 m rows, a 4.4 m aisle and a 3.2 m ramp
-const GENV = { gh: 6, gl: 5, gw: 25 };
+// gh 7 · gl 6 · gw 26: door openings 1.2 × 2.4 m (1.0 × 2.2 m clear in the frame) and a garage door of 3.0 × 2.4 m that a van gets through
+//   (40_house.js HM_R7, build/scale.mjs)
+const GENV = { gh: 7, gl: 6, gw: 26 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
