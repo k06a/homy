@@ -208,17 +208,21 @@ const Build = {
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
 const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
+// how fast the world clock runs (menu ☰ → World): ×1 is the normal day of 24 minutes, ×120 a day in 12 seconds. Only the pace of the clock
+// changes: the world at a given moment of it is the same at any speed, so everything planned by the clock (sun, weather, flights, traffic,
+// residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
+const TIME_SPEEDS = [1, 2, 4, 8, 15, 30, 60, 120];
 const Walk = {
   w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, fvy: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
-  fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), mtab: store.get('mtab', 'w'), planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, dayK: .25, _night: false, helpOn: false,
+  fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), mtab: store.get('mtab', 'w'), planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, tk: 1, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Tp.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
-    Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
+    Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
     // the HUD outlives a game: panels open at the last exit (☰ menu, big map) must not greet the next one
     this.buildHud(); this.shut(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
@@ -233,6 +237,14 @@ const Walk = {
     this._night = !!n; this.dayK = 2.5; if (this.hud) this.syncButtons();
   },
   get night() { return this._night; }, set night(v) { if (!!v !== this._night) this.setNight(v); },   // assigning it (tools, old code) is the same jump
+  // the pace of the world clock (TIME_SPEEDS); the slider of an open menu follows unless a finger holds it
+  setTk(k) {
+    k = TIME_SPEEDS.indexOf(+k) >= 0 ? +k : 1; if (k === this.tk) return; this.tk = k; if (!this.hud) return;
+    const r = $('[data-rng=tk]', this.hud); if (r && document.activeElement !== r) r.value = TIME_SPEEDS.indexOf(k);
+    const b = $('[data-rv=tk]', this.hud); if (b) b.textContent = this.rngLabel('tk');
+  },
+  // 🌙 / 🌞 of an open menu: the picture of what a tap brings (nightfall flips it without rebuilding the menu, a slider may be held)
+  nightBtn() { const b = this.hud && $('#menu [data-act=night]', this.hud); if (b) { b.textContent = this.night ? '🌞' : '🌙'; b.title = loc(this.night ? tr('День', 'Day') : tr('Ночь', 'Night')); } },
   // ↩️ and ↪️ are dim while there is nothing to undo or to return (they never hide: a button must not move under a finger that taps it again)
   refreshHist() { const h = this.hud; if (!h) return; $('[data-act=undo]', h).classList.toggle('off', !Hist.at); $('[data-act=redo]', h).classList.toggle('off', Hist.at >= Hist.list.length); },
   syncButtons() {
@@ -482,7 +494,8 @@ const Walk = {
       case 'h-go': B.travel(+b.dataset.k, true); break;
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
-      case 'night': if (Net.role === 'guest') Net.night(!this.night); else this.setNight(!this.night); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); break;   // a guest asks the owner: the clock is theirs
+      case 'taxi-x': Taxi.cancel(); break;
+      case 'night': { const n = !this.night; if (Net.role === 'guest') Net.night(n); else this.setNight(n); toast(n ? '🌙 ' + tr('Ночь', 'Night') : '🌞 ' + tr('День', 'Day'), 1200); break; }   // a guest asks the owner: the clock is theirs
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': Wx.setMode(+b.dataset.m || 0); this.menu(1); break;   // the weather: as the world goes, or the one chosen here
       case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
@@ -539,6 +552,7 @@ const Walk = {
       case 'bias': return Quality.bias < -.1 ? '🔍' : Quality.bias > .1 ? '🏔️' : '';
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
+      case 'tk': return '×' + this.tk;
     }
     return '';
   },
@@ -549,6 +563,7 @@ const Walk = {
       case 'bias': Quality.bias = clamp(+v || 0, -2, 2); Quality.skip = true; if (fin) store.set('qbias', Quality.bias); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
+      case 'tk': this.setTk(TIME_SPEEDS[v] || 1); if (Net.role === 'guest') Net.tk(this.tk); else if (Net.role) Net.clockT = 0; break;   // a guest asks the owner (the clock is theirs); the owner's answer comes with the clock
     }
     const b = $(`[data-rv="${k}"]`, this.hud); if (b) b.textContent = this.rngLabel(k);
   },
@@ -579,10 +594,13 @@ const Walk = {
     const T = this.helpOn ? '' : this.mtab;
     const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
     const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
-    m.innerHTML = `<div class="mtiles">` + tile('night', this.night ? '🌞' : '🌙', this.night ? tr('День', 'Day') : tr('Ночь', 'Night')) + tile('m-home', '📍', tr('К калитке', 'To the gate')) + (inf ? tile('mm', '🗺️', tr('Карта', 'Map')) : '') +
-      tile('m-me', '🧍', tr('Персонаж', 'Character')) + tile('clean', '📷', tr('Фото', 'Photo')) + tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn) + `</div>` +
+    // the tiles stand in as many columns as make full rows (4 → one row of four, or two by two on a low wide screen)
+    const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('clean', '📷', tr('Фото', 'Photo')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
+    m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
       `<div class="mtabs">${tabs.map(t => `<button class="btn sm${T === t[0] ? ' on' : ''}" data-act="m-tab" data-t="${t[0]}"><i>${t[1]}</i><span>${t[2]}</span></button>`).join('')}</div><div class="mbody">` + help +
       (T === 'w' ?
+        // the time of day: 🌙 / 🌞 jumps to the next nightfall or morning, the slider sets how fast the clock runs
+        `<div class="mrow"><i>🕗</i><span>${tr('Время', 'Time')}</span><button class="btn sm" data-act="night" title="${this.night ? tr('День', 'Day') : tr('Ночь', 'Night')}">${this.night ? '🌞' : '🌙'}</button><input type="range" class="mrng mrt" style="--tk:${ticks(TIME_SPEEDS.length)}" data-rng="tk" min="0" max="${TIME_SPEEDS.length - 1}" step="1" value="${Math.max(0, TIME_SPEEDS.indexOf(this.tk))}"><b data-rv="tk">${this.rngLabel('tk')}</b></div>` +
         `<div class="mrow mw"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` +
         (Save.id || Net.role ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button><button class="btn sm" data-act="net-pals">${tr('друзья', 'friends')}</button></div>` : '') +
         `<div class="mrow mw"><i>🌦️</i><span>${tr('Погода', 'Weather')}</span>${WX_UI.map((q, i) => `<button class="btn sm${Wx.mode === i ? ' on' : ''}" data-act="m-wx" data-m="${i}" title="${q[1]}">${q[0]}</button>`).join('')}</div>` +
@@ -758,7 +776,7 @@ const Walk = {
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     if (BigMap.scr()) { [mx, mz] = BigMap.steer(mx, mz, dt); ml = Math.min(1, Math.hypot(mx, mz)); }   // the map is open (north up): up on the screen is up (73_minimap_big.js)
-    if (Law.frozen() || Tp.busy()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js), on the way of a teleport (79_tp.js)
+    if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const led = !!Plane.go; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
@@ -808,7 +826,7 @@ const Walk = {
     // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
     if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
     if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step', [p.x, p.y, p.z]); } }
-    { this.dayT = ((this.dayT || 0) + dt) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 18 minutes of day, 6 minutes of night
+    { this.dayT = ((this.dayT || 0) + dt * this.tk) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.refreshActs(); this.nightBtn(); } }   // 18 minutes of day, 6 minutes of night (at ×1)
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
     this.stepY = (this.stepY || 0) * Math.exp(-dt * 14); if (this.stepY > -.01) this.stepY = 0;
@@ -827,7 +845,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Tp.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();

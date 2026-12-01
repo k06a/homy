@@ -18,7 +18,7 @@
 // tiles and the maps read the same flags: T.rd the class under the point, T.rdl the signed distance from the axis, T.rdt the distance along,
 // T.rdb the deck height on a bridge.
 // half width, skirt (the land blends back over it), slope per cell, lanes each way, median half width
-const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }];   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
+const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 7, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
@@ -158,6 +158,7 @@ const Roads = {
   // level 4: the heights of a road along its line
   prof(T, N, r) {
     if (r.hy) return r;
+    if (T.gw >= 15) return Span.prof(T, N, r);   // bridges over gorges, junctions at their own heights (35_span.js)
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     if (r.ring) { const y = r.ring.y; for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); if (h < WL - 1 && y > WL + 4) br[i] = br[Math.min(n - 1, i + 1)] = 1; } hy.fill(y); return r; }
     // the land under the line (every second point is asked, the ones between are the mean of their neighbours)
@@ -204,6 +205,11 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0;
     const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), roads = this.cand(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, []);
     if (T.gw >= 6) this.feet(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, roads);
+    let isl = null;
+    if (T.gw >= 15) {   // the ramps and roundabouts of the junctions around (35_span.js)
+      isl = [];
+      for (const j of Xing.near4(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G)) { for (const r of Xing.ramps(T, N, j)) if (r.x0 <= X0 + ST_G && r.x1 >= X0 && r.z0 <= Z0 + ST_G && r.z1 >= Z0) roads.push(r); for (const s of j.isl) isl.push(s); }
+    }
     for (const r of roads) {
       if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e = RD_CLS[r.cls].w + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {
@@ -211,7 +217,7 @@ const Roads = {
         for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (bk[o] = [])).push(r, i); }
       }
     }
-    T.q = q0; WL = w0; c = { gx, gz, bk, roads }; N.cells.set(k, c); T._std = 1; return c;
+    T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl }; N.cells.set(k, c); T._std = 1; return c;
   },
   // Terr.at, first thing: the pieces of road around (x, z), or undefined. (Looking a cell up for the first time samples other points.)
   near(T, x, z) {
@@ -221,6 +227,7 @@ const Roads = {
   },
   // Terr.at, last thing: level the land h to the nearest roads of the list. Sets T.rd, T.rdl, T.rdt, T.rdb.
   apply(T, x, z, bk, h) {
+    if (T.gw >= 15) return Span.apply(T, x, z, bk, h);
     let r1 = null, i1 = 0, t1 = 0, d1 = 1e9, s1 = 1e9, r2 = null, i2 = 0, t2 = 0, d2 = 0, s2 = 1e9;
     for (let q = 0; q < bk.length; q += 2) {
       const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
@@ -249,6 +256,7 @@ const Roads = {
     if (cls === 5) return a < 1.3 || hash2(x, z, 6) < .45 ? 3 : 4;
     if (cls === 1) return a > 1 && a < 3.4 || hash2(x, z, 5) < .35 ? 3 : 4;
     if (a > C.w - 2.6 && a <= C.w - 1.2) return 1;                         // the edge lines
+    if (C.ramp) return 0;                                                  // a ramp: one lane, no centre line
     if (C.md) { if (a < C.md) return 2; if (a < C.md + 1.4) return 1;      // the median and the lines along it
       const ln = (C.w - 2.6 - C.md - 1.4) / C.ln, f = (a - C.md - 1.4) / ln, k = Math.round(f); return k > 0 && k < C.ln && Math.abs(f - k) * ln < .75 && t % 20 < 9 ? 1 : 0; }
     return a < .9 && t % 20 < 10 ? 1 : 0;                                  // the dashed centre line
@@ -333,6 +341,7 @@ const Roads = {
   },
   // footpaths keep the land: heights only where they cross water (a plank bridge)
   fprof(T, r) {
+    if (T.gw >= 15) return Span.fprof(T, r);
     if (r.hy) return r; const n = r.n, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n);
     for (let i = 0; i < n; i++) { const h = T.nat(r.px[i], r.pz[i]); if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
     for (let i = 0; i < n; i++) if (br[i]) { if (i > 0) br[i - 1] = 1; if (i + 1 < n) br[i + 1] = 1; }

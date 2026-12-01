@@ -2,6 +2,52 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  275: {
+    ru: ['🌉 Мосты двенадцати видов в новых мирах: балочный, каменная арка, виадук на высоких опорах, стальная ферма, арка с затяжкой, висячий, вантовый, крытый деревянный, верёвочный, разводной, понтонный и арка под настилом. Вид выбирается по пролёту, глубине, воде, классу дороги и стилю ближайшего города',
+      '🏞 Дорога больше не засыпает ущелья и каньоны насыпью: перекидывается мостом от края до края, а над рекой и озером встаёт выше воды. Тропинки переходят ручьи по доскам, а пропасти по верёвочным мостикам',
+      '🛣 Десять видов развязок там, где дороги пересекаются: перекрёсток, кольцо, эстакада, тоннель под дорогой, ромб, гантель из двух колец, частичный клевер, труба, полный клевер и многоуровневая. Кольцевая дорога большого города проходит над въездами, съезды только снаружи',
+      '🚗 Машины и автобусы едут по настилам мостов и съездам и объезжают островок кольца, под мостом своя дорога. Всё строится из сида и одинаково при любом порядке загрузки, старые миры не меняются'],
+    en: ['🌉 Bridges of twelve kinds in new worlds: beam, stone arch, viaduct on tall piers, steel truss, tied arch, suspension, cable-stayed, covered wooden, rope, bascule, pontoon and deck arch. The kind comes from the span, the depth, the water, the class of the road and the style of the nearest town',
+      '🏞 A road no longer fills gorges and canyons with an embankment: it spans them rim to rim, and over rivers and lakes it stands well above the water. Footpaths cross brooks on planks and chasms on rope bridges',
+      '🛣 Ten kinds of interchanges where roads cross: crossroads, roundabout, flyover, underpass, diamond, dumbbell of two roundabouts, partial cloverleaf, trumpet, full cloverleaf and stack. The ring road of a city passes over the roads coming in, the ramps stay outside',
+      '🚗 Cars and buses drive over bridge decks and ramps and go round the island of a roundabout, while the road below keeps its own traffic. Everything comes from the seed and is the same whatever loads first; old worlds stay as they were'],
+  },
+  274: {
+    ru: ['🚕 Вместо телепорта такси: отметь место на большой карте, нажми на метку и 🚕. Машина выезжает из ближайшего города и едет к тебе по настоящим дорогам и улицам, останавливается у ближайшего бордюра и ждёт',
+      '🚪 «Сесть в такси» сажает тебя назад, пассажиром: за руль вызванного такси не сесть. Такси везёт до бордюра рядом с меткой (метку в воде до ближайшего берега), камера едет вместе с машиной. Длинная дорога пролетает в короткой затемнённой паузе',
+      '🛑 «Выйти» по дороге: такси прижимается и останавливается, выпускает тебя и уезжает. ✕ в строке сверху отменяет вызов. Пока ищет полиция или под арестом, такси не приедет'],
+    en: ['🚕 A taxi instead of the teleport: mark a place on the big map, tap the mark and 🚕. A car sets out from the nearest town, drives to you along the real roads and streets, stops at the nearest kerb and waits',
+      '🚪 “Get in the taxi” puts you in the back as a passenger: nobody takes the wheel of a called taxi. It drives you to the kerb next to the mark (a mark on the water: to the nearest shore), and the camera rides along with the car. A long way flies by in a short black pause',
+      '🛑 “Get out” on the way: the taxi pulls over, lets you out and drives off. ✕ in the line at the top cancels the call. No taxi comes while the police are after you or holding you'],
+  },
+  273: {
+    ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит на 35–50% меньше времени (остаётся только копия блоков), так что кадры при полёте ровнее',
+      '📱 Этот воркер весит всего несколько мегабайт, поэтому работает и на телефоне, где для больших воркеров дальних тайлов памяти не хватает',
+      '⛏️ Правки (кирка, взрывы, стройка) по-прежнему перестраиваются сразу в том же кадре; грани из воркера проверены и побайтно совпадают с теми, что строит главный поток'],
+    en: ['🧵 New land is built on a thread of its own: the columns that load while you walk, drive or fly are turned into faces by the Rust core in a light worker. The main thread only hands it the blocks and spends 35 to 50% less time on meshing (only the copy of the blocks is left), so frames in flight are smoother',
+      '📱 The worker weighs only a few megabytes, so a phone has it too, where the big far-tile workers do not fit in memory',
+      '⛏️ Edits (the pickaxe, blasts, building) are still rebuilt at once in the same frame; the faces from the worker are checked to be the same, byte for byte, as the main thread makes them'],
+  },
+  272: {
+    ru: ['🔄 Проверили кнопку обновления от начала до конца: на сайте она появляется, как только новая версия целиком скачана, и переносит в неё даже без сети. Теперь эта проверка идёт при каждом изменении игры, и в ней есть случай посреди игры: кнопка видна поверх интерфейса и ничем не закрыта'],
+    en: ['🔄 The update button is checked end to end: on the site it shows as soon as the new version is fully downloaded, and takes you there even with no network. This check now runs on every change to the game, including the case mid-game: the button sits on top of the interface with nothing covering it'],
+  },
+  271: {
+    ru: ['⏩ Время можно ускорить: в меню ☰ → 🌍 Мир ползунок от ×1 до ×120. На ×120 сутки проходят за 12 секунд: солнце и луна бегут по небу, облака несутся, самолёты, машины на дорогах, горожане и рыбы живут по ускоренным часам',
+      '🎯 Мир в каждый момент тот же, что и на обычной скорости: всё по-прежнему детерминировано. В совместной игре часами управляет хозяин мира, гость просит его',
+      '🌙 Кнопка «День / Ночь» переехала во вкладку 🌍 Мир, рядом с ползунком времени',
+      '🗺️ Кнопки карты в меню больше нет: карта открывается тапом по миникарте или клавишей M'],
+    en: ['⏩ Time can run faster: ☰ menu → 🌍 World has a slider from ×1 to ×120. At ×120 a whole day passes in 12 seconds: the sun and the moon race across the sky, clouds rush by, planes, traffic, townsfolk and fish live by the faster clock',
+      '🎯 The world at any moment is the same as at the normal pace: everything stays deterministic. In a shared game the owner of the world sets the clock, a guest asks the owner',
+      '🌙 The Day / Night button moved to the 🌍 World tab, next to the time slider',
+      '🗺️ The menu has no Map button anymore: open the map with a tap on the minimap or the M key'],
+  },
+  270: {
+    ru: ['🧠 Дальние города больше не копятся в памяти: магазин, оставшийся далеко позади, забывается вместе с планом своего города (раньше каждый посещённый город держался до перезапуска). На телефонах в памяти держится меньше планов городов',
+      '⚡ Парковки у магазинов и площадей заполняются машинами по нескольку за кадр, а не все сразу: приезд в незнакомый район больше не замирает на секунду, пока рисуются модели машин'],
+    en: ['🧠 Far towns no longer pile up in memory: a shop left far behind is forgotten together with the plan of its town (before, every town visited stayed until a restart). Phones keep fewer town plans in memory',
+      '⚡ Car parks by shops and squares fill with cars a few per frame instead of all at once: arriving in an unknown district no longer freezes for a second while the car models are drawn'],
+  },
   269: {
     ru: ["🦀 Свет из окон, от ламп и светящихся растений снова считается в WebAssembly на Rust: при слиянии двух версий его модуль выпал из сборки, и игра молча считала свет на JS, вдвое медленнее",
       "🧪 Вернулись проверки телепорта, света и истории правок: им снова видны модули игры, которые потерялись при том же слиянии"],
