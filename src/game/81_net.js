@@ -636,7 +636,7 @@ const Net = {
       const a = pl.to, c = a && this.body(pl); if (!c) continue;
       if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }
       else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; let d = (a[4] - c.yaw) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; c.yaw += d * k; }
-      c.gait += (a[5] - c.gait) * k; c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
+      c.gait += (a[5] - c.gait) * k; Walk.cad(c, dt); c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
       const U = a[8] ? this.units(pl) : null; pl.vn = U && U.length === a[8] ? U.length : 0;
       for (let i = 0; i < pl.vn; i++) {
         const u = U[i], o = 9 + i * 5;

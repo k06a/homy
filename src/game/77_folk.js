@@ -183,7 +183,14 @@ const Folk = {
       if (b && b.lp && at === 'park') return this.onLoop(b.lp, R() * b.lp.len, '🌳 ' + tr('парк', 'the park'));   // a round of the park's walk (38_plaza.js)
       if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
-      const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 ' + tr('круг по улицам', 'a round of the streets'));
+      // a round of the streets turns at a point of open ground: in towns of wide streets (gw 17) the blocks are big, and a point inside one would send
+      // the way round to its far side, far longer than the plan's guess (4 times the straight line) — a few tries for a point that is on a way already
+      const nm = '🚶 ' + tr('круг по улицам', 'a round of the streets'), nv = P.str ? this.nav(P) : null; let x = 0, z = 0;
+      for (let i = 0; i < (nv ? 6 : 1); i++) {
+        const a = R() * TAU, r = R.range(60, 110); x = clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30); z = clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30);
+        if (!nv) break; const n = this.snap(P, nv, x, z); if (n >= 0 && Math.hypot((n % nv.W) * 2 + 1 + P.ox - x, ((n / nv.W) | 0) * 2 + 1 + P.oz - z) < 4) break;
+      }
+      return pt(x, z, nm);
     }
     let best = null, b2 = null, bv = 0, v2 = 0;
     for (let j = 0; j < P.shops.length; j++) {
