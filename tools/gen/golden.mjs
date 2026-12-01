@@ -25,7 +25,7 @@ export const WORLDS = [
   // build 242: GENV gh 3, gl 2, gw 10
   { seed: 8086, type: 'any', site: ['forest', 'lake'], biome: 'autumn', relief: ['rift', 'sink'], gh: 3, gl: 2, gw: 10 },
   { seed: 60606, type: 'any', site: ['town', 'cliff'], biome: 'snow', gh: 3, gl: 2, gw: 10 },
-  // build 248: GENV gh 3, gl 2, gw 12 (the top 100 kinds of town buildings)
+  // build 249: GENV gh 3, gl 2, gw 12 (the top 100 kinds of town buildings)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 3, gl: 2, gw: 12 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 3, gl: 2, gw: 12 },
 ];
