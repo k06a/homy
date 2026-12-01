@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  289: {
+    ru: ['🧱 Строители больше не сваливают обломки в кузов: каждый упавший кирпич они подбирают и ставят обратно на его место, кубики сами взлетают из кучи в свою дыру. Из кузова везут только то, чего не хватило, а в кузов уходят лишь остатки мебели и чужой мусор'],
+    en: ['🧱 The builders no longer dump the debris into the truck: every fallen brick is picked up and put back into its own place, the cubes fly from the heap into their holes. Only what is missing comes from the truck, and only furniture bits and stray junk go into its bed'],
+  },
   288: {
     ru: ['🧹 В сетевой игре на компьютере в правом верхнем углу больше не висит длинный id вроде uSX5PG7…: кнопки игроков под мини-картой ошибочно получали подпись клавиши, и браузер выводил их ключи в углу экрана. Так же почищены строки истории правок'],
     en: ['🧹 In a shared game on a computer the top right corner no longer shows a long id like uSX5PG7…: the buttons of the players under the minimap were mistaken for keyboard keys, and the browser printed their keys in the corner. The rows of the edit history are cleaned the same way'],

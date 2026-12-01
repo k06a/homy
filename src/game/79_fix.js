@@ -1,7 +1,8 @@
 // ---------- repair crews: builders come and put the roads and the houses back the way the world made them ----------
 // Anton's design: whatever a crash, a blast or a pickaxe breaks on a road or in a house of the world is mended by builders who drive out
-// from the works yard of the nearest town. They bring back the blocks the world was made with, block by block, and clear the debris
-// away; furniture is not repaired: its broken bits are simply picked up and carried off. The player's own lot is never touched.
+// from the works yard of the nearest town. They pick up the blocks that fell and put each back into its own place, block by block
+// (the bricks did not go anywhere: they lie scattered around); what is missing comes new from the truck. Furniture is not repaired:
+// its broken bits, and whatever else is left over, are picked up and carried off. The player's own lot is never touched.
 // What "as it was made" means needs no memory: a column of the world is the generator's answer for its place (Law.born uses the same
 // fact), so the work list of a site is the difference between the blocks there now and the generator's blocks. Only one thing cannot be
 // recomputed: which of the extra blocks lying around are debris (and not something the player built). Those cells are noted when the
@@ -10,13 +11,14 @@
 // yard, arrives, the crew gets out and works through the list at a pace that fits its length, and the truck drives off. Far from the
 // player the same clock runs without bodies: the blocks come back at the same pace, nobody is drawn.
 const FIX = {
-  wait: 30, V: 30, far: 420, near: 360, crew: 3, per: 20, dur: [18, 150], reach: 9, up: 16, run: 8, give: 5, back: 25, span: 2000, max: 16, pad: 12,
+  wait: 30, V: 30, far: 420, near: 360, crew: 3, per: 20, dur: [18, 150], reach: 9, up: 16, run: 8, give: 5, back: 25, span: 2000, max: 16, pad: 12, pick: 48,
 };
 // wait — seconds after the last blow before the truck leaves; V — its speed (cells/s); far — at most this far away it starts; near — bodies are
 // drawn this near the player; crew — builders; per, dur — cells a second for the whole crew, and the shortest / longest work in seconds;
 // reach — how far a builder reaches from where he stands (a cube flies from his hands), up — how much higher; run — walking speed;
 // give — seconds a builder tries to walk round before he works from where he is; back — at most this long to get back in;
-// span — the largest site (cells); max — sites at once; pad — how close new damage must be to join a site
+// span — the largest site (cells); max — sites at once; pad — how close new damage must be to join a site; pick — how far a builder looks for
+// the fallen block of the same kind that goes back into a hole (farther, or none left: a new one from the truck)
 const FIX_COL = { vest: '#f07a1a', legs: '#2c3a52', hat: '#f6c516', boots: '#4a3626' };
 const FIX_PUT = { on: true }, FIX_TAKE = { on: false };   // the flying cubes (Crash.list): one lands as a block, the other only flies
 const Fix = {
@@ -128,7 +130,7 @@ const Fix = {
         if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
         for (let y = Math.max(cy * 16, s.y0 - 2); y <= Math.min(cy * 16 + 15, s.y1 + 2); y++) for (let z = Z0; z <= Z1; z++) for (let x = X0; x <= X1; x++) {
           const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), u = typeof a === 'number' ? a : a[i], v = typeof b === 'number' ? b : b[i]; if (u === v || this.own(x, z)) continue;
-          if (v) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }
+          if (v) { if (!w.occAt(x, y, z)) P.out.push(x, y, z, v, 1); }   // (debris lying there is cleared when the block goes in)
           else if (s.rub.has(Crash.ck(x, y, z))) P.out.push(x, y, z, u, 0);
         }
       }
@@ -136,41 +138,62 @@ const Fix = {
     }
     this.split(s, P.out); s.P = null; return true;
   },
-  // the list among the builders: along the long side of the site in equal shares; each clears the debris first (from the top of a heap
-  // down), then builds up from the lowest blocks, sweeping along its share
+  // the list among the builders. Every hole is matched with the nearest fallen block of the same kind (the bricks did not go anywhere: they
+  // lie scattered around): that block goes back into it (J.src: hole → debris). Holes with no such block get a new one from the truck;
+  // what is left over (broken furniture, what does not belong here) is gathered into the bed at the end. Shares along the long side of
+  // the site; each builds up from the lowest blocks, sweeping along its share, then clears what is left from the top of a heap down
   split(s, L) {
-    const n = L.length / 5, ax = s.x1 - s.x0 >= s.z1 - s.z0 ? 0 : 2, ord = Array.from({ length: n }, (_, i) => i), key = i => L[i * 5 + ax];
+    const N = L.length / 5, src = new Int32Array(N).fill(-1), used = new Uint8Array(N), by = new Map();
+    for (let i = 0; i < N; i++) if (!L[i * 5 + 4]) { const id = L[i * 5 + 3]; let a = by.get(id); if (!a) by.set(id, a = []); a.push(i); }
+    const puts = []; for (let i = 0; i < N; i++) if (L[i * 5 + 4]) puts.push(i);
+    puts.sort((i, j) => L[i * 5 + 1] - L[j * 5 + 1] || i - j);
+    for (const i of puts) {
+      const a = by.get(L[i * 5 + 3]); if (!a || !a.length) continue;
+      const x = L[i * 5], y = L[i * 5 + 1], z = L[i * 5 + 2]; let bk = -1, bd = FIX.pick * FIX.pick;
+      for (let k = 0; k < a.length; k++) { const j = a[k], dx = L[j * 5] - x, dy = L[j * 5 + 1] - y, dz = L[j * 5 + 2] - z, d = dx * dx + dy * dy * 2 + dz * dz; if (d < bd) { bd = d; bk = k; } }
+      if (bk < 0) continue; const j = a[bk]; a[bk] = a[a.length - 1]; a.pop(); src[i] = j; used[j] = 1;
+    }
+    const ord = [], ax = s.x1 - s.x0 >= s.z1 - s.z0 ? 0 : 2, key = i => L[i * 5 + ax];
+    for (let i = 0; i < N; i++) if (!used[i]) ord.push(i);
+    const n = ord.length; s.mv = puts.reduce((c, i) => c + (src[i] >= 0), 0);
     ord.sort((a, b) => key(a) - key(b) || a - b);
     const nb = FIX.crew, per = Math.ceil(n / nb), parts = [];
     for (let b = 0; b < nb; b++) {
       const q = ord.slice(b * per, (b + 1) * per);
-      q.sort((i, j) => L[i * 5 + 4] - L[j * 5 + 4] || (L[i * 5 + 4] ? L[i * 5 + 1] - L[j * 5 + 1] : L[j * 5 + 1] - L[i * 5 + 1]) || key(i) - key(j) || L[i * 5 + 2 - ax] - L[j * 5 + 2 - ax]);
+      q.sort((i, j) => L[j * 5 + 4] - L[i * 5 + 4] || (L[i * 5 + 4] ? L[i * 5 + 1] - L[j * 5 + 1] : L[j * 5 + 1] - L[i * 5 + 1]) || key(i) - key(j) || L[i * 5 + 2 - ax] - L[j * 5 + 2 - ax]);
       parts.push({ q, i: 0, c: 0, tries: 0 });
     }
     const dur = clamp(n / FIX.per, FIX.dur[0], FIX.dur[1]);
-    s.job = { L, parts, n, rate: n / dur / nb, done: 0 };
+    s.job = { L, src, parts, n, rate: n / dur / nb, done: 0 };
   },
   // ---- one cell of the list: back to what the world made (k = 1) or debris taken away (k = 0); o — the builder (null: nobody is drawn) ----
   // returns false when the cell has to wait (somebody stands in it)
   one(s, j, o, truck) {
     const w = Walk.w, L = s.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3], k = L[j * 5 + 4], p = Walk.p;
     if (k) {
-      if (w.get(x, y, z) === id) return true;
-      if (s.rub.delete(Crash.ck(x, y, z))) s.rs = null;   // debris lay where a block belongs: it goes too
+      const q = s.job.src[j], sx = q >= 0 ? L[q * 5] : 0, sy = q >= 0 ? L[q * 5 + 1] : 0, sz = q >= 0 ? L[q * 5 + 2] : 0;
+      if (w.get(x, y, z) === id) { if (q >= 0) this.one(s, q, o, truck); return true; }   // already there: its fallen block is just cleared
       if (Math.abs(x + .5 - p.x) < 1.3 && Math.abs(z + .5 - p.z) < 1.3 && y >= Math.floor(p.y) - 1 && y <= p.y + EYE + 1) return false;   // the player stands there
-      if (!o || Crash.list.length >= CRASH.max - 40) { w.set(x, y, z, id); return true; }
-      if (w.get(x, y, z)) { Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; }   // water let in by the builders belongs to no command of the player
-      const hx = o.x + Math.sin(o.yaw) * .9, hy = o.y + o.ht * .62, hz = o.z + Math.cos(o.yaw) * .9, d = Math.hypot(x - hx, y - hy, z - hz);
-      Crash.list.push({ x0: hx - .5, y0: hy - .5, z0: hz - .5, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * .09, h: 1 + d * .12, id, cmd: FIX_PUT, s: 1 });
+      const fly = o && Crash.list.length < CRASH.max - 40;
+      { const u = w.get(x, y, z); if (u) { if (s.rub.delete(Crash.ck(x, y, z))) { s.rs = null; if (fly) this.bed(s, x, y, z, u, o, truck); } Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; } }   // debris (or water let in) where the block belongs: away
+      // its own block from the heap, when it is still lying there; else a new one from the truck (out of the builder's hands)
+      const own = q >= 0 && w.get(sx, sy, sz) === id;
+      if (own) { Flood.cur = 0; w.set(sx, sy, sz, 0); Flood.cur = null; s.rub.delete(Crash.ck(sx, sy, sz)); s.rs = null; }
+      else if (q >= 0) this.one(s, q, o, truck);   // something else lies there now: cleared like any debris
+      if (!fly) { w.set(x, y, z, id); return true; }
+      const hx = own ? sx : o.x + Math.sin(o.yaw) * .9 - .5, hy = own ? sy : o.y + o.ht * .62 - .5, hz = own ? sz : o.z + Math.cos(o.yaw) * .9 - .5, d = Math.hypot(x - hx, y - hy, z - hz);
+      Crash.list.push({ x0: hx, y0: hy, z0: hz, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * (own ? .07 : .09), h: 1 + d * (own ? .18 : .12), id, cmd: FIX_PUT, s: 1 });
       return true;
     }
     const v = w.get(x, y, z); if (!v) return true;
     Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
-    if (o && Crash.list.length < CRASH.max - 40) {   // into the bed of the truck when it is near, else into the builder's hands
-      const tb = truck && Math.hypot(truck.x - x, truck.z - z) < 40, tx = tb ? truck.x - Math.sin(truck.yaw) * truck.len * .3 : o.x, tz = tb ? truck.z - Math.cos(truck.yaw) * truck.len * .3 : o.z, ty = tb ? truck.y + 3 : o.y + o.ht * .6, d = Math.hypot(tx - x, tz - z);
-      Crash.list.push({ x0: x, y0: y, z0: z, x1: tx - .5, y1: ty - .5, z1: tz - .5, t: 0, T: .35 + Math.sqrt(d) * .1, h: 1.5 + d * .15, id: v, cmd: FIX_TAKE, s: 1 });
-    }
+    if (o && Crash.list.length < CRASH.max - 40) this.bed(s, x, y, z, v, o, truck);
     return true;
+  },
+  // a cube of what is left over flies into the bed of the truck when it is near, else into the builder's hands
+  bed(s, x, y, z, v, o, truck) {
+    const tb = truck && Math.hypot(truck.x - x, truck.z - z) < 40, tx = tb ? truck.x - Math.sin(truck.yaw) * truck.len * .3 : o.x, tz = tb ? truck.z - Math.cos(truck.yaw) * truck.len * .3 : o.z, ty = tb ? truck.y + 3 : o.y + o.ht * .6, d = Math.hypot(tx - x, tz - z);
+    Crash.list.push({ x0: x, y0: y, z0: z, x1: tx - .5, y1: ty - .5, z1: tz - .5, t: 0, T: .35 + Math.sqrt(d) * .1, h: 1.5 + d * .15, id: v, cmd: FIX_TAKE, s: 1 });
   },
   // the work of a frame: every builder spends the cells his pace gives him. Far from the player the same pace, without bodies
   work(s, dt, crew) {
