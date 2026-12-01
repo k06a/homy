@@ -6,29 +6,30 @@
 // so a town of a few hundred metres still works; their order and the gaps between the classes are the real ones.
 // top — the top speed, acc — the pull from standstill (cells/s², it fades towards the top), brk — the brakes, m — tonnes with a usual load,
 // p — the share of the top a driver of the traffic goes at when the road allows (.85 if not given: pedals, hooves and small engines are kept lower),
+// sa — how far the front wheels turn at full lock (radians, .6 if not given): with the wheelbase it gives the smallest turn (73_kin.js),
 // nos — nitro, only in the fast ones: [extra pull (share), top speed while it burns (×), seconds a full charge lasts, seconds to refill it].
 const VCLS = {
-  sport:   { top: 72, acc: 34, brk: 85, m: 1.45, nos: [.9, 1.3, 4, 18] },
+  sport:   { top: 72, acc: 34, brk: 85, m: 1.45, sa: .52, nos: [.9, 1.3, 4, 18] },
   coupe:   { top: 62, acc: 27, brk: 75, m: 1.4, nos: [.7, 1.22, 3.5, 20] },
   cabrio:  { top: 58, acc: 24, brk: 72, m: 1.5, nos: [.6, 1.2, 3, 22] },
   sedan:   { top: 54, acc: 21, brk: 70, m: 1.45 },
   estate:  { top: 52, acc: 19, brk: 70, m: 1.6 },
   hatch:   { top: 50, acc: 20, brk: 70, m: 1.2 },
   suv:     { top: 50, acc: 17, brk: 62, m: 2.2 },
-  mini:    { top: 44, acc: 16, brk: 66, m: .95 },
+  mini:    { top: 44, acc: 16, brk: 66, m: .95, sa: .68 },
   minivan: { top: 46, acc: 14, brk: 60, m: 1.9 },
   van:     { top: 42, acc: 12, brk: 55, m: 2.4 },
   pickup:  { top: 48, acc: 15, brk: 58, m: 2.2 },
-  truck:   { top: 46, acc: 10, brk: 45, m: 14 },     // the fire engine
-  bus:     { top: 36, acc: 8, brk: 40, m: 12 },
-  tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75 },
+  truck:   { top: 46, acc: 10, brk: 45, m: 14, sa: .55 },     // the fire engine
+  bus:     { top: 36, acc: 8, brk: 40, m: 12, sa: .62 },
+  tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75, sa: .7 },
   moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
-  moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7 },
-  escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66 },
-  kick:    { top: 15, acc: 7, brk: 30, m: .085, p: .7 },
+  moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7, sa: .7 },
+  escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66, sa: .75 },
+  kick:    { top: 15, acc: 7, brk: 30, m: .085, p: .7, sa: .8 },
   bike:    { top: 26, acc: 10, brk: 45, m: .095, p: .55 },
-  quad:    { top: 44, acc: 24, brk: 60, m: .42, p: .6 },
-  golf:    { top: 18, acc: 7, brk: 35, m: .5, p: .66 },
+  quad:    { top: 44, acc: 24, brk: 60, m: .42, p: .6, sa: .55 },
+  golf:    { top: 18, acc: 7, brk: 35, m: .5, p: .66, sa: .65 },
   horse:   { top: 34, acc: 22, brk: 70, m: .55, p: .5 },
   unicorn: { top: 38, acc: 24, brk: 70, m: .55, p: .5 },
   cart:    { top: 20, acc: 7, brk: 40, m: .6, p: .65 },      // trailers: only their mass counts
@@ -51,7 +52,7 @@ const Vcls = {
   get(c) {
     if (c.vc && c.vc.n === c.units.length) return c.vc;
     const A = VCLS[this.name(c)]; let m = A.m; for (const u of c.units) if (u !== c) m += VCLS[this.name(u)].m;
-    return (c.vc = { n: c.units.length, cls: this.name(c), top: A.top, acc: A.acc * A.m / m, brk: A.brk, m, nos: c.units.length === 1 ? A.nos : null });   // no nitro with a trailer
+    return (c.vc = { n: c.units.length, cls: this.name(c), top: A.top, acc: A.acc * A.m / m, brk: A.brk, m, sa: A.sa || .6, nos: c.units.length === 1 ? A.nos : null });   // no nitro with a trailer
   },
   // the energy of a blow, kJ: ½·m·v² with v in m/s
   energy(c, v) { const s = v / 5; return .5 * this.get(c).m * s * s; },

@@ -118,12 +118,12 @@ const Taxi = {
     c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);
     L.s = Math.min(l.L, L.s + c.v * dt);
     const a = Navi.at(l, L.s), mv = c.v > .05 && L.s < l.L;
-    if (mv) c.yaw = dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw;
+    Kin.follow(c, l, L.s, mv ? dt : 0);   // the front axle on the way, the rear one trailing (73_kin.js)
     // a long ride: after a while a black moment, and the car is near the place
     if (mv && L.k === 'go' && !L.sk && L.s > TAXI.skip && rest > TAXI.tail * 1.5 && !this.fade) { L.sk = 1; this.fadeTo(() => { L.s = Math.max(L.s, l.L - TAXI.tail); }); }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
-    c.x = a.x; c.z = a.z; c.dist = (c.dist || 0) + c.v * dt;
-    const gf = Law.ground(a.x + fx * hl, a.z + fz * hl, c.y), gr = Law.ground(a.x - fx * hl, a.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+    c.dist = (c.dist || 0) + c.v * dt;
+    const gf = Law.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = Law.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
     Town.place(c, dt);
     if (L.s >= l.L && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
   },

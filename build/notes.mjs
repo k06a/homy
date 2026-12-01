@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  283: {
+  285: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
       "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
@@ -14,7 +14,24 @@ export const NOTES = {
       "🔊 A wall between you and a sound (or another player's voice) muffles it the same wherever you stand: its thickness is the length of the line inside each block, not a count of steps, so the loudness no longer jumps when you move half a block",
       "🏡 The neighbours over the nearest fence come to life first: before, the game could wake a family two lots away while the one next door still stood still"],
   },
-  282: {
+  284: {
+    ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
+      '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
+      '🏡 Участки дома, соседей и магазинов вдоль улицы, а также земля под лавой извержения по-прежнему строятся в главном потоке. На телефонах с малой памятью воркеров нет, там всё как раньше'],
+    en: ['🏗️ New land is now also made on background threads: the columns of blocks that load while you walk, drive or fly are generated in workers, and the Rust core meshes them in its own worker. The main thread only takes in what is ready: it spends about a third less time loading land in flight, so frames are smoother',
+      '🎨 Columns from the workers are the same, byte for byte, as the page makes them (checked on 1645 columns: towns, the sea, forests, roads); new colours a worker meets first are added to the page\'s palette and mapped',
+      '🏡 The lots of the house, the neighbours and the shops along the street, and the land under the lava of an eruption, are still made on the main thread. Phones with little memory have no workers, everything there is as before'],
+  },
+  283: {
+    ru: ['🛞 Передние колёса поворачиваются: у машин, автобуса, пожарной, трактора, квадроцикла, гольфкара, мотоцикла и самокатов колёса и руль поворачиваются вместе с рулением, а колёса крутятся на ходу',
+      '🚗 Машины больше не крутятся на месте: корпус поворачивает вокруг задней оси, как у настоящей машины. Самый крутой поворот следует из колёсной базы и угла руля класса: малолитражка разворачивается теснее автобуса, на скорости руль поворачивается меньше',
+      '🚌 Трафик, автобусы, полиция, такси и пожарные ведут переднюю ось по своему пути, а задняя идёт следом и срезает поворот внутрь. Углы маршрутов по дорогам скруглены под радиус, который машина может проехать',
+      '🚜 Прицеп висит на сцепке: в повороте он складывается на фаркопе и катится за своими колёсами, а на прямой сам выравнивается'],
+    en: ['🛞 Front wheels steer: cars, the bus, the fire engine, the tractor, the quad bike, the golf cart, the motorcycle and the scooters turn their wheels and handlebars with the steering, and the wheels roll as they go',
+      '🚗 Cars no longer turn on the spot: the body swings about the rear axle the way a real car does. The tightest turn follows from the wheelbase and the full lock of the class: a city car turns tighter than a bus, and at speed the wheel turns less',
+      '🚌 Traffic, buses, the police, the taxi and the fire brigade put their front axle on their way and the rear one follows, cutting the bend inwards. The corners of the ways along the roads are rounded to a radius a car can drive',
+      '🚜 A trailer hangs on the hitch: in a bend it folds about it and rolls after its own wheels, and on the straight it lines up again by itself'],
+  },  282: {
     ru: ['👥 Всё для игры вместе теперь в одной вкладке меню ☰ → 👥 Вместе: открыть мир для гостей или закрыть его, код приглашения с 📋 ссылкой и 🔳 QR-кодом, ваше имя и зверёк, 🎙️ микрофон и 🔊 звук других игроков, 🤝 друзья',
       '🌍 Вкладка «Мир» стала короче: в ней остались время, существа, погода и сид. Кнопка 👥 вверху экрана во время игры вместе открывает эту же вкладку, отдельной панели больше нет',
       '🧍 Сами игроки остаются в списке под миникартой: тап по игроку открывает его карточку (переместиться, путь, не слышать, отменить действия, выставить)'],

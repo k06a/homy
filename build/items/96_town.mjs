@@ -21,7 +21,7 @@ item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '�
   for (const x of [11, 27]) m.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) m.box(13, 37, z, 14, 1, 1, 10);   // the ladder
   m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
   for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
-  for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3);
+  for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3, z > 50);
   m.box(4, 9, 96, 32, 13, 5, 7, 3); m.box(24, 19, 96, 3, 2, 1, 4, 3); m.box(29, 19, 96, 3, 2, 1, 4, 3); m.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
   carDoors(m, [[0, 1, 3, 16, 33, 78, 95]]);
   steerWheel(m, 28, 23, 92, 7, 8);
@@ -46,7 +46,7 @@ item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [44,
   for (let z = 8; z < 140; z += 16) for (const x of [3, 29]) { if (x === 3 && z > 60 && z < 90) continue; m.box(x, 8, z + 2, 12, 9, 7, 6); m.box(x, 17, z, 12, 10, 2, 6, 5); }
   m.box(29, 8, 150, 12, 9, 7, 6); m.box(29, 17, 148, 12, 10, 2, 6, 5); m.box(28, 22, 162, 13, 2, 3, 7, 3);
   m.box(34, 25, 162, 2, 2, 1, 7); steerWheel(m, 35, 27, 161, 7, 3);   // the driver's wheel
-  for (const z of [30, 132]) { for (const x of [1, 42]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(37, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [38, 43]], 6, 2, 3); }
+  for (const z of [30, 132]) { for (const x of [1, 42]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(37, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [38, 43]], 6, 2, 3, z > 80); }
 });
 // a horse trailer: solid below, open above the walls, so the horses look out
 item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴', size: [36, 56, 72], slots: [['Кузов', '#e9ecef', 'metal'], ['Крыша', '#3a5fa8', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Настил', '#8a6a48', 'wood'], ['Рама', '#2a2a30', 'metal']] }, m => {
@@ -72,7 +72,7 @@ item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [32,
   for (const x of [7, 24]) for (const z of [5, 27]) m.box(x, 16, z, 1, 30, 1, 6);
   m.box(5, 46, 3, 22, 2, 28, 3);
   m.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
-  wheelPair(m, 14, 11, 10.9, [[0, 0], [26, 31]], 6, 1, 2); wheelPair(m, 46, 6, 5.9, [[2, 2], [26, 29]], 4, 1, 2);
+  wheelPair(m, 14, 11, 10.9, [[0, 0], [26, 31]], 6, 1, 2); wheelPair(m, 46, 6, 5.9, [[2, 2], [26, 29]], 4, 1, 2, 1);
 });
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
 item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {

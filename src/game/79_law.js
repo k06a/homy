@@ -219,13 +219,14 @@ const Law = {
     const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
     L.s = Math.min(l.L, L.s + L.V * Math.max(.35, 1 - Math.abs(db) * .55) * dt);
     const a = Navi.at(l, L.s), x = a.x, z = a.z, mv = L.s < l.L && l.L > 0;
-    if (mv) c.yaw = L.yaw != null ? L.yaw : dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw;
+    const kin = !c.boat && L.yaw == null && Kin.geo(c).st;   // a patrol car: its front axle on the way, the rear one trailing (73_kin.js)
+    if (kin) Kin.follow(c, l, L.s, mv ? dt : 0); else if (mv) c.yaw = L.yaw != null ? L.yaw : dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw;
     // a long ride with the player on the back seat: after a while a black moment, and the car is near the end of the way
     if (mv && (L.k === 'go' || L.k === 'home') && !L.sk && L.s > LAW.skip && l.L - L.s > LAW.tail * 1.5 && !this.fade) { L.sk = 1; this.fadeTo(() => { L.s = Math.max(L.s, l.L - LAW.tail); }); }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
-    c.x = x; c.z = z; c.v = mv ? L.V : 0; c.dist += c.v * dt;
+    if (!kin) { c.x = x; c.z = z; } c.v = mv ? L.V : 0; c.dist += c.v * dt;
     if (c.boat) { c.y += (this.float(x, z) - c.y) * e; c.tilt = (c.tilt || 0) + ((mv ? -.06 : 0) - (c.tilt || 0)) * e; }   // a boat rides the water, the bow up while it goes
-    else { const gf = this.ground(x + fx * hl, z + fz * hl, c.y), gr = this.ground(x - fx * hl, z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e; }
+    else { const gf = this.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = this.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e; }
     c.inst = Math.floor(Anim.t * 4 + c.seed % 2) % 2 ? c.instB : c.instA;   // the beacons: blue, red, blue…
     if (mv && L.k !== 'leave' && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(x - p.x, z - p.z) < 500) { c.sirT = 1.3; Sfx.play('siren', c); }
     Town.place(c, dt);

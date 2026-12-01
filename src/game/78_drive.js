@@ -282,7 +282,7 @@ const Drive = {
   // ---- forgiving driving (the player at the wheel) ----
   // Nothing stops the player's vehicle dead. Against houses, fences and trees it slides (or, at speed, breaks through: Crash.hit): it keeps the part of its motion that runs along
   // the obstacle and turns its nose that way. Vehicles, people and animals do not block it at all: they are shoved aside (shove).
-  glide(c, ny, d, dt) {
+  glide(c, ny, d, dt, b) {
     // never inside the blocks: a body that is in them (a block put there, a step it was eased onto) is lifted out first. A vehicle that does
     // not stand well (uneven ground, an edge) may still move, but only to where its body is not in the blocks either: a wall or a hill is
     // never passed through, it is hit (Crash.hit) and broken or not by the energy of the blow
@@ -290,7 +290,7 @@ const Drive = {
     // (worldFree looks at the space above the ground under each point; the body of a vehicle half way up a kerb stands higher than that
     // ground, so a lintel or an eave just above it is checked on the body itself: buried)
     const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) && !this.buried(c, x, z, yaw, 1) || stuck && !this.buried(c, x, z, yaw);
-    const fx = Math.sin(ny), fz = Math.cos(ny);
+    const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
     // fast and heavy enough: straight through it (78_crash.js)
@@ -350,11 +350,12 @@ const Drive = {
     // the automatic brake: look as far ahead as it takes to stop
     const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / 120 + 1.5;
     if (!you && Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
-    const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45), ny = c.yaw + rate * dt, d = c.v * dt;
+    // a bicycle (73_kin.js): the steering turns the front wheels, the car turns about its rear axle by v·tan(δ)/wb, its middle drifts inwards by β
+    const rate = Kin.drive(c, st, dt), b = c.kb, ny = c.yaw + rate * dt, d = c.v * dt;
     this.turn(c, st, rate, dt);
-    if (you) { const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }   // in steps shorter than a cell: a long frame does not jump a thin fence
+    if (you) { const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }   // in steps shorter than a cell: a long frame does not jump a thin fence
     else if (d || rate) {
-      const nx = c.x + Math.sin(ny) * d, nz = c.z + Math.cos(ny) * d;   // (free looks at the ground under each point, buried at the body itself: see glide)
+      const nx = c.x + Math.sin(ny + b) * d, nz = c.z + Math.cos(ny + b) * d;   // (free looks at the ground under each point, buried at the body itself: see glide)
       if (this.free(c, nx, nz, ny) && (c.ghost || !this.buried(c, nx, nz, ny, 1))) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x = nx; c.z = nz; }
       else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw) && (c.ghost || !this.buried(c, c.x + fx * d, c.z + fz * d, c.yaw, 1))) { c.x += fx * d; c.z += fz * d; }
       else { if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); c.v = 0; }
@@ -444,7 +445,7 @@ const Drive = {
     if (swim) c.vy = (c.vy || 0) + (clamp((surf - HORSE_DRAFT - c.y) * 7, -12, 12) - (c.vy || 0)) * Math.min(1, dt * 5); else c.vy = Math.max(-90, (c.vy || 0) - 62 * dt);
     c.hv = c.hv || 0;
     // unlike a car it turns on the spot: the steering does not wait for speed (and is not mirrored when it backs up)
-    const rate = -st * 2.3 / (1 + Math.abs(c.v) / 45) * (c.gnd || swim ? 1 : .5) * (O ? clamp(c.v / 7, -1, 1) : 1), ny = c.yaw + rate * dt;
+    const rate = O ? Kin.drive(c, st, dt) * (c.gnd ? 1 : .5) : -st * 2.3 / (1 + Math.abs(c.v) / 45) * (c.gnd || swim ? 1 : .5), ny = c.yaw + rate * dt;   // a quad bike steers its front wheels (73_kin.js)
     this.turn(c, st, rate, dt);
     if (this.horseFits(c, c.x, c.z, ny, c.y)) c.yaw = ny;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), n = Math.max(1, Math.ceil(Math.max(Math.abs(c.v), Math.abs(c.vy)) * dt / .4)), h = dt / n, hl = c.len / 2 - 1.5, sg = c.v < 0 ? -1 : 1;
