@@ -92,7 +92,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #news li{margin:2px 0}
 #news .nf{display:flex;gap:8px;justify-content:flex-end}
 body.clean #news{display:none!important}
-.toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;white-space:nowrap}
+.toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;width:max-content;max-width:min(92vw,560px);text-align:center;white-space:normal}
 
 /* house picker */
 
