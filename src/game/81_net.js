@@ -1148,7 +1148,7 @@ const Net = {
   // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
   mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
-  boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 64) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
+  boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
   faIn(rows, from) {
     const ok = [], t = now(), p = Walk.p; if (!Array.isArray(rows) || rows.length > 80 || from === this.pid || !Fauna.w || Fauna.w !== Walk.w || Fauna.pending) return ok;
     let by = null;
