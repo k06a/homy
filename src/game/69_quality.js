@@ -25,7 +25,11 @@ const Quality = {
   min: [30, 40, 50, 60].includes(+store.get('fps', 30)) ? +store.get('fps', 30) : 30, q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
   own: true,                         // VR.pace() stands down: the pixels of the headset are set from here
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
-  mcap: 99, mT: 0,                   // the quality the memory of the device allows (found the same way, by trying; it holds until the page is closed)
+  mcap: 99, mT: 0,
+  // Stop and look: while the camera stands still, the spare time (no new tiles are needed where nothing moves) goes into the
+  // distance: the view grows step by step up to twice as far, as long as the frame rate holds. The first move takes it back.
+  // Pixels and the sizes of the far cubes are not touched, so the picture keeps its look; only more of the world shows.
+  sb: 1, sT: 0, se: [0, 0, 0, 0, 0, 0],                   // the quality the memory of the device allows (found the same way, by trying; it holds until the page is closed)
   cur() { return this.lock != null ? this.lock : this.q; },
   // The finest cubes worth drawing follow from the eye and the screen, not from a tuned number. The error budget is one game
   // pixel or one minute of arc (what a sharp eye resolves), whichever is bigger; a level twice as coarse moves a surface by half
@@ -48,6 +52,11 @@ const Quality = {
   // how long the world may build per frame: a third of the frame, so loading itself does not break the rate
   loadMs() { return clamp(330 / this.target(), 2.5, 8); },
   stops() { return this.STOPS; },
+  // has the camera stood still? (sT: when it last moved; a move ends the far look at once)
+  still(t) {
+    const c = Walk.cam, e = this.se, m = Math.abs(c.eye[0] - e[0]) + Math.abs(c.eye[1] - e[1]) + Math.abs(c.eye[2] - e[2]) > .05 || Math.abs(c.f[0] - e[3]) + Math.abs(c.f[1] - e[4]) + Math.abs(c.f[2] - e[5]) > .002;
+    if (m || VR.mode === 'xr') { if (this.sb > 1) this.skip = true; this.sT = t; this.sb = 1; } e[0] = c.eye[0]; e[1] = c.eye[1]; e[2] = c.eye[2]; e[3] = c.f[0]; e[4] = c.f[1]; e[5] = c.f[2];
+  },
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -57,7 +66,8 @@ const Quality = {
       this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', vr ? 4 : 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : this.QMAX); this.q = vr ? Math.min(this.keep, 2) : this.keep; this.skip = true; this.good = this.bad = 0;
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
-    if (w) { const v = Math.min(60000, this.view() * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
+    if (w) this.still(t);
+    if (w) { const v = Math.min(60000, this.view() * this.sb * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
     this.n++;
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;
@@ -68,6 +78,7 @@ const Quality = {
     // Over the budget the quality steps down at once (and again every three seconds while the far tiles are being dropped),
     // and that quality becomes the ceiling. Above 85% of the budget it does not rise.
     Mem.world = w.mem(); const mo = Mem.over();
+    if (mo > 1 && this.sb > 1) { this.sb = 1; return; }   // the far look gives the memory back first
     if (mo > 1 && t > this.mT && this.cur() > 0) { this.mT = t + 3000; this.mcap = Math.max(0, this.cur() - (mo > 1.25 ? 1 : .5)); if (this.lock != null) this.lock = this.mcap; this.set(this.mcap); return; }   // (memTest: a test with a fixed quality lets memory lower it)
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
@@ -78,6 +89,8 @@ const Quality = {
     // stays out of reach for a while (30 s, doubling), so the picture does not breathe. Until the first failure the steps
     // up are twice as big: the search for the level of the device is quick, the fine tuning afterwards is gentle.
     const T = this.target(), idle = w._idle;
+    if (this.sb > 1) { this.sb = fps < T * .85 ? Math.max(1, this.sb - .25) : fps >= T * .93 && idle && t - this.sT > 1000 ? Math.min(2, this.sb + .25) : this.sb; return; }   // looking further: the rate answers to the distance, not to the quality
+    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < .85 && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX)) { this.sb = 1.25; return; }   // only once the quality itself has nowhere to grow
     if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 ? this.good + (idle ? 2 : 1) : 0; }
     if (this.cap < 99 && t > this.capT) this.cap = 99;   // time to try again
     if (this.bad >= (idle ? 2 : 3) && this.q > 0) { this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }

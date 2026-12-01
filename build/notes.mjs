@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  222: {
+    ru: ['Остановись и смотри: пока камера стоит, свободное время уходит в даль. Дальность обзора растёт по шагам до двух раз, пока держится частота кадров, а первое движение возвращает её обратно. Пиксели и размер дальних кубов не меняются, поэтому картинка остаётся такой же, просто видно больше мира'],
+    en: ['Stop and look: while the camera stands still, the spare time goes into the distance. The view grows step by step up to twice as far as long as the frame rate holds, and the first move takes it back. Pixels and the size of far cubes do not change, so the picture keeps its look; more of the world simply shows'],
+  },
   221: {
     ru: ['Изменения мира видны издалека: построенное, выкопанное, взорванное и разбитое машиной остаётся на дальних плитках, а не исчезает, когда отходишь. Дальняя плитка с правкой строится из настоящих блоков поверх сгенерированного рельефа и обновляется через полторы секунды после последней правки. Остальной мир за это ничего не платит'],
     en: ['Changes to the world are seen from afar: what you built, dug, blasted or crashed through stays on the far tiles instead of vanishing as you walk away. A far tile with an edit is built from the real blocks over the generated land and is refreshed a second and a half after the last edit. The rest of the world pays nothing for it'],
