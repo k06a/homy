@@ -522,13 +522,11 @@ const Walk = {
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
     // a slider row: data-rng names the setting, the value label updates while dragging (see rng())
-    // a slider with notches: its own track and thumb (the native ones differ in size between browsers, notches would miss the
-    // stops), a notch per stop drawn light over dark so it shows on any background, the middle one taller
-    const ticks = n => { const L = [], at = (f, w, h, c) => `linear-gradient(${c},${c}) calc(${(f * 100).toFixed(3)}% + ${(11 - 22 * f + f * w - w / 2).toFixed(2)}px) 50% / ${w}px ${h}px no-repeat`;
-      for (let i = 0; i < n; i++) { const f = i / (n - 1), m = i * 2 === n - 1; L.push(at(f, 2, m ? 20 : 12, '#fff')); }
-      for (let i = 0; i < n; i++) { const f = i / (n - 1), m = i * 2 === n - 1; L.push(at(f, 6, m ? 24 : 16, '#181425')); }
-      L.push('linear-gradient(#fff,#fff) 11px 50% / calc(100% - 22px) 2px no-repeat', 'linear-gradient(#181425,#181425) 9px 50% / calc(100% - 18px) 6px no-repeat'); return L.join(','); };
-    const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng${k === 'bias' ? ' mrt" style="--tk:' + ticks((max - min) / step + 1) : ''}" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
+    // every slider of the menu has stops, and every stop is a thin vertical line on its track (the middle one of a two-sided
+    // slider a little wider). The track and the thumb are our own but look like the native ones: those differ in size between
+    // browsers, and the lines would miss the stops.
+    const ticks = (n, mid) => { const L = []; for (let i = 0; i < n; i++) { const f = i / (n - 1), w = mid && i * 2 === n - 1 ? 2 : 1; L.push(`linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)) calc(${(f * 100).toFixed(3)}% + ${(10 - 20 * f + f * w - w / 2).toFixed(2)}px) 0 / ${w}px 100% no-repeat`); } return L.join(','); };
+    const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng mrt" style="--tk:${ticks(Math.round((max - min) / step) + 1, k === 'bias')}" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
     // an on/off row: the same look for every switch
     const tg = (e, n, act, on) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm${on ? ' on' : ''}" data-act="${act}">${on ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>`;
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
