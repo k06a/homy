@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  203: {
+    ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
+      'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
+    en: ['Screen settings are denser: 4 rows instead of 7. Sounds and language share a row, and the picture switches are one row of icons: 🌅 realistic light, 🔭 ray-traced horizon and 🌎 little planet, which moved here from the World tab. A tap on an icon names it and its new state',
+      'The ⚖️ slider has a short name now, Distance, and its track is much longer: left is sharper 🔍, right is farther 🏔️'],
+  },
   202: {
     ru: ['Ближний мир занимает в 4 раза меньше памяти: грань каждого блока хранится одной записью в 16 байт вместо четырёх вершин, и в памяти, и на видеокарте. На телефоне это около 50 МБ запаса: новые леса, подлесок и поля больше не заставляют игру урезать дальность и чёткость'],
     en: ['The near world takes a quarter of the memory: every block face is one 16-byte record instead of four vertices, both in memory and on the graphics card. On a phone that is about 50 MB of headroom: the new forests, undergrowth and fields no longer make the game cut the distance and the sharpness'],
