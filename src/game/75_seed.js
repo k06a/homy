@@ -20,7 +20,8 @@
 // gw 5: a road network between settlements, approach streets into towns
 // gw 6: footpaths between neighbours, to the hill tops and to the water (35_roads.js)
 // gh 2 · gl 2 · gw 7: roomier houses (40_house.js HM_NEW): rooms ×1.25, a 1.6 m hallway, 1.2 × 2.4 m doors; the outbuildings of the lot and the neighbours' houses too
-const GENV = { gh: 2, gl: 2, gw: 7 };
+// gw 8: airports next to the big towns, with a road to the town; the other roads go around them (38_air.js)
+const GENV = { gh: 2, gl: 2, gw: 8 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

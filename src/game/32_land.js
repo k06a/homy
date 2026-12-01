@@ -513,7 +513,7 @@ class Land {
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
-    made = true; Settle.keep(this, X0, Z0, _kp, KEEP);
+    made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp);
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
     // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
     if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
@@ -730,6 +730,7 @@ class Land {
       for (let y = L; y < up; y++) put(X0 + i - 1, y, Z0 + k - 1, B.water, true);
     }
     Settle.draw(this, X0, Z0, put);   // streets and buildings of towns and villages
+    Air.draw(this, X0, Z0, put);   // an airport (38_air.js)
     // uniform chunks are stored as a single number
     for (let cy = 0; cy < LNCY; cy++) { const a = col.ch[cy]; if (typeof a === 'number') continue; const v = a[0]; let u = true; for (let i = 1; i < 4096; i++) if (a[i] !== v) { u = false; break; } if (u) col.ch[cy] = v; }
     return col;
@@ -954,6 +955,7 @@ class Land {
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
+    Air.lodSurf(this, X0, Z0, step, N, sf);
     this.modLay(X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
     Lava.lay(this, X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
     let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
@@ -1079,6 +1081,7 @@ class Land {
     }
     if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = t.sp ? Sp.cr(t) : Math.max(3, t.H * .26); if (!r || (t.b === 2 && !t.palm)) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
+    Air.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // airports
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
