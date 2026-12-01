@@ -46,20 +46,31 @@ flat out float vMat, vRot, vSm;
 flat out vec3 vSea;
 flat out vec2 vSg;
 const vec3 NRM[6] = vec3[6](vec3(1,0,0),vec3(-1,0,0),vec3(0,1,0),vec3(0,-1,0),vec3(0,0,1),vec3(0,0,-1));
+const int CORN[16] = int[16](1,2,0,3, 3,2,0,1, 2,3,1,0, 2,1,3,0);   // the corner of a strip vertex: + and − faces, then the same cut along the other diagonal
+const float AOL[4] = float[4](150./255., 190./255., 225./255., 1.);
 void main(){
   int ni = int(aMisc.x + .5); vSm = ni > 5 ? 1. : 0.;   // 6 — a smooth far surface: the fragment shader takes the real slope
   vec3 n = NRM[ni > 5 ? 2 : ni]; vSea = vec3(0.); vSg = vec2(0.);
   int slot = int(aMisc.z + .5); vec3 lp = aPos.xyz; float uvw = aPos.w, rot = aMisc.w;
+  float ao = aCol.a;
   if (aCorner > .5) {
-    // a far tile keeps one record per face (cell, width, height, colour, side, material, wind): the corners are made here.
-    // Drawn as a strip: + faces go (0,0) (w,0) (0,h) (w,h), − faces the other way round, so both face outwards.
-    int cn = int(aCorner + .5) - 1, ax = ni >> 1; bool neg = (ni & 1) == 1, odd = (cn & 1) == 1, hi = cn > 1;
-    vec3 d = vec3(neg ? 0. : 1., (neg ? hi : odd) ? aPos.w : 0., (neg ? odd : hi) ? aExt : 0.);
+    // a face kept as one record (QMesh): the corners are made here, drawn as a strip of four.
+    // Far tiles (corner 1..4): cell, width (aPos.w), height (aExt), colour, side, material, wind.
+    // Near columns (corner 5..8): width and height share aPos.w; aExt holds the light of the four corners, which diagonal
+    // the face is cut along and whether the sway grows with height.
+    int ci = int(aCorner + .5) - 1, ax = ni >> 1, e = 0; bool neg = (ni & 1) == 1; float qw = aPos.w, qh = aExt;
+    if (ci > 3) { ci -= 4; e = int(aExt + .5); qh = floor(qw / 256.); qw -= qh * 256.; }
+    int cn = CORN[((e & 256) != 0 ? 8 : 0) + (neg ? 4 : 0) + ci];
+    vec3 d = vec3(neg ? 0. : 1., cn == 1 || cn == 2 ? qw : 0., cn > 1 ? qh : 0.);
     lp = (lp + (ax == 0 ? d : ax == 1 ? d.zxy : d.yzx)) * 4.; uvw = 0.; rot = aMisc.z; slot = 255;
+    if (aCorner > 4.5) {
+      ao = AOL[(e >> (cn == 0 ? 0 : cn == 1 ? 2 : cn == 2 ? 6 : 4)) & 3];
+      if ((e & 512) != 0) rot = min(rot + (ax == 0 ? d.y : ax == 2 ? d.z : 0.), 5.);
+    }
   }
   if (slot < 16) { vCol = uSlotCol[slot] * aCol.rgb * 2.0; vMat = uSlotMat[slot]; }
   else { vCol = aCol.rgb; vMat = aMisc.y; }
-  vAO = aCol.a;
+  vAO = ao;
   vec4 w = uModel * vec4(lp, 1.0);
   // blocks and baked furniture: the pattern is in world coordinates (continuous across groups)
   vWorld = w.xyz; vPos = slot < 16 ? aPos.xyz : w.xyz*4.0; vN = n;
@@ -510,28 +521,30 @@ class Mesh {
 // A far tile: one record of 16 bytes per face instead of four vertices of 16 (a quarter of the memory); the vertex shader
 // makes the corners. Record: x, y, z, width (shorts, in cells) · height (short) · r, g, b · side, material, wind.
 // The opaque faces come first, the see-through ones after them; the few sloped faces (four free corners) stay an ordinary mesh.
-const QCorner = (() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array([1, 2, 3, 4]), gl.STATIC_DRAW); return b; })();
+const QCorner = [[1, 2, 3, 4], [5, 6, 7, 8]].map(v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(v), gl.STATIC_DRAW); return b; });
 class QMesh {
-  constructor() { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; }
+  // near: the records of near columns (see packQuads) instead of those of far tiles
+  constructor(near) { this.vbo = gl.createBuffer(); this.vo = this.vt = this.sm = null; this.nq = this.ns = this.nt = 0; this.bytes = 0; this.near = near ? 1 : 0; }
   _vao(off) {
     const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, 16, off); gl.vertexAttribDivisor(0, 1);
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.UNSIGNED_SHORT, false, 16, off + 8); gl.vertexAttribDivisor(3, 1);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.UNSIGNED_BYTE, true, 16, off + 10); gl.vertexAttribDivisor(1, 1);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.UNSIGNED_BYTE, false, 16, off + 13); gl.vertexAttribDivisor(2, 1);
-    gl.bindBuffer(gl.ARRAY_BUFFER, QCorner); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 1, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, QCorner[this.near]); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.UNSIGNED_BYTE, false, 1, 0);
     gl.bindVertexArray(null); return v;
   }
   // d: { buf — the records, nq opaque ones and then nt see-through ones; sbuf, ns — the sloped faces as vertices }
   upload(d) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); this.bytes = d.buf.byteLength; Mem.gpu += this.bytes;
-    this.nq = d.nq; this.nt = d.nt; this.ns = d.ns;
+    if (this.vo) gl.deleteVertexArray(this.vo); if (this.vt) gl.deleteVertexArray(this.vt); if (this.sm) this.sm.free(); this.vo = this.vt = this.sm = null;
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, d.buf, gl.STATIC_DRAW); Mem.gpu += d.buf.byteLength - this.bytes; this.bytes = d.buf.byteLength;
+    this.nq = d.nq; this.nt = d.nt; this.ns = d.ns | 0;
     if (d.nq) this.vo = this._vao(0); if (d.nt) this.vt = this._vao(d.nq * 16);
-    if (d.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
+    if (this.ns) { this.sm = new Mesh(); this.sm.upload(d.sbuf, d.ns); }
   }
   // the same call as Mesh.draw of a tile: (0, opaque) or (opaque, see-through)
   draw(q0) {
-    if (q0) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }
+    if (q0 || !(this.nq + this.ns)) { if (this.vt) { gl.bindVertexArray(this.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nt); } return; }   // nothing opaque: (0, n) asks for the see-through faces
     if (this.vo) { gl.bindVertexArray(this.vo); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.nq); }
     if (this.sm) this.sm.draw(0, this.ns);
   }

@@ -2,9 +2,27 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  201: {
+  205: {
     ru: ['Погода. По миру плывут настоящие облака из вокселей: у каждого своё место, размер и срок жизни, они растут, тают и идут по ветру. Под плотной тучей идёт дождь (в снежных краях снег), под самой тёмной гремит гроза с молниями. Всё происходит ровно там, где стоит туча: её тень ползёт по земле, дождь висит под ней серой завесой, и грозу видно издалека', 'Погода считается из сида и часов мира: в том же мире в тот же час небо одинаково на любом устройстве и у всех игроков', 'В грозу темнеет, усиливается ветер, вспышка молнии освещает всё вокруг, а гром приходит с задержкой по расстоянию. Под крышей сухо, шум дождя в доме глуше. Соседи, которых дождь застал на улице, бегут домой', 'Меню ☰ → 🌍 Мир → 🌦️ Погода: «авто» (как идёт в мире) или своя: ☀️ ясно, ⛅ облака, 🌧️ дождь, ⛈️ гроза'],
     en: ['Weather. Real clouds made of voxels travel over the world: each has a place, a size and a lifetime of its own, they grow, melt and go with the wind. It rains under a dense cloud (it snows in the snowy lands), and under the darkest one a thunderstorm rages with lightning. Everything happens exactly where the cloud stands: its shadow creeps over the land, the rain hangs under it as a grey veil, and a storm is seen from far away', 'The weather is computed from the seed and the clock of the world: in the same world at the same hour the sky is the same on every device and for every player', 'In a storm it gets dark, the wind picks up, a flash of lightning lights everything around, and the thunder comes late by the distance. Under a roof it is dry and the rain sounds muffled indoors. Neighbours caught by the rain in the street run home', 'Menu ☰ → 🌍 World → 🌦️ Weather: "auto" (as the world goes) or your own: ☀️ clear, ⛅ clouds, 🌧️ rain, ⛈️ thunderstorm'],
+  },
+  204: {
+    ru: ['Полёт вверх и вниз стал плавным: при зажатых 🔼 и 🔽 камера больше не дёргается на высокой скорости полёта и при низком FPS. Набор и спуск мягко разгоняются и мягко останавливаются. Быстрое падение тоже идёт без рывков'],
+    en: ['Flying up and down is smooth: with 🔼 or 🔽 held the camera no longer jerks at a high flying speed or a low frame rate. Climbing and sinking ease in and ease out. A fast fall is free of jerks too'],
+  },
+  203: {
+    ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
+      'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
+    en: ['Screen settings are denser: 4 rows instead of 7. Sounds and language share a row, and the picture switches are one row of icons: 🌅 realistic light, 🔭 ray-traced horizon and 🌎 little planet, which moved here from the World tab. A tap on an icon names it and its new state',
+      'The ⚖️ slider has a short name now, Distance, and its track is much longer: left is sharper 🔍, right is farther 🏔️'],
+  },
+  202: {
+    ru: ['Ближний мир занимает в 4 раза меньше памяти: грань каждого блока хранится одной записью в 16 байт вместо четырёх вершин, и в памяти, и на видеокарте. На телефоне это около 50 МБ запаса: новые леса, подлесок и поля больше не заставляют игру урезать дальность и чёткость'],
+    en: ['The near world takes a quarter of the memory: every block face is one 16-byte record instead of four vertices, both in memory and on the graphics card. On a phone that is about 50 MB of headroom: the new forests, undergrowth and fields no longer make the game cut the distance and the sharpness'],
+  },
+  201: {
+    ru: ['В полёте человечек летит головой вперёд по направлению движения: в ровном полёте вытягивается горизонтально с руками вперёд, в наборе высоты поднимает голову, в пикировании опускает. Разворачивается туда, куда летит, на любой скорости (раньше на ×16 переставал). Зависая на месте и спускаясь прямо вниз, стоит вертикально и приземляется на ноги', 'От первого лица в полёте тело тянется позади взгляда, а не стоит под ним; другие игроки видят ту же позу'],
+    en: ['In flight the character flies head first along the way it moves: stretched out flat with the arms ahead in level flight, head up in a climb, head down in a dive. It turns to where it flies at any speed (at ×16 it used to stop). Hovering and coming straight down it stays upright and lands on its feet', 'In first person the flying body trails behind the eyes instead of standing under them; other players see the same pose'],
   },
   200: {
     ru: ['В меню ☰ на вкладке 🌍 Мир появился переключатель 🌎 «Маленькая планета». Включён, как раньше: мир вдали загибается вниз, и горизонт становится дугой. Выключите его, и мир станет плоским до самой дымки на краю видимости. Переключается сразу, запоминается на устройстве и работает в VR'],
