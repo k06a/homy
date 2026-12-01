@@ -40,7 +40,7 @@ for (const o of list) {
   const { P } = mk(o, 16); T.towns++;
   let len = 0, ow = 0; for (const g of P.sg) { T.segs++; if (!g[7]) { fail('a piece without a profile: ' + id); break; } len += g[6]; T.w16 += g[4] * g[6]; if (g[7].c === 0) T.av += g[6]; else if (!g[7].ow) T.two += g[6]; else { T.ow += g[6]; ow += g[6]; } }
   if (ow) T.owTowns++;
-  let lines = 0; for (let i = 0; i < P.m.length; i++) if (P.m[i] === SM.LINE) lines++; T.lines += lines; if (!lines) fail('no markings: ' + id);
+  let lines = 0; for (let i = 0; i < P.m.length; i++) if (P.m[i] === SM.LINE) lines++; T.lines += lines; if (!lines && P.sg.some(g => g[7] && g[7].mk > 1)) fail('no markings: ' + id);   // a town of dirt or sand streets: arrows and bay ends only, where there are any
   T.kerb += (P.kerb || []).length;
   // the car net: strongly connected (the part every stall is on)
   const net = Urban.net(P), comp = Street.scc(net.N, net.E, net.main), cnt = new Map(); let big = 0, nm = 0;

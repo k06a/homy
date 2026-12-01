@@ -294,13 +294,6 @@ const Settle = {
       P.ave = { x: ox + c, w, rr, lane: 6.5, bay: big ? w - 5.2 : 6.5, z0: oz + zo, z1: oz + zg, stops: aveStops.filter(b => b[3] > 0).map(b => oz + b[1]), spots };
     } }
 
-    // --- STR: the one-way lanes that would cut a part of the town off become two-way there (Street.join), then the markings ---
-    if (STR && kind > 0) {
-      const G = Street.join(Urban.ave(P, segs.map(g => [g[0] + ox, g[1] + oz, g[2] + ox, g[3] + oz, g[4], g[7]])));
-      segs.length = 0; for (const g of G) if (!g[5].av) { const ax = g[0] - ox, az = g[1] - oz, bx = g[2] - ox, bz = g[3] - oz; segs.push([ax, az, bx, bz, g[4], SW ? g[5].sw : 0, Math.hypot(bx - ax, bz - az), g[5]]); }
-      Street.paint({ segs, m, S, own, ROAD, LINE });
-    }
-
     // --- buildings: axis-aligned lots pushed up against the nearest street ---
     const W1 = S + 1, sat = new Int32Array(W1 * W1), satS = new Int32Array(W1 * W1);   // sat: everything taken; satS: what a lot may face (streets, parks)
     const resat = own => { for (let z = 0; z < S; z++) { let row = 0; for (let x = 0; x < S; x++) { row += m[z * S + x] ? 1 : 0; sat[(z + 1) * W1 + x + 1] = sat[z * W1 + x + 1] + row; } } if (!own) satS.set(sat); };
@@ -466,6 +459,15 @@ const Settle = {
     for (const b of aveStops) { A.stop(ox + b[0], oz + b[1], b[2], b[3]); P.stops.push({ x: ox + b[0], z: oz + b[1], hz: b[2], sg: b[3], ave: 1 }); }
     for (const b of stops) { const x = b[0], z = b[1]; if (x < 8 || z < 8 || x >= S - 8 || z >= S - 8 || m[z * S + x] !== WALK || P.stops.length >= (kind === 2 ? 8 : 3) || P.stops.some(q => Math.hypot(q.x - ox - x, q.z - oz - z) < 130)) continue; A.stop(ox + x, oz + z, b[2], b[3]); P.stops.push({ x: ox + x, z: oz + z, hz: b[2], sg: b[3] }); }
     for (const b of benches) { const x = b[0], z = b[1]; if (x < 4 || z < 4 || x >= S - 4 || z >= S - 4 || m[z * S + x] !== WALK) continue; if (P.stops.some(q => Math.abs(q.x - ox - x) + Math.abs(q.z - oz - z) < 14)) continue; A.bench(ox + x, oz + z, b[2], b[3]); }
+    // --- STR: the one-way lanes that would cut a part of the town off become two-way there (Street.join), then the markings. After the
+    // buildings: one stands now and then over a joint of two streets, and the net of the town (Urban.net) does not drive through it ---
+    if (STR && kind > 0) {
+      // the joints of the car net as Urban.net makes them: not across a sidewalk, a square's paving or a building that lies between two pieces
+      const drv = (x, z) => { const i = Math.round(x - ox), j = Math.round(z - oz); return i >= 0 && j >= 0 && i < S && j < S && Urban.drv(m[j * S + i]); };
+      const G = Street.join(Urban.ave(P, segs.map(g => [g[0] + ox, g[1] + oz, g[2] + ox, g[3] + oz, g[4], g[7]])), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!drv(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
+      segs.length = 0; for (const g of G) if (!g[5].av) { const ax = g[0] - ox, az = g[1] - oz, bx = g[2] - ox, bz = g[3] - oz; segs.push([ax, az, bx, bz, g[4], SW ? g[5].sw : 0, Math.hypot(bx - ax, bz - az), g[5]]); }
+      Street.paint({ segs, m, S, own, ROAD, LINE });
+    }
     if (STR && kind > 0) P.kerb = Street.bays({ P, segs, m, S, own, ROAD, LINE, WALK, LOT: SM.LOT });   // kerb parking bays (Town.lots puts parked cars there)
     if (URB) Urban.finish(P, s, { segs, c });
     // --- spatial index: 32-cell buckets ---
@@ -923,15 +925,15 @@ const Street = {
   v(p) { return [28, 22, 15, 13][p.c]; },        // cells a second
   cost(p) { return [.85, 1, 1.5, 1.25][p.c]; },  // the price of a cell of it for a car
   // may a car go along edge e (of Urban.graph: a → b is the way of its piece) leaving node n
-  go(e, n) { return !e.p || !e.p.ow || e.a === n; },
+  go(e, n) { return e.cc !== Infinity && (!e.p || !e.p.ow || e.a === n); },
 
   // The net of the plan must stay one where every place can be reached from every other by car: a one-way piece that leads out of the part
   // that is (a dead end, a stub past the last crossing, a loop of one-way lanes) becomes two-way there. G: [x0, z0, x1, z1, w, profile] of
-  // every piece; returns the pieces with the two-way parts cut out of their one-way streets.
-  join(G) {
+  // every piece, chk: may a joint join two points (Urban.graph); returns the pieces with the two-way parts cut out of their one-way streets.
+  join(G, chk) {
     if (typeof Urban === 'undefined' || !G.some(g => g[5] && g[5].ow)) return G;
     for (let it = 0; it < 8; it++) {
-      const { N, E, main } = Urban.graph(G), n = N.length, comp = this.scc(N, E, main);
+      const { N, E, main } = Urban.graph(G, chk), n = N.length, comp = this.scc(N, E, main);
       const sz = new Map(); for (let i = 0; i < n; i++) if (comp[i] >= 0) sz.set(comp[i], (sz.get(comp[i]) || 0) + 1);
       let big = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; big = k; }
       const cut = new Map();   // piece → [[t0, t1], …] that become two-way
@@ -947,6 +949,18 @@ const Street = {
       G = out;
     }
     return G;
+  },
+  // a net cut again later (Urban.keep: a house or a yard put over a street; the navigator's car net leaves out what a car cannot take) may leave a
+  // one-way piece that leads nowhere: such edges are driven both ways, until every place of the part `main` can be reached from every other
+  fix(N, E, main) {
+    if (!E.some(e => e.p && e.p.ow)) return;
+    for (let it = 0; it < 8; it++) {
+      const comp = this.scc(N, E, main), sz = new Map(); for (let i = 0; i < N.length; i++) if (comp[i] >= 0) sz.set(comp[i], (sz.get(comp[i]) || 0) + 1);
+      let big = -1, bs = 0; for (const [k, v] of sz) if (v > bs) { bs = v; big = k; }
+      let n = 0;
+      for (const e of E) if (e.p && e.p.ow && N[e.a].g === main && (comp[e.a] !== big || comp[e.b] !== big || it === 7)) { const tw = this.two(e.p), k = this.cost(tw) / this.cost(e.p); e.p = tw; if (e.c != null) e.c *= k; if (e.cc != null && e.cc !== Infinity) e.cc *= k; n++; }
+      if (!n) break;
+    }
   },
   // strongly connected parts of the part `main` of a net (Tarjan without recursion): comp[node] (−1 outside main)
   scc(N, E, main) {
