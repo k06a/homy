@@ -224,7 +224,7 @@ const Walk = {
     this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
     // the HUD outlives a game: panels open at the last exit (☰ menu, big map) must not greet the next one
     this.buildHud(); this.shut(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
@@ -435,7 +435,7 @@ const Walk = {
     // a button with data-long: holding it for half a second is another action (↩️: the history panel), and the release then does nothing
     h.addEventListener('pointerdown', e => {
       const b = e.target.closest('button'); if (!b || b.dataset.hold) return; press.set(e.pointerId, b); b._t = e.timeStamp;
-      if (b.dataset.long) { const id = e.pointerId; setTimeout(() => { if (press.get(id) === b) { press.set(id, 0); long(b); } }, 450); }
+      if (b.dataset.long) { const id = e.pointerId; setTimeout(() => requestAnimationFrame(() => { if (press.get(id) === b) { press.set(id, 0); long(b); } }), 450); }   // decided on the next frame: a release queued behind a long frame is handled first, so a tap never turns into a hold
     });
     h.addEventListener('pointerup', e => {
       const b = press.get(e.pointerId); press.delete(e.pointerId); if (b === 0) firedT = now(); if (!b && !(b === 0 && this.petOn)) return;

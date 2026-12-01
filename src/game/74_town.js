@@ -16,25 +16,27 @@ const TOWN_KINDS = [['car', 2.4, 0], ['car_mini', 2, -.3], ['car_van', 1.2, 0], 
 // st — the rider stands on a deck this high, lean — it leans into turns, off — it goes where there is no road (see Drive.horse).
 // The cars put together from parts bring their own (CAR.make in build/items/71_cars.mjs): the catalog ones here, the street ones in their items (Cars)
 const TOWN_VEH = {
-  car_fire: { wr: 8, hip: 9, seats: [[8, 84], [-8, 84]] },
+  car_fire: { wr: 10, hip: 13, seats: [[11, 136], [-11, 136]] },
   motorcycle: { wr: 6.4, hip: 16, seats: [[0, 14], [0, 6]], sh: 9, lean: 1 }, quad: { wr: 5.4, hip: 16, seats: [[0, 18], [0, 11]], off: { step: 3, wade: 3 } }, golf_cart: { wr: 4.4, hip: 15, seats: [[6, 25], [-6, 25]] },
   kick_scooter: { wr: 2.4, st: 3, hip: 18, seats: [[0, 10]], sh: 9, lean: 1 }, scooter: { wr: 3.6, hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 }, escooter: { wr: 2.9, st: 5, hip: 20, seats: [[0, 12]], sh: 9, lean: 1 },
-  car_bus: { wr: 8, hip: 18, floor: 8, seats: [[13, 155]], stand: [] }, tractor: { wr: 11, hip: 20, seats: [[0, 12], [-13, 13]] },
+  car_bus: { wr: BUS.wr, hip: BUS.hip, floor: BUS.floor, seats: [[20, BUS.D - 18]], stand: [] }, tractor: { wr: 13, hip: 24, seats: [[0, 17], [-18, 19]] },
   trailer_horse: { wr: 5 }, cart_hay: { wr: 6, hip: 25, seats: [[-6, 45], [6, 45], [0, 35]] }, horse: { hip: 28, seats: [[0, 17], [0, 8]] }, unicorn: { hip: 28, seats: [[0, 17]] }, dragon: { hip: 16, hw: 1.7, seats: [[0, 40]] }, bicycle: { hip: 16, seats: [[0, 11], [0, 4]], sh: 9, lean: 1 },
 };
 for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
-// The places of the bus follow from its body (build/items/96_town.mjs) and from the size of a person (12 wide with the head, 10 deep).
-// The cabin is 40 wide: a seat at each window with its middle 13 off the axis (the head ends at 19, the wall begins at 20) and an aisle
-// of 14 between them, where people stand 12 apart; two more stand in the bay of the middle door, facing the aisle. One person per place:
-// Town.seat / Town.stand keep the books (u.occ, u.sto), Town.board finds a place for one more. tools/seats.mjs measures every vehicle.
+// The places of the bus follow from its body (BUS in build/items/96_town.mjs) and from the size of a person (12 wide with the head, 10 deep).
+// The driver first, then every row from the back: the single seat by the door side (x −20, none at the doors) and the pair by the driver's
+// side (x 8 and 20). People stand 12 apart in the aisle (x −6, 16 wide) and in the bay of the middle door, facing the aisle. One person per
+// place: Town.seat / Town.stand keep the books (u.occ, u.sto), Town.board finds a place for one more. tools/seats.test.mjs measures every vehicle.
 (() => {
-  const v = TOWN_VEH.car_bus; for (let z = 8; z < 140; z += 16) for (const x of [-13, 13]) if (!(x < 0 && z > 60 && z < 90)) v.seats.push([x, z + 6]);
-  for (let z = 16, k = 0; z < 140; z += 12, k++) v.stand.push([0, z, [0, 1, 0, -1, 0, 0][k % 6]]); v.stand.push([-13, 77, 1], [-13, 91, 1]);
+  const v = TOWN_VEH.car_bus, B = BUS, door = z => B.doors.some(([z0, z1]) => z + 10 > z0 - 2 && z < z1 + 2);
+  for (let z = B.z0; z <= B.zr; z += B.pitch) { if (!door(z)) v.seats.push([B.single, z + 6]); for (const x of B.pair) v.seats.push([x, z + 6]); }
+  for (let z = 16, k = 0; z < B.zr + 4; z += 12, k++) v.stand.push([-6, z, [0, 1, 0, -1, 0, 0][k % 6]]);
+  const [d0, d1] = B.doors[0]; for (let z = d0 + 5; z < d1 - 3; z += 12) v.stand.push([B.single, z, 1]);
 })();
 // The airliner (build/items/96_town.mjs, PLANE): the captain (0) and the first officer (1) in the nose, then nine rows of 2 + 2 seats,
 // window seats first in every row (x ±21, then ±9); hw is half the fuselage, the side a door is looked for at
 TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
-TOWN_VEH.plane = { hip: 36, hw: 8.5, seats: [[9, 224], [-9, 224]] };   // the captain on the left (the model's +x)
+TOWN_VEH.plane = { hip: 36, floor: 26, hw: 8.5, seats: [[9, 224], [-9, 224]] };   // the captain on the left (the model's +x)
 for (const z of [76, 90, 104, 118, 132, 146, 160, 174, 188]) for (const x of [-21, 21, -9, 9]) TOWN_VEH.plane.seats.push([x, z + 6]);
 const TOWN_EMO = { ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
@@ -252,7 +254,8 @@ const Town = {
   // a person takes seat n of the unit (and frees the place they had)
   seat(u, o, n) {
     const st = u.veh.seats[n]; if (o.st != null) o.inst.legs = 1; this.vacate(u, o);
-    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = u.veh.st != null ? u.veh.st / 4 : (u.veh.hip - o.inst.hip + (o.inst.legs === 1 && o.inst.hip < 8 ? 2 : 0)) / 4; o.ry = 0; u.occ[n] = o; o.seat = n;
+    if (o.inst.legs === 1 && u.veh.floor != null) o.inst.legs = 6;   // a bus or a plane has a floor in sight under the seat: the feet go down to it (posed in 76_life.js)
+    o.sx = st[0] / 4; o.sz = (st[1] - u.it.model.size[2] / 2) / 4; o.sy = u.veh.st != null ? u.veh.st / 4 : (u.veh.hip - o.inst.hip + ((o.inst.legs === 1 || o.inst.legs === 6) && o.inst.hip < 8 ? 2 : 0)) / 4; o.ry = 0; u.occ[n] = o; o.seat = n;
   },
   // a person takes standing place k of the unit: on the floor, facing ahead or the aisle
   stand(u, o, k) {
@@ -476,7 +479,7 @@ const Town = {
     this._net = null; const w = this.w, T = w.T; T.at(0, 0); const k = T.link; if (!k) return null;
     const a = Settle.plan(w, k.s).ave; if (!a) return null;
     const N = { k, a, kx: k.x, sg: k.sg, hs: k.hs, term: T.rdc && T.rdc.term ? T.rdc : null, zo: TOWN_LANE[-k.sg], zi: TOWN_LANE[k.sg], far: Math.abs(T.lx / 2 - k.x) + 1200, cz: k.s.z, y: k.s.y, busT: [-1e9, -1e9], col: TOWN_BUS[((k.s.seed | 0) >>> 3) % TOWN_BUS.length] };
-    const bays = a.stops.map(z => [z, a.bay, 22, 30]), P = N.bus = this.path(N, bays, bays), st = (s, name) => ({ s, name, t: 5, bus: 1 });
+    const bays = a.stops.map(z => [z, a.bay, 32, 30]), P = N.bus = this.path(N, bays, bays), st = (s, name) => ({ s, name, t: 5, bus: 1 });
     const zs = a.stops.slice().sort((p, q) => q - p), nm = i => zs.length > 1 && i === 0 ? 'gate' : 'centre';
     N.busStops = [st(this.pathAt(P, k.hs, 0, 0), 'home'), ...zs.map((z, i) => st(this.pathAt(P, z, 1, 0), nm(i))), ...zs.map((z, i) => st(this.pathAt(P, z, 1, 1), nm(i))).reverse(), st(this.pathAt(P, k.hs, 0, 1), 'home')];
     return this._net = N;
@@ -927,7 +930,7 @@ const Town = {
     const meIn = (c, v) => {
       const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
       const st = c.veh.st;   // a deck to stand on (a scooter)
-      o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 17) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
+      o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 18) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
       o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : 0; one(o); o.bank = 0;
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
     if (!pass && Net.role) for (const c of Net.bodies()) { one(c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)
