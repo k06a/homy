@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  259: {
+    ru: ['🎮 Игра сверху на большой карте: кнопка 🎮 (или клавиша P) превращает карту в вид сверху на тебя самого. Бегаешь, ездишь, летаешь как обычно, с той же физикой, только камера над головой. 👁️ возвращает просто карту',
+      '🎥 Камера держит тебя в кадре с упреждением по ходу движения и поднимается со скоростью: пешком близко, в машине выше, на самолёте или драконе совсем высоко. Колесо, + − или два пальца только поправляют высоту',
+      '🕹️ Управление по экрану: вверх значит вверх. Палец в любом месте карты становится джойстиком, геймпад тоже работает. В машине стик показывает, куда ехать, а WASD рулят как с водительского места',
+      '🌳 Кроны, крыши и мосты над тобой просвечивают пиксельной сеткой, так что тебя видно и под деревом. В доме этаж над головой снят, а пол верхнего этажа остаётся бледным призраком',
+      '🌍 Это только твой вид: мир остаётся трёхмерным и общим, в совместной игре один может играть сверху, а другой ходить в VR'],
+    en: ['🎮 Play from above on the big map: the 🎮 button (or the P key) turns the map into a top-down view of yourself. Run, drive and fly as usual, with the same physics, only the camera is overhead. 👁️ brings back the plain map',
+      '🎥 The camera keeps you in frame with a lead along the way and rises with the speed: close on foot, higher in a car, high up on a plane or a dragon. The wheel, + − or two fingers only correct the height',
+      '🕹️ Controls follow the screen: up is up. A finger anywhere on the map is the joystick, a gamepad works too. In a car the stick points where to go, and WASD steer as from the driver\'s seat',
+      '🌳 Crowns, roofs and bridges over you are seen through a pixel screen, so you are visible even under a tree. Indoors the floor above is lifted away and its floor stays as a faint ghost',
+      '🌍 It is only your view: the world stays 3D and shared, so in a game together one player can play from above while another walks in VR'],
+  },
   258: {
     ru: ['⛲ Площади городов собираются из независимых частей: мощение (кольца, лучи, роза ветров, волны, брусчатка, шахматка, звёздная плитка, грабленый гравий), центр (фонтан в одну, две или три чаши, бассейн с танцующими струями, восьмиконечный фонтан, статуя, всадник, колонна, обелиск, эстрада, старый дуб с круглой скамьёй, колодец, часы, якорь, армиллярная сфера, сад камней) и кольца вокруг: скамейки лицом к центру, клумбы, фонари, деревья по стилю города, кадки, флаги, лотки. У каждого стиля свои характеры площадей и свои цвета',
       '🌹 Парки шести видов: регулярный с партерами в стриженых изгородях и топиари, английский с прудом, мостиком и ротондой, японский с садом камней, чайным домиком и фонарями, оазис с каналами и звёздным бассейном, тропический, лесной. В них розовые арки, перголы под лозой, беседки, клумбы, рощи, столы для пикника, площадки для детей; двух одинаковых парков нет',

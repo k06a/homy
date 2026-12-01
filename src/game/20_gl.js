@@ -114,6 +114,7 @@ flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
+uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
 uniform mediump sampler3D uLight;
 uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
@@ -168,7 +169,13 @@ void main(){
   }
   // preview: things between the camera and the lot are cut away where they rise above the line of sight to the near edge of the lot
   // (uCut2: the lot as a circle and the slope of that line), so a tree at the fence goes and a neighbour's house further off stays whole
-  if (uCut.w > 0. && distance(vWorld.xz, uCut.xy) < uCut.w && vWorld.y > uCut.z + max(0., distance(vWorld.xz, uCut2.xy) - uCut2.z)*uCut2.w) discard;
+  // Screen-door transparency from above (the map in play mode): a pixel is kept where the ordered dither of its pixel, fixed in the world,
+  // is below the share that stays. Over the player little is left, so the body shows through a crown, a roof or a bridge; the share grows
+  // to all of it at the edge of the circle. The floor cut (uCut) keeps uOccK.y of what it lifts away: the floor above as a ghost.
+  float occT = 2.;
+  if (uOcc.w > 0. || uOccK.y > 0.) { vec2 q = mod(uOccK.z > 0. ? floor(vWorld.xz*uOccK.z) : floor(gl_FragCoord.xy), 4.); occT = (FOGB[int(q.x) + int(q.y)*4] + .5)/16.; }
+  if (uCut.w > 0. && distance(vWorld.xz, uCut.xy) < uCut.w && vWorld.y > uCut.z + max(0., distance(vWorld.xz, uCut2.xy) - uCut2.z)*uCut2.w && occT > (vWorld.y < uCut.z + 10. ? uOccK.y : 0.)) discard;   // the ghost: only the floor right above, not the roof over it
+  if (uOcc.w > 0. && vWorld.y > uOcc.y && occT > mix(uOccK.x, 1., smoothstep(.45, 1., distance(vWorld.xz, uOcc.xz)/uOcc.w))) discard;
   vec3 t = floor(vPos - vN*.5);
   vec3 an = abs(vN);
   if (vRot > .5 && vRot < 1.5) { t = t.zyx; an = an.zyx; } // batched furniture rotated by 90°: the material pattern uses the model's own axes
@@ -458,6 +465,7 @@ const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
 uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels, uFogD, uOrtho;   // uOrtho: the depth is linear (the map seen from straight above)
+uniform vec4 uOccP;   // the map in play mode: the player in pixels (x, y), the radius of the screened circle, the depth over the player's head
 // Beams of light: where the air between the eye and what it sees is lit by the sun, it glows a little; where it is in shade, it does not.
 // A ray that keeps crossing from light to shade and back (under a crown with gaps, behind a fence) glows much more: there the beams
 // are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
@@ -472,6 +480,8 @@ void main(){
   float w = W(p);
   float lx = W(p + ivec2(1,0)) + W(p - ivec2(1,0)) - 2.*w, ly = W(p + ivec2(0,1)) + W(p - ivec2(0,1)) - 2.*w;
   float e = uOrtho > .5 ? max(lx, ly)*.03 : max(lx, ly)/w;   // from above: the edge of whatever stands 2 cells or more over its neighbour
+  // the screen door over the player is no edge: its pixels next to the ones it lets through would all be outlined
+  if (uOccP.z > 0. && distance(vec2(p), uOccP.xy) < uOccP.z + 2. && min(min(w, min(W(p + ivec2(1,0)), W(p - ivec2(1,0)))), min(W(p + ivec2(0,1)), W(p - ivec2(0,1)))) < uOccP.w) e = 0.;
   c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the billows of the fog of war may be: they must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   if (uRay.a > .5) {
@@ -499,6 +509,7 @@ const VS_FLAT = `#version 300 es
 layout(location=0) in vec3 aPos; uniform mat4 uVP; uniform vec3 uOff, uSize;
 void main(){ gl_Position = uVP*vec4(uOff + aPos*uSize, 1.); }`;
 
+const OCC0 = new Float32Array(4);   // no screen door (see uOccP)
 const PM = compile(VS_MAIN, FS_MAIN), PSKY = compile(VS_FS, FS_SKY), PPOST = compile(VS_FS, FS_POST), PFLAT = compile(VS_FLAT, FS_FLAT);
 
 // shared index buffer for quads
@@ -679,7 +690,7 @@ const Render = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; this.ortho = 0; Shadow.nv = 0; Wx.live = 0;
+    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; this.ortho = 0; this.occP = null; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
@@ -691,7 +702,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : .35); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
+    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : .35); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform4fv(u.uOccP, this.occP || OCC0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
     // to the screen: k× upscale without smoothing
@@ -754,6 +765,7 @@ const Render = {
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
     gl.uniform4f(u.uTint, 0, 0, 0, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 1); gl.uniform1f(u.uFeedOn, 0); gl.uniform1i(u.uFeed, 3);
