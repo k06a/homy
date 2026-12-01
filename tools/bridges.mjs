@@ -13,7 +13,7 @@ function scan(T) {
 const cmd = process.argv[2];
 if (cmd === 'stats' || cmd === 'test') {
   let bad = 0, checks = 0; const fail = m => { bad++; if (bad < 40) console.log('FAIL', m); }, ok = (c, m) => { checks++; if (!c) fail(typeof m === 'function' ? m() : m); };
-  const nb = new Array(X.SP_NAME.length).fill(0), nj = new Array(X.XG_NAME.length).fill(0); let gorges = 0, t0 = performance.now(), ramps = 0;
+  const nb = new Array(X.SP_NAME.length).fill(0), nj = new Array(X.XG_NAME.length).fill(0); let gorges = 0, t0 = performance.now(), ramps = 0, bigOk = 0;
   for (const seed of SEEDS) for (const site of SITES) {
     const T = world(seed, site), S = scan(T);
     for (const r of S.roads.concat(S.paths)) for (const sp of r.sp || []) { nb[sp.ty]++; if (sp.wf < .3 && sp.dep > 20) gorges++; }
@@ -48,6 +48,15 @@ if (cmd === 'stats' || cmd === 'test') {
         if (!(T.rdr === r && T.rdg || T.dk && T.dk.some(d => d.r === r) || T.rd && T.rdr !== r)) gap++; }
       ok(!gap, () => `${r.key}: ${gap} cells without road or deck where it goes onto a ${X.SP_NAME[sp.ty]} at ${r.px[e] | 0},${r.pz[e] | 0}`);
     }
+    // the kind fits what the span crosses: the big kinds only over wide water the road crosses (water on both sides at its middle) or a wide deep gorge;
+    // over another road a beam (or a short arch), over shallow ground no tower, cable or truss
+    for (const r of S.roads) for (const sp of r.sp || []) {
+      const big = sp.ty === 3 || sp.ty === 4 || sp.ty === 5 || sp.ty === 6 || sp.ty === 9, gorge = (sp.ty === 5 || sp.ty === 6) && sp.wf < .3 && sp.dep > 60 && sp.L > 360, at = `${r.px[(sp.i0 + sp.i1) >> 1] | 0},${r.pz[(sp.i0 + sp.i1) >> 1] | 0}`;
+      ok(!big || sp.cr || gorge, () => `${r.key}: a ${X.SP_NAME[sp.ty]} ${sp.L} long over ${sp.wf < .3 ? 'dry land ' + sp.dep.toFixed(0) + ' deep' : 'water it does not cross'} at ${at}`);
+      if (r.fo && r.fo[(sp.i0 + sp.i1) >> 1] && !r.ramp) ok(sp.ty === 0 || sp.ty === 1 && sp.L <= 96, () => `${r.key}: a ${X.SP_NAME[sp.ty]} over another road at ${at}`);
+      if (sp.wf < .3 && sp.dep < 16) ok(sp.ty === 0 || sp.ty === 1 || sp.ty === 7, () => `${r.key}: a ${X.SP_NAME[sp.ty]} on a deck ${sp.dep.toFixed(0)} over the land at ${at}`);
+      if (sp.cr) bigOk++;
+    }
     // bridges stand above the water; a road never climbs steeper than its class allows (but for the short ramps of the holds)
     for (const r of S.roads) {
       const lim = R.cls(r.cls).sl * 16; let steep = 0;
@@ -56,7 +65,7 @@ if (cmd === 'stats' || cmd === 'test') {
       for (const sp of r.sp || []) for (let i = sp.i0; i <= sp.i1; i++) if (r.gn[i] < r.wl[i] - 1) { ok(r.hy[i] >= r.wl[i] + (sp.ty === 10 ? 1.9 : 3), `${r.key}: a ${X.SP_NAME[sp.ty]} deck at ${r.hy[i].toFixed(1)} over water at ${r.wl[i]}`); break; }
     }
   }
-  console.log('bridges:', X.SP_NAME.map((n, i) => n + ' ' + nb[i]).join(', '), '·', gorges, 'over dry gorges');
+  console.log('bridges:', X.SP_NAME.map((n, i) => n + ' ' + nb[i]).join(', '), '·', gorges, 'over dry gorges ·', bigOk, 'spans across wide water');
   console.log('junctions:', X.XG_NAME.map((n, i) => n + ' ' + nj[i]).join(', '), '·', ramps, 'ramps', '·', Math.round(performance.now() - t0), 'ms');
   if (cmd === 'test') {
     nb.forEach((v, i) => ok(v > 0, `no ${X.SP_NAME[i]} bridge in ${SEEDS.length} seeds`)); nj.forEach((v, i) => ok(v > 0, `no ${X.XG_NAME[i]} in ${SEEDS.length} seeds`)); ok(gorges > 0, 'no bridge over a dry gorge');

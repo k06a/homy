@@ -20,7 +20,7 @@ const Span = {
   prof(T, N, r) {
     if (r.hy) return r;
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), gn = new Float32Array(n), wl = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
-    for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); gn[i] = h; wl[i] = WL; g[i] = Math.max(WL + 3, h); wet[i] = h < WL - 1 ? 1 : 0; }
+    for (let i = 0; i < n; i += 2) { const h = this.gnd(T, px[i], pz[i]); gn[i] = h; wl[i] = WL; g[i] = Math.max(WL + 3, h); wet[i] = h < WL - 1 ? 1 : 0; }
     for (let i = 1; i < n; i += 2) { const j = i + 1 < n ? i + 1 : i - 1; g[i] = (g[i - 1] + g[j]) / 2; gn[i] = (gn[i - 1] + gn[j]) / 2; wl[i] = Math.max(wl[i - 1], wl[j]); wet[i] = wet[i - 1] & wet[j]; }
     r.gn = gn; r.wl = wl;
     const H = Xing.holds(T, N, r);
@@ -50,6 +50,14 @@ const Span = {
     for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H); this.runs(T, r);
     return r;
+  },
+  // the ground a road crosses: the natural land, levelled where a town or village stands on its pad (a town on the shore is land, not water)
+  gnd(T, x, z) { const h = T.nat(x, z); return Settle.pad(T, x, z, h) ? T.h : h; },
+  // does the run cross the water (a river, a lake, a bay: water on both sides of the road at its middle), not just run along a shore
+  cross(T, r, i0, i1) {
+    const m = (i0 + i1) >> 1, j = Math.min(r.n - 2, m), dx = r.px[j + 1] - r.px[j], dz = r.pz[j + 1] - r.pz[j], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, x = r.px[m], z = r.pz[m];
+    for (const d of [24, -24, 48, -48]) if (this.gnd(T, x + nx * d, z + nz * d) >= WL - 1) return false;
+    return true;
   },
   // the land closed over with a flat window of 2W + 1 points: valleys narrower than the window are filled to their lower rim
   close(g, W) {
@@ -88,10 +96,10 @@ const Span = {
     const hy = r.hy, gn = r.gn, wl = r.wl, n = r.n; let dep = 0, wet = 0, y0 = 1e9, y1 = -1e9, ys = 0;
     for (let i = i0; i <= i1; i++) { const b = Math.max(gn[i], 0); if (hy[i] - b > dep) dep = hy[i] - b; if (gn[i] < wl[i] - 1) wet++; if (hy[i] < y0) y0 = hy[i]; if (hy[i] > y1) y1 = hy[i]; ys += hy[i]; }
     const L = (i1 - i0 + 1) * RD_STEP, wf = wet / (i1 - i0 + 1), st = this.style(r, (i0 + i1) / 2), h = hash2(Math.round(r.px[i0]), Math.round(r.pz[i0]), 1414);
-    const sp = { i0, i1, L, dep, wf, st, y0, y1, yd: ys / (i1 - i0 + 1), ty: 0 };
+    const sp = { i0, i1, L, dep, wf, st, y0, y1, yd: ys / (i1 - i0 + 1), ty: 0, cr: wf >= .6 && L > 64 && this.cross(T, r, i0, i1) };
     let near = false; for (const s of [r.a, r.b, r.ring]) if (s && Math.hypot(r.px[(i0 + i1) >> 1] - s.x, r.pz[(i0 + i1) >> 1] - s.z) < s.R + 700) near = true;
     const lowB = hy[Math.max(0, i0 - 1)] < wl[i0] + 10 && hy[Math.min(n - 1, i1 + 1)] < wl[i1] + 10;
-    const ty = sp.ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h);
+    const ty = sp.ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h, sp.cr);
     // the shape of each kind
     if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
     else if (ty === BRT.VIA) sp.P = dep > 60 ? 64 : 48;
@@ -109,12 +117,18 @@ const Span = {
     return sp;
   },
   // the kind of a span: c the class, L its length, dep the depth under it, wf the part over water, st the style, h the hash
-  pick(r, L, dep, wf, st, near, lowB, forced, h) {
+  // the kind by what the span crosses: the big kinds (truss, tied arch, cable-stayed, suspension, bascule) only over wide water the road
+  // really crosses or over a deep gorge; over shallow ground, along a shore and over another road a plain beam, viaduct or small arch
+  pick(r, L, dep, wf, st, near, lowB, forced, h, cr) {
     const c = r.cls, old = st === 'euro' || st === 'medit' || st === 'asian' || st === 'adobe', rust = st === 'rustic' || st === 'nordic', ind = st === 'brick', mod = st === 'modern' || st === 'tropic' || !st;
     if (c === 5) return L >= 24 ? BRT.ROPE : BRT.BEAM;
     if (r.ramp || forced) return !r.ramp && old && L <= 96 && h < .5 ? BRT.ARCH : BRT.BEAM;   // over another road
-    if (wf < .3) {   // a gorge, a canyon, a rift, a dry valley
+    if (wf < .3 || !cr && L > 64) {   // a gorge, a canyon, a rift, a dry valley; or water the road only runs along (a shore, a marsh)
+      if (wf >= .3 && c <= 2 && L >= 160 && L <= 900 && lowB && h < .4) return BRT.PONT;
+      if (wf >= .3) return L <= 64 && old && h < .6 ? BRT.ARCH : L > 200 ? BRT.VIA : BRT.BEAM;   // along a shore: a causeway on piers
+      if (dep < 16) return L <= 48 && old && h < .6 ? BRT.ARCH : BRT.BEAM;   // a low deck over the land: a slab on posts
       if (L <= 48) return rust && c <= 2 && h < .5 ? BRT.COVER : old && h < .6 ? BRT.ARCH : BRT.BEAM;
+      if (dep > 60 && L > 360 && c >= 2 && h < .45) return h < .25 ? BRT.SUSP : BRT.STAY;   // a wide deep gorge
       if (dep > 34 && L <= 400 && h < .62) return BRT.DECK;
       if ((old || rust) && dep < 80 && L < 800 && h < .6) return BRT.ARCH;
       return BRT.VIA;
@@ -146,10 +160,11 @@ const Span = {
   apply(T, x, z, bk, h) {
     let r1 = null, i1 = 0, t1 = 0, d1 = 1e9, s1 = 1e9, r2 = null, i2 = 0, t2 = 0, d2 = 0, s2 = 1e9, dk = null;
     for (let q = 0; q < bk.length; q += 2) {
-      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
+      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t0 = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(t0, 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
       if (s < s1) { if (r1 !== r) { r2 = r1; i2 = i1; t2 = t1; d2 = d1; s2 = s1; } r1 = r; i1 = i; t1 = t; d1 = d; s1 = s; }
       else if (s < s2 && r !== r1) { r2 = r; i2 = i; t2 = t; d2 = d; s2 = s; }
-      if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp) {   // over a bridge deck (or beside it, where its towers and cables stand)
+      // (beyond an end of its segment a point is on the deck only where the deck goes on past that end: no ring of rails round the first point of a span)
+      if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp && (t0 >= 0 || i > 0 && r.br[i - 1]) && (t0 <= 1 || i + 2 < r.n && r.br[i + 2])) {   // over a bridge deck (or beside it, where its towers and cables stand)
         if (!dk) dk = []; let o = null; for (const e of dk) if (e.r === r) { o = e; break; }
         if (!o || d < o.d) { const l = d * (dx * (z - az) - dz * (x - ax) < 0 ? -1 : 1), y = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t; if (o) { o.y = y; o.i = i; o.t = t; o.l = l; o.d = d; } else dk.push({ r, i, t, l, d, y }); }
       }
@@ -199,15 +214,19 @@ const Span = {
     const P = this.pal(L);
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
-      for (const e of D) this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e);
+      for (const e of D) this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e, _rg[q], D);
     }
   },
-  cell(P, put, x, z, g, wl, e) {
+  // rg: another road lies on the ground of this column: nothing that stands on the ground (a pier, a tower, a post) blocks it, a bus passes
+  // under (a tall pier keeps its part high over the road, a short one is left out); D: every deck over the column: where another deck or a
+  // road on the land is at this deck's level (two roads meet), there is no rail, kerb beam or lamp across it
+  cell(P, put, x, z, g, wl, e, rg, D) {
     const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
     const cls = r.cls, C = RD_CLS[cls], w = C.w, al = Math.abs(e.l), y = Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
     if (y <= g) return;
-    const col = (y0, y1, id) => { for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
-    const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1;
+    const col = (y0, y1, id) => { if (rg && y0 <= g + 1) { if (y1 - g < 40) return; y0 = g + 18; } for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
+    const meet = rg && g >= y - 4 || D && D.some(o => o !== e && o.d <= o.r.w && Math.abs(o.y - e.y) < 4);
+    const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1 && !meet;
     const surf = () => { const k = Roads.surf(cls, e.l, t, x, z); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
     const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
     const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); put(x, y, z, id); put(x, y + 1, z, P.rail); } };
@@ -235,7 +254,7 @@ const Span = {
         }
         // piers: posts under a wooden deck, a wall under a road, columns under a motorway
         const Pp = wood ? 16 : cls >= 3 ? 64 : 48;
-        if (a > 6 && a < Ls - 6 && (a + Pp / 2) % Pp < (wood ? 2 : 4)) {
+        if (a > 6 && a < Ls - 6 && (a + Pp / 2) % Pp < (wood ? 2 : 4) && !(r.fo && r.fo[e.i] && Ls < 160)) {
           if (wood) { if (al < 1 || (al > w - 2 && al <= w)) col(fb, y - 2, P.wood2); }
           else if (cls <= 2 || r.ramp) { if (al <= w - 2) col(fb, y - 3, P.conc2); }
           else { if (al <= w - 1 && al % 12 < 3) col(fb, y - 4, P.conc2); if (al <= w) put(x, y - 4, z, P.conc); }
@@ -318,8 +337,8 @@ const Span = {
       }
       case BRT.COVER: {   // a timber deck under walls with windows and a gabled roof
         if (deckIn) { put(x, y - 1, z, P.wood); put(x, y - 2, z, P.wood2); }
-        if (edge) { put(x, y - 1, z, P.wood2); for (let Y = y; Y < y + 11; Y++) if (!(a % 10 >= 3 && a % 10 < 7 && Y >= y + 4 && Y < y + 8)) put(x, Y, z, P.cwall); }
-        if (al <= w + 2) { const yr = y + 11 + Math.floor((w + 2 - al) * .55); put(x, yr, z, P.croof); if (a < 1 || a > Ls - 1) col(y + 11, yr, P.cwall); }
+        if (edge) { put(x, y - 1, z, P.wood2); for (let Y = y; Y < y + 16; Y++) if (!(a % 10 >= 3 && a % 10 < 7 && Y >= y + 5 && Y < y + 10)) put(x, Y, z, P.cwall); }
+        if (al <= w + 2) { const yr = y + 16 + Math.floor((w + 2 - al) * .55); put(x, yr, z, P.croof); if (a < 1 || a > Ls - 1) col(y + 16, yr, P.cwall); }
         if (a > 4 && a < Ls - 4 && a % 32 < 2 && al <= w) col(fb, y - 2, P.stone[st] || P.conc2);
         return;
       }
@@ -340,7 +359,7 @@ const Span = {
 // ---- the interchanges ----
 const XG = { CROSS: 0, ROUND: 1, FLY: 2, UNDER: 3, DIAM: 4, DUMB: 5, PARCLO: 6, TRUMP: 7, CLOVER: 8, STACK: 9 };
 const XG_NAME = ['crossroads', 'roundabout', 'flyover', 'underpass', 'diamond', 'dumbbell', 'partial cloverleaf', 'trumpet', 'cloverleaf', 'stack'];
-const XG_CLR = 24, XG_RL = 72;   // the height between the two levels (a bus is 13 cells), the radius of a loop ramp
+const XG_CLR = 24, XG_RL = 72, XG_RO = 8;   // the height between the two levels (a bus is 13 cells), the radius of a loop ramp, a ramp beside its road: its middle this far out of the road's edge (the two asphalts touch, never overlap)
 const Xing = {
   // the junctions of two roads (the same objects whichever of the two asks)
   pair(T, N, A, B) {
@@ -444,7 +463,7 @@ const Xing = {
       let k, kb = 0;
       if (j.ty === XG.ROUND) k = (j.rr + 26) / RD_STEP;
       else if (j.up < 0) k = (wo + 6) / sn / RD_STEP;
-      else if (j.up === me) { k = (wo + 12) / sn / RD_STEP; kb = (wo + 6) / sn / RD_STEP; }
+      else if (j.up === me) { k = (wo + 22) / sn / RD_STEP; kb = (wo + 14) / sn / RD_STEP; }   // the deck spans the lower road and its shoulders
       else k = (RD_CLS[r.cls].w + wo + 12) / sn / RD_STEP;
       H.push({ c, y, k, kb, j }); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
     }
@@ -495,22 +514,22 @@ const Xing = {
       else if (ty === XG.CLOVER) kinds = ['loop', 'outer'];
       else kinds = ['outer', 'fly'];
       for (const k of kinds) {
-        if (k === 'outer') { const p0 = this.arm(X, cx, sa, Do, v, wX + 2), p3 = this.arm(Y, cy, sb, Do, u, wY + 2), V = [p0.x, p0.z]; this.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], Do * .2, Do * .2); add(V, p0.y, p3.y); }
+        if (k === 'outer') { const p0 = this.arm(X, cx, sa, Do, v, wX + XG_RO), p3 = this.arm(Y, cy, sb, Do, u, wY + XG_RO), V = [p0.x, p0.z]; this.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], Do * .2, Do * .2); add(V, p0.y, p3.y); }
         else if (k === 'diag' || k === 'dumb') {
-          const p0 = this.arm(X, cx, sa, Dd + wY / sn, v, wX + 2), V = [p0.x, p0.z], rr = wY + 14;
+          const p0 = this.arm(X, cx, sa, Dd + wY / sn, v, wX + XG_RO), V = [p0.x, p0.z], rr = wY + 14;
           let p3; if (k === 'dumb') { const c = this.arm(Y, cy, sb, dm + rr, u, 0); p3 = { x: c.x + u[0] * (rr - 2), z: c.z + u[1] * (rr - 2), y: c.y }; } else p3 = this.arm(Y, cy, sb, dm, u, wY + 2);
           this.bez(V, p0, mu, p3, mu, (Dd - dm) * .4, (Dd - dm) * .3); add(V, p0.y, p3.y);
         }
         else if (k === 'loop') {
-          const R = XG_RL, p0 = this.arm(X, cx, sa, R + wY / sn + 2, v, wX + 2), nx = -p0.dz, nz = p0.dx, kk = nx * v[0] + nz * v[1] < 0 ? -1 : 1, qx = p0.x + nx * kk * R, qz = p0.z + nz * kk * R, V = [p0.x, p0.z];
+          const R = XG_RL, p0 = this.arm(X, cx, sa, R + wY / sn + XG_RO, v, wX + XG_RO), nx = -p0.dz, nz = p0.dx, kk = nx * v[0] + nz * v[1] < 0 ? -1 : 1, qx = p0.x + nx * kk * R, qz = p0.z + nz * kk * R, V = [p0.x, p0.z];
           const a0 = Math.atan2(p0.z - qz, p0.x - qx), sw = -p0.dx * (p0.z - qz) + p0.dz * (p0.x - qx) > 0 ? 1 : -1;   // the way round that leaves along the arm
           for (let s = 1; s <= 36; s++) { const a = a0 + sw * s / 36 * Math.PI * 1.5; V.push(qx + Math.cos(a) * R, qz + Math.sin(a) * R); }
-          const p3 = this.arm(Y, cy, sb, R + wX / sn + 2, u, wY + 2), e = { x: V[V.length - 2], z: V[V.length - 1] }, ed = Math.hypot(p3.x - e.x, p3.z - e.z);
+          const p3 = this.arm(Y, cy, sb, R + wX / sn + XG_RO, u, wY + XG_RO), e = { x: V[V.length - 2], z: V[V.length - 1] }, ed = Math.hypot(p3.x - e.x, p3.z - e.z);
           if (ed > 4) this.bez(V, e, mv, p3, mv, ed * .35, ed * .35);
           add(V, p0.y, p3.y);
         }
         else if (k === 'fly') {   // a left turn over the middle, one level above the upper road, two where it crosses another one
-          const D = 460, p0 = this.arm(X, cx, sa, D, mv, wX + 2), p3 = this.arm(Y, cy, sb, D, mu, wY + 2), V = [p0.x, p0.z]; this.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], D * .62, D * .62);
+          const D = 460, p0 = this.arm(X, cx, sa, D, mv, wX + XG_RO), p3 = this.arm(Y, cy, sb, D, mu, wY + XG_RO), V = [p0.x, p0.z]; this.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], D * .62, D * .62);
           let lev = 1; for (const f of flys) if (f.lev === lev && this.hits(V, f.V)) lev++; for (const f of flys) if (f.lev === lev && this.hits(V, f.V)) lev++;
           flys.push({ V, lev }); add(V, p0.y, p3.y, Math.max(j.yA, j.yB) + XG_CLR * lev, lev);
         }
