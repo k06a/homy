@@ -2,6 +2,36 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  300: {
+    ru: ['🚦 Релиз со скриншотами больше не ждёт полчаса установки шрифтов на GitHub: ставится только то, что нужно скриншотам этой версии, и без перестройки справочника man'],
+    en: ['🚦 A release with screenshots no longer waits half an hour for fonts to install on GitHub: only what the screenshots of that build need is installed, and without rebuilding the man page index'],
+  },
+  299: {
+    ru: ['☄️ Огнемёт бьёт настоящей струёй длиной в два роста человечка: у сопла белое раскалённое ядро, дальше оно раздувается в жёлтые, оранжевые и красные языки пламени, которые лижут стены и землю, поднимаются вверх и уходят тёмным дымом',
+      '🌙 Пламя освещает всё вокруг: ночью стены, деревья и земля рядом со струёй мерцают оранжевым',
+      '🌲 Дерево, до которого достаёт струя, загорается, а машина под огнём через секунду вспыхивает',
+      '💦 Ведро воды стало водомётом: плотная струя той же длины рассыпается на капли, дугой падает вниз и разлетается брызгами от земли и стен, а на воде поднимает всплески. Пожар в лесу и горящую машину она тушит',
+      '🔊 Огнемёт ревёт и потрескивает, водомёт шипит; в руке у каждого своя модель с соплом, откуда и бьёт струя'],
+    en: ['☄️ The flamethrower shoots a real jet two heights of a person long: a white-hot core at the nozzle swells into yellow, orange and red tongues of fire that lick walls and the ground, rise and leave dark smoke',
+      '🌙 The flame lights everything around it: at night walls, trees and the ground near the jet flicker orange',
+      '🌲 A tree the jet reaches catches fire, and a car under the fire bursts into flames a second later',
+      '💦 The bucket of water became a water cannon: a solid stream of the same length breaks into drops, arcs down and splashes back off the ground and walls, and raises splashes on water. It puts out a forest fire and a burning car',
+      '🔊 The flamethrower roars and crackles, the water cannon hisses; each has its own model in the hand with a nozzle the jet comes out of'],
+  },
+  298: {
+    ru: ['🛠️ Обновление больше не застревает на старой версии, если по дороге страницу меняют: антивирус или прокси, вставляющие свой скрипт, раньше навсегда ломали проверку («скачанная версия не совпала с опубликованной»). Теперь сверяется сам код игры, а страница, пришедшая одинаковой дважды подряд, принимается. В карточке обновлений видно размер страницы и чужие скрипты в ней',
+      '⏱️ Сразу после выкладки новая версия скачивается повторно через 4, 12 и 30 секунд, если сервер ещё отдаёт старые файлы вперемешку с новыми',
+      '🚦 Проверки на GitHub идут 8 задачами вместо 61 на каждое изменение: выкладка на сайт и скриншоты больше не ждут в очереди по 10 минут'],
+    en: ['🛠️ Updating no longer gets stuck on the old version when the page is changed on the way: an antivirus or a proxy that puts its own script into pages used to break the check for good ("the downloaded version did not match the published one"). Now the game code itself is compared, and a page that comes the same twice in a row is accepted. The update card shows the size of the page and any foreign scripts in it',
+      '⏱️ Right after a deploy the new version is downloaded again after 4, 12 and 30 seconds if the server still mixes old and new files',
+      '🚦 The checks on GitHub run as 8 jobs instead of 61 for every change: the site deploy and the screenshots no longer wait in the queue for 10 minutes'],
+  },
+  297: {
+    ru: ['🏡 Улицы в деревнях новых миров тоже стали шире: главная улица, обычные улицы и переулки везде пропускают две встречные машины, а машины держатся правой стороны. Деревни чуть просторнее, чтобы домам хватило места. Старые миры не меняются',
+      '🎪 У беседок и эстрад на площадях новых миров верх крыши больше не висит в воздухе'],
+    en: ['🏡 Village streets in new worlds are wider too: the main street, the streets and the lanes all let two cars pass, and cars keep to the right. Villages are a little roomier so the houses still fit. Old worlds stay as they were',
+      '🎪 The tops of gazebo and bandstand roofs on the squares of new worlds no longer float in the air'],
+  },
   296: {
     ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
       'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
