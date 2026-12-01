@@ -1,7 +1,9 @@
 // The police (src/game/79_law.js) in the built game: node tools/law.test.mjs
 // 1. the player's own house and lot are theirs: the pickaxe all over the lot and full-power dynamite at its corners and fences call nobody;
 // 2. a hole in the neighbours' house does; 3. the patrol cars set out from the police station and drive the roads (never appear next to the
-// player); 4. an officer has to hold on to the player for two seconds before the arrest.
+// player); 4. an officer has to hold on to the player for two seconds before the arrest; 5. a player who drives off is followed by the cars
+// and caught once they stop; 6. a swimmer gets a police boat that comes over the water from far away and takes them; 7. a player on a dragon
+// gets a helicopter that keeps close behind them.
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +70,38 @@ try {
       for (let i = 0; i < 25 && L.st === 1; i++) { hold(); G.Walk.update(1 / 30); } a.push(L.st); return a })()`);
     assert(r, 'officers out'); assert.equal(r[0], 1, 'not yet after 1.5 s'); assert.equal(r[1], 2, 'arrested after 2 s');
     console.log('arrest after two seconds');
+  }
+  // 5. the chase by car: the officers get back in, the car follows the player at the wheel, they are caught once they stop
+  {
+    const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w);
+      const [gx, gz] = L.gate(), c = G.Drive.own('car_sport', null, gx, L.ground(gx, gz), gz, Math.PI / 2, 0); G.Town.place(c, 0); G.Drive.enter({ u: c, n: 0, now: 1 }); L.wanted(); L.next = 1;
+      let chase = 0, best = 1e9; for (let i = 0; i < 30 * 30; i++) { W.joy = [0, -1]; W.update(1 / 30); for (const q of L.cars) if (q.lg && q.lg.k === 'chase') chase = 1; }
+      W.joy = [0, 0]; for (let i = 0; i < 60 * 30 && L.st === 1; i++) { W.update(1 / 30); for (const q of L.cars) if (!q.hid) best = Math.min(best, Math.hypot(q.x - c.x, q.z - c.z)); }
+      return { m: L.m, chase, st: L.st, best: Math.round(best), far: Math.round(Math.hypot(c.x - gx, c.z - gz)) } })()`);
+    assert(r.far > 300, 'the player drove off: ' + JSON.stringify(r)); assert(r.chase, 'a car follows them'); assert.equal(r.st, 2, 'caught after they stop: ' + JSON.stringify(r));
+    console.log(`drove ${r.far} cells away: followed and caught (a car came within ${r.best})`);
+  }
+  // 6. a police boat after a swimmer
+  {
+    const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, T = w.T, p = W.p; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } L.reset(w);
+      let at = null; for (let r = 20; r < 900 && !at; r += 10) for (let a = 0; a < 64; a++) { const x = Math.round(40 + Math.sin(a / 64 * 6.283) * r), z = Math.round(-40 + Math.cos(a / 64 * 6.283) * r); if (T.wl - T.at(x, z) > 6) { at = [x, z]; break; } }
+      if (!at) return null; p.x = at[0] + .5; p.z = at[1] + .5; T.at(p.x, p.z); p.y = T.wl - 2; p.vy = 0; run(1); L.wanted(); L.next = 1; let d0 = 0, b = null;
+      for (let i = 0; i < 60 * 30 && L.st === 1; i++) { W.update(1 / 30); const c = L.cars.find(c => c.boat); if (c && !b) { b = c; d0 = Math.hypot(c.x - p.x, c.z - p.z); } }
+      return { at, where: L.m, boat: !!b, d0: Math.round(d0), cars: L.cars.filter(c => !c.boat).length, st: L.st } })()`);
+    assert(r, 'deep water near home'); assert.equal(r.where, 'water', 'swimming: ' + JSON.stringify(r)); assert(r.boat && r.d0 > 100, 'a boat comes from far away: ' + JSON.stringify(r));
+    assert(r.st >= 2, 'it takes the swimmer: ' + JSON.stringify(r));
+    console.log(`swimming at ${r.at}: a police boat set out ${r.d0} cells away and took them`);
+    await ev('run(4); 1');
+  }
+  // 7. a helicopter after a dragon rider
+  {
+    const r = await ev(`(() => { const W = G.Walk, L = G.Law, w = W.w, p = W.p; L.reset(w); p.fly = false; p.x = 60; p.z = -3; p.y = gy(60, -3) + 1; run(1);
+      const b = G.Fauna.make(G.Lib.byId.dragon, p.x + 2, p.y + 12, p.z + 9, 2.4), u = G.Drive.mount(b); G.Drive.enter({ u, n: 0, now: 1 }); run(1);
+      W.keys = { KeyW: true }; p.pitch = .5; run(4); L.wanted(); L.next = 1; let d = 1e9;
+      for (let i = 0; i < 40 * 30; i++) { W.keys = { KeyW: true }; p.yaw += .006; p.pitch = p.y - L.ground(p.x, p.z) < 70 ? .15 : -.05; W.update(1 / 30); if (i > 30 * 30) for (const h of L.air) d = Math.min(d, Math.hypot(h.x - p.x, h.z - p.z)); }
+      W.keys = {}; return { m: L.m, n: L.air.length, d: Math.round(d), cars: L.cars.length } })()`);
+    assert.equal(r.m, 'air', 'flying: ' + JSON.stringify(r)); assert(r.n >= 1 && r.d < 150, 'a helicopter keeps close: ' + JSON.stringify(r)); assert.equal(r.cars, 0, 'no cars after a dragon');
+    console.log(`on a dragon: ${r.n} helicopter(s), the nearest within ${r.d} cells`);
   }
   assert.deepEqual(errs, [], 'no errors');
   console.log('ok');

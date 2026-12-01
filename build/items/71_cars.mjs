@@ -257,6 +257,28 @@ item('heli_police', { name: 'Полицейский вертолёт', cat: 'car
   m.cyl(cx, 46, 108, 2, 6, 3);
   m.part({ t: 'spin', axis: 'y', p: [76, 53, 108], speed: 22 }, () => { m.box(73, 51, 105, 6, 2, 6, 3, 3); m.box(79, 52, 106, 68, 1, 4, 3); m.box(5, 52, 106, 68, 1, 4, 3); m.box(74, 52, 111, 4, 1, 68, 3); m.box(74, 52, 37, 4, 1, 68, 3); });
 });
+// the police boat (src/game/79_law.js: it comes over the water after a player who swims or rows away). 1 voxel = 5 cm: a 5.6 m patrol
+// launch, a V hull with a pointed bow (+z), a console with a windscreen and a beacon arch in the middle, two seats at the console for the
+// officers and a bench at the stern for whoever they pick up, an outboard motor whose propeller spins
+item('boat_police', { name: 'Полицейский катер', cat: 'cars', emoji: '🚤', size: [40, 40, 112], slots: [['Корпус', '#f4f6f8', 'metal'], ['Полоса', '#1f3a8a', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Сиденья', '#2a2c30', 'fabric'], ['Мотор', '#2a2c30', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Палуба', '#8a8f96', 'plain']] }, m => {
+  const hw = k => k < 72 ? 19.5 : Math.max(1, 19.5 - (k - 72) * 18.5 / 39), cx = 20;
+  // the hull: a V bottom, sides two voxels thick, a deck at 3, a closed foredeck; the blue band along the top of the sides
+  m.fn(0, 0, 6, 40, 13, 106, (i, j, k0) => {
+    const k = k0 + 6, a = Math.abs(i + .5 - cx), h = hw(k) * Math.min(1, (j + 5) / 10); if (a > h) return null;
+    if (j < 3) return [j === 2 ? 7 : 0, j ? 4 : 3];
+    if (a > h - 2 || k < 8 || k > 92 && j === 12) return [j >= 9 && j <= 10 ? 1 : 0, j > 10 ? 5 : 4];
+    return null;
+  });
+  // the console with its windscreen, the two seats behind it, the stern bench
+  m.box(12, 3, 60, 16, 12, 8, 0); m.box(12, 15, 66, 16, 9, 1, 2); m.box(11, 15, 60, 1, 9, 7, 2); m.box(28, 15, 60, 1, 9, 7, 2); m.box(14, 14, 61, 12, 1, 4, 4, 2);
+  for (const x of [8, 24]) { m.box(x, 3, 44, 8, 7, 8, 3); m.box(x, 10, 42, 8, 8, 2, 3); }
+  m.box(4, 3, 12, 32, 6, 8, 3); m.box(4, 9, 10, 32, 6, 2, 3);
+  // the beacon arch over the seats: a blue and a red light on top
+  for (const x of [4, 34]) m.box(x, 3, 40, 2, 31, 2, 0); m.box(4, 34, 40, 32, 2, 2, 0); m.box(12, 36, 40, 5, 2, 2, 5); m.box(23, 36, 40, 5, 2, 2, 6);
+  // the outboard motor on the transom, its propeller under the water line
+  m.box(15, 4, 0, 10, 14, 7, 4); m.box(18, 0, 2, 4, 4, 3, 4, 3);
+  m.part({ t: 'spin', axis: 'z', p: [20, 1, 1], speed: 30 }, () => { m.box(19, 0, 0, 2, 3, 1, 4, 2); m.box(18, 1, 0, 4, 1, 1, 4, 2); });
+});
 carItem('car_mini', 'Малолитражка', '🚙', '#7bc4c4', { 6: '#f4efe2', 8: '#f4f1ea' });
 carItem('car_van', 'Минивэн', '🚐', '#f2c14e', { 8: '#f6f3ec' });
 carItem('car_pickup', 'Пикап', '🛻', '#3a5fa8');
