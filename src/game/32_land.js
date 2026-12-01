@@ -855,20 +855,23 @@ class Land {
   }
 
   // ---- meshes ----
+  fin(col) { if (col.todo > 0 && --col.todo === 0) col.ready = true; }   // one chunk of a loading column is meshed
   meshChunk(col, cy) {
-    if (col.todo > 0 && --col.todo === 0) col.ready = true;
+    const aw = col.todo > 0 && MeshW.ready(col);   // a loading column: meshed in the worker (09_core.js), the column is ready when the answers are in
+    if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.z) this.thaw(col);
+    if (col.mj) col.mj[cy] = 0;   // an answer of the worker still on its way is too old now
     const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp;
     this.gdirty.add(ckey(cx >> 1, cz >> 1));
     col.mesh[cy] = null;
-    if (c === 0) return;
+    if (c === 0) { if (aw) this.fin(col); return; }
     if (typeof c === 'number' && !tr[c]) { // a solid chunk surrounded by solid ones has no faces
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
-      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) return;
+      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) { if (aw) this.fin(col); return; }
     }
     // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, 3 below, to see the support under the stems) → the usual greedy mesher
-    const P = Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
+    const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
     for (let oz = -1; oz <= 1; oz++) for (let ox = -1; ox <= 1; ox++) {
       const nc = this.col(cx + ox, cz + oz), px0 = ox < 0 ? 0 : ox > 0 ? 17 : 1, px1 = ox < 0 ? 0 : ox > 0 ? 17 : 16, pz0 = oz < 0 ? 0 : oz > 0 ? 17 : 1, pz1 = oz < 0 ? 0 : oz > 0 ? 17 : 16;
       for (let py = 0; py < 20; py++) {
@@ -878,6 +881,7 @@ class Land {
       }
     }
     const ax = (cx & 1) * 16 - 1, ay = y0 - 3, az = (cz & 1) * 16 - 1;
+    if (aw) { MeshW.send(this, col, cy, P, ax, ay, az); return; }
     if (Core.rec) Core.rec.push(P.slice());
     if (Core.on) {
       let m; try { m = Core.mesh(this, ax, ay, az); } catch (e) { Core.on = false; console.warn('Rust core: ' + e); m = this.meshJs(P, ax, ay, az); }   // any failure: back to JS for good, the copy in P is still there
