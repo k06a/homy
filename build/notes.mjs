@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  212: {
+    ru: ['Города в новых мирах спланированы по районам: центр с площадью, деловой квартал с офисами 🏢 и мастерскими 🛠️, квартал отдыха с барами 🍸 и кафе, жилые кварталы. В каждом жилом квартале свой продуктовый магазин и свои стоянки. Район виден в подписи города и в карточке жителя',
+      'У многих семей теперь есть машина со своим местом на стоянке у дома. Жители идут к машине, выезжают задом, едут по своей полосе на работу, ставят машину на стоянке у офиса, вечером заезжают в магазин или кафе и всегда возвращают машину домой. Тап по машине показывает, чья она',
+      'Машины жителей уступают пешеходам, игроку и друг другу. Всё считается от зерна мира и часов, поэтому у всех игроков в сети один и тот же город и одни и те же поездки. Уже созданные миры не меняются'],
+    en: ['Towns in new worlds are planned in districts: a centre with the square, a business quarter with offices 🏢 and workshops 🛠️, a leisure quarter with bars 🍸 and cafés, residential quarters. Every residential quarter has a grocery and car parks of its own. The district shows in the town label and on a resident’s card',
+      'Many households own a car now, with a stall of its own in the car park by the home. Residents walk to the car, back out, drive in their lane to work, park by the office, stop at a shop or a café in the evening and always bring the car home. A tap on a car tells whose it is',
+      'Residents’ cars give way to people on foot, to the player and to each other. Everything follows from the world seed and the clock, so every player on the network sees the same town and the same trips. Worlds that already exist do not change'],
+  },
   211: {
     ru: ['Весь звук мира живёт в пространстве: шаги, голоса людей и зверей, гудки, сирены, двери, всплески, аварии, заряды и вулкан звучат оттуда, где они есть. В наушниках слышно, слева или справа, спереди или сзади, выше или ниже; дальний звук тише. В VR звук поворачивается вместе с головой',
       'Стены приглушают звук по своему материалу: камень, кирпич и бетон глушат сильно и срезают верха, дерево мягче, стекло пропускает больше, ткань пропускает громкость, но съедает звон, листва почти не мешает. Открытая дверь или окно рядом пропускают звук в обход',

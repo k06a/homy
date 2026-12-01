@@ -189,6 +189,7 @@ const Arch = {
       if (o.chim && T.rt !== 'flat') { const cx = rnd.int(T.x0 + 3, Math.max(T.x0 + 3, T.x1 - 4)), cz = rnd.int(T.z0 + 3, Math.max(T.z0 + 3, T.z1 - 4)), rise = Math.min(T.x1 - T.x0, T.z1 - T.z0) / 2 * T.k; box(cx, top - 2, cz, cx + 1, Math.round(top + Math.min(rise, 30) + 3), cz + 1, o.chim === 2 ? I.stone : o.cwl || o.wl); }
       return { vols, G, T, top, f };
     };
+    const sp = p => P.zone ? Urban.shopP(P, p) : p;   // a planned town: the quarter decides how often a ground floor is a venue (37_urban.js)
     const home = (G, dir) => { const d = front(G, dir, flen(G, dir) >> 1, 1); P.homes.push({ x: d[0] + .5, z: d[1] + .5 }); };
     const done = (m, dir, sk) => { const bd = build(m.vols); if (sk) H.shop(bd, m.G, dir, sk); else home(m.G, dir); return bd; };
     // the colours of one house in the theme of the town
@@ -201,7 +202,7 @@ const Arch = {
         const f = fm(r, dir), nu = Math.max(1, Math.round(f.len / rnd.int(o.uw[0], o.uw[1]))), n0 = storeys(o, z); let last = 0;
         for (let i = 0; i < nu; i++) {
           const u0 = Math.round(f.len * i / nu), u1 = Math.round(f.len * (i + 1) / nu) - 1, c = cols(o); if (c.wl === last) c.wl = rnd.pick(TH.walls); last = c.wl;
-          const n = clamp(n0 + (rnd() < .4 ? rnd.int(-1, 1) : 0), 1, top9), sk = rnd() < (o.shop || 0) * (z ? .5 : 1) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
+          const n = clamp(n0 + (rnd() < .4 ? rnd.int(-1, 1) : 0), 1, top9), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
           const pw = (i > 0 || o.pwE ? 1 << ((dir + (dir & 2 ? 1 : 3)) & 3) : 0) | (i < nu - 1 || o.pwE ? 1 << ((dir + (dir & 2 ? 3 : 1)) & 3) : 0);
           const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, ge = Array.isArray(o.ge) ? rnd.pick(o.ge) : o.ge;
           const m = mass(f.rc(u0, 0, u1, f.dep - 1 - (o.back ? rnd.int(0, o.back) : 0)), dir, Object.assign({}, o, c, { n, sk, pw, ap: (1 << dir) | (1 << ((dir + 2) & 3)), roof, ge, jet: o.jet && rnd() < o.jet, arc: o.arc && (o.arcP == null || P.arcOn) ? o.arc : 0, orm: o.orm && rnd() < o.orm ? (u1 - u0 > 26 && rnd() < .4 ? 2 : 1) : 0, dorm: o.dorm && rnd() < o.dorm ? 1 : 0, chim: o.chim && rnd() < .8 ? o.chim : 0, k: o.k ? rnd.range(o.k[0], o.k[1]) : 0, aw: o.aw ? c.aw : 0 }));
@@ -213,7 +214,7 @@ const Arch = {
       // a free-standing house in its garden
       house(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), n = storeys(o, z), fg = rnd.int(o.fg[0], o.fg[1]), ms = rnd.int(2, 4), hw = Math.min(f.len - 2 * ms, rnd.int(o.hw[0], o.hw[1])), u0 = rnd() < .5 ? ms : f.len - ms - hw, hd = Math.min(f.dep - fg - 3, rnd.int(o.hd[0], o.hd[1]));
-        const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, k = o.k ? rnd.range(o.k[0], o.k[1]) : 0, rid = c.rid || roofOf(), y0 = o.st | 0, sk = rnd() < (o.shop || 0) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
+        const roof = Array.isArray(o.roof) ? rnd.pick(o.roof) : o.roof, k = o.k ? rnd.range(o.k[0], o.k[1]) : 0, rid = c.rid || roofOf(), y0 = o.st | 0, sk = rnd() < sp(o.shop || 0) && kind + P.shops.length > 0 ? Venue.pick(P, s, rnd) : '';
         const m = mass(f.rc(u0, fg, u0 + hw - 1, fg + hd - 1), dir, Object.assign({}, o, c, { n, roof, k, rid, y0, sk, aw: sk && o.aw ? c.aw : 0, chim: o.chim && rnd() < .8 ? o.chim : 0, dorm: o.dorm && rnd() < o.dorm ? 2 : 0, ge: 0, arc: 0, jet: o.jet && rnd() < o.jet }));
         // a wing to the back on one side
         if (o.wing && hd < f.dep - fg - 14 && rnd() < o.wing) { const ww = Math.round(hw * rnd.range(.4, .55)), lf = rnd() < .5, w = mass(f.rc(lf ? u0 : u0 + hw - ww, fg + hd, lf ? u0 + ww - 1 : u0 + hw - 1, Math.min(f.dep - 3, fg + hd + rnd.int(8, 14))), dir, Object.assign({}, o, c, { n: Math.max(1, n - 1), roof: roof === 'ef' ? 'gf' : roof, k, rid, y0, arc: 0, jet: 0 })); w.G.door = -1; m.vols.push(...w.vols); }
@@ -246,7 +247,7 @@ const Arch = {
         // the ground floor of the street front: a row of shops (or flats), behind an arcade if the town has them
         const ns = Math.max(1, Math.round(f.len / rnd.int(22, 30))), gd = court ? t - 1 : f.dep - 1;
         for (let i = 0; i < ns; i++) {
-          const u0 = Math.round(f.len * i / ns), u1 = Math.round(f.len * (i + 1) / ns) - 1, sk = rnd() < (o.shop || 0) * (z ? .5 : 1) ? Venue.pick(P, s, rnd) : '';
+          const u0 = Math.round(f.len * i / ns), u1 = Math.round(f.len * (i + 1) / ns) - 1, sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) ? Venue.pick(P, s, rnd) : '';
           const g = vol(...f.rc(u0, arc, u1, gd), 0, fh, { wl: c.wl, w2: c.w2, ac: c.ac, gm: c.gm, F: fa(o.fa, !!sk), door: dir, dw: sk ? 3 : 2, gf: sk ? 1 : 0, aw: sk && o.aw && !arc ? rnd.pick(I.awn) : 0, par: 0, nf: n, pw: (i > 0 ? 1 << ((dir + (dir & 2 ? 1 : 3)) & 3) : 0) | (i < ns - 1 ? 1 << ((dir + (dir & 2 ? 3 : 1)) & 3) : 0), ap: 1 << dir, seed: rnd.int(0, 1e6) });
           const bd = build([g]); if (sk) H.shop(bd, g, dir, sk); else home(g, dir);
         }
@@ -257,7 +258,7 @@ const Arch = {
       },
       // a tower on a podium of shops: the shaft stands back from the street, the top steps in once more
       tower(r0, r, dir, z, o) {
-        const f = fm(r, dir), c = cols(o), pn = o.pod || 1, n = clamp(rnd.int(o.n[0], o.n[1]) - z * 2, 4, top9 - pn - 1), ins = rnd.int(2, 5), sk = rnd() < (o.shop || 0) ? Venue.pick(P, s, rnd) : '';
+        const f = fm(r, dir), c = cols(o), pn = o.pod || 1, n = clamp(rnd.int(o.n[0], o.n[1]) - z * 2, 4, top9 - pn - 1), ins = rnd.int(2, 5), sk = rnd() < sp(o.shop || 0) ? Venue.pick(P, s, rnd) : '';
         const pod = mass(f.rc(0, 0, f.len - 1, f.dep - 1), dir, Object.assign({}, o, c, { n: pn, fa: o.pfa || o.fa, roof: 'flat', par: 1, sk, gl: 0 || I.glass, aw: 0 })); done(pod, dir, sk);
         const step = o.step && n > 7 && rnd() < o.step ? Math.max(2, Math.round(n * rnd.range(.2, .35))) : 0, vs = [];
         const sh = mass(f.rc(ins, ins + 1, f.len - 1 - ins, f.dep - 1 - ins), dir, Object.assign({}, o, c, { y0: pn * fh, n: n - step, roof: 'flat', par: 1, sk: '', gm: 0 })); vs.push(...sh.vols);
@@ -268,7 +269,7 @@ const Arch = {
       },
       // cubes stacked into terraces: every storey is smaller than the one below, its roof is the terrace of the next
       stack(r0, r, dir, z, o) {
-        const f = fm(r, dir), c = cols(o), n = clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 ? 1 : 0), 1, 4), sk = rnd() < (o.shop || 0) * (z ? .5 : 1) ? Venue.pick(P, s, rnd) : '', vs = [];
+        const f = fm(r, dir), c = cols(o), n = clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 ? 1 : 0), 1, 4), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) ? Venue.pick(P, s, rnd) : '', vs = [];
         let u0 = 0, u1 = f.len - 1, w0 = 0, w1 = f.dep - 1, T = null;
         for (let i = 0; i < n; i++) {
           if (i) { const cu = Math.round((u1 - u0) * rnd.range(.25, .45)), cw = Math.round((w1 - w0) * rnd.range(.2, .4)); if (rnd() < .5) u0 += cu; else u1 -= cu; w0 += cw; if (u1 - u0 < 12 || w1 - w0 < 12) break; }
