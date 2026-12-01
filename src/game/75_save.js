@@ -60,13 +60,13 @@ const Save = {
     for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, way: w.way || null, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, way: w.way || null, marks: w.marks || null, mark: w.mark == null ? -1 : w.mark, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
     for (const p of l.pal) lot.bid(p[0], p[1]);
     unrle16(l.blk, lot.blk); lot.meta = l.meta;
-    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; w.code = d.code || null; if (d.way) w.way = { x: d.way.x | 0, z: d.way.z | 0 }; if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
+    const w = new Land(d.seed, lot, d.pal, (d.gen | 0) < GEN_OPT ? null : d.opt); w.lotRle = l.blk; w.code = d.code || null; if (d.way) w.way = { x: d.way.x | 0, z: d.way.z | 0 }; if (Array.isArray(d.marks)) { w.marks = d.marks.slice(0, NAVI_MAX).map(m => ({ x: m.x | 0, z: m.z | 0, ic: clamp(m.ic | 0, 0, NAVI_IC.length - 1) })); w.mark = d.mark >= 0 && d.mark < w.marks.length ? d.mark | 0 : -1; } if (d.fog) w.fogR = clamp(d.fog, FOG_MIN, FOG_MAX);
     // a world from an older generator version: the surroundings are rebuilt, the lot with the house and the furniture stays as it was
     const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.old = true; }

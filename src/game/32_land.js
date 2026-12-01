@@ -382,7 +382,7 @@ class Land {
       } else if (_rd[q] && (!_rb[q] || h >= Math.floor(_rb[q])) && (rk = Roads.surf(_rd[q], _rl[q], _rt[q], x, z)) < 4) {   // the road network (35_roads.js)
         s = rk === 0 ? B.asph : rk === 1 ? B.line : rk === 2 ? B.curb : B.dirt; u = rk === 3 ? B.dirt : B.stone;
       } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
-      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + KEEP : 0;   // nothing wild on a road or over it up to the height of a bus
+      surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs || _rd[q] || _rb[q] ? Math.max(h, _rb[q]) + (_rd[q] === 5 && !_rb[q] ? 14 : KEEP) : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
       const y0 = cy * 16;
@@ -463,8 +463,8 @@ class Land {
         const y = Math.floor(rb), h = _hs[q], x = X0 + i, z = Z0 + k, c = _rd[q], a = Math.abs(_rl[q]); if (y <= h) continue;
         if (!c) { put(x, y - 1, z, B.stone); put(x, y - 2, z, B.stone); put(x, y, z, B.curb); put(x, y + 1, z, B.curb); if ((x + z) % 6 === 0) put(x, y + 2, z, B.curb); continue; }   // the edge beam with a rail
         const rk = Roads.surf(c, _rl[q], _rt[q], x, z);
-        put(x, y - 1, z, c === 1 ? wood : rk === 1 ? B.line : rk === 2 ? B.curb : B.asph); put(x, y - 2, z, c === 1 ? wood : B.stone);
-        if (_rt[q] % 64 < 4 && (a > RD_CLS[c].w - 5 ? a < RD_CLS[c].w - 1 : a < 2 && c > 2)) for (let Y = Math.max(1, h - 2); Y < y - 2; Y++) put(x, Y, z, c === 1 ? wood : B.stone);   // a pier
+        put(x, y - 1, z, c === 1 || c === 5 ? wood : rk === 1 ? B.line : rk === 2 ? B.curb : B.asph); put(x, y - 2, z, c === 1 || c === 5 ? wood : B.stone);
+        if (_rt[q] % 64 < 4 && (a > RD_CLS[c].w - 5 ? a < RD_CLS[c].w - 1 : a < 2 && c > 2)) for (let Y = Math.max(1, h - 2); Y < y - 2; Y++) put(x, Y, z, c === 1 || c === 5 ? wood : B.stone);   // a pier
       }
     }
     // --- the street: street lamps every 64 cells ---
