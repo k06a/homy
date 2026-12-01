@@ -589,7 +589,7 @@ const Walk = {
     // The whole menu fits any screen without scrolling: the settings are three tabs (one owner at a time), so its height is the tiles,
     // the tab strip, the rows of one tab and the way out; ❓ shows the help in the place of the rows. On a low wide screen (a phone on its
     // side) the tiles and the way out stand in a column on the left of the tabs (style.css). Only if even one tab is too tall its rows scroll.
-    const tabs = [...(inf ? [['w', '🌍', tr('Мир', 'World')]] : []), ['c', '🎮', tr('Управление', 'Controls')], ['d', '🖥️', tr('Экран и звук', 'Screen and sound')]];
+    const tabs = [...(inf ? [['w', '🌍', tr('Мир', 'World')]] : []), ...(Net.can() ? [['n', '👥', tr('Вместе', 'Together')]] : []), ['c', '🎮', tr('Управление', 'Controls')], ['d', '🖥️', tr('Экран и звук', 'Screen and sound')]];   // 👥: everything of playing together (81_net.js tab())
     if (!tabs.some(t => t[0] === this.mtab)) this.mtab = tabs[0][0];
     const T = this.helpOn ? '' : this.mtab;
     const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
@@ -602,10 +602,10 @@ const Walk = {
         // the time of day: 🌙 / 🌞 jumps to the next nightfall or morning, the slider sets how fast the clock runs
         `<div class="mrow"><i>🕗</i><span>${tr('Время', 'Time')}</span><button class="btn sm" data-act="night" title="${this.night ? tr('День', 'Day') : tr('Ночь', 'Night')}">${this.night ? '🌞' : '🌙'}</button><input type="range" class="mrng mrt" style="--tk:${ticks(TIME_SPEEDS.length)}" data-rng="tk" min="0" max="${TIME_SPEEDS.length - 1}" step="1" value="${Math.max(0, TIME_SPEEDS.indexOf(this.tk))}"><b data-rv="tk">${this.rngLabel('tk')}</b></div>` +
         `<div class="mrow mw"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` +
-        (Save.id || Net.role ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button><button class="btn sm" data-act="net-pals">${tr('друзья', 'friends')}</button></div>` : '') +
         `<div class="mrow mw"><i>🌦️</i><span>${tr('Погода', 'Weather')}</span>${WX_UI.map((q, i) => `<button class="btn sm${Wx.mode === i ? ' on' : ''}" data-act="m-wx" data-m="${i}" title="${q[1]}">${q[0]}</button>`).join('')}</div>` +
         `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` +
         (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
+      (T === 'n' ? (Net.tabH = Net.tab()) : '') +
       (T === 'c' ?
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) : '') +
