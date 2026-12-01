@@ -10,7 +10,7 @@
 const BOOM = { fuse: 10, live: 8, gap: .45, R: n => 2 + n * 2, fire: .2, wreck: .6, burn: 30, fix: 8 };   // seconds, charges at once, seconds between two placements, cells; a car: lost share that sets it on fire, that blows it up; seconds it burns before it goes off; seconds the brigade works
 const Boom = {
   list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, 8), last: 0, sh: 0, off: 0, el: null,
-  reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); },
+  reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); this.aft.length = 0; this.falls.length = 0; },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
   land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } Net.cr = 1; w.set(x, y, z, p.id); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
@@ -22,7 +22,7 @@ const Boom = {
     const c = this.cell(hit), t = now(); if (!c || t - this.last < BOOM.gap * 1000) return;
     if (this.list.some(d => d.x === c[0] && d.y === c[1] && d.z === c[2])) return;
     if (this.list.filter(d => d.own).length >= BOOM.live) return toast(tr('🧨 Слишком много зарядов сразу', '🧨 Too many charges at once'), 1600);
-    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
+    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); d.seen = Law.eye(Walk.p.x, Walk.p.z); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
     if (!this.told) { this.told = 1; toast(tr('🧨 Динамит поставлен: 10 секунд, бегите!', '🧨 The dynamite is set: 10 seconds, run!'), 2600); }
   },
   add(x, y, z, n, t, own) {
@@ -42,7 +42,7 @@ const Boom = {
     // the picture shakes after a blast: an offset of the look that is taken back the next frame
     if (this.off) { Walk.p.pitch -= this.off; this.off = 0; }
     if (this.sh > 0) { this.sh -= dt * 2.2; if (this.sh > 0 && !VR.two) { this.off = (Math.random() - .5) * .05 * this.sh; Walk.p.pitch += this.off; } }
-    if (!Crash.hold) this.burnTick(dt);
+    if (!Crash.hold) { this.burnTick(dt); this.after(dt); }
     if (this.q.length && !Crash.hold) { let k = 0; const Q = this.q; for (const p of Q) { p.t -= dt; if (p.t <= 0) this.land(p); else Q[k++] = p; } Q.length = k; }
     const L = this.list; if (!L.length || Crash.hold) return;
     for (let i = L.length - 1; i >= 0; i--) {
@@ -66,7 +66,12 @@ const Boom = {
       const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
       if (loss > .01) this.hurt(c, loss, cmd, loose, cx, cz);
     }
+    // the vehicles around are put back where they stood by an undo, whatever moved them since (they fall into the crater: Drive.step, after)
+    if (cmd) for (const c of Town.cars) if (Math.hypot(c.x - cx, c.z - cz) < R * 2 + (c.len || 8) / 2) { const y0 = c.y; cmd.ops.push({ do: () => {}, undo: () => { c.y = y0; c.vy = 0; Town.place(c, 0); } }); }
+    // whatever stands within twice the reach of the blast is checked once the dust settles: nothing may hang over a hole (after)
+    const a = { x: cx, y: cy, z: cz, r: R * 2, t: 1.2, n: 3, cmd: null, held: [] }; this.aft.push(a);
     if (!own) return;
+    a.cmd = cmd; for (const i of w.insts) if (i && i.it && i.it.model && this.near(i, cx, cy, cz) <= R * 2) { const h = this.hold(w, i); if (h.b || h.s) a.held.push({ i, h }); }
     for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
       const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
@@ -76,12 +81,11 @@ const Boom = {
     }
     // furniture and everything else put into the world breaks into its blocks (the colours of its own parts) and is thrown out too
     for (const i of w.insts) {
-      if (!i || !i.it || !i.it.model) continue; const b = Cmd.ibox(i);
-      const qx = clamp(cx, b[0], b[3] + 1), qy = clamp(cy, b[1], b[4] + 1), qz = clamp(cz, b[2], b[5] + 1); if (Math.hypot(qx - cx, qy - cy, qz - cz) > R * .9) continue;
+      if (!i || !i.it || !i.it.model || this.near(i, cx, cy, cz) > R * .9) continue;
       this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); w.removeInst(i);
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
-    if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z);   // somebody else's house: the police (79_law.js)
+    if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z, d);   // somebody else's house: the police, if somebody saw who did it (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
@@ -90,6 +94,103 @@ const Boom = {
     for (let i = 0; i < n0; i += 4) cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals come first: undo walks backwards
     this.fling(cells.concat(loose), cx, cy, cz, R, cmd, sd);
     cmd.grow(0); Build.push(cmd); Crash.flush();
+  },
+  // ---- after a blast nothing hangs in the air ----
+  // Within twice the reach of the blast, a moment after it (when the gravity kernel has answered and the rubble has landed), and twice
+  // more after that: things put into the world that were held before (by the floor, a wall, a ceiling, the table under them) and now
+  // touch nothing come down to whatever is under them; parked vehicles drop into the crater; the walking grids of the homes nearby
+  // are measured again, so their people go down into the hole (Nav.lift) and climb out of it on their way. People of the towns
+  // (Folk, sink) and animals (Fauna.foot) find the bottom of a pit by themselves (Town.ground looks down through air).
+  // The things that came down are part of the command of the blast: one undo step puts them back where they were.
+  aft: [], falls: [],
+  near(i, cx, cy, cz) { const b = Cmd.ibox(i); return Math.hypot(clamp(cx, b[0], b[3] + 1) - cx, clamp(cy, b[1], b[4] + 1) - cy, clamp(cz, b[2], b[5] + 1) - cz); },
+  // something other than the thing itself at a cell: a block (not water) or another thing
+  busy(w, x, y, z, me) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) return true; const o = w.occAt(x, y, z); return o !== 0 && o !== me; },
+  // what holds it: b — its bottom cells that rest on something (a block or another thing), s — its cells that touch a block beside or
+  // above them (a thing hangs on a wall or a ceiling, never on another thing: a lamp under a bed would hold it up and the bed the lamp)
+  hold(w, i) {
+    const me = i.it.meta.walk ? 0 : w.insts.indexOf(i) + 1, own = new Set(); maskCells(i.it, i.r, (x, y, z) => own.add(((i.y + y) * 4096 + i.z + z) * 4096 + i.x + x), i.h);
+    let b = 0, s = 0;
+    maskCells(i.it, i.r, (x, y, z) => {
+      const X = i.x + x, Y = i.y + y, Z = i.z + z;
+      if (!own.has(((Y - 1) * 4096 + Z) * 4096 + X) && this.busy(w, X, Y - 1, Z, me)) b++;
+      if (!me) return;
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) { const id = w.get(X + dx, Y + dy, Z + dz); if (id && w.transp[id] !== 2) { s++; break; } }
+    }, i.h);
+    return { b, s };
+  },
+  // still held as it was before the blast: what stood on something needs a quarter of that footing, what hung on a wall or a ceiling needs a touch
+  held(w, i, h0) { const h = this.hold(w, i); return h0.b ? h.b * 4 >= h0.b : h.s > 0 || h.b > 0; },
+  // how far down it goes: until enough of its bottom rests on something (need cells), or it would go into something
+  fallBy(w, i, need) {
+    const me = w.insts.indexOf(i) + 1, cs = [], own = new Set(); maskCells(i.it, i.r, (x, y, z) => { cs.push(i.x + x, i.y + y, i.z + z); own.add(((i.y + y) * 4096 + i.z + z) * 4096 + i.x + x); }, i.h);
+    const bot = []; for (let k = 0; k < cs.length; k += 3) if (!own.has(((cs[k + 1] - 1) * 4096 + cs[k + 2]) * 4096 + cs[k])) bot.push(cs[k], cs[k + 1], cs[k + 2]);
+    for (let d = 1; d < 90 && i.y - d > 0; d++) {
+      for (let k = 0; k < bot.length; k += 3) if (this.busy(w, bot[k], bot[k + 1] - d, bot[k + 2], me)) return d - 1;
+      let on = 0; for (let k = 0; k < bot.length; k += 3) if (this.busy(w, bot[k], bot[k + 1] - d - 1, bot[k + 2], me)) on++;
+      if (on >= need) return d;
+    }
+    return 0;
+  },
+  after(dt) {
+    const A = this.aft, w = Walk.w;
+    for (let k = A.length - 1; k >= 0; k--) {
+      const a = A[k]; if ((a.t -= dt) > 0 || Crash.jobs.size || Crash.bat || this.q.length || Crash.list.some(p => p.cmd === a.cmd && p.cmd)) continue;
+      const on = !a.cmd || (Hist.list.indexOf(a.cmd) >= 0 && Hist.list.indexOf(a.cmd) < Hist.at);   // undone meanwhile: nothing more to do
+      if (on && w) { try { this.pass(a, w); } catch (e) { console.error('boom after', e); } }
+      if (!on || --a.n <= 0) A.splice(k, 1); else a.t = 1.5;
+    }
+    const F = this.falls;
+    for (let k = F.length - 1; k >= 0; k--) {
+      const f = F[k], c = f.c; if (Town.cars.indexOf(c) < 0 || c.mode !== 'park') { F.splice(k, 1); continue; }
+      f.vy += 45 * dt; c.y = Math.max(f.g, c.y - f.vy * dt); Town.place(c, 0);
+      if (c.y <= f.g) { F.splice(k, 1); c.shake = 1; Sfx.play('crash', [c.x, c.y, c.z]); }
+    }
+  },
+  pass(a, w) {
+    const r = a.r, cmd = a.cmd;
+    // things: the lowest first, so what stood on them follows them down
+    if (cmd) {
+      a.held.sort((p, q) => p.i.y - q.i.y);
+      for (const e of a.held) {
+        const i = e.i; if (w.insts.indexOf(i) < 0 || this.held(w, i, e.h)) continue;
+        // the few blocks it still sits on are torn off with it (they come down first, straight below)
+        const me = w.insts.indexOf(i) + 1;
+        maskCells(i.it, i.r, (x, y, z) => {
+          const X = i.x + x, Y = i.y + y - 1, Z = i.z + z, id = w.get(X, Y, Z); if (!id || w.transp[id] === 2 || w.occAt(X, Y, Z) === me) return;
+          let L = Y - 1; while (L > 0 && Y - L < 90 && !this.busy(w, X, L, Z, 0)) L--; if (Y - L >= 90) return;
+          Flood.cur = cmd; try { w.set(X, Y, Z, 0); } finally { Flood.cur = null; } cmd.rec.push(X, Y, Z, id, 0); if (L + 1 < Y) { const o = w.get(X, L + 1, Z); w.set(X, L + 1, Z, id); cmd.rec.push(X, L + 1, Z, o, id); }
+        }, i.h);
+        const d = this.fallBy(w, i, Math.max(1, Math.ceil(e.h.b / 4))); if (!d) continue;
+        const n = Object.assign({}, i, { y: i.y - d, M: M4.create() }); instMatrix(n.M, n.it, n.x, n.y, n.z, n.r, n.vo, n.h);
+        w.removeInst(i); w.addInst(n); e.i = n;
+        cmd.ops.push({ do: W => { W.removeInst(i); W.addInst(n); }, undo: W => { W.removeInst(n); W.addInst(i); } });
+        Sfx.play('place', [n.x + n.d[0] / 2, n.y, n.z + n.d[2] / 2]);
+      }
+    }
+    // parked vehicles: down onto the highest ground under their wheels
+    for (const c of Town.cars) {
+      if (c.mode !== 'park' || !(c.still && c.empty) || Math.hypot(c.x - a.x, c.z - a.z) > r + (c.len || 8) / 2 || this.falls.some(f => f.c === c)) continue;
+      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), L = (c.len || 8) * .35, W2 = (c.wid || 6) * .35; let g = null;
+      for (const [u, v] of [[0, 0], [L, W2], [L, -W2], [-L, W2], [-L, -W2]]) { const y = Town.ground(c.x + fx * u + fz * v, c.z + fz * u - fx * v, c.y); if (y != null && (g == null || y > g)) g = y; }
+      if (g == null || g > c.y - .3) continue;
+      const y0 = c.y; this.falls.push({ c, g, vy: 0 });
+      if (cmd) cmd.ops.push({ do: () => {}, undo: () => { const k = this.falls.findIndex(f => f.c === c); if (k >= 0) this.falls.splice(k, 1); c.y = y0; Town.place(c, 0); } });
+    }
+    // the walking grids of the homes: measured again where the ground changed
+    if (typeof Life !== 'undefined' && Life.fams) for (const f of Life.fams.values()) {
+      if (!f.hh || !f.ready) continue;
+      for (let Z = Math.max(f.gz, Math.floor(a.z - r)); Z < Math.min(f.gz + f.gd, a.z + r); Z++) for (let X = Math.max(f.gx, Math.floor(a.x - r)); X < Math.min(f.gx + f.gw, a.x + r); X++) f.hh[(Z - f.gz) * f.gw + X - f.gx] = Life.feet(f, X, Z);
+    }
+  },
+  // what stands at (x, z) on the level y of its town (a person, a resident's car): in a column that was edited it goes down into a pit
+  // (a crater) falling, and climbs back out of it as its way goes on; elsewhere it simply stands at y
+  sink(o, x, z, y, dt) {
+    const w = Walk.w; if (!w || !w.modC || !w.modC.has(ckey(Math.floor(x) >> 4, Math.floor(z) >> 4))) { o.gy = null; return y; }
+    let g = Town.loaded(x, z) ? Town.ground(x, z, y) : null; g = g == null ? y : Math.min(g, y);
+    if (o.gy == null || dt < 0) { o.gy = g; o.vy = 0; return g; }
+    if (g < o.gy) { o.vy = (o.vy || 0) + 45 * dt; o.gy = Math.max(g, o.gy - o.vy * dt); } else { o.vy = 0; o.gy = Math.min(g, o.gy + dt * 9); }
+    return o.gy;
   },
   // Nothing is lost: every block is thrown out along its own arc and lands as a block around the crater. The push falls off from the
   // centre to the edge of the ball, light and fine things (leaves, glass, cloth) fly farther, stone and brick stay nearer; a block that

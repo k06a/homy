@@ -93,8 +93,9 @@ const Fauna = {
     const w = this.w, X = Math.floor(x), Z = Math.floor(z), Y = Math.floor(c.y + .01), hh = Math.min(3, Math.ceil(c.ht));
     if (!this.loaded(x, z)) return null;
     let y = null;
-    if (w.solid(X, Y, Z)) { if (w.solid(X, Y + 1, Z)) return null; y = Y + 1; }
+    if (w.solid(X, Y, Z)) { const top = c.pit || 1; let s = 1; while (s <= top && w.solid(X, Y + s, Z)) s++; if (s > top) return null; y = Y + s; }   // a step up (in a pit: a ledge as high as itself, scrambling out)
     else for (let d = 1; d <= 4; d++) if (w.solid(X, Y - d, Z)) { y = Y - d + 1; break; }
+    if (y === null && !w.solid(X, Y - 5, Z)) { const g = Town.ground(x, z, Y); if (g != null && g < Y - 4) { y = g; c.pit = 3; } }   // a pit opened under it (a crater): down to its bottom
     if (y === null) return null;
     for (let k = 1; k < hh; k++) if (w.solid(X, y + k, Z)) return null;
     if (this.water(X, y + 1, Z)) return null;                   // never go deeper than one cell
