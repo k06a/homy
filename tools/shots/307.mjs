@@ -1,4 +1,4 @@
-// v299: the taxi drives the whole way (no black moment that skips the middle), brakes for cars, people and walls, nudges a car that does
+// v307: the taxi drives the whole way (no black moment that skips the middle), brakes for cars, people and walls, nudges a car that does
 // not give way, stops only on the street; 🚕 in the picker of a mark says how long the ride takes and the hour of arrival
 import { game, TOWN, LOAD } from './lib.mjs';
 // RUN(done, max): the frames of the walk until done() (or max seconds of real time); the taxi does not wait for the land here (TAXI.land = 0:

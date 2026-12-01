@@ -15,7 +15,8 @@ const Taxi = {
   // why there is no taxi now ('' — there is)
   why() {
     if (Law.st === 1) return tr('🚨 Полиция ищет: такси не приедет', '🚨 The police are after you: no taxi will come');
-    if (Law.st >= 2 && Law.st <= 5) return tr('🚔 Под арестом такси не вызвать', '🚔 No taxi under arrest');
+    if (Law.st === 4) return tr('🔒 Из камеры такси не вызвать: сначала отсидите срок', '🔒 No taxi from a cell: serve your time first');
+    if (Law.st >= 2 && Law.st <= 5) return tr('🚔 Вас и так везут: такси не нужно', '🚔 You already have a ride: no taxi needed');
     if (Plane.go || Plane.fl) return tr('✈️ Сначала долетим: двери откроются у выхода', '✈️ Finish the flight first: the doors open at the gate');
     return '';
   },
@@ -25,6 +26,7 @@ const Taxi = {
     const no = this.why(); if (no) { Sfx.play('err'); toast(no, 2600); return false; }
     if (!Town.it('car_taxi')) { Sfx.play('err'); toast(tr('🚕 Такси ещё не готово, попробуйте через минуту', '🚕 The taxi is not ready yet, try again in a minute'), 2600); return false; }
     const s = this.shore(w.T, Math.round(x), Math.round(z)); if (!s) { Sfx.play('err'); toast(tr('🌊 Там только море: такси туда не довезёт', '🌊 Only the sea there: a taxi cannot get you there'), 2600); return false; }
+    const S = Law.station(s[0], s[1]); if (S && Math.hypot(S.sh.x - s[0], S.sh.z - s[1]) < 14) { Sfx.play('err'); toast(tr('🚔 В тюрьму на такси не возят: туда только по приглашению полиции 😉', '🚔 Taxis do not go to jail: that ride is by police invitation only 😉'), 3000); return false; }
     if (s[2]) toast(tr('🌊 Там вода: такси довезёт до ближайшего берега', '🌊 Water there: the taxi takes you to the nearest shore'), 2600);
     const v = Walk.ride && Walk.ride.car, here = v && v === this.car ? v : p;
     if (Math.hypot(s[0] - here.x, s[1] - here.z) < TAXI.near) { Sfx.play('err'); toast(tr('🚶 Это совсем рядом: дойдёте пешком', '🚶 That is right here: walk there'), 2200); return false; }

@@ -3,6 +3,7 @@
 // The ride starts, then the state goes through the real store (Ent.pack → JSON → Ent.load, the columns and their rounding included) while
 // the world is reset as a reload resets it; the car must come back where it was, with the player on the same back seat, and drive on to
 // the same place. Then the same with a taxi on its way (it comes back and comes on) and a save of an older build (no taxi: nothing breaks).
+// And no taxi to the police station (the jail) or from its cell.
 // Earlier notes of the trip test follow:
 //   node tools/taxi.test.mjs              — one town world, N random marks around the house plus the edge cases
 //   SEED=777 N=6 node tools/taxi.test.mjs
@@ -73,4 +74,7 @@ const p0 = await page.evaluate(() => [G.Walk.p.x, G.Walk.p.z]);
 // 3. a save of an older build: no taxi row, nothing breaks, no taxi
 { const rl = await page.evaluate(() => RELOAD(true)); await steps('true', 1); const r = await page.evaluate(() => SNAP());
   fail('older save', [rl.pend && 'a taxi from nowhere', r.st !== 0 && 'stage ' + r.st].filter(Boolean)); }
+// 4. no taxi to the jail (a mark at the police station) nor from a cell
+{ const r = await page.evaluate(() => { const p = G.Walk.p, S = G.Law.station(p.x, p.z); if (!S) return null; G.Taxi.drop(); const ok = G.Taxi.call(S.sh.x, S.sh.z), st0 = G.Taxi.st; const L = G.Law, s0 = L.st; L.st = 4; const why = G.Taxi.why(); L.st = s0; return { ok, st0, why }; });
+  fail('no taxi to jail', [!r && 'no station', r && r.ok && 'a taxi to the station', r && !/cell/.test(r.why) && 'from the cell: ' + (r && r.why)].filter(Boolean), r ? r.why : ''); }
 await browser.close(); console.log(bad ? `${bad} failed` : 'all ok'); process.exit(bad ? 1 : 0);
