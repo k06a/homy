@@ -105,7 +105,7 @@ const Roads = {
   // the line of an edge (no heights yet): centre to centre, then cut where it enters the two settlements
   edge(T, N, e) {
     if (e.r) return e.r;
-    const a = e.a, b = e.b, V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V); V.push(b.x, b.z);
+    const a = e.a, b = e.b; let V = [a.x, a.z]; this.bend(T, N, a.x, a.z, b.x, b.z, a, b, 0, V); V.push(b.x, b.z); V = Air.dodge(T, V, null);   // around the airports (38_air.js)
     const W = this.clip(this.clip(this.smooth(V), a, 0), b, 1);
     const r = e.r = this.mk(e.key, e.cls, W, a, b); N.roads.set(e.key, r); return r;
   },
@@ -135,7 +135,7 @@ const Roads = {
         const d = Math.hypot(s.x - ex, s.z - z) + Math.abs(s.z - z) * .6 - s.kind * 250; if (d < bd) { bd = d; best = s; }
       }
       if (!best) continue;
-      const fx = ex + sd * 200, V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z);
+      const fx = ex + sd * 200; let V = [ex, z, fx, z, fx + sd * 60, z]; this.bend(T, N, fx + sd * 60, z, best.x, best.z, null, best, 1, V); V.push(best.x, best.z); V = Air.dodge(T, V, null);
       const W = this.clip(this.smooth(V), best, 1); W[0] = ex; W[1] = z;
       const r = this.mk('h' + sd, T.trk(ex) ? 1 : T.hw ? 3 : 2, W, null, best); r.home = sd; N.roads.set(r.key, r); N.spur.push(r);
     }
@@ -152,6 +152,7 @@ const Roads = {
     } }
     for (let gz = g0z - 1; gz <= g1z + 1; gz++) for (let gx = g0x - 1; gx <= g1x + 1; gx++) { if (Settle.kmax(T, gx, gz) < 2) continue; const s = Settle.cell(T, gx, gz).s; if (s && s.kind === 2) { const r = this.ring(T, N, s); if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r); } }
     for (const r of this.spurs(T, N)) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
+    Air.roads(T, x0, z0, x1, z1, out);   // from the towns to their airports (gw 7)
     return out;
   },
   // level 4: the heights of a road along its line
@@ -299,8 +300,8 @@ const Roads = {
   walk(T, N, f) {
     const G = RD_PG, a = f.a, ax = a.x, az = a.z, bx = f.x, bz = f.z, m = Math.max(160, Math.hypot(bx - ax, bz - az) * .3), hz = N.hz;
     const X0 = Math.floor((Math.min(ax, bx) - m) / G), Z0 = Math.floor((Math.min(az, bz) - m) / G), W = Math.ceil((Math.max(ax, bx) + m) / G) - X0 + 1, H = Math.ceil((Math.max(az, bz) + m) / G) - Z0 + 1, n = W * H;
-    const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
-    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.nat(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] ? -2e4 : h; } return v; };
+    const ap = Air.ok(T); let A = null; const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
+    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.nat(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) ? -2e4 : h; } return v; };
     const gr = q => .82 + .36 * hash2(X0 + q % W, Z0 + (q / W | 0), 77);   // the grain: some ground is easier to walk
     const s = Math.round(az / G - Z0) * W + Math.round(ax / G - X0), e = Math.round(bz / G - Z0) * W + Math.round(bx / G - X0), ex = e % W, ez = e / W | 0;
     const D = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1, 2, 1, 2, -1, -2, 1, -2, -1, 1, 2, 1, -2, -1, 2, -1, -2];
@@ -345,6 +346,7 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0; L = [];
     for (let gz = s.gz - 3; gz <= s.gz + 3; gz++) for (let gx = s.gx - 3; gx <= s.gx + 3; gx++) for (const e of this.own(T, N, gx, gz)) if (e.a === s || e.b === s) { const r = this.edge(T, N, e), end = e.a === s ? 0 : 1, j = end ? r.n - 1 : 0; L.push({ r, end, x: r.px[j], z: r.pz[j], cls: r.cls }); }
     for (const r of this.spurs(T, N)) if (r.b === s) L.push({ r, end: 1, x: r.px[r.n - 1], z: r.pz[r.n - 1], cls: r.cls });
+    for (const r of Air.roads(T, s.x - 1, s.z - 1, s.x + 1, s.z + 1, [])) if (r.a === s) L.push({ r, end: 0, x: r.px[0], z: r.pz[0], cls: r.cls });
     T.q = q0; WL = w0; N.inc.set(k, L); return L;
   },
   // ---- the network as a graph, for the navigator (73_navi.js) ----

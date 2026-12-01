@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  232: {
+  235: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
       '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
@@ -11,6 +11,26 @@ export const NOTES = {
       '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
       '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
       '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
+  234: {
+    ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
+      'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',
+      'Полёт пилотом: у ангара каждого аэропорта стоит свой самолёт. ✈️ За штурвал, джойстик вперёд на взлётной полосе, 🔼 на скорости, и в небе он летит туда, куда смотришь. Садиться мягко и на ровное: на полосу или поле'],
+    en: ['Airports: next to the big towns there are airfields with a runway, taxiways, an apron, a terminal, a tower and a hangar, with a road from the town. Planes fly between neighbouring airports on a timetable',
+      'Flying as a passenger: walk up to the check-in desk in the terminal and tap ✈️ Board. You are led through the hall and up the stairs to a window seat; the plane taxies, takes off and lands in another town, and you walk out into its terminal',
+      'Flying as the pilot: a plane of your own stands by the hangar of every airport. ✈️ Take the controls, joystick forward on the runway, 🔼 once fast, and in the sky it flies where you look. Land gently on level ground: a runway or a field'],
+  },
+  233: {
+    ru: ['Лава теперь течёт как жидкость: во время извержения жерла на склонах вулкана изливают лаву, и она стекает по настоящему рельефу клетка за клеткой: по линии наибольшего уклона, заполняет ложбины и переливается через их край, растекается языками на пологом. Поверхность движется по направлению течения, на крутом быстрее. Остывая, лава покрывается тёмной коркой, густеет и застывает камнем, после извержения на склоне остаётся новое каменное поле',
+      'Где лава доходит до воды, она мгновенно застывает чёрным камнем и шипит паром; камень наращивает мыс, а следующая лава течёт уже по нему',
+      'Течение лавы считается в отдельном потоке на WebAssembly (в 1,6 раза быстрее того же расчёта на JS, результат совпадает до бита), поэтому игра не тормозит. Всё детерминировано: извержение одинаково у всех игроков и после перезагрузки'],
+    en: ['Lava now flows as a liquid: during an eruption the vents on the flanks pour out lava and it runs down the real relief cell by cell: along the steepest way down, filling hollows and spilling over their lowest edge, spreading into lobes on gentle ground. Its surface moves the way it flows, faster where it is steep. As it cools it grows a dark crust, thickens and sets into stone, and after the eruption a new field of stone remains on the flank',
+      'Where lava reaches water it freezes at once into black stone and hisses with steam; the stone builds a cape out into the water and the next lava runs over it',
+      'The flow of lava is worked out in a separate thread in WebAssembly (1.6 times faster than the same work in JS, with the very same numbers), so the game does not stutter. All of it is deterministic: an eruption is the same for every player and after a reload'],
+  },
+  232: {
+    ru: ["🏠 Дома стали просторнее примерно на четверть: комнаты в 1,25 раза шире и глубже, коридор 1,6 м вместо 1,2 (двое расходятся), двери 1,2 × 2,4 м вместо 1 × 2,2 с новыми широкими полотнами, прихожая и галереи вилл шире. Площадь в настройках та же, просто внутри больше воздуха для камеры и от третьего лица", "🛖 Садовые постройки (сарай, баня, теплица, беседка, рыболовный домик, стеклянный дом) и дома соседей тоже просторнее, а в городах шире двери магазинов и проёмы в школах, больницах и офисах", "🌍 Только в новых мирах: уже созданные миры, дома и участки остаются кубик в кубик как были"],
+    en: ["🏠 Houses are about a quarter roomier: rooms 1.25 times wider and deeper, a 1.6 m hallway instead of 1.2 (two people pass), 1.2 × 2.4 m doors instead of 1 × 2.2 with new wide leaves, a wider entrance hall and villa galleries. The floor area in the settings is the same, there is just more air inside for the camera, also in third person", "🛖 Garden buildings (shed, bathhouse, greenhouse, gazebo, fishing hut, glass house) and the neighbours' houses are roomier too, and in towns shop doors and the doorways of schools, hospitals and offices are wider", "🌍 New worlds only: worlds, houses and lots made before stay exactly as they were, block for block"],
   },
   231: {
     ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',

@@ -29,7 +29,7 @@ export const ITEM_EN = {
   mailbox: 'Mailbox', dog_house: 'Dog house', wheelbarrow: 'Wheelbarrow', pinwheel: 'Pinwheel', flag_pole: 'Flagpole', garden_tree: 'Apple tree', bush: 'Bush', hedge: 'Hedge',
   stepping_stone: 'Stepping stone', fence: 'Fence', gate: 'Gate', street_lamp: 'Street lamp', bicycle: 'Bicycle', bag: 'Shopping bag', car: 'Car', pool_float: 'Pool ring', kiddie_pool: 'Kiddie pool', hammock: 'Hammock',
   well: 'Well', bird_house: 'Birdhouse',
-  door: 'Door', door_glass: 'Glass door', door_double: 'Double door', window: 'Window', window_wide: 'Wide window', window_shutters: 'Window with shutters', steps: 'Steps', stairs: 'Staircase',
+  door: 'Door', door_glass: 'Glass door', door_w: 'Wide door', door_glass_w: 'Wide glass door', door_double: 'Double door', window: 'Window', window_wide: 'Wide window', window_shutters: 'Window with shutters', steps: 'Steps', stairs: 'Staircase',
   ladder: 'Ladder', column: 'Column', railing: 'Railing',
   pet_cat: 'Pet cat', pet_dog: 'Pet dog', cow: 'Cow', chicken: 'Chicken', duck: 'Duck', rowboat: 'Rowing boat', ferry: 'Ferry', surfer: 'Surfer', surfer_lie: 'Surfer paddling', deer: 'Deer', rabbit: 'Hare', sparrow: 'Sparrow', butterfly: 'Butterfly',
   horse: 'Horse', sheep: 'Sheep', goat: 'Goat', pig: 'Pig', swan: 'Swan', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', squirrel: 'Squirrel', hedgehog: 'Hedgehog', frog: 'Frog', fish: 'Fish',
@@ -39,6 +39,7 @@ export const ITEM_EN = {
 
 export const SLOT_EN = {
   'Металл': 'Metal', 'Золото': 'Gold', 'Глина': 'Clay', 'Бамбук': 'Bamboo', 'Солома': 'Straw',
+  'Хвост': 'Tail', 'Двигатели': 'Engines', 'Шасси': 'Landing gear', 'Кресла': 'Seats', 'Пол': 'Floor', 'Красный огонь': 'Red light', 'Зелёный огонь': 'Green light', 'Белый огонь': 'White light', 'Приборы': 'Instruments',
   'Костюм': 'Suit', 'Огоньки': 'Lights', 'Корпус': 'Hull', 'Купол': 'Dome', 'Огни': 'Lights', 'Луч': 'Beam', 'Пилот': 'Pilot', 'Чешуя': 'Scales', 'Брюхо': 'Belly', 'Рога и когти': 'Horns & claws', 'Грива': 'Mane', 'Грива 2': 'Mane 2', 'Рог': 'Horn',
   'Верх': 'Top', 'Кожа': 'Skin', 'Волосы': 'Hair', 'Кофта': 'Sweater', 'Брюки': 'Trousers', 'Обувь': 'Shoes', 'Платье': 'Dress', 'Юбка': 'Skirt', 'Футболка': 'T-shirt', 'Шорты': 'Shorts',
   'Кеды': 'Sneakers', 'Кепка': 'Cap', 'Седина': 'Grey hair', 'Пиджак': 'Jacket', 'Шляпа': 'Hat', 'Туфли': 'Shoes', 'Бантики': 'Bows', 'Худи': 'Hoodie', 'Джинсы': 'Jeans', 'Наушники': 'Headphones', 'Шаль и очки': 'Shawl and glasses', 'Рубашка': 'Shirt', 'Берет': 'Beret',
