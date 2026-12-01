@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  278: {
+    ru: ['Игра вместе работает на любой сети: если прямое соединение между устройствами не выходит (раздача интернета с телефона, мобильная сеть, гостевой Wi-Fi), через 12 секунд игра сама идёт в обход через тот же сервис приглашений, по которому прошло приглашение',
+      'Обходной путь запечатан тем же ключом приглашения, кадры нумеруются и при потере отправляются снова. Он медленнее прямого, но поднимается везде, где дошло приглашение. Голосовой чат работает только при прямом соединении',
+      'Карточка входа показывает, что происходит и сколько секунд: прямое соединение, обход и причину, загрузку мира в килобайтах. В списке игроков такой путь помечен 🛰️',
+      'По сети по-прежнему идут только решения: жители, машины и животные считаются на каждом устройстве сами'],
+    en: ['Playing together works on any network: when no direct connection between the devices comes up (a phone sharing its internet, a mobile network, a guest Wi-Fi), after 12 seconds the game goes round by itself through the same invitation service the invitation came through',
+      'The way round is sealed with the key of the invitation, its frames are numbered and sent again when lost. It is slower than a direct link but comes up wherever the invitation did. Voice chat works only over a direct connection',
+      'The entry card shows what is going on and for how many seconds: the direct try, the way round and the reason, the loading of the world in kilobytes. The list of players marks such a link with 🛰️',
+      'Only decisions travel over the network, as before: the residents, the cars and the animals are worked out on every device by itself'],
+  },
   277: {
     ru: ['🕹️ Игра сверху теперь управляется как от первого лица: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот. Одинаково пешком и за рулём, стрелки, WASD и палец-джойстик. Карта при этом не вращается, север всегда сверху',
       '🚗 За рулём ↑ газ, ↓ тормоз и задний ход, ← → руль: машина больше не доворачивает сама к направлению на экране. Дракон и самолёт тоже рулятся стрелками',
