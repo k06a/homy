@@ -1,4 +1,4 @@
-// v280: roads and footpaths keep their corridors through towns and villages (GENV.gw 16): no lot on a road (Roads.keep), a footpath
+// v281: roads and footpaths keep their corridors through towns and villages (GENV.gw 16): no lot on a road (Roads.keep), a footpath
 // runs on into a village as a path to its nearest street (Roads.feetInto), a footpath goes round the settlements it does not go to
 import { game, TOWN, LOAD } from './lib.mjs';
 // place(name): the settlement of that name around home · entry(name, foot, D, H, inn): the camera D cells outside where a footpath (foot)
