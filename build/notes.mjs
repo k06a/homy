@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  287: {
+    ru: ['🧹 В сетевой игре на компьютере в правом верхнем углу больше не висит длинный id вроде uSX5PG7…: кнопки игроков под мини-картой ошибочно получали подпись клавиши, и браузер выводил их ключи в углу экрана. Так же почищены строки истории правок'],
+    en: ['🧹 In a shared game on a computer the top right corner no longer shows a long id like uSX5PG7…: the buttons of the players under the minimap were mistaken for keyboard keys, and the browser printed their keys in the corner. The rows of the edit history are cleaned the same way'],
+  },
   286: {
     ru: ['🚕 Такси, полиция, пожарные и ремонтники едут от дома по дорогам, даже если цель далеко в поле: раньше без дороги рядом с целью путь шёл одной прямой через сады и заборы. Навигатор на машине теперь тоже доводит по дорогам до ближайшей к метке точки'],
     en: ['🚕 Taxis, the police, the fire brigade and repair crews leave the house along the roads even when the goal lies far out in the fields: with no road near the goal the way used to be one straight line through gardens and fences. The navigator by car also takes the roads to the point nearest to the mark'],

@@ -491,7 +491,7 @@ const Walk = {
       case 'undo': HistPanel.close(); B.undoLast(); break;
       case 'redo': HistPanel.close(); B.redo(); break;
       case 'hist': HistPanel.toggle(); break;
-      case 'h-go': B.travel(+b.dataset.k, true); break;
+      case 'h-go': B.travel(+b.dataset.i, true); break;
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
       case 'taxi-x': Taxi.cancel(); break;
