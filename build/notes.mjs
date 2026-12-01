@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  230: {
+  232: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
       '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
@@ -11,6 +11,18 @@ export const NOTES = {
       '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
       '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
       '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
+  231: {
+    ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',
+      'Когда включаешь домик на экране создания мира, превью поворачивается к нему, даже если река течёт сбоку от участка',
+      'Домик на воде теперь видно и издалека, на дальних плитках, и его крыша есть на миникарте'],
+    en: ['🎣 The fishing hut is an ordinary switch again: on, and by a sea, a lake, a river or on an island the hut stands on the water by the boardwalk; off, and it is not there. Without water it still goes into the garden',
+      'Turning the hut on in the world creation screen turns the preview to it, even when the river runs beside the lot',
+      'The hut on the water is now seen from afar too, on the far tiles, and its roof is on the minimap'],
+  },
+  230: {
+    ru: ['Дальние холмы рисуются одной наклонной поверхностью из клеток мельче пикселя вместо ступеней со стенками: картинка та же, а треугольников втрое меньше. Каждая клетка остаётся плоской со своим цветом, крутая клетка берёт цвет обрыва. Равнины и озёра, где ступени и так дешевле, остаются как были, поэтому памяти больше не нужно'],
+    en: ['Far hills are drawn as one sloped surface of cells smaller than a pixel instead of steps with side walls: the same picture with a third of the triangles. Every cell stays flat in its own colour, a steep one takes the colour of a cliff. Plains and lakes, where steps are cheaper anyway, stay as they were, so no more memory is needed'],
   },
   229: {
     ru: ['Взрыв ломает всё: мебель в доме разлетается на кубики, а машины теряют массу. Если машина потеряла от 20 до 60% кубиков, она загорается. Прохожие вызывают пожарных, и если те успевают, они тушат и чинят машину, а если нет, через полминуты она взрывается. Если от машины осталось меньше 40%, гореть уже нечему: она разлетается сразу, и её кубики просто лежат вокруг. Отмена возвращает и машины, и мебель одним шагом'],

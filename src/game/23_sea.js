@@ -67,6 +67,7 @@ uniform mat4 uVP;
 uniform vec4 uPlanet, uRing;
 uniform vec3 uSeaCol[4], uEye;
 out vec3 vPos, vWorld, vCol;
+flat out vec3 vColF;
 out vec2 vUV;
 out float vAO;
 flat out vec3 vN, vWN;
@@ -86,7 +87,7 @@ void main(){
   vec3 o = FO[f] + qc.x*FU[f] + qc.y*FV[f];
   vec3 w = vec3(c0.x + o.x*uRing.z, aA.y + o.y*aA.x, c0.y + o.z*uRing.z);
   vWorld = w; vPos = w; vN = FN[f]; vWN = vN; vMat = 9.; vSm = 0.; vAO = 1.; vUV = vec2(-1.);
-  vCol = uSeaCol[int(aB.z + .5)]; vRot = 12. + aB.z; vSea = vec3(1., aA.zw); vSg = aB.xy;
+  vCol = uSeaCol[int(aB.z + .5)]; vColF = vCol; vRot = 12. + aB.z; vSea = vec3(1., aA.zw); vSg = aB.xy;
   if (uPlanet.z > 0.) { float pd = max(0., length(w.xz - uPlanet.xy) - uPlanet.w); w.y -= pd*pd*uPlanet.z; }
   gl_Position = uVP*vec4(w, 1.);
 }`;

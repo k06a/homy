@@ -154,7 +154,7 @@ addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos()
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; Mem.fail(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
 if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
-if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? (r.d.sbuf ? [r.d.buf, r.d.sbuf] : [r.d.buf]) : []); };
+if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER) (async () => {
   await Save.legacy();
