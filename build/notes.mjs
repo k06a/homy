@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  263: {
+    ru: ['🧭 Навигатор ведёт по настоящим улицам: внутри города маршрут идёт по осям улиц от въезда до самой метки, а не напрямик через дома и дворы',
+      '🛣️ Между городами маршрут идёт по дорогам, а сквозь каждый город по пути, по его улицам от одного въезда до другого. Повороты скруглены, с сети маршрут сходит только на последних метрах до метки',
+      '🚶 Пешком и 🚗 на машине маршруты разные: пешком в ход идут тропинки между деревнями и к вершинам и воде, можно пересечь площадь, а шоссе не быстрее просёлка; на машине выбираются широкие улицы, узкие переулки в последнюю очередь. Сел в машину или вышел, и маршрут перестраивается',
+      '🚓 Полиция, пожарные и ремонтники тоже едут по улицам городов на всём пути, а не только в начале и в конце'],
+    en: ['🧭 The navigator follows the real streets: inside a town the route runs along the middle of the streets from where you enter right up to the mark, not straight through houses and yards',
+      '🛣️ Between towns the route follows the roads, and through every town on the way it takes its streets from one entrance to the next. The corners are rounded, and the route leaves the network only for the last metres to the mark',
+      '🚶 On foot and 🚗 by car the routes differ: on foot the footpaths between villages and up to hill tops and the water count, you may cross a square, and a motorway is no faster than a lane; by car the broad streets win and narrow lanes are the last resort. Get into a car or out of it and the route is found again',
+      '🚓 The police, the fire brigade and the road crews also drive along the streets of every town on the way, not only at the start and the end'],
+  },
   262: {
     ru: ['🌀 Телепорт: поставь точку на большой карте, в её меню рядом с 🧭 путём теперь есть 🌀, одно касание, и ты там',
       '✨ Пока земля на месте ещё строится, экран закрывает вихрь: в недостроенный мир не попадёшь, а приземлишься только когда всё готово',
