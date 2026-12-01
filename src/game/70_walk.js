@@ -491,7 +491,7 @@ const Walk = {
       case 'undo': HistPanel.close(); B.undoLast(); break;
       case 'redo': HistPanel.close(); B.redo(); break;
       case 'hist': HistPanel.toggle(); break;
-      case 'h-go': B.travel(+b.dataset.k, true); break;
+      case 'h-go': B.travel(+b.dataset.i, true); break;
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
       case 'taxi-x': Taxi.cancel(); break;
@@ -502,6 +502,7 @@ const Walk = {
       case 'm-ray': RayFar.set(!RayFar.on, this.w); this.said('🔭 ', tr('Горизонт лучом', 'Ray-traced horizon'), RayFar.on); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
+      case 'm-ver': News.diag(); break;
       case 'board': Plane.board(); break;   // the check-in desk of an airport (77_plane.js)
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
@@ -567,6 +568,8 @@ const Walk = {
     }
     const b = $(`[data-rv="${k}"]`, this.hud); if (b) b.textContent = this.rngLabel(k);
   },
+  // the 🔄 row of ☰ → Screen and sound follows every update check (News.diagUp)
+  verUp() { const b = this.hud && $('.mver', this.hud); if (b) b.textContent = `v${BUILD.n} ${News.icon()}`; },
   menu(keep) {
     const m = $('#menu', this.hud);
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
@@ -613,6 +616,8 @@ const Walk = {
       `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button>${I18N.select()}</div>` +
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
       `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${ic('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
+      // the version and the state of updates; a tap opens the card that says why no update is offered (99_main.js News.diag)
+      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button></div>` +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +

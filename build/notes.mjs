@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  286: {
+  289: {
     ru: ['🛣 Улицы в городах новых миров стали гораздо шире и в основном двусторонние: в больших городах проспекты по две полосы в каждую сторону с двойной сплошной, обычные улицы по полосе в каждую сторону с парковочными карманами вдоль тротуаров, тротуары шире. Сами города на 20% просторнее, кварталы крупнее',
       '🏘 В старых центрах узкие переулки, часть из них с односторонним движением: сколько таких, решает культура города (в средиземноморских и старых европейских больше, в современных меньше). В середине некоторых городов-сеток есть пары встречных односторонних улиц',
       '➡️ Разметка: пунктир между встречными полосами, линии между полосами, края парковочных карманов, стрелки на односторонних улицах. В карманах стоят припаркованные машины, ночью их больше',
@@ -11,6 +11,20 @@ export const NOTES = {
       '🏘 Old centres keep narrow lanes, some of them one-way: how many is up to the culture of the town (more in Mediterranean and old European towns, fewer in modern ones). Some grid towns have pairs of one-way streets running opposite ways in the middle',
       '➡️ Markings: a dashed line between the two directions, lines between lanes, the edges of the parking bays, arrows on one-way streets. Parked cars stand in the bays, more of them at night',
       '🚗 Residents\' cars, taxis, the police and repair crews keep to their lane and never drive against a one-way street, and the navigator plans a drive by the directions. Also fixed: service cars kept to the left lane, now they keep right. Old worlds stay as they were'],
+  },
+  288: {
+    ru: ['🧹 В сетевой игре на компьютере в правом верхнем углу больше не висит длинный id вроде uSX5PG7…: кнопки игроков под мини-картой ошибочно получали подпись клавиши, и браузер выводил их ключи в углу экрана. Так же почищены строки истории правок'],
+    en: ['🧹 In a shared game on a computer the top right corner no longer shows a long id like uSX5PG7…: the buttons of the players under the minimap were mistaken for keyboard keys, and the browser printed their keys in the corner. The rows of the edit history are cleaned the same way'],
+  },
+  287: {
+    ru: ['🔄 Видно, что с обновлениями: в ☰ → «Экран и звук» строка «Версия», а тап по номеру версии в углу открывает карточку: что запущено, что на сервере, что уже скачано, работает ли служба обновлений и почему кнопки «Обновить» сейчас нет (новая версия ещё выкладывается, загрузка прервалась, нет связи, нет места). Там же «🔍 Проверить» сейчас',
+      '🛠️ Проверка обновлений больше не может зависнуть навсегда: каждый запрос к серверу ограничен по времени, поэтому соединение, повисшее после сна ноутбука, не отключает кнопку обновления до перезагрузки'],
+    en: ['🔄 You can see what is going on with updates: a Version row in ☰ → Screen and sound, and a tap on the version number in the corner opens a card: what runs, what the server has, what is already downloaded, whether the update worker runs and why there is no Update button right now (the new version is still being published, the download broke off, no connection, no room). A 🔍 Check button checks right away',
+      '🛠️ The update check can no longer hang for good: every request to the server has a time limit, so a connection that stalled while the laptop slept no longer turns the Update button off until a reload'],
+  },
+  286: {
+    ru: ['🚕 Такси, полиция, пожарные и ремонтники едут от дома по дорогам, даже если цель далеко в поле: раньше без дороги рядом с целью путь шёл одной прямой через сады и заборы. Навигатор на машине теперь тоже доводит по дорогам до ближайшей к метке точки'],
+    en: ['🚕 Taxis, the police, the fire brigade and repair crews leave the house along the roads even when the goal lies far out in the fields: with no road near the goal the way used to be one straight line through gardens and fences. The navigator by car also takes the roads to the point nearest to the mark'],
   },
   285: {
     ru: ['👥 Другие игроки теперь видны на большой карте на любом масштабе: стрелка их цвета показывает, куда они смотрят, рядом имя. Кто за краем экрана, тот висит на краю в свою сторону. Вблизи видны и сами их тела и машины. Работает и через релей'],
