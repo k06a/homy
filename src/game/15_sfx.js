@@ -87,6 +87,9 @@ const Sfx = {
   },
   // something drops into water: a hiss of spray over a dull thump, both growing with the strength k
   splash(k) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || k <= 0) return; k = Math.min(k, 1.6); this.noise(.16 + .3 * k, .07 + .16 * k, 2400 - 700 * k); this.noise(.1 + .12 * k, .1 + .2 * k, 500); if (k > .4) this.tone(130, 55, .16 + .1 * k, 'sine', .07 * k); },
+  // the timer of a charge (the last second sounds higher) and its blast; v: how loud it is at this distance
+  beep(v, last) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || v <= .02) return; this.tone(last ? 2400 : 1850, last ? 2400 : 1850, .045, 'square', .07 * v * v); },
+  boom(v) { if (!this.on || !this.ctx || this.ctx.state !== 'running' || v <= .02) return; this.noise(1.3, .55 * v, 170); this.noise(.35, .5 * v, 900); this.tone(95, 26, .9, 'sine', .4 * v); this.tone(160, 40, .35, 'triangle', .25 * v); },
   play(k) {
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
     switch (k) {
