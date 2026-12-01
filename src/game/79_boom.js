@@ -81,7 +81,7 @@ const Boom = {
       this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); w.removeInst(i);
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
-    if (cells.length) Law.harm(cells, 4, 'boom');   // somebody else's house: the police (79_law.js)
+    if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z);   // somebody else's house: the police (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
