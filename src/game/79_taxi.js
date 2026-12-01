@@ -247,7 +247,7 @@ const Taxi = {
   },
   arrived(k) {
     const c = this.car;
-    if (k === 'come') { this.st = 2; this.t = 0; Sfx.play('honk', c); toast(tr('🚕 Такси приехало: садитесь назад', '🚕 Your taxi is here: get in the back'), 3000); }
+    if (k === 'come') { this.st = 2; this.t = 0; Horn.toot(c); toast(tr('🚕 Такси приехало: садитесь назад', '🚕 Your taxi is here: get in the back'), 3000); }
     else if (k === 'go') { this.st = 4; this.t = 0; Sfx.play('ok'); toast(tr('🚕 Приехали!', '🚕 Here we are!'), 2200); }
     else if (k === 'leave') this.drop();
     this.ui();

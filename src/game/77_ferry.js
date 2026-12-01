@@ -88,7 +88,7 @@ const Ferry = {
       const was = this.st; this.st = q.st;
       if (was && Math.hypot(p.x - c.x, p.z - c.z) < 70) {
         const o = this.onDuty(), nm = o ? o.name + ': ' : '';
-        if (q.st === 'to' || q.st === 'back') { Sfx.play('honk', c); toast('⛴️ ' + nm + (q.st === 'to' ? tr('отходим, курс на остров!', 'casting off, heading for the island!') : tr('отходим, курс на берег!', 'casting off, heading for the shore!')), 2600); }
+        if (q.st === 'to' || q.st === 'back') { Horn.toot(c, 1, null, 1.6); toast('⛴️ ' + nm + (q.st === 'to' ? tr('отходим, курс на остров!', 'casting off, heading for the island!') : tr('отходим, курс на берег!', 'casting off, heading for the shore!')), 2600); }
         else if (q.st === 'isle' || q.st === 'main') toast('⛴️ ' + nm + (q.st === 'isle' ? tr('остров, приехали. Обратно в {0}', 'the island, here we are. Back at {0}', this.hhmm(this.next(h, 1))) : tr('берег, приехали. На остров в {0}', 'the shore, here we are. To the island at {0}', this.hhmm(this.next(h, 0)))), 3200);
         else if (q.st === 'off') toast(tr('⛴️ Последний рейс, паром стоит до утра', '⛴️ That was the last trip, the ferry is moored until morning'), 3000);
       }
@@ -97,7 +97,7 @@ const Ferry = {
   tap(c) {
     if (c && c.kind === 'boat') return toast(tr('🚣 Лодка. Подойди к борту и садись на вёсла', '🚣 A rowing boat. Step up to its side and take the oars'), 2600);
     const o = this.onDuty(), f = s => this.times(s).map(t => this.hhmm(t)).join(', ');
-    Sfx.play('honk', c || undefined);
+    if (c) Horn.toot(c, 1, null, 1.2); else Sfx.play('honk');
     toast('⛴️ ' + (o ? tr('Паромщик {0}.', 'Ferryman {0}.', o.name) : tr('Паромщики дома, смена с 6:00.', 'The ferrymen are at home, the shift starts at 6:00.')) + ' ' + tr('С берега: {0}. С острова: {1}', 'From the shore: {0}. From the island: {1}', f(0), f(1)), 5200);
   },
 };
@@ -156,6 +156,6 @@ const Boat = {
   },
 };
 Ent.reg('boat', { v: 1, q: { x: 8, z: 8, yaw: 40 },
-  save() { const P = Boat.pos; return P ? [{ x: P[0], z: P[1], yaw: _ang(P[2]), you: Walk.ride && Boat.c && Walk.ride.car === Boat.c ? 1 : 0 }] : []; },
+  save() { const P = Boat.pos; if (Net.pk && Walk.ride && Boat.c && Walk.ride.car === Boat.c) return []; return P ? [{ x: P[0], z: P[1], yaw: _ang(P[2]), you: Walk.ride && Boat.c && Walk.ride.car === Boat.c ? 1 : 0 }] : []; },
   load(rows) { const r = rows[0]; if (r) { Boat.pos = [r.x, r.z, r.yaw]; Boat.pend = r.you ? 1 : 0; } },
 });

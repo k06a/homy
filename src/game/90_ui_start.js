@@ -10,7 +10,7 @@ const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑',
 const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
 const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
 const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')], glass: ['🪟', tr('панорамный домик', 'panoramic house')] };
-const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice(), relief: [], way: 'any', nb: 'any' };
+const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice(), relief: RELIEF.slice(), way: 'any', nb: 'any' };
 const WAYS = ['any', 'none', 'track', 'road', 'highway'], wayOpt = PP => PP.road || (PP.way && PP.way !== 'any' ? PP.way : undefined);
 const NB = { none: [0, 0], hamlet: [1, 0], street: [1, 1], dense: [2, 1] };   // step → [the `town` number, next-door neighbours]
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
@@ -48,7 +48,9 @@ const P = Object.assign({}, DEFAULTS, store.get('params', {}));
 // options saved by older versions: one location instead of a list, separate yes/no options instead of the lists, a garden house as "0 floors"
 if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) ? [P.site] : 'any';
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
-if (!Array.isArray(P.relief)) P.relief = [];
+if (!Array.isArray(P.relief)) P.relief = RELIEF.slice();
+// every landform of the Relief option is on by default (Anton, build 333): the choice saved while the default was none starts again from all of them
+if (!P.rv) { P.relief = RELIEF.slice(); P.rv = 1; }
 if (!WAYS.includes(P.way)) P.way = 'any';
 // options saved before the Neighbours scale: the number of neighbours and the 'street' feature of the place become one step of it
 if (!('nb' in store.get('params', {})) || !NB[P.nb] && P.nb !== 'any') P.nb = P.town === 0 ? 'none' : !Array.isArray(P.site) ? 'any' : P.site.includes('town') ? (P.town > 1 ? 'dense' : 'street') : 'hamlet';

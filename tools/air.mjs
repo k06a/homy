@@ -10,7 +10,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en, ...a) => en.replace(/\{(\d)\}/g, (m, i) => a[i]), trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '33_flora', '33_species', '34_settle', '35_roads', '36_arch', '38_air', '47_venue', '73_navi'];
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '31_terrgeo', '33_flora', '33_species', '34_settle', '34_vill', '35_roads', '36_arch', '38_air', '47_venue', '73_navi'];
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Roads, Air, ST_G, LG, AIR_G, AIR_UL, AIR_V0, AIR_V1, hash2, getWL: () => WL };', ctx);
   return ctx.X;

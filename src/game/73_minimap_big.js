@@ -107,7 +107,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     addEventListener('resize', () => { if (this.on) this.size(); });
   },
   open() {
-    const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make();
+    const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make(); Log.add('ui', 'bigmap open · ' + Log.snap());
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
     this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap'); if (this.flyTo(1)) this.el.style.opacity = 0;
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
@@ -125,7 +125,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   flyTo(k1) {
     if (VR.two || Game.state !== 'walk' || !this.el || !Walk.w || !Walk.w.inf) return false;
     const k0 = this.flt ? this.flk : 1 - k1;
-    this.flt = { t0: now(), k0, k1, ms: BM_FLY * Math.abs(k1 - k0) }; this.flk = k0; this.el.style.pointerEvents = k1 ? '' : 'none'; return true;
+    this.flt = { t0: now(), k0, k1, ms: BM_FLY * Math.abs(k1 - k0) }; this.flk = k0; Log.add('ui', 'map flight ' + k0.toFixed(2) + ' → ' + k1); this.el.style.pointerEvents = k1 ? '' : 'none'; return true;
   },
   // once a frame from the walk before its camera is set: where the flight is (−1: none). flHold holds it still (the shots of the flight)
   flyTick() {
@@ -133,7 +133,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (VR.two || Game.state !== 'walk') { this.flt = null; this.el.style.opacity = this.el.style.pointerEvents = ''; if (!this.on) this.el.classList.add('hidden'); return this.flk = -1; }
     const u = f.ms > 0 ? (now() - f.t0) / f.ms : 1, k = this.flHold != null ? this.flHold : f.k0 + (f.k1 - f.k0) * bmEase(u);
     this.el.style.opacity = bmSm((k - .6) / .4).toFixed(3);   // the marks, the roads drawn over it and the buttons come at the end
-    if (u >= 1 && this.flHold == null) { this.flt = null; this.el.style.opacity = this.el.style.pointerEvents = ''; if (!f.k1) this.el.classList.add('hidden'); return this.flk = -1; }
+    if (u >= 1 && this.flHold == null) { Log.add('ui', 'map flight done ' + f.k1); this.flt = null; this.el.style.opacity = this.el.style.pointerEvents = ''; if (!f.k1) this.el.classList.add('hidden'); return this.flk = -1; }
     return this.flk = k;
   },
   // the camera of the walk on its way: it turns to look straight down (north up, as the map), its pivot glides from the eyes to the ground
@@ -144,7 +144,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const e = cam.eye, f = cam.f, r = Render.cur, g = Render.rt.k / Render.dpr * this.z / this.k, Hh = r[3] * g / 2, T = w.T, q0 = T.q, w0 = WL;
     T.q = 0; const gy = Math.max(T.at(this.cx, this.cz), WL); T.q = q0; WL = w0;
     const o = bmSm(k / .7), t0 = Math.tan(cam.fov / 2), t1 = Math.min(t0, Math.max(.002, g / 80)), D1 = Hh / t1, d0 = 2, D = d0 * Math.pow(D1 / d0, k) - d0 * (1 - k);
-    if (!(D >= 0 && D < 1e7 && gy > -1e6 && k >= 0 && k <= 1)) { this.flt.ms = 0; return 0; }   // never a broken camera: the flight ends on the next frame instead
+    if (!(D >= 0 && D < 1e7 && gy > -1e6 && k >= 0 && k <= 1)) { Log.add('ui', 'map flight: broken camera k ' + k + ' D ' + D + ' gy ' + gy); this.flt.ms = 0; return 0; }   // never a broken camera: the flight ends on the next frame instead
     const y0 = Math.atan2(f[0], f[2]), p0 = Math.asin(clamp(f[1], -1, 1)); let dy = Math.PI - y0; dy -= TAU * Math.round(dy / TAU);
     const yw = y0 + dy * o, pt = p0 + (1e-3 - Math.PI / 2 - p0) * o, cp = Math.cos(pt);
     f[0] = cp * Math.sin(yw); f[1] = Math.sin(pt); f[2] = cp * Math.cos(yw);
@@ -311,7 +311,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (best) {
         const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
         if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
-        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
+        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); for (const r of Rail.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
         this.rcd.set(k, c | 1 << mode); this.rdD = true;
       }
     }
@@ -383,6 +383,10 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
       c.strokeStyle = pass ? COL[cls] : CAS[cls]; c.lineWidth = pass ? wd : wd + 2 * d; if (cls === 1 && pass) c.setLineDash([4 * d, 3 * d]); else if (cls === 5) c.setLineDash([2 * d, 2.5 * d]); else c.setLineDash([]); c.stroke();
     }
+    // the railways (35_track.js): a dark line with white dashes, the stations as white bars across it
+    if (!mode) { let any = false; c.beginPath(); for (const r of this.rds.values()) { if (!r.rail || r.x0 > x1 || r.x1 < x0 || r.z0 > z1 || r.z1 < z0) continue; const st = z > 24 ? 3 : 1, n = r.n; c.moveTo(r.px[0] * f + ox, r.pz[0] * f + oz); for (let i = st; i < n; i += st) c.lineTo(r.px[i] * f + ox, r.pz[i] * f + oz); c.lineTo(r.px[n - 1] * f + ox, r.pz[n - 1] * f + oz); any = true; }
+      if (any) { const wd = Math.max(2.4 * d, 2 * RL_W * f); c.setLineDash([]); c.strokeStyle = '#26262c'; c.lineWidth = wd + 1.5 * d; c.stroke(); c.strokeStyle = '#f4f1ea'; c.lineWidth = wd * .55; c.setLineDash([5 * d, 5 * d]); c.stroke(); c.setLineDash([]);
+        c.fillStyle = '#fff'; c.strokeStyle = '#26262c'; c.lineWidth = 1.5 * d; for (const r of this.rds.values()) if (r.rail && r.st) for (const q of r.st) { const x = r.px[q.i] * f + ox, y = r.pz[q.i] * f + oz, q2 = Math.max(3 * d, RL_PW[1] * f); c.beginPath(); c.arc(x, y, q2, 0, TAU); c.fill(); c.stroke(); } } }
     c.setLineDash([]); c.globalAlpha = 1; this.drawWay(f, ox, oz);
     // the settlements: a dot by size (close up the town itself is on the picture) and the name
     c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3 * d;
