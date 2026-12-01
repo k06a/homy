@@ -31,8 +31,10 @@ const res = await page.evaluate(() => {
   const flush = () => { Gr.fT = 1; Gr.gT = 1; step(1); };
   // the strip: where two tyres 8 cells apart run longest through tall grass along +z (as tools/shots/grass.mjs finds it)
   const plants = (x, z) => { const y0 = ground(x, z); let n = 0; for (let y = y0; y < y0 + 5; y++) { const id = L.get(x, y, z); if (L.plant[id] && L.pm[id] === M.leaves) n++; else break; } for (let y = y0 + n; y < y0 + 14; y++) if (L.get(x, y, z)) return -9; return n; };
+  // the way of the car (from 20 cells before the strip to 140 after it) without steps: a slope is fine, a step of more than one cell under the car stops it
+  const flat = (x, z0) => { let q = null; for (let k = -20; k < 140; k += 2) { const g = ground(x, z0 + k); if (q != null && Math.abs(g - q) > 1) return false; q = g; for (let d = -5; d <= 5; d++) if (Math.abs(ground(x + d, z0 + k) - g) > 1) return false; } return true; };
   const s0 = L.meta.spawn; let S = null, bn = 0;
-  for (let gz = -200; gz <= 200; gz += 6) for (let gx = -200; gx <= 200; gx += 6) { const x = Math.floor(s0.x + gx), z0 = Math.floor(s0.z + gz); if (Math.abs(z0) < 50) continue; let n = 0; for (let k = -12; k < 52; k += 2) n += Math.min(2, plants(x - 4, z0 + k)) + Math.min(2, plants(x + 4, z0 + k)); if (n > bn) { bn = n; S = [x, z0]; } }
+  for (let gz = -200; gz <= 200; gz += 6) for (let gx = -200; gx <= 200; gx += 6) { const x = Math.floor(s0.x + gx), z0 = Math.floor(s0.z + gz); if (Math.abs(z0) < 50) continue; let n = 0; for (let k = -12; k < 52; k += 2) n += Math.min(2, plants(x - 4, z0 + k)) + Math.min(2, plants(x + 4, z0 + k)); if (n > bn && flat(x, z0)) { bn = n; S = [x, z0]; } }
   out.strip = S.concat(bn);
   // the original columns along the way, before anything drives there
   const X0 = S[0] + .5, Z0 = S[1] - 16, XA = S[0] - 10, XB = S[0] + 12, ZA = Z0, ZB = Z0 + 136, inBox = r => r.x >= XA && r.x < XB && r.z >= ZA && r.z < ZB, orig = new Map();

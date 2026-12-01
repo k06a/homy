@@ -74,6 +74,19 @@ const Grass = {
     if (st >= n && !rut) { this.drop(r); return ch > 0; }   // all back: the record is done
     r.due = r.t + (a + 1) * GRASS.grow; return ch > 0;
   },
+  // a chunk of a column is about to be edited for good (Land.set / Land.clear: the player, a crash, a blast): from then on it is saved whole,
+  // so the records in it put the land back as the generator made it first and are done; the edit lands on the land as it was
+  lift(L, c, cy) {
+    if (L !== this.L) return; const s = this.byCol.get(c.key); if (!s) return; if (c.z) L.thaw(c);
+    for (const r of [...s]) {
+      if (!r.ap || r.gy >> 4 !== cy && (r.gy + r.ids.length) >> 4 !== cy) continue;
+      const o = (r.z & 15) << 4 | (r.x & 15), tg = this.trod(L, r.g), at = Y => { const a = c.ch[Y >> 4]; return typeof a === 'number' ? a : a[(Y & 15) << 8 | o]; }, put = (Y, id) => { L.arr(c, Y >> 4)[(Y & 15) << 8 | o] = id; };
+      for (let i = 0; i < r.ids.length; i++) { const Y = r.gy + 1 + i; if (Y < LSY && !at(Y)) put(Y, r.ids[i]); }
+      if (at(r.gy) === tg) put(r.gy, r.g);
+      if (c.mesh) for (let q = (r.gy - 1) >> 4; q <= (r.gy + r.ids.length + 1) >> 4; q++) if (q >= 0 && q < LNCY) L.dirty.add(c.key * 32 + q);
+      this.drop(r); this.bare.add(r.k);
+    }
+  },
   // a column has just come from the generator (here, from a worker or again after a fire): the records in it are drawn into it
   got(L, c) { if (L !== this.L || !this.byCol.size) return; const s = this.byCol.get(c.key); if (!s) return; const T = this.T(); for (const r of [...s]) { r.ap = 0; this.show(r, T); } },
   // ---- every frame ----
