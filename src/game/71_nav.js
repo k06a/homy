@@ -283,13 +283,15 @@ const Nav = {
   chase(o, pf, tx, tz, ty, dt) {
     const d = Math.hypot(tx - o.x, tz - o.z), k = (pf.sp || 7.5) * dt;
     if (d < k * 1.5 || d < .3) { const y = this.pass(o.x, o.z, Math.round(o.y), tx, tz, pf); if (y >= 0) { o._d = 0; o.x = tx; o.z = tz; o.y = Math.max(ty, y); return; } }
-    if (d > 90) { const q = { x: tx, z: tz, y: ty }; if (!this.inside(q, pf) || this.out(q, pf)) { o._d = 0; o.x = q.x; o.z = q.z; o.y = q.y; o.nv = null; return; } }   // the plan has gone far away (a drive): it is picked up there
+    if (d > 90 && this.unseen(o)) { const q = { x: tx, z: tz, y: ty }; if (!this.inside(q, pf) || this.out(q, pf)) { o._d = 0; o.x = q.x; o.z = q.z; o.y = q.y; o.nv = null; return; } }   // the plan has gone far away (a drive): it is picked up there, never before the player's eyes (walled in near them it waits)
     const x0 = o.x, z0 = o.z, r = this.go(o, tx, tz, k, pf);
     if (r > 0) { const y = this.pass(x0, z0, Math.round(o.y), o.x, o.z, pf); if (y >= 0) o.y = y; else { o.x = x0; o.z = z0; o.nv = null; } }   // the step is walked over the voxels too
     const m = Math.hypot(o.x - x0, o.z - z0);
     if (m > 1e-3) o.yaw = Math.atan2(o.x - x0, o.z - z0);
     if (o.gait != null) o.gait = m > 1e-3 ? 1 : 0;
   },
+  // far enough from the player not to be seen jumping
+  unseen(o) { const p = typeof Walk !== 'undefined' && Walk.p; return !p || Math.hypot(o.x - p.x, o.z - p.z) > 48; },
   // the world was edited: the walking grids of the lots learn it at once
   edits() {
     const w = this.w, E = w.ed; if (!E || !E.length) return;

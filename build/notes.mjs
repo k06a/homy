@@ -4,9 +4,11 @@
 export const NOTES = {
   254: {
     ru: ['🧱 Жители больше не проскальзывают между двумя блоками, которые касаются только углом: стена, построенная наискосок «лесенкой», теперь сплошная и для прямой дороги, и для обхода',
-      '🚶 Шаг обхода, когда житель сошёл с расписания и идёт вокруг препятствия, тоже проверяется по вокселям, как и обычный шаг'],
+      '🚶 Шаг обхода, когда житель сошёл с расписания и идёт вокруг препятствия, тоже проверяется по вокселям, как и обычный шаг',
+      '👀 Житель, которого замуровали, больше не исчезает на глазах, чтобы появиться там, где он должен быть по расписанию: пока вы рядом, он ждёт, а догоняет расписание только вдали от вас'],
     en: ['🧱 Residents no longer slip between two blocks that touch only at a corner: a wall built at a slant, as a staircase of blocks, is now solid both for the straight way and for the way round',
-      '🚶 A step of the way round, when a resident has left the schedule to walk round something, is checked against the voxels too, like an ordinary step'],
+      '🚶 A step of the way round, when a resident has left the schedule to walk round something, is checked against the voxels too, like an ordinary step',
+      '👀 A resident who has been walled in no longer vanishes before your eyes to appear where the schedule wants them: while you are near they wait, and catch up with the schedule only far from you'],
   },
   253: {
     ru: ['🌊 Вода затекает в ямы: взорвал яму у моря, реки или озера, выкопал кирками канал к воде, обрушилась стена у берега, и вода втекает в открывшееся место. Сначала заполняется самое низкое, и уровень поднимается до уровня воды, из которой она пришла: выше не поднимается, сухая яма выше уровня остаётся сухой. Шахта под рекой становится водопадом, а пещера под ней затапливается',
