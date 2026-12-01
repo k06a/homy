@@ -46,14 +46,14 @@ const langCheck = await lang.check(resources);
 }
 // all the packs go into the bundle (build/pack.mjs): only the texts the game has, in one order for every language
 const { packLangs } = await import('./pack.mjs');
-const langz = packLangs([...langCheck.keys.keys()], Object.fromEntries(lang.PACK_IDS.map(l => [l, lang.readPack(l)])), CACHE);
+const langz = packLangs([...langCheck.keys.keys()], Object.fromEntries(lang.PACK_IDS.map(l => [l, lang.readPack(l)])), CACHE, buildN);
 
 // ---------- game ----------
 const gameDir = path.join(SRC, 'game');
 const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
 // the Rust core (wasm/, built by wasm/build.sh into wasm/homy_core.wasm): carried as base64, see src/game/09_core.js
 const coreFile = path.join(ROOT, 'wasm/homy_core.wasm'), coreB64 = fs.existsSync(coreFile) && process.env.CORE !== '0' ? fs.readFileSync(coreFile).toString('base64') : '';
-const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst LANGZ=${JSON.stringify(langz.LANGZ)};\nconst CORE_B64=${JSON.stringify(coreB64)};\n`;
+const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\n`;
 let body = '';
 for (const f of files) {
   body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
@@ -62,7 +62,7 @@ for (const f of files) {
 const plain = head + body + '\n})();';
 
 // minified: comments and spaces go, local names become short. Names the outside world uses stay: the properties (G.*, window.*)
-// and the three constants of the head, which is kept as it is (the update check of older builds reads "const BUILD={"n":…" from the file).
+// and the constants of the head, which is kept as it is (the update check of older builds reads "const BUILD={"n":…" from the file).
 // MINIFY=0 leaves the code readable (to read an error on a device).
 async function minify(code) {
   let terser; try { terser = await import('terser'); } catch (e) { throw new Error('the build needs terser: run "npm ci" in the repository first'); }
@@ -72,7 +72,7 @@ async function minify(code) {
   if (fs.existsSync(cf)) return fs.readFileSync(cf, 'utf8');
   const r = await terser.minify("'use strict';" + code, opt);
   const out = r.code.replace(/^"use strict";/, '');
-  for (const n of ['BUILD', 'NOTES', 'LANGZ']) if (!new RegExp('\\b' + n + '\\b').test(out)) throw new Error('minified code lost ' + n);
+  for (const n of ['BUILD', 'NOTES']) if (!new RegExp('\\b' + n + '\\b').test(out)) throw new Error('minified code lost ' + n);
   fs.writeFileSync(cf, out);
   return out;
 }
@@ -91,7 +91,10 @@ catch (e) { console.error('the game does not load inside a worker (page-less run
 const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
 const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('base64');
-html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*GAME*/').join(js);
+// the language packs come last, in a script of their own: the game starts while they are still on the way
+const langzJs = `self.HOMY_LANGZ=${JSON.stringify(langz.LANGZ)};`;
+if (/<\/script/i.test(langzJs)) throw new Error('language packs contain a closing script tag');
+html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*LANGZ*/').join(langzJs).split('/*GAME*/').join(js);
 
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
 // h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match
