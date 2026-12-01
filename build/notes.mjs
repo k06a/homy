@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  226: {
+    ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
+      'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',
+      'Полёт пилотом: у ангара каждого аэропорта стоит свой самолёт. ✈️ За штурвал, джойстик вперёд на взлётной полосе, 🔼 на скорости, и в небе он летит туда, куда смотришь. Садиться мягко и на ровное: на полосу или поле'],
+    en: ['Airports: next to the big towns there are airfields with a runway, taxiways, an apron, a terminal, a tower and a hangar, with a road from the town. Planes fly between neighbouring airports on a timetable',
+      'Flying as a passenger: walk up to the check-in desk in the terminal and tap ✈️ Board. You are led through the hall and up the stairs to a window seat; the plane taxies, takes off and lands in another town, and you walk out into its terminal',
+      'Flying as the pilot: a plane of your own stands by the hangar of every airport. ✈️ Take the controls, joystick forward on the runway, 🔼 once fast, and in the sky it flies where you look. Land gently on level ground: a runway or a field'],
+  },
   225: {
     ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],
     en: ['Horse wagons, bicycles, scooters and motorbikes no longer ram a wall on the road: they honk, then turn around and go back, so the drivers of heavier vehicles get to the wall and break it'],
