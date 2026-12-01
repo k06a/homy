@@ -41,7 +41,7 @@ const BM_RM = 1.5;
 const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_CUBE = 6, BM_LIFE = 2;   // BM_LIFE: from this many cells per pixel of the game in, the map shows the life around its middle (a person is about 3 cells across)
 // play from above: cells across the screen standing still, more per cell per second over a walk, the lead (seconds of travel ahead),
 // how far the lead may take the player from the middle (a share of the way to the nearer edge), the zoom the player may add or take away
-const BM_TURN = 3.2, BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];   // BM_CUBE: the largest cube of the land on the map at the edge of the screen, pixels   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
+const BM_FR = 9, BM_FN = 40, BM_POUT = 2.2, BM_TURN = 3.2, BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];   // BM_CUBE: the largest cube of the land on the map at the edge of the screen, pixels   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
 let BM_UNDER = null;   // the program that lays the schematic picture under the real one
 const bmSm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const BigMap = Object.assign(Object.create(Minimap), {
@@ -53,10 +53,13 @@ const BigMap = Object.assign(Object.create(Minimap), {
   scr() { return this.on && !VR.two; },
   toggle() { this.on ? this.close() : this.open(); },
   make() {
-    const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><b class="bmk"></b><i class="bmp"></i>
+    const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><b class="bmk"></b><i class="bmp"></i><i class="bmz"></i><i class="bme hidden"><b></b><span></span></i>
       <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn" data-bm="taxi">🚕</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
-      <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
-      <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="play" data-k="P"></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
+      <div class="bmt"><span class="bmw"></span><b class="bmd"></b><span class="bmi"></span></div>
+      <div class="bms hidden"><div class="bmsl"></div></div>
+      <div class="bmx"><button class="btn" data-bm="play" data-k="P">🗺️</button><button class="xb btn" data-bm="x"><i class="xx"></i></button></div>
+      <button class="btn bmg" data-bm="game" data-k="P">🎮 ${tr('Играть', 'Play')}</button>
+      <div class="bmb"><button class="btn" data-bm="+">+</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="find">🔍</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
     this.cvs = [...e.querySelectorAll('.bmc canvas')]; this.rcv = $('.bmr', e); this.rcx = this.rcv.getContext('2d'); this.ctxs = this.cvs.map(c => c.getContext('2d')); this.ci = 0; this.cv = this.cvs[0]; this.ctx = this.ctxs[0]; this.cvs[1].style.opacity = 0;
     this.img = this.ctx.createImageData(S, S); this.out = new Uint32Array(this.img.data.buffer);
@@ -65,11 +68,17 @@ const BigMap = Object.assign(Object.create(Minimap), {
     // one finger drags the map, a tap without a drag sets the point; two fingers change the scale around the point between them
     const P = new Map(), box = $('.bmc', e); let moved = 0, pinch = 0, z0 = 0, lt = 0;
     const mid = () => { const q = [...P.values()]; return [(q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2, Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1])]; };
-    // playing (🎮): one finger anywhere is the joystick (it starts where the finger lands), two change the height of the camera
-    box.addEventListener('pointerdown', ev => { box.setPointerCapture(ev.pointerId); P.set(ev.pointerId, [ev.clientX, ev.clientY]); this.held = true; this.vx = this.vz = 0; lt = now(); if (P.size === 1) { moved = 0; if (this.top()) this.stick(ev.pointerId, ev.clientX, ev.clientY); } else { this.stick(null); pinch = mid()[2]; z0 = this.top() ? this.pz : this.z; moved = 99; } });
+    // playing (🎮): a finger in the thumb's corner (zone) is the joystick (it starts where the finger lands), two change the height of the
+    // camera. A finger dragging the map anywhere else, the mouse dragging it, or two fingers pulling it far out turn it into the map (🗺)
+    const zone = (x, y) => { const r = this.el.getBoundingClientRect(), lx = (x - r.left) / this.vw, ly = (y - r.top) / this.vh; return ly > .35 && (Walk.lh ? lx > .45 : lx < .55); };
+    box.addEventListener('pointerdown', ev => { try { box.setPointerCapture(ev.pointerId); } catch (e) {} P.set(ev.pointerId, [ev.clientX, ev.clientY]); this.held = true; this.vx = this.vz = 0; lt = now(); if (P.size === 1) { moved = 0; if (this.top() && ev.pointerType !== 'mouse' && zone(ev.clientX, ev.clientY)) this.stick(ev.pointerId, ev.clientX, ev.clientY); } else { this.stick(null); pinch = mid()[2]; z0 = this.top() ? this.pz : this.z; moved = 99; } });
     box.addEventListener('pointermove', ev => {
       const a = P.get(ev.pointerId); if (!a) return; const dx = ev.clientX - a[0], dz = ev.clientY - a[1]; a[0] = ev.clientX; a[1] = ev.clientY;
-      if (this.top()) { if (this.jy && this.jy.id === ev.pointerId) this.stick(ev.pointerId, ev.clientX, ev.clientY); else if (P.size === 2 && pinch) this.pz = clamp(z0 * pinch / Math.max(20, mid()[2]), BM_PZ[0], BM_PZ[1]); return; }
+      if (this.top()) {
+        if (this.jy && this.jy.id === ev.pointerId) return this.stick(ev.pointerId, ev.clientX, ev.clientY);
+        if (P.size === 2 && pinch) { const pz = z0 * pinch / Math.max(20, mid()[2]); if (pz <= BM_POUT) { this.pz = clamp(pz, BM_PZ[0], BM_PZ[1]); return; } this.browse(); z0 = this.z; pinch = mid()[2]; return; }
+        if (P.size !== 1) return; moved += Math.abs(dx) + Math.abs(dz); if (moved <= 8) return; this.browse();   // the map dragged: from here on as on the map
+      }
       if (P.size === 1) {
         moved += Math.abs(dx) + Math.abs(dz); if (moved <= 8) return;
         const f = this.z / this.k, t = now(), dt = Math.max(4, t - lt); lt = t; this.follow = false; this.cx -= dx * f; this.cz -= dz * f; this.moved = true;
@@ -80,7 +89,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (ev.type === 'pointerup' && moved <= 8 && !P.size && !this.top()) this.tap(a[0], a[1]); };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
     box.addEventListener('wheel', ev => { ev.preventDefault(); this.zoom(this.zt * Math.exp(clamp(ev.deltaY, -240, 240) * .0022), ev.clientX, ev.clientY); }, { passive: false });
-    e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'play') this.setPlay(!this.play); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
+    e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'play') this.setPlay(!this.play); else if (a === 'game') this.setPlay(true); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
+      else if (a === 'find') this.find(!this.fOn); else if (a === 'fi') this.goTo(this.fl[+b.dataset.i]);
       else if (a === 'ic') { Navi.sign(this.w, this.sel, +b.dataset.i); this.edit(this.sel); }
       else if (a === 'go') { Navi.pick(this.w, this.w.mark === this.sel ? -1 : this.sel); this.edit(this.sel); }
       else if (a === 'taxi') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Taxi.call(m.x, m.z); } }
@@ -96,24 +106,35 @@ const BigMap = Object.assign(Object.create(Minimap), {
     this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
     this.lp = null; this.sp = 0; this.ld[0] = this.ld[1] = 0; this.vel[0] = this.vel[1] = 0; this.mode();
     if (this.play) return this.hint();
-    if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить точку: 🧭 путь к ней или 🌀 телепорт', '📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport'), 2600);
+    if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить метку: 🧭 путь к ней или 🚕 такси', '📍 Tap the map to set a mark: 🧭 the way there or 🚕 a taxi'), 2600);
   },
-  close() { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap', 'bmplay'); },
-  // 👁 look at the map ↔ 🎮 play on it. Only this device: the world and the other players never know (see the top of the file)
-  setPlay(on) {
-    this.play = !!on; store.set('bmplay', on ? 1 : 0); this.stick(null); this.follow = true; this.vx = this.vz = 0; this.pz = 1; this.lp = null; this.ld[0] = this.ld[1] = 0; this.edit(-1); this.mode();
-    if (on) { this.hint(); if (!this.zt0) this.zt0 = this.zt; } else if (this.zt0) { this.zoom(this.zt0); this.zt0 = 0; }   // back to looking: the scale it had before
+  close() { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.find(false); this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap', 'bmplay'); },
+  // 🗺 the map ↔ 🎮 play on it. Only this device: the world and the other players never know (see the top of the file).
+  // keep: the player moved the map away (a drag, a zoom far out): it stays where it is, at its scale. Back to play the camera lands
+  // on the player smoothly (land, see cam())
+  setPlay(on, keep) {
+    const was = this.play; this.play = !!on; store.set('bmplay', on ? 1 : 0); this.stick(null); this.vx = this.vz = 0; this.edit(-1); this.find(false);
+    if (on) { this.land = this.on && !this.follow; this.follow = true; this.pz = 1; this.lp = null; this.ld[0] = this.ld[1] = 0; if (!this.zt0) this.zt0 = this.zt; }
+    else if (keep) { this.follow = false; this.zt0 = 0; }
+    else { this.follow = true; if (this.zt0) { this.zoom(this.zt0); this.zt0 = 0; } }   // back to the map: the scale it had before
+    this.mode(); if (this.on && was !== this.play) this.hint(keep);
   },
+  browse() { if (this.top()) this.setPlay(false, true); },
   mode() {
-    const on = this.on && this.play, b = $('[data-bm=play]', this.el);
-    this.el.classList.toggle('play', on); Walk.hud.classList.toggle('bmplay', this.on && on); b.textContent = on ? '👁️' : '🎮'; b.classList.toggle('on', on); $('[data-bm=me]', this.el).classList.toggle('hidden', on);
+    const on = this.on && this.play;
+    this.el.classList.toggle('play', on); this.el.classList.toggle('desk', !!Mouse.desk); Walk.hud.classList.toggle('bmplay', this.on && on);
   },
-  hint() { toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Колесо мыши — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map') : tr('🎮 Игра сверху: палец в любом месте — джойстик. Пешком куда тащишь, туда и бежишь, за рулём вверх — газ, вниз — назад, в стороны — руль. Два пальца — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map'), 3600); },
+  // a word on the mode switched to: the full hint of play the first times on this device, then only its name
+  hint(auto) {
+    if (!this.play) return toast(auto ? tr('🗺️ Карта: смотри, ищи 🔍, ставь метки · 🎮 вернёт к игре', '🗺️ Map: look around, search 🔍, set marks · 🎮 takes you back to playing') : tr('🗺️ Карта', '🗺️ Map'), auto ? 2400 : 1200);
+    const n = store.get('bmh', 0); if (n >= 3) return toast(tr('🎮 Игра сверху', '🎮 Playing from above'), 1200); store.set('bmh', n + 1);
+    toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Потяни карту мышью или отдали колесом — откроется 🗺️', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. Drag the map or zoom out with the wheel to open 🗺️') : tr('🎮 Игра сверху: палец у кольца внизу — джойстик. Пешком куда тащишь, туда и бежишь, за рулём вверх — газ, вниз — назад, в стороны — руль. Потянешь карту — откроется 🗺️', '🎮 Playing from above: a finger by the ring below is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Drag the map to open 🗺️'), 3600);
+  },
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
     const W = Walk, jb = W.hud && $('#joyb', W.hud), jk = W.hud && $('#joyk', W.hud);
-    if (id == null) { if (this.jy) { this.jy = null; W.stick(0, 0); if (jb) jb.classList.add('hidden'); } return; }
-    if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
+    if (id == null) { if (this.jy) { this.jy = null; W.stick(0, 0); if (jb) jb.classList.add('hidden'); this.el.classList.remove('jy'); } return; }
+    if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; this.el.classList.add('jy'); if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
     W.stick((x - this.jy.x0) / 56, (y - this.jy.y0) / 56);   // past the edge of the ring: running, as with the walking joystick
   },
   // The input on the map (mx right, mz up) → what Walk.update moves with. The keys are those of the body or the seat (Anton: "up is
@@ -149,7 +170,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
     this.zt = clamp((BM_PV + BM_PS * Math.max(0, this.sp - 12)) / (MM_S - 24) * this.pz, BM_ZMIN, BM_SC[BM_SC.length - 1]);
     const lim = Math.min(this.vw, this.vh) / 2 * this.z / this.k * BM_PM; let tx = V[0] * BM_PL, tz = V[1] * BM_PL; const tl = Math.hypot(tx, tz); if (tl > lim) { tx *= lim / tl; tz *= lim / tl; }
     if (jump) { this.ld[0] = this.ld[1] = 0; } const b = 1 - Math.exp(-s * 2.2); this.ld[0] += (tx - this.ld[0]) * b; this.ld[1] += (tz - this.ld[1]) * b;
-    const cx = p.x + this.ld[0], cz = p.z + this.ld[1]; if (cx !== this.cx || cz !== this.cz) { this.cx = cx; this.cz = cz; this.moved = true; }
+    let cx = p.x + this.ld[0], cz = p.z + this.ld[1];
+    if (this.land) { if (jump || Math.hypot(cx - this.cx, cz - this.cz) < this.z * 3) this.land = false; else { const k = 1 - Math.exp(-s * 4); cx = this.cx + (cx - this.cx) * k; cz = this.cz + (cz - this.cz) * k; } }   // back from the map: the camera glides down to the player
+    if (cx !== this.cx || cz !== this.cz) { this.cx = cx; this.cz = cz; this.moved = true; }
   },
   size() { this.vw = this.el.clientWidth; this.vh = this.el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); this.rcv.width = Math.round(this.vw * BM_RM * d); this.rcv.height = Math.round(this.vh * BM_RM * d); this.rd0 = null; this.rdF = true; this.rdp = d; this.rdD = true; this.k = Math.max(this.vw, this.vh) / (MM_S - 24); this.lsig = ''; this.moved = true; },
   // the level the bitmap is sampled at: the smallest that is not finer than the scale on screen (so the bitmap always covers the screen)
@@ -172,7 +195,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // + and − : one step of the scale, eased; zoom(): any scale, around a point of the screen (the cursor, the middle of a pinch)
   scale(d) { this.zoom(this.zt * (d > 0 ? 1.7 : 1 / 1.7)); },
   zoom(z, sx, sy, now_) {
-    if (this.top()) { this.pz = clamp(this.pz * z / Math.max(1e-6, this.zt), BM_PZ[0], BM_PZ[1]); return; }   // playing: the camera keeps its own height, the player only corrects it
+    if (this.top()) { const pz = this.pz * z / Math.max(1e-6, this.zt); if (pz <= BM_POUT) { this.pz = clamp(pz, BM_PZ[0], BM_PZ[1]); return; } this.browse(); }   // playing: the camera keeps its own height, the player only corrects it; far out it is the map
     this.zt = clamp(z, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = sx == null || this.follow ? null : [sx - this.vw / 2, sy - this.vh / 2];
     if (now_) this.setZ(this.zt);
   },
@@ -197,6 +220,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   },
   // a tap without a drag: on a mark it opens the picker for that mark, with the picker open it closes it, else a new mark goes there
   tap(sx, sy) {
+    if (this.fOn) return this.find(false);
     const w = this.w, M = Navi.marks(w); let best = -1, bd = 26;
     for (let i = 0; i < M.length; i++) { const a = this.at(M[i].x, M[i].z), d = Math.hypot(a[0] - sx, a[1] - sy + 12); if (d < bd) { bd = d; best = i; } }
     if (best >= 0) { Sfx.play('ui'); this.edit(best === this.sel ? -1 : best); return; }
@@ -401,6 +425,32 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     Render.ortho = c.ortho; Render.fogD = 0; Render.fogA = 0; Render.uw = null; Wx.live = 0;
     Walk.scene(c, o, vis); Render.blend(false);
   },
+  // 🔍 the places around: home, the marks, the other players, the villages and towns (nearest first). The settlements are found ring by
+  // ring around the player, a few milliseconds a frame (findTick), so the list grows while it is open
+  find(on) {
+    if (!this.el) return; this.fOn = !!on; $('.bms', this.el).classList.toggle('hidden', !on); $('[data-bm=find]', this.el).classList.toggle('on', !!on); if (!on) return;
+    const p = Walk.p, w = this.w, g0x = Math.floor(p.x / ST_G), g0z = Math.floor(p.z / ST_G), R = BM_FR, C = [];
+    for (let gz = -R; gz <= R; gz++) for (let gx = -R; gx <= R; gx++) C.push([g0x + gx, g0z + gz, gx * gx + gz * gz]);
+    C.sort((a, b) => a[2] - b[2]); this.fc = C; this.fi = 0; this.fst = [];
+    const hb = w.meta.box, sp = w.meta.spawn, L = [{ e: '🏠', n: tr('Дом', 'Home'), x: hb ? (hb.x0 + hb.x1) / 2 : sp.x, z: hb ? (hb.z0 + hb.z1) / 2 : sp.z, k: 0 }];
+    Navi.marks(w).forEach((m, i) => L.push({ e: NAVI_IC[m.ic], n: i === w.mark ? tr('Цель', 'Destination') : tr('Метка', 'Mark'), x: m.x, z: m.z, k: 0 }));
+    if (Net.role) for (const pl of Net.players.values()) { const a = pl.to; if (a) L.push({ e: '👤', n: String(Net.label(pl)).replace(/<[^>]*>/g, ''), x: a[1], z: a[3], k: 0 }); }
+    this.fb = L; this.fdraw();
+  },
+  findTick() {
+    if (!this.fOn || this.fi >= this.fc.length) return; const T = this.w.T, t = now(); let got = 0;
+    while (this.fi < this.fc.length && now() - t < 4) { const [gx, gz] = this.fc[this.fi++]; if (Settle.kmax(T, gx, gz) < 0) continue; const st = Settle.cell(T, gx, gz).s; if (st && st.name) { this.fst.push({ e: ST_KIND_UI[st.kind][1], n: st.name, x: st.x, z: st.z, k: st.R }); got = 1; } }
+    if (got || this.fi >= this.fc.length) this.fdraw();
+  },
+  fdraw() {
+    const p = Walk.p, d = q => Math.hypot(q.x - p.x, q.z - p.z), L = this.fl = [...this.fb, ...this.fst.slice().sort((a, b) => d(a) - d(b)).slice(0, BM_FN)];
+    $('.bmsl', this.el).innerHTML = L.map((q, i) => `<button class="btn" data-bm="fi" data-i="${i}"><i>${q.e}</i><span>${esc(q.n)}</span><b>${this.dist(d(q) / 5)}</b></button>`).join('') + (this.fi < this.fc.length ? '<div class="bmsw">…</div>' : '');
+  },
+  // the map flies to a place of the list: a settlement fills the screen, a point keeps a close scale
+  goTo(q) {
+    if (!q) return; this.find(false); this.browse(); this.follow = false; this.vx = this.vz = 0; this.cx = q.x; this.cz = q.z; this.moved = true;
+    this.zoom(q.k ? q.k * 2.6 * this.k / Math.min(this.vw, this.vh) : Math.min(this.zt, 2)); Sfx.play('ui');
+  },
   at(x, z) { return [this.vw / 2 + (x - this.cx) / this.z * this.k, this.vh / 2 + (z - this.cz) / this.z * this.k]; },
   dist(m) { return m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)); },
   tick(w, p) {
@@ -428,7 +478,8 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     }
     else for (let b = 0, nb = this.ra >= 1 ? 128 : 512; b < nb; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
     if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
-    this.roads(w, t); this.over(w, p); this.others();
+    this.roads(w, t); this.over(w, p); this.others(); this.findTick();
+    if (t - (this.whT || 0) > 400) { this.whT = t; const h = $('#hint', Walk.hud), tx = h ? h.textContent : '', q = $('.bmw', this.el); if (q.textContent !== tx) q.textContent = tx; }   // where am I: the line of the walk (town, district, room)
   },
   // The other players of a shared world, at every scale: an arrow of their colour where they look and their name (Net.label).
   // One that is off the screen sits on its edge in their direction. Close in their bodies and vehicles are in the picture too (Net.bodies, Town.draw).
@@ -447,7 +498,7 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
   },
   // the player, the home, the point and the line to it
   over(w, p) {
-    const way = w.way, M = Navi.marks(w), sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3), M.length, w.mark, this.sel, Navi.rt ? Navi.rt.len | 0 : 0, this.play].join(); if (sig === this.lsig) return; this.lsig = sig; this.marks();
+    const way = w.way, M = Navi.marks(w), sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3), M.length, w.mark, this.sel, this.vw, this.vh, Navi.rt ? Navi.rt.len | 0 : 0, this.play].join(); if (sig === this.lsig) return; this.lsig = sig; this.marks();
     const e = this.el, put = (q, x, z, rot) => { const a = this.at(x, z); $(q, e).style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)` + (rot != null ? ` rotate(${rot.toFixed(3)}rad)` : ''); return a; };
     $('.bmp', e).classList.toggle('hidden', this.top() && this.z < 1.6);   // playing close in: the body itself is seen, the arrow only from high up
     const a = put('.bmp', p.x, p.z, Math.PI - p.yaw), hb = w.meta.box, sp = w.meta.spawn, hx = hb ? (hb.x0 + hb.x1) / 2 : sp.x, hz = hb ? (hb.z0 + hb.z1) / 2 : sp.z; put('.bmh', hx, hz);
@@ -456,5 +507,10 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     let txt = '🏠 ' + (home < .5 ? tr('дома', 'home') : this.dist(home));
     if (way) { const b = put('.bmy', way.x, way.z), dx = b[0] - a[0], dz = b[1] - a[1]; l.style.width = Math.hypot(dx, dz).toFixed(1) + 'px'; l.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px) rotate(${Math.atan2(dz, dx).toFixed(4)}rad)`; txt = (M[w.mark] ? NAVI_IC[M[w.mark].ic] : '📍') + ' ' + this.dist((Navi.rt ? Navi.rt.len : Math.hypot(way.x - p.x, way.z - p.z)) / 5) + ' · ' + txt; }
     $('.bmd', e).textContent = txt; $('.bmi', e).textContent = '↔ ' + this.dist(this.vw / this.k * this.z / 5);
+    // the destination off the screen: an arrow on the edge towards it with the distance (in play mostly: drive by it without the map)
+    const E = $('.bme', e); let off = false;
+    if (way) { const b = this.at(way.x, way.z), W = this.vw, H = this.vh, m = this.top() ? 96 : 46, dx = b[0] - W / 2, dy = b[1] - H / 2, f = Math.max(Math.abs(dx) / (W / 2 - m), Math.abs(dy) / (H / 2 - m)); off = f > 1;
+      if (off) { E.style.transform = `translate(${(W / 2 + dx / f).toFixed(1)}px,${(H / 2 + dy / f).toFixed(1)}px)`; E.firstChild.style.transform = `rotate(${(Math.atan2(dy, dx) + Math.PI / 2).toFixed(3)}rad)`; E.lastChild.textContent = this.dist((Navi.rt ? Navi.rt.len : Math.hypot(way.x - p.x, way.z - p.z)) / 5); } }
+    E.classList.toggle('hidden', !off);
   },
 });

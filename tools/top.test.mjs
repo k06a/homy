@@ -61,6 +61,29 @@ try {
   assert(cam.walk > cam.still * .99 && cam.car > cam.walk * 1.8 && cam.plane > cam.car * 2.5, 'the camera rises with the speed');
   assert(cam.lc > 10 && Math.abs(cam.lz) < 2, 'the lead is ahead along the way (a car to +x)'); assert(cam.pz < -40, 'the lead of a plane flying up the screen');
   assert(cam.stop1 > cam.car, 'a stop does not zoom in at once'); assert(Math.abs(cam.pzK - 2) < .01 && cam.stop < cam.plane, 'the player corrects the height, the speed settles it');
+  // 3b. the two modes: a finger in the thumb's corner is the joystick; a drag of the map elsewhere or a zoom far out leaves play for the
+  //     map (🗺), which stays where it was put; 🎮 Play brings the camera back down to the player; 🔍 lists the places around
+  const md = await ev(`(() => { const B = G.BigMap, W = G.Walk, p = W.p, box = document.querySelector('#bmap .bmc'), out = {};
+    const pe = (t, id, x, y, k) => box.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, pointerType: k || 'touch', bubbles: true }));
+    B.setPlay(true); pe('pointerdown', 3, 200, 500); out.stick = !!B.jy; pe('pointermove', 3, 240, 520); out.joy = W.joy[0] > .3; pe('pointerup', 3, 240, 520); out.play1 = B.play; out.joy0 = W.joy[0] === 0;
+    pe('pointerdown', 4, 700, 150); out.stick2 = !!B.jy; pe('pointermove', 4, 690, 160); pe('pointermove', 4, 650, 200); out.play2 = B.play; out.follow = B.follow; out.cx = B.cx - p.x; pe('pointerup', 4, 650, 200);
+    B.setPlay(true); pe('pointerdown', 5, 200, 500, 'mouse'); out.stickM = !!B.jy; pe('pointermove', 5, 230, 500, 'mouse'); out.playM = B.play; pe('pointerup', 5, 230, 500, 'mouse');
+    B.setPlay(true); B.zoom(B.zt * 1.5); out.play3 = B.play; B.zoom(B.zt * 3); out.play4 = B.play;
+    document.querySelector('#bmap [data-bm=game]').click(); out.play5 = B.play; out.land = B.land;
+    B.setPlay(false); document.querySelector('#bmap [data-bm=find]').click(); out.fOn = B.fOn; for (let i = 0; i < 400 && B.fi < B.fc.length; i++) B.findTick(); out.n = B.fl.length; out.towns = B.fst.length; out.first = B.fl[0].n; out.rows = document.querySelectorAll('#bmap .bmsl .btn').length;
+    const t = B.fst[0]; if (t) { B.goTo(t); out.goto = [B.cx === t.x && B.cz === t.z, B.follow, B.fOn]; } return out })()`);
+  console.log('modes', JSON.stringify(md));
+  assert(md.stick && md.joy && md.play1 && md.joy0, 'a finger in the corner of the thumb is the joystick and stays in play');
+  assert(!md.stick2 && md.play2 === false && md.follow === false && Math.abs(md.cx) > 1, 'a finger dragging the map elsewhere: the map, moved by the finger');
+  assert(!md.stickM && md.playM === false, 'the mouse drags the map: the map');
+  assert(md.play3 && md.play4 === false, 'a little out stays play, far out is the map');
+  assert(md.play5 && md.land, '🎮 Play: back to play, the camera glides down');
+  assert(md.fOn && /Home/.test(md.first) && md.rows === md.n && md.towns > 0, '🔍 lists home and the towns around: ' + JSON.stringify(md));
+  assert(md.goto && md.goto[0] && !md.goto[1] && !md.goto[2], 'a place of the list: the map goes there');
+  // the destination off the screen: an arrow on its edge
+  await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(true); const i = G.Navi.add(W.w, p.x + 4000, p.z + 500); G.Navi.pick(W.w, i); B.lsig = ''; return 1 })()`); await sleep(1500);
+  { const r = await ev(`(() => { const e = document.querySelector('#bmap .bme'), b = e.getBoundingClientRect(); const o = [e.classList.contains('hidden'), b.x | 0, b.y | 0, e.lastChild.textContent]; G.Navi.del(G.Walk.w, G.Walk.w.mark); return o })()`);
+    console.log('edge', JSON.stringify(r)); assert(!r[0] && r[1] > 700 && r[2] > 250 && r[2] < 450 && /m/.test(r[3]), 'the arrow to the destination sits on the right edge: ' + r); }
   // 4. vehicles: the driver's seat, whatever the car faces on the screen
   const st = await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p, out = {}; const car = { yaw: 2, kind: 'car', x: p.x, y: p.y, z: p.z, ht: 8 }; W.ride = car;
     out.up = B.steer(0, 1, 1 / 30); out.right = B.steer(1, 0, 1 / 30); out.back = B.steer(0, -1, 1 / 30); car.v = 10; out.brake = B.steer(0, -1, 1 / 30); car.v = 0;
