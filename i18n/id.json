@@ -345,7 +345,7 @@
 "Realistic light": "Cahaya realistis",
 "Ray-traced horizon": "Cakrawala dengan sinar",
 "Hold FPS": "Jaga FPS",
-"Detail ↔ distance": "Detail ↔ jarak",
+"Sharpness ↔ distance": "Ketajaman ↔ jarak",
 "🏠 Exit": "🏠 Keluar",
 "👆 Hands free": "👆 Tangan bebas",
 "Area": "Area",
@@ -2123,5 +2123,6 @@
 "Hull": "Lambung",
 "Benches": "Bangku-bangku",
 "Oars": "Dayung",
-"Shopping bag": "Tas belanja"
+"Shopping bag": "Tas belanja",
+"Detail ↔ distance": "Detail ↔ jarak"
 }

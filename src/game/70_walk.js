@@ -550,7 +550,7 @@ const Walk = {
       tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
       tg('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on) +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-      sl('⚖️', tr('Детали ↔ даль', 'Detail ↔ distance'), 'bias', -2, 2, .5, Quality.bias) +
+      sl('⚖️', tr('Чёткость ↔ даль', 'Sharpness ↔ distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` +
       `<div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },

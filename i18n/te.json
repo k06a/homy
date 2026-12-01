@@ -345,7 +345,7 @@
 "Realistic light": "వాస్తవిక కాంతి",
 "Ray-traced horizon": "కిరణంతో గీసిన దిగంతం",
 "Hold FPS": "FPS నిలుపు",
-"Detail ↔ distance": "వివరం ↔ దూరం",
+"Sharpness ↔ distance": "స్పష్టత ↔ దూరం",
 "🏠 Exit": "🏠 నిష్క్రమించు",
 "👆 Hands free": "👆 చేతులు ఖాళీ",
 "Area": "ప్రాంతం",
@@ -2123,5 +2123,6 @@
 "Hull": "పడవ బాడీ",
 "Benches": "బెంచీలు",
 "Oars": "తెడ్లు",
-"Shopping bag": "షాపింగ్ బ్యాగ్"
+"Shopping bag": "షాపింగ్ బ్యాగ్",
+"Detail ↔ distance": "వివరం ↔ దూరం"
 }

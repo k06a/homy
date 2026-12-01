@@ -345,7 +345,7 @@
 "Realistic light": "真实光照",
 "Ray-traced horizon": "光线追踪地平线",
 "Hold FPS": "保持帧率",
-"Detail ↔ distance": "细节 ↔ 远景",
+"Sharpness ↔ distance": "清晰度 ↔ 远景",
 "🏠 Exit": "🏠 退出",
 "👆 Hands free": "👆 空手",
 "Area": "区域",
@@ -2123,5 +2123,6 @@
 "Hull": "船舷",
 "Benches": "坐板",
 "Oars": "船桨",
-"Shopping bag": "购物袋"
+"Shopping bag": "购物袋",
+"Detail ↔ distance": "细节 ↔ 远景"
 }

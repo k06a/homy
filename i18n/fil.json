@@ -345,7 +345,7 @@
 "Realistic light": "Makatotohanang liwanag",
 "Ray-traced horizon": "Horizon na ray-traced",
 "Hold FPS": "Panatilihin ang FPS",
-"Detail ↔ distance": "Detalye ↔ layo",
+"Sharpness ↔ distance": "Linaw ↔ layo",
 "🏠 Exit": "🏠 Lumabas",
 "👆 Hands free": "👆 Malaya ang kamay",
 "Area": "Lugar",
@@ -2123,5 +2123,6 @@
 "Hull": "Mga gilid ng bangka",
 "Benches": "Mga upuan ng bangka",
 "Oars": "Mga sagwan",
-"Shopping bag": "Supot ng pinamili"
+"Shopping bag": "Supot ng pinamili",
+"Detail ↔ distance": "Detalye ↔ layo"
 }

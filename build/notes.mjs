@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  193: {
+    ru: ['Шкала ⚖️ в ☰ теперь меняет «Чёткость ↔ даль»: влево больше пикселей и короче вид, вправо дальний горизонт при более крупных пикселях. Дальние кубы подстраиваются сами и остаются мелкими для глаза при любом положении'],
+    en: ['The ⚖️ slider in ☰ now trades "Sharpness ↔ distance": left for more pixels and a shorter view, right for a far horizon in bigger pixels. Far cubes follow by themselves and stay small for the eye at any setting'],
+  },
   192: {
     ru: ['Обновление теперь сначала скачивается целиком и проверяется, и только потом появляется кнопка «Обновить». Нажатие срабатывает даже без интернета. Если загрузка оборвалась, кнопки нет, а текущая версия остаётся как была', 'Игра запускается без сети: копия страницы хранится на устройстве'],
     en: ['An update is now downloaded in full and checked first, and only then does the "Update" button appear. Tapping it works even with no internet. If the download breaks off, there is no button and the current version stays as it was', 'The game starts with no network: a copy of the page is kept on the device'],

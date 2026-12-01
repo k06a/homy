@@ -345,7 +345,7 @@
 "Realistic light": "யதார்த்தமான ஒளி",
 "Ray-traced horizon": "கதிரால் வரையும் அடிவானம்",
 "Hold FPS": "FPS-ஐப் பேணு",
-"Detail ↔ distance": "விவரம் ↔ தூரம்",
+"Sharpness ↔ distance": "தெளிவு ↔ தூரம்",
 "🏠 Exit": "🏠 வெளியேறு",
 "👆 Hands free": "👆 கைகள் காலி",
 "Area": "பகுதி",
@@ -2123,5 +2123,6 @@
 "Hull": "படகு உடல்",
 "Benches": "பெஞ்சுகள்",
 "Oars": "துடுப்புகள்",
-"Shopping bag": "ஷாப்பிங் பை"
+"Shopping bag": "ஷாப்பிங் பை",
+"Detail ↔ distance": "விவரம் ↔ தூரம்"
 }
