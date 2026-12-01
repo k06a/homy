@@ -11,12 +11,12 @@ window.tun = mode => { const T = G.Walk.w.T, L = G.Tunnel.find(T, 0, 0, 9000).fi
   else { const i = Math.max(0, t.i0 - 9), a = P(i), b = P(t.i0); camAt(a[0], a[1], Math.max(a[2] + 30, T.at(a[0], a[1]) + 12), b[0], b[1], b[2] + 10); }
   return 'tunnel at ' + [o.x, o.z, o.y].map(Math.round) + ', ' + t.L + ' cells long, road class ' + r.cls; };
 window.town = geo => { const T = G.Walk.w.T, S = G.Settle; let best = null;
-  for (let gz = -7; gz <= 7; gz++) for (let gx = -7; gx <= 7; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
+  const M = geo === 'coast' ? 14 : 7; for (let gz = -M; gz <= M; gz++) for (let gx = -M; gx <= M; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
   if (!best) return 'no ' + geo; const s = best, R = s.R; let dx = 1, dz = 0;
   const p = geo === 'river' ? T.geoPull(s.x, s.z, 0, 0, 3000) : geo === 'coast' ? T.geoPull(s.x, s.z, 1, -60, 3000) : null;
   if (p) { dx = p[0] - s.x; dz = p[1] - s.z; } else { let lo = 1e9; for (let a = 0; a < 6.28; a += .5) { const h = T.at(s.x + Math.cos(a) * R * 2, s.z + Math.sin(a) * R * 2); if (h < lo) { lo = h; dx = Math.cos(a); dz = Math.sin(a); } } }
-  const l = Math.hypot(dx, dz) || 1, D = R * (geo === 'mount' ? 1.9 : 1.6), cx = s.x + dx / l * D, cz = s.z + dz / l * D;
-  camAt(cx, cz, Math.max(s.y + R * .75, T.at(cx, cz) + 40), s.x, s.z, s.y); return geo + ' town ' + s.name + ' at ' + [s.x, s.z, s.y] + ', R ' + R; }; 1`.replace(/\n/g, ' ');
+  const l = Math.hypot(dx, dz) || 1, D = p ? l + R * 1.2 : R * 1.9, cx = s.x + dx / l * D, cz = s.z + dz / l * D, f = p ? .3 : 0;   /* by the water: from beyond it, looking at the waterfront */
+  camAt(cx, cz, Math.max(s.y + R * (p ? 1.1 : .75), T.at(cx, cz) + 40), s.x + dx * f, s.z + dz * f, s.y); return geo + ' town ' + s.name + ' at ' + [s.x, s.z, s.y] + ', R ' + R; }; 1`.replace(/\n/g, ' ');
 const START = (P, seed) => [...game(P, seed), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
 const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
 export default {
