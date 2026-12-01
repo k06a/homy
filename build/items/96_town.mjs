@@ -241,6 +241,7 @@ export const PPL = {
     (m, h) => { for (const x of [h.x0 - 2, h.x0 + h.hw]) m.box(x, h.y0 + 7, h.hz + 3, 2, 2, 2, 6); m.box(h.x0 + h.hw - 4, h.y0 + h.head, h.zf - 2, 3, 1, 2, 6); m.set(h.x0 + h.hw - 3, h.y0 + h.head + 1, h.zf - 2, 6, 3); },   // bows
     (m, h) => { m.box(h.x0, h.y0 + h.head - 3, h.hz, h.hw, 3, h.hd, 6); m.box(h.x0, h.y0 + h.head - 3, h.hz, h.hw, 1, h.hd, 6, 2); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.box(Math.floor(h.cx) - 1, h.y0 + h.head + 1, h.hz + 4, 2, 2, 2, 6, 6); },   // a knitted hat with a pom-pom
     (m, h) => { m.shell(h.x0, h.y0 + h.head, h.hz, h.hw, 1, h.hd, 6); m.fn(h.x0, h.y0 + h.head, h.hz, h.hw, 3, h.hd, (i, j, k) => (i === 0 || i === h.hw - 1 || k === 0 || k === h.hd - 1) && (j === 0 || (i + k) % 3 === 0 && j < 3) ? [6, 5] : null); },   // a crown
+    (m, h) => { m.box(h.x0 - 1, h.y0 + h.head - 4, h.hz - 1, h.hw + 2, 1, h.hd + 3, 6); m.box(h.x0, h.y0 + h.head - 3, h.hz, h.hw, 3, h.hd, 6); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.box(Math.floor(h.cx) - 1, h.y0 + h.head + 1, h.hz + 1, 2, 1, h.hd - 2, 6, 2); },   // a hard hat with a peak (the builders, src/game/79_fix.js)
   ],
   extra: [
     () => {},

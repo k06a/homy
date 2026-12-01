@@ -86,9 +86,9 @@ const Crash = {
     if (this.bat && (fresh || !this.fits(this.bat, cells))) this.flush();
     if (fresh) cmd = this.cur = this.cmd(); this.t = CRASH.wave;
     this.note(cells, cmd, c, x, z, Math.sin(yaw) * sg, Math.cos(yaw) * sg);   // the building as it stood before the blow: gravity is worked out from it a moment later
-    for (let i = 0; i < cells.length; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
+    Flood.cur = cmd; try { for (let i = 0; i < cells.length; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0); } finally { Flood.cur = null; }
     const fb = dent ? -.4 : 1, fx = Math.sin(yaw) * sg * fb, fz = Math.cos(yaw) * sg * fb, nAll = cells.length / 4, sd = (ox * 73 + oz * 31 + cmd.rec.length) | 0, before = cmd.rec.length;
-    for (let i = 0; i < cells.length; i += 4) cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]);   // all removals before the landings: undo walks backwards
+    for (let i = 0; i < cells.length; i += 4) cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals before the landings: undo walks backwards
     for (let i = 0, q = 0; i < cells.length; i += 4, q++) {
       const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), h2 = hash2(Z - Y * 31, X, sd + 9);
       if (CRASH_DUST[w.pm[id]]) { if (q % 3 === 0) this.dust(X, Y, Z, id, fx * sp * .3 + (h - .5) * 8, 3 + h2 * 6, fz * sp * .3 + (h2 - .5) * 8); continue; }
@@ -98,7 +98,7 @@ const Crash = {
         to = this.spot(c, Math.floor(X + .5 + Math.sin(a) * d), Math.floor(Z + .5 + Math.cos(a) * d), Y);
       }
       if (!to || this.list.length >= CRASH.max) { this.dust(X, Y, Z, id, (h - .5) * 6, 2 + h2 * 3, (h2 - .5) * 6); continue; }
-      cmd.rec.push([to[0], to[1], to[2], 0, id]); this.rc.add(this.ck(to[0], to[1], to[2]));
+      cmd.rec.push(to[0], to[1], to[2], 0, id); this.rc.add(this.ck(to[0], to[1], to[2]));
       const dy = Y - to[1], dist = Math.hypot(to[0] - X, to[2] - Z);
       this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1 });
     }
@@ -171,7 +171,7 @@ const Crash = {
     for (let c = 0; c + 1 < r.comp.length; c++) {
       const cells = [];
       for (let i = r.comp[c]; i < r.comp[c + 1]; i++) { const q = r.idx[i], X = q % nx + b.x0, Z = Math.floor(q / nx) % nz + b.z0, Y = Math.floor(q / (nx * nz)) + b.y0, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) cells.push(X, Y, Z, id); }
-      for (let i = 0; i < cells.length; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]); }
+      for (let i = 0; i < cells.length; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0); }
       if (cells.length) P.push(cells, r.att[c]);
     }
     let all = 0;
@@ -195,7 +195,7 @@ const Crash = {
       const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), dustM = CRASH_DUST[w.pm[id]];
       if (dustM || h < CRASH.lose) { if (o % 3 === 0) this.dust(X, Y, Z, id, (h - .5) * 5, 1 + h * 3, (hash2(Z, X + Y, sd + 5) - .5) * 5); continue; }
       const to = this.rest(w, X, Y, Z, 2, (h * 64) | 0); if (!to) continue;
-      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = [to[0], to[1], to[2], 0, id]; cmd.rec.push(rec);
+      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = cmd.rec.push(to[0], to[1], to[2], 0, id);
       const d = Y - to[1]; if (d <= 0 && to[0] === X && to[2] === Z) { w.set(X, Y, Z, id); continue; }   // it lies on something after all
       if ((to[0] !== X || to[2] !== Z) && this.list.length < CRASH.max - 200) { this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -(Y - yb) * .012, T: Math.sqrt(2 * Math.max(1, d) / CRASH.G) + .12, h: .4, id, cmd, s: 1 }); continue; }
       let g = G.get(d); if (!g) G.set(d, g = { src: [], fin: [] }); g.src.push(X, Y, Z, id); g.fin.push(rec);
@@ -217,8 +217,8 @@ const Crash = {
     const fin = [], src = [];
     for (let o = 0; o < n; o++) {
       const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], a = f + 1 + Y - hy; src.push(X, Y, Z, id);
-      const to = this.rest(w, dx ? dx * a : X, ys[ord[o]], dz ? dz * a : Z, 0, 0); if (!to) { fin.push(null); continue; }
-      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = [to[0], to[1], to[2], 0, id]; cmd.rec.push(rec); fin.push(rec);
+      const to = this.rest(w, dx ? dx * a : X, ys[ord[o]], dz ? dz * a : Z, 0, 0); if (!to) continue;
+      this.rc.add(this.ck(to[0], to[1], to[2])); fin.push(cmd.rec.push(to[0], to[1], to[2], 0, id));
     }
     const H = y1 - hy + 1;
     this.piece({ k: 1, cmd, c: b.c, src, fin, t: -.1, T: .75 + Math.sqrt(H) * .13, dx, dz, px: dx ? (dx > 0 ? f + 1 : -f) : hx + .5, py: hy, pz: dz ? (dz > 0 ? f + 1 : -f) : hz + .5 });
@@ -249,19 +249,20 @@ const Crash = {
   // a piece has landed: its blocks become ordinary blocks. One that would land inside the vehicle bounces off to the side of it
   put(p) {
     const w = Walk.w, c = p.c, on = p.cmd.on && w.inf; p.mesh.free(); if (!on) return; Net.cr = 1; let k = 0, add = p.cmd.rec.length;
-    for (const r of p.fin) {
-      if (!r) continue; const X = r[0], Y = r[1], Z = r[2], id = r[4];
+    const R = p.cmd.rec, F = p.fin;
+    for (let f = 0; f < F.length; f++) {
+      const r = F[f], X = R.x(r), Y = R.y(r), Z = R.z(r), id = R.to(r);
       let inCar = false; if (c && c.units && Y >= c.y - 1 && Y < c.y + 12) for (const u of c.units) if (Drive.inside(u, u.x, u.z, u.yaw, X + .5, Z + .5, .4)) { inCar = true; break; }
       if (inCar) {
-        r[4] = 0; const h = hash2(X + Y * 57, Z, 3), to = this.list.length < CRASH.max - 100 ? this.spot(c, Math.floor(X + (h - .5) * 14), Math.floor(Z + (hash2(Z, X, Y) - .5) * 14), Y) : null;
-        if (to) { p.cmd.rec.push([to[0], to[1], to[2], 0, id]); this.list.push({ x0: X, y0: Y + 1, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .45 + h * .3, h: 2 + h * 2, id, cmd: p.cmd, s: 1 }); }
+        R.set(r, 0); const h = hash2(X + Y * 57, Z, 3), to = this.list.length < CRASH.max - 100 ? this.spot(c, Math.floor(X + (h - .5) * 14), Math.floor(Z + (hash2(Z, X, Y) - .5) * 14), Y) : null;
+        if (to) { R.push(to[0], to[1], to[2], 0, id); this.list.push({ x0: X, y0: Y + 1, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .45 + h * .3, h: 2 + h * 2, id, cmd: p.cmd, s: 1 }); }
         continue;
       }
       if (!w.get(X, Y, Z)) w.set(X, Y, Z, id);
       if (k++ % Math.max(1, p.n >> 4) === 0) { const h = hash2(X, Z, Y); this.dust(X, Y, Z, id, (h - .5) * 7, 2 + h * 4, (hash2(Z, X, Y + 9) - .5) * 7, .5 + h * .3, .7); }
     }
     if (p.cmd.rec.length > add) p.cmd.grow(add);
-    Save.touch(); const tn = now(); if (p.n > 6 && tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', p.fin.find(r => r) || p.o); } if (c && c === Walk.ride && p.n > 40) c.shake = Math.max(c.shake || 0, .6);
+    Save.touch(); const tn = now(); if (p.n > 6 && tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', F.length ? [R.x(F[0]), R.y(F[0]), R.z(F[0])] : p.o); } if (c && c === Walk.ride && p.n > 40) c.shake = Math.max(c.shake || 0, .6);
   },
   // where a block comes to rest near (X, Z): a free cell on solid ground, one block per column; off a lone bump it rolls down beside it
   spot(c, X, Z, y) {
@@ -278,14 +279,16 @@ const Crash = {
   dust(X, Y, Z, id, vx, vy, vz, T, s0 = 1, g = 20) { if (this.list.length < CRASH.max) this.list.push({ x0: X, y0: Y, z0: Z, vx, vy, vz, t: 0, T: T || .45 + (vy % 1) * .3, id, cmd: null, s: s0, s0, g }); },   // T, s0: its own lifetime and size (droplets of a splash)
   // the command of a crash: the diff grows while the crash goes on (rec: [x, y, z, old id, new id])
   cmd() {
-    const C = { e: '💥', n: '', box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: [], on: true,
+    const C = { e: '💥', n: '', box: [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], cells: 0, rec: new Recs(), on: true, out: 0,
       grow(from) {
-        for (let i = from; i < this.rec.length; i++) { const r = this.rec[i]; for (let k = 0; k < 3; k++) { if (r[k] < this.box[k]) this.box[k] = r[k]; if (r[k] > this.box[k + 3]) this.box[k + 3] = r[k]; } }
-        const add = this.rec.length - this.cells; this.cells = this.rec.length; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
-        let n = 0; for (const r of this.rec) if (!r[4]) n++; this.n = tr('Блоки убраны: {0}', 'Blocks removed: {0}', n);
+        const R = this.rec, b = this.box, n = R.length;
+        for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
+        const add = n - this.cells; this.cells = n; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
+        Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
+        this.n = tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out);
       },
-      do(w) { this.on = true; for (const r of this.rec) w.set(r[0], r[1], r[2], r[4]); },
-      undo(w) { this.on = false; for (let i = this.rec.length - 1; i >= 0; i--) { const r = this.rec[i]; w.set(r[0], r[1], r[2], r[3]); } Crash.cancel(this); },
+      do(w) { this.on = true; this.rec.do(w); Fix.rec(this, 0); },
+      undo(w) { this.on = false; this.rec.undo(w); Crash.cancel(this); },
     };
     return C;
   },

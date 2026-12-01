@@ -68,7 +68,7 @@ const Urban = {
   },
   // which venue: first what the quarter must have, then by its menu (a kind that is already there is less likely)
   pick(P, s, rnd) {
-    const Z = P.zone, cn = Z.cn, old = P.urb.old, M = URB_MENU[Z.role]; let k = null;
+    const Z = P.zone, cn = Z.cn, old = P.urb.old, M = (P.menu || URB_MENU)[Z.role]; let k = null;
     if (Z.must.length && (Z.role !== 'res' || P.znear || Z.homes >= 10)) k = Z.must.shift();
     else { let sum = 0; const wt = q => VENUES[q] && (!old || VENUES[q].old || VENUES[q].urb) ? M[q] / (1 + 3 * (cn[q] || 0)) : 0; for (const q in M) sum += wt(q); let r = rnd() * sum; for (const q in M) { r -= wt(q); if (r < 0) { k = q; break; } } if (!k) k = 'grocery'; }
     cn[k] = (cn[k] || 0) + 1; Z.shops++; return k;

@@ -97,6 +97,7 @@ function posed(a, inst, ang, t) {
     case 7: return right ? 0 : ang;                                                                         // a bag in the hand
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
     case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
+    case 9: return right ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
   }
   return ang;
 }

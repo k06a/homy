@@ -15,6 +15,7 @@ const EVT = {
   theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: tr('кража', 'a theft') },
   monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: tr('чудовище', 'a monster') },
   wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: tr('чудо', 'a wonder') },
+  legend: { e: '📸', r: 70, t: 3, far: 20, w: [.4, 3], n: tr('легенда', 'a legend') },   // a creature of folk tales (72_legend.js): mostly they stop and stare; ev.n names it
   boom: { e: '🧨', r: 70, t: 14, call: 'police', far: 34, w: [4, .5], n: tr('взрыв', 'an explosion') },
   vandal: { e: '🔨', r: 60, t: 20, call: 'police', far: 16, w: [.8, 2], n: tr('погром', 'vandalism') },   // the player wrecks somebody's house (79_law.js)
   arson: { e: '🔥', r: 70, t: 15, call: 'police', far: 24, w: [1, 2], n: tr('поджог', 'arson') },
@@ -55,7 +56,7 @@ const Evt = {
     return q < f ? 'flee' : q < f + g ? 'watch' : 'pass';
   },
   text(a, ev) {
-    const E = ev.E, n = E.n, S = E.call && EVT_SVC[E.call];
+    const E = ev.E, n = ev.n || E.n, S = E.call && EVT_SVC[E.call];
     return a === 'flee' ? '😱 ' + tr('убегает: {0}', 'is running away: {0}', n) : a === 'watch' ? '👀 ' + tr('смотрит: {0}', 'is watching: {0}', n) : a === 'help' ? S[1] + ' ' + tr('спешит на помощь: {0}', 'is hurrying to help: {0}', n)
       : a === 'call' ? '📞 ' + tr('вызывает {0}', 'is calling {0}', S[2]) : '';
   },

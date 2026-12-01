@@ -1,6 +1,7 @@
 // First visit over a slow link: the page is served gzipped at RATE KB/s (default 250, about 2 Mbit/s) with the language
 // set to Ukrainian; prints when the game script ran, when the language packs arrived and the page finished parsing (ms).
 //   node tools/firstload.mjs index.html [other.html …]
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import http from 'node:http'; import zlib from 'node:zlib'; import fs from 'node:fs'; import puppeteer from 'puppeteer-core';
 const RATE = +(process.env.RATE || 250) * 1024;
 const run = async file => {

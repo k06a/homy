@@ -1,5 +1,6 @@
 // The Rust mesher against the JS one inside the real game: every chunk meshed while flying is built by both and compared byte by byte.
 // node tools/wasm/verify.mjs <html> seed...     env: BIOMES=1 also changes the surroundings per seed
+import '../chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 const html = process.argv[2], seeds = process.argv.slice(3).map(Number);
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', headless: 'new', protocolTimeout: 0,

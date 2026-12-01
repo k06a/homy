@@ -1,5 +1,6 @@
 // CPU profile of the real game in headless Chrome: where does the JS time go while the world is built and while flying.
 // node tools/wasm/profile.mjs <html> [seed]   (html: a MINIFY=0 build, so the function names are readable)
+import '../chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 const html = process.argv[2], seed = +(process.argv[3] || 20261129), out = process.env.OUT || '/tmp/prof';

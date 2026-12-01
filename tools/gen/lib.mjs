@@ -76,23 +76,24 @@ export function dense(L, cx0, cz0, n) {
   return { a, NX: N, NZ: N, H, X0: cx0 * 16, Z0: cz0 * 16 };
 }
 // Pieces of solid blocks that touch nothing: connected components (26 neighbours: voxel art rests on edges and corners too) that reach
-// neither the bottom of the world nor the side of the box (beyond it they may rest on something). → [{ cnt, ids: Map(id → cells), at: [x, y, z] }]
-export function floating({ a, NX, NZ, H, X0, Z0 }, solid) {
+// neither the bottom of the world nor the side of the box (beyond it they may rest on something). → [{ cnt, ids: Map(id → cells), at: [x, y, z], wet }]
+// wet(id) — is a block water: a piece with water right under one of its cells floats on it (water lilies, a raft, foam), c.wet
+export function floating({ a, NX, NZ, H, X0, Z0 }, solid, wet) {
   const seen = new Uint8Array(a.length), st = new Int32Array(a.length), out = [];
   for (let i = 0; i < a.length; i++) {
     if (seen[i] || !solid(a[i])) continue;
-    seen[i] = 1; let sp = 0, cnt = 0, open = false; const ids = new Map(); st[sp++] = i;
+    seen[i] = 1; let sp = 0, cnt = 0, open = false, fl = false; const ids = new Map(); st[sp++] = i;
     while (sp) {
       const j = st[--sp], x = j % NX, z = ((j / NX) | 0) % NZ, y = (j / (NX * NZ)) | 0; cnt++; ids.set(a[j], (ids.get(a[j]) || 0) + 1);
-      if (x === 0 || z === 0 || x === NX - 1 || z === NZ - 1 || y === 0) open = true;
+      if (x === 0 || z === 0 || x === NX - 1 || z === NZ - 1 || y === 0) open = true; else if (wet && !fl && wet(a[j - NX * NZ])) fl = true;
       for (let dy = -1; dy <= 1; dy++) { const Y = y + dy; if (Y < 0 || Y >= H) continue; for (let dz = -1; dz <= 1; dz++) { const Z = z + dz; if (Z < 0 || Z >= NZ) continue; for (let dx = -1; dx <= 1; dx++) { const X = x + dx; if (X < 0 || X >= NX) continue; const k = (Y * NZ + Z) * NX + X; if (!seen[k] && solid(a[k])) { seen[k] = 1; st[sp++] = k; } } } }
     }
-    if (!open) out.push({ cnt, ids, at: [X0 + i % NX, (i / (NX * NZ)) | 0, Z0 + ((i / NX) | 0) % NZ] });
+    if (!open) out.push({ cnt, ids, at: [X0 + i % NX, (i / (NX * NZ)) | 0, Z0 + ((i / NX) | 0) % NZ], wet: fl });
   }
   return out;
 }
 // the same for a World (the lot): its own box, the ground at y = 0 holds
-export const floatingWorld = (w, solid) => floating({ a: w.blk, NX: w.sx, NZ: w.sz, H: w.sy, X0: 0, Z0: 0 }, solid);
+export const floatingWorld = (w, solid, wet) => floating({ a: w.blk, NX: w.sx, NZ: w.sz, H: w.sy, X0: 0, Z0: 0 }, solid, wet);
 
 // ---- where a person can walk in a World: standing cells (feet at y) reached from a start, walking only (no jumps, no climbing) ----
 // A cell stands when the block under it is solid and H cells above are free; a step goes to a 4-neighbour up to STEP cells higher

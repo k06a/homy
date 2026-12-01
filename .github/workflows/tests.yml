@@ -1,0 +1,58 @@
+# All the tests, each one (or each part of one, see "@parts" in tools/test.mjs) in a job of its own, so they run side by side:
+# the wall time is the slowest single job, not the sum. The list of jobs comes from tools/test.mjs itself.
+# Locally the same jobs run in one go: node tools/test.mjs (one name or name:part runs only that).
+name: tests
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.list.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: list
+        run: echo "jobs=$(node tools/test.mjs --list --json)" >> "$GITHUB_OUTPUT"
+  test:
+    needs: list
+    name: ${{ matrix.job.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.list.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the menu is measured in all 27 languages: their scripts need real fonts. The interface font (system-ui) is Inter, as in
+      # the cloud containers the tests are written in; the runner's default DejaVu Sans is wider than any font a phone has
+      - if: startsWith(matrix.job.id, 'hud')
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter fonts-noto-core fonts-noto-cjk
+          mkdir -p ~/.config/fontconfig
+          printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>%s%s</fontconfig>' \
+            '<alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>' \
+            '<alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f >/dev/null; fc-match system-ui; fc-match sans-serif
+      - run: node tools/test.mjs '${{ matrix.job.id }}'
+        env:
+          CHROME: /usr/bin/google-chrome
+          TEST_TIMEOUT: 1500

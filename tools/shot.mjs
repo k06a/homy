@@ -1,5 +1,6 @@
 // Test run in headless Chrome: node tools/shot.mjs <step>...
 // steps: wait:ms (times SLOW, default 1) | until:JS condition | shot:/path.png | audio:/path.mp3=JS giving an AudioBuffer | lang:id | size:w,h | tap:x,y | drag:x1,y1,x2,y2[,ms] | key:KeyW,ms | click:x,y[,right] | mmove:dx,dy | wheel:dy | url:... | any JS (runs in the page)
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
 import fs from 'node:fs';
