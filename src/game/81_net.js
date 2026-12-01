@@ -455,10 +455,10 @@ const Net = {
       P.uid = uid; P.pid = this.nextPid++; P.ro = !!r.ro; r.n = String(o.n || '').slice(0, 24); r.me = this.lookIn(o.me); r.t = Date.now(); r.id = P.pid;
       r.z = this.zFree(o.z, P.pid); const pl = { id: P.pid, n: r.n, me: r.me, u: uid, z: r.z, xk: typeof o.xk === 'string' && o.xk.length < 200 ? o.xk : '' }; Pal.met(uid, r.n, r.z, pl.xk, Save.name);   // (xk: the key for a secret between friends)
       // the world as it would be written to the disk, with everybody who lives in it
-      Crash.settle(); const p = Walk.p, s = Sit.on ? Sit.from : null, z = typeof CompressionStream !== 'undefined';
-      const at = Walk.ride || p.fly ? w.meta.spawn : { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw };
+      Crash.settle(); const z = typeof CompressionStream !== 'undefined';
+      const at = this.spawnFor(w);
       const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), rd: Radio.mine(), u: mine.uid, z: this.z, xk: mine.xk || '' }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, rd: q.rd, u: q.u, z: q.z, xk: q.xk || '' }))] };
-      let data = new TextEncoder().encode(Save.enc(Save.pack(w)));
+      let data; this.pk = true; try { data = new TextEncoder().encode(Save.enc(Save.pack(w))); } finally { this.pk = false; }   // pk: what I ride stays mine (Ent rows of the vehicles)
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
       this.tx(P, head, data); P.ready = true; for (const [a, b] of P.q) this.tx(P, a, b); P.q = [];
@@ -520,6 +520,19 @@ const Net = {
       else if (o.why === 'upd') { this.drop(P, true); this.hostB = o.b | 0; this.setSt('ver'); toast(tr('🔄 Хозяин мира обновил игру: обновляемся и возвращаемся…', '🔄 The owner of the world updated the game: updating and coming back…'), 6000); this.autoUpd(); }
       else { this.drop(P, true); this.setSt('lost'); toast(o.why === 'end' ? tr('🚪 Хозяин закрыл мир для гостей', '🚪 The owner closed the world for guests') : tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 5000); }
     }
+  },
+  // where a guest who joins now appears: on the ground a few steps from me, facing me; never in or on what I ride (that vehicle is mine:
+  // they see it drawn by my poses and may ride along, see paxTick). The spawn of the world only when there is no ground around (the sea, the sky)
+  spawnFor(w) {
+    const p = Walk.p, v = Walk.ride, U = v && v.car && v.car.units || [], s = Sit.on ? Sit.from : null, c = v && v.car || null;
+    const bx = v ? v.x : s ? s[0] : p.x, by = v ? v.y : s ? s[1] : p.y, bz = v ? v.z : s ? s[2] : p.z, hl = v ? (v.len || c && c.len || 4) / 2 : 0, air = p.fly || c && (c.air || c.kind === 'dragon');
+    for (let r = 3; r <= 42; r += 1.5) for (let k = 0; k < 12; k++) {
+      const a = (k / 12 + r * .13) * TAU, x = bx + Math.cos(a) * (r + hl), z = bz + Math.sin(a) * (r + hl);
+      let g = Drive.floor(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Math.ceil(Math.max(w.T.at(x, z), WL)); }
+      const y = Town.ground(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
+      return { x, y, z, yaw: Math.atan2(bx - x, bz - z) };
+    }
+    return w.meta.spawn;
   },
   async welcome(o, bin) {
     const d = Save.dec(new TextDecoder().decode(o.z ? await this.gz(bin, true) : bin)); if (this.role !== 'guest') return;

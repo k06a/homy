@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  322: {
+    ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
+      '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
+    en: ['👋 A new player appears on foot next to the world owner, on a free spot beside their car, boat or dragon, not at the start point somewhere far away',
+      '🚗 The owner\'s vehicle is no longer copied to the newcomer: before, whoever joined got a second identical car (or boat, plane, dragon) and sat in it right away. Now there is one car, and you can ride in it as a passenger'],
+  },
   321: {
     ru: ['🧾 Журнал сбоев теперь записывает начало и конец полёта к карте, чтобы падение на iPhone было видно по шагам'],
     en: ['🧾 The crash log now records the start and end of the flight to the map, so a crash on an iPhone shows step by step'],
