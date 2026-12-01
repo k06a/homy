@@ -345,7 +345,7 @@
 "Realistic light": "แสงสมจริง",
 "Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ",
 "Hold FPS": "รักษา FPS",
-"Detail ↔ distance": "รายละเอียด ↔ ระยะไกล",
+"Sharpness ↔ distance": "ความคมชัด ↔ ระยะไกล",
 "🏠 Exit": "🏠 ออก",
 "👆 Hands free": "👆 มือว่าง",
 "Area": "พื้นที่",
@@ -2123,5 +2123,6 @@
 "Hull": "ลำเรือ",
 "Benches": "ม้านั่งหลายตัว",
 "Oars": "ไม้พาย",
-"Shopping bag": "ถุงช้อปปิ้ง"
+"Shopping bag": "ถุงช้อปปิ้ง",
+"Detail ↔ distance": "รายละเอียด ↔ ระยะไกล"
 }

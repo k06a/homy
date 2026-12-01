@@ -345,7 +345,7 @@
 "Realistic light": "ਯਥਾਰਥਵਾਦੀ ਰੋਸ਼ਨੀ",
 "Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ",
 "Hold FPS": "FPS ਬਣਾਈ ਰੱਖੋ",
-"Detail ↔ distance": "ਵੇਰਵਾ ↔ ਦੂਰੀ",
+"Sharpness ↔ distance": "ਸਪਸ਼ਟਤਾ ↔ ਦੂਰੀ",
 "🏠 Exit": "🏠 ਬਾਹਰ ਨਿਕਲੋ",
 "👆 Hands free": "👆 ਹੱਥ ਖਾਲੀ",
 "Area": "ਖੇਤਰ",
@@ -2123,5 +2123,6 @@
 "Hull": "ਬੇੜੀ ਦੇ ਕਿਨਾਰੇ",
 "Benches": "ਬੇੜੀ ਦੇ ਬੈਂਚ",
 "Oars": "ਚੱਪੂ",
-"Shopping bag": "ਖ਼ਰੀਦਦਾਰੀ ਵਾਲਾ ਝੋਲਾ"
+"Shopping bag": "ਖ਼ਰੀਦਦਾਰੀ ਵਾਲਾ ਝੋਲਾ",
+"Detail ↔ distance": "ਵੇਰਵਾ ↔ ਦੂਰੀ"
 }

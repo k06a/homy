@@ -345,7 +345,7 @@
 "Realistic light": "사실적인 조명",
 "Ray-traced horizon": "광선 추적 지평선",
 "Hold FPS": "FPS 유지",
-"Detail ↔ distance": "디테일 ↔ 거리",
+"Sharpness ↔ distance": "선명도 ↔ 거리",
 "🏠 Exit": "🏠 나가기",
 "👆 Hands free": "👆 빈손",
 "Area": "영역",
@@ -2123,5 +2123,6 @@
 "Hull": "뱃전",
 "Benches": "앉을깨",
 "Oars": "노",
-"Shopping bag": "장바구니"
+"Shopping bag": "장바구니",
+"Detail ↔ distance": "디테일 ↔ 거리"
 }

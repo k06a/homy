@@ -345,7 +345,7 @@
 "Realistic light": "Luce realistica",
 "Ray-traced horizon": "Orizzonte a tracciamento di raggi",
 "Hold FPS": "Mantieni FPS",
-"Detail ↔ distance": "Dettaglio ↔ distanza",
+"Sharpness ↔ distance": "Nitidezza ↔ distanza",
 "🏠 Exit": "🏠 Esci",
 "👆 Hands free": "👆 Mani libere",
 "Area": "Area",
@@ -2123,5 +2123,6 @@
 "Hull": "Bordi",
 "Benches": "Panche",
 "Oars": "Remi",
-"Shopping bag": "Borsa della spesa"
+"Shopping bag": "Borsa della spesa",
+"Detail ↔ distance": "Dettaglio ↔ distanza"
 }

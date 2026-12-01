@@ -345,7 +345,7 @@
 "Realistic light": "حقیقت پسندانہ روشنی",
 "Ray-traced horizon": "شعاع سے بنا افق",
 "Hold FPS": "FPS برقرار رکھیں",
-"Detail ↔ distance": "تفصیل ↔ فاصلہ",
+"Sharpness ↔ distance": "وضاحت ↔ فاصلہ",
 "🏠 Exit": "🏠 باہر نکلیں",
 "👆 Hands free": "👆 ہاتھ خالی",
 "Area": "علاقہ",
@@ -2123,5 +2123,6 @@
 "Hull": "کشتی کا ڈھانچہ",
 "Benches": "بینچز",
 "Oars": "چپو",
-"Shopping bag": "شاپنگ بیگ"
+"Shopping bag": "شاپنگ بیگ",
+"Detail ↔ distance": "تفصیل ↔ فاصلہ"
 }

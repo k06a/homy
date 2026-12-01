@@ -345,7 +345,7 @@
 "Realistic light": "Ánh sáng chân thực",
 "Ray-traced horizon": "Chân trời dò tia",
 "Hold FPS": "Giữ FPS",
-"Detail ↔ distance": "Chi tiết ↔ tầm xa",
+"Sharpness ↔ distance": "Độ nét ↔ tầm xa",
 "🏠 Exit": "🏠 Thoát",
 "👆 Hands free": "👆 Rảnh tay",
 "Area": "Vùng",
@@ -2123,5 +2123,6 @@
 "Hull": "Mạn thuyền",
 "Benches": "Ghế thuyền",
 "Oars": "Mái chèo",
-"Shopping bag": "Túi mua sắm"
+"Shopping bag": "Túi mua sắm",
+"Detail ↔ distance": "Chi tiết ↔ tầm xa"
 }
