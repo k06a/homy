@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  306: {
+  307: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
       "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
@@ -23,6 +23,14 @@ export const NOTES = {
       "🧱 When a block appears right inside a person, they are pushed out to the nearest place they could walk to, never through the next wall",
       "↩️ A quick tap on Undo on a slow phone no longer opens the history instead of undoing a step",
       "🚙 A car that goes off a cliff or a ledge falls faster and faster and lands, instead of sinking slowly as if it hung in the air. If the quay under it is broken and water runs in, it goes down to the bottom"],
+  },
+  306: {
+    ru: ['🦅 Вылет из тела: карта открывается полётом камеры. Взгляд опускается вниз, камера поднимается над тобой и плавно превращается в вид карты сверху, без склейки. Закрытие ныряет обратно в глаза. Кривая времени как у Apple (ease-in-out), 0,8 секунды',
+      '🎮 Так же входит и выходит игра сверху, а в доме потолок приподнимается уже в начале полёта, как на плане этажа',
+      '↩️ Нажми карту ещё раз посреди полёта, и он развернётся с того места, где камера сейчас'],
+    en: ['🦅 Out of the body: the map opens with a flight of the camera. The view tilts down, the camera rises above you and smoothly becomes the top-down map, with no cut. Closing dives back into the eyes. Apple\'s time curve (ease-in-out), 0.8 seconds',
+      '🎮 Play from above starts and ends the same way, and indoors the ceiling lifts away early in the flight, as on the floor plan',
+      '↩️ Press the map again mid-flight and it turns back from where the camera is now'],
   },
   305: {
     ru: ['🗺️ Большая карта теперь в двух режимах с общим каркасом: слева сверху «где я», справа сверху ✕. 🎮 Игра: только кольцо джойстика под большим пальцем, действия и кнопка 🗺️. 🗺️ Карта: + − 🎯 🔍 и большая «🎮 Играть»',
