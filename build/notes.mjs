@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  213: {
+    ru: ['У разрушений появилась гравитация. Машина пробила стену, и всё, что держалось на выбитых блоках, падает: кладка над дырой осыпается треугольником, как в настоящем доме, окно над ней сыплется стеклом, без опоры обваливаются навесы, края крыши и стены, подрезанные снизу. Куски падают целиком и ложатся грудой обычных блоков', 'Сбитый фонарный столб или дерево падают, поворачиваясь вокруг основания, туда, куда их толкнула машина: ствол ложится на землю, крона грудой на его конце', 'Вся авария со всем, что после неё упало, отменяется одним шагом ↩️'],
+    en: ['Destruction has gravity now. When a car breaks through a wall, whatever rested on the broken blocks comes down: the brickwork over the hole falls in a triangle, as in a real house, the window above it showers glass, canopies, roof edges and walls cut from below collapse. The pieces fall whole and land as a heap of ordinary blocks', 'A lamp post or a tree knocked off its foot falls over about its base, the way the car pushed it: the trunk lies on the ground, the crown is a heap at its end', 'The whole crash with everything that fell after it is undone in one step ↩️'],
+  },
   212: {
     ru: ['Города в новых мирах спланированы по районам: центр с площадью, деловой квартал с офисами 🏢 и мастерскими 🛠️, квартал отдыха с барами 🍸 и кафе, жилые кварталы. В каждом жилом квартале свой продуктовый магазин и свои стоянки. Район виден в подписи города и в карточке жителя',
       'У многих семей теперь есть машина со своим местом на стоянке у дома. Жители идут к машине, выезжают задом, едут по своей полосе на работу, ставят машину на стоянке у офиса, вечером заезжают в магазин или кафе и всегда возвращают машину домой. Тап по машине показывает, чья она',

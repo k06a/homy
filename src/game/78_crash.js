@@ -2,11 +2,14 @@
 // One rule, no simulation. When the player's vehicle is stopped by blocks (Drive.glide), the blocks inside its body at the next pose are the
 // obstacle. Each has a strength by material; the blow has the energy mass × speed². Enough energy → the blocks leave the world, the vehicle
 // keeps going and loses that much speed; not enough → nothing breaks and it slides along as before. The ground, water and furniture never break.
-// Whatever lost its footing comes down too (a bounded flood fill: a felled tree falls, a wall with a hole in it stands).
+// Whatever lost its support comes down too, as if there were gravity (the kernel in 77_fall.js): the masonry over a hole, the wall and the
+// edge of the floor over a long cut, a tree or a lamp post cut through. The pieces are rigid while they move: a part of a building drops
+// straight down, a tree or a post turns about its foot and lies down. Where each of their blocks ends up is known before they start, so
+// what is drawn is only a picture of an answer that is already there.
 // The blocks are not lost: each flies along an arc to a free place on the ground nearby that is known at the moment of the blow, and becomes
 // an ordinary block there. So the rubble costs nothing once it lies, is saved with the world like any edit, and the whole crash is one
 // command of the history (68_hist.js): undo puts the wall back and takes the rubble away. Glass, leaves and cloth just burst into dust.
-const CRASH = { v0: 16, K: .31, max: 800, fall: 6000, flood: 20000, wave: 1.2 };   // cells per second, energy per unit of strength, flying cubes, flood fill limits, seconds one crash lasts
+const CRASH = { v0: 16, K: .31, max: 800, wave: 1.2, G: 45, lose: .12 };   // cells per second, energy per unit of strength, flying cubes, seconds one crash lasts, gravity of the falling pieces (cells/s²), the share of their blocks that crumbles to dust
 const CRASH_M = { car: 1, car_mini: .7, car_van: 1.4, car_pickup: 1.3, car_fire: 2.2, car_bus: 2.6, tractor: 1.8 };   // mass; whatever is not listed is too light to break anything
 // strength of a block by material (0 — the ground: never breaks) and the materials that leave no rubble
 const CRASH_S = (() => { const s = new Float32Array(64).fill(1.5), M = MAT; for (const [m, v] of [[M.brick, 3], [M.wood, 1], [M.tile, 2], [M.grass, 0], [M.stone, 3.5], [M.concrete, 3.5], [M.metal, 3], [M.glass, .3], [M.water, 0], [M.fabric, .3], [M.dirt, 0], [M.sand, 0], [M.leaves, .1], [M.glow, .5], [M.marble, 3.5], [M.leather, .5], [M.screen, .5], [M.siding, 1.2], [M.books, .5], [M.flame, .1], [M.checker, 2], [M.petal, .05], [M.biolum, .1]]) s[m] = v; return s; })();
@@ -14,7 +17,8 @@ const CRASH_DUST = (() => { const s = new Uint8Array(64), M = MAT; for (const m 
 const CRASH_N = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];
 const Crash = {
   list: [], res: new Set(), cur: null, t: 0, mesh: null, buf: null, n: 0, dirty: false, M: new Float32Array([1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1 / 16, 0, 0, 0, 0, 1]),
-  reset() { this.list.length = 0; this.res.clear(); this.cur = null; this.t = 0; this.n = 0; },
+  parts: [], rc: new Set(), bat: null, jobs: new Map(), cls: new Uint8Array(65536), sync: 0, PMx: new Float32Array(16),
+  reset() { this.list.length = 0; this.res.clear(); this.cur = null; this.t = 0; this.n = 0; for (const p of this.parts) p.mesh.free(); this.parts.length = 0; this.rc.clear(); this.bat = null; this.jobs.clear(); this.cls.fill(0); },
   // the blocks inside the body of the vehicle at a pose: { cells: [x, y, z, id, ...], cost }, or null when something there cannot be broken
   scan(c, x, z, yaw) {
     const w = Walk.w, T = w.T, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0), seen = new Set(), cells = []; let cost = 0;
@@ -46,52 +50,188 @@ const Crash = {
     const E = M * sp * sp * CRASH.K; if (S.cost > E) return false;
     Net.cr = 1;   // playing together: the owner's record of this guest's actions marks it as a crash
     c.v *= Math.sqrt(Math.max(.04, 1 - S.cost / E));
-    const cells = S.cells, n0 = cells.length, ox = Math.floor(x), oz = Math.floor(z), gone = new Set(), key = (X, Y, Z) => (Y * 1024 + Z - oz + 512) * 1024 + X - ox + 512;
-    let minY = 1e9; for (let i = 0; i < n0; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); gone.add(key(cells[i], cells[i + 1], cells[i + 2])); if (cells[i + 1] < minY) minY = cells[i + 1]; }
-    this.drop(cells, gone, key, ox, oz, minY);   // what hung on them is appended to the same list
-    for (let i = n0; i < cells.length; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
+    const cells = S.cells, ox = Math.floor(x), oz = Math.floor(z);
     // one command for the whole crash: the blows of the next moments join it
     let cmd = this.cur; const fresh = !cmd || this.t <= 0 || Hist.list[Hist.at - 1] !== cmd;
+    if (this.bat && (fresh || !this.fits(this.bat, cells))) this.flush();
     if (fresh) cmd = this.cur = this.cmd(); this.t = CRASH.wave;
+    this.note(cells, cmd, c, x, z, Math.sin(yaw) * Math.sign(c.v || 1), Math.cos(yaw) * Math.sign(c.v || 1));   // the building as it stood before the blow: gravity is worked out from it a moment later
+    for (let i = 0; i < cells.length; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
     const fx = Math.sin(yaw) * Math.sign(c.v || 1), fz = Math.cos(yaw) * Math.sign(c.v || 1), nAll = cells.length / 4, sd = (ox * 73 + oz * 31 + cmd.rec.length) | 0, before = cmd.rec.length;
     for (let i = 0, q = 0; i < cells.length; i += 4, q++) {
-      const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], fell = i >= n0, h = hash2(X + Y * 57, Z, sd), h2 = hash2(Z - Y * 31, X, sd + 9);
+      const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), h2 = hash2(Z - Y * 31, X, sd + 9);
       cmd.rec.push([X, Y, Z, id, 0]);
       if (CRASH_DUST[w.pm[id]]) { if (q % 3 === 0) this.dust(X, Y, Z, id, fx * sp * .3 + (h - .5) * 8, 3 + h2 * 6, fz * sp * .3 + (h2 - .5) * 8); continue; }
       let to = null;
       for (let k = 0; k < 3 && !to; k++) {
-        const hk = hash2(X + k * 7, Z + Y, sd + 21 + k), a = fell ? hk * TAU : Math.atan2(fx, fz) + (hk - .5) * (2.2 + k), d = fell ? .5 + h * (2 + Math.sqrt(nAll) * .9) : 2 + h * (3 + sp * .12 + Math.sqrt(nAll) * .3) + k * 2;
+        const hk = hash2(X + k * 7, Z + Y, sd + 21 + k), a = Math.atan2(fx, fz) + (hk - .5) * (2.2 + k), d = 2 + h * (3 + sp * .12 + Math.sqrt(nAll) * .3) + k * 2;
         to = this.spot(c, Math.floor(X + .5 + Math.sin(a) * d), Math.floor(Z + .5 + Math.cos(a) * d), Y);
       }
       if (!to || this.list.length >= CRASH.max) { this.dust(X, Y, Z, id, (h - .5) * 6, 2 + h2 * 3, (h2 - .5) * 6); continue; }
-      cmd.rec.push([to[0], to[1], to[2], 0, id]);
+      cmd.rec.push([to[0], to[1], to[2], 0, id]); this.rc.add(this.ck(to[0], to[1], to[2]));
       const dy = Y - to[1], dist = Math.hypot(to[0] - X, to[2] - Z);
-      this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: fell ? -h2 * .25 : 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: fell ? h * 1.5 : 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1 });
+      this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .3 + dist * .035 + Math.sqrt(Math.max(0, dy)) * .09 + h2 * .25, h: 1.5 + h2 * (2 + sp * .08), id, cmd, s: 1 });
     }
     cmd.grow(before);
     if (fresh) { Build.push(cmd); if (nAll >= 12) Evt.emit({ k: 'crash', x, z }); } else { Save.touch(); Walk.refreshHist(); }
     { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = 1; Drive.wild += Math.min(1.2, S.cost / 120);
     return true;
   },
-  // whatever stood on the broken blocks and now hangs in the air: flood fill from their neighbours; a part that reaches down to the level
-  // of the wheels (or is too large to tell) is held, the rest is appended to cells
-  drop(cells, gone, key, ox, oz, minY) {
-    const w = Walk.w, n0 = cells.length, all = new Set(); let budget = CRASH.flood;
-    for (let i = 0; i < n0 && budget > 0; i += 4) for (let d = 0; d < 5; d++) {
-      const X = cells[i] + CRASH_N[d][0], Y = cells[i + 1] + CRASH_N[d][1], Z = cells[i + 2] + CRASH_N[d][2], k = key(X, Y, Z);
-      if (gone.has(k) || all.has(k)) continue; const id = w.get(X, Y, Z); if (!id || w.transp[id] === 2) continue;
-      const q = [X, Y, Z, id], comp = new Set([k]); let held = Y <= minY || !CRASH_S[w.pm[id]];
-      for (let h = 0; h < q.length && !held; h += 4) for (let e = 0; e < 6; e++) {
-        const x = q[h] + CRASH_N[e][0], y = q[h + 1] + CRASH_N[e][1], z = q[h + 2] + CRASH_N[e][2];
-        if (Math.abs(x - ox) > 500 || Math.abs(z - oz) > 500) { held = true; break; }
-        const k2 = key(x, y, z); if (gone.has(k2) || comp.has(k2)) continue;
-        const i2 = w.get(x, y, z); if (!i2) { if (w.occAt(x, y, z)) { held = true; break; } continue; } if (w.transp[i2] === 2) continue;
-        if (y <= minY || !CRASH_S[w.pm[i2]] || all.has(k2) || comp.size >= CRASH.fall) { held = true; break; }
-        comp.add(k2); q.push(x, y, z, i2);
+  // ---- gravity (77_fall.js) ----
+  // The blows of one pass through a wall are worked out together: the first takes a picture of the blocks around (snap), the next ones
+  // only add their cells, and a moment after the last one the kernel says what comes down (flush → collapse).
+  snap(cells) {
+    const w = Walk.w, R = FALL.r + 2; let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9;
+    for (let i = 0; i < cells.length; i += 4) { const X = cells[i], Y = cells[i + 1], Z = cells[i + 2]; if (X < ax) ax = X; if (X > bx) bx = X; if (Y < ay) ay = Y; if (Y > by) by = Y; if (Z < az) az = Z; if (Z > bz) bz = Z; }
+    // layer 0 and the outer ring stay empty (the kernel checks no bounds); layer 1 and the ring next to the outer one are anchors
+    const x0 = ax - R, z0 = az - R, y0 = ay - 2, nx = bx - ax + 1 + 2 * R, nz = bz - az + 1 + 2 * R, y1 = Math.min(LSY - 1, by + FALL.up), nyA = y1 - y0 + 2, g = new Uint8Array(nx * nyA * nz);
+    const cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
+    for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) {
+      const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
+      for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= y1 >> 4; cy++) {
+        const ch = col.ch[cy], oc = col.occ && col.occ[cy]; if (ch === 0 && !oc) continue; const uni = typeof ch === 'number', Y0 = Math.max(cy << 4, y0 + 1, 0), Y1 = Math.min((cy << 4) + 15, y1);
+        for (let Y = Y0; Y <= Y1; Y++) for (let Z = Z0; Z <= Z1; Z++) for (let X = X0; X <= X1; X++) {
+          const o = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15), id = uni ? ch : ch[o];
+          if (!id) { if (oc && oc[o]) { const ly = Y - y0; g[(ly * nz + Z - z0) * nx + X - x0] = 255; if (ly > top) top = ly; } continue; }   // furniture stands and holds what rests on it
+          let v = cls[id]; if (!v) { const m = pm[id]; v = cls[id] = tp[id] === 2 ? 1 : CRASH_S[m] ? FALL_L[m] : 255; } if (v === 1) continue;
+          const lx = X - x0, ly = Y - y0, lz = Z - z0; if (lx === 1 || lx === nx - 2 || lz === 1 || lz === nz - 2 || ly === 1) v = 255;
+          g[(ly * nz + lz) * nx + lx] = v; if (ly > top) top = ly;
+        }
       }
-      budget -= comp.size; for (const k2 of comp) all.add(k2);
-      if (!held) for (let h = 0; h < q.length; h += 4) { cells.push(q[h], q[h + 1], q[h + 2], q[h + 3]); gone.add(key(q[h], q[h + 1], q[h + 2])); }
     }
+    if (top >= y1 - y0) { const o = top * nz * nx; for (let i = 0; i < nz * nx; i++) if (g[o + i]) g[o + i] = 255; }   // a tower taller than the region: its top is held
+    const ny = top + 2;
+    return { w, g: g.subarray(0, nx * ny * nz), x0, y0, z0, nx, ny, nz, hit: [], t: 0, T: 0 };
+  },
+  fits(b, cells) {
+    for (let i = 0; i < cells.length; i += 4) { const lx = cells[i] - b.x0, ly = cells[i + 1] - b.y0, lz = cells[i + 2] - b.z0; if (lx < 2 + FALL.r / 2 || lx > b.nx - 3 - FALL.r / 2 || lz < 2 + FALL.r / 2 || lz > b.nz - 3 - FALL.r / 2 || ly < 2 || ly > b.ny - 2) return false; }
+    return true;
+  },
+  note(cells, cmd, c, x, z, fx, fz) {
+    const b = this.bat || (this.bat = this.snap(cells));
+    for (let i = 0; i < cells.length; i += 4) b.hit.push(((cells[i + 1] - b.y0) * b.nz + cells[i + 2] - b.z0) * b.nx + cells[i] - b.x0);
+    b.cmd = cmd; b.c = c; b.x = x; b.z = z; b.fx = fx; b.fz = fz; b.t = 0;
+  },
+  // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
+  flush(now) {
+    const b = this.bat; if (!b) return; this.bat = null; const hit = Int32Array.from(b.hit), g = b.g; b.g = b.hit = null;
+    if (!now && !this.sync) { const j = LodPool.fall({ g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
+    this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
+  },
+  solved(j, r) { const b = this.jobs.get(j); if (!b) return; this.jobs.delete(j); this.collapse(b, r); },
+  ck(x, y, z) { return (y * 65536 + z + 32768) * 65536 + x + 32768; },
+  open(w, x, y, z) { return !w.get(x, y, z) && !w.occAt(x, y, z) && !this.rc.has(this.ck(x, y, z)); },
+  // where a block let go at (X, ys, Z) comes to rest: down its column to the first thing that holds it; roll: how many times it may
+  // slide off into a lower neighbouring column on the way (that makes heaps with slopes instead of towers). Null: lost (water, no room)
+  rest(w, X, ys, Z, roll, h) {
+    let y = ys, n = 0; while (!this.open(w, X, y, Z)) { if (++n > 24) return null; y++; }
+    for (let r = 0; ; r++) {
+      while (this.open(w, X, y - 1, Z)) if (--y < ys - 60 || y < 1) return null;
+      const id = w.get(X, y - 1, Z); if (id && w.transp[id] === 2) return null;
+      if (r >= roll) break; let moved = false;
+      for (let k = 0; k < 4 && !moved; k++) { const d = CRASH_N[1 + ((k + h) & 3)], x = X + d[0], z = Z + d[2]; if (this.open(w, x, y, z) && this.open(w, x, y - 1, z)) { X = x; Z = z; moved = true; } }
+      if (!moved) break;
+    }
+    return [X, y, Z];
+  },
+  // the answer of the kernel becomes pieces in the air. Everything is added to the command of the crash, so one undo step brings it all back
+  collapse(b, r) {
+    const cmd = b.cmd, w = b.w; if (!cmd.on || w !== Walk.w || Hist.list.indexOf(cmd) < 0 || !r.idx.length) return;
+    const nx = b.nx, nz = b.nz, before = cmd.rec.length, P = []; Net.cr = 1;
+    for (let c = 0; c + 1 < r.comp.length; c++) {
+      const cells = [];
+      for (let i = r.comp[c]; i < r.comp[c + 1]; i++) { const q = r.idx[i], X = q % nx + b.x0, Z = Math.floor(q / nx) % nz + b.z0, Y = Math.floor(q / (nx * nz)) + b.y0, id = w.get(X, Y, Z); if (id && w.transp[id] !== 2) cells.push(X, Y, Z, id); }
+      for (let i = 0; i < cells.length; i += 4) { w.set(cells[i], cells[i + 1], cells[i + 2], 0); cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]); }
+      if (cells.length) P.push(cells, r.att[c]);
+    }
+    let all = 0;
+    for (let i = 0; i < P.length; i += 2) { all += P[i].length >> 2; if (this.slim(P[i])) this.topple(b, P[i]); else this.sink(b, P[i]); }
+    cmd.grow(before); Save.touch(); Walk.refreshHist();
+    if (all >= 12) Evt.emit({ k: 'crash', x: b.x, z: b.z });
+  },
+  // a tree, a post, a chimney: tall on a narrow foot
+  slim(cells) {
+    let y0 = 1e9, y1 = -1e9; for (let i = 1; i < cells.length; i += 4) { if (cells[i] < y0) y0 = cells[i]; if (cells[i] > y1) y1 = cells[i]; }
+    let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (let i = 0; i < cells.length; i += 4) if (cells[i + 1] <= y0 + 1) { if (cells[i] < ax) ax = cells[i]; if (cells[i] > bx) bx = cells[i]; if (cells[i + 2] < az) az = cells[i + 2]; if (cells[i + 2] > bz) bz = cells[i + 2]; }
+    const H = y1 - y0 + 1, fw = Math.max(bx - ax, bz - az) + 1; return H >= 6 && fw <= 12 && H >= 2.5 * fw;
+  },
+  // a part of a building comes straight down. Blocks that fall the same distance move as one rigid piece; the bottom ones land first,
+  // the next ones on top of them or, off a heap, beside it
+  sink(b, cells) {
+    const w = b.w, cmd = b.cmd, n = cells.length >> 2, ord = new Int32Array(n), sd = (b.x0 * 73 + b.z0 * 31 + cmd.rec.length) | 0; for (let i = 0; i < n; i++) ord[i] = i;
+    ord.sort((p, q) => cells[p * 4 + 1] - cells[q * 4 + 1] || cells[p * 4 + 2] - cells[q * 4 + 2] || cells[p * 4] - cells[q * 4]);
+    const G = new Map(), yb = cells[ord[0] * 4 + 1];
+    for (let o = 0; o < n; o++) {
+      const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), dustM = CRASH_DUST[w.pm[id]];
+      if (dustM || h < CRASH.lose) { if (o % 3 === 0) this.dust(X, Y, Z, id, (h - .5) * 5, 1 + h * 3, (hash2(Z, X + Y, sd + 5) - .5) * 5); continue; }
+      const to = this.rest(w, X, Y, Z, 2, (h * 64) | 0); if (!to) continue;
+      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = [to[0], to[1], to[2], 0, id]; cmd.rec.push(rec);
+      const d = Y - to[1]; if (d <= 0 && to[0] === X && to[2] === Z) { w.set(X, Y, Z, id); continue; }   // it lies on something after all
+      if ((to[0] !== X || to[2] !== Z) && this.list.length < CRASH.max - 200) { this.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -(Y - yb) * .012, T: Math.sqrt(2 * Math.max(1, d) / CRASH.G) + .12, h: .4, id, cmd, s: 1 }); continue; }
+      let g = G.get(d); if (!g) G.set(d, g = { src: [], fin: [] }); g.src.push(X, Y, Z, id); g.fin.push(rec);
+    }
+    for (const [d, g] of G) this.piece({ k: 0, cmd, c: b.c, d, src: g.src, fin: g.fin, t: -(g.src[1] - yb) * .012, T: Math.sqrt(2 * Math.max(d, .5) / CRASH.G) });
+  },
+  // a tree or a post cut through lies down: it turns a quarter about the front edge of its foot, the way the car pushed it.
+  // A quarter turn about an axis of the grid maps blocks to blocks exactly; then each one settles down its column, so the trunk lies
+  // on the ground (or over a fence) and the crown is a heap at its end
+  topple(b, cells) {
+    const w = b.w, cmd = b.cmd, n = cells.length >> 2; let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < cells.length; i += 4) { if (cells[i + 1] < y0) y0 = cells[i + 1]; if (cells[i + 1] > y1) y1 = cells[i + 1]; }
+    const dx = Math.abs(b.fx) >= Math.abs(b.fz) ? Math.sign(b.fx) || 1 : 0, dz = dx ? 0 : Math.sign(b.fz) || 1;   // pushed ahead by the car: a post lies flat in its way and is driven over
+    // the hinge: the front edge of the foot, on the ground under it
+    let f = -1e9, hx = 0, hz = 0; for (let i = 0; i < cells.length; i += 4) if (cells[i + 1] === y0) { const s = cells[i] * dx + cells[i + 2] * dz; if (s > f) { f = s; hx = cells[i]; hz = cells[i + 2]; } }
+    let hy = y0; while (hy > y0 - 30 && hy > 1 && this.open(w, hx, hy - 1, hz)) hy--;
+    const ord = new Int32Array(n), ys = new Int32Array(n); for (let i = 0; i < n; i++) { ord[i] = i; ys[i] = Math.max(hy, hy - (cells[i * 4] * dx + cells[i * 4 + 2] * dz - f)); }
+    ord.sort((p, q) => ys[p] - ys[q] || cells[p * 4 + 1] - cells[q * 4 + 1] || cells[p * 4] - cells[q * 4] || cells[p * 4 + 2] - cells[q * 4 + 2]);
+    const fin = [], src = [];
+    for (let o = 0; o < n; o++) {
+      const i = ord[o] * 4, X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], a = f + 1 + Y - hy; src.push(X, Y, Z, id);
+      const to = this.rest(w, dx ? dx * a : X, ys[ord[o]], dz ? dz * a : Z, 0, 0); if (!to) { fin.push(null); continue; }
+      this.rc.add(this.ck(to[0], to[1], to[2])); const rec = [to[0], to[1], to[2], 0, id]; cmd.rec.push(rec); fin.push(rec);
+    }
+    const H = y1 - hy + 1;
+    this.piece({ k: 1, cmd, c: b.c, src, fin, t: -.1, T: .75 + Math.sqrt(H) * .13, dx, dz, px: dx ? (dx > 0 ? f + 1 : -f) : hx + .5, py: hy, pz: dz ? (dz > 0 ? f + 1 : -f) : hz + .5 });
+  },
+  faces() {
+    if (this.face) return this.face; const F = this.face = [];   // the corners of a unit cube, face by face, in the order of the block mesher (10_vox.js)
+    for (let dir = 0; dir < 6; dir++) { const ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3; for (const cn of side ? [0, 3, 2, 1] : [0, 1, 2, 3]) { const c = [0, 0, 0]; if (!side) c[ax] = 1; if (cn === 1 || cn === 2) c[u] = 1; if (cn >= 2) c[v] = 1; F.push(c[0], c[1], c[2]); } }
+    return F;
+  },
+  // a rigid piece: its outer faces as one mesh that is only moved by a matrix while it falls
+  piece(p) {
+    const w = Walk.w, src = p.src, n = src.length >> 2, F = this.faces(), S = new Set(), ox = src[0], oy = src[1], oz = src[2];
+    for (let i = 0; i < src.length; i += 4) S.add(this.ck(src[i], src[i + 1], src[i + 2]));
+    const buf = new ArrayBuffer(n * 6 * 4 * 16), i16 = new Int16Array(buf), u8 = new Uint8Array(buf); let v = 0;
+    for (let i = 0; i < src.length; i += 4) {
+      const X = src[i], Y = src[i + 1], Z = src[i + 2], id = src[i + 3], r = w.pr[id], g = w.pg[id], bl = w.pb[id], m = w.pm[id];
+      for (let dir = 0; dir < 6; dir++) {
+        const ax = dir >> 1, sg = dir & 1 ? -1 : 1; if (S.has(this.ck(X + (ax === 0 ? sg : 0), Y + (ax === 1 ? sg : 0), Z + (ax === 2 ? sg : 0)))) continue;
+        for (let f = dir * 4; f < dir * 4 + 4; f++, v++) {
+          const s = v * 8, q = v * 16, e = f * 3;
+          i16[s] = (X - ox + F[e]) * 16; i16[s + 1] = (Y - oy + F[e + 1]) * 16; i16[s + 2] = (Z - oz + F[e + 2]) * 16; i16[s + 3] = 0;
+          u8[q + 8] = r; u8[q + 9] = g; u8[q + 10] = bl; u8[q + 11] = 255; u8[q + 12] = dir; u8[q + 13] = m; u8[q + 14] = 255; u8[q + 15] = 0;
+        }
+      }
+    }
+    p.o = [ox, oy, oz]; p.nq = v / 4; p.mesh = new Mesh(); p.mesh.upload(new Uint8Array(buf, 0, v * 16), p.nq); p.src = null; p.n = n; this.parts.push(p);
+  },
+  // a piece has landed: its blocks become ordinary blocks. One that would land inside the vehicle bounces off to the side of it
+  put(p) {
+    const w = Walk.w, c = p.c, on = p.cmd.on && w.inf; p.mesh.free(); if (!on) return; Net.cr = 1; let k = 0, add = p.cmd.rec.length;
+    for (const r of p.fin) {
+      if (!r) continue; const X = r[0], Y = r[1], Z = r[2], id = r[4];
+      let inCar = false; if (c && c.units && Y >= c.y - 1 && Y < c.y + 12) for (const u of c.units) if (Drive.inside(u, u.x, u.z, u.yaw, X + .5, Z + .5, .4)) { inCar = true; break; }
+      if (inCar) {
+        r[4] = 0; const h = hash2(X + Y * 57, Z, 3), to = this.list.length < CRASH.max - 100 ? this.spot(c, Math.floor(X + (h - .5) * 14), Math.floor(Z + (hash2(Z, X, Y) - .5) * 14), Y) : null;
+        if (to) { p.cmd.rec.push([to[0], to[1], to[2], 0, id]); this.list.push({ x0: X, y0: Y + 1, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: 0, T: .45 + h * .3, h: 2 + h * 2, id, cmd: p.cmd, s: 1 }); }
+        continue;
+      }
+      if (!w.get(X, Y, Z)) w.set(X, Y, Z, id);
+      if (k++ % Math.max(1, p.n >> 4) === 0) { const h = hash2(X, Z, Y); this.dust(X, Y, Z, id, (h - .5) * 7, 2 + h * 4, (hash2(Z, X, Y + 9) - .5) * 7, .5 + h * .3, .7); }
+    }
+    if (p.cmd.rec.length > add) p.cmd.grow(add);
+    Save.touch(); const tn = now(); if (p.n > 6 && tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', p.fin.find(r => r) || p.o); } if (c && c === Walk.ride && p.n > 40) c.shake = Math.max(c.shake || 0, .6);
   },
   // where a block comes to rest near (X, Z): a free cell on solid ground, one block per column; off a lone bump it rolls down beside it
   spot(c, X, Z, y) {
@@ -119,14 +259,16 @@ const Crash = {
     };
     return C;
   },
-  cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); if (this.cur === cmd) this.cur = null; this.dirty = true; },
+  cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; this.dirty = true; },
   land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); } } },
   // everything still in the air lands at once (before the world is written)
-  settle() { if (!this.list.some(p => p.cmd)) return; for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
+  settle() { this.flush(1); for (const p of this.parts) this.put(p); this.parts.length = 0; if (!this.list.some(p => p.cmd)) { this.rc.clear(); return; } this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
   update(dt) {
     if (this.hold) return;   // the flight frozen (for pictures)
     if (this.t > 0) this.t -= dt;
-    const L = this.list; if (!L.length) return;
+    const b = this.bat; if (b) { b.t += dt; b.T += dt; if (b.t > .12 || b.T > .4) this.flush(); }
+    const P = this.parts; if (P.length) { let k = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p.t += dt; if (p.t >= p.T) this.put(p); else P[k++] = p; } P.length = k; }
+    const L = this.list; if (!L.length) { if (!P.length && this.rc.size && !this.bat && !this.jobs.size) this.rc.clear(); return; }
     let n = 0;
     for (let i = 0; i < L.length; i++) {
       const p = L[i]; p.t += dt;
@@ -140,14 +282,21 @@ const Crash = {
   },
   // the flying cubes: one small buffer rebuilt while anything is in the air (positions in 1/16 of a cell around the first cube)
   draw() {
-    const L = this.list; if (!L.length) return; const w = Walk.w;
+    const L = this.list, w = Walk.w;
+    for (const p of this.parts) {
+      const M = this.PMx, t = Math.max(0, p.t), o = p.o, e = 1 / 16;
+      if (p.k) {   // a quarter turn about the hinge: up goes to (dx, dz), the offset of the mesh turns with it
+        const a = Math.PI / 2 * Math.pow(Math.min(1, t / p.T), 2.4), c = Math.cos(a), s = Math.sin(a), dx = p.dx, dz = p.dz, qx = o[0] - p.px, qy = o[1] - p.py, qz = o[2] - p.pz;
+        const m0 = c * dx * dx + dz * dz, m1 = -s * dx, m2 = dx * dz * (c - 1), m4 = s * dx, m5 = c, m6 = s * dz, m8 = dx * dz * (c - 1), m9 = -s * dz, m10 = c * dz * dz + dx * dx;
+        M[0] = m0 * e; M[1] = m1 * e; M[2] = m2 * e; M[3] = 0; M[4] = m4 * e; M[5] = m5 * e; M[6] = m6 * e; M[7] = 0; M[8] = m8 * e; M[9] = m9 * e; M[10] = m10 * e; M[11] = 0;
+        M[12] = p.px + m0 * qx + m4 * qy + m8 * qz; M[13] = p.py + m1 * qx + m5 * qy + m9 * qz; M[14] = p.pz + m2 * qx + m6 * qy + m10 * qz; M[15] = 1;
+      } else { M.fill(0); M[0] = M[5] = M[10] = e; M[15] = 1; M[12] = o[0]; M[13] = o[1] - Math.min(p.d, .5 * CRASH.G * t * t); M[14] = o[2]; }
+      gl.uniformMatrix4fv(PM.u.uModel, false, M); gl.uniform1f(PM.u.uLit, 1); p.mesh.draw(0, p.nq);
+    }
+    if (!L.length) return;
     if (this.dirty || !this.mesh) {
       this.dirty = false;
-      if (!this.mesh) {
-        this.mesh = new Mesh(); this.buf = new ArrayBuffer(CRASH.max * 6 * 4 * 16); this.i16 = new Int16Array(this.buf); this.u8 = new Uint8Array(this.buf);
-        const F = this.face = [];   // the corners of a unit cube, face by face, in the order of the block mesher (10_vox.js)
-        for (let dir = 0; dir < 6; dir++) { const ax = dir >> 1, side = dir & 1, u = (ax + 1) % 3, v = (ax + 2) % 3; for (const cn of side ? [0, 3, 2, 1] : [0, 1, 2, 3]) { const c = [0, 0, 0]; if (!side) c[ax] = 1; if (cn === 1 || cn === 2) c[u] = 1; if (cn >= 2) c[v] = 1; F.push(c[0], c[1], c[2]); } }
-      }
+      if (!this.mesh) { this.mesh = new Mesh(); this.buf = new ArrayBuffer(CRASH.max * 6 * 4 * 16); this.i16 = new Int16Array(this.buf); this.u8 = new Uint8Array(this.buf); this.faces(); }
       const i16 = this.i16, u8 = this.u8, F = this.face, ox = Math.floor(L[0].x0), oy = Math.floor(L[0].y0), oz = Math.floor(L[0].z0), M = this.M; M[12] = ox; M[13] = oy; M[14] = oz;
       let v = 0;
       for (const p of L) {

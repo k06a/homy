@@ -33,7 +33,7 @@ const LodPool = {
       this.ok = true;
     } catch (e) { this.fail(); }
   },
-  fail() { this.ok = false; for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) j.L.lpend.delete(j.id); this.jobs.clear(); },
+  fail() { this.ok = false; if (!IN_WORKER) Crash.jobs.clear(); for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) j.L.lpend.delete(j.id); this.jobs.clear(); },
   // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
   use(L) {
     if (!this.ws) this.init();
@@ -53,7 +53,13 @@ const LodPool = {
     b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]) });
     return true;
   },
+  // a job of the gravity kernel (77_fall.js) for the least busy worker; 0 when there is none
+  fall(m, tr) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    m.t = 'fall'; m.j = ++this.seq; try { b.postMessage(m, tr); } catch (e) { return 0; } b.busy++; return m.j;
+  },
   done(w, m) {
+    if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
     if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
@@ -64,6 +70,7 @@ const LodPool = {
   serve(m) {
     if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); return null; }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
+    if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };
   },
