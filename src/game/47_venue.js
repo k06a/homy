@@ -123,16 +123,37 @@ const Venue = {
       else if (ex === 'atm') { F(ul - 1, 0, -1, ul + 1, 8, -1, I.dark); F(ul, 5, -2, ul, 7, -2, C.screen); F(ul - 1, 4, -2, ul + 1, 4, -2, C.steel); }
       else if (ex === 'box') { F(ul, 0, -2, ul + 1, 4, -1, C.blue); F(ul, 5, -2, ul + 1, 5, -1, C.steel); }
       else if (ex === 'crate') { crate(a + 1, -2, Math.max(a + 2, mid - v.dw - 3), -1, C.veg); if (b - 1 - (mid + v.dw + 3) >= 2) crate(mid + v.dw + 3, -2, b - 1, -1, C.veg); }
-      else if (ex === 'pots') for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1);
+      else if (ex === 'pots') { for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1); }
       else if (ex === 'table') {
         // a terrace on the pavement: tables with a parasol through the middle (an item, see Dwell.umb) and two chairs each; only where the
-        // plan has pavement or a square for the whole of it (never on the road), away from the door and from the sign
-        const su = Math.min(b - 1, mid + v.dw + 3), S = P.S, ok = (u0, w0, u1, w1) => { for (let u = u0; u <= u1; u++) for (let w = w0; w <= w1; w++) { const q = pt(u, w), lx = q[0] - P.ox, lz = q[1] - P.oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S) return false; const m = P.m[lz * S + lx]; if (m !== SM.WALK && m !== SM.PLAZA && m !== SM.YARD && m !== SM.PARK) return false; } return true; };
-        for (let u = a + 4; u <= b - 4; u += 10) {
-          if (Math.abs(u - mid) <= v.dw + 5 || Math.abs(u - su) <= 5 || !ok(u - 4, -9, u + 4, -1)) continue;
-          F(u - 1, 3, -6, u + 1, 3, -6, C.white); F(u - 1, 3, -4, u + 1, 3, -4, C.white); F(u - 1, 3, -5, u - 1, 3, -5, C.white); F(u + 1, 3, -5, u + 1, 3, -5, C.white);   // the top, open in the middle for the pole
-          for (const k of [-1, 1]) { F(u + 3 * k, 0, -5, u + 3 * k, 1, -5, I.w2); F(u + 4 * k, 2, -5, u + 4 * k, 4, -5, I.w2); spot('out', u + 3 * k, -5, k < 0 ? 1 : 3, [[mid, -2], [u + 3 * k, -2]]); }
-          umb.push(P2(u, -5));
+        // plan has pavement, a square or the open ground of the plot for the whole of it (never the road or a car park), with no tree, fence
+        // or other thing of the plan standing there, away from the door and from the sign
+        const su = Math.min(b - 1, mid + v.dw + 3), S = P.S, ok = (u0, w0, u1, w1) => {
+          for (let u = u0; u <= u1; u++) for (let w = w0; w <= w1; w++) { const q = pt(u, w), lx = q[0] - P.ox, lz = q[1] - P.oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S) return false; const m = P.m[lz * S + lx]; if (m && m !== SM.WALK && m !== SM.PLAZA && m !== SM.YARD && m !== SM.PARK) return false; }
+          const p = pt(u0, w0), q = pt(u1, w1), x0 = Math.min(p[0], q[0]) - 1, z0 = Math.min(p[1], q[1]) - 1, x1 = Math.max(p[0], q[0]) + 1, z1 = Math.max(p[1], q[1]) + 1;
+          for (const t of P.trees) if (t.x >= x0 - 3 && t.x <= x1 + 3 && t.z >= z0 - 3 && t.z <= z1 + 3) return false;
+          for (const k of P.boxes) if (k[3] >= x0 && k[0] <= x1 && k[5] >= z0 && k[2] <= z1 && k[1] <= y0 + 5 && k[4] >= y0) return false;
+          return true;
+        };
+        // a table: the top at w −4…−6 round the pole, one chair on the house side of it and one on the street side, facing each other;
+        // the guests come round by the street side (via w −9) so the way out of the door stays free. Tables stand 9 cells apart.
+        // Under the sign a table goes without a parasol (the board hangs at the height of the canopy)
+        // On a narrow pavement the tables stand against the wall (the top at w −1…−3, the chairs at its ends, facing each other), and get a
+        // parasol only where its canopy hangs over no road
+        const top = (u, w) => { F(u - 1, 3, w - 1, u + 1, 3, w - 1, C.white); F(u - 1, 3, w + 1, u + 1, 3, w + 1, C.white); F(u - 1, 3, w, u - 1, 3, w, C.white); F(u + 1, 3, w, u + 1, 3, w, C.white); };   // open in the middle for the pole
+        for (let u = a + 2, last = -99; u <= b - 2; u++) {
+          if (u - last < 9 || Math.abs(u - mid) < v.dw + 3) continue;
+          if (ok(u - 2, -8, u + 2, -1)) {
+            top(u, -5);
+            F(u, 0, -3, u, 1, -3, I.w2); F(u, 2, -2, u, 4, -2, I.w2); spot('out', u, -3, 0, [[mid, -9], [u + 2, -9], [u + 2, -3]]);
+            F(u, 0, -7, u, 1, -7, I.w2); F(u, 2, -8, u, 4, -8, I.w2); spot('out', u, -7, 2, [[mid, -9], [u + 2, -9], [u + 2, -7]]);
+            if (Math.abs(u - su) >= 6) umb.push(P2(u, -5));   // no parasol under the sign
+          } else if (Math.abs(u - mid) >= v.dw + 5 && ok(u - 3, -3, u + 3, -1)) {
+            top(u, -2);
+            for (const k of [-1, 1]) { F(u + 2 * k, 0, -2, u + 2 * k, 1, -2, I.w2); F(u + 3 * k, 2, -2, u + 3 * k, 4, -2, I.w2); spot('out', u + 2 * k, -2, k < 0 ? 1 : 3, [[mid, -3], [u + 2 * k, -3]]); }
+            if (Math.abs(u - su) >= 6 && ok(u - 4, -6, u + 4, -1)) umb.push(P2(u, -2));
+          } else continue;
+          last = u;
         }
       }
     };
