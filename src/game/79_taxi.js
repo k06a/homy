@@ -8,7 +8,7 @@
 // Only the player rides: in multiplayer the others see them in a car (Net.rideNow); the taxi itself is not saved (a reload leaves the player
 // where the car was). No taxi while the police are after the player or holding them, nor on a flight of the timetable.
 //   st: 0 none, 1 on the way to the player, 2 waiting for them, 3 the ride, 4 there (the doors open), 5 driving away
-const TAXI = { V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
+const TAXI = { push: 5, V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
 const Taxi = {
   st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0,
   busy() { return this.st > 0; },
@@ -56,17 +56,19 @@ const Taxi = {
     return null;
   },
   // ---- the ways ----
-  // where the car stops for a person at (x, z): the point of the way along the roads nearest to them, when it is within TAXI.curb (the kerb
-  // of the right lane: the line already keeps right); else the way goes on off the roads (Navi.off, around houses and trees) and stops a few
-  // steps short of them. l, raw — the line and the points of Navi.way (a point on a road or a street has its lane as the third number)
+  // where the car stops for a person at (x, z): the point of the way along the roads nearest to them, however far (the kerb of the right
+  // lane: the line already keeps right; a taxi never drives into yards or houses, the person walks the rest). Only a way with no road on it
+  // at all goes off the roads (Navi.off, around houses and trees) and stops a few steps short of them. l, raw — the line and the points of Navi.way (a point on a road or a street has its lane as the third number)
   stop(l, raw, x, z) {
     const P = l.pts; let e = -1; for (let i = raw.length - 1; i > 0; i--) if (raw[i][2] != null) { e = i; break; }
+    // the line has its own points (lanes, rounded corners): the end of the part along the roads is its point nearest to the last road point
+    let pe = -1; if (e >= 0) { let m = 1e9; for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i][0] - raw[e][0], P[i][1] - raw[e][1]); if (d <= m + .01) { m = d; pe = i; } } }
     let bi = -1, bf = 0, bd = 1e9;
-    for (let i = 0; i < Math.min(e, P.length - 1); i++) {
+    for (let i = 0; i < Math.min(pe, P.length - 1); i++) {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, f = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1), d = Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z);
       if (d < bd - .01 || d < bd + 2 && i > bi) { bd = d; bi = i; bf = f; }   // the last of the nearest: a way that passes by twice stops on the second pass
     }
-    if (bi >= 0 && bd < TAXI.curb) { const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }
+    if (bi >= 0) {   // on the street: never into the yards and the houses (the person walks the rest) const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }
     if (l.L < 8) return l;
     const s = Navi.at(l, l.L - 6); return Navi.line([...P.slice(0, s.i + 1), [s.x, s.z]]);
   },
@@ -117,21 +119,25 @@ const Taxi = {
     // the ride: up to TAXI.top where the road ahead runs straight (TAXI.look cells), the town pace in bends
     let V = L.V; if (L.k === 'go') { let bm = 0; for (const d of [40, 80, 120, TAXI.look]) { const b = Navi.at(l, L.s + d).yaw - c.yaw; bm = Math.max(bm, Math.abs(Math.atan2(Math.sin(b), Math.cos(b)))); } V += (TAXI.top - V) * clamp(1 - bm / .35, 0, 1); }
     // what is ahead (Town.ahead): cars and the player on the way, walls, and with the player inside the land not made yet; the taxi brakes in
-    // time and waits (5 cells short of whatever stands). Something standing in the way (a parked or stuck car, a wall on the street): it goes
-    // round on the other side if that is free, decided while still rolling up to it as a driver does; stopped too close: it backs up first
+    // time and waits (5 cells short of whatever stands), honking at a car or a person in the way
     const B = TAXI.brk * .7, land = L.k === 'go', nome = L.k === 'come' && rest < 40, A = o => Town.ahead(c, l, L.s, { brk: B, land, nome, gap: 5, ...o });
-    let R = c.rnd, lim = A({ off: c.off || 0 });
-    const blk = c.blk, bo = c.bo, be = c.be, still = blk === 'wall' || blk === 'car' && bo && (bo.v || 0) < 1 && bo !== (R && R.q);
+    let R = c.rnd, lim = A({ off: c.off || 0 }), blk = c.blk, be = c.be;
     if ((blk === 'car' || blk === 'me') && c.v < 1) { if ((c.hk = (c.hk || 0) + dt) > 1.2 && !c.honk) { c.honk = 1; Sfx.play('honk', c); } } else { c.hk = 0; c.honk = 0; }
-    if (!R && still && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
-      const wd = bo ? bo.wid || 6 : 6, ol = bo ? bo.len || 8 : 10;
-      for (const sd of [-1, 1]) { const o = sd * (wd + 3); if (A({ off: o, skip: bo }) > 12) { R = c.rnd = { o, q: bo, s: L.s + c.len + be + ol + 6, bk: be < 14 }; break; } }
-      c.wt = 0;
-    } else if (!still) c.wt = 0;
+    // a car that does not give way (it stands, or waits nose to nose): after a while the taxi nudges it aside at a crawl, as a player can
+    // (Drive.shove below: it moves over and drives back to its lane by itself)
+    if (blk === 'car' && c.v < 2) c.pt = (c.pt || 0) + dt; else if (blk !== 'car' && blk !== 'land') c.pt = 0;
+    if (c.pt > 3) { lim = Math.min(TAXI.push, A({ off: c.off || 0, cars: false })); blk = c.blk; be = c.be; }
+    // a wall on the way (a fence, a parked trailer, something built on the street): round it on the other side if that is free, decided while
+    // still rolling up to it as a driver does; stopped too close: a few cells back first. A wall on the side it goes round: back to the way
+    if (!R && blk === 'wall' && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
+      for (const sd of [-1, 1]) { const o = sd * 10; if (A({ off: o }) > 12) { R = c.rnd = { o, s: L.s + c.len + be + 16, bk: be < 14 }; break; } }
+      c.wt = 0; A({ off: c.off || 0 });
+    } else if (blk !== 'wall') c.wt = 0;
     if (R) {
-      lim = A({ off: R.o, skip: R.q });   // the way it goes now: the other side
-      if (R.bk && (blk && be < 16)) lim = -5; else R.bk = false;   // too close to turn out: a few cells back first
-      if (L.s > R.s) { if (A({ off: 0 }) > 12) c.rnd = R = null; else R.s = L.s + 6; }
+      const r2 = A({ off: R.o, cars: c.pt <= 3 });   // the way it goes now: the other side
+      if (c.blk === 'wall' && c.be < 12 && !R.bk) c.rnd = R = null; else lim = r2;
+      if (R && R.bk && blk && be < 16) lim = -5; else if (R) R.bk = false;
+      if (R && L.s > R.s) { if (A({ off: 0 }) > 12) c.rnd = R = null; else R.s = L.s + 6; }
     }
     const tgo = R ? R.o : 0;
     // stuck for good (nothing to go round on either side): near the end it stops right there, further on the player is let out here
@@ -153,6 +159,7 @@ const Taxi = {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
     c.dist = (c.dist || 0) + Math.abs(c.v) * dt;
     const gf = Law.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = Law.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+    if (Math.abs(c.v) > .3) Drive.shove(c, dt, c.v);   // whatever it touches moves over (a car it nudges, a person who did not step aside)
     Town.place(c, dt);
     if (L.s >= l.L && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
   },

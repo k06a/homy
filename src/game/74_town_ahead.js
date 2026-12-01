@@ -5,7 +5,7 @@
 //   the player on foot; solid blocks across the way at body height (a wall, a fence, a fallen tree); and, with o.land, land that is not made
 //   yet (a car with the player inside never outruns the world: it brakes before the first column that is still coming in and waits there).
 // o: { brk: braking (cells/s², the speed comes from v² = 2·brk·gap), land: check the land, off: a sideways shift of the way (+ right, cells),
-//      gap: cells more to keep from what stands, nome: do not stop for the player (they are where the car is going), skip: a car not to see (a trailer, the one being overtaken on purpose) }.
+//      cars: false — do not see the cars (one pushing its way), gap: cells more to keep from what stands, nome: do not stop for the player (they are where the car is going), skip: a car not to see (a trailer, the one being overtaken on purpose) }.
 // Sets c.blk ('' | 'car' | 'me' | 'wall' | 'land'), c.bo (the car in the way) and c.be (how far ahead of the front it is) for whoever wants to react (honk, go round, wait).
 const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [2, 5] };
 Town.ahead = function (c, l, s, o = {}) {
@@ -14,7 +14,7 @@ Town.ahead = function (c, l, s, o = {}) {
   c.blk = ''; c.bo = null; c.be = 0; if (!w || look <= hl) return 1e9;
   // the cars near enough to matter, once
   const near = [], R = look + 30;
-  for (const q of Town.cars) if (q !== c && q !== o.skip && !q.hid && Math.abs(q.x - c.x) < R && Math.abs(q.z - c.z) < R) near.push(q);
+  if (o.cars !== false) for (const q of Town.cars) if (q !== c && q !== o.skip && !q.hid && Math.abs(q.x - c.x) < R && Math.abs(q.z - c.z) < R) near.push(q);
   const p = Walk.p, me = p && !o.nome && !Walk.ride && Math.abs(p.x - c.x) < R && Math.abs(p.z - c.z) < R;
   let lim = 1e9, gy = Math.round(c.y);   // gy: the ground under the way so far (a step of one block is climbed, two and more are a wall)
   const hit = (e, vo, what, q) => { const g = Math.max(0, e - AHEAD.pad - (vo < .5 ? o.gap || 0 : 0)), u = Math.sqrt(2 * brk * g + vo * vo); if (u < lim) { lim = u; c.blk = what; c.bo = q || null; c.be = e; } };
