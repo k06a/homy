@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  281: {
+    ru: ['👥 Всё для игры вместе теперь в одной вкладке меню ☰ → 👥 Вместе: открыть мир для гостей или закрыть его, код приглашения с 📋 ссылкой и 🔳 QR-кодом, ваше имя и зверёк, 🎙️ микрофон и 🔊 звук других игроков, 🤝 друзья',
+      '🌍 Вкладка «Мир» стала короче: в ней остались время, существа, погода и сид. Кнопка 👥 вверху экрана во время игры вместе открывает эту же вкладку, отдельной панели больше нет',
+      '🧍 Сами игроки остаются в списке под миникартой: тап по игроку открывает его карточку (переместиться, путь, не слышать, отменить действия, выставить)'],
+    en: ['👥 Everything for playing together now lives on one tab of the ☰ menu → 👥 Together: open the world to guests or close it, the invitation code with a 📋 link and a 🔳 QR code, your name and animal, the 🎙️ microphone and 🔊 the sound of the others, 🤝 friends',
+      '🌍 The World tab got shorter: time, creatures, weather and the seed stay there. The 👥 button at the top of the screen in a shared game opens the same tab, there is no separate panel anymore',
+      '🧍 The players themselves stay in the list under the minimap: a tap on one opens their card (go to them, the way, mute, undo their actions, show out)'],
+  },
   279: {
     ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
     en: ['👽 Aliens left walking the streets from older saves are gone: now they only fly at night in their saucers. Aliens you placed from the catalog stay'],

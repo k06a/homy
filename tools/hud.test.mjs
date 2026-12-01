@@ -104,7 +104,7 @@ try {
       const langs = (w * h < 200000 || w === 430 ? 'en zh hi es ar fr bn pt ru uk be id ur de ja mr te tr ta vi ko fa it sw pa th fil' : 'en ru de ta').split(' ');
       const res = await ev(`(() => { const out = [], W = G.Walk;
         for (const l of ${JSON.stringify(langs)}) { G.I18N.set(l, true);
-          for (const tab of ['w', 'c', 'd', '?']) { W.mtab = tab === '?' ? 'w' : tab; W.helpOn = tab === '?'; W.menu(1);
+          for (const tab of ['w', 'n', 'c', 'd', '?']) { W.mtab = tab === '?' ? 'w' : tab; W.helpOn = tab === '?'; W.menu(1);
             const m = W.hud.querySelector('#menu'), M = m.getBoundingClientRect(), o = [];
             if (M.left < 0 || M.right > innerWidth + .5) o.push('panel ' + Math.round(M.left) + '..' + Math.round(M.right));
             for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
@@ -112,13 +112,13 @@ try {
             out.push({ l, tab, bad: o, st: { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.mtabs button').length, scroll: m.scrollHeight > m.clientHeight + 1 || m.querySelector('.mbody').scrollHeight > m.querySelector('.mbody').clientHeight + 1, top: Math.round(M.top), tabsSeen: [...m.querySelectorAll('.mtabs button, .mt')].every(b => { const q = b.getBoundingClientRect(); return q.top >= M.top && q.bottom <= r.bottom + 400 && q.bottom <= innerHeight; }) } });
           } }
         return out; })()`);
-      assert.equal(res.length, langs.length * 4);
+      assert.equal(res.length, langs.length * 5);
       // (the help text is the one thing that may scroll, inside its own body: Exit and the tabs stay put)
       for (const { l, tab, bad, st } of res) {
         assert.deepEqual(bad, [], `${w}×${h}, ${l}, tab ${tab}: the menu does not fit`);
         // the structure: actions as tiles on top, the way out is the last thing in the menu, at its bottom edge and in sight without scrolling
         assert.ok(st.last && st.seen && st.bottom >= 0 && st.bottom <= 20 && st.h >= 44, `${w}×${h}, ${l}: Exit is the last button, at the bottom of the menu and in sight ` + JSON.stringify(st));
-        assert.ok(st.first && st.tiles === 4 && st.secs === 3, `${w}×${h}, ${l}: four action tiles on top, three sections of settings ` + JSON.stringify(st));
+        assert.ok(st.first && st.tiles === 4 && st.secs === 4, `${w}×${h}, ${l}: four action tiles on top, four sections of settings (👥 playing together among them) ` + JSON.stringify(st));
         assert.ok((tab === '?' || !st.scroll) && st.tabsSeen && st.top >= 0, `${w}×${h}, ${l}: the whole menu is in sight, nothing scrolls (tab ${tab}) ` + JSON.stringify(st));
       }
     }
