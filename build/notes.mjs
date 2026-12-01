@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  277: {
+    ru: ['🕹️ Игра сверху теперь управляется как от первого лица: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот. Одинаково пешком и за рулём, стрелки, WASD и палец-джойстик. Карта при этом не вращается, север всегда сверху',
+      '🚗 За рулём ↑ газ, ↓ тормоз и задний ход, ← → руль: машина больше не доворачивает сама к направлению на экране. Дракон и самолёт тоже рулятся стрелками',
+      '👁️ В просмотре карты бегать нельзя: первое же движение сразу включает игру сверху 🎮',
+      '💬 Длинные подсказки переносятся на несколько строк, а не уезжают за края экрана'],
+    en: ['🕹️ Playing from above now steers like first person: ↑ forward where you face, ↓ back, ← → turn. The same on foot and at the wheel, with the arrows, WASD and the finger joystick. The map itself never turns, north stays up',
+      '🚗 At the wheel ↑ is the gas, ↓ the brake and reverse, ← → the wheel: the car no longer turns by itself towards a direction on the screen. A dragon and a plane are steered by the arrows too',
+      '👁️ No running around while just looking at the map: the first move switches it to playing from above 🎮',
+      '💬 Long hints wrap onto several lines instead of running off the edges of the screen'],
+  },
   276: {
     ru: ['🛸 Инопланетяне теперь прилетают только ночью и только летают: днём их больше нет, и зелёные человечки не бродят по земле. Где и когда прилетит тарелка, решает сид мира: у всех игроков она появляется над теми же крышами в тот же час',
       '🔦 Тарелка зависает над домами и светит вниз ярким лучом, ступенчатым конусом из целых клеток. Луч освещает землю, крыши и всех, кто в него попал',
