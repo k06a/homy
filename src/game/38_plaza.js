@@ -301,7 +301,8 @@ const Plaza = {
     K.ring(x, z, r, r - 1, 8, 8, col, 1);
     if (kind === 'rot') { for (let k = 0; k <= r; k++) K.disc(x, z, Math.sqrt(Math.max(0, (r + .3) * (r + .3) - k * k)), 9 + k, 9 + k, roof, 1); K.box(x, 10 + r, z, x, 11 + r, z, K.gold); }
     else if (kind === 'tea') { for (let k = 0; k < 3; k++) K.box(x - r - 1 + k, 9 + k, z - r - 1 + k, x + r + 1 - k, 9 + k, z + r + 1 - k, roof, 1); K.box(x - 1, 12, z, x + 1, 12, z, roof); }
-    else { const steep = kind === 'thatch' ? 1 : .7; for (let k = 0; k <= r + 1; k++) K.disc(x, z, r + 1 - k, 9 + Math.floor(k / steep * .8), 9 + Math.floor(k / steep * .8), roof, 1); K.box(x, 10 + Math.floor((r + 1) / steep * .8), z, x, 11 + Math.floor((r + 1) / steep * .8), z, kind === 'band' ? K.gold : K.dark); }
+    // since gw 19 every ring of the roof fills the step up to it, so the tip never floats over a gap (older worlds keep their roofs)
+    else { const steep = kind === 'thatch' ? 1 : .7, fill = ((K.L.opt || 0).gw | 0) >= 19; for (let k = 0, y0 = 9; k <= r + 1; k++) { const y = 9 + Math.floor(k / steep * .8); K.disc(x, z, r + 1 - k, fill ? y0 : y, y, roof, 1); y0 = y + 1; } K.box(x, 10 + Math.floor((r + 1) / steep * .8), z, x, 11 + Math.floor((r + 1) / steep * .8), z, kind === 'band' ? K.gold : K.dark); }
     K.take(x, z, r + 1); K.P.perch.push([x, 11 + r, z]); return r;
   },
   // a stone lantern of a Japanese garden, a glowing window under its roof

@@ -167,7 +167,7 @@ const Net = {
   },
   meet(inbox) {
     this.unmeet(); this.inbox = this.room + '/' + inbox;
-    for (const u of this.brokers()) { const q = new Mq(u, (t, p) => this.sigIn(t, p)); q.sub(this.inbox); q.up = () => { this.knockT = 0; this.ui(); }; this.mqs.push(q); }
+    for (const u of this.brokers()) { const bi = this.mqs.length, q = new Mq(u, (t, p) => this.sigIn(t, p, bi)); q.sub(this.inbox); q.up = () => { this.knockT = 0; this.ui(); }; this.mqs.push(q); }
   },
   unmeet() { for (const q of this.mqs) q.close(); this.mqs = []; },
   linked() { let n = 0; for (const q of this.mqs) if (q.ok) n++; return n; },
@@ -177,9 +177,9 @@ const Net = {
     else { out = new Uint8Array(1 + raw.length); out.set(raw, 1); }
     for (const q of this.mqs) q.pub(this.room + '/' + to, out);
   },
-  async sigIn(topic, p) {
+  async sigIn(topic, p, bi) {
     if (topic !== this.inbox || !this.role) return; let o;
-    if (p[0] === 2 || p[0] === 3) return this.rlIn(p);
+    if (p[0] === 2 || p[0] === 3) return this.rlIn(p, bi | 0);
     try { const raw = p[0] === 1 ? (this.key ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(1, 13) }, this.key, p.subarray(13))) : null) : this.key ? null : p.subarray(1); if (!raw) return; o = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return; }
     if (!o || !o.i || this.seen.has(o.i)) return; this.seen.add(o.i); if (this.seen.size > 4000) this.seen.clear();
     try { if (this.role === 'host') this.hostSig(o); else this.guestSig(o); } catch (e) { console.error('net sig', e); }
@@ -313,12 +313,12 @@ const Net = {
     if (!this.inWorld) this.setSt('relay'); this.knockT = 0;
   },
   rlLink(g, l) {
-    const L = { g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, seq: 0, next: 0, un: new Map(), unB: 0, got: new Map(), ackT: 0, ackDue: false, heard: now(), dead: false, uT: 0, moved: now(), rto: 3000 };
+    const L = { g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, seq: 0, next: 0, un: new Map(), unB: 0, got: new Map(), ackT: 0, ackDue: false, heard: now(), dead: false, uT: 0, moved: now(), rto: 3000, rt: [], rh: [], best: [], pT: 0 };
     const mk = label => {
       const ch = { label, readyState: 'open', bufferedAmount: 0, bufferedAmountLowThreshold: 0, binaryType: 'arraybuffer', onopen: null, onmessage: null, onclose: null, onbufferedamountlow: null, close: () => this.rlEnd(L, true) };
       ch.send = d => {
         const b = new Uint8Array(d.buffer || d, d.byteOffset || 0, d.byteLength).slice();
-        if (label === 'u') { const t = now(); if (t - L.uT < 140) return; L.uT = t; return this.rlOut(L, 1, 0, b, 1); }
+        if (label === 'u') { const t = now(); if (t - L.uT < 80) return; L.uT = t; return this.rlOut(L, 1, 0, b, 1); }
         const n = L.seq++; L.un.set(n, { b, t: now() }); L.unB += b.length; ch.bufferedAmount = L.unB; this.rlOut(L, 0, n, b);
       };
       return ch;
@@ -347,9 +347,10 @@ const Net = {
     if (L.key) { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, L.key, m)); out = new Uint8Array(13 + ct.length); out[0] = 2; out.set(iv, 1); out.set(ct, 13); }
     else if (self.crypto && crypto.subtle) return;   // a page that can seal never sends in the open
     else { out = new Uint8Array(1 + m.length); out[0] = 3; out.set(m, 1); }
-    let sent = 0; for (const q of L.qs) if (q.ok) { q.pub(L.room + '/' + L.to, out); if (++sent >= (one ? 1 : 2)) break; }
+    if (typeof one === 'string') { const q = L.qs[+one]; if (q && q.ok) q.pub(L.room + '/' + L.to, out); return; }   // (a probe or its echo: through that one broker)
+    let sent = 0; for (const i of L.best.length ? L.best : L.qs.map((q, i) => i)) { const q = L.qs[i]; if (q && q.ok) { q.pub(L.room + '/' + L.to, out); if (++sent >= (one ? 1 : 2)) break; } }
   },
-  async rlIn(p) {
+  async rlIn(p, bi) {
     let m; try { m = p[0] === 2 ? (this.key ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(1, 13) }, this.key, p.subarray(13))) : null) : this.key ? null : p.subarray(1); } catch (e) { return; }
     if (!m || m.length < 10) return; const gl = m[1]; if (m.length < 10 + gl) return;
     const g = new TextDecoder().decode(m.subarray(2, 2 + gl)), dv = new DataView(m.buffer, m.byteOffset, m.byteLength), l = dv.getUint32(2 + gl), n = dv.getUint32(6 + gl), b = m.subarray(10 + gl), k = m[0];
@@ -368,13 +369,32 @@ const Net = {
       for (const [q, e] of L.un) if (q < n) { L.un.delete(q); L.unB -= e.b.length; L.moved = now(); L.rto = 3000; }
       L.r.bufferedAmount = L.unB; if (L.unB <= L.r.bufferedAmountLowThreshold && L.r.onbufferedamountlow) L.r.onbufferedamountlow();
     } else if (k === 3) this.rlEnd(L);
+    else if (k === 4) this.rlOut(L, 5, n, b.slice(), String(bi));   // a probe: back the same way
+    else if (k === 5 && b.length === 8 && L.qs[n]) {                  // its echo: the delay through broker n
+      const ms = now() - new DataView(b.buffer, b.byteOffset, 8).getFloat64(0); if (!(ms >= 0 && ms < 60000)) return;
+      L.rt[n] = L.rt[n] == null ? ms : L.rt[n] * .7 + ms * .3; L.rh[n] = now(); this.rlRank(L);
+    }
+  },
+  // the brokers from the fastest: what was measured lately first, the rest in the order of the list (a broker silent for long drops back)
+  rlRank(L) {
+    const t = now(), ok = i => L.qs[i] && L.qs[i].ok && L.rt[i] != null && t - (L.rh[i] || 0) < 12000;
+    L.best = L.qs.map((q, i) => i).sort((a, b) => (ok(a) ? L.rt[a] : 1e9 + a) - (ok(b) ? L.rt[b] : 1e9 + b));
+  },
+  // the measured ways, the fastest first: "emqx 140 ms"
+  rlPaths(L) { const B = this.brokers(), t = now(); return L.best.filter(i => L.rt[i] != null && t - (L.rh[i] || 0) < 12000).slice(0, 4).map(i => { let h = ''; try { h = new URL(B[i]).hostname.split('.').slice(-2)[0]; } catch (e) {} return (h || '#' + (i + 1)) + ' ' + tr('{0} мс', '{0} ms', Math.max(1, Math.round(L.rt[i]))); }); },
+  // the delay of a link that goes round: that of the fastest way measured now (the game's own echo until the first probe comes back)
+  rlMs(P) { const L = P.link, t = now(); let m = null; for (let i = 0; i < L.qs.length; i++) if (L.rt[i] != null && t - (L.rh[i] || 0) < 12000 && (m == null || L.rt[i] < m)) m = L.rt[i]; return m != null ? m : P.ms; },
+  rlProbe(L) {
+    const t = now(); L.pT = t; this.rlRank(L);
+    for (let i = 0; i < L.qs.length; i++) if (L.qs[i].ok) { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, t); this.rlOut(L, 4, i, b, String(i)); }
   },
   rlAck(L) { L.ackDue = false; L.ackT = now(); this.rlOut(L, 2, L.next); },
   rlTick() {
     const t = now(); if (t - this.rlT < 250) return; this.rlT = t;
     for (const P of this.peers.values()) {
       const L = P.link; if (!L || L.dead) continue;
-      if (L.ackDue || t - L.ackT > 2000) this.rlAck(L);   // (also the sign of life when nothing else is said)
+      if (L.ackDue || t - L.ackT > 2000) this.rlAck(L);
+      if (t - L.pT > 2000) this.rlProbe(L);   // the delay through every broker, both ways   // (also the sign of life when nothing else is said)
       // sent again only when nothing has been confirmed for a while, the oldest few, and the wait doubles each time: a slow side that answers
       // late is never buried under copies of what it already has
       if (L.un.size && t - L.moved > L.rto) { L.moved = t; L.rto = Math.min(L.rto * 2, 30000); let k = 0; for (const [n, e] of L.un) { this.rlOut(L, 0, n, e.b); if (++k >= 6) break; } }
@@ -590,27 +610,118 @@ const Net = {
   clearPlayers() { for (const pl of this.players.values()) this.unbody(pl); this.players.clear(); },
   unbody(pl) { const c = pl.c; pl.c = null; pl.e = null; if (c) try { c.it.model.free(); } catch (e) {} },
   lookSet(pl, q) { pl.me = this.lookIn(q); this.unbody(pl); },
-  // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6, n, then n × (x, y, z, yaw, bank)
-  // for the units of the vehicle I ride (the car and what it tows, a horse, a dragon)]
+  // my pose: where the body is and what it does: [id, x, y, z, yaw, gait, tilt, arms | legs << 3 | riding << 6 | handcuffed << 7 | riding along << 8, n,
+  // then n × (x, y, z, yaw, bank) for the units of the vehicle I ride (the car and what it tows, a horse, a dragon)].
+  // Seated (64 in my own vehicle, 256 in the vehicle of player a[5], see paxTick) a[6] is the unit × 64 + the seat: the others put the body there.
   pose() {
-    const p = Walk.p, me = Walk.me, v = Walk.ride, U = v && v.car ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
-    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 17) / 4; a[3] = p.z; a[4] = v.yaw; a[7] = 1 << 3 | 64; }
+    const p = Walk.p, me = Walk.me, v = Walk.ride, pax = !!(v && v.car && v.car.net != null), U = v && v.car && !pax ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
+    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 17) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64); }
     else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
     return a;
   },
-  poseIn(P, a) {
-    if (this.role === 'host') { const pl = this.players.get(P.pid); if (pl && a.length >= 9 && a.length === 9 + a[8] * 5) pl.to = a; }
-    else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) { pl.to = a.subarray(i, i + n); if (a[i] > 0) this.statFrom(a[i], n * 4); } i += n; }
+  // how fast a player (and what they drive) moves, from the last two poses: the body is drawn where it is now, not where it was when the
+  // pose left, the delay of the link ahead (at most half a second, and not at all when the poses stop coming)
+  poseV(pl, a) {
+    const t = now(), o = pl.to, dt = (t - (pl.tt || 0)) / 1000;
+    let v = pl.pv; if (!v || v.length !== a.length) v = pl.pv = new Float32Array(a.length);
+    // the owner passes a guest's last pose on more than once: the same pose again is no news, unless it has been the same for a while (stopped)
+    if (o && o.length === a.length && a[1] === o[1] && a[2] === o[2] && a[3] === o[3]) { if (dt > .3) { v.fill(0); pl.tt = t; } return; }
+    pl.tt = t;
+    if (!o || o.length !== a.length || !(dt > .02 && dt < 1)) { v.fill(0); return; }
+    const one = (i, j) => { for (let k = i; k < j; k++) { const d = (a[k] - o[k]) / dt; v[k] = Math.abs(a[k] - o[k]) > 30 ? 0 : v[k] * .3 + d * .7; } };
+    one(1, 4);   // (the body only: the vehicle units move on by their own speed, see got)
   },
-  // what I ride, for the others to draw: the models and colours of its units (sent when it changes)
-  rideNow() { const v = Walk.ride; return v && v.car ? v.car.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0]) : null; },
-  rideIn(pl, u) { pl.vd = Array.isArray(u) && u.length <= 8 ? u : null; pl.vu = null; },
+  lead(pl) {
+    const age = (now() - (pl.tt || 0)) / 1000; if (age > .8 || !pl.pv) return 0;
+    const P = this.role === 'host' ? this.peer(pl.id) : this.peers.get('host'), ms = P ? (P.link ? this.rlMs(P) : P.ms) || 0 : 0;
+    return Math.min(.5, age + ms / 2000 + .07);   // (+ the lag of the glide below)
+  },
+  poseIn(P, a) {
+    if (this.role === 'host') { const pl = this.players.get(P.pid); if (pl && a.length >= 9 && a.length === 9 + a[8] * 5) { this.poseV(pl, a); this.got(pl, a); } }
+    else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) { this.poseV(pl, a.subarray(i, i + n)); this.got(pl, a.subarray(i, i + n)); if (a[i] > 0) this.statFrom(a[i], n * 4); } i += n; }
+  },
+  // A pose arrives 15 times a second (12 round through the meeting point), and the owner passes on the last pose of a guest more than once.
+  // So the vehicle units move on with the speed of the last two poses that differ (vv: x, y, z, yaw per second, since vt) and do not stop
+  // and jump at every pose: whoever rides along sees the world glide by.
+  got(pl, a) {
+    pl.to = a; const n = a[8], t = now(), q = pl.vp;
+    if (!n) { pl.vp = pl.vv = null; return; }
+    if (!q || q[8] !== n || !pl.vv) { pl.vp = a.slice(); pl.vv = new Float32Array(n * 4); pl.vt = t; return; }
+    let moved = false; for (let i = 0; i < n * 5 && !moved; i++) if (a[9 + i] !== q[9 + i]) moved = true;
+    if (!moved) return;
+    const dt = (t - pl.vt) / 1000, V = pl.vv;
+    for (let i = 0; i < n; i++) { const o = 9 + i * 5, j = i * 4; if (dt > .02 && dt < 1) { V[j] = V[j] * .3 + (a[o] - q[o]) / dt * .7; V[j + 1] = V[j + 1] * .3 + (a[o + 1] - q[o + 1]) / dt * .7; V[j + 2] = V[j + 2] * .3 + (a[o + 2] - q[o + 2]) / dt * .7; V[j + 3] = V[j + 3] * .3 + this.ang(a[o + 3] - q[o + 3]) / dt * .7; } else V.fill(0, j, j + 4); }
+    pl.vp = a.slice(); pl.vt = t;
+  },
+  ang(d) { d %= TAU; return d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d; },
+  // what I ride, for the others to draw: the models and colours of its units and who sits where (sent when it changes):
+  // per seat 0 free, 1 somebody of this world (or me), id + 2 another player riding along (crewIn)
+  rideNow() { const v = Walk.ride, c = v && v.car; return c && c.net == null ? c.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0, u.veh.seats ? u.veh.seats.map((s, n) => { const o = u.occ[n]; return !o ? 0 : o === 'net' && u.np && u.np[n] != null ? u.np[n] + 2 : 1; }) : 0]) : null; },
+  rideIn(pl, u) { const d = Array.isArray(u) && u.length <= 8 ? u : null, key = l => JSON.stringify(l && l.map(e => Array.isArray(e) ? e.slice(0, 3) : e)); if (key(d) !== key(pl.vd)) pl.vu = null; pl.vd = d; },   // only the seats changed: the same units
+  // the units of that vehicle here: real units of the street (seats, doors, size) that only follow the poses; units[0].net = whose it is
   units(pl) {
     if (pl.vu || !pl.vd) return pl.vu; const out = [];
-    for (const d of pl.vd) { const it = Town.it(d[0]); if (!it) return null; const c = Town.make(it, Array.isArray(d[1]) ? d[1] : null, 0, 0, 0, 0); c.far = 4000; c.bp = +d[2] || 0; c.fresh = 1; out.push(c); }
+    for (const d of pl.vd) { const k = String(d[0]), j = k.indexOf('~'), it = Town.it(k); if (!it) return null; const u = Town.unit(j > 0 ? k.slice(0, j) : k, Array.isArray(d[1]) ? d[1] : null, 0, 0, 0, it); u.far = 4000; u.bp = +d[2] || 0; u.fresh = 1; u.ui = out.length; out.push(u); }
+    const c = out[0]; if (c) { Object.assign(c, { units: out, kind: c.id, mode: 'net', net: pl.id, v: 0, spd: 0, tilt: 0, empty: false }); for (const u of out) u.car = c; }
     return pl.vu = out;
+  },
+  // ---- riding along in the vehicle of another player ----
+  // The vehicle lives on the driver's device; here its units only follow the driver's poses (units, got). A passenger sits in one of them:
+  // Walk.ride is that unit as drawn here, Walk.ride.car.net the driver's id, and the pose tells everybody the seat (a[7] & 256, a[5] the
+  // driver, a[6] unit × 64 + seat). The driver's device keeps the seat for them (crewIn), and its list of seats (rideNow) says who sits where,
+  // so two passengers never share one: whoever the driver seated first keeps it, the other moves over or gets out.
+  seatCode(pl, ui, n) { const d = pl.vd && pl.vd[ui], s = d && Array.isArray(d[3]) ? d[3] : null; return s ? +s[n] || 0 : n ? 0 : 1; },
+  // is seat n of unit ui of that player's vehicle free for me: nobody in it on the driver's device, no other passenger heading for it; never the wheel
+  seatFree(pl, ui, n) {
+    if (!n) return false; const c = this.seatCode(pl, ui, n); if (c === this.pid + 2) return true; if (c) return false;
+    for (const q of this.players.values()) { const a = q.to; if (q !== pl && a && a[7] & 256 && a[5] === pl.id && a[6] === ui * 64 + n) return false; }
+    return true;
+  },
+  // the vehicle unit and the seat of a seated player: their own vehicle (64) or the one of another player they ride with (256), here or mine
+  seatOf(pl, a) {
+    const ui = a[6] >> 6, n = a[6] & 63; let U = null;
+    if (a[7] & 64) U = pl.vn ? pl.vu : null;
+    else if (a[5] === this.pid) { const v = Walk.ride, c = v && v.car; U = c && c.net == null ? c.units : null; }
+    else { const q = this.players.get(a[5]); U = q && q.vn ? q.vu : null; }
+    const u = U && U[ui]; return u && u.veh && u.veh.seats && u.veh.seats[n] ? u : null;
+  },
+  // a body in seat n of unit u, as the people of the street sit (Town.seat, Town.draw)
+  sitIn(c, u, n) {
+    const st = u.veh.seats[n], hip = c.inst.hip, up = u.veh.st; c.inst.legs = up != null ? 0 : 1; c.inst.flat = false;
+    c.sx = st[0] / 4; c.sz = (st[1] - u.it.model.size[2] / 2) / 4; c.sy = up != null ? up / 4 : (u.veh.hip - hip + (hip < 8 ? 2 : 0)) / 4; c.ry = 0; c.gait = 0; c.tilt = 0;
+    if (u.id === 'plane') return Plane.seatOf(u, c);
+    const cs = Math.cos(u.yaw), sn = Math.sin(u.yaw); c.x = u.x + cs * c.sx + sn * c.sz; c.z = u.z - sn * c.sx + cs * c.sz; c.y = u.y + (u.jy || 0) + c.sy; c.yaw = u.yaw; c.bank = u.bank || 0; c.bp = u.veh.lean ? -c.sy * 4 : 0;
+  },
+  // the passenger's side, every frame: the seat is still there and still mine; the view rides with the unit as it is drawn now
+  paxTick() {
+    const v = Walk.ride; if (!v || !v.car || v.car.net == null) return;
+    const pl = this.players.get(v.car.net), ui = v.ui || 0, u = pl && pl.vn ? pl.vu[ui] : null; let n = Walk.seat;
+    if (!u || !u.veh.seats || !u.veh.seats[n]) { Drive.exit(true); toast(tr('🚪 Поездка закончилась, выходим', '🚪 The ride is over, getting out'), 2600); return; }
+    if (u !== v) { u.occ[n] = 'you'; Walk.ride = u; if (Drive.tr) Drive.tr.u = u; }   // the units were made anew (another look, a trailer): the same seat in them
+    const code = this.seatCode(pl, ui, n);
+    if (code >= 2 && code !== this.pid + 2 || code === 1 && now() - (this.paxT || 0) > 3000) {   // the driver gave the seat to somebody else
+      let j = -1, jd = 1e9; const [a, b] = Drive.seatAB(u, n); for (let k = 1; k < u.veh.seats.length; k++) if (k !== n && this.seatFree(pl, ui, k)) { const q = Drive.seatAB(u, k), d = Math.hypot(q[0] - a, q[1] - b); if (d < jd) { jd = d; j = k; } }
+      if (j < 0) { Drive.exit(true); Sfx.play('err'); toast(tr('🙅 Здесь занято, а пересесть некуда', '🙅 This seat is taken and there is nowhere to move over'), 2400); return; }
+      u.occ[n] = null; u.occ[j] = 'you'; Walk.seat = n = j; this.paxT = now();
+    }
+    if (!Drive.tr) Drive.hold(Walk.ride, Walk.p);
+  },
+  // the driver's side: the seats of my vehicle that other players took (occ 'net', u.np[seat] = their id); somebody of this world sitting there moves over
+  crewIn() {
+    const v = Walk.ride, c = v && v.car && v.car.net == null && v.car.units ? v.car : null, was = this.crewC;
+    if (was && was !== c) for (const u of was.units) { if (u.np) for (const n in u.np) if (u.occ[n] === 'net') u.occ[n] = null; u.np = null; }
+    this.crewC = c; if (!c) return; const gone = new Set(), U = c.units;
+    U.forEach((u, ui) => { if (u.np) for (const n in u.np) { const q = this.players.get(u.np[n]), a = q && q.to; if (!(a && a[7] & 256 && a[5] === this.pid && a[6] === ui * 64 + +n)) { gone.add(u.np[n]); delete u.np[n]; if (u.occ[n] === 'net') u.occ[n] = null; } } });
+    for (const pl of this.players.values()) {
+      const a = pl.to; if (!a || !(a[7] & 256) || a[5] !== this.pid) continue;
+      const ui = a[6] >> 6, n = a[6] & 63, u = U[ui]; if (!n || !u || !u.veh.seats || !u.veh.seats[n]) continue;
+      const np = u.np || (u.np = {}); if (np[n] === pl.id) { gone.delete(pl.id); continue; }
+      if (np[n] != null || u.occ[n] === 'you' || u.occ[n] && !Drive.cede(u, n)) continue;   // taken: they see it in rideNow and move over
+      u.occ[n] = 'net'; np[n] = pl.id; if (!gone.delete(pl.id)) toast(tr('🙋 {0} теперь едет с вами', '🙋 {0} is riding with you now', this.label(pl, 1)), 2600);
+    }
+    for (const id of gone) { const pl = this.players.get(id); if (pl) toast(tr('👋 {0} больше не едет с вами', '👋 {0} is no longer riding with you', this.label(pl, 1)), 2200); }
   },
   // called every frame of the game
   tick(dt) {
@@ -632,19 +743,32 @@ const Net = {
       }
     }
     if (this.role === 'host' && t - this.clockT > 2000) { this.clockT = t; this.cast({ t: 'c', c: this.clockNow() }); if (t - (this.hereT || 0) > 20000) this.hereNote(); }
-    // the bodies glide to where the last pose puts them
-    const k = 1 - Math.exp(-dt * 14);
+    // the vehicles go on along the last poses (with their speed, see got), then the bodies glide to where the last pose puts them;
+    // a seated body sits in its seat of the vehicle as it is drawn here (seatOf), so it never lags behind it
+    const k = 1 - Math.exp(-dt * 14), kv = 1 - Math.exp(-dt * 10), tn = now();
     for (const pl of this.players.values()) {
-      const a = pl.to, c = a && this.body(pl); if (!c) continue;
-      if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }
-      else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; let d = (a[4] - c.yaw) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; c.yaw += d * k; }
-      c.gait += (a[5] - c.gait) * k; Walk.cad(c, dt); c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
-      const U = a[8] ? this.units(pl) : null; pl.vn = U && U.length === a[8] ? U.length : 0;
+      const a = pl.to, U = a && a[8] ? this.units(pl) : null; pl.vn = U && U.length === a[8] ? U.length : 0; if (!pl.vn) continue;
+      const q = pl.vp && pl.vp[8] === a[8] ? pl.vp : a, V = q === pl.vp ? pl.vv : null, age = (tn - (pl.vt || tn)) / 1000, e = V ? clamp(age < .5 ? age : .8 - age, 0, .3) : 0; let sp = 0;
       for (let i = 0; i < pl.vn; i++) {
-        const u = U[i], o = 9 + i * 5;
-        if (u.fresh || Math.hypot(a[o] - u.x, a[o + 1] - u.y, a[o + 2] - u.z) > 60) { u.x = a[o]; u.y = a[o + 1]; u.z = a[o + 2]; u.yaw = a[o + 3]; u.bank = a[o + 4]; u.fresh = 0; }
-        else { u.x += (a[o] - u.x) * k; u.y += (a[o + 1] - u.y) * k; u.z += (a[o + 2] - u.z) * k; let d = (a[o + 3] - u.yaw) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; u.yaw += d * k; u.bank += (a[o + 4] - u.bank) * k; }
+        const u = U[i], o = 9 + i * 5, j = i * 4, x = q[o] + (V ? V[j] * e : 0), y = q[o + 1] + (V ? V[j + 1] * e : 0), z = q[o + 2] + (V ? V[j + 2] * e : 0), yaw = q[o + 3] + (V ? V[j + 3] * e : 0);
+        if (u.fresh || Math.hypot(x - u.x, y - u.y, z - u.z) > 60) { u.x = x; u.y = y; u.z = z; u.yaw = yaw; u.bank = q[o + 4]; u.fresh = 0; }
+        else { u.x += (x - u.x) * kv; u.y += (y - u.y) * kv; u.z += (z - u.z) * kv; u.yaw += this.ang(yaw - u.yaw) * kv; u.bank += (q[o + 4] - u.bank) * kv; }
+        if (V) sp = Math.max(sp, Math.hypot(V[j], V[j + 2]));
       }
+      U[0].spd = e > 0 ? sp : 0;
+    }
+    this.paxTick(); this.crewIn();
+    for (const pl of this.players.values()) {
+      let a = pl.to; const c = a && this.body(pl); if (!c) continue;
+      const ld = this.lead(pl); if (ld > 0) { a = a.slice(); const v = pl.pv; for (let i = 1; i < 4; i++) a[i] += v[i] * ld; }   // where the body is now (see poseV)
+      c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7;
+      const u = a[7] & 320 ? this.seatOf(pl, a) : null;
+      if (u) { this.sitIn(c, u, a[6] & 63); pl.e = 1; continue; }
+      if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }
+      else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; c.yaw += this.ang(a[4] - c.yaw) * k; }
+      c.bank = 0; c.bp = 0;
+      if (a[7] & 320) { c.gait = 0; c.tilt = 0; c.inst.flat = false; continue; }   // seated in something not drawn here (yet)
+      c.gait += (a[5] - c.gait) * k; Walk.cad(c, dt); c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.flat = c.tilt > .9;
     }
     this.tags();
     if (this.lbox && !this.lbox.isConnected && Minimap.root) this.ui();   // the minimap is built on the first frame of a world
@@ -721,20 +845,20 @@ const Net = {
       }).catch(() => { P.ap = P.ap || 1; }).then(() => this.statUi());
     }
     // the owner tells its delays to the guests: theirs to each other is the sum of two legs
-    if (this.role === 'host' && this.players.size > 1) { const p = []; for (const P of this.peers.values()) if (P.ready && P.ms != null) p.push([P.pid, Math.round(P.ms)]); if (p.length) this.cast({ t: 'ns', p }); }
+    if (this.role === 'host' && this.players.size > 1) { const p = []; for (const P of this.peers.values()) { const m = P.link ? this.rlMs(P) : P.ms; if (P.ready && m != null) p.push([P.pid, Math.round(m)]); } if (p.length) this.cast({ t: 'ns', p }); }
   },
   // of one row of the list: { ms, up, dn, via } (via: through the owner, up is not known then), null for those who are not here
   stat(q) {
     const pl = q && q.pl; if (!pl) return null;
     const P = this.role === 'host' ? this.peer(pl.id) : this.peers.get('host'); if (!P) return null;
-    if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u); return { ms: P.ms != null && h != null ? P.ms + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
-    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link };
+    if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u), m = P.link ? this.rlMs(P) : P.ms; return { ms: m != null && h != null ? m + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
+    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.link ? this.rlMs(P) : P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link, paths: P.link ? this.rlPaths(P.link) : null };
   },
   bytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); },
   // the short line under a name of the list and the full line of the player's menu
   statText(q, full) {
     const s = this.stat(q); if (!s) return ''; const ms = s.ms != null ? (s.via ? '≈' : '') + tr('{0} мс', '{0} ms', Math.max(1, Math.round(s.ms))) : '';
-    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn), s.rl ? tr('🛰️ через сервис приглашений', '🛰️ through the invitation service') : ''].filter(Boolean).join(' · ');
+    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn), s.rl ? tr('🛰️ через сервис приглашений', '🛰️ through the invitation service') + (s.paths && s.paths.length ? ': ' + s.paths.join(', ') : '') : ''].filter(Boolean).join(' · ');
     return [ms, s.via ? '↓ ' + this.bytes(s.dn) : '⇅ ' + this.bytes(s.up + s.dn), s.rl ? '🛰️' : ''].filter(Boolean).join(' · ');
   },
   statUi() {
@@ -912,7 +1036,7 @@ const Net = {
   // fl 4: it waits for that player.
   trT: 0, trR: null,
   salt(seed) { return this.role && this.pid ? (seed ^ Math.imul(this.pid, 0x9e3779b1)) >>> 0 : seed; },   // every device draws the seeds of new vehicles from the same stream: they must not meet
-  walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 64)) out.push(pl.c); return out; },
+  walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 320)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; },
   trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
