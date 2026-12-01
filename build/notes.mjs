@@ -10,6 +10,12 @@ export const NOTES = {
       '🌍 The World tab got shorter: time, creatures, weather and the seed stay there. The 👥 button at the top of the screen in a shared game opens the same tab, there is no separate panel anymore',
       '🧍 The players themselves stay in the list under the minimap: a tap on one opens their card (go to them, the way, mute, undo their actions, show out)'],
   },
+  280: {
+    ru: ['🚗 Машины держатся шоссе, дорог и грунтовых колей: маршрут навигатора на машине больше не идёт по пешеходным тропам, дорожкам парков и тротуарам. Пешком, на велосипеде, самокате или верхом тропы по-прежнему открыты',
+      '🚓 Полиция, пожарные, такси и ремонтники едут по тем же правилам, а городские машины больше не проезжают сквозь дома, поставленные на перекрёсток'],
+    en: ['🚗 Cars keep to highways, roads and dirt tracks: the navigator\'s way by car no longer takes footpaths, park paths or sidewalks. On foot, by bicycle, scooter or on horseback the footpaths stay open',
+      '🚓 The police, fire brigade, taxis and repair crews drive by the same rules, and town cars no longer drive through houses that stand on a junction'],
+  },
   279: {
     ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
     en: ['👽 Aliens left walking the streets from older saves are gone: now they only fly at night in their saucers. Aliens you placed from the catalog stay'],
