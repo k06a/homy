@@ -28,14 +28,17 @@ try {
   await ev(`(() => {
     const W = G.Walk, w = W.w;
     window.run = s => { for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+    // time passing for the cold columns (32_cold.js): headless frames are rare, so the sweeps of a few seconds of play are run at once
+    window.cool = () => { if (!w.cool) return 0; for (let i = 0; i < 40; i++) { w.tick += G.COLD.every * 20; w.cool(); } return 1; };
     window.gy = (x, z) => { let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
     window.put = (x, y, z, n) => { W.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; const k = G.Boom.list.length; G.Build.tap({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y - 1, z) }); return G.Boom.list.length - k; };
     window.wall = (x, z) => { const y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; };
     window.count = () => { const H = G.Hist; let rec = 0, typed = 0; for (const c of H.list) { if (c.rec) rec += c.rec.length; if (c.bytes) typed += c.bytes; }
-      let cols = 0, mods = 0, chunks = 0, mesh = 0; for (const c of w.cols.values()) { cols++; if (c.mod) mods++; for (const a of c.ch) if (typeof a !== 'number') chunks++; if (c.mesh) for (const m of c.mesh) if (m) mesh += m.vo.length + m.vt.length; }
+      let cols = 0, mods = 0, chunks = 0, mesh = 0, packed = 0; for (const c of w.cols.values()) { cols++; if (c.mod) mods++; if (c.z) packed++; if (c.ch) for (const a of c.ch) if (typeof a !== 'number') chunks++; if (c.mesh) for (const m of c.mesh) if (m) mesh += m.vo.length + m.vt.length; }
       const F = G.Fall, fs = F.s ? F.s.D.length * 3 : 0, fb = F.B ? F.B.reduce((s, b) => s + b.a.byteLength, 0) : 0;
-      return { hist: H.list.length, histCells: H.cells, rec, cols, mods, chunks, chunkMB: chunks * 8192 / ${MB}, meshMB: mesh / ${MB}, worldMB: w.mem() / ${MB}, gpuMB: G.Mem.gpu / ${MB}, fallMB: (fs + fb) / ${MB},
+      return { tick: w.tick || 0, hist: H.list.length, histCells: H.cells, rec, cols, mods, packed, coldMB: G.Cold ? G.Cold.bytes() / ${MB} : 0, chunks, chunkMB: chunks * 8192 / ${MB}, meshMB: mesh / ${MB}, worldMB: w.mem() / ${MB}, gpuMB: G.Mem.gpu / ${MB}, fallMB: (fs + fb) / ${MB},
         flying: G.Crash.list.length, parts: G.Crash.parts.length, q: G.Boom.q.length, rc: G.Crash.rc.size, ed: w.ed ? w.ed.length : 0, modQ: w.modQ ? w.modQ.size : 0 }; };
+    if (G.COLD && ${+process.env.COLDAGE || 0}) G.COLD.age = ${+process.env.COLDAGE || 0};   // COLDAGE= frames before a column is packed (headless frames are slow)
     const p = W.p; if (!p.fly) W.act('fly'); Object.assign(p, { x: 40, y: 120, z: -40, vy: 0 }); return 1; })()`);
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); const u = await cdp.send('Runtime.getHeapUsage'); return { js: u.usedSize / MB, ext: (u.backingStorageSize || 0) / MB, emb: (u.embedderHeapUsedSize || 0) / MB }; };
   if (process.env.TRACE) await ev(`(() => { const t0 = performance.now(); let k = 0;
@@ -56,7 +59,7 @@ try {
     if (await ev(`put(${x}, ${y}, ${z}, ${POW})`) !== 1) { console.log('no charge at', x, y, z); continue; }
     const t = Date.now(); const dog = setTimeout(async () => { try { cdp.once('Debugger.paused', e => { console.log('STUCK at', e.callFrames.slice(0, 12).map(f => f.functionName + ':' + f.location.lineNumber + ':' + f.location.columnNumber).join(' < ')); cdp.send('Debugger.resume'); }); await cdp.send('Debugger.pause'); } catch (e) { console.log('dog', e.message); } }, 90000);
     if (process.env.TRACE) console.log('step run'); await ev('run(10.4)'); clearTimeout(dog); if (process.env.TRACE) console.log('step wait'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await ev('run(3)'); const ms = Date.now() - t;
-    const h = await heap(), c = await ev('count()'); row(i, h, c, ms); out.push({ i, ...h, ...c, ms });
+    await ev('cool()'); const h = await heap(), c = await ev('count()'); row(i, h, c, ms); out.push({ i, ...h, ...c, ms });
   }
   fs.writeFileSync(process.env.OUT || '/tmp/boom-mem.json', JSON.stringify(out));
   if (SNAP) {

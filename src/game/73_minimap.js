@@ -57,7 +57,7 @@ const Minimap = {
     const w = this.w, sc = this.sc, i = q % MM_S, x = (this.ox + i) * sc + (sc >> 1), z = (this.oz + (q - i) / MM_S) * sc + (sc >> 1);
     const col = w.cols.get(ckey(x >> 4, z >> 4));
     let c, y = 0;
-    if (col) {
+    if (col && !col.z) {
       const o = (z & 15) << 4 | (x & 15), ch = col.ch; let id = 0;
       for (let cy = LNCY - 1; cy >= 0 && !id; cy--) {
         const a = ch[cy]; if (a === 0) continue;

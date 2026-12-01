@@ -186,7 +186,7 @@ class Land {
     const B = this.B; B.bg = [B.grass, B.snow, B.sand, B.tgrass, B.agrass, B.pgrass, B.sgrass, B.wgrass, B.myc];   // grass per biome
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
-    this.cols = new Map(); this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
+    this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
     this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
@@ -203,13 +203,33 @@ class Land {
   col(cx, cz) {
     const l = this.lastCol; if (l && l.cx === cx && l.cz === cz) return l;
     const k = ckey(cx, cz); let c = this.cols.get(k); if (!c) { c = this.gen(cx, cz); this.cols.set(k, c); if (this.occs.size) { const o = this.occs.get(k); if (o) { c.occ = o; this.occs.delete(k); } } }
-    return this.lastCol = c;
+    else if (c.z) this.thaw(c);
+    c.t = this.tick; return this.lastCol = c;
+  }
+  // ---- cold columns (32_cold.js): c.z holds the chunks while c.ch is null, a number for a chunk of one block, minus the handle for a packed one
+  freeze(c) { const z = new Int32Array(LNCY); for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy]; z[cy] = typeof a === 'number' ? a : -Cold.pack(a); } c.z = z; c.ch = null; }
+  thaw(c) { const z = c.z, ch = new Array(LNCY); for (let cy = 0; cy < LNCY; cy++) { const v = z[cy]; ch[cy] = v >= 0 ? v : Cold.take(-v); } c.ch = ch; c.z = null; c.t = this.tick; }
+  cfree(c) { if (c.z) { for (const v of c.z) if (v < 0) Cold.free(-v); c.z = null; } }
+  // pack the columns nobody has touched for COLD.age frames, away from the player (a mesh stays drawn: it does not need
+  // the blocks, only a new mesh of it or of a neighbour thaws the column); above COLD.max the
+  // oldest packed columns nobody has edited are dropped (the generator makes them again)
+  cool() {
+    const t = this.tick, px = this.px, pz = this.pz, t0 = now(); if (px == null) return; if (this.lastCol) this.lastCol.t = t;   // read again and again through the fast path
+    for (const c of this.cols.values()) {
+      if (c.z || c.todo || c === this.lastCol || t - (c.t || 0) < COLD.age) continue;
+      if (Math.abs(c.cx * 16 + 8 - px) < COLD.near && Math.abs(c.cz * 16 + 8 - pz) < COLD.near) continue;   // around the player (the light window and what walks there): read all the time
+      this.freeze(c); if (now() - t0 > COLD.ms) break;
+    }
+    if (Cold.bytes() > COLD.max) {
+      const old = [...this.cols.values()].filter(c => c.z && !c.mod && !c.mesh).sort((a, b) => a.t - b.t);
+      for (const c of old) { if (Cold.bytes() < COLD.max * .8) break; this.cfree(c); if (c.occ) this.occs.set(c.key, c.occ); this.cols.delete(c.key); }
+    }
   }
   inb(x, y, z) { return y >= 0 && y < LSY; }
   // rebuild a column from the generator in place, when a layer of the world has changed under it (a fire); only the chunks that differ are meshed again.
   // Columns the player has edited are left as they are
   regen(cx, cz) {
-    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; const n = this.gen(cx, cz).ch; let ch = 0;
+    const k = ckey(cx, cz), c = this.cols.get(k); if (!c || c.mod) return false; if (c.z) this.thaw(c); const n = this.gen(cx, cz).ch; let ch = 0;
     for (let cy = 0; cy < LNCY; cy++) { const a = c.ch[cy], b = n[cy]; let same = a === b; if (!same && typeof a !== 'number' && typeof b !== 'number') { same = true; for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } } if (!same) { c.ch[cy] = b; ch++; if (c.mesh) this.dirty.add(k * 32 + cy); } }
     return ch > 0;
   }
@@ -251,11 +271,12 @@ class Land {
     const C = this.modC; if (!C || !C.size) return; const x0 = X0 - step, z0 = Z0 - step, x1 = x0 + N * step, z1 = z0 + N * step;
     for (const key of C) {
       const c = this.cols.get(key); if (!c || !c.mod) continue; const cx = c.cx * 16, cz = c.cz * 16; if (cx + 16 <= x0 || cx >= x1 || cz + 16 <= z0 || cz >= z1) continue;
+      const ch = c.z ? Array.from(c.z, v => v >= 0 ? v : Cold.peek(-v)) : c.ch, at = (x, y, z) => { const a = ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; };   // a packed column is read, not thawed
       const i0 = Math.max(0, Math.ceil((cx - x0 - step / 2) / step)), i1 = Math.min(N - 1, Math.floor((cx + 15 - x0 - step / 2) / step));
       const k0 = Math.max(0, Math.ceil((cz - z0 - step / 2) / step)), k1 = Math.min(N - 1, Math.floor((cz + 15 - z0 - step / 2) / step));
       for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) {
         const x = Math.floor(x0 + i * step + step / 2), z = Math.floor(z0 + k * step + step / 2), q = k * N + i; let y = LSY - 1, id = 0, w = 0, wl = 0;
-        for (; y > 0; y--) { id = this.get(x, y, z); if (!id) continue; if (this.pm[id] === MAT.water && !w) { w = id; wl = y + 1; continue; } break; }
+        for (; y > 0; y--) { id = at(x, y, z); if (!id) continue; if (this.pm[id] === MAT.water && !w) { w = id; wl = y + 1; continue; } break; }
         hs[q] = Math.floor(y / quant) * quant; hf[q] = y; sf[q] = id || sf[q]; wsf[q] = w; if (w) wls[q] = wl;
       }
     }
@@ -266,7 +287,7 @@ class Land {
   initOcc() {}
   // what a sound meets in this cell (15_sfx.js): 0 air, material + 1, SFX_FURN furniture. Never generates a column: land that is not there yet is air
   ac(x, y, z) {
-    if (y < 0) return MAT.dirt + 1; if (y >= LSY) return 0; const col = this.cols.get(ckey(x >> 4, z >> 4)); if (!col) return 0;
+    if (y < 0) return MAT.dirt + 1; if (y >= LSY) return 0; const col = this.cols.get(ckey(x >> 4, z >> 4)); if (!col || col.z) return 0;
     const i = (y & 15) << 8 | (z & 15) << 4 | (x & 15), c = col.ch[y >> 4], id = typeof c === 'number' ? c : c[i]; if (id) return this.pm[id] + 1;
     const o = col.occ && col.occ[y >> 4]; return o && o[i] ? SFX_FURN : 0;
   }
@@ -823,6 +844,7 @@ class Land {
   meshChunk(col, cy) {
     if (col.todo > 0 && --col.todo === 0) col.ready = true;
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
+    if (col.z) this.thaw(col);
     const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp;
     this.gdirty.add(ckey(cx >> 1, cz >> 1));
     col.mesh[cy] = null;
@@ -1305,12 +1327,12 @@ class Land {
   mem() {
     let n = 0;
     for (const c of this.cols.values()) {
-      for (const a of c.ch) if (typeof a !== 'number') n += 8192;
+      if (c.ch) for (const a of c.ch) if (typeof a !== 'number') n += 8192;
       if (c.occ) for (const a of c.occ) if (a) n += 8192;
       if (c.mesh) for (const m of c.mesh) if (m) n += m.vo.length + m.vt.length;
     }
     for (const o of this.occs.values()) for (const a of o) if (a) n += 8192;
-    return n;
+    return n + Cold.bytes();
   }
   // What is far away and can be made again is freed at once (called when the player enters another tile):
   // - furniture batches beyond the distance furniture is drawn from (the furniture itself stays: it is part of the world);
@@ -1324,6 +1346,7 @@ class Land {
   fineReady(tx, tz) { for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) { const c = this.cols.get(ckey(tx * 4 + i, tz * 4 + k)); if (!c || !c.ready) return false; } return true; }
   update(px, py, pz, ms, fx, fz) {
     this.px = px; this.py = py; this.pz = pz;
+    if (!(++this.tick % COLD.every)) this.cool();
     Sea.tick(this, px, pz, 1);
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
     if (fx != null) { this.fx = fx; this.fz = fz; }
@@ -1336,7 +1359,7 @@ class Land {
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
       for (const [k, c] of this.cols) if ((Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) && !(this.xkeep && this.xkeep.has(ckey(c.cx >> 2, c.cz >> 2)))) {
         if (c.mesh) { c.mesh = null; c.ready = false; c.todo = 0; this.gdirty.add(ckey(c.cx >> 1, c.cz >> 1)); for (let cy = 0; cy < LNCY; cy++) this.dirty.delete(k * 32 + cy); }
-        if (!c.mod) { if (c.occ) this.occs.set(k, c.occ); this.cols.delete(k); }   // the blocks come back from the generator; only what the furniture takes is kept
+        if (!c.mod) { this.cfree(c); if (c.occ) this.occs.set(k, c.occ); this.cols.delete(k); }   // the blocks come back from the generator; only what the furniture takes is kept
       }
       this.lastCol = null; this.trim();
     }
@@ -1471,6 +1494,7 @@ class Land {
     LodPool.drop(this);
     RayFar.drop(this);
     for (const g of this.groups.values()) g.mesh.free(); for (const m of this.lods) { for (const l of m.values()) l.mesh.free(); m.clear(); } for (const b of this.fb.values()) b.mesh.free();
+    for (const c of this.cols.values()) this.cfree(c);
     this.groups.clear(); this.fb.clear(); this.cols.clear(); if (this.lv) { this.lv.free(); this.lv = null; Mem.setTex('lv', 0); }
   }
 }

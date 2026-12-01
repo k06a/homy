@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  255: {
+    ru: ['🧊 Мир, на который никто не смотрит, сжимается: колонны блоков вдали от игрока, к которым ничего не обращалось секунд двадцать, упаковываются в память Rust-ядра. В каждом чанке своя короткая палитра, 1–8 бит на блок вместо 16. Колонна распаковывается мгновенно, как только она снова нужна. После 20 мощных взрывов блоки мира занимают 10 МБ вместо 21,5',
+      '🏗️ Обрушение после взрыва или удара машины считает ядро гравитации на Rust: те же блоки и куски, что и раньше, примерно вдвое быстрее. Память большого взрыва отдаётся сразу после расчёта',
+      '🧠 Все сжатые данные проверяются: Rust и JS-двойник дают одинаковые байты, правки игрока никогда не выбрасываются, а неправленая земля вдали при нехватке памяти просто генерируется заново'],
+    en: ['🧊 The world nobody looks at gets packed: columns of blocks away from the player that nothing has read for some twenty seconds go into the memory of the Rust core. Every chunk keeps a short palette of its own, 1 to 8 bits a block instead of 16, and a column comes back at once when it is needed again. After 20 strong blasts the blocks of the world take 10 MB instead of 21.5',
+      '🏗️ What falls after a blast or a crash is solved by the gravity kernel in Rust: the same blocks and pieces as before, about twice as fast, and the memory of a big blast is given back right after',
+      '🧠 Every packed byte is checked: Rust and its JS twin give the same bytes, the player’s edits are never thrown away, and unedited land far away is simply generated again when memory runs short'],
+  },
   253: {
     ru: ['🌊 Вода затекает в ямы: взорвал яму у моря, реки или озера, выкопал кирками канал к воде, обрушилась стена у берега, и вода втекает в открывшееся место. Сначала заполняется самое низкое, и уровень поднимается до уровня воды, из которой она пришла: выше не поднимается, сухая яма выше уровня остаётся сухой. Шахта под рекой становится водопадом, а пещера под ней затапливается',
       '↩️ Вода, которая затекла, принадлежит тому же действию: одна отмена убирает и яму, и воду, повтор возвращает обе',

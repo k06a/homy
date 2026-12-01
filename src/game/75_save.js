@@ -57,7 +57,7 @@ const Save = {
     if (g && g.moving) insts.push(row(g.moving));
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const lot = w.lot, chunks = [];
-    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
+    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]]);   // a packed column (32_cold.js) is read, not thawed
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
     return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, way: w.way || null, marks: w.marks || null, mark: w.mark == null ? -1 : w.mark, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
