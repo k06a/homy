@@ -394,7 +394,7 @@ const Law = {
   // ---- the helicopter: after ten patrol cars a SWAT team comes by air ----
   heli() {
     const H = this.copter('in'); if (!H) return; this.H = H;
-    toast(tr('🚁 Десять машин не справились: летит вертолёт со спецназом', '🚁 Ten patrol cars were not enough: a helicopter with a SWAT team is on its way'), 4200); Sfx.play('siren', p);
+    toast(tr('🚁 Десять машин не справились: летит вертолёт со спецназом', '🚁 Ten patrol cars were not enough: a helicopter with a SWAT team is on its way'), 4200); Sfx.play('siren', Walk.p);
   },
   // a police helicopter over the station (or far away when there is none), in state k
   copter(k) {
