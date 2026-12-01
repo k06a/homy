@@ -228,18 +228,20 @@ const I18N = {
     this.pr = null; this.refresh(); for (const f of this.subs) { try { f(this.lang); } catch (e) { console.error(e); } }
   },
   // a language pack: the copy kept in the browser shows at once; after a new build it is unpacked again from the bundle
-  // (LANGZ, see build/pack.mjs: every language is inside the file, so the switch works offline)
+  // (LANGZ at the end of the page, see build/pack.mjs and 05_unpack.js: every language is inside the file, so the switch works offline)
   load(l) {
     if (l === 'en' || l === 'ru') return Promise.resolve(null);
     const c = store.get('i18n'); let have = null;
     if (c && c.l === l && c.d) { have = c.d; if (c.n === BUILD.n) return Promise.resolve(have); }
-    return new Promise(res => setTimeout(() => { let d = have; try { d = this.unpack(l) || have; store.set('i18n', { l, n: BUILD.n, d }); } catch (e) { console.error(e); } res(d); }, 0));
+    return new Promise(res => Unz.ready(() => setTimeout(() => { let d = have; try { d = this.unpack(l) || have; store.set('i18n', { l, n: BUILD.n, d }); } catch (e) { console.error(e); } res(d); }, 0)));
   },
-  unpack(l) {
-    const z = LANGZ[l], k = LANGZ.k; if (!z) return null;
-    const td = new TextDecoder(), kb = cmUnpack(b64bytes(k[1]), k[0], cmModel()), keys = td.decode(kb).split('\n');
-    const lines = td.decode(cmUnpack(b64bytes(z[1]), z[0], cmPrime(cmModel(), kb))).split('\n'), d = {};
-    keys.forEach((en, i) => { const t = lines[i]; d[en] = en.slice(0, t.charCodeAt(0) - 48) + t.slice(1); });
+  // { English: translation } of a language; S — an unpacking session to share between several calls (Unz.session)
+  unpack(l, S) {
+    if (!Unz.chain(l) || l === 'k') return null;
+    S = S || Unz.session(false);
+    const td = new TextDecoder(), keys = td.decode(Unz.text('k', S)).split('\n'), lines = td.decode(Unz.text(l, S)).split('\n'), d = {};
+    if (lines.length !== keys.length) throw new Error('language pack ' + l + ': ' + lines.length + ' lines for ' + keys.length + ' texts');
+    keys.forEach((en, i) => { d[en] = lines[i]; });
     return d;
   },
   set(l, keep) {

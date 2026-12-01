@@ -210,6 +210,16 @@ try {
   await tap(host, '#netl .npc'); await tap(guest, '#netl .npc');
   assert.deepEqual(await host.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-go', 'net-bring', 'net-path', 'net-undo', 'net-ro', 'net-kick'], 'the owner\'s menu of a player');
   assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
+  // traffic and delay by player: under the name in the list and in the menu, the two ends of one link count the same bytes
+  const chip = `(document.querySelector('#netl .npc .nst') || {}).textContent || ''`;
+  await until(host, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)$/.test(${chip})`, 'the owner: delay and traffic under the guest\'s name', 60000);
+  await until(guest, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)$/.test(${chip})`, 'the guest: delay and traffic under the owner\'s name', 60000);
+  await until(host, `/📶 \\d+ ms · ↑ [\\d.]+ (KB|MB) · ↓ [\\d.]+ (KB|MB)/.test(document.querySelector('#netm .nsx').textContent)`, 'the full line in the menu of the player', 20000);
+  const st = p => p.evaluate(() => { const N = G.Net, P = [...N.peers.values()][0], s = N.stat(N.people()[0]); return { ms: s.ms, up: s.up, dn: s.dn, via: s.via, bo: P.bo, bi: P.bi, real: P.up != null }; });
+  const sH = await st(host), sG = await st(guest); console.log('link', JSON.stringify(sH), JSON.stringify(sG));
+  assert.ok(sH.real && sG.real && sH.ms >= 0 && sH.ms < 500 && sG.ms >= 0 && sG.ms < 500 && !sH.via && !sG.via);
+  assert.ok(sH.up >= sH.bo && sH.dn >= sH.bi * .9 && sH.up > 20000, 'the link counts at least what the game sent, the world included: ' + JSON.stringify(sH));
+  assert.ok(Math.abs(sH.up - sG.dn) < sH.up * .35 + 30000 && Math.abs(sH.dn - sG.up) < sH.dn * .35 + 30000, 'what one end sent the other received');
   await shot(host, 'player-menu');
   // the animal of a player: one per player in a world, the owner gives another when the asked one is taken
   const hz = await host.evaluate(() => G.Net.z), gz = await guest.evaluate(() => G.Net.z); assert.ok(hz && gz && hz !== gz, 'two players, two animals: ' + hz + gz);

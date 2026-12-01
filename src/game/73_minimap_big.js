@@ -10,17 +10,22 @@
 //    from the centre outwards, a few milliseconds per frame; the old one fades out when the new one is complete.
 //  · A drag only moves the canvas; the bitmap follows in steps of 8 texels and is put on the canvas in the same frame, so the picture never
 //    jumps. Pointer events only record where the map should be, the canvas is moved once per frame (tick).
-const BM_SC = [4, 8, 16, 32, 64];   // cells per texel: 205 m … 3.3 km across the bitmap
+// ZOOMING FAR OUT: the world is a function of the coordinates, so any scale can be drawn. A coarse level asks the landscape
+// for its own scale (Terr.q); it appears at once in 4 × 4 blocks and then sharpens, a few milliseconds per frame. The roads and the settlements
+// are not texels but lines and dots on a canvas of their own (drawRoads), with the hierarchy of the network as levels of detail: close up every
+// road along its real line, further out the roads and motorways, further still the motorways as straight edges between the cities, then the land alone.
+const BM_SC = [4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 205 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
+const BM_RD = [40, 120, 520];   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
 const BigMap = Object.assign(Object.create(Minimap), {
   on: false, el: null, si: 2, cx: 0, cz: 0, k: 1, vw: 0, vh: 0, follow: true, lsig: '', z: 16, zt: 16, vx: 0, vz: 0, held: false, moved: true, old: null, zT: 0,
   isOpen() { return this.on; },
   toggle() { this.on ? this.close() : this.open(); },
   make() {
-    const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><i class="bmp"></i>
+    const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><i class="bmp"></i>
       <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
       <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
-    this.cvs = [...e.querySelectorAll('canvas')]; this.ctxs = this.cvs.map(c => c.getContext('2d')); this.ci = 0; this.cv = this.cvs[0]; this.ctx = this.ctxs[0]; this.cvs[1].style.opacity = 0;
+    this.cvs = [...e.querySelectorAll('.bmc canvas')]; this.rcv = $('.bmr', e); this.rcx = this.rcv.getContext('2d'); this.ctxs = this.cvs.map(c => c.getContext('2d')); this.ci = 0; this.cv = this.cvs[0]; this.ctx = this.ctxs[0]; this.cvs[1].style.opacity = 0;
     this.img = this.ctx.createImageData(S, S); this.out = new Uint32Array(this.img.data.buffer);
     this.rgb = new Uint32Array(S * S); this.hgt = new Int16Array(S * S); this.src = new Uint8Array(S * S); this.hex = new Map();
     this.R = S; this.nv = this.nf = S * S;
@@ -47,11 +52,11 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make();
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
     this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap');
-    this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_SC[0], BM_SC[BM_SC.length - 1]); this.ax = null; this.drop(); this.size(); this.level(true); Sfx.play('ui');
+    this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_SC[0], BM_SC[BM_SC.length - 1]); this.ax = null; this.drop(); this.size(); this.level(true); Sfx.play('ui');
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить точку', '📍 Tap the map to set a point'), 2200);
   },
   close() { if (!this.on) return; this.on = false; this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap'); },
-  size() { this.vw = this.el.clientWidth; this.vh = this.el.clientHeight; this.k = Math.max(this.vw, this.vh) / (MM_S - 24); this.lsig = ''; this.moved = true; },
+  size() { this.vw = this.el.clientWidth; this.vh = this.el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); this.rcv.width = Math.round(this.vw * d); this.rcv.height = Math.round(this.vh * d); this.rdp = d; this.rdD = true; this.k = Math.max(this.vw, this.vh) / (MM_S - 24); this.lsig = ''; this.moved = true; },
   // the level the bitmap is sampled at: the smallest that is not finer than the scale on screen (so the bitmap always covers the screen)
   // (on the way out the scale it is easing to counts already: the coarser level starts at once)
   want() { const z = Math.max(this.z, this.zt); let i = 0; while (i < BM_SC.length - 1 && BM_SC[i] < z * .999) i++; return i; },
@@ -61,7 +66,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const S = MM_S, had = !clean && this.fp > 0;
     if (had) { this.drop(); this.old = { cv: this.cv, ox: this.ox, oz: this.oz, sc: this.sc }; this.ci ^= 1; this.cv = this.cvs[this.ci]; this.ctx = this.ctxs[this.ci]; this.old.cv.style.transition = 'none'; this.old.cv.style.opacity = 1; }
     this.cv.style.transition = 'none'; this.cv.style.opacity = 1; this.ctx.clearRect(0, 0, S, S);
-    this.si = this.want(); this.sc = BM_SC[this.si]; this.src.fill(0); this.fp = this.rp = this.f0 = 0; this.dirty = true; this.drawT = 0;
+    this.si = this.want(); this.sc = BM_SC[this.si]; this.src.fill(0); this.fp = this.rp = this.f0 = 0; this.ph = this.sc >= 16 ? 0 : 1; this.dirty = true; this.drawT = 0;
     // closer: the finer picture grows over the old one from the centre. Farther: the old one stays on top and the new, coarser one
     // appears around it first (the texels beyond the old picture's edge are sampled before the ones under it)
     const far = had && this.sc > this.old.sc; this.cv.style.zIndex = far ? 0 : 1;
@@ -94,6 +99,50 @@ const BigMap = Object.assign(Object.create(Minimap), {
     else { w.way = { x: Math.round(x), z: Math.round(z) }; Sfx.play('ok'); }
     this.lsig = ''; Minimap.lx = NaN;
   },
+  // ---- the roads and the settlements: lines and dots over the picture ----
+  // What is in view is asked from the generator cell by cell, nearest to the middle first, one cell per frame (rcd: the cells that are done,
+  // rds: their roads by key). The canvas is redrawn in the frame the view or the data changed.
+  roads(w, t) {
+    const T = w.T, z = this.z; if (!Roads.ok(T) || z > BM_RD[2]) { if (this.rdOn) { this.rdOn = false; this.rcx.clearRect(0, 0, this.rcv.width, this.rcv.height); } return; }
+    this.rdOn = true; const mode = z > BM_RD[1] ? 1 : 0, hw = this.vw / this.k * z / 2, hh = this.vh / this.k * z / 2, g = v => Math.floor(v / ST_G);
+    if (!this.held && this.z === this.zt && !this.vx && !this.vz || t - (this.rcT || 0) > 250) {   // a cell may take a few milliseconds: one per frame while the map is still, four a second while it moves
+      let best = null, bd = 1e9; const cx = g(this.cx), cz = g(this.cz);
+      for (let gz = g(this.cz - hh); gz <= g(this.cz + hh); gz++) for (let gx = g(this.cx - hw); gx <= g(this.cx + hw); gx++) { const k = Roads.key(gx, gz), c = this.rcd.get(k); if (c !== undefined && (c & 1 << mode)) continue; const d = Math.hypot(gx - cx, gz - cz); if (d < bd) { bd = d; best = [gx, gz, k, c | 0]; } }
+      if (best) {
+        const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
+        if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
+        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); }
+        this.rcd.set(k, c | 1 << mode); this.rdD = true;
+      }
+    }
+    if (this.rdD) { this.rdD = false; this.drawRoads(mode, hw, hh); }
+  },
+  drawRoads(mode, hw, hh) {
+    const c = this.rcx, d = this.rdp, z = this.z, f = this.k / z * d, ox = this.vw / 2 * d - this.cx * f, oz = this.vh / 2 * d - this.cz * f, x0 = this.cx - hw, x1 = this.cx + hw, z0 = this.cz - hh, z1 = this.cz + hh;
+    c.clearRect(0, 0, this.rcv.width, this.rcv.height); c.lineJoin = c.lineCap = 'round';
+    const min = z > BM_RD[0] ? 2 : 1, CAS = [0, '#5a4630', '#3a3c42', '#7a4a10', '#7a2a10'], COL = [0, '#c9a878', '#f6f3e8', '#ffb030', '#ff7a3a'], PX = [0, 1.2, 2, 3.2, 4];
+    for (let pass = 0; pass < 2; pass++) for (let cls = 1; cls <= 4; cls++) {
+      if (cls < min) continue; let any = false; c.beginPath();
+      for (const r of this.rds.values()) {
+        if (r.dot || r.cls !== cls || r.x0 > x1 || r.x1 < x0 || r.z0 > z1 || r.z1 < z0) continue;
+        if (r.px) { if (mode) continue; const st = z > 24 ? 3 : 1, n = r.n; c.moveTo(r.px[0] * f + ox, r.pz[0] * f + oz); for (let i = st; i < n - 1; i += st) c.lineTo(r.px[i] * f + ox, r.pz[i] * f + oz); c.lineTo(r.px[n - 1] * f + ox, r.pz[n - 1] * f + oz); }
+        else { if (!mode) continue; c.moveTo(r.a.x * f + ox, r.a.z * f + oz); c.lineTo(r.b.x * f + ox, r.b.z * f + oz); }
+        any = true;
+      }
+      if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
+      c.strokeStyle = pass ? COL[cls] : CAS[cls]; c.lineWidth = pass ? wd : wd + 2 * d; if (cls === 1 && pass) c.setLineDash([4 * d, 3 * d]); else c.setLineDash([]); c.stroke();
+    }
+    c.setLineDash([]);
+    // the settlements: a dot by size (close up the town itself is on the picture) and the name
+    c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3 * d;
+    for (const r of this.rds.values()) {
+      const s = r.dot; if (!s || s.x < x0 - 600 || s.x > x1 + 600 || s.z < z0 - 600 || s.z > z1 + 600 || (mode ? s.kind < 2 : z > BM_RD[0] && s.kind < 1)) continue;
+      const x = s.x * f + ox, y = s.z * f + oz, rr = s.R * f; let top = y - rr;
+      if (rr < 7 * d) { const q = (s.kind + 2) * 1.5 * d; c.beginPath(); c.arc(x, y, q, 0, TAU); c.fillStyle = s.kind === 2 ? '#fff' : '#f0ead8'; c.fill(); c.strokeStyle = '#2a2433'; c.lineWidth = 1.5 * d; c.stroke(); c.lineWidth = 3 * d; top = y - q; }
+      if (z > 300) continue;
+      c.font = `${s.kind === 2 ? 'bold ' : ''}${Math.round((11 + s.kind * 2) * d)}px sans-serif`; c.strokeStyle = 'rgba(18,19,31,.85)'; c.strokeText(s.name, x, top - 2 * d); c.fillStyle = '#fff'; c.fillText(s.name, x, top - 2 * d);
+    }
+  },
   at(x, z) { return [this.vw / 2 + (x - this.cx) / this.z * this.k, this.vh / 2 + (z - this.cz) / this.z * this.k]; },
   dist(m) { return m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)); },
   tick(w, p) {
@@ -105,13 +154,20 @@ const BigMap = Object.assign(Object.create(Minimap), {
     // the scale has settled on another level: sample it, the old picture stays below meanwhile
     if (this.want() !== this.si && !this.held && this.z === this.zt && t0 - this.zT > 120) this.level();
     else if (this.want() !== this.si && (this.want() > this.si || this.z / this.sc < .45 && t0 - this.zT > 250)) this.level();   // zooming out past the level: the bitmap would not cover the screen; a pinch held far inside it
-    if (this.moved) { this.moved = false; this.place(); }
-    if (this.old && this.fp >= this.nf && !this.dirty) { const o = this.old; this.old = null; o.cv.style.transition = 'opacity .25s'; o.cv.style.opacity = 0; }
+    if (this.moved) { this.moved = false; this.place(); this.rdD = true; }
+    if (this.old && (this.fp >= this.nf || this.ph && this.sc >= 16) && !this.dirty) { const o = this.old; this.old = null; o.cv.style.transition = 'opacity .25s'; o.cv.style.opacity = 0; }
     // fill the empty texels from the centre outwards, then keep refreshing what is there
     const n = this.nf, t = now(), ord = this.order, src = this.src;
-    if (this.fp < n) { const f0 = this.f0, ms = this.old ? 8 : 5; do { for (let b = 0; b < 64 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n]; if (!src[q]) { this.sample(q); this.dirty = true; } } } while (this.fp < n && now() - t < ms); }
+    if (this.fp < n) {
+      const f0 = this.f0, ms = this.old ? 8 : 5, S = MM_S, rgb = this.rgb, hgt = this.hgt;
+      if (!this.ph) {   // a coarse level, first pass: one texel of every 4 × 4 block stands for the whole block
+        do { for (let b = 0; b < 256 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n], i = q % S, j = (q - i) / S; if ((i & 3) || (j & 3) || src[q]) continue; this.sample(q); this.dirty = true; for (let v = 0; v < 4 && j + v < S; v++) for (let u = 0; u < 4 && i + u < S; u++) { const o = q + v * S + u; if (!src[o]) { rgb[o] = rgb[q]; hgt[o] = hgt[q]; src[o] = 3; } } } } while (this.fp < n && now() - t < ms);
+        if (this.fp >= n) { this.ph = 1; this.fp = 0; }
+      } else do { for (let b = 0; b < 64 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n]; if (!src[q] || src[q] === 3) { this.sample(q); this.dirty = true; } } } while (this.fp < n && now() - t < ms);
+    }
     else for (let b = 0; b < 512; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
     if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
+    this.roads(w, t);
     // the player, the home, the point and the line to it
     const way = w.way, sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3)].join(); if (sig === this.lsig) return; this.lsig = sig;
     const e = this.el, put = (q, x, z, rot) => { const a = this.at(x, z); $(q, e).style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)` + (rot != null ? ` rotate(${rot.toFixed(3)}rad)` : ''); return a; };

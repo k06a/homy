@@ -17,8 +17,8 @@
 // gw 1: the towns are built by the grammars of 36_arch.js, car parks stand beside the avenue · gw 2: the villas of the neighbours make the bold moves too
 // gw 3: trees are species with forms and sizes of their own, undergrowth, thickets, fields (33_species.js) · gl 1: the lot grows the same species at every size
 // gw 4: towns and cities are planned in districts (centre, residential, business and leisure quarters, a shop for every quarter), residents own cars
-//       and drive to work from car parks by their homes (37_urban.js, 77_folk_cars.js)
-const GENV = { gh: 1, gl: 1, gw: 4 };
+// gw 5: a road network between settlements, approach streets into towns
+const GENV = { gh: 1, gl: 1, gw: 5 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
