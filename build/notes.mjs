@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  226: {
+    ru: ['Нитро 🔥 в скоростных машинах: спорткар, купе, кабриолет и мотоцикл. За рулём такой машины кнопка прыжка становится 🔥: держи её вместе с газом, и машина рвёт вперёд сильнее и быстрее своей максималки, а из выхлопа бьёт пламя. Заряд виден прямо на кнопке, хватает на 3–4 секунды и восстанавливается за 18–22. На клавиатуре это пробел. Удар на нитро считается по той же энергии ½·m·v², так что разрушает он заметно сильнее'],
+    en: ['Nitro 🔥 in the fast vehicles: sports car, coupe, convertible and motorcycle. At the wheel of one the jump button turns into 🔥: hold it with the throttle and the car pulls harder and goes past its own top speed, with flames from the exhaust. The charge shows right on the button, lasts 3 to 4 seconds and comes back in 18 to 22. On a keyboard it is Space. A blow on nitro follows the same energy ½·m·v², so it breaks noticeably more'],
+  },
   225: {
     ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],
     en: ['Horse wagons, bicycles, scooters and motorbikes no longer ram a wall on the road: they honk, then turn around and go back, so the drivers of heavier vehicles get to the wall and break it'],
