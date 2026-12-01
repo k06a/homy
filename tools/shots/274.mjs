@@ -1,55 +1,33 @@
-// v274: bridges of 12 kinds and interchanges of 10 kinds on the road network (35_span.js, worlds since GENV.gw 15)
+// v274: a taxi instead of the teleport (79_taxi.js): 🚕 in the picker of a mark, the car along the streets to the kerb, the back seat, the ride,
+// the arrival; the ☰ menu with the time row and the time speed slider in the World tab
 import { game, TOWN, LOAD } from './lib.mjs';
-// bridge(name, k): the camera beside the k-th nearest bridge of that kind (of the three nearest, the longest), looking at it across the gap
-// exact voxels reach farther than usual (Quality.err 2.2 px): the whole of a long bridge is near
-// junction(name): the camera above the nearest interchange of that kind, looking down at it along the bisector of the two roads
-const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
-  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
-window.bridge = (name, k) => { const T = G.Walk.w.T, len = o => Math.hypot(o.r.px[o.sp.i1] - o.r.px[o.sp.i0], o.r.pz[o.sp.i1] - o.r.pz[o.sp.i0]);
-  const L = G.Span.find(T, 0, 0, 6000).filter(o => o.name === name && len(o) >= (name === 'beam' || name === 'covered wooden' ? 24 : 40)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-  if (!L.length) return 'no ' + name; const dep = o => { let m = 1e9; for (let i = o.sp.i0; i <= o.sp.i1; i++) m = Math.min(m, Math.max(o.r.gn[i], o.r.wl[i] || 0)); return o.y - m; };
-  const sc = o => len(o) + 3 * dep(o) - (G.Settle.at(T, o.x, o.z) ? 400 : 0), o = L.slice(k || 0, (k || 0) + 8).sort((a, b) => sc(b) - sc(a))[0], r = o.r, sp = o.sp, l = len(o) || 1; let g = o.y - dep(o);
-  const tw = sp.a0 != null ? sp.a0 : sp.py ? sp.py[0] : null, fi = tw != null ? Math.min(sp.i1, Math.round(sp.i0 + tw / 16)) : -1;   /* a suspension or a cable-stayed bridge: look at the first tower */
-  if (fi >= 0) { o.x = r.px[fi]; o.z = r.pz[fi]; g = (sp.yt + o.y) / 2; }
-  const ux = (r.px[sp.i1] - r.px[sp.i0]) / l, uz = (r.pz[sp.i1] - r.pz[sp.i0]) / l, D = fi >= 0 ? 170 : Math.min(260, Math.max(60, l * .6 + 40));
-  let best = null; for (const s of [1, -1]) for (const e of [-1, 1]) { const cx = o.x - uz * D * .6 * s + ux * D * e, cz = o.z + ux * D * .6 * s + uz * D * e, h = T.at(cx, cz); if (!best || h < best[2]) best = [cx, cz, h]; }
-  const cy = Math.max(o.y + D * .28, best[2] + 40); camAt(best[0], best[1], cy, o.x, o.z, fi >= 0 ? g : (o.y * 2 + g) / 3); return name + ' at ' + [o.x, o.z, o.y].map(Math.round) + ', ' + Math.round(l) + ' cells long, ' + Math.round(dep(o)) + ' deep'; };
-window.junction = name => { const T = G.Walk.w.T, L = G.Xing.find(T, 0, 0, 6000).filter(o => o.name === name).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-  if (!L.length) return 'no ' + name; const o = L[0], j = o.j, E = { crossroads: 110, roundabout: 130, flyover: 220, underpass: 220, diamond: 380, dumbbell: 380, 'partial cloverleaf': 460, trumpet: 480, cloverleaf: 560, stack: 620 }[name] || 300;
-  const rg = j.A.ring || j.B.ring; let bx = rg ? rg.x - o.x : j.ta[0] + j.tb[0], bz = rg ? rg.z - o.z : j.ta[1] + j.tb[1], bl = Math.hypot(bx, bz); if (bl < .2) { bx = -j.ta[1]; bz = j.ta[0]; bl = 1; } bx /= bl; bz /= bl;   /* at a ring road from outside, where the ramps are */
-  const cx = o.x - bx * E * .55, cz = o.z - bz * E * .55, cy = Math.max(o.y, T.at(cx, cz)) + E * .95; camAt(cx, cz, cy, o.x + bx * E * .12, o.z + bz * E * .12, o.y); return name + ' at ' + [o.x, o.z, o.y].map(Math.round); }; 1`.replace(/\n/g, ' ');
-const START = (P, seed) => [...game(P, seed), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
-const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
-const B = (name, title, k) => ({ name: 'bridge-' + name.replace(/ /g, '-'), title, steps: go(`bridge('${name}', ${k || 0})`) });
-const J = (name, title) => ({ name: 'junction-' + name.replace(/ /g, '-'), title, steps: go(`junction('${name}')`) });
+// RUN(done, max): the frames of the walk until done() (or max seconds of real time). MARK(x, z): a mark and its picker. CALL(x, z): 🚕 for it
+// BOARD(): the player walks up to the back door of the waiting taxi and taps 🚕 Get in. TP(z): third person at distance z (0: own eyes)
+// KEEP(): a copy of the message on the screen stays there for the picture (a software renderer takes longer to draw a frame than a message lasts)
+const LIB = `window.RUN = (done, max = 60) => { G.Taxi.hold = 0; const W = G.Walk, w = W.w, t0 = performance.now(); while (performance.now() - t0 < max * 1000) { W.update(1 / 30); w.update(W.p.x, W.p.y, W.p.z, 60); if (done()) break; } return 1; };
+window.MARK = (x, z) => { const B = G.BigMap, w = G.Walk.w; if (!B.on) B.open(); const i = G.Navi.add(w, x, z); B.edit(i); return i; };
+window.MAP = (x, z, zoom) => { const B = G.BigMap, p = G.Walk.p; if (!B.on) B.open(); B.follow = false; B.cx = (x + p.x) / 2; B.cz = (z + p.z) / 2; B.zt = zoom; B.setZ(zoom); B.moved = true; return 1; };
+window.CALL = (x, z) => { MARK(x, z); document.querySelector('#bmap [data-bm=taxi]').click(); return 1; };
+window.BOARD = () => { const T = G.Taxi, c = T.car, u = c.units[0], p = G.Walk.p, D = G.Drive, [a, b] = D.seatAB(u, 2), [x, z] = D.world(u, a, Math.sign(b) * (u.wid / 2 + 1.5)); p.x = x; p.z = z; p.y = c.y + 1; p.fly = false; RUN(() => true); const s0 = T.st, f = D.find(p); G.Walk.act('ride'); RUN(() => !D.tr, 5); return JSON.stringify({ s0, f: f ? [f.u === u, f.n] : 0, in: G.Walk.ride === u, st: T.st, hold: T.hold }); };
+window.TP = z => { G.Walk.setZoom(z, true); return 1; };
+window.KEEP = () => { document.querySelectorAll('.toast-keep').forEach(e => e.remove()); const t = document.querySelector('#toast'); if (t && !t.classList.contains('hidden')) { const c = t.cloneNode(true); c.id = ''; c.classList.add('toast-keep'); t.parentNode.appendChild(c); } return 1; };
+window.TOWNAT = () => { const N = G.Town.net(), p = G.Walk.p; if (!N) return [p.x + 2400, p.z]; const dx = N.kx - p.x, dz = N.cz - p.z; return [Math.round(N.kx + dx * .8), Math.round(N.cz + dz * .8)]; };
+window.AIM = (yaw, pitch, z) => { const p = G.Walk.p; TP(z); p.yaw = yaw; p.pitch = pitch; G.Walk.tpL = null; G.Taxi.hold = 1; return 1; }; 1`.replace(/\n/g, ' ');
+const day = '(()=>{ G.Walk.dayT = 420; G.Fp.on = false; return 1 })()';
 export default {
-  scenes: [
-    { id: 'bridges', start: START({ ...TOWN, town: 3 }, 20261129), shots: [
-      B('steel truss', 'A steel truss over the river'),
-      B('stone arch', 'A stone arch bridge in the style of the town nearby'),
-      B('viaduct', 'A viaduct on tall piers across a dry gorge: the road spans it rim to rim instead of filling it'),
-      B('deck arch', 'A deck arch: the arch under the road across a deep gorge'),
-      B('tied arch', 'A tied arch: the arch over the deck, the deck hangs from it'),
-      B('covered wooden', 'A covered wooden bridge on a country road'),
-      B('bascule', 'A bascule bridge with its towers over navigable water'),
-      B('pontoon', 'A pontoon bridge on floats over a lake'),
-      B('beam', 'A plain beam bridge over a brook'),
-      B('rope', 'A rope bridge on a footpath'),
-      J('partial cloverleaf', 'A partial cloverleaf: two loops and two ramps on one side'),
-    ] },
-    { id: 'river', start: START({ ...TOWN, site: ['river', 'mount'], town: 3 }, 20261139), shots: [
-      B('suspension', 'A suspension bridge: two towers, the main cables and the hangers over a wide gap'),
-      B('cable-stayed', 'A cable-stayed bridge: fans of stays from the pylons'),
-    ] },
-    { id: 'junctions', start: START({ ...TOWN, site: ['mount', 'town'], town: 3 }, 99), shots: [
-      J('cloverleaf', 'A full cloverleaf of two big roads'),
-      J('stack', 'A stack: left turns fly over the middle on their own levels'),
-      J('trumpet', 'A trumpet where a road ends at a ring road'),
-      J('diamond', 'A diamond: four ramps, the ring road passes over'),
-      J('dumbbell', 'A dumbbell: two roundabouts at the ends of the ramps'),
-      J('roundabout', 'A roundabout with its island, the traffic goes round it'),
-      J('flyover', 'A flyover: one road bridges over the other'),
-      J('crossroads', 'A plain crossroads at grade'),
-    ] },
+  start: [...game(TOWN, 20261139, true), LIB, day, 'wait:4000'],
+  shots: [
+    { name: 'taxi-picker', title: 'A tap on the big map sets a mark; its picker has 🚕 next to 🧭 the way: a taxi takes you there', steps: [
+      '(()=>{ const [x, z] = TOWNAT(); window.TG = [x, z]; MAP(x, z, 9); MARK(x, z); return 1 })()', 'wait:30000'] },
+    { name: 'taxi-waiting', title: 'The taxi came along the streets and waits at the kerb next to you; the line at the top says so (✕ cancels the call)', steps: [
+      '(()=>{ document.querySelector("#bmap [data-bm=taxi]").click(); RUN(() => G.Taxi.st === 2, 120); KEEP(); const c = G.Taxi.car, p = G.Walk.p; return AIM(Math.atan2(c.x - p.x, c.z - p.z) + .45, -.62, 1) })()', LOAD, 'wait:20000'] },
+    { name: 'taxi-back-seat', title: 'On the back seat, never at the wheel: the driver drives, and the view rides with the car', steps: [
+      '(()=>{ document.querySelectorAll(".toast-keep").forEach(e => e.remove()); TP(0); const r = BOARD(); RUN(() => G.Taxi.car.v > 25, 20); RUN(() => false, 1.5); const c = G.Taxi.car; AIM(c.yaw + .18, -.1, 0); return r + " st" + G.Taxi.st })()', LOAD, 'wait:20000'] },
+    { name: 'taxi-ride', title: 'The ride from outside: the taxi takes the streets of the town to the mark, the line at the top counts the way left', steps: [
+      '(()=>{ RUN(() => false, 3); const c = G.Taxi.car; return AIM(c.yaw + .7, -.42, 1) })()', LOAD, 'wait:20000'] },
+    { name: 'taxi-arrival', title: 'Here we are: the taxi stops at the kerb nearest to the mark, the doors open and you step out; then it drives off', steps: [
+      '(()=>{ RUN(() => G.Taxi.st === 4, 120); KEEP(); RUN(() => !G.Walk.ride, 8); const c = G.Taxi.car, p = G.Walk.p; return AIM(c ? Math.atan2(c.x - p.x, c.z - p.z) + .5 : p.yaw, -.5, .9) })()', LOAD, 'wait:20000'] },
+    { name: 'menu-world', title: '☰ → 🌍 World: the time of day (🌙 night / 🌞 morning) and the time speed slider from ×1 to ×60; no day and no map tiles on top any more', steps: [
+      '(()=>{ document.querySelectorAll(".toast-keep").forEach(e => e.remove()); TP(0); const W = G.Walk; W.mtab = "w"; W.setTk(20); W.menu(1); return 1 })()', 'wait:8000'] },
   ],
 };

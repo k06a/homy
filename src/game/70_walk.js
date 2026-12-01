@@ -220,7 +220,7 @@ const Walk = {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Tp.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
@@ -494,6 +494,7 @@ const Walk = {
       case 'h-go': B.travel(+b.dataset.k, true); break;
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
+      case 'taxi-x': Taxi.cancel(); break;
       case 'night': { const n = !this.night; if (Net.role === 'guest') Net.night(n); else this.setNight(n); toast(n ? '🌙 ' + tr('Ночь', 'Night') : '🌞 ' + tr('День', 'Day'), 1200); break; }   // a guest asks the owner: the clock is theirs
       case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
       case 'm-wx': Wx.setMode(+b.dataset.m || 0); this.menu(1); break;   // the weather: as the world goes, or the one chosen here
@@ -775,7 +776,7 @@ const Walk = {
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     if (BigMap.scr()) { [mx, mz] = BigMap.steer(mx, mz, dt); ml = Math.min(1, Math.hypot(mx, mz)); }   // the map is open (north up): up on the screen is up (73_minimap_big.js)
-    if (Law.frozen() || Tp.busy()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js), on the way of a teleport (79_tp.js)
+    if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const led = !!Plane.go; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
@@ -844,7 +845,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Tp.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();

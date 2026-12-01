@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  274: {
+  275: {
     ru: ['🌉 Мосты двенадцати видов в новых мирах: балочный, каменная арка, виадук на высоких опорах, стальная ферма, арка с затяжкой, висячий, вантовый, крытый деревянный, верёвочный, разводной, понтонный и арка под настилом. Вид выбирается по пролёту, глубине, воде, классу дороги и стилю ближайшего города',
       '🏞 Дорога больше не засыпает ущелья и каньоны насыпью: перекидывается мостом от края до края, а над рекой и озером встаёт выше воды. Тропинки переходят ручьи по доскам, а пропасти по верёвочным мостикам',
       '🛣 Десять видов развязок там, где дороги пересекаются: перекрёсток, кольцо, эстакада, тоннель под дорогой, ромб, гантель из двух колец, частичный клевер, труба, полный клевер и многоуровневая. Кольцевая дорога большого города проходит над въездами, съезды только снаружи',
@@ -11,6 +11,14 @@ export const NOTES = {
       '🏞 A road no longer fills gorges and canyons with an embankment: it spans them rim to rim, and over rivers and lakes it stands well above the water. Footpaths cross brooks on planks and chasms on rope bridges',
       '🛣 Ten kinds of interchanges where roads cross: crossroads, roundabout, flyover, underpass, diamond, dumbbell of two roundabouts, partial cloverleaf, trumpet, full cloverleaf and stack. The ring road of a city passes over the roads coming in, the ramps stay outside',
       '🚗 Cars and buses drive over bridge decks and ramps and go round the island of a roundabout, while the road below keeps its own traffic. Everything comes from the seed and is the same whatever loads first; old worlds stay as they were'],
+  },
+  274: {
+    ru: ['🚕 Вместо телепорта такси: отметь место на большой карте, нажми на метку и 🚕. Машина выезжает из ближайшего города и едет к тебе по настоящим дорогам и улицам, останавливается у ближайшего бордюра и ждёт',
+      '🚪 «Сесть в такси» сажает тебя назад, пассажиром: за руль вызванного такси не сесть. Такси везёт до бордюра рядом с меткой (метку в воде до ближайшего берега), камера едет вместе с машиной. Длинная дорога пролетает в короткой затемнённой паузе',
+      '🛑 «Выйти» по дороге: такси прижимается и останавливается, выпускает тебя и уезжает. ✕ в строке сверху отменяет вызов. Пока ищет полиция или под арестом, такси не приедет'],
+    en: ['🚕 A taxi instead of the teleport: mark a place on the big map, tap the mark and 🚕. A car sets out from the nearest town, drives to you along the real roads and streets, stops at the nearest kerb and waits',
+      '🚪 “Get in the taxi” puts you in the back as a passenger: nobody takes the wheel of a called taxi. It drives you to the kerb next to the mark (a mark on the water: to the nearest shore), and the camera rides along with the car. A long way flies by in a short black pause',
+      '🛑 “Get out” on the way: the taxi pulls over, lets you out and drives off. ✕ in the line at the top cancels the call. No taxi comes while the police are after you or holding you'],
   },
   273: {
     ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит на 35–50% меньше времени (остаётся только копия блоков), так что кадры при полёте ровнее',
