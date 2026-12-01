@@ -1,11 +1,14 @@
-// the state of updates: the Version row of ☰ → Screen and sound, and the card it opens (also a tap on the version label).
-// The worker does not run from file://, so the state of a device where v286 is out but not yet served is set by hand.
-import { game, TOWN } from './lib.mjs';
-const state = `(()=>{ const N=G.News, t=Date.now()-12000; N.st={ srv:286, at:t, err:'', sw:'on', last:{ t, why:'build', page:285, srv:286, had:285 } }; N.ready=285; N.check=async()=>N.diagUp(); return 1 })()`;
+// v285: the other players of a shared world on the big map: an arrow of their colour and their name, at the edge when off the screen
+import { game, TOWN, LOAD } from './lib.mjs';
+// three made-up players around the house (the picture needs no second device: only what arrives as their pose is set)
+const PLAYERS = `(()=>{const N=G.Net,p=G.Walk.p; N.role='host'; const mk=(id,n,z,dx,dz,yaw)=>{const a=new Float32Array(9); a[0]=id; a[1]=p.x+dx; a[2]=p.y; a[3]=p.z+dz; a[4]=yaw; N.players.set(id,{id,n,z,to:a,me:null});}; mk(3,'Anna','🦊',30,-20,1); mk(4,'Boris','🐻',-60,25,-2); mk(5,'Vika','🐼',2500,-900,0); return 1})()`;
+const Z = k => `(()=>{const B=G.BigMap; if(!B.on) B.open(); B.follow=true; const z=${k}; B.zt=z; B.setZ(z); B.moved=true; return 1})()`;
+const START = [...game(TOWN, 20261139), LOAD, PLAYERS, 'wait:3000'];
 export default {
-  start: [...game(TOWN, 20261129), state],
-  shots: [
-    { name: 'version-row', title: '☰ → Screen and sound: the Version row says how updates are going (⏳: v286 is out but not yet served)', steps: [`(()=>{ G.Walk.mtab='d'; G.Walk.act('menu'); return 1 })()`, 'wait:1500'] },
-    { name: 'update-state', title: 'A tap opens the card: what runs, what the server has, what is downloaded, the update worker and the reason there is no Update button yet', steps: [`(()=>{ for (const s of document.head.querySelectorAll('style')) if (s.textContent.length < 200 && /#news/.test(s.textContent)) s.remove(); document.querySelector('[data-act=m-ver]').click(); return 1 })()`, 'wait:1500'] },
+  scenes: [
+    { id: 'near', start: START, shots: [
+      { name: 'map-players-near', title: 'Other players on the big map close in: their colour, where they look, their name; one far away waits at the edge in their direction', steps: [Z(2), 'wait:40000'] },
+      { name: 'map-players-far', title: 'Zoomed out: the players are still marked over the world', steps: [Z(24), 'wait:40000'] },
+    ] },
   ],
 };

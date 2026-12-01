@@ -32,17 +32,24 @@ const Navi = {
     else if (!this.rt || !this.t || t - this.t > 1500 && Math.hypot(p.x - this.atP[0], p.z - this.atP[1]) > 40) this.job = this.start(w, p, m, car);
     return this.rt;
   },
-  // where an end of the way meets the network: the settlement it stands in ({ s, id }), else the nearest road or footpath (Roads.snap)
-  anchor(T, x, z, car) {
+  // where an end of the way meets the network: the settlement it stands in ({ s, id }), else the nearest road or footpath (Roads.snap), up to NAVI_REACH away
+  // (o: the other end: in the wilds with no road within NAVI_REACH the road is looked for on the way towards it, and the end is that far off)
+  anchor(T, x, z, car, o) {
     const S = Settle.on ? Settle.over(T, x - 1, z - 1, x + 1, z + 1, []) : [];
     for (const s of S) if (s.kind != null && Math.hypot(x - s.x, z - s.z) < s.R - 6) return { s, id: 's' + Roads.key(s.gx, s.gz), d: 0 };
-    return Roads.snap(T, x, z, 900, !car);
+    const r = Roads.snap(T, x, z, 900, !car) || Roads.snap(T, x, z, NAVI_REACH, !car); if (r || !o) return r;   // a mark in the open far from any road: the nearest road all the same (a car has no footpaths to snap to)
+    const L = Math.hypot(o[0] - x, o[1] - z);
+    for (let t = NAVI_REACH * .75; t < L; t += NAVI_REACH * .75) { const q = Roads.snap(T, x + (o[0] - x) * t / L, z + (o[1] - z) * t / L, NAVI_REACH, !car); if (q) { q.d = Math.hypot(q.x - x, q.z - z); return q; } }
+    return null;
   },
   start(w, p, m, car) {
     const T = w.T, J = { a: [p.x, p.z], b: [m.x, m.z], car: !!car, out: null, open: null, legs: null, k: 0 }, direct = Math.hypot(m.x - p.x, m.z - p.z);
-    const A = this.anchor(T, p.x, p.z, car), B = this.anchor(T, m.x, m.z, car), line = () => { J.out = { pts: [J.a, J.b], len: direct, road: 0 }; return J; };
+    const A = this.anchor(T, p.x, p.z, car, [m.x, m.z]), B = this.anchor(T, m.x, m.z, car, [p.x, p.z]), line = () => { J.out = { pts: [J.a, J.b], len: direct, road: 0 }; return J; };
     if (A && B && A.s && A.s === B.s) { J.legs = [{ s: A.s, a: J.a, b: J.b }]; return J; }   // both in one settlement: its streets only
-    if (!A || !B || !Roads.ok(T) || (A.d || 0) + (B.d || 0) + 60 > direct) return line();
+    // a mark nearer than the roads are is gone to straight; but a car that stands on a road or a street (the home street, a drive) and a car
+    // going to one keep to the roads, however far the open country makes them go round (a river, a cliff, the gardens and their fences)
+    const da = A ? A.d || 0 : 0, db = B ? B.d || 0 : 0;
+    if (!A || !B || !Roads.ok(T) || direct < 60 || da + db + 60 > direct && !(car && Math.min(da, db) <= NAVI_ONRD)) return line();
     J.A = A; J.B = B; J.oa = A.d || 0; J.ob = B.d || 0;
     if (A.r && A.r === B.r) { J.legs = this.build(T, J, null); return J; }
     // A*: from the settlement the player is in (or both ends of the road he is at), to the settlement of the mark (or either end of its road)
@@ -332,5 +339,7 @@ const Navi = {
   },
 };
 const NAVI_LIGHT = new Set(['bicycle', 'bike', 'kick_scooter', 'escooter', 'horse', 'unicorn', 'rider', 'dragon']);   // what is ridden where a walker goes (the dragon flies)
+const NAVI_REACH = 2400;   // how far from an end of the way a road is still looked for (cells, 480 m); beyond, the way is a straight line
+const NAVI_ONRD = 40;   // an end of a car's way this near a road (cells) is on it: the way keeps to the roads
 const NAVI_CARW = 3;   // the least half width of a street a car takes: the lane of a village, where a dirt track runs on (34_settle.js); a footpath is 2.4
 const NAVI_WET = 3, NAVI_KEEL = 2, NAVI_SEA = 480, NAVI_LANE = 5, NAVI_RND = 10, NAVI_D8 = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1];
