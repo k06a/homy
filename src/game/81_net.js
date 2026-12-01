@@ -522,12 +522,13 @@ const Net = {
     // the owner's key signs the one-time number of this guest: the same owner can be told the next time
     const hu = o.hu || {}, hid = hu.pk ? await this.signer(hu.pk, hu.sg, 'homy-id-1|w|' + this.code + '|' + this.myc) : this.plain(hu.u); if (this.role !== 'guest') return;
     let kept = null; try { kept = JSON.parse(sessionStorage.getItem('hsh.gpos') || 'null'); sessionStorage.removeItem('hsh.gpos'); } catch (e) {} if (!kept || kept.c !== this.code || !Array.isArray(kept.p) || !kept.p.every(Number.isFinite)) kept = null;   // where this guest stood before the page was reloaded
-    const w = Save.unpack(d), re = this.inWorld && Game.state === 'walk' && Walk.p, pl = re ? { x: Walk.p.x, y: Walk.p.y, z: Walk.p.z, yaw: Walk.p.yaw, pitch: Walk.p.pitch } : kept ? { x: kept.p[0], y: kept.p[1], z: kept.p[2], yaw: kept.p[3], pitch: kept.p[4] } : o.pl, fly = re ? Walk.p.fly : kept && kept.f;
+    const re0 = this.inWorld && Game.state === 'walk' && Walk.p, mine = re0 ? Ent.mineNow() : kept && kept.m && typeof kept.m === 'object' ? kept.m : null;   // the guest's own story, never the owner's
+    const w = Save.unpack(d), re = re0, pl = re ? { x: Walk.p.x, y: Walk.p.y, z: Walk.p.z, yaw: Walk.p.yaw, pitch: Walk.p.pitch } : kept ? { x: kept.p[0], y: kept.p[1], z: kept.p[2], yaw: kept.p[3], pitch: kept.p[4] } : o.pl, fly = re ? Walk.p.fly : kept && kept.f;
     this.swap = true; try { if (Game.state === 'walk') Walk.exit(); } finally { this.swap = false; }
     UIStart.hide(); Picker.close(); Save.id = null; Save.name = o.name || '';
     this.pid = o.id; this.z = o.zz || this.myZ(); this.clearPlayers(); this.gone.clear(); this.rk = ''; this.bq = []; this.sent = this.foreign = 0; for (const p of o.pp) this.addPlayer(p);
     if (hid) for (const p of o.pp) if (p && p.id !== o.id) Pal.met(p.id ? String(p.u || '') : hid, p.n, p.z, p.xk, o.name);   // everybody here is a friend from now on
-    Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent });
+    Walk.enter(w, { player: pl, insts: d.insts, fauna: d.fauna, ent: d.ent, mine });
     if (fly) { Walk.p.fly = true; Walk.syncButtons(); }
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
     if (hid) { this.host = { u: hid, n: String((o.pp[0] || {}).n || '') }; const f = store.get('netf', {}); f[hid] = { n: this.host.n, me: (o.pp[0] || {}).me, w: Save.name, code: this.code, t: Date.now() }; const ks = Object.keys(f).sort((a, b) => f[b].t - f[a].t); for (const k of ks.slice(30)) delete f[k]; store.set('netf', f); }   // the owners this device has visited
@@ -799,7 +800,9 @@ const Net = {
   // leads back into the world, and the guest stands where they stood.
   hereNote(last) { if (this.role !== 'host' || this.frozen) return; if (last) { this.frozen = true; this.logSave(); }   // the last note before the page goes: guests who hang up after it stay in it
     this.hereT = now(); const u = []; for (const P of this.peers.values()) if (P.ready && P.uid && P.uid[0] !== '~') u.push(P.uid); for (const [k, till] of this.back) if (till > Date.now() && !u.includes(k)) u.push(k); if (u.length) store.set('neth.' + Save.id, { t: Date.now(), u }); else store.del('neth.' + Save.id); },
-  posNote() { if (this.role !== 'guest' || !this.inWorld || Game.state !== 'walk') return; const p = Walk.p; try { sessionStorage.setItem('hsh.gpos', JSON.stringify({ c: this.code, p: [p.x, p.y, p.z, p.yaw, p.pitch], f: p.fly ? 1 : 0 })); } catch (e) {} },
+  // a guest has no save of their own: before a reload (an update too) where they stand and their own story (the police, a taxi ride: Ent own
+  // kinds) go to this tab's session, and come back with the next welcome
+  posNote() { if (this.role !== 'guest' || !this.inWorld || Game.state !== 'walk') return; const p = Walk.p; try { sessionStorage.setItem('hsh.gpos', JSON.stringify({ c: this.code, p: [p.x, p.y, p.z, p.yaw, p.pitch], f: p.fly ? 1 : 0, m: Ent.mineNow() })); } catch (e) {} },
   // News.update is about to load the page again with the build n
   updating(n) { if (this.role === 'host') { this.hereNote(true); for (const P of this.peers.values()) if (P.ready) try { this.tx(P, { t: 'x', why: 'upd', b: n > 0 ? n : BUILD.n + 1 }); } catch (e) {} } else this.posNote(); },
   async autoUpd() {
