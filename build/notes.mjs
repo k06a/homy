@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  261: {
+    ru: ['📋 Побывал в гостях в чужом мире, и он остаётся у тебя: копия этого мира сама сохраняется в «Моих мирах» под именем «📋 Копия: название мира (хозяин)». Потом в неё можно зайти одному, без хозяина и без сети',
+      '🔄 Каждый новый визит в тот же мир обновляет ту же копию, а не плодит новые. Если же ты что-то поменял в копии у себя, она становится твоей, и следующий визит сохранит новую копию рядом',
+      '🧬 Любой мир из списка можно склонировать: кнопка 🧬 у выбранного мира делает полную копию со всеми постройками, жителями и местом, где ты стоял. Удобно, чтобы попробовать что-то, не рискуя основным миром'],
+    en: ['📋 Visit somebody else\'s world and it stays with you: a copy of that world is kept in "My worlds" by itself, named "📋 Copy: world name (owner)". Later you can walk in it alone, with no owner and no network',
+      '🔄 Every new visit to the same world refreshes the same copy instead of adding more. Once you change something in the copy yourself, it becomes yours, and the next visit keeps a new copy beside it',
+      '🧬 Any world in the list can be cloned: the 🧬 button of the chosen world makes a full copy with every building, the residents and the spot where you stood. Handy to try something without risking the main world'],
+  },
   260: {
     ru: ['⬆️ На карте стрелка вверх теперь всегда значит вверх по экрану, куда бы ни смотрел игрок: и в режиме 🎮, и когда просто смотришь карту 👁️',
       '🚗 За рулём тоже: WASD и стрелки показывают, куда ехать по экрану, машина сама доворачивает. Если нужное направление позади, она тормозит и сдаёт назад, разворачиваясь хвостом туда, куда надо. Конь и самолёт на земле просто разворачиваются',

@@ -357,8 +357,9 @@ body.clean #ver,body.clean #upd{display:none!important}
 .wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn small{color:var(--mut);font-size:11px}
 .wb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.wrow.on{flex-wrap:wrap}.wrow.on .wb{flex:1 0 100%}
 .imp{align-self:flex-start}
-@media (max-width:460px){.wb{display:grid;grid-template-columns:auto auto}.wth{width:80px}}
+@media (max-width:460px){.wth{width:80px}}
 #start:not(.home) .pvname{right:96px}
 @media (max-width:700px),(max-height:520px){.vt{width:66px;height:45px}.ft{width:54px;height:37px}#start .fstrip{top:8px}#start:not(.home) .pvname{right:74px}}
 @media (max-height:520px){.nrow small{display:none}.nrow{padding:6px 10px}}
