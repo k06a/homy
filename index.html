@@ -582,6 +582,7 @@ body.clean #netj{display:none!important}
 .it.tl.on{background:var(--acc);color:#2b1d0e}
 
 /* the big map over the whole screen (73_minimap_big.js) */
+#hud.bmap>*:not(#bmap):not(#upd):not(#news):not(#libload){visibility:hidden}   /* close in the map is see-through (the real picture lies under it): what it covers is hidden */
 #bmap{position:absolute;inset:0;z-index:40;background:#12131f;overflow:hidden;pointer-events:auto!important;touch-action:none}
 #bmap .bmc{position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
 #bmap canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated}
