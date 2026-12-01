@@ -222,9 +222,10 @@ const Walk = {
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
     this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    Lock.reset();   // the world tick starts at 0 (71_lock.js)
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
-    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
+    Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w, saved && 'mine' in saved ? saved.mine : undefined);
     // the HUD outlives a game: panels open at the last exit (☰ menu, big map) must not greet the next one
     this.buildHud(); this.shut(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
@@ -357,7 +358,7 @@ const Walk = {
   exit() {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
     try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
-    Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = Save.cp = null; if (Build.ghost) Build.cancel(); Sfx.wind(0); Sfx.rain(0); Sfx.deaf();
+    Net.left(); Lock.stop(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = Save.cp = null; if (Build.ghost) Build.cancel(); Sfx.wind(0); Sfx.rain(0); Sfx.deaf();
     Mouse.unlock(); this.shut(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -466,6 +467,7 @@ const Walk = {
         if (!e.repeat) { const f = this.focus(); if (f.hold && !Drive.btn()) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
         return;
       }
+      if (this.ride && (e.code === 'KeyH' || e.code === 'KeyR')) { if (e.code === 'KeyR' && !e.repeat) Radio.next(e.shiftKey ? -1 : 1); return; }   // in a vehicle: H is the horn (held, see Horn.frame), R the radio
       const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
@@ -477,6 +479,7 @@ const Walk = {
   },
   act(a, b) {
     const B = Build;
+    Log.crumb(a);   // the taps before a crash (see Log)
     if (Law.stop(a)) return;   // under arrest or on parole (79_law.js)
     if (Net.ro && NET_RO.has(a)) return Net.deny();
     switch (a) {
@@ -502,6 +505,7 @@ const Walk = {
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'm-ver': News.diag(); break;
+      case 'm-log': News.log(); break;   // 🧾 next to the version: the log of this visit and of the last crash
       case 'board': Plane.board(); break;   // the check-in desk of an airport (77_plane.js)
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
       case 'sit': Sit.toggle(); break;
@@ -525,6 +529,7 @@ const Walk = {
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
       case 'duck': this.duck = !this.duck; break;
+      case 'radio': Radio.next(1); break;
       case 'mm': $('#menu', this.hud).classList.add('hidden'); BigMap.toggle(); break;
       case 'bmplay': $('#menu', this.hud).classList.add('hidden'); if (!BigMap.on) { BigMap.open(); if (!BigMap.play) BigMap.setPlay(true); } else BigMap.setPlay(!BigMap.play); break;   // P: play from above on the map (or back to looking at it)
       case 'mm-': case 'mm+': Minimap.zoom(a === 'mm+' ? 1 : -1); break;
@@ -616,7 +621,7 @@ const Walk = {
       // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
       `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${ic('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
       // the version and the state of updates; a tap opens the card that says why no update is offered (99_main.js News.diag)
-      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button></div>` +
+      `<div class="mrow"><i>🔄</i><span>${tr('Версия', 'Version')}</span><button class="btn sm mver" data-act="m-ver">v${BUILD.n} ${News.icon()}</button><button class="btn sm" data-act="m-log" title="${tr('🧾 Журнал', '🧾 Log')}">🧾</button></div>` +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
       sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +
@@ -673,7 +678,7 @@ const Walk = {
     if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
     const nos = !up && this.ride && this.seat === 0 && this.ride.car && this.ride.car.units && Vcls.get(this.ride.car).nos;   // at the wheel of a fast car the jump is the nitro (78_drive.js pedal)
     const j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : '⤴️');
-    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
+    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.ride ? this.carBtns() : this.duckBtn()}`);
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
@@ -691,6 +696,8 @@ const Walk = {
     this.runT = ml > .9 && this.p.ground && !this.p.fly && !wet && !this.ride ? this.runT + dt : Math.max(0, this.runT - dt);
     if (this.runT > 4) { this.runT = -1; store.set('runH', 1); toast(Mouse.desk && !this.joyId ? tr('🏃 Shift — бег', '🏃 Hold Shift to run') : tr('🏃 Бег: дотяни джойстик за край круга', '🏃 To run, push the joystick past the edge of its ring'), 3600); }
   },
+  // in a vehicle crouching means nothing: the horn (held, at the wheel) and the radio take its place
+  carBtns() { const u = this.ride, c = u.car; return (this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
@@ -870,6 +877,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
+    Lock.tick(dt);   // the agents every device steps the same way: up to the tick of the world clock (71_lock.js)
     Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
