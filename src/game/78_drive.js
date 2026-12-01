@@ -33,7 +33,7 @@ const Drive = {
       if (c.mode === 'taxi') {   // a called taxi (79_taxi.js): only while it waits, from any side, into a back seat (never at the wheel)
         const u = c.units[0]; if (c !== Taxi.car || Taxi.st !== 2 || Math.abs(p.y - u.y) > 7) continue;
         const [pa, pb] = this.local(u, p.x, p.z), d = Math.hypot(Math.max(0, Math.abs(pa) - u.len / 2), Math.max(0, Math.abs(pb) - u.wid / 2)) * .8, n = Taxi.seat(u, p);
-        if (n >= 0 && d < bd) { bd = d; best = { u, n }; } continue;
+        if (n >= 0 && d < 3) return { u, n }; continue;   // the car the player called comes first, whatever passes by
       }
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
