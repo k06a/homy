@@ -866,7 +866,7 @@ const Walk = {
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     Fauna.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw();   // the player's own body and hands (79_fp.js)
-    if (RayFar.on && w.inf && !cam.sh && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
+    if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1); Fauna.draw(cam, 1);
@@ -920,10 +920,11 @@ const Walk = {
     Sfx.hear(cam, w, this.under(cam.eye));   // the ears are where the eyes are
     ro.uw = Render.uw = this.under(cam.eye); if (ro.uw) Render.fogD = Math.min(Render.fogD || 1e9, 150);   // under water: its own light, no sky, the surface seen from below
     Wx.live = Wx.on ? 1 : 0;   // the weather belongs to the views of the walk only (not to the screens with a neighbour's view or the catalog)
-    if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
+    Navi.tick(w, p); BigMap.tick(w, p);   // before the picture: the big map covers the view of the walk and may draw its own real picture instead
+    if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else if (BigMap.on) BigMap.draw3d(w, p, this.vis); else { Render.sky(cam); this.eye(cam, t, hit); }
     Render.uw = null; Wx.live = 0;
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
-    Navi.tick(w, p); Minimap.tick(w, p); BigMap.tick(w, p);
+    Minimap.tick(w, p);
   },
   // ---- third person ----
   // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way

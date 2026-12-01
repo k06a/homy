@@ -16,10 +16,19 @@
 // for its own scale (Terr.q); it appears at once in 4 × 4 blocks and then sharpens, a few milliseconds per frame. The roads and the settlements
 // are not texels but lines and dots on a canvas of their own (drawRoads), with the hierarchy of the network as levels of detail: close up every
 // road along its real line, further out the roads and motorways, further still the motorways as straight edges between the cities, then the land alone.
+// THE REAL PICTURE CLOSE IN: below the scale BM_REAL the map becomes the world itself seen from straight above, drawn by the renderer
+// of the game with an orthographic camera (draw3d): blocks, furniture, people, animals, cars, water and the sun's shadows, in the game's own pixels.
+// The map covers the view of the walk anyway, so that view is simply not drawn while the map is open: the real picture costs nothing
+// extra, and with the schematic picture alone the map is cheaper than the walk. The schematic canvases fade out over it as the scale
+// closes in (ra); the marks, the way, the player and the names stay on top. It shows where the land has its detail (exact voxels and
+// the 0.4 m level near the player, Land.lodR(1)); dragged further away the schematic picture comes back.
+// Indoors (a ceiling over the head) everything above that ceiling is lifted away around the player, so the map shows the room
+// with its furniture, the walls as dark lines between the rooms, like a floor plan.
 const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 51 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
-const BM_RD = [40, 120, 520], BM_ZMIN = .3, BM_TOWN = 6;   // BM_ZMIN: the closest scale (a block is 3 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
+const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_REAL = [1.2, 2.4];   // BM_REAL: the real picture is whole up to the first scale and gone at the second   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
+const bmSm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const BigMap = Object.assign(Object.create(Minimap), {
-  on: false, el: null, si: 2, cx: 0, cz: 0, k: 1, vw: 0, vh: 0, follow: true, lsig: '', z: 16, zt: 16, vx: 0, vz: 0, held: false, moved: true, old: null, zT: 0,
+  on: false, el: null, ra: 0, cut: null, cutT: 0, si: 2, cx: 0, cz: 0, k: 1, vw: 0, vh: 0, follow: true, lsig: '', z: 16, zt: 16, vx: 0, vz: 0, held: false, moved: true, old: null, zT: 0,
   isOpen() { return this.on; },
   toggle() { this.on ? this.close() : this.open(); },
   make() {
@@ -189,7 +198,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       }
       for (const q of P.shops) if (q.x >= x0 && q.x <= x1 && q.z >= z0 && q.z <= z1 && VENUES[q.kind]) sh.push(q);
     }
-    if (z > 3 || !sh.length) return;
+    if (z > 3 || !sh.length) return; c.globalAlpha = 1;
     c.font = `${Math.round(16 * d)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const q of sh) { const x = q.x * f + ox, y = q.z * f + oz; c.beginPath(); c.arc(x, y, 12 * d, 0, TAU); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill(); c.strokeStyle = '#2a2433'; c.lineWidth = 1.5 * d; c.stroke(); c.fillStyle = '#000'; c.fillText(VENUES[q.kind].e, x, y + d); }
   },
@@ -197,6 +206,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const c = this.rcx, d = this.rdp, z = this.z, f = this.k / z * d, ox = this.vw / 2 * d - this.cx * f, oz = this.vh / 2 * d - this.cz * f, x0 = this.cx - hw, x1 = this.cx + hw, z0 = this.cz - hh, z1 = this.cz + hh;
     c.clearRect(0, 0, this.rcv.width, this.rcv.height); c.lineJoin = c.lineCap = 'round';
     if (mode < 0) return this.drawWay(f, ox, oz);
+    c.globalAlpha = 1 - this.ra;   // the buildings and the roads fade with the schematic picture: the real one has them
     if (z <= BM_TOWN) this.drawTowns(f, ox, oz, x0, z0, x1, z1);
     const min = z > BM_RD[0] ? 2 : 1, CAS = [0, '#5a4630', '#3a3c42', '#7a4a10', '#7a2a10', '#4a3a26'], COL = [0, '#c9a878', '#f6f3e8', '#ffb030', '#ff7a3a', '#e9dcc0'], PX = [0, 1.2, 2, 3.2, 4, 1];
     for (let pass = 0; pass < 2; pass++) for (const cls of [5, 1, 2, 3, 4]) {
@@ -210,7 +220,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
       c.strokeStyle = pass ? COL[cls] : CAS[cls]; c.lineWidth = pass ? wd : wd + 2 * d; if (cls === 1 && pass) c.setLineDash([4 * d, 3 * d]); else if (cls === 5) c.setLineDash([2 * d, 2.5 * d]); else c.setLineDash([]); c.stroke();
     }
-    c.setLineDash([]); this.drawWay(f, ox, oz);
+    c.setLineDash([]); c.globalAlpha = 1; this.drawWay(f, ox, oz);
     // the settlements: a dot by size (close up the town itself is on the picture) and the name
     c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3 * d;
     for (const r of this.rds.values()) {
@@ -220,6 +230,39 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (z > 300) continue;
       c.font = `${s.kind === 2 ? 'bold ' : ''}${Math.round((11 + s.kind * 2) * d)}px sans-serif`; c.strokeStyle = 'rgba(18,19,31,.85)'; c.strokeText(s.name, x, top - 2 * d); c.fillStyle = '#fff'; c.fillText(s.name, x, top - 2 * d);
     }
+  },
+  // ---- the real picture (see the top of the file) ----
+  // how much of it shows, 0 … 1: by the scale, and by how far the middle of the map is from the player (beyond the fine levels of the land)
+  realK(w, p) {
+    if (VR.two || !w.inf || !w.lodR) return 0;
+    const zk = 1 - bmSm((this.z - BM_REAL[0]) / (BM_REAL[1] - BM_REAL[0])), R = w.lodR(1), d = Math.hypot(this.cx - p.x, this.cz - p.z);
+    return zk * (1 - bmSm((d - R * .7) / (R * .3)));
+  },
+  // indoors: the ceiling over the head and how far around the player the place goes (rays along the floor to the walls), or null under the open sky
+  roof(w, p) {
+    const t = now(); if (t - this.cutT < 300 && Math.abs(p.x - this.cutX) < 2 && Math.abs(p.z - this.cutZ) < 2 && Math.abs(p.y - this.cutY) < 2) return this.cut;
+    this.cutT = t; this.cutX = p.x; this.cutY = p.y; this.cutZ = p.z;
+    // a ceiling: blocks over the head and over the floor around it (a lintel, a sign or a branch alone is not one)
+    const e = Walk.eyeY; let top = 1e9, n = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const h = w.raycast(p.x + i * 6, e, p.z + j * 6, 0, 1, 0, 48, 0); if (h) { n++; top = Math.min(top, e + h.t); } }
+    if (n < 7) return this.cut = null;
+    // how far the place goes: rays along the floor to the walls (the own house: all of it)
+    let R = 0;
+    for (let i = 0; i < 16; i++) { const a = i * TAU / 16, h = w.raycast(p.x, e - 2, p.z, Math.sin(a), 0, Math.cos(a), 160, 0); if (h) R = Math.max(R, h.t); else R = Math.max(R, 24); }
+    const b = w.meta.box; if (b && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1) R = Math.max(R, Math.hypot(Math.max(p.x - b.x0, b.x1 - p.x), Math.max(p.z - b.z0, b.z1 - p.z)));
+    return this.cut = [p.x, p.z, top - .05, R + 6];
+  },
+  // the picture of this frame, in place of the view of the walk: the real one where it shows, else only the background under the map
+  draw3d(w, p, vis) {
+    const r = Render.cur; gl.clearColor(.071, .075, .122, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (this.ra <= 0) return;
+    // the game's pixels lie on a grid fixed in the world, so a drag moves the picture by whole pixels and nothing shimmers
+    const g = Render.rt.k / Render.dpr * this.z / this.k, x0 = Math.round((this.cx - this.vw / 2 * this.z / this.k) / g) * g, zb = Math.round((this.cz + this.vh / 2 * this.z / this.k) / g) * g;
+    const c = this.rcam || (this.rcam = new Camera()), o = this.ro3 || (this.ro3 = { fog: 0, fogR: 0, planet: false, grid: null, uw: null, sh: true });
+    c.orthoTop(x0, x0 + r[2] * g, zb - r[3] * g, zb, WLB - 16, LSY + 8);
+    o.light = w; o.cut = this.roof(w, p);
+    Render.ortho = c.ortho; Render.fogD = 0; Render.fogA = 0; Render.uw = null; Wx.live = 0;
+    Walk.scene(c, o, vis); Render.blend(false);
   },
   at(x, z) { return [this.vw / 2 + (x - this.cx) / this.z * this.k, this.vh / 2 + (z - this.cz) / this.z * this.k]; },
   dist(m) { return m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)); },
@@ -233,6 +276,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (this.want() !== this.si && !this.held && this.z === this.zt && t0 - this.zT > 120) this.level();
     else if (this.want() !== this.si && (this.want() > this.si || this.z / this.sc < .45 && t0 - this.zT > 250)) this.level();   // zooming out past the level: the bitmap would not cover the screen; a pinch held far inside it
     if (this.moved) { this.moved = false; this.place(); this.rdD = true; }
+    const ra = this.realK(w, p); if (ra !== this.ra) { const q = Math.round(ra * 50) !== Math.round(this.ra * 50) || !ra !== !this.ra || (ra === 1) !== (this.ra === 1); this.ra = ra; if (q) { this.el.style.background = `rgba(18,19,31,${(1 - ra).toFixed(2)})`; $('.bmc', this.el).style.opacity = (1 - ra).toFixed(2); this.rdD = true; } }
+    if (ra >= 1) { this.roads(w, t0); return this.over(w, p); }   // the real picture covers the schematic one: that is not sampled meanwhile
     if (this.old && (this.fp >= this.nf || this.ph && this.sc >= 16) && !this.dirty) { const o = this.old; this.old = null; o.cv.style.transition = 'opacity .25s'; o.cv.style.opacity = 0; }
     // fill the empty texels from the centre outwards, then keep refreshing what is there
     const n = this.nf, t = now(), ord = this.order, src = this.src;
@@ -245,8 +290,10 @@ const BigMap = Object.assign(Object.create(Minimap), {
     }
     else for (let b = 0; b < 512; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
     if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
-    this.roads(w, t);
-    // the player, the home, the point and the line to it
+    this.roads(w, t); this.over(w, p);
+  },
+  // the player, the home, the point and the line to it
+  over(w, p) {
     const way = w.way, M = Navi.marks(w), sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3), M.length, w.mark, this.sel, Navi.rt ? Navi.rt.len | 0 : 0].join(); if (sig === this.lsig) return; this.lsig = sig; this.marks();
     const e = this.el, put = (q, x, z, rot) => { const a = this.at(x, z); $(q, e).style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)` + (rot != null ? ` rotate(${rot.toFixed(3)}rad)` : ''); return a; };
     const a = put('.bmp', p.x, p.z, Math.PI - p.yaw), hb = w.meta.box, sp = w.meta.spawn, hx = hb ? (hb.x0 + hb.x1) / 2 : sp.x, hz = hb ? (hb.z0 + hb.z1) / 2 : sp.z; put('.bmh', hx, hz);

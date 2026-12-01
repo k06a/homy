@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  252: {
+    ru: ['🗺️ На большой карте вблизи теперь настоящий мир, а не схема: при сильном приближении карта становится видом строго сверху, нарисованным самой игрой. Видны крыши и кубики, деревья, мебель во дворе, машины, люди и животные, вода и тени от солнца, всё в пиксельном стиле игры',
+      '🔍 Схема плавно перетекает в настоящую картинку по мере приближения, и приблизить теперь можно вдвое сильнее. Точки, маршрут, стрелка игрока и названия остаются поверх',
+      '🏠 Если ты под крышей, всё выше потолка вокруг тебя снимается: карта показывает комнату с мебелью, как план этажа',
+      '🔋 Пока открыта большая карта, вид от первого лица за ней больше не рисуется, так что карта даже легче обычной прогулки'],
+    en: ['🗺️ Close in, the big map now shows the real world instead of a diagram: zoomed in far, the map becomes a straight top-down view drawn by the game itself. Roofs and blocks, trees, garden furniture, cars, people and animals, water and the sun\'s shadows, all in the game\'s pixel style',
+      '🔍 The diagram fades smoothly into the real picture as you zoom in, and you can now zoom in twice as far. Marks, the route, the player\'s arrow and the names stay on top',
+      '🏠 Under a roof, everything above the ceiling around you is lifted away: the map shows the room with its furniture, like a floor plan',
+      '🔋 While the big map is open, the first person view behind it is no longer drawn, so the map is even lighter than walking'],
+  },
   251: {
     ru: ['🏝️ Тропическая вилла: соломенная крыша лежит на стенах, свесы опускаются ниже их верха; раньше крутая крыша висела над домом, и под ней светилась щель',
       '🌳 Деревья больше не роняют в воздух веточки и листья: тонкая ветка не рвётся между клетками, у кроны нет оторванных листочков, у ели есть верхушка',
