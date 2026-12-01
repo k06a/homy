@@ -455,7 +455,7 @@ const Walk = {
         if (!e.repeat) { const f = this.focus(); if (f.hold && !Drive.btn()) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
         return;
       }
-      const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm' }[e.code]; if (m) this.act(m);
+      const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
@@ -513,6 +513,7 @@ const Walk = {
       case 'jump': this.jumpQ = true; break;
       case 'duck': this.duck = !this.duck; break;
       case 'mm': $('#menu', this.hud).classList.add('hidden'); BigMap.toggle(); break;
+      case 'bmplay': $('#menu', this.hud).classList.add('hidden'); if (!BigMap.on) { BigMap.open(); if (!BigMap.play) BigMap.setPlay(true); } else BigMap.setPlay(!BigMap.play); break;   // P: play from above on the map (or back to looking at it)
       case 'mm-': case 'mm+': Minimap.zoom(a === 'mm+' ? 1 : -1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
@@ -756,6 +757,7 @@ const Walk = {
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    if (BigMap.top()) { [mx, mz] = BigMap.steer(mx, mz, dt); ml = Math.min(1, Math.hypot(mx, mz)); }   // playing on the map from above: up on the screen is up (73_minimap_big.js)
     if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
@@ -825,7 +827,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -865,7 +867,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw();   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw();   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;
@@ -880,7 +882,7 @@ const Walk = {
     const w = this.w;
     if (i < 3) { w.drawOpaque(cam); if (i < 2) w.drawFurn(cam, 0, true); return; }
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0); }
-    Fauna.draw(cam); Town.draw(cam, 0);
+    Fauna.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0);
   },
   draw(t, dt) {
     const p = this.p, w = this.w, cam = this.cam, B = Build;
@@ -897,7 +899,8 @@ const Walk = {
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;   // a flat world ends in the fog of war; on the little planet the horizon hides the edge
     cam.update(asp);
     // the shadow maps of this frame (see 21_sun.js), then back to the picture
-    { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = p.x; sc[1] = this.eyeY; sc[2] = p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
+    const mf = w.inf ? BigMap.focus(w, p) : null;   // the big map is open: the land, its light and the sun's shadows are made around its middle, with its detail (73_minimap_big.js)
+    { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = mf ? mf[0] : p.x; sc[1] = mf ? mf[1] : this.eyeY; sc[2] = mf ? mf[2] : p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
     // How far a cube of one cell may go before it covers fewer pixels than allowed: 1 / (pixels · angle of one pixel).
     // It follows the field of view and the real size of the picture (per eye in a headset); all far rings scale with it.
     // Not below 40: the rings are cheap, and the exact voxels of the 3×3 tiles must end before the second ring starts.
@@ -906,8 +909,8 @@ const Walk = {
     // The angle of a game pixel for the eye: in a headset it is the field of view over the pixels of an eye; on a flat screen a
     // CSS pixel is by its definition about 1.28 minutes of arc at the usual viewing distance of the device (0.000372 rad).
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
-    if (w.inf) { const c = clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); }
-    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) { const c = Math.max(mf ? mf[3] : 0, clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 2000)); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; }   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
+    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs(), mf[5], mf[6]); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
@@ -929,7 +932,7 @@ const Walk = {
   // ---- third person ----
   // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way
   // as the first person view, so aiming, building and the minimap work as before. Two-eye VR always stays first person.
-  tpOn() { return !!this.tp && !VR.two; },
+  tpOn() { return (!!this.tp || BigMap.top()) && !VR.two; },   // playing on the map from above shows the body too (in its seat as well)
   // the player's body: a character put together in the editor (see 79_me.js; ☰ → ✏️)
   mkMe() { const me = Me.body(this.p); me.yaw = this.p.yaw; return this.me = me; },
   // the body follows the player: it turns where they walk and swings its arms and legs with the speed
