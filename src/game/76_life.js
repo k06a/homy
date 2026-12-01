@@ -582,8 +582,9 @@ const Life = {
     const w = this.w; if (!w || !w.inf) return;
     this.clock(dt);
     this.scanT -= dt;
-    if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(p.z) < 500) for (let i = Math.floor((p.x - LIFE_R) / SLOT); i <= Math.floor((p.x + LIFE_R) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
-    for (const f of this.fams.values()) if (!f.ready && Math.abs(f.door.x - p.x) < LIFE_R + 40) { this.buildGrid(f, 3); break; }
+    const e = Sim.eye(p), lr = Sim.r(LIFE_R);   // the families are found around the player, or around the middle of the big map (Sim.E)
+    if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(e.z) < 500) for (let i = Math.floor((e.x - lr) / SLOT); i <= Math.floor((e.x + lr) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
+    for (const f of this.fams.values()) if (!f.ready && Math.abs(f.door.x - e.x) < lr + 40) { this.buildGrid(f, 3); break; }
     const v = this.vis, bags = this.bags; v.length = 0; bags.length = 0;
     for (const f of this.fams.values()) {
       if (!f.ready) continue;

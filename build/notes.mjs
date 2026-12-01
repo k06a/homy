@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  264: {
+  265: {
     ru: ['🗺️ Большая карта больше не тормозит при быстром перетаскивании и зуме. Сверху каждый пиксель одного размера, поэтому мир строится одним уровнем кубиков на весь экран, примерно кубик на пиксель, а не кольцами, как при ходьбе. На дальнем масштабе тайлов и треугольников в 6..20 раз меньше, а края карты такие же резкие, как середина',
       '🏃 Пока карта движется, мир не строит под ней точные блоки и не пересчитывает свет ламп. Раньше на это уходило до 25 мс каждого кадра, и всё выбрасывалось, потому что карта уезжала дальше. Когда карта остановилась, крупный план достраивается как прежде',
       '🛣️ Дороги, маршрут и названия едут и масштабируются вместе с картой и перерисовываются, только когда вид ушёл далеко или карта остановилась',
@@ -11,6 +11,16 @@ export const NOTES = {
       '🏃 While the map moves, the world no longer builds the exact blocks under it or works out the light of the lamps again. That took up to 25 ms of every frame and was thrown away, because the map had moved on. Once the map rests, the close-up fills in as before',
       '🛣️ Roads, the route and the names move and scale with the map and are drawn again only when the view has gone far or the map comes to rest',
       '🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust: about twice as fast, with no garbage for the collector, the same result to the byte'],
+  },
+  264: {
+    ru: ['👥 На карте живут: приблизь карту так, чтобы человек был различим, и там, куда ты смотришь, появятся горожане, их машины, машины на дорогах, звери у нор, рыбы и самолёты. Хоть за несколько километров от тебя, каждый там, где он был бы по своему расписанию, одинаково на любом устройстве',
+      '🚗 Дороги в кадре заполняются машинами сразу: поток каждой полосы рассчитывается по часам мира, а не ждёт, пока машины въедут с края',
+      '🦊 Звери у нор появляются в одних и тех же местах на любом устройстве, их размещение задаёт сид мира',
+      '💾 Кэш горизонта и карты лежит в отдельном хранилище, которое браузер может очистить сам при нехватке места (Chrome, Edge), и не забирает больше десятой части свободного места. Сохранения мира браузер теперь просят не стирать'],
+    en: ['👥 The map is alive: zoom in until a person can be made out and, wherever you look, the townsfolk, their cars, the traffic on the roads, the animals at their dens, the fish and the planes appear. Even kilometres away from you, each one is where its schedule puts it, the same on every device',
+      '🚗 The roads in view fill with cars at once: the stream of every lane follows from the world clock instead of waiting for cars to drive in from the edge',
+      '🦊 Animals at their dens appear in the same places on every device: the world seed places them',
+      '💾 The cache of the horizon and the map lives in a storage of its own that the browser may clear by itself when the disk is short (Chrome, Edge), and it never takes more than a tenth of the free room. The browser is now asked to keep the saved worlds'],
   },
   263: {
     ru: ['🧭 Навигатор ведёт по настоящим улицам: внутри города маршрут идёт по осям улиц от въезда до самой метки, а не напрямик через дома и дворы',

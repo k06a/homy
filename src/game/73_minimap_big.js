@@ -38,7 +38,7 @@ const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 51 
 // and scaled by CSS like the bitmap: a drag or a pinch does not draw them again until the view leaves its margin (drawing them every
 // frame of a drag was the slowest part of the map on a software renderer: a full-screen canvas of paths and text).
 const BM_RM = 1.5;
-const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_CUBE = 6;
+const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_CUBE = 6, BM_LIFE = 2;   // BM_LIFE: from this many cells per pixel of the game in, the map shows the life around its middle (a person is about 3 cells across)
 // play from above: cells across the screen standing still, more per cell per second over a walk, the lead (seconds of travel ahead),
 // how far the lead may take the player from the middle (a share of the way to the nearer edge), the zoom the player may add or take away
 const BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];   // BM_CUBE: the largest cube of the land on the map at the edge of the screen, pixels   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
@@ -98,7 +98,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (this.play) return this.hint();
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить точку: 🧭 путь к ней или 🌀 телепорт', '📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport'), 2600);
   },
-  close() { if (!this.on) return; this.on = false; this.stick(null); this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap', 'bmplay'); },
+  close() { if (!this.on) return; this.on = false; Sim.E = null; this.stick(null); this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap', 'bmplay'); },
   // 👁 look at the map ↔ 🎮 play on it. Only this device: the world and the other players never know (see the top of the file)
   setPlay(on) {
     this.play = !!on; store.set('bmplay', on ? 1 : 0); this.stick(null); this.follow = true; this.vx = this.vz = 0; this.pz = 1; this.lp = null; this.ld[0] = this.ld[1] = 0; this.edit(-1); this.mode();
@@ -324,7 +324,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // its levels of detail by the same rule as the walk: a cube may cover at most BM_CUBE pixels of the map at the edge of the screen,
   // finer towards the middle (lodC), and the rings reach the corners of the screen (R). → [x, y, z, lodC, R], or null.
   focus(w, p) {
-    if (!this.on || VR.two || !this.vw) return null;
+    if (!this.on || VR.two || !this.vw) return Sim.E = null;
     const f = this.mf || (this.mf = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), T = w.T, q0 = T.q, w0 = WL; T.q = 0; const h = T.at(this.cx, this.cz), wl = WL; T.q = q0; WL = w0;   // the landscape function sets the water level as it goes
     const H = Math.hypot(this.vw, this.vh) / 2;   // from the middle to a corner, in pixels
     // playing: the land is made a little ahead of the camera along the way, so a fast car or a plane does not run into the unmade land
@@ -336,7 +336,14 @@ const BigMap = Object.assign(Object.create(Minimap), {
     // in cells around f[0], f[2] (widened by the lead)
     const g = Render.rt.k / Render.dpr * this.z / this.k * Quality.err();   // cells per game pixel
     f[7] = this.z / this.k > .8 ? Math.min(LODN - 1, Math.max(0, Math.floor(Math.log2(g)) - 1)) + 1 : 0;
-    f[8] = this.vw / 2 * this.z / this.k + Math.abs(ax * ah); f[9] = this.vh / 2 * this.z / this.k + Math.abs(az * ah); return f;
+    f[8] = this.vw / 2 * this.z / this.k + Math.abs(ax * ah); f[9] = this.vh / 2 * this.z / this.k + Math.abs(az * ah); this.eye(f[1] - 8, H); return f;
+  },
+  // the life under the map: once a person is a few pixels of the game, the people, animals and cars are made around the middle of the map
+  // (Sim.E) — the same ones that would be there for the player, since they follow from the seed and the clock
+  eye(y, H) {
+    const rt = Render.rt, g = rt ? rt.k / Render.dpr * this.z / this.k : 1e9;
+    if (g > BM_LIFE) return Sim.E = null;
+    const E = Sim.E || (Sim.E = { x: 0, y: 0, z: 0, r: 0, yaw: 0 }); E.x = this.cx; E.y = y; E.z = this.cz; E.r = Math.min(1200, H * this.z / this.k + 24);
   },
   // the map moved in the last moments (a drag, a glide, a zoom): the land waits with its exact voxels and light until it rests
   moving() { return now() - (this.mvT || 0) < 350; },

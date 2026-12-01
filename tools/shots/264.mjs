@@ -1,15 +1,17 @@
-// v264: the big map is lighter while it moves: one level of the land over the whole screen (no rings), no exact voxels or light
-// chasing it, the road lines moved instead of drawn again, the light volume in WebAssembly
+// v264: the life under the big map: once a person is a few pixels, the people, cars and animals are made around the middle of the map
 import { game, TOWN, LOAD } from './lib.mjs';
-// open the big map at the scale z (cells per texel), on the player or dx, dz cells away from them
-const Z = (z, dx = 0, dz = 0) => `(()=>{const B=G.BigMap,p=G.Walk.p; if(!B.on) B.open(); B.follow=!${dx || dz}; B.cx=p.x+${dx}; B.cz=p.z+${dz}; B.zt=${z}; B.setZ(${z}); B.moved=true; return 1})()`;
-const START = [...game(TOWN, 20261139), 'G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); 1', LOAD, 'wait:10000'];
+// the biggest settlement within 4 km, then the map on it at k cells per pixel of the game (life shows from 2 in)
+const TO_TOWN = `(()=>{const T=G.Walk.w.T,p=G.Walk.p,o=G.Settle.over(T,p.x-4000,p.z-4000,p.x+4000,p.z+4000,[]); o.sort((a,b)=>b.R-a.R); window._s=o[0]; return 1})()`;
+const Z = k => `(()=>{const B=G.BigMap,s=window._s; if(!B.on) B.open(); B.follow=false; B.cx=s.x; B.cz=s.z; const z=${k}*B.k/(G.Render.rt.k/G.Render.dpr); B.zt=z; B.setZ(z); B.moved=true; return 1})()`;
+const START = [...game(TOWN, 20261139), 'G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); 1', LOAD, 'wait:10000', TO_TOWN];
 export default {
   scenes: [
-    { id: 'wide', start: START, shots: [
-      { name: 'map-town-even', title: 'The town from above: the same cube size in the middle and at the edges of the screen', steps: [Z(8), 'wait:45000'] },
-      { name: 'map-region-even', title: 'A region 3 km across: one level of the land over the whole screen, sharp up to the corners', steps: [Z(64), 'wait:60000'] },
-      { name: 'map-after-drag', title: 'Dragged 2 km away: the picture there a few seconds later', steps: [Z(16, 9000, 4000), 'wait:30000'] },
+    { id: 'town', start: START, shots: [
+      { name: 'map-life-town', title: 'A town 2.5 km from the player on the map: its residents walk the streets and their cars stand in the car parks, as their day says', steps: [Z(1.4), 'wait:60000'] },
+      { name: 'map-life-square', title: 'Closer in: people on the square and the paths, cars in their stalls', steps: [Z(.5), 'wait:40000'] },
+    ] },
+    { id: 'phone', w: 430, h: 860, start: START, shots: [
+      { name: 'map-life-phone', title: 'On a phone: the town centre with its people', steps: [Z(.8), 'wait:60000'] },
     ] },
   ],
 };
