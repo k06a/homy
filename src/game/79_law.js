@@ -579,7 +579,7 @@ const Law = {
     const x = C.x + C.ux * 2.4, z = C.z + C.uz * 2.4, y = Town.ground(x, z, C.y + 2); p.x = x; p.z = z; p.y = y != null ? y : C.y; p.vy = 0; p.yaw = Math.atan2(-C.ux, -C.uz); p.pitch = -.22;   // at the bars, facing the bench Walk.eyeY = p.y + EYE;
     this.st = 4; this.t = t != null ? t : LAW.cell; this.talkT = 3; this.talkN = 0; this.cuff = false;
     // the other inmates: three on the bench at the back wall, facing the newcomer at the bars
-    const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 1 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
+    const R = this.R, vx = C.uz, vz = -C.ux, put = (o, x, z, sit, yaw) => { o.x = x; o.z = z; o.y = p.y + (sit ? (8 - o.inst.hip) / 4 : 0); o.inst.legs = sit ? 6 : 0; o.inst.arms = 0; o.yaw = yaw; o.gait = 0; o.say = ''; o.sayT = 0; this.ins.push(o); };
     this.ins = [];
     for (const k of [-3.3, 0, 3.3]) {
       const o = Life.person(R, R.chance(.15) ? 'o' : 'a', R.chance(.5) ? 'm' : 'f', R.pick(TOWN_COL.skin), 0, 0); if (!o) continue;
