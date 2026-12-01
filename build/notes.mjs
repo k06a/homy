@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  204: {
+    ru: ['Полёт вверх и вниз стал плавным: при зажатых 🔼 и 🔽 камера больше не дёргается на высокой скорости полёта и при низком FPS. Набор и спуск мягко разгоняются и мягко останавливаются. Быстрое падение тоже идёт без рывков'],
+    en: ['Flying up and down is smooth: with 🔼 or 🔽 held the camera no longer jerks at a high flying speed or a low frame rate. Climbing and sinking ease in and ease out. A fast fall is free of jerks too'],
+  },
   203: {
     ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
       'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
