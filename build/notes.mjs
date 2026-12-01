@@ -2,7 +2,36 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  257: {
+  258: {
+    ru: ['⛲ Площади городов собираются из независимых частей: мощение (кольца, лучи, роза ветров, волны, брусчатка, шахматка, звёздная плитка, грабленый гравий), центр (фонтан в одну, две или три чаши, бассейн с танцующими струями, восьмиконечный фонтан, статуя, всадник, колонна, обелиск, эстрада, старый дуб с круглой скамьёй, колодец, часы, якорь, армиллярная сфера, сад камней) и кольца вокруг: скамейки лицом к центру, клумбы, фонари, деревья по стилю города, кадки, флаги, лотки. У каждого стиля свои характеры площадей и свои цвета',
+      '🌹 Парки шести видов: регулярный с партерами в стриженых изгородях и топиари, английский с прудом, мостиком и ротондой, японский с садом камней, чайным домиком и фонарями, оазис с каналами и звёздным бассейном, тропический, лесной. В них розовые арки, перголы под лозой, беседки, клумбы, рощи, столы для пикника, площадки для детей; двух одинаковых парков нет',
+      '💦 В фонтанах бежит настоящая вода: столб из сопла, завеса с края чаши, дуги из рожков, струи бассейна поднимаются и опадают по очереди, рядом слышен плеск',
+      '🕊 Голуби: стайки гуляют и клюют на площадях и в парках, сидят на фонарях, спинках скамеек и голове статуи, вспархивают, когда сквозь них идёт прохожий, игрок или едет машина, кружат и садятся снова. Горожане сидят на скамейках и кормят голубей: крошки летят из руки, и птицы слетаются на хлеб со всей округи',
+      '🚶 Люди гуляют по площади и парку кругами по дорожкам и отдыхают у фонтана. 🌍 Только в новых мирах'],
+    en: ['⛲ Town squares are put together from independent parts: the paving (rings, rays, a compass rose, waves, cobbles, checker, star tiles, raked gravel), the centrepiece (a fountain of one, two or three bowls, a pool of dancing jets, an eight-point star fountain, a statue, a rider, a column, an obelisk, a bandstand, an old oak with a round bench, a well, a clock, an anchor, an armillary sphere, a rock garden) and the rings round it: benches facing the centre, flower beds, lamps, trees that suit the town, planters, flags, stalls. Every style has squares of its own character and colours',
+      '🌹 Six kinds of parks: formal with parterres in clipped hedges and topiary, English with a pond, a bridge and a rotunda, Japanese with a rock garden, a tea house and lanterns, an oasis with rills and a star pool, tropical, woodland. Rose arches, pergolas under vines, gazebos, flower beds, groves, picnic tables, playgrounds; no two parks are the same',
+      '💦 Real water runs in the fountains: a column from the spout, a veil from the rim of a bowl, arcs from the spouts, the jets of a pool rise and fall in turn, and you hear the splashing nearby',
+      '🕊 Pigeons: little flocks walk and peck on squares and in parks, sit on lamps, bench backs and the head of a statue, fly up when a passer-by, the player or a car goes through them, circle and land again. Townsfolk sit on benches feeding the pigeons: crumbs fly from the hand and birds come in for the bread from all around',
+      '🚶 People stroll round the squares and parks along the paths and rest by the fountain. 🌍 New worlds only'],
+  },  255: {
+    ru: ['🚓 Погоня: если уехать от полиции на машине, полицейские садятся обратно и едут следом, по дорогам издалека и напрямик вблизи, быстрее тебя, и встают прямо за тобой. Остановишься, и через две секунды рядом с офицером ты арестован',
+      '🚤 Уплыл или ушёл на лодке: из ближайшей к участку воды, соединённой с твоей, выходит полицейский катер, догоняет и забирает тебя на борт, а на берегу ждёт машина в участок',
+      '🚁 Улетел на драконе или самолёте: за тобой поднимаются полицейские вертолёты и держатся сбоку и сзади; когда приземлишься, они кружат над тобой и светят прожектором ночью',
+      '📈 Каждую минуту погоня растёт, и приходит то, что до тебя доберётся: машины на суше, катера на воде, вертолёты в воздухе. Сверху видно, сколько их: 🚓 🚤 🚁',
+      '🧨 Динамит у чужого дома вызывает полицию, только если кто-то видел, как ты ставил заряд, или видел тебя одного рядом со взрывом. Убежал и никто не видел: никто и не знает, кто это сделал',
+      '🪽 Как только тебя ищет полиция, полёт отключается: падаешь на землю и не взлетишь, пока всё не кончится',
+      '🧱 Полицейские больше не лазают по стенам: обходят, как все'],
+    en: ['🚓 The chase: drive away from the police and the officers get back in and follow you, along the roads from afar and straight across up close, faster than you, and pull up right behind you. Stop, and two seconds next to an officer means arrest',
+      '🚤 Swim or row away: a police boat sets out from the water nearest to the station that joins yours, catches up and takes you on board, and a car waits on the shore to take you to the station',
+      '🚁 Fly away on a dragon or a plane: police helicopters take off after you and keep close, behind and off to the side; once you land they circle you, with the searchlight on you by night',
+      '📈 Every minute the chase grows, and what comes is what can reach you: cars on land, boats on the water, helicopters in the air. The line at the top counts them: 🚓 🚤 🚁',
+      '🧨 Dynamite at somebody else\'s house brings the police only when somebody saw you set the charge, or saw you alone near the blast. Ran away and nobody saw you: nobody knows who did it',
+      '🪽 Once the police look for you, flying is over: you fall to the ground and cannot take off until it is over',
+      '🧱 Police officers no longer climb walls: they go round, like everybody else'],
+  },  254: {
+    ru: ['После взрыва ничего не висит в воздухе. В двойном радиусе взрыва вещи, которые больше ничего не держит (пол, стена, потолок, стол под ними), падают на дно воронки, а стоящие машины проваливаются в неё. Люди и звери, у которых под ногами открылась яма, падают на её дно и выбираются по склону, продолжая свои дела. Отмена возвращает всё одним шагом'],
+    en: ['Nothing hangs in the air after a blast. Within twice its reach, things that nothing holds any more (the floor, a wall, a ceiling, the table under them) come down to the bottom of the crater, and parked cars drop into it. People and animals with a hole opening under their feet fall to its bottom and climb out up the slope, going on with their day. Undo puts it all back in one step'],
+  },  257: {
     ru: ['🗺️ Большая карта теперь целиком рендер мира сверху на любом масштабе, а не схема: чем дальше отдаляешь, тем крупнее кубики, чем ближе, тем мельче, вплоть до мебели и людей. Дороги, названия городов, метки и маршрут подсвечены поверх',
       '👀 Мир строится там, куда смотрит карта, а не только вокруг тебя: перетащи карту хоть за километры, и через пару секунд там появится настоящая картинка, которая уточняется по мере загрузки. Пока она строится, на её месте видна схема',
       '🔋 Пока карта открыта, мир с его светом и тенями строится вокруг её центра, а сам ты стоишь на месте: земля под тобой остаётся загруженной'],
