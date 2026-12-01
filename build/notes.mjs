@@ -2,13 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  313: {
+  314: {
     ru: ['🔄 Обновление игры больше не обрывает поездку с полицией: наручники, дорога в участок, камера с оставшимся временем, поездка домой и пенальти продолжаются',
       '👥 В гостях то же самое: когда хозяин обновляет игру, ваши полиция и такси возвращаются вместе с вами, а арест хозяина не становится вашим',
       '🗂️ Сохранение старой сборки возвращает поездку, а не сразу пенальти'],
     en: ['🔄 A game update no longer ends a police ride: the cuffs, the way to the station, the cell with the time left, the ride home and the parole go on',
       '👥 The same as a guest: when the owner updates the game, your police and taxi come back with you, and the owner\'s arrest never becomes yours',
       '🗂️ A save of an older build brings back the ride, not a parole straight away'],
+  },
+  313: {
+    ru: ['🚕 В поездке на такси вверху видно, сколько осталось ехать: ⏱ минуты и секунды и расстояние. Время считается по тому, как эта машина реально едет (города, повороты, ожидание дороги), и обновляется на ходу',
+      '🚕 Пока такси едет к тебе, там же видно, через сколько оно будет'],
+    en: ['🚕 On a taxi ride the top line shows how long is left: ⏱ minutes and seconds and the distance. The time follows how this car really drives (towns, bends, waiting for the road) and updates as you go',
+      '🚕 While the taxi is coming, the same line shows how soon it will be there'],
   },
   312: {
     ru: ['🗺️ Починена карта: после поиска 🔍 она пропадала целиком, а список мест исчезал. Полёт к карте и поиск больше не мешают друг другу'],
