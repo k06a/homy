@@ -1,16 +1,19 @@
-// regional town cultures (36_cult.js, GENV.gw 9), build 235: towns near one home in different cultures, each with its own genes
-import { game, TOWN, LOAD } from './lib.mjs';
-const SETH = `const setH=t=>{const W=G.Walk,L=G.Life,h0=L.hourOf(W.dayT||0);let d=0;while(L.hourOf(d+1)<t&&d<1e5)d++;W.dayT=d;L.T+=t-h0;L.h=t;};`;
-// the nearest town (or city) of culture cu; the camera over its centre from the south-east, f — how far out (in radii), up — how high
-const town = (cu, f = .42, up = .3, kind = 1) => `(()=>{const W=G.Walk,w=W.w,p=W.p,d=q=>Math.hypot(q.x-p.x,q.z-p.z); let s=null; for(let gz=-7;gz<=7;gz++)for(let gx=-7;gx<=7;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=${kind}&&q.cu==='${cu}'&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;} if(!s) return 'none'; ${SETH} setH(11); W.night=false; p.fly=true; p.x=s.x+s.R*${f}; p.z=s.z+s.R*${f}; p.y=s.y+s.R*${up}; p.vy=0; p.yaw=Math.atan2(-1,-1); p.pitch=-Math.atan2(${up},${f}*1.414); G.__s=s; return s.name})()`;
-const shot = (cu, title, f, up, kind) => ({ name: cu, title, steps: [town(cu, f, up, kind), 'wait:20000', LOAD, 'wait:15000'] });
-export default {
-  start: [...game(TOWN, 20261139)],
-  shots: [
-    shot('fachwerk', 'A half-timbered town of the meadows: the region around home builds in this culture, so the next towns look alike but each has its own tint and heights'),
-    shot('medina', 'Over the hills, in the desert: a medina of earth walls, courts and flat roofs, with a mosque by the square'),
-    shot('cycladic', 'On the coast: a Cycladic town of white cubes with blue shutters and domes'),
-    shot('slavic', 'A Slavic wooden city: log houses with carved white frames, green, red and blue metal roofs, an Orthodox church with onion domes', .42, .3, 2),
-    shot('nordmod', 'A Scandinavian modern town: white plaster, larch and black boards, flat and steep roofs, big windows'),
-  ],
-};
+// The fishing hut picks its water by the seed: the sea (or the lake) behind the garden, or the river beside the lot
+import { game, view } from './lib.mjs';
+const P = { type: 'cottage', floors: 1, beds: 3, baths: 2, lot: 2, biome: 'meadow', town: 1, roof: 'any', style: 'any', extras: ['furnish'], yard: ['terrace', 'flowers'], water: [] };
+const HUT = `document.querySelector('[data-k=outs][data-v=hut]').click(); 1`;
+const SITE = ['sea', 'river'];
+// from the lot's side of the hut, a little back and above, looking at it
+const AT = (back, y, pitch) => `G=>{const w=G.Walk.w,r=w.T.hutRect(),cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2,lx=w.lot.sx/2,lz=w.lot.sz/2,d=Math.hypot(cx-lx,cz-lz),x=cx-(cx-lx)/d*${back},z=cz-(cz-lz)/d*${back}; return [x, z, ${y}, Math.atan2(cx-x, cz-z), ${pitch}]}`;
+const pv = (id, seed, title, ms = 50000) => ({ id, w: 1180, h: 820, dpr: 1, start: ['wait:6000', `localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}, { site: ${JSON.stringify(SITE)}, nb: 'any', outs: [] }); G.UIStart.otab = 'l'; G.UIStart.render(); G.UIStart.setSeed(${seed}); 1`, 'wait:15000'],
+  shots: [{ name: id, title, steps: [HUT, 'wait:' + ms] }] });
+const gm = (id, seed, title) => ({ id, w: 1280, h: 720, dpr: 1, start: [...game({ ...P, site: SITE, nb: 'any', outs: ['hut'] }, seed), 'G.Quality.lock = 6; 1'],
+  shots: [{ name: id, title, steps: [...view(AT(70, 100, -.42), 2, 70000)] }] });
+export default { scenes: [
+  pv('preview-sea', 2, 'Sea and river, seed 2: the seed puts the hut on the sea behind the garden'),
+  pv('preview-side-river', 1, 'Sea and river, seed 1: the seed puts the hut on the river beside the lot'),
+  pv('preview-far-river', 10, 'Sea and river, seed 10: the river runs into the sea past the neighbours, the hut stands on it upstream of the mouth (the preview reaches out to it in exact voxels)', 150000),
+  gm('game-sea', 2, 'In the game, seed 2: the hut at the end of the pier on the sea'),
+  gm('game-side-river', 1, 'In the game, seed 1: the hut on the river by the walkway from the bank'),
+  gm('game-far-river', 10, 'In the game, seed 10: the hut on the river above its mouth'),
+] };

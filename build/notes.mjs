@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  235: {
+  237: {
     ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
       '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',
       '🧬 У каждого города свои гены: оттенок палитры, какие стены и крыши он берёт, этаж выше или ниже, смесь типов домов, уклон крыш, ставни, ящики с цветами, балконы, ограды садов, бульвары и аркады. Два города одной культуры похожи, но не одинаковы',
@@ -13,6 +13,14 @@ export const NOTES = {
       '🧬 Every town has its own genes: a tint of the palette, which walls and roofs it takes, a storey more or less, its mix of building types, roof pitch, shutters, flower boxes, balconies, garden walls, boulevards and arcades. Two towns of one culture look alike but never the same',
       '🏮 Street lamps and benches follow the culture: cast iron, wood, stone, modern and rustic. The culture\'s emoji shows in the town\'s name',
       'New worlds only: worlds made before stay as they were'],
+  },
+  236: {
+    ru: ['Умная раскладка кнопок под правой рукой: кнопка полёта 🪽 ищет свободное место. Обычно она стоит рядом с приседом, а если туда доходит строка инструмента (⛏️ ➖ 3×3×3 ➕ 📐 Область, 🧨 ➖ ➕), поднимается к прыжку или к зелёной кнопке; если места нет нигде, весь столбец встаёт над строками. Больше ничего не перекрывается ни на одном телефоне, стоя и лёжа, пешком и в полёте, для обеих рук'],
+    en: ['A smart layout of the buttons under the right hand: the fly button 🪽 looks for a free place. It stands next to crouch as before, and when the tool\'s row reaches it (⛏️ ➖ 3×3×3 ➕ 📐 Area, 🧨 ➖ ➕) it moves up next to the jump or the green button; with no room anywhere the whole column rises above the rows. Nothing overlaps any more on any phone, upright or on its side, on foot or flying, for either hand'],
+  },
+  235: {
+    ru: ['🎣 Рыболовный домик сам выбирает воду: если рядом с участком и море (или озеро), и река, сид мира решает, где он встанет. Примерно в половине миров он стоит на море за садом, в другой половине на реке: сбоку от участка у мостков с берега или выше устья, где река впадает в море'],
+    en: ['🎣 The fishing hut picks its water itself: when the lot has both a sea (or a lake) and a river, the seed of the world decides where it stands. In about half of the worlds it is on the sea behind the garden, in the other half on the river: beside the lot by a walkway from the bank, or above the mouth where the river runs into the sea'],
   },
   234: {
     ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
