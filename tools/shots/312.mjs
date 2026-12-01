@@ -1,4 +1,4 @@
-// v309: the police story is the player's own (Ent own): it outlives an update of the game, also for a guest, and an old save brings back the ride
+// v312: the police story is the player's own (Ent own): it outlives an update of the game, also for a guest, and an old save brings back the ride
 import { game, TOWN, LOAD } from './lib.mjs';
 const LIB = `window.TK = (s, cond) => { const W = G.Walk; for (let i = 0; i < s * 30; i++) { W.update(1 / 30); if (cond && cond()) break; } return G.Law.st; };
 window.shoot = (tx, ty, tz, d, ang, up) => { const W = G.Walk, p = W.p, L = G.Law; L.hold = 1; W.joy = [0, 0]; W.keys = {};

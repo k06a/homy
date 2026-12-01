@@ -435,7 +435,7 @@ const Walk = {
     // a button with data-long: holding it for half a second is another action (↩️: the history panel), and the release then does nothing
     h.addEventListener('pointerdown', e => {
       const b = e.target.closest('button'); if (!b || b.dataset.hold) return; press.set(e.pointerId, b); b._t = e.timeStamp;
-      if (b.dataset.long) { const id = e.pointerId; setTimeout(() => { if (press.get(id) === b) { press.set(id, 0); long(b); } }, 450); }
+      if (b.dataset.long) { const id = e.pointerId; setTimeout(() => requestAnimationFrame(() => { if (press.get(id) === b) { press.set(id, 0); long(b); } }), 450); }   // decided on the next frame: a release queued behind a long frame is handled first, so a tap never turns into a hold
     });
     h.addEventListener('pointerup', e => {
       const b = press.get(e.pointerId); press.delete(e.pointerId); if (b === 0) firedT = now(); if (!b && !(b === 0 && this.petOn)) return;

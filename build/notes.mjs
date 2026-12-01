@@ -2,13 +2,49 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  309: {
+  312: {
     ru: ['🔄 Обновление игры больше не обрывает поездку с полицией: наручники, дорога в участок, камера с оставшимся временем, поездка домой и пенальти продолжаются',
       '👥 В гостях то же самое: когда хозяин обновляет игру, ваши полиция и такси возвращаются вместе с вами, а арест хозяина не становится вашим',
       '🗂️ Сохранение старой сборки возвращает поездку, а не сразу пенальти'],
     en: ['🔄 A game update no longer ends a police ride: the cuffs, the way to the station, the cell with the time left, the ride home and the parole go on',
       '👥 The same as a guest: when the owner updates the game, your police and taxi come back with you, and the owner\'s arrest never becomes yours',
       '🗂️ A save of an older build brings back the ride, not a parole straight away'],
+  },
+  311: {
+    ru: ['🧍 Люди стали ростом 1,75 м вместо 1,45: длиннее ноги и туловище, голова 50 см вместо 60, лица и стиль прежние. Теперь человек чуть выше крыши седана и ниже двери, как в жизни',
+      '👀 Глаза людей теперь почти на высоте камеры от первого лица, поэтому своё тело, если посмотреть вниз, растягивается совсем чуть-чуть',
+      '🪑 На стульях и скамейках длинные ноги опускаются к полу, а в машинах и автобусах всё на прежних местах: сидя человек той же высоты',
+      '📏 Проверил все размеры мира по реальным: мебель, животные, колёса и места на парковках совпадают с жизнью, улицы и дома подогнаны под рост и ширину человека'],
+    en: ['🧍 People are 1.75 m tall instead of 1.45: longer legs and body, a 50 cm head instead of 60, the same faces and style. A person is now a little taller than the roof of a saloon and shorter than a door, as in real life',
+      '👀 People\'s eyes are now nearly at the height of the first person camera, so your own body seen when you look down is stretched only a little',
+      '🪑 On chairs and benches long legs go down to the floor, and in cars and buses everything stays in place: seated, a person is as tall as before',
+      '📏 Every size in the world was checked against real ones: furniture, animals, wheels and parking places match real life, streets and houses follow the height and width of a person'],
+  },
+  310: {
+    ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
+      "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
+      "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
+      "🔊 Стена между тобой и звуком (или голосом другого игрока) глушит одинаково, где бы вы ни стояли: толщина считается по длине луча внутри каждого кубика, а не по шагам, поэтому громкость больше не прыгает, когда сдвигаешься на полкубика",
+      "🏡 Соседи за ближайшим забором оживают первыми: раньше игра могла сначала «разбудить» семью через два участка, а ближайшая ещё стояла",
+      "🧱 Житель больше не зависает в воздухе, когда блоки под ним убрали, выкопали или взорвали: он падает на пол ниже",
+      "🧍 Прохожего, которого оттолкнуло от стены, больше не вдавливает в блоки по колено: толчок идёт только по тому же полу или на ступеньку",
+      "🧱 Если блок появился прямо в человеке, его выталкивает на ближайшее место, куда можно дойти, а не сквозь соседнюю стену",
+      "↩️ Быстрое нажатие на «Отменить» на медленном телефоне больше не открывает историю вместо отмены шага",
+      "🚙 Машина, слетевшая с обрыва или уступа, падает с ускорением и приземляется, а не опускается медленно, будто висит. Если под ней разбили набережную и туда натекла вода, она уходит на дно"],
+    en: ["🚗 A car no longer ends up on the roof of a house: when a front wheel climbs a kerb under a low door lintel or an eave, the body does not get into them, it stops or breaks through by the energy of the blow. Before, the game pushed the car out of the blocks straight up, twenty cells and more",
+      "🚌 A bus and the cars that drive back to their lane by themselves no longer push their body into a low wall or an eave either",
+      "🚁 The SWAT helicopter comes again: sending it made the game fail with an error",
+      "🔊 A wall between you and a sound (or another player's voice) muffles it the same wherever you stand: its thickness is the length of the line inside each block, not a count of steps, so the loudness no longer jumps when you move half a block",
+      "🏡 The neighbours over the nearest fence come to life first: before, the game could wake a family two lots away while the one next door still stood still",
+      "🧱 A resident no longer hangs in the air when the blocks under their feet are taken away, dug out or blown up: they come down to the floor below",
+      "🧍 A passer-by pushed off a wall is no longer pressed into knee-high blocks: the push goes only along the same floor or onto a step",
+      "🧱 When a block appears right inside a person, they are pushed out to the nearest place they could walk to, never through the next wall",
+      "↩️ A quick tap on Undo on a slow phone no longer opens the history instead of undoing a step",
+      "🚙 A car that goes off a cliff or a ledge falls faster and faster and lands, instead of sinking slowly as if it hung in the air. If the quay under it is broken and water runs in, it goes down to the bottom"],
+  },
+  309: {
+    ru: ['🔊 Звук возвращается после сворачивания: игра проверяет, что звук действительно идёт, и если система его не отпустила, сама перезапускает звук. На iPhone и iPad первое касание после возврата всегда запускает звук заново, потому что iOS может оставить его включённым, но немым. Музыка, инструменты и голоса друзей подхватываются сами'],
+    en: ['🔊 Sound comes back after minimising: the game checks that sound really plays, and if the system did not let it go, it restarts the sound by itself. On iPhone and iPad the first touch after returning always starts sound afresh, because iOS can leave it on but mute. The music, instruments and friends\' voices pick up by themselves'],
   },
   308: {
     ru: ['🚕 Такси едет весь маршрут целиком, без чёрного экрана и прыжков посередине: быстрее на прямых дорогах, медленнее в поворотах и в городах, а где земля ещё не догрузилась, притормаживает и ждёт',
