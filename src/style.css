@@ -79,7 +79,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #libload span{position:absolute;left:calc(8px + var(--sal));top:calc(100% + 2px);padding:1px 6px;font-size:11px;line-height:14px;color:var(--mut);white-space:nowrap;background:rgba(24,20,37,.92);border:2px solid var(--line);border-top:0}
 #libload.done{opacity:0}
 .libbar span{position:absolute;inset:0;text-align:center;text-shadow:1px 1px 0 #000}
-#ver{position:absolute;right:calc(8px + var(--sar));bottom:calc(6px + var(--sab));font-size:11px;color:var(--mut);opacity:.85;pointer-events:none;text-shadow:1px 1px 0 #000}
+#ver{position:absolute;right:calc(8px + var(--sar));bottom:calc(6px + var(--sab));font-size:11px;color:var(--mut);opacity:.85;cursor:pointer;text-shadow:1px 1px 0 #000}
 #upd{position:absolute;left:50%;top:calc(8px + var(--sat));transform:translateX(-50%);z-index:50}
 #upd{animation:updp 1.6s ease-in-out infinite}
 @keyframes updp{50%{filter:brightness(1.25)}}
@@ -90,6 +90,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #news .nv:first-child{margin-top:0}
 #news ul{margin:3px 0 0;padding-left:20px}
 #news li{margin:2px 0}
+#news ul.nd{list-style:none;padding-left:0}
+#news ul.nd i{font-style:normal}
 #news .nf{display:flex;gap:8px;justify-content:flex-end}
 body.clean #news{display:none!important}
 .toast{pointer-events:none!important;position:absolute;left:50%;bottom:calc(120px + var(--sab));transform:translateX(-50%);padding:8px 14px;background:rgba(24,20,37,.92);border:3px solid var(--line);font-size:14px;z-index:60;pointer-events:none;width:max-content;max-width:min(92vw,560px);text-align:center;white-space:normal}
@@ -565,6 +567,11 @@ body.clean #netj{display:none!important}
 #bmap canvas.bmr{left:-25%;top:-25%;width:150%;height:150%;transform-origin:50% 50%;image-rendering:auto;pointer-events:none;z-index:1}   /* BM_RM = 1.5 times the screen */
 #bmap>i{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
 .bmp{width:0;height:0;margin:-10px -8px;border:8px solid transparent;border-top:0;border-bottom:20px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:8px 10px}
+.bmo{position:absolute;left:0;top:0;z-index:2;pointer-events:none;will-change:transform}   /* another player (BigMap.others): an arrow of their colour and their name */
+.bmo>i{position:absolute;left:-7px;top:-9px;width:0;height:0;border:7px solid transparent;border-top:0;border-bottom:18px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:7px 9px}
+.bmo>span{position:absolute;left:0;top:12px;transform:translateX(-50%);padding:1px 7px;background:rgba(24,20,37,.78);border:2px solid var(--line);border-radius:8px;font-size:13px;white-space:nowrap;color:#fff}
+.bmo.out>span{top:-34px}
+.bmo.on>span{border-color:#2ce8f5}
 .bmh,.bmy{width:28px;height:28px;margin:-14px;font:normal 22px/28px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 .bmy{margin:-26px -14px 0;font-size:26px}
 .bmm{position:absolute;z-index:2;left:0;top:0;width:30px;height:30px;margin:-28px -15px 0;font:normal 22px/30px sans-serif;text-align:center;pointer-events:none;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);transition:font-size .15s}
