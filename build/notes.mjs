@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  244: {
+    ru: ['📱 Настройки нового мира больше не ездят вбок на узких телефонах: всё помещается по ширине экрана от 320 до 430 точек и лёжа. Шкалы площади и размера участка встают под название во всю ширину, кнопки переносятся на следующую строку, а список листается только вверх и вниз'],
+    en: ['📱 The new world options no longer slide sideways on narrow phones: everything fits the width of the screen from 320 to 430 points and on its side. The floor area and lot size scales go under their names at full width, buttons wrap to the next line, and the list scrolls only up and down'],
+  },
   243: {
     ru: ['🌾 Самые дальние кубы земли берут цвет, который занимает большую часть их площади, а не цвет случайной точки в середине: поля у горизонта больше не превращаются в пёструю случайную мозаику'],
     en: ['🌾 The farthest ground cubes take the colour that covers most of their area instead of the colour of one point in the middle: fields near the horizon no longer turn into a random patchwork'],
