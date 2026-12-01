@@ -6,7 +6,7 @@ const LIB = S.start.find(s => s.startsWith('window.car'));
 const tick = n => `(()=>{ for (let i = 0; i < ${n}; i++) G.Walk.update(1 / 60); return 1 })()`;
 // aim(d, up, side): the player gets out and looks at where the blocks of the last crash come to rest, from the side (side = ±1) of their
 // longer extent, d cells away and up cells above them
-const aim = (d, up, side) => `(()=>{ const c = G.Hist.list[G.Hist.at - 1], P = c.rec.filter(r => r[4]); let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+const aim = (d, up, side) => `(()=>{ const c = G.Hist.list[G.Hist.at - 1], P = c.rec.rows().filter(r => r[4]); let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
   for (const r of P) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], r[k]); b[k] = Math.max(b[k], r[k]); }
   const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, cz = (a[2] + b[2]) / 2, alongX = b[0] - a[0] > b[2] - a[2], x = cx + (alongX ? 0 : ${side} * ${d}), z = cz + (alongX ? ${side} * ${d} : 0), y = cy + ${up};
   return look(x, y - 8, z, Math.atan2(cx - x, cz - z), -Math.atan2(${up}, ${d})); })()`.replace(/\n/g, ' ');

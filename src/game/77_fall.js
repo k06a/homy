@@ -13,7 +13,7 @@
 //
 // The grid g holds one byte per cell, index (y * nz + z) * nx + x: 0 is air, 255 an anchor (the ground, the border of the region),
 // anything else the limit of the block's material. The outermost layer of the grid must be air (no bounds are checked).
-const FALL = { r: 40, up: 150, cap: 60000, pass: 5, slack: 3 };
+const FALL = { r: 40, up: 150, cap: 60000, pass: 5, slack: 3, keep: 1 << 20 };   // keep: cells of a region whose work arrays are kept
 const FALL_L = (() => { const s = new Uint8Array(64).fill(3), M = MAT; for (const [m, v] of [[M.wood, 5], [M.concrete, 5], [M.metal, 9], [M.glass, 2], [M.leaves, 5], [M.siding, 4]]) s[m] = v; return s; })();
 const Fall = {
   B: null, s: null,
@@ -70,6 +70,13 @@ const Fall = {
       for (let h = from; h < k; h++) { const i = idx[h]; for (let e = 0; e < 26; e++) { const j = i + off[e]; if (m[j] === 1) { m[j] = 2; idx[k++] = j; } else if (g[j]) a = 1; } }
       comp.push(k); att.push(a);
     }
+    this.trim(n);
     return { idx, comp: Int32Array.from(comp), att: Uint8Array.from(att) };
+  },
+  // the work arrays of a big region are not kept for the next blow: a blast of dynamite needs some 30 MB of them for a moment, and a phone
+  // must not carry that for the rest of the game (small regions keep theirs: a car through a fence comes again soon)
+  trim(n) {
+    if (n > FALL.keep) this.s = null;
+    if (this.B) for (const b of this.B) if (b.a.length > 16384) b.a = new Int32Array(4096);
   },
 };
