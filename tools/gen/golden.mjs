@@ -42,7 +42,7 @@ export const WORLDS = [
   // build 293: GENV gh 5, gl 4, gw 18 (rooms half as big again in width, depth and height: 40_house.js HM_XL)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], gh: 5, gl: 4, gw: 18 },
   { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 5, gl: 4, gw: 18 },
-  // build 295: GENV gw 19 (village streets two cars wide, villages 6% wider; bandstand roofs without gaps)
+  // build 297: GENV gw 19 (village streets two cars wide, villages 6% wider; bandstand roofs without gaps)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 5, gl: 4, gw: 19 },
   { seed: 182254764, type: 'any', site: ['river', 'town'], biome: 'snow', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'track', gh: 5, gl: 4, gw: 19 },
 ];

@@ -1,21 +1,23 @@
-// v295: village streets two cars wide (worlds since GENV.gw 19, Street.set in src/game/34_settle.js): the main street, the streets and the lanes
-// of a village all let two cars pass, the village is a little bigger for them
+// v295: the road goes onto every bridge without a gap (no strip of grass, bushes or fences across it at the bridge end)
 import { game, TOWN, LOAD } from './lib.mjs';
-// TW(k): the nearest settlement of at least kind k (k = -1: the nearest village), its plan in G.__P. ST(test): the longest street piece that passes test
-// ALONG(g, back, up, side, t): the camera behind the point t of piece g looking along it. RUNW(n): n frames with the camera held. SETH(h): the hour
-const LIB = `window.TW = k => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && (k < 0 ? q.kind === 0 : q.kind >= k) && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.layout + ' ' + s.cu; };
-window.ST = (f, near) => { const P = G.__P, s = G.__s; let b = null, bv = -1e9; for (const g of P.sg) { if (!g[7] || !f(g[7], g)) continue; const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2, v = g[6] - (near ? Math.hypot(mx - P.S / 2, mz - P.S / 2) * near : 0); if (v > bv) { bv = v; b = g; } } return b; };
-window.ALONG = (g, back, up, side, t) => { const P = G.__P, p = G.Walk.p, ux = (g[2] - g[0]) / g[6], uz = (g[3] - g[1]) / g[6], tt = t == null ? .5 : t, mx = P.ox + g[0] + (g[2] - g[0]) * tt, mz = P.oz + g[1] + (g[3] - g[1]) * tt; p.fly = true; p.x = mx - ux * back - uz * side; p.z = mz - uz * back + ux * side; p.y = G.__s.y + up; p.yaw = Math.atan2(ux, uz); p.pitch = -Math.atan2(up, back); G.__cam = [p.x, p.y, p.z]; return 1; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = k => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${k}) })()`;
-export default { scenes: [
-  { id: 'village', start: [...game(TOWN, 20261160), LIB, day(-1), 'wait:3000'], shots: [
-    { name: 'village-street', title: 'A village: its main street lets two cars pass', steps: [
-      '(()=>{ SETH(10.5); const g = ST(() => true, .1); return ALONG(g, 40, 16, 0, .2) && RUNW(90) })()', LOAD, 'wait:20000'] },
-    { name: 'village-lane', title: 'A lane of the village: two cars wide too', steps: [
-      '(()=>{ const g = ST(p => p.w <= 9, 0) || ST(p => p.w <= 10, 0); return ALONG(g, 30, 14, 0, .15) && RUNW(60) })()', LOAD, 'wait:20000'] },
-    { name: 'village-above', title: 'The village from above', steps: [
-      '(()=>{ const p = G.Walk.p, s = G.__s; p.fly = true; p.x = s.x + s.R * .5; p.z = s.z + s.R * .5; p.y = s.y + s.R * .7; p.yaw = Math.atan2(-1, -1); p.pitch = -.75; G.__cam = [p.x, p.y, p.z]; return RUNW(30) })()', LOAD, 'wait:30000'] },
-  ] },
-] };
+// entry(k): the k-th nearest end of a bridge in a town (or beside one), the camera above the road before it, looking along it onto the deck
+const ENTRY = `window.entry = (k, town) => { const W = G.Walk, T = W.w.T, p = W.p, out = [];
+  for (const o of G.Span.find(T, 0, 0, 3000)) { const r = o.r, sp = o.sp; if (r.cls < 2 || r.cls > 4 || r.ramp || (sp.i1 - sp.i0) < 3) continue;
+    for (const [e, sg] of [[sp.i0, -1], [sp.i1, 1]]) { const b = e + sg * 4; if (b < 0 || b > r.n - 1 || r.br[b]) continue; if (town && !G.Settle.at(T, r.px[e], r.pz[e])) continue; out.push({ r, e, sg, o, d: Math.hypot(r.px[e], r.pz[e]) }); } }
+  out.sort((a, b) => a.d - b.d); const q = out[k || 0]; if (!q) return 'none of ' + out.length; const r = q.r, P = f => { f = Math.max(0, Math.min(r.n - 1.001, f)); const i = Math.floor(f), t = f - i; return [r.px[i] + (r.px[i + 1] - r.px[i]) * t, r.pz[i] + (r.pz[i + 1] - r.pz[i]) * t, r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t]; };
+  const [cx, cz, cy] = P(q.e + q.sg * 3.2), [tx, tz, ty] = P(q.e - q.sg * 1.5); W.night = false; p.fly = true; const put = () => { p.x = cx; p.z = cz; p.y = cy + 14; p.vy = 0; }; put();
+  const dx = tx - cx, dz = tz - cz; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - cy - 22, Math.hypot(dx, dz)); for (let i = 0; i < 30; i++) { W.update(1 / 60); put(); }
+  return q.o.name + ' at ' + [r.px[q.e], r.pz[q.e]].map(Math.round) + (G.Settle.at(T, r.px[q.e], r.pz[q.e]) ? ' in a town' : ''); }; 1`.replace(/\n/g, ' ');
+const START = (P, seed) => [...game(P, seed), ENTRY, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); 1', LOAD, 'wait:6000'];
+const go = js => [js, LOAD, 'wait:15000', LOAD, 'wait:5000'];
+export default {
+  scenes: [
+    { id: 'town', start: START({ ...TOWN, town: 3 }, 20261129), shots: [
+      { name: 'bridge-entry-town', title: 'A town street onto a bridge: the asphalt runs on, nothing across it', steps: go('entry(0, 1)') },
+      { name: 'bridge-entry-town-2', title: 'Another bridge end in a town', steps: go('entry(1, 1)') },
+    ] },
+    { id: 'river', start: START({ ...TOWN, site: ['river', 'mount'], town: 3 }, 20261139), shots: [
+      { name: 'bridge-entry-road', title: 'A country road onto a bridge', steps: go('entry(0, 0)') },
+    ] },
+  ],
+};
