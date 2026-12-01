@@ -25,6 +25,8 @@ const GOLD = [
   ["01f63279060800411c0800a019114a0c0100000238b49600c42ed301",424242,{"site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"type":"villa","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":["cave"],"hs":1234567,"ls":7654321,"gh":0,"gl":0,"gw":0}],
   // v186: the way to the house
   ["018e78cf024000411c0400a019114a0c010000000000000000000000002020",184184,{"site":["forest"],"biome":"meadow","town":1,"life":["pet","wild","people"],"type":"cottage","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":[],"hs":0,"ls":0,"gh":0,"gl":0,"gw":1,"way":"highway"}],
+  // v189: the neighbours as a scale of seclusion
+  ["01f21cdf020800411c0400a019114a0c01000000000000000000000000201001",188188,{"site":["lake"],"biome":"meadow","town":1,"life":["pet","wild","people"],"type":"cottage","style":"any","roof":"any","floors":2,"area":3,"beds":3,"baths":2,"extras":["furnish"],"lot":4,"fence":1,"trees":1,"yard":["terrace","flowers"],"water":["pool"],"outs":[],"relief":[],"hs":0,"ls":0,"gh":0,"gl":0,"gw":1,"way":"track","nb":"hamlet"}],
 ];
 const norm = P => JSON.stringify(Object.keys(P).sort().map(k => [k, P[k]]));
 // a golden seed knows the settings of its own build: the rows added later must read as "nothing chosen", the rest must be the same

@@ -10,8 +10,9 @@ const EXTRAS = { garage: ['🚗', tr('гараж', 'garage')], furnish: ['🪑',
 const YARD = { terrace: ['⛱️', tr('терраса', 'terrace')], flowers: ['🌷', tr('клумбы', 'flower beds')] };
 const WATER = { pool: ['🏊', tr('бассейн', 'pool')], pond: ['🪷', tr('пруд', 'pond')] };
 const OUTS = { shed: ['🛖', tr('садовый домик', 'garden house')], hut: ['🎣', tr('рыболовный домик', 'fishing hut')], bath: ['🧖', tr('баня', 'bathhouse')], green: ['🪴', tr('теплица', 'greenhouse')], gazebo: ['⛩️', tr('беседка', 'gazebo')], glass: ['🪟', tr('панорамный домик', 'panoramic house')] };
-const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice(), relief: [], way: 'any' };
+const DEFAULTS = { type: 'any', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: ['pool'], outs: [], yard: ['terrace', 'flowers'], trees: 1, fence: 1, roof: 'any', style: 'any', site: 'any', biome: 'any', town: 1, life: LIFE.slice(), relief: [], way: 'any', nb: 'any' };
 const WAYS = ['any', 'none', 'track', 'road', 'highway'], wayOpt = PP => PP.road || (PP.way && PP.way !== 'any' ? PP.way : undefined);
+const NB = { none: [0, 0], hamlet: [1, 0], street: [1, 1], dense: [2, 1] };   // step → [the `town` number, next-door neighbours]
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
   { h: tr('🏠 Дом', '🏠 House'), d: 'h' },
@@ -33,10 +34,12 @@ const OPTS = [
   multi('outs', '🛖', tr('Постройки', 'Outbuildings'), OUTS),
   { h: tr('🌍 Мир', '🌍 World'), d: 'w' },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
-  { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },
+  { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.filter(k => k !== 'town').map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },   // next-door neighbours ('town') are a step of the Neighbours row
   multi('relief', '⛰️', tr('Рельеф', 'Relief'), RELIEF_UI),
   { k: 'way', e: '🛣️', n: tr('Дорога', 'Road'), t: 'seg', v: [['any', '🎲'], ['none', '🚫'], ['track', tr('тропа', 'track')], ['road', tr('улица', 'street')], ['highway', tr('трасса', 'highway')]] },
-  { k: 'town', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [[0, '🚫'], [1, tr('есть', 'some')], [2, tr('много', 'many')]] },
+  // one scale of seclusion: nobody · a few houses at a distance · a street with next-door neighbours · a dense block. It sets how many houses
+  // the row near home has (the old `town` number) and whether they stand next door (the old 'town' feature of the place), see NB
+  { k: 'nb', e: '🏘️', n: tr('Соседи', 'Neighbours'), t: 'seg', v: [['any', '🎲'], ['none', '🚫'], ['hamlet', tr('хутор', 'hamlet')], ['street', tr('рядом', 'next door')], ['dense', tr('квартал', 'block')]] },
   { k: 'life', e: '🐾', n: tr('Существа', 'Creatures'), t: 'multi', names: 1, v: LIFE.map(k => [k, LIFE_UI[k][0], LIFE_UI[k][1]]) },
 ];
 // label of the chosen option (for emoji options): house type, nature
@@ -47,6 +50,9 @@ if (P.site !== 'any' && !Array.isArray(P.site)) P.site = SITES.includes(P.site) 
 if (!Array.isArray(P.life)) P.life = LIFE.slice();
 if (!Array.isArray(P.relief)) P.relief = [];
 if (!WAYS.includes(P.way)) P.way = 'any';
+// options saved before the Neighbours scale: the number of neighbours and the 'street' feature of the place become one step of it
+if (!('nb' in store.get('params', {})) || !NB[P.nb] && P.nb !== 'any') P.nb = P.town === 0 ? 'none' : !Array.isArray(P.site) ? 'any' : P.site.includes('town') ? (P.town > 1 ? 'dense' : 'street') : 'hamlet';
+if (P.nb !== 'any' && Array.isArray(P.site)) P.site = P.site.filter(k => k !== 'town');
 if ('pool' in P || 'furnish' in P) { const pick = ks => ks.filter(k => P[k]); P.water = pick(['pool']); P.yard = pick(['terrace', 'flowers']); P.extras = pick(['garage', 'furnish']); }
 for (const k of ['extras', 'yard', 'water', 'outs']) if (!Array.isArray(P[k])) P[k] = DEFAULTS[k].slice();
 for (const k of ['area', 'lot']) P[k] = clamp(P[k] | 0, 0, 7);
@@ -210,6 +216,7 @@ const UIStart = {
     const PP = Object.assign({}, P); PP.ls = this.lseed();
     // "random" location: the seed picks a combination of features (at least one)
     if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, mount: .3, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
+    if (NB[PP.nb]) { PP.town = NB[PP.nb][0]; PP.site = PP.site.filter(k => k !== 'town'); if (NB[PP.nb][1]) PP.site.unshift('town'); }
     PP.wings = 1;   // the house shape (wings) comes from the seed
     // the lists of switches become the flags the generator reads
     for (const k of ['garage', 'furnish']) PP[k] = P.extras.includes(k) ? 1 : 0; for (const k of ['terrace', 'flowers']) PP[k] = P.yard.includes(k) ? 1 : 0; for (const k of ['pool', 'pond']) PP[k] = P.water.includes(k) ? 1 : 0;
@@ -248,10 +255,10 @@ const UIStart = {
   // 🎲 random house, lot and world options (furniture and creatures stay) + a new seed
   shuffle() {
     const r = a => a[Math.floor(Math.random() * a.length)], d = this.demo;
-    const site = SITES.filter(k => Math.random() < (k === 'town' ? .5 : k === 'island' ? .15 : .3));
+    const site = SITES.filter(k => k !== 'town' && Math.random() < (k === 'island' ? .15 : .3));
     const some = (map, pr) => Object.keys(map).filter(() => Math.random() < pr);
     Object.assign(P, { type: r(HTYPE_IDS.concat(Object.keys(HGROUPS))), floors: r([1, 1, 2, 2, 2, 2, 3, 3]), beds: r([1, 2, 2, 3, 3, 4, 5]), baths: r([1, 1, 2, 2, 3]), area: r([0, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7]), extras: (Math.random() < .33 ? ['garage'] : []).concat(P.extras.includes('furnish') ? ['furnish'] : []), roof: 'any', style: 'any',
-      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: r([0, 1, 1, 2]), way: r(['any', 'any', 'any', 'none', 'track', 'road', 'highway']), relief: RELIEF.filter(() => Math.random() < .2) });
+      lot: r([1, 2, 3, 3, 4, 4, 5, 5, 6, 7]), water: some(WATER, .5), outs: some(OUTS, .3), yard: some(YARD, .66), trees: r([1, 1, 2]), fence: r([0, 1, 1, 2]), site, biome: r(BIOMES.slice(0, 6)), town: 1, nb: r(['any', 'none', 'hamlet', 'hamlet', 'street', 'street', 'dense']), way: r(['any', 'any', 'any', 'none', 'track', 'road', 'highway']), relief: RELIEF.filter(() => Math.random() < .2) });
     d.seed = Seed.rnd(); d.v = 0; d.auto = true; P.hs = P.ls = 0; this.fresh(); store.set('params', P); this.render(); this.build();
   },
   draw(t, dt) {
