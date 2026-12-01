@@ -3,13 +3,14 @@
 // ways as the navigator, the police and the builders) to the kerb nearest to the player, or right up to them when there is no road near.
 // It waits there: 🚕 Get in puts the player on a back seat (never at the wheel: the driver drives). Then it drives to the kerb nearest to the
 // mark (a mark on the water: to the nearest shore) and lets the player out. The first person view rides with the car (Drive.tick, Drive.up).
-// A long ride skips its middle in a black moment, like the police home ride. 🚪 Get out on the way: the taxi pulls up and lets them out there.
+// The whole way is driven, never skipped: faster on long straight roads, slower in bends and towns, and slower still where the land ahead
+// is not made yet (the car never outruns the world). 🚪 Get out on the way: the taxi pulls up and lets them out there.
 // Only the player rides: in multiplayer the others see them in a car (Net.rideNow); the taxi itself is not saved (a reload leaves the player
 // where the car was). No taxi while the police are after the player or holding them, nor on a flight of the timetable.
 //   st: 0 none, 1 on the way to the player, 2 waiting for them, 3 the ride, 4 there (the doors open), 5 driving away
-const TAXI = { V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, skip: 1300, tail: 650, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
+const TAXI = { V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, top: 135, look: 150, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
 const Taxi = {
-  st: 0, car: null, x: 0, z: 0, t: 0, el: null, fe: null, fade: null, n: 0, hold: 0,
+  st: 0, car: null, x: 0, z: 0, t: 0, el: null, n: 0, hold: 0,
   busy() { return this.st > 0; },
   // why there is no taxi now ('' — there is)
   why() {
@@ -72,7 +73,7 @@ const Taxi = {
   // the drive along a way to (x, z) for a person there: searched first (a few frames; meanwhile the car waits, or is nowhere yet: c.hid)
   // k: 'come' to the player, 'go' with them, 'leave' away; seen — a car that is nowhere yet appears this far before the end
   road(k, x, z, seen) {
-    const c = this.car, L = { k, l: null, s: 0, V: TAXI.V }, g = c.gen = (c.gen || 0) + 1; c.lg = L; if (k === 'come') this.q = [x, z];
+    const c = this.car, L = { k, l: null, s: 0, V: TAXI.V }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; if (k === 'come') this.q = [x, z];
     Navi.way(Walk.w, [c.x, c.z], [x, z], (l, raw) => {
       if (c.gen !== g || c !== this.car) return;
       L.l = k === 'leave' ? l : this.stop(l, raw, x, z);
@@ -113,17 +114,42 @@ const Taxi = {
     const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
     const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
     const rest = l.L - L.s, out = Drive.halt && Walk.ride === this.unit();
-    let tv = out ? 0 : Math.min(L.V * Math.max(.35, 1 - Math.abs(db) * .55), Math.sqrt(2 * TAXI.brk * .7 * Math.max(0, rest)) + 1);
+    // the ride: up to TAXI.top where the road ahead runs straight (TAXI.look cells), the town pace in bends
+    let V = L.V; if (L.k === 'go') { let bm = 0; for (const d of [40, 80, 120, TAXI.look]) { const b = Navi.at(l, L.s + d).yaw - c.yaw; bm = Math.max(bm, Math.abs(Math.atan2(Math.sin(b), Math.cos(b)))); } V += (TAXI.top - V) * clamp(1 - bm / .35, 0, 1); }
+    // what is ahead (Town.ahead): cars and the player on the way, walls, and with the player inside the land not made yet; the taxi brakes in
+    // time and waits (5 cells short of whatever stands). Something standing in the way (a parked or stuck car, a wall on the street): it goes
+    // round on the other side if that is free, decided while still rolling up to it as a driver does; stopped too close: it backs up first
+    const B = TAXI.brk * .7, land = L.k === 'go', nome = L.k === 'come' && rest < 40, A = o => Town.ahead(c, l, L.s, { brk: B, land, nome, gap: 5, ...o });
+    let R = c.rnd, lim = A({ off: c.off || 0 });
+    const blk = c.blk, bo = c.bo, be = c.be, still = blk === 'wall' || blk === 'car' && bo && (bo.v || 0) < 1 && bo !== (R && R.q);
+    if ((blk === 'car' || blk === 'me') && c.v < 1) { if ((c.hk = (c.hk || 0) + dt) > 1.2 && !c.honk) { c.honk = 1; Sfx.play('honk', c); } } else { c.hk = 0; c.honk = 0; }
+    if (!R && still && be < 45 && (c.wt = (c.wt || 0) + dt) > 1.2) {
+      const wd = bo ? bo.wid || 6 : 6, ol = bo ? bo.len || 8 : 10;
+      for (const sd of [-1, 1]) { const o = sd * (wd + 3); if (A({ off: o, skip: bo }) > 12) { R = c.rnd = { o, q: bo, s: L.s + c.len + be + ol + 6, bk: be < 14 }; break; } }
+      c.wt = 0;
+    } else if (!still) c.wt = 0;
+    if (R) {
+      lim = A({ off: R.o, skip: R.q });   // the way it goes now: the other side
+      if (R.bk && (blk && be < 16)) lim = -5; else R.bk = false;   // too close to turn out: a few cells back first
+      if (L.s > R.s) { if (A({ off: 0 }) > 12) c.rnd = R = null; else R.s = L.s + 6; }
+    }
+    const tgo = R ? R.o : 0;
+    // stuck for good (nothing to go round on either side): near the end it stops right there, further on the player is let out here
+    if (blk && blk !== 'land' && Math.abs(c.v) < 1) c.stk = (c.stk || 0) + dt; else if (c.v > 3) c.stk = 0;
+    if (c.stk > (rest < 80 ? 6 : 15) && !L.done) { L.done = 1; c.v = 0; if (L.k === 'go' && rest >= 80) toast(tr('🚕 Дальше не проехать: выходите здесь', '🚕 The way is blocked: please get out here'), 3000); return this.arrived(L.k); }
+    const sh = Math.abs(tgo - (c.off || 0)) > .2;
+    let tv = out ? 0 : Math.min(V * Math.max(.35, 1 - Math.abs(db) * .55), Math.sqrt(2 * B * Math.max(0, rest)) + 1, lim, sh ? 18 : 1e9);
+    if (lim < 0) tv = lim;
     if (rest <= .05) tv = 0;
     c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);
-    L.s = Math.min(l.L, L.s + c.v * dt);
+    L.s = clamp(L.s + c.v * dt, 0, l.L);
     const a = Navi.at(l, L.s), mv = c.v > .05 && L.s < l.L;
-    if (mv) c.yaw = dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw;
-    // a long ride: after a while a black moment, and the car is near the place
-    if (mv && L.k === 'go' && !L.sk && L.s > TAXI.skip && rest > TAXI.tail * 1.5 && !this.fade) { L.sk = 1; this.fadeTo(() => { L.s = Math.max(L.s, l.L - TAXI.tail); }); }
+    // the sideways shift of going round: only while rolling, as fast as the car moves (a steer, not a slide)
+    const o0 = c.off || 0, dO = clamp(tgo - o0, -Math.abs(c.v) * .45 * dt, Math.abs(c.v) * .45 * dt); c.off = o0 + dO;
+    if (mv) c.yaw = dt ? _turn(c.yaw, a.yaw + Math.atan2(dO, Math.max(c.v * dt, 1e-3)), dt * 5) : a.yaw;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
-    c.x = a.x; c.z = a.z; c.dist = (c.dist || 0) + c.v * dt;
-    const gf = Law.ground(a.x + fx * hl, a.z + fz * hl, c.y), gr = Law.ground(a.x - fx * hl, a.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+    c.x = a.x + Math.cos(a.yaw) * c.off; c.z = a.z - Math.sin(a.yaw) * c.off; c.dist = (c.dist || 0) + c.v * dt;
+    const gf = Law.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = Law.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
     Town.place(c, dt);
     if (L.s >= l.L && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
   },
@@ -142,7 +168,6 @@ const Taxi = {
     return n >= 0 ? n : u.occ[1] ? -1 : 1;
   },
   tick(dt, p) {
-    if (this.fade) { const f = this.fade; f.t += dt; if (f.t >= .7 && !f.done) { f.done = 1; f.fn(); } if (f.t >= 1.6) this.fade = null; this.ui(); }
     if (!this.st || this.hold) return;
     const w = Walk.w, c = this.car, u = this.unit(); if (!w || !w.inf || !c) return this.drop();
     this.t += dt;
@@ -162,23 +187,21 @@ const Taxi = {
     }
     if ((this.uiT = (this.uiT || 0) - dt) <= 0) { this.uiT = .25; this.ui(); }
   },
-  // the columns of blocks around the car are made (after a long ride skipped ahead the land there may still be coming in)
+  // the columns of blocks around the car are made (the pavement the player steps out onto)
   ready(w, c) {
     const cx = Math.floor(c.x) >> 4, cz = Math.floor(c.z) >> 4;
     for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) { const k = w.cols.get(ckey(x, z)); if (!k || !k.ready) return false; }
     return true;
   },
-  fadeTo(fn) { this.fade = { t: 0, fn, done: 0 }; this.ui(); },
-  reset() { this.st = 0; this.car = null; this.fade = null; this.t = 0; this.ui(); },
-  // ---- on screen: a line at the top with ✕ (cancel), the black moment of a long ride ----
+  reset() { this.st = 0; this.car = null; this.t = 0; this.ui(); },
+  // ---- on screen: a line at the top with ✕ (cancel) ----
   ui() {
     const hud = Walk.hud; if (!hud) return;
-    let b = this.el; if (!b || !b.isConnected) { b = this.el = el(`<div id="taxb" class="hidden"><span></span><button class="xb btn" data-act="taxi-x"><i class="xx"></i></button></div>`); hud.appendChild(b); this.fe = el('<div id="taxf"></div>'); hud.appendChild(this.fe); }
+    let b = this.el; if (!b || !b.isConnected) { b = this.el = el(`<div id="taxb" class="hidden"><span></span><button class="xb btn" data-act="taxi-x"><i class="xx"></i></button></div>`); hud.appendChild(b); }
     const s = this.st, c = this.car, L = c && c.lg, km = d => BigMap.dist(d / 5);
     const txt = s === 1 ? (c && !c.hid && L && L.l ? tr('🚕 Такси едет к вам · {0}', '🚕 The taxi is coming · {0}', km(Math.max(0, L.l.L - L.s))) : tr('🚕 Ищем машину…', '🚕 Finding a car…'))
       : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') : s === 3 ? tr('🚕 Едем · {0}', '🚕 On the way · {0}', km(L && L.l ? Math.max(0, L.l.L - L.s) : Math.hypot(this.x - c.x, this.z - c.z))) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
     const sp = b.firstChild; if (sp._t !== String(txt)) { sp._t = String(txt); sp.textContent = txt; }
     b.classList.toggle('hidden', !s || s >= 4);
-    this.fe.classList.toggle('on', !!this.fade && this.fade.t < 1);
   },
 };
