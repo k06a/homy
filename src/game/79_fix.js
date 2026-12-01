@@ -99,11 +99,12 @@ const Fix = {
   // the ways along the roads (Navi.way, as the police and the fire brigade drive): from the yard to the stand (s.rt) and back (s.rb). Asked once
   // when the truck is near the player; until they are found the truck waits in the yard (it is not drawn)
   route(s) {
-    if (s.rq || !Navi.way) return; s.rq = 1; const Y = this.yard(s), pk = this.park(s), a = [Y.x, Y.z], b = [pk.x, pk.z], w = Walk.w;
+    if (s.rq || !Navi.way) return; s.rq = 1; const Y = this.yard(s), pk = this.park(s), a = [Y.x, Y.z], b = [pk.x, pk.z], w = Walk.w, got = {};
     // the bends of the way near the stand (to the middle of the road and back to the kerb) are left out: it pulls over in one smooth line
-    const cut = l => Navi.line(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12));
-    Navi.way(w, a, b, l => { if (this.sites.indexOf(s) >= 0) s.rt = cut(l); });
-    Navi.way(w, b, a, l => { if (this.sites.indexOf(s) >= 0) s.rb = cut(l); });
+    const cut = l => Lock.way(l.pts.filter((q, i, P) => !i || i === P.length - 1 || Math.hypot(q[0] - b[0], q[1] - b[1]) > 12));
+    const both = () => { if (got.rt && got.rb && this.sites.indexOf(s) >= 0 && s.lk) Lock.ev(s.lk, 'way', got); };
+    Navi.way(w, a, b, l => { got.rt = cut(l); both(); });
+    Navi.way(w, b, a, l => { got.rb = cut(l); both(); });
   },
   // which way the parked truck faces: along the road it came by
   pyaw(s) { const pk = this.park(s), P = s.rt && s.rt.pts, n = P ? P.length : 0; if (n >= 3) return Math.atan2(P[n - 2][0] - P[n - 3][0], P[n - 2][1] - P[n - 3][1]); return Math.atan2(-pk.ux, -pk.uz); },
@@ -169,7 +170,7 @@ const Fix = {
       parts.push({ q, i: 0, c: 0, tries: 0 });
     }
     const dur = clamp(n / FIX.per, FIX.dur[0], FIX.dur[1]);
-    s.job = { L, src, parts, n, rate: n / dur / nb, done: 0 };
+    s.job = { L, src, parts, n, dur, rate: n / dur / nb, done: 0 };
   },
   // a stable sort of the numbers a by key(v), a whole number from 0 below top, in place: the keys and the places packed into one typed
   // array of doubles (a sort with a function over a million cells of a crater took seconds); false when they do not fit into 53 bits
@@ -187,10 +188,10 @@ const Fix = {
       if (w.get(x, y, z) === id) { if (q >= 0) this.one(s, q, o, truck); return true; }   // already there: its fallen block is just cleared
       if (Math.abs(x + .5 - p.x) < 1.3 && Math.abs(z + .5 - p.z) < 1.3 && y >= Math.floor(p.y) - 1 && y <= p.y + EYE + 1) return false;   // the player stands there
       const fly = o && Crash.list.length < CRASH.max - 40;
-      { const u = w.get(x, y, z); if (u) { if (s.rub.delete(Crash.ck(x, y, z))) { s.rs = null; if (fly) this.bed(s, x, y, z, u, o, truck); } Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; } }   // debris (or water let in) where the block belongs: away
+      { const u = w.get(x, y, z); if (u) { if (s.rub && s.rub.delete(Crash.ck(x, y, z))) { s.rs = null; if (fly) this.bed(s, x, y, z, u, o, truck); } Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; } }   // debris (or water let in) where the block belongs: away
       // its own block from the heap, when it is still lying there; else a new one from the truck (out of the builder's hands)
       const own = q >= 0 && w.get(sx, sy, sz) === id;
-      if (own) { Flood.cur = 0; w.set(sx, sy, sz, 0); Flood.cur = null; s.rub.delete(Crash.ck(sx, sy, sz)); s.rs = null; }
+      if (own) { Flood.cur = 0; w.set(sx, sy, sz, 0); Flood.cur = null; if (s.rub) s.rub.delete(Crash.ck(sx, sy, sz)); s.rs = null; }
       else if (q >= 0) this.one(s, q, o, truck);   // something else lies there now: cleared like any debris
       if (!fly) { w.set(x, y, z, id); return true; }
       const hx = own ? sx : o.x + Math.sin(o.yaw) * .9 - .5, hy = own ? sy : o.y + o.ht * .62 - .5, hz = own ? sz : o.z + Math.cos(o.yaw) * .9 - .5, d = Math.hypot(x - hx, y - hy, z - hz);
@@ -198,7 +199,7 @@ const Fix = {
       return true;
     }
     const v = w.get(x, y, z); if (!v) return true;
-    Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
+    Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; if (s.rub) s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
     if (o && Crash.list.length < CRASH.max - 40) this.bed(s, x, y, z, v, o, truck);
     return true;
   },
@@ -207,27 +208,36 @@ const Fix = {
     const tb = truck && Math.hypot(truck.x - x, truck.z - z) < 40, tx = tb ? truck.x - Math.sin(truck.yaw) * truck.len * .3 : o.x, tz = tb ? truck.z - Math.cos(truck.yaw) * truck.len * .3 : o.z, ty = tb ? truck.y + 3 : o.y + o.ht * .6, d = Math.hypot(tx - x, tz - z);
     Crash.list.push({ x0: x, y0: y, z0: z, x1: tx - .5, y1: ty - .5, z1: tz - .5, t: 0, T: .35 + Math.sqrt(d) * .1, h: 1.5 + d * .15, id: v, cmd: FIX_TAKE, s: 1 });
   },
-  // the work of a frame: every builder spends the cells his pace gives him. Far from the player the same pace, without bodies
-  work(s, dt, crew) {
-    const J = s.job; if (!J) return;
-    const truck = s.car; let snd = 0, at = null;
+  // ---- the progress of the work is the same on every device: builder b has done idx(job, w, b) cells of his share after w ticks of work
+  // (every share at the same pace, so they finish together; nothing waits for a walk). job: { L, src, P (shares), n, r (cells a tick) } ----
+  idx(J, w, b) { return Math.min(J.P[b].length, Math.floor(w * J.r)); },
+  over(J, w) { let m = 0; for (const q of J.P) if (q.length > m) m = q.length; return w * J.r >= m && w >= Math.ceil(m / J.r) + FIX_T.tail * LOCK.HZ; },
+  // the owner writes the cells the progress has passed (they reach the others as edits); the others only see the cubes fly. A cell where
+  // the player stands waits for them to step aside
+  work(V, crew) {
+    const J = V.job, a = V.a, mine = Lock.mine(a), truck = V.car; let snd = 0, at = null;
+    if (V.wj !== J) { V.wj = J; V.wr = J.parts.map(() => 0); V.later = []; }
+    if (mine && V.later.length) V.later = V.later.filter(j => !this.one(V, j, null, truck));
     J.parts.forEach((P, b) => {
-      if (P.i >= P.q.length) {   // his share is done: he takes over the far half of what is left to the busiest one
-        let Q = null; for (const R of J.parts) if (R !== P && R.q.length - R.i > (Q ? Q.q.length - Q.i : 7)) Q = R;
-        if (!Q) return; P.q = Q.q.splice(Q.q.length - ((Q.q.length - Q.i) >> 1)); P.i = 0; P.c = 0; P.tries = 0;
-      }
-      const o = crew ? s.crew[b] : null; P.c = Math.min(P.c + J.rate * dt, Math.max(2, J.rate * 4));   // time spent walking is made up for once he is there
-      if (o && o.go) return;   // still walking there
-      while (P.c >= 1 && P.i < P.q.length) {
-        const j = P.q[P.i]; if (o && !o.any && !this.within(o, J.L, j)) break;
-        if (!this.one(s, j, o, truck)) { if (++P.tries > 3) { P.i++; P.tries = 0; } else { P.q.push(j); P.i++; } break; }
-        P.i++; P.c -= 1; J.done++; snd++; if (o) at = o;
+      const o = crew ? V.crew[b] : null, to = P.i;
+      while (V.wr[b] < to) {
+        const j = P.q[V.wr[b]++];
+        if (mine) { if (!this.one(V, j, o, truck)) V.later.push(j); }
+        else if (o) this.ghost(V, j, o, truck);
+        snd++; if (o) at = o;
       }
     });
-    if (snd) { Save.touch(); if (at && (this.sT = (this.sT || 0) - dt) <= 0) { this.sT = .22; Sfx.play('block', [at.x, at.y + 2, at.z]); } }
+    if (snd) { if (mine) Save.touch(); if (at && (this.sT = (this.sT || 0) - Lock.DT) <= 0) { this.sT = .22; Sfx.play('block', [at.x, at.y + 2, at.z]); } }
+  },
+  // a cube that only flies (the block itself comes from the owner): from the heap or the builder's hands into the hole, debris into the bed
+  ghost(V, j, o, truck) {
+    if (Crash.list.length >= CRASH.max - 40) return;
+    const L = V.job.L, x = L[j * 5], y = L[j * 5 + 1], z = L[j * 5 + 2], id = L[j * 5 + 3];
+    if (!L[j * 5 + 4]) return this.bed(V, x, y, z, id, o, truck);
+    const q = V.job.src[j], own = q >= 0, hx = own ? L[q * 5] : o.x + Math.sin(o.yaw) * .9 - .5, hy = own ? L[q * 5 + 1] : o.y + o.ht * .62 - .5, hz = own ? L[q * 5 + 2] : o.z + Math.cos(o.yaw) * .9 - .5, d = Math.hypot(x - hx, y - hy, z - hz);
+    Crash.list.push({ x0: hx, y0: hy, z0: hz, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * (own ? .07 : .09), h: 1 + d * (own ? .18 : .12), id, cmd: FIX_TAKE, s: 1 });
   },
   within(o, L, j) { const x = L[j * 5] + .5, y = L[j * 5 + 1], z = L[j * 5 + 2] + .5; return Math.hypot(x - o.x, z - o.z) <= FIX.reach && y - o.y <= FIX.up && o.y - y <= FIX.up; },
-  left(s) { const J = s.job; if (!J) return 1; let n = 0; for (const P of J.parts) n += P.q.length - P.i; return n; },
   // ---- the bodies: a works truck with three builders in hard hats ----
   look(k) {
     let it = this.looks.get(k); if (it) return it;
@@ -250,7 +260,7 @@ const Fix = {
   body(s, p) {
     const pk = this.park(s);
     if (s.ph === 1 || s.ph === 4) {   // on the road: in the cab
-      if (s.rq && !(s.ph === 1 ? s.rt : s.rb || s.car)) return;   // the way is still being found: the truck is not out yet
+      if (!(s.ph === 1 ? s.rt : s.rb || s.car)) return;   // the way is not known yet: the truck is not out yet
       const c = s.car || (s.car = this.truck(s, pk.x, pk.z, 0)); if (!c) return;
       if (!c.crew.length) for (let k = 0; k < FIX.crew; k++) { const o = this.man(s, k); o.inst.legs = 1; o.inst.arms = k ? 0 : 4; Town.seat(c, o, k); c.crew.push(o); }
       s.crew = null; return;
@@ -275,7 +285,7 @@ const Fix = {
     const c = s.car; if (!c || !s.crew) return true;
     for (let i = s.crew.length - 1; i >= 0; i--) {
       const o = s.crew[i], n = c.crew.length, [a] = Drive.seatAB(c, n), [x, z] = Drive.world(c, a, (n % 2 ? -1 : 1) * (c.wid / 2 + 1.4));
-      if (Math.hypot(x - o.x, z - o.z) < 1 || s.t > FIX.back) { s.crew.splice(i, 1); o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(c, o, n); c.crew.push(o); Sfx.play('door', c); continue; }
+      if (Math.hypot(x - o.x, z - o.z) < 1) { s.crew.splice(i, 1); o.inst.legs = 1; o.inst.arms = n ? 0 : 4; Town.seat(c, o, n); c.crew.push(o); Sfx.play('door', c); continue; }
       this.walk(o, x, z, dt);
     }
     return !s.crew.length;
@@ -314,33 +324,59 @@ const Fix = {
     });
   },
   // ---- every frame ----
+  // the owner's records (Fix.sites): damage gathers while the site waits; then the truck sets out and the site becomes a Lock agent, which
+  // every device steps and draws alike (frame). The owner goes on to find the ways and the list of work and sends them as events
   update(dt, p) {
-    const w = Walk.w; if (!w || !w.inf || !this.sites.length) { this.units.length = 0; return; }
+    const w = Walk.w; if (!w || !w.inf) { this.units.length = 0; return; }
     if (this.hold) return;   // frozen for a picture
     let prepped = false;
     for (let i = this.sites.length - 1; i >= 0; i--) {
-      const s = this.sites[i]; s.a += dt; s.t += dt;
-      const [mx, mz] = this.mid(s), near = Math.hypot(mx - p.x, mz - p.z) < FIX.near;
-      if (s.ph === 0) { if (s.a >= FIX.wait) { s.ph = 1; s.t = 0; s.yd = null; s.pk = null; const Y = this.yard(s); if (near) toast(Y.name ? tr('🚧 Строители из {0} выехали чинить разрушения', '🚧 Builders from {0} are on their way to repair the damage', Y.name) : tr('🚧 Строители выехали чинить разрушения', '🚧 Builders are on their way to repair the damage'), 3600); } else continue; }
-      const pk = this.park(s);
-      if (!prepped && (s.ph === 1 || s.ph === 2) && (s.P || s.dirty || !s.job)) {   // one column of one site a frame
+      const S = this.sites[i]; S.a += dt;
+      if (S.ph === 0) { if (S.a >= FIX.wait) this.depart(S, p); continue; }
+      const a = Lock.A.get(S.lk), A = a && a.s;
+      if (S.ph === 1 && (!a || a.gone || A && A.ph >= 3)) S.ph = 3;   // (a site being finished takes nothing new; a.s is null until the tick the truck sets out)
+      if (S.ph === 1 && !prepped && (S.P || S.dirty || !S.job)) {   // one column of one site a frame
         prepped = true;
-        if (this.prep(s) && !s.job.n && s.ph === 1) { s.ph = 4; s.t = Math.max(0, pk.dT - s.t); }   // nothing to do any more (undone): the truck turns back
+        if (this.prep(S)) { const J = S.job; Lock.ev(S.lk, 'job', { L: Array.from(J.L), src: Array.from(J.src), P: J.parts.map(q => q.q.slice()), n: J.n, r: J.n / J.dur / FIX.crew / LOCK.HZ }); }
       }
-      if (s.ph === 1 && s.t >= pk.dT) { s.ph = 2; s.t = 0; if (s.car && near) this.out(s); if (near) Sfx.play('door', p); }
-      if (s.ph === 2 && s.job && !s.P && !s.dirty && !this.left(s) && !Crash.list.some(q => q.cmd === FIX_PUT)) {   // (the last blocks have landed)
-        s.ph = 3; s.t = 0; if (near && s.job.done) { toast(tr('✅ Строители всё починили и увезли мусор', '✅ The builders have repaired everything and taken the debris away'), 3200); Sfx.play('ok'); } }
-      if (s.ph === 3 && (!near || !s.car || this.board(s, dt))) { s.ph = 4; s.t = 0; }
-      if (s.ph >= 3 && !s.tid) s.tid = this.tidy(s);
-      if (s.ph === 4 && s.t >= pk.dT && s.tid) { this.unbody(s); this.sites.splice(i, 1); continue; }
-      // bodies only near the player
-      if (near && (s.ph === 1 || s.ph === 4)) this.route(s);
-      if (near) this.body(s, p); else this.unbody(s);
-      if (s.ph === 2 && s.job && !s.P) { if (near) this.crewTick(s, dt); this.work(s, dt, near && !!s.crew); }
-      if (s.car) this.drive(s, s.car, dt);
+      if (S.ph === 3 && (S.tid || (S.tid = this.tidy(S))) && (!a || a.gone)) this.sites.splice(i, 1);
     }
-    const U = this.units; U.length = 0; for (const s of this.sites) if (s.crew) for (const o of s.crew) { U.push(o); Nav.mind(o, Nav.MAN, 0); }   // (on their feet: kept out of the walls, 71_nav.js)
+    const U = this.units; U.length = 0;
+    for (const a of Lock.A.values()) if (a.k === 'fix' && a.s && !a.gone) { const V = this.frame(a, dt, p); if (V && V.crew) for (const o of V.crew) { U.push(o); Nav.mind(o, Nav.MAN, 0); } }   // (on their feet: kept out of the walls, 71_nav.js)
   },
+  // the truck sets out: the yard, the stand and the time on the road go to everybody
+  depart(S, p) {
+    S.ph = 1; S.yd = null; S.pk = null; const Y = this.yard(S), pk = this.park(S), [mx, mz] = this.mid(S);
+    S.lk = Lock.add('fix', { pk: [pk.x, pk.z, pk.ux, pk.uz, pk.D], dT: pk.dT, bb: [S.x0, S.x1, S.z0, S.z1, S.y0, S.y1], sid: S.id, yn: Y.name || '' }, 'fix.' + Lock.me() + '.' + S.id + '.' + Lock.n);
+    this.route(S);
+  },
+  // one site on this device, every frame: the phases come from the agent (a.s); the bodies, the cubes and the owner's writes from here
+  frame(a, dt, p) {
+    const s = a.s, P0 = a.p, w = Walk.w;
+    const V = a.v || (a.v = { a, id: s.sid, ph: -1, car: null, crew: null, rub: null, rq: 1 });
+    const S = this.sites.find(q => q.lk === a.id); V.rub = S ? S.rub : null;
+    if (V.pa !== s.pk) { V.pa = s.pk; V.pk = { x: s.pk[0], z: s.pk[1], ux: s.pk[2], uz: s.pk[3], D: s.pk[4], dT: s.dT * Lock.DT }; }
+    if (V.ra !== s.rt) { V.ra = s.rt; V.rt = s.rt ? Navi.line(this.pts(s.rt)) : null; }
+    if (V.rba !== s.rb) { V.rba = s.rb; V.rb = s.rb ? Navi.line(this.pts(s.rb)) : null; }
+    if (V.ja !== s.job) { V.ja = s.job; V.job = s.job ? { L: s.job.L, src: s.job.src, P: s.job.P, r: s.job.r, n: s.job.n, parts: s.job.P.map(q => ({ q, i: 0 })) } : null; }
+    V.x0 = s.bb[0]; V.x1 = s.bb[1]; V.z0 = s.bb[2]; V.z1 = s.bb[3];
+    // seconds into the phase, between the last two ticks
+    V.t = (P0 && P0.ph === s.ph ? P0.t + (s.t - P0.t) * Lock.f : s.t) * Lock.DT;
+    const [mx, mz] = this.mid(V), near = Math.hypot(mx - p.x, mz - p.z) < FIX.near, was = V.ph; V.ph = s.ph;
+    if (was !== s.ph && near) {   // what the people near see and hear when the phase turns
+      if (was < 0 && s.ph === 1) toast(s.yn ? tr('🚧 Строители из {0} выехали чинить разрушения', '🚧 Builders from {0} are on their way to repair the damage', s.yn) : tr('🚧 Строители выехали чинить разрушения', '🚧 Builders are on their way to repair the damage'), 3600);
+      if (was === 1 && s.ph === 2) { if (V.car) this.out(V); Sfx.play('door', p); }
+      if (was === 2 && s.ph === 3 && V.job && V.job.n) { toast(tr('✅ Строители всё починили и увезли мусор', '✅ The builders have repaired everything and taken the debris away'), 3200); Sfx.play('ok'); }
+    }
+    const J = V.job; if (J) for (let b = 0; b < J.parts.length; b++) J.parts[b].i = s.ph === 2 ? this.idx(J, s.w, b) : s.ph > 2 ? J.parts[b].q.length : 0;
+    if (near) this.body(V, p); else this.unbody(V);
+    if (s.ph === 3 && V.car && V.crew) this.board(V, dt);
+    if (J && s.ph >= 2) { if (near && s.ph === 2) this.crewTick(V, dt); this.work(V, near && !!V.crew); }
+    if (V.car) this.drive(V, V.car, dt);
+    return V;
+  },
+  pts(r) { const out = []; for (let i = 0; i + 1 < r.length; i += 2) out.push([r[i], r[i + 1]]); return out; },
+  unview(a) { if (a.v) this.unbody(a.v); },
   // the truck: the last pk.D cells of its way along the roads from the yard (s.t on that stretch), the amber lamps blink while it works; back
   // along the roads when the work is done. Without a way (not asked yet: far from the player) a straight line
   drive(s, c, dt) {
@@ -387,12 +423,31 @@ const Fix = {
     for (const v of a) s.rub.add(Crash.ck(s.x0 + (v & 2047), v >>> 22, s.z0 + (v >>> 11 & 2047)));
   },
 };
+// ---- the site on every device (71_lock.js): phases 1 on the way, 2 at work, 3 getting back in, 4 driving away; t — ticks in the phase,
+// w — ticks of work on the current list. Events: 'way' (both ways along the roads), 'job' (the list: a new one starts the count again)
+const FIX_T = { tail: 1, board: 4, lost: 90 };   // seconds: after the last cube; to get back in; at work with no list ever coming
+Lock.reg('fix', {
+  make: d => ({ ph: 1, t: 0, dT: Math.max(1, Math.round(d.dT * LOCK.HZ)), pk: d.pk, bb: d.bb, sid: d.sid | 0, yn: String(d.yn || ''), rt: 0, rb: 0, job: 0, w: 0 }),
+  on(s, e) {
+    if (e.k === 'way' && e.d) { s.rt = e.d.rt || 0; s.rb = e.d.rb || 0; }
+    else if (e.k === 'job' && e.d && Array.isArray(e.d.P)) { s.job = e.d; s.w = 0; if (s.ph === 1 && !e.d.n) { s.ph = 4; s.t = Math.max(0, s.dT - s.t); } }   // nothing to do any more (undone): the truck turns back
+  },
+  step(s) {
+    s.t++;
+    if (s.ph === 1) { if (s.t >= s.dT) { s.ph = 2; s.t = 0; } }
+    else if (s.ph === 2) { if (s.job) s.w++; if (s.job ? Fix.over(s.job, s.w) : s.t > FIX_T.lost * LOCK.HZ) { s.ph = 3; s.t = 0; } }
+    else if (s.ph === 3) { if (s.t >= FIX_T.board * LOCK.HZ) { s.ph = 4; s.t = 0; } }
+    else if (s.t >= s.dT) return 'end';
+  },
+  hash: s => [s.ph, s.t, s.w, s.job ? s.job.n : -1, s.rt ? s.rt.length : 0, s.rb ? s.rb.length : 0],
+  gone: a => Fix.unview(a),
+});
 Ent.reg('fix', { v: 1, q: { a: 4, t: 4 },
-  save: () => Fix.sites.filter(s => s.ph < 3).map(s => ({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y0: s.y0, y1: s.y1, a: s.a, t: s.t, ph: s.ph, id: s.id, r: Fix.pack(s) })),
+  save: () => Fix.sites.filter(s => s.ph < 3).map(s => ({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, y0: s.y0, y1: s.y1, a: s.ph ? FIX.wait - 5 : s.a, t: 0, ph: 0, id: s.id, r: Fix.pack(s) })),   // (a truck already out sets out again)
   load(rows) {
     for (const r of rows || []) {
       if (![r.x0, r.x1, r.z0, r.z1, r.y0, r.y1].every(Number.isFinite)) continue;
-      const s = Fix.make(r.x0, r.y0, r.z0); Object.assign(s, { x1: r.x1, z1: r.z1, y1: r.y1, a: r.a || 0, t: r.t || 0, ph: r.ph | 0, id: r.id || s.id }); Fix.n = Math.max(Fix.n, s.id);
+      const s = Fix.make(r.x0, r.y0, r.z0); Object.assign(s, { x1: r.x1, z1: r.z1, y1: r.y1, a: r.a || 0, t: 0, ph: 0, id: r.id || s.id }); Fix.n = Math.max(Fix.n, s.id);
       Fix.unpack(s, r.r);
     }
   },

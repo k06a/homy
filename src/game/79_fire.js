@@ -104,7 +104,7 @@ const Fire = {
         if (!f.eng) { const sl = defSlots(it); sl[0][0] = '#c8281e'; f.eng = Town.make(it, sl, 0, 0, 0, 0); }
         const e = f.eng; e.x = pk.x + pk.ux * s; e.z = pk.z + pk.uz * s; e.y = gy(e.x, e.z); e.yaw = Math.atan2(pk.ux, pk.uz) + (back ? 0 : Math.PI); e.gait = s ? 1 : 0; U.push(e);
       }
-      if (!f.crew) { f.crew = []; const it = Town.it('npc_short'); for (let i = 0; it && i < 2; i++) { const sl = defSlots(it); sl[2][0] = '#d8a020'; sl[3][0] = '#2a2a30'; const c = Town.make(it, sl, 0, 0, 0, 0); c.inst.hip = 8; c.inst.legs = 0; c.inst.arms = 1; f.crew.push(c); } }
+      if (!f.crew) { f.crew = []; const it = Town.it('npc_short'); for (let i = 0; it && i < 2; i++) { const sl = defSlots(it); sl[2][0] = '#d8a020'; sl[3][0] = '#2a2a30'; const c = Town.make(it, sl, 0, 0, 0, 0); c.inst.hip = it.hip || 14; c.inst.legs = 0; c.inst.arms = 1; f.crew.push(c); } }
       // The crew gets out at the doors of the cab when the engine has arrived, walks through the forest to the two sides of the fire and
       // back to the engine when the fire is out. Nav finds the way between the trunks; what cannot be walked round (a ledge, a root,
       // a fallen trunk) is climbed or jumped

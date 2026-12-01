@@ -51,12 +51,39 @@ const News = {
   },
   render() {
     if (this.mode === 'diag') return this.renderDiag();
+    if (this.mode === 'log') return this.renderLog();
     const L = I18N.lang === 'ru' ? 0 : 1, upd = this.mode === 'upd';
     this.root.innerHTML = `<div class="nh"><b>${upd ? tr('🔄 Вышло обновление', '🔄 Update available') : tr('✨ Что нового', '✨ What’s new')} · v${this.n}</b></div>
       <div class="nl scroll">${this.notes.map(v => `<div class="nv">v${v[0]}</div><ul>${(v[L + 1] && v[L + 1].length ? v[L + 1] : v[1] || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`).join('') || `<div class="nv">${tr('Исправления и улучшения', 'Fixes and improvements')}</div>`}</div>
       <div class="nf">${upd ? `<button class="btn" data-act="later">${tr('Позже', 'Later')}</button><button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${tr('👍 Понятно', '👍 Got it')}</button>`}</div>`;
   },
-  click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'upd') this.update(); else if (b.dataset.act === 'chk') this.check(true); else this.close(); },
+  click(e) { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.act; if (a === 'upd') this.update(); else if (a === 'chk') this.check(true); else if (a === 'log') this.log(); else if (a === 'lcopy') this.copy(); else if (a === 'lshare') this.share(); else this.close(); },
+  // ---- the log (Log in 00_util.js): after a crash the card opens by itself with the story of the visit that broke off;
+  // from ☰ (🧾 next to the version) or the updates card it shows that crash and the current visit. Copy and share hand the text
+  // on, so a phone with no developer tools can still send it (share as a .txt file where the browser takes files).
+  log(crash) { this.lc = !!crash; this.open('log', [], BUILD.n); },
+  logText() { return this.lc ? Log.text(Log.crash) : Log.all(); },
+  renderLog() {
+    const C = Log.crash, d = C && new Date(C.at || C.t0);
+    const why = !C ? tr('Сбоев не было', 'No crashes so far') : C.why === 'gl'
+      ? tr('Прошлый запуск оборвался: графика потеряла контекст (обычно от нехватки видеопамяти).', 'The last run broke off: the graphics context was lost (usually out of video memory).')
+      : tr('Прошлый запуск оборвался без закрытия страницы: обычно так браузер выгружает игру, которой не хватило памяти.', 'The last run broke off without the page closing: usually the browser unloads a game that ran out of memory.');
+    this.root.innerHTML = `<div class="nh"><b>${this.lc ? tr('💥 Игра упала', '💥 The game crashed') : tr('🧾 Журнал', '🧾 Log')}</b></div>
+      <div class="nv">${why}${C && !this.lc ? ' · ' + esc(d.toLocaleString()) : ''}</div><pre class="nlog scroll">${esc(this.logText())}</pre>
+      <div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="lcopy">${tr('📋 Копировать', '📋 Copy')}</button>${navigator.share ? `<button class="btn go" data-act="lshare">${tr('📤 Поделиться', '📤 Share')}</button>` : ''}</div>`;
+    const pre = $('.nlog', this.root); if (pre) pre.scrollTop = pre.scrollHeight;   // the last lines are the ones that matter
+  },
+  copy() {
+    const t = this.logText(), ok = () => toast(tr('📋 Лог скопирован', '📋 Log copied'), 1800);
+    const old = () => { try { const a = el('<textarea readonly style="position:fixed;opacity:0"></textarea>'); a.value = t; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); const r = document.execCommand('copy'); a.remove(); r ? ok() : toast(tr('⚠️ Не удалось скопировать', '⚠️ Could not copy'), 2500); } catch (e) { toast(tr('⚠️ Не удалось скопировать', '⚠️ Could not copy'), 2500); } };
+    try { navigator.clipboard.writeText(t).then(ok, old); } catch (e) { old(); }
+  },
+  share() {
+    const t = this.logText(), name = `homy-v${BUILD.n}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.txt`;
+    let d = { title: 'Homy log v' + BUILD.n, text: t };
+    try { const f = new File([t], name, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) d = { title: d.title, files: [f] }; } catch (e) {}
+    try { navigator.share(d).catch(e => { if (!e || e.name !== 'AbortError') this.copy(); }); } catch (e) { this.copy(); }
+  },
   // ---- what the update checks found: the 🔄 row of ☰ → Screen and sound and the card behind it (also a tap on the version label).
   // So a device that never offers an update says why: no worker in this window, no connection, the new build not served yet, no room.
   st: { srv: 0, at: 0, err: '', sw: '', last: null },
@@ -93,7 +120,7 @@ const News = {
       row('💾', tr('Скачана', 'Downloaded'), this.ready > 0 ? `v${this.ready}` : '—') +
       row('⚙️', tr('Служба обновлений', 'Update worker'), sw) +
       (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}${L.len ? ` · ${L.len}/${L.vlen || '?'} B` : ''}${L.src && L.src.length ? ' · ' + esc(L.src.join(' ')) : ''}`) : '') +
-      `</ul></div><div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
+      `</ul></div><div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="log">${tr('🧾 Журнал', '🧾 Log')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
       (this.ready > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : '') + `</div>`;
   },
   // the card and the ☰ row follow every check
@@ -223,14 +250,16 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Bg, Jet, JET, Kin, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Lock, LOCK, Dm, Bg, Log, Jet, JET, Kin, Rail, Train, MeshW, GENW, BoomCore, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, PPL, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Radio, RADIO_ST, RADIO_G, Horn, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
 addEventListener('beforeunload', () => { if (Game.state === 'walk') { Save.pos(); Save.ent(); } });
 // (a lost context nearly always means the graphics memory ran out: Mem.fail makes the next start lighter, so the reloads do not go in a circle)
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; Mem.fail(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
-if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.leaving) return; Log.lost(); Mem.fail(); if (Game.state === 'walk') Save.now(); setTimeout(() => location.reload(), 400); });
+// the last visit broke off: its log is offered at once (copy / share), the card also tells what most likely happened
+if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
+else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
 if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
 // start: if the player was in a world, return them right there (a page reload loses nothing)
