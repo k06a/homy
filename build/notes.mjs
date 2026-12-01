@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  235: {
+  237: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
       '🫸 Блок, поставленный прямо в человека, кирпичи после взрыва или упавшая стена выталкивают его на ближайшее свободное место (один кубик под ногами: он просто встаёт на него). Плечи больше не тонут в стенах: каждый держится от стены на ширину своего тела',
@@ -11,6 +11,14 @@ export const NOTES = {
       '🚧 Build a wall across a sidewalk: passers-by walk around it, and a townsman who was keeping to his schedule turns off to go round and catches up with it behind the corner. Somebody walled in waits until there is a way out instead of walking through. The walking grid of the neighbours’ lots learns about every new block at once',
       '🫸 A block put right into a person, bricks after a blast or a fallen wall push them out to the nearest free spot (one cube under the feet: they simply stand on it). Shoulders no longer sink into walls: everybody keeps the width of their body off a wall',
       '🐛 Fixed: walled-in neighbours, firefighters and police officers walked straight through the wall after a few seconds. After a save is loaded and when anybody appears, nobody is inside a wall'],
+  },
+  236: {
+    ru: ['Умная раскладка кнопок под правой рукой: кнопка полёта 🪽 ищет свободное место. Обычно она стоит рядом с приседом, а если туда доходит строка инструмента (⛏️ ➖ 3×3×3 ➕ 📐 Область, 🧨 ➖ ➕), поднимается к прыжку или к зелёной кнопке; если места нет нигде, весь столбец встаёт над строками. Больше ничего не перекрывается ни на одном телефоне, стоя и лёжа, пешком и в полёте, для обеих рук'],
+    en: ['A smart layout of the buttons under the right hand: the fly button 🪽 looks for a free place. It stands next to crouch as before, and when the tool\'s row reaches it (⛏️ ➖ 3×3×3 ➕ 📐 Area, 🧨 ➖ ➕) it moves up next to the jump or the green button; with no room anywhere the whole column rises above the rows. Nothing overlaps any more on any phone, upright or on its side, on foot or flying, for either hand'],
+  },
+  235: {
+    ru: ['🎣 Рыболовный домик сам выбирает воду: если рядом с участком и море (или озеро), и река, сид мира решает, где он встанет. Примерно в половине миров он стоит на море за садом, в другой половине на реке: сбоку от участка у мостков с берега или выше устья, где река впадает в море'],
+    en: ['🎣 The fishing hut picks its water itself: when the lot has both a sea (or a lake) and a river, the seed of the world decides where it stands. In about half of the worlds it is on the sea behind the garden, in the other half on the river: beside the lot by a walkway from the bank, or above the mouth where the river runs into the sea'],
   },
   234: {
     ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
