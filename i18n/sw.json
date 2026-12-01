@@ -345,7 +345,7 @@
 "Realistic light": "Mwanga halisi",
 "Ray-traced horizon": "Upeo kwa miale",
 "Hold FPS": "Dumisha FPS",
-"Detail ↔ distance": "Undani ↔ umbali",
+"Sharpness ↔ distance": "Ukali ↔ umbali",
 "🏠 Exit": "🏠 Toka",
 "👆 Hands free": "👆 Mikono huru",
 "Area": "Eneo",
@@ -2123,5 +2123,6 @@
 "Hull": "Mbavu za mashua",
 "Benches": "Viti vya mashua",
 "Oars": "Makasia",
-"Shopping bag": "Mfuko wa manunuzi"
+"Shopping bag": "Mfuko wa manunuzi",
+"Detail ↔ distance": "Undani ↔ umbali"
 }

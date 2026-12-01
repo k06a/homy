@@ -345,7 +345,7 @@
 "Realistic light": "نور واقع‌گرایانه",
 "Ray-traced horizon": "افق با ردیابی پرتو",
 "Hold FPS": "حفظ FPS",
-"Detail ↔ distance": "جزئیات ↔ فاصله",
+"Sharpness ↔ distance": "وضوح ↔ فاصله",
 "🏠 Exit": "🏠 خروج",
 "👆 Hands free": "👆 دست‌ها آزاد",
 "Area": "محدوده",
@@ -2123,5 +2123,6 @@
 "Hull": "بدنهٔ قایق",
 "Benches": "نیمکت‌ها",
 "Oars": "پاروها",
-"Shopping bag": "کیسهٔ خرید"
+"Shopping bag": "کیسهٔ خرید",
+"Detail ↔ distance": "جزئیات ↔ فاصله"
 }

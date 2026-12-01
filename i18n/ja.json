@@ -345,7 +345,7 @@
 "Realistic light": "リアルな光",
 "Ray-traced horizon": "レイトレースの地平線",
 "Hold FPS": "FPS を維持",
-"Detail ↔ distance": "細部 ↔ 遠景",
+"Sharpness ↔ distance": "鮮明さ ↔ 遠景",
 "🏠 Exit": "🏠 終了",
 "👆 Hands free": "👆 手ぶら",
 "Area": "範囲",
@@ -2123,5 +2123,6 @@
 "Hull": "船べり",
 "Benches": "腰掛け板",
 "Oars": "オール",
-"Shopping bag": "買い物袋"
+"Shopping bag": "買い物袋",
+"Detail ↔ distance": "細部 ↔ 遠景"
 }

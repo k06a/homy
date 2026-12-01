@@ -94,7 +94,8 @@ const icon = fs.readFileSync(path.join(ROOT, 'assets/icon-32.png')).toString('ba
 html = html.split('/*ICON*/').join(icon).split('/*CSS*/').join(css).split('/*GAME*/').join(js);
 
 fs.writeFileSync(path.join(ROOT, 'index.html'), html);
-fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), items: resources.length, notes }));
+// h: SHA-256 of index.html, the service worker (sw.js) keeps a downloaded update only when its bytes match
+fs.writeFileSync(path.join(ROOT, 'version.json'), JSON.stringify({ n: buildN, t: t0, kb: Math.round(zlib.gzipSync(html).length / 1024), h: crypto.createHash('sha256').update(html).digest('hex'), items: resources.length, notes }));
 fs.writeFileSync(path.join(ROOT, '.nojekyll'), '');
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';

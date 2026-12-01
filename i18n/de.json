@@ -345,7 +345,7 @@
 "Realistic light": "Realistisches Licht",
 "Ray-traced horizon": "Horizont per Strahlverfolgung",
 "Hold FPS": "FPS halten",
-"Detail ↔ distance": "Detail ↔ Weite",
+"Sharpness ↔ distance": "Schärfe ↔ Weite",
 "🏠 Exit": "🏠 Beenden",
 "👆 Hands free": "👆 Hände frei",
 "Area": "Bereich",
@@ -2123,5 +2123,6 @@
 "Hull": "Bordwände",
 "Benches": "Ruderbänke",
 "Oars": "Ruder",
-"Shopping bag": "Einkaufstasche"
+"Shopping bag": "Einkaufstasche",
+"Detail ↔ distance": "Detail ↔ Weite"
 }

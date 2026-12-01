@@ -501,7 +501,7 @@ const Walk = {
   rngLabel(k) {
     switch (k) {
       case 'fps': return Quality.min ? Quality.min + '' : tr('авто', 'auto') + ' ' + Math.round(Quality.target());
-      case 'bias': return Quality.bias < -.1 ? '🔍' : Quality.bias > .1 ? '🏔️' : '⚖️';
+      case 'bias': return Quality.bias < -.1 ? '🔍' : Quality.bias > .1 ? '🏔️' : '';
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
     }
@@ -522,7 +522,11 @@ const Walk = {
     if (!keep && !m.classList.contains('hidden')) return m.classList.add('hidden');
     m.classList.remove('hidden');
     // a slider row: data-rng names the setting, the value label updates while dragging (see rng())
-    const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
+    // every slider of the menu has stops, and every stop is a thin vertical line on its track (the middle one of a two-sided
+    // slider a little wider). The track and the thumb are our own but look like the native ones: those differ in size between
+    // browsers, and the lines would miss the stops.
+    const ticks = (n, mid) => { const L = []; for (let i = 0; i < n; i++) { const f = i / (n - 1), w = mid && i * 2 === n - 1 ? 2 : 1; L.push(`linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)) calc(${(f * 100).toFixed(3)}% + ${(10 - 20 * f + f * w - w / 2).toFixed(2)}px) 0 / ${w}px 100% no-repeat`); } return L.join(','); };
+    const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng mrt" style="--tk:${ticks(Math.round((max - min) / step) + 1, k === 'bias')}" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
     // an on/off row: the same look for every switch
     const tg = (e, n, act, on) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm${on ? ' on' : ''}" data-act="${act}">${on ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>`;
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
@@ -550,7 +554,7 @@ const Walk = {
       tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
       tg('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on) +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-      sl('⚖️', tr('Детали ↔ даль', 'Detail ↔ distance'), 'bias', -2, 2, .5, Quality.bias) +
+      sl('⚖️', tr('Чёткость ↔ даль', 'Sharpness ↔ distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` +
       `<div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },

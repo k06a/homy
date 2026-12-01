@@ -345,7 +345,7 @@
 "Realistic light": "Gerçekçi ışık",
 "Ray-traced horizon": "Işın izlemeli ufuk",
 "Hold FPS": "FPS’yi koru",
-"Detail ↔ distance": "Ayrıntı ↔ uzaklık",
+"Sharpness ↔ distance": "Netlik ↔ uzaklık",
 "🏠 Exit": "🏠 Çıkış",
 "👆 Hands free": "👆 Eller serbest",
 "Area": "Alan",
@@ -2123,5 +2123,6 @@
 "Hull": "Kenarlar",
 "Benches": "Oturaklar",
 "Oars": "Kürekler",
-"Shopping bag": "Alışveriş çantası"
+"Shopping bag": "Alışveriş çantası",
+"Detail ↔ distance": "Ayrıntı ↔ uzaklık"
 }

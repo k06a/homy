@@ -345,7 +345,7 @@
 "Realistic light": "إضاءة واقعية",
 "Ray-traced horizon": "أفق بتتبع الأشعة",
 "Hold FPS": "تثبيت FPS",
-"Detail ↔ distance": "التفاصيل ↔ المسافة",
+"Sharpness ↔ distance": "الوضوح ↔ المسافة",
 "🏠 Exit": "🏠 خروج",
 "👆 Hands free": "👆 اليدان حرّتان",
 "Area": "منطقة",
@@ -2123,5 +2123,6 @@
 "Hull": "بدن القارب",
 "Benches": "مقاعد القارب",
 "Oars": "مجاديف",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"Detail ↔ distance": "التفاصيل ↔ المسافة"
 }

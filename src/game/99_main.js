@@ -34,7 +34,7 @@ const News = {
     this.render(); this.root.classList.remove('hidden');
   },
   close() { if (this.root) this.root.classList.add('hidden'); },
-  // version.json arrived: if the server has a newer version, an update button with the notes appears
+  // a newer build is on the device, whole and checked (see stage): an update button with the notes appears
   found(v) {
     if (!v || !(v.n > (this.known || BUILD.n))) return; this.known = v.n;
     const notes = (v.notes || []).filter(x => x[0] > BUILD.n);
@@ -51,19 +51,29 @@ const News = {
       <div class="nf">${upd ? `<button class="btn" data-act="later">${tr('Позже', 'Later')}</button><button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${tr('👍 Понятно', '👍 Got it')}</button>`}</div>`;
   },
   click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'upd') this.update(); else this.close(); },
+  // Bring the newer build onto this device. With the service worker (sw.js) the whole page is downloaded, checked against
+  // the hash in version.json and kept in Cache Storage: from then on a reload gives it with no network. Without a worker
+  // (an old browser, a private window) the page is fetched past the HTTP cache, which refreshes the copy a reload will use.
+  // Answers the build number that is ready, 0 when nothing newer is, -1 when the server could not be reached.
+  ready: 0,
+  async stage() {
+    let n = -1;
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) { try { const j = await (await fetch('sw-stage', { cache: 'no-store' })).json(); if (j && j.sw) n = j.n | 0; } catch (e) {} }
+    else try { const m = /const BUILD=\{"n":(\d+)/.exec(await (await fetch(location.href.split('#')[0], { cache: 'reload' })).text()); n = m ? +m[1] : 0; } catch (e) {}
+    if (n > this.ready) this.ready = n;
+    return n;
+  },
   // update: save the world and reload the page at the same address (after the reload the game returns to the same spot).
-  // The page is fetched past the HTTP cache first: that refreshes the cached copy the reload will use and tells whether
-  // the server already serves the new build. If it does not yet (the deploy is still on its way), nothing reloads.
+  // The button that leads here appears only after stage() has the new build on the device, so nothing is asked of the
+  // network at this point. Called without one (a guest of a newer world), the build is brought first.
   busy: false,
   async update() {
     if (this.busy) return; this.busy = true;
     if (Game.state === 'walk') Save.now();
     toast(tr('⏳ Обновляемся…', '⏳ Updating…'), 5000);
-    const n = this.n, url = location.href.split('#')[0];
-    let got = -1;
-    try { const m = /const BUILD=\{"n":(\d+)/.exec(await (await fetch(url, { cache: 'reload' })).text()); got = m ? +m[1] : 0; } catch (e) {}
-    if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr('⏳ v{0} ещё выкладывается, попробуйте через минуту', '⏳ v{0} is still being published, try again in a minute', n), 5000); return; }
-    if (got < 0 && !navigator.onLine) { this.busy = false; toast(tr('📡 Нет сети', '📡 No connection'), 4000); return; }
+    const got = this.ready > BUILD.n ? this.ready : await this.stage();
+    if (got >= 0 && got <= BUILD.n) { this.busy = false; toast(tr('⏳ v{0} ещё выкладывается, попробуйте через минуту', '⏳ v{0} is still being published, try again in a minute', this.n || BUILD.n + 1), 5000); return; }
+    if (got < 0) { this.busy = false; toast(tr('📡 Нет сети', '📡 No connection'), 4000); return; }
     try { sessionStorage.setItem('hsh.upd', String(BUILD.n)); } catch (e) {}
     Net.updating(got);   // playing together: the guests update too and come back to the same world
     // give the graphics memory back before leaving, so the next page in this tab gets a context for sure
@@ -82,7 +92,20 @@ const News = {
   // the reload after "Update" brought the same build again: say so instead of silently offering the button once more
   try { const u = sessionStorage.getItem('hsh.upd'); sessionStorage.removeItem('hsh.upd'); if (u && +u >= BUILD.n) setTimeout(() => toast(tr('⚠️ Страница перезагрузилась, но браузер отдал старую версию v{0}', '⚠️ The page reloaded, but the browser served the old v{0} again', BUILD.n), 6000), 2000); } catch (e) {}
   if (!/^https?:/.test(location.protocol)) return;
-  const check = () => fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => News.found(v)).catch(() => {});
+  // the worker that keeps a whole copy of the page (sw.js): the game starts and updates with no network
+  if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  // A newer build on the server is downloaded first; the button shows only when all of it is on the device. A download that
+  // fails or stops half way shows nothing and is tried again at the next check. The first check also runs with nothing new,
+  // so the kept copy never stays behind the page that runs.
+  let first = true, going = false;
+  const check = async () => {
+    if (going) return; going = true;
+    try {
+      const v = await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json(), newer = v && v.n > (News.known || BUILD.n);
+      if (newer || (first && navigator.serviceWorker && navigator.serviceWorker.controller)) { first = false; const got = await News.stage(); if (newer && got > (News.known || BUILD.n)) News.found(got >= v.n ? v : { n: got, notes: (v.notes || []).filter(x => x[0] <= got) }); }
+    } catch (e) {}
+    going = false;
+  };
   setInterval(check, 45000); setTimeout(check, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();

@@ -345,7 +345,7 @@
 "Realistic light": "यथार्थवादी रोशनी",
 "Ray-traced horizon": "किरण से बना क्षितिज",
 "Hold FPS": "FPS बनाए रखें",
-"Detail ↔ distance": "बारीकी ↔ दूरी",
+"Sharpness ↔ distance": "स्पष्टता ↔ दूरी",
 "🏠 Exit": "🏠 बाहर निकलें",
 "👆 Hands free": "👆 हाथ खाली",
 "Area": "क्षेत्र",
@@ -2123,5 +2123,6 @@
 "Hull": "नाव के किनारे",
 "Benches": "नाव की बेंचें",
 "Oars": "चप्पू",
-"Shopping bag": "ख़रीदारी का थैला"
+"Shopping bag": "ख़रीदारी का थैला",
+"Detail ↔ distance": "बारीकी ↔ दूरी"
 }

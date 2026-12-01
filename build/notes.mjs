@@ -2,9 +2,25 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  192: {
+  196: {
     ru: ['Виллы стали смелее. В новых мирах современная вилла может получить: верхний этаж-бокс, повёрнутый поперёк первого и висящий над террасой и бассейном; гостиную в два света за сплошным стеклом; белую раму со скруглёнными углами и балконом; ламели на фасаде; террасу на крыше с выходом по лестнице и перголой; бассейн, проходящий сквозь дом под стеклянным полом; утопленный дворик с очагом и прозрачным бортом бассейна', 'Каждый приём сид включает отдельно, спокойные виллы остались. Соседи в новых мирах строят так же. Уже созданные миры и дома не меняются'],
     en: ['Villas got bolder. In new worlds a modern villa may get: an upper box turned across the ground floor that flies out over the terrace and the pool; a double-height living room behind one sheet of glass; a white frame with rounded corners and a balcony; fins on the facade; a roof deck reached by the stairs, with a pergola; a pool that runs through the house under a glass floor; a sunken sitting court with a fire and a glass wall to the pool', 'The seed switches every move on by itself, and calm villas still come up. Neighbours in new worlds build the same way. Worlds and houses that already exist do not change'],
+  },
+  195: {
+    ru: ['Засечки на ползунках стали тихими: тонкая вертикальная полоска на треке у каждого деления. Теперь так выглядят все ползунки меню: чувствительность, полёт, «Держать FPS» и ⚖️'],
+    en: ['Slider marks are quiet now: a thin vertical line on the track at every stop. All menu sliders look this way: sensitivity, flying, Hold FPS and ⚖️'],
+  },
+  194: {
+    ru: ['У шкалы ⚖️ «Чёткость ↔ даль» появились засечки на каждом делении, средняя выше остальных: видно, где середина и на сколько шагов вы от неё ушли'],
+    en: ['The ⚖️ "Sharpness ↔ distance" slider has a notch at every stop, the middle one taller: you see where the middle is and how many steps away you are'],
+  },
+  193: {
+    ru: ['Шкала ⚖️ в ☰ теперь меняет «Чёткость ↔ даль»: влево больше пикселей и короче вид, вправо дальний горизонт при более крупных пикселях. Дальние кубы подстраиваются сами и остаются мелкими для глаза при любом положении'],
+    en: ['The ⚖️ slider in ☰ now trades "Sharpness ↔ distance": left for more pixels and a shorter view, right for a far horizon in bigger pixels. Far cubes follow by themselves and stay small for the eye at any setting'],
+  },
+  192: {
+    ru: ['Обновление теперь сначала скачивается целиком и проверяется, и только потом появляется кнопка «Обновить». Нажатие срабатывает даже без интернета. Если загрузка оборвалась, кнопки нет, а текущая версия остаётся как была', 'Игра запускается без сети: копия страницы хранится на устройстве'],
+    en: ['An update is now downloaded in full and checked first, and only then does the "Update" button appear. Tapping it works even with no internet. If the download breaks off, there is no button and the current version stays as it was', 'The game starts with no network: a copy of the page is kept on the device'],
   },
   191: {
     ru: ['Новая шкала в ☰: ⚖️ «Детали ↔ даль». Она решает, на что уходит один и тот же запас мощности: влево мелкие кубы и короткий вид, вправо далёкий горизонт более крупными кубами. Частоту кадров игра держит сама при любом положении'],

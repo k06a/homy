@@ -345,7 +345,7 @@
 "Realistic light": "Реалістичне світло",
 "Ray-traced horizon": "Обрій променем",
 "Hold FPS": "Тримати FPS",
-"Detail ↔ distance": "Деталі ↔ далина",
+"Sharpness ↔ distance": "Чіткість ↔ далина",
 "🏠 Exit": "🏠 Вийти",
 "👆 Hands free": "👆 Руки вільні",
 "Area": "Область",
@@ -2123,5 +2123,6 @@
 "Hull": "Борти",
 "Benches": "Лавки",
 "Oars": "Весла",
-"Shopping bag": "Сумка з покупками"
+"Shopping bag": "Сумка з покупками",
+"Detail ↔ distance": "Деталі ↔ далина"
 }
