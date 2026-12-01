@@ -1,10 +1,10 @@
 // Playing from above on the big map (🎮, src/game/73_minimap_big.js) in the built game: node tools/top.test.mjs [shots dir]
 // 1. P opens the map in play mode; the mode is this device's only: the save of the world holds nothing of it and the code that
 //    saves or shares the world never looks at it;
-// 2. the controls are those of the screen: W goes up the screen (−z), D to the right (+x), and the body turns to where it goes;
+// 2. the controls are those of the body (tank-like): W goes forward where the body faces, S back, A D turn it, the stick alike;
 // 3. the camera follows the player with a lead along the way and rises with the speed, + − only correct that height;
-// 4. in a vehicle keys and stick alike point where to go: the steering turns to it (a car, backing up when the way is behind), the gaze does (a dragon, a plane);
-//    while just looking at the map (👁) up is up too;
+// 4. at the wheel the controls are those of the driver's seat: ↑ forward where the car faces, ↓ brake and back, ← → the wheel; a dragon
+//    or a plane keeps the rider's gaze along its own way, so the input alone steers it; a move while just looking at the map (👁) switches to 🎮;
 // 5. frames in play mode draw without errors (the screen door of FS_MAIN and the outlines of FS_POST compile and run).
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
@@ -38,15 +38,17 @@ try {
   assert(await ev('G.BigMap.on && G.BigMap.play && G.BigMap.top()'), 'P opens the map in play mode');
   assert(await ev(`G.Walk.hud.classList.contains('bmplay') && document.querySelector('#bmap').classList.contains('play')`), 'the HUD knows it is play mode');
   { const s1 = await ev('pack()'), k = t => Object.keys(JSON.parse(t)).join(); assert.equal(k(s1), k(s0), 'the save has the same parts in play mode'); assert(!/bmplay|"play"/.test(s1), 'and nothing of the mode'); }
-  // 2. screen-relative walking: put the player on open ground first (the street in front of the house)
+  // 2. body-relative walking: put the player on open ground first (the street in front of the house)
   await ev(`(() => { const W = G.Walk, p = W.p, w = W.w; p.fly = true; p.y += 40; return 1 })()`);
-  const walk = async (key, secs) => ev(`(() => { const W = G.Walk, p = W.p, x = p.x, z = p.z; W.keys = { ${key}: true }; run(${secs}); W.keys = {}; return [p.x - x, p.z - z, p.yaw] })()`);
-  { const [dx, dz] = await walk('KeyW', 1); assert(dz < -10 && Math.abs(dx) < Math.abs(dz) * .2, 'W goes up the screen: ' + [dx, dz]); }
-  { const [dx, dz, yaw] = await walk('KeyD', 1); assert(dx > 10 && Math.abs(dz) < Math.abs(dx) * .3, 'D goes right: ' + [dx, dz]); assert(Math.abs(Math.sin(yaw) - 1) < .05, 'the body faces the way it goes: ' + yaw); }
-  { const [dx, dz] = await walk('KeyA', 1); assert(dx < -10 && Math.abs(dz) < Math.abs(dx) * .3, 'A goes left: ' + [dx, dz]); }
-  { const r = await ev(`(() => { const W = G.Walk, p = W.p, x = p.x, z = p.z; W.joy[0] = .7; W.joy[1] = .7; run(1); W.joy[0] = W.joy[1] = 0; return [p.x - x, p.z - z] })()`); assert(r[0] > 8 && r[1] > 8 && Math.abs(r[0] - r[1]) < Math.max(r[0], r[1]) * .25, 'the stick down-right goes down-right: ' + r); }
-  // the map just to look at (👁) is north up too: W still goes up the screen whatever the body faces
-  { const r = await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(false); p.fly = true; p.yaw = 2; const x = p.x, z = p.z; W.keys = { ArrowUp: true }; run(1); W.keys = {}; B.setPlay(true); return [p.x - x, p.z - z] })()`); assert(r[1] < -10 && Math.abs(r[0]) < Math.abs(r[1]) * .2, '👁: the up arrow goes up the screen: ' + r); }
+  const walk = async (keys, secs, yaw) => ev(`(() => { const W = G.Walk, p = W.p; ${yaw != null ? `p.yaw = ${yaw};` : ''} const x = p.x, z = p.z, y0 = p.yaw; W.keys = ${JSON.stringify(keys)}; run(${secs}); W.keys = {}; const dx = p.x - x, dz = p.z - z;
+    return { fwd: dx * Math.sin(y0) + dz * Math.cos(y0), side: dx * Math.cos(y0) - dz * Math.sin(y0), turn: Math.atan2(Math.sin(p.yaw - y0), Math.cos(p.yaw - y0)) } })()`);
+  { const r = await walk({ KeyW: true }, 1, 2); assert(r.fwd > 10 && Math.abs(r.side) < r.fwd * .2 && Math.abs(r.turn) < .01, 'W goes forward where the body faces (here down-right on the screen): ' + JSON.stringify(r)); }
+  { const r = await walk({ KeyS: true }, 1, 2); assert(r.fwd < -5 && Math.abs(r.turn) < .01, 'S goes back: ' + JSON.stringify(r)); }
+  { const r = await walk({ KeyD: true }, .3, 2); assert(r.turn < -.6 && Math.hypot(r.fwd, r.side) < 2, 'D turns the body to its right where it stands: ' + JSON.stringify(r)); }
+  { const r = await walk({ KeyA: true, KeyW: true }, .5, 2); assert(r.turn > 1 && r.fwd > 2, 'A with W: forward, turning left: ' + JSON.stringify(r)); }
+  { const r = await ev(`(() => { const W = G.Walk, p = W.p; p.yaw = 0; const x = p.x, z = p.z; W.joy[0] = 0; W.joy[1] = -1; run(1); const f = p.z - z; W.joy[0] = .8; W.joy[1] = 0; run(.3); W.joy[0] = W.joy[1] = 0; return [f, Math.abs(p.x - x), p.yaw] })()`); assert(r[0] > 10 && r[1] < 2 && r[2] < -.5, 'the stick alike: up is forward (yaw 0: +z), right turns: ' + r); }
+  // the map just to look at (👁) does not walk: the first move switches it to play from above
+  { const r = await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p; B.setPlay(false); p.fly = true; p.yaw = Math.PI; const x = p.x, z = p.z; W.keys = { ArrowUp: true }; run(1); W.keys = {}; return [p.x - x, p.z - z, B.play] })()`); assert(r[2] === true, '👁: a move switches the map to 🎮'); assert(r[1] < -10 && Math.abs(r[0]) < Math.abs(r[1]) * .2, 'and goes where the body faces (yaw π: up the screen): ' + r); }
   // 3. the camera: a lead along the way and a height from the speed
   const cam = await ev(`(() => { const B = G.BigMap, p = G.Walk.p, q = { x: p.x, z: p.z }, out = {}; B.lp = null; B.sp = 0; B.vel[0] = B.vel[1] = 0; B.ld[0] = B.ld[1] = 0; B.pz = 1;
     for (let i = 0; i < 90; i++) B.cam(q, 1 / 30); out.still = B.zt;
@@ -59,24 +61,23 @@ try {
   assert(cam.walk > cam.still * .99 && cam.car > cam.walk * 1.8 && cam.plane > cam.car * 2.5, 'the camera rises with the speed');
   assert(cam.lc > 10 && Math.abs(cam.lz) < 2, 'the lead is ahead along the way (a car to +x)'); assert(cam.pz < -40, 'the lead of a plane flying up the screen');
   assert(cam.stop1 > cam.car, 'a stop does not zoom in at once'); assert(Math.abs(cam.pzK - 2) < .01 && cam.stop < cam.plane, 'the player corrects the height, the speed settles it');
-  // 4. vehicles: the stick points the way
-  const st = await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p, out = {}; const car = { yaw: 0, kind: 'car', x: p.x, y: p.y, z: p.z, ht: 8 }; W.ride = car;
-    W.joy[0] = 1; W.joy[1] = 0; out.right = B.steer(1, 0, 1 / 30); W.joy[0] = -1; out.left = B.steer(-1, 0, 1 / 30); W.joy[0] = 0; W.joy[1] = -1; out.up = B.steer(0, 1, 1 / 30);
-    W.joy[1] = 0; out.keys = B.steer(1, 0, 1 / 30); out.back = B.steer(0, 1, 1 / 30); car.v = 10; out.brake = B.steer(0, 1, 1 / 30); car.v = -5; out.backUL = B.steer(-.7, .7, 1 / 30); car.v = 0;
-    car.kind = 'dragon'; W.joy[0] = 0; W.joy[1] = 1; out.dr = B.steer(0, -1, 1 / 30); out.yaw = p.yaw; W.joy[1] = 0; out.dk = B.steer(1, 0, 1 / 30); out.yawD = p.yaw; car.yaw = 1; B.steer(0, 0, 1 / 30); out.yawK = p.yaw;
-    W.ride = null; W.joy[0] = W.joy[1] = 0; return out })()`);
+  // 4. vehicles: the driver's seat, whatever the car faces on the screen
+  const st = await ev(`(() => { const W = G.Walk, B = G.BigMap, p = W.p, out = {}; const car = { yaw: 2, kind: 'car', x: p.x, y: p.y, z: p.z, ht: 8 }; W.ride = car;
+    out.up = B.steer(0, 1, 1 / 30); out.right = B.steer(1, 0, 1 / 30); out.back = B.steer(0, -1, 1 / 30); car.v = 10; out.brake = B.steer(0, -1, 1 / 30); car.v = 0;
+    car.kind = 'dragon'; car.yaw = 1; p.yaw = 3; out.dr = B.steer(-1, 1, 1 / 30); out.yaw = p.yaw; B.steer(0, 0, 1 / 30); out.yawK = p.yaw;
+    W.ride = null; return out })()`);
   console.log('steer', JSON.stringify(st));
-  assert(st.right[0] < -.9 && st.right[1] > .5, 'stick right: the car turns right (to +x)'); assert(st.left[0] > .9, 'stick left: it turns left');
-  assert.deepEqual(st.up, [0, -1], 'up while facing down the screen and standing: it backs up the screen');
-  assert(st.keys[0] < -.9 && st.keys[1] > .5, 'keys are those of the screen too: D turns it to the right whatever it faces');
-  assert.deepEqual(st.back, [0, -1], 'the way behind: back up'); assert.deepEqual(st.brake, [0, -1], 'moving forward with the way behind: brake first');
-  assert(st.backUL[1] < -.9 && st.backUL[0] > .5, 'backing up, the tail turns to the way: ' + st.backUL);
-  assert(st.dr[0] === 0 && st.dr[1] === 1 && Math.abs(Math.cos(st.yaw) - 1) < 1e-6, 'a dragon flies where the stick points (down the screen: +z)'); assert(st.dk[1] === 1 && Math.abs(Math.sin(st.yawD) - 1) < 1e-6, 'D: a dragon flies to the right of the screen'); assert(Math.abs(st.yawK - 1) < 1e-6, 'no input: it looks along its own way');
-  // a real drive: the nearest car of the street, the stick pushed 45° off its way
-  const drv = await ev(`(() => { const W = G.Walk, w = W.w, p = W.p; p.fly = false; const c = G.Town.cars.filter(c => c.kind === 'car' && c.mode !== 'cop' && c.units.length === 1).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!c) return null; p.x = c.x; p.z = c.z; p.y = c.y; G.Drive.enter({ u: c, n: 0, now: 1 }); const v = W.ride; if (!v) return null; run(1.5);
-    const y0 = v.yaw; W.joy[0] = Math.sin(y0 + .8); W.joy[1] = Math.cos(y0 + .8); run(3); W.joy[0] = W.joy[1] = 0; const a = Math.atan2(Math.sin(y0 + .8 - v.yaw), Math.cos(y0 + .8 - v.yaw)); const out = { y0, y1: v.yaw, a, v: (v.car || v).v }; G.Drive.exit && G.Drive.exit(); return out })()`);
+  assert.deepEqual(st.up, [0, 1], '↑: gas, whatever the car faces'); assert.deepEqual(st.right, [1, 0], '→: the wheel to the right');
+  assert.deepEqual(st.back, [0, -1], '↓: back'); assert.deepEqual(st.brake, [0, -1], '↓ while moving: brake');
+  assert.deepEqual(st.dr, [-1, 1], 'a dragon: the input steers it'); assert(Math.abs(st.yaw - 1) < 1e-6 && Math.abs(st.yawK - 1) < 1e-6, 'the gaze stays along its own way, so it does not turn by itself');
+  // a real drive with the arrow keys: the nearest car of the street; ↑ drives along its nose, ↑← turns it left (its yaw grows), ↓ stops it and backs up
+  const drv = await ev(`(() => { const W = G.Walk, p = W.p; p.fly = false; const c = G.Town.cars.filter(c => c.kind === 'car' && c.mode !== 'cop' && c.units.length === 1).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; if (!c) return null; p.x = c.x; p.z = c.z; p.y = c.y; G.Drive.enter({ u: c, n: 0, now: 1 }); const v = W.ride; if (!v) return null; const car = v.car || v; run(1.5);
+    const out = {}; let x = car.x, z = car.z, y0 = car.yaw; W.keys = { ArrowUp: true }; run(1.5); const dx = car.x - x, dz = car.z - z; out.fwd = dx * Math.sin(y0) + dz * Math.cos(y0); out.side = Math.abs(dx * Math.cos(y0) - dz * Math.sin(y0));
+    y0 = car.yaw; W.keys = { ArrowUp: true, ArrowLeft: true }; run(1); out.left = Math.atan2(Math.sin(car.yaw - y0), Math.cos(car.yaw - y0)); out.vL = car.v;
+    W.keys = { ArrowDown: true }; run(4); out.vB = car.v; W.keys = {}; G.Drive.exit && G.Drive.exit(); return out })()`);
   console.log('drive', JSON.stringify(drv));
-  assert(drv && (Math.abs(drv.a) < .7 || Math.abs(drv.v) < 1), 'the car turned towards the stick (or was boxed in): ' + JSON.stringify(drv));
+  assert(drv && (drv.fwd > 3 && drv.side < drv.fwd * .4 || Math.abs(drv.vL) < 1), '↑ drives along the nose (or the car was boxed in): ' + JSON.stringify(drv));
+  assert(Math.abs(drv.vL) < 1 || drv.left > .1, '↑← turns it to its left: ' + JSON.stringify(drv)); assert(drv.vB < 0, '↓ brakes and backs up: ' + JSON.stringify(drv));
   // 5. frames in play mode
   await ev(`(() => { const W = G.Walk; if (W.ride && G.Drive.exit) G.Drive.exit(); W.p.fly = false; return 1 })()`);
   await sleep(20000);

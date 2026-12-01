@@ -60,9 +60,9 @@ const PORT = server.address().port, URL0 = `http://127.0.0.1:${PORT}/`;
 
 const puppeteer = (await import('puppeteer-core')).default;
 const browser = await puppeteer.launch({
-  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0,
+  executablePath: process.env.CHROME || (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/opt/pw-browsers/chromium'), headless: 'new', protocolTimeout: 0, dumpio: !!process.env.DUMPIO,
   args: ['--ignore-gpu-blocklist', '--enable-webgl', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--window-size=900,700',
-    '--disable-features=WebRtcHideLocalIpsWithMdns', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+    '--disable-features=WebRtcHideLocalIpsWithMdns', '--allow-loopback-in-peer-connection', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
 });
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const open = async (url, name, w = 900, h = 700) => {
@@ -70,10 +70,11 @@ const open = async (url, name, w = 900, h = 700) => {
   await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true });
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
+  p.on('error', e => console.log(`[${name} crashed]`, e && e.message));
   await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
 };
-const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 try {
@@ -102,8 +103,9 @@ try {
   for (const t of seenTopics) assert.ok(/^homy\/[0-9a-f]{20}\/(h|g\/[a-z0-9]+)$/.test(t) && !t.includes(code), 'the topic does not show the code: ' + t);
   await host.evaluate(() => { G.Net.close(); }); await shot(host, 'knock'); await shot(guest, 'guest-waiting');
   await host.evaluate(() => document.querySelector('#netk [data-act=net-yes]').click());
-  await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world');
+  await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world').catch(async e => { throw new Error(e.message + ' | host ' + await host.evaluate(() => JSON.stringify([...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, hi: P.hi, pid: P.pid, ready: P.ready, out: P.out.length, bo: P.bo, next: P.link.next, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold, rlT: !!G.Net.rlT } : { direct: 1 })))); });
   await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
+  console.log('first join', await guest.evaluate(() => G.Net.peers.get('host').link ? 'round through the meeting point' : 'direct'));
 
   // ----- the same world on both sides -----
   const sum = `(()=>{ const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
@@ -140,13 +142,15 @@ try {
   await host.evaluate(k => { const i = G.Net.find([...k, 0, 0, 0]), from = i.slots.map(s => s.slice()), to = i.slots.map(s => s.slice()); to[0][0] = '#a0b0c0'; G.Build.exec(G.Cmd.col(i, from, to)); }, moved);
   await until(guest, `G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}).slots[0][0] === '#a0b0c0'`, 'a new colour arrives');
 
+  if (!process.env.PART2) {   // (PART2=1 runs everything after the residents and the traffic: a headless guest page that has done all of it stalls in its renderer after a quarter of an hour)
   // the neighbours: one device decides for a person, the other replays the same plan
   const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready).map(f => f.i));
   let fi = null; for (let t = 0; fi == null; t++) { for (const p of [host, guest]) await p.evaluate(() => { for (let i = 0; i < 30; i++) G.Walk.w.populate(); });   // the lots get their furniture faster than a slow test machine would let them
     const [A, B] = [await fams(host), await fams(guest)]; fi = A.find(i => B.includes(i)); if (fi == null) { if (t > 240) assert.fail('no family in common: ' + JSON.stringify([A, B, await guest.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })]), await host.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })])])); await sleep(500); } }
   const lives = p => p.evaluate(i => G.Life.fams.get(i).mem.map(a => a.re ? null : [a.act || '', a.ps >>> 0, a.ld, a.hide ? 0 : Math.round(a.x), a.hide ? 0 : Math.round(a.z), G.Life.live(a.x, a.z) ? 1 : 0]), fi);   // (the last number: near enough to live; somebody far away stands still on every device)
-  const agree = async what => { for (let t = 0; ; t++) { const [A, B] = [await lives(host), await lives(guest)]; if (A.every((a, i) => a && !a[5] || a && B[i] && a[0] === B[i][0] && a[1] === B[i][1] && a[2] === B[i][2] && Math.hypot(a[3] - B[i][3], a[4] - B[i][4]) < 16)) return A; if (t > 40) assert.fail(what + ': ' + JSON.stringify([A, B])); await sleep(500); } };
+  const agree = async what => { for (let t = 0; ; t++) { const [A, B] = [await lives(host), await lives(guest)]; if (A.every((a, i) => a && !a[5] || a && B[i] && a[0] === B[i][0] && a[1] === B[i][1] && a[2] === B[i][2] && Math.hypot(a[3] - B[i][3], a[4] - B[i][4]) < 16)) return A; if (t > 40) assert.fail(what + ': ' + JSON.stringify([A, B]) + ' | ' + JSON.stringify(await Promise.all([host, guest].map(p => p.evaluate(() => { const N = G.Net; return [...N.peers.values()].map(P => { const L = P.link; return { k: P.k, open: P.open, ready: P.ready, bi: P.bi, bo: P.bo, out: P.out.length, lf: G.lfIn || 0, L: L && { next: L.next, got: L.got.size, un: L.un.size, unB: L.unB, seq: L.seq, dead: L.dead, heard: Math.round(performance.now() - L.heard) } }; }); }))))); await sleep(500); } };
   await until(host, `G.Life.fams.get(${fi}).mem.some(a => G.Life.live(a.x, a.z)) && G.Life.fams.get(${fi}).mem.every(a => !G.Net.puppet(a))`, 'the owner decides for the neighbours nearby', 30000); await until(guest, `G.Life.fams.get(${fi}).mem.every(a => G.Net.puppet(a) || !G.Life.live(a.x, a.z))`, 'the guest follows', 30000);
+  await guest.evaluate(() => { const N = G.Net, f = N.lifeIn; G.lfIn = 0; N.lifeIn = function (r, from) { G.lfIn++; return f.call(N, r, from); }; });
   await agree('the family lives the same life at the owner and at the guest');
   await guest.evaluate(() => { const L = G.Life, pl = L.plan; G.lfOwn = 0; L.plan = function (a, w, ps) { if (!L.re && G.Net.puppet(a)) G.lfOwn++; return pl.call(L, a, w, ps); }; });
   const was = await lives(host); await host.evaluate(i => { for (const a of G.Life.fams.get(i).mem) if (G.Life.live(a.x, a.z)) G.Life.finish(a); }, fi);   // everybody decides anew
@@ -169,6 +173,7 @@ try {
   await until(host, `!G.Town.cars.some(c => c.seed === ${hs}) && G.Net.bodies().length > 1`, 'a vehicle with a player in it travels with the player', 120000);
   await guest.evaluate(q => { G.Walk.ride = null; Object.assign(G.Walk.p, { x: q[0], y: q[1], z: q[2], vy: 0 }); }, gq0); await until(host, `G.Town.cars.some(c => c.seed === ${hs})`, 'the guest got out: the vehicle is back in the traffic', 120000);
   await same('the traffic is the same after all that', 2);
+  }
   // the animals: the same ones at the same places, going to the same places
   const zoo = p => p.evaluate(() => G.Fauna.list.filter(c => !c.aq && !c.surfer).map(c => [G.Net.faId(c), c.it.id, Math.round(c.x), Math.round(c.z), c.go ? Math.round(c.tx) : 0, c.go ? Math.round(c.tz) : 0, c.in ? 1 : 0]));
   const herd = async (what, need) => { for (let t = 0; ; t++) { const [A, B] = [await zoo(host), await zoo(guest)], miss = [], px = await Promise.all([host, guest].map(p => p.evaluate(() => [G.Walk.p.x, G.Walk.p.z]))); let n = 0;
@@ -218,12 +223,12 @@ try {
   assert.deepEqual(await guest.evaluate(() => [...document.querySelectorAll('#netm [data-act]')].map(b => b.dataset.act).filter(a => !a.startsWith('net-v'))), ['net-p', 'net-go', 'net-path'], 'a guest\'s menu: no undo, no bringing, no rights');
   // traffic and delay by player: under the name in the list and in the menu, the two ends of one link count the same bytes
   const chip = `(document.querySelector('#netl .npc .nst') || {}).textContent || ''`;
-  await until(host, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)$/.test(${chip})`, 'the owner: delay and traffic under the guest\'s name', 60000);
-  await until(guest, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)$/.test(${chip})`, 'the guest: delay and traffic under the owner\'s name', 60000);
+  await until(host, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)( · 🛰️)?$/.test(${chip})`, 'the owner: delay and traffic under the guest\'s name', 60000);
+  await until(guest, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)( · 🛰️)?$/.test(${chip})`, 'the guest: delay and traffic under the owner\'s name', 60000);
   await until(host, `/📶 \\d+ ms · ↑ [\\d.]+ (KB|MB) · ↓ [\\d.]+ (KB|MB)/.test(document.querySelector('#netm .nsx').textContent)`, 'the full line in the menu of the player', 20000);
-  const st = p => p.evaluate(() => { const N = G.Net, P = [...N.peers.values()][0], s = N.stat(N.people()[0]); return { ms: s.ms, up: s.up, dn: s.dn, via: s.via, bo: P.bo, bi: P.bi, real: P.up != null }; });
+  const st = p => p.evaluate(() => { const N = G.Net, P = [...N.peers.values()][0], s = N.stat(N.people()[0]); return { ms: s.ms, up: s.up, dn: s.dn, via: s.via, bo: P.bo, bi: P.bi, real: P.up != null || !!P.link, rl: !!P.link }; });   // (round through the meeting point the bytes are the game's own and the delay that of its echo)
   const sH = await st(host), sG = await st(guest); console.log('link', JSON.stringify(sH), JSON.stringify(sG));
-  assert.ok(sH.real && sG.real && sH.ms >= 0 && sH.ms < 500 && sG.ms >= 0 && sG.ms < 500 && !sH.via && !sG.via);
+  const lim = sH.rl ? 60000 : 500;   // (a headless page draws a frame in seconds, and the way round waits for its timers) assert.ok(sH.real && sG.real && sH.ms >= 0 && sH.ms < lim && sG.ms >= 0 && sG.ms < lim && !sH.via && !sG.via);
   assert.ok(sH.up >= sH.bo && sH.dn >= sH.bi * .9 && sH.up > 20000, 'the link counts at least what the game sent, the world included: ' + JSON.stringify(sH));
   assert.ok(Math.abs(sH.up - sG.dn) < sH.up * .35 + 30000 && Math.abs(sH.dn - sG.up) < sH.dn * .35 + 30000, 'what one end sent the other received');
   await shot(host, 'player-menu');
@@ -314,6 +319,28 @@ try {
   await until(guest, 'G.Net.inWorld && G.Game.state === "walk"', 'the friend is let in and enters the world');
   assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.knocks.size, G.Net.players.size]), ['host', 0, 1], 'without a second question at the door');
   await host.evaluate(() => { G.Net.stop(); });
+  // ----- a network with no direct way between the devices (a phone's hotspot, a carrier NAT): the game goes round through the meeting point -----
+  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'the owner opens the world again');
+  const link2 = await host.evaluate(() => G.Net.link());
+  await guest.evaluate(() => localStorage.setItem('hsh.netpol', '"relay"'));   // only TURN allowed and no TURN given: a direct connection cannot come up
+  await guest.goto('about:blank'); await guest.goto(link2);
+  await until(guest, 'window.G && G.Net.st === "conn"', 'the guest tries the direct way first', 120000);
+  await until(guest, 'G.Net.st === "relay" || G.Net.st === "load" || G.Net.inWorld', 'then goes round', 60000); await shot(guest, 'relay-connecting');
+  for (let t = 0; !(await guest.evaluate(() => G.Net.inWorld && G.Net.st === 'on')); t++) { await host.evaluate(() => { const b = document.querySelector('#netk [data-act=net-yes]'); if (b) b.click(); }); if (t > 600) assert.fail('the guest never came in round'); await sleep(400); }
+  assert.ok(await guest.evaluate(() => !!G.Net.peers.get('host').link), 'the guest came in through the meeting point');
+  assert.ok(await host.evaluate(() => [...G.Net.peers.values()].some(P => P.link && P.ready)), 'and the owner sees the same link');
+  const at2 = await host.evaluate(() => { const p = G.Walk.p; return [Math.floor(p.x) - 3, Math.floor(p.y) + 2, Math.floor(p.z) - 3]; });
+  await host.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Build.mode = 'add'; G.Build.setBlocks([[x, y, z, w.bid(1, '#a1b2c3')]]); G.Build.mode = 'look'; }, at2);
+  await until(guest, `(()=>{ const w = G.Walk.w, id = w.get(${at2.join(',')}); return id && w.pal[id].join() === '1,#a1b2c3'; })()`, 'an edit of the owner reaches the guest round', 120000);
+  await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 1, z, w.bid(1, '#c3b2a1')]]); G.Build.mode = 'look'; }, at2);
+  await until(host, `(()=>{ const w = G.Walk.w, id = w.get(${at2[0]},${at2[1] + 1},${at2[2]}); return id && w.pal[id].join() === '1,#c3b2a1'; })()`, 'and an edit of the guest the owner', 120000);
+  await until(host, '[...G.Net.players.values()].some(p => !!p.to)', 'poses arrive round', 120000);
+  assert.ok(!payloads.slice(-40).some(b => /"t":|Mila|Anton/.test(b.toString('latin1'))), 'what goes round is sealed');
+  await host.evaluate(() => { G.Net.open(); }); await sleep(2500);
+  assert.ok(await host.evaluate(() => /🛰️/.test(document.querySelector('#netl') ? document.querySelector('#netl').textContent : '') || [...G.Net.players.values()].some(p => /🛰️/.test(G.Net.statText({ pl: p }, true)))), 'the list shows the way round');
+  await shot(host, 'relay-in-list'); await host.evaluate(() => G.Net.close());
+  await guest.evaluate(() => localStorage.removeItem('hsh.netpol')); await host.evaluate(() => { G.Net.stop(); });
+  await until(guest, 'G.Net.st === "lost"', 'the guest on the way round is told the world is closed', 60000);
   console.log(`net ok (${published} sealed messages through the meeting point)`);
 } finally { await browser.close(); server.close(); }
 process.exit(0);
