@@ -2,6 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  334: {
+    ru: ['🐪 На верблюде можно ездить: подойди к любому верблюду и нажми «🐪 В седло». Он опускается на колени, ты садишься в седло между горбом и попоной, и он встаёт сначала на задние ноги',
+      '🐪 Верблюд идёт иноходью: обе ноги одной стороны шагают вместе, поэтому он качается с боку на бок, а ты вместе с ним, и от первого лица, и со стороны. Быстрее бегущего человека, медленнее лошади, разгоняется не спеша, по песку и дюнам идёт без дороги',
+      '🏝️ Стада верблюдов теперь живут в засушливых краях, всегда в одних и тех же местах для одного зерна мира: у оазисов с водой, травой и пальмами в пустыне и на подстилках из сухой травы в саванне. Отдыхают, опустившись на колени',
+      '👥 В игре вместе другие видят тебя в седле, верблюд у них тоже качается и встаёт на колени. И в 🎮 игре сверху на большой карте ездить можно так же'],
+    en: ['🐪 You can ride a camel: walk up to any camel and press “🐪 Mount”. It kneels, you climb into the saddle on its hump over a fringed cloth, and it rises hind legs first',
+      '🐪 A camel paces: both legs of one side step together, so it rolls from side to side and you roll with it, in first person and from outside. Faster than a running man, slower than a horse, slow to get going, and it crosses sand and dunes where there is no road',
+      '🏝️ Herds of camels now live in the dry lands, always in the same places for a world seed: by oases with water, grass and palms in the desert and on beds of dry grass in the savanna. They rest kneeling',
+      '👥 Playing together, the others see you in the saddle, and their camel sways and kneels too. Riding works the same in 🎮 play from above on the big map'] },
   333: {
     ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
       '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',

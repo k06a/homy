@@ -62,7 +62,9 @@
 // gw 29: geography far from home (31_terrgeo.js): seas with beaches and rocky headlands, rivers winding for kilometres in valleys that cut
 //   through the mountains; settlements stand where people would put them (on a river bank, a sea coast, a lake shore, in a mountain valley,
 //   each with its own chance, 34_settle.js geoSite); some roads take the mountains on and go through lit tunnels (35_tunnel.js)
-const GENV = { gh: 7, gl: 6, gw: 29 };
+// gw 30: camels live in the dry lands: herds by an oasis (a level hollow with a pool, grass and palms) in the desert and on beds of dry grass
+//   in the savanna (Terr.lair); before, they only came and went around the player at random
+const GENV = { gh: 7, gl: 6, gw: 30 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
