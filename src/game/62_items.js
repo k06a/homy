@@ -18,7 +18,7 @@ function decodeItem(it, meta, chunks, keep) {
       const v = data[(y * d + z) * w + x]; if (!v) continue;
       const sm = sums[(v - 1) >> 3]; sm[0] += x + p.o[0] + .5; sm[1] += y + p.o[1] + .5; sm[2] += z + p.o[2] + .5; sm[3]++;
       if (!p.a) {
-        mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = 1; any = true;
+        mask[(((y + p.o[1]) >> 2) * cd + ((z + p.o[2]) >> 2)) * cw + ((x + p.o[0]) >> 2)] = ((v - 1) >> 3) + 1; any = true;   // the colour slot of the cell, + 1 (a blast breaks a thing into blocks of these colours)
         const hq = ((z + p.o[2]) >> 2) * cw + ((x + p.o[0]) >> 2); if (y + p.o[1] + 1 > hmap[hq]) hmap[hq] = y + p.o[1] + 1;
       }
     }
@@ -87,13 +87,13 @@ function maskCells(it, r, fn, h) {
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
       const px = i + .5 - n / 2, pz = k + .5 - n / 2, si = Math.floor(c * px + s * pz + cw / 2), sk = Math.floor(-s * px + c * pz + cd / 2);
       if (si < 0 || sk < 0 || si >= cw || sk >= cd) continue;
-      for (let j = 0; j < ch; j++) if (mk[(j * cd + sk) * cw + si]) fn(i, j, k);
+      for (let j = 0; j < ch; j++) { const v = mk[(j * cd + sk) * cw + si]; if (v) fn(i, j, k, v); }
     }
     return;
   }
   for (let j = 0; j < ch; j++) for (let k = 0; k < cd; k++) for (let i = 0; i < cw; i++) {
-    if (!mk[(j * cd + k) * cw + i]) continue;
-    if (r === 0) fn(i, j, k); else if (r === 1) fn(cd - 1 - k, j, i); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k); else fn(k, j, cw - 1 - i);
+    const v = mk[(j * cd + k) * cw + i]; if (!v) continue;
+    if (r === 0) fn(i, j, k, v); else if (r === 1) fn(cd - 1 - k, j, i, v); else if (r === 2) fn(cw - 1 - i, j, cd - 1 - k, v); else fn(k, j, cw - 1 - i, v);
   }
 }
 // an instance as a row of the save and of the network: [id, x, y, z, r, slots, vo, h, on (see Use), size (only when it is not the catalog one)]

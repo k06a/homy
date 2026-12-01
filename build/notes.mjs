@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  226: {
+    ru: ['Взрыв ломает всё: мебель в доме разлетается на кубики, а машины теряют массу. Если машина потеряла от 20 до 60% кубиков, она загорается. Прохожие вызывают пожарных, и если те успевают, они тушат и чинят машину, а если нет, через полминуты она взрывается. Если от машины осталось меньше 40%, гореть уже нечему: она разлетается сразу, и её кубики просто лежат вокруг. Отмена возвращает и машины, и мебель одним шагом'],
+    en: ['A blast breaks everything: furniture in the house flies apart into cubes, and cars lose mass. A car that lost 20 to 60% of its cubes catches fire. Passers-by call the fire brigade, and if it comes in time it puts the car out and repairs it; if not, the car blows up half a minute later. A car with less than 40% left has nothing left to burn: it flies apart at once and its cubes simply lie around. Undo brings back cars and furniture in one step'],
+  },
   225: {
     ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],
     en: ['Horse wagons, bicycles, scooters and motorbikes no longer ram a wall on the road: they honk, then turn around and go back, so the drivers of heavier vehicles get to the wall and break it'],
