@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  318: {
+  320: {
     ru: ['🏘️ Деревни больше не круглые: они растут вдоль улиц, как настоящие. Уличные деревни, ряд домов вдоль реки, кучевые с кривыми переулками, деревни вокруг луга с прудом, хутора у перекрёстка, сетка дорог на равнине, развилки. Вид зависит от культуры края',
       '🛤️ Улицы прокладываются по местности: идут по долинам и вдоль склонов, обходят кручи, тянутся к дорогам, что приходят в деревню. Ровняется только то, что застроено',
       '🌾 Дома густо в центре и реже к окраине, с пропусками; дальше стоят фермы с подъездами, позади участков полосы огородов и полей'],
@@ -10,7 +10,30 @@ export const NOTES = {
       '🛤️ Streets follow the land: along valleys and slopes, round the steep places, out to the roads that come in. Only what is built on is levelled',
       '🌾 Houses stand close in the core and thin out with gaps; further out farms with their drives, strips of fields behind the plots'],
   },
-  317: {
+  319: {
+    ru: ['🚆 В новых мирах появились железные дороги: кольцевые линии проходят мимо городов, у каждого города станция с платформой, навесом, скамейками, фонарями и табличкой с названием. Пути идут по насыпям, мостам и через тоннели в горах, не поднимаясь круче, чем может поезд',
+      '🚃 По кольцам ходят настоящие поезда: локомотив и пять вагонов по 44 места, точно по расписанию мира, так что после перезагрузки и у друзей поезд там же. В вагонах едут жители, на станциях одни выходят и уходят по платформе, а ожидающие садятся',
+      '🎫 На станции можно сесть в вагон и проехать до другого города: двери открываются только на остановках, объявляется название станции, слышен стук колёс',
+      '🚧 Переезды со шлагбаумами: перед поездом мигают красные огни, звенит звонок, опускаются шлагбаумы, машины останавливаются и ждут, а после поезда едут дальше. Поезд гудит перед переездом и сталкивает с путей того, кто на них стоит. Большие дороги и дороги у станций проходят над путями по мосту',
+      '🗺️ Железные дороги и станции видны на большой карте. Старые миры остаются без изменений'],
+    en: ['🚆 New worlds have railways: loop lines run past the towns, and every town has a station with a platform, a roof, benches, lamps and a name board. The track runs on embankments, over bridges and through tunnels in the hills, never steeper than a train can climb',
+      '🚃 Real trains run round the loops: a loco and five carriages of 44 seats, exactly by the world timetable, so after a reload and for your friends the train is at the same place. Townsfolk ride in the carriages; at the stations some get out and walk off along the platform, and those waiting get on',
+      '🎫 At a station you can get into a carriage and ride to another town: the doors open only at the stops, the station is announced, and the wheels clatter',
+      '🚧 Level crossings with gates: before a train the red lights flash, the bell rings, the arms come down, cars stop and wait, and drive on after the train. The train sounds its horn before a crossing and pushes off whoever stands on the track. Big roads and roads by the stations pass over the track on a bridge',
+      '🗺️ The railways and stations show on the big map. Old worlds stay as they were'],
+  },
+  318: {
+    ru: ['📯 Гудок в машине: держи 📯 (или H) за рулём, сколько держишь, столько и гудит. У каждой машины свои две ноты, у автобуса и пожарной низкий аккорд, у мопеда писк, у велосипеда звонок. Соседи по миру слышат твой гудок оттуда, где стоит машина, а жители его замечают',
+      '📻 Радио в машине: 7 станций (🎠 Карусель, ☁️ Облака, ✨ Поп-волна, 🎷 Джаз-кафе, 🎸 Рок-гараж, 🎻 Классика, 🌴 Тропики). Каждая машина настроена на свою волну, 📻 (или R) переключает, после последней радио выключается',
+      '🎶 Песни не записаны, а сочиняются на лету из частоты станции и времени по UTC: куплеты, припевы, бридж, концовка. Поэтому у всех игроков на одной волне в один момент звучит одна и та же нота, даже в разных мирах. В начале часа позывной станции, в конце шесть сигналов точного времени',
+      '🚗 Радио проезжающих машин слышно снаружи, приглушённо и из самой машины. Пока играет радио, фоновая музыка молчит',
+      '🌐 По сети идут только действия игрока: нажал и отпустил гудок (с меткой общего времени, поэтому длина гудка у всех одинаковая) и какую волну выбрал. Всё остальное каждый компьютер считает сам'],
+    en: ['📯 A car horn: hold 📯 (or H) at the wheel and it sounds as long as you hold it. Every car has its own two notes, buses and fire engines a deep chord, mopeds a beep, bicycles a bell. Other players hear your horn from where the car is, and the people in the world notice it',
+      '📻 A car radio: 7 stations (🎠 Carousel, ☁️ Clouds, ✨ Pop Wave, 🎷 Jazz Café, 🎸 Rock Garage, 🎻 Classics, 🌴 Tropics). Every car is tuned to a station of its own, 📻 (or R) switches, after the last one the radio is off',
+      '🎶 The songs are not recorded, they are composed on the fly from the frequency of the station and the time in UTC: verses, choruses, a bridge, an ending. So every player on one station hears the same note at the same moment, even in different worlds. Every hour starts with the call sign and ends with the six pips of the time signal',
+      '🚗 The radio of a car going by is heard outside, muffled, from the car itself. While the radio plays, the background music keeps quiet',
+      '🌐 Only what a player does travels over the network: the horn pressed and let go (stamped with the shared clock, so a horn lasts as long for everybody) and the station chosen. Everything else every computer works out by itself'],
+  },  317: {
     ru: ['📏 Дома новых миров построены по росту человечка (1,75 м), а не «в полтора раза больше на глаз»: потолки 3,0 м вместо 3,8, двери 1,0 × 2,2 м (полотно 0,9 × 2,1 в коробке), коридор 1,6 м, спальни 16–27 м², гостиная 35–45 м². Мебель и так была настоящего размера, теперь комнаты ей под стать и с запасом на ширину человечка',
       '🪜 Лестницы пологие, как в жизни: ступень 20 см высотой и 40 см глубиной (около 27°) вместо крутой стремянки 45°',
       '🚶 Через проходную комнату всегда есть свободная дорожка от двери к двери: кровать или стол больше не перегораживают путь',

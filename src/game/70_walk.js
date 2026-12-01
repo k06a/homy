@@ -466,6 +466,7 @@ const Walk = {
         if (!e.repeat) { const f = this.focus(); if (f.hold && !Drive.btn()) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
         return;
       }
+      if (this.ride && (e.code === 'KeyH' || e.code === 'KeyR')) { if (e.code === 'KeyR' && !e.repeat) Radio.next(e.shiftKey ? -1 : 1); return; }   // in a vehicle: H is the horn (held, see Horn.frame), R the radio
       const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
@@ -525,6 +526,7 @@ const Walk = {
       case 'color': if (typeof Catalog !== 'undefined' && B.sel) Catalog.editInst(B.sel); break;
       case 'jump': this.jumpQ = true; break;
       case 'duck': this.duck = !this.duck; break;
+      case 'radio': Radio.next(1); break;
       case 'mm': $('#menu', this.hud).classList.add('hidden'); BigMap.toggle(); break;
       case 'bmplay': $('#menu', this.hud).classList.add('hidden'); if (!BigMap.on) { BigMap.open(); if (!BigMap.play) BigMap.setPlay(true); } else BigMap.setPlay(!BigMap.play); break;   // P: play from above on the map (or back to looking at it)
       case 'mm-': case 'mm+': Minimap.zoom(a === 'mm+' ? 1 : -1); break;
@@ -673,7 +675,7 @@ const Walk = {
     if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
     const nos = !up && this.ride && this.seat === 0 && this.ride.car && this.ride.car.units && Vcls.get(this.ride.car).nos;   // at the wheel of a fast car the jump is the nitro (78_drive.js pedal)
     const j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : '⤴️');
-    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
+    put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly" data-k="F">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.ride ? this.carBtns() : this.duckBtn()}`);
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
@@ -691,6 +693,8 @@ const Walk = {
     this.runT = ml > .9 && this.p.ground && !this.p.fly && !wet && !this.ride ? this.runT + dt : Math.max(0, this.runT - dt);
     if (this.runT > 4) { this.runT = -1; store.set('runH', 1); toast(Mouse.desk && !this.joyId ? tr('🏃 Shift — бег', '🏃 Hold Shift to run') : tr('🏃 Бег: дотяни джойстик за край круга', '🏃 To run, push the joystick past the edge of its ring'), 3600); }
   },
+  // in a vehicle crouching means nothing: the horn (held, at the wheel) and the radio take its place
+  carBtns() { const u = this.ride, c = u.car; return (this.seat === 0 && c.net == null ? '<button class="btn big low" data-hold="horn" data-k="H">📯</button>' : '') + (Radio.can() ? `<button class="btn big low" data-act="radio" data-k="R">📻<i class="rdf">${Radio.mine() >= 0 ? RADIO_ST[Radio.mine()].f.toFixed(1) : '·'}</i></button>` : ''); },   // the station on the button
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {

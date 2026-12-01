@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 あなたのドラゴンが遊びに来ました。近づいて乗りましょう！",
 "Play music": "ひく",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 音がオフです：☰ メニューでオンにしてください",
+"Carousel": "メリーゴーランド",
+"Clouds": "くも",
+"Pop Wave": "ポップウェーブ",
+"Jazz Café": "ジャズカフェ",
+"Rock Garage": "ロックガレージ",
+"Classics": "クラシック",
+"📻 Radio off": "📻 ラジオ オフ",
 "🧍 Stand up": "🧍 立つ",
 "🪑 Sit down": "🪑 座る",
 "Sweet shop": "洋菓子店",
@@ -2495,5 +2502,12 @@
 "Green light": "緑灯",
 "White light": "白灯",
 "Instruments": "計器",
-"Shopping bag": "買い物袋"
+"Shopping bag": "買い物袋",
+"🚃 The doors open at the next station": "🚃 ドアは次の駅で開きます",
+"🚂 Watch out, a train! Keep off the track": "🚂 列車に注意！線路に立ち入らないで",
+"🚉 Station: {0}": "🚉 駅：{0}",
+"The train stands at {0}, the doors are open: get in!": "列車は{0}に停車中、ドアが開いています：どうぞ乗ってください！",
+"The train runs round the loop {0}. Next station: {1}": "列車は環状線{0}を走ります。次の駅：{1}",
+"Railway carriage": "客車",
+"Level crossing gate": "踏切の遮断機"
 }

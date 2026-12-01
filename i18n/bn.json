@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 আপনার ড্রাগন বেড়াতে এসেছে। কাছে গিয়ে উঠে পড়ুন!",
 "Play music": "বাজাও",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 শব্দ বন্ধ আছে: ☰ মেনুতে চালু করো",
+"Carousel": "নাগরদোলা",
+"Clouds": "মেঘ",
+"Pop Wave": "পপ ঢেউ",
+"Jazz Café": "জ্যাজ ক্যাফে",
+"Rock Garage": "রক গ্যারেজ",
+"Classics": "ক্লাসিক",
+"📻 Radio off": "📻 রেডিও বন্ধ",
 "🧍 Stand up": "🧍 উঠে দাঁড়ান",
 "🪑 Sit down": "🪑 বসুন",
 "Sweet shop": "মিষ্টির দোকান",
@@ -2495,5 +2502,12 @@
 "Green light": "সবুজ আলো",
 "White light": "সাদা আলো",
 "Instruments": "যন্ত্রপাতি",
-"Shopping bag": "বাজারের থলে"
+"Shopping bag": "বাজারের থলে",
+"🚃 The doors open at the next station": "🚃 পরের স্টেশনে দরজা খুলবে",
+"🚂 Watch out, a train! Keep off the track": "🚂 সাবধান, ট্রেন! লাইন থেকে সরে দাঁড়ান",
+"🚉 Station: {0}": "🚉 স্টেশন: {0}",
+"The train stands at {0}, the doors are open: get in!": "ট্রেন {0}-এ দাঁড়িয়ে, দরজা খোলা: উঠে পড়ুন!",
+"The train runs round the loop {0}. Next station: {1}": "ট্রেন {0} চক্রপথে চলে। পরের স্টেশন: {1}",
+"Railway carriage": "রেলের কামরা",
+"Level crossing gate": "রেলক্রসিংয়ের গেট"
 }

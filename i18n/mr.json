@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 तुमचा ड्रॅगन भेटायला आला आहे. जवळ जा आणि चढा!",
 "Play music": "वाजवा",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 आवाज बंद आहे: ☰ मेनूमध्ये चालू करा",
+"Carousel": "फिरता पाळणा",
+"Clouds": "ढग",
+"Pop Wave": "पॉप लाट",
+"Jazz Café": "जॅझ कॅफे",
+"Rock Garage": "रॉक गॅरेज",
+"Classics": "अभिजात",
+"📻 Radio off": "📻 रेडिओ बंद",
 "🧍 Stand up": "🧍 उभे रहा",
 "🪑 Sit down": "🪑 बसा",
 "Sweet shop": "मिठाईचे दुकान",
@@ -2495,5 +2502,12 @@
 "Green light": "हिरवा दिवा",
 "White light": "पांढरा दिवा",
 "Instruments": "उपकरणे",
-"Shopping bag": "खरेदीची पिशवी"
+"Shopping bag": "खरेदीची पिशवी",
+"🚃 The doors open at the next station": "🚃 दरवाजे पुढच्या स्थानकावर उघडतील",
+"🚂 Watch out, a train! Keep off the track": "🚂 सावधान, रेल्वे! रुळांवर थांबू नका",
+"🚉 Station: {0}": "🚉 स्थानक: {0}",
+"The train stands at {0}, the doors are open: get in!": "गाडी {0} येथे उभी आहे, दरवाजे उघडे आहेत: चढा!",
+"The train runs round the loop {0}. Next station: {1}": "गाडी {0} वर्तुळमार्गावर धावते. पुढचे स्थानक: {1}",
+"Railway carriage": "रेल्वेचा डबा",
+"Level crossing gate": "रेल्वे फाटक"
 }

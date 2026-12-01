@@ -1,22 +1,22 @@
-// v318: villages that grew (worlds since GENV.gw 23, src/game/34_vill.js): street villages, clustered villages, green villages, river rows,
-// grid hamlets of the plains; their streets follow the land, the houses thin out from the core, fields lie in strips behind the plots
-import { game, TOWN, LOAD } from './lib.mjs';
-// TW(): the nearest village, its plan in G.__P. SKY(d, h, a): the camera d cells from the middle of the village in the direction a (0 = from the
-// south), h cells above it, looking at the middle. LANE(): the camera low over the longest winding lane. RUNW(n): n frames with the camera held.
-const LIB = `window.TW = () => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind === 0 && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + (s.vg ? s.vg.ty : '?') + ' ' + s.cu + ' R ' + s.R; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.vg, cx = V ? V.cx : s.x, cz = V ? V.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.LANE = () => { const s = G.__s, V = s.vg, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.ave) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
-  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.22; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW() })()`;
-const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day, 'wait:3000'], shots });
-const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('strasse', 20261150, [sky('village-street', 'A street village: houses in a row on both sides of one long street, plots and strips of field behind them', 330, 260, .6)]),
-  scene('anger', 20261160, [sky('village-green', 'A green village: the street splits round a long green with a pond, the houses face it', 320, 250, 2.2)]),
-  scene('haufen', 20261158, [sky('village-cluster', 'A clustered village: crooked lanes that grew out of the core at uneven angles and branched again', 340, 270, 4),
-    { name: 'village-lane', title: 'A lane of the clustered village winds with the land', steps: ['LANE()', LOAD, 'wait:20000'] }]),
-  scene('river', 20261175, [sky('village-river', 'A river village: a row of houses along the bank, a second street behind it', 380, 280, 1.2)]),
-  scene('grid', 20261153, [sky('village-grid', 'A plains hamlet: a grid of straight roads off the highway, farmsteads far apart', 380, 300, 5.2)]),
-] };
+// v318: the car horn (📯 / H) and the car radio (📻 / R): seven stations composed on the fly, the same moment for every player
+import { game, TOWN } from './lib.mjs';
+// car(kind, x, z, yaw, seed): a vehicle on the street with the player at the wheel; go(n): n frames with the gas held; cam(yaw, pitch): third person
+const LIB = `window.car = (kind, x, z, yaw, seed) => { const W = G.Walk, p = W.p, T = G.Town; if (p.fly) W.act('fly'); if (W.tp) W.act('tp'); W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } T.carT = 1e9; T.routeT = 1e9; T.cars.length = 0;
+  const c = T.build(kind, x, z, yaw, { solo: 1, seed }); T.cars.push(c); const g = T.ground(x, z, W.w.meta.spawn.y + 2); c.y = g == null ? Math.floor(W.w.meta.spawn.y) : g; c.mode = 'park'; c.v = 0; T.place(c, 0);
+  Object.assign(p, { x: x + 3, y: c.y, z, vy: 0, yaw, pitch: -.1, ground: true }); window.HC = c; G.Drive.enter({ u: c, n: 0, now: 1 }); G.Drive.end(); p.yaw = yaw; return c.id; };
+window.go = (n, thr, st) => { const W = G.Walk; W.joy = [st || 0, thr == null ? -1 : thr]; for (let i = 0; i < n; i++) W.update(1 / 60); W.joy = [0, 0]; return HC.v.toFixed(1); };
+window.cam = (yaw, pitch) => { const W = G.Walk, p = W.p; if (!W.tp) W.act('tp'); p.yaw = yaw; p.pitch = pitch; return 1; }; 1`.replace(/\n/g, ' ');
+// the stations from one fixed moment (2026-12-02 00:10 UTC): anybody who tunes in then hears exactly this
+const T0 = Date.UTC(2026, 11, 2, 0, 10) / 1000;
+const station = (i, n) => ({ name: 'radio-' + n, file: 'radio-' + n + '.mp3', title: '', steps: [`audio:{file}=G.Radio.render(${i}, 45, ${T0})`] });
+const ST = ['carousel', 'clouds', 'pop-wave', 'jazz-cafe', 'rock-garage', 'classics', 'tropics'], TITLES = ['🎠 88.3 Carousel: the children\'s station', '☁️ 90.4 Clouds: chill with the dust of a record', '✨ 92.7 Pop Wave', '🎷 96.1 Jazz Café: swing, walking bass', '🎸 100.5 Rock Garage: power chords through a fuzz', '🎻 103.8 Classics: strings, harp, flute, waltzes too', '🌴 107.2 Tropics: reggae and calypso'];
+const HORNS = `G.Horn.render([[{ id: 'car', seed: 1 }, .5], [{ id: 'car', seed: 2 }, .25], [{ id: 'car', seed: 3 }, 1.2], [{ id: 'car_mini', seed: 4 }, .4], [{ id: 'car_bus', seed: 5 }, 1], [{ id: 'car_fire', seed: 6 }, 1.2], [{ id: 'scooter', seed: 7 }, .3], [{ id: 'ferry', seed: 8 }, 1.8]])`;
+export default {
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
+  shots: [
+    { name: 'radio-at-the-wheel', title: 'At the wheel: 📯 the horn (hold it, or H) and 📻 the radio (or R) took the place of crouching; every car is tuned to a station of its own', steps: ['car("car", -40, -13.5, Math.PI / 2, 900)', 'go(40)', 'wait:3000', '(()=>{ G.Radio.next(1); return 1 })()', 'wait:300'] },
+    { name: 'horn-held', title: 'The horn held down: the button lights up, the people around hear this car\'s own two notes from where it stands', steps: ['cam(Math.PI / 2 + 2.3, -.3)', '(()=>{ G.Walk.keys.horn = true; const b = document.querySelector("[data-hold=horn]"); if (b) b.classList.add("down"); return 1 })()', 'go(3)', 'wait:6000'] },
+    ...ST.map((n, i) => Object.assign(station(i, n), { title: TITLES[i] + ' (45 s from 00:10 UTC on 2 December 2026, the same for everybody who listens then)' })),
+    { name: 'horns', file: 'horns.mp3', title: 'Horns: three cars (each its own pair of notes), a city car, a bus, a fire engine with three notes, a moped and the ferry', steps: ['audio:{file}=' + HORNS] },
+  ],
+};

@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 تنينك جاء لزيارتك. اقترب واصعد!",
 "Play music": "اعزف",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 الصوت مغلق: شغّله من قائمة ☰",
+"Carousel": "الدوّامة",
+"Clouds": "غيوم",
+"Pop Wave": "موجة البوب",
+"Jazz Café": "مقهى الجاز",
+"Rock Garage": "مرآب الروك",
+"Classics": "كلاسيكيات",
+"📻 Radio off": "📻 الراديو مطفأ",
 "🧍 Stand up": "🧍 انهض",
 "🪑 Sit down": "🪑 اجلس",
 "Sweet shop": "محل حلويات",
@@ -2495,5 +2502,12 @@
 "Green light": "ضوء أخضر",
 "White light": "ضوء أبيض",
 "Instruments": "العدادات",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"🚃 The doors open at the next station": "🚃 تُفتح الأبواب في المحطة التالية",
+"🚂 Watch out, a train! Keep off the track": "🚂 انتبه، قطار! ابتعد عن السكة",
+"🚉 Station: {0}": "🚉 المحطة: {0}",
+"The train stands at {0}, the doors are open: get in!": "القطار متوقف في {0} والأبواب مفتوحة: اصعد!",
+"The train runs round the loop {0}. Next station: {1}": "يسير القطار في الخط الدائري {0}. المحطة التالية: {1}",
+"Railway carriage": "عربة قطار",
+"Level crossing gate": "حاجز معبر السكة"
 }

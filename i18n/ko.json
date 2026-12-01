@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 당신의 드래곤이 놀러 왔습니다. 다가가서 올라타세요!",
 "Play music": "연주하기",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 소리가 꺼져 있어요: ☰ 메뉴에서 켜세요",
+"Carousel": "회전목마",
+"Clouds": "구름",
+"Pop Wave": "팝 웨이브",
+"Jazz Café": "재즈 카페",
+"Rock Garage": "록 개러지",
+"Classics": "클래식",
+"📻 Radio off": "📻 라디오 꺼짐",
 "🧍 Stand up": "🧍 일어서기",
 "🪑 Sit down": "🪑 앉기",
 "Sweet shop": "과자점",
@@ -2495,5 +2502,12 @@
 "Green light": "초록 등",
 "White light": "흰 등",
 "Instruments": "계기",
-"Shopping bag": "장바구니"
+"Shopping bag": "장바구니",
+"🚃 The doors open at the next station": "🚃 문은 다음 역에서 열립니다",
+"🚂 Watch out, a train! Keep off the track": "🚂 기차 조심! 선로에서 물러나세요",
+"🚉 Station: {0}": "🚉 역: {0}",
+"The train stands at {0}, the doors are open: get in!": "열차가 {0}에 서 있고 문이 열렸습니다: 타세요!",
+"The train runs round the loop {0}. Next station: {1}": "열차는 순환선 {0}을 달립니다. 다음 역: {1}",
+"Railway carriage": "객차",
+"Level crossing gate": "건널목 차단기"
 }

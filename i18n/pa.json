@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 ਤੁਹਾਡਾ ਡ੍ਰੈਗਨ ਮਿਲਣ ਆਇਆ ਹੈ। ਕੋਲ ਜਾਓ ਅਤੇ ਚੜ੍ਹ ਜਾਓ!",
 "Play music": "ਵਜਾਓ",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 ਆਵਾਜ਼ ਬੰਦ ਹੈ: ਇਸਨੂੰ ☰ ਮੀਨੂ ਵਿੱਚ ਚਾਲੂ ਕਰੋ",
+"Carousel": "ਚੰਡੋਲ",
+"Clouds": "ਬੱਦਲ",
+"Pop Wave": "ਪੌਪ ਲਹਿਰ",
+"Jazz Café": "ਜੈਜ਼ ਕੈਫ਼ੇ",
+"Rock Garage": "ਰੌਕ ਗੈਰਾਜ",
+"Classics": "ਕਲਾਸਿਕ",
+"📻 Radio off": "📻 ਰੇਡੀਓ ਬੰਦ",
 "🧍 Stand up": "🧍 ਖੜ੍ਹੇ ਹੋਵੋ",
 "🪑 Sit down": "🪑 ਬੈਠੋ",
 "Sweet shop": "ਮਿਠਾਈ ਦੀ ਦੁਕਾਨ",
@@ -2495,5 +2502,12 @@
 "Green light": "ਹਰੀ ਬੱਤੀ",
 "White light": "ਚਿੱਟੀ ਬੱਤੀ",
 "Instruments": "ਯੰਤਰ",
-"Shopping bag": "ਖ਼ਰੀਦਦਾਰੀ ਵਾਲਾ ਝੋਲਾ"
+"Shopping bag": "ਖ਼ਰੀਦਦਾਰੀ ਵਾਲਾ ਝੋਲਾ",
+"🚃 The doors open at the next station": "🚃 ਦਰਵਾਜ਼ੇ ਅਗਲੇ ਸਟੇਸ਼ਨ 'ਤੇ ਖੁੱਲ੍ਹਣਗੇ",
+"🚂 Watch out, a train! Keep off the track": "🚂 ਸਾਵਧਾਨ, ਰੇਲਗੱਡੀ! ਪਟੜੀ ਤੋਂ ਦੂਰ ਰਹੋ",
+"🚉 Station: {0}": "🚉 ਸਟੇਸ਼ਨ: {0}",
+"The train stands at {0}, the doors are open: get in!": "ਰੇਲਗੱਡੀ {0} 'ਤੇ ਖੜ੍ਹੀ ਹੈ, ਦਰਵਾਜ਼ੇ ਖੁੱਲ੍ਹੇ ਹਨ: ਚੜ੍ਹ ਜਾਓ!",
+"The train runs round the loop {0}. Next station: {1}": "ਰੇਲਗੱਡੀ {0} ਘੇਰੇ 'ਤੇ ਚੱਲਦੀ ਹੈ। ਅਗਲਾ ਸਟੇਸ਼ਨ: {1}",
+"Railway carriage": "ਰੇਲ ਡੱਬਾ",
+"Level crossing gate": "ਰੇਲਵੇ ਫਾਟਕ"
 }

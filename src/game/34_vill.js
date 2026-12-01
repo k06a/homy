@@ -1,4 +1,4 @@
-// ---------- villages that grew (worlds made since GENV.gw 23, VGR_GW) ----------
+// ---------- villages that grew (worlds made since GENV.gw 24, VGR_GW) ----------
 // A village is not a disc filled with houses. It starts at a core (a crossing, a church, a ford, a well) and grows along the ways people
 // already walk: the road through, the river bank, the lanes to the fields, unevenly, a house here and a gap there, a farm far out on its own.
 // Real villages keep a handful of plans, and every culture keeps its own mix of them (VIL_TW):
@@ -16,7 +16,7 @@
 // streets as polylines, the slots of the houses, the strips of field behind them, the square or the green. From it a distance field D
 // (cells outside the levelled ground, negative inside) on an 8-cell grid: Settle.pad levels only where the plan stands (the land between the
 // arms keeps its relief and its forest, which comes up to the gardens), Settle.plan draws only inside it.
-const VGR_GW = 23;
+const VGR_GW = 24;
 const VIL_TY = ['strasse', 'river', 'haufen', 'anger', 'cross', 'grid', 'scatter', 'fork'];
 // the mix of plans of a culture (36_cult.js ids), else of its family: weights in the order of VIL_TY
 const VIL_TW = {

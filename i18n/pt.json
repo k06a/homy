@@ -876,6 +876,13 @@
 "🐉 Your dragon has come to visit. Walk up and climb on!": "🐉 Seu dragão veio visitar. Chegue perto e suba!",
 "Play music": "Tocar",
 "🔇 Sound is off: turn it on in the ☰ menu": "🔇 O som está desligado: ligue-o no menu ☰",
+"Carousel": "Carrossel",
+"Clouds": "Nuvens",
+"Pop Wave": "Onda Pop",
+"Jazz Café": "Café Jazz",
+"Rock Garage": "Garagem Rock",
+"Classics": "Clássicos",
+"📻 Radio off": "📻 Rádio desligado",
 "🧍 Stand up": "🧍 Levantar",
 "🪑 Sit down": "🪑 Sentar",
 "Sweet shop": "Confeitaria",
@@ -2495,5 +2502,12 @@
 "Green light": "Luz verde",
 "White light": "Luz branca",
 "Instruments": "Instrumentos",
-"Shopping bag": "Sacola de compras"
+"Shopping bag": "Sacola de compras",
+"🚃 The doors open at the next station": "🚃 As portas abrem na próxima estação",
+"🚂 Watch out, a train! Keep off the track": "🚂 Cuidado, um trem! Saia dos trilhos",
+"🚉 Station: {0}": "🚉 Estação: {0}",
+"The train stands at {0}, the doors are open: get in!": "O trem está em {0}, as portas estão abertas: embarque!",
+"The train runs round the loop {0}. Next station: {1}": "O trem percorre o circuito {0}. Próxima estação: {1}",
+"Railway carriage": "Vagão de trem",
+"Level crossing gate": "Cancela de passagem de nível"
 }
