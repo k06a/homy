@@ -25,7 +25,9 @@
 // gh 3 · gw 10: villas come up often when the seed picks the house type (40_house.js pickType), their bold moves more often; the neighbours too
 // gw 11: multistorey car parks in the centre and the business quarter of cities and some towns (37_garage.js, GAR_GW)
 // gw 12: the top 100 kinds of town buildings (79_bldg.js): gas stations, cinemas, stadiums, cemeteries, building sites with cranes, stations, factories… and 21 new ground-floor venues
-const GENV = { gh: 3, gl: 2, gw: 12 };
+// gh 4 · gl 3 · gw 13: the fixes of what the generator tests found (tools/gen/known.mjs): the hip roofs of villas sit on their walls (41_villa.js),
+//   trees hang together (Flora.draw tie), the hollows of animal homes stay free of plants, houses on stilts are buildings in the town plan
+const GENV = { gh: 4, gl: 3, gw: 13 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

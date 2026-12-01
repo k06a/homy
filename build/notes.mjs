@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  251: {
+    ru: ['🏝️ Тропическая вилла: соломенная крыша лежит на стенах, свесы опускаются ниже их верха; раньше крутая крыша висела над домом, и под ней светилась щель',
+      '🌳 Деревья больше не роняют в воздух веточки и листья: тонкая ветка не рвётся между клетками, у кроны нет оторванных листочков, у ели есть верхушка',
+      '🦊 В пещерах и норах зверей не висят цветы и папоротники на высоте травы снаружи',
+      '🛖 Под домами на сваях в тропических деревнях не растут деревья сквозь пол',
+      '🐕 Жители обходят любое здание, а не проходят сквозь стены: церковь по дороге на прогулку с собакой, заправку, школу и вокзал из новых типов зданий',
+      '🧪 Тесты генератора: список известных проблем пуст; кувшинки на пруду считаются плавающими, аркады проходными. Старые миры не меняются: исправления действуют в новых мирах'],
+    en: ['🏝️ Tropical villa: the thatch rests on the walls and its eaves hang below their top; before, the steep roof floated above the house with a slit of light under it',
+      '🌳 Trees no longer drop twigs and leaves into the air: a thin branch does not break between cells, a crown has no loose leaves, a fir has a tip',
+      '🦊 No flowers or ferns hang inside the caves and dens of animals at the height of the grass outside',
+      '🛖 No trees grow through the floors of the houses on stilts in tropical villages',
+      '🐕 Residents go round every building instead of through its walls: the church on a walk with the dog, and the gas station, the school and the station of the new building types',
+      '🧪 Generator tests: the list of known problems is empty; water lilies count as floating, arcades as open. Old worlds stay as they were: the fixes apply to new worlds'],
+  },
   250: {
     ru: ['☰ Сохранённая игра теперь всегда открывается с закрытым меню, даже если вы вышли из неё через меню'],
     en: ['☰ A saved game now always opens with the menu closed, even if you left it through the menu'],

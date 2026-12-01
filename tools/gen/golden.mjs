@@ -4,6 +4,8 @@
 // A failure names the world and the layer that changed. If the change is meant to be:
 //   · a new rule for new worlds: give it a new GENV version (old worlds keep theirs) and add a world with that version below;
 //   · a fix that old worlds should get too: bump GEN in 75_save.js if saved worlds must be rebuilt;
+//   · the far tiles (levels 2 and 5) are pictures of the land, not the land: a better way to draw them (as the majority colour of
+//     build 243) changes them for every world; check that only the far tile layers changed and write the new hashes;
 //   then write the new hashes: UPDATE=1 node tools/gen.test.mjs golden   (and say in the release notes what changed for players).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +30,9 @@ export const WORLDS = [
   // build 249: GENV gh 3, gl 2, gw 12 (the top 100 kinds of town buildings)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 3, gl: 2, gw: 12 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 3, gl: 2, gw: 12 },
+  // build 251: GENV gh 4, gl 3, gw 13 (the fixes of tools/gen/known.mjs: villa hip roofs on their walls, trees that hang together, stilt houses in the plan)
+  { seed: 1812929753, type: 'pavilion', site: ['sea'], biome: 'tropic', gh: 4, gl: 3, gw: 13 },
+  { seed: 144965597, type: 'any', site: ['town', 'forest'], biome: 'tropic', relief: ['cave'], gh: 4, gl: 3, gw: 13 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
