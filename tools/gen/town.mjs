@@ -14,15 +14,17 @@ export async function run(R, W) {
   const check = (P, s, id, folk) => {
     towns++; const S = P.S, m = P.m, ox = P.ox, oz = P.oz, inP = (x, z) => x >= 0 && z >= 0 && x < S && z < S;
     // the volumes in plan cells; a cell inside (not on the wall line) of a volume that comes down to the ground is "in" (upper storeys
-    // may hang over a walk: arcades, jetties, houses on stilts)
+    // may hang over a walk: jetties, houses on stilts). An open volume on posts (F.pr: an arcade, a porch, a veranda) is walked through
     const inner = new Int32Array(S * S), vols = [];
-    P.bld.forEach((b, bi) => { blds++; for (const v of b.vols) { vols.push([bi, v]); if (v.y0 >= 9) continue; for (let z = v.z0 + 1; z < v.z1; z++) for (let x = v.x0 + 1; x < v.x1; x++) { const i = x - ox, k = z - oz; if (inP(i, k)) inner[k * S + i] = bi + 1; } } });
+    P.bld.forEach((b, bi) => { blds++; for (const v of b.vols) { vols.push([bi, v]); if (v.y0 >= 9 || (v.F && v.F.pr)) continue; for (let z = v.z0 + 1; z < v.z1; z++) for (let x = v.x0 + 1; x < v.x1; x++) { const i = x - ox, k = z - oz; if (inP(i, k)) inner[k * S + i] = bi + 1; } } });
     // 1. overlaps between buildings (the volumes of one building overlap on purpose), and buildings on the carriageway
     const grid = new Map(), key = (x, z) => (x >> 5) * 65536 + (z >> 5);
     for (const [bi, v] of vols) for (let gx = v.x0 >> 5; gx <= v.x1 >> 5; gx++) for (let gz = v.z0 >> 5; gz <= v.z1 >> 5; gz++) { const k = gx * 65536 + gz; if (!grid.has(k)) grid.set(k, []); grid.get(k).push([bi, v]); }
     const seen = new Set();
     for (const list of grid.values()) for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
       const [i, u] = list[a], [j, v] = list[b]; if (i === j) continue; const pk = Math.min(i, j) * 1e6 + Math.max(i, j); if (seen.has(pk)) continue;
+      // a car park (37_garage.js) is one far block (lo) around its decks and its own stair tower: a building inside that block is its tower
+      const inside = (o, l) => o.x0 >= l.x0 && o.x1 <= l.x1 && o.z0 >= l.z0 && o.z1 <= l.z1; if ((u.lo && inside(v, u)) || (v.lo && inside(u, v))) continue;
       const dx = Math.min(u.x1, v.x1) - Math.max(u.x0, v.x0), dz = Math.min(u.z1, v.z1) - Math.max(u.z0, v.z0), dy = Math.min(u.y0 + u.h, v.y0 + v.h) - Math.max(u.y0, v.y0);
       if (dx >= 1 && dz >= 1 && dy >= 1) { seen.add(pk); R.fail(`${id}: buildings ${i} and ${j} overlap by ${dx + 1}×${dz + 1} cells at ${Math.max(u.x0, v.x0)},${Math.max(u.z0, v.z0)}`); }
     }
@@ -60,7 +62,7 @@ export async function run(R, W) {
       for (const ag of A.slice(0, 40)) for (let h = 6.5; h < 21.5; h += .2) {
         F.budget = 1e9; G.Life.h = h; G.Life.T = 48 + h; const o = F.state(P, ag, 2, h); if (!o || !o.go || o.drv) continue; walkers++;
         const i = Math.floor(o.x) - ox, k = Math.floor(o.z) - oz; if (!inP(i, k)) continue; const b = inner[k * S + i];
-        if (b) { const v = P.bld[b - 1].vols.find(v => v.y0 < 9 && o.x > v.x0 + 2 && o.x < v.x1 - 2 && o.z > v.z0 + 2 && o.z < v.z1 - 2); if (v) R.fail(`${id}: ${String(ag.name).replace(/[⁠-⁤]/g, '|')} walks through building ${b - 1} at ${o.x.toFixed(1)},${o.z.toFixed(1)}, ${h.toFixed(1)} h, on the way to "${String(o.v.tx).replace(/[⁠-⁤]/g, '|').slice(0, 40)}"`); }
+        if (b) { const v = P.bld[b - 1].vols.find(v => v.y0 < 9 && !(v.F && v.F.pr) && o.x > v.x0 + 2 && o.x < v.x1 - 2 && o.z > v.z0 + 2 && o.z < v.z1 - 2); if (v) R.fail(`${id}: ${String(ag.name).replace(/[⁠-⁤]/g, '|')} walks through building ${b - 1} at ${o.x.toFixed(1)},${o.z.toFixed(1)}, ${h.toFixed(1)} h, on the way to "${String(o.v.tx).replace(/[⁠-⁤]/g, '|').slice(0, 40)}"`); }
       }
     }
   };
