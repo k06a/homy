@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  294: {
+    ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
+      '🪑 Ты едешь в своём кресле вместе с машиной: вид плавно следует за её поворотами и наклонами, а водитель и другие игроки видят тебя на этом месте. Выйти можно в любой момент, на ходу сразу',
+      '🙋 Одно место — один человек: если двое садятся на одно кресло, водитель отдаёт его первому, а второй пересаживается на соседнее. Житель на этом месте пересаживается сам. Работает и по прямой связи, и в обход через точку встречи',
+      '🛞 Машины других игроков теперь едут плавно, без рывков на каждом сетевом кадре'],
+    en: ['🚗 You can now ride as a passenger in another player\'s car: walk up to a door of their car, bus or standing plane and a "Ride as a passenger" button appears (key G). The wheel stays with the driver',
+      '🪑 You ride in your seat along with the car: the view smoothly follows its turns and leans, and the driver and the other players see you in that seat. You can get out at any moment, at once on the move',
+      '🙋 One seat, one person: when two players take the same seat, the driver gives it to the first and the other moves over to the next one. A resident in that seat moves over by themselves. Works both on a direct link and round through the meeting point',
+      '🛞 Other players\' cars now move smoothly, without a jerk at every network frame'],
+  },
   293: {
     ru: ['🏠 Комнаты в новых мирах в полтора раза больше по ширине, глубине и высоте, чтобы мебель смотрелась на своём месте: потолки 3,8 м вместо 2,6, коридор 2,4 м, окна выше и шире, лестницы длиннее на столько же ступенек. Касается своего дома, вилл, построек на участке и домов соседей; площадь в настройках та же, что выбрана',
       '🏘️ Соседский дом, которому стало тесно на участке, строится в два-три этажа или чуть меньше. Старые миры остаются как были'],
