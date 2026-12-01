@@ -1,4 +1,4 @@
-// v220: classes of vehicles. The pull and the top speed of each class, the blow by ½·m·v² (a dent, a hole, straight through), and the
+// v224: classes of vehicles. The pull and the top speed of each class, the blow by ½·m·v² (a dent, a hole, straight through), and the
 // drivers who ram a wall built across the road after two to three minutes of honking
 import S from './139.mjs';
 const tick = n => `(()=>{ for (let i = 0; i < ${n}; i++) G.Walk.update(1 / 60); return 1 })()`;

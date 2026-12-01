@@ -16,6 +16,26 @@ export const NOTES = {
       'Fixed: a car no longer sinks into a mountain or flies through houses. It is never inside the blocks (if it does get stuck, it is pushed out upwards), gravity always holds it, and running into a wall or a slope is always a blow',
       'A wall across the road: drivers stop and honk, and after two to three minutes (each has a patience of their own) they get angry, back up for a run and ram it until there is a way through. A heavy vehicle breaks through at once, a light one chips it away bit by bit'],
   },
+  223: {
+    ru: ['Динамит снова работает: после появления гравитации взрыв падал с ошибкой «drop is not a function», а заряд, сохранённый за секунду до взрыва, мог снова взорваться прямо при загрузке. Теперь ошибка внутри взрыва не останавливает игру, а заряд из сохранения ждёт хотя бы 3 секунды',
+      'Взрыв больше не уничтожает блоки: каждый кубик воронки вылетает по своей дуге и ложится рядом обычным блоком. Ближние к центру летят дальше, края воронки остаются валом вокруг неё, листья и стекло разлетаются дальше камня. Что потеряло опору, обрушивается по новой гравитации',
+      'Отмена взрыва и аварии больше не теряет отдельные блоки: если обломок падал в соседнюю яму того же взрыва, отмена иногда оставляла дырку'],
+    en: ['Dynamite works again: since gravity arrived, a blast failed with “drop is not a function”, and a charge saved a second before the blast could go off again right while the world loaded. Now an error inside a blast never stops the game, and a charge from a save waits at least 3 seconds',
+      'A blast no longer destroys blocks: every cube of the crater flies out along its own arc and lands nearby as an ordinary block. The ones near the centre fly farther, the edge of the crater piles up as a rim around it, leaves and glass fly farther than stone. Whatever lost its support comes down by the new gravity',
+      'Undoing a blast or a crash no longer loses single blocks: when a piece of rubble fell into a neighbouring hole of the same blow, undo could leave a hole'],
+  },
+  222: {
+    ru: ['Остановись и смотри: пока камера стоит, свободное время уходит в даль. Дальность обзора растёт по шагам до двух раз, пока держится частота кадров, а первое движение возвращает её обратно. Пиксели и размер дальних кубов не меняются, поэтому картинка остаётся такой же, просто видно больше мира'],
+    en: ['Stop and look: while the camera stands still, the spare time goes into the distance. The view grows step by step up to twice as far as long as the frame rate holds, and the first move takes it back. Pixels and the size of far cubes do not change, so the picture keeps its look; more of the world simply shows'],
+  },
+  221: {
+    ru: ['Изменения мира видны издалека: построенное, выкопанное, взорванное и разбитое машиной остаётся на дальних плитках, а не исчезает, когда отходишь. Дальняя плитка с правкой строится из настоящих блоков поверх сгенерированного рельефа и обновляется через полторы секунды после последней правки. Остальной мир за это ничего не платит'],
+    en: ['Changes to the world are seen from afar: what you built, dug, blasted or crashed through stays on the far tiles instead of vanishing as you walk away. A far tile with an edit is built from the real blocks over the generated land and is refreshed a second and a half after the last edit. The rest of the world pays nothing for it'],
+  },
+  220: {
+    ru: ['Туман войны в плоском мире (🌎 выключена) теперь из непрозрачных пиксельных клубов: пиксель либо чистый, либо целиком облако, граница клубится и медленно движется. Горы и деревья за ним скрыты, а не выцветают белым. На маленькой планете тумана по-прежнему нет'],
+    en: ['The fog of war of a flat world (🌎 off) is made of opaque pixel billows now: a pixel is either clear or wholly cloud, and the edge billows and drifts slowly. Mountains and trees behind it are hidden instead of fading to white. The little planet still has no fog'],
+  },
   219: {
     ru: ['Кнопка приседа ⤵️ (в полёте ▼) теперь ровно такого же размера, как кнопка прыжка над ней, и не обрезается ни на маленьком телефоне, ни на Pro Max, ни стоя, ни лёжа'],
     en: ['The crouch button ⤵️ (▼ in flight) is now exactly the size of the jump button above it and is not cut on any phone, small or Pro Max, upright or on its side'],
