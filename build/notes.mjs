@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  243: {
+    ru: ['🌾 Самые дальние кубы земли берут цвет, который занимает большую часть их площади, а не цвет случайной точки в середине: поля у горизонта больше не превращаются в пёструю случайную мозаику'],
+    en: ['🌾 The farthest ground cubes take the colour that covers most of their area instead of the colour of one point in the middle: fields near the horizon no longer turn into a random patchwork'],
+  },
   242: {
     ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',
       '🚪 Инварианты: в каждом типе дома можно дойти до каждой комнаты и двери, мебель не стоит в стенах, здания городов всех стилей не налезают друг на друга и на проезжую часть, двери выходят к улицам, жители не ходят сквозь стены, сеть дорог связывает все поселения, ничего не висит в воздухе и вода не стоит на воздухе',
