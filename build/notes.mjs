@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  272: {
+    ru: ['🔄 Проверили кнопку обновления от начала до конца: на сайте она появляется, как только новая версия целиком скачана, и переносит в неё даже без сети. Теперь эта проверка идёт при каждом изменении игры, и в ней есть случай посреди игры: кнопка видна поверх интерфейса и ничем не закрыта'],
+    en: ['🔄 The update button is checked end to end: on the site it shows as soon as the new version is fully downloaded, and takes you there even with no network. This check now runs on every change to the game, including the case mid-game: the button sits on top of the interface with nothing covering it'],
+  },
   271: {
     ru: ['⏩ Время можно ускорить: в меню ☰ → 🌍 Мир ползунок от ×1 до ×120. На ×120 сутки проходят за 12 секунд: солнце и луна бегут по небу, облака несутся, самолёты, машины на дорогах, горожане и рыбы живут по ускоренным часам',
       '🎯 Мир в каждый момент тот же, что и на обычной скорости: всё по-прежнему детерминировано. В совместной игре часами управляет хозяин мира, гость просит его',
