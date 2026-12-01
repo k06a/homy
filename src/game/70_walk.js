@@ -456,9 +456,9 @@ const Walk = {
       case 'h-keep': HistPanel.close(true); break;
       case 'h-back': HistPanel.close(); break;
       case 'night': if (Net.role === 'guest') Net.night(!this.night); else this.setNight(!this.night); if (!$('#menu', this.hud).classList.contains('hidden')) this.menu(1); break;   // a guest asks the owner: the clock is theirs
-      case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.menu(1); break;
-      case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
-      case 'm-ray': RayFar.set(!RayFar.on, this.w); this.menu(1); break;
+      case 'm-sun': Sky.classic = !Sky.classic; store.set('light', Sky.classic ? 0 : 1); Sky.cd = this.dayT < DAY_S ? 1 : 0; this.said('🌅 ', tr('Реалистичный свет', 'Realistic light'), !Sky.classic); this.menu(1); break;
+      case 'm-planet': this.planet = this.planet ? 0 : 1; store.set('planet', this.planet); this.said('🌎 ', tr('Маленькая планета', 'Little planet'), this.planet); this.menu(1); break;   // read every frame in render(): nothing to rebuild
+      case 'm-ray': RayFar.set(!RayFar.on, this.w); this.said('🔭 ', tr('Горизонт лучом', 'Ray-traced horizon'), RayFar.on); this.menu(1); break;
       case 'm-snd': Sfx.on = Sfx.on ? 0 : 1; store.set('snd', Sfx.on); this.menu(1); break;
       case 'm-mus': Music.toggle(); this.menu(1); break;
       case 'ride': if (Sit.on || !this.ride && !Drive.find(this.p) && Sit.near) Sit.toggle(); else Drive.toggle(); break;   // key G: a vehicle within reach first, else a seat
@@ -500,6 +500,8 @@ const Walk = {
       default: if (a.startsWith('m-life-')) { Fauna.toggle(a.slice(7)); this.menu(1); } else if (a.startsWith('jam')) Jam.act(a); else if (a.startsWith('net')) Net.act(a, b);
     }
   },
+  // an icon-only switch of the menu was tapped: say its name and the new state
+  said(e, n, on) { toast(e + n + ': ' + (on ? tr('вкл', 'on') : tr('выкл', 'off'))); },
   rngLabel(k) {
     switch (k) {
       case 'fps': return Quality.min ? Quality.min + '' : tr('авто', 'auto') + ' ' + Math.round(Quality.target());
@@ -530,7 +532,7 @@ const Walk = {
     const ticks = (n, mid) => { const L = []; for (let i = 0; i < n; i++) { const f = i / (n - 1), w = mid && i * 2 === n - 1 ? 2 : 1; L.push(`linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.6)) calc(${(f * 100).toFixed(3)}% + ${(10 - 20 * f + f * w - w / 2).toFixed(2)}px) 0 / ${w}px 100% no-repeat`); } return L.join(','); };
     const sl = (e, n, k, min, max, step, v) => `<div class="mrow"><i>${e}</i><span>${n}</span><input type="range" class="mrng mrt" style="--tk:${ticks(Math.round((max - min) / step) + 1, k === 'bias')}" data-rng="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><b data-rv="${k}">${this.rngLabel(k)}</b></div>`;
     // an on/off row: the same look for every switch
-    const tg = (e, n, act, on) => `<div class="mrow"><i>${e}</i><span>${n}</span><button class="btn sm${on ? ' on' : ''}" data-act="${act}">${on ? tr('вкл', 'on') : tr('выкл', 'off')}</button></div>`;
+    const ic = (e, n, act, on) => `<button class="btn sm${on ? ' on' : ''}" data-act="${act}" title="${n}">${e}</button>`;
     const sec = t => `<div class="msec">${t}</div>`, inf = this.w.inf;
     const fi = Math.max(0, FLY_SPEEDS.indexOf(this.fspd));
     // Built from what the player opens the menu for (the Product-Mind Fit reading of it):
@@ -552,19 +554,17 @@ const Walk = {
       (T === 'w' ?
         `<div class="mrow mw"><i>🐾</i><span>${tr('Существа', 'Creatures')}</span>${LIFE.map(k => `<button class="btn sm${Fauna.on(k) ? ' on' : ''}" data-act="m-life-${k}" title="${LIFE_UI[k][1]}">${LIFE_UI[k][0]}</button>`).join('')}</div>` +
         (Save.id || Net.role ? `<div class="mrow"><i>👥</i><span>${tr('Играть вместе', 'Play together')}</span><button class="btn sm${Net.role ? ' on' : ''}" data-act="net">${Net.role === 'guest' ? tr('в гостях', 'visiting') : Net.role ? tr('мир открыт', 'world is open') : tr('пригласить', 'invite')}</button><button class="btn sm" data-act="net-pals">${tr('друзья', 'friends')}</button></div>` : '') +
-        tg('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) +
         `<div class="mrow"><i>🌱</i><span>${tr('Сид мира', 'World seed')}</span><b class="seedv">${Save.code(this.w) || this.w.seed >>> 0}</b><button class="btn sm" data-act="m-seed">📋</button></div>` +
         (Save.id ? `<div class="mrow"><i>💾</i><span>${tr('Копия мира', 'World copy')}</span><button class="btn sm" data-act="m-exp">📤 ${tr('экспорт', 'export')}</button></div>` : '') : '') +
       (T === 'c' ?
       `<div class="mrow"><i>${this.lh ? '🫲' : '🫱'}</i><span>${tr('Рука', 'Hand')}</span><button class="btn sm${this.lh ? ' on' : ''}" data-act="m-hand" data-h="1">${tr('левая', 'left')}</button><button class="btn sm${this.lh ? '' : ' on'}" data-act="m-hand" data-h="0">${tr('правая', 'right')}</button></div>` +
       sl('🖐️', tr('Чувствит.', 'Sensitivity'), 'sens', .4, 2.4, .2, this.sens) + sl('🪽', tr('Полёт', 'Flying'), 'fsp', 0, FLY_SPEEDS.length - 1, 1, fi) : '') +
       (T === 'd' ?
-      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button></div>` +
-      `<div class="mrow"><i>🌐</i><span>${tr('Язык', 'Language')}</span>${I18N.select()}</div>` +
-      tg('☀️', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic) +
-      tg('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on) +
+      `<div class="mrow"><i>🔊</i><span>${tr('Звуки', 'Sounds')}</span><button class="btn sm${Music.on ? ' on' : ''}" data-act="m-mus">🎵</button><button class="btn sm${Sfx.on ? ' on' : ''}" data-act="m-snd">🔊</button>${I18N.select()}</div>` +
+      // the picture switches share one row as icons (a tap names the switch in a toast); the curve of the world exists only in the endless one
+      `<div class="mrow"><i>🖼️</i><span>${tr('Картинка', 'Picture')}</span>${ic('🌅', tr('Реалистичный свет', 'Realistic light'), 'm-sun', !Sky.classic)}${ic('🔭', tr('Горизонт лучом', 'Ray-traced horizon'), 'm-ray', RayFar.on)}${inf ? ic('🌎', tr('Маленькая планета', 'Little planet'), 'm-planet', this.planet) : ''}</div>` +
       sl('🎯', tr('Держать FPS', 'Hold FPS'), 'fps', 0, Quality.stops().length - 1, 1, Math.max(0, Quality.stops().indexOf(Quality.min))) +
-      sl('⚖️', tr('Чёткость ↔ даль', 'Sharpness ↔ distance'), 'bias', -2, 2, .5, Quality.bias) +
+      sl('⚖️', tr('Даль', 'Distance'), 'bias', -2, 2, .5, Quality.bias) +
       `<div class="mrow"><span></span><small id="fps"></small></div>` : '') +
       `</div><div class="mfoot"><button class="btn" data-act="m-exit">${tr('🏠 Выйти', '🏠 Exit')}</button></div>`;
   },
@@ -883,18 +883,28 @@ const Walk = {
   mkMe() { const me = Me.body(this.p); me.yaw = this.p.yaw; return this.me = me; },
   // the body follows the player: it turns where they walk and swings its arms and legs with the speed
   meTick(dt) {
-    const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z]);
-    const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; L[0] = p.x; L[1] = p.z;
-    if (!me || this.ride) return;   // in a vehicle the body is seated and drawn by the vehicle code
-    if (Sit.on) return Sit.body(me);   // on a seat (see 78_sit.js)
+    const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z, p.y]);
+    const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0, vy = dt > 0 ? (p.y - L[2]) / dt : 0; L[0] = p.x; L[1] = p.z; L[2] = p.y;
+    if (!me || this.ride) { if (me) me.ft = 0; return; }   // in a vehicle the body is seated and drawn by the vehicle code
+    if (Sit.on) { me.ft = 0; return Sit.body(me); }   // on a seat (see 78_sit.js)
     const dk = this.duckK = (this.duckK || 0) + ((p.duck ? 1 : 0) - (this.duckK || 0)) * Math.min(1, dt * 12);   // crouched: knees bent, the back leaning forward
-    me.x = p.x; me.y = p.y + (this.stepY || 0) - 1.5 * dk; me.z = p.z; me.inst.legs = dk > .5 ? 3 : 0;
+    me.inst.legs = dk > .5 ? 3 : 0;
+    const jump = sp > 1500 || Math.abs(vy) > 1500;   // carried somewhere else in one frame: not a movement
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
-    else if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
+    else if (sp > 1.5 && !jump) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
     me.gait += (walk - me.gait) * Math.min(1, dt * 10);
-    const lean = p.fly ? clamp(sp / 110, 0, .55) : .3 * dk; me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);   // flying: leaning forward, arms out front
-    me.inst.arms = p.fly && sp > 20 ? 4 : p.hung ? 5 : Jam.on ? 1 : 0;   // hanging on a hold: hands up
+    // flying: the body lies along the flight path, head first. Level flight stretches it out flat, a climb raises the head, a dive
+    // lowers it; hovering and going straight up or down it stays upright (coming down to land feet first, not on the head)
+    let lean = .3 * dk;
+    if (p.fly && !jump) lean = clamp(Math.atan2(sp, vy < 0 ? vy * sp / (sp + 10) : vy), 0, 2.4) * clamp(Math.hypot(sp, vy) / 18, 0, 1);
+    else if (p.fly) lean = me.tilt || 0;
+    const tl = me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);
+    me.ft = p.fly || me.ft > .01 ? tl - .3 * dk : 0;   // the part of the lean that is the flight (the first person body follows it, see 79_fp.js)
+    // the lean turns the body around its middle, not around the feet: the player stays inside their own body
+    const h = me.ht * .5, o = h * Math.sin(me.ft), base = p.y + (this.stepY || 0) - 1.5 * dk;
+    me.x = p.x - o * Math.sin(me.yaw); me.y = base + h * (1 - Math.cos(me.ft)); me.z = p.z - o * Math.cos(me.yaw);
+    me.inst.flat = p.fly && tl > .9; me.inst.arms = p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
   },
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.

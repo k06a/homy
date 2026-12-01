@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  201: {
+  204: {
     ru: ['Вода течёт по склону. Чаша под водопадом больше не висит в воздухе: она утоплена в землю на уровне самой низкой точки вокруг, а из неё вниз по рельефу бежит ручей в каменистом русле, со ступеньками и маленькими каскадами. Ручей доходит до ближайшей реки, озера или моря, а если на пути ложбина без выхода, собирается в заводь там, где её держит земля', 'Лава тоже течёт по рельефу: каждый поток вулкана ложится в русло, которое сам нашёл на склоне. Лава вязкая, поэтому идёт плавнее воды и переваливает через мелкие бугры', 'Где лава дошла до воды, она застыла чёрным камнем, а во время извержения над этим местом клубится пар', 'Окрестности уже созданных миров перестроятся под новые правила; дом и участок остаются как были'],
     en: ['Water runs down the slope. The pool under a waterfall no longer hangs in the air: it is sunk into the ground at the level of the lowest land around it, and a stream leaves it down the relief in a stony bed, with steps and small cascades. The stream reaches the nearest river, lake or sea, and where a hollow has no way out it gathers in a pond the ground holds', 'Lava follows the relief too: every flow of a volcano lies in the bed it found down the flank. Lava is thick, so it turns more gently than water and overtops small bumps', 'Where lava reached water it froze into black stone, and during an eruption steam boils up over that place', 'The surroundings of worlds made earlier are rebuilt by the new rules; the house and the lot stay as they were'],
+  },
+  203: {
+    ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
+      'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
+    en: ['Screen settings are denser: 4 rows instead of 7. Sounds and language share a row, and the picture switches are one row of icons: 🌅 realistic light, 🔭 ray-traced horizon and 🌎 little planet, which moved here from the World tab. A tap on an icon names it and its new state',
+      'The ⚖️ slider has a short name now, Distance, and its track is much longer: left is sharper 🔍, right is farther 🏔️'],
+  },
+  202: {
+    ru: ['Ближний мир занимает в 4 раза меньше памяти: грань каждого блока хранится одной записью в 16 байт вместо четырёх вершин, и в памяти, и на видеокарте. На телефоне это около 50 МБ запаса: новые леса, подлесок и поля больше не заставляют игру урезать дальность и чёткость'],
+    en: ['The near world takes a quarter of the memory: every block face is one 16-byte record instead of four vertices, both in memory and on the graphics card. On a phone that is about 50 MB of headroom: the new forests, undergrowth and fields no longer make the game cut the distance and the sharpness'],
+  },
+  201: {
+    ru: ['В полёте человечек летит головой вперёд по направлению движения: в ровном полёте вытягивается горизонтально с руками вперёд, в наборе высоты поднимает голову, в пикировании опускает. Разворачивается туда, куда летит, на любой скорости (раньше на ×16 переставал). Зависая на месте и спускаясь прямо вниз, стоит вертикально и приземляется на ноги', 'От первого лица в полёте тело тянется позади взгляда, а не стоит под ним; другие игроки видят ту же позу'],
+    en: ['In flight the character flies head first along the way it moves: stretched out flat with the arms ahead in level flight, head up in a climb, head down in a dive. It turns to where it flies at any speed (at ×16 it used to stop). Hovering and coming straight down it stays upright and lands on its feet', 'In first person the flying body trails behind the eyes instead of standing under them; other players see the same pose'],
   },
   200: {
     ru: ['В меню ☰ на вкладке 🌍 Мир появился переключатель 🌎 «Маленькая планета». Включён, как раньше: мир вдали загибается вниз, и горизонт становится дугой. Выключите его, и мир станет плоским до самой дымки на краю видимости. Переключается сразу, запоминается на устройстве и работает в VR'],
