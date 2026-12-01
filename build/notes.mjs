@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  191: {
+    ru: ['Новая шкала в ☰: ⚖️ «Детали ↔ даль». Она решает, на что уходит один и тот же запас мощности: влево мелкие кубы и короткий вид, вправо далёкий горизонт более крупными кубами. Частоту кадров игра держит сама при любом положении'],
+    en: ['A new slider in ☰: ⚖️ "Detail ↔ distance". It decides where the same power goes: left for fine cubes and a shorter view, right for a far horizon in coarser cubes. The game holds the frame rate by itself at any setting'],
+  },
   190: {
     ru: ['Крестики закрытия видны всем: белый крест с тёмной кромкой на тёмном круге с белым кольцом. Отличие от фона только по яркости, без опоры на цвет; вид и размер одинаковые во всех окнах'],
     en: ['Close crosses are visible to everyone: a white cross with a dark edge on a dark disc with a white ring. It stands out by lightness alone, not by colour; one look and one size in every window'],

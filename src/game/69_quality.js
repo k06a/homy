@@ -31,8 +31,14 @@ const Quality = {
   // a cube at most, so a cube may cover two budgets. Walk.draw measures it every frame (fine); never coarser than 3 pixels.
   fine: 3,
   acuity(pa) { this.fine = Math.min(3, 2 * Math.max(1, 2.909e-4 / pa)); },   // pa: the angle of one game pixel as the eye sees it, radians
-  err() { return Math.max(this.fine, 12 * Math.pow(2, -this.cur() / 3)); },
-  view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2)); },
+  // The player's one choice besides the frame rate: where the same budget goes (☰ → ⚖️). bias < 0 spends it on detail (finer
+  // cubes, a shorter view), bias > 0 on distance (a far horizon in coarser cubes). A ring of far tiles costs the square of
+  // its fineness whatever its radius, and a view twice as long is only one more ring: so a step of bias halves or doubles
+  // the cubes' share of pixels by a half and moves the view by a power and a half. The frame rate controller then finds
+  // the quality number that this split can afford.
+  bias: clamp(+store.get('qbias', 0) || 0, -2, 2),
+  err() { return Math.max(this.fine, 12 * Math.pow(2, -this.cur() / 3 + this.bias / 2)); },
+  view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2 + this.bias * 1.5)); },
   px() { const q = this.cur(); if (this.lock != null && navigator.webdriver) return 180 * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
     return this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3); },
   target() { const b = Math.max(this.best, 60);   // every display does 60 or more: a slow device must not pass off its own slowness as the display rate
