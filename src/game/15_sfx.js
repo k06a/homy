@@ -14,7 +14,7 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { step: 14, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
+const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
   make() {
@@ -206,6 +206,19 @@ const Sfx = {
     else if (id === 'dragon') { this.tone(140, 70, .6, 'sawtooth', .08); this.noise(.5, .1, 400); }
     else if (id === 'fairy') { this.tone(1800, 2600, .1, 'sine', .06); this.tone(2600, 3200, .14, 'sine', .05, .09); }
     else if (/cow|horse|unicorn|bear|camel|deer|sheep|goat|pig/.test(id)) this.tone(190, 130, .45, 'sawtooth', .06);
+    // the legends (72_legend.js)
+    else if (id === 'yeti' || id === 'bigfoot' || id === 'stone_troll') { this.tone(id === 'stone_troll' ? 70 : 150, 60, .9, 'sawtooth', .08); this.noise(.7, .1, 300); if (id === 'yeti') this.tone(330, 180, 1.2, 'triangle', .05, .5); }
+    else if (id === 'ghost') { this.tone(420, 520, .7, 'sine', .05); this.tone(520, 300, 1.1, 'sine', .05, .65); }
+    else if (id === 'wisp' || id === 'frost_stag' || id === 'spirit_fox') { this.tone(2200, 2200, .25, 'sine', .04); this.tone(2930, 2930, .3, 'sine', .035, .12); this.tone(3520, 3520, .4, 'sine', .03, .24); }
+    else if (id === 'wizard' || id === 'tortoise_sage') { this.tone(id === 'wizard' ? 230 : 120, id === 'wizard' ? 200 : 100, .25, 'triangle', .07); this.tone(id === 'wizard' ? 260 : 110, id === 'wizard' ? 220 : 95, .3, 'triangle', .07, .28); }
+    else if (id === 'witch') for (let i = 0; i < 5; i++) this.tone(980 - i * 40, 760 - i * 40, .09, 'square', .04, i * .12);
+    else if (id === 'djinn') { this.tone(300, 900, .5, 'sine', .05); this.noise(.6, .06, 1800); }
+    else if (id === 'mushroom_folk' || id === 'jackalope') this.tone(1500, 2100, .07, 'triangle', .06);
+    else if (id === 'forest_spirit') { this.tone(180, 140, .7, 'triangle', .06); this.noise(.5, .05, 900); }
+    else if (id === 'thunderbird') { this.noise(1.4, .4, 180); this.tone(900, 600, .4, 'sawtooth', .05); }
+    else if (id === 'firebird') { this.tone(1800, 2600, .12, 'sine', .06); this.tone(2400, 3400, .16, 'sine', .06, .14); this.noise(.3, .04, 2500); }
+    else if (id === 'mermaid') { this.tone(660, 660, .3, 'sine', .05); this.tone(880, 880, .3, 'sine', .05, .3); this.tone(740, 740, .5, 'sine', .05, .6); }
+    else if (id === 'lake_monster' || id === 'sea_serpent' || id === 'kraken') { this.tone(120, 60, 1.2, 'sine', .09); this.noise(.5, .08, 500); }
     else this.tone(1200, 1500, .06, 'triangle', .05);
   },
   // something drops into water: a hiss of spray over a dull thump, both growing with the strength k

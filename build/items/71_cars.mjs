@@ -132,6 +132,7 @@ const carDraw = (m, S) => {
   m.box(cx - 11, H0 - 2, 1, 2, 2, 2, 10, 3); if (S.twin) m.box(cx + 9, H0 - 2, 1, 2, 2, 2, 10, 3);   // the exhaust
   // sides: a stripe, door handles, the fuel cap, wipers on the windscreen
   if (S.s === 3) for (let z = 2; z < L - 2; z++) { carSide(m, z, H0 + 6, 8, 4); carSide(m, z, H0 + 7, 8, 5); }
+  if (S.s === 4) for (let z = 3; z < L - 3; z++) for (const r of [0, 1]) if (((z >> 1) + r) % 2) carSide(m, z, belt - 7 + r, 8, 3);   // a checkered band (the taxi)
   if (S.s === 2) for (let z = 0; z < L; z++) for (const x of [cx - 5, cx - 4, cx - 3, cx + 2, cx + 3, cx + 4]) carTop(m, x, z, 8, 5);
   for (const d of S.doors) for (const z of [d[0] + 1, d[0] + 2]) carSide(m, z, belt - 3, 10, 5);
   carSide(m, Math.max(4, S.za - Math.round(S.wr) - 4), belt - 4, 0, 2);
@@ -196,7 +197,9 @@ export const CAR = {
   },
   // the cars of the catalog: fixed looks. [class, body, front, tail, grille, rims, roof, bumpers, paint]
   cat: { car: ['car', 0, 0, 0, 0, 1, 0, 0, 0], car_estate: ['car', 2, 2, 1, 2, 0, 1, 1, 0], car_cabrio: ['car', 4, 1, 3, 1, 3, 0, 2, 0], car_sport: ['car', 5, 2, 2, 2, 1, 7, 1, 2], car_suv: ['car', 6, 4, 1, 3, 2, 1, 0, 0],
-    car_police: ['car', 0, 2, 1, 2, 2, 11, 0, 3], car_mini: ['car_mini', 0, 1, 3, 2, 0, 0, 2, 1], car_van: ['car_van', 0, 0, 1, 0, 0, 0, 0, 1], car_pickup: ['car_pickup', 0, 3, 0, 3, 2, 0, 2, 0] },
+    car_police: ['car', 0, 2, 1, 2, 2, 11, 0, 3], car_mini: ['car_mini', 0, 1, 3, 2, 0, 0, 2, 1], car_van: ['car_van', 0, 0, 1, 0, 0, 0, 0, 1], car_pickup: ['car_pickup', 0, 3, 0, 3, 2, 0, 2, 0],
+    car_works: ['car_pickup', 1, 3, 0, 3, 2, 11, 2, 0],   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
+    car_taxi: ['car', 0, 1, 0, 1, 2, 5, 0, 4] },   // the taxi of src/game/79_taxi.js: a saloon with a lamp on the roof   // the builders' truck (src/game/79_fix.js): a double cab, amber lamps on the roof
   // the look number n of a class: every number is a car of its own
   look(c, n) {
     let h = (n * 2654435761 + c.length * 40503 + 977) >>> 0; const r = k => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return (h >>> 8) % k; };
@@ -230,6 +233,8 @@ carItem('car_cabrio', 'Кабриолет', '🏎️', '#f4f1ea', { 6: '#8a2a2a'
 carItem('car_sport', 'Спорткар', '🏎️', '#feae34', { 8: '#1b1b1f', 3: '#2a2a30' });
 carItem('car_suv', 'Внедорожник', '🚙', '#4a6a4a', { 6: '#c9a273' });
 carItem('car_police', 'Полицейская машина', '🚓', '#f4f6f8', { 8: '#1f3a8a', 3: '#c9ccd2' });
+carItem('car_works', 'Машина стройбригады', '🚧', '#f2b21b', { 8: '#4a4e58', 3: '#2a2a30', 11: '#ffb000', 12: '#ff8a00' });
+carItem('car_taxi', 'Такси', '🚕', '#f2c230', { 8: '#1b1b1f', 3: '#c9ccd2', 6: '#2a2a30' });
 // the police helicopter (src/game/79_law.js: it comes after ten patrol cars and lets a SWAT team down on ropes). 1 voxel = 5 cm: a light
 // twin-engine machine, a cabin pod with a glass nose, a tail boom with a fin and a tail rotor, skids; the rotors are parts that spin
 item('heli_police', { name: 'Полицейский вертолёт', cat: 'cars', emoji: '🚁', size: [152, 56, 180], slots: [['Корпус', '#f4f6f8', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Полоса', '#1f3a8a', 'metal'], ['Лопасти', '#2a2c30', 'metal'], ['Полозья', '#8a8f96', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Прожектор', '#fff6d0', 'glow'], ['Салон', '#2a2c30', 'fabric']] }, m => {
@@ -256,6 +261,28 @@ item('heli_police', { name: 'Полицейский вертолёт', cat: 'car
   // the mast and the main rotor: four blades round the hub
   m.cyl(cx, 46, 108, 2, 6, 3);
   m.part({ t: 'spin', axis: 'y', p: [76, 53, 108], speed: 22 }, () => { m.box(73, 51, 105, 6, 2, 6, 3, 3); m.box(79, 52, 106, 68, 1, 4, 3); m.box(5, 52, 106, 68, 1, 4, 3); m.box(74, 52, 111, 4, 1, 68, 3); m.box(74, 52, 37, 4, 1, 68, 3); });
+});
+// the police boat (src/game/79_law.js: it comes over the water after a player who swims or rows away). 1 voxel = 5 cm: a 5.6 m patrol
+// launch, a V hull with a pointed bow (+z), a console with a windscreen and a beacon arch in the middle, two seats at the console for the
+// officers and a bench at the stern for whoever they pick up, an outboard motor whose propeller spins
+item('boat_police', { name: 'Полицейский катер', cat: 'cars', emoji: '🚤', size: [40, 40, 112], slots: [['Корпус', '#f4f6f8', 'metal'], ['Полоса', '#1f3a8a', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Сиденья', '#2a2c30', 'fabric'], ['Мотор', '#2a2c30', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Палуба', '#8a8f96', 'plain']] }, m => {
+  const hw = k => k < 72 ? 19.5 : Math.max(1, 19.5 - (k - 72) * 18.5 / 39), cx = 20;
+  // the hull: a V bottom, sides two voxels thick, a deck at 3, a closed foredeck; the blue band along the top of the sides
+  m.fn(0, 0, 6, 40, 13, 106, (i, j, k0) => {
+    const k = k0 + 6, a = Math.abs(i + .5 - cx), h = hw(k) * Math.min(1, (j + 5) / 10); if (a > h) return null;
+    if (j < 3) return [j === 2 ? 7 : 0, j ? 4 : 3];
+    if (a > h - 2 || k < 8 || k > 92 && j === 12) return [j >= 9 && j <= 10 ? 1 : 0, j > 10 ? 5 : 4];
+    return null;
+  });
+  // the console with its windscreen, the two seats behind it, the stern bench
+  m.box(12, 3, 60, 16, 12, 8, 0); m.box(12, 15, 66, 16, 9, 1, 2); m.box(11, 15, 60, 1, 9, 7, 2); m.box(28, 15, 60, 1, 9, 7, 2); m.box(14, 14, 61, 12, 1, 4, 4, 2);
+  for (const x of [8, 24]) { m.box(x, 3, 44, 8, 7, 8, 3); m.box(x, 10, 42, 8, 8, 2, 3); }
+  m.box(4, 3, 12, 32, 6, 8, 3); m.box(4, 9, 10, 32, 6, 2, 3);
+  // the beacon arch over the seats: a blue and a red light on top
+  for (const x of [4, 34]) m.box(x, 3, 40, 2, 31, 2, 0); m.box(4, 34, 40, 32, 2, 2, 0); m.box(12, 36, 40, 5, 2, 2, 5); m.box(23, 36, 40, 5, 2, 2, 6);
+  // the outboard motor on the transom, its propeller under the water line
+  m.box(15, 4, 0, 10, 14, 7, 4); m.box(18, 0, 2, 4, 4, 3, 4, 3);
+  m.part({ t: 'spin', axis: 'z', p: [20, 1, 1], speed: 30 }, () => { m.box(19, 0, 0, 2, 3, 1, 4, 2); m.box(18, 1, 0, 4, 1, 1, 4, 2); });
 });
 carItem('car_mini', 'Малолитражка', '🚙', '#7bc4c4', { 6: '#f4efe2', 8: '#f4f1ea' });
 carItem('car_van', 'Минивэн', '🚐', '#f2c14e', { 8: '#f6f3ec' });

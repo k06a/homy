@@ -1,0 +1,38 @@
+// The whole game without a page, in a Node vm: the same path the far-tile workers take (IN_WORKER in src/game/00_util.js).
+// The code is put together from src/ the way build/build.mjs does it (the catalog items and the WebAssembly kernels as base64 included),
+// so the tests check the sources and need no build.
+//   const W = await game();   → W.Land, W.Terr, W.genPlan, W.buildHouse, W.UIStart, W.P … (see EXPOSE), W.G is the object the page calls G
+// Every call makes a fresh copy of the game with its own generators and caches: this is what a worker thread gets.
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const EXPOSE = ['Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Fauna', 'Aqua', 'Urban', 'Arch',
+  'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE'];
+let SRC = null;
+async function source() {
+  if (SRC) return SRC;
+  const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
+  const itemDir = path.join(ROOT, 'build/items'), itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
+  for (const f of itemFiles) await import(pathToFileURL(path.join(itemDir, f)));
+  dsl.finalize();
+  const { ITEM_EN, SLOT_EN } = dsl.tables, shared = [];
+  const blocks = itemFiles.map(f => `{\n${fs.readFileSync(path.join(itemDir, f), 'utf8').replace(/^import [^\n]*\n/gm, '').replace(/^export const (\w+) =/gm, (m, n) => { shared.push(n); return n + ' ='; })}}\n`);
+  const items = `const ITEM_EN=${JSON.stringify(ITEM_EN)};\nconst SLOT_EN=${JSON.stringify(SLOT_EN)};\nconst ITEM_DEFS=[];\nconst item=(id,meta,fn)=>{ITEM_DEFS.push({id,meta,fn});};\n${shared.length ? 'let ' + shared.join(',') + ';\n' : ''}${blocks.join('')}`;
+  const dir = path.join(ROOT, 'src/game'), b64 = f => { f = path.join(ROOT, 'wasm', f); return JSON.stringify(fs.existsSync(f) ? fs.readFileSync(f).toString('base64') : ''); };
+  let body = '';
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()) { body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(dir, f), 'utf8') + '\n'; if (f === '59_dsl.js') body += items; }
+  const expose = EXPOSE.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ');
+  SRC = `(()=>{'use strict';\nconst BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
+  return SRC;
+}
+// opt.quiet (default true): the game's own console output is dropped
+export async function game(opt = {}) {
+  const src = await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
+  const win = {}, ctx = vm.createContext({ console: con, window: win, performance, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, atob, btoa, WebAssembly, navigator: { language: 'en', languages: ['en'], hardwareConcurrency: 4, userAgent: 'node' }, TextEncoder, TextDecoder, URL, Blob, queueMicrotask, structuredClone });
+  ctx.self = ctx;
+  vm.runInContext(src, ctx, { filename: 'homy-game.js' });
+  const W = ctx.__W; W.G = win.G; W.ctx = ctx;
+  return W;
+}

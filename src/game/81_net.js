@@ -453,6 +453,7 @@ const Net = {
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
     } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
     else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
+    else if (o.t === 'ck') { if (!P.ro) Walk.setTk(+o.v); this.clockT = 0; }   // a look-only guest gets the owner's pace back at once
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
@@ -505,15 +506,18 @@ const Net = {
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
     if (hid) { this.host = { u: hid, n: String((o.pp[0] || {}).n || '') }; const f = store.get('netf', {}); f[hid] = { n: this.host.n, me: (o.pp[0] || {}).me, w: Save.name, code: this.code, t: Date.now() }; const ks = Object.keys(f).sort((a, b) => f[b].t - f[a].t); for (const k of ks.slice(30)) delete f[k]; store.set('netf', f); }   // the owners this device has visited
     this.clockIn(o.c, true); this.inWorld = true; this.tries = 0; this.setSt('on');
-    if (!re) toast(tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), 3500);
+    const cp = Save.visit((hid || '?') + '|' + this.code, o.name, this.host && this.host.n);   // a local copy of this world among my worlds
+    if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
   // ---- the clock is the owner's ----
-  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0 }; },
+  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk }; },   // k: the pace of the clock (menu ☰ → World)
   clockIn(c, hard) {
-    if (!c) return; Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02) Life.T = c.T;
-    if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4) Aqua.t = c.aq;
+    if (!c) return; Walk.setTk(c.k || 1); const k = Walk.tk;   // a fast clock drifts further between two messages
+    Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02 * k) Life.T = c.T;
+    if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4 * k) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4 * k) Aqua.t = c.aq;
   },
   night(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'n', v: v ? 1 : 0 }); },
+  tk(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'ck', v }); },
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
@@ -906,7 +910,7 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 64)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; },
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'ferry' || c.seed == null; },
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;
@@ -973,7 +977,7 @@ const Net = {
     if (t - this.faT < 300) return; this.faT = t; if (!this.players.size) return;
     const out = [], q = v => Math.round(v * 10) / 10;
     for (const c of Fauna.list) {
-      if (c.aq || c.surfer || c.frozen) continue;
+      if (c.aq || c.lg || c.surfer || c.frozen) continue;
       let near = false; for (const pl of this.players.values()) if (pl.to && Math.abs(pl.to[1] - c.x) < 260 && Math.abs(pl.to[3] - c.z) < 260) { near = true; break; }
       if (!near) { c.faS = ''; continue; }
       if (c.netT > t - 8000 && c.netF < this.pid) continue;
@@ -994,7 +998,7 @@ const Net = {
       if (!Array.isArray(a) || a.length !== 12 || typeof a[1] !== 'string' || a[1].length > 32 || !a.every((v, i) => i === 1 || Number.isFinite(v))) continue;
       ok.push(a); const nid = a[0], fl = a[9] | 0; let c = null;
       if (nid < 0) { const k = -nid - 1, h = Fauna.homes.get(Math.floor(k / 16)); c = h && h.c[k % 16] || null; }
-      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq) by.set(k.nid, k); } c = by.get(nid) || null; }
+      else { if (!by) { by = new Map(); for (const k of Fauna.list) if (!k.home && !k.aq && !k.lg) by.set(k.nid, k); } c = by.get(nid) || null; }
       if (c && c.it.id !== a[1]) continue;
       if (!c) {
         // somebody new: a wild animal another player has near them

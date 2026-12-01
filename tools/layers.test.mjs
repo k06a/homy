@@ -4,6 +4,7 @@
 // 2. another lot leaves the house and the world as they were;
 // 3. another world leaves the house and the lot as they were, voxel for voxel, also when the seed picks the nature and the house type;
 // 4. the seed string carries all three seeds and gives the same house, lot and world back.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

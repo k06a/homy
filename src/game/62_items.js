@@ -30,7 +30,7 @@ function decodeItem(it, meta, chunks, keep) {
   screenUV(meta, i16, u8, total * 4);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
-  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
 }
 // the names of an item and of its colour slots in the language of the player
 function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }
@@ -144,11 +144,13 @@ function partState(a, inst) {
     case 'spin': ang = a.walk ? (inst.roll || 0) : a.steer ? (inst.steer || 0) * a.steer : t * a.speed; break;   // walk: wheels roll with the distance driven; steer: a steering wheel or handlebars
     case 'clock': ang = a.hand === 'h' ? Anim.ah : a.hand === 'm' ? Anim.am : Anim.as; break;
     case 'swing': ang = swingAng(a, inst, t); if (a.walk && inst.hip) ang = posed(a, inst, ang, t); break;   // neighbours also sit, eat, wave…
+    case 'act': { const k = inst.act || 0; ang = k * (a.lift + a.amp * Math.sin(TAU * t / a.period)) + (a.walk ? (1 - k) * (inst.gait || 0) * a.wa * Math.sin(TAU * t / a.wp + (a.ph || 0)) : 0); break; }   // a gesture (inst.act: 0 … 1) that a rule set plays: a raised waving arm (72_legend.js); with walk it swings like an arm otherwise
     case 'open': ang = (a.d != null ? inst.dr ? inst.dr[a.d] || 0 : 0 : inst.open) * a.ang; break;   // d: a vehicle door, opened by Drive (78_drive.js)
-    case 'bob': { const k = Math.sin(TAU * t / a.period), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
+    case 'bob': { const k = Math.sin(TAU * t / a.period + (a.ph || 0)), L = _L; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[12] = a.d[0] * k; L[13] = a.d[1] * k; L[14] = a.d[2] * k; M4.mul(_PM, inst.M, L); return 1; }
     case 'draw': {   // a part that answers a tap (78_use.js): squeezed along an axis towards p, or shown only in a part of the way
       const u = inst.use || 0, k = u * u * (3 - 2 * u), v = a.v; if (v && (k < v[0] || k > v[1])) return -1;
       const s = a.s ? a.s[0] + (a.s[1] - a.s[0]) * k : 1, L = _L, i = a.axis === 'y' ? 1 : a.axis === 'z' ? 2 : 0; L.fill(0); L[0] = L[5] = L[10] = L[15] = 1; L[i * 5] = s; L[12 + i] = a.p ? a.p[i] * (1 - s) : 0;
+      if (a.axis === 'xz') { L[10] = s; L[14] = a.p ? a.p[2] * (1 - s) : 0; }   // both across: a parasol folding round its pole
       M4.mul(_PM, inst.M, L); return 1;
     }
     case 'seg': lit = SEG7[Anim.dig[a.d]] >> a.s & 1; break;

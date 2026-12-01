@@ -22,7 +22,15 @@
 // gh 2 · gl 2 · gw 7: roomier houses (40_house.js HM_NEW): rooms ×1.25, a 1.6 m hallway, 1.2 × 2.4 m doors; the outbuildings of the lot and the neighbours' houses too
 // gw 8: airports next to the big towns, with a road to the town; the other roads go around them (38_air.js)
 // gw 9: towns belong to regional cultures (46, 36_cult.js) and each town draws its own genes: palette tint, heights, roofs, facades, street furniture
-const GENV = { gh: 2, gl: 2, gw: 9 };
+// gh 3 · gw 10: villas come up often when the seed picks the house type (40_house.js pickType), their bold moves more often; the neighbours too
+// gw 11: multistorey car parks in the centre and the business quarter of cities and some towns (37_garage.js, GAR_GW)
+// gw 12: the top 100 kinds of town buildings (79_bldg.js): gas stations, cinemas, stadiums, cemeteries, building sites with cranes, stations, factories… and 21 new ground-floor venues
+// gh 4 · gl 3 · gw 13: the fixes of what the generator tests found (tools/gen/known.mjs): the hip roofs of villas sit on their walls (41_villa.js),
+//   trees hang together (Flora.draw tie), the hollows of animal homes stay free of plants, houses on stilts are buildings in the town plan
+// gw 14: squares and parks put together from independent parts: paving patterns, centrepieces, fountains with running water, park layouts, pigeons (38_plaza.js)
+// gw 15: bridges of 12 kinds over rivers, lakes, gorges, canyons and rifts (a gorge is spanned at its rims, not filled), and 10 kinds of
+//   interchanges where roads cross: roundabouts, flyovers, underpasses, diamonds, dumbbells, partial cloverleafs, trumpets, cloverleafs, stacks (35_span.js)
+const GENV = { gh: 4, gl: 3, gw: 15 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

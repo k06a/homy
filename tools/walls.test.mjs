@@ -9,6 +9,7 @@
 // While the clock runs the world is edited under them: walls are built right across the way of walkers, blocks appear inside people
 // standing still, a charge of dynamite goes off in the street. The test fails on any of the three. It also measures what keeping
 // the bodies out of the walls costs per frame.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';

@@ -124,7 +124,7 @@ Object.assign(Folk, {
       const c = V[j].car; if (!c || V[j].dep > h) continue;
       if (!c.b || (!c.a && !c.pv.car.b)) this.pool(P, D);
       const a = c.a || c.pv.car.b, b = c.b;
-      if (p && (Math.min(a.x, b.x) - 340 > p.x || Math.max(a.x, b.x) + 340 < p.x || Math.min(a.z, b.z) - 340 > p.z || Math.max(a.z, b.z) + 340 < p.z)) return null;
+      if (p && (Math.min(a.x, b.x) - this.cR > p.x || Math.max(a.x, b.x) + this.cR < p.x || Math.min(a.z, b.z) - this.cR > p.z || Math.max(a.z, b.z) + this.cR < p.z)) return null;
       const ed = this.left(P, ag, day, j); if (ed === undefined) return undefined;
       if (h < ed) continue;
       const tp = this.trip(P, ag, day, j); if (!tp) return undefined;
@@ -140,21 +140,21 @@ Object.assign(Folk, {
     c.edge = false; c.mode = 'park'; c.dir = 1; c.v = 0; c.empty = true; c.still = 1; c.y = y; c.res = ag; c.steer = 0; Town.place(c, 1); Town.cars.push(c); return c;
   },
   // every frame: bodies for the cars near the player, each put where it is now
-  carsTick(dt, p, P, D, h, y) {
-    const cb = this.cb, dh = this.h0 == null ? 0 : Math.min(.03, Math.max(0, (h - this.h0 + 24) % 24)), o = this._c || (this._c = {}); this.h0 = h; let made = 0;
+  carsTick(dt, p, P, D, h, y, pl) {   // p: where the bodies are made (the player or the eye of the map), pl: the player
+    this.cR = Sim.r(340); const cb = this.cb, dh = this.h0 == null ? 0 : Math.min(.03, Math.max(0, (h - this.h0 + 24) % 24)), o = this._c || (this._c = {}); this.h0 = h; let made = 0;
     for (const ag of P.own) {
       let c = cb.get(ag.i);
       if (c && (c.mode !== 'park' || !c.empty || Town.cars.indexOf(c) < 0)) { if (c.mode !== 'park' || !c.empty) { c.still = 0; c.res = null; ag.noCar = D; } cb.delete(ag.i); c = null; }   // the player took it: it is the player's now, the owner does without one today
       if (ag.noCar === D) continue;
       const st = this.carAt(P, ag, D, h - (ag.lag || 0), p, o); if (st === undefined) continue;
-      if (!st || Math.hypot(st.x - p.x, st.z - p.z) > (c ? 335 : 300)) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
-      if (!c) { if (made >= 2) continue; made++; c = this.carBody(ag, st, y); if (!c) continue; cb.set(ag.i, c); }
+      if (!st || Math.hypot(st.x - p.x, st.z - p.z) > Sim.r(c ? 335 : 300)) { if (c) { const i = Town.cars.indexOf(c); if (i >= 0) Town.cars.splice(i, 1); cb.delete(ag.i); } ag.lag = 0; continue; }
+      if (!c) { if (made >= (Sim.E ? 6 : 2)) continue; made++; c = this.carBody(ag, st, y); if (!c) continue; cb.set(ag.i, c); }
       c.resMv = st.mv;
       if (st.mv) {
         // somebody in the way: the player, a walker, a car ahead that goes the same way
         const sg = st.rev ? -1 : 1, fx = Math.sin(c.yaw) * sg, fz = Math.cos(c.yaw) * sg, hl = c.len / 2;
         const hit = (x, z, far, wide) => { const dx = x - c.x, dz = z - c.z, ah = dx * fx + dz * fz - hl; return ah > -1 && ah < far && Math.abs(dx * fz - dz * fx) < wide; };
-        let block = !Walk.ride && Math.abs(p.y - y) < 10 && hit(p.x, p.z, 9, 5.5);
+        let block = !Walk.ride && Math.abs(pl.y - y) < 10 && hit(pl.x, pl.z, 9, 5.5);
         if (!block) for (const b of this.act.values()) if (!b.hide && b.ag !== ag && hit(b.x, b.z, 7, 5)) { block = true; break; }
         if (!block) for (const k of Town.cars) if (k !== c && (k.res ? k.resMv : k.mode === 'you' || Math.abs(k.v) > .5) && (k.mode === 'you' || Math.sin(k.yaw) * fx + Math.cos(k.yaw) * fz > .2) && hit(k.x, k.z, 9 + k.len / 2, 5.5)) { block = true; break; }
         if ((ag.push = Math.max(0, (ag.push || 0) - dt)) > 0) block = false; else if (block && (ag.lag || 0) > .2) { block = false; ag.push = 4; }   // waited long enough: squeeze through
@@ -163,7 +163,7 @@ Object.assign(Folk, {
         let dy = (c.yaw - y0) % TAU; if (dy > Math.PI) dy -= TAU; else if (dy < -Math.PI) dy += TAU;
         c.steer = clamp(c.steer + (clamp(dy / Math.max(dt, .001) * .7 * sg, -1, 1) - c.steer) * Math.min(1, dt * 6), -1, 1); c.x = st.x; c.z = st.z;
       } else { if (ag.lag) ag.lag = Math.max(0, ag.lag - dh * .35); c.x = st.x; c.z = st.z; c.yaw = Math.abs(c.v) > 0 ? _turn(c.yaw, st.yaw, dt * 8) : st.yaw; if (Math.abs(_turn(c.yaw, st.yaw, 9) - c.yaw) < .01) c.v = 0; c.steer *= Math.max(0, 1 - dt * 6); }
-      c.y = y; Town.place(c, dt);
+      c.y = Boom.sink(c, c.x, c.z, y, dt); Town.place(c, dt);
     }
   },
   // the driver sits at the wheel (the same seat arithmetic as the crews of the traffic, Town.seat)

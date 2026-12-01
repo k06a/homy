@@ -226,7 +226,7 @@ const Arch = {
           if (fg >= 5) { const pv = vol(...f.rc(u0, fg - 4, u0 + hw - 1, fg - 1), y0, 11, { F: fa('ver'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); for (const u of [u0, u0 + hw - 1]) bx(f, u, fg - 4, 0, u, fg - 4, y0 - 2, c.w2); }
           const w0 = fg >= 5 ? fg - 5 : fg - 1; for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
-        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if (!v.y0 && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);
+        H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if ((!v.y0 || (v.y0 < 9 && ((H.P.L.opt || 0).gw | 0) >= 13)) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);   // since GENV.gw 13 a house on posts too: no tree grows through its floor
         done(m, dir, sk);
         // the garden: a hedge, a fence or a wall along the street with a gate, a path to the door, a tree, flowers
         const gk = o.gard || 0, gid = gk === 1 ? hedge : gk === 2 ? c.w2 : gk === 3 ? I.stone : gk === 4 ? I.white : 0, gh = gk === 1 ? 3 : gk === 3 ? 4 : 2;

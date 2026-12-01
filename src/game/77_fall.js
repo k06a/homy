@@ -13,7 +13,7 @@
 //
 // The grid g holds one byte per cell, index (y * nz + z) * nx + x: 0 is air, 255 an anchor (the ground, the border of the region),
 // anything else the limit of the block's material. The outermost layer of the grid must be air (no bounds are checked).
-const FALL = { r: 40, up: 150, cap: 60000, pass: 5, slack: 3 };
+const FALL = { r: 40, up: 150, cap: 60000, pass: 5, slack: 3, keep: 1 << 20 };   // keep: cells of a region whose work arrays are kept
 const FALL_L = (() => { const s = new Uint8Array(64).fill(3), M = MAT; for (const [m, v] of [[M.wood, 5], [M.concrete, 5], [M.metal, 9], [M.glass, 2], [M.leaves, 5], [M.siding, 4]]) s[m] = v; return s; })();
 const Fall = {
   B: null, s: null,
@@ -49,6 +49,26 @@ const Fall = {
   // hit: the cells the blow removes. Returns the cells that fall, grouped into pieces that hold together:
   // { idx: cells, comp: where each piece starts in idx (one more entry than pieces), att: 1 for a piece that still touches something standing }
   solve(g, nx, ny, nz, hit) {
+    if (this.wasm) { const r = this.rust(g, nx, ny, nz, hit); if (r) return r; }
+    return this.js(g, nx, ny, nz, hit);
+  },
+  // the Rust twin (wasm/fall, carried as FALL_B64): the same cells, pieces and order, about twice as fast. One instance is kept for small
+  // regions; a big one gets a fresh instance that is dropped right after, so the memory of a big blast goes with it (a WebAssembly
+  // memory never shrinks). Off: localStorage hsh.fallw = 0 or G.Fall.wasm = false
+  wasm: true, wm: undefined, wx: null, last: '',   // last: which twin solved the last region
+  rust(g, nx, ny, nz, hit) {
+    if (this.wm === undefined) { this.wm = null; try { if (typeof FALL_B64 === 'string' && FALL_B64 && typeof WebAssembly !== 'undefined' && (typeof store === 'undefined' || store.get('fallw', 1))) { const s = atob(FALL_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); this.wm = new WebAssembly.Module(b); } } catch (e) { this.wm = null; } }
+    if (!this.wm) return null;
+    try {
+      const n = g.length, small = n <= FALL.keep, x = small && this.wx || new WebAssembly.Instance(this.wm, {}).exports; this.wx = small ? x : null;
+      const gp = x.begin(n, hit.length); new Uint8Array(x.memory.buffer, gp, n).set(g); new Int32Array(x.memory.buffer, x.hit_ptr(), hit.length).set(hit);
+      const k = x.run(nx, ny, nz, hit.length), m = x.memory.buffer, np = x.pieces();
+      const r = { idx: new Int32Array(m, x.idx_ptr(), k).slice(), comp: new Int32Array(m, x.comp_ptr(), np + 1).slice(), att: new Uint8Array(m, x.att_ptr(), np).slice() };
+      g.set(new Uint8Array(m, gp, n)); this.last = 'rust'; return r;   // the grid is changed as by the JS twin
+    } catch (e) { this.wm = null; this.wx = null; return null; }
+  },
+  js(g, nx, ny, nz, hit) {
+    this.last = 'js';
     const n = nx * ny * nz, T = this.table(nx, nz), off = T.off;
     let s = this.s; if (!s || s.n < n) s = this.s = { n, D: new Uint8Array(n), thr: new Uint8Array(n), m: new Uint8Array(n) };
     const D = s.D.subarray(0, n), thr = s.thr.subarray(0, n), m = s.m.subarray(0, n); m.fill(0);
@@ -70,6 +90,13 @@ const Fall = {
       for (let h = from; h < k; h++) { const i = idx[h]; for (let e = 0; e < 26; e++) { const j = i + off[e]; if (m[j] === 1) { m[j] = 2; idx[k++] = j; } else if (g[j]) a = 1; } }
       comp.push(k); att.push(a);
     }
+    this.trim(n);
     return { idx, comp: Int32Array.from(comp), att: Uint8Array.from(att) };
+  },
+  // the work arrays of a big region are not kept for the next blow: a blast of dynamite needs some 30 MB of them for a moment, and a phone
+  // must not carry that for the rest of the game (small regions keep theirs: a car through a fence comes again soon)
+  trim(n) {
+    if (n > FALL.keep) this.s = null;
+    if (this.B) for (const b of this.B) if (b.a.length > 16384) b.a = new Int32Array(4096);
   },
 };

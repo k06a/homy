@@ -6,8 +6,15 @@ const DB = {
   open() {
     return this.p || (this.p = new Promise((res, rej) => {
       const r = indexedDB.open('hsh', 1);   // storage names keep the old 'hsh' (Home Sweet Home) prefix, so existing saves stay
-      r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => { res(r.result); this.keep(); }; r.onerror = () => rej(r.error);
     }));
+  },
+  // the saves are worth keeping: ask the browser to persist the storage of the page, so that a short disk clears caches, not worlds.
+  // Chromium and Safari decide by themselves (no question to the player); Firefox would ask in a popup, so it is not asked there.
+  // The far tiles live in a bucket of their own where there are buckets (FarCache), so they stay clearable; elsewhere their own cap keeps them small.
+  keep() {
+    const s = navigator.storage; if (!s || !s.persist || /Firefox\//.test(navigator.userAgent)) return;
+    s.persisted().then(p => p || s.persist()).catch(() => {});
   },
   async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('worlds', mode), q = fn(t.objectStore('worlds')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
   put(id, v) { return this.tx('readwrite', s => s.put(v, id)); },
@@ -28,13 +35,17 @@ const FILE_VER = 2;
 const GEN_OPT = 3;   // since this version the world options (location, nature, neighbours) are kept in the save
 const Save = {
   id: null, name: '', dirty: false, t: 0, posT: 0, wantThumb: false, thumbT: 0, busy: false,
+  // cp: while visiting somebody else's world (Net, as a guest) its local copy is kept among my worlds under this id (see visit / mirror)
+  cp: null, cpK: '', cpName: '', cpT: 0,
   list() { return store.get('worlds', []); },
+  nid() { return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); },
   has() { return this.list().length > 0; },
   touch() { this.dirty = true; this.t = now(); },
   tick() {
     const t = now();
     if (this.dirty && t - this.t > 2500) this.now();
     if (t - this.posT > 1500) { this.posT = t; this.pos(); this.ent(); }
+    if (this.cp && !this.id && t - this.cpT > 20000) this.mirror();
   },
   // everybody who lives in the world (see Ent): written together with the player position, so after a reload they are where they were
   ent() {
@@ -53,14 +64,14 @@ const Save = {
   },
   pack(w) {
     const g = Build.ghost, insts = [], row = instRow;
-    for (const i of w.insts) if (i) insts.push(row(i));
+    for (const i of w.insts) if (i && !i.tmp) insts.push(row(i));   // town furniture (49_dwell.js) is made again from the seed
     if (g && g.moving) insts.push(row(g.moving));
     if (Walk.pending) for (const s of Walk.pending) insts.push(s);
     const lot = w.lot, chunks = [];
-    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.ch[cy]]);
+    for (const c of w.cols.values()) if (c.mod) for (let cy = 0; cy < LNCY; cy++) if (c.mod >> cy & 1) chunks.push([c.cx, c.cz, cy, c.z ? (c.z[cy] >= 0 ? c.z[cy] : Cold.peek(-c.z[cy])) : c.ch[cy]]);   // a packed column (32_cold.js) is read, not thawed
     if (!w.lotRle) w.lotRle = rle16(lot.blk);
     const m = lot.meta;
-    return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, way: w.way || null, marks: w.marks || null, mark: w.mark == null ? -1 : w.mark, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
+    return { v: 2, seed: w.seed, code: this.code(w), opt: w.opt, way: w.way || null, marks: w.marks || null, mark: w.mark == null ? -1 : w.mark, ent: Ent.pack(w), fauna: Fauna.w === w ? Fauna.pack() : [], pal: w.pal.slice(1), fog: w.fogR, lots: [...w.popped], dg: w.dg && w.dg.size ? [...w.dg] : null, lot: { sx: lot.sx, sy: lot.sy, sz: lot.sz, pal: lot.pal.slice(1), blk: w.lotRle, meta: { ox: m.ox, oz: m.oz, spawn: m.spawn, rooms: m.rooms, nf: m.nf, box: m.box || null, outs: m.outs || null, trees: m.trees || null, furn: 1 } }, chunks, insts, gen: GEN };
   },
   unpack(d) {
     const l = d.lot, lot = new World(l.sx, l.sy, l.sz);
@@ -71,17 +82,20 @@ const Save = {
     const old = (d.gen | 0) < GEN, home = (x, z) => x >= -24 && z >= -24 && x < l.sx + 24 && z < l.sz + 24;
     if (old) { d.chunks = d.chunks.filter(c => home(c[0] * 16 + 8, c[1] * 16 + 8)); d.insts = d.insts.filter(i => home(i[1], i[3])); w.old = true; }
     else if (d.lots) w.popped = new Set(d.lots);
+    if (d.dg && !old) w.dg = new Set(d.dg);
     for (const c of d.chunks) { const col = w.col(c[0], c[1]); col.ch[c[2]] = typeof c[3] === 'number' ? c[3] : new Uint16Array(c[3]); if (!col.mod) w.modMark(c[0], c[1]); col.mod |= 1 << c[2]; }
     return w;
   },
   index(patch, id) {
     id = id || this.id; if (!id) return;
-    const l = this.list(), i = l.findIndex(e => e.id === id), e = Object.assign(i >= 0 ? l[i] : { id, name: this.name }, patch, { t: Date.now() });
+    const l = this.list(), i = l.findIndex(e => e.id === id), e = Object.assign(i >= 0 ? l[i] : { id, name: id === this.cp ? this.cpName : this.name }, patch, { t: Date.now() });
     if (i >= 0) l.splice(i, 1); l.unshift(e); store.set('worlds', l);
   },
   now() {
+    if (!this.id && this.cp) return this.mirror();
     const w = Walk.w; if (!w || !w.inf || Game.state !== 'walk' || !this.id) return;
     Crash.settle();   // rubble still in the air lands first
+    if (this.dirty) this.own(this.id);
     this.dirty = false; this.pos(); this.ent();
     let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
     const id = this.id; DB.put(id, data).then(() => this.index({ seed: w.seed >>> 0, code: data.code }, id), e => toast(tr('⚠️ Не удалось сохранить: ', '⚠️ Could not save: ') + (e && e.message || e), 4000));
@@ -89,13 +103,58 @@ const Save = {
   },
   // world thumbnail for the list: a frame from the screen
   grab() {
-    this.wantThumb = false; if (!this.id) return;
-    try { const c = document.createElement('canvas'); c.width = 192; c.height = 120; c.getContext('2d').drawImage(canvas, 0, 0, 192, 120); this.index({ thumb: c.toDataURL('image/jpeg', .7) }); } catch (e) {}
+    this.wantThumb = false; const id = this.id || this.cp; if (!id) return;
+    try { const c = document.createElement('canvas'); c.width = 192; c.height = 120; c.getContext('2d').drawImage(canvas, 0, 0, 192, 120); this.index({ thumb: c.toDataURL('image/jpeg', .7) }, id); } catch (e) {}
+  },
+  // ---- a local copy of a world visited as a guest ----
+  // Net.welcome calls this once the owner's world is in: one copy per owner and world (key = owner + invite code), refreshed on every visit,
+  // so the guest can always walk there alone later. The copy is written from the guest's own game (Save.pack), as the world looks to them now.
+  // Returns true when the copy is new
+  visit(key, name, host) {
+    const m = store.get('netcp', {}), l = this.list(); let id = m[key];
+    const fresh = !id || !l.some(e => e.id === id);
+    if (fresh) id = m[key] = this.nid();
+    for (const k in m) if (k !== key && !l.some(e => e.id === m[k])) delete m[k];   // copies deleted from the list are forgotten
+    store.set('netcp', m);
+    name = name || tr('Мир', 'World');
+    this.cp = id; this.cpK = key; this.cpName = host ? tr('📋 Копия: {0} ({1})', '📋 Copy: {0} ({1})', name, String(host).slice(0, 24)) : tr('📋 Копия: {0}', '📋 Copy: {0}', name);
+    this.cpT = now() - 18000;   // the first copy is written two seconds after arriving, once the world has settled
+    return fresh;
+  },
+  mirror() {
+    const w = Walk.w, id = this.cp; this.cpT = now(); if (!id || this.id || !w || !w.inf || Game.state !== 'walk') return;
+    const p = Walk.p; store.set('pl.' + id, { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, fly: p.fly });
+    let data; try { data = this.pack(w); } catch (e) { console.error(e); return; }
+    // the name is given once: a copy renamed by the player keeps its name on the next visit
+    const has = this.list().some(e => e.id === id); this.dirty = false;
+    const key = this.cpK, name = this.cpName;
+    DB.put(id, data).then(() => { this.index(Object.assign({ seed: w.seed >>> 0, code: data.code, cp: key }, has ? {} : { name }), id); if (Game.state !== 'walk') UIStart.refresh(); }, e => console.error(e));
+    if (now() - this.thumbT > 15000) { this.thumbT = now(); this.wantThumb = true; }
+  },
+  // the player changed a copy in their own game: from now on it is theirs, and the next visit to that world makes another copy instead of overwriting it
+  own(id) {
+    const l = this.list(), e = l.find(x => x.id === id); if (!e || !e.cp) return;
+    const m = store.get('netcp', {}); if (m[e.cp] === id) { delete m[e.cp]; store.set('netcp', m); }
+    delete e.cp; store.set('worlds', l);
+  },
+  // a copy of a saved world: everything it holds, the living world and the player's spot included, as a new world of its own
+  async clone(id) {
+    try {
+      if (id === this.id && Walk.w) await DB.put(id, this.pack(Walk.w));
+      const d = await DB.get(id); if (!d) throw new Error(tr('мир не найден', 'world not found'));
+      const ent = await DB.get(id + '.e').catch(() => null), e = this.list().find(x => x.id === id) || { name: tr('Мир', 'World') }, nid = this.nid();
+      await DB.put(nid, d); if (ent) await DB.put(nid + '.e', ent);
+      const pl = store.get('pl.' + id); if (pl) store.set('pl.' + nid, pl);
+      const l = this.list(), c = { id: nid, name: tr('{0} (копия)', '{0} (copy)', e.name), t: Date.now(), seed: e.seed, code: e.code, thumb: e.thumb };
+      for (const k in c) if (c[k] == null) delete c[k];
+      l.unshift(c); store.set('worlds', l);
+      toast(tr('🧬 Мир склонирован', '🧬 World cloned')); return nid;
+    } catch (e) { console.error(e); toast(tr('⚠️ Не получилось склонировать: ', '⚠️ Clone failed: ') + (e && e.message || e), 5000); return null; }
   },
   // a new world from the chosen house
   create(w) {
     const n = this.list().length + 1;
-    this.id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); this.name = tr('🏡 Дом {0}', '🏡 Home {0}', n);
+    this.id = this.nid(); this.name = tr('🏡 Дом {0}', '🏡 Home {0}', n);
     store.set('cur', this.id); this.index({ name: this.name, seed: w.seed >>> 0, code: w.code }); this.thumbT = 0; this.touch(); this.t = 0;
   },
   async resume(id) {
@@ -143,7 +202,7 @@ const Save = {
       const o = this.dec(text); if (!o || !o.data || !o.data.lot) throw new Error(tr('это не файл мира', 'not a world file'));
       // a file written by a newer game is refused as a whole: reading it half way could lose what it holds
       if (o.hsh > FILE_VER || o.data.v > 2) throw new Error(tr('файл из более новой версии игры, обновите игру', 'the file comes from a newer version of the game, update the game'));
-      const id = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+      const id = this.nid();
       await DB.put(id, o.data); if (o.pl) store.set('pl.' + id, o.pl);
       const l = this.list(); l.unshift({ id, name: (o.name || tr('Мир', 'World')) + ' 📥', t: Date.now(), seed: o.data.seed >>> 0, code: o.data.code || undefined }); store.set('worlds', l);
       toast(tr('📥 Мир импортирован', '📥 World imported')); return id;
@@ -171,12 +230,13 @@ const Worlds = {
   // a row is chosen with a tap (the preview shows that world); the chosen row carries its actions, opening is the big button under the list
   html(sel) {
     return Save.list().map(e => `<div class="wrow${e.id === sel ? ' on' : ''}" data-id="${e.id}"><div class="wth"${e.thumb ? ` style="background-image:url(${e.thumb})"` : ''}></div><div class="wn"><b>${esc(e.name)}</b><small>${this.date(e.t)}</small></div>
-      ${e.id === sel ? `<div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>` : ''}</div>`).join('');
+      ${e.id === sel ? `<div class="wb"><button class="btn sm" data-act="ren" data-id="${e.id}" title="${tr('Название мира', 'World name')}">✏️</button>${e.code ? `<button class="btn sm" data-act="code" data-id="${e.id}" title="${tr('Сид мира', 'World seed')}">🌱</button>` : ''}<button class="btn sm" data-act="clone" data-id="${e.id}" title="${tr('Клонировать мир', 'Clone the world')}">🧬</button><button class="btn sm" data-act="exp" data-id="${e.id}" title="${tr('Экспорт в файл', 'Export to a file')}">📤</button><button class="btn sm red" data-act="del" data-id="${e.id}">🗑️</button></div>` : ''}</div>`).join('');
   },
   async act(a, id) {
     const e = Save.list().find(x => x.id === id); if (!e) return;
     if (a === 'play') Save.resume(id);
     else if (a === 'exp') Save.export(id);
+    else if (a === 'clone') { const n = await Save.clone(id); if (n) UIStart.pick(n); }
     else if (a === 'code') Save.copy(e.code);
     else if (a === 'ren') { const n = prompt(loc(tr('Название мира', 'World name')), loc(e.name)); if (n && n.trim()) { const l = Save.list(); l.find(x => x.id === id).name = n.trim().slice(0, 40); store.set('worlds', l); UIStart.refresh(); } }
     else if (a === 'del' && confirm(loc(tr('Удалить мир «{0}»? Это нельзя отменить.', 'Delete the world “{0}”? This cannot be undone.', e.name)))) { await Save.remove(id); UIStart.refresh(); }

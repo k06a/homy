@@ -86,7 +86,7 @@ const LIFE_ACTS = [];
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
 function posed(a, inst, ang, t) {
-  if (a.p[1] <= inst.hip) return inst.legs === 3 ? -1.3 + ang * .4 : inst.legs === 1 ? -1.5 : inst.legs === 2 ? -1.15 + .45 * Math.sin(TAU * t * 1.3 + (a.ph || 0)) : ang;   // crouching: knees forward; sitting: legs forward; pedalling
+  if (a.p[1] <= inst.hip) return inst.legs === 3 ? -1.3 + ang * .4 : inst.legs === 1 ? -1.5 : inst.legs === 2 ? -1.15 + .45 * Math.sin(TAU * t * 1.3 + (a.ph || 0)) : inst.legs === 4 ? -.55 + .2 * Math.sin(TAU * t * .45 + (a.ph || 0)) : ang;   // crouching: knees forward; sitting: legs forward; pedalling; sitting on an edge: the legs hang and swing
   const right = !a.ph;
   switch (inst.arms) {
     case 1: return -.8 + .35 * Math.sin(TAU * t * 2.1 + (a.ph || 0) * 1.3);                                // busy hands
@@ -97,6 +97,7 @@ function posed(a, inst, ang, t) {
     case 7: return right ? 0 : ang;                                                                         // a bag in the hand
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
     case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
+    case 9: return right ? -1.7 + .75 * Math.sin(TAU * t * 3.4) : -.9;                                      // hammering (a builder, 79_fix.js)
   }
   return ang;
 }
@@ -579,15 +580,16 @@ const Life = {
   },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf) return;
-    this.clock(dt);
+    this.clock(dt * Walk.tk);   // the pace of the clock (menu ☰ → World); the residents themselves still walk at their own pace
     this.scanT -= dt;
-    if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(p.z) < 500) for (let i = Math.floor((p.x - LIFE_R) / SLOT); i <= Math.floor((p.x + LIFE_R) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
-    for (const f of this.fams.values()) if (!f.ready && Math.abs(f.door.x - p.x) < LIFE_R + 40) { this.buildGrid(f, 3); break; }
+    const e = Sim.eye(p), lr = Sim.r(LIFE_R);   // the families are found around the player, or around the middle of the big map (Sim.E)
+    if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(e.z) < 500) for (let i = Math.floor((e.x - lr) / SLOT); i <= Math.floor((e.x + lr) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
+    for (const f of this.fams.values()) if (!f.ready && Math.abs(f.door.x - e.x) < lr + 40) { this.buildGrid(f, 3); break; }
     const v = this.vis, bags = this.bags; v.length = 0; bags.length = 0;
     for (const f of this.fams.values()) {
       if (!f.ready) continue;
       for (const a of f.mem) {
-        if (this.live(a.x, a.z)) this.step(a, dt, p); if (a.hide) continue; v.push(a);
+        if (this.live(a.x, a.z) && !a.ufo) this.step(a, dt, p); if (a.hide) continue; v.push(a);   // a.ufo: carried by a flying saucer (79_ufo.js)
         const col = a.cur === a.steps[0] && a.cur && a.cur.bag;   // the shopping hangs in the right hand
         if (col) { const b = a.bagO || (a.bagO = Folk.prop('bag', a, col)); if (b) { if (b.col !== col) { b.col = b.inst.slots[0][0] = col; instColors(b.inst); } const cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); b.x = a.x + cs * 1.45; b.z = a.z - sn * 1.45; b.y = a.y + Math.max(0, a.inst.hip - 7) / 4; b.yaw = a.yaw; bags.push(b); } }
       }

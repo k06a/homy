@@ -109,7 +109,13 @@ for (const g in HGROUPS) HGROUPS[g].ids = HTYPE_IDS.filter(k => HTYPES[k].g === 
 const HG_BIO = { west: [4, 1, 0, 0, 4, 1, 1, 2, 2], north: [2, 6, 0, 0, 3, 1, 0, 3, 2], south: [1, 0, 6, 2, 1, 0, 4, 0, 0], asia: [1, 0, 0, 5, 1, 6, 1, 2, 2], new: [2, 1, 1, 1, 2, 1, 1, 0, 1] };
 // the type the seed picks: of a group, or of any group weighted by the biome; h — a number 0..1
 function pickGroup(bio, h) { const gs = Object.keys(HGROUPS), wt = gs.map(g => HG_BIO[g][bio | 0] + .5), tot = wt.reduce((a, b) => a + b, 0); let p = h * tot, i = 0; while (i < gs.length - 1 && p >= wt[i]) p -= wt[i++]; return [gs[i], p / wt[i]]; }
-function pickType(want, bio, h) {
+// gh — the house generator version (GENV.gh): since 3 the villas of 41_villa.js are no longer one type in twenty-two. When the seed picks the type
+// (want = 'any') a good part of the houses are villas: mostly the modern one with its bold moves, a patio villa in the south, a tropical one in the tropics
+const VIL_FAM = [['villa', () => 4], ['patio', b => HG_BIO.south[b] * .5], ['pavilion', b => HG_BIO.asia[b] * .4]];
+function pickType(want, bio, h, gh) {
+  const pv = (gh | 0) < 3 ? 0 : want === 'any' || want == null ? .45 : want === 'new' ? .55 : 0;
+  if (h < pv) { const wt = VIL_FAM.map(([, f]) => f(bio | 0)), tot = wt.reduce((a, b) => a + b, 0); let p = h / pv * tot, i = 0; while (i < wt.length - 1 && p >= wt[i]) p -= wt[i++]; return VIL_FAM[i][0]; }
+  if (pv) h = (h - pv) / (1 - pv);
   let g = want; if (!HGROUPS[g]) [g, h] = pickGroup(bio, h);
   const ids = HGROUPS[g].ids; return ids[Math.min(ids.length - 1, Math.floor(h * ids.length))];
 }
@@ -365,7 +371,7 @@ function addWings(plan, seed, ht) {
 
 // hint — number of the house type when the type is not set
 function genPlan(P, seed, kind, hint) {
-  const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint), T = HTYPES[type];
+  const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint, P.gh), T = HTYPES[type];
   const gen = Q => {
     let b = null;
     for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type); if (p && (!b || p.pen < b.pen)) b = p; }
@@ -525,7 +531,7 @@ function buildHouse(plan, P) {
   const sad = rf === 'saddle' ? clamp(Math.round(Math.max(W, D) / 5), 5, 12) : 0;   // a saddle roof: how much the ridge rises to its ends
   const roofH = flat ? (K.par === 'batt' ? 5 : 3) : Math.ceil(prof(span / 2 + ov)) + 2 + sad;
   const SY = Math.max(GY + F * FH + roofH + (K.tw ? 26 : K.onion || K.dome ? 15 : K.cols ? 12 : K.stepg ? 30 : K.belv ? 22 : K.penth ? 18 : V && V.b && V.b.deck ? 18 : 8), P.trees ? GY + 52 : 0);
-  const w = new World(SX, SY, SZ);
+  const w = new World(SX, SY, SZ); w.tie = (P.gl | 0) >= 3;   // trees of the lot hang together (Sp.tie)
   const B = (m, c) => w.bid(m, c);
   const hf = (x0, y0, z0, x1, y1, z1, id) => w.fill(ox + x0, y0, oz + z0, ox + x1, y1, oz + z1, id);
   const hp = (x, y, z, id) => w.put(ox + x, y, oz + z, id), hg = (x, y, z) => w.get(ox + x, y, oz + z);

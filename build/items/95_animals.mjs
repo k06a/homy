@@ -164,6 +164,18 @@ item('sparrow', { name: 'Воробей', cat: 'birds', emoji: '🐦', size: [13
   m.box(5, 1, 4, 3, 3, 1, 0); m.box(5, 3, 3, 3, 1, 1, 0); m.box(5, 1, 4, 3, 1, 1, 1); m.set(6, 2, 5, 2); m.set(5, 2, 4, 3); m.set(7, 2, 4, 3);
   wings(m, 5, 8, 2.5, 2, .9, .25, sx => { for (let i = 0; i < 5; i++) m.box(sx(i), 2, 1, 1, 1, i < 3 ? 3 : 5 - i, 0, i < 3 ? 3 : 2); });
 });
+// a pigeon on the ground: wings folded on its sides, the head nods while it walks and pecks (the town flocks of 79_plaza_life.js fly as a grey sparrow model)
+item('pigeon', { name: 'Голубь', en: 'Pigeon', cat: 'birds', emoji: '🕊️', size: [5, 6, 8], animal: A('walk', 2, 1, []), slots: [['Перья', '#9aa0aa', 'plain'], ['Крылья', '#6c717a', 'plain'], ['Грудка', '#4d8a7a', 'plain'], ['Клюв', '#d4707a', 'plain'], ['Глаза', '#e8803a', 'plain']] }, m => {
+  m.set(1, 0, 3, 3); m.set(3, 0, 3, 3);                                     // feet
+  m.box(1, 1, 1, 3, 3, 5, 0); m.box(1, 1, 2, 3, 1, 3, 0, 5);                  // the body, a paler belly
+  m.box(0, 2, 1, 1, 2, 4, 1); m.box(4, 2, 1, 1, 2, 4, 1);                     // folded wings with two dark bars
+  m.set(0, 2, 2, 1, 1); m.set(4, 2, 2, 1, 1); m.set(0, 2, 3, 1, 1); m.set(4, 2, 3, 1, 1);
+  m.box(1, 2, 0, 3, 1, 1, 1, 2);                                              // the tail
+  m.box(1, 3, 5, 3, 1, 1, 2);                                                 // the shining neck
+  m.part({ t: 'swing', axis: 'x', p: [2.5, 3.5, 5], amp: .45, period: .42, walk: 1 }, () => {
+    m.box(1, 4, 5, 3, 1, 1, 2); m.box(1, 5, 5, 3, 1, 2, 0, 5); m.set(2, 4, 6, 0, 5); m.set(2, 4, 7, 3, 1); m.set(1, 5, 6, 4); m.set(3, 5, 6, 4);
+  });
+});
 item('eagle', { name: 'Орёл', cat: 'birds', emoji: '🦅', size: [32, 5, 14], animal: A('fly', 16, 1, ['mountain', 'forest']), slots: [['Перья', '#4a3424', 'plain'], ['Голова и хвост', '#f4efe2', 'plain'], ['Клюв', '#e8b03a', 'plain'], ['Глаза', '#1b1b1f', 'plain']] }, m => {
   m.box(14, 1, 3, 4, 3, 6, 0); m.box(14, 0, 4, 4, 1, 4, 0, 3); m.box(14, 2, 0, 4, 1, 3, 1); m.box(13, 2, 0, 6, 1, 1, 1);
   m.box(14, 2, 9, 4, 3, 3, 1); m.box(15, 3, 12, 2, 1, 2, 2); m.box(15, 2, 13, 2, 1, 1, 2); m.set(14, 3, 11, 3); m.set(17, 3, 11, 3);

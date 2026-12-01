@@ -71,11 +71,12 @@ const FOLK_DO = {};
   // hobbies
   A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', per: 1.5, h: [7.1, 7.9], d: [.03, .06], run: 1.9, hob: 1, pri: 4 });
   A('read', '📖', tr('читает на лавочке', 'is reading on a bench'), { at: 'seat', per: 2, d: [.6, 1.2], hob: 1 });
-  A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'seat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
+  A('birds', '🐦', tr('кормит голубей', 'is feeding the pigeons'), { at: 'sqseat', who: 'ok', per: 2, d: [.4, .7], hob: 1 });
   A('park', '🌳', tr('гуляет', 'is out for a walk'), { at: 'park', per: 2, d: [.4, .9], hob: 1 });
   A('garden', '🌷', tr('возится в саду у дома', 'is pottering in the garden'), { at: 'yard', who: 'ao', per: 1.5, d: [.5, 1], hob: 1, pose: 3 });
   A('stroll', '🚶', tr('гуляет по центру', 'is strolling in the centre'), { at: 'centre', per: 2.5, d: [.2, .5], hob: 1 });
   A('books', '📚', tr('сидит в библиотеке', 'is at the library'), { at: ['library', 'books'], per: 2.5, d: [.5, 1], sit: 1, hob: 1 });
+  A('rest', '⛲', tr('отдыхает у фонтана', 'is resting by the fountain'), { at: 'sqrest', who: 'ao', per: 3, h: [10, 19], d: [.3, .6], we: 1.6, t: 'soc' });   // last: a new rule must not shift the dice of the older ones
 })();
 
 const Folk = {
@@ -164,13 +165,22 @@ const Folk = {
   spot(P, ag, at, R, wd) {
     const h = ag.hh.home, s = P.s, pt = (x, z, nm) => ({ x, z, snap: 1, nm });
     if (at === 'yard') return Object.assign(pt(h.x + R.range(-5, 5), h.z + R.range(-5, 5), '🌷 ' + tr('сад у дома', 'the garden')), { yard: 1 });
-    if (at === 'centre') return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
+    if (at === 'centre') {
+      const lp = P.loops && P.loops.find(l => l.sq);   // the main square (38_plaza.js): a round of it, from a point of the ring round the fountain
+      if (lp) return Math.hypot(h.x - s.x, h.z - s.z) > 260 ? null : this.onLoop(lp, R() * lp.len, '⛲ ' + tr('площадь', 'the square'));
+      return Math.hypot(h.x - s.x, h.z - s.z) > 170 ? null : pt(s.x + R.range(-22, 22), s.z + R.range(-22, 22), '⛲ ' + tr('центр', 'the centre'));
+    }
+    if (at === 'sqseat' || at === 'sqrest') {   // a bench of a square or a park: the nearest few to the house (sqrest: there or nowhere)
+      let L = ag.sqs; if (!L) { L = ag.sqs = []; P.seats.forEach((q, j) => { if (!q.sq) return; const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < 280) L.push([d + 50 * hash2(j, ag.i, 5), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 4); }
+      return L.length ? this.seatPl(P, R.pick(L)[1]) : at === 'sqseat' ? this.spot(P, ag, 'seat', R, wd) : null;
+    }
     if (at === 'seat') {
       let L = ag.seats; if (!L) { L = ag.seats = []; P.seats.forEach((q, j) => { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d > 14 && d < 150) L.push([d + 60 * hash2(j, ag.i, 3), j]); }); L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 5); }
       return L.length ? this.seatPl(P, R.pick(L)[1]) : null;
     }
     if (at === 'park' || at === 'walk') {
       let b = null, bd = 1e9; for (const q of P.parks) { const d = Math.hypot(q.x - h.x, q.z - h.z) * (.7 + .6 * hash2(q.x, ag.i, 4)); if (d < bd && d < 190) { bd = d; b = q; } }
+      if (b && b.lp && at === 'park') return this.onLoop(b.lp, R() * b.lp.len, '🌳 ' + tr('парк', 'the park'));   // a round of the park's walk (38_plaza.js)
       if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
       const a = R() * TAU, r = R.range(60, 110); return pt(clamp(h.x + Math.cos(a) * r, s.x - s.R + 30, s.x + s.R - 30), clamp(h.z + Math.sin(a) * r, s.z - s.R + 30, s.z + s.R - 30), '🚶 ' + tr('круг по улицам', 'a round of the streets'));
@@ -183,6 +193,8 @@ const Folk = {
     }
     const sh = b2 && R.chance(.25) ? b2 : best; return sh ? this.shopPl(sh) : null;
   },
+  // a place on a closed walk: whoever comes there walks round it for the stay and is back at the same point when it is time to go on
+  onLoop(lp, u, nm) { const o = {}; Plaza.lpt(lp, u, o); return { x: o.x, z: o.z, lp, u, nm }; },
   seatPl(P, j) { const q = P.seats[j]; return q.pl || (q.pl = { x: q.x, z: q.z, seat: q, nm: '🪑 ' + tr('лавочка', 'a bench') }); },
   // work and school: fixed hours at the place the census gave; a long shift has a lunch break
   work(P, ag, D, wd, W, tt) {
@@ -292,9 +304,13 @@ const Folk = {
     const block = (x, z) => { x -= P.ox; z -= P.oz; if (x >= 0 && z >= 0 && x < S && z < S) ob[(z >> 1) * W + (x >> 1)] = 1; };
     for (const b of P.boxes) if (b[4] >= 1 && b[1] <= 7 && b[3] - b[0] < 40 && b[5] - b[2] < 40) for (let z = b[2]; z <= b[5]; z++) for (let x = b[0]; x <= b[3]; x++) block(x, z);
     for (const t of P.trees) block(t.x, t.z);
+    // the inside of every building that stands on the ground is a wall, whatever its lot is painted (a gas station stands on asphalt);
+    // open volumes on posts (arcades, porches) and the far block of a car park are walked through
+    const inb = new Uint8Array(S * S);
+    for (const b of P.bld) for (const v of b.vols) { if (v.y0 >= 9 || v.lo || (v.F && v.F.pr)) continue; for (let z = Math.max(0, v.z0 + 1 - P.oz); z < Math.min(S, v.z1 - P.oz); z++) inb.fill(1, z * S + Math.max(0, v.x0 + 1 - P.ox), z * S + Math.max(0, Math.min(S, v.x1 - P.ox))); }
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
       const q = z * W + x; if (ob[q]) continue; let v = 255, free = 0;
-      for (let k = 0; k < 4; k++) { const t = CO[m[Math.min(S - 1, 2 * z + (k >> 1)) * S + Math.min(S - 1, 2 * x + (k & 1))]] || 0; if (t) { free++; if (t < v) v = t; } }
+      for (let k = 0; k < 4; k++) { const i = Math.min(S - 1, 2 * z + (k >> 1)) * S + Math.min(S - 1, 2 * x + (k & 1)), t = inb[i] ? 0 : CO[m[i]] || 0; if (t) { free++; if (t < v) v = t; } }
       c[q] = free > 1 ? v : 0;
     }
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
@@ -302,10 +318,12 @@ const Folk = {
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
     return P.nav = { W, c, g: new Float32Array(W * W), from: new Int32Array(W * W), st: new Uint32Array(W * W), stamp: 0 };
   },
-  // the walkable node nearest to a point
+  // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a church or a barn: the ring grows
+  // up to 48 cells, so the way ends at its wall instead of running straight through it)
   snap(P, nv, x, z) {
     const W = nv.W, c = nv.c, cx = Math.floor(x - P.ox) >> 1, cz = Math.floor(z - P.oz) >> 1; let best = -1, bd = 1e9;
-    for (let r = 0; r <= 6 && best < 0; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    for (let r = 0; r <= 24 && best < 0; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;   // the ring only: the inner ones were looked at already
       const ix = cx + dx, iz = cz + dz; if (ix < 0 || iz < 0 || ix >= W || iz >= W || !c[iz * W + ix]) continue;
       const d = (ix * 2 + 1 + P.ox - x) ** 2 + (iz * 2 + 1 + P.oz - z) ** 2; if (d < bd) { bd = d; best = iz * W + ix; }
     }
@@ -328,7 +346,7 @@ const Folk = {
       const push = (n, k) => { let i = heap.length; heap.push(n); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = n; hk[i] = k; };
       const pop = () => { const top = heap[0], n = heap.pop(), k = hk.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; heap[i] = heap[q]; hk[i] = hk[q]; i = q; } heap[i] = n; hk[i] = k; } return top; };
       let found = false;
-      for (let it = 0; heap.length && it < 60000; it++) {
+      for (let it = 0; heap.length && it < 250000; it++) {   // a big school or a station is a wall: the way round it may search most of a city
         const n = pop(); if (n === b) { found = true; break; }
         const nx = n % W, nz = (n / W) | 0, gn = g[n];
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
@@ -371,13 +389,13 @@ const Folk = {
     const day = this.day(P, ag, D), V = day.V; let k = day.k;
     if (h < V[0].dep) return null;
     if (k >= V.length || V[k].dep > h) k = 0; while (k + 1 < V.length && V[k + 1].dep <= h) k++;
-    if (near) { const A = k ? V[k - 1].p : ag.hh.pl, B = V[k].p, d = Math.hypot((A.x + B.x) / 2 - near.x, (A.z + B.z) / 2 - near.z); if (d > FOLK_R + 120 + Math.hypot(A.x - B.x, A.z - B.z) * .75) return null; }
+    if (near) { const A = k ? V[k - 1].p : ag.hh.pl, B = V[k].p, d = Math.hypot((A.x + B.x) / 2 - near.x, (A.z + B.z) / 2 - near.z); if (d > this.Rv + 120 + Math.hypot(A.x - B.x, A.z - B.z) * .75) return null; }
     let ed; for (;; k--) { ed = this.left(P, ag, day, k); if (ed === undefined) return undefined; if (ed <= h || !k) break; }   // running late: still on the way to the place before
     day.k = k;
     const v = V[k], A = k ? V[k - 1].p : ag.hh.pl, B = v.p, o = this._o;
     const tp = this.trip(P, ag, day, k); if (!tp) return undefined;
     const r = tp.r, w = v.w || null, sp = tp.sp, lag = tp.lag, dist = (h - ed) * sp - lag;
-    o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.go = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0;
+    o.v = v; o.k = k; o.r = r; o.dist = dist; o.w = w; o.pose = 0; o.seat = o.seats = null; o.go = 0; o.bike = day.bk && !w && !tp.car; o.carry = v.c; o.dog = w && w.dog; o.drv = 0;
     if (tp.car) {   // a driven leg: on foot to the car, the drive, on foot from the stall
       const t = h - ed;
       if (t < tp.t1) { o.r = tp.r1; o.dist = t * sp; this.along(tp.r1, o.dist, o, ag.ox, ag.oz); o.move = t > 0 ? 1 : 0; o.go = 1; return o; }
@@ -389,6 +407,12 @@ const Folk = {
     o.move = 0; const t0 = ed + tp.dur, t1 = k + 1 < V.length ? this.left(P, ag, day, k + 1) : 99, sh = B.sh;
     if (sh) { if (sh.v.y0) return null; this.inside(P, ag, v, t0, t1, h, o); }   // a house on stilts: gone inside
     else if (B.seat) { o.x = B.x; o.z = B.z; o.yaw = B.seat.yaw; o.pose = 2; }
+    else if (B.lp) {   // round and round the walk at a strolling pace, whole rounds that fit the stay; a short stay: halfway out and back
+      const lp = B.lp, stay = Math.max(.01, t1 - t0), u = clamp(h - t0, 0, stay), v0 = ag.sp * .6, n = Math.round(stay * v0 / lp.len), half = u > stay / 2;
+      const d = n >= 1 ? u / stay * n * lp.len : (half ? stay - u : u) * v0;
+      Plaza.lpt(lp, B.u + d, o); if (n < 1 && half) o.yaw += Math.PI;
+      o.move = u > 0 && u < stay ? 1 : 0; o.go = 1; o.bike = 0; o.r = null; return o;
+    }
     else { const rr = o.r, e = rr.p.length - 2; o.x = rr.p[e]; o.z = rr.p[e + 1]; o.yaw = (ag.seed % 628) / 100; o.pose = v.pose | 0; }
     return o;
   },
@@ -399,7 +423,7 @@ const Folk = {
     const pd = this.left(P, ag, day, k - 1); if (pd === undefined) return undefined;
     const a = V[k - 1], A = k > 1 ? V[k - 2].p : ag.hh.pl, w = a.w, sp = (w && w.sp) || day.sp, lag = (w && w.lag) || 0;
     const stay = Math.min(a.t - a.s, a.p.sh ? .16 : .08);   // however late, one stays at least this long
-    if (pd + (a.car ? this.carMax(ag, a, A) : (Math.hypot(A.x - a.p.x, A.z - a.p.z) * 2.6 + lag + 8) / sp) + stay <= v.dep) return v.ed = v.dep;
+    if (pd + (a.car ? this.carMax(ag, a, A) : (Math.hypot(A.x - a.p.x, A.z - a.p.z) * 4.2 + lag + 8) / sp) + stay <= v.dep) return v.ed = v.dep;   // a way in town may be 4 times the straight line (round a block whose front faces a narrow gap)
     const tp = this.trip(P, ag, day, k - 1); if (!tp) return undefined;
     return v.ed = Math.max(v.dep, pd + tp.dur + stay);
   },
@@ -415,18 +439,24 @@ const Folk = {
     const sh = v.p.sh; let N = v.N;
     if (!N) {
       const inn = sh.inn || (sh.inn = Venue.inner(P, sh)), sp = inn.spots, R = RNG((ag.seed ^ Math.imul((v.s * 1000) | 0, 0x9e3779b1)) >>> 0), J = ag.job; N = v.N = [];
-      const add = (x, z, w, yaw, pose) => { const p = N[N.length - 1]; N.push({ x, z, w, yaw, pose, l: p ? Math.hypot(x - p.x, z - p.z) : 0 }); };
-      const go = (q, w, pose) => { for (const c of q.via) add(c[0], c[1], 0, 0, 0); add(q.x, q.z, w, q.yaw, pose); for (let i = q.via.length - 1; i >= 0; i--) add(q.via[i][0], q.via[i][1], 0, 0, 0); };
+      const add = (x, z, w, yaw, pose, q, ls) => { const p = N[N.length - 1]; N.push({ x, z, w, yaw, pose, q, ls, l: p ? Math.hypot(x - p.x, z - p.z) : 0 }); };
+      const go = (q, w, pose, ls) => { for (const c of q.via) add(c[0], c[1], 0, 0, 0); add(q.x, q.z, w, q.yaw, pose, pose === 2 ? q : null, ls); for (let i = q.via.length - 1; i >= 0; i--) add(q.via[i][0], q.via[i][1], 0, 0, 0); };
       const pick = (L, i) => L && L.length ? L[i % L.length] : null;
-      add(v.p.x, v.p.z, 0, 0, 0); add(inn.door[0], inn.door[1], .001, 0, 0);
-      if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'office' && sp.sit.length) go(pick(sp.sit, J.n - 1), 1, 2);   // at a desk
+      // a guest of a café with a terrace sits outside on about half of the daytime visits (the choice is the person's and the hour's, never the weather's:
+      // the day must be the same on every device). The order is taken at the counter first, then the way goes back out through the door
+      const ter = v.sit && !v.job && sp.out.length && t0 > 8 && t0 < 21 && hash2(ag.seed, (v.s * 1000) | 0, 77) < .55;
+      add(v.p.x, v.p.z, 0, 0, 0);
+      if (ter) { if (sp.queue.length && v.id) { add(inn.door[0], inn.door[1], 0, 0, 0); go(sp.queue[0], .15, 0); add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); } go(pick(sp.out, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.out); add(v.p.x, v.p.z, 0, 0, 0); }
+      else add(inn.door[0], inn.door[1], .001, 0, 0);
+      if (ter) ;
+      else if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'office' && sp.sit.length) go(pick(sp.sit, J.n - 1), 1, 2);   // at a desk
       else if (v.job && J.k === 'staff' && J.n > 0 && sh.kind === 'works' && sp.browse.length) go(pick(sp.browse, J.n - 1), 1, 3);   // at the bench
       else if (v.job && J.k === 'staff') { const q = pick(sp.staff, J.n) || pick(sp.queue, 0); if (q) go(q, 1, 3); }
       else if (v.job && J.k === 'mail') { const q = pick(sp.staff, 1) || pick(sp.queue, 0); if (q) go(q, 1, 3); }
       else if (v.job) { const q = pick(J.k === 'kinder' && sp.lie ? sp.lie : sp.sit, ag.i) || pick(sp.browse, ag.i); if (q) go(q, 1, q === pick(sp.browse, ag.i) ? 1 : 2); }
-      else if (v.sit && sp.sit.length) { if (sp.queue.length && v.id) go(sp.queue[0], .15, 0); go(pick(sp.sit, v.si != null ? v.si : R.int(0, 99)), 1, 2); }
+      else if (v.sit && sp.sit.length) { if (sp.queue.length && v.id) go(sp.queue[0], .15, 0); go(pick(sp.sit, v.si != null ? v.si : R.int(0, 99)), 1, 2, sp.sit); }
       else { for (let k = 0, n = sp.browse.length ? R.int(1, sh.kind === 'market' ? 3 : 2) : 0; k < n; k++) go(R.pick(sp.browse), 1, 1); if (sp.queue.length) go(sp.queue[R.int(0, Math.min(2, sp.queue.length - 1))], .7, 0); }
-      add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0);
+      if (!ter) { add(inn.door[0], inn.door[1], 0, 0, 0); add(v.p.x, v.p.z, 0, 0, 0); }
       N.L = 0; N.Wt = 0; for (const n of N) { N.L += n.l; N.Wt += n.w; }
       if (N.L / ag.sp > (t1 - t0) * .7) { N.length = 2; N[1].w = 1; add(v.p.x, v.p.z, 0, 0, 0); N.L = 2 * N[1].l; N.Wt = 1; }   // came too late to go round the place: a look from the door
     }
@@ -434,7 +464,7 @@ const Folk = {
     for (let i = 0; i < N.length; i++) {
       const n = N[i], ta = t + n.l / N.L * wk, td = ta + n.w / N.Wt * wt;
       if (u < ta) { const p = N[i - 1], f = (u - t) / Math.max(1e-6, ta - t); o.x = p.x + (n.x - p.x) * f; o.z = p.z + (n.z - p.z) * f; o.yaw = Math.atan2(n.x - p.x, n.z - p.z); o.move = 1; return; }
-      if (u <= td || i === N.length - 1) { o.x = n.x; o.z = n.z; o.yaw = n.w > .01 ? n.yaw : o.yaw || 0; o.pose = n.pose; return; }
+      if (u <= td || i === N.length - 1) { o.x = n.x; o.z = n.z; o.yaw = n.w > .01 ? n.yaw : o.yaw || 0; o.pose = n.pose; o.seat = n.q; o.seats = n.ls; return; }
       t = td;
     }
   },
@@ -464,7 +494,7 @@ const Folk = {
     const fade = dt < 0 ? 0 : Math.max(0, 1 - dt * 1.6); c.px = (c.px || 0) * fade; c.pz = (c.pz || 0) * fade; c.mob = st.go && st.move ? 1 : 0;
     c.x = st.x + c.px; c.z = st.z + c.pz; c.yaw = dt < 0 ? st.yaw : _turn(c.yaw, st.yaw, dt * 9); c.gait += ((st.move && !ride ? 1 : 0) - c.gait) * Math.min(1, dt < 0 ? 1 : dt * 9);
     c.inst.legs = ride ? 2 : st.pose === 2 ? 1 : 0; c.inst.arms = ride ? 4 : st.pose === 1 ? 3 : st.pose === 2 ? 2 : st.pose === 3 ? 1 : st.dog ? 6 : st.carry ? 7 : 0;
-    c.y = y + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx;
+    c.y = Boom.sink(c, c.x, c.z, y, dt) + (ride ? (16 - hip) / 4 : st.pose === 2 ? (8 - hip) / 4 : 0); c.say = st.v.tx; c.act = st.go ? '' : st.v.id || '';   // a crater under them: down into it, and out again (Boom.sink); c.act: what the person is busy with there (pigeons come to 'birds', 79_plaza_life.js)
     const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
     // the shopping bag hangs in the right hand, in the colours of the shop
     if (st.carry && !ride) { const b = c.bag || (c.bag = this.prop('bag', c, st.carry)); if (b) { if (b.col !== st.carry) { b.col = b.inst.slots[0][0] = st.carry; instColors(b.inst); } b.x = c.x + cs * 1.45; b.z = c.z - sn * 1.45; b.y = c.y + Math.max(0, hip - 7) / 4; b.yaw = c.yaw; b.on = 1; } } else if (c.bag) c.bag.on = 0;
@@ -473,7 +503,7 @@ const Folk = {
     // the dog trots ahead on the leash and sits down next to its owner
     if (st.dog) {
       let d = c.pet; if (!d) { const R = RNG(ag.hh.seed + 5), fur = R.pick(LIFE_FUR); d = c.pet = this.prop('pet_dog', c, fur[0]); if (d) { d.inst.slots[1][0] = fur[1]; instColors(d.inst); d.dog = true; d.owner = c; d.leash = true; d.name = ag.hh.dog.name; } }
-      if (d) { const q = this._q || (this._q = {}); d.on = 1; d.y = y; if (st.go) { this.along(st.r, st.dist + 4.5, q, -ag.oz * 2.5, ag.ox * 2.5); d.x = q.x; d.z = q.z; d.yaw = q.yaw; d.gait += ((st.move ? 1 : 0) - d.gait) * Math.min(1, dt < 0 ? 1 : dt * 9); } else { d.x = c.x + cs * 2.2 + sn * 1.5; d.z = c.z - sn * 2.2 + cs * 1.5; d.yaw = c.yaw; d.gait *= .8; } }
+      if (d) { const q = this._q || (this._q = {}); d.on = 1; d.y = y; if (st.go && st.r) { this.along(st.r, st.dist + 4.5, q, -ag.oz * 2.5, ag.ox * 2.5); d.x = q.x; d.z = q.z; d.yaw = q.yaw; d.gait += ((st.move ? 1 : 0) - d.gait) * Math.min(1, dt < 0 ? 1 : dt * 9); } else { d.x = c.x + cs * 2.2 + sn * 1.5; d.z = c.z - sn * 2.2 + cs * 1.5; d.yaw = c.yaw; d.gait *= .8; } }
     } else if (c.pet) c.pet.on = 0;
   },
   // One person per place on a bench. Every day is planned on its own, so two people may head for the same place: whoever sits down
@@ -485,38 +515,42 @@ const Folk = {
     const p = this.pp; return !!(Sit.on && p && Math.abs(p.x - s.x) < 2.8 && Math.abs(p.z - s.z) < 2.8);
   },
   claim(P, c, st) {
-    const q = !st.go && st.pose === 2 && st.v.p.seat || null; let s = q;
+    // a chair of a café or a desk counts like a bench: the next guest who finds it taken sits on the nearest free chair of the same room or terrace
+    const q = !st.go && st.pose === 2 && (st.v.p.seat || st.seat) || null, ls = st.v.p.seat ? P.seats : st.seats || []; let s = q;
     if (q && this.held(q, c)) {
       s = c.on && c.on !== q && c.for === q && !this.held(c.on, c) ? c.on : null;
-      if (!s) { let bd = 14; for (const t of P.seats) { const d = Math.hypot(t.x - q.x, t.z - q.z); if (d < bd && !this.held(t, c)) { bd = d; s = t; } } }
+      if (!s) { let bd = st.seat ? 40 : 14; for (const t of ls) { const d = Math.hypot(t.x - q.x, t.z - q.z); if (d < bd && !this.held(t, c)) { bd = d; s = t; } } }
     }
     if (c.for !== q || s) c.sk = null; c.for = q; c.on = s;
     if (s) { st.x = s.x; st.z = s.z; st.yaw = s.yaw; }
+    else if (q && st.seat) { const a = q.via[q.via.length - 1] || [q.x, q.z]; st.x = a[0]; st.z = a[1]; st.yaw = q.yaw; st.pose = 0; }   // every chair taken: waits in the aisle
     else if (q) {   // nowhere to sit: a free spot in the row of those who stand in front of this bench (c.sk: 0 in the middle, then right, left…)
       if (c.sk == null) { let m = 0; for (const b of this.act.values()) if (b !== c && b.for === q && b.sk != null) m |= 1 << b.sk; c.sk = 0; while (m >> c.sk & 1) c.sk++; }
       const k = (c.sk + 1 >> 1) * (c.sk & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 4 + cs * k; st.z = q.z + cs * 4 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
     }
   },
-  // ---- every frame: give bodies to those near the player, put them where they are now, drop the far ones ----
-  update(dt, p, w, on) {
+  // ---- every frame: give bodies to those near the player (or under the big map, Sim.E), put them where they are now, drop the far ones ----
+  Rv: FOLK_R,
+  update(dt, pl, w, on) {
     if (!on || !Town.ready()) { if (this.list.length) this.reset(); return; }
-    const s = Settle.at(w.T, p.x, p.z), h = Life.h;
-    if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + FOLK_R) { if (this.list.length || this.s) this.reset(); return; }
+    let p = Sim.eye(pl); const R = this.Rv = Sim.r(FOLK_R), s = Settle.at(w.T, p.x, p.z), h = Life.h;
+    if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + R) { if (this.list.length || this.s) this.reset(); return; }
     if (s !== this.s) { this.reset(); this.s = s; }
     const P = this.P = Settle.plan(w, s), pop = this.pop(P, s), act = this.act, y = s.y, D = this.D = this.dayN(); this.budget = P.own ? 2 : 1;
-    if (P.own) this.carsTick(dt, p, P, D, h, y);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
-    this.pp = p;
-    const born = ag => { const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
+    if (P.own) this.carsTick(dt, p, P, D, h, y, pl);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
+    this.pp = pl;
+    const born = ag => { const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || Math.hypot(st.x - p.x, st.z - p.z) > R) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
     if (typeof Who !== 'undefined' && Who.ag && Who.P === P && !act.has(Who.ag.i)) born(Who.ag);   // the one the player follows comes first
-    for (let k = 0, n = Math.min(pop.length, 24); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }
+    for (let k = 0, n = Math.min(pop.length, Sim.E ? 48 : 24); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }
     const list = this.list = [], dogs = this.dogs = [];
     for (const [key, c] of act) {
+      if (c.ufo) { if (!c.hide) list.push(c); continue; }   // in the hands of a flying saucer, or walking home after it (79_ufo.js)
       const st = this.state(P, c.ag, D, h - (c.ag.lag || 0), p);
-      if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R + 30) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
+      if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > R + 30) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
       if (!c.hide) list.push(c); for (const o of [c.bag, c.bike, c.pet]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }
     }
     // the shopkeeper greets the player at the door
-    const sh = Venue.at(P, p.x, p.z);
+    p = pl; const sh = Venue.at(P, p.x, p.z);
     if (sh !== this.shop) {
       this.shop = sh;
       if (sh) {

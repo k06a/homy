@@ -44,14 +44,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #start .seedrow span{white-space:nowrap}
 #start .seedin{flex:1;min-width:0;font:inherit;font-size:16px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(0,0,0,.35);border:3px solid var(--line);padding:6px 9px;outline:none;user-select:text;-webkit-user-select:text}
 #start .seedin:focus{border-color:#feae34}
-#start .opts{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 18px;padding:4px 2px 8px}
+#start .opts{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 18px;padding:4px 2px 8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:50px}
 .opt .lab{flex:0 0 134px;display:flex;align-items:center;gap:8px;font-size:15px}
 .opt .lab i{font-style:normal;font-size:24px;width:30px;text-align:center}
 .opt .ctl{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .opt.dis{opacity:.35;pointer-events:none}
 .ticks{flex:1;display:flex;height:38px;min-width:0;touch-action:none;cursor:pointer;background:#12131f;border:3px solid var(--line)}
-.ticks i{flex:1;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);border-right:2px solid #2a2f4a;pointer-events:none;padding:0 3px}
+.ticks i{flex:1 1 0;min-width:0;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);border-right:2px solid #2a2f4a;pointer-events:none;padding:0 3px}
 .ticks i:last-child{border-right:0}
 .ticks i.lo{background:var(--panel2)}
 .ticks i.on{background:#feae34;color:#181425;font-weight:700}
@@ -65,6 +65,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .opt .ctl .brk{flex-basis:100%;height:0}
 .opt .btn.sub{border-style:dashed}
 .opt .btn.sub.on{border-style:solid}
+@media (max-width:480px),(max-height:520px){.opt:not(.wide){flex-wrap:wrap;row-gap:4px}}
+@media (max-width:480px){.opt.wide:has(.ticks){flex-direction:column;align-items:stretch;gap:2px;padding:3px 0}.opt.wide:has(.ticks) .lab{flex-basis:auto}.opt.wide:has(.ticks) .lab span{flex-direction:row;gap:8px;align-items:baseline}.ticks i{padding:0 1px;font-size:11px}}
+@media (max-width:340px){.opt.wide{flex-direction:column;align-items:stretch;gap:2px;padding:3px 0}.opt.wide .lab{flex-basis:auto}.opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 @media (max-width:480px){.opt.wr{flex-direction:column;align-items:flex-start;gap:4px;padding:4px 0}.opt.wr .lab{flex-basis:auto}.opt.wr .lab span{flex-direction:row;gap:8px;align-items:baseline}}
 .opt.full .lab small{white-space:normal}
 #start .foot{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -162,6 +165,9 @@ body.clean #news{display:none!important}
 #acts .selname{flex:none;width:max-content;max-width:44vw;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acts .xr{flex:none;width:max-content}
 #acts .more{position:absolute;left:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#10301a;opacity:.6}
+/* a computer: the letter of the key on its button (data-k), white on a dark chip so it reads on any button colour */
+#hud.desk .btn[data-k]::after{content:attr(data-k);position:absolute;right:2px;top:2px;font-size:10px;line-height:1;font-weight:bold;color:#fff;background:rgba(16,12,24,.72);padding:2px 3px;border-radius:3px;pointer-events:none;text-shadow:none}
+#hud.desk #acts .big[data-k]::after{font-size:12px;right:3px;top:3px}
 #hud{--hb:44px;--gb:64px}
 @media (min-width:900px) and (min-height:700px) and (pointer:coarse){#hud{--hb:56px;--gb:80px}}
 #pet{position:absolute;inset:0;pointer-events:none!important;z-index:26}
@@ -300,7 +306,7 @@ html.rtl .fd{direction:rtl}
 .lc{text-transform:lowercase}
 html:lang(de) .lc{text-transform:none}
 /* right-to-left languages: the text panels mirror, the controls of the game stay where the hands expect them */
-html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #lawb,html.rtl .ntag.say,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
+html.rtl .px,html.rtl #who,html.rtl .toast,html.rtl #lawb,html.rtl #taxb,html.rtl .ntag.say,html.rtl #hint,html.rtl #start .pvname,html.rtl .selname{direction:rtl}
 html.rtl #news ul{padding-left:0;padding-right:20px}
 
 /* no-UI mode: only a translucent 👁️ button stays (the joystick and looking still work) */
@@ -336,7 +342,7 @@ body.clean #ver,body.clean #upd{display:none!important}
 
 /* the list of the start screen: "New world" (opens its options in place), then the saved worlds */
 #start.home .new,#start:not(.home) .home{display:none!important}
-#start .list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:2px}
+#start .list{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding:2px}
 #start .list>*{flex:none}
 #start .foot .go{flex:1}
 .nrow{font:inherit;color:var(--ink);text-align:start;display:flex;flex-direction:column;gap:2px;background:var(--panel2);border:3px solid var(--line);padding:9px 10px;cursor:pointer}
@@ -351,8 +357,9 @@ body.clean #ver,body.clean #upd{display:none!important}
 .wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn small{color:var(--mut);font-size:11px}
 .wb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.wrow.on{flex-wrap:wrap}.wrow.on .wb{flex:1 0 100%}
 .imp{align-self:flex-start}
-@media (max-width:460px){.wb{display:grid;grid-template-columns:auto auto}.wth{width:80px}}
+@media (max-width:460px){.wth{width:80px}}
 #start:not(.home) .pvname{right:96px}
 @media (max-width:700px),(max-height:520px){.vt{width:66px;height:45px}.ft{width:54px;height:37px}#start .fstrip{top:8px}#start:not(.home) .pvname{right:74px}}
 @media (max-height:520px){.nrow small{display:none}.nrow{padding:6px 10px}}
@@ -370,7 +377,8 @@ body.clean #ver,body.clean #upd{display:none!important}
   .opt.wide{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 0}
   .opt.wide .lab{flex-basis:auto}
   .opt.wide .lab span{flex-direction:row;gap:8px;align-items:baseline}
-  .opt.wide .ctl{flex-wrap:nowrap;align-self:stretch}
+  .opt.wide .ctl{align-self:stretch}
+  .opt.wide:has(.ticks) .ctl{flex-wrap:nowrap}
   .opt.wr .ctl{flex-wrap:wrap}
   .btn.sm{min-height:32px;min-width:32px;padding:4px 8px;font-size:13px}
   #start .foot{margin-top:6px;gap:6px}
@@ -513,6 +521,11 @@ html.rtl #netm,html.rtl #netu{direction:rtl}
 @keyframes lawb{50%{border-color:#4a7aff}}
 #lawf{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:58}
 #lawf.on{opacity:1}
+#taxb{position:absolute;left:50%;top:calc(54px + var(--sat));transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;background:rgba(24,20,37,.92);border:3px solid #f2c230;color:#fff;font-size:14px;white-space:nowrap;max-width:calc(100vw - 24px)}
+#taxb span{overflow:hidden;text-overflow:ellipsis}
+#taxb .xb{min-width:32px;min-height:32px}
+#taxf{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:58}
+#taxf.on{opacity:1}
 #lawt{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .ntag.say{white-space:normal;max-width:240px;text-align:center;background:rgba(250,248,240,.95);color:#1b1b1f;border-color:#1b1b1f;font-size:14px}
 .ntag small{margin-left:5px;opacity:.75;font-size:11px}
@@ -553,10 +566,11 @@ body.clean #netj{display:none!important}
 .it.tl.on{background:var(--acc);color:#2b1d0e}
 
 /* the big map over the whole screen (73_minimap_big.js) */
+#hud.bmap>*:not(#bmap):not(#upd):not(#news):not(#libload){visibility:hidden}   /* close in the map is see-through (the real picture lies under it): what it covers is hidden */
 #bmap{position:absolute;inset:0;z-index:40;background:#12131f;overflow:hidden;pointer-events:auto!important;touch-action:none}
 #bmap .bmc{position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
 #bmap canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated}
-#bmap canvas.bmr{width:100%;height:100%;image-rendering:auto;pointer-events:none;z-index:1}
+#bmap canvas.bmr{left:-25%;top:-25%;width:150%;height:150%;transform-origin:50% 50%;image-rendering:auto;pointer-events:none;z-index:1}   /* BM_RM = 1.5 times the screen */
 #bmap>i{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
 .bmp{width:0;height:0;margin:-10px -8px;border:8px solid transparent;border-top:0;border-bottom:20px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:8px 10px}
 .bmh,.bmy{width:28px;height:28px;margin:-14px;font:normal 22px/28px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
@@ -578,9 +592,17 @@ body.clean #netj{display:none!important}
 #bmap .bmb{position:absolute;z-index:2;right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:8px;max-width:calc(100% - 20px)}
 #bmap .bmb .btn{min-width:var(--gb,64px);height:var(--gb,64px);padding:0 10px;font-size:26px}
 #hud.lh #bmap .bmb{right:auto;left:calc(10px + var(--sal));flex-direction:row}
+/* playing from above (🎮): the action buttons and the joystick of the walk come over the map, the buttons of the map move to the top */
+#hud.bmap.bmplay>#acts,#hud.bmap.bmplay>#pet,#hud.bmap.bmplay>#joyb{visibility:visible!important;z-index:41}
+#hud.bmap.bmplay>#joyb{z-index:42}
+#bmap.play .bmb{bottom:auto;top:calc(10px + var(--sat))}
+#bmap.play .bmb .btn{min-width:calc(var(--gb,64px)*.78);height:calc(var(--gb,64px)*.78);font-size:21px}
+#bmap.play .bmt{top:auto;bottom:calc(10px + var(--sab))}
+#hud.lh #bmap.play .bmt{left:auto;right:calc(10px + var(--sar))}
+#bmap .bmb .btn.on{border-color:#fff}
 
 /* the ☰ menu: actions as tiles on top, settings by owner, the way out alone at the bottom */
-#menu .mtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#menu .mtiles{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:8px}
 #menu .mt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:64px;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.15}
 #menu .mt i{font-style:normal;font-size:24px;line-height:1}
 #menu .mt span{font-size:12px;max-width:100%}
@@ -619,10 +641,12 @@ body.clean #netj{display:none!important}
 /* a low wide screen: two columns, the actions and the way out on the left, the tabs and their rows on the right */
 @media (orientation:landscape) and (max-height:560px){
   #menu{--mh:calc(100dvh - 60px - var(--sat) - var(--sab));top:calc(54px + var(--sat));width:min(640px,calc(100% - 16px - var(--sal) - var(--sar)));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tiles tabs" "tiles body" "foot body";column-gap:10px;row-gap:5px;padding:8px}
-  #menu .mtiles{grid-area:tiles;align-content:start;gap:5px}#menu .mtabs{grid-area:tabs}#menu .mbody{grid-area:body}#menu .mfoot{grid-area:foot;align-self:end}
+  #menu .mtiles{grid-area:tiles;align-content:start;gap:5px;grid-template-columns:repeat(var(--tcl,3),minmax(0,1fr))}#menu .mtabs{grid-area:tabs}#menu .mbody{grid-area:body}#menu .mfoot{grid-area:foot;align-self:end}
   #menu .mt{min-height:44px}#menu .mt i{font-size:18px}#menu .mt span{font-size:11px}
 }
 #menu .mrow{min-height:38px}
+/* a narrow phone upright: four tiles in a row leave a word no room, so they stand two by two, the picture beside the word */
+@media (max-width:360px) and (orientation:portrait){#menu .mtiles{grid-template-columns:repeat(var(--tcl,3),minmax(0,1fr));gap:5px}#menu .mtiles .mt{flex-direction:row;gap:6px;min-height:40px}#menu .mtiles .mt i{font-size:18px}}
 #menu .mrow span{white-space:nowrap}
 #menu .mrow .mrng{flex:1 1 60px;min-width:50px}
 #menu .mrow.mw{min-height:0}

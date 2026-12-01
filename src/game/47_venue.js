@@ -74,7 +74,7 @@ const Venue = {
   pick(P, s, rnd) {
     if (P.zone) return Urban.pick(P, s, rnd);   // a planned town: by the menu of the quarter
     const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', vil = s.kind === 0, cn = P.venN || (P.venN = {}); let sum = 0, best = 'grocery';
-    const wt = k => { const T = VENUES[k], w = vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
+    const wt = k => { const T = VENUES[k], w = T.bg ? 0 : vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
     for (const k of VEN_KEYS) sum += wt(k);
     let r = rnd() * sum; for (const k of VEN_KEYS) { r -= wt(k); if (r < 0) { best = k; break; } }
     cn[best] = (cn[best] || 0) + 1; return best;
@@ -85,7 +85,7 @@ const Venue = {
   inner(P, sh) {
     const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
     const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2, e = dep - 2;
-    const out = [], spots = { staff: [], browse: [], queue: [], sit: [], lie: [], cell: [] };
+    const out = [], spots = { staff: [], browse: [], queue: [], sit: [], lie: [], cell: [], out: [] }, umb = [];   // out — chairs of the terrace, umb — where its parasols stand
     // local frame: u along the front, w into the building (w < 0 is the street side); the door is at u = mid, w = 0
     const pt = (u, w) => dir === 0 ? [v.x0 + u, v.z0 + w] : dir === 1 ? [v.x1 - w, v.z0 + u] : dir === 2 ? [v.x0 + u, v.z1 - w] : [v.x0 + w, v.z0 + u];
     const F = (u0, ya, w0, u1, yb, w1, id, pat) => { const p = pt(u0, w0), q = pt(u1, w1); out.push([Math.min(p[0], q[0]), y0 + ya, Math.min(p[1], q[1]), Math.max(p[0], q[0]), y0 + yb, Math.max(p[1], q[1]), id, pat]); };
@@ -123,10 +123,42 @@ const Venue = {
       else if (ex === 'atm') { F(ul - 1, 0, -1, ul + 1, 8, -1, I.dark); F(ul, 5, -2, ul, 7, -2, C.screen); F(ul - 1, 4, -2, ul + 1, 4, -2, C.steel); }
       else if (ex === 'box') { F(ul, 0, -2, ul + 1, 4, -1, C.blue); F(ul, 5, -2, ul + 1, 5, -1, C.steel); }
       else if (ex === 'crate') { crate(a + 1, -2, Math.max(a + 2, mid - v.dw - 3), -1, C.veg); if (b - 1 - (mid + v.dw + 3) >= 2) crate(mid + v.dw + 3, -2, b - 1, -1, C.veg); }
-      else if (ex === 'pots') for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1);
-      else if (ex === 'table') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 4) { F(u, 0, -2, u, 3, -2, I.dark); F(u, 4, -2, u, 4, -2, C.white); F(u - 2, 0, -2, u - 2, 1, -2, I.w2); F(u + 2, 0, -2, u + 2, 1, -2, I.w2); }
+      else if (ex === 'pots') { for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1); }
+      else if (ex === 'table') {
+        // a terrace on the pavement: tables with a parasol through the middle (an item, see Dwell.umb) and two chairs each; only where the
+        // plan has pavement, a square or the open ground of the plot for the whole of it (never the road or a car park), with no tree, fence
+        // or other thing of the plan standing there, away from the door and from the sign
+        const su = Math.min(b - 1, mid + v.dw + 3), S = P.S, ok = (u0, w0, u1, w1) => {
+          for (let u = u0; u <= u1; u++) for (let w = w0; w <= w1; w++) { const q = pt(u, w), lx = q[0] - P.ox, lz = q[1] - P.oz; if (lx < 0 || lz < 0 || lx >= S || lz >= S) return false; const m = P.m[lz * S + lx]; if (m && m !== SM.WALK && m !== SM.PLAZA && m !== SM.YARD && m !== SM.PARK) return false; }
+          const p = pt(u0, w0), q = pt(u1, w1), x0 = Math.min(p[0], q[0]) - 1, z0 = Math.min(p[1], q[1]) - 1, x1 = Math.max(p[0], q[0]) + 1, z1 = Math.max(p[1], q[1]) + 1;
+          for (const t of P.trees) if (t.x >= x0 - 3 && t.x <= x1 + 3 && t.z >= z0 - 3 && t.z <= z1 + 3) return false;
+          for (const k of P.boxes) if (k[3] >= x0 && k[0] <= x1 && k[5] >= z0 && k[2] <= z1 && k[1] <= y0 + 5 && k[4] >= y0) return false;
+          return true;
+        };
+        // a table: the top at w −4…−6 round the pole, one chair on the house side of it and one on the street side, facing each other;
+        // the guests come round by the street side (via w −9) so the way out of the door stays free. Tables stand 9 cells apart.
+        // Under the sign a table goes without a parasol (the board hangs at the height of the canopy)
+        // On a narrow pavement the tables stand against the wall (the top at w −1…−3, the chairs at its ends, facing each other), and get a
+        // parasol only where its canopy hangs over no road
+        const top = (u, w) => { F(u - 1, 3, w - 1, u + 1, 3, w - 1, C.white); F(u - 1, 3, w + 1, u + 1, 3, w + 1, C.white); F(u - 1, 3, w, u - 1, 3, w, C.white); F(u + 1, 3, w, u + 1, 3, w, C.white); };   // open in the middle for the pole
+        for (let u = a + 2, last = -99; u <= b - 2; u++) {
+          if (u - last < 9 || Math.abs(u - mid) < v.dw + 3) continue;
+          if (ok(u - 2, -8, u + 2, -1)) {
+            top(u, -5);
+            F(u, 0, -3, u, 1, -3, I.w2); F(u, 2, -2, u, 4, -2, I.w2); spot('out', u, -3, 0, [[mid, -9], [u + 2, -9], [u + 2, -3]]);
+            F(u, 0, -7, u, 1, -7, I.w2); F(u, 2, -8, u, 4, -8, I.w2); spot('out', u, -7, 2, [[mid, -9], [u + 2, -9], [u + 2, -7]]);
+            if (Math.abs(u - su) >= 6) umb.push(P2(u, -5));   // no parasol under the sign
+          } else if (Math.abs(u - mid) >= v.dw + 5 && ok(u - 3, -3, u + 3, -1)) {
+            top(u, -2);
+            for (const k of [-1, 1]) { F(u + 2 * k, 0, -2, u + 2 * k, 1, -2, I.w2); F(u + 3 * k, 2, -2, u + 3 * k, 4, -2, I.w2); spot('out', u + 2 * k, -2, k < 0 ? 1 : 3, [[mid, -3], [u + 2 * k, -3]]); }
+            if (Math.abs(u - su) >= 6 && ok(u - 4, -6, u + 4, -1)) umb.push(P2(u, -2));
+          } else continue;
+          last = u;
+        }
+      }
     };
-    sign(); outside();
+    if (T.inn && typeof Bldg !== 'undefined') { if (!T.nos) { sign(); outside(); } return Bldg.inner(T.inn, { sh, v, P, L, I, C, R, T, F, spot, pt, P2, a, b, e, mid, H, len, dep, au, aw, hz, y0, out, spots, shelf, heap, wallShelf, gondU, gondW, fridge, chest, crate, table, pots, mannequin, lamps }); }   // the kinds of 79_bldg.js
+    if (!T.nos) sign(); outside();
     if (sh.kind === 'market') {
       // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
       const cats = [D('cn'), D('dy'), D('dr'), C.home, D('sw'), D('sn'), D('bk'), D('dr')];   // the aisles by department
@@ -263,7 +295,7 @@ const Venue = {
     if (cen === 'rack') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 2) mannequin(u, 2);
     if (cen === 'tank' && c1 - c0 >= 5) for (const u of [mid - 8, mid + 6]) if (u > a + 4 && u + 2 < b - 4) { F(u, 0, c0, u + 2, 3, c0 + 2, I.dark2); F(u, 4, c0, u + 2, 7, c0 + 2, I.dark); }   // cages
     lamps(8);
-    return { x: out, spots, door: P2(mid, 1) };
+    return { x: out, spots, door: P2(mid, 1), umb };
   },
   // one cell of a patterned box (0 — nothing)
   cell(p, x, ry, y, z) {

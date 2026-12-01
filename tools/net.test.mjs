@@ -4,6 +4,7 @@
 // connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
 // follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
 // SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
 import assert from 'node:assert';
@@ -71,7 +72,7 @@ const open = async (url, name, w = 900, h = 700) => {
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
   p.on('error', e => console.log(`[${name} crashed]`, e && e.message));
   await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
-  await p.goto(url); return p;
+  await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
 };
 const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
@@ -113,6 +114,8 @@ try {
   const wh = await host.evaluate(sum), wg = await guest.evaluate(sum);
   assert.deepEqual(wg, wh, 'seed, voxels around the house and furniture match');
   assert.equal(await guest.evaluate(() => G.Save.id), null, 'a guest world is not written among the guest\'s own worlds');
+  await until(guest, 'G.Save.cp && G.Save.list().some(e => e.cp && e.id === G.Save.cp)', 'a local copy of the visited world is kept among the guest\'s worlds');
+  assert.match(await guest.evaluate(() => G.loc(G.Save.list().find(e => e.id === G.Save.cp).name)), /^📋 (Copy|Копия): .+ \(.+\)$/u, 'the name says whose world it is a copy of');
 
   // ----- blocks both ways, in colours the other side has never seen -----
   const at = await host.evaluate(() => { const p = G.Walk.p; return [Math.floor(p.x) + 3, Math.floor(p.y) + 1, Math.floor(p.z) + 3]; });
@@ -197,6 +200,9 @@ try {
   await until(host, 'G.Walk.dayT > 1080', 'the owner\'s clock jumps to the night'); await until(guest, 'G.Walk.dayT > 1080', 'the guest\'s clock follows');
   await host.evaluate(() => G.Walk.setNight(false)); await until(guest, 'G.Walk.dayT < 1080', 'and back to the day');
   const dc = await Promise.all([host.evaluate(() => G.Walk.dayT), guest.evaluate(() => G.Walk.dayT)]); assert.ok(Math.abs(dc[0] - dc[1]) < 3, 'clocks agree: ' + dc);
+  // the pace of the clock (☰ → World slider): a guest asks, the owner's clock runs faster, everybody follows; then the owner sets it back
+  await guest.evaluate(() => G.Walk.rng('tk', 5, true)); await until(host, 'G.Walk.tk === 30', 'the owner\'s clock runs ×30');
+  await host.evaluate(() => G.Walk.rng('tk', 0, true)); await until(guest, 'G.Walk.tk === 1', 'the guest follows the owner back to ×1');
   if (SHOTS) {   // the two look at each other in the street
     await host.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.setNight(false); Object.assign(p, { x: s.x, y: s.y, z: s.z - 14, yaw: 0, pitch: -.05, fly: false, vy: 0 }); });
     await guest.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; Object.assign(p, { x: s.x + 1.5, y: s.y, z: s.z - 2, yaw: Math.PI, pitch: -.05, fly: false, vy: 0 }); });
@@ -303,7 +309,7 @@ try {
   await host.evaluate(() => { G.Net.stop(); });
   // ----- friends: who is in the game, asking to join -----
   assert.deepEqual(await host.evaluate(() => [...G.Pal.load().keys()]), [uid], 'the owner remembers the guest as a friend'); assert.ok(await guest.evaluate(h => G.Pal.load().has(h), hid), 'and the guest the owner');
-  await guest.goto(URL0); await until(guest, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total && !G.Net.role', 'the guest is at the start screen, no invitation');
+  await guest.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 0 }); await until(guest, 'window.G && G.Lib.done && G.Lib.loaded >= G.Lib.total && !G.Net.role', 'the guest is at the start screen, no invitation');
   await guest.evaluate(() => document.querySelector('[data-act=pals]').click());
   await until(guest, `G.Pal.live(${JSON.stringify(hid)}) && G.Pal.on.get(${JSON.stringify(hid)}).g === 1 && !!document.querySelector('#pals .npl.on [data-act=pal-ask]')`, 'the guest sees that the owner is in the game', 60000); await shot(guest, 'friends');
   assert.ok(!payloads.slice(-6).some(b => /"t":|code|Mila/.test(b.toString('latin1'))), 'what friends say to each other is sealed');

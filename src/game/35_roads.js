@@ -18,7 +18,7 @@
 // tiles and the maps read the same flags: T.rd the class under the point, T.rdl the signed distance from the axis, T.rdt the distance along,
 // T.rdb the deck height on a bridge.
 // half width, skirt (the land blends back over it), slope per cell, lanes each way, median half width
-const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }];   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
+const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0, vl: 46 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2, vl: 64 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2, vl: 80 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1, vl: 6 }, { w: 7, sk: 26, sl: 1 / 10, ln: 1, md: 0, vl: 40, ramp: 1 }];   // 6: a ramp of an interchange or a roundabout (gw 15, 35_span.js)   // 5: a footpath (gw 6); vl — the speed limit of the class (cells/s, 74_town.js: a dirt track, 1+1, 2+2, 3+3)
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
@@ -28,7 +28,7 @@ const Roads = {
     if (T.link === undefined) T.mkLink();
     // the home and its street: the roads between the settlements keep away from it
     const no = T.rdx0 > T.rdx1, m = 240, hz = no ? [-600, -500, T.lx + 600, T.lz + 500] : [T.rdx0 - m, -340, T.rdx1 + m, Math.max(T.lz, SLOT) + 320];
-    return T._rn = { own: new Map(), roads: new Map(), cells: new Map(), lat: new Map(), lc: null, spur: undefined, inc: new Map(), hz, o: [0, 0, 0] };
+    return T._rn = { own: new Map(), roads: new Map(), cells: new Map(), lat: new Map(), lc: null, spur: undefined, inc: new Map(), pn: new Map(), hz, o: [0, 0, 0] };
   },
   cls(c) { return RD_CLS[c]; },
   key(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
@@ -158,6 +158,7 @@ const Roads = {
   // level 4: the heights of a road along its line
   prof(T, N, r) {
     if (r.hy) return r;
+    if (T.gw >= 15) return Span.prof(T, N, r);   // bridges over gorges, junctions at their own heights (35_span.js)
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     if (r.ring) { const y = r.ring.y; for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); if (h < WL - 1 && y > WL + 4) br[i] = br[Math.min(n - 1, i + 1)] = 1; } hy.fill(y); return r; }
     // the land under the line (every second point is asked, the ones between are the mean of their neighbours)
@@ -204,6 +205,11 @@ const Roads = {
     const q0 = T.q, w0 = WL; T.q = 0;
     const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), roads = this.cand(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, []);
     if (T.gw >= 6) this.feet(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, roads);
+    let isl = null;
+    if (T.gw >= 15) {   // the ramps and roundabouts of the junctions around (35_span.js)
+      isl = [];
+      for (const j of Xing.near4(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G)) { for (const r of Xing.ramps(T, N, j)) if (r.x0 <= X0 + ST_G && r.x1 >= X0 && r.z0 <= Z0 + ST_G && r.z1 >= Z0) roads.push(r); for (const s of j.isl) isl.push(s); }
+    }
     for (const r of roads) {
       if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e = RD_CLS[r.cls].w + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {
@@ -211,7 +217,7 @@ const Roads = {
         for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (bk[o] = [])).push(r, i); }
       }
     }
-    T.q = q0; WL = w0; c = { gx, gz, bk, roads }; N.cells.set(k, c); T._std = 1; return c;
+    T.q = q0; WL = w0; c = { gx, gz, bk, roads, isl }; N.cells.set(k, c); T._std = 1; return c;
   },
   // Terr.at, first thing: the pieces of road around (x, z), or undefined. (Looking a cell up for the first time samples other points.)
   near(T, x, z) {
@@ -221,6 +227,7 @@ const Roads = {
   },
   // Terr.at, last thing: level the land h to the nearest roads of the list. Sets T.rd, T.rdl, T.rdt, T.rdb.
   apply(T, x, z, bk, h) {
+    if (T.gw >= 15) return Span.apply(T, x, z, bk, h);
     let r1 = null, i1 = 0, t1 = 0, d1 = 1e9, s1 = 1e9, r2 = null, i2 = 0, t2 = 0, d2 = 0, s2 = 1e9;
     for (let q = 0; q < bk.length; q += 2) {
       const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
@@ -249,6 +256,7 @@ const Roads = {
     if (cls === 5) return a < 1.3 || hash2(x, z, 6) < .45 ? 3 : 4;
     if (cls === 1) return a > 1 && a < 3.4 || hash2(x, z, 5) < .35 ? 3 : 4;
     if (a > C.w - 2.6 && a <= C.w - 1.2) return 1;                         // the edge lines
+    if (C.ramp) return 0;                                                  // a ramp: one lane, no centre line
     if (C.md) { if (a < C.md) return 2; if (a < C.md + 1.4) return 1;      // the median and the lines along it
       const ln = (C.w - 2.6 - C.md - 1.4) / C.ln, f = (a - C.md - 1.4) / ln, k = Math.round(f); return k > 0 && k < C.ln && Math.abs(f - k) * ln < .75 && t % 20 < 9 ? 1 : 0; }
     return a < .9 && t % 20 < 10 ? 1 : 0;                                  // the dashed centre line
@@ -333,6 +341,7 @@ const Roads = {
   },
   // footpaths keep the land: heights only where they cross water (a plank bridge)
   fprof(T, r) {
+    if (T.gw >= 15) return Span.fprof(T, r);
     if (r.hy) return r; const n = r.n, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n);
     for (let i = 0; i < n; i++) { const h = T.nat(r.px[i], r.pz[i]); if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
     for (let i = 0; i < n; i++) if (br[i]) { if (i > 0) br[i - 1] = 1; if (i + 1 < n) br[i + 1] = 1; }
@@ -351,38 +360,48 @@ const Roads = {
   },
   // ---- the network as a graph, for the navigator (73_navi.js) ----
   // Nodes: 's' + cell key: a settlement (everything that ends there meets in its middle) · 'h-1', 'h1': the two ends of the home street ·
-  // 'hk': its junction with the road to town. An arc is { to, len, e (an edge of own(), its line is made when it is drawn), r (a road with a line), rev }.
-  node(T, id) { if (id[0] === 's') { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; return s ? [s.x, s.z] : null; } const z = (ROAD.z0 + ROAD.z1) / 2; return id === 'hk' ? [T.link.x, z] : [id === 'h1' ? T.rdx1 : T.rdx0, z]; },
+  // 'hk': its junction with the road to town · 'p' + key: the far end of a footpath to a hill top or the water (walkers only).
+  // An arc is { to, len, e (an edge of own(), its line is made when it is drawn), f (a footpath between two settlements), r (a road with a line), rev }.
+  // foot: the graph of a walker: footpaths too, and the big roads are no faster than the small ones.
+  node(T, id) { if (id[0] === 'p') { const r = T._rn && T._rn.pn.get(id); return r ? [r.px[r.n - 1], r.pz[r.n - 1]] : null; } if (id[0] === 's') { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; return s ? [s.x, s.z] : null; } const z = (ROAD.z0 + ROAD.z1) / 2; return id === 'hk' ? [T.link.x, z] : [id === 'h1' ? T.rdx1 : T.rdx0, z]; },
   // the home street and the road to town as roads of the graph (lines without heights)
   local(T, N) {
     if (N.loc) return N.loc; const L = N.loc = [], z = (ROAD.z0 + ROAD.z1) / 2, k = T.link; if (T.rdx0 > T.rdx1 || T.rdx0 < -1e8 || T.rdx1 > 1e8) return L;
     const mk = (key, V, na, nb, cls) => { const r = this.mk(key, cls, V, null, null); r.na = na; r.nb = nb; r.loc = 1; L.push(r); };
     const kx = k && k.x > T.rdx0 + 20 && k.x < T.rdx1 - 20 ? k.x : null, cls = T.trk(T.lx / 2) ? 1 : T.hw ? 3 : 2;
-    if (kx != null) { mk('hsa', [T.rdx0, z, kx, z], 'h-1', 'hk', cls); mk('hsb', [kx, z, T.rdx1, z], 'hk', 'h1', cls); mk('hl', [kx, z, kx, k.z1 + 16, k.s.x, k.s.z], 'hk', 's' + this.key(k.s.gx, k.s.gz), 2); }
+    if (kx != null) { mk('hsa', [T.rdx0, z, kx, z], 'h-1', 'hk', cls); mk('hsb', [kx, z, T.rdx1, z], 'hk', 'h1', cls); mk('hl', this.clip([kx, z, kx, k.z1 + 16, k.s.x, k.s.z], k.s, 1), 'hk', 's' + this.key(k.s.gx, k.s.gz), 2); }   // ends at the edge of the town: its streets go on (73_navi.js)
     else mk('hs', [T.rdx0, z, T.rdx1, z], 'h-1', 'h1', cls);
     for (const r of this.spurs(T, N)) { r.na = 'h' + r.home; r.nb = 's' + this.key(r.b.gx, r.b.gz); }
     return L;
   },
-  arcs(T, id) {
+  arcs(T, id, foot) {
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL, out = []; T.q = 0;
-    const W = [1.25, 1, .85, .8], loc = this.local(T, N).concat(this.spurs(T, N));
+    const W = foot ? [1, 1, 1.15, 1.3, .95] : [1.25, 1, .85, .8], loc = this.local(T, N).concat(this.spurs(T, N));
     for (const r of loc) { if (r.na === id) out.push({ to: r.nb, len: r.len * W[r.cls - 1], r, rev: 0 }); else if (r.nb === id) out.push({ to: r.na, len: r.len * W[r.cls - 1], r, rev: 1 }); }
+    if (id[0] === 'p') { const r = N.pn.get(id); if (r) out.push({ to: r.na, len: r.len * W[4], r, rev: 1 }); }
     if (id[0] === 's') { const k = +id.slice(1), gx = Math.floor(k / 65536) - 32768, gz = k % 65536 - 32768, s = Settle.cell(T, gx, gz).s;
-      if (s) for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) for (const e of this.own(T, N, cx, cz)) if (e.a === s || e.b === s) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); } }
+      if (s) for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) for (const e of this.own(T, N, cx, cz)) if (e.a === s || e.b === s) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); }
+      // a walker also takes the footpaths to the neighbours no road joins (they belong to the cell of their first end, the second is in the next row or to the right)
+      if (s && foot && T.gw >= 6) for (let cz = gz - 1; cz <= gz; cz++) for (let cx = gx - 1; cx <= gx + 1; cx++) for (const f of this.foot(T, N, cx, cz)) if (f.b && (f.a === s || f.b === s) && !f.no) { const o = f.a === s ? f.b : f.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (f.r ? f.r.len + o.R + s.R : Math.hypot(o.x - s.x, o.z - s.z) * 1.12) * W[4], f, rev: f.a === s ? 0 : 1 }); }
+      // a footpath to a hill top or the water that was snapped to: its far end
+      if (s && foot) for (const r of N.pn.values()) if (r.na === id) out.push({ to: r.nb, len: r.len * W[4], r, rev: 0 }); }
     T.q = q0; WL = w0; return out;
   },
   // the point of a road nearest to (x, z) within reach: { r, i (the point number, fractional), x, z, d } or null. The roads get their graph ends (na, nb).
-  snap(T, x, z, reach) {
+  snap(T, x, z, reach, foot) {
     if (!this.ok(T)) return null; const N = T._rn || this.init(T); let best = null, bd = reach;
-    for (const r of this.list(T, x - reach, z - reach, x + reach, z + reach, 0).concat(this.local(T, N))) {
-      if (r.ring) continue; if (!r.na) { r.na = 's' + this.key(r.a.gx, r.a.gz); r.nb = 's' + this.key(r.b.gx, r.b.gz); }
+    const L = this.list(T, x - reach, z - reach, x + reach, z + reach, 0).concat(this.local(T, N)); if (foot) for (const r of this.paths(T, x - reach, z - reach, x + reach, z + reach)) L.push(r);
+    for (const r of L) {
+      if (r.ring || r.cls === 5 && !r.a) continue;
+      if (!r.na) { r.na = 's' + this.key(r.a.gx, r.a.gz); r.nb = r.b ? 's' + this.key(r.b.gx, r.b.gz) : 'p' + r.key; }
       if (x < r.x0 - bd || x > r.x1 + bd || z < r.z0 - bd || z > r.z1 + bd) continue;
       for (let i = 0; i + 1 < r.n; i++) { const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < bd) { bd = d; best = { r, i: i + t, x: ax + dx * t, z: az + dz * t, d }; } }
     }
+    if (best && best.r.nb[0] === 'p') N.pn.set(best.r.nb, best.r);   // a dead end of the graph from now on
     return best;
   },
   // the line of an arc (made now if it was only an edge so far)
-  line(T, arc) { if (arc.r) return arc.r; const N = T._rn, q0 = T.q, w0 = WL; T.q = 0; const r = this.edge(T, N, arc.e); T.q = q0; WL = w0; return r; },
+  line(T, arc) { if (arc.r) return arc.r; const N = T._rn, q0 = T.q, w0 = WL; T.q = 0; const f = arc.f, r = f ? f.r || (f.no ? null : (f.r = this.walk(T, N, f)) || (f.no = 1, null)) : this.edge(T, N, arc.e); T.q = q0; WL = w0; return r; },
   // every road that touches the rectangle, with heights when hy is asked (the maps, the navigator, the traffic)
   // the footpaths that touch the rectangle (the big map)
   paths(T, x0, z0, x1, z1) {
