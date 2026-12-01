@@ -449,7 +449,7 @@
 "home": "nhà",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 Chạm vào bản đồ để đặt điểm",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Chơi từ trên cao: WASD đi lên, trái, xuống, phải trên màn hình; trong xe là bàn đạp và vô lăng. Con lăn chỉnh độ cao, 👁️ chỉ là bản đồ",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Chơi từ trên cao: WASD và phím mũi tên đi lên, trái, xuống, phải trên màn hình, khi đi bộ lẫn khi lái xe. Con lăn chỉnh độ cao, 👁️ chỉ là bản đồ",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Chơi từ trên cao: đặt ngón tay ở đâu cũng là cần điều khiển, đẩy về đâu thì đi về đó. Hai ngón chỉnh độ cao, 👁️ chỉ là bản đồ",
 "📍 Point removed": "📍 Đã bỏ điểm",
 "Mike": "Mike",
@@ -2400,6 +2400,5 @@
 "Green light": "Đèn xanh",
 "White light": "Đèn trắng",
 "Instruments": "Đồng hồ",
-"Shopping bag": "Túi mua sắm",
-"auto": "tự động"
+"Shopping bag": "Túi mua sắm"
 }

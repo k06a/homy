@@ -449,7 +449,7 @@
 "home": "ev",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 Nokta koymak için haritaya dokun",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Yukarıdan oyna: WASD ekranda yukarı, sola, aşağı, sağa; arabada pedallar ve direksiyon. Tekerlek yüksekliği ayarlar, 👁️ sadece harita",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Yukarıdan oyna: WASD ve oklar ekranda yukarı, sola, aşağı, sağa; yürürken de direksiyonda da. Tekerlek yüksekliği ayarlar, 👁️ sadece harita",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Yukarıdan oyna: herhangi bir yerdeki parmak joysticktir, ittiğin yöne gidersin. İki parmak yüksekliği ayarlar, 👁️ sadece harita",
 "📍 Point removed": "📍 Nokta kaldırıldı",
 "Mike": "Mike",
@@ -2400,6 +2400,5 @@
 "Green light": "Yeşil ışık",
 "White light": "Beyaz ışık",
 "Instruments": "Göstergeler",
-"Shopping bag": "Alışveriş çantası",
-"auto": "oto"
+"Shopping bag": "Alışveriş çantası"
 }

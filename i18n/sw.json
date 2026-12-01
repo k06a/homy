@@ -449,7 +449,7 @@
 "home": "nyumbani",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 Gusa ramani kuweka alama",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Cheza ukiwa juu: WASD huenda juu, kushoto, chini, kulia kwenye skrini; ndani ya gari ni pedali na usukani. Gurudumu huweka urefu, 👁️ ni ramani tu",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Cheza ukiwa juu: WASD na mishale huenda juu, kushoto, chini, kulia kwenye skrini, kwa miguu na ukiendesha. Gurudumu huweka urefu, 👁️ ni ramani tu",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Cheza ukiwa juu: kidole popote ni jostiki, unaenda unakoisukuma. Vidole viwili huweka urefu, 👁️ ni ramani tu",
 "📍 Point removed": "📍 Alama imeondolewa",
 "Mike": "Mike",
@@ -2400,6 +2400,5 @@
 "Green light": "Taa ya kijani",
 "White light": "Taa nyeupe",
 "Instruments": "Vipimo",
-"Shopping bag": "Mfuko wa manunuzi",
-"auto": "otomatiki"
+"Shopping bag": "Mfuko wa manunuzi"
 }

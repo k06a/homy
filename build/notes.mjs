@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  260: {
+    ru: ['⬆️ На карте стрелка вверх теперь всегда значит вверх по экрану, куда бы ни смотрел игрок: и в режиме 🎮, и когда просто смотришь карту 👁️',
+      '🚗 За рулём тоже: WASD и стрелки показывают, куда ехать по экрану, машина сама доворачивает. Если нужное направление позади, она тормозит и сдаёт назад, разворачиваясь хвостом туда, куда надо. Конь и самолёт на земле просто разворачиваются',
+      '🐉 Дракон и самолёт в воздухе летят туда, куда нажата стрелка'],
+    en: ['⬆️ On the map the up arrow now always means up the screen, wherever the player faces: in 🎮 mode and while just looking at the map 👁️',
+      '🚗 At the wheel too: WASD and the arrows point where to go on the screen and the car turns there by itself. When the way is behind it, it brakes and backs up with its tail turning that way. A horse and a plane on the ground just turn round',
+      '🐉 A dragon or a plane in the air flies where the arrow points'],
+  },
   259: {
     ru: ['🎮 Игра сверху на большой карте: кнопка 🎮 (или клавиша P) превращает карту в вид сверху на тебя самого. Бегаешь, ездишь, летаешь как обычно, с той же физикой, только камера над головой. 👁️ возвращает просто карту',
       '🎥 Камера держит тебя в кадре с упреждением по ходу движения и поднимается со скоростью: пешком близко, в машине выше, на самолёте или драконе совсем высоко. Колесо, + − или два пальца только поправляют высоту',
