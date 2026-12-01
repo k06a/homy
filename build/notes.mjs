@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  285: {
+    ru: ['🚗 Одна физика на весь транспорт: машины потока, автобусы, машины на главной улице и пожарная теперь едут как машина игрока. Водитель только жмёт газ и тормоз и крутит руль, а машину двигает та же физика: разгон и тормоза класса, поворот передними колёсами, стены, удары ½mv² и толчки машин',
+      '🧭 Водитель держит путь рулём (pure pursuit по заднему мосту), сбавляет перед поворотами и останавливается у остановок и светофоров педалью, без подстановки позиции',
+      '🌫️ Вдали от игрока, где земля не загружена, машины едут по пути упрощённо с той же скоростью педалей, а при приближении продолжают физикой с того же места, без скачков',
+      '🚒 Пожарная больше не призрак: едет по дорогам физикой, с сиреной, и расчёт выходит, только когда машина реально приехала'],
+    en: ['🚗 One physics for every vehicle: the traffic, the buses, the cars of the home street and the fire engine now drive like the player\'s car. The driver only works the pedals and the wheel, and the same physics moves the car: the pull and the brakes of its class, the turn on the front wheels, walls, blows by ½mv² and pushes between cars',
+      '🧭 The driver keeps to the way with the wheel (pure pursuit about the rear axle), slows down before bends and stops at stops and lights with the pedals, nobody puts the car anywhere',
+      '🌫️ Far from the player, where the land is not loaded, cars go along their ways the simple way at the speed of the same pedals, and coming near they carry on with the physics from where they are, without a jump',
+      '🚒 The fire engine is no ghost any more: it drives along the roads by the physics with its siren on, and the crew gets out only once it has really arrived'],
+  },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
       '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',

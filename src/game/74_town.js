@@ -281,7 +281,7 @@ const Town = {
     const obst = (r, b, w) => { if (r > -1.5 && r - b < gap) { gap = r - b; why = w; } };
     for (const k of this.cars) {
       if (k === c) continue;
-      if (k.mode === 'lane') { if (k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5, null); }
+      if (k.mode === 'lane') { if (k.dir === c.dir && !k.edge === !c.edge) obst(((k.x - k.dir * (k.len / 2 + k.tail)) - front) * c.dir, 5 + Math.max(0, c.v - k.v) * .5 + c.v * .3, null); }   // (more room at speed, and more still when closing in)
       // a vehicle that left its lane (the player drives it, or its driver is on the way back) and stands across this one
       else for (const u of k.units) if (Math.abs(u.y - c.y) < 8 && Math.abs(u.z - lane) < c.wid / 2 + u.wid / 2 + u.len / 2 * Math.abs(Math.cos(u.yaw)) + .5) obst((u.x - front) * c.dir - u.len / 2 * Math.abs(Math.sin(u.yaw)) - u.wid / 2 * Math.abs(Math.cos(u.yaw)), 4, k.mode === 'you' ? 'you' : null);
     }
@@ -296,11 +296,15 @@ const Town = {
     // something built across the lane (blocks the player put on the road): stop in front of it; a driver kept there long enough rams it (ram)
     const wd = this.wallAhead(c, dt, k => [front + c.dir * k, lane, 0, 1]); if (!c.ram) obst(wd, 3, 'wall');
     let vt = gap <= 0 ? 0 : Math.min(this.lim(c, TOWN_VL * (this.w.T.hw && !c.edge ? 1.45 : 1)), Math.sqrt(2 * 30 * gap));
-    if (c.ram) { const r = this.ram(c, dt, wd, c.x + c.dir * Math.max(c.v, 0) * dt, c.z); if (r != null) { if (r) { c.x += c.dir * c.v * dt; c.dist += c.v * dt; } this.place(c, dt); return; } }
+    if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + c.dir * Math.max(c.v, 0) * dt, c.z); if (r != null) { if (r) { c.x += c.dir * c.v * dt; c.dist += c.v * dt; } this.place(c, dt); return; } }
     if (this.hailed(c, dt, p)) vt = 0;
     if (rc && c.dir === rc.side) vt = Math.min(vt, 8 + Math.sqrt(60 * Math.max(0, -(c.x - rc.x) * rc.side - 10)));   // slowly into the turning circle
-    c.v = c.v > vt ? Math.max(vt, c.v - 90 * dt) : Math.min(vt, c.v + Vcls.get(c).acc * .55 * dt);   // drivers pull away gently: a share of what the class can
-    c.x += c.dir * c.v * dt; c.dist += c.v * dt; this.place(c, dt);
+    // the driver keeps to the middle of the lane with the wheel and to vt with the pedals (73_pilot.js); far away the car slides along the lane
+    const lz = (c.edge ? TOWN_EDGE : TOWN_LANE)[c.dir];
+    if (Pilot.drive(c, Pilot.ray(lz, c.dir), c.x * c.dir, vt, dt, PILOT_TR) == null) {
+      Pilot.speed(c, vt, dt, PILOT_TR); c.x += c.dir * c.v * dt; c.dist += c.v * dt;
+      if (dt) { c.z += (lz - c.z) * Math.min(1, dt * 2); c.yaw = _turn(c.yaw, c.dir * Math.PI / 2, dt * 2); } this.place(c, dt);
+    }
     this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
   },
   // ---- emergency calls ----
@@ -312,7 +316,7 @@ const Town = {
     if (q.kind !== 'fire' || !this.it('car_fire')) return false;
     const seed = (hash2(q.to.x | 0, q.to.z | 0, 71) * 4294967296) >>> 0, c = this.build('car_fire', q.from.x, q.from.z, 0, { R: RNG(seed), seed, solo: true, col: '#c8281e' }); if (!c) return false;
     const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
-    Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, ghost: true, v: 0, edge: false, dir: 1 });
+    Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, cq: 0, v: 0, edge: false, dir: 1 });
     const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
@@ -321,20 +325,33 @@ const Town = {
     return true;
   },
   stepCall(c, dt, p) {
-    const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), V = c.rl ? c.rV : 70; c.ct += dt;
-    const back = c.ct > c.cD, s0 = back ? (c.ct - c.cD) * V : Math.max(0, (c.cA - c.ct) * V), l = c.rl && (back ? c.rb : c.rl), L = l ? l.L : D;
-    if (back && s0 > L) { this.calls.delete(q.id); const i = this.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); else { c.mode = 'park'; c.ghost = false; } return; }   // home again
-    // along the roads (c.rl there, c.rb back); before the way is found, straight to the spot across the country
-    let x, z, yaw; const s = Math.min(s0, L), mv = s > 0 && s < L;
-    if (l) { Kin.follow(c, l, back ? s : L - s, mv ? dt : 0); x = c.x; z = c.z; yaw = c.yaw; }   // front axle on the way, the rear one trailing (73_kin.js)
-    else { x = k.x + k.ux * s; z = k.z + k.uz * s; yaw = Math.atan2(k.ux, k.uz) + (back ? 0 : Math.PI); }
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
-    const gy = (x, z) => { const h = Math.ceil(Math.max(this.w.T.at(x, z), WL)); return this.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
-    c.x = x; c.z = z; c.yaw = yaw; c.v = mv ? V : 0; c.dist += c.v * dt; c.y += (y - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1);
+    const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), K = Vcls.get(c); c.ct += dt;
+    const back = c.ct > c.cD, l = c.rl && (back ? c.rb : c.rl), L = l ? l.L : D, V = Math.min(c.rl ? c.rV : 70, K.top);
+    if (!!c.cb !== back) { c.cb = back; c.cq = 0; c.cAt = 0; c.cgo = 0; c.cl = null; }   // the way back begins
+    // the way: along the roads (c.rl there, c.rb back); before it is found, straight across the country to the spot (or back from it)
+    const W = l ? Pilot.navi(l) : back ? (c.wB || (c.wB = { L: D, at: s => [k.x + k.ux * s, k.z + k.uz * s, Math.atan2(k.ux, k.uz)] })) : (c.wG || (c.wG = { L: D, at: s => [k.x + k.ux * (D - s), k.z + k.uz * (D - s), Math.atan2(-k.ux, -k.uz)] }));
+    if (c.cl !== W) { if (c.cl) c.cq = Pilot.proj(W, c.x, c.z, c.cq * L / c.cl.L, 60, 60); c.cl = W; }   // the way came while it was on its way: from the point of it nearest to the engine
+    // it sets off when it is time to (it keeps the time of arrival: on a longer way faster, as fast as the engine goes) and stops at the end
+    if (!back && !c.cgo && (c.cA - c.ct) * V <= L - c.cq) c.cgo = 1;
+    const rest = L - c.cq, go = (back || c.cgo) && rest > .3;
+    let vt = go ? Math.min(V, Pilot.bend(c, W, c.cq, 34), Math.sqrt(2 * K.brk * .5 * rest) + .5) : 0;
+    const ns = Pilot.drive(c, W, c.cq, vt && Pilot.clear(c, W, c.cq) ? vt : 0, dt, PILOT_GO), mv = go || Math.abs(c.v) > .3;
+    if (ns != null) c.cq = ns;
+    else {
+      Pilot.speed(c, vt, dt, PILOT_GO); c.cq = clamp(c.cq + c.v * dt, 0, L);
+      const s = c.cq, a = W.at(s); let x, z, yaw;
+      if (l) { Kin.follow(c, l, s, mv ? dt : 0); x = c.x; z = c.z; yaw = c.yaw; }   // front axle on the way, the rear one trailing (73_kin.js)
+      else { x = a[0]; z = a[1]; yaw = a[2]; }
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
+      const gy = (x, z) => { const h = Math.ceil(Math.max(this.w.T.at(x, z), WL)); return this.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
+      c.x = x; c.z = z; c.yaw = yaw; c.dist += c.v * dt; c.y += (y - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1);
+    }
+    if (!back && rest < 2 && Math.abs(c.v) < .5) c.cAt = 1;   // on the spot: the crew gets out (79_fire.js)
+    if (back && c.cq >= L - 1) { this.calls.delete(q.id); const i = this.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); else { c.mode = 'park'; c.ghost = false; } return; }   // home again
     // the beacons flash all the way and on the spot; the siren howls while it drives near the player
     c.inst = Math.floor(Anim.t * 5) % 2 ? c.instB : c.instA;
-    if (mv && p && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(x - p.x, z - p.z) < 700) { c.sirT = 1.3; Sfx.play('siren', c); }
-    this.place(c, dt);
+    if (mv && p && (c.sirT = (c.sirT || 0) - dt) <= 0 && Math.hypot(c.x - p.x, c.z - p.z) < 700) { c.sirT = 1.3; Sfx.play('siren', c); }
+    if (ns == null) this.place(c, dt);
   },
   // the player waved at this vehicle (a tap, see tap): it pulls up and waits for them, longer while they are walking up to it
   hailed(c, dt, p) {
@@ -776,22 +793,30 @@ const Town = {
     // people and animals: where they are, and where they will be in a moment (so the vehicle brakes for somebody who is stepping onto the road)
     for (const e of Nav.bodies) { const q = e.o; if (e.car || q === p || Math.abs(q.y - c.y) > 6) continue; const w = q.no ? q : null; probe(q.x, q.z, .5, w); if (q.vx * q.vx + q.vz * q.vz > 1) probe(q.x + q.vx * .8, q.z + q.vz * .8, .5, w); }
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
-    if (gap - 3 < lim) lim = Math.max(0, gap - 3); else why = null;
+    // a gap to what is ahead that grows with the speed (about two thirds of a second): a driver never closes up at speed
+    const hd = 3 + Math.max(0, c.v) * .65; if (gap - hd < lim) lim = Math.max(0, gap - hd); else why = null;
     const wd = this.wallAhead(c, dt, k => { const j = Math.min(P.n - 2, s0 + k), dx = P.x[j + 1] - P.x[j], dz = P.z[j + 1] - P.z[j], l = Math.hypot(dx, dz) || 1; return [P.x[j], P.z[j], -dz / l, dx / l]; });
     if (!c.ram && wd - 3 < lim) { lim = Math.max(0, wd - 3); why = 'wall'; }
-    if (c.ram) { const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
-    const vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, P.vl || TOWN_VL), P.vm[Math.min(P.n - 1, R.s | 0)], Math.sqrt(24 * lim));
-    c.v = c.v > vt ? Math.max(vt, c.v - (gap < 2 ? 120 : 60) * dt) : Math.min(vt, c.v + Vcls.get(c).acc * .45 * dt);
-    if (st && st.s - R.s < .6 && c.v < 4) {   // standing at the stop
-      c.v = 0; if (!R.at) { R.at = 1; R.wait = 0; this.arrive(c, st, p); }
+    if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
+    // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf); on a road between towns a long straight
+    // ahead lets the driver go a fifth over the limit, as far as the car and the driver's own pace allow
+    const si = Math.min(P.n - 1, R.s | 0); let open = !!P.rd; for (let j = si; open && j < Math.min(P.n - 1, si + 60 + c.v * 2.5); j += 4) if (P.vm[j] < 55) open = false;
+    let vt = this.hailed(c, dt, p) || lim <= .05 ? 0 : Math.min(this.lim(c, (P.vl || TOWN_VL) * (open ? 1.2 : 1)), P.vm[si], Math.sqrt(24 * lim));
+    const stand = st && st.s - R.s < .6 && c.v < 4;
+    if (stand) {   // standing at the stop
+      vt = 0; c.v = 0; if (!R.at) { R.at = 1; R.wait = 0; this.arrive(c, st, p); }
       R.wait += dt;
       const hold = st.bus && !Walk.ride && R.wait < 14 && Math.abs(p.y - c.y) < 6 && Math.hypot(p.x - c.x, p.z - c.z) < 32;   // somebody is about to get on
       if (R.wait > st.t && !hold) { R.at = 0; R.i++; this.depart(c, st, p); }
     }
-    R.s += c.v * dt; c.dist += c.v * dt;
-    if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; }   // a closed loop: the next round
+    // the driver works the pedals and the wheel, the physics moves the car (73_pilot.js); far from the player, and in a car park where it
+    // squeezes out between the neighbours, the car goes along its path at the speed the same pedals give
+    const ns = inLot ? (Pilot.off(c), null) : Pilot.drive(c, Pilot.arr(P), R.s, vt, dt, PILOT_TR);
+    if (ns == null) { if (!stand) Pilot.speed(c, vt, dt, PILOT_TR); R.s += c.v * dt; c.dist += c.v * dt; } else R.s = ns;
+    if (P.loop && R.s >= P.loop + 2) { R.s -= P.loop; R.i = 0; c.ps = R.s; }   // a closed loop: the next round
     if (R.s >= P.n - 30) return false;
-    this.placeRoute(c, dt); this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); if (c.gone && Math.hypot(c.x - p.x, c.z - p.z) > 60) return false; this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
+    if (ns == null) this.placeRoute(c, dt);
+    this.beep(c, dt, p, c.v < .5 && (why === 'you' || why === 'wall'), why === 'wall'); if (c.gone && Math.hypot(c.x - p.x, c.z - p.z) > 60) return false; this.shoo(c, dt, p, c.v < .5 && why && why.no ? why : null);
     return true;
   },
   // every unit lies on the path as a chord (from near its tail to its front axle), so long vehicles and trailers swing through the bends

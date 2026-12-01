@@ -78,6 +78,6 @@ for (const s of steps) {
   else if ((m = /^mmove:(-?[\d.]+),(-?[\d.]+)$/.exec(s))) { const n = 8, x = mouse[0], y = mouse[1]; for (let i = 1; i <= n; i++) { mouse = [x + m[1] * i / n, y + m[2] * i / n]; await page.mouse.move(mouse[0], mouse[1]); await sleep(16); } }   // moves the mouse by dx,dy
   else if ((m = /^wheel:(-?[\d.]+)$/.exec(s))) { await page.mouse.wheel({ deltaY: +m[1] }); await sleep(200); }
   else if ((m = /^key:(\w+),(\d+)$/.exec(s))) { await page.keyboard.down(m[1]); await sleep(+m[2]); await page.keyboard.up(m[1]); }
-  else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message); } }
+  else { try { const r = await page.evaluate(s); if (r !== undefined) console.log('=>', typeof r === 'string' ? r : JSON.stringify(r)); } catch (e) { console.log('[eval error]', e.message, process.env.STACK ? e.stack : ''); } }
 }
 await browser.close();

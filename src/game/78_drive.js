@@ -286,9 +286,12 @@ const Drive = {
     // never inside the blocks: a body that is in them (a block put there, a step it was eased onto) is lifted out first. A vehicle that does
     // not stand well (uneven ground, an edge) may still move, but only to where its body is not in the blocks either: a wall or a hill is
     // never passed through, it is hit (Crash.hit) and broken or not by the energy of the blow
-    if (!c.ghost && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c);
-    const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) || stuck && !this.buried(c, x, z, yaw);
+    // (the driver of the traffic looks a few times a second: a block put on a car that drives on is rare, and the look is not cheap)
+    if (!c.ghost && (c.mode === 'you' || (c.buT = (c.buT || 0) - dt) <= 0) && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c); if (c.buT <= 0) c.buT = .25;
+    // stuck: the body does not stand well where it is already (worked out only when the way ahead is not free)
+    const tol = DRIVE_STEP + .6; let stuck = null; const ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) || (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
+    if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
     // fast and heavy enough: straight through it (78_crash.js)
@@ -317,20 +320,20 @@ const Drive = {
   },
   // everything the vehicle touches moves out of its way, sideways from its path and a little along with it. Traffic that was pushed off
   // its lane or route drives back by itself (pilot); people and animals jump aside and say what they think of it.
-  shove(c, dt, v0) {
+  shove(c, dt, v0, ai) {
     const sp = Math.abs(c.v), s = Math.sin(c.yaw), cs = Math.cos(c.yaw), lat = Math.max(6, sp * .8) * dt, fwd = c.v * dt * .7, done = new Set();
     for (const u of c.units) {
       for (const k of Town.cars) if (k !== c && !done.has(k) && k.mode !== 'call' && k.kind !== 'dragon') for (const o of k.units) {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }
-        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk', k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
+        if (k.mode === 'lane' || k.mode === 'route') { k.mode = 'back'; k.stuck = 0; k.rev = 0; k.lost = 0; Net.touch(k); if (sp > 6 && !ai && this.cool <= 0) { this.cool = 2.5; Sfx.play('honk', k); toast((TOWN_EMO[k.id] || '🚗') + tr(' Эй, полегче!', ' Hey, easy there!'), 1500); } }
         k.v *= 1 - Math.min(1, dt * 4); Town.place(k, 0); if (k.mineT) Net.touch(k); done.add(k); break;
       }
       for (const list of [Town.ppl, Life.dogs, Fauna.list, Folk.list]) for (const q of list) {
         if (q.hide || q.alt > 0 || Math.abs(q.y - c.y) > 6 || Math.abs(q.x - u.x) > u.len || Math.abs(q.z - u.z) > u.len || !this.inside(u, u.x, u.z, u.yaw, q.x, q.z, 1.2)) continue;
         const side = (q.x - u.x) * cs - (q.z - u.z) * s >= 0 ? 1 : -1; q.x += cs * side * lat * 1.4 + s * fwd; q.z += -s * side * lat * 1.4 + cs * fwd;
-        if (Math.abs(v0) > 6) this.startle(q);
+        if (Math.abs(v0) > 6 && !ai) this.startle(q);
       }
     }
   },
@@ -341,35 +344,18 @@ const Drive = {
     if (c.kind === 'boat') return Boat.step(c, dt, p);   // the rowing boat (77_ferry.js)
     if ((this.steed(c) || c.veh.off && c.units.length === 1) && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // (a quad bike goes the same way: veh.off)   // ridden by the player (or still in the air after them)
     let thr = 0, st = 0;
-    if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
-    const K = Vcls.get(c), top = K.top, v0 = c.v, you = c.mode === 'you';
-    this.pedal(c, K, thr, dt);
-    let fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-    // the automatic brake: look as far ahead as it takes to stop
-    const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / 120 + 1.5;
-    if (!you && Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
-    // a bicycle (73_kin.js): the steering turns the front wheels, the car turns about its rear axle by v·tan(δ)/wb, its middle drifts inwards by β
-    const rate = Kin.drive(c, st, dt), b = c.kb, ny = c.yaw + rate * dt, d = c.v * dt;
-    this.turn(c, st, rate, dt);
-    if (you) { const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }   // in steps shorter than a cell: a long frame does not jump a thin fence
-    else if (d || rate) {
-      if (this.free(c, c.x + Math.sin(ny + b) * d, c.z + Math.cos(ny + b) * d, ny)) { c.yaw = ny; c.x += Math.sin(ny + b) * d; c.z += Math.cos(ny + b) * d; fx = Math.sin(ny); fz = Math.cos(ny); }
-      else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw)) { c.x += fx * d; c.z += fz * d; }
-      else { if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); c.v = 0; }
+    if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } }
+    else if (c.mode === 'back') {
+      [thr, st] = this.pilot(c, dt);
+      // the driver brakes for what is ahead: as far as it takes to stop (the brakes of the class)
+      const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / (2 * Vcls.get(c).brk) + 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      if (Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = -sg;
     }
-    c.dist += c.v * dt;
-    // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
-    const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
-    let bump = 0;
-    if (gf != null && gr != null) { const gy = (gf + gr) / 2; bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); c.vy = 0; }
-    else if (gf == null && gr == null && !c.ghost && !this.buried(c, c.x, c.z, c.yaw)) {   // nothing under either axle: it falls (off a cliff, out of a broken floor) and lands
-      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.y += c.vy * dt;
-      const g = Town.ground(c.x, c.z, c.y); if (g != null && g >= c.y - .05) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; }
-    }
+    const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', rate = this.phys(c, thr, st, dt);
     // what the people inside think of it
     if (you) {
       const lat = Math.abs(rate * c.v), dv = Math.abs(c.v - v0) / Math.max(dt, .001);
-      this.wild = Math.max(0, this.wild - .5 * dt) + dt * (Math.max(0, lat - 16) / 8 + (dv > 50 && Math.abs(v0) > 16 ? 2.5 : 0) + (bump > .45 && Math.abs(c.v) > 10 ? 3 : 0));
+      this.wild = Math.max(0, this.wild - .5 * dt) + dt * (Math.max(0, lat - 16) / 8 + (dv > 50 && Math.abs(v0) > 16 ? 2.5 : 0) + (c.bump > .45 && Math.abs(c.v) > 10 ? 3 : 0));
       this.fast = Math.abs(c.v) > top * .9 ? this.fast + dt : 0;
       if (dv > 50 && Math.abs(v0) > 20 && this.cool <= 0) Sfx.play('brake', c);
       if ((this.wild > 1 || this.fast > 4) && this.cool <= 0) this.scream(c);
@@ -377,6 +363,31 @@ const Drive = {
       c.jy = c.shake > 0 ? Math.sin(Anim.t * 46) * .07 * c.shake : 0;
     } else c.jy = 0;
     Town.place(c, dt);
+  },
+  // ---- the physics of a vehicle on wheels: the same for the player and for every driver of the game (Pilot, 73_pilot.js) ----
+  // In: the pedals (thr: -1 … 1, the brake and backing up below 0) and the steering (st: -1 … 1). The pedals of the class (pedal), the front
+  // wheels and the turn about the rear axle (Kin.drive), the body against the blocks (glide: it slides along a wall or breaks through it by
+  // ½·m·v², Crash.hit), against vehicles, people and animals (shove: they are pushed aside), and the wheels on the ground (both axles; off
+  // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
+  phys(c, thr, st, dt) {
+    const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you';
+    this.pedal(c, K, thr, dt);
+    // a bicycle (73_kin.js): the steering turns the front wheels, the car turns about its rear axle by v·tan(δ)/wb, its middle drifts inwards by β
+    const rate = Kin.drive(c, st, dt), b = c.kb, d = c.v * dt;
+    this.turn(c, st, rate, dt);
+    const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b);   // in steps shorter than a cell: a long frame does not jump a thin fence
+    if (you || Math.abs(c.v) > 1) this.shove(c, dt, v0, !you);
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    c.dist += c.v * dt;
+    // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
+    const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
+    c.bump = 0;
+    if (gf != null && gr != null) { const gy = (gf + gr) / 2; c.bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); c.vy = 0; }
+    else if (gf == null && gr == null && !c.ghost && !this.buried(c, c.x, c.z, c.yaw)) {   // nothing under either axle: it falls (off a cliff, out of a broken floor) and lands
+      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.y += c.vy * dt;
+      const g = Town.ground(c.x, c.z, c.y); if (g != null && g >= c.y - .05) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; }
+    }
+    return rate;
   },
   // the pedals: the pull of the class fades towards its top speed (as if through the gears), the brakes of the class, a slow roll when let go
   // Nitro (K.nos, the fast classes): while 🔥 is held with the throttle down, more pull and a higher top, and flames from the exhaust; the charge
@@ -386,7 +397,12 @@ const Drive = {
     if (N) { c.nq = c.nq == null ? 1 : clamp(c.nq + (on ? -dt / N[2] : dt / N[3]), 0, 1); if (on && !c.nos) Sfx.play('swish', c); c.nos = on; this.nosBar(c); }
     const top = K.top * (on ? N[1] : 1), f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2, acc = K.acc * (on ? 1 + N[0] : 1);
     if (c.v > top) c.v = Math.max(top, c.v - (thr < -.05 ? K.brk : 14) * dt);   // above the top (after the nitro): the drag takes it back gently
-    else { if (thr > .05) c.v += (c.v < 0 ? K.brk : acc * f * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? K.brk : K.acc * .6 * f * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt); c.v = clamp(c.v, -K.top * .3, top); }
+    else {   // the brake pedal pressed as far as the stick is pulled (a key: all the way); it stops the car, it does not pull it the other way in the same moment
+      if (thr > .05) c.v = c.v < 0 ? Math.min(0, c.v + K.brk * Math.min(1, thr) * dt) : c.v + acc * f * thr * dt;
+      else if (thr < -.05) c.v = c.v > 0 ? Math.max(0, c.v - K.brk * Math.min(1, -thr) * dt) : c.v - K.acc * .6 * f * -thr * dt;
+      else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
+      c.v = clamp(c.v, -K.top * .3, top);
+    }
     if (on) this.flames(c);
   },
   // the charge on the 🔥 button (the jump button turns into it in a car with nitro: 70_walk.js refreshActs)
