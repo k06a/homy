@@ -1,20 +1,13 @@
-// crouch (▼ in flight) exactly the size of the jump (▲) above it, on the smallest and the largest phones, upright and on its side
-import { game, TOWN } from './lib.mjs';
-const Q = `(()=>{ G.Quality.lock = 7; return 1 })()`;
-const start = [...game(TOWN, 20261129), Q, 'wait:20000'];
-const fly = `(()=>{ const W = G.Walk; if (!W.p.fly) W.act('fly'); W.layoutHud(); return 1 })()`;
-const walk = `(()=>{ const W = G.Walk; if (W.p.fly) W.act('fly'); W.layoutHud(); return 1 })()`;
+// v217: waves all the way out, coarser with distance (rings of wave columns up to 410 m, the outer ones on a coarse depth field)
+import { game, view } from './lib.mjs';
+const Q = m => `(()=>{ G.Quality.lock=6; G.Sea.max=${m}; return 1 })()`;
+const sea = fn => `G=>{const T=G.Walk.w.T, x=T.lx/2, z=T.coast(x); return (${fn})(x, z)}`;
 export default {
   scenes: [
-    { id: 'max', w: 430, h: 932, dpr: 2, start, shots: [
-      { name: 'flying-pro-max', title: 'iPhone Pro Max, flying: ▼ is as large as ▲ above it', steps: [fly, 'wait:4000'] },
-      { name: 'walking-pro-max', title: 'iPhone Pro Max, on foot: crouch ⤵️ is as large as the jump', steps: [walk, 'wait:4000'] },
-    ] },
-    { id: 'se', w: 320, h: 568, dpr: 2, start, shots: [
-      { name: 'flying-320', title: 'The smallest phone (320×568), flying', steps: [fly, 'wait:4000'] },
-    ] },
-    { id: 'land', w: 852, h: 393, dpr: 2, start, shots: [
-      { name: 'flying-landscape', title: 'Phone on its side, flying', steps: [fly, 'wait:4000'] },
+    { id: 'sea', start: [...game({ site: ['sea'], biome: 'meadow' }, 42), Q(7), 'wait:20000'], shots: [
+      { name: 'waves-to-the-horizon', title: 'From a cliff: the swell goes on to the horizon, its steps coarser with distance, with no line where it ends', steps: view(sea(`(x,z)=>[x, z-30, 110, 0, -.12]`), 0, 60000) },
+      { name: 'waves-before', title: 'The same view as it was: the waves stopped at 26 m on a phone', steps: [Q(3), 'wait:20000'] },
+      { name: 'waves-low', title: 'At eye level over the water', steps: [Q(7), ...view(sea(`(x,z)=>[x, z+40, 70, .3, -.04]`), 0, 60000)] },
     ] },
   ],
 };

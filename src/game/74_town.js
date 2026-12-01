@@ -30,6 +30,9 @@ for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
   for (let z = 16, k = 0; z < 140; z += 12, k++) v.stand.push([0, z, [0, 1, 0, -1, 0, 0][k % 6]]); v.stand.push([-13, 77, 1], [-13, 91, 1]);
 })();
 const TOWN_EMO = { ferry: '⛴️', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_mini: '🚙', horse: '🐎', unicorn: '🦄', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
+// Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
+// its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
+const BUS_EVERY = 20, BUS_SEE = 220;
 const TOWN_BUS = ['#f4f1ea', '#feae34', '#d8443c', '#3a5fa8', '#3e8948', '#2ce8f5', '#f2c14e'];
 const TOWN_HORSE = ['#8a5a36', '#5a3a22', '#2a2018', '#e8e2d5', '#c9a273', '#8a8f98', '#b5705a'];
 const TOWN_SW = -3.5, TOWN_FW = -39.5;          // walking lines on the near (house side) and the far sidewalk
@@ -92,7 +95,7 @@ const Cars = {
 
 const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
-  reset(w) { this.w = w; Nav.reset(w); this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; Drive.reset();
+  reset(w) { this.w = w; Nav.reset(w); this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
     Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Volc.reset(w); Ferry.reset(w); Crash.reset(); Boom.reset();
   },
@@ -123,10 +126,10 @@ const Town = {
   // sv — a row of the 'cars' kind: the same vehicle again, put back where it was
   spawnCar(p, sv) {
     const seed = sv ? sv.seed : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
-    const ks = N ? TOWN_KINDS.filter(k => k[0] !== 'car_bus') : TOWN_KINDS;   // with a road to town every bus is a route bus (see spawnRoute)
-    let tot = 0; for (const k of ks) tot += k[1] * (1 + k[2] * rr);
-    let kind = 'car', t = R() * tot; for (const k of ks) { t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
-    if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force;   // for tests
+    // the stream of the street has no buses: a bus comes when its turn has come (busDue), and with a road to town it is a route bus (see spawnRoute)
+    let tot = 0; for (const k of TOWN_KINDS) if (k[0] !== 'car_bus') tot += k[1] * (1 + k[2] * rr);
+    let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { if (k[0] === 'car_bus') continue; t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
+    if (sv) kind = sv.kind || kind; else if (this.force) kind = this.force; else if (!N && this.busDue()) kind = 'car_bus';   // force: for tests
     const edge = kind === 'bike' || kind === 'scoot', z = (edge ? TOWN_EDGE : TOWN_LANE)[dir], yaw = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     if (!sv && (x < this.w.T.rdx0 + 30 || x > this.w.T.rdx1 - 30)) return;   // the street does not reach there (a dead end, see Terr.rdk)
     if (!sv) { for (const k of this.cars) if (k.mode === 'route' ? Math.hypot(k.x - x, k.z - z) < 70 : k.dir === dir && !k.edge === !edge && Math.abs(k.x - x) < 70) return; if (N && Math.abs(x - N.kx) < 40) return; }   // not on top of somebody, not in the middle of the junction
@@ -525,6 +528,15 @@ const Town = {
     if (TOWN_MODES[r.mode] !== 'route') { for (const u of c.units) { u.x = r.x; u.z = r.z; u.y = r.y; u.yaw = r.yaw; } c.v = 0; c.empty = false; c.mode = 'back'; this.place(c, 1); }   // the player had taken it for a drive
     return c;
   },
+  // is it the turn of a bus? Enough cars have come into view since the last bus, and no bus is on its way into view yet
+  busDue() { return this.met >= this.busAt && !this.cars.some(k => k.kind === 'car_bus' && !k.met); },
+  // count the vehicles that come into view: each once, when it first drives within BUS_SEE of the player; a bus seen starts the next count
+  meet(p) {
+    for (const c of this.cars) if (!c.met && c.v > 1 && Math.abs(c.x - p.x) < BUS_SEE && Math.abs(c.z - p.z) < BUS_SEE && Math.hypot(c.x - p.x, c.z - p.z) < BUS_SEE) {
+      c.met = 1; const k = c.kind;
+      if (k === 'car_bus') this.busAt = this.met + BUS_EVERY; else if (k === 'car' || k === 'car_mini' || k === 'car_van' || k === 'car_pickup') this.met++;
+    }
+  },
   spawnRoute(p) {
     const N = this._net, R = this.R, night = Walk.night, a = N.a;
     // the cars parked along the avenue are there as it comes into view
@@ -536,7 +548,7 @@ const Town = {
     }
     // buses: the next one comes into view about a minute after the previous one, in each direction
     for (const e of this.entries(N.bus, p, 420)) {
-      const leg = e < N.bus.mid ? 0 : 1; if (this.sigT - N.busT[leg] < (night ? 110 : 55)) continue;
+      const leg = e < N.bus.mid ? 0 : 1; if (this.sigT - N.busT[leg] < (night ? 110 : 55) || !this.busDue()) continue;
       if (this.cars.some(k => k.route && k.route.path === N.bus && Math.abs(k.route.s - e) < 500)) continue;
       if (this.addRoute('car_bus', N.bus, e, N.busStops, { col: N.col })) N.busT[leg] = this.sigT;
     }
@@ -736,7 +748,7 @@ const Town = {
       const sg = c.v < 0 ? -1 : 1, fx = Math.sin(u.yaw) * sg, fz = Math.cos(u.yaw) * sg, need = (u.x - p.x) * fx + (u.z - p.z) * fz + u.len / 2 + PW + .02;
       if (need > 0 && need < 3) Walk.shift(fx * need, fz * need);
     }
-    Drive.tick(dt, p);
+    Drive.tick(dt, p); this.meet(p);
     this.carT -= dt;
     if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(p); }
     this.rdT += dt; if ((this.rdN -= dt) <= 0) { this.rdN = 1.3; this.rdTraffic(p); }

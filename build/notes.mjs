@@ -2,9 +2,17 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  217: {
+  219: {
     ru: ['Кнопка приседа ⤵️ (в полёте ▼) теперь ровно такого же размера, как кнопка прыжка над ней, и не обрезается ни на маленьком телефоне, ни на Pro Max, ни стоя, ни лёжа'],
     en: ['The crouch button ⤵️ (▼ in flight) is now exactly the size of the jump button above it and is not cut on any phone, small or Pro Max, upright or on its side'],
+  },
+  218: {
+    ru: ['Автобусы стали редкими: в среднем один автобус на 20 машин. Маршрут и остановки остались, просто следующий автобус выходит на линию, когда мимо проехало около двадцати машин. Так соотношение держится и на тихой улице, и на оживлённой, днём и ночью'],
+    en: ['Buses are rare now: about one bus for every 20 cars. The line and its stops stay, the next bus simply sets out once about twenty cars have gone by. So the ratio holds on a quiet street and a busy one, by day and by night'],
+  },
+  217: {
+    ru: ['Волны видны до горизонта: дальше от берега они рисуются всё более крупными ступенями, а не обрываются линией. Каждое следующее кольцо волн вдвое грубее и начинается вдвое дальше, поэтому ступень волны везде одного размера на экране; кольца доходят до 410 м', 'Детализация падает только там, где её уже не видно: дальний куб никогда не больше того, что различает глаз. «Держать FPS» и ⚖️ теперь меняют только дальность и размер пикселя, а не грубость дальних кубов'],
+    en: ['Waves reach the horizon: away from the shore they are drawn in ever bigger steps instead of ending at a line. Every next ring of waves is twice as coarse and starts twice as far, so a step of a wave has the same size on the screen everywhere; the rings reach 410 m', 'Detail drops only where it can no longer be seen: a far cube is never bigger than what the eye resolves. Hold FPS and ⚖️ now change only the view distance and the size of the pixel, not how coarse the far cubes are'],
   },
   216: {
     ru: ['Навигатор: тапни по большой карте, и там появится метка, а маршрут к ней проляжет по дорогам и нарисуется на карте и миникарте. Меток до 10, у каждой свой значок (флажок, звезда, палатка, рыбалка, вершина, магазин и другие); тап по метке открывает выбор значка, 🧭 делает её текущей, 🗑️ убирает. Метки сохраняются вместе с миром',
