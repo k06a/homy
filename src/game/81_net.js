@@ -356,7 +356,7 @@ const Net = {
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
     } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
     else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
-    else if (o.t === 'k') { if (!P.ro) Walk.setTk(+o.v); }
+    else if (o.t === 'ck') { if (!P.ro) Walk.setTk(+o.v); this.clockT = 0; }   // a look-only guest gets the owner's pace back at once
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
@@ -413,13 +413,14 @@ const Net = {
     if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
   // ---- the clock is the owner's ----
-  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk || 1 }; },
+  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk }; },   // k: the pace of the clock (menu ☰ → World)
   clockIn(c, hard) {
-    if (!c) return; Life.h = c.h; Walk.tk = TIME_SPEEDS.includes(c.k) ? c.k : 1; if (hard || Math.abs(Life.T - c.T) > .02) Life.T = c.T;
-    if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4) Aqua.t = c.aq;
+    if (!c) return; Walk.setTk(c.k || 1); const k = Walk.tk;   // a fast clock drifts further between two messages
+    Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02 * k) Life.T = c.T;
+    if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4 * k) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4 * k) Aqua.t = c.aq;
   },
   night(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'n', v: v ? 1 : 0 }); },
-  speed(k) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'k', v: k }); },   // a guest moved ☰ → Time speed
+  tk(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'ck', v }); },
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },

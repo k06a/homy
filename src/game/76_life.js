@@ -146,7 +146,7 @@ const Life = {
   live(x, z) { return Sim.live(x, z, 140); },   // houses stand 176 cells apart: the family next door keeps living
   // the clock follows the day and night cycle: 18 minutes are 7:00 → 21:00 and 6 minutes are the night
   hourOf(d) { return d < DAY_S ? 7 + d / DAY_S * 14 : (21 + (d - DAY_S) / NIGHT_S * 10) % 24; },
-  clock(dt) { const d = Walk.dayT || 0; this.h = this.hourOf(d); this.T += dt * (Walk.tk || 1) * (d > DAY_S ? 10 / NIGHT_S : 14 / DAY_S); },   // tk: ☰ → World → Time speed
+  clock(dt) { const d = Walk.dayT || 0; this.h = this.hourOf(d); this.T += dt * (d > DAY_S ? 10 / NIGHT_S : 14 / DAY_S); },
   time() { const m = Math.floor(this.h * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); },
   // ---- a person: age (a — adult, k — kid or teenager, o — grandparent), a look put together from parts, and clothes of random colours ----
   // The random draws are the ones the nine ready-made models used to take (the rest of a family follows from the same stream),
@@ -580,7 +580,7 @@ const Life = {
   },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf) return;
-    this.clock(dt);
+    this.clock(dt * Walk.tk);   // the pace of the clock (menu ☰ → World); the residents themselves still walk at their own pace
     this.scanT -= dt;
     const e = Sim.eye(p), lr = Sim.r(LIFE_R);   // the families are found around the player, or around the middle of the big map (Sim.E)
     if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(e.z) < 500) for (let i = Math.floor((e.x - lr) / SLOT); i <= Math.floor((e.x + lr) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }
@@ -617,9 +617,9 @@ const Life = {
 // ---- between sessions (see Ent) ----
 // 'clock': the time of the day h, the running time T (game hours; all "until" moments of the plans are measured by it) and the phase of the automatic day
 Ent.reg('clock', { v: 2, q: { h: 1000, T: 1000, day: 10 },
-  save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0, k: Walk.tk || 1 }],   // k: the speed of the clock (Walk.tk)
+  save: () => [{ h: Life.h, T: Life.T, day: Walk.dayT || 0 }],
   // v1 kept the phase on the old scale (a day of 360 s and a night of 180 s): the same hour of the same day is restored
-  load(rows, v) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = v < 2 ? (r.day < 360 ? r.day / 360 * DAY_S : DAY_S + (r.day - 360) / 180 * NIGHT_S) : r.day; Walk.tk = TIME_SPEEDS.includes(r.k) ? r.k : 1; } },
+  load(rows, v) { const r = rows[0]; if (r) { Life.h = r.h; Life.T = r.T; Walk.dayT = v < 2 ? (r.day < 360 ? r.day / 360 * DAY_S : DAY_S + (r.day - 360) / 180 * NIGHT_S) : r.day; } },
 });
 // 'people': the neighbours (and their dogs: n = 15). Who they are follows from the seed and the number of the lot f; kept is only what happened since:
 // the place, the thing they do (act), the seed of its plan (ps), how many steps of the plan are done (pi), the point of a walk (wi), the game hours left

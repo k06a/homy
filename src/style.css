@@ -602,7 +602,7 @@ body.clean #netj{display:none!important}
 #bmap .bmb .btn.on{border-color:#fff}
 
 /* the ☰ menu: actions as tiles on top, settings by owner, the way out alone at the bottom */
-#menu .mtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#menu .mtiles{display:grid;grid-template-columns:repeat(var(--tc,3),minmax(0,1fr));gap:8px}
 #menu .mt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:64px;padding:6px 4px;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.15}
 #menu .mt i{font-style:normal;font-size:24px;line-height:1}
 #menu .mt span{font-size:12px;max-width:100%}
@@ -641,10 +641,12 @@ body.clean #netj{display:none!important}
 /* a low wide screen: two columns, the actions and the way out on the left, the tabs and their rows on the right */
 @media (orientation:landscape) and (max-height:560px){
   #menu{--mh:calc(100dvh - 60px - var(--sat) - var(--sab));top:calc(54px + var(--sat));width:min(640px,calc(100% - 16px - var(--sal) - var(--sar)));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tiles tabs" "tiles body" "foot body";column-gap:10px;row-gap:5px;padding:8px}
-  #menu .mtiles{grid-area:tiles;align-content:start;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}#menu .mtabs{grid-area:tabs}#menu .mbody{grid-area:body}#menu .mfoot{grid-area:foot;align-self:end}
+  #menu .mtiles{grid-area:tiles;align-content:start;gap:5px;grid-template-columns:repeat(var(--tcl,3),minmax(0,1fr))}#menu .mtabs{grid-area:tabs}#menu .mbody{grid-area:body}#menu .mfoot{grid-area:foot;align-self:end}
   #menu .mt{min-height:44px}#menu .mt i{font-size:18px}#menu .mt span{font-size:11px}
 }
 #menu .mrow{min-height:38px}
+/* a narrow phone upright: four tiles in a row leave a word no room, so they stand two by two, the picture beside the word */
+@media (max-width:360px) and (orientation:portrait){#menu .mtiles{grid-template-columns:repeat(var(--tcl,3),minmax(0,1fr));gap:5px}#menu .mtiles .mt{flex-direction:row;gap:6px;min-height:40px}#menu .mtiles .mt i{font-size:18px}}
 #menu .mrow span{white-space:nowrap}
 #menu .mrow .mrng{flex:1 1 60px;min-width:50px}
 #menu .mrow.mw{min-height:0}

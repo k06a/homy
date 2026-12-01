@@ -195,6 +195,9 @@ try {
   await until(host, 'G.Walk.dayT > 1080', 'the owner\'s clock jumps to the night'); await until(guest, 'G.Walk.dayT > 1080', 'the guest\'s clock follows');
   await host.evaluate(() => G.Walk.setNight(false)); await until(guest, 'G.Walk.dayT < 1080', 'and back to the day');
   const dc = await Promise.all([host.evaluate(() => G.Walk.dayT), guest.evaluate(() => G.Walk.dayT)]); assert.ok(Math.abs(dc[0] - dc[1]) < 3, 'clocks agree: ' + dc);
+  // the pace of the clock (☰ → World slider): a guest asks, the owner's clock runs faster, everybody follows; then the owner sets it back
+  await guest.evaluate(() => G.Walk.rng('tk', 5, true)); await until(host, 'G.Walk.tk === 30', 'the owner\'s clock runs ×30');
+  await host.evaluate(() => G.Walk.rng('tk', 0, true)); await until(guest, 'G.Walk.tk === 1', 'the guest follows the owner back to ×1');
   if (SHOTS) {   // the two look at each other in the street
     await host.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; W.setNight(false); Object.assign(p, { x: s.x, y: s.y, z: s.z - 14, yaw: 0, pitch: -.05, fly: false, vy: 0 }); });
     await guest.evaluate(() => { const W = G.Walk, p = W.p, s = W.w.meta.spawn; Object.assign(p, { x: s.x + 1.5, y: s.y, z: s.z - 2, yaw: Math.PI, pitch: -.05, fly: false, vy: 0 }); });

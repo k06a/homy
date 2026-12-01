@@ -133,7 +133,7 @@ const Aqua = {
   update(dt, p, on) {
     if (!this.w) return;
     if (!on) { if (this.live.size) for (const g of [...this.live.values()]) this.sleep(g); return; }
-    if (!this.hold) this.t += dt;   // hold: the clock stands still (for pictures)
+    if (!this.hold) this.t += dt * (Walk.tk || 1);   // hold: the clock stands still (for pictures)
     this.e = Sim.eye(p); if ((this.scanT -= dt) <= 0) { this.scanT = .7; this.scan(this.e); }   // the groups around the player, or under the big map (Sim.E)
     this.dark = Math.max(sstep(19.5, 21, Life.h), 1 - sstep(5, 6.5, Life.h));
     // whom to run from: the player (r: 0 — everybody at its own distance) and the hunters that are out
