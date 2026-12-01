@@ -2,9 +2,17 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  213: {
+  215: {
     ru: ['Погода: под крышей больше не идёт дождь. Капли проверяют сам блок, где летят, и в доме их нет, а за окном дождь виден. Капли у самых глаз больше не перечёркивают весь экран', 'Кнопка «авто» в строке 🌦️ Погода стала значком 🔄 и помещается даже на самом узком телефоне'],
     en: ['Weather: no more rain under a roof. A drop checks the very block it flies through, so there are none in the house while the rain is still seen through the window. Drops right at the eye no longer streak across the whole screen', 'The "auto" button of the 🌦️ Weather row is now the 🔄 icon and fits even the narrowest phone'],
+  },
+  214: {
+    ru: ['На маленькой планете больше нет тумана: край мира прячет сам горизонт. Кривизна планеты следует за дальностью и становится сильнее, только если край мог бы показаться над горизонтом (короткая дальность или взгляд с большой высоты)', 'Даль рисуется в своём разрешении: кубы дальних уровней и так грубее пикселя, поэтому их пиксели крупнее ровно настолько, насколько это не добавляет видимой ошибки (в 2, 3 или 4 раза), а ближний мир остаётся чётким. Где дальние кубы уже мельче глаза, разрешение полное', '«Держать FPS»: 30, 40, 50 или 60, по умолчанию 30. Чем ниже цель, тем дальше горизонт'],
+    en: ['No more fog on the little planet: the horizon itself hides the edge of the world. The curve of the planet follows the view distance and grows stronger only when the edge could show above the horizon (a short view or a look from high up)', 'The distance is drawn at its own resolution: the cubes of the far levels are coarser than a pixel anyway, so their pixels are bigger exactly as much as adds no visible error (2, 3 or 4 times), while the near world stays sharp. Where far cubes are already finer than the eye, the resolution is full', 'Hold FPS: 30, 40, 50 or 60, 30 by default. The lower the target, the farther the horizon'],
+  },
+  213: {
+    ru: ['У разрушений появилась гравитация. Машина пробила стену, и всё, что держалось на выбитых блоках, падает: кладка над дырой осыпается треугольником, как в настоящем доме, окно над ней сыплется стеклом, без опоры обваливаются навесы, края крыши и стены, подрезанные снизу. Куски падают целиком и ложатся грудой обычных блоков', 'Сбитый фонарный столб или дерево падают, поворачиваясь вокруг основания, туда, куда их толкнула машина: ствол ложится на землю, крона грудой на его конце', 'Вся авария со всем, что после неё упало, отменяется одним шагом ↩️'],
+    en: ['Destruction has gravity now. When a car breaks through a wall, whatever rested on the broken blocks comes down: the brickwork over the hole falls in a triangle, as in a real house, the window above it showers glass, canopies, roof edges and walls cut from below collapse. The pieces fall whole and land as a heap of ordinary blocks', 'A lamp post or a tree knocked off its foot falls over about its base, the way the car pushed it: the trunk lies on the ground, the crown is a heap at its end', 'The whole crash with everything that fell after it is undone in one step ↩️'],
   },
   212: {
     ru: ['Города в новых мирах спланированы по районам: центр с площадью, деловой квартал с офисами 🏢 и мастерскими 🛠️, квартал отдыха с барами 🍸 и кафе, жилые кварталы. В каждом жилом квартале свой продуктовый магазин и свои стоянки. Район виден в подписи города и в карточке жителя',

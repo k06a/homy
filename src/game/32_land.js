@@ -33,7 +33,7 @@ const LodPool = {
       this.ok = true;
     } catch (e) { this.fail(); }
   },
-  fail() { this.ok = false; for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) j.L.lpend.delete(j.id); this.jobs.clear(); },
+  fail() { this.ok = false; if (!IN_WORKER) Crash.jobs.clear(); for (const w of this.ws || []) try { w.terminate(); } catch (e) {} this.ws = []; for (const j of this.jobs.values()) j.L.lpend.delete(j.id); this.jobs.clear(); },
   // may this land use the pool: only the world of the game (the start-screen preview is small and changes all the time)
   use(L) {
     if (!this.ws) this.init();
@@ -53,7 +53,13 @@ const LodPool = {
     b.postMessage({ t: 'lod', id: L.pid, j, k: t[0], tx: t[1], tz: t[2], f: L.rayK(t[0]) });
     return true;
   },
+  // a job of the gravity kernel (77_fall.js) for the least busy worker; 0 when there is none
+  fall(m, tr) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
+    m.t = 'fall'; m.j = ++this.seq; try { b.postMessage(m, tr); } catch (e) { return 0; } b.busy++; return m.j;
+  },
   done(w, m) {
+    if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
     if (j.L.lpend.get(j.id) !== m.j) return;   // the land is gone
@@ -64,6 +70,7 @@ const LodPool = {
   serve(m) {
     if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); return null; }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
+    if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };
   },
@@ -1194,7 +1201,8 @@ class Land {
     if (!pass) own.clear();
     const fine = (tx, tz) => { const k = ckey(tx, tz); let v = own.get(k); if (v === undefined) own.set(k, v = this.fineReady(tx, tz)); return v; };
     if (cut) gl.uniform2f(u.uLodO, px, pz);
-    if (!coarse) for (const g of this.groups.values()) {
+    const ly = this.layer | 0;   // 0 — everything; 1 — the sharp near layer (exact voxels and the 0.4 m level); 2 — the far layer (see FarLayer)
+    if (!coarse && ly !== 2) for (const g of this.groups.values()) {
       const n = pass ? g.nt : g.no; if (!n || !cam.boxVisible(g.x0, g.y0, g.z0, g.x1, g.y1, g.z1)) continue;
       const tx = Math.floor(g.x0 / TILE), tz = Math.floor(g.z0 / TILE);
       if (this.inf && !fine(tx, tz) && l0.has(ckey(tx, tz))) continue;
@@ -1225,7 +1233,7 @@ class Land {
     // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
     // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
     const top = this.lodTop();
-    for (let k = 0; k < LODN; k++) {
+    for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
       const size = LODT * (2 << k), half = size / 2, rin = this.lodR(k), rout = this.lodR(k + 1), dn = k ? this.lods[k - 1] : null, up = k < top ? this.lods[k + 1] : null;
       for (const l of m.values()) {
@@ -1240,8 +1248,11 @@ class Land {
             const x0 = l.x0 + (j & 1) * half, z0 = l.z0 + (j >> 1) * half;
             if (Math.hypot(Math.max(x0 - px, 0, px - x0 - half), Math.max(z0 - pz, 0, pz - z0 - half)) > rin * 1.06 || dn.has(ckey(x0 / half, z0 / half)) || (k === 1 && !coarse && fine(x0 / TILE, z0 / TILE))) mask |= 1 << j;
           }
-          if (mask) cin = rin;
-          if (mask === 15 && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < cin * .94) continue;
+          // in the far layer the 0.8 m level starts under the near one with no dither: the two are drawn at different resolutions,
+          // so their dithers would not interleave. It reaches in past the farthest pixel of the finer side (5% of dither) and two
+          // coarse pixels more, and the depth test keeps the nearer surface where both are
+          if (mask) cin = ly === 2 && k === 1 ? -rin * (.95 - (this.farM || 0)) : rin;
+          if (mask === 15 && Math.hypot(Math.max(px - l.x0, l.x1 - px), Math.max(pz - l.z0, l.z1 - pz)) < Math.abs(cin) * (cin < 0 ? 1 : .94)) continue;
         }
         if (tk && !cam.take(n)) continue;
         if (cut) { gl.uniform2f(u.uLod, cin, co ? rout : 1e9); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, mask); }
@@ -1253,7 +1264,7 @@ class Land {
   }
   drawOpaque(cam) { this.drawPass(cam, 0); }
   drawTransp(cam) {
-    const uw = Render.lo && Render.lo.uw; if (!uw) Sea.draw(cam, this);
+    const uw = Render.lo && Render.lo.uw; if (!uw && this.layer !== 2) Sea.draw(cam, this);
     if (uw) gl.disable(gl.CULL_FACE);   // from under water the still surface is seen from below (its back faces, see FS_MAIN); the sheet of waves above it is left out
     this.drawPass(cam, 1); if (uw && Render.lo.clipY == null) gl.enable(gl.CULL_FACE);
   }   // the waves first: they write depth, so the still water under them is not drawn twice

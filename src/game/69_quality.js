@@ -20,8 +20,8 @@ const Quality = {
   //            size on a phone and on a big monitor (0.45 of the CSS pixels at q = 0, all the device pixels around q = 5 to 7).
   // q stops growing only where all three have nothing more to give (sub-pixel cubes, native pixels, the far limit).
   QMAX: 16,
-  STOPS: [0, 30, 45, 60, 90, 120],   // 0 — automatic: 60 on a flat screen (or all the display can do, if less), the headset's own rate in VR
-  min: store.get('fpsmin', 0), q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
+  STOPS: [30, 40, 50, 60],   // the frame rate to hold on a flat screen; a headset always holds its own rate
+  min: [30, 40, 50, 60].includes(+store.get('fps', 30)) ? +store.get('fps', 30) : 30, q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
   own: true,                         // VR.pace() stands down: the pixels of the headset are set from here
   vr: false, t: 0, n: 0, w: 0, best: 0, fps: 0, good: 0, bad: 0, skip: true, cap: 99, capT: 0, wait: 30000, downs: 0, keep: 3,
   mcap: 99, mT: 0,                   // the quality the memory of the device allows (found the same way, by trying; it holds until the page is closed)
@@ -42,10 +42,10 @@ const Quality = {
   px() { const q = this.cur(), b = Math.pow(2, -this.bias / 2); if (this.lock != null && navigator.webdriver) return 180 * b * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
     return b * (this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3)); },
   target() { const b = Math.max(this.best, 60);   // every display does 60 or more: a slow device must not pass off its own slowness as the display rate
-    return this.min ? Math.min(this.min, b) : this.vr ? b : Math.min(60, b); },
+    return this.vr ? b : Math.min(this.min, b); },
   // how long the world may build per frame: a third of the frame, so loading itself does not break the rate
   loadMs() { return clamp(330 / this.target(), 2.5, 8); },
-  stops() { const b = Math.max(60, this.best + 5); return this.STOPS.filter(s => s <= b); },
+  stops() { return this.STOPS; },
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
   tick(t, dt) {
@@ -55,7 +55,7 @@ const Quality = {
       this.keep = clamp(+store.get(vr ? 'qvvr' : 'qv', vr ? 4 : 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : this.QMAX); this.q = vr ? Math.min(this.keep, 2) : this.keep; this.skip = true; this.good = this.bad = 0;
     }
     Render.pixel = this.px(); if (vr) VR.q = 0;
-    if (w) { const v = Math.min(60000, this.view() * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the fog moves to its new distance smoothly
+    if (w) { const v = Math.min(60000, this.view() * (RayFar.on ? RAYFAR : 1)), d = v - w.fogR, s = Math.max(60, Math.abs(d)) * dt; w.fogR = Math.abs(d) < s ? v : w.fogR + Math.sign(d) * s; }   // the view radius moves to its new distance smoothly (on the little planet the horizon follows it)
     this.n++;
     if (t - this.t < 1000) return;
     const fps = this.fps = this.n * 1000 / (t - this.t); this.t = t; this.n = 0; this.w++;

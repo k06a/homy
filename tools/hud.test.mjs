@@ -140,7 +140,7 @@ try {
   assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-kind]')].map(b => b.dataset.kind).join()`), 'x,home,out,ride,pets,tool', 'six kinds on top of the catalog');
   { const r = await ev(`(() => { const r = G.Catalog.root.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; })()`); assert(r[0] >= 0 && r[1] >= 0 && r[2] <= r[4] && r[3] <= r[5] && r[3] - r[1] > 150, 'the catalog panel is on the screen: ' + r); }
   for (const k of ['home', 'out', 'ride', 'pets', 'x']) { await cl(`[data-kind=${k}]`); assert(await ev(`G.Catalog.root.querySelectorAll('.ctree > [data-nav]').length`) >= 1, 'folders of the kind ' + k); assert.equal(await ev(`G.Catalog.kind`), k); }
-  await cl('[data-kind=tool]'); assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-tool]')].map(b => b.dataset.tool).join()`), 'fire,flame,water', 'three tools');
+  await cl('[data-kind=tool]'); assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-tool]')].map(b => b.dataset.tool).join()`), 'fire,flame,water,boom', 'four tools');
   await cl('[data-tool=flame]'); await sleep(200);
   assert.deepEqual(await ev(`[G.Catalog.isOpen(), G.Build.mode, G.Walk.slot.t, G.Walk.hud.querySelector('#tools [data-slot]').dataset.mode, G.Walk.fc.hold]`), [false, 'flame', 'flame', 'flame', 'act'], 'a tool from the catalog goes into the seventh hand and the green button uses it');
   assert.equal(await ev(`(() => { const C = G.Crash, n = C.list.length; G.Tool.use('flame', G.Walk.pick(innerWidth / 2, innerHeight / 2)); G.Tool.use('water', G.Walk.pick(innerWidth / 2, innerHeight / 2)); return C.list.length - n; })()`), 10, 'the flamethrower and the bucket send a stream');
