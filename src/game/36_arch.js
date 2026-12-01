@@ -139,7 +139,7 @@ const Arch = {
   // ---- building types ----
   // H — the tools of the plan's architect (Settle.arch): vol, box, build, front, flen, shop, tree and the plan itself
   kit(H) {
-    const { P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM } = H, A = st.A, top9 = Math.max(2, Math.floor(LIM / st.fh) - 3), fh = st.fh, snow = s.b === 1, L = P.L, id = p => L.bid(p[0], p[1]);
+    const { P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM } = H, A = st.A, top9 = Math.max(2, Math.floor(LIM / st.fh) - 3), fh = st.fh, snow = s.b === 1, L = P.L, id = p => L.bid(p[0], p[1]), sdw = ((L.opt || 0).gw | 0) >= 7 ? 4 : 3;   // sdw — half the width of a shop door: 9 cells (1.8 m) in worlds since GENV.gw 7, 7 before
     // the facade programs of this plan: the style's ones with the plan's block ids and the depth they need
     const FA = {}, fa = (k, shop) => {
       const key = k + (shop ? '$' : ''); let F = FA[key];
@@ -167,9 +167,9 @@ const Arch = {
       const split = n > 1 && (arc || jet || shop || o.gm), y0 = o.y0 | 0;
       let G, T;
       if (split) {
-        G = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? 3 : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, par: 0 });
+        G = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? sdw : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, par: 0 });
         T = V(f.rc(0, -jet, f.len - 1, f.dep - 1), y0 + fh, (n - 1) * fh, { F: fa(o.fa), f0: 1, orm: o.orm });
-      } else G = T = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, n * fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? 3 : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, orm: o.orm });
+      } else G = T = V(f.rc(0, arc, f.len - 1, f.dep - 1), y0, n * fh, { F: fa(o.fa, shop), door: dir, dw: o.dw || (shop ? sdw : 2), gf: shop ? 1 : 0, gm: o.gm, aw: shop && o.aw && !arc ? o.aw : 0, orm: o.orm });
       if (arc) V(f.rc(0, 0, f.len - 1, arc - 1), y0, fh, { F: fa(o.arcF || 'arc'), door: dir, wl: o.awl || o.wl, gl: 0, fl: I.plaza, par: 0, pw: 0, sl: n > 1 ? I.slab : o.rid || I.slab, f0: 0, nf: 1 });
       // the roof
       const rf = o.roof, top = y0 + n * fh, rid = o.rid || roofOf();

@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  232: {
+  234: {
     ru: ['🏘️ Города в разных культурах: 46 стилей вместо 18 — фахверк, Ганза, Париж с мансардами, голландские каналы, барокко, георгианские террасы, котсуолдс, шотландские деревни, Тоскана, Киклады, Андалусия, азулежу, Прованс, Адриатика, норвежские гавани, альпийские шале, русские деревянные города с луковичными куполами 🪆, Исландия, Швеция, мачия, Хуэйчжоу, китайские красные города, ханок, Сиам, Коулун, медина, йеменские башни, пуэбло, Персия, розовые и синие раджпутские города, даунтаун, панельки, брутализм, ар-деко 🦩, скандинавский модерн, фабричные, браунстоуны, лофты, фермы, фронтир, саванна, сваи, колониальные, латиноамериканские, Антилы, Океания',
       '🗺️ Мир поделён на культурные регионы: соседние города одного климата строят в одной культуре, у границы региона город может взять культуру соседа, иногда встречается город-меньшинство',
       '🧬 У каждого города свои гены: оттенок палитры, какие стены и крыши он берёт, этаж выше или ниже, смесь типов домов, уклон крыш, ставни, ящики с цветами, балконы, ограды садов, бульвары и аркады. Два города одной культуры похожи, но не одинаковы',
@@ -13,6 +13,18 @@ export const NOTES = {
       '🧬 Every town has its own genes: a tint of the palette, which walls and roofs it takes, a storey more or less, its mix of building types, roof pitch, shutters, flower boxes, balconies, garden walls, boulevards and arcades. Two towns of one culture look alike but never the same',
       '🏮 Street lamps and benches follow the culture: cast iron, wood, stone, modern and rustic. The culture\'s emoji shows in the town\'s name',
       'New worlds only: worlds made before stay as they were'],
+  },
+  233: {
+    ru: ['Лава теперь течёт как жидкость: во время извержения жерла на склонах вулкана изливают лаву, и она стекает по настоящему рельефу клетка за клеткой: по линии наибольшего уклона, заполняет ложбины и переливается через их край, растекается языками на пологом. Поверхность движется по направлению течения, на крутом быстрее. Остывая, лава покрывается тёмной коркой, густеет и застывает камнем, после извержения на склоне остаётся новое каменное поле',
+      'Где лава доходит до воды, она мгновенно застывает чёрным камнем и шипит паром; камень наращивает мыс, а следующая лава течёт уже по нему',
+      'Течение лавы считается в отдельном потоке на WebAssembly (в 1,6 раза быстрее того же расчёта на JS, результат совпадает до бита), поэтому игра не тормозит. Всё детерминировано: извержение одинаково у всех игроков и после перезагрузки'],
+    en: ['Lava now flows as a liquid: during an eruption the vents on the flanks pour out lava and it runs down the real relief cell by cell: along the steepest way down, filling hollows and spilling over their lowest edge, spreading into lobes on gentle ground. Its surface moves the way it flows, faster where it is steep. As it cools it grows a dark crust, thickens and sets into stone, and after the eruption a new field of stone remains on the flank',
+      'Where lava reaches water it freezes at once into black stone and hisses with steam; the stone builds a cape out into the water and the next lava runs over it',
+      'The flow of lava is worked out in a separate thread in WebAssembly (1.6 times faster than the same work in JS, with the very same numbers), so the game does not stutter. All of it is deterministic: an eruption is the same for every player and after a reload'],
+  },
+  232: {
+    ru: ["🏠 Дома стали просторнее примерно на четверть: комнаты в 1,25 раза шире и глубже, коридор 1,6 м вместо 1,2 (двое расходятся), двери 1,2 × 2,4 м вместо 1 × 2,2 с новыми широкими полотнами, прихожая и галереи вилл шире. Площадь в настройках та же, просто внутри больше воздуха для камеры и от третьего лица", "🛖 Садовые постройки (сарай, баня, теплица, беседка, рыболовный домик, стеклянный дом) и дома соседей тоже просторнее, а в городах шире двери магазинов и проёмы в школах, больницах и офисах", "🌍 Только в новых мирах: уже созданные миры, дома и участки остаются кубик в кубик как были"],
+    en: ["🏠 Houses are about a quarter roomier: rooms 1.25 times wider and deeper, a 1.6 m hallway instead of 1.2 (two people pass), 1.2 × 2.4 m doors instead of 1 × 2.2 with new wide leaves, a wider entrance hall and villa galleries. The floor area in the settings is the same, there is just more air inside for the camera, also in third person", "🛖 Garden buildings (shed, bathhouse, greenhouse, gazebo, fishing hut, glass house) and the neighbours' houses are roomier too, and in towns shop doors and the doorways of schools, hospitals and offices are wider", "🌍 New worlds only: worlds, houses and lots made before stay exactly as they were, block for block"],
   },
   231: {
     ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',

@@ -29,7 +29,7 @@ export const ITEM_EN = {
   mailbox: 'Mailbox', dog_house: 'Dog house', wheelbarrow: 'Wheelbarrow', pinwheel: 'Pinwheel', flag_pole: 'Flagpole', garden_tree: 'Apple tree', bush: 'Bush', hedge: 'Hedge',
   stepping_stone: 'Stepping stone', fence: 'Fence', gate: 'Gate', street_lamp: 'Street lamp', bicycle: 'Bicycle', bag: 'Shopping bag', car: 'Car', pool_float: 'Pool ring', kiddie_pool: 'Kiddie pool', hammock: 'Hammock',
   well: 'Well', bird_house: 'Birdhouse',
-  door: 'Door', door_glass: 'Glass door', door_double: 'Double door', window: 'Window', window_wide: 'Wide window', window_shutters: 'Window with shutters', steps: 'Steps', stairs: 'Staircase',
+  door: 'Door', door_glass: 'Glass door', door_w: 'Wide door', door_glass_w: 'Wide glass door', door_double: 'Double door', window: 'Window', window_wide: 'Wide window', window_shutters: 'Window with shutters', steps: 'Steps', stairs: 'Staircase',
   ladder: 'Ladder', column: 'Column', railing: 'Railing',
   pet_cat: 'Pet cat', pet_dog: 'Pet dog', cow: 'Cow', chicken: 'Chicken', duck: 'Duck', rowboat: 'Rowing boat', ferry: 'Ferry', surfer: 'Surfer', surfer_lie: 'Surfer paddling', deer: 'Deer', rabbit: 'Hare', sparrow: 'Sparrow', butterfly: 'Butterfly',
   horse: 'Horse', sheep: 'Sheep', goat: 'Goat', pig: 'Pig', swan: 'Swan', fox: 'Fox', wolf: 'Wolf', bear: 'Bear', squirrel: 'Squirrel', hedgehog: 'Hedgehog', frog: 'Frog', fish: 'Fish',
