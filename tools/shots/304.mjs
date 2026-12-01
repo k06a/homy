@@ -2,7 +2,7 @@
 // roads through the mountains in lit tunnels (35_tunnel.js). Worlds since GENV.gw 21.
 import { game, TOWN, LOAD } from './lib.mjs';
 // tun(mode): the nearest tunnel at least 160 cells long; 'out' — from the cutting in front of its portal, 'in' — inside, along the road
-// town(geo): the nearest settlement of that kind of place, seen from over its water (river, coast) or from the slope above it (mount)
+// town(geo): the nearest settlement of that kind of place well out of the home's own scene, seen from over its water (river, coast) or from the slope above it (mount)
 const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
   const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
 window.tun = mode => { const T = G.Walk.w.T, L = G.Tunnel.find(T, 0, 0, 9000).filter(o => o.t.L >= 160).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)); if (!L.length) return 'no tunnel';
@@ -11,7 +11,7 @@ window.tun = mode => { const T = G.Walk.w.T, L = G.Tunnel.find(T, 0, 0, 9000).fi
   else { const i = Math.max(0, t.i0 - 9), a = P(i), b = P(t.i0); camAt(a[0], a[1], Math.max(a[2] + 30, T.at(a[0], a[1]) + 12), b[0], b[1], b[2] + 10); }
   return 'tunnel at ' + [o.x, o.z, o.y].map(Math.round) + ', ' + t.L + ' cells long, road class ' + r.cls; };
 window.town = geo => { const T = G.Walk.w.T, S = G.Settle; let best = null;
-  const M = geo === 'coast' ? 14 : 7; for (let gz = -M; gz <= M; gz++) for (let gx = -M; gx <= M; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
+  const M = geo === 'coast' ? 14 : 7; for (let gz = -M; gz <= M; gz++) for (let gx = -M; gx <= M; gx++) { const s = S.cell(T, gx, gz).s; if (s && s.geo === geo && Math.hypot(s.x - T.lx / 2, s.z - T.lz / 2) > 3600 && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s; }
   if (!best) return 'no ' + geo; const s = best, R = s.R; let dx = 1, dz = 0;
   const p = geo === 'river' ? T.geoPull(s.x, s.z, 0, 0, 3000) : geo === 'coast' ? T.geoPull(s.x, s.z, 1, -60, 3000) : null;
   if (p) { dx = p[0] - s.x; dz = p[1] - s.z; } else { let lo = 1e9; for (let a = 0; a < 6.28; a += .5) { const h = T.at(s.x + Math.cos(a) * R * 2, s.z + Math.sin(a) * R * 2); if (h < lo) { lo = h; dx = Math.cos(a); dz = Math.sin(a); } } }

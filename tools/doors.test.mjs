@@ -113,11 +113,13 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
       const t1 = performance.now(), P = X.Settle.plan(L, s), bad = walkTown(X, L, s, P);
       blds += P.bld.length; nbad += bad.length;
       for (const { b, why } of bad) { const k = what(X, b) + ' ' + why.replace(/ \d+/, ''); by[k] = (by[k] || 0) + 1; if (process.env.DUMP && (by[k] <= +process.env.DUMP) && (!process.env.ONLY || k.includes(process.env.ONLY))) console.log(k, b.src || '', '\n' + (process.env.PIC ? bad.map2(b, +(process.env.YO || 0)) : bad.door(b))); if (cmd === 'list') console.log(`  seed ${seed} ${site} ${s.name}: ${what(X, b)} at ${b.x0},${b.z0}..${b.x1},${b.z1} ${why}${b.src ? ' ' + b.src : ''}`); }
-      if (process.env.V) console.log(seed, site + '', s.name, 'kind', s.kind, 'S', P.S, P.bld.length, 'buildings', bad.length, 'shut', Math.round(performance.now() - t1), 'ms');
+      if (process.env.V) console.log(seed, site + '', s.name, s.geo || '', 'kind', s.kind, 'S', P.S, P.bld.length, 'buildings', bad.length, 'shut', Math.round(performance.now() - t1), 'ms');
     }
   }
   // what is left (0.6 % at gw 20): a building whose every side faces another lot that was put over its yard. The bar stops a regression
-  const MAX = +(process.env.MAX || .0075), fail = nbad > blds * MAX;
+  // since gw 21 (towns by geography, 34_settle.js geoSite) twice as many cities find a place round home (24 against 13), and cities keep more of
+  // these shut yards than towns: the same planner gives 0.9 % there (towns 0.9 % against 1.0 %, villages 0.2 % against 0.1 %)
+  const MAX = +(process.env.MAX || (GW >= 21 ? .009 : .0075)), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }

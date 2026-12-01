@@ -170,7 +170,7 @@ const Settle = {
     }
     const t = ws >= 2 ? 'coast' : rb > R + 6 && rb < R + 110 ? 'river' : wl >= 3 ? 'lake' : mt || steep > 5 ? 'mount' : 'plain';
     const rel = hi - lo, lim = [34, 44, 56][kind] * (t === 'mount' ? 2.4 : 1);
-    if (rel > lim || t !== 'mount' && (mt || steep > 2)) return null;
+    if (rel > lim || t !== 'mount' && (mt || steep)) return null;   // off the mountains a town keeps to land without a mountain in it, as before gw 21
     const val = ring && 10 - ws - wl ? ring / (10 - ws - wl) - sum / n : 0;   // how much lower it lies than the land around it (a valley floor)
     const sc = -rel / lim - wet * .06 + (t === 'river' ? 1 - Math.abs(rb - R - 40) / 80 : t === 'coast' ? ws / 10 : t === 'lake' ? wl / 10 : t === 'mount' ? clamp(val / 60, -1, 1) : 0);
     return { x, z, t, sc, y: Math.max(WL + 4, Math.round(sum / n)) };
