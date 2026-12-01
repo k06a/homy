@@ -232,7 +232,7 @@ const UIStart = {
     PP.outs = P.outs.slice();
     { const q = siteSet(PP.site); PP.sand = q.sea && !q.cliff && !q.forest ? 1 : 0;
       // by real water the fishing hut stands in it, at the edge of the lot (the world builds it, see Terr.hutPlan); without water it stays at the garden pond
-      PP.hutOut = q.wat || q.island ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
+      const wet = q.wat || q.island; PP.hutOut = wet && PP.outs.includes('hut') ? 1 : 0; if (wet) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
     return PP;
@@ -259,6 +259,11 @@ const UIStart = {
     const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
     if (!this.home) $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
     this.varUI(); if (newLot) this.pack();
+    const hw = this.hutWet(); if (hw !== this._hw) { this._hw = hw; if (this.otab === 'l') this.render(); }   // a random place: the seed decided about the water
+    if (d.lookHut) {   // the 🎣 switch was just turned on: look across the lot at the hut, on the water or in the garden, and step back until it is in the picture
+      d.lookHut = 0; const W = d.world, r = d.land.T.hutRect(), o = !r && (W.meta.outs || []).find(o => o.k === 'hut'), q = r || (o && [o.x0, o.z0, o.x1, o.z1]);
+      if (q) { const cx = W.sx / 2, cz = W.sz / 2, dx = (q[0] + q[2]) / 2 - cx, dz = (q[1] + q[3]) / 2 - cz, half = .5 * Math.hypot(W.sx, W.sz);
+        d.auto = false; d.yaw = Math.atan2(-dx, -dz) + .35; d.pitch = .62; d.zoom = clamp(1.3 * (Math.hypot(dx, dz) + 24) / half, 1.05, 2.6); } }
   },
   varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); if (i === v && c.scrollIntoView && c.parentNode.scrollWidth > c.parentNode.clientWidth) c.parentNode.scrollLeft = c.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2; }); },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; this.varUI(); },
@@ -295,10 +300,12 @@ const UIStart = {
       else ctl = `<button class="btn sm" data-k="${o.k}" data-d="-1">➖</button><span class="num">${P[o.k]}</span><button class="btn sm" data-k="${o.k}" data-d="1">➕</button>`;
       let nm = OPT_NAME[o.k] ? OPT_NAME[o.k](P[o.k]) || tr('случайно', 'random') : '';
       // switches: the names of what is on (emoji alone do not say enough)
-      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => x[2]).join(', ') || tr('нет', 'none');
+      if (o.names) nm = P[o.k] === 'any' ? tr('случайно', 'random') : o.v.filter(x => P[o.k].includes(x[0])).map(x => o.k === 'outs' && x[0] === 'hut' && this.hutWet() ? tr('рыболовный домик на воде', 'fishing hut on the water') : x[2]).join(', ') || tr('нет', 'none');
       return `<div class="opt${nm || o.t === 'multi' || o.t === 'rng' ? ' wide' : ''}${o.names ? ' full' : ''}${o.t === 'tree' ? ' full wr' : o.v && o.v.length > 6 && o.t === 'seg' ? ' wr' : ''}"><div class="lab"><i>${o.e}</i><span>${o.n}${nm ? `<small${o.names ? ' class="lc"' : ''}>${nm}</small>` : ''}</span></div><div class="ctl">${ctl}</div></div>`;
     }).join('');
   },
+  // By a sea, a lake, a river or on an island the fishing hut stands on the water at the edge of the lot (Terr.hutPlan); on dry land in the garden
+  hutWet() { const s = siteSet(Array.isArray(P.site) ? P.site : this.PP ? this.PP.site : []); return !!(s.wat || s.island); },
   click(e) {
     const b = e.target.closest('button'), row = e.target.closest('.wrow');
     if (!b) { if (row && !e.target.closest('label,input')) this.pick(row.dataset.id); return; }
@@ -309,7 +316,9 @@ const UIStart = {
     if (k) {
       const o = OPTS.find(o => o.k === k);
       if (o.t === 'num') P[k] = clamp(P[k] + +b.dataset.d, o.min, o.max);
-      else if (o.t === 'multi') { const v = b.dataset.v, a = Array.isArray(P[k]) ? P[k] : []; P[k] = v === 'any' ? 'any' : o.v.map(x => x[0]).filter(x => (x === v) !== a.includes(x)); }
+      else if (o.t === 'multi') { const v = b.dataset.v, a = Array.isArray(P[k]) ? P[k] : [];
+        P[k] = v === 'any' ? 'any' : o.v.map(x => x[0]).filter(x => (x === v) !== a.includes(x));
+        if (k === 'outs' && v === 'hut' && P[k].includes(v)) d.lookHut = 1; }   // turned on: the preview turns to the hut once it is built (see build)
       else { const v = b.dataset.v; if (k === 'biome' || k === 'site') this.pin(); P[k] = isNaN(+v) ? v : +v; }
       store.set('params', P); this.render(); this.regenT = now() + 350; return;
     }

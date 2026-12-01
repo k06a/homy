@@ -5,11 +5,12 @@
 // a golf cart only scratches). Speeds are in cells per second (5 cells = 1 m), the scale of the world: the tops are real speeds squeezed
 // so a town of a few hundred metres still works; their order and the gaps between the classes are the real ones.
 // top — the top speed, acc — the pull from standstill (cells/s², it fades towards the top), brk — the brakes, m — tonnes with a usual load,
-// p — the share of the top a driver of the traffic goes at when the road allows (.85 if not given: pedals, hooves and small engines are kept lower).
+// p — the share of the top a driver of the traffic goes at when the road allows (.85 if not given: pedals, hooves and small engines are kept lower),
+// nos — nitro, only in the fast ones: [extra pull (share), top speed while it burns (×), seconds a full charge lasts, seconds to refill it].
 const VCLS = {
-  sport:   { top: 72, acc: 34, brk: 85, m: 1.45 },
-  coupe:   { top: 62, acc: 27, brk: 75, m: 1.4 },
-  cabrio:  { top: 58, acc: 24, brk: 72, m: 1.5 },
+  sport:   { top: 72, acc: 34, brk: 85, m: 1.45, nos: [.9, 1.3, 4, 18] },
+  coupe:   { top: 62, acc: 27, brk: 75, m: 1.4, nos: [.7, 1.22, 3.5, 20] },
+  cabrio:  { top: 58, acc: 24, brk: 72, m: 1.5, nos: [.6, 1.2, 3, 22] },
   sedan:   { top: 54, acc: 21, brk: 70, m: 1.45 },
   estate:  { top: 52, acc: 19, brk: 70, m: 1.6 },
   hatch:   { top: 50, acc: 20, brk: 70, m: 1.2 },
@@ -21,7 +22,7 @@ const VCLS = {
   truck:   { top: 46, acc: 10, brk: 45, m: 14 },     // the fire engine
   bus:     { top: 36, acc: 8, brk: 40, m: 12 },
   tractor: { top: 20, acc: 7, brk: 40, m: 4.5, p: .75 },
-  moto:    { top: 66, acc: 34, brk: 75, m: .3 },     // with its rider
+  moto:    { top: 66, acc: 34, brk: 75, m: .3, nos: [.8, 1.25, 3, 18] },     // with its rider
   moped:   { top: 38, acc: 14, brk: 50, m: .17, p: .7 },
   escoot:  { top: 26, acc: 10, brk: 40, m: .1, p: .66 },
   kick:    { top: 15, acc: 7, brk: 30, m: .085, p: .7 },
@@ -50,7 +51,7 @@ const Vcls = {
   get(c) {
     if (c.vc && c.vc.n === c.units.length) return c.vc;
     const A = VCLS[this.name(c)]; let m = A.m; for (const u of c.units) if (u !== c) m += VCLS[this.name(u)].m;
-    return (c.vc = { n: c.units.length, cls: this.name(c), top: A.top, acc: A.acc * A.m / m, brk: A.brk, m });
+    return (c.vc = { n: c.units.length, cls: this.name(c), top: A.top, acc: A.acc * A.m / m, brk: A.brk, m, nos: c.units.length === 1 ? A.nos : null });   // no nitro with a trailer
   },
   // the energy of a blow, kJ: ½·m·v² with v in m/s
   energy(c, v) { const s = v / 5; return .5 * this.get(c).m * s * s; },

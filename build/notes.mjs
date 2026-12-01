@@ -2,13 +2,47 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  226: {
+  232: {
     ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
       'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',
       'Полёт пилотом: у ангара каждого аэропорта стоит свой самолёт. ✈️ За штурвал, джойстик вперёд на взлётной полосе, 🔼 на скорости, и в небе он летит туда, куда смотришь. Садиться мягко и на ровное: на полосу или поле'],
     en: ['Airports: next to the big towns there are airfields with a runway, taxiways, an apron, a terminal, a tower and a hangar, with a road from the town. Planes fly between neighbouring airports on a timetable',
       'Flying as a passenger: walk up to the check-in desk in the terminal and tap ✈️ Board. You are led through the hall and up the stairs to a window seat; the plane taxies, takes off and lands in another town, and you walk out into its terminal',
       'Flying as the pilot: a plane of your own stands by the hangar of every airport. ✈️ Take the controls, joystick forward on the runway, 🔼 once fast, and in the sky it flies where you look. Land gently on level ground: a runway or a field'],
+  },
+  231: {
+    ru: ['🎣 Рыболовный домик снова обычный переключатель: включён, и у моря, озера, реки или на острове домик стоит на воде у мостков; выключен, и его нет. Без воды он по-прежнему ставится в сад',
+      'Когда включаешь домик на экране создания мира, превью поворачивается к нему, даже если река течёт сбоку от участка',
+      'Домик на воде теперь видно и издалека, на дальних плитках, и его крыша есть на миникарте'],
+    en: ['🎣 The fishing hut is an ordinary switch again: on, and by a sea, a lake, a river or on an island the hut stands on the water by the boardwalk; off, and it is not there. Without water it still goes into the garden',
+      'Turning the hut on in the world creation screen turns the preview to it, even when the river runs beside the lot',
+      'The hut on the water is now seen from afar too, on the far tiles, and its roof is on the minimap'],
+  },
+  230: {
+    ru: ['Дальние холмы рисуются одной наклонной поверхностью из клеток мельче пикселя вместо ступеней со стенками: картинка та же, а треугольников втрое меньше. Каждая клетка остаётся плоской со своим цветом, крутая клетка берёт цвет обрыва. Равнины и озёра, где ступени и так дешевле, остаются как были, поэтому памяти больше не нужно'],
+    en: ['Far hills are drawn as one sloped surface of cells smaller than a pixel instead of steps with side walls: the same picture with a third of the triangles. Every cell stays flat in its own colour, a steep one takes the colour of a cliff. Plains and lakes, where steps are cheaper anyway, stay as they were, so no more memory is needed'],
+  },
+  229: {
+    ru: ['Взрыв ломает всё: мебель в доме разлетается на кубики, а машины теряют массу. Если машина потеряла от 20 до 60% кубиков, она загорается. Прохожие вызывают пожарных, и если те успевают, они тушат и чинят машину, а если нет, через полминуты она взрывается. Если от машины осталось меньше 40%, гореть уже нечему: она разлетается сразу, и её кубики просто лежат вокруг. Отмена возвращает и машины, и мебель одним шагом'],
+    en: ['A blast breaks everything: furniture in the house flies apart into cubes, and cars lose mass. A car that lost 20 to 60% of its cubes catches fire. Passers-by call the fire brigade, and if it comes in time it puts the car out and repairs it; if not, the car blows up half a minute later. A car with less than 40% left has nothing left to burn: it flies apart at once and its cubes simply lie around. Undo brings back cars and furniture in one step'],
+  },
+  228: {
+    ru: ['Рыболовный домик теперь появляется всегда. У воды (море, озеро, река, остров) он стоит на воде за садом у мостков, и теперь виден уже в превью на экране создания мира; его кнопка там горит сама и подсказывает, где он',
+      'Без воды домик ставится в сад, даже если там уже бассейн, пруд и другие постройки: когда места не хватает, участок становится немного глубже. То же для бани, теплицы, беседки и садового домика',
+      'Исправлено: при соседях по улице река за садом засыпалась ровной площадкой, и домик стоял на сухом месте. Теперь река идёт за всем рядом домов, море и озеро подходят прямо к забору'],
+    en: ['The fishing hut always appears now. By the water (a sea, a lake, a river, an island) it stands on the water behind the garden by the boardwalk, and it is seen already in the preview of the world creation screen; its button there lights up by itself and tells where it is',
+      'Without water the hut goes into the garden even when a pool, a pond and other buildings are already there: when there is no room, the lot gets a little deeper. The same holds for the bathhouse, the greenhouse, the gazebo and the garden house',
+      'Fixed: with next-door neighbours the river behind the garden was filled in as level ground and the hut stood on dry land. Now the river runs behind the whole row of houses, and the sea and a lake come right up to the fence'],
+  },
+  227: {
+    ru: ['Полиция. Сломал чужой дом киркой, машиной или динамитом, или тебя увидели, когда поджигал лес: свидетель звонит в полицию (дом без свидетелей сам включает сигнализацию). Каждую минуту приезжает патрульная машина с мигалками и двумя полицейскими, они бегут за тобой и лезут на стены до 2,8 м. Поймали: наручники, руки за спиной, заднее сиденье и участок ближайшего города. Там три минуты в камере с сокамерниками, которые объясняют, почему так нельзя, потом тебя везут домой и отпускают на УДО: 10 минут можно ходить, но нельзя копать, строить, взрывать, красить и ставить, отсчёт на экране. Свой участок твой: на нём ничего не считается преступлением',
+      'После десяти машин прилетает вертолёт: спецназ спускается по тросам, бегает быстрее и лезет выше, вертолёт кружит над тобой, ночью с прожектором. Если 4 минуты тебя никто не видит, полиция прекращает поиски. Пока тебя ищут, взлететь нельзя'],
+    en: ['The police. Wreck somebody else’s house with the pickaxe, a car or dynamite, or be seen setting the forest on fire, and a witness phones the police (a house nobody watches has an alarm). A patrol car with flashing beacons and two officers comes every minute; they run after you and climb walls up to 2.8 m. Once caught: handcuffs, hands behind the back, the back seat and the station of the nearest town. Three minutes in the cell with inmates who explain why one should not do that, then a ride home and parole: 10 minutes when you may walk but not dig, build, blast, paint or place, with a countdown on screen. Your own lot is yours: nothing done there is a crime',
+      'After ten cars a helicopter comes: a SWAT team slides down on ropes, runs faster and climbs higher, and the helicopter circles over you, by night with a searchlight. Out of sight for 4 minutes, and the police call off the search. While they hunt you, you cannot take off'],
+  },
+  226: {
+    ru: ['Нитро 🔥 в скоростных машинах: спорткар, купе, кабриолет и мотоцикл. За рулём такой машины кнопка прыжка становится 🔥: держи её вместе с газом, и машина рвёт вперёд сильнее и быстрее своей максималки, а из выхлопа бьёт пламя. Заряд виден прямо на кнопке, хватает на 3–4 секунды и восстанавливается за 18–22. На клавиатуре это пробел. Удар на нитро считается по той же энергии ½·m·v², так что разрушает он заметно сильнее'],
+    en: ['Nitro 🔥 in the fast vehicles: sports car, coupe, convertible and motorcycle. At the wheel of one the jump button turns into 🔥: hold it with the throttle and the car pulls harder and goes past its own top speed, with flames from the exhaust. The charge shows right on the button, lasts 3 to 4 seconds and comes back in 18 to 22. On a keyboard it is Space. A blow on nitro follows the same energy ½·m·v², so it breaks noticeably more'],
   },
   225: {
     ru: ['Повозки с лошадьми, велосипеды, самокаты и мотоциклы больше не таранят стену на дороге: они сигналят, а потом разворачиваются и уезжают обратно, и до стены добираются водители машин потяжелее, которые её и пробивают'],
