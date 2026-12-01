@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  246: {
+    ru: ['⌨️ Клавиша E рядом с W теперь главное действие: сесть за руль и выйти, сесть на скамейку и встать, пройти на посадку в аэропорту, задёрнуть шторы, включить лампу, взять инструмент. Это та же зелёная кнопка: короткое нажатие действует, удержание раскрывает лепестки (✋ 🎨 📋 🗑️). С кубиками E ставит или копает, пока держишь',
+      '🛋️ Каталог переехал на B. G по-прежнему работает как зелёная кнопка',
+      '🔤 На компьютере на кнопках видны их клавиши: E на зелёной, ␣ на прыжке, C, F, B, Z и 1–5 на остальных. Подсказка при входе и помощь тоже говорят про E'],
+    en: ['⌨️ The E key next to W is now the main action: get in and out of a car, sit down on a bench and stand up, board a plane at the airport, draw the curtains, switch a lamp, take an instrument. It is the same green button: a short press acts, holding it opens the petals (✋ 🎨 📋 🗑️). With blocks, E places or digs for as long as you hold it',
+      '🛋️ The catalog moved to B. G still works as the green button',
+      '🔤 On a computer the buttons show their keys: E on the green one, ␣ on jump, C, F, B, Z and 1–5 on the others. The hint on entering and the help mention E too'],
+  },
   245: {
     ru: ['🅿️ Многоэтажные парковки в городах: в центре и деловом квартале каждого города, а иногда и в городке поменьше, стоит паркинг на 3–6 уровней с открытыми этажами, цветной полосой по парапетам, лестничной башней с большой буквой P и въездом с улицы',
       '🚗 Можно заехать на любой машине: прямой пандус ведёт на следующий этаж, по центральному проезду к следующему пандусу, и так до самой крыши, где тоже паркуются',
