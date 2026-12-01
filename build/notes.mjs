@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  216: {
+  218: {
     ru: ['Автобусы стали редкими: в среднем один автобус на 20 машин. Маршрут и остановки остались, просто следующий автобус выходит на линию, когда мимо проехало около двадцати машин. Так соотношение держится и на тихой улице, и на оживлённой, днём и ночью'],
     en: ['Buses are rare now: about one bus for every 20 cars. The line and its stops stay, the next bus simply sets out once about twenty cars have gone by. So the ratio holds on a quiet street and a busy one, by day and by night'],
+  },
+  217: {
+    ru: ['Волны видны до горизонта: дальше от берега они рисуются всё более крупными ступенями, а не обрываются линией. Каждое следующее кольцо волн вдвое грубее и начинается вдвое дальше, поэтому ступень волны везде одного размера на экране; кольца доходят до 410 м', 'Детализация падает только там, где её уже не видно: дальний куб никогда не больше того, что различает глаз. «Держать FPS» и ⚖️ теперь меняют только дальность и размер пикселя, а не грубость дальних кубов'],
+    en: ['Waves reach the horizon: away from the shore they are drawn in ever bigger steps instead of ending at a line. Every next ring of waves is twice as coarse and starts twice as far, so a step of a wave has the same size on the screen everywhere; the rings reach 410 m', 'Detail drops only where it can no longer be seen: a far cube is never bigger than what the eye resolves. Hold FPS and ⚖️ now change only the view distance and the size of the pixel, not how coarse the far cubes are'],
+  },
+  216: {
+    ru: ['Навигатор: тапни по большой карте, и там появится метка, а маршрут к ней проляжет по дорогам и нарисуется на карте и миникарте. Меток до 10, у каждой свой значок (флажок, звезда, палатка, рыбалка, вершина, магазин и другие); тап по метке открывает выбор значка, 🧭 делает её текущей, 🗑️ убирает. Метки сохраняются вместе с миром',
+      'Большая карта приближается в 13 раз сильнее, до отдельных блоков: в городах видны дома с крышами, улицы, площади, парки, парковки и значки магазинов, кафе, школ и больниц',
+      'Пешеходные тропы в новых мирах: от деревни к соседней деревне, куда нет дороги, на ближнюю вершину и к воде. Тропа идёт так, как ходят люди: почти напрямик, но огибая крутые склоны и воду, и слегка петляя; через ручей перекинуты мостки. Лес над тропой расступается. На большой карте тропы видны вблизи тонким пунктиром'],
+    en: ['A navigator: tap the big map and a mark appears there, and the way to it runs along the roads, drawn on the map and the minimap. Up to 10 marks, each with a sign of its own (a flag, a star, a tent, fishing, a peak, a shop and more); a tap on a mark opens the signs, 🧭 makes it the current one, 🗑️ removes it. The marks are kept with the world',
+      'The big map zooms in 13 times closer, down to single blocks: towns show their houses and roofs, streets, squares, parks, car parks and the signs of the shops, cafes, schools and hospitals',
+      'Footpaths in new worlds: from a village to a neighbour no road leads to, up to the nearest hill top and down to the water. A path goes the way people walk: nearly straight, but around steep slopes and water, with a slight sway; planks cross a stream. The wood opens above the path. Close up the big map shows the paths as thin dashes'],
+  },
+  210: {
   },
   215: {
     ru: ['Погода: под крышей больше не идёт дождь. Капли проверяют сам блок, где летят, и в доме их нет, а за окном дождь виден. Капли у самых глаз больше не перечёркивают весь экран', 'Кнопка «авто» в строке 🌦️ Погода стала значком 🔄 и помещается даже на самом узком телефоне'],

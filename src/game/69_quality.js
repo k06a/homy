@@ -12,13 +12,14 @@
 // - one number for all knobs instead of several controllers that could fight each other.
 const Quality = {
   // One real number, q, is the whole quality. Everything else is a smooth formula of it, with no table and no top level:
-  //   err()  — how many pixels a far cube may cover: 12 at q = 0, halves every 3 steps, down to what the eye resolves (fine). All the far rings follow from it
-  //            (Land.lodR): a cube twice as big is allowed twice as far, because things shrink as 1/distance;
+  //   err()  — how many pixels a far cube may cover: always what the eye resolves (fine), never traded for speed. Detail drops only
+  //            where it is already too small to see; all the far rings follow from it (Land.lodR): a cube twice as big starts twice as far;
   //   view() — the view distance: 120 m at q = 0, doubles every 2 steps;
   //   px()   — pixels across the short side of the picture, doubles every 3 steps (every 2 in a headset), up to what the display has.
   //            On a flat screen it is counted from the size of the window, not as a fixed number: a game pixel must look the same
   //            size on a phone and on a big monitor (0.45 of the CSS pixels at q = 0, all the device pixels around q = 5 to 7).
-  // q stops growing only where all three have nothing more to give (sub-pixel cubes, native pixels, the far limit).
+  // q stops growing only where both have nothing more to give (native pixels, the far limit). The quality moves the pixels and the
+  // distance only: the far cubes are measured in those pixels, so with fewer pixels they grow with them and stay just as invisible.
   QMAX: 16,
   STOPS: [30, 40, 50, 60],   // the frame rate to hold on a flat screen; a headset always holds its own rate
   min: [30, 40, 50, 60].includes(+store.get('fps', 30)) ? +store.get('fps', 30) : 30, q: clamp(+store.get('qv', 5) || 0, 0, Mem.died ? 1 : Mem.small() ? 4 : 16), lock: navigator.webdriver ? 3 : null,   // automated runs get one fixed quality: pictures must not depend on the speed of the machine
@@ -37,7 +38,7 @@ const Quality = {
   // and every ring of far tiles, and a view twice as long is only one more ring: a step of bias is a square root of two
   // in pixels across and a power and a half in distance. The frame rate controller then finds the quality number.
   bias: clamp(+store.get('qbias', 0) || 0, -2, 2),
-  err() { return Math.max(this.fine, 12 * Math.pow(2, -this.cur() / 3)); },
+  err() { return this.fine; },
   view() { return Math.min(60000, 600 * Math.pow(2, this.cur() / 2 + this.bias * 1.5)); },
   px() { const q = this.cur(), b = Math.pow(2, -this.bias / 2); if (this.lock != null && navigator.webdriver) return 180 * b * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
     return b * (this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3)); },

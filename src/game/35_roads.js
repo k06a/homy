@@ -18,7 +18,8 @@
 // tiles and the maps read the same flags: T.rd the class under the point, T.rdl the signed distance from the axis, T.rdt the distance along,
 // T.rdb the deck height on a bridge.
 // half width, skirt (the land blends back over it), slope per cell, lanes each way, median half width
-const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2 }];
+const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0 }, { w: 12, sk: 40, sl: 1 / 9, ln: 1, md: 0 }, { w: 26, sk: 44, sl: 1 / 13, ln: 2, md: 2 }, { w: 37, sk: 48, sl: 1 / 15, ln: 3, md: 2 }, { w: 2.4, sk: 4, sl: 1, ln: 0, md: 0, foot: 1 }];   // 5: a footpath (gw 6)
+const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
 const Roads = {
   on: true,
@@ -201,8 +202,9 @@ const Roads = {
     const k = this.key(gx, gz); let c = N.cells.get(k); if (c) return c;
     const q0 = T.q, w0 = WL; T.q = 0;
     const X0 = gx * ST_G, Z0 = gz * ST_G, bk = new Array(RD_NB * RD_NB), roads = this.cand(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, []);
+    if (T.gw >= 6) this.feet(T, N, X0, Z0, X0 + ST_G, Z0 + ST_G, roads);
     for (const r of roads) {
-      this.prof(T, N, r); const e = RD_CLS[r.cls].w + RD_CLS[r.cls].sk + 3;
+      if (r.cls === 5) this.fprof(T, r); else this.prof(T, N, r); const e = RD_CLS[r.cls].w + RD_CLS[r.cls].sk + 3;
       for (let i = 0; i + 1 < r.n; i++) {
         const bx0 = Math.max(0, Math.floor((Math.min(r.px[i], r.px[i + 1]) - e - X0) / RD_BK)), bx1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.px[i], r.px[i + 1]) + e - X0) / RD_BK)), bz0 = Math.max(0, Math.floor((Math.min(r.pz[i], r.pz[i + 1]) - e - Z0) / RD_BK)), bz1 = Math.min(RD_NB - 1, Math.floor((Math.max(r.pz[i], r.pz[i + 1]) + e - Z0) / RD_BK));
         for (let bz = bz0; bz <= bz1; bz++) for (let bx = bx0; bx <= bx1; bx++) { const o = bz * RD_NB + bx; (bk[o] || (bk[o] = [])).push(r, i); }
@@ -234,6 +236,7 @@ const Roads = {
       if (d <= C.w + 1) { T.rdb = hr; if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; } }
       return bf < 1 && hr > h ? h + (hr - h) * w * (1 - bf) : h;
     }
+    if (C.foot) { if (d <= C.w) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
     h += (hr - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; }
@@ -242,11 +245,97 @@ const Roads = {
   // ---- the surface of a road cell: 0 asphalt, 1 a line, 2 the median, 3 bare earth, 4 grass between the ruts (Land.gen, after T.at) ----
   surf(cls, l, t, x, z) {
     const C = RD_CLS[cls], a = Math.abs(l);
+    if (cls === 5) return a < 1.3 || hash2(x, z, 6) < .45 ? 3 : 4;
     if (cls === 1) return a > 1 && a < 3.4 || hash2(x, z, 5) < .35 ? 3 : 4;
     if (a > C.w - 2.6 && a <= C.w - 1.2) return 1;                         // the edge lines
     if (C.md) { if (a < C.md) return 2; if (a < C.md + 1.4) return 1;      // the median and the lines along it
       const ln = (C.w - 2.6 - C.md - 1.4) / C.ln, f = (a - C.md - 1.4) / ln, k = Math.round(f); return k > 0 && k < C.ln && Math.abs(f - k) * ln < .75 && t % 20 < 9 ? 1 : 0; }
     return a < .9 && t % 20 < 10 ? 1 : 0;                                  // the dashed centre line
+  },
+  // ---- footpaths (gw 6): the ways people walk where no road takes them, between neighbouring settlements, up to a hill top
+  // and down to the water near a settlement. Each is the cheapest way for a walker on a grid of RD_PG cells, priced by Tobler's
+  // hiking function (time grows as e^(3.5 · slope)), so it winds around the steep parts, wades no water and otherwise goes
+  // nearly straight; a deterministic grain on the grid makes it meander a little, the way trodden paths do. ----
+  foot(T, N, gx, gz) {
+    const M = N.ft || (N.ft = new Map()), k = this.key(gx, gz); let L = M.get(k); if (L) return L;
+    L = []; M.set(k, L);
+    if (Settle.kmax(T, gx, gz) < 0) return L; const a = Settle.cell(T, gx, gz).s; if (!a) return L;
+    const near = new Set(); for (const e of this.own(T, N, gx, gz)) near.add(e.b);
+    const add = (key, x, z, b, why) => { const m = Math.max(160, Math.hypot(x - a.x, z - a.z) * .3) + 20; L.push({ key, a, b, x, z, why, r: null, x0: Math.min(a.x, x) - m, x1: Math.max(a.x, x) + m, z0: Math.min(a.z, z) - m, z1: Math.max(a.z, z) + m }); };
+    // to the neighbours in the next cells that no road joins
+    for (let dz = 0; dz <= 1; dz++) for (let dx = dz ? -1 : 1; dx <= 1; dx++) {
+      if (Settle.kmax(T, gx + dx, gz + dz) < 0) continue; const b = Settle.cell(T, gx + dx, gz + dz).s;
+      if (!b || near.has(b) || Math.hypot(b.x - a.x, b.z - a.z) > ST_G * 1.7 || this.hits(a.x, a.z, b.x, b.z, N.hz)) continue;
+      add('f' + k + ':' + this.key(gx + dx, gz + dz), b.x, b.z, b, 0);
+    }
+    // the hill top and the water within about 200 m (the coarse relief)
+    const ix = Math.round(a.x / RD_LAT), iz = Math.round(a.z / RD_LAT); let th = a.y + 26, tx = 0, tz = 0, wd = 1e9, wx = 0, wz = 0;
+    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+      const q = dx * dx + dz * dz; if (q < 2 || q > 10) continue; const v = this.latN(T, N, ix + dx, iz + dz), x = (ix + dx) * RD_LAT, z = (iz + dz) * RD_LAT;
+      if (x > N.hz[0] - 60 && x < N.hz[2] + 60 && z > N.hz[1] - 60 && z < N.hz[3] + 60) continue;
+      if (v[1] < -2) { if (q < wd) { wd = q; wx = x; wz = z; } } else if (v[0] > th && v[2] < .6) { th = v[0]; tx = x; tz = z; }
+    }
+    if (tx || tz) {   // the very top: the highest point around the lattice node
+      let bh = -1e9, bx = tx, bz = tz; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = tx + dx * 48, z = tz + dz * 48, h = T.nat(x, z); if (h > bh && h > WL + 2) { bh = h; bx = x; bz = z; } }
+      if (!Settle.at(T, bx, bz)) add('v' + k, bx, bz, null, 1);
+    }
+    if (wd < 1e9) {   // the shore: walk from the water towards the settlement to the first dry ground
+      const d = Math.hypot(a.x - wx, a.z - wz); let x = wx, z = wz;
+      for (let t = 0; t < d - a.R; t += 16) { x = wx + (a.x - wx) * t / d; z = wz + (a.z - wz) * t / d; if (T.nat(x, z) > WL + 1) break; }
+      if (Math.hypot(x - a.x, z - a.z) > a.R + 40 && !Settle.at(T, x, z)) add('w' + k, x, z, null, 2);
+    }
+    return L;
+  },
+  // the footpaths whose line may pass the rectangle, made when first needed
+  feet(T, N, x0, z0, x1, z1, out) {
+    const g0x = Math.floor(x0 / ST_G) - 2, g1x = Math.floor(x1 / ST_G) + 1, g0z = Math.floor(z0 / ST_G) - 2, g1z = Math.floor(z1 / ST_G) + 1;
+    for (let gz = g0z; gz <= g1z; gz++) for (let gx = g0x; gx <= g1x; gx++) for (const f of this.foot(T, N, gx, gz)) {
+      if (f.x0 > x1 || f.x1 < x0 || f.z0 > z1 || f.z1 < z0) continue;
+      const r = f.r || (f.r = this.walk(T, N, f)); if (r && r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.push(r);
+    }
+    return out;
+  },
+  // the line of a footpath: A* over the grid (16 neighbours), then rounded and given a slight sway
+  walk(T, N, f) {
+    const G = RD_PG, a = f.a, ax = a.x, az = a.z, bx = f.x, bz = f.z, m = Math.max(160, Math.hypot(bx - ax, bz - az) * .3), hz = N.hz;
+    const X0 = Math.floor((Math.min(ax, bx) - m) / G), Z0 = Math.floor((Math.min(az, bz) - m) / G), W = Math.ceil((Math.max(ax, bx) + m) / G) - X0 + 1, H = Math.ceil((Math.max(az, bz) + m) / G) - Z0 + 1, n = W * H;
+    const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
+    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.nat(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] ? -2e4 : h; } return v; };
+    const gr = q => .82 + .36 * hash2(X0 + q % W, Z0 + (q / W | 0), 77);   // the grain: some ground is easier to walk
+    const s = Math.round(az / G - Z0) * W + Math.round(ax / G - X0), e = Math.round(bz / G - Z0) * W + Math.round(bx / G - X0), ex = e % W, ez = e / W | 0;
+    const D = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1, 2, 1, 2, -1, -2, 1, -2, -1, 1, 2, 1, -2, -1, 2, -1, -2];
+    const hp = [], hk = [], push = (q, k) => { let i = hp.length; hp.push(q); hk.push(k); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hp[i] = hp[p]; hk[i] = hk[p]; i = p; } hp[i] = q; hk[i] = k; };
+    const pop = () => { const q = hp[0], lq = hp.pop(), lk = hk.pop(); if (hp.length) { let i = 0; const L = hp.length; for (;;) { let c = 2 * i + 1; if (c >= L) break; if (c + 1 < L && hk[c + 1] < hk[c]) c++; if (hk[c] >= lk) break; hp[i] = hp[c]; hk[i] = hk[c]; i = c; } hp[i] = lq; hk[i] = lk; } return q; };
+    const est = q => Math.hypot(q % W - ex, (q / W | 0) - ez) * G * .82;
+    g[s] = 0; push(s, est(s)); let it = 0;
+    while (hp.length && it++ < 20000) {
+      const q = pop(); if (shut[q]) continue; shut[q] = 1; if (q === e) break;
+      const qx = q % W, qz = q / W | 0, h0 = ht(q), r0 = gr(q);
+      for (let j = 0; j < 32; j += 2) {
+        const x = qx + D[j], z = qz + D[j + 1]; if (x < 0 || z < 0 || x >= W || z >= H) continue; const o = z * W + x; if (shut[o]) continue;
+        const h1 = ht(o), L = Math.hypot(D[j], D[j + 1]) * G;
+        let c = L * (r0 + gr(o)) / 2;
+        if (h1 < -1.5e4 || h0 < -1.5e4) c *= 40; else if (h1 < -5e3 || h0 < -5e3) c *= 25; else c *= Math.exp(3.5 * Math.abs(h1 - h0) / L);
+        if (g[q] + c < g[o]) { g[o] = g[q] + c; from[o] = q; push(o, g[o] + est(o)); }
+      }
+    }
+    if (from[e] < 0) return null;
+    const P = []; for (let q = e; q >= 0; q = from[q]) P.push(q); P.reverse();
+    let V = [ax, az]; for (let i = 1; i + 1 < P.length; i++) V.push((X0 + P[i] % W) * G, (Z0 + (P[i] / W | 0)) * G); V.push(bx, bz);
+    V = this.smooth(V); V = this.clip(V, a, 0); if (f.b) V = this.clip(V, f.b, 1);
+    const r = this.mk(f.key, 5, V, a, f.b), px = r.px, pz = r.pz, nn = r.n;
+    for (let i = 1; i + 1 < nn; i++) {   // the sway: up to 3 cells to the side, fading at the ends
+      const dx = px[i + 1] - px[i - 1], dz = pz[i + 1] - pz[i - 1], l = Math.hypot(dx, dz) || 1, w = 3 * Math.min(1, i / 5, (nn - 1 - i) / 5) * (vnoise(i * RD_STEP / 70, f.why * 31 + a.gx, 91 + a.gz) * 2 - 1);
+      px[i] += -dz / l * w; pz[i] += dx / l * w;
+    }
+    r.foot = f.why; return r;
+  },
+  // footpaths keep the land: heights only where they cross water (a plank bridge)
+  fprof(T, r) {
+    if (r.hy) return r; const n = r.n, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { const h = T.nat(r.px[i], r.pz[i]); if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
+    for (let i = 0; i < n; i++) if (br[i]) { if (i > 0) br[i - 1] = 1; if (i + 1 < n) br[i + 1] = 1; }
+    return r;
   },
   // ---- questions from outside ----
   // the roads that end in the settlement s: [{ r, end (0: the road starts here, 1: it ends here), x, z (where it meets the edge), cls }]
@@ -293,6 +382,11 @@ const Roads = {
   // the line of an arc (made now if it was only an edge so far)
   line(T, arc) { if (arc.r) return arc.r; const N = T._rn, q0 = T.q, w0 = WL; T.q = 0; const r = this.edge(T, N, arc.e); T.q = q0; WL = w0; return r; },
   // every road that touches the rectangle, with heights when hy is asked (the maps, the navigator, the traffic)
+  // the footpaths that touch the rectangle (the big map)
+  paths(T, x0, z0, x1, z1) {
+    if (!this.ok(T) || T.gw < 6) return [];
+    const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0; const L = this.feet(T, N, x0, z0, x1, z1, []); T.q = q0; WL = w0; return L;
+  },
   list(T, x0, z0, x1, z1, hy) {
     if (!this.ok(T)) return [];
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL; T.q = 0;
