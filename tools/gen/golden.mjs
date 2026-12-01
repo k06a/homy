@@ -36,6 +36,9 @@ export const WORLDS = [
   // build 258: GENV gw 14 (squares and parks from independent parts, 38_plaza.js)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 4, gl: 3, gw: 14 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 4, gl: 3, gw: 14 },
+  // build 281: GENV gw 16 (roads and footpaths keep their corridors through towns: no house stands on a road)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 4, gl: 3, gw: 16 },
+  { seed: 8080, type: 'any', site: ['forest', 'lake'], biome: 'autumn', gh: 4, gl: 3, gw: 16 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
