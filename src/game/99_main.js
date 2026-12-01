@@ -92,7 +92,7 @@ const News = {
       row('🌐', tr('На сервере', 'On the server'), S.at ? (S.err ? '📡 ' + esc(S.e || '') : `v${S.srv}`) + ' · ' + this.ago(S.at) : '…') +
       row('💾', tr('Скачана', 'Downloaded'), this.ready > 0 ? `v${this.ready}` : '—') +
       row('⚙️', tr('Служба обновлений', 'Update worker'), sw) +
-      (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}`) : '') +
+      (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}${L.len ? ` · ${L.len}/${L.vlen || '?'} B` : ''}${L.src && L.src.length ? ' · ' + esc(L.src.join(' ')) : ''}`) : '') +
       `</ul></div><div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
       (this.ready > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : '') + `</div>`;
   },

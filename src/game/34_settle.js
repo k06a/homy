@@ -107,7 +107,8 @@ const Settle = {
       if (!style) continue;
       let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
-      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+      // since gw 19 a village grows 6% for its wider streets once its place is chosen, so villages stand where they stood (and the roads between them stay)
+      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R: !kind && T.gw >= VIL_GW ? Math.round(R * 1.06) : R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
     return null;
@@ -150,7 +151,7 @@ const Settle = {
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     // worlds since GENV.gw 17 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
-    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind) : null;
+    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind, ((L.opt || 0).gw | 0) >= VIL_GW) : null;
     const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
       blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
@@ -913,7 +914,7 @@ const L_glass = (I, rnd) => rnd.pick(I.tints);
 // size smaller, villages have plain two-way lanes. A profile belongs to one street (all the pieces it is drawn in share it, `id` = whose asphalt
 // a cell is), so markings, the cars of the residents (37_urban.js), the navigator and the services (73_navi.js) read the same lanes.
 // Directions: the right-hand side of a piece going from (ax, az) to (bx, bz) is (-uz, ux), like the lanes of 37_urban.js and 74_town.js.
-const STR_GW = 17;
+const STR_GW = 17, VIL_GW = 19;   // VIL_GW: the lanes of a village are wide enough for two cars to pass (8.5 cells a car)
 // how many of the side streets of the old centre are one-way, by the family of the town's culture (a town draws its own share around it)
 const STR_OW = { euro: .7, medit: .75, asian: .55, adobe: .65, nordic: .45, brick: .5, modern: .3, rustic: .12, tropic: .3 };
 const Street = {
@@ -921,8 +922,9 @@ const Street = {
   // piece), lw: lane width, cl: half the gap between the two directions, pk: the parking strip at each kerb, sw: the sidewalk, w: half the asphalt
   mk(c, n, ow, lw, cl, pk, sw) { return { c, n, ow, lw, cl, pk, sw, w: ow ? n * lw / 2 + 1.5 + pk : cl + n * lw + pk, id: 0 }; },
   // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
-  set(kind) {
+  set(kind, vil) {
     const M = (...a) => this.mk(...a);
+    if (!kind && vil) return this._vil || (this._vil = [M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 9, 0, 0, 0), M(2, 1, 0, 9, 0, 0, 0), M(2, 1, 0, 10, 0, 0, 0)]);   // gw 19: every lane of a village two cars wide
     return (this._set || (this._set = [
       [M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0)],
       [M(1, 1, 0, 13, 0, 8, 5), M(1, 1, 0, 12, 0, 0, 4), M(2, 1, 0, 10, 0, 0, 3), M(3, 1, 1, 12, 0, 0, 3), M(1, 2, 1, 12, 0, 0, 4)],
