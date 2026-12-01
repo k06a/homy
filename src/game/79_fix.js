@@ -122,7 +122,7 @@ const Fix = {
     if (!s.P || s.dirty) { s.dirty = 0; const cols = []; for (let cz = s.z0 >> 4; cz <= s.z1 >> 4; cz++) for (let cx = s.x0 >> 4; cx <= s.x1 >> 4; cx++) cols.push(cx, cz); s.P = { cols, i: 0, out: [] }; s.job = null; }
     const P = s.P;
     while (P.i < P.cols.length) {
-      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue;
+      const cx = P.cols[P.i++], cz = P.cols[P.i++], col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col);
       const g = this.gen(cx, cz), X0 = Math.max(s.x0, cx * 16), X1 = Math.min(s.x1, cx * 16 + 15), Z0 = Math.max(s.z0, cz * 16), Z1 = Math.min(s.z1, cz * 16 + 15);
       for (let cy = Math.max(0, s.y0 - 2) >> 4; cy <= Math.min(LNCY - 1, (s.y1 + 2) >> 4); cy++) {
         if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy];
@@ -328,7 +328,7 @@ const Fix = {
     const w = Walk.w, Q = s.td || (s.td = { cx: s.x0 >> 4, cz: s.z0 >> 4 });
     while (Q.cz <= s.z1 >> 4) {
       const cx = Q.cx, cz = Q.cz; if (++Q.cx > s.x1 >> 4) { Q.cx = s.x0 >> 4; Q.cz++; }
-      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; const g = this.gen(cx, cz);
+      const col = w.cols.get(ckey(cx, cz)); if (!col || !col.mod) continue; if (col.z) w.thaw(col); const g = this.gen(cx, cz);
       for (let cy = 0; cy < LNCY; cy++) {
         if (!(col.mod >> cy & 1)) continue; const a = col.ch[cy], b = g[cy]; let same = a === b;
         if (!same && typeof a !== 'number') { same = true; if (typeof b === 'number') { for (let i = 0; i < 4096; i++) if (a[i] !== b) { same = false; break; } } else for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { same = false; break; } }

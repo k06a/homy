@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  267: {
+    ru: ['🧊 Мир, на который никто не смотрит, сжимается: колонны блоков вдали от игрока, к которым ничего не обращалось секунд двадцать, упаковываются в память Rust-ядра. В каждом чанке своя короткая палитра, 1–8 бит на блок вместо 16. Колонна распаковывается мгновенно, как только она снова нужна. После 20 мощных взрывов блоки мира занимают 10 МБ вместо 21,5',
+      '🏗️ Обрушение после взрыва или удара машины считает ядро гравитации на Rust: те же блоки и куски, что и раньше, примерно вдвое быстрее. Память большого взрыва отдаётся сразу после расчёта',
+      '🧠 Все сжатые данные проверяются: Rust и JS-двойник дают одинаковые байты, правки игрока никогда не выбрасываются, а неправленая земля вдали при нехватке памяти просто генерируется заново'],
+    en: ['🧊 The world nobody looks at gets packed: columns of blocks away from the player that nothing has read for some twenty seconds go into the memory of the Rust core. Every chunk keeps a short palette of its own, 1 to 8 bits a block instead of 16, and a column comes back at once when it is needed again. After 20 strong blasts the blocks of the world take 10 MB instead of 21.5',
+      '🏗️ What falls after a blast or a crash is solved by the gravity kernel in Rust: the same blocks and pieces as before, about twice as fast, and the memory of a big blast is given back right after',
+      '🧠 Every packed byte is checked: Rust and its JS twin give the same bytes, the player’s edits are never thrown away, and unedited land far away is simply generated again when memory runs short'],
+  },
   266: {
     ru: ['🪑 Сесть можно на любой уступ, а не только на скамейки: край крыши, стена, пень, бревно, кочка, бордюр, ступенька крыши, камень, ящик или стол без своих мест. Работает по форме блоков, одинаково для построенного и для мира вокруг, далеко от дома тоже',
       '🦵 Подошёл к краю крыши, стены или обрыва, и кнопка «Сесть» появляется сама: садишься на край, ноги свисают и покачиваются, их видно и от первого лица. На пень, кочку или ступеньку достаточно посмотреть',

@@ -23,7 +23,8 @@ const Flood = {
     }
   },
   // a block of a column that is loaded (water never makes the world generate more land)
-  peek(w, x, y, z) { if (y < 0 || y >= LSY) return 0; const c = w.cols.get(ckey(x >> 4, z >> 4)); if (!c) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; },
+  live(w, x, z) { const c = w.cols.get(ckey(x >> 4, z >> 4)); return !!c && !c.z; },   // loaded and not packed away (32_cold.js)
+  peek(w, x, y, z) { if (y < 0 || y >= LSY) return 0; const c = w.cols.get(ckey(x >> 4, z >> 4)); if (!c || c.z) return 0; const a = c.ch[y >> 4]; return typeof a === 'number' ? a : a[(y & 15) << 8 | (z & 15) << 4 | (x & 15)]; },
   add(w, x, y, z, L, id, c) {
     if (this.w !== w) { this.reset(); this.w = w; }
     const k = this.key(x, y, z); if (this.seen.has(k)) return; this.seen.add(k);
@@ -45,7 +46,7 @@ const Flood = {
       const y = this.lo, B = this.b[y]; if (!B || this.h[y] >= B.length) { if (B) { B.length = 0; this.h[y] = 0; } this.lo++; if (this.lo >= LSY) { this.reset(); break; } continue; }
       const i = this.h[y]; this.h[y] += 5; this.n--;
       const x = B[i], z = B[i + 1], L = B[i + 2], id = B[i + 3], ci = B[i + 4], c = this.cmds[ci];
-      if (this.peek(w, x, y, z) || w.occAt(x, y, z) || !w.cols.has(ckey(x >> 4, z >> 4))) continue;   // taken meanwhile, furniture, land not loaded
+      if (!this.live(w, x, z) || this.peek(w, x, y, z) || w.occAt(x, y, z)) continue;   // taken meanwhile, furniture, land not loaded
       if (this.got >= FLOOD.cap) continue;
       left--; this.got++; Net.cr = 1; w.set(x, y, z, id);
       const hi = c ? Hist.list.indexOf(c) : -1; if (hi >= 0 && hi < Hist.at) { (c.wet || (c.wet = new Recs())).push(x, y, z, 0, id); c.cells++; Hist.cells++; }

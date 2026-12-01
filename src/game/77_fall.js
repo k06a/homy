@@ -49,6 +49,26 @@ const Fall = {
   // hit: the cells the blow removes. Returns the cells that fall, grouped into pieces that hold together:
   // { idx: cells, comp: where each piece starts in idx (one more entry than pieces), att: 1 for a piece that still touches something standing }
   solve(g, nx, ny, nz, hit) {
+    if (this.wasm) { const r = this.rust(g, nx, ny, nz, hit); if (r) return r; }
+    return this.js(g, nx, ny, nz, hit);
+  },
+  // the Rust twin (wasm/fall, carried as FALL_B64): the same cells, pieces and order, about twice as fast. One instance is kept for small
+  // regions; a big one gets a fresh instance that is dropped right after, so the memory of a big blast goes with it (a WebAssembly
+  // memory never shrinks). Off: localStorage hsh.fallw = 0 or G.Fall.wasm = false
+  wasm: true, wm: undefined, wx: null, last: '',   // last: which twin solved the last region
+  rust(g, nx, ny, nz, hit) {
+    if (this.wm === undefined) { this.wm = null; try { if (typeof FALL_B64 === 'string' && FALL_B64 && typeof WebAssembly !== 'undefined' && (typeof store === 'undefined' || store.get('fallw', 1))) { const s = atob(FALL_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); this.wm = new WebAssembly.Module(b); } } catch (e) { this.wm = null; } }
+    if (!this.wm) return null;
+    try {
+      const n = g.length, small = n <= FALL.keep, x = small && this.wx || new WebAssembly.Instance(this.wm, {}).exports; this.wx = small ? x : null;
+      const gp = x.begin(n, hit.length); new Uint8Array(x.memory.buffer, gp, n).set(g); new Int32Array(x.memory.buffer, x.hit_ptr(), hit.length).set(hit);
+      const k = x.run(nx, ny, nz, hit.length), m = x.memory.buffer, np = x.pieces();
+      const r = { idx: new Int32Array(m, x.idx_ptr(), k).slice(), comp: new Int32Array(m, x.comp_ptr(), np + 1).slice(), att: new Uint8Array(m, x.att_ptr(), np).slice() };
+      g.set(new Uint8Array(m, gp, n)); this.last = 'rust'; return r;   // the grid is changed as by the JS twin
+    } catch (e) { this.wm = null; this.wx = null; return null; }
+  },
+  js(g, nx, ny, nz, hit) {
+    this.last = 'js';
     const n = nx * ny * nz, T = this.table(nx, nz), off = T.off;
     let s = this.s; if (!s || s.n < n) s = this.s = { n, D: new Uint8Array(n), thr: new Uint8Array(n), m: new Uint8Array(n) };
     const D = s.D.subarray(0, n), thr = s.thr.subarray(0, n), m = s.m.subarray(0, n); m.fill(0);

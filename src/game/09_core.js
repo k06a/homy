@@ -4,16 +4,21 @@
 // and the fallback (no WebAssembly, a failure while loading). On by default; localStorage hsh.core = 0 (or G.Core.on = false)
 // turns it off, G.Core.verify = true runs both and compares.
 const Core = {
-  x: null, on: false, verify: false, bad: 0, n: 0, land: null, palN: 0, rec: null,
+  x: null, buf: null, on: false, verify: false, bad: 0, n: 0, land: null, palN: 0, rec: null,
   init() {
     if (typeof CORE_B64 !== 'string' || !CORE_B64 || typeof WebAssembly === 'undefined') return;
     try {
       const s = atob(CORE_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-      const x = new WebAssembly.Instance(new WebAssembly.Module(b), {}).exports, m = x.memory.buffer;   // the memory is static and never grows: the views stay valid
-      this.pad = new Uint16Array(m, x.pad_ptr(), 18 * 20 * 18); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m);
-      this.oo = x.out_o_ptr(); this.ot = x.out_t_ptr(); this.grid = new Float64Array(m, x.grid_ptr(), 4096); this.x = x;
+      const x = new WebAssembly.Instance(new WebAssembly.Module(b), {}).exports; this.x = x; this.views();
+      this.oo = x.out_o_ptr(); this.ot = x.out_t_ptr();
       this.on = !IN_WORKER && !!store.get('core', 1);
     } catch (e) { this.x = null; this.on = false; }
+  },
+  // views into the memory of the core: the kernels sit in static memory, only the store of cold chunks (32_cold.js) grows it,
+  // and a growth detaches every view taken before, so Cold takes them again after each pack
+  views() {
+    const x = this.x, m = x.memory.buffer; if (m === this.buf) return; this.buf = m;
+    this.pad = new Uint16Array(m, x.pad_ptr(), 18 * 20 * 18); this.tab = new Uint8Array(m, x.tables_ptr(), 7 * 65536); this.u8 = new Uint8Array(m); this.grid = new Float64Array(m, x.grid_ptr(), 4096);
   },
   // the palette tables of a land (which blocks are transparent or soft, their colours and materials): copied when the land or its palette changes
   tables(L) {
