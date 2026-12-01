@@ -289,6 +289,7 @@ for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListen
 // back from the background: iOS leaves the context 'interrupted', so try to resume right away (the next gesture retries)
 document.addEventListener('visibilitychange', () => {
   const c = Sfx.ctx; if (!c) return;
+  if (document.hidden && Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
   if (document.hidden) { clearTimeout(Sfx.chk); if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   else Sfx.wake();
 });
