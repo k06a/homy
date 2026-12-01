@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Chạm hai góc của vùng",
 "on": "bật",
 "off": "tắt",
-"auto": "tự động",
 "World": "Thế giới",
 "Controls": "Điều khiển",
 "Screen and sound": "Màn hình, âm thanh",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Đi dạo thôi, trời đẹp quá!",
 "🛍️ Taking my shopping home": "🛍️ Mang đồ mua về nhà",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Chạm vào xe đang chạy qua: xe sẽ dừng, bạn có thể ngồi cạnh tài xế hoặc cầm lái",
+" 😡 That is it! I am going through!": " 😡 Đủ rồi! Tôi húc qua đây!",
+" Beep beep! Who blocked the road?": " Bíp bíp! Ai chặn đường thế?",
 "🐎 Whoa! Let us through": "🐎 Họ! Cho qua nào",
 "🚲 Ring ring! Let me through": "🚲 Kính coong! Cho tôi qua",
 " Beep beep! Let me through": " Bíp bíp! Cho tôi qua",
@@ -2169,5 +2170,6 @@
 "Hull": "Mạn thuyền",
 "Benches": "Ghế thuyền",
 "Oars": "Mái chèo",
-"Shopping bag": "Túi mua sắm"
+"Shopping bag": "Túi mua sắm",
+"auto": "tự động"
 }

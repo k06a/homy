@@ -2,6 +2,20 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  224: {
+    ru: ['У машин теперь свои классы, и у каждого своя максималка, разгон, тормоза и масса: спорткар, купе, кабриолет, седан, универсал, хэтчбек, внедорожник, малолитражка, минивэн, фургон, пикап, пожарная, автобус, трактор, мотоцикл, мотороллер, квадроцикл, гольф-кар, самокаты и велосипед. Класс машины на улице виден по кузову: спорткар уходит со старта за секунду, автобус разгоняется лениво, гольф-кар еле ползёт',
+      'Движение на дорогах тоже по классам: у каждого водителя свой темп, а у каждой дороги своё ограничение (грунтовка, 1+1, 2+2, 3+3, город). На грунтовке все едут медленно, на широкой трассе быстрые машины уходят вперёд',
+      'Разрушения считаются по энергии удара ½·m·v²: вдвое быстрее значит вчетверо больше, тяжёлый автобус проламывает то, что гольф-кар только царапает. Слабый удар оставляет в стене вмятину, края которой осыпаются, сильный пробивает дыру, тяжёлый и быстрый проходит насквозь, а то, что потеряло опору, рушится. Проломить можно что угодно, даже склон холма',
+      'Уступы и ступеньки в 1–2 кубика машина просто переезжает, всё что выше таранит; пеньки, кусты и лёгкие заборчики сносит даже на малой скорости',
+      'Исправлено: машина больше не проваливается в гору и не летит сквозь дома. Она никогда не оказывается внутри блоков (если всё же застряла, её выталкивает наверх), под ней всегда гравитация, а любой упор в стену или склон считается ударом',
+      'Стена поперёк дороги: водители останавливаются и бибикают, а через 2–3 минуты (у каждого своё терпение) злятся, отъезжают для разгона и таранят её, пока не пробьют проезд. Тяжёлая машина пробивает с первого раза, лёгкая откалывает по кусочку'],
+    en: ['Vehicles have classes now, each with its own top speed, pull, brakes and mass: sports car, coupe, convertible, saloon, estate, hatchback, off-roader, city car, minivan, van, pickup, fire engine, bus, tractor, motorcycle, moped, quad, golf cart, scooters and bicycle. A car in the street drives as its body looks: a sports car is off the line in a second, a bus pulls away lazily, a golf cart crawls',
+      'The traffic drives by class too: every driver keeps a pace of their own and every road has its limit (dirt track, 1+1, 2+2, 3+3, town). On a dirt track everybody is slow, on a wide motorway the fast cars pull ahead',
+      'Damage follows the energy of the blow, ½·m·v²: twice the speed means four times as much, and a heavy bus breaks through what a golf cart only scratches. A weak blow leaves a dent in a wall with a crumbling rim, a strong one makes a hole, a heavy fast one goes straight through, and whatever lost its support comes down. Anything can be broken, even a hillside',
+      'Steps and ledges of 1 to 2 cubes are simply driven over, anything higher is rammed; stumps, bushes and light fences go down even at a crawl',
+      'Fixed: a car no longer sinks into a mountain or flies through houses. It is never inside the blocks (if it does get stuck, it is pushed out upwards), gravity always holds it, and running into a wall or a slope is always a blow',
+      'A wall across the road: drivers stop and honk, and after two to three minutes (each has a patience of their own) they get angry, back up for a run and ram it until there is a way through. A heavy vehicle breaks through at once, a light one chips it away bit by bit'],
+  },
   219: {
     ru: ['Кнопка приседа ⤵️ (в полёте ▼) теперь ровно такого же размера, как кнопка прыжка над ней, и не обрезается ни на маленьком телефоне, ни на Pro Max, ни стоя, ни лёжа'],
     en: ['The crouch button ⤵️ (▼ in flight) is now exactly the size of the jump button above it and is not cut on any phone, small or Pro Max, upright or on its side'],

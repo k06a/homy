@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Tocca due angoli dell’area",
 "on": "sì",
 "off": "no",
-"auto": "auto",
 "World": "Mondo",
 "Controls": "Comandi",
 "Screen and sound": "Schermo e suono",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Solo due passi, che bel tempo!",
 "🛍️ Taking my shopping home": "🛍️ Porto la spesa a casa",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Tocca un veicolo di passaggio: si ferma e puoi sederti accanto all’autista o metterti al volante",
+" 😡 That is it! I am going through!": " 😡 Basta! Ci passo attraverso!",
+" Beep beep! Who blocked the road?": " Bip bip! Chi ha bloccato la strada?",
 "🐎 Whoa! Let us through": "🐎 Ooh! Fateci passare",
 "🚲 Ring ring! Let me through": "🚲 Drin drin! Fatemi passare",
 " Beep beep! Let me through": " Bip bip! Fatemi passare",
@@ -2169,5 +2170,6 @@
 "Hull": "Bordi",
 "Benches": "Panche",
 "Oars": "Remi",
-"Shopping bag": "Borsa della spesa"
+"Shopping bag": "Borsa della spesa",
+"auto": "auto"
 }

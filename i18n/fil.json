@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 I-tap ang dalawang kanto ng lugar",
 "on": "on",
 "off": "off",
-"auto": "auto",
 "World": "Mundo",
 "Controls": "Kontrol",
 "Screen and sound": "Screen at tunog",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Naglalakad lang, ang ganda ng panahon!",
 "🛍️ Taking my shopping home": "🛍️ Iniuuwi ang mga pinamili",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 I-tap ang dumadaang sasakyan: hihinto ito, at puwede kang umupo sa tabi ng drayber o humawak ng manibela",
+" 😡 That is it! I am going through!": " 😡 Tama na! Sasalpukin ko na 'to!",
+" Beep beep! Who blocked the road?": " Beep beep! Sino'ng humarang sa daan?",
 "🐎 Whoa! Let us through": "🐎 Ho! Padaanin kami",
 "🚲 Ring ring! Let me through": "🚲 Kring kring! Padaan",
 " Beep beep! Let me through": " Bip bip! Padaan",
@@ -2169,5 +2170,6 @@
 "Hull": "Mga gilid ng bangka",
 "Benches": "Mga upuan ng bangka",
 "Oars": "Mga sagwan",
-"Shopping bag": "Supot ng pinamili"
+"Shopping bag": "Supot ng pinamili",
+"auto": "auto"
 }

@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 এলাকার দুই কোণে ট্যাপ করুন",
 "on": "চালু",
 "off": "বন্ধ",
-"auto": "অটো",
 "World": "জগৎ",
 "Controls": "নিয়ন্ত্রণ",
 "Screen and sound": "পর্দা ও শব্দ",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 এমনিই হাঁটছি, আবহাওয়া চমৎকার!",
 "🛍️ Taking my shopping home": "🛍️ কেনাকাটা বাড়ি নিয়ে যাচ্ছি",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 চলন্ত গাড়িতে ট্যাপ করুন: সেটি থামবে, আর আপনি চালকের পাশে বসতে বা নিজে চালাতে পারবেন",
+" 😡 That is it! I am going through!": " 😡 আর না! আমি ভেঙে চলে যাচ্ছি!",
+" Beep beep! Who blocked the road?": " পিঁ-পিঁ! রাস্তা কে আটকাল?",
 "🐎 Whoa! Let us through": "🐎 হো! পথ ছাড়ুন",
 "🚲 Ring ring! Let me through": "🚲 ক্রিং ক্রিং! পথ ছাড়ুন",
 " Beep beep! Let me through": " পিঁপ পিঁপ! পথ ছাড়ুন",
@@ -2169,5 +2170,6 @@
 "Hull": "নৌকার কিনারা",
 "Benches": "নৌকার বেঞ্চ",
 "Oars": "দাঁড়",
-"Shopping bag": "বাজারের থলে"
+"Shopping bag": "বাজারের থলে",
+"auto": "অটো"
 }

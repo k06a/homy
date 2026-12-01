@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 แตะสองมุมของพื้นที่",
 "on": "เปิด",
 "off": "ปิด",
-"auto": "อัตโนมัติ",
 "World": "โลก",
 "Controls": "การควบคุม",
 "Screen and sound": "จอและเสียง",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 แค่เดินเล่น อากาศดีจัง!",
 "🛍️ Taking my shopping home": "🛍️ หิ้วของที่ซื้อกลับบ้าน",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 แตะรถที่วิ่งผ่าน: รถจะจอด แล้วคุณนั่งข้างคนขับหรือขับเองก็ได้",
+" 😡 That is it! I am going through!": " 😡 พอกันที! จะชนฝ่าไปเลย!",
+" Beep beep! Who blocked the road?": " ปี๊น ปี๊น! ใครขวางถนน?",
 "🐎 Whoa! Let us through": "🐎 ยั้ง! ขอทางหน่อย",
 "🚲 Ring ring! Let me through": "🚲 กริ๊ง ๆ! ขอทางหน่อย",
 " Beep beep! Let me through": " ปี๊น ๆ! ขอทางหน่อย",
@@ -2169,5 +2170,6 @@
 "Hull": "ลำเรือ",
 "Benches": "ม้านั่งหลายตัว",
 "Oars": "ไม้พาย",
-"Shopping bag": "ถุงช้อปปิ้ง"
+"Shopping bag": "ถุงช้อปปิ้ง",
+"auto": "อัตโนมัติ"
 }

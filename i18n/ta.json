@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 பகுதியின் இரு மூலைகளைத் தட்டவும்",
 "on": "இயக்கம்",
 "off": "நிறுத்தம்",
-"auto": "தானியங்கு",
 "World": "உலகம்",
 "Controls": "கட்டுப்பாடு",
 "Screen and sound": "திரை, ஒலி",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 சும்மா நடக்கிறேன், வானிலை அருமை!",
 "🛍️ Taking my shopping home": "🛍️ வாங்கியதை வீட்டுக்குக் கொண்டு போகிறேன்",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 கடந்து செல்லும் வாகனத்தைத் தட்டவும்: அது நிற்கும், நீங்கள் ஓட்டுநர் அருகில் அமரலாம் அல்லது நீங்களே ஓட்டலாம்",
+" 😡 That is it! I am going through!": " 😡 போதும்! இதை இடித்துக்கொண்டு போகிறேன்!",
+" Beep beep! Who blocked the road?": " பீப் பீப்! சாலையை யார் அடைத்தது?",
 "🐎 Whoa! Let us through": "🐎 ஹோ! வழி விடுங்கள்",
 "🚲 Ring ring! Let me through": "🚲 டிரிங் டிரிங்! வழி விடுங்கள்",
 " Beep beep! Let me through": " பீப் பீப்! வழி விடுங்கள்",
@@ -2169,5 +2170,6 @@
 "Hull": "படகு உடல்",
 "Benches": "பெஞ்சுகள்",
 "Oars": "துடுப்புகள்",
-"Shopping bag": "ஷாப்பிங் பை"
+"Shopping bag": "ஷாப்பிங் பை",
+"auto": "தானியங்கு"
 }

@@ -8,10 +8,12 @@
 // Getting in and out takes a moment and nothing around is touched: the door swings open, the player climbs from where they stand to the seat
 // (the view glides along, Drive.sit goes 0 → 1), whoever sat there slides over, the door shuts; the vehicle waits meanwhile. Drive.tr — that move.
 // Contract with the third-person camera: Walk.ride — the unit the player sits in (x, y, z, yaw, len, ht), Walk.seat — the seat number.
-const DRIVE_TOP = { car: 52, car_mini: 46, car_van: 46, car_fire: 48, car_pickup: 50, car_bus: 38, tractor: 22, horse: 34, unicorn: 38, cart_hay: 20, bicycle: 26, dragon: 70, motorcycle: 62, quad: 40, golf_cart: 18, kick_scooter: 15, escooter: 26, scooter: 40, car_sport: 66 };
-for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!DRIVE_TOP[id]) DRIVE_TOP[id] = DRIVE_TOP[k]; if (!CRASH_M[id]) CRASH_M[id] = CRASH_M[k]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
+// what can be driven, and its top speed as a catalog item (a car of the traffic has the top of its own body: Vcls.get, 73_vcls.js)
+const DRIVE_TOP = {}; for (const id of ['car', 'car_mini', 'car_van', 'car_fire', 'car_pickup', 'car_bus', 'tractor', 'horse', 'unicorn', 'cart_hay', 'bicycle', 'dragon', 'motorcycle', 'quad', 'golf_cart', 'kick_scooter', 'escooter', 'scooter', ...Object.keys(CAR.cat)]) DRIVE_TOP[id] = VCLS[Vcls.name({ id })].top;
+for (const id in CAR.cat) { const k = CAR.cat[id][0]; if (!TOWN_EMO[id]) TOWN_EMO[id] = TOWN_EMO[k] || '🚗'; }
 const DRIVE_SAY = [tr('😱 Ой-ой, потише!', '😱 Whoa, slow down!'), tr('🙀 Мы так не договаривались!', '🙀 This is not what we agreed on!'), tr('😵 Меня укачивает!', '😵 I am getting carsick!'),
   tr('🫣 Держитесь!', '🫣 Hold on!'), tr('😆 Ещё, ещё!', '😆 Again, again!'), tr('😬 Осторожнее на поворотах!', '😬 Easy on the turns!')];
+const DRIVE_STEP = 2;   // cells: a step the wheels climb (a kerb, a terrace of a hill); anything higher is hit (78_crash.js)
 const HORSE_STEP = 4, HORSE_JUMP = 6.2, HORSE_DRAFT = 6, HORSE_SWIM = 13;   // cells: a ledge the horse steps over, how high its jump lifts it, how deep it sits in the water when it swims; and its speed there
 const _wrap = a => { a = (a + Math.PI) % TAU; return (a < 0 ? a + TAU : a) - Math.PI; };
 const Drive = {
@@ -243,16 +245,43 @@ const Drive = {
     }
     return true;
   },
+  // is the body of the vehicle at a pose in the blocks: anything solid more than a cell above the step its wheels may climb (a rounding of
+  // the height and the tilt is not a reason), along its outline and down its middle
+  // soft: leaves, glass and cloth do not count (a crown over the roof of a bus is no reason to lift it out)
+  buried(c, x, z, yaw, soft) {
+    const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
+    for (const u of c.units) {
+      const ux = x + s * u.off, uz = z + cs * u.off, hl = u.len / 2 - .3, hw = Math.max(.2, u.wid / 2 - .3), na = Math.max(1, Math.ceil(hl)), nb = Math.max(1, Math.ceil(hw)), top = clamp(Math.ceil(u.ht), 4, 8);   // the same body as worldFree
+      for (let i = -na; i <= na; i++) for (let j = -nb; j <= nb; j++) {
+        if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
+        const a = hl * i / na, b = hw * j / nb, X = Math.floor(ux + s * a + cs * b), Z = Math.floor(uz + cs * a - s * b), by = Math.round(c.y - slope * (u.off + a));
+        for (let Y = by + DRIVE_STEP + 1; Y < by + top; Y++) if (w.solid(X, Y, Z) && !(soft && CRASH_DUST[w.pm[w.get(X, Y, Z)]])) return true;
+      }
+    }
+    return false;
+  },
+  // out of the blocks: straight up to the first height where the body is free (onto the hill it got into), at most to the top of the world
+  unstick(c) {
+    const y0 = c.y; c.tilt = 0;
+    for (let k = 1; y0 + k < LSY; k++) { c.y = Math.floor(y0) + k; if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; return true; } }
+    c.y = y0; return false;
+  },
   // ---- forgiving driving (the player at the wheel) ----
   // Nothing stops the player's vehicle dead. Against houses, fences and trees it slides (or, at speed, breaks through: Crash.hit): it keeps the part of its motion that runs along
   // the obstacle and turns its nose that way. Vehicles, people and animals do not block it at all: they are shoved aside (shove).
   glide(c, ny, d, dt) {
-    const tol = 1.6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || stuck || this.worldFree(c, x, z, yaw, tol);
+    // never inside the blocks: a body that is in them (a block put there, a step it was eased onto) is lifted out first. A vehicle that does
+    // not stand well (uneven ground, an edge) may still move, but only to where its body is not in the blocks either: a wall or a hill is
+    // never passed through, it is hit (Crash.hit) and broken or not by the energy of the blow
+    if (!c.ghost && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c);
+    const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) || stuck && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny), fz = Math.cos(ny);
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
     // fast and heavy enough: straight through it (78_crash.js)
-    if (!stuck && Crash.hit(c, c.x + fx * d, c.z + fz * d, ny) && ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
+    const h = c.ghost ? 0 : Crash.hit(c, c.x + fx * d, c.z + fz * d, ny);
+    if (h === 1 && ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
+    if (h === 2) return;   // a dent: it bounced back off the wall
     // along the wall: first the same heading with one axis taken away, then a little turned away from the obstacle
     const sg = d < 0 ? Math.PI : 0, tries = [[fx * d, 0], [0, fz * d]]; for (const a of [.25, -.25, .6, -.6, 1, -1]) tries.push([Math.sin(ny + a) * d * Math.cos(a), Math.cos(ny + a) * d * Math.cos(a)]);
     tries.sort((p, q) => (q[0] * fx + q[1] * fz) * Math.sign(d) - (p[0] * fx + p[1] * fz) * Math.sign(d));   // the one that keeps most of the way first
@@ -299,16 +328,15 @@ const Drive = {
     if ((this.steed(c) || c.veh.off && c.units.length === 1) && (c.mode === 'you' || c.hq)) return this.horse(c, dt);   // (a quad bike goes the same way: veh.off)   // ridden by the player (or still in the air after them)
     let thr = 0, st = 0;
     if (c.mode === 'you') { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } } else if (c.mode === 'back') [thr, st] = this.pilot(c, dt);
-    const top = DRIVE_TOP[c.id] || 40, v0 = c.v, you = c.mode === 'you';
-    if (thr > .05) c.v += (c.v < 0 ? 70 : 22 * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 70 : 14 * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
-    c.v = clamp(c.v, -top * .3, top);
+    const K = Vcls.get(c), top = K.top, v0 = c.v, you = c.mode === 'you';
+    this.pedal(c, K, thr, dt);
     let fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     // the automatic brake: look as far ahead as it takes to stop
     const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / 120 + 1.5;
     if (!you && Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) { c.v -= sg * Math.min(Math.abs(c.v), 60 * dt); if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); }
     const rate = -st * 1.9 * clamp(c.v / 10, -1, 1) / (1 + Math.abs(c.v) / 45), ny = c.yaw + rate * dt, d = c.v * dt;
     this.turn(c, st, rate, dt);
-    if (you) { this.glide(c, ny, d, dt); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }
+    if (you) { const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }   // in steps shorter than a cell: a long frame does not jump a thin fence
     else if (d || rate) {
       if (this.free(c, c.x + Math.sin(ny) * d, c.z + Math.cos(ny) * d, ny)) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x += fx * d; c.z += fz * d; }
       else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw)) { c.x += fx * d; c.z += fz * d; }
@@ -318,7 +346,11 @@ const Drive = {
     // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
     const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
     let bump = 0;
-    if (gf != null && gr != null) { const gy = (gf + gr) / 2; bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); }
+    if (gf != null && gr != null) { const gy = (gf + gr) / 2; bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); c.vy = 0; }
+    else if (gf == null && gr == null && !c.ghost && !this.buried(c, c.x, c.z, c.yaw)) {   // nothing under either axle: it falls (off a cliff, out of a broken floor) and lands
+      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.y += c.vy * dt;
+      const g = Town.ground(c.x, c.z, c.y); if (g != null && g >= c.y - .05) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; }
+    }
     // what the people inside think of it
     if (you) {
       const lat = Math.abs(rate * c.v), dv = Math.abs(c.v - v0) / Math.max(dt, .001);
@@ -330,6 +362,12 @@ const Drive = {
       c.jy = c.shake > 0 ? Math.sin(Anim.t * 46) * .07 * c.shake : 0;
     } else c.jy = 0;
     Town.place(c, dt);
+  },
+  // the pedals: the pull of the class fades towards its top speed (as if through the gears), the brakes of the class, a slow roll when let go
+  pedal(c, K, thr, dt) {
+    const top = K.top, f = 1 - .5 * Math.min(1, Math.abs(c.v) / top) ** 2;
+    if (thr > .05) c.v += (c.v < 0 ? K.brk : K.acc * f * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? K.brk : K.acc * .6 * f * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
+    c.v = clamp(c.v, -top * .3, top);
   },
   // the steering wheel or the handlebars follow the hands; a two-wheeler leans into the turn, and the view of its rider with it (see up)
   turn(c, st, rate, dt) {
@@ -353,10 +391,9 @@ const Drive = {
   // the water surface over the feet at (x, z): the top of the highest water cell within the height of the body and a little above, or null
   horseSurf(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 12; Y >= Math.floor(y); Y--) { const id = w.get(X, Y, Z); if (id && w.transp[id] === 2) { const h = Sea.h(x, z); return Y + 1 + (h > 0 ? h : 0); } } return null; },
   horse(c, dt) {
-    const w = Walk.w, you = c.mode === 'you', O = c.veh.off, top = O ? DRIVE_TOP[c.id] : DRIVE_TOP.horse, v0 = c.v; let st = 0, thr = 0;   // O: a quad bike: lower ledges, no jump, and deep water stops it
+    const w = Walk.w, you = c.mode === 'you', O = c.veh.off, v0 = c.v; let st = 0, thr = 0;   // O: a quad bike: lower ledges, no jump, and deep water stops it
     if (you) { st = this.in[0]; thr = this.in[1]; if (this.halt) { st = 0; thr = Math.abs(c.v) < .4 ? 0 : c.v > 0 ? -1 : 1; } }
-    if (thr > .05) c.v += (c.v < 0 ? 70 : 22 * thr) * dt; else if (thr < -.05) c.v -= (c.v > 0 ? 70 : 14 * -thr) * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 9 * dt);
-    c.v = clamp(c.v, -top * .3, top);
+    this.pedal(c, Vcls.get(c), thr, dt);
     if (!this.horseFits(c, c.x, c.z, c.yaw, c.y)) { for (let i = 1; i < 40; i++) if (this.horseFits(c, c.x, c.z, c.yaw, Math.floor(c.y) + i)) { c.y = Math.floor(c.y) + i; break; } }   // inside something (a block put there): up and out
     // swimming: deep water carries the horse (it starts a little deeper than it ends, so the state does not flicker at the shore)
     const surf = this.horseSurf(c.x, c.z, c.y), swim = !O && surf != null && surf - c.y > HORSE_DRAFT - (c.swim ? 1 : 0);

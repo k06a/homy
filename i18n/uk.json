@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Торкніться двох кутів області",
 "on": "увімк.",
 "off": "вимк.",
-"auto": "авто",
 "World": "Світ",
 "Controls": "Керування",
 "Screen and sound": "Екран і звук",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Просто гуляю, гарна погода!",
 "🛍️ Taking my shopping home": "🛍️ Несу покупки додому",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Торкніться транспорту, що проїжджає: він зупиниться, і можна сісти поруч із водієм або за кермо",
+" 😡 That is it! I am going through!": " 😡 Усе! Зараз я це знесу!",
+" Beep beep! Who blocked the road?": " Біп-біп! Хто перегородив дорогу?",
 "🐎 Whoa! Let us through": "🐎 Тпру! Дайте проїхати",
 "🚲 Ring ring! Let me through": "🚲 Дзень-дзень! Дайте проїхати",
 " Beep beep! Let me through": " Бі-біп! Дайте проїхати",
@@ -2169,5 +2170,6 @@
 "Hull": "Борти",
 "Benches": "Лавки",
 "Oars": "Весла",
-"Shopping bag": "Сумка з покупками"
+"Shopping bag": "Сумка з покупками",
+"auto": "авто"
 }

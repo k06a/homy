@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 点按区域的两个角",
 "on": "开",
 "off": "关",
-"auto": "自动",
 "World": "世界",
 "Controls": "操作",
 "Screen and sound": "画面和声音",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 随便走走，天气真好！",
 "🛍️ Taking my shopping home": "🛍️ 把买的东西带回家",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 点按路过的车辆：它会停下，你可以坐到司机旁边或亲自驾驶",
+" 😡 That is it! I am going through!": " 😡 够了！我要冲过去了！",
+" Beep beep! Who blocked the road?": " 嘀嘀！谁把路堵上了？",
 "🐎 Whoa! Let us through": "🐎 吁！请让一让",
 "🚲 Ring ring! Let me through": "🚲 叮铃铃！请让一让",
 " Beep beep! Let me through": " 嘀嘀！请让一让",
@@ -2169,5 +2170,6 @@
 "Hull": "船舷",
 "Benches": "坐板",
 "Oars": "船桨",
-"Shopping bag": "购物袋"
+"Shopping bag": "购物袋",
+"auto": "自动"
 }

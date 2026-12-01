@@ -335,7 +335,6 @@
 "📐 Tap two corners of the area": "📐 Alanın iki köşesine dokunun",
 "on": "açık",
 "off": "kapalı",
-"auto": "oto",
 "World": "Dünya",
 "Controls": "Kontroller",
 "Screen and sound": "Ekran ve ses",
@@ -461,6 +460,8 @@
 "🌳 Just a walk, lovely weather!": "🌳 Sadece yürüyüş, hava çok güzel!",
 "🛍️ Taking my shopping home": "🛍️ Aldıklarımı eve götürüyorum",
 "🚗 Tap a passing vehicle: it stops, and you can sit next to the driver or take the wheel": "🚗 Geçen bir araca dokunun: durur, sürücünün yanına oturabilir ya da direksiyona geçebilirsiniz",
+" 😡 That is it! I am going through!": " 😡 Yeter! Dalıp geçiyorum!",
+" Beep beep! Who blocked the road?": " Düt düt! Yolu kim kapattı?",
 "🐎 Whoa! Let us through": "🐎 Çüş! Yol verin",
 "🚲 Ring ring! Let me through": "🚲 Zil zil! Yol verin",
 " Beep beep! Let me through": " Düt düt! Yol verin",
@@ -2169,5 +2170,6 @@
 "Hull": "Kenarlar",
 "Benches": "Oturaklar",
 "Oars": "Kürekler",
-"Shopping bag": "Alışveriş çantası"
+"Shopping bag": "Alışveriş çantası",
+"auto": "oto"
 }
