@@ -126,13 +126,13 @@ export const pplDraw = (m, size, o) => {
 const ppl = (id, name, size, slots, o) => item(id, { name, cat: 'town', emoji: '🧑', size, slots }, m => pplDraw(m, size, o));
 const SKIN = ['Кожа', '#f2c9a0', 'plain'], HAIR = ['Волосы', '#5a3a22', 'fabric'], TOP = ['Кофта', '#e8604c', 'fabric'], LEGS = ['Брюки', '#3a5fa8', 'fabric'], SHOES = ['Обувь', '#3a2a22', 'leather'], EYES = ['Глаза', '#1b1b1f', 'plain'];
 // short hair
-ppl('npc_short', 'Сосед', [14, 33, 10], [SKIN, HAIR, TOP, LEGS, SHOES, EYES], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_short', 'Сосед', [14, 39, 10], [SKIN, HAIR, TOP, LEGS, SHOES, EYES], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => { m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 6, h.hz, 1, h.head - 8, h.hd - 3, 1); m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 5, 1, 1, 1); },
 });
 // long hair and a skirt
-ppl('npc_long', 'Соседка', [14, 33, 10], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#68386c', 'fabric'], SHOES, EYES], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10, skirt: 1,
+ppl('npc_long', 'Соседка', [14, 39, 10], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#68386c', 'fabric'], SHOES, EYES], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9, skirt: 1,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 - 3, h.hz, h.hw, h.head + 1, 3, 1);
     for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 - 2, h.hz, 1, h.head - 2, h.hd - 2, 1);
@@ -140,14 +140,14 @@ ppl('npc_long', 'Соседка', [14, 33, 10], [SKIN, HAIR, ['Платье', '#
   },
 });
 // a kid in a cap
-ppl('npc_kid', 'Ребёнок', [12, 25, 11], [SKIN, HAIR, ['Футболка', '#feae34', 'fabric'], ['Шорты', '#3e8948', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Кепка', '#d8443c', 'fabric']], {
-  leg: 5, body: 7, head: 11, hw: 10, hd: 9,
+ppl('npc_kid', 'Ребёнок', [12, 28, 11], [SKIN, HAIR, ['Футболка', '#feae34', 'fabric'], ['Шорты', '#3e8948', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Кепка', '#d8443c', 'fabric']], {
+  leg: 6, body: 8, head: 11, hw: 10, hd: 9,
   hair: (m, h) => { m.box(h.x0, h.y0 + 5, h.hz, h.hw, h.head - 7, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 6, h.hz, 1, 3, h.hd - 4, 1); m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 6); },
   extra: (m, h) => m.box(h.x0 + 1, h.y0 + h.head - 2, h.hz + h.hd, h.hw - 2, 1, 2, 6, 3),   // the peak of the cap
 });
 // a grandpa with a hat and a white beard
-ppl('npc_old', 'Дедушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Пиджак', '#6e5a48', 'fabric'], ['Брюки', '#4a4e58', 'fabric'], SHOES, EYES, ['Шляпа', '#3a3a40', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_old', 'Дедушка', [14, 40, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Пиджак', '#6e5a48', 'fabric'], ['Брюки', '#4a4e58', 'fabric'], SHOES, EYES, ['Шляпа', '#3a3a40', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + 4, h.hz, h.hw, 4, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 4, h.hz, 1, 4, h.hd - 3, 1);
     m.box(h.x0 + 2, h.y0, h.zf, h.hw - 4, 3, 1, 1); m.box(h.cx - 1, h.y0 + 3, h.zf, 2, 1, 1, 1);   // beard and moustache
@@ -155,24 +155,24 @@ ppl('npc_old', 'Дедушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6'
   },
 });
 // a girl with pigtails, bows and a dress
-ppl('npc_girl', 'Девочка', [16, 25, 11], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#e8604c', 'fabric'], ['Туфли', '#f4f4f0', 'fabric'], EYES, ['Бантики', '#feae34', 'fabric']], {
-  leg: 5, body: 7, head: 11, hw: 10, hd: 9, skirt: 1,
+ppl('npc_girl', 'Девочка', [16, 28, 11], [SKIN, HAIR, ['Платье', '#f77bba', 'fabric'], ['Юбка', '#e8604c', 'fabric'], ['Туфли', '#f4f4f0', 'fabric'], EYES, ['Бантики', '#feae34', 'fabric']], {
+  leg: 6, body: 8, head: 11, hw: 10, hd: 9, skirt: 1,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 3, h.hz, h.hw, h.head - 5, 2, 1); m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1);
     for (const x of [h.x0 - 2, h.x0 + h.hw]) { m.box(x, h.y0 + 2, h.hz + 3, 2, 5, 2, 1); m.box(x, h.y0 + 7, h.hz + 3, 2, 2, 2, 6); }
   },
 });
 // a teenager with a side fringe and headphones
-ppl('npc_teen', 'Подросток', [14, 30, 10], [SKIN, HAIR, ['Худи', '#3a5fa8', 'fabric'], ['Джинсы', '#2a2a30', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Наушники', '#e43b44', 'plain']], {
-  leg: 7, body: 9, head: 11, hw: 11, hd: 10,
+ppl('npc_teen', 'Подросток', [14, 34, 10], [SKIN, HAIR, ['Худи', '#3a5fa8', 'fabric'], ['Джинсы', '#2a2a30', 'fabric'], ['Кеды', '#f4f4f0', 'fabric'], EYES, ['Наушники', '#e43b44', 'plain']], {
+  leg: 11, body: 10, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); m.box(h.x0, h.y0 + h.head - 4, h.zf, h.hw - 4, 2, 1, 1); m.box(h.x0, h.y0 + 5, h.hz, 1, h.head - 7, h.hd - 2, 1);
     for (const x of [h.x0 - 1, h.x0 + h.hw]) m.box(x, h.y0 + 3, h.hz + 4, 1, 5, 3, 6); m.box(h.x0, h.y0 + h.head, h.hz + 4, h.hw, 1, 2, 6);
   },
 });
 // a grandma: a grey bun, glasses and a shawl
-ppl('npc_gran', 'Бабушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Кофта', '#8a5a7a', 'fabric'], ['Юбка', '#4a4e58', 'fabric'], SHOES, EYES, ['Шаль и очки', '#c9785a', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10, skirt: 1,
+ppl('npc_gran', 'Бабушка', [14, 40, 11], [SKIN, ['Седина', '#e6e2d6', 'fabric'], ['Кофта', '#8a5a7a', 'fabric'], ['Юбка', '#4a4e58', 'fabric'], SHOES, EYES, ['Шаль и очки', '#c9785a', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9, skirt: 1,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 3, h.hz, h.hw, h.head - 5, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 5, h.hz, 1, h.head - 7, h.hd - 3, 1);
     m.box(h.cx - 2, h.y0 + h.head, h.hz + 1, 4, 3, 4, 1); m.box(h.x0 + 1, h.y0 + 7, h.zf, h.hw - 2, 1, 1, 6, 2);
@@ -180,8 +180,8 @@ ppl('npc_gran', 'Бабушка', [14, 34, 11], [SKIN, ['Седина', '#e6e2d6
   extra: (m, h) => m.box(h.cx - 5, h.leg + h.body - 3, h.bz - 1, 10, 2, 7, 6),
 });
 // a man with a beard and a baseball cap
-ppl('npc_beard', 'Сосед в кепке', [14, 33, 12], [SKIN, HAIR, ['Рубашка', '#3e8948', 'fabric'], LEGS, SHOES, EYES, ['Кепка', '#3a5fa8', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_beard', 'Сосед в кепке', [14, 39, 12], [SKIN, HAIR, ['Рубашка', '#3e8948', 'fabric'], LEGS, SHOES, EYES, ['Кепка', '#3a5fa8', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 1, h.hz + 2, 1, h.head - 3, h.hd - 3, 1);
     m.box(h.x0 + 1, h.y0, h.zf, h.hw - 2, 3, 1, 1); m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 6);
@@ -189,8 +189,8 @@ ppl('npc_beard', 'Сосед в кепке', [14, 33, 12], [SKIN, HAIR, ['Руб
   extra: (m, h) => m.box(h.x0 + 1, h.y0 + h.head - 2, h.hz + h.hd, h.hw - 2, 1, 2, 6, 3),
 });
 // a woman with a bob haircut, trousers and a beret
-ppl('npc_beret', 'Соседка в берете', [14, 34, 10], [SKIN, HAIR, ['Пальто', '#c9785a', 'fabric'], ['Брюки', '#2a2a30', 'fabric'], SHOES, EYES, ['Берет', '#b8443c', 'fabric']], {
-  leg: 8, body: 9, head: 12, hw: 12, hd: 10,
+ppl('npc_beret', 'Соседка в берете', [14, 40, 10], [SKIN, HAIR, ['Пальто', '#c9785a', 'fabric'], ['Брюки', '#2a2a30', 'fabric'], SHOES, EYES, ['Берет', '#b8443c', 'fabric']], {
+  leg: 14, body: 11, head: 10, hw: 10, hd: 9,
   hair: (m, h) => {
     m.box(h.x0, h.y0 + h.head - 2, h.hz, h.hw, 2, h.hd, 1); m.box(h.x0, h.y0 + 1, h.hz, h.hw, h.head - 3, 3, 1); for (const x of [h.x0, h.x0 + h.hw - 1]) m.box(x, h.y0 + 1, h.hz, 1, h.head - 3, h.hd - 2, 1);
     m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, h.hw - 2, 1, 1, 1); m.box(h.x0 + 1, h.y0 + h.head, h.hz + 1, h.hw - 2, 1, h.hd - 2, 6); m.set(h.cx, h.y0 + h.head + 1, h.hz + 5, 6);
@@ -206,7 +206,7 @@ const sides = (m, h, y, n, d) => { for (const x of [h.x0, h.x0 + h.hw - 1]) m.bo
 const fringe = (m, h, n) => m.box(h.x0 + 1, h.y0 + h.head - 3, h.zf, n, 1, 1, 1);
 export const PPL = {
   slots: [SKIN, HAIR, TOP, LEGS, SHOES, EYES, ['Шляпа', '#d8443c', 'fabric'], ['Кепка', '#1b1b1f', 'plain'], ['Берет', '#feae34', 'fabric']],
-  build: [{ leg: 5, body: 7, head: 11, hw: 10, hd: 9 }, { leg: 7, body: 9, head: 11, hw: 11, hd: 10 }, { leg: 8, body: 9, head: 12, hw: 12, hd: 10 }, { leg: 10, body: 10, head: 12, hw: 12, hd: 10 }],
+  build: [{ leg: 6, body: 8, head: 11, hw: 10, hd: 9 }, { leg: 11, body: 10, head: 10, hw: 10, hd: 9 }, { leg: 14, body: 11, head: 10, hw: 10, hd: 9 }, { leg: 16, body: 12, head: 10, hw: 10, hd: 9 }],
   hair: [
     () => {},                                                                                             // bald
     (m, h) => { top2(m, h); m.box(h.x0, h.y0 + 4, h.hz, h.hw, h.head - 6, 2, 1); sides(m, h, 6, h.head - 8, h.hd - 3); fringe(m, h, h.hw - 5); },   // short

@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  311: {
+    ru: ['🧍 Люди стали ростом 1,75 м вместо 1,45: длиннее ноги и туловище, голова 50 см вместо 60, лица и стиль прежние. Теперь человек чуть выше крыши седана и ниже двери, как в жизни',
+      '👀 Глаза людей теперь почти на высоте камеры от первого лица, поэтому своё тело, если посмотреть вниз, растягивается совсем чуть-чуть',
+      '🪑 На стульях и скамейках длинные ноги опускаются к полу, а в машинах и автобусах всё на прежних местах: сидя человек той же высоты',
+      '📏 Проверил все размеры мира по реальным: мебель, животные, колёса и места на парковках совпадают с жизнью, улицы и дома подогнаны под рост и ширину человека'],
+    en: ['🧍 People are 1.75 m tall instead of 1.45: longer legs and body, a 50 cm head instead of 60, the same faces and style. A person is now a little taller than the roof of a saloon and shorter than a door, as in real life',
+      '👀 People\'s eyes are now nearly at the height of the first person camera, so your own body seen when you look down is stretched only a little',
+      '🪑 On chairs and benches long legs go down to the floor, and in cars and buses everything stays in place: seated, a person is as tall as before',
+      '📏 Every size in the world was checked against real ones: furniture, animals, wheels and parking places match real life, streets and houses follow the height and width of a person'],
+  },
   310: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
