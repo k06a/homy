@@ -4,6 +4,7 @@
 // 2. an error inside a blast never stops the game loop; 3. a charge restored from a save with its fuse almost out waits a few seconds;
 // 4. cars: a near blast sets a car on fire, a passer-by calls the fire brigade, it comes and repairs it; a close strong blast wrecks a car into
 //    cubes at once (nothing burns); furniture inside the house breaks into cubes; undo brings back cars and furniture.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -2,6 +2,7 @@
 // 1. the player's own house and lot are theirs: the pickaxe all over the lot and full-power dynamite at its corners and fences call nobody;
 // 2. a hole in the neighbours' house does; 3. the patrol cars set out from the police station and drive the roads (never appear next to the
 // player); 4. an officer has to hold on to the player for two seconds before the arrest.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

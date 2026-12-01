@@ -7,6 +7,8 @@
 // 3. no button while the download is on its way; the button comes when the whole build is kept;
 // 4. with the server gone, the button brings the new build.
 // SHOTS=dir also writes pictures.
+// @needs A,B
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';

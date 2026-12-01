@@ -4,6 +4,7 @@
 // 2. none: no street surface anywhere, no towns along it, no road to town, no bridge (the neighbours near home stay, as a hamlet in the wild);
 // 3. track: bare earth and no asphalt in front of the house; 4. road: asphalt with sidewalks in front of the house;
 // 5. highway: asphalt with solid edge lines and no sidewalks or curbs along the street; 6. the seed string carries the choice.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
