@@ -221,6 +221,7 @@ class Land {
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
+    if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;

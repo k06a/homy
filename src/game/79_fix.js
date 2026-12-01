@@ -33,16 +33,16 @@ const Fix = {
     if (!T.noRoad && (z >= ROAD.side0 - 4 && z < 0 || z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0)) return 1;
     T.at(x, z); return T.rd > 0 ? 1 : 0;
   },
-  // ---- the damage: rec = [[x, y, z, was, now], …] of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
+  // ---- the damage: rec = the changes (x, y, z, was, now) of a command (from: the first new one). A block taken away (was ≠ 0, now = 0) is damage,
   // a block put down (was = 0) by a crash is debris. A command keeps its site, so a collapse that comes a moment later joins it ----
   rec(cmd, from) {
     const w = Walk.w; if (!this.on || !w || !w.inf || !w.T || Net.ro) return;
-    const R = cmd.rec || cmd, T = w.T; let s = cmd.rec ? this.cmds.get(cmd) : null;
+    const R0 = cmd.rec || cmd, T = w.T, t = [0, 0, 0, 0, 0], R = R0 instanceof Recs ? { length: R0.length, at: i => { t[0] = R0.x(i); t[1] = R0.y(i); t[2] = R0.z(i); t[3] = R0.was(i); t[4] = R0.to(i); return t; } } : { length: R0.length, at: i => R0[i] }; let s = cmd.rec ? this.cmds.get(cmd) : null;   // a command keeps its changes in typed arrays (Recs, 68_hist.js), the pickaxe gives plain rows
     if (s && (this.sites.indexOf(s) < 0 || s.ph >= 3)) s = null;   // (a site that is being finished takes nothing new)
     if (!s) {   // does anything here count?
       const zc = new Map(), st = Math.max(1, Math.floor((R.length - from) / 64));
       for (let i = from; i < R.length && !s; i += st) {
-        const r = R[i]; if (!r[3] === !r[4]) continue; const k = ckey(r[0] >> 4, r[2] >> 4); let q = zc.get(k); if (q == null) { q = this.zone(T, r[0], r[2]); zc.set(k, q); }
+        const r = R.at(i); if (!r[3] === !r[4]) continue; const k = ckey(r[0] >> 4, r[2] >> 4); let q = zc.get(k); if (q == null) { q = this.zone(T, r[0], r[2]); zc.set(k, q); }
         if (q) s = this.find(r[0], r[2]) || this.make(r[0], r[1], r[2]);
       }
       if (!s) return;
@@ -50,7 +50,7 @@ const Fix = {
     }
     let add = 0;
     for (let i = from; i < R.length; i++) {
-      const r = R[i], x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z)) continue;
+      const r = R.at(i), x = r[0], y = r[1], z = r[2]; if (!r[3] === !r[4] || this.own(x, z)) continue;
       if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (z < s.z0) s.z0 = z; if (z > s.z1) s.z1 = z; if (y < s.y0) s.y0 = y; if (y > s.y1) s.y1 = y;
       if (!r[3]) s.rub.add(Crash.ck(x, y, z)); add++;
     }
@@ -159,13 +159,13 @@ const Fix = {
       if (s.rub.delete(Crash.ck(x, y, z))) s.rs = null;   // debris lay where a block belongs: it goes too
       if (Math.abs(x + .5 - p.x) < 1.3 && Math.abs(z + .5 - p.z) < 1.3 && y >= Math.floor(p.y) - 1 && y <= p.y + EYE + 1) return false;   // the player stands there
       if (!o || Crash.list.length >= CRASH.max - 40) { w.set(x, y, z, id); return true; }
-      if (w.get(x, y, z)) w.set(x, y, z, 0);
+      if (w.get(x, y, z)) { Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; }   // water let in by the builders belongs to no command of the player
       const hx = o.x + Math.sin(o.yaw) * .9, hy = o.y + o.ht * .62, hz = o.z + Math.cos(o.yaw) * .9, d = Math.hypot(x - hx, y - hy, z - hz);
       Crash.list.push({ x0: hx - .5, y0: hy - .5, z0: hz - .5, x1: x, y1: y, z1: z, t: 0, T: .3 + Math.sqrt(d) * .09, h: 1 + d * .12, id, cmd: FIX_PUT, s: 1 });
       return true;
     }
     const v = w.get(x, y, z); if (!v) return true;
-    w.set(x, y, z, 0); s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
+    Flood.cur = 0; w.set(x, y, z, 0); Flood.cur = null; s.rub.delete(Crash.ck(x, y, z)); s.rs = null;
     if (o && Crash.list.length < CRASH.max - 40) {   // into the bed of the truck when it is near, else into the builder's hands
       const tb = truck && Math.hypot(truck.x - x, truck.z - z) < 40, tx = tb ? truck.x - Math.sin(truck.yaw) * truck.len * .3 : o.x, tz = tb ? truck.z - Math.cos(truck.yaw) * truck.len * .3 : o.z, ty = tb ? truck.y + 3 : o.y + o.ht * .6, d = Math.hypot(tx - x, tz - z);
       Crash.list.push({ x0: x, y0: y, z0: z, x1: tx - .5, y1: ty - .5, z1: tz - .5, t: 0, T: .35 + Math.sqrt(d) * .1, h: 1.5 + d * .15, id: v, cmd: FIX_TAKE, s: 1 });

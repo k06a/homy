@@ -12,7 +12,7 @@ const Boom = {
   list: [], q: [], pow: clamp(store.get('pow', 3) | 0, 1, 8), last: 0, sh: 0, off: 0, el: null,
   reset() { this.list.length = 0; this.q.length = 0; this.sh = 0; this.fires = []; this.gone.clear(); },
   // the blocks that fly unseen: each lands when its time is out (or all at once before the world is written)
-  land(p) { const r = p.rec, w = Walk.w; if (!p.cmd.on || !w) return; if (w.get(r[0], r[1], r[2])) { const to = Crash.rest(w, r[0], r[1] + 1, r[2], 3, 7); if (!to) { r[4] = 0; return; } r[0] = to[0]; r[1] = to[1]; r[2] = to[2]; } Net.cr = 1; w.set(r[0], r[1], r[2], p.id); },
+  land(p) { const i = p.rec, R = p.cmd.rec, w = Walk.w; if (!p.cmd.on || !w) return; let x = R.x(i), y = R.y(i), z = R.z(i); if (w.get(x, y, z)) { const to = Crash.rest(w, x, y + 1, z, 3, 7); if (!to) { R.set(i, 0); return; } R.move(i, x = to[0], y = to[1], z = to[2]); } Net.cr = 1; w.set(x, y, z, p.id); },
   settle() { for (const p of this.q) this.land(p); this.q.length = 0; },
   setPow(n) { n = clamp(n | 0, 1, 8); if (n === this.pow) return; this.pow = n; store.set('pow', n); Walk.refreshSub(); },
   // the free cell a charge would stand in for this hit of the crosshair
@@ -69,7 +69,7 @@ const Boom = {
     if (!own) return;
     for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
-      const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || !w.inb(x, y, z)) continue;
+      const id = w.get(x, y, z); if (!id || w.transp[id] === 2 || y < 1 || !w.inb(x, y, z)) continue;   // the floor of the world stays
       // soft things give way a little further out, stone and concrete a little nearer; the edge is ragged
       if (Math.sqrt(r2) / R + (hash2(x + y * 57, z, sd) - .5) * .16 + ((CRASH_S[w.pm[id]] || 1.2) - 1.5) * .06 > 1) continue;
       cells.push(x, y, z, id);
@@ -86,8 +86,8 @@ const Boom = {
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back
     if (n0) { if (Crash.bat) Crash.flush(); Crash.note(cells, cmd, nobody, cx, cz, 0, 0); }
-    for (let i = 0; i < n0; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
-    for (let i = 0; i < n0; i += 4) cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]);   // all removals come first: undo walks backwards
+    Flood.cur = cmd; try { for (let i = 0; i < n0; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0); } finally { Flood.cur = null; }   // the water that runs in belongs to this command (77_flood.js)
+    for (let i = 0; i < n0; i += 4) cmd.rec.push(cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0);   // all removals come first: undo walks backwards
     this.fling(cells.concat(loose), cx, cy, cz, R, cmd, sd);
     cmd.grow(0); Build.push(cmd); Crash.flush();
   },
@@ -109,7 +109,7 @@ const Boom = {
         to = Crash.rest(w, Math.floor(X + .5 + Math.sin(a) * dist), Math.max(Y, Math.floor(cy)) + 2, Math.floor(Z + .5 + Math.cos(a) * dist), 3, (h * 64) | 0);
       }
       if (!to) continue;   // into the water: gone
-      const rec = [to[0], to[1], to[2], 0, id]; cmd.rec.push(rec); Crash.rc.add(Crash.ck(to[0], to[1], to[2]));
+      const rec = cmd.rec.push(to[0], to[1], to[2], 0, id); Crash.rc.add(Crash.ck(to[0], to[1], to[2]));
       const dist = Math.hypot(to[0] - X, to[2] - Z), T = .5 + Math.sqrt(dist) * .16 + h2 * .25, H = 2 + dist * .45 + h * 3;
       if (hash2(X, Z + Y * 13, sd + 3) < ps) Crash.list.push({ x0: X, y0: Y, z0: Z, x1: to[0], y1: to[1], z1: to[2], t: -h2 * .1, T, h: H, id, cmd, s: 1 });
       else this.q.push({ t: T, rec, cmd, id });   // too many to draw: lands unseen at the moment it would

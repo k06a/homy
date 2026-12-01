@@ -41,10 +41,10 @@ try {
     await ev(`window.S0 = snapR(${x}, ${y}, ${z}, ${R + 45}); 1`);
     assert.equal(await ev(`put(${x}, ${y}, ${z}, ${n})`), 1, 'a charge is set');
     await ev('run(10.4)'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'the gravity kernel answers'); await ev('run(3)'); await ev('G.Crash.settle(); 1');
-    const c = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; return [G.Hist.at, c.e, c.rec.filter(r => !r[4]).length, c.rec.length] })()`);
+    const c = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; return [G.Hist.at, c.e, c.rec.rows().filter(r => !r[4]).length, c.rec.length] })()`);
     assert.equal(c[0], h0 + 1, 'one step of the history'); assert.equal(c[1], '🧨');
     assert(c[2] > 0, `power ${n}: blocks were blown out`);
-    const kept = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; let out = 0, back = 0; for (const r of c.rec) { if (r[3] && !r[4]) out++; if (!r[3] && r[4]) back++; } return [out, back]; })()`); assert(kept[1] >= kept[0] * .9, `power ${n}: the blocks land around (${kept})`);
+    const kept = await ev(`(() => { const c = G.Hist.list[G.Hist.at - 1]; let out = 0, back = 0; for (const r of c.rec.rows()) { if (r[3] && !r[4]) out++; if (!r[3] && r[4]) back++; } return [out, back]; })()`); assert(kept[1] >= kept[0] * .9, `power ${n}: the blocks land around (${kept})`);
     const after = await ev(`sum(${x}, ${y}, ${z}, ${R + 45})`); assert.notEqual(after, before);
     await ev('G.Build.undoLast(); 1'); const lost = await ev(`diff(S0, snapR(${x}, ${y}, ${z}, ${R + 45}))`); if (lost.length) console.log(lost); assert.equal(await ev(`sum(${x}, ${y}, ${z}, ${R + 45})`), before, `power ${n} at ${x},${z}: one undo gives the world back`);
     console.log(`power ${n} at ${x},${z}: ${c[2]} blocks out, ${c[3]} changes, undone`);

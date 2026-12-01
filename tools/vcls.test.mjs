@@ -18,7 +18,7 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   R.pull = pull;
   const blow = []; for (const [k, v] of [['golf_cart', 18], ['car', 16], ['car', 24], ['car', 34], ['car', 48], ['car_sport', 70], ['car_bus', 24], ['car_bus', 36]]) {
     car(k, 78.5, 0, 0); const L = HC.len; let z0 = 32.5 - L / 2; car(k, 78.5, z0, 0); while (!G.Drive.worldFree(HC, HC.x, z0, 0, 2.6) && z0 > 32.5 - L / 2 - 6) { z0 -= .5; } HC.z = z0; G.Town.place(HC, 0); const free = G.Drive.worldFree(HC, HC.x, HC.z, HC.yaw, 2.6), h0 = G.Hist.at; HC.v = v; W.joy = [0, 0]; let n = 0; for (let i = 0; i < 90; i++) { if (i < 30) HC.v = Math.max(HC.v, v); W.update(1 / 60); }
-    const c = G.Hist.at > h0 ? G.Hist.list[G.Hist.at - 1] : null, b = c ? c.rec.filter(r => r[3] && !r[4]).length : 0;
+    const c = G.Hist.at > h0 ? G.Hist.list[G.Hist.at - 1] : null, b = c ? c.rec.rows().filter(r => r[3] && !r[4]).length : 0;
     blow.push([k, G.Vcls.get(HC).cls, v, Math.round(G.Vcls.energy(HC, v)), b, (HC.z + L / 2).toFixed(1), free ? '' : 'stuck at start']); HC.v = 0; if (c) G.Build.undoLast(); }
   R.blow = blow;
   const step = []; for (const h of [1, 2, 3]) {
