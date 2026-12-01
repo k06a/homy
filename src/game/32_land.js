@@ -109,6 +109,11 @@ class Land {
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
+    this.relot(lot);
+  }
+  // another lot of the same size in the same place (the start screen changes the house or the lot and keeps the world around)
+  relot(lot) {
+    this.lot = lot; this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     const m = lot.meta, sp = m.spawn;
     this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, flora: m.flora && m.flora.length ? m.flora.map(t => Object.assign({}, t, { y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) })) : null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
   }
@@ -799,8 +804,8 @@ class Land {
   }
   // The trees of a far tile in the cubes of its level: the same generator as up close fills a coarse grid, a cube is kept
   // where enough of its voxels are leaves, wood keeps its real thickness inside its cube. Only the faces that show are made.
-  lodTrees(X0, Z0, size, step, hs, N, qb) {
-    const n = size / step, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
+  lodTrees(X0, Z0, size, step, hs, N, hstep, qb, what) {
+    const n = size / step, hk = step / hstep, wmin = step * step >> 1, NY = Math.ceil(LSY / step), sh = Math.log2(step), thr = Math.max(3, step * step * step * (step > 16 ? .05 : step > 8 ? .12 : .3) | 0), lc = _tc, li = _ti, bc = _tb, bi = _tw, bb = _tx;
     let j0 = NY, j1 = -1;
     const put = (x, y, z, id, soft) => {
       const lx = x - X0, lz = z - Z0; if (lx < 0 || lx >= size || lz < 0 || lz >= size || y < 0 || y >= LSY) return;
@@ -810,11 +815,11 @@ class Land {
       if (!bc[c]) { bb[o] = bb[o + 1] = sx; bb[o + 2] = bb[o + 3] = sz; } else { if (sx < bb[o]) bb[o] = sx; if (sx > bb[o + 1]) bb[o + 1] = sx; if (sz < bb[o + 2]) bb[o + 2] = sz; if (sz > bb[o + 3]) bb[o + 3] = sz; }
       if (bc[c] < 255) bc[c]++; bi[c] = id;
     };
-    this._lt = step;     this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, step > 4 ? 2 : 3); this._lt = 0;   // the crowns of the giants are made of 4-cell blocks, so the first two levels show them exactly; farther they are a few boxes
+    this._lt = step; this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, what); this._lt = 0;   // _lt: the trees know the cube size they are drawn for
     if (j1 < 0) return -1e9;
     const lo = j0 * n * n, hi = (j1 + 1) * n * n, nn = n * n;
     // cubes under the ground are dropped (roots, the foot of a trunk on a slope)
-    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const g = hs[(k + 1) * N + i + 1] + 1; for (let j = j0; j <= j1 && (j + 1) * step <= g; j++) { const c = (j * n + k) * n + i; lc[c] = 0; bc[c] = 0; } }
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const g = hs[(k * hk + 1) * N + i * hk + 1] + 1; for (let j = j0; j <= j1 && (j + 1) * step <= g; j++) { const c = (j * n + k) * n + i; lc[c] = 0; bc[c] = 0; } }
     const L = c => lc[c] >= thr;
     for (let j = j0; j <= j1; j++) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
       const c = (j * n + k) * n + i; if (!L(c)) continue;
@@ -827,11 +832,12 @@ class Land {
       if ((k === n - 1 || !L(c + n)) && !(i && L(c - 1) && li[c - 1] === id && (k === n - 1 || !L(c - 1 + n)))) { let m = 1; while (i + m < n && L(c + m) && li[c + m] === id && (k === n - 1 || !L(c + m + n))) m++; qb.push(x, y, z + step - 1, 4, m * step, step, id, 255); }
       if ((!k || !L(c - n)) && !(i && L(c - 1) && li[c - 1] === id && (!k || !L(c - 1 - n)))) { let m = 1; while (i + m < n && L(c + m) && li[c + m] === id && (!k || !L(c + m - n))) m++; qb.push(x, y, z, 5, m * step, step, id, 255); }
     }
-    // wood: a box of its real width per cube, the same boxes one over another become one
+    // wood: a box of its real width per cube, the same boxes one over another become one; a twig thinner than half a cube
+    // of this level is finer than the eye resolves there and is left out
     for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = j0; j <= j1; j++) {
-      const c = (j * n + k) * n + i; if (bc[c] < step || L(c)) continue;
+      const c = (j * n + k) * n + i; if (bc[c] < wmin || L(c)) continue;
       const o = c * 4, id = bi[c]; let m = 1;
-      for (; j + m <= j1; m++) { const d = c + m * nn, e = d * 4; if (bc[d] < step || L(d) || bi[d] !== id || bb[e] !== bb[o] || bb[e + 1] !== bb[o + 1] || bb[e + 2] !== bb[o + 2] || bb[e + 3] !== bb[o + 3]) break; }
+      for (; j + m <= j1; m++) { const d = c + m * nn, e = d * 4; if (bc[d] < wmin || L(d) || bi[d] !== id || bb[e] !== bb[o] || bb[e + 1] !== bb[o + 1] || bb[e + 2] !== bb[o + 2] || bb[e + 3] !== bb[o + 3]) break; }
       const x0 = i * step + bb[o], x1 = i * step + bb[o + 1] + 1, z0 = k * step + bb[o + 2], z1 = k * step + bb[o + 3] + 1, y0 = j * step, y1 = (j + m) * step;
       if (j + m > j1 || !L(c + m * nn)) qb.push(x0, y1 - 1, z0, 2, z1 - z0, x1 - x0, id, 255);
       qb.push(x1 - 1, y0, z0, 0, y1 - y0, z1 - z0, id, 255); qb.push(x0, y0, z0, 1, y1 - y0, z1 - z0, id, 255);
@@ -848,7 +854,7 @@ class Land {
   // the far tiles of the levels the ray may take are dropped (the switch was turned): they come back in the other kind
   rayDrop() { for (let k = RAYK; k < LODN; k++) { const m = this.lods[k]; for (const l of m.values()) l.mesh.free(); m.clear(); } this.lplan = null; this.lready.length = 0; }
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
-  lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new Mesh(); mesh.upload(d.buf, d.no + d.nt); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
+  lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new QMesh(); mesh.upload(d); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
   // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
   lodLocal(k, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0; }
   lodData(tx, tz, size, step, quant, fld) {
@@ -945,7 +951,12 @@ class Land {
     };
     // the nearest levels keep the real shape of every tree in their own cubes; farther the giants are a few boxes and the
     // ordinary trees are part of the ground (see above)
-    const vox = !fld && step <= 8; if (vox) ymax = Math.max(ymax, this.lodTrees(X0, Z0, size, step, hs, N, _lq));
+    const vox = !fld && step <= 8;
+    if (vox) {
+      // the crowns of the giants are made of 4-cell blocks: the nearest level takes them in those blocks too (the same shape in half the faces)
+      ymax = Math.max(ymax, this.lodTrees(X0, Z0, size, step, hs, N, step, _lq, 2));
+      if (step <= 4) ymax = Math.max(ymax, this.lodTrees(X0, Z0, size, 4, hs, N, step, _lq, 1));
+    }
     if (!vast && (!vox || step > 4)) for (const t of T.giants(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) {
       const x = t.x - X0, z = t.z - Z0, lf = this.gleaf(t);
       if (!huge && x >= 0 && x < size && z >= 0 && z < size) box(_lq, x - t.r * .8, t.y, z - t.r * .8, x + t.r * .8, t.y + t.H * (t.b === 8 ? .62 : .8), z + t.r * .8, t.b === 8 ? B.dot : this.gbark(t));
@@ -977,16 +988,20 @@ class Land {
       }
       return { f: fld, buf: o.buffer, no: 0, nt: 0, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size };
     }
-    const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((no + nt) * 64), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
-    quadsToVerts(_lq, 4, this._fill, i16, u8, 0); quadsToVerts(_lt, 4, this._fill, i16, u8, no * 4);
-    for (let j = 0; j < ns; j++) for (let c = 0; c < 4; c++) {
-      const o = j * 14, v = (nq + j) * 4 + c, b = v * 16;
-      i16[v * 8] = sm[o + c * 3] * 4; i16[v * 8 + 1] = Math.round(sm[o + c * 3 + 1] * 4); i16[v * 8 + 2] = sm[o + c * 3 + 2] * 4; i16[v * 8 + 3] = 0;
-      this._fill(sm[o + 12], u8, b); u8[b + 11] = 255; u8[b + 12] = sm[o + 13]; u8[b + 15] = 0;
+    const nq = _lq.n, ns = sm.length / 14, no = nq + ns, nt = _lt.n, buf = new ArrayBuffer((nq + nt) * 16), i16 = new Int16Array(buf), u8 = new Uint8Array(buf);
+    quadsToRecs(_lq, this._fill, i16, u8, 0); quadsToRecs(_lt, this._fill, i16, u8, nq);
+    let sbuf = null;
+    if (ns) {
+      sbuf = new ArrayBuffer(ns * 64); const i16 = new Int16Array(sbuf), u8 = new Uint8Array(sbuf);
+      for (let j = 0; j < ns; j++) for (let c = 0; c < 4; c++) {
+        const o = j * 14, v = j * 4 + c, b = v * 16;
+        i16[v * 8] = sm[o + c * 3] * 4; i16[v * 8 + 1] = Math.round(sm[o + c * 3 + 1] * 4); i16[v * 8 + 2] = sm[o + c * 3 + 2] * 4; i16[v * 8 + 3] = 0;
+        this._fill(sm[o + 12], u8, b); u8[b + 11] = 255; u8[b + 12] = sm[o + 13]; u8[b + 15] = 0;
+      }
     }
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
-    return { buf, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
+    return { buf, sbuf, nq, ns, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
   farR() { return this.fogR; }

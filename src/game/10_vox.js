@@ -83,6 +83,16 @@ function greedyQuads(data, sx, sy, sz, x0, y0, z0, x1, y1, z1, transp, qo, qt, s
 // Quads → vertices (16 bytes: int16 x,y,z,_ | u8 r,g,b,ao | u8 normal,mat,slot,wind). fill(id, u8, o) writes bytes o+8..o+10 (colour), o+13 (material), o+14 (slot)
 // and for "soft" blocks o+15 = 2; here it turns into 2..5 — the sway weight of the vertex (2 — anchored, 5 — free). 0 and 1 in this byte are furniture.
 const AO_LIGHT = [150, 190, 225, 255];
+// far tiles: one record of 16 bytes per face (see QMesh)
+const _qr = new Uint8Array(16);
+function quadsToRecs(q, fill, i16, u8, base) {
+  const a = q.a;
+  for (let k = 0; k < q.n; k++) {
+    const o = k * 8, s = (base + k) * 8, b = s * 2; fill(a[o + 6], _qr, 0);
+    i16[s] = a[o]; i16[s + 1] = a[o + 1]; i16[s + 2] = a[o + 2]; i16[s + 3] = a[o + 4]; i16[s + 4] = a[o + 5];
+    u8[b + 10] = _qr[8]; u8[b + 11] = _qr[9]; u8[b + 12] = _qr[10]; u8[b + 13] = a[o + 3]; u8[b + 14] = _qr[13]; u8[b + 15] = _qr[15] === 2 ? 5 : _qr[15];
+  }
+}
 function quadsToVerts(q, scale, fill, i16, u8, vbase) {
   const a = q.a, c = [0, 0, 0], ord = [0, 0, 0, 0];
   for (let k = 0; k < q.n; k++) {
