@@ -105,12 +105,15 @@ const RayFar = {
   // the texture belongs to one land at a time (the world the player walks in)
   // The side of the texture follows the ring it has to hold. A level keeps its tiles out to 1.3 of its ring and asks again for any
   // tile missing within 1.08 of it, so two tiles one turn of the texture apart (2·(2.16·lodC + 61) cells) would push each other
-  // out for ever: the side must exceed that. 512 texels do on a phone, 1024 on most screens, 2048 on a big sharp one (an M5 Max at
-  // 2048×1536 has lodC ≈ 284, where 1024 reloaded 200 tiles in 15 s standing still). A smaller side is taken back only well inside
-  // its limit. The side is told to the workers too (ts: the wrap in tiles as a shift), see Land.rayK. maxC: lodC the largest holds.
+  // out for ever: the side must exceed that (fit: the largest lodC a side holds; 512: 90, 1024: 209, 2048: 445). An M5 Max at
+  // 2048×1536 has lodC ≈ 284, where 1024 reloaded 200 tiles in 15 s standing still. The texture may take an eighth of the memory
+  // budget at most (top: 1024 on a phone or a tablet, 29 MB; 2048 on a computer, 117 MB), and lodC is held to what it holds
+  // (cap(), Walk.draw): on a phone the far rings start a little nearer rather than the page being killed. A smaller side is taken
+  // back only well inside its limit. The side is told to the workers too (ts: the wrap in tiles as a shift), see Land.rayK.
   fit(s) { return (s - 122) / 4.32; },
-  maxC: 445,
-  need(L) { const c = L.lodC, ok = s => c <= this.fit(s) * (s >= this.rs ? 1 : .9); return ok(512) ? 512 : ok(1024) ? 1024 : 2048; },
+  top() { const n = LODN - RAYK + RAYC; let s = 2048; while (s > 512 && s * s * n * 4 > Mem.budget * 1048576 / 8) s >>= 1; return s; },
+  cap() { return this.fit(this.top()); },
+  need(L) { const c = L.lodC, t = this.top(), ok = s => s >= t || c <= this.fit(s) * (s >= this.rs ? 1 : .9); return ok(512) ? 512 : ok(1024) ? 1024 : 2048; },
   // a GPU that cannot build the pass (or hold its texture) draws the far levels as meshes, as before the ray
   fail(L, e) { console.warn('ray horizon off:', e && e.message ? e.message.slice(0, 300) : e); this.on = false; this.dead = true; if (L) { L.rayDrop(); this.drop(L); } },
   bind(L) {

@@ -2,13 +2,24 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  295: {
+  297: {
     ru: ['🔭 Дальний горизонт теперь всегда рисуется лучом, переключатель «Горизонт лучом» убран. Замер на Mac M5 Max при одинаковой дальности: 20 км лучом — 8.9 мс и 155 тыс. треугольников против 29.6 мс и 713 тыс. сетками. Луч платит за пиксели экрана, а не за километры, поэтому выигрыш растёт с дальностью на любой видеокарте, а слабым устройствам по-прежнему помогает регулятор «Держать FPS». Если видеокарта не соберёт шейдер луча, игра сама рисует даль сетками, как раньше',
       '🗺️ Большая карта на среднем и дальнем масштабе снова показывает настоящую картинку сверху: при включённом луче там оставалась только схема',
-      '🖥️ На больших чётких экранах дальние участки больше не вытесняют друг друга: текстура луча растёт до 2048, и стоя на месте игра не перегружает горизонт по кругу (было до 200 участков за 15 секунд)'],
+      '🖥️ На больших чётких экранах дальние участки больше не вытесняют друг друга: текстура луча растёт до 2048, и стоя на месте игра не перегружает горизонт по кругу (было до 200 участков за 15 секунд). Телефонам и планшетам текстура больше 1024 не нужна по памяти: там кольца дали начинаются чуть ближе, зато страница не вылетает'],
     en: ['🔭 The far horizon is now always drawn by a ray, the "Ray-traced horizon" switch is gone. Measured on a Mac M5 Max at the same distance: 20 km by the ray took 8.9 ms and 155k triangles against 29.6 ms and 713k as meshes. The ray pays for the pixels of the screen, not for kilometres, so it wins more the farther you look on any graphics card, and weak devices still have the Hold FPS controller. If a graphics card cannot build the ray shader, the game draws the distance as meshes by itself, as before',
       '🗺️ The big map at middle and far scales shows the real picture from above again: with the ray on only the schematic was left there',
-      '🖥️ On big sharp screens far tiles no longer push each other out: the ray texture grows to 2048, and standing still no longer reloads the horizon in circles (up to 200 tiles in 15 seconds before)'],
+      '🖥️ On big sharp screens far tiles no longer push each other out: the ray texture grows to 2048, and standing still no longer reloads the horizon in circles (up to 200 tiles in 15 seconds before). Phones and tablets keep the texture at 1024 for their memory: the far rings start a little nearer there, and the page is not killed'],
+  },  296: {
+    ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
+      'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
+      'Движения других игроков приходят чаще, до 12 раз в секунду, и предсказываются по скорости: чужое тело и машина друга видны там, где они сейчас, а не где были, когда ушло сообщение'],
+    en: ['The way round is faster: every two seconds the game measures the delay through every invitation service and sends through the fastest ones. Reliable messages go along two paths at once and the first to arrive wins, the moves of the players go along the fastest',
+      'The ping of a player is now the delay of the fastest path, and the menu of the player shows the delays of all paths',
+      'The moves of the other players come more often, up to 12 times a second, and are predicted from their speed: another body and a friend\'s car are seen where they are now, not where they were when the message left'],
+  },
+  295: {
+    ru: ['🌉 Дорога въезжает на мост без разрыва: на стыке с настилом больше нет полосы травы, кустов и заборов поперёк дороги. Касается всех мостов всех видов в мирах с мостами, тест проверяет каждый стык'],
+    en: ['🌉 The road goes onto a bridge without a gap: no more strip of grass, bushes and fences across it where the deck begins. For every bridge of every kind in worlds with bridges; a test checks each end'],
   },
   294: {
     ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
