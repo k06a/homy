@@ -356,6 +356,7 @@ const Net = {
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
     } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
     else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
+    else if (o.t === 'k') { if (!P.ro) Walk.setTk(+o.v); }
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
@@ -412,12 +413,13 @@ const Net = {
     if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
   // ---- the clock is the owner's ----
-  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0 }; },
+  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk || 1 }; },
   clockIn(c, hard) {
-    if (!c) return; Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02) Life.T = c.T;
+    if (!c) return; Life.h = c.h; Walk.tk = TIME_SPEEDS.includes(c.k) ? c.k : 1; if (hard || Math.abs(Life.T - c.T) > .02) Life.T = c.T;
     if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4) Aqua.t = c.aq;
   },
   night(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'n', v: v ? 1 : 0 }); },
+  speed(k) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'k', v: k }); },   // a guest moved ☰ → Time speed
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
@@ -809,7 +811,7 @@ const Net = {
   walkers() { const out = []; for (const pl of this.players.values()) if (pl.c && pl.e && pl.to && !(pl.to[7] & 64)) out.push(pl.c); return out; },
   touch(c) { if (this.role && c) { c.mineT = now() + 2500; c.mineH = c.hail > 0; } },
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; return [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; },
-  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'ferry' || c.seed == null; },
+  trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.seed == null; },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
     const mine = Walk.ride && Walk.ride.car && !this.trSkip(Walk.ride.car) ? Walk.ride.car : null, was = this.trR;

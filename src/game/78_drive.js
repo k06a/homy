@@ -30,6 +30,11 @@ const Drive = {
     let best = null, bd = 4;
     for (const c of Town.cars) {
       if (Math.abs(c.x - p.x) > 60 || Math.abs(c.z - p.z) > 60 || c.mode === 'cop') continue;   // a patrol car (79_law.js) takes nobody on its own
+      if (c.mode === 'taxi') {   // a called taxi (79_taxi.js): only while it waits, from any side, into a back seat (never at the wheel)
+        const u = c.units[0]; if (c !== Taxi.car || Taxi.st !== 2 || Math.abs(p.y - u.y) > 7) continue;
+        const [pa, pb] = this.local(u, p.x, p.z), d = Math.hypot(Math.max(0, Math.abs(pa) - u.len / 2), Math.max(0, Math.abs(pb) - u.wid / 2)) * .8, n = Taxi.seat(u, p);
+        if (n >= 0 && d < bd) { bd = d; best = { u, n }; } continue;
+      }
       for (const u of c.units) {
         const S = u.veh.seats; if (!S || Math.abs(p.y - u.y) > 7 || (u !== c && u.id === 'horse')) continue;   // the horse of a wagon is not for riding
         const [pa, pb] = this.local(u, p.x, p.z), hw = (u.veh.hw || u.wid / 2) + .8;
@@ -71,6 +76,7 @@ const Drive = {
     if (Walk.ride) return `<button class="btn go" data-act="ride">${tr('🚪 Выйти', '🚪 Get out')}</button>`;
     const n = this.near; if (!n) return '';
     const id = n.inst ? n.inst.id : n.beast ? n.beast.it.id : n.u.id, e = TOWN_EMO[id] || '🚗';
+    if (n.u && n.u.car.mode === 'taxi') return `<button class="btn go" data-act="ride">${tr('🚕 Сесть в такси', '🚕 Get in the taxi')}</button>`;
     return `<button class="btn go" data-act="ride">${id === 'bicycle' ? tr('🚲 Прокатиться', '🚲 Ride') : id === 'horse' ? tr('🐎 В седло', '🐎 Mount') : id === 'unicorn' ? tr('🦄 В седло', '🦄 Mount') : id === 'dragon' ? tr('🐉 Верхом', '🐉 Mount') : id === 'plane' ? tr('✈️ За штурвал', '✈️ Take the controls') : id === 'rowboat' ? (n.n ? tr('🚣 Сесть в лодку', '🚣 Get in the boat') : tr('🚣 На вёсла', '🚣 Take the oars')) : n.n === 0 && (n.inst || n.u === n.u.car) ? e + tr(' За руль', ' Drive') : e + tr(' Сесть', ' Get in')}</button>`;
   },
   // the door of a seat: 0 the driver's, 1 next to it, 2 and 3 behind them; -1 — nothing to open (a bus, a bicycle, a horse)
@@ -138,7 +144,7 @@ const Drive = {
     if (this.tr) { if (!force) return; this.end(); if (!Walk.ride) return; }
     if (!force && c.kind === 'plane' && Plane.exit()) return;   // a plane of the timetable: only at the gate
     if (c.kind === 'plane' && c.air) { this.halt = 0; this.in = [0, 0]; return this.leave(u, seat, null); }   // out of one's own plane in the air: the player flies on
-    if (!force && c.mode === 'you' && c.kind !== 'dragon' && Math.abs(c.v) > 1.5) { this.halt = 1; return; }   // still rolling: it brakes first, then the door opens (see step and tick)
+    if (!force && (c.mode === 'you' || c.mode === 'taxi') && c.kind !== 'dragon' && Math.abs(c.v) > 1.5) { this.halt = 1; return; }   // still rolling: it brakes first, then the door opens (see step and tick; a taxi pulls up, 79_taxi.js)
     this.halt = 0;
     if (c.own && !force && !this.park(c, true)) { Sfx.play('err'); return toast(tr('🅿️ Здесь не припарковаться, отъезжай чуть дальше', '🅿️ No room to park here, move on a little'), 2200); }
     // a free spot next to the door, the other side, ahead or behind; the roof as the last resort

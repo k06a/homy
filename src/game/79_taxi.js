@@ -1,0 +1,178 @@
+// ---------- taxi: a car comes and takes the player to a mark of the big map ----------
+// The picker of a mark (73_minimap_big.js) has 🚕. A taxi sets out from the nearest town and drives along the roads (Navi.way, the same
+// ways as the navigator, the police and the builders) to the kerb nearest to the player, or right up to them when there is no road near.
+// It waits there: 🚕 Get in puts the player on a back seat (never at the wheel: the driver drives). Then it drives to the kerb nearest to the
+// mark (a mark on the water: to the nearest shore) and lets the player out. The first person view rides with the car (Drive.tick, Drive.up).
+// A long ride skips its middle in a black moment, like the police home ride. 🚪 Get out on the way: the taxi pulls up and lets them out there.
+// Only the player rides: in multiplayer the others see them in a car (Net.rideNow); the taxi itself is not saved (a reload leaves the player
+// where the car was). No taxi while the police are after the player or holding them, nor on a flight of the timetable.
+//   st: 0 none, 1 on the way to the player, 2 waiting for them, 3 the ride, 4 there (the doors open), 5 driving away
+const TAXI = { V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, skip: 1300, tail: 650, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
+const Taxi = {
+  st: 0, car: null, x: 0, z: 0, t: 0, el: null, fe: null, fade: null, n: 0,
+  busy() { return this.st > 0; },
+  // why there is no taxi now ('' — there is)
+  why() {
+    if (Law.st === 1) return tr('🚨 Полиция ищет: такси не приедет', '🚨 The police are after you: no taxi will come');
+    if (Law.st >= 2 && Law.st <= 5) return tr('🚔 Под арестом такси не вызвать', '🚔 No taxi under arrest');
+    if (Plane.go || Plane.fl) return tr('✈️ Сначала долетим: двери откроются у выхода', '✈️ Finish the flight first: the doors open at the gate');
+    return '';
+  },
+  // a taxi to (x, z) in cells; false when none comes. Called again while one is on its way or the ride goes on: the new place is where it goes
+  call(x, z) {
+    const w = Walk.w, p = Walk.p; if (!w || !w.inf || !p) return false;
+    const no = this.why(); if (no) { Sfx.play('err'); toast(no, 2600); return false; }
+    if (!Town.it('car_taxi')) { Sfx.play('err'); toast(tr('🚕 Такси ещё не готово, попробуйте через минуту', '🚕 The taxi is not ready yet, try again in a minute'), 2600); return false; }
+    const s = this.shore(w.T, Math.round(x), Math.round(z)); if (!s) { Sfx.play('err'); toast(tr('🌊 Там только море: такси туда не довезёт', '🌊 Only the sea there: a taxi cannot get you there'), 2600); return false; }
+    if (s[2]) toast(tr('🌊 Там вода: такси довезёт до ближайшего берега', '🌊 Water there: the taxi takes you to the nearest shore'), 2600);
+    const v = Walk.ride && Walk.ride.car, here = v && v === this.car ? v : p;
+    if (Math.hypot(s[0] - here.x, s[1] - here.z) < TAXI.near) { Sfx.play('err'); toast(tr('🚶 Это совсем рядом: дойдёте пешком', '🚶 That is right here: walk there'), 2200); return false; }
+    this.x = s[0]; this.z = s[1]; this.n++;
+    if (typeof BigMap !== 'undefined' && BigMap.on) BigMap.close();
+    Sfx.play('ui');
+    if (this.st === 3 || this.st === 4) { this.st = 3; this.ride(); toast(tr('🚕 Едем по новому адресу', '🚕 Off to the new place'), 2200); return true; }
+    if (this.st === 1 || this.st === 2) { toast(tr('🚕 Адрес поменяли: такси уже едет к вам', '🚕 The place is changed: the taxi is already coming'), 2200); return true; }
+    if (this.car) this.drop();
+    this.send(); this.ui(); return true;
+  },
+  // the call is off: the taxi drives away (a player inside gets out first)
+  cancel() {
+    if (!this.st) return;
+    if (this.st === 3 && Walk.ride === this.unit()) { Drive.exit(); return; }
+    toast(tr('🚕 Такси отменено', '🚕 The taxi is cancelled'), 1800); this.leave();
+  },
+  unit() { return this.car && this.car.units[0]; },
+  // ---- the land: dry ground for the mark (the landscape function, so it is known before the land there is made) ----
+  // [ground, water level] at (x, z) at full detail; the generator leaves its numbers in T and WL, they are put back
+  lvl(T, x, z) { const q0 = T.q, w0 = WL; T.q = 0; const h = T.at(x, z), r = [h, Math.max(T.pool, WL), !!(T.rd || T.lk)]; T.q = q0; WL = w0; return r; },
+  dry(T, x, z) { const l = this.lvl(T, x, z); return l[0] >= l[1] || l[2]; },
+  // the mark itself when there is dry land within a few steps of it, else the nearest dry point in rings around it: [x, z, moved] or null
+  shore(T, x, z) {
+    for (let r = 0; r <= TAXI.shore; r += TAXI.step) {
+      const n = r ? Math.max(8, Math.round(2 * Math.PI * r / TAXI.step)) : 1;
+      for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, px = Math.round(x + Math.cos(a) * r), pz = Math.round(z + Math.sin(a) * r); if (this.dry(T, px, pz)) return r <= TAXI.R ? [x, z, 0] : [px, pz, 1]; }
+    }
+    return null;
+  },
+  // ---- the ways ----
+  // where the car stops for a person at (x, z): the point of the way along the roads nearest to them, when it is within TAXI.curb (the kerb
+  // of the right lane: the line already keeps right); else the way goes on off the roads (Navi.off, around houses and trees) and stops a few
+  // steps short of them. l, raw — the line and the points of Navi.way (a point on a road or a street has its lane as the third number)
+  stop(l, raw, x, z) {
+    const P = l.pts; let e = -1; for (let i = raw.length - 1; i > 0; i--) if (raw[i][2] != null) { e = i; break; }
+    let bi = -1, bf = 0, bd = 1e9;
+    for (let i = 0; i < Math.min(e, P.length - 1); i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, f = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1), d = Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z);
+      if (d < bd - .01 || d < bd + 2 && i > bi) { bd = d; bi = i; bf = f; }   // the last of the nearest: a way that passes by twice stops on the second pass
+    }
+    if (bi >= 0 && bd < TAXI.curb) { const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }
+    if (l.L < 8) return l;
+    const s = Navi.at(l, l.L - 6); return Navi.line([...P.slice(0, s.i + 1), [s.x, s.z]]);
+  },
+  // the drive along a way to (x, z) for a person there: searched first (a few frames; meanwhile the car waits, or is nowhere yet: c.hid)
+  // k: 'come' to the player, 'go' with them, 'leave' away; seen — a car that is nowhere yet appears this far before the end
+  road(k, x, z, seen) {
+    const c = this.car, L = { k, l: null, s: 0, V: TAXI.V }, g = c.gen = (c.gen || 0) + 1; c.lg = L; if (k === 'come') this.q = [x, z];
+    Navi.way(Walk.w, [c.x, c.z], [x, z], (l, raw) => {
+      if (c.gen !== g || c !== this.car) return;
+      L.l = k === 'leave' ? l : this.stop(l, raw, x, z);
+      if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
+      if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Law.ground(a.x, a.z); c.v = L.V; if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
+      if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
+    });
+  },
+  // a taxi from the nearest town that is not right here (so that it comes along the streets), else from somewhere along the roads
+  send() {
+    const w = Walk.w, T = w.T, p = Walk.p, cx = Math.floor(p.x / ST_G), cz = Math.floor(p.z / ST_G), all = [];
+    if (Settle.on) for (let gz = cz - 3; gz <= cz + 3; gz++) for (let gx = cx - 3; gx <= cx + 3; gx++) { const s = Settle.cell(T, gx, gz).s; if (s && s.kind) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > 300) all.push([d, s]); } }
+    all.sort((a, b) => a[0] - b[0]);
+    const s = all[0] && all[0][1], B = !s && Roads.snap(T, p.x, p.z, 900), a = Math.atan2(B ? B.x - p.x : 1, B ? B.z - p.z : 0), ax = s ? s.x : p.x + Math.sin(a) * 700, az = s ? s.z : p.z + Math.cos(a) * 700;
+    const seed = (hash2(this.n, Math.floor(p.x) ^ Math.floor(p.z) * 31, (w.seed | 0) + 7177) * 4294967296) >>> 0;
+    const c = Town.build('car_taxi', ax, az, 0, { R: RNG(seed), seed, solo: true, col: '#f2c230' }); if (!c) return;
+    Object.assign(c, { mode: 'taxi', ghost: true, v: 0, edge: false, dir: 1, empty: false, hid: 1 }); c.y = Law.ground(ax, az);
+    this.car = c; this.st = 1; this.t = 0; this.road('come', p.x, p.z, TAXI.seen);
+  },
+  // the ride: from where the car is to the kerb nearest to the place
+  ride() { this.road('go', this.x, this.z); this.t = 0; },
+  // the car goes its way and is forgotten far from the player
+  leave() {
+    const c = this.car, p = Walk.p; this.st = c ? 5 : 0; this.t = 0; if (!c) return this.ui();
+    if (c.hid) return this.drop();
+    const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1, yx = Math.sin(c.yaw), yz = Math.cos(c.yaw), ux = d > 2 ? dx / d : yx, uz = d > 2 ? dz / d : yz;
+    this.road('leave', c.x + (ux + yx) * TAXI.gone, c.z + (uz + yz) * TAXI.gone);
+    this.ui();
+  },
+  drop() {
+    const c = this.car; this.car = null; this.st = 0; if (c) { c.gen = (c.gen || 0) + 1; const i = Town.cars.indexOf(c); if (i >= 0 && !(Walk.ride && Walk.ride.car === c)) Town.cars.splice(i, 1); }
+    this.ui();
+  },
+  // ---- every frame ----
+  // the car on its way (Town.update): along the line, slower before a bend and before the end, to a stop when the player asks to get out
+  drive(c, dt) {
+    const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
+    const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
+    const rest = l.L - L.s, out = Drive.halt && Walk.ride === this.unit();
+    let tv = out ? 0 : Math.min(L.V * Math.max(.35, 1 - Math.abs(db) * .55), Math.sqrt(2 * TAXI.brk * .7 * Math.max(0, rest)) + 1);
+    if (rest <= .05) tv = 0;
+    c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);
+    L.s = Math.min(l.L, L.s + c.v * dt);
+    const a = Navi.at(l, L.s), mv = c.v > .05 && L.s < l.L;
+    if (mv) c.yaw = dt ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw;
+    // a long ride: after a while a black moment, and the car is near the place
+    if (mv && L.k === 'go' && !L.sk && L.s > TAXI.skip && rest > TAXI.tail * 1.5 && !this.fade) { L.sk = 1; this.fadeTo(() => { L.s = Math.max(L.s, l.L - TAXI.tail); }); }
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
+    c.x = a.x; c.z = a.z; c.dist = (c.dist || 0) + c.v * dt;
+    const gf = Law.ground(a.x + fx * hl, a.z + fz * hl, c.y), gr = Law.ground(a.x - fx * hl, a.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
+    Town.place(c, dt);
+    if (L.s >= l.L && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
+  },
+  arrived(k) {
+    const c = this.car;
+    if (k === 'come') { this.st = 2; this.t = 0; Sfx.play('honk', c); toast(tr('🚕 Такси приехало: садитесь назад', '🚕 Your taxi is here: get in the back'), 3000); }
+    else if (k === 'go') { this.st = 4; this.t = 0; Sfx.play('ok'); toast(tr('🚕 Приехали!', '🚕 Here we are!'), 2200); }
+    else if (k === 'leave') this.drop();
+    this.ui();
+  },
+  // a back seat for a player by the car: the one on their side (Drive.find); never the wheel
+  seat(u, p) { const [pa, pb] = Drive.local(u, p.x, p.z); let n = -1, bd = 1e9; for (let j = 2; j < u.veh.seats.length; j++) { if (u.occ[j]) continue; const [a, b] = Drive.seatAB(u, j), d = Math.hypot(pa - a, pb - b); if (d < bd) { bd = d; n = j; } } return n >= 0 ? n : u.occ[1] ? -1 : 1; },
+  tick(dt, p) {
+    if (this.fade) { const f = this.fade; f.t += dt; if (f.t >= .7 && !f.done) { f.done = 1; f.fn(); } if (f.t >= 1.6) this.fade = null; this.ui(); }
+    if (!this.st) return;
+    const w = Walk.w, c = this.car, u = this.unit(); if (!w || !w.inf || !c) return this.drop();
+    this.t += dt;
+    const inside = Walk.ride === u;
+    if (this.st <= 2 && Law.st >= 1 && Law.st <= 5) { toast(tr('🚕 Таксист увидел полицию и уехал', '🚕 The driver saw the police and drove off'), 2600); return this.leave(); }
+    if (this.st === 1 || this.st === 2) {
+      if (inside && !Drive.tr) { this.st = 3; this.ride(); toast(tr('🚕 Поехали! Ехать {0}', '🚕 Off we go! {0} to go', BigMap.dist(Math.hypot(this.x - c.x, this.z - c.z) / 5)), 2600); this.ui(); return; }
+      // the player went away from where the taxi was called to: it follows them (a place it cannot reach: it waits as near as it gets)
+      const q = Walk.ride ? Walk.ride : p;
+      if (!c.hid && c.lg && c.lg.l && this.q && Math.hypot(q.x - this.q[0], q.z - this.q[1]) > TAXI.far && this.t > 2) { this.st = 1; this.t = 0; this.road('come', q.x, q.z); }
+      if (this.st === 2 && this.t > TAXI.wait) { toast(tr('🚕 Такси не дождалось и уехало', '🚕 The taxi waited and drove off'), 2600); this.leave(); }
+    } else if (this.st === 3 || this.st === 4) {
+      if (!inside && !Drive.tr) { if (this.st === 3) toast(tr('🚕 Вы вышли: такси уезжает', '🚕 You got out: the taxi drives off'), 2000); return this.leave(); }
+      if (this.st === 4 && this.t > .6 && inside && !Drive.tr && (this.ready(w, c) || this.t > 10)) Drive.exit();   // the doors open: out onto the pavement (once the blocks there are made)
+    } else if (this.st === 5) {
+      if (!c.hid && Math.hypot(c.x - p.x, c.z - p.z) > TAXI.gone || this.t > 90) this.drop();
+    }
+    if ((this.uiT = (this.uiT || 0) - dt) <= 0) { this.uiT = .25; this.ui(); }
+  },
+  // the columns of blocks around the car are made (after a long ride skipped ahead the land there may still be coming in)
+  ready(w, c) {
+    const cx = Math.floor(c.x) >> 4, cz = Math.floor(c.z) >> 4;
+    for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) { const k = w.cols.get(ckey(x, z)); if (!k || !k.ready) return false; }
+    return true;
+  },
+  fadeTo(fn) { this.fade = { t: 0, fn, done: 0 }; this.ui(); },
+  reset() { this.st = 0; this.car = null; this.fade = null; this.t = 0; this.ui(); },
+  // ---- on screen: a line at the top with ✕ (cancel), the black moment of a long ride ----
+  ui() {
+    const hud = Walk.hud; if (!hud) return;
+    let b = this.el; if (!b || !b.isConnected) { b = this.el = el(`<div id="taxb" class="hidden"><span></span><button class="xb btn" data-act="taxi-x"><i class="xx"></i></button></div>`); hud.appendChild(b); this.fe = el('<div id="taxf"></div>'); hud.appendChild(this.fe); }
+    const s = this.st, c = this.car, L = c && c.lg, km = d => BigMap.dist(d / 5);
+    const txt = s === 1 ? (c && !c.hid && L && L.l ? tr('🚕 Такси едет к вам · {0}', '🚕 The taxi is coming · {0}', km(Math.max(0, L.l.L - L.s))) : tr('🚕 Ищем машину…', '🚕 Finding a car…'))
+      : s === 2 ? tr('🚕 Такси ждёт вас: садитесь назад', '🚕 The taxi is waiting: get in the back') : s === 3 ? tr('🚕 Едем · {0}', '🚕 On the way · {0}', km(L && L.l ? Math.max(0, L.l.L - L.s) : Math.hypot(this.x - c.x, this.z - c.z))) : s === 4 ? tr('🚕 Приехали', '🚕 Here we are') : '';
+    const sp = b.firstChild; if (sp._t !== String(txt)) { sp._t = String(txt); sp.textContent = txt; }
+    b.classList.toggle('hidden', !s || s >= 4);
+    this.fe.classList.toggle('on', !!this.fade && this.fade.t < 1);
+  },
+};

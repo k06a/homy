@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  269: {
+    ru: ['🚕 Вместо телепорта такси: отметь место на большой карте, нажми на метку и 🚕. Машина выезжает из ближайшего города и едет к тебе по настоящим дорогам и улицам, останавливается у ближайшего бордюра и ждёт',
+      '🚪 «Сесть в такси» сажает тебя назад, пассажиром: за руль вызванного такси не сесть. Такси везёт до бордюра рядом с меткой (метку в воде до ближайшего берега), камера едет вместе с машиной. Длинная дорога пролетает в короткой затемнённой паузе',
+      '🛑 «Выйти» по дороге: такси прижимается и останавливается, выпускает тебя и уезжает. ✕ в строке сверху отменяет вызов. Пока ищет полиция или под арестом, такси не приедет',
+      '⏩ Ход времени в ☰ → 🌍 Мир: ползунок от ×1 до ×60. Солнце, луна, погода и расписания жителей идут быстрее, а люди и машины двигаются в своём темпе. В совместной игре скоростью управляет хозяин мира',
+      '🌙 Кнопка дня и ночи переехала в ☰ → 🌍 Мир, кнопки карты в меню больше нет: карта открывается тапом по мини-карте или клавишей M'],
+    en: ['🚕 A taxi instead of the teleport: mark a place on the big map, tap the mark and 🚕. A car sets out from the nearest town, drives to you along the real roads and streets, stops at the nearest kerb and waits',
+      '🚪 “Get in the taxi” puts you in the back as a passenger: nobody takes the wheel of a called taxi. It drives you to the kerb next to the mark (a mark on the water: to the nearest shore), and the camera rides along with the car. A long way flies by in a short black pause',
+      '🛑 “Get out” on the way: the taxi pulls over, lets you out and drives off. ✕ in the line at the top cancels the call. No taxi comes while the police are after you or holding you',
+      '⏩ Time speed in ☰ → 🌍 World: a slider from ×1 to ×60. The sun, the moon, the weather and the schedules of the residents hurry, while people and cars still move at their own pace. In a shared world the owner sets the speed',
+      '🌙 The day and night button moved to ☰ → 🌍 World, and the menu has no map button any more: the map opens with a tap on the minimap or the M key'],
+  },
   268: {
     ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',
       '🪜 Между этажами лестницы: два марша с площадкой у стены, проём в перекрытии с перилами. По ним можно подняться на любой этаж, даже в высотке',

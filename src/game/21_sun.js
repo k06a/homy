@@ -27,7 +27,7 @@ const Sky = {
   tick(dt, dayT) {
     if (this.classic) { this.t = null; this.cd += ((dayT < DAY_S ? 1 : 0) - this.cd) * Math.min(1, dt * 1.5); this.light(); return; }
     if (this.t == null) this.t = dayT;
-    else { let d = ((dayT - this.t) % CYC_S + CYC_S) % CYC_S; if (d > CYC_S / 2) d -= CYC_S; this.t = Math.abs(d) < 1 ? dayT : ((this.t + d * Math.min(1, dt * 2.2)) % CYC_S + CYC_S) % CYC_S; }
+    else { let d = ((dayT - this.t) % CYC_S + CYC_S) % CYC_S; if (d > CYC_S / 2) d -= CYC_S; this.t = Math.abs(d) < 1 + dt * (Walk.tk || 1) * 1.5 ? dayT : ((this.t + d * Math.min(1, dt * 2.2)) % CYC_S + CYC_S) % CYC_S; }
     const t = this.t, E = this.E, a = t < DAY_S ? Math.PI * t / DAY_S : Math.PI * (1 + (t - DAY_S) / NIGHT_S), m = a + Math.PI;
     const put = (o, N, a) => { const c = Math.cos(a), s = Math.sin(a); o[0] = E[0] * c + N[0] * s; o[1] = E[1] * c + N[1] * s; o[2] = E[2] * c + N[2] * s; };
     put(this.sun, this.N, a); put(this.moon, this.N2, m);

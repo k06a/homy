@@ -28,8 +28,8 @@ const Navi = {
     const m = w.way; if (!m || !w.T || !w.inf) { this.rt = null; this.job = null; this.sig = ''; return null; }
     const t = now(), car = this.car(), sig = m.x + ':' + m.z + ':' + car;
     if (sig !== this.sig) { this.sig = sig; this.job = null; this.t = 0; }   // a new mark, or the player got into a car or out of it: the old way stays until the new one is found
-    if (this.job) { if (this.step(w, this.job, 4)) { this.rt = this.job.out; this.rt.car = car; this.job = null; this.at = [p.x, p.z]; this.t = t; Minimap.rtD = true; Minimap.lx = NaN; if (BigMap.on) BigMap.rdD = true; } }
-    else if (!this.rt || !this.t || t - this.t > 1500 && Math.hypot(p.x - this.at[0], p.z - this.at[1]) > 40) this.job = this.start(w, p, m, car);
+    if (this.job) { if (this.step(w, this.job, 4)) { this.rt = this.job.out; this.rt.car = car; this.job = null; this.atP = [p.x, p.z]; this.t = t; Minimap.rtD = true; Minimap.lx = NaN; if (BigMap.on) BigMap.rdD = true; } }
+    else if (!this.rt || !this.t || t - this.t > 1500 && Math.hypot(p.x - this.atP[0], p.z - this.atP[1]) > 40) this.job = this.start(w, p, m, car);
     return this.rt;
   },
   // where an end of the way meets the network: the settlement it stands in ({ s, id }), else the nearest road or footpath (Roads.snap)
