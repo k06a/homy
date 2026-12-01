@@ -1,20 +1,21 @@
-// water runs into a crater blown on the beach: before, while it runs in, full to the level of the sea, one undo step
-import { game } from './lib.mjs';
-const SEA = { type: 'cottage', floors: 1, beds: 2, baths: 1, size: 1, garage: 0, garden: 1, pool: 0, trees: 1, flowers: 0, terrace: 0, fence: 0, furnish: 0, roof: 'any', style: 'any', site: ['sea'], biome: 'meadow', town: 0, pets: 0 };
-const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return G.Flood.n; };
-window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; W.night = false; if (!p.fly) W.act('fly'); Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.beach = () => { const W = G.Walk, w = W.w, p = W.p, water = id => id && w.pm[id] === G.MAT.water, top = (x, z) => { for (let y = 300; y > 0; y--) { const id = w.get(x, y, z); if (id) return [y, id]; } return [0, 0]; }; const px = Math.floor(p.x), pz = Math.floor(p.z);
-  for (let r = 4; r < 200; r += 2) for (let a = 0; a < 64; a++) { const x = px + Math.round(Math.cos(a / 64 * 6.283) * r), z = pz + Math.round(Math.sin(a / 64 * 6.283) * r), t = top(x, z); if (!t[1] || water(t[1])) continue;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = top(x + dx * 3, z + dz * 3); if (water(u[1]) && t[0] - u[0] >= 0 && t[0] - u[0] <= 2) return window.B = [x, t[0], z, dx, dz]; } } return null; };
-window.aim = (back, up) => { const [x, y, z, dx, dz] = B, ex = x + .5 - dx * back + dz * back * .4, ez = z + .5 - dz * back - dx * back * .4, ey = y + up; return look(ex, ey, ez, Math.atan2(x + .5 - ex, z + .5 - ez), Math.atan2(y - ey, Math.hypot(x + .5 - ex, z + .5 - ez))); };
-window.put = (x, y, z, n) => { const w = G.Walk.w; G.Walk.setMode('boom'); G.Boom.setPow(n); G.Boom.last = 0; G.Build.tap({ x, y, z, nx: 0, ny: 1, nz: 0, id: w.get(x, y, z) }); G.Walk.setMode('look'); return G.Boom.list.length; }; 1`.replace(/\n/g, ' ');
-const CAM = '(()=>{ beach(); return aim(16, 13) })()', hold = v => `(()=>{ G.Crash.hold = ${v}; return 1 })()`;
+// v252: the big map close in is the real world seen from straight above (73_minimap_big.js, draw3d), indoors a floor plan
+import { game, TOWN, LOAD } from './lib.mjs';
+// open the big map on the player at the scale z (cells per texel)
+const Z = z => `(()=>{const B=G.BigMap; if(!B.on) B.open(); B.follow=true; B.zt=${z}; B.setZ(${z}); return 1})()`;
+// into the own house, a little east of its middle, on the ground floor
+const IN = "(()=>{const W=G.Walk,p=W.p,b=W.w.meta.box; G.BigMap.close(); p.fly=false; p.x=(b.x0+b.x1)/2+4; p.z=(b.z0+b.z1)/2; p.y=66; p.vy=0; for(let i=0;i<60;i++) W.update(1/60); return 1})()";
+const NIGHT = "(()=>{const W=G.Walk; W.night=true; for(let i=0;i<240;i++) W.update(1/60); return 1})()";
 export default {
-  start: [...game(SEA, 3), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; return 1 })()', 'wait:6000'],
-  shots: [
-    { name: 'flood-beach', title: 'A charge on the beach, a few steps from the sea', steps: [CAM, 'put(B[0], B[1], B[2], 3)', 'run(1)', 'wait:9000'] },
-    { name: 'flood-running', title: 'Right after the blast the sea runs into the crater, the lowest cells first', steps: ['run(9.4)', 'run(.9)', hold(1), 'wait:9000'] },
-    { name: 'flood-full', title: 'The crater is a pool at the level of the sea: never higher, never lower', steps: [hold(0), 'run(8)', 'wait:9000'] },
-    { name: 'flood-undo', title: 'One undo step takes the water away together with the crater', steps: ['(()=>{ G.Build.undoLast(); return run(.2) })()', 'wait:9000'] },
+  scenes: [
+    { id: 'wide', start: [...game(TOWN, 20261139), 'G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); 1', LOAD, 'wait:15000'], shots: [
+      { name: 'map-real-street', title: 'Close in, the big map is the world itself seen from straight above: the street, the garden, the trees and their shadows', steps: [Z(.8), 'wait:15000'] },
+      { name: 'map-real-blend', title: 'Zooming out, the real picture fades into the schematic map', steps: [Z(1.8), 'wait:15000'] },
+      { name: 'map-floor-plan', title: 'Under a roof the map shows the room: everything above the ceiling around the player is lifted away', steps: [IN, 'wait:3000', Z(.5), 'wait:15000'] },
+      { name: 'map-floor-plan-close', title: 'Zoomed in twice as far as before: the furniture of the hall', steps: [Z(.2), 'wait:10000'] },
+      { name: 'map-floor-plan-night', title: 'The same plan at night, lit by the lamps of the house', steps: [NIGHT, Z(.5), 'wait:20000'] },
+    ] },
+    { id: 'phone', w: 430, h: 860, start: [...game(TOWN, 20261139), 'G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); 1', LOAD, 'wait:15000'], shots: [
+      { name: 'map-real-phone', title: 'On a phone: the house and the street from above', steps: [Z(.6), 'wait:15000'] },
+    ] },
   ],
 };
