@@ -61,7 +61,7 @@ const Fp = {
     else if (mode === 'place') { w = 1; x = .5; y = -.74 + .03 * sn * g; z = 2.9; }   // carrying a thing with both hands
     else if (mine && tool) { const K = this.K; w = 1; const tall = innerHeight > innerWidth; x = tall ? K.txp : K.tx; y = K.ty + .035 * sn * g; z = K.tz * (tall ? 1.25 : 1); }   // (a tall screen is narrow: the hand stays further away)   // a tool in the hand
     else if (mine && this.rt > 0) { const e = Math.sin(Math.PI * Math.min(1, this.rt / .42)); w = Math.min(1, e * 1.6); x = .3; y = -.34; z = 3.2; }   // reaching for what was tapped
-    else if (!qs) { w = .9 * Math.min(1, g); y = -1.18 + .27 * Math.max(0, sn); }   // walking: the hands swing up into the edge of the view in turn
+    else if (!qs) { const r = W.runK; w = .9 * Math.min(1, g); x -= .2 * r; y = -1.18 + (.27 + .3 * r) * Math.max(0, sn); z -= .3 * r; }   // walking: the hands swing up into the edge of the view in turn; running, the fists pump higher and nearer the middle
     if (mine && tool && this.sw > 0) { const e = Math.sin(Math.PI * this.sw); x -= .1 * e; y -= .3 * e; z += .4 * e; }
     out[0] = w; out[1] = x * side; out[2] = y; out[3] = z;
   },

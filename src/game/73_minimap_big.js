@@ -112,10 +112,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
     const W = Walk, jb = W.hud && $('#joyb', W.hud), jk = W.hud && $('#joyk', W.hud);
-    if (id == null) { if (this.jy) { this.jy = null; W.joy[0] = W.joy[1] = 0; if (jb) jb.classList.add('hidden'); } return; }
+    if (id == null) { if (this.jy) { this.jy = null; W.stick(0, 0); if (jb) jb.classList.add('hidden'); } return; }
     if (!this.jy || this.jy.id !== id) { this.jy = { id, x0: x, y0: y }; if (jb) { jb.classList.remove('hidden'); jb.style.left = x + 'px'; jb.style.top = y + 'px'; } }
-    let jx = (x - this.jy.x0) / 56, jz = (y - this.jy.y0) / 56; const l = Math.hypot(jx, jz); if (l > 1) { jx /= l; jz /= l; }
-    W.joy[0] = jx; W.joy[1] = jz; if (jk) jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jz * 44}px)`;
+    W.stick((x - this.jy.x0) / 56, (y - this.jy.y0) / 56);   // past the edge of the ring: running, as with the walking joystick
   },
   // The input on the map (mx right, mz up) → what Walk.update moves with. The controls are those of the body or the seat, keys and stick
   // alike (Anton: "up is forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn
@@ -421,7 +420,22 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     }
     else for (let b = 0, nb = this.ra >= 1 ? 128 : 512; b < nb; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
     if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
-    this.roads(w, t); this.over(w, p);
+    this.roads(w, t); this.over(w, p); this.others();
+  },
+  // The other players of a shared world, at every scale: an arrow of their colour where they look and their name (Net.label).
+  // One that is off the screen sits on its edge in their direction. Close in their bodies and vehicles are in the picture too (Net.bodies, Town.draw).
+  others() {
+    const L = this.opl || (this.opl = []), W = this.vw, H = this.vh, m = 22; let i = 0;
+    if (Net.role) for (const pl of Net.players.values()) {
+      const a = pl.to; if (!a) continue; const c = pl.c && pl.e ? pl.c : null, yaw = c ? c.yaw : a[4];
+      let [x, y] = this.at(c ? c.x : a[1], c ? c.z : a[3]); const dx = x - W / 2, dy = y - H / 2, f = Math.max(Math.abs(dx) / (W / 2 - m), Math.abs(dy) / (H / 2 - m)), out = f > 1;
+      if (out) { x = W / 2 + dx / f; y = H / 2 + dy / f; }
+      let t = L[i++]; if (!t) { t = el('<div class="bmo"><i></i><span></span></div>'); L.push(t); this.el.insertBefore(t, $('.bmp', this.el)); }
+      const lb = Net.label(pl), col = Net.col(pl.id), cls = 'bmo' + (out ? ' out' : '') + (pl.id === Net.track ? ' on' : '');
+      if (t._l !== lb) { t._l = lb; t.lastChild.innerHTML = lb; } if (t._c !== col) { t._c = col; t.firstChild.style.borderBottomColor = col; } if (t.className !== cls) t.className = cls;
+      t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; t.firstChild.style.transform = `rotate(${(out ? Math.atan2(dy, dx) + Math.PI / 2 : Math.PI - yaw).toFixed(3)}rad)`;
+    }
+    for (; i < L.length; i++) if (L[i].className !== 'bmo hidden') L[i].className = 'bmo hidden';
   },
   // the player, the home, the point and the line to it
   over(w, p) {

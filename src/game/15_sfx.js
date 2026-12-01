@@ -14,7 +14,7 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
+const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
   make() {
@@ -255,6 +255,7 @@ const Sfx = {
       case 'ui': this.tone(880, 880, .03, 'square', .03); break;
       case 'err': this.tone(170, 110, .14, 'square', .06); break;
       case 'step': this.noise(.045, .07, 420 + Math.random() * 200); break;
+      case 'run': this.noise(.035, .11, 520 + Math.random() * 260); this.tone(95, 60, .05, 'sine', .05); break;   // a running footfall: shorter, harder, with a thud
       case 'honk': this.tone(415, 405, .13, 'square', .05); this.tone(415, 400, .2, 'square', .05, .17); break;
       case 'siren': this.tone(660, 660, .55, 'square', .035); this.tone(495, 495, .55, 'square', .035, .62); break;
       case 'rotor': for (let i = 0; i < 4; i++) this.tone(88, 52, .08, 'triangle', .2, i * .2); this.noise(.8, .05, 260); break;   // the blades of a helicopter: whop whop whop
