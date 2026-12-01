@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  286: {
+  287: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
       "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
@@ -15,6 +15,10 @@ export const NOTES = {
       "🔊 A wall between you and a sound (or another player's voice) muffles it the same wherever you stand: its thickness is the length of the line inside each block, not a count of steps, so the loudness no longer jumps when you move half a block",
       "🏡 The neighbours over the nearest fence come to life first: before, the game could wake a family two lots away while the one next door still stood still",
       "🧱 A resident no longer hangs in the air when the blocks under their feet are taken away, dug out or blown up: they come down to the floor below"],
+  },
+  286: {
+    ru: ['🚕 Такси, полиция, пожарные и ремонтники едут от дома по дорогам, даже если цель далеко в поле: раньше без дороги рядом с целью путь шёл одной прямой через сады и заборы. Навигатор на машине теперь тоже доводит по дорогам до ближайшей к метке точки'],
+    en: ['🚕 Taxis, the police, the fire brigade and repair crews leave the house along the roads even when the goal lies far out in the fields: with no road near the goal the way used to be one straight line through gardens and fences. The navigator by car also takes the roads to the point nearest to the mark'],
   },
   285: {
     ru: ['👥 Другие игроки теперь видны на большой карте на любом масштабе: стрелка их цвета показывает, куда они смотрят, рядом имя. Кто за краем экрана, тот висит на краю в свою сторону. Вблизи видны и сами их тела и машины. Работает и через релей'],
