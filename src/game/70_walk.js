@@ -299,6 +299,7 @@ const Walk = {
   // 1. #acts (jump, the tool action, the vehicle button, the placing pad) rises above every bottom button that shares its columns.
   // 2. #vert (fly up / down) moves up out of the way of #acts; with no room left under the top right row it sits to the left of #acts.
   // 3. On a landscape screen the hint next to ☰ ends where the top right row begins.
+  // 4. The wings beside crouch move up beside the jump or the green button when the bottom rows reach them (see below).
   layoutHud() {
     const h = this.hud; if (!h || !h.offsetParent) return;
     const mm = $('#mm', h); if (mm && this.hudRO && this.hudMM !== mm) { this.hudMM = mm; this.hudRO.observe(mm); }   // the minimap joins the HUD later
@@ -312,14 +313,29 @@ const Walk = {
       for (const r of bot) if (r.right > x0 - gap && r.left < x1 + gap) y1 = Math.min(y1, r.top - gap);
       return [y0, y1];
     };
+    // the wings stand beside crouch, outside the column: they are placed after it, see below
+    const N = a._n, wing = N && N[4].firstElementChild; if (wing) set(wing, 'translate', '');
     set(a, 'transform', ''); set(a, 'bottom', '');
     let ar = box(a);
-    if (shown(ar)) {
-      const [y0, y1] = span(ar.left, ar.right);
+    const place = (x0, x1) => {
+      set(a, 'transform', ''); set(a, 'bottom', ''); ar = box(a);
+      const [y0, y1] = span(x0, x1);
       if (y1 < 1e9) set(a, 'bottom', Math.round(H.bottom - y1) + 'px');
       const room = Math.min(y1, ar.bottom) - y0;   // a screen too short for the whole column: it shrinks towards its corner
       if (ar.height > room) set(a, 'transform', `scale(${Math.max(.5, room / ar.height).toFixed(3)})`);
       ar = box(a);
+    };
+    if (shown(ar)) place(ar.left, ar.right);
+    // 4. The wings look for a free place: beside crouch (their own place), else beside the jump, else beside the green button,
+    //    so a long row of the tool's options at the bottom (⛏️ ➖ 3×3×3 ➕ 📐) keeps its width; with no free place the column rises above the bottom rows.
+    let wr = wing && box(wing);
+    if (wr && shown(wr) && shown(ar)) {
+      const k = ar.height / (a.offsetHeight || 1), cr = box(N[4].lastElementChild);
+      const obst = [...top, ...bot, ...[...h.querySelectorAll('#acts .xr .btn,#acts .xr .selname,#acts>.selname')].map(box).filter(shown)];
+      const free = r => r.top >= H.top + gap && r.left >= H.left && r.right <= H.right && !obst.some(o => o.left < r.right + gap / 2 && r.left < o.right + gap / 2 && o.top < r.bottom + gap / 2 && r.top < o.bottom + gap / 2);
+      const at = [cr, box(N[3]), box(N[2])].filter(shown).map(t => t.bottom - cr.bottom).find(dy => free({ left: wr.left, right: wr.right, top: wr.top + dy, bottom: wr.bottom + dy }));
+      if (at === undefined) { place(Math.min(ar.left, wr.left), Math.max(ar.right, wr.right)); wr = box(wing); }
+      else if (at) set(wing, 'translate', `0 ${(at / k).toFixed(1)}px`);   // translate, not transform: a press still sinks the button
     }
     set(tl, 'maxWidth', innerWidth > innerHeight && trb.length && !this.lh ? Math.max(120, Math.round(Math.min(...trb.map(r => r.left)) - box(tl).left - gap)) + 'px' : '');
     if (this.petOn) this.pet(true);
