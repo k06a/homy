@@ -1,8 +1,9 @@
 // ---------- teleport: from a mark on the big map to that place in a moment ----------
 // The picker of a mark (73_minimap_big.js) has 🌀. The map closes, the screen fades into a swirl, the player is held over the mark while
 // the land there is made (the nearest columns come first, so it takes about a second), and is put down only when it is there: on the
-// ground or the floor nearest to the mark where the body fits and the feet stay dry (never in a wall, a tree, a car or the water). A mark
-// out on the water is moved to the nearest shore before the trip, by the landscape function, so the land is made where the player lands.
+// ground or the floor nearest to the mark where the body fits and the feet stay dry (never in a wall, a tree, a car or the water), off the
+// roadway when the pavement or the verge is within reach. A mark out on the water is moved to the nearest shore before the trip, by the
+// landscape function, so the land is made where the player lands.
 // Only the player moves: in multiplayer the others see them vanish and appear (81_net.js snaps a jump over 60 cells). A vehicle, a seat,
 // an instrument are left where they are. Never while the police are after the player or holding them, nor on a flight of the timetable.
 const TP = { out: .45, min: .4, max: 15, in: .7, R: 24, shore: 640, step: 8, cols: 2 };
@@ -47,25 +48,28 @@ const Tp = {
     return true;
   },
   wet(w, X, Y, Z) { const id = w.get(X, Y, Z); return id !== 0 && w.transp[id] === 2; },
-  // the feet at (X, Z): the first floor going down from a little over the landscape where the body fits and nothing is wet; null — none
-  spot(w, X, Z) {
+  // the feet at (X, Z): the first floor going down from a little over the landscape where the body fits and nothing is wet; null — none.
+  // rd: the asphalt and the markings of a road count too (the first search keeps off the roadway, where the traffic goes)
+  spot(w, X, Z, rd) {
     const l = this.lvl(w.T, X + .5, Z + .5), wl = Math.ceil(l[1]), top = Math.ceil(Math.max(l[0], wl));
     for (let Y = top + 6; Y > top - 12 && Y > 0; Y--) {
       if (!w.solid(X, Y - 1, Z) || w.solid(X, Y, Z)) continue;
       if (Y < wl || this.wet(w, X, Y, Z) || this.wet(w, X, Y + 1, Z) || this.wet(w, X, Y - 1, Z)) continue;
+      if (!rd) { const g = w.get(X, Y - 1, Z), B = w.B; if (B && (g === B.asph || g === B.line)) continue; }
       if (Walk.hitTest(X + .5, Y, Z + .5)) continue;
       return Y;
     }
     return null;
   },
-  // the nearest spot to the mark in rings of growing radius
-  find(w) {
+  // the nearest spot to the mark in rings of growing radius: off the roadway if there is one within reach, else anywhere
+  find(w) { return this.ring(w, 0) || this.ring(w, 1); },
+  ring(w, rd) {
     const x0 = Math.floor(this.x), z0 = Math.floor(this.z);
     for (let r = 0; r <= TP.R; r++) {
       let best = null, bd = 1e9;
       for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const d = dx * dx + dz * dz; if (d >= bd) continue;
-        const y = this.spot(w, x0 + dx, z0 + dz); if (y != null) { best = [x0 + dx + .5, y, z0 + dz + .5]; bd = d; }
+        const y = this.spot(w, x0 + dx, z0 + dz, rd); if (y != null) { best = [x0 + dx + .5, y, z0 + dz + .5]; bd = d; }
       }
       if (best) return best;
     }

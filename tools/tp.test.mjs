@@ -31,7 +31,7 @@ await page.evaluate(() => {
     const p = W.p, X = Math.floor(p.x), Y = Math.floor(p.y), Z = Math.floor(p.z), wl = G.Tp.lvl(w.T, p.x, p.z)[1];
     const wet = (y) => { const id = w.get(X, y, Z); return id !== 0 && w.transp[id] === 2; };
     const r = { ok, open: B.on, st: G.Tp.st, x: p.x, y: p.y, z: p.z, tx: G.Tp.x, tz: G.Tp.z, d: Math.hypot(p.x - G.Tp.x, p.z - G.Tp.z), moved: Math.hypot(G.Tp.x - x, G.Tp.z - z),
-      hit: W.hitTest(p.x, p.y, p.z), dry: !wet(Y) && !wet(Y + 1), above: p.y >= Math.ceil(wl), under: w.solid(X, Y - 1, Z), fly: p.fly, s: ((performance.now() - t0) / 1000).toFixed(1) };
+      hit: W.hitTest(p.x, p.y, p.z), dry: !wet(Y) && !wet(Y + 1), above: p.y >= Math.ceil(wl), under: w.solid(X, Y - 1, Z), road: [w.B.asph, w.B.line].includes(w.get(X, Y - 1, Z)), fly: p.fly, s: ((performance.now() - t0) / 1000).toFixed(1) };
     G.Navi.del(w, i); return r;
   };
 });
@@ -44,6 +44,9 @@ const check = (name, r, reach = 26) => {
 // random marks in rings around the house, up to 4 km (5 cells a metre)
 const pts = await page.evaluate(N => { const p = G.Walk.p, out = []; let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < N; i++) { const a = rnd() * 6.283, r = 200 + rnd() * 20000; out.push([Math.round(p.x + Math.cos(a) * r), Math.round(p.z + Math.sin(a) * r)]); } return out; }, N);
 for (const [x, z] of pts) check(`mark ${x},${z}`, await page.evaluate((x, z) => TRIP(x, z), x, z));
+// on a street of the town: the landing keeps off the roadway
+{ const r = await page.evaluate(() => { const N = G.Town.net(); return N ? TRIP(Math.round(N.kx), Math.round(N.cz + N.a.rr + 60)) : null; });
+  if (r) { check('town street', r); if (r.road) { bad++; console.log('FAIL landed on the roadway'); } } }
 // out on the water: walk a ray from the house until 60 cells of water in a row
 const sea = await page.evaluate(() => { const p = G.Walk.p, T = G.Walk.w.T; for (const a of [0, 1.57, 3.14, 4.71, .78, 2.35, 3.93, 5.5]) { let run = 0; for (let r = 0; r < 30000; r += 4) { const x = Math.round(p.x + Math.cos(a) * r), z = Math.round(p.z + Math.sin(a) * r); run = G.Tp.dry(T, x, z) ? 0 : run + 4; if (run >= 120) return [x, z]; } } return null; });
 if (sea) { const r = await page.evaluate((x, z) => TRIP(x, z), ...sea); check('on the water', r, 26); if (r.moved < 30) { bad++; console.log('FAIL the water mark was not moved to the shore'); } }
