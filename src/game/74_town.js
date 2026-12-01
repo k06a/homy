@@ -886,7 +886,7 @@ const Town = {
     const t0 = Anim.t, e = cam.eye;
     const one = c => {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);
-      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
+      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
       // model voxels → world: turned by the yaw around the vertical and, for those lying down, tilted back around the feet
       // the old walk a little bent forward, with shorter and slower steps (79_mind.js: Mind.gaitOf)
       const old = c.role === 'o' && !c.inst.legs && !c.tilt, tl = old ? -.05 - .07 * Math.min(1, c.gait) : c.tilt;
@@ -905,7 +905,7 @@ const Town = {
     const meIn = (c, v) => {
       const o = Walk.me, s = Drive.sit, q = Drive.seatP(c, Walk.seat), P = Walk.p, T = Drive.tr;   // climbing in or out it walks between the ground and the seat
       const st = c.veh.st;   // a deck to stand on (a scooter)
-      o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 17) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
+      o.x = P.x; o.z = P.z; o.y = st != null && s > .75 ? c.y + (c.jy || 0) + st / 4 : P.y + s * (EYE - (o.inst.hip + 18) / 4); o.inst.legs = s > .75 && st == null ? 1 : 0; o.gait = s > .75 || !T ? 0 : 1;
       o.yaw = s > .75 || !T ? c.yaw : T.k === 'in' ? Math.atan2(q[0] - T.at[0], q[2] - T.at[2]) : Math.atan2(T.at[0] - q[0], T.at[2] - q[2]); o.bank = (v.bank || 0) * s; o.bp = c.veh.lean ? (c.y - o.y) * 4 : 0; one(o); o.bank = 0;
     }, meOn = !pass && Walk.ride && Walk.me && Walk.tpOn && Walk.tpOn();
     if (!pass && Net.role) for (const c of Net.bodies()) { one(c); if (meOn && Walk.ride === c) meIn(c, c.car || c); }   // the other players and their vehicles, maybe with me inside (81_net.js)

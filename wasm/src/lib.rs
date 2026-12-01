@@ -3,15 +3,17 @@
 //!   mesh  — greedyQuads + quadsToVerts of src/game/10_vox.js for one 16³ chunk with its border (Land.meshChunk)
 //!   noise — hash2 / vnoise / fbm of src/game/31_terrain.js, one point or a whole grid
 //!   store — cold chunks of the world palette-packed in this module's memory (src/game/33_cold.js); the only part that grows the memory
+//!   world — blasts over a box of chunks staged here (src/game/79_boom.js): the picture for gravity and the cells a charge tears out
 #![cfg_attr(target_arch = "wasm32", no_std)]
 
 pub mod mesh;
 pub mod noise;
 pub mod store;
+pub mod world;
 
 #[cfg(target_arch = "wasm32")]
 mod exports {
-    use crate::{mesh, noise, store};
+    use crate::{mesh, noise, store, world};
     use core::ptr::addr_of_mut;
 
     #[panic_handler]
@@ -101,4 +103,72 @@ mod exports {
     /// bytes in live blocks / bytes the store has taken from the memory so far
     #[no_mangle] pub extern "C" fn st_used() -> usize { unsafe { USED } }
     #[no_mangle] pub extern "C" fn st_size() -> usize { unsafe { if TOP == 0 { 0 } else { TOP - ((core::ptr::addr_of!(__heap_base) as usize + 7) & !7) } } }
+
+    // ---- blasts (world.rs): JS stages a box of chunks in a scratch area taken from the top of the heap (wk_reserve), then asks
+    // the kernels. A bigger scratch replaces the old one; the old one goes to the store's free list of whole chunks, nothing is lost.
+    static mut WK: usize = 0;
+    static mut WK_CAP: usize = 0;
+    static mut STRENGTH: [f64; 64] = [0.0; 64];
+    static mut CLS: [u8; 64] = [0; 64];
+    static mut BOX: [i32; 10] = [0; 10];   // slot, occ, data, occd (byte addresses), cx0, cy0, cz0, ncx, ncy, ncz
+    static mut BOXN: [usize; 2] = [0; 2];  // data chunks, occupancy chunks
+    /// a scratch area of at least n bytes (8-aligned) → its address, 0 when the memory cannot grow
+    #[no_mangle]
+    pub extern "C" fn wk_reserve(n: usize) -> usize {
+        unsafe {
+            if n <= WK_CAP { return WK; }
+            if TOP == 0 { TOP = (core::ptr::addr_of!(__heap_base) as usize + 7) & !7; END = core::arch::wasm32::memory_size(0) * 65536; }
+            let need = (n + 65535) & !65535;
+            if WK != 0 && WK + WK_CAP == TOP { TOP = WK; } else if WK != 0 {   // the old one into whole chunks of the store
+                let b = store::SIZES[5] * 4; let mut a = WK; while a + b <= WK + WK_CAP { *(a as *mut usize) = FREE[5]; FREE[5] = a; a += b; }
+            }
+            if TOP + need > END {
+                let pages = ((TOP + need - END + 65535) / 65536).max(16);
+                if core::arch::wasm32::memory_grow(0, pages) == usize::MAX { WK = 0; WK_CAP = 0; return 0; }
+                END += pages * 65536;
+            }
+            WK = TOP; WK_CAP = need; TOP += need; WK
+        }
+    }
+    /// 64 strengths of the materials (CRASH_S || 1.2) as f64, then 64 classes of gravity (CLS) as bytes: JS fills them once
+    #[no_mangle] pub extern "C" fn wk_strength() -> *mut f64 { addr_of_mut!(STRENGTH) as *mut f64 }
+    #[no_mangle] pub extern "C" fn wk_cls() -> *mut u8 { addr_of_mut!(CLS) as *mut u8 }
+    #[no_mangle]
+    pub extern "C" fn wk_box(slot: i32, occ: i32, data: i32, occd: i32, cx0: i32, cy0: i32, cz0: i32, ncx: i32, ncy: i32, ncz: i32, nd: i32, no: i32) {
+        unsafe { BOX = [slot, occ, data, occd, cx0, cy0, cz0, ncx, ncy, ncz]; BOXN = [nd as usize, no as usize]; }
+    }
+    unsafe fn stage() -> world::Stage<'static> {
+        let b = BOX; let n = (b[7] * b[8] * b[9]) as usize;
+        world::Stage { cx0: b[4], cy0: b[5], cz0: b[6], ncx: b[7], ncy: b[8], ncz: b[9],
+            slot: core::slice::from_raw_parts(b[0] as usize as *const i32, n), occ: core::slice::from_raw_parts(b[1] as usize as *const i32, n),
+            data: core::slice::from_raw_parts(b[2] as usize as *const u16, BOXN[0] << 12), occd: core::slice::from_raw_parts(b[3] as usize as *const u16, BOXN[1] << 12) }
+    }
+    /// the cells (x, y, z, id) one charge tears out → their count; gone: a bit per cell of the box (charges of one frame share it)
+    #[no_mangle]
+    pub extern "C" fn boom_ball(x: i32, y: i32, z: i32, r: f64, sd: i32, ly: i32, gone: i32, out: i32, cap: i32) -> i32 {
+        unsafe {
+            let st = stage(); let t = &*addr_of_mut!(TABLES); let nb = ((st.ncx * st.ncy * st.ncz) as usize) << 9;
+            world::ball(&st, x, y, z, r, sd, ly, &t.transp, &t.mat, &*addr_of_mut!(STRENGTH), core::slice::from_raw_parts_mut(gone as usize as *mut u8, nb), core::slice::from_raw_parts_mut(out as usize as *mut i32, cap as usize)) as i32
+        }
+    }
+    /// Crash.snap of the region into g (nx × nya × nz bytes) → top
+    #[no_mangle]
+    pub extern "C" fn boom_snap(x0: i32, y0: i32, z0: i32, nx: i32, nya: i32, nz: i32, y1: i32, g: i32) -> i32 {
+        unsafe {
+            let st = stage(); let t = &*addr_of_mut!(TABLES);
+            world::snap(&st, x0, y0, z0, nx, nya, nz, y1, &t.transp, &t.mat, &*addr_of_mut!(CLS), core::slice::from_raw_parts_mut(g as usize as *mut u8, (nx * nya * nz) as usize))
+        }
+    }
+    /// Crash.rest in the box → 1 (the cell into out[0..3]), 0 lost, -1 the search left the box
+    #[no_mangle]
+    pub extern "C" fn boom_rest(x: i32, ys: i32, z: i32, roll: i32, h: i32, ly: i32, gone: i32, rsv: i32, out: i32) -> i32 {
+        unsafe {
+            let st = stage(); let t = &*addr_of_mut!(TABLES); let nb = ((st.ncx * st.ncy * st.ncz) as usize) << 9;
+            let (g, r) = (core::slice::from_raw_parts(gone as usize as *const u8, nb), core::slice::from_raw_parts(rsv as usize as *const u8, nb));
+            match world::rest(&st, g, r, x, ys, z, roll, h, ly, &t.transp) {
+                world::Rest::At(a, b, c) => { let o = core::slice::from_raw_parts_mut(out as usize as *mut i32, 3); o[0] = a; o[1] = b; o[2] = c; 1 }
+                world::Rest::Lost => 0, world::Rest::Out => -1,
+            }
+        }
+    }
 }

@@ -93,19 +93,19 @@ if (!process.env.NO_BROWSER) { // ----- 2. the game -----
     await tap(await mid('[data-act=redo]')); await tap(await mid('[data-act=redo]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: false, box: false }, 'redo returns the steps');
     await hold(await mid('[data-act=undo]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: true, box: false }, 'a hold opens the history and undoes nothing');
     assert.equal(await page.evaluate('document.querySelectorAll("#hist .hr").length'), 4);
-    await tap(await mid('#hist [data-k="1"]')); assert.deepEqual(await st(), { at: 1, n: 3, blk: '110', open: true, box: true }, 'a tap on a step shows the world right after it');
+    await tap(await mid('#hist [data-i="1"]')); assert.deepEqual(await st(), { at: 1, n: 3, blk: '110', open: true, box: true }, 'a tap on a step shows the world right after it');
     // the view turns so that the change is seen in the part of the screen the panel leaves free: above it on an upright screen
     const seen = () => page.evaluate(`(() => { const W = G.Walk, c = W.cam, p = W.p, [x, y, z] = window.T, d = [x + .5 - p.x, y + 1 - W.eyeY, z + .5 - p.z], dot = v => v[0] * d[0] + v[1] * d[1] + v[2] * d[2], t = Math.tan(c.fov / 2), R = document.querySelector('#hist').getBoundingClientRect();
       return { front: dot(c.f) > 0, x: (1 + dot(c.r) / dot(c.f) / t / (innerWidth / innerHeight)) / 2 * innerWidth, y: (1 - dot(c.u) / dot(c.f) / t) / 2 * innerHeight, left: R.left, top: R.top } })()`);
     // the camera takes the new view with the next frame: software rendering draws about one a second, so wait for it
     const view = async ok => { let s; for (let i = 0; i < 20; i++) { s = await seen(); if (ok(s)) break; await sleep(500); } return s; };
     let s = await view(s => s.front && s.y > 60 && s.y < s.top - 30 && Math.abs(s.x - 196) < 60); assert.ok(s.front && s.y > 60 && s.y < s.top - 30 && Math.abs(s.x - 196) < 60, 'the change is in sight above the panel: ' + JSON.stringify(s));
-    await size(852, 393); await tap(await mid('#hist [data-k="2"]')); await tap(await mid('#hist [data-k="1"]'));
+    await size(852, 393); await tap(await mid('#hist [data-i="2"]')); await tap(await mid('#hist [data-i="1"]'));
     s = await view(s => s.front && s.x > 40 && s.x < s.left - 40 && Math.abs(s.y - 196) < 90); assert.ok(s.front && s.x > 40 && s.x < s.left - 40 && Math.abs(s.y - 196) < 90, 'on a screen lying on its side the change is in sight to the left of the panel: ' + JSON.stringify(s));
     await size(393, 852);
-    await tap(await mid('#hist [data-k="0"]')); assert.equal((await st()).blk, '000');
+    await tap(await mid('#hist [data-i="0"]')); assert.equal((await st()).blk, '000');
     await tap(await mid('#hist .hf [data-act=h-back]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: false, box: false }, '"as it was" puts the world back');
-    await hold(await mid('[data-act=undo]')); await tap(await mid('#hist [data-k="2"]')); await tap(await mid('#hist [data-act=h-keep]'));
+    await hold(await mid('[data-act=undo]')); await tap(await mid('#hist [data-i="2"]')); await tap(await mid('#hist [data-act=h-keep]'));
     assert.deepEqual(await st(), { at: 2, n: 3, blk: '111', open: false, box: false }, '"keep this" leaves the chosen step');
     await page.keyboard.press('KeyZ'); assert.equal((await st()).at, 1); await page.keyboard.press('KeyY'); assert.equal((await st()).at, 2);
     assert.deepEqual(errs, []);

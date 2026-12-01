@@ -87,7 +87,7 @@ const Fp = {
     // leaves the middle of the view); on a seat, where the seat is
     let yaw = qs ? p.yaw + _wrap((v ? v.yaw : me.yaw) - p.yaw) * qs : p.yaw, cy = Math.cos(yaw), sy = Math.sin(yaw);
     const back = k * 3 + Math.max(0, -f[1] - .5) * 1.3, O = [p.x - sy * back, W.eyeY - s0 * eyeV / 4, p.z - cy * back];
-    if (qs) { const sx = v ? p.x : me.x, sz = v ? p.z : me.z, sY = v ? (st != null ? v.y + (v.jy || 0) + st / 4 : p.y + EYE - (inst.hip + 17) / 4) : me.y; O[0] += (sx - O[0]) * qs; O[1] += (sY - O[1]) * qs; O[2] += (sz - O[2]) * qs; }
+    if (qs) { const sx = v ? p.x : me.x, sz = v ? p.z : me.z, sY = v ? (st != null ? v.y + (v.jy || 0) + st / 4 : p.y + EYE - (inst.hip + 18) / 4) : me.y; O[0] += (sx - O[0]) * qs; O[1] += (sY - O[1]) * qs; O[2] += (sz - O[2]) * qs; }
     // flying, the body lies along the flight path (Walk.meTick): it hangs from the eyes and trails behind them
     const ft = qs || !me.ft ? 0 : me.ft, tl = qs && !v ? (me.tilt || 0) * qs : ft, tc = Math.cos(tl), ts = Math.sin(tl);
     if (ft) { const fy = me.yaw, fs = Math.sin(fy), fc = Math.cos(fy), hh = s0 * eyeV / 4; yaw = fy; sy = fs; cy = fc; O[0] = p.x - fs * (back * tc + hh * ts); O[1] = W.eyeY - hh * tc + back * ts; O[2] = p.z - fc * (back * tc + hh * ts); }
