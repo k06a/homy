@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  303: {
+    ru: ['🕹️ Игра сверху: пешком джойстик снова экранный. Куда тащишь палец, туда персонаж и бежит, север всегда сверху',
+      '⌨️ Клавиши пешком и за рулём остаются «от тела»: ↑ вперёд, куда смотришь, ← → поворот. Джойстик за рулём тоже: вверх газ, вниз назад, в стороны руль'],
+    en: ['🕹️ Playing from above: on foot the joystick is of the screen again. Drag a finger and the character runs that way, north stays up',
+      '⌨️ The keys stay those of the body, on foot and at the wheel: ↑ forward where you face, ← → turn. The joystick at the wheel too: up is the gas, down reverse, the sides steer'],
+  },
   302: {
     ru: ['📱 Свёрнутый браузер больше не останавливает совместную игру: мир, жители, машины и связь продолжают идти без картинки, а друзья не видят тебя замершим и не теряют. Хозяин мира в фоне продолжает передавать всё остальным', '🎙️ Если в игре вместе включён голос, при сворачивании друзей по-прежнему слышно, как в звонке', '🔌 Связь с точкой встречи держится и в фоне, даже когда браузер притормаживает таймеры вкладки до раза в минуту'],
     en: ['📱 A minimised browser no longer stops playing together: the world, the residents, the cars and the link go on without the picture, and friends do not see you frozen or lose you. A world owner in the background keeps passing everything to the others', '🎙️ With voice on while playing together, friends stay heard when the browser is minimised, like in a call', '🔌 The link to the meeting point holds in the background too, even when the browser slows the tab\'s timers to one a minute'],

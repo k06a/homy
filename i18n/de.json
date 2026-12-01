@@ -450,7 +450,7 @@
 "{0} km": "{0} km",
 "📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport": "📍 Tippe auf die Karte, um einen Punkt zu setzen: 🧭 der Weg dorthin oder 🌀 Teleport",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map": "🎮 Von oben spielen: ↑ geht vorwärts, wohin du schaust, ↓ zurück, ← → drehen (WASD genauso), zu Fuß und am Steuer. Das Mausrad ändert die Höhe, 👁️ ist nur die Karte",
-"🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map": "🎮 Von oben spielen: ein Finger irgendwo ist der Joystick: oben geht vorwärts, wohin du schaust, unten zurück, die Seiten drehen, zu Fuß und am Steuer. Zwei Finger ändern die Höhe, 👁️ ist nur die Karte",
+"🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map": "🎮 Von oben spielen: ein Finger irgendwo ist der Joystick. Zu Fuß läufst du, wohin du ziehst; am Steuer ist oben Gas, unten rückwärts, die Seiten lenken. Zwei Finger ändern die Höhe, 👁️ ist nur die Karte",
 "📍 Point removed": "📍 Punkt entfernt",
 "Mike": "Mike",
 "Pete": "Pete",
@@ -2487,13 +2487,5 @@
 "Green light": "Grünes Licht",
 "White light": "Weißes Licht",
 "Instruments": "Instrumente",
-"Shopping bag": "Einkaufstasche",
-"Bucket of water": "Eimer Wasser",
-"Ten minutes without tools is going easy on you": "Zehn Minuten ohne Werkzeug sind noch gnädig",
-"🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ Du bist zu Hause. Bewährung: 10 Minuten lang darfst du herumlaufen, aber nicht graben, bauen, sprengen, malen oder platzieren",
-"Play together": "Zusammen spielen",
-"world is open": "Welt ist offen",
-"🤝 Connecting…": "🤝 Verbinden…",
-"📦 Loading the world…": "📦 Welt wird geladen…",
-"📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…": "📡 Eine direkte Verbindung kommt nicht zustande. Versucht dasselbe WLAN. Neuer Versuch…"
+"Shopping bag": "Einkaufstasche"
 }

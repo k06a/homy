@@ -450,7 +450,7 @@
 "{0} km": "{0} km",
 "📍 Tap the map to set a point: 🧭 the way there or 🌀 teleport": "📍 地図をタップして地点を置く：🧭 そこへの道順 または 🌀 テレポート",
 "🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map": "🎮 上から遊ぶ：↑ 向いている方へ前進、↓ 後退、← → 旋回（WASD も同じ）、徒歩でも運転でも。マウスホイールで高さ、👁️ は地図だけ",
-"🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map": "🎮 上から遊ぶ：どこに指を置いてもジョイスティック：上で向いている方へ前進、下で後退、左右で旋回、徒歩でも運転でも。2本指で高さ、👁️ は地図だけ",
+"🎮 Playing from above: a finger anywhere is the joystick. On foot you run where you drag it; driving, up is the gas, down reverse, the sides steer. Two fingers set the height, 👁️ is just the map": "🎮 上から遊ぶ：どこに指を置いてもジョイスティック。徒歩ではドラッグした方へ走り、運転中は上でアクセル、下でバック、左右でハンドル。2本指で高さ、👁️ は地図だけ",
 "📍 Point removed": "📍 地点を消しました",
 "Mike": "マイク",
 "Pete": "ピート",
@@ -2487,13 +2487,5 @@
 "Green light": "緑灯",
 "White light": "白灯",
 "Instruments": "計器",
-"Shopping bag": "買い物袋",
-"Bucket of water": "水のバケツ",
-"Ten minutes without tools is going easy on you": "道具なしで十分なんて、まだ甘いほうだぞ",
-"🕊️ You are home. Parole: for 10 minutes you may walk around but not dig, build, blast, paint or place": "🕊️ 家に着きました。仮釈放：10 分間は歩き回れますが、掘る、建てる、爆破する、塗る、置くことはできません",
-"Play together": "一緒に遊ぶ",
-"world is open": "ワールド公開中",
-"🤝 Connecting…": "🤝 接続中…",
-"📦 Loading the world…": "📦 ワールドを読み込み中…",
-"📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…": "📡 直接接続できません。同じ Wi-Fi ネットワークを試してください。再試行中…"
+"Shopping bag": "買い物袋"
 }
