@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  325: {
+    ru: ['🚪 Двери в домах новых миров чуть шире и выше: проём 1,2 × 2,4 м, в свету 1,0 × 2,2 м, как у настоящей двери с поправкой на ширину человечка',
+      '🚐 Ворота гаража 3,0 × 2,4 м вместо 2,6 × 2,0: фургон высотой 2,1 м теперь заезжает внутрь. Старые миры не меняются'],
+    en: ['🚪 Doors in the houses of new worlds are a little wider and taller: a 1.2 × 2.4 m opening, 1.0 × 2.2 m clear, like a real door allowing for the width of the person',
+      '🚐 The garage door is 3.0 × 2.4 m instead of 2.6 × 2.0: a 2.1 m tall van now gets inside. Old worlds stay as they were'],
+  },
   324: {
     ru: ['🤝 В игре вместе ремонтники теперь одинаковые у всех: грузовик выезжает, едет, бригада выходит, работает и уезжает в один и тот же момент на каждом экране. По сети идут только решения (когда выехали, каким путём, какой список работ), а не позиции 15 раз в секунду',
       '⏱️ Под этим новое ядро «один мир на всех»: мировой тик 20 раз в секунду по часам хозяина мира, своя тригонометрия, которая даёт одинаковые биты в Chrome и Safari, события с меткой времени, откат при опоздавшем событии и сверка хэшей каждые 2 секунды с исправлением от хозяина. Следом на него переедут такси, полиция и остальные жители'],
