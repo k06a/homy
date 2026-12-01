@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  260: {
+    ru: ['👥 На карте живут: приблизь карту так, чтобы человек был различим, и там, куда ты смотришь, появятся горожане, их машины, машины на дорогах, звери у нор, рыбы и самолёты. Хоть за несколько километров от тебя, каждый там, где он был бы по своему расписанию, одинаково на любом устройстве',
+      '🚗 Дороги в кадре заполняются машинами сразу: поток каждой полосы рассчитывается по часам мира, а не ждёт, пока машины въедут с края',
+      '🦊 Звери у нор появляются в одних и тех же местах на любом устройстве, их размещение задаёт сид мира',
+      '💾 Кэш горизонта и карты лежит в отдельном хранилище, которое браузер может очистить сам при нехватке места (Chrome, Edge), и не забирает больше десятой части свободного места. Сохранения мира браузер теперь просят не стирать'],
+    en: ['👥 The map is alive: zoom in until a person can be made out and, wherever you look, the townsfolk, their cars, the traffic on the roads, the animals at their dens, the fish and the planes appear. Even kilometres away from you, each one is where its schedule puts it, the same on every device',
+      '🚗 The roads in view fill with cars at once: the stream of every lane follows from the world clock instead of waiting for cars to drive in from the edge',
+      '🦊 Animals at their dens appear in the same places on every device: the world seed places them',
+      '💾 The cache of the horizon and the map lives in a storage of its own that the browser may clear by itself when the disk is short (Chrome, Edge), and it never takes more than a tenth of the free room. The browser is now asked to keep the saved worlds'],
+  },
   258: {
     ru: ['⛲ Площади городов собираются из независимых частей: мощение (кольца, лучи, роза ветров, волны, брусчатка, шахматка, звёздная плитка, грабленый гравий), центр (фонтан в одну, две или три чаши, бассейн с танцующими струями, восьмиконечный фонтан, статуя, всадник, колонна, обелиск, эстрада, старый дуб с круглой скамьёй, колодец, часы, якорь, армиллярная сфера, сад камней) и кольца вокруг: скамейки лицом к центру, клумбы, фонари, деревья по стилю города, кадки, флаги, лотки. У каждого стиля свои характеры площадей и свои цвета',
       '🌹 Парки шести видов: регулярный с партерами в стриженых изгородях и топиари, английский с прудом, мостиком и ротондой, японский с садом камней, чайным домиком и фонарями, оазис с каналами и звёздным бассейном, тропический, лесной. В них розовые арки, перголы под лозой, беседки, клумбы, рощи, столы для пикника, площадки для детей; двух одинаковых парков нет',

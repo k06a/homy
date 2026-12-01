@@ -6,8 +6,15 @@ const DB = {
   open() {
     return this.p || (this.p = new Promise((res, rej) => {
       const r = indexedDB.open('hsh', 1);   // storage names keep the old 'hsh' (Home Sweet Home) prefix, so existing saves stay
-      r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      r.onupgradeneeded = () => r.result.createObjectStore('worlds'); r.onsuccess = () => { res(r.result); this.keep(); }; r.onerror = () => rej(r.error);
     }));
+  },
+  // the saves are worth keeping: ask the browser to persist the storage of the page, so that a short disk clears caches, not worlds.
+  // Chromium and Safari decide by themselves (no question to the player); Firefox would ask in a popup, so it is not asked there.
+  // The far tiles live in a bucket of their own where there are buckets (FarCache), so they stay clearable; elsewhere their own cap keeps them small.
+  keep() {
+    const s = navigator.storage; if (!s || !s.persist || /Firefox\//.test(navigator.userAgent)) return;
+    s.persisted().then(p => p || s.persist()).catch(() => {});
   },
   async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('worlds', mode), q = fn(t.objectStore('worlds')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
   put(id, v) { return this.tx('readwrite', s => s.put(v, id)); },

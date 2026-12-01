@@ -113,9 +113,9 @@ const Aqua = {
   },
   sleep(g) { if (g.mem.length) Fauna.list = Fauna.list.filter(c => c.aq !== g); this.n[g.lv] -= g.mem.length; g.mem = []; this.live.delete(g.id); },
   scan(p) {
-    for (const g of [...this.live.values()]) if (Math.hypot(g.cx - p.x, g.cz - p.z) > AQ_R[g.lv] + g.R + 40) this.sleep(g);
+    for (const g of [...this.live.values()]) if (Math.hypot(g.cx - p.x, g.cz - p.z) > Sim.r(AQ_R[g.lv]) + g.R + 40) this.sleep(g);
     for (let lv = 0; lv < 2; lv++) {
-      const G = AQ_G[lv], R = AQ_R[lv], pad = lv ? G * .6 : 0, near = [];
+      const G = AQ_G[lv], R = Sim.r(AQ_R[lv]), pad = lv ? G * .6 : 0, near = [];
       for (let gz = Math.floor((p.z - R - pad) / G); gz <= Math.floor((p.z + R + pad) / G); gz++) for (let gx = Math.floor((p.x - R - pad) / G); gx <= Math.floor((p.x + R + pad) / G); gx++) {
         const c = this.cell(lv, gx, gz); if (!c) continue;
         for (const g of c) if (!this.live.has(g.id)) { g.dp = Math.hypot(g.cx - p.x, g.cz - p.z); if (g.dp < R + g.R) near.push(g); }
@@ -134,7 +134,7 @@ const Aqua = {
     if (!this.w) return;
     if (!on) { if (this.live.size) for (const g of [...this.live.values()]) this.sleep(g); return; }
     if (!this.hold) this.t += dt;   // hold: the clock stands still (for pictures)
-    if ((this.scanT -= dt) <= 0) { this.scanT = .7; this.scan(p); }
+    this.e = Sim.eye(p); if ((this.scanT -= dt) <= 0) { this.scanT = .7; this.scan(this.e); }   // the groups around the player, or under the big map (Sim.E)
     this.dark = Math.max(sstep(19.5, 21, Life.h), 1 - sstep(5, 6.5, Life.h));
     // whom to run from: the player (r: 0 — everybody at its own distance) and the hunters that are out
     const th = this.thr; th.length = 0; if (!this.calm) th.push({ x: p.x, y: p.y, z: p.z, r: 0, g: null });   // calm: a switch for pictures
@@ -146,7 +146,7 @@ const Aqua = {
   spook(g, p) { for (const c of g.mem) { const d = Math.hypot(c.x - p.x, c.z - p.z) || 1; c.al = 1; c.ex += (c.x - p.x) / d * 6; c.ez += (c.z - p.z) / d * 6; } },
   step(c, dt, p) {
     const g = c.aq, a = g.a, o = this._o, q = this._p, ly = a.y, ht = c.ht;
-    if (Math.hypot(g.cx - p.x, g.cz - p.z) > c.vis + g.R + 30) { c.in = true; c.new = 1; return; }   // out of sight: nothing to compute, its place follows from the clock
+    const e = this.e || p; if (Math.hypot(g.cx - e.x, g.cz - e.z) > Sim.r(c.vis) + g.R + 30) { c.in = true; c.new = 1; return; }   // out of sight: nothing to compute, its place follows from the clock
     const tm = this.t + g.ph - c.lag, stop = this.at(g, tm, q);
     let x = q[0], z = q[1];
     // formation: its own place around the route

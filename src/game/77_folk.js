@@ -389,7 +389,7 @@ const Folk = {
     const day = this.day(P, ag, D), V = day.V; let k = day.k;
     if (h < V[0].dep) return null;
     if (k >= V.length || V[k].dep > h) k = 0; while (k + 1 < V.length && V[k + 1].dep <= h) k++;
-    if (near) { const A = k ? V[k - 1].p : ag.hh.pl, B = V[k].p, d = Math.hypot((A.x + B.x) / 2 - near.x, (A.z + B.z) / 2 - near.z); if (d > FOLK_R + 120 + Math.hypot(A.x - B.x, A.z - B.z) * .75) return null; }
+    if (near) { const A = k ? V[k - 1].p : ag.hh.pl, B = V[k].p, d = Math.hypot((A.x + B.x) / 2 - near.x, (A.z + B.z) / 2 - near.z); if (d > this.Rv + 120 + Math.hypot(A.x - B.x, A.z - B.z) * .75) return null; }
     let ed; for (;; k--) { ed = this.left(P, ag, day, k); if (ed === undefined) return undefined; if (ed <= h || !k) break; }   // running late: still on the way to the place before
     day.k = k;
     const v = V[k], A = k ? V[k - 1].p : ag.hh.pl, B = v.p, o = this._o;
@@ -521,26 +521,27 @@ const Folk = {
       const k = (c.sk + 1 >> 1) * (c.sk & 1 ? 3 : -3), sn = Math.sin(q.yaw), cs = Math.cos(q.yaw); st.x = q.x + sn * 4 + cs * k; st.z = q.z + cs * 4 - sn * k; st.yaw = q.yaw + Math.PI; st.pose = 0;
     }
   },
-  // ---- every frame: give bodies to those near the player, put them where they are now, drop the far ones ----
-  update(dt, p, w, on) {
+  // ---- every frame: give bodies to those near the player (or under the big map, Sim.E), put them where they are now, drop the far ones ----
+  Rv: FOLK_R,
+  update(dt, pl, w, on) {
     if (!on || !Town.ready()) { if (this.list.length) this.reset(); return; }
-    const s = Settle.at(w.T, p.x, p.z), h = Life.h;
-    if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + FOLK_R) { if (this.list.length || this.s) this.reset(); return; }
+    let p = Sim.eye(pl); const R = this.Rv = Sim.r(FOLK_R), s = Settle.at(w.T, p.x, p.z), h = Life.h;
+    if (!s || Math.hypot(p.x - s.x, p.z - s.z) > s.R + R) { if (this.list.length || this.s) this.reset(); return; }
     if (s !== this.s) { this.reset(); this.s = s; }
     const P = this.P = Settle.plan(w, s), pop = this.pop(P, s), act = this.act, y = s.y, D = this.D = this.dayN(); this.budget = P.own ? 2 : 1;
-    if (P.own) this.carsTick(dt, p, P, D, h, y);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
-    this.pp = p;
-    const born = ag => { const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
+    if (P.own) this.carsTick(dt, p, P, D, h, y, pl);   // the cars of the residents: parked where their owners left them, or on the way (77_folk_cars.js)
+    this.pp = pl;
+    const born = ag => { const st = this.state(P, ag, D, h - (ag.lag || 0), p); if (!st || Math.hypot(st.x - p.x, st.z - p.z) > R) return; const c = this.body(ag, st.x, st.z, D); if (c) { act.set(ag.i, c); this.claim(P, c, st); this.place(c, st, y, -1); } };
     if (typeof Who !== 'undefined' && Who.ag && Who.P === P && !act.has(Who.ag.i)) born(Who.ag);   // the one the player follows comes first
-    for (let k = 0, n = Math.min(pop.length, 24); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }
+    for (let k = 0, n = Math.min(pop.length, Sim.E ? 48 : 24); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }
     const list = this.list = [], dogs = this.dogs = [];
     for (const [key, c] of act) {
       const st = this.state(P, c.ag, D, h - (c.ag.lag || 0), p);
-      if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > FOLK_R + 30) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
+      if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > R + 30) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
       if (!c.hide) list.push(c); for (const o of [c.bag, c.bike, c.pet]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }
     }
     // the shopkeeper greets the player at the door
-    const sh = Venue.at(P, p.x, p.z);
+    p = pl; const sh = Venue.at(P, p.x, p.z);
     if (sh !== this.shop) {
       this.shop = sh;
       if (sh) {
