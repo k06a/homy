@@ -293,7 +293,7 @@ const VR = {
     if (p.fly && Math.abs(ty) > .5) { k.hold_up = ty < 0; k.hold_down = ty > 0; this.padV = true; } else if (this.padV) { this.padV = false; k.hold_up = k.hold_down = false; }
     const hit = btn & ~this.btn0, rel = this.btn0 & ~btn; this.btn0 = btn;
     if (Game.state !== 'walk') return;
-    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap(); if (hit & (8 << 16)) Walk.act('duck'); if (hit & (16 << 16)) Walk.runL = !Walk.runL;   // a click of the left stick: run until the stick is let go
+    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap(); if (Walk.ride) Walk.keys.padHorn = !!(btn & (8 << 16) || btn & (16 << 8)); else if (hit & (8 << 16)) Walk.act('duck'); if (hit & (16 << 16)) Walk.runL = !Walk.runL;   // a click of the left stick: run until the stick is let go
     if (!xr && !rel) return;
     const B = Build, C = this.ctl;
     if (hit & 1) this.ctx();
@@ -302,7 +302,7 @@ const VR = {
     if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
     if (hit & (4 << 8)) Walk.jumpQ = true;
-    if (hit & (16 << 8)) { Walk.act('duck'); this.flash(Walk.duck ? '⤵️' : '⤴️'); }
+    if (hit & (16 << 8) && !Walk.ride) { Walk.act('duck'); this.flash(Walk.duck ? '⤵️' : '⤴️'); }
     if (hit & (8 << 8)) { Walk.act('fly'); this.flash(p.fly ? '🪽' : '🚶'); }
     // grips: both held scale the world (see handsTick); a short press of one changes the tool or the pickaxe size
     for (const [hd, m] of [['left', 2], ['right', 2 << 8]]) {
@@ -347,7 +347,7 @@ const VR = {
     gtap.onEnded = p => {
       const B = Build; if (Game.state !== 'walk') return;
       if (p.hand === 'right') { const o = ['look', 'add', 'del', 'paint'], n = o[(o.indexOf(B.mode) + 1) % 4]; Walk.setMode(n); this.flash({ look: '👆', add: '🧱', del: '⛏️', paint: '🎨' }[n]); }
-      else if (B.mode === 'boom') { Boom.setPow(Boom.pow % 8 + 1); this.flash('🧨', Boom.pow); }
+      else if (B.mode === 'boom') { Boom.setPow(Boom.pow % BOOM.top + 1); this.flash('🧨', Boom.pow); }
       else { B.setDig(B.dig % 8 + 1); this.flash('⛏️', B.dig); }
     };
     // How far the hand was dragged, sideways and forward, in units of a full deflection (7 cm). A drag is a move of the hand both in the room
