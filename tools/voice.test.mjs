@@ -124,7 +124,19 @@ try {
   await sleep(1000); const s0 = await stats(A); await sleep(6000); const s1 = await stats(A), kbps = (s1.sent - s0.sent) * 8 / 6000;
   console.log('A sends', kbps.toFixed(1), 'kbit/s'); assert.ok(kbps > 1 && kbps < 34, 'the voice stays under the cap: ' + kbps);
 
-  // ----- voices are louder than the game: its sounds and music step back while somebody is heard -----
+  // ----- traffic and delay by player: a guest's link is to the owner, another guest is reached through the owner -----
+  const nst = pid => `(document.querySelector('#netl [data-k=p${pid}] .nst') || {}).textContent || ''`;
+  await until(B, `/^≈\\d+ ms · ↓ [\\d.]+ (B|KB|MB)$/.test(${nst(a)})`, 'B: A is two legs away, and only what came from A is counted', 60000);
+  await until(B, `/^\\d+ ms · ⇅ [\\d.]+ (KB|MB)$/.test(${nst(0)})`, 'B: the link to the owner', 60000);
+  await until(host, `/^\\d+ ms · ⇅ /.test(${nst(a)}) && /^\\d+ ms · ⇅ /.test(${nst(b)})`, 'the owner: a link to each guest', 60000);
+  const nstat = (p, pid) => p.evaluate(pid => { const N = G.Net, s = N.stat(N.people().find(x => x.pl && x.pl.id === pid)), P = N.role === 'host' ? N.peer(pid) : N.peers.get('host'); return { ms: s.ms, up: s.up, dn: s.dn, via: s.via, bo: P.bo, hp: N.hping.get(pid) }; }, pid);
+  const nA = await nstat(A, 0), nBA = await nstat(B, a), nB = await nstat(B, 0); console.log('stat', JSON.stringify([nA, nBA, nB]));
+  assert.ok(nA.up > nA.bo + 15000, 'the voice is counted, not only the game messages: ' + JSON.stringify(nA));
+  assert.ok(nBA.via === 1 && nBA.dn > 0 && nBA.dn < nB.dn && nBA.hp >= 0 && nBA.ms >= nB.ms, 'through the owner: a part of the link and both legs of the delay');
+  await B.evaluate(a => { G.Net.sel = 'p' + a; G.Net.ui(); }, a);
+  assert.match(await B.evaluate(() => document.querySelector('#netm .nsx').textContent), /📶 ≈\d+ ms via the owner · ↓ [\d.]+ (B|KB|MB)$/); if (process.env.SHOTS) { await sleep(1500); await B.screenshot({ path: process.env.SHOTS + '/guest-sees-guest.png' }); await host.screenshot({ path: process.env.SHOTS + '/owner-list.png' }); }
+  await B.evaluate(() => { G.Net.sel = ''; G.Net.ui(); });
+
   await until(B, 'G.Sfx.busV < .5 && G.Sfx.busG.gain.value < .5', 'the game sounds are pushed down on B'); assert.ok(await B.evaluate(() => G.Voice.outG.gain.value > 1.5), 'and the voices are boosted');
   assert.equal(await A.evaluate(() => G.Sfx.busV === undefined || G.Sfx.busV === 1), true, 'the one who talks alone keeps the game sounds');
 

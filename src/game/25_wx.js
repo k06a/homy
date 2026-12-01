@@ -1,0 +1,234 @@
+// ---------- weather: clouds that travel over the world, rain and snow under them, thunderstorms ----------
+// Nothing is stored and nothing is random: the weather is a function of the seed of the world and of its clock, so the same
+// world has the same sky at the same hour on every device.
+//   The air: a slow field of humidity (two layers of value noise that slide against each other) in a frame that drifts with the
+//   prevailing wind of the world. Dry air is a clear sky, damper air grows fair-weather clouds, damp air a deck that rains, the
+//   dampest spots are thunderstorms a kilometre or so across.
+//   The clouds: one per cell of a jittered grid in the same drifting frame. A cloud is an object with a place, a size that follows
+//   the humidity around it and breathes with a period of its own, and three puffs. It rains under its dense core if the air is
+//   damp enough, and it is a thundercloud if the air is damper still.
+//   The map: the clouds around the player drawn into a small texture (R density, G rain, B thunder), a texel is 64 cells.
+//   The sky shader lifts it into slabs of voxels, the land shader takes the shadow and the haze of rain from it, the drops fall
+//   where it says so, and the game asks it too (Wx.at): whatever happens on the ground happens exactly under its cloud.
+//   Lightning: every cell of a second grid may be struck once in a slot of three seconds, the chance is the thunder of the map there.
+// The player may fix the weather in the ☰ menu (Wx.mode): then the humidity is the same everywhere.
+const WX = { S: 64, N: 256, G: 704, H: 624, DH: 40, slot: 3, cell: 640, M: [0, 0, .4, .68, .84], drops: 3200 };
+const WX_UI = [[tr('авто', 'auto'), tr('как в мире', 'as the world goes')], ['☀️', tr('ясно', 'clear')], ['⛅', tr('облака', 'clouds')], ['🌧️', tr('дождь', 'rain')], ['⛈️', tr('гроза', 'thunderstorm')]];
+const VS_RAIN = `#version 300 es
+precision highp float;
+uniform mat4 uVP; uniform vec3 uEye, uVel, uTail, uLSize, uLOrg; uniform vec4 uWxO;
+uniform float uT, uLMix, uSnow; uniform sampler2D uWx; uniform mediump sampler3D uLight;
+out float vA;
+float h1(float n){ return fract(sin(n*12.9898)*43758.5453); }
+void main(){
+  // a drop: a line of two vertices. All drops live in a box around the eye that repeats in every direction, so they belong to the world, not to the camera
+  float i = float(gl_VertexID >> 1), e = float(gl_VertexID & 1); const float B = 72.;
+  vec3 p = vec3(h1(i), h1(i + 7.3), h1(i + 13.7))*B + uVel*(.85 + .3*h1(i + 3.1))*uT;
+  p.xz += uSnow*vec2(sin(uT*1.1 + i), cos(uT*.9 + i*1.7))*1.6;
+  vec3 q = mod(p - uEye + B*.5, B) - B*.5; p = uEye + q;
+  // it falls only where the map has rain, and more drops fall where it rains harder
+  vec2 uv = (p.xz - uEye.xz - uWxO.xy)*uWxO.z;
+  float r = textureLod(uWx, uv, 0.).g, open = 1.;
+  // and never under a roof (the A channel of the light volume)
+  if (uLMix > .5) { vec3 lp = p - uLOrg; if (all(greaterThan(lp, vec3(1.))) && all(lessThan(lp, uLSize - 1.))) open = textureLod(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y), 0.).a; }
+  vA = 1. - smoothstep(.75, 1., max(abs(q.x), max(abs(q.y), abs(q.z)))/(B*.5));
+  if (h1(i + 5.5) > r*1.15 || open < .6) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  gl_Position = uVP*vec4(p - uTail*e, 1.);
+}`;
+const FS_RAIN = `#version 300 es
+precision highp float;
+in float vA; uniform vec4 uCol; out vec4 o;
+void main(){ o = vec4(uCol.rgb, uCol.a*vA); }`;
+const PRN = compile(VS_RAIN, FS_RAIN);
+
+const Wx = {
+  mode: store.get('wx', 0), on: false, live: 0, seed: 0, bias: 0, vx: 0, vz: 0, tw: 0, dx: 0, dz: 0,
+  map: null, back: null, ox: 0, oz: 0, job: null, age: 0, tex: null, nz: null, dirty: false,
+  c: 0, r: 0, s: 0, gloom: 0, snow: 0, fl: 0, flx: 0, flz: 0, si: null, plan: [], bolts: [], booms: [], scanT: 0, amb: [0, 0, 0], _c: { p: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  // a new world: its climate (how damp it is on the whole) and the way its clouds travel come from the seed and the nature around the house
+  reset(w) {
+    const s = this.seed = (w.seed | 0) ^ 0x5f3759df, b = w.T ? w.T.hb : 0, v = 9 + 8 * Wind.k;
+    this.on = !!w.inf; this.bias = (hash2(s, 73, 9) - .5) * .1 + (b === 2 ? -.09 : b === 6 ? -.04 : b === 3 || b === 7 ? .04 : 0);
+    this.vx = Math.cos(Wind.dir0) * v; this.vz = Math.sin(Wind.dir0) * v;
+    this.map = null; this.job = null; this.si = null; this.plan.length = this.bolts.length = this.booms.length = 0; this.c = this.r = this.s = this.gloom = this.fl = 0; Wind.wx = 0;
+    if (!this.nz) { const n = this.nz = new Float32Array(4096); for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) { const f = (X, Z, G) => { const gx = Math.floor(X / G), gz = Math.floor(Z / G), fx = X / G - gx, fz = Z / G - gz, m = 64 / G, h = (a, b) => hash2(((a % m) + m) % m, ((b % m) + m) % m, 77 + G); return lerp(lerp(h(gx, gz), h(gx + 1, gz), fx), lerp(h(gx, gz + 1), h(gx + 1, gz + 1), fx), fz); }; n[z * 64 + x] = .6 * f(x, z, 8) + .4 * f(x, z, 2); } }   // a tile of noise that roughens the outlines of the puffs
+  },
+  setMode(m) { this.mode = m; store.set('wx', m); this.dirty = true; },
+  // The clock of the weather in real seconds. The world clock (Life.T, hours) runs faster at night than by day; the term in dayT
+  // takes that pace out, so the clouds travel at one speed, and a jump of the clock (🌙) moves the weather on by the same hours.
+  clock() { const d = Walk.dayT || 0, h = d < DAY_S ? 14 * d / DAY_S : 14 + 10 * (d - DAY_S) / NIGHT_S; return (Life.T - h) * 60 + d; },
+  // humidity of the air at a point of the drifting frame: 0 dry … 1 a thunderstorm
+  humid(x, z) {
+    if (this.mode) return WX.M[this.mode];
+    const t = this.tw, s = this.seed;
+    return .62 * vnoise((x + t * 3) / 5600, (z - t * 2) / 5600, s + 911) + .38 * vnoise((x - t * 4) / 2300, (z + t * 3) / 2300, s + 912) + this.bias;
+  },
+  // the cloud of a grid cell at this moment → this._c { x, z, a — how much of a cloud it is, R, rain, st, p — three puffs [x, z, r] }, or null
+  cloud(i, j) {
+    const G = WX.G, s = this.seed, c = this._c, h1 = hash2(i, j, s + 921), h2 = hash2(i, j, s + 922), h3 = hash2(i, j, s + 923), h4 = hash2(i, j, s + 924);
+    const x = (i + .2 + .6 * h1) * G, z = (j + .2 + .6 * h2) * G, m = this.humid(x, z);
+    const life = .5 + .5 * Math.sin(TAU * (this.tw / (480 + 600 * h4) + h3)), a = clamp((m - .22) / .5, 0, 1.15) * (.45 + .55 * life);
+    if (a < .07) return null;
+    const R = G * (.2 + .78 * a); c.x = x; c.z = z; c.a = a; c.R = R; c.rain = clamp((m - .6) / .06, 0, 1); c.st = clamp((m - .71) / .05, 0, 1);
+    for (let k = 0; k < 3; k++) { const an = TAU * (h3 + k / 3 + .1 * h4); c.p[k * 3] = x + Math.cos(an) * R * .42; c.p[k * 3 + 1] = z + Math.sin(an) * R * .42; c.p[k * 3 + 2] = R * (.62 + .26 * hash2(i * 3 + k, j, s + 925)); }
+    return c;
+  },
+  // ---- the map: built in the back buffer a few clouds per frame, then swapped in ----
+  begin(qx, qz) {
+    const S = WX.S, N = WX.N, G = WX.G, ox = (Math.floor(qx / S) - N / 2) * S, oz = (Math.floor(qz / S) - N / 2) * S;
+    if (!this.back) this.back = new Uint8Array(N * N * 4);
+    const fl = this.mode >= 3 ? 204 : 0; if (fl) { const b = this.back, st = this.mode === 4 ? 255 : 0; for (let i = 0; i < b.length; i += 4) { b[i] = fl; b[i + 1] = 235; b[i + 2] = st; } } else this.back.fill(0);   // rain or a storm chosen in the menu: a deck all over
+    this.job = { ox, oz, i0: Math.floor(ox / G) - 1, i1: Math.floor((ox + N * S) / G) + 1, j: Math.floor(oz / G) - 1, j1: Math.floor((oz + N * S) / G) + 1 }; this.job.i = this.job.i0; this.age = 0;
+  },
+  step(n) {
+    const J = this.job, S = WX.S, N = WX.N, b = this.back, nz = this.nz;
+    for (; n > 0 && J.j <= J.j1; n--) {
+      const c = this.cloud(J.i, J.j);
+      if (c) {
+        const den = .6 + .55 * c.a;
+        for (let k = 0; k < 9; k += 3) {
+          const px = c.p[k], pz = c.p[k + 1], r = c.p[k + 2], ir = 1 / (r * r);
+          const x0 = Math.max(0, Math.floor((px - r - J.ox) / S)), x1 = Math.min(N - 1, Math.floor((px + r - J.ox) / S)), z0 = Math.max(0, Math.floor((pz - r - J.oz) / S)), z1 = Math.min(N - 1, Math.floor((pz + r - J.oz) / S));
+          for (let tz = z0; tz <= z1; tz++) {
+            const az = J.oz / S + tz, dz = (tz + .5) * S + J.oz - pz;
+            for (let tx = x0; tx <= x1; tx++) {
+              const dx = (tx + .5) * S + J.ox - px, v = 1 - (dx * dx + dz * dz) * ir; if (v <= 0) continue;
+              const D = Math.min(1, v * den * (.62 + .76 * nz[((az & 63) << 6) | ((J.ox / S + tx) & 63)])), o = (tz * N + tx) * 4, d8 = D * 255 | 0;
+              if (d8 > b[o]) b[o] = d8;
+              if (c.rain > 0) { const g = clamp((D - .45) / .3, 0, 1) * c.rain * 255 | 0; if (g > b[o + 1]) b[o + 1] = g; }
+              if (c.st > 0) { const g = clamp((D - .4) / .3, 0, 1) * c.st * 255 | 0; if (g > b[o + 2]) b[o + 2] = g; }
+            }
+          }
+        }
+      }
+      if (++J.i > J.i1) { J.i = J.i0; J.j++; }
+    }
+    if (J.j > J.j1) {   // done: the new map takes over
+      const m = this.map; this.map = b; this.back = m; this.ox = J.ox; this.oz = J.oz; this.job = null;
+      if (!IN_WORKER) { this.mkTex(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.activeTexture(gl.TEXTURE0); }
+    }
+  },
+  mkTex() {
+    if (this.tex) return; const N = WX.N, t = this.tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(N * N * 4));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+    Mem.setTex('wx', N * N * 4);
+  },
+  // what the map says at a point of the world: k = 0 cloud, 1 rain, 2 thunder (0…1)
+  at(x, z, k) {
+    const m = this.map; if (!m || !this.on) return 0;
+    const S = WX.S, N = WX.N, ix = Math.floor((x - this.dx - this.ox) / S), iz = Math.floor((z - this.dz - this.oz) / S);
+    return ix < 0 || iz < 0 || ix >= N || iz >= N ? 0 : m[(iz * N + ix) * 4 + k] / 255;
+  },
+  // ---- every frame of the walk ----
+  tick(dt, p, w, indoor) {
+    if (!this.on) return;
+    const tw = this.clock(), jump = Math.abs(tw - this.tw) > 5, R = WX.N * WX.S / 2; this.tw = tw; this.dx = this.vx * tw; this.dz = this.vz * tw;
+    const qx = p.x - this.dx, qz = p.z - this.dz;
+    if (!this.map || jump || this.dirty) { this.dirty = false; this.begin(qx, qz); while (this.job) this.step(1e9); }
+    else if (this.job) this.step(70);
+    else if ((this.age += dt) > 2 || Math.max(Math.abs(qx - this.ox - R), Math.abs(qz - this.oz - R)) > 1024) this.begin(qx, qz);
+    // the weather over the player's head, eased: sounds, the tone of the sky and of the fog, the wind
+    const k = Math.min(1, dt * 1.5), c = this.at(p.x, p.z, 0), r = this.at(p.x, p.z, 1), s = this.at(p.x, p.z, 2);
+    this.c += (c - this.c) * k; this.r += (r - this.r) * k; this.s += (s - this.s) * k;
+    this.gloom = .4 * sstep(.2, .75, this.c) + .2 * this.r + .4 * this.s;
+    if ((this.scanT -= dt) <= 0) { this.scanT = 2; w.T.biome(p.x, p.z); this.cold = w.T.b === 1 ? 1 : 0; this.folk(); }
+    this.snow += ((this.cold || 0) - this.snow) * Math.min(1, dt * .5);
+    Wind.wx = .5 * this.r + .9 * this.s;
+    for (let i = 0; i < 3; i++) Sky.ray[i] *= 1 - .9 * Math.min(1, this.c * 1.4);   // no beams of light under a cloud
+    Sfx.rain(this.r * (1 - .75 * this.snow));
+    // lightning
+    const si = Math.floor(tw / WX.slot); if (si !== this.si) { this.si = si; this.strikes(si, p); }
+    for (let i = this.plan.length - 1; i >= 0; i--) { const q = this.plan[i]; if (tw >= q.t) { this.plan.splice(i, 1); if (tw - q.t < 1) this.strike(q, p, w); } }
+    for (let i = this.bolts.length - 1; i >= 0; i--) { const b = this.bolts[i]; if (!this.hold && (b.t += dt) > .3) this.bolts.splice(i, 1); }   // hold: a bolt stays lit (for pictures)
+    for (let i = this.booms.length - 1; i >= 0; i--) { const b = this.booms[i]; if ((b.t -= dt) <= 0) { this.booms.splice(i, 1); Sfx.thunder(b.k); } }
+    const b = this.bolts[0]; if (b && this.lit(b)) { this.fl = Math.max(this.fl, b.k); this.flx = b.x; this.flz = b.z; } else this.fl *= Math.exp(-dt * 10);
+    if (this.fl < .01) this.fl = 0;
+  },
+  // which cells of the lightning grid are struck in this slot of time
+  strikes(si, p) {
+    if (this.snow > .5) return;   // no thunder in a snowfall
+    const C = WX.cell, s = this.seed, R = 3200, i0 = Math.floor((p.x - this.dx - R) / C), i1 = Math.floor((p.x - this.dx + R) / C), j0 = Math.floor((p.z - this.dz - R) / C), j1 = Math.floor((p.z - this.dz + R) / C);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const h = hash2(i + si * 131, j - si * 71, s + 931); if (h > .012) continue;
+      const x = (i + hash2(i, j + si, s + 932)) * C + this.dx, z = (j + hash2(i + si, j, s + 933)) * C + this.dz;
+      if (h < .012 * this.at(x, z, 2)) this.plan.push({ t: (si + hash2(i - si, j, s + 934)) * WX.slot, x, z, sd: (h * 1e9) | 0 });
+    }
+  },
+  lit(b) { const t = b.t; return t < .07 || t > .12 && t < .19 || t > .24 && t < .28; },   // a bolt flickers: three strokes down one channel
+  // a bolt from the base of the cloud to the ground: a broken line of vertical and level bars, with a branch or two that end in the air
+  strike(q, p, w) {
+    let g = w.T.at(q.x, q.z); g = Math.max(g, WL);
+    const R = RNG(q.sd), d = Math.hypot(q.x - p.x, q.z - p.z), H = Math.max(WX.H, g + 200), bars = [], n = 13;
+    const walk = (x, y, z, y1, n, sp, tx, tz) => {
+      for (let k = 0; k < n; k++) {
+        const f = (k + 1) / n, ny = y + (y1 - y) / (n - k), nx = tx == null ? x + R.range(-sp, sp) : lerp(x, tx, 1 / (n - k)) + R.range(-sp, sp) * (1 - f), nz = tz == null ? z + R.range(-sp, sp) : lerp(z, tz, 1 / (n - k)) + R.range(-sp, sp) * (1 - f);
+        bars.push([x, ny, z, x, y, z], [Math.min(x, nx), ny, z, Math.max(x, nx), ny, z], [nx, ny, Math.min(z, nz), nx, ny, Math.max(z, nz)]);
+        if (tx != null && k > 2 && k < n - 3 && R.chance(.22)) walk(nx, ny, nz, ny - (y - y1) * R.range(.15, .3), 4, 26, null, null);
+        x = nx; y = ny; z = nz;
+      }
+    };
+    walk(q.x + R.range(-90, 90), H, q.z + R.range(-90, 90), g, n, 30, q.x, q.z);
+    const k = clamp(1.15 - d / 3600, .2, 1);
+    this.bolts.unshift({ x: q.x, z: q.z, t: 0, k, bars, y1: H, h: H - g }); if (this.bolts.length > 3) this.bolts.length = 3;
+    this.booms.push({ t: d / 1700, k });   // sound takes its time: 340 m/s
+    if (typeof Evt !== 'undefined' && d < 600) Evt.emit({ k: 'noise', x: q.x, z: q.z, r: 60 });
+  },
+  // the neighbours of the home street who are caught by the rain outdoors run home (some do not mind a little rain: a matter of temper)
+  folk() {
+    if (typeof Town === 'undefined' || this.snow > .5) return;
+    for (const c of Town.ppl) {
+      if (!c.fam || c.hide || !c.steps) continue;
+      const r = this.at(c.x, c.z, 1); if (r < .3) { if (r < .05) c.wxF = 0; continue; }
+      if (Life.inHouse(c.fam, c.x, c.z)) { c.wxF = 0; continue; } if (c.wxF) continue;
+      c.wxF = 1; if (hash2(c.fam.i, c.n, 941) < .15 && this.at(c.x, c.z, 2) < .3) continue;
+      Life.flee(c, '☔ ' + tr('бежит домой от дождя', 'is running home out of the rain'), 40, '☔ ' + tr('пережидает дождь дома', 'is waiting out the rain at home'));
+    }
+  },
+  // ---- drawing ----
+  // the uniforms of the weather for a program that has the main fragment shader
+  bind(u, cam) {
+    if (!u.uWx) return; if (!this.tex) this.mkTex();
+    gl.uniform1i(u.uWx, 6); const on = this.live && this.map;
+    if (on) { gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), 1); gl.uniform2f(u.uWxE, this.r, this.snow); } else gl.uniform4f(u.uWxO, 0, 0, 0, 0);
+  },
+  // the light of the sky with the flash of a bolt in it
+  ambient() { const a = this.amb, f = this.live ? this.fl : 0, g = this.live ? 1 - .25 * this.gloom : 1; a[0] = Sky.amb[0] * g + f * .5; a[1] = Sky.amb[1] * g + f * .55; a[2] = Sky.amb[2] * g + f * .7; return a; },
+  fog() { return this.live ? 1 - .42 * this.gloom : 1; },
+  sky(u, cam) {
+    if (!this.tex) this.mkTex();
+    gl.uniform1i(u.uWx, 6); const on = this.live && this.map;
+    if (!on) { gl.uniform4f(u.uWxO, 0, 0, 0, 0); return; }
+    gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / WX.S, 1);
+    gl.uniform4f(u.uWxH, Math.max(WX.H - cam.eye[1], 170), WX.DH, WX.N * WX.S / 2, this.gloom);
+    gl.uniform4f(u.uFl, this.flx - cam.eye[0], this.flz - cam.eye[2], this.fl, WX.N);
+  },
+  // after the scene of an eye, blending on: the bolts and the drops
+  draw(cam) {
+    if (!this.live || !this.map || Render.uw) return;
+    const b = this.bolts[0];
+    if (b && this.lit(b)) {
+      const pd = Math.max(0, Math.hypot(b.x - cam.bx, b.z - cam.bz) - cam.bw), dy0 = cam.bk > 0 ? pd * pd * cam.bk : 0, w = 2.5 + Math.hypot(b.x - cam.eye[0], b.z - cam.eye[2]) / 220, col = [1, 1, .9, 1];
+      gl.disable(gl.CULL_FACE);
+      // on the little planet the far land sinks below the horizon and the clouds do not: the foot of the bolt follows the land, its top stays at the cloud
+      // A bolt beyond the far plane of the camera is drawn nearer and smaller by the same factor: the same place on the screen.
+      const e = cam.eye, k = Math.min(1, cam.far * .8 / (Math.hypot(b.x - e[0], b.z - e[2]) + 120)), X = v => e[0] + (v - e[0]) * k, Y = v => e[1] + (v - e[1]) * k, Z = v => e[2] + (v - e[2]) * k;
+      for (const s of b.bars) {
+        const d0 = dy0 * clamp((b.y1 - s[1]) / b.h, 0, 1), d1 = dy0 * clamp((b.y1 - s[4]) / b.h, 0, 1), y = s[1] - d0, h = s[4] - d1 - y;
+        Render.box(cam, X(s[0] - w / 2), Y(y), Z(s[2] - w / 2), (s[3] - s[0] + w) * k, (h + w * .5) * k, (s[5] - s[2] + w) * k, col); Render.box(cam, X(s[0]), Y(y), Z(s[2]), (s[3] - s[0] + .01) * k, h * k, (s[5] - s[2] + .01) * k, col, 1);
+      }
+      gl.enable(gl.CULL_FACE);
+    }
+    let r = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) r = Math.max(r, this.at(cam.eye[0] + i * WX.S, cam.eye[2] + j * WX.S, 1));
+    if (r <= 0) return;
+    const u = PRN.u, sn = this.snow > .5 ? 1 : 0, lv = Walk.w && Walk.w.lv, ok = lv && lv.tex, d = Render.day, wv = 4 + 10 * Wind.s;
+    gl.useProgram(PRN.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1f(u.uT, this.tw % 512); gl.uniform1f(u.uSnow, sn);
+    if (sn) { gl.uniform3f(u.uVel, Wind.u[0] * wv * .5, -7, Wind.u[1] * wv * .5); gl.uniform3f(u.uTail, 0, .55, 0); gl.uniform4f(u.uCol, .5 + .5 * d, .52 + .48 * d, .6 + .4 * d, .95); }
+    else { const vx = Wind.u[0] * wv, vz = Wind.u[1] * wv; gl.uniform3f(u.uVel, vx, -62, vz); gl.uniform3f(u.uTail, vx * -.055, 62 * .055, vz * -.055); gl.uniform4f(u.uCol, .3 + .5 * d, .34 + .52 * d, .45 + .5 * d, .55); }
+    gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), 1); gl.uniform1i(u.uWx, 6);
+    gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, ok ? 1 : 0); if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); }
+    gl.bindVertexArray(null); gl.drawArrays(gl.LINES, 0, WX.drops * 2);
+    gl.useProgram(PM.p);
+  },
+};

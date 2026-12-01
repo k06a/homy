@@ -1,4 +1,4 @@
-// v204: every sound of the world has a place; walls of different materials, rooms and the turning head shape it (src/game/15_sfx.js).
+// v209: every sound of the world has a place; walls of different materials, rooms and the turning head shape it (src/game/15_sfx.js).
 // No pictures: three sound samples rendered offline through the game's own chain (Sfx.render), heard with headphones.
 import { game } from './lib.mjs';
 // a rig of voxels high above the start, the ear looks along +z (its right hand is -x)

@@ -6,7 +6,7 @@
 // The blocks are not lost: each flies along an arc to a free place on the ground nearby that is known at the moment of the blow, and becomes
 // an ordinary block there. So the rubble costs nothing once it lies, is saved with the world like any edit, and the whole crash is one
 // command of the history (68_hist.js): undo puts the wall back and takes the rubble away. Glass, leaves and cloth just burst into dust.
-const CRASH = { v0: 16, K: .31, max: 520, fall: 6000, flood: 20000, wave: 1.2 };   // cells per second, energy per unit of strength, flying cubes, flood fill limits, seconds one crash lasts
+const CRASH = { v0: 16, K: .31, max: 800, fall: 6000, flood: 20000, wave: 1.2 };   // cells per second, energy per unit of strength, flying cubes, flood fill limits, seconds one crash lasts
 const CRASH_M = { car: 1, car_mini: .7, car_van: 1.4, car_pickup: 1.3, car_fire: 2.2, car_bus: 2.6, tractor: 1.8 };   // mass; whatever is not listed is too light to break anything
 // strength of a block by material (0 — the ground: never breaks) and the materials that leave no rubble
 const CRASH_S = (() => { const s = new Float32Array(64).fill(1.5), M = MAT; for (const [m, v] of [[M.brick, 3], [M.wood, 1], [M.tile, 2], [M.grass, 0], [M.stone, 3.5], [M.concrete, 3.5], [M.metal, 3], [M.glass, .3], [M.water, 0], [M.fabric, .3], [M.dirt, 0], [M.sand, 0], [M.leaves, .1], [M.glow, .5], [M.marble, 3.5], [M.leather, .5], [M.screen, .5], [M.siding, 1.2], [M.books, .5], [M.flame, .1], [M.checker, 2], [M.petal, .05], [M.biolum, .1]]) s[m] = v; return s; })();
