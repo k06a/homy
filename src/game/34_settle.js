@@ -120,7 +120,7 @@ const Settle = {
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
     return true;
   },
-  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
+  label(T, x, z) { const s = this.at(T, x, z); if (!s || Math.hypot(x - s.x, z - s.z) >= s.R) return ''; const sh = s.plan && Venue.at(s.plan, x, z), gg = !sh && s.plan && Garage.at(s.plan, x, z); if (gg) return tr('🅿️ Многоэтажная парковка · {0## этаж|# этажа|# этажей|# этажа}', '🅿️ Multi-storey car park · {0## level|# levels}', gg.K + 1); return sh ? Venue.name(sh.kind) + ' · ' + Venue.hours(sh.kind) : ST_KIND_UI[s.kind][1] + ' ' + ST_KIND_UI[s.kind][0] + ' ' + s.name + (s.plan && s.plan.zoneAt ? ' · ' + (q => q.e + ' ' + q.nm)(Urban.at(s.plan, x, z)) : ''); },
 
   // ---- the plan ----
   plan(L, s) {
@@ -354,6 +354,7 @@ const Settle = {
       if (n & 1) for (let k = 0; k < 3; k++) { const qx = k === 1 ? mx + (w >> 2) : mx - (w >> 2), qz = k === 2 ? mz + (d >> 2) : mz - (d >> 2); if (m[qz * S + qx] === PARK) A.play(ox + qx, oz + qz, k, true); }   // a playground in every other park
     }
     if (URB) Urban.lots(P, s, { place, carpark: r => A.carpark(r), segs, m, S, resat });
+    if (URB && ((L.opt || 0).gw | 0) >= GAR_GW) Garage.plan(P, s, { place, A, m, S, segs, resat, clear: (x0, z0, x1, z1) => { for (const list of [lamps, benches, stops]) for (let i = list.length - 1; i >= 0; i--) if (list[i][0] >= x0 && list[i][0] <= x1 && list[i][1] >= z0 && list[i][1] <= z1) list.splice(i, 1); P.trees = P.trees.filter(t => t.x < ox + x0 || t.x > ox + x1 || t.z < oz + z0 || t.z > oz + z1); } });   // multistorey car parks (37_garage.js)
     resat();   // the parks are taken: houses will face them like they face a street
     // candidates from the centre outwards, so the middle fills up first (and gets the landmark and the tall houses)
     const rings = []; for (let z = 8; z < S - 8; z += 6) for (let x = 8; x < S - 8; x += 6) { const d = Math.hypot(x - c, z - c); if (d < Rb) (rings[d >> 3] || (rings[d >> 3] = [])).push(x, z); }
@@ -456,7 +457,7 @@ const Settle = {
     const stairs = (r, dir, y0) => { const len = flen(r, dir), mid = len >> 1; for (let i = 0; i < y0; i++) { const a = front(r, dir, mid - 2, i + 1), b = front(r, dir, mid + 2, i + 1); box(a[0], y0 - 1 - i, a[1], b[0], y0 - 1 - i, b[1], I.floor); } };
     const stilts = (r, y0) => { for (const x of [r.x0, (r.x0 + r.x1) >> 1, r.x1]) for (const z of [r.z0, (r.z0 + r.z1) >> 1, r.z1]) box(x, 0, z, x, y0 - 2, z, I.w2); };
     const A = {
-      box,
+      box, gar: { vol, build, front, flen, W },
       // the grammar builds on lot r0 (local cells): q — what Arch.next chose; an arcade in front of the lot becomes a sidewalk
       lotB(r0, q, z) {
         const r = W(r0), arc = this.K[q.ty](r0, r, r.dir, z, q.o);
@@ -707,6 +708,7 @@ const Settle = {
     return v.wl;
   },
   vol(v, gy, X0, Z0, X1, Z1, put) {
+    if (v.lo) return;   // stands for boxes in the far tiles only
     const F = v.F, o = v.o, dp = F ? F.dp | 0 : 0, e = o > dp ? o : dp, ex0 = v.x0 - o, ex1 = v.x1 + o, ez0 = v.z0 - o, ez1 = v.z1 + o;
     if (v.x1 + e < X0 || v.x0 - e > X1 || v.z1 + e < Z0 || v.z0 - e > Z1) return;
     const yb = gy + v.y0, yr = yb + v.h, lx = v.x1 - v.x0 + 1, lz = v.z1 - v.z0 + 1, alongX = v.gx != null ? !!v.gx : lx >= lz, rt = v.rt, k = v.k, drop = Math.floor(o * k);
@@ -821,6 +823,7 @@ const Settle = {
     }
   },
   lodVol(v, gy, X0, Z0, big, box, qb, I) {
+    if (v.lo && !big) return;   // the first far level draws the boxes of the thing instead
     const yb = gy + v.y0, yr = yb + v.h, x0 = v.x0 - X0, z0 = v.z0 - Z0, x1 = v.x1 + 1 - X0, z1 = v.z1 + 1 - Z0, fh = v.fh;
     if (big === 2) { const pitched = v.rt === 'gable' || v.rt === 'hip' || v.rt === 'dome'; box(qb, x0, yb, z0, x1, yr + (pitched ? Math.min(v.cap, Math.min(x1 - x0, z1 - z0) * .3 * (v.rt === 'dome' ? 1 : v.k)) : 0), z1, pitched ? v.rid : v.acc === 3 ? I.lodGlass : v.wl); return; }
     if (!big && v.band && v.gl) { const a = v.acc === 3 ? 1 : v.ws, b = v.acc === 3 ? fh - 3 : v.ws + v.wh; for (let y = 0; y < v.h; y += fh) { box(qb, x0, yb + y, z0, x1, yb + y + a, z1, v.wl); box(qb, x0, yb + y + a, z0, x1, yb + y + b, z1, I.lodGlass); box(qb, x0, yb + y + b, z0, x1, yb + Math.min(v.h, y + fh), z1, v.wl); } }
