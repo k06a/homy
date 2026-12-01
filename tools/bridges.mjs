@@ -34,7 +34,7 @@ if (cmd === 'stats' || cmd === 'test') {
         ramps++; if (r.rnd) { ok(r.hy.every(v => v === r.hy[0]), 'a roundabout that is not level'); continue; }
         // both ends of a ramp lie on (beside) one of the two roads, at its height
         for (const e of [0, r.n - 1]) {
-          let best = 1e9, dh = 1e9; for (const M of [j.A, j.B]) { const f = X.Xing.near(M, r.px[e], r.pz[e]), [x, z] = X.Xing.pt(M, f), d = Math.hypot(x - r.px[e], z - r.pz[e]) - M.w; if (d < best) { best = d; dh = Math.abs(X.Xing.hy(M, f) - r.hy[e]); } }
+          let best = 1e9, dh = 1e9; for (const M of [j.A, j.B]) { const f = X.Xing.near(M, r.px[e], r.pz[e]), [x, z] = X.Xing.pt(M, f), d = Math.hypot(x - r.px[e], z - r.pz[e]) - M.w, h = Math.abs(X.Xing.hy(M, f) - r.hy[e]); if (d < 14 && h < 2.5 || d < best && !(best < 14 && dh < 2.5)) { best = d; dh = h; } }   // the end meets one of them (it may pass over or under the other there)
           const isl = j.isl.find(s => Math.abs(Math.hypot(r.px[e] - s.x, r.pz[e] - s.z) - s.rr) < 12);
           ok(isl || best < 14 && dh < 2.5, () => `${X.XG_NAME[j.ty]} at ${j.x | 0},${j.z | 0}: a ramp end ${best.toFixed(1)} cells off its road, ${dh.toFixed(1)} cells off its height`);
         }

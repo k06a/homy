@@ -36,11 +36,16 @@ const Span = {
     // cuttings within the slope limit, then up to what the held points, the water and the gorges need
     for (let i = 1; i < n; i++) hy[i] = Math.min(hy[i], hy[i - 1] + s);
     for (let i = n - 2; i >= 0; i--) hy[i] = Math.min(hy[i], hy[i + 1] + s);
+    // the points that end up exactly at their pin (the ends, the streets of the settlements) cap the road around them within the slope
+    const hard = i => !isNaN(pin[i]) && (i < 3 || i > n - 4 || (r.a && Math.hypot(px[i] - r.a.x, pz[i] - r.a.z) < r.a.R + 8) || (r.b && Math.hypot(px[i] - r.b.x, pz[i] - r.b.z) < r.b.R + 8));
+    const cap = new Float32Array(n).fill(1e9); for (let i = 0; i < n; i++) if (hard(i)) cap[i] = pin[i];
+    for (let i = 1; i < n; i++) cap[i] = Math.min(cap[i], cap[i - 1] + s); for (let i = n - 2; i >= 0; i--) cap[i] = Math.min(cap[i], cap[i + 1] + s);
     for (let i = 0; i < n; i++) { if (!isNaN(pin[i])) hy[i] = Math.max(hy[i], pin[i]); else if (wet[i]) hy[i] = Math.max(hy[i], wl[i] + 7); else if (clo[i] - g[i] > SP_GORGE) hy[i] = Math.max(hy[i], clo[i]); }
     for (let i = 1; i < n; i++) hy[i] = Math.max(hy[i], hy[i - 1] - s);
     for (let i = n - 2; i >= 0; i--) hy[i] = Math.max(hy[i], hy[i + 1] - s);
+    for (let i = 0; i < n; i++) if (hy[i] > cap[i]) hy[i] = cap[i];
     for (let it = 0; it < 2; it++) { let a = hy[0], b = hy[0]; for (let i = 0; i < n; i++) { const c = hy[i], d = hy[Math.min(n - 1, i + 1)], e = hy[Math.min(n - 1, i + 2)]; hy[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
-    for (let i = 0; i < n; i++) if (!isNaN(pin[i]) && (i < 3 || i > n - 4 || (r.a && Math.hypot(px[i] - r.a.x, pz[i] - r.a.z) < r.a.R + 8) || (r.b && Math.hypot(px[i] - r.b.x, pz[i] - r.b.z) < r.b.R + 8))) hy[i] = pin[i];
+    for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
     this.hold(r, H, s);
     for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
     this.force(r, H); this.runs(T, r);
@@ -362,11 +367,18 @@ const Xing = {
     if (R.home && (i < 5 || !R.a && i < 5)) return LG;
     return null;
   },
+  // the nearest held point of road R within the reach of a grade separation from index i: { y, d (points), s (slope per point) }
+  npin(R, i) {
+    if (R.ring) return null; const s = RD_CLS[R.cls].sl * RD_STEP, M = Math.ceil(XG_CLR / s) + 8;
+    for (let d = 1; d <= M; d++) for (const e of [i - d, i + d]) { if (e < 0 || e > R.n - 1) continue; const y = this.pin(R, e); if (y != null) return { y, d, s }; }
+    return null;
+  },
   // the height the road would have here without the junction: the mean land along it
   free(T, R, c) { let s = 0, n = 0; for (let d = -8; d <= 8; d += 2) { const [x, z] = this.pt(R, c + d), h = T.nat(x, z); s += Math.max(WL + 3, h); n++; } return s / n; },
   make(T, A, B, iA, iB, x, z) {
     const ta = this.tan(A, iA), tb = this.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), wet = y0n < WL - 1, wlx = WL, yg = wet ? wlx + 7 : Math.max(wlx + 3, y0n);
     const pA = this.pin(A, iA), pB = this.pin(B, iB), fA = pA != null ? pA : this.free(T, A, iA), fB = pB != null ? pB : this.free(T, B, iB);
+    const nA = pA == null ? this.npin(A, iA) : null, nB = pB == null ? this.npin(B, iB) : null, rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y;   // a held point of a road close by: its level here stays within reach of it
     const cA = A.ring ? 3 : A.cls, cB = B.ring ? 3 : B.cls, lo = Math.min(cA, cB), hi = Math.max(cA, cB), h = hash2(Math.round(x), Math.round(z), 7717), rel = Math.abs(fA - fB), ringJ = A.ring || B.ring;
     let near = 1e9, st = ''; for (const s of [A.a, A.b, B.a, B.b, A.ring, B.ring]) if (s) { const d = Math.hypot(x - s.x, z - s.z) - s.R; if (d < near) { near = d; st = s.style; } }
     let town = 1e9; for (const s of [A.a, A.b, B.a, B.b]) if (s) { const d = Math.hypot(x - s.x, z - s.z) - s.R; if (d < town) town = d; }
@@ -374,7 +386,7 @@ const Xing = {
     const arm = (R, i, rg) => { if (R.closed) return 1e9; if (rg) { const [tx, tz] = this.tan(R, i), out = tx * (x - rg.x) + tz * (z - rg.z) > 0; return (out ? R.n - 1 - i : i) * RD_STEP; } return Math.min(i, R.n - 1 - i) * RD_STEP; };
     const room = Math.min(arm(A, iA, B.ring), arm(B, iB, A.ring));
     let ty;
-    if (pA != null && pB != null && !ringJ) ty = XG.CROSS;   // both inside the skirt of a settlement: a street crossing
+    if ((pA != null || nA) && (pB != null || nB) && !ringJ) ty = (pA != null && pB != null) || hi < 2 ? XG.CROSS : XG.ROUND;   // both inside (or close to) the skirt of a settlement: a street crossing or a roundabout
     else if (ringJ) {   // a road meets the ring of a city: the ring goes over it, ramps on the outer side only (a roundabout on the ring for a small road now and then)
       const o = A.ring ? B : A, eu = st === 'euro' || st === 'nordic' || st === 'brick' || st === 'medit';
       ty = o.cls <= 1 ? (h < .4 ? XG.FLY : h < .8 ? XG.UNDER : XG.ROUND) : o.cls === 2 ? (h < .3 ? XG.DIAM : h < .5 ? (eu ? XG.DUMB : XG.DIAM) : h < .7 ? XG.TRUMP : h < .85 ? XG.ROUND : XG.PARCLO) : (rel > 10 || h < .25 ? XG.STACK : h < .65 ? XG.PARCLO : XG.TRUMP);
@@ -385,22 +397,34 @@ const Xing = {
     else if (hi === 2) ty = rel > 12 ? XG.FLY : h < .72 ? XG.ROUND : XG.CROSS;
     else if (lo === 2) ty = rel > 18 ? (h < .5 ? XG.PARCLO : XG.TRUMP) : h < .3 ? XG.DIAM : h < .5 ? (st === 'euro' || st === 'medit' || st === 'nordic' || st === 'brick' ? XG.DUMB : XG.DIAM) : h < .65 ? XG.PARCLO : h < .82 ? XG.CLOVER : XG.TRUMP;
     else ty = rel > 10 || h < .35 ? XG.STACK : XG.CLOVER;
+    // another crossing on either road within the reach of a level change: no room to climb, both stay at grade
+    if (!ringJ && ty !== XG.CROSS && ty !== XG.ROUND) {
+      let crowd = false; const q = [];
+      for (const R of [A, B]) { const D = (XG_CLR / (RD_CLS[R.cls].sl * RD_STEP) + 10) * RD_STEP; q.length = 0; for (const C of Roads.cand(T, T._rn, x - D, z - D, x + D, z + D, [])) if (C !== R && C.cls <= 4) Roads.cross(R, C, q); for (let i = 0; i < q.length && !crowd; i += 3) { const d = Math.hypot(q[i + 1] - x, q[i + 2] - z); if (d > 2 && d < D) crowd = true; } }
+      if (crowd) ty = hi >= 2 ? XG.ROUND : XG.CROSS;
+    }
     // the ramps need room along both roads and away from the settlements
     const need = [0, 70, 0, 0, 300, 320, 420, 420, 420, 520][ty], ty0 = ty;
     if (need && (room < need + 48 || !ringJ && town < need * .8)) ty = ty === XG.ROUND ? XG.CROSS : hi >= 3 || rel > 12 ? XG.FLY : XG.CROSS;
+    // two roads meet the ring close together: one level for the ring there (over both), or its holds would fight
+    if (ringJ && (ty === XG.ROUND || ty === XG.CROSS || ty === XG.UNDER)) {
+      const Rg = A.ring ? A : B, o = A.ring ? B : A, D = (XG_CLR / (RD_CLS[3].sl * RD_STEP) + 12) * RD_STEP, q = [];
+      for (const C of Roads.cand(T, T._rn, x - D, z - D, x + D, z + D, [])) if (C !== o && !C.ring && C.cls <= 4) Roads.cross(Rg, C, q);
+      for (let i = 0; i < q.length; i += 3) if (Math.hypot(q[i + 1] - x, q[i + 2] - z) < D) { ty = XG.FLY; break; }
+    }
     if (Xing.dbg) Xing.dbg.push({ ty0, ty, room, town, sn, rel, cA, cB, ringJ: !!ringJ });
     const j = { x, z, A, B, iA, iB, ta, tb, sn, ty, st, up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z) };
     if (ty === XG.CROSS || ty === XG.ROUND) {
-      const y = pA != null ? pA : pB != null ? pB : yg; j.yA = j.yB = y;
+      const y = pA != null ? pA : pB != null ? pB : rch(nB, rch(nA, yg)); j.yA = j.yB = y;
       if (ty === XG.ROUND) { j.rr = Math.max(RD_CLS[cA].w, RD_CLS[cB].w) + 18; j.isl.push({ x, z, ri: j.rr - 8, rr: j.rr, y }); }
       return j;
     }
     // grade separated: the ring and the road with the higher land around go over; the lower road keeps its level (or is cut into a ridge)
-    let up = A.ring ? 0 : B.ring ? 1 : pA != null ? 1 : pB != null ? 0 : rel > 4 ? (fA > fB ? 0 : 1) : cA !== cB ? (cA > cB ? 0 : 1) : 0;
+    let up = A.ring ? 0 : B.ring ? 1 : pA != null || nA && !nB ? 1 : pB != null || nB && !nA ? 0 : rel > 4 ? (fA > fB ? 0 : 1) : cA !== cB ? (cA > cB ? 0 : 1) : 0;
     if (ringJ && ty === XG.UNDER && (up ? pA : pB) - XG_CLR < (wet ? wlx + 7 : wlx + 3)) ty = j.ty = XG.FLY;   // no room under the ring: it goes over
     if (ringJ && ty === XG.UNDER) up = 1 - up;   // the ring dives under the road that comes into the city
     const fLo = up ? fA : fB, pLo = up ? pA : pB, pUp = up ? pB : pA, wmin = wet ? wlx + 7 : wlx + 3;
-    let yLo = pLo != null ? pLo : Math.max(wmin, clamp(fLo, yg - XG_CLR, yg)), yUp = pUp != null && !(up ? B : A).ring ? Math.max(pUp, yLo + XG_CLR) : yLo + XG_CLR;
+    let yLo = pLo != null ? pLo : Math.max(wmin, rch(up ? nA : nB, clamp(fLo, yg - XG_CLR, yg))), yUp = pUp != null && !(up ? B : A).ring ? Math.max(pUp, yLo + XG_CLR) : yLo + XG_CLR;
     if (ringJ && ty === XG.UNDER) { yUp = pUp; yLo = Math.max(wmin, pUp - XG_CLR); }
     j.up = up; if (up) { j.yB = yUp; j.yA = yLo; } else { j.yA = yUp; j.yB = yLo; }
     if (ty === XG.FLY && yUp <= yg + 4 && !ringJ) ty = j.ty = XG.UNDER;
@@ -507,7 +531,7 @@ const Xing = {
     const r = Roads.mk('x' + j.key + ':' + k, 6, V, null, null), n = r.n; if (n < 3) return null;
     const C = RD_CLS[6], hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), gn = r.gn = new Float32Array(n), wl = r.wl = new Float32Array(n), s = (peak ? 1 / 7 : C.sl) * RD_STEP, ho = 3;
     for (let i = 0; i < n; i++) {
-      const f = clamp((i - ho) / Math.max(1, n - 1 - 2 * ho), 0, 1), b = ys + (ye - ys) * f * f * (3 - 2 * f);
+      const f = clamp((i - ho) / Math.max(1, n - 1 - 2 * ho), 0, 1), b = ys + (ye - ys) * (.4 * f + .6 * f * f * (3 - 2 * f));
       hy[i] = peak ? Math.max(b, Math.min(peak, ys + s * Math.max(0, i - ho), ye + s * Math.max(0, n - 1 - ho - i))) : b;
       const g = T.nat(r.px[i], r.pz[i]); gn[i] = g; wl[i] = WL;
       if (hy[i] - Math.max(g, WL + 3) > (peak ? SP_BRH : 30) || g < WL - 1) br[i] = 1;   // ramps stand on embankments unless the land falls away
