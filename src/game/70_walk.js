@@ -455,7 +455,7 @@ const Walk = {
         if (!e.repeat) { const f = this.focus(); if (f.hold && !Drive.btn()) { this.keys[this.gH = f.hold] = true; return; } this.gT = now(); setTimeout(() => { if (this.gT && now() - this.gT > 400) { this.gT = 0; this.act('pet'); } }, 450); }
         return;
       }
-      const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm' }[e.code]; if (m) this.act(m);
+      const m = { KeyB: 'cat', KeyR: 'rot', KeyT: 'r45', KeyH: 'clean', Enter: 'ok', Escape: 'esc', KeyF: 'fly', KeyZ: 'undo', KeyV: 'tp', KeyM: 'mm', KeyP: 'bmplay' }[e.code]; if (m) this.act(m);
       const md = { Digit1: 'look', Digit2: 'add', Digit3: 'del', Digit4: 'paint' }[e.code]; if (md) this.toggleMode(md); else if (e.code === 'Digit5') fire($('#tools [data-slot]', this.hud));
       if (Build.mode === 'del' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Build.setDig(Build.dig + (e.code === 'BracketLeft' ? -1 : 1));
       if (Build.mode === 'boom' && (e.code === 'BracketLeft' || e.code === 'BracketRight')) Boom.setPow(Boom.pow + (e.code === 'BracketLeft' ? -1 : 1));
@@ -513,6 +513,7 @@ const Walk = {
       case 'jump': this.jumpQ = true; break;
       case 'duck': this.duck = !this.duck; break;
       case 'mm': $('#menu', this.hud).classList.add('hidden'); BigMap.toggle(); break;
+      case 'bmplay': $('#menu', this.hud).classList.add('hidden'); if (!BigMap.on) { BigMap.open(); if (!BigMap.play) BigMap.setPlay(true); } else BigMap.setPlay(!BigMap.play); break;   // P: play from above on the map (or back to looking at it)
       case 'mm-': case 'mm+': Minimap.zoom(a === 'mm+' ? 1 : -1); break;
       case 'blk': if (typeof BlockPal !== 'undefined') BlockPal.toggle(); break;
       case 'pick': B.pick = !B.pick; this.refreshSub(); if (B.pick) toast(tr('💉 Тапни по блоку-образцу', '💉 Tap a block to copy it')); break;
@@ -756,6 +757,7 @@ const Walk = {
     let mx = this.joy[0], mz = -this.joy[1];
     if (k.KeyW || k.ArrowUp) mz += 1; if (k.KeyS || k.ArrowDown) mz -= 1; if (k.KeyD || k.ArrowRight) mx += 1; if (k.KeyA || k.ArrowLeft) mx -= 1;
     let ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    if (BigMap.top()) { [mx, mz] = BigMap.steer(mx, mz, dt); ml = Math.min(1, Math.hypot(mx, mz)); }   // playing on the map from above: up on the screen is up (73_minimap_big.js)
     if (Law.frozen()) { mx = mz = ml = 0; this.jumpQ = false; this.jumpBuf = 0; }   // in the hands of the police (79_law.js)
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
@@ -908,7 +910,7 @@ const Walk = {
     // CSS pixel is by its definition about 1.28 minutes of arc at the usual viewing distance of the device (0.000372 rad).
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
     if (w.inf) { const c = Math.max(mf ? mf[3] : 0, clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 2000)); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; }   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
-    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs()); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs(), mf[5], mf[6]); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);
@@ -930,7 +932,7 @@ const Walk = {
   // ---- third person ----
   // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way
   // as the first person view, so aiming, building and the minimap work as before. Two-eye VR always stays first person.
-  tpOn() { return !!this.tp && !VR.two; },
+  tpOn() { return (!!this.tp || BigMap.top()) && !VR.two; },   // playing on the map from above shows the body too (in its seat as well)
   // the player's body: a character put together in the editor (see 79_me.js; ☰ → ✏️)
   mkMe() { const me = Me.body(this.p); me.yaw = this.p.yaw; return this.me = me; },
   // the body follows the player: it turns where they walk and swings its arms and legs with the speed

@@ -586,6 +586,14 @@ body.clean #netj{display:none!important}
 #bmap .bmb{position:absolute;z-index:2;right:calc(10px + var(--sar));bottom:calc(10px + var(--sab));display:flex;flex-direction:row-reverse;flex-wrap:wrap;gap:8px;max-width:calc(100% - 20px)}
 #bmap .bmb .btn{min-width:var(--gb,64px);height:var(--gb,64px);padding:0 10px;font-size:26px}
 #hud.lh #bmap .bmb{right:auto;left:calc(10px + var(--sal));flex-direction:row}
+/* playing from above (🎮): the action buttons and the joystick of the walk come over the map, the buttons of the map move to the top */
+#hud.bmap.bmplay>#acts,#hud.bmap.bmplay>#pet,#hud.bmap.bmplay>#joyb{visibility:visible!important;z-index:41}
+#hud.bmap.bmplay>#joyb{z-index:42}
+#bmap.play .bmb{bottom:auto;top:calc(10px + var(--sat))}
+#bmap.play .bmb .btn{min-width:calc(var(--gb,64px)*.78);height:calc(var(--gb,64px)*.78);font-size:21px}
+#bmap.play .bmt{top:auto;bottom:calc(10px + var(--sab))}
+#hud.lh #bmap.play .bmt{left:auto;right:calc(10px + var(--sar))}
+#bmap .bmb .btn.on{border-color:#fff}
 
 /* the ☰ menu: actions as tiles on top, settings by owner, the way out alone at the bottom */
 #menu .mtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
