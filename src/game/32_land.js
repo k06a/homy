@@ -961,7 +961,35 @@ class Land {
     const ft = fld ? new Int16Array(n * n) : null, fi = fld ? new Uint16Array(n * n) : null;
     const fc = fld && step <= 2 << RAYK + RAYC - 1, fg = fc ? new Int16Array(n * n) : null, fcb = fc ? new Int16Array(n * n) : null, fct = fc ? new Int16Array(n * n) : null, fci = fc ? new Uint16Array(n * n) : null, ftr = fc ? new Uint8Array(n * n) : null;
     if (fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; if (wsf[q]) { ft[k * n + i] = wls[q]; fi[k * n + i] = wsf[q]; } else { ft[k * n + i] = hs[q] + 1; fi[k * n + i] = sf[q]; } if (fc) fg[k * n + i] = ft[k * n + i]; }
-    if (!fld) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+    // From the 0.8 m level out a cell is about the size of a pixel or smaller, and the ground is one sloped surface (GridMesh):
+    // a third of the triangles of steps with their side walls, and no step can be seen at that size anyway. Each cell stays
+    // one flat colour; a steep one takes the colour of a cliff, as a side wall would.
+    // Only where it is the smaller choice: a plain or a lake is a few big merged tops, cheaper than the fixed 17 KB grid;
+    // hills, where side walls are most of the faces, become the grid (fewer bytes and about a third of the triangles).
+    let slope = !fld && step >= 4 && step <= 128 && n === GRID_N, gbuf = null;
+    if (slope) {
+      let f = 0; for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) { const q = k * N + i, h = hs[q]; f += (hs[q + 1] < h) + (hs[q - 1] < h) + (hs[q + N] < h) + (hs[q - N] < h); }
+      const kk = new Int32Array(n * n); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; kk[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+      for (let k = 0; k < n && f <= (n + 1) * (n + 1); k++) for (let i = 0; i < n;) {   // the greedy tops, only counted
+        const m = kk[k * n + i]; if (!m) { i++; continue; }
+        let w = 1, d = 1; while (i + w < n && kk[k * n + i + w] === m) w++;
+        grow: for (; k + d < n; d++) for (let j = 0; j < w; j++) if (kk[(k + d) * n + i + j] !== m) break grow;
+        for (let b = 0; b < d; b++) for (let j = 0; j < w; j++) kk[(k + b) * n + i + j] = 0;
+        f++; i += w;
+      }
+      slope = f > (n + 1) * (n + 1);   // a face record and a grid vertex are both 16 bytes
+    }
+    if (slope) {
+      const V = n + 1, i16 = new Int16Array(V * V * 8), u8 = new Uint8Array(i16.buffer), lim = quant * 5; gbuf = i16.buffer;
+      for (let b = 0; b < V; b++) for (let a = 0; a < V; a++) {
+        const q00 = b * N + a, y = (hs[q00] + hs[q00 + 1] + hs[q00 + N] + hs[q00 + N + 1]) / 4 + 1, v = b * V + a, o = v * 16;
+        i16[v * 8] = a * step * 4; i16[v * 8 + 1] = Math.round(y * 4); i16[v * 8 + 2] = b * step * 4; i16[v * 8 + 3] = 0;
+        const q = (b ? b : 1) * N + (a ? a : 1), h = hs[q], id = sf[q];   // the vertex of cell (a−1, b−1): its own colour
+        const st = Math.max(Math.abs(hs[q + 1] - h), Math.abs(hs[q - 1] - h), Math.abs(hs[q + N] - h), Math.abs(hs[q - N] - h)) > lim;
+        this._fill(st ? (red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id)) : id, u8, o); u8[o + 11] = 255; u8[o + 12] = 6; u8[o + 15] = 0;
+      }
+    }
+    if (!fld && !slope) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
       let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
@@ -992,7 +1020,7 @@ class Land {
       }
     };
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    if (!fld) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+    if (!fld && !slope) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
     if (!fld) top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
@@ -1070,7 +1098,7 @@ class Land {
     }
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
-    return { buf, sbuf, nq, ns, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
+    return { buf, sbuf, gbuf, nq, ns, no: no + (gbuf ? GRID_N * GRID_N * 2 : 0), nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
   farR() { return this.fogR; }
