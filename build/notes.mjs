@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  322: {
+    ru: ['💡 Уличные фонари в рост города: в деревнях 3,6 м и выше, в городах от 4,6 м, на проспектах больших городов 8 м. Раньше были 2 до 5 м, ниже человека с поднятой рукой',
+      '🚏 У автобусной остановки бордюр свободен на 7 м в обе стороны: новый 12-метровый автобус встаёт к остановке, а не между машинами',
+      '🅿️ Многоэтажные парковки под настоящие машины: места 2,8 м шириной и 5,2 м глубиной, проезд 4,4 м, пандус 3,2 м. Раньше машина еле влезала в место 2,4 м, а проезд был в одну машину',
+      '📏 Это для новых миров; появилась единая таблица размеров мира и тест, который следит, чтобы ничего не уезжало от масштаба человека'],
+    en: ['💡 Street lamps as tall as in real towns: 3.6 m and more in villages, from 4.6 m in towns, 8 m on city avenues. Before they were 2 to 5 m, lower than a person with a raised hand',
+      '🚏 The kerb at a bus stop is kept free 7 m each way: the new 12 m bus pulls in to the stop, not between parked cars',
+      '🅿️ Multistorey car parks for real cars: stalls 2.8 m wide and 5.2 m deep, a 4.4 m aisle, a 3.2 m ramp. Before a car barely fitted a 2.4 m stall and the aisle was one car wide',
+      '📏 This is for new worlds; there is now one table of the sizes of the world and a test that keeps everything on the scale of the person'],
+  },
   321: {
     ru: ['🧾 Журнал сбоев теперь записывает начало и конец полёта к карте, чтобы падение на iPhone было видно по шагам'],
     en: ['🧾 The crash log now records the start and end of the flight to the map, so a crash on an iPhone shows step by step'],
