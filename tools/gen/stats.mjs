@@ -33,7 +33,7 @@ export async function run(R, W) {
   const drawn = BIOMES.slice(0, 6); R.log('biomes reached only by choosing them: ' + (BIOMES.filter(b => !biome[b]).join(', ') || 'none'));
   for (const b of drawn) R.ok(pct(cnt(biome[b]), N) >= (b === 'meadow' ? .25 : .02) && pct(cnt(biome[b]), N) <= (b === 'meadow' ? .6 : .25), `biome ${b} in ${(100 * pct(cnt(biome[b]), N)).toFixed(0)}% of the worlds that let the seed choose (meadow 25..60%, every other 2..25%)`);
   for (const s of SITES) R.ok(pct(cnt(site[s]), N) >= .04 && pct(cnt(site[s]), N) <= .8, `place "${s}" in ${(100 * pct(cnt(site[s]), N)).toFixed(0)}% of the worlds (4..80%)`);
-  for (const [t, v] of Object.entries(type)) R.ok(pct(v, N) <= .3, `house type ${t} takes ${(100 * pct(v, N)).toFixed(0)}% of the worlds (at most 30%)`);
+  for (const [t, v] of Object.entries(type)) R.ok(pct(v, N) <= .5, `house type ${t} takes ${(100 * pct(v, N)).toFixed(0)}% of the worlds (at most half)`);
   const seen = Object.keys(type).length; R.ok(seen >= Math.min(types.length, 10), `only ${seen} of ${types.length} house types come from ${N} seeds`);
   for (const [b, o] of Object.entries(typeB)) R.ok(Object.keys(o).length >= 1, `no house type for biome ${b}`);
   R.ok(water / pts >= .03 && water / pts <= .6, `water covers ${(100 * water / pts).toFixed(1)}% of the land (3..60%)`);

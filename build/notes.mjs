@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  239: {
+  241: {
     ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',
       '🚪 Инварианты: в каждом типе дома можно дойти до каждой комнаты и двери, мебель не стоит в стенах, здания городов всех стилей не налезают друг на друга и на проезжую часть, двери выходят к улицам, жители не ходят сквозь стены, сеть дорог связывает все поселения, ничего не висит в воздухе и вода не стоит на воздухе',
       '📊 Доли по сотне зёрен (биомы, места, типы домов, стили городов, вода, поселения) и golden-хэши слоёв нескольких миров для каждой версии генератора: старые миры игроков не должны меняться',
@@ -11,6 +11,20 @@ export const NOTES = {
       '🚪 Invariants: in every house type every room and door can be walked to, no furniture stands in a wall, the buildings of towns of every style overlap neither each other nor the carriageway, doors open onto the streets, residents do not walk through walls, the road network joins every settlement, nothing hangs in the air and no water stands on air',
       '📊 Shares over a hundred seeds (biomes, places, house types, town styles, water, settlements) and golden hashes of the layers of a few worlds for every generator version: the old worlds of the players must not change',
       '🔎 What the tests found already: the thatch of the tropical villa hovers above its walls, in tropical villages trees grow through the houses on stilts, savanna, swamp and mushroom forest never come in a random world. They are listed as known problems'],
+  },
+  240: {
+    ru: ['Полиция ездит по дорогам: каждая патрульная машина выезжает из участка ближайшего города и мчится к тебе кратчайшим путём по дорожной сети, как навигатор, по городу по его улицам, по своей полосе и притормаживая в поворотах. Из ниоткуда рядом с тобой никто больше не появляется, вертолёт тоже вылетает из участка. Если ты далеко от дороги, машина едет по бездорожью, объезжая дома, заборы, деревья и глубокую воду (мелкое место проезжает вброд), а куда не проехать, дальше бегут полицейские',
+      'Каждую минуту машин всё больше: сначала одна, потом две, три и так до пяти за раз. Чтобы арестовать, полицейскому нужно две секунды продержаться рядом с тобой',
+      'Свой дом ломать можно: взрыв, авария или кирка, начатые на твоём участке, не вызывают полицию, даже если задели соседский забор. С задержанным полиция едет в участок и домой тоже по дорогам; долгую дорогу пропускает короткое затемнение',
+      'Пожарные машины едут тем же маршрутом, туда и обратно по своей стороне, и успевают к прежнему времени'],
+    en: ['The police drive along the roads: every patrol car sets out from the station of the nearest town and races to you by the shortest way over the road network, like the navigator, through the town along its streets, in its own lane and slowing down in the bends. Nobody appears next to you out of nowhere any more; the helicopter takes off from the station too. When you are far from any road, the car drives across the country around houses, fences, trees and deep water (it fords the shallows), and where no car gets through the officers run on',
+      'Every minute brings more cars: first one, then two, three and so on up to five at a time. To arrest you an officer has to hold on to you for two seconds',
+      'Your own house is yours to break: a blast, a crash or the pickaxe started on your lot calls no police even when it reaches the neighbours’ fence. With the arrested player the police drive to the station and home along the roads too; a short black moment skips a long ride',
+      'Fire engines take the same ways, there and back on their own side, and still arrive in time'],
+  },
+  239: {
+    ru: ['Виллы выпадают часто. Раньше при типе дома 🎲 вилла была одним типом из двадцати двух, и смелая вилла попадалась примерно в одном доме из двадцати пяти. Теперь сид делает виллой почти каждый второй дом: чаще всего современную, со своими приёмами (бокс над бассейном, второй свет, белая рама, ламели, терраса на крыше, утопленный дворик), на юге виллу с патио, в тропиках тропическую. Сами приёмы тоже выпадают чаще', 'Вилла выбирается и напрямую: Тип → 🏙️ Новое время → 🏙️ Вилла. Соседи в новых мирах строят так же. Уже созданные миры не меняются'],
+    en: ['Villas come up often. With the 🎲 house type a villa used to be one type of twenty-two, and a bold villa came up in about one house in twenty-five. Now the seed makes nearly every second house a villa: most often the modern one with its moves (a box over the pool, a double-height room, a white frame, fins, a roof deck, a sunken court), a patio villa in the south, a tropical one in the tropics. The moves themselves come up more often too', 'A villa can be picked directly: Type → 🏙️ Modern times → 🏙️ Villa. Neighbours in new worlds build the same way. Worlds that already exist do not change'],
   },
   238: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',

@@ -302,14 +302,21 @@ const Town = {
     const T = Life.T, sec = h => (h - T) * HOUR_S;   // the clock of the call in seconds from now
     Object.assign(c, { mode: 'call', call: q, ct: 0, cA: sec(q.tArrive), cD: sec(q.tDone) + 5, ghost: true, v: 0, edge: false, dir: 1 });
     const it = c.it, sl = defSlots(it); sl[9][0] = '#f4f6ff'; sl[4][0] = '#ffffff'; c.instA = c.inst; c.instB = makeInst(it, 0, 0, 0, 0, sl);
-    this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c); return true;
+    this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
+    // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
+    // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
+    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.line(Navi.lane(raw.slice().reverse())); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); });
+    return true;
   },
   stepCall(c, dt, p) {
-    const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), V = 70; c.ct += dt;
-    const back = c.ct > c.cD, s0 = back ? (c.ct - c.cD) * V : Math.max(0, (c.cA - c.ct) * V);
-    if (back && s0 > D) { this.calls.delete(q.id); const i = this.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); else { c.mode = 'park'; c.ghost = false; } return; }   // home again
-    // it goes straight to the spot across the country (and over the water, like a hovercraft: there are no roads to follow out there yet)
-    const s = Math.min(s0, D), x = k.x + k.ux * s, z = k.z + k.uz * s, mv = s > 0 && s < D, yaw = Math.atan2(k.ux, k.uz) + (back ? 0 : Math.PI), fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
+    const q = c.call, k = q.curb, D = Math.hypot(q.from.x - k.x, q.from.z - k.z), V = c.rl ? c.rV : 70; c.ct += dt;
+    const back = c.ct > c.cD, s0 = back ? (c.ct - c.cD) * V : Math.max(0, (c.cA - c.ct) * V), l = c.rl && (back ? c.rb : c.rl), L = l ? l.L : D;
+    if (back && s0 > L) { this.calls.delete(q.id); const i = this.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); else { c.mode = 'park'; c.ghost = false; } return; }   // home again
+    // along the roads (c.rl there, c.rb back); before the way is found, straight to the spot across the country
+    let x, z, yaw; const s = Math.min(s0, L), mv = s > 0 && s < L;
+    if (l) { const a = Navi.at(l, back ? s : L - s); x = a.x; z = a.z; yaw = dt && mv ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw; }
+    else { x = k.x + k.ux * s; z = k.z + k.uz * s; yaw = Math.atan2(k.ux, k.uz) + (back ? 0 : Math.PI); }
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
     const gy = (x, z) => { const h = Math.ceil(Math.max(this.w.T.at(x, z), WL)); return this.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
     c.x = x; c.z = z; c.yaw = yaw; c.v = mv ? V : 0; c.dist += c.v * dt; c.y += (y - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1);
     // the beacons flash all the way and on the spot; the siren howls while it drives near the player
