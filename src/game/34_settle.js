@@ -815,7 +815,7 @@ const Settle = {
     const B = L.B, T = L.T, H = t.H, b = t.b, lf = L.sleaf(t);
     if (t.palm) { for (let y = 0; y <= H; y++) put(t.x, t.y + y, t.z, B.pbark); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t.seed, n = 6 + (i & 1) * 2; for (let j = 1; j <= n; j++) put(t.x + Math.round(Math.cos(a) * j), t.y + H + 1 - Math.round(j * j * .09), t.z + Math.round(Math.sin(a) * j), B.tleaf[i & 1], true); } }
     else if (b === 1) { for (let y = 0; y < H; y++) { put(t.x, t.y + y, t.z, B.bark); if (y > 3) { const r = Math.round((H - y) * .28 + ((y & 3) < 2 ? 1 : 0)); for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dz * dz <= r * r) put(t.x + dx, t.y + y, t.z + dz, (y & 3) === 3 ? B.snowleaf : B.leaf[2], true); } } }
-    else Flora.draw(T.tree(t, b === 6 ? 'acacia' : b === 3 ? 'jungle' : t.k === 2 ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, t.k === 2 && b !== 6 && b !== 3 ? B.bark2 : B.bark, () => lf, 1);
+    else Flora.draw(T.tree(t, b === 6 ? 'acacia' : b === 3 ? 'jungle' : t.k === 2 ? 'birch' : 'leafy'), X0, Z0, X1, Z1, put, t.k === 2 && b !== 6 && b !== 3 ? B.bark2 : B.bark, () => lf, 1, Sp.tie(L));
   },
 
   // ---- far tiles ----

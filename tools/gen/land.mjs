@@ -22,11 +22,8 @@ export async function run(R, W) {
     for (const [where, cx, cz, n] of places) {
       regions++; let D; try { D = dense(L, cx, cz, n); } catch (e) { R.fail(`${id} ${where}: the land threw ${e.stack.split('\n').slice(0, 3).join(' ')}`); continue; }
       const { a, NX, NZ } = D, at = (x, y, z) => a[(y * NZ + z) * NX + x];
-      for (const c of floating(D, solid)) {
-        // resting on water: some cell of the piece has water right under it
-        let afloat = false; const [x0, y0, z0] = c.at;
-        for (let y = Math.max(1, y0 - 2); y < y0 + 40 && !afloat; y++) for (let z = 0; z < NZ && !afloat; z++) for (let x = 0; x < NX; x++) { const b = at(x, y, z); if (c.ids.has(b) && water(at(x, y - 1, z)) && Math.abs(x + D.X0 - x0) < 40 && Math.abs(z + D.Z0 - z0) < 40) { afloat = true; break; } }
-        if (afloat) { wet++; continue; }
+      for (const c of floating(D, solid, water)) {
+        if (c.wet) { wet++; continue; }   // resting on water: some cell of the piece has water right under it
         const leafy = [...c.ids.keys()].every(b => foliage.has(L.pm[b]));
         if (leafy && c.cnt <= FOLIAGE_MAX) { leaves++; continue; }
         R.fail(`${id} ${where}: ${c.cnt} blocks hang in the air at ${c.at} (${[...c.ids.keys()].slice(0, 6).map(b => L.pal[b].join('')).join(' ')})`);

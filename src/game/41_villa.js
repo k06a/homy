@@ -379,11 +379,13 @@ function villaBody(c) {
       }
     } else {
       // a hip over every bar; where bars meet the higher roof wins
-      const H = new Int8Array(GW * GD).fill(-1);
+      // houses since GENV.gh 4: the roof sits on the walls (its height over the wall line is 0) and the eaves hang down beside them;
+      // before, the eaves lay at the top of the walls and a steep roof (sl × ov ≥ 2) stood above them with a slit under it
+      const H = new Int8Array(GW * GD).fill(-128), drop = (P.gh | 0) >= 4 ? Math.floor(ov * sl) : 0;
       for (const b of V.bars[f]) for (let z = Math.max(-M, b.z0 - ov); z <= Math.min(D + M, b.z1 + ov); z++) for (let x = Math.max(-M, b.x0 - ov); x <= Math.min(W + M, b.x1 + ov); x++) {
-        if (C(f + 1, x, z)) continue; const h = Math.min(cap, Math.floor(Math.min(x - b.x0 + ov, b.x1 + ov - x, z - b.z0 + ov, b.z1 + ov - z) * sl)); if (h > H[q(x, z)]) H[q(x, z)] = h;
+        if (C(f + 1, x, z)) continue; const h = Math.min(cap, Math.floor(Math.min(x - b.x0 + ov, b.x1 + ov - x, z - b.z0 + ov, b.z1 + ov - z) * sl)) - drop; if (h > H[q(x, z)]) H[q(x, z)] = h;
       }
-      for (let z = -M; z <= D + M; z++) for (let x = -M; x <= W + M; x++) { const h = H[q(x, z)]; if (h < 0) continue; hf(x, ry + Math.max(0, h - 1), z, x, ry + h, z, rid); if (bio === 1) hp(x, ry + h + 1, z, snowId); }
+      for (let z = -M; z <= D + M; z++) for (let x = -M; x <= W + M; x++) { const h = H[q(x, z)]; if (h === -128) continue; hf(x, ry + (drop ? h - 1 : Math.max(0, h - 1)), z, x, ry + h, z, rid); if (bio === 1) hp(x, ry + h + 1, z, snowId); }
     }
   }
   if (Bb && flat) villaBold(c, C, ov);

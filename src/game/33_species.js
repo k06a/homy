@@ -85,7 +85,7 @@ const Sp = {
         const e = n + r * 3 + 2; p.sk = { seg: new Float32Array(S), leaf: new Float32Array(0), box: [p.x - e, 0, p.z - e, p.x + e + 1, 999, p.z + e + 1] }; p.cy = (ay + by) / 2 + r * .15;
       }
       const wood = p.th > .5 || (sd & 4) ? I.dead : I.bark, ms = .3 + p.th * .5;
-      return Flora.draw(p.sk, X0, Z0, X1, Z1, put, (x, y, z) => y >= p.cy && hash2(x, z + y * 3, sd) < ms ? I.moss : wood, null, 1);
+      return Flora.draw(p.sk, X0, Z0, X1, Z1, put, (x, y, z) => y >= p.cy && hash2(x, z + y * 3, sd) < ms ? I.moss : wood, null, 1, this.tie(L));
     }
     const B = k === 'bush' ? BUSH[p.b] || BUSH[0] : null, bi = B ? Math.floor(v * B.length) % B.length : 0, row = B ? B[bi] : null, ids = B ? I.bush[bi] : null, q2 = hash2(sd & 1023, 7, 3);
     const r = B ? row[1] + (row[2] - row[1]) * q2 : k === 'fern' ? 2.6 + q2 * 2 + p.th * 2 : k === 'tuss' ? 1.4 + q2 * 1.4 : 1.5 + q2 * 1.3, R = Math.ceil(r) + 1, snow = p.b === 1;
@@ -139,10 +139,12 @@ const Sp = {
         tropism: [0, g[6], 0], leaf: 2.6 + H * .035 + (S.dead ? -1 : 0), roots: t.lot ? 0 : rt[0], rootL: H * rt[1], rootR: r0 * rt[2], ground: (x, z) => Math.floor(T.at(x, z)) });
     });
   },
+  // trees that hang together (Flora.draw tie): the land since GENV.gw 13, a lot since gl 3 (buildHouse sets w.tie)
+  tie(L) { return L.opt ? (L.opt.gw | 0) >= 13 : !!L.tie; },
   // write the part of a tree that falls into the columns X0..X1 × Z0..Z1 (inclusive) through put(x, y, z, id, soft)
   draw(L, t, X0, Z0, X1, Z1, put) {
     const S = SP[t.sp], I = this.ids(L, t), H = t.H, sd = t.seed, far = this.far = (L._lt | 0) >= 4;   // far tiles in cubes of 4 cells and more: one leaf colour per tree, so that their faces merge into long runs
-    if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put);
+    if (S.f === 'c') return this.conic(t, S, I, X0, Z0, X1, Z1, put, this.tie(L));
     if (S.f === 'g') return this.grove(t, S, I, X0, Z0, X1, Z1, put);
     const sk = this.skel(L.T, t), b = sk.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     // bark: marks of a birch, the orange upper trunk of a pine, a climber that winds up a jungle trunk, moss on the foot of the
@@ -156,7 +158,7 @@ const Sp = {
       return I.b2 && dy > H * .45 + hash2(x, z, sd) * 6 ? I.b2 : I.bark;
     };
     const gap = S.dead ? 2 : S.gap || 0, fr = S.fr, lf = far ? (x, y, z) => hash2(x, y * 3 + z * 5, sd) < gap ? 0 : I.lf[0] : (x, y, z) => { const q = hash2(x, y * 3 + z * 5, sd); return q < gap ? 0 : fr && q > 1 - fr[1] ? I.fr : q < gap + .26 ? I.lf[1] : q > .93 ? I.lf[2] : I.lf[0]; };
-    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, H >= 36 ? 2 : 1);
+    Flora.draw(sk, X0, Z0, X1, Z1, put, bark, lf, H >= 36 ? 2 : 1, this.tie(L));
     // strands hang from the leaf clumps: weeping twigs, lianas, aerial roots; in a thicket beard lichen hangs from everything
     const st = S.st || (th > .3 && !S.dead ? [.3, .02, .07, 0] : null); if (!st || (far && L._lt >= 8)) return;
     const F = sk.leaf, sid = S.st ? I.st : I.lich, m = H >= 48 ? 3 : 2;
@@ -174,13 +176,15 @@ const Sp = {
   },
   // (in a thicket the lower boughs have died off in the shade: the trunks stand bare to a third of their height, one can walk and see between them)
   // a conifer: a tapering trunk and tiers of boughs that droop outwards; every tier is cut into boughs, snow lies on them in the snowy land
-  conic(t, S, I, X0, Z0, X1, Z1, put) {
+  // tie: a green leader runs on from the top of the trunk to the tip, so the top tier does not hang above a gap
+  conic(t, S, I, X0, Z0, X1, Z1, put, tie) {
     const H = t.H, g = S.g, cx = t.x + .5, cz = t.z + .5, R0 = Math.max(2.2, H * g[1]), rt = Math.max(.55, H * g[4]), y0 = Math.max(2, Math.round(H * (g[0] + ((t.th || 0) > 0 && !t.lot ? .2 + t.th * .15 : 0)))), sp = clamp(Math.round(H * g[2]), 3, 7), dr = g[3];
     const x0 = Math.max(X0, Math.floor(cx - R0 - 1)), x1 = Math.min(X1, Math.ceil(cx + R0)), z0 = Math.max(Z0, Math.floor(cz - R0 - 1)), z1 = Math.min(Z1, Math.ceil(cz + R0)); if (x0 > x1 || z0 > z1) return;
     const sd = t.seed, snow = t.b === 1, gap = S.gap || 0, span = H + 1 - y0, ns = H > 40 ? 9 : 7, th = t.th || 0, ms = t.lot ? 0 : H * (th > 0 ? .12 + th * .2 : 0);
     const far = this.far, mb = H >= 56 ? 1 : 0;   // a tall conifer is made of 2-cell blocks (like the crowns of big broadleaf trees): four times fewer faces
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
       const dx = x + .5 - cx, dz = z + .5 - cz, d = Math.hypot(dx, dz);
+      if (tie && d <= .55) for (let y = Math.ceil(H * .94); y <= H + 1; y++) put(x, t.y + y, z, I.lf[0], true);
       if (d <= rt * 1.8 + 1) for (let y = -3; y < H * .94; y++) { if (d <= Math.max(.55, rt * (1 - y / H * .8) + (y < 3 ? (3 - y) * rt * .25 : 0))) put(x, t.y + y, z, ms && y < ms && hash2(x + y * 3, z * 5 + y, sd) < (1 - y / ms) * .85 ? I.moss : I.bark); }
       const ex = mb ? (x | 1) - cx : dx, ez = mb ? (z | 1) - cz : dz, e = mb ? Math.hypot(ex, ez) : d;
       if (e > R0 + 1) continue;

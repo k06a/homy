@@ -292,9 +292,13 @@ const Folk = {
     const block = (x, z) => { x -= P.ox; z -= P.oz; if (x >= 0 && z >= 0 && x < S && z < S) ob[(z >> 1) * W + (x >> 1)] = 1; };
     for (const b of P.boxes) if (b[4] >= 1 && b[1] <= 7 && b[3] - b[0] < 40 && b[5] - b[2] < 40) for (let z = b[2]; z <= b[5]; z++) for (let x = b[0]; x <= b[3]; x++) block(x, z);
     for (const t of P.trees) block(t.x, t.z);
+    // the inside of every building that stands on the ground is a wall, whatever its lot is painted (a gas station stands on asphalt);
+    // open volumes on posts (arcades, porches) and the far block of a car park are walked through
+    const inb = new Uint8Array(S * S);
+    for (const b of P.bld) for (const v of b.vols) { if (v.y0 >= 9 || v.lo || (v.F && v.F.pr)) continue; for (let z = Math.max(0, v.z0 + 1 - P.oz); z < Math.min(S, v.z1 - P.oz); z++) inb.fill(1, z * S + Math.max(0, v.x0 + 1 - P.ox), z * S + Math.max(0, Math.min(S, v.x1 - P.ox))); }
     for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) {
       const q = z * W + x; if (ob[q]) continue; let v = 255, free = 0;
-      for (let k = 0; k < 4; k++) { const t = CO[m[Math.min(S - 1, 2 * z + (k >> 1)) * S + Math.min(S - 1, 2 * x + (k & 1))]] || 0; if (t) { free++; if (t < v) v = t; } }
+      for (let k = 0; k < 4; k++) { const i = Math.min(S - 1, 2 * z + (k >> 1)) * S + Math.min(S - 1, 2 * x + (k & 1)), t = inb[i] ? 0 : CO[m[i]] || 0; if (t) { free++; if (t < v) v = t; } }
       c[q] = free > 1 ? v : 0;
     }
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
@@ -302,10 +306,12 @@ const Folk = {
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
     return P.nav = { W, c, g: new Float32Array(W * W), from: new Int32Array(W * W), st: new Uint32Array(W * W), stamp: 0 };
   },
-  // the walkable node nearest to a point
+  // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a church or a barn: the ring grows
+  // up to 48 cells, so the way ends at its wall instead of running straight through it)
   snap(P, nv, x, z) {
     const W = nv.W, c = nv.c, cx = Math.floor(x - P.ox) >> 1, cz = Math.floor(z - P.oz) >> 1; let best = -1, bd = 1e9;
-    for (let r = 0; r <= 6 && best < 0; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    for (let r = 0; r <= 24 && best < 0; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;   // the ring only: the inner ones were looked at already
       const ix = cx + dx, iz = cz + dz; if (ix < 0 || iz < 0 || ix >= W || iz >= W || !c[iz * W + ix]) continue;
       const d = (ix * 2 + 1 + P.ox - x) ** 2 + (iz * 2 + 1 + P.oz - z) ** 2; if (d < bd) { bd = d; best = iz * W + ix; }
     }
@@ -328,7 +334,7 @@ const Folk = {
       const push = (n, k) => { let i = heap.length; heap.push(n); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = n; hk[i] = k; };
       const pop = () => { const top = heap[0], n = heap.pop(), k = hk.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; heap[i] = heap[q]; hk[i] = hk[q]; i = q; } heap[i] = n; hk[i] = k; } return top; };
       let found = false;
-      for (let it = 0; heap.length && it < 60000; it++) {
+      for (let it = 0; heap.length && it < 250000; it++) {   // a big school or a station is a wall: the way round it may search most of a city
         const n = pop(); if (n === b) { found = true; break; }
         const nx = n % W, nz = (n / W) | 0, gn = g[n];
         for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {

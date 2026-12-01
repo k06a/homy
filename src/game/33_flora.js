@@ -123,7 +123,10 @@ const Flora = {
   },
   // rasterise a tree into a column: X0..X1 × Z0..Z1 (inclusive), put(x, y, z, id, soft)
   // bark — wood id or bark(x, y, z) → id; lf(x, y, z) → leaf id (or 0 to leave a hole); mac — size of the leaf "macro blocks" (1 or 2)
-  draw(t, X0, Z0, X1, Z1, put, bark, lf, mac) {
+  // tie (worlds since GENV.gw 13, lots since gl 3): nothing hangs in the air. A twig thinner than a cell can pass between the cell
+  // centres and break apart, so the cells its axis runs through are filled too; a leaf cell stays only if the cells on its way to the
+  // middle of the clump stay as well (the clump is star-shaped around its middle), so the ragged rim of a clump leaves no loose leaves.
+  draw(t, X0, Z0, X1, Z1, put, bark, lf, mac, tie) {
     const b = t.box; if (b[3] < X0 || b[0] > X1 + 1 || b[5] < Z0 || b[2] > Z1 + 1) return;
     const S = t.seg, bf = typeof bark === 'function';
     for (let i = 0; i < S.length; i += 8) {
@@ -138,6 +141,10 @@ const Flora = {
         const qx = px - dx * u, qy = py - dy * u, qz = pz - dz * u, rr = ra + (rb - ra) * u;
         if (qx * qx + qy * qy + qz * qz <= rr * rr) put(x, y, z, bf ? bark(x, y, z) : bark);
       }
+      if (tie && Math.min(ra, rb) < .87) {   // steps of at most half a cell along every axis: the cells form an unbroken (26-connected) line
+        const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) * 2) || 1;
+        for (let k = 0; k <= n; k++) { const x = Math.floor(ax + dx * k / n), y = Math.floor(ay + dy * k / n), z = Math.floor(az + dz * k / n); if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, bf ? bark(x, y, z) : bark); }
+      }
     }
     const F = t.leaf, m = mac || 1;
     for (let i = 0; i < F.length; i += 4) {
@@ -146,10 +153,25 @@ const Flora = {
       const z0 = Math.max(Math.floor(Z0 / m), Math.floor((cz - r) / m)), z1 = Math.min(Math.floor(Z1 / m), Math.floor((cz + r) / m));
       if (x0 > x1 || z0 > z1) continue;
       const y0 = Math.floor((cy - r * .75) / m), y1 = Math.floor((cy + r * .75) / m);
+      const out = (mx, my, mz) => { const ex = (mx * m + m / 2 - cx) / r, ey = (my * m + m / 2 - cy) / (r * .75), ez = (mz * m + m / 2 - cz) / r; return ex * ex + ey * ey + ez * ez > 1 - hash2(mx * 13 + my, mz * 7 - my, i) * .35; };
+      let keep = null;
+      if (tie) {   // memo over the whole clump (not only the asked columns, so every column agrees): 0 — not known yet, 1 — stays, 2 — goes
+        const bx = Math.floor((cx - r) / m), bz = Math.floor((cz - r) / m), nx = Math.floor((cx + r) / m) - bx + 1, nz = Math.floor((cz + r) / m) - bz + 1, ny = y1 - y0 + 1;
+        const Cx = Math.floor(cx / m), Cy = Math.floor(cy / m), Cz = Math.floor(cz / m), mem = new Uint8Array(nx * ny * nz), path = [];
+        keep = (x, y, z) => {
+          let v = 0; path.length = 0;
+          for (;;) {
+            if (x === Cx && y === Cy && z === Cz) { v = 1; break; }
+            const q = ((y - y0) * nz + z - bz) * nx + x - bx; if (mem[q]) { v = mem[q]; break; }
+            path.push(q); if (out(x, y, z) || !lf(x, y, z)) { v = 2; break; }
+            x += Math.sign(Cx - x); y += Math.sign(Cy - y); z += Math.sign(Cz - z);
+          }
+          for (const q of path) mem[q] = v; return v === 1;
+        };
+      }
       for (let my = y0; my <= y1; my++) for (let mz = z0; mz <= z1; mz++) for (let mx = x0; mx <= x1; mx++) {
-        const ex = (mx * m + m / 2 - cx) / r, ey = (my * m + m / 2 - cy) / (r * .75), ez = (mz * m + m / 2 - cz) / r;
-        if (ex * ex + ey * ey + ez * ez > 1 - hash2(mx * 13 + my, mz * 7 - my, i) * .35) continue;
-        const id = lf(mx, my, mz); if (!id) continue;
+        if (out(mx, my, mz)) continue;
+        const id = lf(mx, my, mz); if (!id || (keep && !keep(mx, my, mz))) continue;
         for (let y = my * m; y < my * m + m; y++) for (let z = mz * m; z < mz * m + m; z++) for (let x = mx * m; x < mx * m + m; x++) if (x >= X0 && x <= X1 && z >= Z0 && z <= Z1) put(x, y, z, id, true);
       }
     }
