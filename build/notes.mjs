@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  190: {
+    ru: ['Крестики закрытия видны всем: белый крест с тёмной кромкой на тёмном круге с белым кольцом. Отличие от фона только по яркости, без опоры на цвет; вид и размер одинаковые во всех окнах'],
+    en: ['Close crosses are visible to everyone: a white cross with a dark edge on a dark disc with a white ring. It stands out by lightness alone, not by colour; one look and one size in every window'],
+  },
   189: {
     ru: ['Новый мир: «Соседи» стали одной шкалой уединённости. Никого, хутор (несколько домов поодаль), рядом (соседи вплотную), квартал (плотная застройка). 🎲 оставляет выбор сиду',
       'Чип «Улица» из строки «Рядом» ушёл в эту шкалу: дорога, соседи и место теперь выбираются отдельно. Ваши прежние настройки перенесены, уже созданные миры не меняются'],

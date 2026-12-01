@@ -93,7 +93,7 @@ const VR = {
     const b = this.b = el('<button class="btn" id="vrb">🥽</button>');
     $('#tr', Walk.hud).appendChild(b);
     b.addEventListener('click', () => this.toggle());   // a real click: motion sensors and XR sessions may only be asked for from a user gesture
-    const ov = this.ov = el('<div id="vro" class="hidden"><div id="vrh"></div><button class="btn sm" id="vrx">✕</button></div>');
+    const ov = this.ov = el('<div id="vro" class="hidden"><div id="vrh"></div><button class="xb btn sm" id="vrx"><i class="xx"></i></button></div>');
     $('#ui').appendChild(ov);
     $('#vrx', ov).addEventListener('click', e => { e.stopPropagation(); this.stop(); });
     ov.addEventListener('pointerdown', e => { if (!e.target.closest('button')) this.press(true); });

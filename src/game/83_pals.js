@@ -104,9 +104,9 @@ const Pal = {
     if (this.wait && now() - this.waitT > 45000) { const r = this.load().get(this.wait); this.wait = ''; if (r) toast(tr('😴 {0} не отвечает', '😴 {0} does not answer', Net.label(r, 1)), 3000); }
     const L = this.sorted(), rows = L.map(r => {
       const s = this.live(r.u) ? this.on.get(r.u) : null, st = s ? (s.w ? tr('в сети · в мире «{0}»', 'online · in the world “{0}”', esc(s.w)) : tr('в сети', 'online')) : tr('не в сети', 'offline');
-      return `<div class="npl${s ? ' on' : ''}"><span><b>${Net.label(r)}</b><i>${s ? '🟢' : '⚪'} ${st}</i></span>${s && s.g ? (this.wait === r.u ? `<button class="btn sm" disabled>${tr('⏳ Ждём ответа…', '⏳ Waiting for an answer…')}</button>` : `<button class="btn sm go" data-act="pal-ask" data-u="${esc(r.u)}">${tr('🙋 Попроситься', '🙋 Ask to join')}</button>`) : ''}<button class="btn sm" data-act="pal-del" data-u="${esc(r.u)}">✖</button></div>`;
+      return `<div class="npl${s ? ' on' : ''}"><span><b>${Net.label(r)}</b><i>${s ? '🟢' : '⚪'} ${st}</i></span>${s && s.g ? (this.wait === r.u ? `<button class="btn sm" disabled>${tr('⏳ Ждём ответа…', '⏳ Waiting for an answer…')}</button>` : `<button class="btn sm go" data-act="pal-ask" data-u="${esc(r.u)}">${tr('🙋 Попроситься', '🙋 Ask to join')}</button>`) : ''}<button class="xb btn sm" data-act="pal-del" data-u="${esc(r.u)}"><i class="xx"></i></button></div>`;
     }).join('');
-    const html = `<div class="dhd"><div class="dn">${tr('👥 Друзья', '👥 Friends')}</div><button class="btn sm" data-act="pal-x">✖</button></div>` +
+    const html = `<div class="dhd"><div class="dn">${tr('👥 Друзья', '👥 Friends')}</div><button class="xb btn sm" data-act="pal-x"><i class="xx"></i></button></div>` +
       (L.length ? `<div class="npls">${rows}</div>` + (this.linked() ? '' : `<div class="nst">${tr('📡 Нет связи с сервисом приглашений…', '📡 No link to the invitation service…')}</div>`)
         : `<div class="nhint">${tr('Здесь появятся те, с кем вы играли вместе. Пригласите кого-нибудь в свой мир или войдите по коду', 'The people you have played with will appear here. Invite somebody to your world or join by a code')}</div>`);
     if (this.root._h !== html) { this.root._h = html; this.root.innerHTML = html; }
