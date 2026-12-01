@@ -281,9 +281,14 @@ void main(){
   } else if (m == 22) { // checkers
     c *= mod(floor(ab.x/4.) + floor(ab.y/4.), 2.) < .5 ? 1. : .7; c *= .97 + .05*n1;
   } else if (m == 25) { // lava: plates of dark crust that drift and break, the glowing melt between them
-    em = 1.; vec3 q = floor(t/3.); float pl = h3(q), heat = .5 + .5*sin(uTime*(.25 + pl*.5) + pl*40.);
-    c = mix(vec3(1.,.62,.12), vec3(.62,.1,.03), smoothstep(.3, .8, pl*.55 + heat*.5))*(.86 + .28*n1);
-    if (h3(t + floor(uTime*2.)) > .96) c = vec3(1.,.9,.5);
+    // running lava (wind byte 32 + direction 0..8 + 9 × speed, see Land.lavaId): the plates ride along the flow on the top,
+    // down the face on the sides
+    vec3 tl = t; if (vRot > 31.5) { float cd = vRot - 32., dr = mod(cd, 9.), v = 1.2 + floor(cd/9. + .01)*1.4;
+      if (an.y > .5) { if (dr > .5) { float a = (dr - 1.)*.7853982; tl.xz = floor(vPos.xz - vec2(cos(a), sin(a))*v*uTime); } }
+      else tl.y = floor(vPos.y + (v + 1.5)*uTime); }
+    em = 1.; vec3 q = floor(tl/3.); float pl = h3(q), heat = .5 + .5*sin(uTime*(.25 + pl*.5) + pl*40.);
+    c = mix(vec3(1.,.62,.12), vec3(.62,.1,.03), smoothstep(.3, .8, pl*.55 + heat*.5))*(.86 + .28*h3(tl));
+    if (h3(tl + floor(uTime*2.)) > .96) c = vec3(1.,.9,.5);
   } else if (m == 24) { // bioluminescent plants: pale by day; at night every plant glows with a slow pulse of its own and brighter specks
     float ph = h3(floor(vWorld/5.) + 2.);
     gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
