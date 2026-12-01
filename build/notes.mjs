@@ -2,6 +2,19 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  276: {
+    ru: ['🛸 Инопланетяне теперь прилетают только ночью и только летают: днём их больше нет, и зелёные человечки не бродят по земле. Где и когда прилетит тарелка, решает сид мира: у всех игроков она появляется над теми же крышами в тот же час',
+      '🔦 Тарелка зависает над домами и светит вниз ярким лучом, ступенчатым конусом из целых клеток. Луч освещает землю, крыши и всех, кто в него попал',
+      '🧲 Кого застанет на улице, того и затягивает в луч: прохожего, соседа во дворе, корову. Если улицы пусты, огни выманивают кого-нибудь из дома посмотреть, и его поднимает к люку',
+      '📍 Похищенного высаживают неподалёку, в 10–30 м: горожанина там, где ходят люди, соседа на тротуаре дальше по улице. Он оглядывается и идёт домой, дальше его день идёт как обычно',
+      '🧍 Шагни в луч сам, и тебя тоже заберут: висишь в свете под тарелкой, пока она несёт тебя над крышами, и тебя опускают где-то рядом',
+      '😱 Кто видит тарелку над крышами, убегает или смотрит, а кто-нибудь звонит в полицию. Выключатель 👽 «Инопланетяне» в настройках мира убирает прилёты'],
+    en: ['🛸 Aliens now come only at night and only fly: they are gone by day, and no little green men walk the land. Where and when a saucer comes follows from the seed of the world: every player sees it over the same roofs at the same hour',
+      '🔦 The saucer hovers over the houses and shines a bright beam down, a stepped cone of whole cells. The beam lights the ground, the roofs and whoever is in it',
+      '🧲 Whoever it finds out of doors is drawn up the beam: a late walker, a neighbour in the yard, a cow. When the streets are empty, the lights lure somebody out of the house to look, and the beam lifts them to the hatch',
+      '📍 The abducted are put down nearby, 10 to 30 m away: townsfolk where people walk, a neighbour on the sidewalk further along the street. They look round and walk home, and their day goes on as usual',
+      '🧍 Step into the beam yourself and you are taken too: you hang in the light under the saucer while it carries you over the roofs, and it puts you down somewhere near',
+      '😱 Whoever sees a saucer over the roofs runs or stares, and somebody phones the police. The 👽 Aliens switch of the world turns the visits off'],
   275: {
     ru: ['🌉 Мосты двенадцати видов в новых мирах: балочный, каменная арка, виадук на высоких опорах, стальная ферма, арка с затяжкой, висячий, вантовый, крытый деревянный, верёвочный, разводной, понтонный и арка под настилом. Вид выбирается по пролёту, глубине, воде, классу дороги и стилю ближайшего города',
       '🏞 Дорога больше не засыпает ущелья и каньоны насыпью: перекидывается мостом от края до края, а над рекой и озером встаёт выше воды. Тропинки переходят ручьи по доскам, а пропасти по верёвочным мостикам',
