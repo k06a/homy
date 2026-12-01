@@ -43,10 +43,12 @@
 //   stairs start on the ground floor behind a shop, run up into the upper parts of blocks, towers and terraces or along a side wall of a narrow
 //   house; verandas, fences and loading docks have a way through, flower boxes stay out of doorways; a
 //   department store's escalator rises through an opening in the floor above
-// gw 21: geography far from home (31_terrgeo.js): seas with beaches and rocky headlands, rivers winding for kilometres in valleys that cut
+// gw 21: the cars are 25% wider (build/items/71_cars.mjs CAR.grown), so the streets are too: a lane is 1.85 cars (19 or 20 cells), parking
+//   strips 12, sidewalks 6 to 15, kerb bays 27 long, stalls of car parks 14 wide; towns 12% and villages 10% wider once placed (34_settle.js CAR_GW)
+// gw 22: geography far from home (31_terrgeo.js): seas with beaches and rocky headlands, rivers winding for kilometres in valleys that cut
 //   through the mountains; settlements stand where people would put them (on a river bank, a sea coast, a lake shore, in a mountain valley,
 //   each with its own chance, 34_settle.js geoSite); some roads take the mountains on and go through lit tunnels (35_tunnel.js)
-const GENV = { gh: 5, gl: 4, gw: 21 };
+const GENV = { gh: 5, gl: 4, gw: 22 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

@@ -886,7 +886,7 @@ const Town = {
     const t0 = Anim.t, e = cam.eye;
     const one = c => {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);
-      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
+      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
       // model voxels → world: turned by the yaw around the vertical and, for those lying down, tilted back around the feet
       const M = c.inst.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2, tc = c.tilt ? Math.cos(c.tilt) : 1, ts = c.tilt ? Math.sin(c.tilt) : 0;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = sn * ts; M[5] = .25 * tc; M[6] = cs * ts; M[7] = 0; M[8] = sn * tc; M[9] = -.25 * ts; M[10] = cs * tc; M[11] = 0;

@@ -177,7 +177,7 @@ try {
 
   if (!process.env.PART2) {   // (PART2=1 runs everything after the residents and the traffic: a headless guest page that has done all of it stalls in its renderer after a quarter of an hour)
   // the neighbours: one device decides for a person, the other replays the same plan
-  const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready).map(f => f.i));
+  const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready && f.mem.some(a => G.Life.live(a.x, a.z))).map(f => f.i));   // a family near enough to live (one two lots away is ready too, but stands still)
   let fi = null; for (let t = 0; fi == null; t++) { for (const p of [host, guest]) await p.evaluate(() => { for (let i = 0; i < 30; i++) G.Walk.w.populate(); });   // the lots get their furniture faster than a slow test machine would let them
     const [A, B] = [await fams(host), await fams(guest)]; fi = A.find(i => B.includes(i)); if (fi == null) { if (t > 240) assert.fail('no family in common: ' + JSON.stringify([A, B, await guest.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })]), await host.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })])])); await sleep(500); } }
   const lives = p => p.evaluate(i => G.Life.fams.get(i).mem.map(a => a.re ? null : [a.act || '', a.ps >>> 0, a.ld, a.hide ? 0 : Math.round(a.x), a.hide ? 0 : Math.round(a.z), G.Life.live(a.x, a.z) ? 1 : 0]), fi);   // (the last number: near enough to live; somebody far away stands still on every device)
@@ -287,11 +287,11 @@ try {
   await tap(host, '#netm [data-act=net-undo]');
   await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]}) && !G.Walk.w.get(${at[0]},${at[1] + 4},${at[2]})`, 'the owner\'s undo of the guest\'s action reaches the guest'); assert.equal(await cell(host, at[0], at[1] + 4, at[2]), '');
   await host.evaluate(u => G.Net.logOpen(u), uid); assert.equal(await host.evaluate(() => document.querySelectorAll('#netu .hr').length), l0[0] + 2); await shot(host, 'player-actions');
-  await tap(host, '#netu [data-k="0"]');   // everything this guest did
+  await tap(host, '#netu [data-i="0"]');   // everything this guest did
   await until(guest, `!!G.Net.find(${JSON.stringify([...key, 0, 0, 0])}) && !G.Net.find(${JSON.stringify([...moved, 0, 0, 0])})`, 'the moved piece is back where it was'); assert.equal(await has(host, key), true);
-  await tap(host, `#netu [data-k="${l0[0] + 1}"]`);   // and all of it again
+  await tap(host, `#netu [data-i="${l0[0] + 1}"]`);   // and all of it again
   await until(guest, `!!G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}) && !!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'and returned'); assert.equal(await has(host, key), false);
-  await tap(host, `#netu [data-k="${l0[0]}"]`); await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'one step back again'); await host.evaluate(() => G.Net.act('net-lx'));
+  await tap(host, `#netu [data-i="${l0[0]}"]`); await until(guest, `!G.Walk.w.get(${at[0]},${at[1] + 5},${at[2]})`, 'one step back again'); await host.evaluate(() => G.Net.act('net-lx'));
   // looking only: the tools are put away, and the owner refuses what a changed game sends anyway
   await tap(host, '#netm [data-act=net-ro]'); await until(guest, 'G.Net.ro === true && G.Walk.hud.classList.contains("ro")', 'the guest may only look');
   await guest.evaluate(([x, y, z]) => { const w = G.Walk.w; G.Walk.setMode('add'); if (G.Build.mode !== 'look') throw new Error('tools are not put away'); G.Build.mode = 'add'; G.Build.setBlocks([[x, y + 7, z, w.bid(1, '#445566')]]); G.Build.mode = 'look'; }, at);
@@ -313,7 +313,7 @@ try {
   await third.close();
 
   // ----- the guest reloads the page: the link brings them back without a new question -----
-  await guest.reload(); await until(guest, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'back after a reload');
+  await guest.reload({ waitUntil: 'domcontentloaded', timeout: 0 }); await until(guest, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'back after a reload');
   await until(host, 'G.Net.players.size === 1 && G.Net.knocks.size === 0', 'the owner was not asked twice');
   assert.equal(await cell(guest, ...at), '1,#12ab34', 'the reloaded guest gets the edits made so far');
   assert.equal(await guest.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), moved) || await guest.evaluate(k => (G.Walk.pending || []).some(s => s[0] === k[0] && s[1] === k[1] && s[2] === k[2]), moved), true);
