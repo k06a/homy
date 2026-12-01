@@ -66,10 +66,24 @@ const Sfx = {
   L: { ok: 0, x: 0, y: 0, z: 0, f: [0, 0, 1], u: [0, 1, 0], w: null, i: 0, d: new Float32Array(24), a: new Float32Array(24).fill(1), rt: 0, wet: 0, open: 1, len: 0, abs: 1 },
   oc: [0, 0],
   pos(o) { const P = this.P || (this.P = [0, 0, 0]); if (o.length) { P[0] = o[0]; P[1] = o[1]; P[2] = o[2]; } else { P[0] = o.x; P[1] = o.y == null ? this.L.y : o.y + 4; P[2] = o.z; } return P; },   // a creature or a car sounds from a little above its feet
-  // one ray: what the cells between two points do to a sound, summed into oc = [loudness, highs]
+  // one ray: what the cells between two points do to a sound, summed into oc = [loudness, highs]. Each cell counts by the length of the
+  // line inside it (a walk from cell to cell), so a wall weighs the same wherever the two points stand within their voxels; the first and
+  // last 1.6 cells (the ear's own head, the source's own body) are left out. A very long line is sampled instead (SFX_RAY points).
   ray(w, ax, ay, az, bx, by, bz) {
-    const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz), n = Math.min(SFX_RAY, Math.ceil(d)), st = d / (n || 1), A = SFX_AC; let g = 0, m = 0;
-    for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (t * d < 1.6 || (1 - t) * d < 1.6) continue; const k = w.ac(Math.floor(ax + dx * t), Math.floor(ay + dy * t), Math.floor(az + dz * t)); if (k) { g += A[k * 3] * st; m += A[k * 3 + 1] * st; } }
+    const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz), A = SFX_AC; let g = 0, m = 0;
+    if (d > SFX_RAY) {
+      const n = SFX_RAY, st = d / n;
+      for (let i = 0; i < n; i++) { const t = (i + .5) / n; if (t * d < 1.6 || (1 - t) * d < 1.6) continue; const k = w.ac(Math.floor(ax + dx * t), Math.floor(ay + dy * t), Math.floor(az + dz * t)); if (k) { g += A[k * 3] * st; m += A[k * 3 + 1] * st; } }
+    } else if (d > 3.2) {
+      let t = 1.6 / d; const t1 = 1 - t, sx = Math.sign(dx), sy = Math.sign(dy), sz = Math.sign(dz);
+      let X = Math.floor(ax + dx * t), Y = Math.floor(ay + dy * t), Z = Math.floor(az + dz * t);
+      const ix = sx ? sx / dx : Infinity, iy = sy ? sy / dy : Infinity, iz = sz ? sz / dz : Infinity;   // t per cell along each axis
+      let tx = sx ? ((sx > 0 ? X + 1 : X) - ax) / dx : Infinity, ty = sy ? ((sy > 0 ? Y + 1 : Y) - ay) / dy : Infinity, tz = sz ? ((sz > 0 ? Z + 1 : Z) - az) / dz : Infinity;
+      for (let n = 0; t < t1 && n < SFX_RAY * 3; n++) {
+        const tn = Math.min(tx, ty, tz, t1), k = w.ac(X, Y, Z); if (k) { const l = (tn - t) * d; g += A[k * 3] * l; m += A[k * 3 + 1] * l; }
+        t = tn; if (tx <= ty && tx <= tz) { X += sx; tx += ix; } else if (ty <= tz) { Y += sy; ty += iy; } else { Z += sz; tz += iz; }
+      }
+    }
     this.oc[0] = g; this.oc[1] = m;
   },
   // from the listener to a point: [loudness loss, loss of highs] in voxels of a stone wall
