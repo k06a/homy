@@ -8,7 +8,7 @@ const FLY = (x, z, yaw, pitch, up) => `(async()=>{ const W = G.Walk, p = W.p, w 
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261129), '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
   shots: [
-    { name: 'gen-flight', title: 'Six hundred metres out over land never seen before: every column here was generated in a worker (the same generator, block for block the same as the page makes, tools/genw.test.mjs) and meshed in another; the main thread spends about 40% less on loading land', steps: [FLY(-3000, 900, -1.9, -.3, 200), LOAD, 'wait:6000'] },
+    { name: 'gen-flight', title: 'Six hundred metres out over land never seen before: every column here was generated in a worker (the same generator, block for block the same as the page makes, tools/genw.test.mjs) and meshed in another; the main thread spends about a third less on loading land', steps: [FLY(-3000, 900, -1.9, -.3, 200), LOAD, 'wait:6000'] },
     { name: 'gen-street', title: 'Along the street of the house: the lots of the neighbours and the shops are still built on the main thread (their houses come from the catalog), everything around them comes from the workers', steps: [FLY(-700, 260, 1.4, -.45, 110), LOAD, 'wait:6000'] },
   ],
 };
