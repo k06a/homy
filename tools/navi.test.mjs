@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
-const X = load(['31_terrforms', '35_roads', '38_air', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '35_roads', '35_span', '38_air', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
@@ -76,7 +76,7 @@ function draw(w, R, file) {
 }
 
 const cmd = process.argv[2];
-let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0, cars = 0, peds = 0, pedR = 0, tr = 0, tn = 0, tp = 0;
+let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0, cars = 0, peds = 0, pedR = 0, tr = 0, tn = 0, tp = 0, hn = 0;
 const RD_CLS_FOOT = c => X.RD_CLS[c] && X.RD_CLS[c].foot;
 const fail = m => { fails++; console.log('FAIL', m); };
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
@@ -88,6 +88,11 @@ for (const [seed, site] of cases) {
     for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (!s) continue; const P = Settle.plan(w, s); if (!P.rd) continue; const net = X.Urban.net(P);
       for (const e of net.E) { const A = net.N[e.a], B = net.N[e.b], n = Math.max(1, Math.ceil(e.len / 2)); tn++; for (let k = 0; k <= n; k++) { const x = A.x + (B.x - A.x) * k / n, z = A.z + (B.z - A.z) * k / n, i = Math.round(x - P.ox), j = Math.round(z - P.oz), v = P.m[j * P.S + i];
         if (v === SM.BLD || on(w, x, z, true) === 2) { tp++; if (tp < 4) console.log(v === SM.BLD ? 'traffic through a building:' : 'traffic on a walker\'s way:', s.name, Math.round(x), Math.round(z)); break; } } } } }
+  // from the home lot (where the taxi, the police and the fire brigade come to) to anywhere around, by car: always along the roads, never one
+  // straight line across the gardens and the fields (it was when the mark had no road within 900 cells: seed 20261139, (68, -25) → (6234, 1308))
+  { const r = X.RNG(seed ^ 77), H = seed === 20261139 ? [[[68, -25], [6234, 1308]]] : [];
+    for (let k = 0; k < 24; k++) H.push([[r.int(0, 140), r.int(-40, -10)], [Math.round(r.range(-7000, 7000)), Math.round(r.range(-7000, 7000))]]);
+    for (const [a, b] of H) { if (process.env.PAIR) break; const R = route(w, a, b, true); hn++; if (R.pts.length <= 2 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 60) fail(`seed ${seed} car: from the home lot ${a} to ${b}: a straight line, not along the roads`); } }
   for (let i = 0; i < Q.length; i++) for (let j = 0; j < Q.length; j++) {
     if (i === j || (i * 7 + j * 3 + seed) % 3) continue;   // a third of the pairs
     if (process.env.PAIR && process.env.PAIR !== i + ',' + j) continue;
@@ -103,6 +108,6 @@ for (const [seed, site] of cases) {
     }
   }
 }
-console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
+console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; ${hn} car routes from the home lot along the roads; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
 if (tp) fail(`${tp} edges of the town car nets on the walker's ways or through buildings`);
 process.exit(fails ? 1 : 0);

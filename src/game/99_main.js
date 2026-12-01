@@ -25,6 +25,11 @@ const Game = {
   },
 };
 
+// a request with a time limit for the whole answer, body included (read turns the response into the value)
+function timed(u, o, ms, read) {
+  const c = typeof AbortController !== 'undefined' ? new AbortController() : null, k = c && setTimeout(() => c.abort(), ms);
+  return fetch(u, c ? { ...o, signal: c.signal } : o).then(r => { if (!r.ok) throw new Error('http ' + r.status); return read(r); }).finally(() => clearTimeout(k));
+}
 // version, update check and short release notes (written in Russian and English: every other language reads the English ones)
 const News = {
   root: null, mode: '', notes: [], n: 0, known: 0,
@@ -45,21 +50,84 @@ const News = {
     if (Game.state !== 'walk') News.open('upd', notes, v.n); else toast(`${tr('🔄 Вышло обновление', '🔄 Update available')} v${v.n}`, 3000);
   },
   render() {
+    if (this.mode === 'diag') return this.renderDiag();
     const L = I18N.lang === 'ru' ? 0 : 1, upd = this.mode === 'upd';
     this.root.innerHTML = `<div class="nh"><b>${upd ? tr('🔄 Вышло обновление', '🔄 Update available') : tr('✨ Что нового', '✨ What’s new')} · v${this.n}</b></div>
       <div class="nl scroll">${this.notes.map(v => `<div class="nv">v${v[0]}</div><ul>${(v[L + 1] && v[L + 1].length ? v[L + 1] : v[1] || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>`).join('') || `<div class="nv">${tr('Исправления и улучшения', 'Fixes and improvements')}</div>`}</div>
       <div class="nf">${upd ? `<button class="btn" data-act="later">${tr('Позже', 'Later')}</button><button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : `<button class="btn go" data-act="later">${tr('👍 Понятно', '👍 Got it')}</button>`}</div>`;
   },
-  click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'upd') this.update(); else this.close(); },
+  click(e) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'upd') this.update(); else if (b.dataset.act === 'chk') this.check(true); else this.close(); },
+  // ---- what the update checks found: the 🔄 row of ☰ → Screen and sound and the card behind it (also a tap on the version label).
+  // So a device that never offers an update says why: no worker in this window, no connection, the new build not served yet, no room.
+  st: { srv: 0, at: 0, err: '', sw: '', last: null },
+  diag() { this.open('diag', [], BUILD.n); this.check(true); },
+  ago(t) { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 90 ? tr('{0} с назад', '{0} s ago', s) : tr('{0} мин назад', '{0} min ago', Math.round(s / 60)); },
+  // the same as one sign (the ☰ row)
+  icon() { const S = this.st, w = (S.last || {}).why; return this.ready > BUILD.n ? '⬇️' : S.err ? '📡' : !S.at ? '⏳' : S.srv <= BUILD.n ? '✅' : w === 'build' ? '⏳' : w === 'net' || w === 'cut' ? '📡' : w === 'store' ? '💾' : w === 'hash' || w === 'http' || w === 'err' ? '⚠️' : '⏳'; },
+  // one line: the state of updates on this device
+  line() {
+    const S = this.st, L = S.last || {}, srv = S.srv;
+    if (this.ready > BUILD.n) return tr('⬇️ v{0} скачана, можно обновиться', '⬇️ v{0} downloaded, ready to update', this.ready);
+    if (this.going && !S.at) return tr('⏳ Проверяю…', '⏳ Checking…');
+    if (S.err) return tr('📡 Нет связи с сервером', '📡 No connection to the server');
+    if (!S.at) return tr('⏳ Ещё не проверял', '⏳ Not checked yet');
+    if (srv <= BUILD.n) return tr('✅ Это последняя версия', '✅ This is the latest version');
+    const w = L.why;
+    return w === 'build' ? tr('⏳ v{0} ещё выкладывается на сервер', '⏳ v{0} is still being published', srv)
+      : w === 'net' || w === 'cut' ? tr('📡 Загрузка v{0} прервалась, повторю', '📡 The download of v{0} broke off, will retry', srv)
+      : w === 'hash' ? tr('⚠️ Скачанная v{0} не совпала с опубликованной', '⚠️ The downloaded v{0} did not match the published one', srv)
+      : w === 'store' ? tr('💾 Нет места на устройстве для v{0}', '💾 No room on the device for v{0}', srv)
+      : w === 'http' ? tr('⚠️ Сервер ответил ошибкой {0}', '⚠️ The server answered with error {0}', L.code || 0)
+      : w === 'err' ? tr('⚠️ Ошибка загрузки: {0}', '⚠️ Download error: {0}', L.e || '?')
+      : tr('⏳ Скачиваю v{0}…', '⏳ Downloading v{0}…', srv);
+  },
+  renderDiag() {
+    const S = this.st, d = new Date(BUILD.t), p = n => String(n).padStart(2, '0'), L = S.last;
+    const sw = S.sw === 'on' ? tr('работает', 'on') : S.sw === 'off' ? tr('не в этом окне (частный режим или перезагрузка без кэша)', 'not in this window (private mode or a reload past the cache)')
+      : S.sw === 'none' ? tr('браузер не поддерживает', 'not supported by the browser') : S.sw === 'file' ? tr('страница открыта из файла', 'the page is opened from a file') : '…';
+    const row = (i, k, v) => `<li><i>${i}</i> ${k}: <b>${v}</b></li>`;
+    this.root.innerHTML = `<div class="nh"><b>${tr('🔄 Обновления', '🔄 Updates')}</b></div>
+      <div class="nl scroll"><div class="nv">${this.line()}</div><ul class="nd">` +
+      row('🎮', tr('Запущена', 'Running'), `v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}`) +
+      row('🌐', tr('На сервере', 'On the server'), S.at ? (S.err ? '📡 ' + esc(S.e || '') : `v${S.srv}`) + ' · ' + this.ago(S.at) : '…') +
+      row('💾', tr('Скачана', 'Downloaded'), this.ready > 0 ? `v${this.ready}` : '—') +
+      row('⚙️', tr('Служба обновлений', 'Update worker'), sw) +
+      (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}`) : '') +
+      `</ul></div><div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
+      (this.ready > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : '') + `</div>`;
+  },
+  // the card and the ☰ row follow every check
+  diagUp() { if (this.root && this.mode === 'diag' && !this.root.classList.contains('hidden')) this.render(); if (typeof Walk !== 'undefined' && Walk.verUp) Walk.verUp(); },
+  // A newer build on the server is downloaded first; the button shows only when all of it is on the device. A download that
+  // fails or stops half way shows nothing and is tried again at the next check. The first check also runs with nothing new,
+  // so the kept copy never stays behind the page that runs. No request may hang a check for good (a connection that stalled
+  // while the laptop slept): each has a time limit, and a check older than 4 minutes no longer blocks the next one.
+  first: true, going: 0,
+  async check(force) {
+    if (!/^https?:/.test(location.protocol)) { this.st.sw = 'file'; return this.diagUp(); }
+    if (this.going && Date.now() - this.going < 240000) return; const me = this.going = Date.now(), S = this.st; this.diagUp();
+    try {
+      const v = await timed('version.json?' + Date.now(), { cache: 'no-store' }, 20000, r => r.json()), newer = v && v.n > (this.known || BUILD.n);
+      S.srv = v && v.n || 0; S.at = Date.now(); S.err = S.e = '';
+      if (newer || force || (this.first && navigator.serviceWorker && navigator.serviceWorker.controller)) { this.first = false; const got = await this.stage(); if (newer && got > (this.known || BUILD.n)) this.found(got >= v.n ? v : { n: got, notes: (v.notes || []).filter(x => x[0] <= got) }); }
+    } catch (e) { S.at = Date.now(); S.err = 'net'; S.e = String(e && (e.name === 'AbortError' ? 'timeout' : e.message || e)).slice(0, 80); }
+    if (this.going === me) this.going = 0; this.diagUp();
+  },
   // Bring the newer build onto this device. With the service worker (sw.js) the whole page is downloaded, checked against
   // the hash in version.json and kept in Cache Storage: from then on a reload gives it with no network. Without a worker
   // (an old browser, a private window) the page is fetched past the HTTP cache, which refreshes the copy a reload will use.
   // Answers the build number that is ready, 0 when nothing newer is, -1 when the server could not be reached.
   ready: 0,
   async stage() {
-    let n = -1;
-    if (navigator.serviceWorker && navigator.serviceWorker.controller) { try { const j = await (await fetch('sw-stage', { cache: 'no-store' })).json(); if (j && j.sw) n = j.n | 0; } catch (e) {} }
-    else try { const m = /const BUILD=\{"n":(\d+)/.exec(await (await fetch(location.href.split('#')[0], { cache: 'reload' })).text()); n = m ? +m[1] : 0; } catch (e) {}
+    let n = -1; const S = this.st;
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      S.sw = 'on';
+      try { const j = await timed('sw-stage', { cache: 'no-store' }, 220000, r => r.json()); if (j && j.sw) { n = j.n | 0; S.last = j.last || null; } } catch (e) { S.last = { t: Date.now(), why: 'net' }; }
+    } else {
+      S.sw = navigator.serviceWorker ? 'off' : 'none';
+      try { const m = /const BUILD=\{"n":(\d+)/.exec(await timed(location.href.split('#')[0], { cache: 'reload' }, 180000, r => r.text())); n = m ? +m[1] : 0; S.last = { t: Date.now(), why: n >= S.srv ? 'ok' : 'build', page: n }; }
+      catch (e) { S.last = { t: Date.now(), why: 'net' }; }
+    }
     if (n > this.ready) this.ready = n;
     return n;
   },
@@ -82,7 +150,7 @@ const News = {
 };
 (function version() {
   const d = new Date(BUILD.t), p = n => String(n).padStart(2, '0');
-  $('#ui').appendChild(el(`<div id="ver">v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}</div>`));
+  $('#ui').appendChild(el(`<div id="ver">v${BUILD.n} · ${p(d.getHours())}:${p(d.getMinutes())}</div>`)).addEventListener('click', () => News.diag());   // a tap: the state of updates
   // after an update, show once what is new (to those who have played before)
   const seen = store.get('seen', store.get('params') || Save.has() ? BUILD.n - 1 : 0);
   if (BUILD.n && seen && seen < BUILD.n) { const l = NOTES.filter(v => v[0] > seen && v[0] <= BUILD.n); if (l.length) setTimeout(() => News.open('new', l, BUILD.n), 1500); }
@@ -94,18 +162,7 @@ const News = {
   if (!/^https?:/.test(location.protocol)) return;
   // the worker that keeps a whole copy of the page (sw.js): the game starts and updates with no network
   if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
-  // A newer build on the server is downloaded first; the button shows only when all of it is on the device. A download that
-  // fails or stops half way shows nothing and is tried again at the next check. The first check also runs with nothing new,
-  // so the kept copy never stays behind the page that runs.
-  let first = true, going = false;
-  const check = async () => {
-    if (going) return; going = true;
-    try {
-      const v = await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json(), newer = v && v.n > (News.known || BUILD.n);
-      if (newer || (first && navigator.serviceWorker && navigator.serviceWorker.controller)) { first = false; const got = await News.stage(); if (newer && got > (News.known || BUILD.n)) News.found(got >= v.n ? v : { n: got, notes: (v.notes || []).filter(x => x[0] <= got) }); }
-    } catch (e) {}
-    going = false;
-  };
+  const check = () => News.check();
   setInterval(check, 45000); setTimeout(check, 4000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
@@ -145,7 +202,7 @@ function bench(n) {
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Kin, MeshW, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Kin, MeshW, GENW, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });
