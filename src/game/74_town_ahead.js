@@ -28,11 +28,11 @@ Town.ahead = function (c, l, s, o = {}) {
       }
     }
     if (me && Math.hypot(x - p.x, z - p.z) < hw + 1.5 && Math.abs(p.y - c.y) < 12) hit(e, 0, 'me');
-    // a wall across the way: the ground rises by two blocks or more at once, or solid blocks at body height over it (only where blocks are made)
+    // a wall across the way: the ground rises by two blocks or more at once (in the middle or under a side: a high kerb), or solid blocks at body height over it (only where blocks are made)
     if (lim > 1e8 && Town.loaded(x, z)) {
       const f = Law.ground(x, z, gy + 2);
       if (f - gy >= 2) { hit(e, 0, 'wall'); c.bw = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
-      else { gy = f; for (const k of [-.8, 0, .8]) { const X = Math.floor(x + nx * hw * k), Z = Math.floor(z + nz * hw * k); const h = AHEAD.lv.find(h => w.solid(X, Math.floor(gy + h), Z)); if (h) { hit(e, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break; } } }
+      else { gy = f; for (const k of [-.8, 0, .8]) { const X = Math.floor(x + nx * hw * k), Z = Math.floor(z + nz * hw * k); if (k && Law.ground(X + .5, Z + .5, gy + 2) - gy >= 2) { hit(e, 0, 'wall'); c.bw = [X, gy, Z, 'side']; break; } const h = AHEAD.lv.find(h => w.solid(X, Math.floor(gy + h), Z)); if (h) { hit(e, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break; } } }
     }
     if (lim < 1e8) break;   // the first thing in the way is the one that counts
   }

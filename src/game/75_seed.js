@@ -30,7 +30,9 @@
 // gw 14: squares and parks put together from independent parts: paving patterns, centrepieces, fountains with running water, park layouts, pigeons (38_plaza.js)
 // gw 15: bridges of 12 kinds over rivers, lakes, gorges, canyons and rifts (a gorge is spanned at its rims, not filled), and 10 kinds of
 //   interchanges where roads cross: roundabouts, flyovers, underpasses, diamonds, dumbbells, partial cloverleafs, trumpets, cloverleafs, stacks (35_span.js)
-const GENV = { gh: 4, gl: 3, gw: 15 };
+// gw 16: roads, ramps and footpaths keep their corridors through towns and villages: no lot is put over them (Roads.keep), a footpath
+//   runs on into a village as a path to its nearest street, and a footpath goes round the settlements it does not go to (35_roads.js)
+const GENV = { gh: 4, gl: 3, gw: 16 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

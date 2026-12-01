@@ -9,27 +9,30 @@ import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
 const X = load(['31_terrforms', '35_roads', '38_air', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
-  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
+  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
 const GW = +(process.env.GW || 14);
-const OK = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK, SM.LOT]), OKF = new Set([...OK, SM.PARK]);   // a walker may cross a park
+const NAVI_PED = +(process.env.PED ?? 0);   // samples of a car's way that may lie on what is the walker's
+const DRV = new Set([SM.ROAD, SM.LINE, SM.LOT, SM.PLAZA]), OKF = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK, SM.LOT, SM.PARK]);   // a walker may cross a park and a square
 
 function world(seed, site) {
   const T = new X.Terr(seed, 120, 124, { site, gw: GW }); T.at(0, 0);
   const w = fakeLand(X, null); w.T = T; w.opt = { gw: GW }; w.inf = 1;
   return w;
 }
-// is (x, z) on a road, a footpath or a street
+// is (x, z) on a road, a footpath or a street: 1; 2 — only on what is the walker's (a footpath, a path of a park, a sidewalk, a park), for a
+// car; 0 — off the network. A car takes the roads of the network (not class 5, the footpaths), the home street and the road to town, the
+// asphalt of a plan (streets, markings, car parks, squares) and the dirt streets of a village.
 function on(w, x, z, car) {
-  const T = w.T;
+  const T = w.T; let ped = false;
   for (const s of Settle.over(T, x - 3, z - 3, x + 3, z + 3, [])) {
-    if (Math.hypot(x - s.x, z - s.z) > s.R + 3) continue; const P = Settle.plan(w, s);
-    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = Math.round(x + dx - P.ox), j = Math.round(z + dz - P.oz); if (i >= 0 && j >= 0 && i < P.S && j < P.S && (car ? OK : OKF).has(P.m[j * P.S + i])) return true; }
+    if (Math.hypot(x - s.x, z - s.z) > s.R + 3) continue; const P = Settle.plan(w, s), vil = s.kind === 0;
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = Math.round(x + dx - P.ox), j = Math.round(z + dz - P.oz); if (i >= 0 && j >= 0 && i < P.S && j < P.S) { const v = P.m[j * P.S + i]; if (car ? DRV.has(v) || vil && v === SM.PATH : OKF.has(v)) return 1; if (OKF.has(v) || v === SM.WALK) ped = true; } }
   }
   const q0 = T.q; T.q = 0;
-  for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const X0 = Math.round(x + dx), Z0 = Math.round(z + dz); T.at(X0, Z0); if (T.rd || T.lk || T.road(X0, Z0)) { T.q = q0; return true; } }   // a road of the network, the road to town, the home street
-  T.q = q0; return false;
+  for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const X0 = Math.round(x + dx), Z0 = Math.round(z + dz); T.at(X0, Z0); if (T.rd === 5 && car) ped = true; else if (T.rd || T.lk || T.road(X0, Z0)) { T.q = q0; return 1; } }   // a road of the network, the road to town, the home street
+  T.q = q0; return ped ? 2 : 0;
 }
 function route(w, a, b, car) {
   const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, car); let n = 0; while (!Navi.step(w, J, 1e9)) if (++n > 1e5) throw new Error('no end'); return J.out;
@@ -37,13 +40,13 @@ function route(w, a, b, car) {
 // samples every 2 cells along the route, the ends left out (the stretches off the network and the curve that joins them to it)
 function check(w, R, car) {
   const P = R.pts, off = R.off || [Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), Math.hypot(P[P.length - 1][0] - P[P.length - 2][0], P[P.length - 1][1] - P[P.length - 2][1])];
-  let s = 0, n = 0, bad = 0, worst = null; const L = R.len, s0 = off[0] + 14, s1 = L - off[1] - 14;
+  let s = 0, n = 0, bad = 0, ped = 0, worst = null, wp = null; const L = R.len, s0 = off[0] + 14, s1 = L - off[1] - 14;
   for (let i = 1; i < P.length; i++) {
     const A = P[i - 1], B = P[i], d = Math.hypot(B[0] - A[0], B[1] - A[1]), k = Math.max(1, Math.ceil(d / 2));
-    for (let j = 0; j < k; j++) { const t = j / k, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t, u = s + d * t; if (u < s0 || u > s1) continue; n++; if (!on(w, x, z, car)) { bad++; if (!worst) worst = [Math.round(x), Math.round(z)]; } }
+    for (let j = 0; j < k; j++) { const t = j / k, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t, u = s + d * t; if (u < s0 || u > s1) continue; n++; const o = on(w, x, z, car); if (o !== 1) { bad++; if (!worst) worst = [Math.round(x), Math.round(z)]; } if (o === 2) { ped++; if (!wp) wp = [Math.round(x), Math.round(z)]; } }
     s += d;
   }
-  return { n, bad, worst };
+  return { n, bad, ped, worst, wp };
 }
 // places to go: points of streets in the settlements around, points of roads, points in the open country
 function places(w, seed) {
@@ -73,12 +76,18 @@ function draw(w, R, file) {
 }
 
 const cmd = process.argv[2];
-let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0;
+let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0, cars = 0, peds = 0, pedR = 0, tr = 0, tn = 0, tp = 0;
+const RD_CLS_FOOT = c => X.RD_CLS[c] && X.RD_CLS[c].foot;
 const fail = m => { fails++; console.log('FAIL', m); };
 const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
 for (const [seed, site] of cases) {
   if (process.env.SEED && +process.env.SEED !== seed) continue;
   const w = world(seed, site), Q = places(w, seed);
+  // the traffic: the cars of the roads take Roads.list (no footpath there), the cars of a town its car net (Urban.net: no edge on a path, a sidewalk or a building)
+  { const G = X.ST_G, L = Roads.list(w.T, -G, -G, 2 * G, 2 * G, 0), fp = L.filter(r => RD_CLS_FOOT(r.cls)); tr += L.length; if (fp.length) fail(`seed ${seed}: ${fp.length} footpaths among the roads of the traffic`);
+    for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) { const s = Settle.cell(w.T, gx, gz).s; if (!s) continue; const P = Settle.plan(w, s); if (!P.rd) continue; const net = X.Urban.net(P);
+      for (const e of net.E) { const A = net.N[e.a], B = net.N[e.b], n = Math.max(1, Math.ceil(e.len / 2)); tn++; for (let k = 0; k <= n; k++) { const x = A.x + (B.x - A.x) * k / n, z = A.z + (B.z - A.z) * k / n, i = Math.round(x - P.ox), j = Math.round(z - P.oz), v = P.m[j * P.S + i];
+        if (v === SM.BLD || on(w, x, z, true) === 2) { tp++; if (tp < 4) console.log(v === SM.BLD ? 'traffic through a building:' : 'traffic on a walker\'s way:', s.name, Math.round(x), Math.round(z)); break; } } } } }
   for (let i = 0; i < Q.length; i++) for (let j = 0; j < Q.length; j++) {
     if (i === j || (i * 7 + j * 3 + seed) % 3) continue;   // a third of the pairs
     if (process.env.PAIR && process.env.PAIR !== i + ',' + j) continue;
@@ -87,11 +96,13 @@ for (const [seed, site] of cases) {
       const t0 = performance.now(), R = route(w, a, b, car); ms += performance.now() - t0; N++;
       const R2 = route(w, a, b, car); if (JSON.stringify(R.pts) !== JSON.stringify(R2.pts)) fail(`seed ${seed}: ${Q[i].what} → ${Q[j].what} differs the second time`);
       const c = check(w, R, car); samples += c.n; offs += c.bad; const share = c.n ? c.bad / c.n : 0; worstShare = Math.max(worstShare, share);
+      if (car) { cars += c.n; peds += c.ped; if (c.ped) pedR++; if (c.ped > NAVI_PED) fail(`seed ${seed} car: ${Q[i].what} → ${Q[j].what}: ${c.ped} of ${c.n} samples on footpaths, paths of parks or sidewalks (first at ${c.wp}), ${Math.round(R.len)} long`); }
       if (share > .03 && c.bad > 3) fail(`seed ${seed} ${car ? 'car' : 'foot'}: ${Q[i].what} → ${Q[j].what}: ${c.bad} of ${c.n} samples off the roads and streets (first at ${c.worst}), ${Math.round(R.len)} long`);
-      if (process.env.V) console.log(i + ',' + j, car ? 'car' : 'foot', Q[i].what, '→', Q[j].what, Math.round(R.len), c.bad + '/' + c.n, c.worst);
+      if (process.env.V) console.log(i + ',' + j, car ? 'car' : 'foot', Q[i].what, '→', Q[j].what, Math.round(R.len), c.bad + '/' + c.n, c.worst, car ? 'ped ' + c.ped + ' ' + c.wp : '');
       if (cmd === 'draw' && N <= 12) { const dir = process.argv[3] || '.'; fs.mkdirSync(dir, { recursive: true }); draw(w, R, path.join(dir, `route-${N}.ppm`)); }
     }
   }
 }
-console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before)`);
+console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before); cars: ${peds} of ${cars} samples on the walker's ways, ${pedR} routes touch them; traffic: ${tr} roads, ${tn} edges of town car nets, ${tp} touch the walker's ways or buildings`);
+if (tp) fail(`${tp} edges of the town car nets on the walker's ways or through buildings`);
 process.exit(fails ? 1 : 0);

@@ -73,7 +73,7 @@ const Taxi = {
   // the drive along a way to (x, z) for a person there: searched first (a few frames; meanwhile the car waits, or is nowhere yet: c.hid)
   // k: 'come' to the player, 'go' with them, 'leave' away; seen — a car that is nowhere yet appears this far before the end
   road(k, x, z, seen) {
-    const c = this.car, L = { k, l: null, s: 0, V: TAXI.V }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; if (k === 'come') this.q = [x, z];
+    const c = this.car, L = { k, l: null, s: 0, V: TAXI.V }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; c.pl = null; if (k === 'come') this.q = [x, z];
     Navi.way(Walk.w, [c.x, c.z], [x, z], (l, raw) => {
       if (c.gen !== g || c !== this.car) return;
       L.l = k === 'leave' ? l : this.stop(l, raw, x, z); L.on = raw.filter(q => q[2] != null).length + '/' + raw.length;
@@ -135,8 +135,9 @@ const Taxi = {
     }
     const tgo = R ? R.o : 0;
     // stuck for good (nothing to go round on either side): near the end it stops right there, further on the player is let out here
-    if (blk && blk !== 'land' && Math.abs(c.v) < 1) c.stk = (c.stk || 0) + dt; else if (c.v > 3) c.stk = 0;
-    if (c.stk > (rest < 80 ? 6 : 15) && !L.done) { L.done = 1; c.v = 0; if (L.k === 'go' && rest >= 80) toast(tr('🚕 Дальше не проехать: выходите здесь', '🚕 The way is blocked: please get out here'), 3000); return this.arrived(L.k); }
+    // (no headway for a while: going round and backing up count as nothing; waiting for the land does not count)
+    if (c.pl !== l || L.s > (c.pg || 0) + 8) { c.pl = l; c.pg = L.s; c.stk = 0; } else if (blk && blk !== 'land') c.stk = (c.stk || 0) + dt;
+    if (c.stk > (rest < 80 ? 8 : 20) && !L.done) { L.done = 1; c.v = 0; if (L.k === 'go' && rest >= 80) toast(tr('🚕 Дальше не проехать: выходите здесь', '🚕 The way is blocked: please get out here'), 3000); return this.arrived(L.k); }
     const sh = Math.abs(tgo - (c.off || 0)) > .2;
     let tv = out ? 0 : Math.min(V * Math.max(.35, 1 - Math.abs(db) * .55), Math.sqrt(2 * B * Math.max(0, rest)) + 1, lim, sh ? 18 : 1e9);
     if (lim < 0) tv = lim;
@@ -144,11 +145,13 @@ const Taxi = {
     c.v = (c.v || 0) < tv ? Math.min(tv, (c.v || 0) + TAXI.acc * dt) : Math.max(tv, (c.v || 0) - TAXI.brk * dt);
     L.s = clamp(L.s + c.v * dt, 0, l.L);
     const a = Navi.at(l, L.s), mv = c.v > .05 && L.s < l.L;
-    // the sideways shift of going round: only while rolling, as fast as the car moves (a steer, not a slide)
-    const o0 = c.off || 0, dO = clamp(tgo - o0, -Math.abs(c.v) * .45 * dt, Math.abs(c.v) * .45 * dt); c.off = o0 + dO;
-    if (mv) c.yaw = dt ? _turn(c.yaw, a.yaw + Math.atan2(dO, Math.max(c.v * dt, 1e-3)), dt * 5) : a.yaw;
+    // the front axle on the way (73_kin.js: the rear one trails it, so the body turns as a car does), shifted to the side while going round
+    // something; the shift grows only as the car rolls (a steer, not a slide)
+    const o0 = c.off || 0; c.off = o0 + clamp(tgo - o0, -Math.abs(c.v) * .45 * dt, Math.abs(c.v) * .45 * dt);
+    { const g = Kin.geo(c), f = L.s + g.af, A = Navi.at(l, Math.min(f, l.L)), ex = Math.max(0, f - l.L), sy = Math.sin(A.yaw), cy = Math.cos(A.yaw);
+      Kin.track(c, A.x + sy * ex + cy * c.off, A.z + cy * ex - sy * c.off, A.yaw, c.v < 0, Math.abs(c.v) > .05 ? dt : 0); }
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), hl = c.len * .35, e = dt ? Math.min(1, dt * 10) : 1;
-    c.x = a.x + Math.cos(a.yaw) * c.off; c.z = a.z - Math.sin(a.yaw) * c.off; c.dist = (c.dist || 0) + c.v * dt;
+    c.dist = (c.dist || 0) + Math.abs(c.v) * dt;
     const gf = Law.ground(c.x + fx * hl, c.z + fz * hl, c.y), gr = Law.ground(c.x - fx * hl, c.z - fz * hl, c.y); c.y += ((gf + gr) / 2 - c.y) * e; c.tilt = (c.tilt || 0) + (clamp(Math.atan2(gr - gf, hl * 2), -.45, .45) - (c.tilt || 0)) * e;
     Town.place(c, dt);
     if (L.s >= l.L && c.v < .05 && !L.done) { L.done = 1; this.arrived(L.k); }
