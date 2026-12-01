@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  273: {
+    ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит на 35–50% меньше времени (остаётся только копия блоков), так что кадры при полёте ровнее',
+      '📱 Этот воркер весит всего несколько мегабайт, поэтому работает и на телефоне, где для больших воркеров дальних тайлов памяти не хватает',
+      '⛏️ Правки (кирка, взрывы, стройка) по-прежнему перестраиваются сразу в том же кадре; грани из воркера проверены и побайтно совпадают с теми, что строит главный поток'],
+    en: ['🧵 New land is built on a thread of its own: the columns that load while you walk, drive or fly are turned into faces by the Rust core in a light worker. The main thread only hands it the blocks and spends 35 to 50% less time on meshing (only the copy of the blocks is left), so frames in flight are smoother',
+      '📱 The worker weighs only a few megabytes, so a phone has it too, where the big far-tile workers do not fit in memory',
+      '⛏️ Edits (the pickaxe, blasts, building) are still rebuilt at once in the same frame; the faces from the worker are checked to be the same, byte for byte, as the main thread makes them'],
+  },
   272: {
     ru: ['🔄 Проверили кнопку обновления от начала до конца: на сайте она появляется, как только новая версия целиком скачана, и переносит в неё даже без сети. Теперь эта проверка идёт при каждом изменении игры, и в ней есть случай посреди игры: кнопка видна поверх интерфейса и ничем не закрыта'],
     en: ['🔄 The update button is checked end to end: on the site it shows as soon as the new version is fully downloaded, and takes you there even with no network. This check now runs on every change to the game, including the case mid-game: the button sits on top of the interface with nothing covering it'],
