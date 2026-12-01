@@ -1,0 +1,328 @@
+// ---------- villages that grew (worlds made since GENV.gw 20, VIL_GW) ----------
+// A village is not a disc filled with houses. It starts at a core (a crossing, a church, a ford, a well) and grows along the ways people
+// already walk: the road through, the river bank, the lanes to the fields, unevenly, a house here and a gap there, a farm far out on its own.
+// Real villages keep a handful of plans, and every culture keeps its own mix of them (VIL_TW):
+//   strasse — a street village (Straßendorf, the Russian single street): one long street, houses on both sides, long strips of field behind
+//   river   — a row along a river or a lake: a street along the bank, the houses on the land side face the water
+//   haufen  — a clustered village (Haufendorf, a hill village of the south): short crooked lanes branching from the core, dense, every way
+//   anger   — a green village (Angerdorf, an English green): the street splits round a long green with a pond, the houses face the green
+//   cross   — a crossroads hamlet (America): two straight roads cross at the store and the church, houses thin out along the four arms
+//   grid    — a railroad or highway town: a main street off the highway and a few blocks of a grid, only partly built
+//   scatter — farmsteads (Streusiedlung, the American countryside): a tiny core, then farms on long drives along the roads
+//   fork    — a fork village: two roads part at the core, houses along both and along the stem
+// The streets follow the land: every step of a street turns the way the ground stays nearest the village level (along a valley, round a
+// hill, along the bank), a lane ends where the slope gets steep, a road in from the network (35_roads.js) winds its way to the nearest street.
+// THE PLAN (Vill.make) is a pure function of the seed, the land (Terr.nat) and the roads that come in, made once per world, without a Land:
+// streets as polylines, the slots of the houses, the strips of field behind them, the square or the green. From it a distance field D
+// (cells outside the levelled ground, negative inside) on an 8-cell grid: Settle.pad levels only where the plan stands (the land between the
+// arms keeps its relief and its forest, which comes up to the gardens), Settle.plan draws only inside it.
+const VIL_GW = 20;
+const VIL_TY = ['strasse', 'river', 'haufen', 'anger', 'cross', 'grid', 'scatter', 'fork'];
+// the mix of plans of a culture (36_cult.js ids), else of its family: weights in the order of VIL_TY
+const VIL_TW = {
+  slavic: [6, 4, 1, 0, 1, 0, 1, 2], fachwerk: [3, 1, 4, 2, 1, 0, 1, 2], baroque: [3, 1, 4, 2, 1, 0, 0, 2], hanse: [4, 2, 2, 2, 1, 0, 1, 1], dutch: [5, 3, 1, 1, 1, 0, 1, 1],
+  cotswold: [2, 1, 2, 5, 1, 0, 1, 1], georgian: [2, 1, 2, 4, 1, 0, 0, 1], croft: [2, 2, 0, 0, 1, 0, 5, 1],
+  farm: [1, 1, 0, 0, 4, 3, 5, 1], frontier: [3, 1, 0, 0, 2, 4, 2, 1], mill: [1, 1, 1, 0, 3, 4, 1, 1], brownstone: [1, 1, 1, 0, 3, 4, 1, 1], loft: [1, 1, 1, 0, 3, 4, 1, 1],
+  alpine: [1, 2, 3, 0, 1, 0, 3, 2], fjord: [2, 5, 1, 0, 0, 0, 2, 1], svea: [2, 2, 1, 1, 2, 0, 3, 1], iceland: [1, 3, 1, 0, 1, 0, 3, 0],
+  euro: [3, 1, 3, 2, 1, 0, 1, 2], medit: [1, 1, 5, 0, 1, 0, 0, 2], nordic: [2, 2, 2, 1, 1, 0, 3, 1], asian: [3, 2, 3, 0, 1, 0, 1, 1], adobe: [1, 1, 5, 0, 1, 0, 0, 1],
+  modern: [2, 1, 1, 0, 2, 4, 1, 1], brick: [1, 1, 1, 1, 3, 3, 1, 1], rustic: [2, 1, 1, 1, 3, 2, 3, 1], tropic: [3, 3, 2, 0, 1, 0, 2, 1],
+};
+const VIL_SK = 56;    // the skirt: cells over which the land blends back from the village level
+const VIL_TOL = 10;    // how far (blocks) the land may lie from the village level and still be levelled for a house or a field
+const VIL_FS = 16, VIL_G = 8;   // the grids of the land's fit and of the distance field
+const Vill = {
+  force: null,   // tests: a plan type by name
+  // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
+  wid(lv) { const p = Street.set(0); return (p[lv] || p[1]).w; },
+  make(T, s) {
+    if (s.vg) return s.vg;
+    const q0 = T.q, w0 = WL; T.q = 0;
+    try { s.vg = this.grow(T, s); } finally { T.q = q0; WL = w0; }
+    return s.vg;
+  },
+  // Settle.pad for a village of these worlds: level where the plan stands, blend over VIL_SK cells, leave the rest of the land as it is
+  pad(T, s, x, z, h) {
+    let V = s.vg; if (!V) { V = this.make(T, s); T.nat(x, z); }   // making it sampled other points: restore the fields of this one
+    const d = this.d(V, x, z); if (d >= VIL_SK) return false;
+    const w = d <= 0 ? 1 : 1 - sstep(0, VIL_SK, d);
+    T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
+    return true;
+  },
+  // the distance field at a world point (bilinear; far outside = 1e9)
+  d(V, x, z) {
+    const G = V.G, fx = (x - G.x0) / VIL_G, fz = (z - G.z0) / VIL_G, i = Math.floor(fx), j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= G.n - 1 || j >= G.n - 1) return 1e9;
+    const u = fx - i, v = fz - j, D = G.D, k = j * G.n + i;
+    return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + G.n] * (1 - u) + D[k + G.n + 1] * u) * v;
+  },
+
+  // ---- the plan ----
+  grow(T, s) {
+    const R = s.R, R1 = R * .5, X = s.x, Z = s.z, Y = s.y, rnd = RNG(s.seed ^ 0x6a09e667), nat = typeof T.nat === 'function';
+    const adf = (a, b) => Math.abs(((a - b) % TAU + 3 * Math.PI) % TAU - Math.PI);
+    // the fit of the land: how far it lies from the village level (blocks), 99 for water
+    const FN = Math.ceil(2 * R / VIL_FS) + 2, fx0 = X - R - VIL_FS, fz0 = Z - R - VIL_FS, F = new Float32Array(FN * FN);
+    if (nat) for (let j = 0; j < FN; j++) for (let i = 0; i < FN; i++) { const h = T.nat(fx0 + i * VIL_FS, fz0 + j * VIL_FS); F[j * FN + i] = h < WL + 1.5 ? 99 : Math.abs(h - Y); }
+    const fit = (x, z) => {
+      const fx = (x - fx0) / VIL_FS, fz = (z - fz0) / VIL_FS, i = Math.floor(fx), j = Math.floor(fz); if (i < 0 || j < 0 || i >= FN - 1 || j >= FN - 1) return 99;
+      const u = fx - i, v = fz - j, k = j * FN + i; return (F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + FN] * (1 - u) + F[k + FN + 1] * u) * v;
+    };
+    const wet = (x, z) => fit(x, z) > 40;
+    // the roads that come in, and the road from home (it comes in from +z as the avenue: Settle.plan draws it)
+    const E = []; if (typeof Roads !== 'undefined' && Roads.ok(T)) for (const e of Roads.into(T, s)) E.push({ x: e.x, z: e.z, cls: e.cls, a: Math.atan2(e.z - Z, e.x - X), used: 0 });
+    const lk = T.link && T.link.s === s ? 1 : 0;
+    // how far the land stays near the village level in 32 directions, and where the water is
+    const NA = 32, RC = [], WD = [];
+    for (let k = 0; k < NA; k++) { const a = k / NA * TAU, ca = Math.cos(a), sa = Math.sin(a); let d = 12, w = 0; for (; d < R - 20; d += 12) { const f = fit(X + ca * d, Z + sa * d); if (f > 40 && !w) w = d; if (f > VIL_TOL + 2) break; } RC.push(d); if (!w) for (let e = d; e < R - 10; e += 12) if (wet(X + ca * e, Z + sa * e)) { w = e; break; } WD.push(w); }
+    let wk = -1; for (let k = 0; k < NA; k++) if (WD[k] && WD[k] < R * .75 && (wk < 0 || WD[k] < WD[wk])) wk = k;
+    // the plan type
+    const W = (VIL_TW[s.cu] || VIL_TW[s.style] || VIL_TW.euro).slice();
+    if (wk < 0 || lk) W[1] = 0; else W[1] *= 2.5;
+    if (lk) W[3] = W[5] = 0;   // the avenue of the road from home runs into the core: no green and no highway grid there
+    let ty = 0; { let tot = 0; for (const w of W) tot += w; let r = rnd() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r < 0) { ty = i; break; } } }
+    if (this.force && VIL_TY.indexOf(this.force) >= 0 && (this.force !== 'river' || wk >= 0)) ty = VIL_TY.indexOf(this.force);
+    const TY = VIL_TY[ty];
+    // the axis: through two roads that come in from opposite sides, along the bank, or the way the land stays level the farthest
+    let a0 = 0, thr = null;
+    if (lk) a0 = -Math.PI / 2;
+    else if (TY === 'river') { const aw = wk / NA * TAU; a0 = aw + Math.PI / 2; }
+    else {
+      let bd = 0; for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { const d = adf(E[i].a, E[j].a); if (d > 2.1 && d > bd) { bd = d; thr = [E[i], E[j]]; } }
+      if (thr) a0 = thr[0].a; else { let bv = -1; for (let k = 0; k < NA / 2; k++) { const v = RC[k] + RC[k + NA / 2] + rnd() * 30; if (v > bv) { bv = v; a0 = k / NA * TAU; } } }
+    }
+
+    // ---- streets: polylines in world cells; an occupancy grid finds the street a new one runs into ----
+    const st = [], OG = new Map(), ok = (x, z) => ((Math.floor(x / 16) + 4096) << 13) + (Math.floor(z / 16) + 4096);
+    const reg = (p, i) => { for (let k = 0; k < p.length; k += 2) { const key = ok(p[k], p[k + 1]); let a = OG.get(key); if (!a) OG.set(key, a = []); a.push(p[k], p[k + 1], i); } };
+    const near = (x, z, r, self) => {   // the nearest point of another street within r
+      let best = null, bd = r * r; const n = Math.ceil(r / 16);
+      for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const a = OG.get(ok(x + dx * 16, z + dz * 16)); if (a) for (let k = 0; k < a.length; k += 3) { if (a[k + 2] === self) continue; const d = (a[k] - x) ** 2 + (a[k + 1] - z) ** 2; if (d < bd) { bd = d; best = [a[k], a[k + 1], a[k + 2]]; } } }
+      return best;
+    };
+    const add = (p, lv, o) => { if (p.length < 4) return null; const i = st.length, q = Object.assign({ p, lv, w: lv === 'ave' ? 12 : this.wid(lv), i }, o || {}); st.push(q); reg(p, i); return q; };
+    // a street from (x, z) heading a: every step takes, of five headings, the one whose ground stays nearest the village level (looking one
+    // and three steps ahead), turning as little as it can; to: a point it is drawn to; road: a way in, it never stops for the land
+    const trace = (x, z, a, len, o) => {
+      o = o || {}; const p = [x, z], stp = 12, tw = o.tw == null ? 1 : o.tw, self = st.length, a1 = a, fr = o.free || 24;
+      for (let d = 0; d < len; d += stp) {
+        let ba = a, bc = 1e9;
+        for (const da of [-.36, -.18, 0, .18, .36]) {
+          const b = a + da * (o.curl || 1), nx = x + Math.cos(b) * stp, nz = z + Math.sin(b) * stp;
+          let c = (Math.max(0, fit(nx, nz) - 2) + .5 * Math.max(0, fit(x + Math.cos(b) * stp * 3, z + Math.sin(b) * stp * 3) - 2)) * tw + Math.abs(da) * (o.stiff || 4) + rnd() * (o.jit == null ? 1.5 : o.jit);
+          if (o.to) c += adf(b, Math.atan2(o.to[1] - nz, o.to[0] - nx)) * (o.pull || 6);
+          else c += Math.max(0, adf(b, a1) - 1.3) * 20;   // a lane does not turn back on itself
+          if (d >= fr && near(nx, nz, 56, self)) c += 7;   // nor runs alongside another street: it keeps away, or meets it
+
+          if (o.bank) { const nx2 = -Math.sin(b) * o.bank[0], nz2 = Math.cos(b) * o.bank[0]; if (!wet(nx + nx2 * o.bank[1], nz + nz2 * o.bank[1])) c += 5; if (wet(nx + nx2 * o.bank[1] * .55, nz + nz2 * o.bank[1] * .55)) c += 25; }
+          if (c < bc) { bc = c; ba = b; }
+        }
+        a = ba; const nx = x + Math.cos(a) * stp, nz = z + Math.sin(a) * stp, dc = Math.hypot(nx - X, nz - Z);
+        if (o.road ? dc > R - 14 : (fit(nx, nz) > VIL_TOL + 3 || dc > R - 30)) break;
+        if (d >= fr) { const j = near(nx, nz, 32, self); if (j) { p.push(j[0], j[1]); o.joined = j[2]; return p; } }
+        p.push(nx, nz); x = nx; z = nz;
+        if (o.to && Math.hypot(o.to[0] - x, o.to[1] - z) < stp) { if (Math.hypot(o.to[0] - x, o.to[1] - z) > 1) p.push(o.to[0], o.to[1]); break; }
+      }
+      return p;
+    };
+    const rev = p => { const q = []; for (let k = p.length - 2; k >= 0; k -= 2) q.push(p[k], p[k + 1]); return q; };
+    const len = p => { let L = 0; for (let k = 2; k < p.length; k += 2) L += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]); return L; };
+    // straight from a point in a direction (a grid street): stops at bad ground, at the edge, or where it meets a street
+    const line = (x, z, a, L) => { const p = [x, z]; for (let d = 12; d <= L; d += 12) { const nx = x + Math.cos(a) * d, nz = z + Math.sin(a) * d; if (fit(nx, nz) > VIL_TOL + 3 || Math.hypot(nx - X, nz - Z) > R - 30) break; p.push(nx, nz); } return p; };   // (it may cross other streets: the net of the plan cuts crossings, Urban.graph)
+
+    const cx = X, cz = Z, sl = [], fl = [];
+    let sq = { x: cx, z: cz, r: rnd.int(10, 16) }, gr = null;
+    // the arms of the main street from the core: towards a road that comes in, or along the land
+    const arm = (a, o) => {
+      const e = thr && (adf(a, thr[0].a) < .3 ? thr[0] : adf(a, thr[1].a) < .3 ? thr[1] : null);
+      if (e) { e.used = 1; return trace(cx, cz, a, R * 1.6, Object.assign({ road: 1, to: [e.x, e.z], pull: 5 }, o)); }
+      return trace(cx, cz, a, o && o.L || R, o);
+    };
+    const mainArms = (as, lv, o) => as.map(a => add(arm(a, o), lv));
+    // the avenue of the road from home (straight along +z): a street of the plan for the slots, drawn by Settle.plan
+    if (lk) add([cx, cz, cx, cz + R - 10], 'ave', { ave: 1 });
+
+    // the plan types: streets, then the slots along them (growth: dense near the core, thinning out, gaps, farms far out)
+    const G = { };   // slot parameters per street index
+    if (TY === 'strasse' || TY === 'river' || TY === 'anger' || TY === 'scatter' || TY === 'fork') {
+      let arms;
+      if (TY === 'river') { const bank = a => [adf(a, a0) < 1 ? -1 : 1, 46]; arms = [a0, a0 + Math.PI].map(a => add(trace(cx, cz, a, R, { bank: bank(a), stiff: 3 }), 0)); }   // bank: the water side of the heading and how far the water is kept
+      else if (TY === 'fork') { const sp = rnd.range(.35, .6); arms = mainArms(lk ? [a0 + sp, a0 - sp] : [a0 + Math.PI, a0 + sp, a0 - sp], 0); }
+      else if (TY === 'anger') {
+        // the green: a lens along the axis, the street parts round it and meets again at its two ends
+        const Lg = clamp(Math.min(RC[Math.round(a0 / TAU * NA) & (NA - 1)], RC[(Math.round(a0 / TAU * NA) + NA / 2) & (NA - 1)]) * 1.4, 100, 200), Wg = rnd.int(34, 54), ux = Math.cos(a0), uz = Math.sin(a0), w = this.wid(0);
+        gr = { x: cx, z: cz, ux, uz, L: Lg, W: Wg }; sq = null;
+        const ends = [[cx - ux * (Lg / 2 + 14), cz - uz * (Lg / 2 + 14)], [cx + ux * (Lg / 2 + 14), cz + uz * (Lg / 2 + 14)]];
+        for (const sd of [1, -1]) { const p = []; for (let k = 0; k <= 16; k++) { const t = -1 + k / 8, off = (Wg / 2 + w + 2) * Math.sqrt(Math.max(0, 1 - t * t)) * sd, a = t * (Lg / 2 + 14); p.push(cx + ux * a - uz * off, cz + uz * a + ux * off); } add(p, 0, { green: sd }); }
+        arms = [];
+        for (const [k, a] of [[0, a0 + Math.PI], [1, a0]]) { const e = thr && (adf(a, thr[0].a) < .3 ? thr[0] : adf(a, thr[1].a) < .3 ? thr[1] : null); if (e) e.used = 1; arms.push(add(e ? trace(ends[k][0], ends[k][1], a, R * 1.6, { road: 1, to: [e.x, e.z], pull: 5, free: 30 }) : trace(ends[k][0], ends[k][1], a, R, { free: 30 }), 0)); }
+      }
+      else arms = mainArms(lk ? [a0] : [a0, a0 + Math.PI], 0);
+      arms = arms.filter(Boolean);
+      // how far each arm is built: the village grew further one way than the other
+      for (const q of arms) {
+        const L = len(q.p);
+        if (TY === 'scatter') G[q.i] = { core: rnd.int(30, 70), p: .9, fall: 40, tail: .55, step: [86, 150], far: 1, fd: [70, 110] };
+        else G[q.i] = { core: L * rnd.range(.7, 1), p: .95, fall: rnd.range(80, 160), tail: .25, step: TY === 'river' ? [44, 54] : [46, 56], fd: TY === 'strasse' || TY === 'river' || TY === 'anger' ? [44, 92] : [30, 60], sides: TY === 'river' ? [q.p.length > 3 && adf(Math.atan2(q.p[3] - q.p[1], q.p[2] - q.p[0]), a0) < 1 ? 1 : -1] : null };
+      }
+      for (const q of st) if (q.green) G[q.i] = { core: 999, p: .95, fall: 50, tail: 0, step: [36, 43], sides: [q.green], fd: [40, 80] };
+      if (lk) G[0] = { core: R * rnd.range(.4, .8), p: .85, fall: 60, tail: .1, step: [35, 42], fd: [30, 60] };
+      // side lanes off the built part of the main arms: later growth, fewer houses
+      const nl = TY === 'scatter' ? rnd.int(1, 2) : rnd.int(2, 4);
+      for (let k = 0; k < nl && arms.length; k++) {
+        const q = rnd.pick(arms), L = len(q.p), t = rnd.range(30, Math.max(40, Math.min(L - 20, G[q.i].core + 40))), P = this.at(q.p, t); if (!P) continue;
+        const a = Math.atan2(P[3], P[2]) + (rnd() < .5 ? 1 : -1) * (Math.PI / 2 + rnd.range(-.35, .35)), p = trace(P[0], P[1], a, rnd.range(80, 170), { free: 40 });
+        const r = add(p, 2); if (r) G[r.i] = TY === 'scatter' ? { core: 0, p: 0, fall: 1, tail: .7, step: [90, 140], far: 1, fd: [60, 100] } : { core: rnd.range(50, 120), p: .85, fall: 60, tail: .15, step: [35, 43], fd: TY === 'strasse' || TY === 'river' ? [30, 60] : [0, 0] };
+      }
+      // a back lane behind the gardens of a street village (the "back of the plots", зады): a path, no houses on it
+      if ((TY === 'strasse' || TY === 'river') && arms.length && rnd() < (s.cu === 'slavic' ? .6 : .25)) {
+        const q = arms[0], sd = G[q.i].sides ? G[q.i].sides[0] : rnd() < .5 ? 1 : -1, off = q.w + 30 + 26 + 70, L = Math.min(len(q.p), G[q.i].core + 30), p = [];
+        for (let t = 20; t < L; t += 12) { const P = this.at(q.p, t); if (!P) break; const x = P[0] - P[3] * off * sd, z = P[1] + P[2] * off * sd; if (fit(x, z) > VIL_TOL + 2 || Math.hypot(x - X, z - Z) > R - 30) break; p.push(x, z); }
+        if (p.length >= 8) { const r = add(p, 2, { back: 1 }); if (r) { G[r.i] = { core: 0, p: 0, fall: 1, tail: 0, step: [43, 43] }; G[q.i].fd = [50, Math.min(G[q.i].fd[1], 62)]; } }
+      }
+    }
+    else if (TY === 'haufen') {
+      // crooked lanes out of the core at uneven angles, branching again; a lane that runs into another one joins it (loops)
+      const n = rnd.int(4, 6), as = []; for (let k = 0; k < n; k++) { let a, t = 0; do a = rnd() * TAU; while (t++ < 20 && as.some(b => adf(a, b) < .8)); as.push(a); }
+      if (thr) { as[0] = thr[0].a; as[1] = thr[1].a; }
+      if (lk) for (let k = as.length - 1; k >= 0; k--) if (adf(as[k], Math.PI / 2) < .6) as.splice(k, 1);
+      const lanes = [];
+      for (let k = 0; k < as.length; k++) { const q = add(arm(as[k], { curl: 1.2, stiff: 3, jit: 2, free: 30, L: R1 * rnd.range(.8, 1.3) }), k < 2 ? 0 : 1); if (q) { lanes.push(q); G[q.i] = { core: R1 * rnd.range(.55, .8), p: .95, fall: 70, tail: .2, step: [32, 39], fd: [0, 0] }; } }
+      for (let it = 0, nb = rnd.int(5, 9); it < nb && lanes.length; it++) {
+        const q = rnd.pick(lanes), L = len(q.p), t = rnd.range(24, Math.max(30, L * .7)), P = this.at(q.p, t); if (!P) continue;
+        const a = Math.atan2(P[3], P[2]) + (rnd() < .5 ? 1 : -1) * rnd.range(.6, 1.7), r = add(trace(P[0], P[1], a, rnd.range(60, 130), { curl: 1.2, stiff: 3, jit: 2, free: 36 }), 2);
+        if (r) { G[r.i] = { core: rnd.range(40, 90), p: .9, fall: 50, tail: .1, step: [32, 39], fd: [0, 0] }; if (rnd() < .4) lanes.push(r); }
+      }
+      sq.r = rnd.int(12, 20);
+    }
+    else if (TY === 'cross') {
+      // two roads cross at the core, nearly straight (a road of the plains), houses close at the crossing and fewer further out
+      const a1 = a0 + Math.PI / 2 + rnd.range(-.15, .15), as = [a0, a0 + Math.PI, a1, a1 + Math.PI];
+      for (const e of E) { let bk = -1, bd = .5; for (let k = 0; k < 4; k++) { const d = adf(as[k], e.a); if (d < bd) { bd = d; bk = k; } } if (bk >= 0 && !e.used) { as[bk] = e.a; e.used = 1; } }
+      for (let k = 0; k < 4; k++) {
+        if (lk && adf(as[k], Math.PI / 2) < .6) continue;   // the avenue is that arm
+        const e = E.find(e => e.used && adf(e.a, as[k]) < .01), p = e ? trace(cx, cz, as[k], R * 1.6, { road: 1, to: [e.x, e.z], pull: 6, stiff: 10, tw: .5, jit: .4 }) : trace(cx, cz, as[k], R, { stiff: 10, tw: .5, jit: .4 });
+        const q = add(p, k < 2 ? 0 : 1); if (q) G[q.i] = { core: rnd.range(60, 140), p: .9, fall: 90, tail: .3, step: [35, 46], far: 0, fd: [0, 0], farOut: 1 };
+      }
+      sq.r = rnd.int(10, 14);
+    }
+    else if (TY === 'grid') {
+      // the highway through, the main street off it at the core, and a few blocks of a grid on the main street's side
+      const hw = add(arm(a0, { stiff: 10, tw: .5, jit: .4 }), 0), hw2 = add(arm(a0 + Math.PI, { stiff: 10, tw: .5, jit: .4 }), 0);
+      const ux = Math.cos(a0), uz = Math.sin(a0), sd = (RC[Math.round((a0 + Math.PI / 2) / TAU * NA) & (NA - 1)] >= RC[Math.round((a0 - Math.PI / 2) / TAU * NA) & (NA - 1)]) ? 1 : -1, nx = -uz * sd, nz = ux * sd;
+      const B = rnd.int(96, 124), nB = rnd.int(2, 3), mB = rnd.int(1, 2), ms = add(line(cx, cz, Math.atan2(nz, nx), B * nB + 20), 0);
+      for (const q of [hw, hw2]) if (q) G[q.i] = { core: B * mB + 30, p: .7, fall: 60, tail: .25, step: [36, 50], fd: [0, 0], farOut: 1 };
+      if (ms) G[ms.i] = { core: 999, p: .95, fall: 50, tail: 0, step: [29, 36], fd: [0, 0] };
+      for (let k = 1; k <= nB; k++) for (const s2 of [1, -1]) { const x = cx + nx * B * k, z = cz + nz * B * k, q = add(line(x, z, Math.atan2(uz * s2, ux * s2), B * mB + 10), 1); if (q) G[q.i] = { core: 999, p: k === 1 ? .8 : .5, fall: 50, tail: 0, step: [32, 40], fd: [0, 0] }; }
+      for (let j = 1; j <= mB; j++) for (const s2 of [1, -1]) { const x = cx + ux * B * j * s2 + nx * 14, z = cz + uz * B * j * s2 + nz * 14, q = add(line(x, z, Math.atan2(nz, nx), B * nB), 1); if (q) G[q.i] = { core: 999, p: .55, fall: 50, tail: 0, step: [32, 40], fd: [0, 0] }; }
+      sq = { x: cx + nx * 20, z: cz + nz * 20, r: 0 };
+    }
+    // the roads that come in and are no arm: each winds its way in to the nearest street (then turned round: it starts where it joins)
+    for (const e of E) if (!e.used) {
+      const o = { road: 1, to: [cx, cz], pull: 3, free: 12 }, p = trace(e.x, e.z, Math.atan2(cz - e.z, cx - e.x), R * 1.6, o), q = add(rev(p), e.cls > 1 ? 1 : 2, { cin: 1 });
+      if (q) G[q.i] = TY === 'scatter' || TY === 'cross' || TY === 'grid' ? { core: 0, p: 0, fall: 1, tail: .25, step: [90, 140], far: 1, fd: [50, 90] } : { core: rnd.range(40, 120), p: .85, fall: 60, tail: .2, step: [35, 43], fd: [30, 60] };
+    }
+
+    // ---- slots: where a house may stand, in the order the village grew (the core first) ----
+    const tries = [];
+    for (const q of st) {
+      const g = G[q.i]; if (!g) continue; const L = len(q.p);
+      for (let t = q.ave || q.green ? 16 : sq && q.p[0] === cx && q.p[1] === cz ? sq.r + 22 : 20, k = 0; t < L - 14; t += rnd.int(g.step[0], g.step[1]), k++) for (const sd of g.sides || [1, -1]) {
+        const far = t > g.core + g.fall * 1.5, p = t <= g.core ? g.p : Math.max(g.tail, g.p * Math.exp(-(t - g.core) / g.fall));
+        if (rnd() >= p) continue;
+        tries.push({ q, t: t + rnd.range(-4, 4), sd, far: g.far || (far && g.farOut) ? 1 : 0, fd: g.fd && g.fd[1] ? rnd.int(g.fd[0], g.fd[1]) : 0, ord: t + (q.lv === 2 ? 60 : 0) + (q.cin ? 40 : 0) + rnd() * 20, step: (g.step[0] + g.step[1]) / 2 });
+      }
+    }
+    tries.sort((a, b) => a.ord - b.ord);
+    this.dbg = st.map(q => [q.lv, Math.round(len(q.p)), G[q.i] ? Math.round(G[q.i].core) : -1, tries.filter(y => y.q === q).length]);
+    const rj = this.rj = { n: tries.length, fit: 0, edge: 0, slot: 0, street: 0, sq: 0 };
+    for (const y of tries) {
+      const P = this.at(y.q.p, y.t); if (!P) continue;
+      const nx = -P[3] * y.sd, nz = P[2] * y.sd, o = y.q.w + 30 + (y.far ? 34 : 0), x = P[0] + nx * o, z = P[1] + nz * o;
+      if (fit(x, z) > VIL_TOL) { rj.fit++; continue; } if (Math.hypot(x - X, z - Z) > R - 40) { rj.edge++; continue; } if (sl.some(u => Math.hypot(u.x - x, u.z - z) < 30)) { rj.slot++; continue; }
+      const j = near(x, z, TY === 'haufen' ? 26 : 32, y.q.i); if (j) { rj.street++; continue; }   // too close to another street
+      if (sq && sq.r && Math.hypot(x - sq.x, z - sq.z) < sq.r + 30) { rj.sq++; continue; }
+      if (gr && this.inGreen(gr, x, z, 30)) continue;
+      const u = { x, z, lx: P[0] + nx * (y.q.w + 30), lz: P[1] + nz * (y.q.w + 30), bx: P[0] + nx * (y.q.w + 1), bz: P[1] + nz * (y.q.w + 1), ux: P[2], uz: P[3], nx, nz, o, far: y.far, tz: Math.hypot(x - cx, z - cz) < R * .33 && !y.far ? 1 : 2, fd: y.fd, fw: Math.round(y.step * .5), st: y.q.i };
+      sl.push(u);
+    }
+    // fields behind the slots: a strip the width of the plot, from behind the house to fd further back (not over another slot's house)
+    for (const u of sl) if (u.fd > 12) {
+      const a = u.o + 30, b = a + u.fd, mx = u.x - u.nx * u.o + u.nx * (a + b) / 2, mz = u.z - u.nz * u.o + u.nz * (a + b) / 2;
+      if (fit(mx, mz) > VIL_TOL + 1 || Math.hypot(mx - X, mz - Z) > R - 30) { u.fd = 0; continue; }
+      fl.push(u);
+    }
+
+    // ---- the distance field: streets (never clipped by the land: a street may cut a bank), and the land features clipped where the land
+    //      lies too far from the village level ----
+    const GN = Math.ceil(2 * (R + ST_SK) / VIL_G) + 2, gx0 = X - R - ST_SK - VIL_G, gz0 = Z - R - ST_SK - VIL_G, DR = new Float32Array(GN * GN).fill(1e9), DL = new Float32Array(GN * GN).fill(1e9), M = VIL_SK + VIL_G;
+    const cap = (D, ax, az, bx, bz, r) => {   // a capsule of radius r round the piece a-b
+      const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - M - gx0) / VIL_G)), x1 = Math.min(GN - 1, Math.ceil((Math.max(ax, bx) + r + M - gx0) / VIL_G)), z0 = Math.max(0, Math.floor((Math.min(az, bz) - r - M - gz0) / VIL_G)), z1 = Math.min(GN - 1, Math.ceil((Math.max(az, bz) + r + M - gz0) / VIL_G));
+      const dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz || 1;
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const x = gx0 + i * VIL_G, z = gz0 + j * VIL_G, t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - r, k = j * GN + i; if (d < D[k]) D[k] = d; }
+    };
+    for (const q of st) for (let k = 2; k < q.p.length; k += 2) cap(DR, q.p[k - 2], q.p[k - 1], q.p[k], q.p[k + 1], q.w + 5);
+    for (const u of sl) { cap(DL, u.x - u.ux * 16, u.z - u.uz * 16, u.x + u.ux * 16, u.z + u.uz * 16, 62); if (u.far) cap(DL, u.bx, u.bz, u.x, u.z, 8); }
+    for (const u of fl) cap(DL, u.x + u.nx * 30, u.z + u.nz * 30, u.x + u.nx * (30 + u.fd), u.z + u.nz * (30 + u.fd), u.fw + 2);
+    if (sq) cap(DL, sq.x, sq.z, sq.x, sq.z, sq.r + 8);
+    if (gr) cap(DL, gr.x - gr.ux * gr.L / 2, gr.z - gr.uz * gr.L / 2, gr.x + gr.ux * gr.L / 2, gr.z + gr.uz * gr.L / 2, gr.W / 2 + this.wid(0) * 2 + 8);
+    const D = new Float32Array(GN * GN);
+    for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
+      const k = j * GN + i, x = gx0 + i * VIL_G, z = gz0 + j * VIL_G, f = fit(x, z), lnd = Math.max(DL[k], (f - VIL_TOL) * 6);
+      D[k] = Math.max(Math.min(DR[k], lnd), Math.hypot(x - X, z - Z) - (R - 12));
+    }
+    return { ty: TY, cx, cz, st, sl, sq, gr, a0, lk, G: { x0: gx0, z0: gz0, n: GN, D } };
+  },
+  inGreen(g, x, z, m) { const a = (x - g.x) * g.ux + (z - g.z) * g.uz, b = -(x - g.x) * g.uz + (z - g.z) * g.ux, t = a / (g.L / 2 + m); return Math.abs(t) < 1 && Math.abs(b) <= (g.W / 2 + m) * Math.sqrt(1 - t * t); },
+  // the point at arclength t of a polyline: [x, z, ux, uz]
+  at(p, t) {
+    for (let k = 2; k < p.length; k += 2) { const dx = p[k] - p[k - 2], dz = p[k + 1] - p[k - 1], l = Math.hypot(dx, dz); if (t <= l || k === p.length - 2) { if (l < 1e-6) continue; const f = clamp(t / l, 0, 1); return [p[k - 2] + dx * f, p[k - 1] + dz * f, dx / l, dz / l]; } t -= l; }
+    return null;
+  },
+
+  // ---- Settle.plan: the streets and the square or the green (returns the plaza [x, z, r] in plan cells) ----
+  lay(V, o) {
+    const { ox, oz, road, cp, SP, RW, SF, fillDisc, m, S, PARK, WATER, snow, dry, rnd } = o;
+    for (const q of V.st) {
+      if (q.ave) continue;
+      const k = q.lv === 4 && !SP[4] ? 1 : q.lv, pf = SP ? cp(SP[k]) : null;
+      for (let i = 2; i < q.p.length; i += 2) road(q.p[i - 2] - ox, q.p[i - 1] - oz, q.p[i] - ox, q.p[i + 1] - oz, RW[Math.min(2, k)], 0, SF, pf);
+    }
+    if (V.gr) {   // the green: grass, a pond at one end, the old tree in the middle (A.square)
+      const g = V.gr, x0 = Math.max(0, Math.floor(g.x - ox - g.L / 2 - 4)), x1 = Math.min(S - 1, Math.ceil(g.x - ox + g.L / 2 + 4)), z0 = Math.max(0, Math.floor(g.z - oz - g.L / 2 - 4)), z1 = Math.min(S - 1, Math.ceil(g.z - oz + g.L / 2 + 4));
+      const pond = !snow && !dry && rnd() < .7, pe = rnd() < .5 ? 1 : -1, px = g.x + g.ux * g.L * .28 * pe, pz = g.z + g.uz * g.L * .28 * pe, pr = g.W * .26;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const q = z * S + x; if (m[q] || !this.inGreen(g, x + ox, z + oz, 0)) continue; m[q] = pond && Math.hypot(x + ox - px, z + oz - pz) < pr ? WATER : PARK; }
+      return [Math.round(g.x - ox), Math.round(g.z - oz), -Math.round(g.W / 2)];
+    }
+    const q = V.sq; if (q.r) fillDisc(Math.round(q.x - ox), Math.round(q.z - oz), q.r, SF, true);
+    return [Math.round(q.x - ox), Math.round(q.z - oz), q.r || 8];
+  },
+  // the houses on their slots, the drives of the farms
+  lots(V, o) {
+    const { ox, oz, lot, m, S, YARD, PATH } = o;
+    for (const u of V.sl) {
+      let r = null;   // the slot, or a little along the street either way (the house the grammar picks may be wider than the slot)
+      for (const sh of [0, 10, -10, 20, -20]) if ((r = lot(Math.round(u.lx + u.ux * sh - ox), Math.round(u.lz + u.uz * sh - oz), { z: u.tz, sb: u.far ? 30 : null }))) break;   // a farm stands back from the street by itself (sb)
+      u.ok = !!r; if (!r) u.why = m[Math.round(u.lz - oz) * S + Math.round(u.lx - ox)] + (Settle._why || '');
+      if (r && u.far) {   // a drive from the street to the front of the farmhouse, over the grass only
+        const fx = (r.x0 + r.x1) / 2 + ox, fz = (r.z0 + r.z1) / 2 + oz, ax = u.bx, az = u.bz, n = Math.ceil(Math.hypot(fx - ax, fz - az));
+        for (let i = 0; i <= n; i++) { const x = ax + (fx - ax) * i / n, z = az + (fz - az) * i / n; for (let d = -1.5; d <= 1.5; d += .5) { const xi = Math.round(x - u.uz * d - ox), zi = Math.round(z + u.ux * d - oz); if (xi < 0 || zi < 0 || xi >= S || zi >= S) continue; const v = m[zi * S + xi]; if (v === 0 || v === YARD) m[zi * S + xi] = PATH; } }
+      }
+    }
+  },
+  // the strips of field behind the houses: the width of the plot, crops in narrower bands (wheat, vegetables, a strip of meadow), a haystack
+  fields(V, o) {
+    const { ox, oz, m, S, FIELD, FIELD2, ins, A, I, rnd } = o;
+    for (const u of V.sl) {
+      if (!u.ok || u.fd <= 12) continue;
+      const a0 = 30 - 4, bw = rnd.int(7, 12), crop = [rnd() < .6 ? FIELD : FIELD2, rnd() < .5 ? FIELD : FIELD2, 0]; let hay = rnd() < .35;
+      for (let a = -u.fw; a <= u.fw; a += .5) {
+        const band = crop[(Math.floor((a + u.fw) / bw) + (u.st & 1)) % 3];
+        for (let b = a0; b <= a0 + u.fd; b += .5) {
+          const x = u.x + u.ux * a + u.nx * b, z = u.z + u.uz * a + u.nz * b, xi = Math.round(x - ox), zi = Math.round(z - oz); if (xi < 0 || zi < 0 || xi >= S || zi >= S) continue;
+          const q = zi * S + xi; if (m[q] || !ins(xi, zi)) continue; m[q] = band || 0;
+          if (band === FIELD && hay && b > a0 + u.fd * .5 && Math.abs(a) < 2) { hay = false; A.box(Math.round(x), 0, Math.round(z), Math.round(x) + 4, 3, Math.round(z) + 3, I.hay); }
+        }
+      }
+    }
+  },
+};

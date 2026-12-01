@@ -37,7 +37,10 @@
 //   and the services keep to their lane and to the direction of a one-way street
 // gh 5 · gl 4 · gw 18: every room half as big again in width, depth and height, so that the furniture looks in place (40_house.js HM_XL):
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
-const GENV = { gh: 5, gl: 4, gw: 18 };
+// gw 20: villages grow instead of filling a disc (34_vill.js): street villages, rows along a river, clustered villages, green villages, crossroads
+//   hamlets, highway grids, farmsteads, fork villages by the culture's mix; the streets follow the land and the roads that come in, houses
+//   thin out from the core with gaps and farms far out, strips of field behind; only what the plan covers is levelled
+const GENV = { gh: 5, gl: 4, gw: 20 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

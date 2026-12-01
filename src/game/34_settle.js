@@ -85,14 +85,15 @@ const Settle = {
     let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     // a city that does not fit the relief tries a few other spots in its cell, then shrinks to a town, then to a village
     for (; kind >= 0; kind--) for (let tr = 0; tr < 4; tr++) {
-      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1)), Rs = R + ST_SK;   // worlds since GENV.gw 17: towns 20% wider for their wider streets
+      const R0 = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1));   // worlds since GENV.gw 17: towns 20% wider for their wider streets
+      const R = !kind && T.gw >= VIL_GW ? R0 * 2 : R0, Rs = R + ST_SK;   // gw 20: a village reaches further along its roads (it levels only what it covers, 34_vill.js); the land is checked within R0
       const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
       if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
       if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
       // the ground under it: mostly dry, not in the mountains and not too hilly (a bit of shore is fine: the disc is filled up)
       let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0, ok = true;
       for (let i = 0; i < 21 && ok; i++) {
-        const a = i * 2.4, rr = i === 0 ? 0 : i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+        const a = i * 2.4, rr = i === 0 ? 0 : i < 9 ? R0 * .55 : R0, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
         if (T.m > .2 || (i === 0 && v < WL + 1.5)) ok = false;
         if (v < WL + 1.5) { wet++; continue; }
         if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
@@ -118,6 +119,7 @@ const Settle = {
     if (T._std) { T._std = 0; T.nat(x, z); }     // looking the cell up for the first time sampled other points: restore the fields of this one
     if (!s) return false;
     const dx = x - s.x, dz = z - s.z, Ro = s.R + ST_SK; if (dx > Ro || dx < -Ro || dz > Ro || dz < -Ro) return false;
+    if (s.kind === 0 && T.gw >= VIL_GW) return Vill.pad(T, s, x, z, h);   // a village of these worlds levels only where its plan stands (34_vill.js)
     const d = Math.sqrt(dx * dx + dz * dz); if (d >= Ro) return false;
     const w = d <= s.R ? 1 : 1 - sstep(s.R, Ro, d);
     T.flat = w > .5 ? w : 0; T.h = w >= 1 ? s.y : h + (s.y - h) * w; if (w > .97) T.sand = 0;
@@ -148,7 +150,9 @@ const Settle = {
     const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0 };   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
-    const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
+    // worlds since GENV.gw 20 (VIL_GW): a village grows along its streets from the land and the roads that come in (34_vill.js); "inside" is where its pad is level
+    const VIL = NEW && ((L.opt || 0).gw | 0) >= VIL_GW && kind === 0, V = VIL ? Vill.make(L.T, s) : null;
+    const disc = V ? (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r && Vill.d(V, ox + x, oz + z) <= -3 : (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     // worlds since GENV.gw 17 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
     const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind) : null;
     const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
@@ -245,7 +249,8 @@ const Settle = {
     };
     let plaza = null;   // [x, z, r] of the main square in local coordinates
     const lay = s.layout;
-    if (lay === 'grid') { grid(0); plaza = [c, c, 20]; }
+    if (V) plaza = Vill.lay(V, { ox, oz, road, cp, SP, RW, SF, fillDisc, m, S, PARK, WATER, snow, dry, rnd });
+    else if (lay === 'grid') { grid(0); plaza = [c, c, 20]; }
     else if (lay === 'radial') {
       const rp = rnd.int(26, 40), n0 = rnd.int(5, 8), a0 = rnd() * TAU, stepR = Math.round(rnd.int(84, 110) * (STR ? 1.35 : 1)), rings = [];
       fillDisc(c, c, rp, PLAZA, true); plaza = [c, c, rp];
@@ -270,7 +275,7 @@ const Settle = {
 
     // --- the roads of the network (35_roads.js, worlds since GENV.gw 5) come in at the edge and run on as streets towards the square until they
     //     meet a street of the plan: a motorway becomes a main street, a road a side street, a track a lane ---
-    if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined') for (const e of Roads.into(L.T, s)) {
+    if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined' && !V) for (const e of Roads.into(L.T, s)) {   // (a village of gw 20 brought them in itself)
       const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1, r0 = Re - 1, w = kind === 0 ? RW[e.cls > 1 ? 0 : 1] : e.cls > 2 ? RW[0] : e.cls === 2 ? Math.max(RW[1], 6) : RW[2];
       walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1, STR ? cp(SP[Math.max(0, RW.indexOf(w))]) : null);
     }
@@ -325,14 +330,14 @@ const Settle = {
     const place = (px, pz, w, d, sb, g) => {
       let dir = -1, bv = 0;
       for (let k = 0; k < 4; k++) { const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
-      if (dir < 0) return null;
+      if (dir < 0) { Settle._why = 'dir'; return null; }
       const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
       if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }   // a deep forecourt: step back from the street first
       for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
       // the lot with its gap: g to the sides and the back, sb to the street in front
       const fits = (x0, z0) => { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
-      if (!fits(x0, z0)) return null;
-      const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
+      if (!fits(x0, z0)) { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); Settle._why = cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) ? 'cnt' : (!disc(ex0, ez0, Rb) || !disc(ex1, ez0, Rb) || !disc(ex0, ez1, Rb) || !disc(ex1, ez1, Rb)) ? 'disc' : 'free'; return null; }
+      const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) { Settle._why = 'th'; return null; }
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }   // row houses close up to their neighbour
       return { x0, z0, x1: x0 + sx - 1, z1: z0 + sz - 1, dir };
     };
@@ -402,16 +407,19 @@ const Settle = {
     if (st.lm) lm: for (let ri = 0; ri < rings.length && ri * 8 < plaza[2] + 120; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const sz = A.lmSize(), r = place(a[i], a[i + 1], sz[0], sz[1], 2, 3); if (r) { mark(r, 3); A.landmark(r); break lm; } } }
     for (const k in CIVIC) if (CIVIC[k].mid && CIVIC[k].n[kind]) cv: for (let ri = 0; ri < rings.length && ri * 8 < Math.abs(plaza[2]) + 170; ri++) { const a = rings[ri]; if (a) for (let i = 0; i < a.length; i += 2) { if (m[a[i + 1] * S + a[i]]) continue; const C = CIVIC[k], r = place(a[i], a[i + 1], C.w[0], C.d[0], C.sb, 3); if (r) { mark(r, 3); A.civic(r, k, 0); break cv; } } }
     if (NEW) {   // the grammar of the style picks a building type for the zone, the type asks for its lot (36_arch.js)
-      const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz) => {
-        if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || m[pz * S + px]) return;
-        const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
+      const ZN = [[0, .5], [.3, .66], [.38, .72]][kind], lot = (px, pz, o) => {   // o (villages of gw 20): { z: the zone, sb: a deep front yard }
+        if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || m[pz * S + px]) return null;
+        const t = Math.hypot(px - c, pz - c) / Re, zn = URB ? P.zoneAt(px, pz) : null, z = o ? o.z : zn ? Urban.band(zn, t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2) : t < ZN[0] ? 0 : t < ZN[1] ? 1 : 2, q = Arch.next(A.K, st.A, z, rnd);
+        if (o && o.sb != null) q.sb = o.sb;
         const r = place(px, pz, q.w, q.d, q.sb, q.g) || place(px, pz, Math.max(20, Math.round(q.w * .62)), Math.max(24, Math.round(q.d * .8)), q.sb, q.g);
         if (r && zn) {   // the quarter decides what the building is for (Urban.shopP, Urban.pick)
           const h0 = P.homes.length, s0 = P.shops.length; P.zone = zn; P.znear = Math.hypot(px - zn.lx, pz - zn.lz) < 75;
           mark(r, q.g); A.lotB(r, q, z); P.zone = null;
           for (let i = h0; i < P.homes.length; i++) { P.homes[i].zn = zn.i; zn.homes++; } for (let i = s0; i < P.shops.length; i++) P.shops[i].zn = zn.i;
         } else if (r) { mark(r, q.g); A.lotB(r, q, z); }
+        return r;
       };
+      if (V) Vill.lots(V, { ox, oz, lot, m, S, YARD, PATH }); else {
       // first the lots along the streets, from the middle of the town outwards: houses stand shoulder to shoulder and make street walls
       segs.sort((a, b) => Math.hypot((a[0] + a[2]) / 2 - c, (a[1] + a[3]) / 2 - c) - Math.hypot((b[0] + b[2]) / 2 - c, (b[1] + b[3]) / 2 - c));
       for (const [ax, az, bx, bz, w, sw, len] of segs) { const ux = (bx - ax) / len, uz = (bz - az) / len; for (let t = len < 10 ? len / 2 : 4; t < len; t += 9) for (const sd of [1, -1]) { const o = w + sw + 16; lot(Math.round(ax + ux * t - uz * o * sd), Math.round(az + uz * t + ux * o * sd)); } }
@@ -420,6 +428,7 @@ const Settle = {
         for (let i = 0; i < a.length; i += 2) {
           lot(a[i] + rnd.int(-2, 2), a[i + 1] + rnd.int(-2, 2));
         }
+      }
       }
     } else for (let ri = 0; ri < rings.length; ri++) {
       const a = rings[ri]; if (!a) continue;
@@ -433,7 +442,8 @@ const Settle = {
       }
     }
     // --- fields around villages and towns, parks in cities ---
-    if (kind < 2 && !snow && !dry) for (let i = 0, n = 0; i < 90 && n < (kind ? 7 : 5); i++) {
+    if (V && !snow && !dry) Vill.fields(V, { ox, oz, m, S, FIELD, FIELD2, ins: (x, z) => disc(x, z, Rb), A, I, rnd });   // strips of field behind the houses
+    else if (kind < 2 && !snow && !dry) for (let i = 0, n = 0; i < 90 && n < (kind ? 7 : 5); i++) {
       const a = rnd() * TAU, rr = rnd.range(.45, .92) * Rb, w = rnd.int(50, 110), d = rnd.int(40, 80), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
       if (cnt(x0 - 2, z0 - 2, x0 + w + 1, z0 + d + 1) || !free(x0 - 2, z0 - 2, x0 + w + 1, z0 + d + 1)) continue;
       const v = rnd() < .6 ? FIELD : FIELD2; fillRect(x0, z0, x0 + w - 1, z0 + d - 1, v); n++;
@@ -483,6 +493,7 @@ const Settle = {
     }
     if (STR && kind > 0) P.kerb = Street.bays({ P, segs, m, S, own, ROAD, LINE, WALK, LOT: SM.LOT });   // kerb parking bays (Town.lots puts parked cars there)
     if (URB) Urban.finish(P, s, { segs, c });
+    if (V) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const q = z * S + x; if (m[q] && Vill.d(V, ox + x, oz + z) > -1) m[q] = 0; }   // nothing is painted off the levelled ground
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)
