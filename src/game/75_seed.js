@@ -39,7 +39,9 @@
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
 // gw 19: the streets of a village are two cars wide everywhere (half widths 12, 10 and 9 cells for its main street, streets and lanes; a car is
 //   8.5 wide) and a village is 6% wider for them (34_settle.js Street.set)
-const GENV = { gh: 5, gl: 4, gw: 19 };
+// gw 21: the cars are 25% wider (build/items/71_cars.mjs CAR.grown), so the streets are too: a lane is 1.85 cars (19 or 20 cells), parking
+//   strips 12, sidewalks up to 12, kerb bays 27 long, stalls of car parks 14 wide and 26 deep; towns 12% and villages 10% wider once placed (34_settle.js CAR_GW)
+const GENV = { gh: 5, gl: 4, gw: 21 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

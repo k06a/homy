@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  298: {
+    ru: ['🚗 Машины стали просторнее: на четверть шире и на десятую длиннее, высота прежняя. В салоне больше места, сиденья дальше друг от друга',
+      '🛣️ Улицы новых миров выросли под новые машины, как в жизни: полоса почти в две машины шириной, парковка у тротуара 2.4 м, места на стоянках шире, а сами города и деревни чуть больше',
+      '🚶 Тротуары новых миров шире: 3 м на проспектах, 2.4 м на главных улицах, 2 м на обычных'],
+    en: ['🚗 Cars are roomier: a quarter wider and a tenth longer, the same height. More room inside, the seats further apart',
+      '🛣️ The streets of new worlds grew for the new cars, as in real life: a lane is almost two cars wide, kerb parking is 2.4 m, car park stalls are wider, and towns and villages are a little bigger',
+      '🚶 Sidewalks in new worlds are wider: 3 m on avenues, 2.4 m on main streets, 2 m on ordinary ones'],
+  },
   297: {
     ru: ['🏡 Улицы в деревнях новых миров тоже стали шире: главная улица, обычные улицы и переулки везде пропускают две встречные машины, а машины держатся правой стороны. Деревни чуть просторнее, чтобы домам хватило места. Старые миры не меняются',
       '🎪 У беседок и эстрад на площадях новых миров верх крыши больше не висит в воздухе'],

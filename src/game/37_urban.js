@@ -238,7 +238,7 @@ const Urban = {
       const p = C[i], d0 = dir[Math.max(0, i - 1)], d1 = dir[Math.min(n - 2, i)];
       if (i === 0 || i === n - 1 || Math.abs(d0[0] * d1[1] - d0[1] * d1[0]) < .05) { const d = i === 0 ? d1 : d0, o = i === 0 || i === n - 1 ? d[2] : (d0[2] + d1[2]) / 2; O.push([p[0] - d[1] * o, p[1] + d[0] * o]); continue; }
       const ax = p[0] - d0[1] * d0[2], az = p[1] + d0[0] * d0[2], bx = p[0] - d1[1] * d1[2], bz = p[1] + d1[0] * d1[2], den = d0[0] * d1[1] - d0[1] * d1[0], t = ((bx - ax) * d1[1] - (bz - az) * d1[0]) / den;
-      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < 18 ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);
+      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < Math.max(18, 1.6 * Math.max(d0[2], d1[2])) ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);   // the wide streets of gw 21 meet further from the middle
     }
     const out = [], sp = [], add = (x, z, v) => { const k = out.length; if (k && Math.hypot(x - out[k - 2], z - out[k - 1]) < .05) return; out.push(x, z); sp.push(v); };
     const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };
