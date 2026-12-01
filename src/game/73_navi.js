@@ -263,11 +263,12 @@ const Navi = {
   // built; tree trunks from the terrain where it is not) or when the water there is deeper than NAVI_WET cells (a ford is fine). An end in a
   // closed cell moves to the nearest open one. Returns the points (the corners cut where the straight line stays open) or null.
   // wet: the other way round, for a boat: only water at least NAVI_KEEL deep with nothing standing in it (piles, jetties, rocks)
-  off(w, a, b, wet) {
+  off(w, a, b, wet, av) {
     const T = w.T, G = 2, M = 40, x0 = Math.floor(Math.min(a[0], b[0]) - M), z0 = Math.floor(Math.min(a[1], b[1]) - M), nx = Math.ceil((Math.max(a[0], b[0]) + M - x0) / G) + 1, nz = Math.ceil((Math.max(a[1], b[1]) + M - z0) / G) + 1, N = nx * nz;
     if (N > 160000) return null;
     const raw = new Int8Array(N).fill(-1), fr = new Int8Array(N).fill(-1);
     if (!wet) for (const t of T.smalls(x0, z0, x0 + nx * G, z0 + nz * G, [])) { const ci = Math.round((t.x - x0) / G), cj = Math.round((t.z - z0) / G); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) if (i >= 0 && j >= 0 && i < nx && j < nz) raw[j * nx + i] = 1; }
+    if (av) for (const [ax, az, r] of av) for (let z = az - r; z <= az + r; z += G) for (let x = ax - r; x <= ax + r; x += G) { const i = Math.round((x - x0) / G), j = Math.round((z - z0) / G); if (i >= 0 && j >= 0 && i < nx && j < nz && Math.hypot(x - ax, z - az) <= r) raw[j * nx + i] = 1; }   // av: [x, z, r] circles to keep out of (a car standing in the way)
     const solid = k => { let v = raw[k]; if (v >= 0) return v; const x = x0 + (k % nx) * G, z = z0 + ((k / nx) | 0) * G, h = T.at(x, z), wl = WL; v = wet ? (wl - h < NAVI_KEEL ? 1 : 0) : wl - h > NAVI_WET ? 1 : 0;
       if (!v && Town.loaded(x, z)) { const g = Math.floor(Math.max(h, wl)); for (let y = wet ? g - 1 : g + 2; y <= g + (wet ? 4 : 8) && !v; y++) { const id = w.get(x, y, z); if (id && w.transp[id] !== 2) v = 1; } }
       return raw[k] = v; };
