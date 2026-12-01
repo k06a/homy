@@ -111,8 +111,10 @@ try {
       await T.play(3);
     }
     s = await T.stat(); show('6. entered 3 more times', s);
-    check(s.buf <= idle.buf * 1.15 + 4 && s.nbuf <= idle.nbuf * 1.2 + 12, `vertex buffers after entering again: ${r1(s.buf)} MB in ${s.nbuf} against ${r1(idle.buf)} MB in ${idle.nbuf}`);
-    check(s.mem <= idle.mem * 1.15 + 5, `the count after entering again: ${r1(s.mem)} MB against ${r1(idle.mem)}`);
+    // against the world as it was left: the saved world keeps the furniture of the houses passed on the trips, and how much
+    // of it is loaded at a given moment varies from run to run (the first measure in the world may come before it all is)
+    check(s.buf <= first.buf * 1.15 + 4 && s.nbuf <= first.nbuf * 1.2 + 12, `vertex buffers after entering again: ${r1(s.buf)} MB in ${s.nbuf} against ${r1(first.buf)} MB in ${first.nbuf}`);
+    check(s.mem <= first.mem * 1.15 + 5, `the count after entering again: ${r1(s.mem)} MB against ${r1(first.mem)}`);
     check(!T.errs.length, 'no errors on the page' + (T.errs.length ? ': ' + T.errs.slice(0, 3).join(' | ') : ''));
     await T.page.close();
   }
