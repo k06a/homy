@@ -125,14 +125,21 @@ const Catalog = {
     if (this.qn) return; const items = this.shown(), Q = this.qn = {}, I = I18N;
     const add = (l, pack) => { const L = I.lang, P = I.pack; I.lang = l; I.pack = pack; try { Q[l] = items.map(it => loc(it.name)); } finally { I.lang = L; I.pack = P; } };
     add('en', null); add('ru', null);
-    const rest = LANGS.map(l => l[0]).filter(l => !Q[l]); if (rest.includes(I.lang)) { rest.splice(rest.indexOf(I.lang), 1); rest.unshift(I.lang); }
+    // the current language first, then every related language right after the one it follows (one unpacking session
+    // keeps the shared stages, see Unz.session)
+    const sib = l => { const Z = Unz.z(); return Z && Z[l] && Z[l][2] || l; };
+    let S = null, rest = null;
     const step = () => {
-      const l = rest.shift(); if (!l) return;
-      try { const p = l === I.lang && I.pack || I.unpack(l); if (p) add(l, p); } catch (e) { console.error(e); }
+      const l = rest.shift(); if (!l) { S = null; return; }
+      try { const p = l === I.lang && I.pack || I.unpack(l, S || (S = Unz.session(true))); if (p) add(l, p); } catch (e) { console.error(e); }
       if (this.isOpen() && this.nav === 'q' && !this.det && this.q.trim()) this.qfill(1);
       setTimeout(step, 40);
     };
-    setTimeout(step, 60);
+    Unz.ready(() => {
+      rest = LANGS.map(l => l[0]).filter(l => !Q[l]).sort((a, b) => sib(a) < sib(b) ? -1 : sib(a) > sib(b) ? 1 : (a === sib(a) ? -1 : b === sib(b) ? 1 : 0));
+      if (rest.includes(I.lang)) { rest.splice(rest.indexOf(I.lang), 1); rest.unshift(I.lang); }
+      setTimeout(step, 60);
+    });
   },
   // the name with the found letters marked
   qmark(name, words) {
