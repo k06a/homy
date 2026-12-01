@@ -7,6 +7,8 @@
 // What a landform tells the rest of the generator about a point (set by Terr.form, read after Terr.nat / Terr.at):
 //   lf — the ground: 0 as usual, 1 red rock of the table lands, 2 basalt, 3 ash, 4 a lava flow; lq — how far down the flow the point is
 //   (0..1; the lava reaches as far as the volcano is awake, see Volc.reach), vq — that volcano, cl — the level of a crater lake.
+//   lq = 2 is lava that never runs: the black stone a flow froze into where it met water (dl, dw — how deep inside that fan the point is and
+//   the level of the water there). Water and lava find their way down the land by one rule, see "liquids that run downhill" below.
 const RELIEF = ['canyon', 'cave', 'volcano', 'rift', 'sink'];
 const RELIEF_UI = { canyon: ['🏜️', tr('каньон', 'canyon')], cave: ['🦇', tr('пещеры', 'caves')], volcano: ['🌋', tr('вулкан', 'volcano')], rift: ['⚡', tr('разлом', 'rift')], sink: ['🕳️', tr('провал', 'sinkhole')] };
 const FORM_G = 1200, CAVE_G = 192, CAVE_R = 230;
@@ -37,6 +39,7 @@ Object.assign(Terr.prototype, {
     if (R.includes('rift')) { const a = (v(6) - .5) * .7; this.hfm.push({ t: 2, x: Math.round(hx - ms * 420), z: Math.round(-640 - v(7) * 80 - D), ax: Math.cos(a), az: Math.sin(a), L: 360 + v(8) * 80, up: 8 + v(9) * 8, hot: R.includes('volcano') || v(10) < .5 ? 1 : 0, sd: (v(11) * 1e6) | 0, home: 1 }); }
     if (R.includes('canyon')) { const x = Math.round(hx + ms * (560 + v(12) * 120)), z = Math.round(-1050 - v(13) * 120 - D); this.hp = { x, z, r: 640, o: .5 - fbm(x / 1500, z / 1500, this.s + 112, 3) }; }
     this.hcv = R.includes('cave') ? 1 : 0;
+    for (const f of this.hfm) f.lp = null;   // flows traced while the other landforms were being placed
     this.fc.clear(); this.fl0 = null; this.cvc.clear();
   },
   mkVolc(x, z, act, r, home) {
@@ -67,7 +70,7 @@ Object.assign(Terr.prototype, {
   },
   // Terr.nat hook: the height with the landforms on it. m — "mountainness" so far (the result goes to this.fm), wl — the water level here
   form(x, z, h, m, wl) {
-    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0;
+    this.lf = 0; this.lq = 0; this.vq = null; this.cl = 0; this.dry = 0; this.fm = m; this.fk = 0; this.vo = 0; this.dl = 0;
     const s = this.s, hx = this.lx / 2, dh = Math.hypot(x - hx, z - this.lz / 2); if (dh < 180) return h;
     // the endless street and the road to town keep their own level: the landforms stop short of them
     let mk = sstep(110, 330, Math.abs(z + 20)); const k = this.link;
@@ -99,7 +102,11 @@ Object.assign(Terr.prototype, {
     for (let i = 0; i < a.length; i++) {
       const f = a[i], dx = x - f.x, dz = z - f.z;
       if (f.t === 0) {   // ---- a volcano: a cone that steepens towards the top, a crater with a lava lake (or water in a sleeping one), lava flows down the flanks ----
-        const d0 = Math.hypot(dx, dz); if (d0 >= f.R) continue; this.vo = 1;
+        const d0 = Math.hypot(dx, dz);
+        if (f.lp && !this._nf && d0 < f.R + 40) for (const F of f.lp) if (F.dr) {   // where a flow met water: a fan of black stone
+          const pd = Math.hypot(x - F.dx, z - F.dz) + (vnoise(x / 5, z / 5, f.sd + 9) - .5) * 3; if (pd < F.dr) { const k = 1 - pd * pd / (F.dr * F.dr); if (k > this.dl) { this.dl = k; this.dw = F.wl; this.vq = f; } }
+        }
+        if (d0 >= f.R) continue; this.vo = 1;
         const an = Math.atan2(dz, dx), ca = dx / (d0 || 1), sa = dz / (d0 || 1), d = d0 + (vnoise(ca * 2.4 + 9, sa * 2.4 + 9, f.sd) - .5) * 14 * sstep(0, 60, d0), rr = Math.min(1, d / f.R);
         let cone = f.H * vcone(rr);
         cone *= 1 - .13 * vnoise(ca * 5 + rr * 2 + 9, sa * 5 - rr * 2 + 9, f.sd + 3) * sstep(.14, .3, rr);   // gullies
@@ -111,17 +118,20 @@ Object.assign(Terr.prototype, {
           else { t = bowl; this.lf = 2; }
           h = t; m = 1; this.vq = f; this.fk = 0; continue;
         }
-        if (t <= h) { if (rr < .9) m = Math.max(m, sstep(0, .5, 1 - rr)); continue; }
-        h += (t - h) * sstep(0, .12, 1 - rr); m = Math.max(m, sstep(0, .5, 1 - rr)); this.fk = 0;
-        if (f.act) {
-          this.lf = rr < .5 || hash2(x, z, 23) < (.82 - rr) / .32 ? (rr < .34 || hash2(x >> 1, z >> 1, 29) < .5 ? 2 : 3) : this.lf;
-          for (let j = 0; j < f.fl.length; j++) {
-            const q = f.fl[j], t01 = (d0 - f.rc * .8) / q.len; if (t01 <= 0 || t01 >= 1) continue;
-            const pa = q.a + (vnoise(d0 / 130, j * 7.7, f.sd + 5) - .5) * 1.5 * sstep(f.rc, f.rc + 160, d0), lat = Math.abs(((an - pa) % TAU + TAU + Math.PI) % TAU - Math.PI) * d0, w = q.w * (1 + 2.5 * sstep(.8, 1, t01)) * (1 - sstep(.96, 1, t01));
-            if (lat < w) { h -= 2.6 * (1 - (lat / w) * (lat / w)); this.lf = 4; this.lq = Math.max(.02, t01); this.vq = f; }
-            else if (lat < w + 2.5) { h += 1; this.lf = 2; }
-          }
-        } else if (rr < .2) this.lf = 2;
+        if (t > h) {
+          h += (t - h) * sstep(0, .12, 1 - rr); m = Math.max(m, sstep(0, .5, 1 - rr)); this.fk = 0;
+          if (f.act) this.lf = rr < .5 || hash2(x, z, 23) < (.82 - rr) / .32 ? (rr < .34 || hash2(x >> 1, z >> 1, 29) < .5 ? 2 : 3) : this.lf;
+          else if (rr < .2) this.lf = 2;
+        } else if (rr < .9) m = Math.max(m, sstep(0, .5, 1 - rr));
+        // lava flows: each lies in the bed its own weight found down the flank (see Terr.flow), between levees of basalt
+        const lp = this._nf ? null : f.lp;
+        if (lp) for (let j = 0; j < lp.length; j++) {
+          const F = lp[j], q = f.fl[j];
+          if (this.flowAt(F, x, z) < 0) continue;
+          const t01 = Math.min(1, this._fs / F.L), lat = this._fd, w = q.w * (1 + 2.5 * sstep(.8, 1, t01)) * (1 - sstep(.96, 1, t01));
+          if (lat < w) { h -= 2.6 * (1 - (lat / w) * (lat / w)); this.lf = 4; this.lq = Math.max(.02, t01); this.vq = f; }
+          else if (lat < w + 2.5) { h += 1; this.lf = 2; }
+        }
       } else if (f.t === 1) {   // ---- a sinkhole: a shaft with sheer walls and water at the bottom; the wide kind is a bowl of terraces around a round lake ----
         const B = f.home ? f.R * 2.7 : f.R + 12; if (dx > B || dx < -B || dz > B || dz < -B) continue;
         const d = Math.hypot(dx, dz) + (vnoise(x / 17, z / 17, f.sd) - .5) * f.R * .16, t = d / f.R;
@@ -142,6 +152,110 @@ Object.assign(Terr.prototype, {
       }
     }
     this.fm = m; return h;
+  },
+  // ---- liquids that run downhill: one rule for water and for lava ----
+  // A liquid is traced once from its source down the fall line of the land and remembered as a line of samples [x, z, level, way run];
+  // the height function then lays its bed along that line, so the exact voxels, the far cubes and every player of a shared world see
+  // the same stream. What differs between liquids is how they move: step — the length of a sample; inert — how much the liquid keeps its
+  // heading; rise — the bump it flows over by piling up; far — how far it looks for a way out of a hollow (steps of ×2.5), cut — the rise it
+  // cuts through on that way; len — how far it runs.
+  // Water is thin: short steps, almost no inertia, never uphill, so it finds every fold of a slope and runs until it meets other water
+  // or a hollow that holds it. Lava is thick: long steps, heavy inertia, it overtops small bumps and stops after its length.
+  // end: 'water' (it ran into a lake, a river, the sea), 'sink' (a hollow with no way out), 'block' (o.stop said so), 'edge', 'len'.
+  flow(x, z, o) {
+    const q0 = this.q, w0 = WL, n0 = this._nf, st = o.step, P = [], lim = o.lim; this.q = 0; if (o.lava) this._nf = 1;
+    let dx = o.dx, dz = o.dz, lv = this.nat(x, z), s = 0, end = 'len', wl = 0, lr = lv, nr = 4, run = 0, cx = 0, cz = 0;   // lr, nr: the level and the sample of the last real descent
+    if (o.pre) for (let i = 0; i < o.pre.length; i += 2) P.push(o.pre[i], o.pre[i + 1], lv, 0);   // the way from the source to the point the trace starts at
+    P.push(x, z, lv, 0); nr = P.length;
+    while (s < o.len) {
+      let bx = cx, bz = cz, bs = 0;
+      if (run > 0) run--;   // on its way through a rise to the lower ground it found
+      else {
+        // down the slope of the land under it, bent by its own inertia (on gentle ground a heavy liquid keeps its heading)
+        const e = st * .75, gx = (this.nat(x + e, z) - this.nat(x - e, z)) / (2 * e), gz = (this.nat(x, z + e) - this.nat(x, z - e)) / (2 * e), gl = Math.hypot(gx, gz) || 1e-9, gk = Math.min(1, gl / .12) / gl;
+        bx = dx * o.inert - gx * gk; bz = dz * o.inert - gz * gk; bs = Math.hypot(bx, bz) || 1; bx /= bs; bz /= bs; bs = 0;
+        const idle = P.length - nr >= 32;   // eight steps without getting lower: it is going round a hollow
+        if (idle || (o.ban && o.ban(x + bx * st, z + bz * st)) || this.nat(x + bx * st, z + bz * st) > lv + o.rise) {
+          // No way on: the hollow fills and the liquid leaves over the lowest way out. It looks around for lower ground, further and
+          // further (never through a rise taller than o.cut), and cuts straight through to it.
+          bs = 1e9;
+          for (let r = idle ? st * 2.5 : st, k = idle ? 1 : 0; k < o.far && bs > 1e8; k++, r *= 2.5) for (let i = 0, n = k > 2 ? 24 : 12; i < n; i++) {
+            const a = (i + k * .5) * TAU / n, ux = Math.cos(a), uz = Math.sin(a), tw = k ? 0 : ux * dx + uz * dz; if (tw < -.2) continue;
+            const px = x + ux * r, pz = z + uz * r; if (o.ban && o.ban(px, pz)) continue;
+            const hh = this.nat(px, pz); if (hh > lv + (k ? -.4 - r * .02 : o.rise)) continue;
+            const sc = hh - o.inert * tw; if (sc >= bs) continue;
+            let ok = true; for (let t = st * 2; t < r && ok; t += st * 2) if (this.nat(x + ux * t, z + uz * t) > lv + o.cut || (o.ban && o.ban(x + ux * t, z + uz * t))) ok = false;
+            if (ok) { bs = sc; bx = ux; bz = uz; run = Math.round(r / st) - 1; }
+          }
+          cx = bx; cz = bz;
+        }
+      }
+      if (bs > 1e8) { if (P.length > nr) { P.length = nr; x = P[nr - 4]; z = P[nr - 3]; s = P[nr - 1]; } end = 'sink'; break; }   // no way out: it stays at the lowest point it reached
+      const nx = x + bx * st, nz = z + bz * st;
+      if (lim && (nx < lim[0] || nz < lim[1] || nx > lim[2] || nz > lim[3])) { end = 'edge'; break; }
+      const hn = this.nat(nx, nz); wl = this.wl;
+      if (o.stop && o.stop(nx, nz, hn)) { end = 'block'; break; }
+      x = nx; z = nz; s += st;
+      if (wl > 0 && hn < wl + .5) { P.push(x, z, wl, s); end = 'water'; dx = bx; dz = bz; break; }
+      if (hn < lv) lv = hn; P.push(x, z, lv, s);
+      if (lv < lr - .25) { lr = lv; nr = P.length; }
+      dx = dx * o.turn + bx; dz = dz * o.turn + bz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    }
+    // the samples by 16-cell squares, so that a point finds the few that may reach it
+    const n = P.length / 4, pad = o.pad, F = { P: new Float32Array(P), n, end, wl, L: Math.max(s, st), g: new Map(), x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, ex: x, ez: z, ax: dx, az: dz };
+    for (let i = 0; i < n; i++) {
+      const px = P[i * 4], pz = P[i * 4 + 1]; F.x0 = Math.min(F.x0, px - pad); F.x1 = Math.max(F.x1, px + pad); F.z0 = Math.min(F.z0, pz - pad); F.z1 = Math.max(F.z1, pz + pad);
+      for (let bz = Math.floor(pz - pad) >> 4; bz <= Math.floor(pz + pad) >> 4; bz++) for (let bx = Math.floor(px - pad) >> 4; bx <= Math.floor(px + pad) >> 4; bx++) {
+        const key = (bx + 32768) * 65536 + (bz + 32768), b = F.g.get(key); if (b) b.push(i); else F.g.set(key, [i]);
+      }
+    }
+    this.q = q0; WL = w0; this._nf = n0; return F;
+  },
+  // the sample of a flow nearest to a point, or -1 when the flow is not near; this._fd — the distance to its line, this._fs — the way run there,
+  // this._fm — the highest level the liquid has within 5 cells (its banks must stand that high)
+  flowAt(F, x, z) {
+    if (x < F.x0 || x > F.x1 || z < F.z0 || z > F.z1) return -1;
+    const b = F.g.get(((Math.floor(x) >> 4) + 32768) * 65536 + ((Math.floor(z) >> 4) + 32768)); if (!b) return -1;
+    const P = F.P; let bi = -1, bd = 1e9, fm = -1;
+    for (let k = 0; k < b.length; k++) { const i = b[k] * 4, ex = x - P[i], ez = z - P[i + 1], d = ex * ex + ez * ez; if (d < bd) { bd = d; bi = b[k]; } if (d < 30 && P[i + 2] > fm) fm = P[i + 2]; }
+    let fs = P[bi * 4 + 3];
+    for (let i = Math.max(0, bi - 1); i < bi + 1 && i < F.n - 1; i++) {   // the two segments that meet at the sample
+      const a = i * 4, ux = P[a + 4] - P[a], uz = P[a + 5] - P[a + 1], t = clamp(((x - P[a]) * ux + (z - P[a + 1]) * uz) / (ux * ux + uz * uz), 0, 1), ex = x - P[a] - ux * t, ez = z - P[a + 1] - uz * t, d = ex * ex + ez * ez;
+      if (d <= bd) { bd = d; fs = P[a + 3] + (P[a + 7] - P[a + 3]) * t; }
+    }
+    this._fd = Math.sqrt(bd); this._fs = fs; this._fm = fm; return bi;
+  },
+  // Terr.nat calls this first: the lava flows of an awake volcano are traced before the first point of its cone is asked for
+  lavaReady(x, z) {
+    const a = this.forms(Math.floor(x / FORM_G), Math.floor(z / FORM_G));
+    for (let i = 0; i < a.length; i++) { const f = a[i]; if (f.t === 0 && f.act && !f.lp && Math.abs(x - f.x) < f.R + 40 && Math.abs(z - f.z) < f.R + 40) this.lavaPlan(f); }
+  },
+  lavaPlan(f) {
+    f.lp = [];
+    for (const q of f.fl) {
+      const ca = Math.cos(q.a), sa = Math.sin(q.a), r0 = f.rc + 9, pre = [];   // the rim is ragged: the trace starts clear of it, a straight spout joins it to the lake
+      for (let r = f.rc - 7; r < r0 - 1; r += 4) pre.push(f.x + ca * r, f.z + sa * r);
+      const F = this.flow(f.x + ca * r0, f.z + sa * r0, { lava: 1, pre, step: 4, len: q.len, inert: .9, rise: 1.5, turn: 1, far: 3, cut: 4, dx: ca, dz: sa, pad: q.w * 3.5 + 6, stop: (x, z) => Math.hypot(x - f.x, z - f.z) > f.R - 5 });
+      // lava that reached water froze there: a fan of black stone around its toe (and steam while it runs, see Volc)
+      if (F.end === 'water') { F.dr = 8 + q.w * 1.6; F.dx = F.ex + F.ax * 4; F.dz = F.ez + F.az * 4; }
+      f.lp.push(F);
+    }
+  },
+  // The stream of a waterfall: the plunge pool lies at the level of the lowest ground around the foot of the fall (so the land holds it),
+  // the water leaves over that lowest point of its rim and runs down the slope; where it ends on dry land it gathers in a pond.
+  stream(w) {
+    if (w.st) return w.st;
+    const q0 = this.q, w0 = WL; this.q = 0;
+    const cx = w.x, cz = w.z - 11; let lo = 1e9, a0 = 0;
+    for (let i = 0; i < 20; i++) { const a = i * TAU / 20, sa = Math.sin(a); if (sa * 13 > 9) continue; const h = this.nat(cx + Math.cos(a) * 13, cz + sa * 13); if (h < lo) { lo = h; a0 = a; } }
+    this.nat(cx, cz); const wl = this.wl, lp = Math.max(wl, Math.min(w.base - 1, Math.floor(lo))), k = this.link;
+    w.lp = lp;
+    const ca = Math.cos(a0), sa = Math.sin(a0), g = w === this.home ? null : [Math.floor(w.x / 900) * 900 + 12, Math.floor(w.z / 900) * 900 + 12, Math.floor(w.x / 900) * 900 + 888, Math.floor(w.z / 900) * 900 + 888];
+    const S = lp <= wl ? { n: 0, lp } : this.flow(cx + ca * 12, cz + sa * 12, { step: 2, len: 560, inert: .12, rise: .05, turn: .5, far: 5, cut: 5, dx: ca, dz: sa, pad: 11, lim: g || [w.x - 800, w.z - 800, w.x + 800, w.z + 800],
+      ban: (x, z) => (z >= w.z - 1 && z < w.z + 58 && Math.abs(x - w.x) <= w.half + 3) || Math.hypot(x - cx, z - cz) < 11,
+      stop: (x, z, h) => this.lf === 4 || this.cl || this.vo || (k && z <= k.z0 + 1 && z >= k.z1 && Math.abs(x - k.x) < k.w + 46) || this.flatAt(x, z) > 0 || this.flatAt(x - 10, z) > 0 || this.flatAt(x + 10, z) > 0 || this.flatAt(x, z - 10) > 0 || this.flatAt(x, z + 10) > 0 || Settle.pad(this, x, z, h) });   // clear of everything levelled, with room for its pond
+    if (S.n) for (let i = 0; i < S.n; i++) if (S.P[i * 4 + 2] > lp) S.P[i * 4 + 2] = lp;
+    S.lp = lp; this.q = q0; WL = w0; return w.st = S;
   },
   // ---- caves ----
   // The caves whose spheres may reach into a rectangle. A cave: { n: [x, y, z, r, …] — spheres along its tunnels, x0..z1 — its box, wet — a grotto
