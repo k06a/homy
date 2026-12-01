@@ -50,6 +50,7 @@ else { M['lamp.town'] = Cl(13 + 4); M['lamp.city'] = Cl(24 + 1); M['lamp.village
 
 // ---- roads between towns, bridges, interchanges ----
 const RD = new Function('return ' + grab('35_roads', /const RD_CLS = (\[.*?\]);/, 'RD_CLS')[1])();
+{ const g = +grab('35_roads', /const RDW_GW = (\d+)/, 'RDW_GW')[1], W1 = new Function('return ' + grab('35_roads', /RD_W1 = (\[.*?\]);/, 'RD_W1')[1])(); if (GENV.gw >= g) RD.forEach((c, i) => c && W1[i] && Object.assign(c, W1[i])); }   // the widths of the current worlds (Roads.use)
 const laneOf = C => (C.w - 2.6 - C.md - 1.4) / C.ln;   // the lane of a class (35_roads: the edge lines at w − 2.6, the median md, 1.4 to the first line)
 M['road.track'] = Cl(RD[1].w * 2); M['road.lane'] = rng([RD[2], RD[3], RD[4]], C => Cl(laneOf(C))); M['road.ramp'] = Cl(RD[6].w * 2);
 M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
