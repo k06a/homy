@@ -20,7 +20,8 @@ try {
   page.on('pageerror', e => errs.push(e.message));
   await page.setViewport({ width: 393, height: 852, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
   await page.goto('file://' + path.join(ROOT, 'index.html'));
-  const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
+  const T0 = Date.now(), mark = t => { if (process.env.DEBUG) console.log(((Date.now() - T0) / 1000).toFixed(0) + ' s', t); };
+  const until = async (js, what) => { mark('until ' + what); for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
   const ev = js => page.evaluate(js);
   await until('typeof G !== "undefined" && G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
   await ev(`localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, ${JSON.stringify(P)}); G.UIStart.setSeed(7); G.Game.play(); 1`); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(6000);
@@ -53,23 +54,35 @@ try {
   }
   await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); return 1; })()`);
   // the ☰ menu in every language on the narrowest phones: no label leaves its button, no button leaves the panel
-  for (const [w, h] of [[375, 667], [393, 852]]) {
+  // …and the whole menu in sight with nothing to scroll, tab by tab, from the smallest phone to a tablet, upright and on its side
+  // (430 × 740 and 932 × 380: the largest iPhone inside the browser, with its bars)
+  for (const [w, h] of [[320, 568], [375, 667], [393, 852], [430, 740], [568, 320], [667, 375], [932, 380]]) {
+    mark('menu ' + w + '×' + h);
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
-    for (const l of 'en zh hi es ar fr bn pt ru uk be id ur de ja mr te tr ta vi ko fa it sw pa th fil'.split(' ')) {
-      await ev(`G.I18N.set('${l}', true); G.Walk.menu(1); 1`); await sleep(120);
-      const bad = await ev(`(() => { const m = G.Walk.hud.querySelector('#menu'), M = m.getBoundingClientRect(), o = [];
-        if (M.left < 0 || M.right > innerWidth + .5) o.push('panel ' + Math.round(M.left) + '..' + Math.round(M.right));
-        for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
-        return o; })()`);
-      assert.deepEqual(bad, [], `${w}×${h}, ${l}: the menu does not fit`);
+    // every language on the tightest screens, the longest ones elsewhere; one trip into the page for a screen (layout is read at once)
+    await sleep(150);
+    const langs = (w * h < 200000 || w === 430 ? 'en zh hi es ar fr bn pt ru uk be id ur de ja mr te tr ta vi ko fa it sw pa th fil' : 'en ru de ta').split(' ');
+    const res = await ev(`(() => { const out = [], W = G.Walk;
+      for (const l of ${JSON.stringify(langs)}) { G.I18N.set(l, true);
+        for (const tab of ['w', 'c', 'd', '?']) { W.mtab = tab === '?' ? 'w' : tab; W.helpOn = tab === '?'; W.menu(1);
+          const m = W.hud.querySelector('#menu'), M = m.getBoundingClientRect(), o = [];
+          if (M.left < 0 || M.right > innerWidth + .5) o.push('panel ' + Math.round(M.left) + '..' + Math.round(M.right));
+          for (const b of m.querySelectorAll('button, select')) { const r = b.getBoundingClientRect(); if (b.scrollWidth > b.clientWidth + 1 || r.left < M.left - .5 || r.right > M.right + .5) o.push((b.dataset.act || b.tagName) + ' ' + b.scrollWidth + '>' + b.clientWidth + ' ' + Math.round(r.left) + '..' + Math.round(r.right)); }
+          const x = m.querySelector('[data-act=m-exit]'), r = x.getBoundingClientRect(), t = m.querySelector('.mtiles'), all = [...m.querySelectorAll('button')];
+          out.push({ l, tab, bad: o, st: { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.mtabs button').length, scroll: m.scrollHeight > m.clientHeight + 1 || m.querySelector('.mbody').scrollHeight > m.querySelector('.mbody').clientHeight + 1, top: Math.round(M.top), tabsSeen: [...m.querySelectorAll('.mtabs button, .mt')].every(b => { const q = b.getBoundingClientRect(); return q.top >= M.top && q.bottom <= r.bottom + 400 && q.bottom <= innerHeight; }) } });
+        } }
+      return out; })()`);
+    assert.equal(res.length, langs.length * 4);
+    // (the help text is the one thing that may scroll, inside its own body: Exit and the tabs stay put)
+    for (const { l, tab, bad, st } of res) {
+      assert.deepEqual(bad, [], `${w}×${h}, ${l}, tab ${tab}: the menu does not fit`);
       // the structure: actions as tiles on top, the way out is the last thing in the menu, at its bottom edge and in sight without scrolling
-      const st = await ev(`(() => { const m = G.Walk.hud.querySelector('#menu'), M = m.getBoundingClientRect(), x = m.querySelector('[data-act=m-exit]'), r = x.getBoundingClientRect(), t = m.querySelector('.mtiles'), all = [...m.querySelectorAll('button')];
-        return { last: all[all.length - 1] === x, bottom: Math.round(M.bottom - r.bottom), seen: r.bottom <= innerHeight && r.top >= M.top, tiles: t.querySelectorAll('.mt').length, first: m.firstElementChild === t, h: Math.round(r.height), secs: m.querySelectorAll('.msec').length } })()`);
       assert.ok(st.last && st.seen && st.bottom >= 0 && st.bottom <= 20 && st.h >= 44, `${w}×${h}, ${l}: Exit is the last button, at the bottom of the menu and in sight ` + JSON.stringify(st));
       assert.ok(st.first && st.tiles === 6 && st.secs === 3, `${w}×${h}, ${l}: six action tiles on top, three sections of settings ` + JSON.stringify(st));
+      assert.ok((tab === '?' || !st.scroll) && st.tabsSeen && st.top >= 0, `${w}×${h}, ${l}: the whole menu is in sight, nothing scrolls (tab ${tab}) ` + JSON.stringify(st));
     }
   }
-  await ev(`G.I18N.set('en', true); G.Walk.menu(); 1`);
+  await ev(`G.I18N.set('en', true); G.Walk.helpOn = false; G.Walk.menu(); 1`);
   await page.setViewport({ width: 852, height: 393, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(400);
 
   // --- 2. the green button ---
@@ -145,7 +158,7 @@ try {
   const bm = await ev(`(() => { const e = G.BigMap.el.getBoundingClientRect(), b = [...G.BigMap.el.querySelectorAll('.bmb .btn:not(.hidden)')].map(x => x.getBoundingClientRect()); return { w: e.width, h: e.height, n: b.length, min: Math.min(...b.map(r => Math.min(r.width, r.height))), in: b.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight) } })()`);
   assert.ok(bm.w === 393 && bm.h === 852, 'the big map covers the screen'); assert.ok(bm.n === 4 && bm.min >= 44 && bm.in, 'its buttons are large and on the screen');
   await page.touchscreen.tap(300, 300); await sleep(400);
-  const way = await ev(`(() => { const W = G.Walk, B = G.BigMap, w = W.w.way; return w && { d: Math.hypot(w.x - W.p.x, w.z - W.p.z), want: Math.hypot(300 - 393 / 2, 300 - 852 / 2) / B.k * B.sc, del: !B.el.querySelector('[data-bm=del]').classList.contains('hidden') } })()`);
+  const way = await ev(`(() => { const W = G.Walk, B = G.BigMap, w = W.w.way; return w && { d: Math.hypot(w.x - W.p.x, w.z - W.p.z), want: Math.hypot(300 - 393 / 2, 300 - 852 / 2) / B.k * B.z, del: !B.el.querySelector('[data-bm=del]').classList.contains('hidden') } })()`);
   await until('!G.BigMap.el.querySelector("[data-bm=del]").classList.contains("hidden")', 'the remove button appears');
   assert.ok(way && Math.abs(way.d - way.want) < 3 * 16, 'a tap sets the point under the finger: ' + JSON.stringify(way));
   await ev(`G.BigMap.scale(1); G.BigMap.scale(-1); G.BigMap.el.querySelector('[data-bm=x]').click(); 1`);
