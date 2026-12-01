@@ -4,7 +4,7 @@
 // two-way streets, old centres keep one-way lanes; the car net is one where every place can be reached from every other (strongly
 // connected); the drives of the residents (Urban.drive) and the ways of the navigator and the services (Navi.town0) never go against a
 // one-way street and keep to the right half of a two-way one; markings are painted, kerb bays found.
-process.env.GW = process.env.GW || '17';
+process.env.GW = process.env.GW || '19';
 const { load, fakeLand, town } = await import('./city.mjs');
 const X = load(['73_navi'], { Town: { loaded: () => false }, Roads: { into: () => [], ok: () => false }, RD_CLS: [], Walk: {} }, 'X.Navi = Navi; X.Street = Street');
 const { Settle, Urban, Navi, Street, SM } = X;
@@ -27,7 +27,7 @@ const judge = (P, pts, k) => {
     const u = under(P, (x0 + x1) / 2, (z0 + z1) / 2); if (!u || !u.g[7]) continue;
     const dot = ((x1 - x0) * u.ux + (z1 - z0) * u.uz) / d; if (Math.abs(dot) < .9) continue;   // turning across: not judged
     n++; const p = u.g[7];
-    if (p.ow) { if (dot < 0) wrong++; } else if (p.n * p.lw >= 10 && u.side * Math.sign(dot) < -1) left++;
+    if (p.ow) { if (dot < 0) wrong++; } else if (p.n * p.lw >= 9 && u.side * Math.sign(dot) < -1) left++;
   }
   T[k ? 'navi' : 'pts'] += n; T[k ? 'nwrong' : 'wrong'] += wrong; T[k ? 'nleft' : 'left'] += left;
   return { n, wrong, left };
@@ -54,6 +54,21 @@ for (const o of list) {
   const pick = k => { const g = P.sg[(k * 31) % P.sg.length]; return [g[0] + P.ox + (g[2] - g[0]) / 2, g[1] + P.oz + (g[3] - g[1]) / 2]; };
   for (let k = 0; k < 12; k++) { const a = pick(k), b = pick(k + 5), J = { a, b, car: true }, q = Navi.town0(L, Object.assign({}, { plan: P, x: P.ox + (P.S >> 1), z: P.oz + (P.S >> 1), R: (P.S >> 1) }), a, b, J); if (!q || q.length < 3) continue; const ln = Navi.lane(q); judge(P, ln.slice(1, -1), 1); }
 }
+// villages (gw 19): every street two cars wide (a car is 8.5 cells), wider than at gw 18; the navigator keeps right there too
+const V = { n: 0, w17: 0, w19: 0, narrow: 0, homes17: 0, homes19: 0 };
+for (const C of X.CULT) for (let i = 0; i < NT; i++) {
+  if (!(C.kd || X.ST_STYLES[C.f].kinds)[0]) continue;
+  const o = { style: C.f, cu: C.id, kind: 0, layout: 'organic', seed: 7 + i * 13 + C.i, link: (C.i + i) % 4 === 0 }, id = [o.cu, 0, o.seed].join(' ');
+  const a = mk(o, 18).P, { P } = mk(o, 19); V.n++; V.homes17 += a.homes.length; V.homes19 += P.homes.length;
+  for (const g of a.sg) V.w17 += g[4] * g[6];
+  for (const g of P.sg) { V.w19 += g[4] * g[6]; if (!g[7]) { fail('a village piece without a profile: ' + id); break; } if (g[4] < 8.5) V.narrow++; }
+  const L = { opt: { gw: 19 } }; Navi.full = 1;
+  const pick = k => { const g = P.sg[(k * 31) % P.sg.length]; return [g[0] + P.ox + (g[2] - g[0]) / 2, g[1] + P.oz + (g[3] - g[1]) / 2]; };
+  for (let k = 0; k < 8; k++) { const a = pick(k), b = pick(k + 5), J = { a, b, car: true }, q = Navi.town0(L, { plan: P, kind: 0, x: P.ox + (P.S >> 1), z: P.oz + (P.S >> 1), R: (P.S >> 1) }, a, b, J); if (!q || q.length < 3) continue; judge(P, Navi.lane(q).slice(1, -1), 1); }
+}
+console.log(`${V.n} villages: streets ${(V.w19 / V.w17).toFixed(2)}× the asphalt of gw 18, ${V.narrow} pieces narrower than two cars, homes a village ${(V.homes17 / V.n).toFixed(1)} → ${(V.homes19 / V.n).toFixed(1)}`);
+if (V.narrow) fail('village streets narrower than two cars');
+if (V.homes19 < V.homes17 * .9) fail('villages lost their houses to the streets');
 const pc = (a, b) => (100 * a / Math.max(1, b)).toFixed(2) + '%';
 console.log(`${T.towns} towns, ${T.segs} street pieces · asphalt ${(T.w16 / T.w15).toFixed(2)}× the width of gw 16 · avenues ${pc(T.av, T.av + T.two + T.ow)}, two-way ${pc(T.two, T.av + T.two + T.ow)}, one-way ${pc(T.ow, T.av + T.two + T.ow)} (in ${T.owTowns} towns) · ${T.kerb} kerb bays · ${T.lines} marking cells`);
 console.log(`resident drives ${T.drives}: ${T.pts} pieces judged, against one-way ${pc(T.wrong, T.pts)}, left half ${pc(T.left, T.pts)} · navigator ${T.navi} pieces, against one-way ${pc(T.nwrong, T.navi)}, left half ${pc(T.nleft, T.navi)} · nets not strongly connected ${T.scc} · slowest plan ${Math.round(T.worst)} ms · ${Math.round((performance.now() - t0) / 1000)} s`);

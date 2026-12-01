@@ -37,7 +37,9 @@
 //   and the services keep to their lane and to the direction of a one-way street
 // gh 5 · gl 4 · gw 18: every room half as big again in width, depth and height, so that the furniture looks in place (40_house.js HM_XL):
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
-const GENV = { gh: 5, gl: 4, gw: 18 };
+// gw 19: the streets of a village are two cars wide everywhere (half widths 12, 10 and 9 cells for its main street, streets and lanes; a car is
+//   8.5 wide) and a village is 6% wider for them (34_settle.js Street.set)
+const GENV = { gh: 5, gl: 4, gw: 19 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
