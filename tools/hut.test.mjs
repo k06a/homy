@@ -5,6 +5,8 @@
 //    switched off it is not there at all;
 //    its porch stands over the water, and Terr.hutBox covers it (the start-screen preview builds exact voxels over that box).
 // 3. Without water the world builds no boathouse (on a dry cliff it used to stand on the ground under the cliff, next to the lot's own hut).
+// 4. With two waters by the lot (the sea or a lake behind the garden and a river beside it or running past into the sea) the seed picks
+//    the water: both choices come up, and a hut on the river stands in river water (no swell), not in the sea.
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,5 +50,18 @@ for (const site of SITESETS) for (let s = 0; s < 30; s++) {
   const b = T.hutBox(); for (const [u, w] of [[h.hx, h.hz], [h.hx + 12, h.hz + 14], [h.x, h.s0 || h.hz]]) { const c = T.hutW(u, w); assert.ok(c[0] >= b[0] && c[0] <= b[2] && c[1] >= b[1] && c[1] <= b[3], id + ': the box misses the boathouse'); }
 }
 console.log(`${boats} boathouses by the water`);
+// 4. two waters: the seed picks one
+for (const site of [['sea', 'river'], ['lake', 'river'], ['sea', 'lake', 'river']]) {
+  let two = 0, onRiver = 0;
+  for (let s = 0; s < 200; s++) {
+    const seed = 3 + s * 17, T = new Terr(seed, 110, 105, { site, biome: 'meadow', town: 1, bx: 55, hut: 1 }), h = T.hutPlan(), id = `${site.join('+')} seed ${seed}`;
+    if (!T.rv && !T.rs) continue; two++;
+    const river = !!h.rot || h.x !== T.walk.x; if (!river) continue; onRiver++;
+    let sea = 0; for (let du = 1; du <= 11; du++) { const c = T.hutW(h.hx + du, h.hz + 12); T.at(c[0], c[1]); if (T.sea) sea++; }
+    assert.ok(!sea, id + ': the hut on the river stands in the sea');
+  }
+  console.log(`${site.join('+')}: ${onRiver} of ${two} worlds with a river by the lot put the hut on the river`);
+  assert.ok(onRiver > two * .3 && onRiver < two * .7, site.join('+') + ': the seed does not pick between the two waters');
+}
 assert.ok(!bad, bad + ' problems');
 console.log('ok');

@@ -172,13 +172,18 @@ class Terr {
   hutPlan() {
     if (this._hut !== undefined) return this._hut;
     this._hut = null; const wk = this.walk; if (!this.hutOn || !(this.site || this.isl)) return null;   // no water (a dry cliff): the fishing hut stays on the lot
-    if (!wk) {   // a river past the side fence: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
-      if (!this.rv || !this.wR) return null;
+    // Two waters by the house (the sea or a lake behind the garden and a river past the side fence): the seed picks which one the hut stands on
+    if (this.rv && this.wR && (!wk || hash2(this.s, 63, 977) < .5)) {   // the river: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
       const e = this.rv, ox = e < 0 ? -4 : this.lx + 4, oz = Math.round(this.lz * .55); let zw = -1;
       for (let w = 4; w < 70; w++) if (this.at(ox + e * w, oz + 10) < this.wl - 1.5) { zw = w; break; }
-      if (zw < 0) return null;
-      return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
+      if (zw >= 0) return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
     }
+    if (this.rm && this.rs && hash2(this.s, 63, 977) < .5) {   // the river that runs past the side of the garden into the sea: the hut stands on it upstream of the mouth, a walkway from its near bank
+      const x = Math.round(this.rm.x - this.rm.e * 46), z0 = Math.round(this.river(x)) - 60; let zw = -1;
+      for (let z = z0; z < z0 + 60; z++) if (this.at(x + 10, z) < this.wl - 1.5 && this.at(x, z) < this.wl - 1.5) { zw = z; break; }
+      if (zw > z0 + 12) return this._hut = { x, hx: x + 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: null };
+    }
+    if (!wk) return null;
     const x = wk.x, cl = this.cliff; let fy = LG - 1, s0 = 0, s1 = 0, zs = wk.z0 + 5, zm = wk.z1 - 24;
     if (cl) { fy = WLB + 3; s0 = wk.z1 + 1; s1 = s0 + (LG - 1 - fy); zs = s1 + 2; zm = s1 + 200; }
     let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.at(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }

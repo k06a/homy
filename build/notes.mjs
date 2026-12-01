@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  235: {
+    ru: ['🎣 Рыболовный домик сам выбирает воду: если рядом с участком и море (или озеро), и река, сид мира решает, где он встанет. Примерно в половине миров он стоит на море за садом, в другой половине на реке: сбоку от участка у мостков с берега или выше устья, где река впадает в море'],
+    en: ['🎣 The fishing hut picks its water itself: when the lot has both a sea (or a lake) and a river, the seed of the world decides where it stands. In about half of the worlds it is on the sea behind the garden, in the other half on the river: beside the lot by a walkway from the bank, or above the mouth where the river runs into the sea'],
+  },
   234: {
     ru: ['Аэропорты: рядом с большими городами появились аэродромы с полосой, рулёжками, перроном, терминалом, вышкой и ангаром, к ним ведёт дорога из города. Между соседними аэропортами по расписанию летают самолёты',
       'Полёт пассажиром: подойди к стойке регистрации в терминале и нажми ✈️ Посадка. Тебя проведут через зал и по трапу, посадят у окна, и самолёт вырулит, взлетит и сядет в другом городе, а ты выйдешь в его терминал',

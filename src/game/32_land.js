@@ -1194,18 +1194,20 @@ class Land {
   // xkeep is a little wider than the wanted set, so turning the head back and forth does not unload and rebuild.
   extra(tx, tz) {
     const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;   // exact voxels are wanted up to r and must end before the second far level starts
-    for (let k = -4; k <= 4; k++) for (let i = -4; i <= 4; i++) {
+    const n = this.opt.hole ? 6 : 4;   // the preview reaches out to the fishing hut
+    for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
       if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
       const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
       const dn = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)), df = Math.hypot(Math.max(px - x0, x0 + TILE - px), Math.max(pz - z0, z0 + TILE - pz));
-      if (df > rm || dn > r * 1.2) continue;
       // the start-screen preview looks at the lot from outside: beyond the lot only the neighbours' lots get exact voxels (their houses are
       // seen as they are, with furniture), nearest first; the nature around stays in the 0.4 m cubes, which look the same from that far
-      // and so does the fishing hut on the water (Terr.hutBox), which belongs to the home as much as the lot does
+      // and so does the fishing hut on the water (Terr.hutBox), which belongs to the home as much as the lot does (the preview moves the
+      // 0.8 m ring out past it, see UIStart.build, so it may lie beyond the exact ring)
       if (this.opt.hole) { const hb = this.T.hutBox();
-        if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]);
-        else if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        else if (df <= rm && dn <= r * 1.2 && z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]);
         continue; }
+      if (df > rm || dn > r * 1.2) continue;
       const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
     }
     list.sort((a, b) => a[2] - b[2]);
