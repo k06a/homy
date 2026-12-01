@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  285: {
+    ru: ['🔄 Видно, что с обновлениями: в ☰ → «Экран и звук» строка «Версия», а тап по номеру версии в углу открывает карточку: что запущено, что на сервере, что уже скачано, работает ли служба обновлений и почему кнопки «Обновить» сейчас нет (новая версия ещё выкладывается, загрузка прервалась, нет связи, нет места). Там же «🔍 Проверить» сейчас',
+      '🛠️ Проверка обновлений больше не может зависнуть навсегда: каждый запрос к серверу ограничен по времени, поэтому соединение, повисшее после сна ноутбука, не отключает кнопку обновления до перезагрузки'],
+    en: ['🔄 You can see what is going on with updates: a Version row in ☰ → Screen and sound, and a tap on the version number in the corner opens a card: what runs, what the server has, what is already downloaded, whether the update worker runs and why there is no Update button right now (the new version is still being published, the download broke off, no connection, no room). A 🔍 Check button checks right away',
+      '🛠️ The update check can no longer hang for good: every request to the server has a time limit, so a connection that stalled while the laptop slept no longer turns the Update button off until a reload'],
+  },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
       '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
