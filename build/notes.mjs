@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  295: {
+    ru: ['🔭 Дальний горизонт теперь всегда рисуется лучом, переключатель «Горизонт лучом» убран. Замер на Mac M5 Max при одинаковой дальности: 20 км лучом — 8.9 мс и 155 тыс. треугольников против 29.6 мс и 713 тыс. сетками. Луч платит за пиксели экрана, а не за километры, поэтому выигрыш растёт с дальностью на любой видеокарте, а слабым устройствам по-прежнему помогает регулятор «Держать FPS». Если видеокарта не соберёт шейдер луча, игра сама рисует даль сетками, как раньше',
+      '🗺️ Большая карта на среднем и дальнем масштабе снова показывает настоящую картинку сверху: при включённом луче там оставалась только схема',
+      '🖥️ На больших чётких экранах дальние участки больше не вытесняют друг друга: текстура луча растёт до 2048, и стоя на месте игра не перегружает горизонт по кругу (было до 200 участков за 15 секунд)'],
+    en: ['🔭 The far horizon is now always drawn by a ray, the "Ray-traced horizon" switch is gone. Measured on a Mac M5 Max at the same distance: 20 km by the ray took 8.9 ms and 155k triangles against 29.6 ms and 713k as meshes. The ray pays for the pixels of the screen, not for kilometres, so it wins more the farther you look on any graphics card, and weak devices still have the Hold FPS controller. If a graphics card cannot build the ray shader, the game draws the distance as meshes by itself, as before',
+      '🗺️ The big map at middle and far scales shows the real picture from above again: with the ray on only the schematic was left there',
+      '🖥️ On big sharp screens far tiles no longer push each other out: the ray texture grows to 2048, and standing still no longer reloads the horizon in circles (up to 200 tiles in 15 seconds before)'],
+  },
   294: {
     ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
       '🪑 Ты едешь в своём кресле вместе с машиной: вид плавно следует за её поворотами и наклонами, а водитель и другие игроки видят тебя на этом месте. Выйти можно в любой момент, на ходу сразу',

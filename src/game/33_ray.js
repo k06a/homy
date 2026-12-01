@@ -1,4 +1,4 @@
-// ---------- the far horizon drawn by a ray (☰ → 🔭) ----------
+// ---------- the far horizon drawn by a ray (always on since v288; the mesh tiles stay only as a fallback) ----------
 // The far levels of the landscape (cubes of 3.2 m and bigger) can be drawn without any mesh: every tile is a 32×32 field of
 // columns (the height of the top and its colour) kept in one texture, a "clipmap" with a layer per level that wraps around,
 // and one full-screen pass walks the ray of every pixel over those columns. The cost is per pixel and does not grow with
@@ -7,6 +7,11 @@
 // a "holds data" bit, then the colour as 6-7-6 bits. The first RAYC levels (the ones that still have trees) get a second
 // layer for the crowns, slabs with air under them: 9 bits of the bottom, 6 of the thickness (in twos), a "trunk" bit (a thin
 // trunk stands in the middle of the cell, from the ground to the crown), the colour as 5-6-5 bits.
+// Why it is the only mode (measured on an M5 Max at 2048×1536, same view and radius; tools/ray.bench.mjs): the mesh rings add a ring of
+// tiles per doubling of the distance, and their pixel-sized faces are the worst case of a rasterizer (2×2 quads shaded for one pixel):
+// 20 km took 29.6 ms, 713k triangles, 549 draws as meshes and 8.9 ms, 155k, 273 by the ray (the pass alone 0.2-1.1 ms). The ray costs
+// per pixel, so on a weak GPU the frame-rate controller answers with fewer pixels, as for everything else. Meshes are used only where
+// the ray cannot be: the big map (it looks straight down at one level), the start screen preview, and a GPU that fails the shader.
 const RAYK = 3, RAYFAR = 2, RAYC = 2;   // the first level the ray takes (cubes of 3.2 m); how many times farther the view reaches with it
 const VS_RAY = `#version 300 es
 void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p*2. - 1., 1., 1.); }`;
@@ -96,14 +101,22 @@ void main(){
   o = vec4(mix(c, fogC(uFogCol, fN), fw2), 1.);
 }`;
 const RayFar = {
-  on: !IN_WORKER && store.get('ray', 0) === 1, P: null, tex: null, mx: null, rs: 512, ts: 4, skip: 1, bench: 0, own: null, zero: null, land: null, dirt: [.4, .3, .2], bark: [.3, .2, .1], ms: 0, n: 0,
+  on: !IN_WORKER, P: null, tex: null, mx: null, rs: 512, ts: 4, skip: 1, bench: 0, own: null, zero: null, land: null, dirt: [.4, .3, .2], bark: [.3, .2, .1], ms: 0, n: 0,
   // the texture belongs to one land at a time (the world the player walks in)
-  // The side of the texture follows the ring it has to hold (four times lodC cubes across): 512 texels are enough on a phone,
-  // a big sharp screen takes 1024. The size is told to the workers too (ts: the wrap in tiles as a shift), see Land.rayK.
-  need(L) { return L.lodC > (this.rs === 512 ? 126 : 110) ? 1024 : 512; },
+  // The side of the texture follows the ring it has to hold. A level keeps its tiles out to 1.3 of its ring and asks again for any
+  // tile missing within 1.08 of it, so two tiles one turn of the texture apart (2·(2.16·lodC + 61) cells) would push each other
+  // out for ever: the side must exceed that. 512 texels do on a phone, 1024 on most screens, 2048 on a big sharp one (an M5 Max at
+  // 2048×1536 has lodC ≈ 284, where 1024 reloaded 200 tiles in 15 s standing still). A smaller side is taken back only well inside
+  // its limit. The side is told to the workers too (ts: the wrap in tiles as a shift), see Land.rayK. maxC: lodC the largest holds.
+  fit(s) { return (s - 122) / 4.32; },
+  maxC: 445,
+  need(L) { const c = L.lodC, ok = s => c <= this.fit(s) * (s >= this.rs ? 1 : .9); return ok(512) ? 512 : ok(1024) ? 1024 : 2048; },
+  // a GPU that cannot build the pass (or hold its texture) draws the far levels as meshes, as before the ray
+  fail(L, e) { console.warn('ray horizon off:', e && e.message ? e.message.slice(0, 300) : e); this.on = false; this.dead = true; if (L) { L.rayDrop(); this.drop(L); } },
   bind(L) {
-    if (this.land === L && this.tex) return;
-    if (!this.P) this.P = compile(VS_RAY, FS_RAY);
+    if (this.land === L && this.tex) return true;
+    if (!this.P) try { this.P = compile(VS_RAY, FS_RAY); } catch (e) { this.fail(L, e); return false; }
+    while (gl.getError()) ;
     if (this.tex) { gl.deleteTexture(this.tex); gl.deleteTexture(this.mx); }
     const n = LODN - RAYK + RAYC, rs = this.rs, nt = rs >> 5; this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, rs, rs, n);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -113,12 +126,14 @@ const RayFar = {
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     this.own = []; for (let i = 0; i < LODN - RAYK; i++) this.own.push(new Float64Array(nt * nt).fill(NaN));
     this.zero = this.zero || new Uint8Array(LODT * LODT * 4); this.land = L; Mem.setTex('ray', rs * rs * n * 4);
+    if (gl.getError() === gl.OUT_OF_MEMORY) { this.fail(L, 'no memory for the texture'); return false; }
     const u8 = new Uint8Array(16); L._fill(L.B.dirt, u8, 0); this.dirt = [u8[8] / 255, u8[9] / 255, u8[10] / 255]; L._fill(L.B.bark, u8, 0); this.bark = [u8[8] / 255, u8[9] / 255, u8[10] / 255];
+    return true;
   },
   drop(L) { if (this.land !== L) return; if (this.tex) { gl.deleteTexture(this.tex); gl.deleteTexture(this.mx); } this.tex = null; this.land = null; Mem.setTex('ray', 0); },
   // a tile of the field goes into its place in the texture; the tile that lay there (one turn of the texture away) is forgotten
   put(L, k, tx, tz, d) {
-    this.bind(L);
+    if (!this.bind(L)) return { f: 1, no: 0, nt: 0, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: 0, y1: 0, M: null, mesh: { free() {} } };
     const l = k - RAYK, tm = (1 << this.ts) - 1, X = tx & tm, Z = tz & tm, sl = X + (Z << this.ts), key = ckey(tx, tz), old = this.own[l][sl];
     if (old === old && old !== key) L.lods[k].delete(old);
     this.own[l][sl] = key;
@@ -139,7 +154,7 @@ const RayFar = {
   },
   // one pass over the pixels nothing nearer has covered (the depth test against the far plane does that for free)
   draw(L, cam, ro) {
-    { const rs = this.need(L); if (rs !== this.rs) { this.rs = rs; this.ts = rs === 512 ? 4 : 5; L.rayDrop(); this.drop(L); } }   // another size: the tiles come again
+    { const rs = this.need(L); if (rs !== this.rs) { this.rs = rs; this.ts = Math.log2(rs) - 5; L.rayDrop(); this.drop(L); } }   // another size: the tiles come again
     const top = L.lodTop(); if (top < RAYK || this.land !== L || !this.tex || !ro.fogR) return;
     const u = this.P.u, t = Math.tan(cam.fov / 2), r = Render.cur, sx = cam.sx || t * cam.aspect, sy = cam.sy || t, dy = Render.day;
     gl.useProgram(this.P.p);
@@ -154,10 +169,10 @@ const RayFar = {
     if (this.bench) { const px = new Uint8Array(4), n = this.bench, t0 = now(); for (let i = 0; i < n; i++) gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); this.ms = (now() - t0) / n; this.bench = 0; }   // a measurement: the pass alone, n times (G.RayFar.bench = n, the answer in ms)
     gl.enable(gl.CULL_FACE); Stats.draws++;
   },
-  // the switch in the menu: the far tiles of the other kind are dropped and come back in the new one
+  // tests and benchmarks only (G.RayFar.set(false, w) draws the far levels as meshes again): there is no switch in the game
   set(on, L) {
-    this.on = !!on; store.set('ray', on ? 1 : 0);
+    this.on = !!on && !this.dead;
     if (L) L.rayDrop();
-    if (!on && L) this.drop(L);
+    if (!this.on && L) this.drop(L);
   },
 };
