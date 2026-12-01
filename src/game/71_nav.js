@@ -221,14 +221,21 @@ const Nav = {
   out(o, pf) {
     const X = Math.floor(o.x), Z = Math.floor(o.z), y = Math.round(o.y), up = this.kup(pf);
     { const f = this.stand(X, Z, y, pf, 1); if (f >= 0) { o.y = f; return true; } }
+    // the nearest floor that can be walked to from here (over the top of what was put inside the body), so the push never crosses a
+    // wall; only when there is none within 9 cells, the nearest floor at all
+    let fx = 0, fz = 0, ff = -1;
     for (let r = 1; r <= 9; r++) {
-      let bx = 0, bz = 0, bf = -1, bd = 1e9;
+      let bx = 0, bz = 0, bf = -1, bd = 1e9, ax = 0, az = 0, af = -1, ad = 1e9;
       for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
         if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const f = this.stand(X + a, Z + b, y, pf, up); if (f < 0) continue;
-        const d = a * a + b * b + Math.abs(f - y) * .5; if (d < bd) { bd = d; bx = a; bz = b; bf = f; }
+        const d = a * a + b * b + Math.abs(f - y) * .5;
+        if (d < ad) { ad = d; ax = a; az = b; af = f; }
+        if (d < bd && this.pass(o.x, o.z, y, X + a + .5, Z + b + .5, pf) >= 0) { bd = d; bx = a; bz = b; bf = f; }
       }
+      if (ff < 0 && af >= 0) { fx = ax; fz = az; ff = af; }
       if (bf >= 0) { o.x = X + bx + .5; o.z = Z + bz + .5; o.y = bf; o.nv = null; return true; }
     }
+    if (ff >= 0) { o.x = X + fx + .5; o.z = Z + fz + .5; o.y = ff; o.nv = null; return true; }
     const f = this.stand(X, Z, y, pf, 24); if (f >= 0) { o.y = f; return true; }
     return false;
   },
@@ -242,7 +249,9 @@ const Nav = {
     }
     if (!px && !pz) return;
     const m = Math.hypot(px, pz); if (m > r) { px *= r / m; pz *= r / m; }
-    if (this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf) >= 0) { o.x += px; o.z += pz; }
+    // only a push along the same floor (a stair at most): a column whose floor is a jump higher (blocks up to the knees) would put the
+    // body inside them, since a push never lifts it
+    const f = this.pass(o.x, o.z, y, o.x + px, o.z + pz, pf); if (f >= 0 && f <= y + 1) { o.x += px; o.z += pz; }
   },
   // the radius a body keeps off the walls
   rad(o, pf) { return pf.kr || (o.cr ? Math.min(o.cr * .7, 1.4) : pf === this.DOG ? .55 : .9); },
@@ -254,6 +263,7 @@ const Nav = {
   one(o, pf, fol, dt, fr) {
     if (!this.loaded(Math.floor(o.x), Math.floor(o.z))) { o._k = null; o._d = 0; return; }
     let K = o._k; if (K && K.f !== fr - 1) K = null;   // not looked after in the last frame: as if seen for the first time
+    if (K) this.fall(K, dt);   // the floor under the last good place is gone (dug out, blown up, a block taken away): down to the floor below
     const tx = o.x, tz = o.z, ty = o.y;
     if (!K) { K = o._k || (o._k = { x: 0, y: 0, z: 0, f: 0 }); o._d = 0; }
     else if (o._d) { o.x = K.x; o.z = K.z; o.y = K.y; }
@@ -277,6 +287,12 @@ const Nav = {
     const mx = o.x - tx, mz = o.z - tz, my = o.y - ty;
     if (fol && (mx || mz || my)) for (const q of [o.bag, o.bike]) if (q && q.on && Math.abs(q.x - tx) < 2 && Math.abs(q.z - tz) < 2) { q.x += mx; q.z += mz; q.y += my; }
     K.x = o.x; K.y = o.y; K.z = o.z; K.f = fr;
+  },
+  // nothing under the feet of a kept place K: it comes down (24 cells a second) to the first floor below, within 72 cells; over water or
+  // a bottomless hole it stays where it is
+  fall(K, dt) {
+    const w = this.w, X = Math.floor(K.x), Z = Math.floor(K.z), y = Math.floor(K.y + .01); if (w.solid(X, y - 1, Z)) return;
+    for (let Y = y - 1; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return; if (w.solid(X, Y - 1, Z)) { K.y = Math.max(Y, K.y - Math.max(1, dt * 24)); return; } }
   },
   // a resident off its plan goes after the place the plan gives (tx, tz) on foot, round whatever is in the way; when it is near and the
   // way to it is free, the plan has it again

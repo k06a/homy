@@ -316,7 +316,9 @@ const Drive = {
     // not stand well (uneven ground, an edge) may still move, but only to where its body is not in the blocks either: a wall or a hill is
     // never passed through, it is hit (Crash.hit) and broken or not by the energy of the blow
     if (!c.ghost && this.buried(c, c.x, c.z, c.yaw, 1)) this.unstick(c);
-    const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) || stuck && !this.buried(c, x, z, yaw);
+    // (worldFree looks at the space above the ground under each point; the body of a vehicle half way up a kerb stands higher than that
+    // ground, so a lintel or an eave just above it is checked on the body itself: buried)
+    const tol = DRIVE_STEP + .6, stuck = !c.ghost && !this.worldFree(c, c.x, c.z, c.yaw, tol), ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) && !this.buried(c, x, z, yaw, 1) || stuck && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
     if (!d) return;
@@ -382,18 +384,28 @@ const Drive = {
     this.turn(c, st, rate, dt);
     if (you) { const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b); fx = Math.sin(c.yaw); fz = Math.cos(c.yaw); this.shove(c, dt, v0); }   // in steps shorter than a cell: a long frame does not jump a thin fence
     else if (d || rate) {
-      if (this.free(c, c.x + Math.sin(ny + b) * d, c.z + Math.cos(ny + b) * d, ny)) { c.yaw = ny; c.x += Math.sin(ny + b) * d; c.z += Math.cos(ny + b) * d; fx = Math.sin(ny); fz = Math.cos(ny); }
-      else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw)) { c.x += fx * d; c.z += fz * d; }
+      const nx = c.x + Math.sin(ny + b) * d, nz = c.z + Math.cos(ny + b) * d;   // (free looks at the ground under each point, buried at the body itself: see glide)
+      if (this.free(c, nx, nz, ny) && (c.ghost || !this.buried(c, nx, nz, ny, 1))) { c.yaw = ny; fx = Math.sin(ny); fz = Math.cos(ny); c.x = nx; c.z = nz; }
+      else if (d && this.free(c, c.x + fx * d, c.z + fz * d, c.yaw) && (c.ghost || !this.buried(c, c.x + fx * d, c.z + fz * d, c.yaw, 1))) { c.x += fx * d; c.z += fz * d; }
       else { if (this.who && you && Math.abs(v0) > 6) this.startle(this.who); c.v = 0; }
     }
     c.dist += c.v * dt;
     // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
     const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
-    let bump = 0;
-    if (gf != null && gr != null) { const gy = (gf + gr) / 2; bump = Math.abs(gy - c.y); c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = (c.tilt || 0) + (Math.atan2(gr - gf, hl * 2) - (c.tilt || 0)) * Math.min(1, dt * 6); c.vy = 0; }
-    else if (gf == null && gr == null && !c.ghost && !this.buried(c, c.x, c.z, c.yaw)) {   // nothing under either axle: it falls (off a cliff, out of a broken floor) and lands
-      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); c.y += c.vy * dt;
-      const g = Town.ground(c.x, c.z, c.y); if (g != null && g >= c.y - .05) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; }
+    let bump = 0; const gm = gf != null && gr != null ? (gf + gr) / 2 : null, drop = gm != null && !c.ghost && (c.vy < 0 || gm < c.y - DRIVE_STEP - .5);   // off a ledge the ground goes away under both axles at once: the vehicle falls, it does not sink slowly
+    if (gm != null && !drop) {
+      const gy = gm, y0 = c.y, t0 = c.tilt || 0; bump = Math.abs(gy - c.y);
+      c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = t0 + (Math.atan2(gr - gf, hl * 2) - t0) * Math.min(1, dt * 6); c.vy = 0;
+      // a wheel on a kerb under a lintel, a nose dipping at a low wall: the body does not move into them (a vehicle at rest costs nothing here)
+      if (!c.ghost && (Math.abs(c.y - y0) > 1e-4 || Math.abs(c.tilt - t0) > 1e-5) && this.buried(c, c.x, c.z, c.yaw, 1)) { const y1 = c.y, t1 = c.tilt; c.y = y0; c.tilt = t0; if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; } }
+    }
+    else if (!c.ghost && (drop || gf == null && gr == null || Town.ground(c.x, c.z, c.y + 1) == null) && !this.buried(c, c.x, c.z, c.yaw)) {
+      // nothing under either axle, or under the middle with one axle over a void or water: it falls (off a cliff, out of a broken floor,
+      // into water that ran into a broken quay) with gravity, slowly in water, and lands on the first solid thing under it
+      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt); if (this.wet(c.x, c.y + .5, c.z)) c.vy = Math.max(c.vy, -4);
+      const y1 = c.y + c.vy * dt; let g = null;
+      for (let k = -1; k <= 1; k++) { const q = this.bed(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
+      if (g != null && g >= y1) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; } else c.y = y1;
     }
     // what the people inside think of it
     if (you) {
@@ -562,6 +574,9 @@ const Drive = {
     Town.cars.push(u); return u;
   },
   // what a flyer may land on at (x, z): the ground, a roof, water (the generator answers where the world is not built yet)
+  // the first solid thing under (x, y, z) within a fall, water passed through; null: nothing loaded there
+  bed(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 72 && Y > 0; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
+  wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   floor(x, z, y) {
     if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) if (w.get(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return y - 70; }
     return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
