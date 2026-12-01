@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  195: {
+    ru: ['Засечки на ползунках стали тихими: тонкая вертикальная полоска на треке у каждого деления. Теперь так выглядят все ползунки меню: чувствительность, полёт, «Держать FPS» и ⚖️'],
+    en: ['Slider marks are quiet now: a thin vertical line on the track at every stop. All menu sliders look this way: sensitivity, flying, Hold FPS and ⚖️'],
+  },
   194: {
     ru: ['У шкалы ⚖️ «Чёткость ↔ даль» появились засечки на каждом делении, средняя выше остальных: видно, где середина и на сколько шагов вы от неё ушли'],
     en: ['The ⚖️ "Sharpness ↔ distance" slider has a notch at every stop, the middle one taller: you see where the middle is and how many steps away you are'],
