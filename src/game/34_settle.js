@@ -345,6 +345,7 @@ const Settle = {
       }
     };
     resat(1); for (const k in CIVIC) if (!CIVIC[k].mid) civic(k);
+    if (typeof Bldg !== 'undefined' && Bldg.on(L)) Bldg.place(P, s, { A, place, mark, resat, c, Re, Rb, plaza });   // the rest of the top 100 kinds of buildings (79_bldg.js)
     // parks: paths crossing in the middle, a fountain or a pond there, benches around it
     if (kind > 0) for (let i = 0, n = 0; i < 80 && n < (kind === 2 ? 5 : 2); i++) {
       const a = rnd() * TAU, rr = rnd.range(.2, .85) * Rb, w = rnd.int(44, kind === 2 ? 90 : 70), d = rnd.int(44, kind === 2 ? 90 : 70), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
@@ -692,6 +693,7 @@ const Settle = {
         }
       },
     };
+    A.H = { vol, build, front, flen, W, roofId, st, rnd, LIM, box };   // the helpers for the buildings of 79_bldg.js
     if (P.gw) A.K = Arch.kit({ P, s, st, I, rnd, kind, vol, box, build, front, flen, LIM, shop: (bd, v, dir, k) => A.shop(bd, v, dir, k),
       tree: (x, z, H) => P.trees.push({ x, z, y: s.y, H, k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(x + 7, 83492791) ^ z) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 }),
       paint: (x0, z0, x1, z1, v) => { for (let z = z0 - oz; z <= z1 - oz; z++) for (let x = x0 - ox; x <= x1 - ox; x++) if (x >= 0 && z >= 0 && x < P.S && z < P.S) P.m[z * P.S + x] = v; } });

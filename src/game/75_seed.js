@@ -24,7 +24,8 @@
 // gw 9: towns belong to regional cultures (46, 36_cult.js) and each town draws its own genes: palette tint, heights, roofs, facades, street furniture
 // gh 3 · gw 10: villas come up often when the seed picks the house type (40_house.js pickType), their bold moves more often; the neighbours too
 // gw 11: multistorey car parks in the centre and the business quarter of cities and some towns (37_garage.js, GAR_GW)
-const GENV = { gh: 3, gl: 2, gw: 11 };
+// gw 12: the top 100 kinds of town buildings (79_bldg.js): gas stations, cinemas, stadiums, cemeteries, building sites with cranes, stations, factories… and 21 new ground-floor venues
+const GENV = { gh: 3, gl: 2, gw: 12 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
