@@ -41,6 +41,13 @@ if (cmd === 'stats' || cmd === 'test') {
         let st = 0; for (let i = 1; i < r.n; i++) st = Math.max(st, Math.abs(r.hy[i] - r.hy[i - 1]) / 16); ok(st < .26, `${X.XG_NAME[j.ty]} at ${j.x | 0},${j.z | 0}: a ramp ${st.toFixed(2)} steep`);
       }
     }
+    // the road goes onto every bridge without a gap: along the middle of the road around each end of a span, the point is road on the land or a deck of that road
+    for (const r of S.roads.concat(S.paths)) for (const sp of r.sp || []) for (const e of [sp.i0, sp.i1]) {
+      let gap = 0; for (let u = -24; u <= 24; u++) { const f = Math.max(0, Math.min(r.n - 1.001, e + u / 16)), i = Math.floor(f), t = f - i, x = r.px[i] + (r.px[i + 1] - r.px[i]) * t, z = r.pz[i] + (r.pz[i + 1] - r.pz[i]) * t;
+        T.at(x, z); const c = T._rn.lc; if (c && c.isl && c.isl.some(s => Math.hypot(x - s.x, z - s.z) < s.ri + 1)) continue;   // the island of a roundabout
+        if (!(T.rdr === r && T.rdg || T.dk && T.dk.some(d => d.r === r) || T.rd && T.rdr !== r)) gap++; }
+      ok(!gap, () => `${r.key}: ${gap} cells without road or deck where it goes onto a ${X.SP_NAME[sp.ty]} at ${r.px[e] | 0},${r.pz[e] | 0}`);
+    }
     // bridges stand above the water; a road never climbs steeper than its class allows (but for the short ramps of the holds)
     for (const r of S.roads) {
       const lim = R.cls(r.cls).sl * 16; let steep = 0;

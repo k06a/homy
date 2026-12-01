@@ -1,10 +1,11 @@
 // ---------- walking (first or third person) + building ----------
 const PW = .8, PH = 8.6, EYE = 8;   // half-width, height and eye height of the player (in 20 cm cells)
 const PHC = 5.6, EYEC = 5, DUCK = .45;   // crouching: the height and the eye height of the body, and the share of the walking speed
+const RUN = 1.8;   // running: the share of the walking speed (17 cells/s walking, about 31 running)
 const STEP = 2, KNEE = 2, HAND = 7;   // STEP: a ledge this high is walked onto without a jump; climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
 // tools taken from the catalog (🧰): [picture, name]; how they work is in Tool (79_fire.js)
-const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Ведро воды', 'Bucket of water')], boom: ['🧨', tr('Динамит', 'Dynamite')] };
+const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Водомёт', 'Water cannon')], boom: ['🧨', tr('Динамит', 'Dynamite')] };
 // the offsets tried when an item does not fit where it is aimed: up to 5 cells away, the nearest first
 const SNAP = (() => { const a = []; for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) if (x || z) a.push([x, z]); return a.sort((p, q) => p[0] * p[0] + p[1] * p[1] - q[0] * q[0] - q[1] * q[1]); })();
 
@@ -213,14 +214,14 @@ const FLY_SPEEDS = [.5, 1, 2, 3, 4, 6, 8, 12, 16];
 // residents, eruptions, water life) keeps its course and determinism. Not saved: a world always opens at the normal pace
 const TIME_SPEEDS = [1, 2, 4, 8, 15, 30, 60, 120];
 const Walk = {
-  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, keys: {}, hud: null, eyeY: 0, fvy: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
+  w: null, cam: new Camera(), p: null, joy: [0, 0], joyId: null, jr: false, runL: false, runK: 0, keys: {}, hud: null, eyeY: 0, fvy: 0, pending: null, actT: 0, roomT: 0, stepD: 0, vis: [], grid: [0, 0, 0, 0], ro: { grid: null, light: null, fogR: 0 },
   tp: store.get('tp', 0), tpD: 0, me: null, ride: null, body: false, tpP: [0, 0, 0], tpL: null, tpZ: store.get('tpz', 1),   // third person: on/off, camera distance now, the player's body, the vehicle the player sits in (set by the vehicle code)
   fov: 84, zm: store.get('zm', null), zmL: .35, lh: store.get('lh', 0), mtab: store.get('mtab', 'w'), planet: store.get('planet', 1) ? 1 : 0, foc: null, fhit: null, focT: 0, fc: null, petOn: false, sens: store.get('sens', 1), fspd: store.get('fspd', 1), dayT: 0, tk: 1, dayK: .25, _night: false, helpOn: false,
   enter(w, saved) {
     this.w = w; w.initOcc(); Game.state = 'walk';
     const s = (saved && saved.player) || w.meta.spawn;
     this.p = { x: s.x, y: s.y, z: s.z, vy: 0, yaw: s.yaw || 0, pitch: s.pitch || 0, ground: false, fly: false };
-    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
+    this.duck = false; this.eyeY = this.p.y + (this.p.duck ? EYEC : EYE); this.joy = [0, 0]; this.jr = this.runL = false; this.runK = 0; this.keys = {}; this.ride = null; Sit.reset(); Jam.reset(); Taxi.reset(); this.tpD = 0; this.tpL = null; if (this.me) this.me.yaw = this.p.yaw;
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S; this.tk = 1;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
@@ -393,7 +394,7 @@ const Walk = {
       let near = null, nearId = null;
       if (e.pointerType !== 'mouse' && innerWidth > innerHeight) for (const [id, q] of ptr) if (Math.hypot(q.x - e.clientX, q.y - e.clientY) < 300) { near = q; nearId = id; }
       if (near) {
-        if (near.joy) { near.joy = false; this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+        if (near.joy) { near.joy = false; this.joyId = null; this.stick(0, 0); jb.classList.add('hidden'); }
         near.pinch = np.pinch = true; near.moved += 99; np.moved = 99;
       }
       const joy = np.joy = !near && e.pointerType !== 'mouse' && this.joyId == null && (this.lh ? e.clientX > innerWidth * .64 : e.clientX < innerWidth * .36) && e.clientY > innerHeight * .36;
@@ -412,17 +413,15 @@ const Walk = {
           const d1 = Math.hypot(p.x - other.x, p.y - other.y), d0 = Math.hypot(p.x - dx - other.x, p.y - dy - other.y);
           if (d0 > 8 && d1 > 8) this.setZoom(this.zm + Math.log(d0 / d1) * 1.3);
         }
-      } else if (p.joy) {
-        let jx = (p.x - p.x0) / 56, jy = (p.y - p.y0) / 56; const l = Math.hypot(jx, jy); if (l > 1) { jx /= l; jy /= l; }
-        this.joy[0] = jx; this.joy[1] = jy; jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jy * 44}px)`;
-      } else {
+      } else if (p.joy) this.stick((p.x - p.x0) / 56, (p.y - p.y0) / 56);
+      else {
         const k = .0042 * this.sens * (this.fov / 84);
         this.p.yaw -= dx * k; this.p.pitch = clamp(this.p.pitch - dy * k, -1.5, 1.5);
       }
     });
     const up = e => {
       const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId);
-      if (p.joy) { this.joyId = null; this.joy[0] = this.joy[1] = 0; jb.classList.add('hidden'); }
+      if (p.joy) { this.joyId = null; this.stick(0, 0); jb.classList.add('hidden'); }
       if (p.pinch) this.setZoom(this.zm, true);
       if (p.lock) { if (e.type === 'pointerup' && !Mouse.on) Mouse.lock(); return; }   // browsers that only lock on a finished click
       if (e.type === 'pointerup' && p.moved < 12 && now() - p.t < (p.joy ? 280 : 400)) Build.tap(this.pick(e.clientX, e.clientY, true)); // a short tap works in the joystick area too
@@ -596,7 +595,7 @@ const Walk = {
     if (!tabs.some(t => t[0] === this.mtab)) this.mtab = tabs[0][0];
     const T = this.helpOn ? '' : this.mtab;
     const tile = (act, e, n, on) => `<button class="btn mt${on ? ' on' : ''}" data-act="${act}"><i>${e}</i><span>${n}</span></button>`;
-    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : [])].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
+    const help = (this.helpOn ? `<div class="help">${[tr('🕹️ слева внизу — ходить · остальной экран — смотреть · 🤏 щипок — зум', '🕹️ bottom-left — move · rest of the screen — look · 🤏 pinch — zoom'), tr('👆 тап по мебели — выбрать (✋ 🎨 📋 🗑️) · 🛋️ каталог → ✅ поставить', '👆 tap furniture to select it (✋ 🎨 📋 🗑️) · 🛋️ catalog → ✅ place'), tr('🧱 ⛏️ 🎨 — блоки 20 см: тап или кнопка справа (удержание — повтор) · 📐 область по двум углам', '🧱 ⛏️ 🎨 — 20 cm blocks: tap, or use the button on the right (hold to repeat) · 📐 area by two corners'), tr('тот же инструмент ещё раз или 👆 — свободные руки · ⛏️ ➖ ➕ — размер кирки до 8×8×8', 'tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8'), tr('🪽 полёт · 🌙 ночь · ↩️ отмена, удержание — история действий', '🪽 fly · 🌙 night · ↩️ undo, hold it for the action history'), ...(Mouse.desk ? [tr('🖱️ клик по миру — захват мыши · левая кнопка — действие · правая — обратное · колесо — инструмент или зум · Esc — отпустить', '🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release'), tr('⌨️ WASD — ходить · Пробел — прыжок · C — присесть · F — полёт · E — действие (удержание — ещё) · B — каталог · V — вид со стороны · 1–5 — инструменты', '⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools')] : []), tr('🏃 бег: Shift · джойстик за край круга · клик левого стика', '🏃 run: Shift · the joystick past the edge of its ring · a click of the left stick')].join('<br>')}${VR.last ? '<br>' + esc(VR.last) : ''}</div>` : '');
     // the tiles stand in as many columns as make full rows (4 → one row of four, or two by two on a low wide screen)
     const tl = [tile('m-home', '📍', tr('К калитке', 'To the gate')), tile('m-me', '🧍', tr('Персонаж', 'Character')), tile('clean', '📷', tr('Фото', 'Photo')), tile('m-help', '❓', tr('Помощь', 'Help'), this.helpOn)];
     m.innerHTML = `<div class="mtiles" style="--tc:${tl.length % 4 ? 3 : 4};--tcl:${tl.length % 4 ? 3 : 2}">` + tl.join('') + `</div>` +
@@ -678,11 +677,25 @@ const Walk = {
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
   // crouching sits right under the jump: a tap switches it (holding a third button while walking and looking takes a third finger)
+  // The on-screen joystick (the walking one and the one of the big map): jx, jy is how far the finger is from where it landed, in units of a
+  // full deflection. Past the edge of the ring (1.45, kept down to 1.25) the player runs: the knob goes out onto the ring and both light up
+  stick(jx, jy) {
+    const l = Math.hypot(jx, jy), run = this.jr = l > (this.jr ? 1.25 : 1.45); if (l > 1) { jx /= l; jy /= l; }
+    this.joy[0] = jx; this.joy[1] = jy; const jb = this.hud && $('#joyb', this.hud), jk = jb && $('#joyk', jb); if (!jk) return;
+    const r = run ? 56 : 44; jk.style.transform = `translate(-50%,-50%) translate(${jx * r}px,${jy * r}px)`; jb.classList.toggle('run', run);
+  },
+  // once: the player walks at full pace for a while and has never run yet, so they learn how
+  runHint(dt, ml, runQ, wet) {
+    if (this.runT < 0) return; if (runQ || this.runK > .5) { this.runT = -1; store.set('runH', 1); return; }
+    if (this.runT == null) this.runT = store.get('runH') ? -1 : 0; if (this.runT < 0 || VR.two) return;
+    this.runT = ml > .9 && this.p.ground && !this.p.fly && !wet && !this.ride ? this.runT + dt : Math.max(0, this.runT - dt);
+    if (this.runT > 4) { this.runT = -1; store.set('runH', 1); toast(Mouse.desk && !this.joyId ? tr('🏃 Shift — бег', '🏃 Hold Shift to run') : tr('🏃 Бег: дотяни джойстик за край круга', '🏃 To run, push the joystick past the edge of its ring'), 3600); }
+  },
   duckBtn() { return `<button class="btn big low${this.p && this.p.duck ? ' on' : ''}" data-act="duck" data-k="C">⤵️</button>`; },
   // the room the player stands in: its key in ROOM, '' in the garden or outside the lot, null in a world without rooms
   roomKey() {
     const m = this.w && this.w.meta, p = this.p; if (!m || !m.rooms) return null;
-    const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+    const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / (m.fh || FH)), x = p.x - m.ox, z = p.z - m.oz;
     for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) return r[1];
     return '';
   },
@@ -696,7 +709,7 @@ const Walk = {
       txt = Plane.hint() || Air.label(T, p.x, p.z) || Settle.label(T, p.x, p.z) || (sl ? (sl.shop ? SHOPS[sl.shop].e + ' ' + SHOPS[sl.shop].n : tr('🏘️ Соседи', '🏘️ Neighbours')) : p.z >= ROAD.side0 && p.z <= ROAD.side1 + 1 && T.flat > .9 ? tr('🛣️ Улица', '🛣️ Street') : T.pool || T.h < WL ? tr('💧 Вода', '💧 Water') : p.y < T.h - 5 && T.wl ? RELIEF_UI.cave.join(' ') : T.vo ? RELIEF_UI.volcano.join(' ') : T.dry ? RELIEF_UI.rift.join(' ') : T.lf === 1 ? RELIEF_UI.canyon.join(' ') : T.m > .3 ? (p.y > LG + 230 ? tr('🏔️ Вершина', '🏔️ Summit') : tr('⛰️ Горы', '⛰️ Mountains')) : T.sand ? tr('🏖️ Пляж', '🏖️ Beach') : T.b ? BIOME_UI[BIOMES[T.b]].join(' ') : T.f > .45 ? tr('🌲 Лес', '🌲 Forest') : tr('🌿 Луг', '🌿 Meadow'));
       txt += ' · ' + tr('{0} м от дома', '{0} m from home', Math.round(Math.hypot(p.x - lot.sx / 2, p.z - lot.sz / 2) / 5));
     } else if (m.rooms) {
-      const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / FH), x = p.x - m.ox, z = p.z - m.oz;
+      const f = Math.floor((p.y - (m.ly || 0) - GY + .5) / (m.fh || FH)), x = p.x - m.ox, z = p.z - m.oz;
       txt = tr('🌳 Сад', '🌳 Garden');
       for (const r of m.rooms) if (r[0] === f && x > r[2] && x < r[4] + 1 && z > r[3] && z < r[5] + 1) { const d = ROOM[r[1]]; txt = (d.e || '🚶') + ' ' + d.n + (m.nf > 1 ? ' · ' + tr('{0} эт.', 'floor {0}', f + 1) : ''); break; }
     }
@@ -786,9 +799,12 @@ const Walk = {
     if (this.ride) { Drive.in[0] = mx; Drive.in[1] = mz; mx = mz = ml = 0; if (this.jumpQ || k.Space || k.jump) Drive.jq = .2; }   // seated: the joystick steers the vehicle (see 78_drive.js)
     if (Sit.on) { Sit.input(ml, this.jumpQ || k.hold_up || k.Space || k.jump); mx = mz = ml = 0; this.jumpQ = false; }   // on a seat: the joystick or a jump stands the player up (see 78_sit.js)
     const led = !!Plane.go || !!Ufo.me; if (led) { mx = mz = ml = 0; this.jumpQ = false; }   // led between the check-in desk and the plane seat (77_plane.js): the walk moves the player
-    // crouching: the ⤵️ button switches it, C or Shift hold it; a jump stands the player up. Under a low ceiling the body stays down until it fits
-    if (this.ride || Sit.on || this.jumpQ || k.Space || k.jump) this.duck = false;
-    { const dk = this.duck || k.KeyC || k.ShiftLeft && !p.fly ? 1 : 0; if (dk && !this.ride && !Sit.on) p.duck = 1; else if (p.duck && !this.hitTest(p.x, p.y, p.z, PH)) p.duck = 0;
+    // running: Shift held, the joystick pushed past the edge of its ring (touch, the big map, bare hands in VR: Walk.jr) or a click of the
+    // left stick (gamepads, VR controllers: Walk.runL, it lasts until the stick is let go). Flying, Shift goes down instead
+    const runQ = !p.fly && (k.ShiftLeft || k.ShiftRight || this.jr || this.runL); if (this.runL && ml < .15) this.runL = false;
+    // crouching: the ⤵️ button switches it, C holds it; a jump or starting to run stands the player up. Under a low ceiling the body stays down until it fits
+    if (this.ride || Sit.on || this.jumpQ || k.Space || k.jump || runQ && ml > .2) this.duck = false;
+    { const dk = this.duck || k.KeyC ? 1 : 0; if (dk && !this.ride && !Sit.on) p.duck = 1; else if (p.duck && !this.hitTest(p.x, p.y, p.z, PH)) p.duck = 0;
       if (this.duckOn !== p.duck) { this.duckOn = p.duck; const b = $('[data-act=duck]', this.hud); if (b) b.classList.toggle('on', !!p.duck); } }
     // in the water up to the hips, and the sea counts with its waves: a swimmer rises and falls with the surface. The water moves with the wave
     // and less so with depth (Sea.fade), so a diver under a crest is carried only a little
@@ -796,9 +812,12 @@ const Walk = {
     if (inWater && !this.wet && p.vy < -12) Splash.at(p.x, top, p.z, -p.vy / 45);   // dropped into the water: the faster, the bigger the splash (a swimmer bobbing at the surface makes none)
     const carry = inWater && this.wet ? clamp((this.wave - this.wave0) * Sea.fade(top - p.y - 3), -1.5, 1.5) : 0; this.wet = inWater; this.wave0 = this.wave;
     // flying has its own speed (menu ☰, up to ×16): high above the world it takes a while to get anywhere at walking pace
-    const sp = (p.fly ? 26 * this.fspd : p.duck ? 17 * DUCK : 17) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    // running needs the feet on the ground and the way ahead (forward or slanting forward); in the air the pace of the take-off is kept
+    { const r = runQ && !p.duck && !inWater && !this.ride && !Sit.on && !led && mz > .3 ? 1 : 0; if (p.ground || inWater || p.fly || !r) this.runK += (r - this.runK) * Math.min(1, dt * (r ? 5 : 8)); if (this.runK < .01) this.runK = 0; }
+    const sp = (p.fly ? 26 * this.fspd : p.duck ? 17 * DUCK : 17 * (1 + (RUN - 1) * this.runK)) * (inWater ? .55 : 1), sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
+    this.runHint(dt, ml, runQ, inWater);
     const vx = (sy * mz - cy * mx) * sp, vz = (cy * mz + sy * mx) * sp;
-    const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft;
+    const upK = k.hold_up || k.Space, dnK = k.hold_down || k.ShiftLeft || k.ShiftRight;
     // flying up and down: the held button sets the speed to reach, the speed itself eases to it (a soft start and a soft stop)
     if (p.fly) { const vv = 20 * Math.max(1, Math.sqrt(this.fspd)); this.fvy += ((upK ? vv : 0) - (dnK ? vv : 0) - this.fvy) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.fvy) < .02) this.fvy = 0; p.vy = this.fvy + VR.climb(p, sp * mz); }
     else {
@@ -831,7 +850,7 @@ const Walk = {
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
     // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
     if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
-    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step', [p.x, p.y, p.z]); } }
+    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5 + 1.5 * this.runK) { this.stepD = 0; Sfx.play(this.runK > .5 ? 'run' : 'step', [p.x, p.y, p.z]); } }   // running: longer strides, harder footfalls
     { this.dayT = ((this.dayT || 0) + dt * this.tk) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.refreshActs(); this.nightBtn(); } }   // 18 minutes of day, 6 minutes of night (at ×1)
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
@@ -851,7 +870,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -891,7 +910,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw();   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;
@@ -918,6 +937,8 @@ const Walk = {
     const asp = Render.view(0, 0, innerWidth, innerHeight); gl.clear(gl.DEPTH_BUFFER_BIT);
     const pt = this.tpOn() ? this.ride ? Math.max(-1.5, p.pitch - .28 * Drive.sit) : p.pitch : clamp(p.pitch + Sit.lean(p.yaw) + Drive.lean(p.yaw), -1.5, 1.5), cp = Math.cos(pt);   // above a vehicle the camera looks a little down at it
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
+    // running, the head dips with every footfall (two a stride of the body, see cad); never in a headset, and the camera behind the body keeps still
+    if (this.runK && !VR.two && this.me && p.ground) { const ph = TAU * (Anim.t + (this.me.ph || 0)) / .55; cam.eye[1] -= .35 * this.runK * clamp(1 - this.tpD / 3, 0, 1) * (.5 + .5 * Math.cos(2 * ph)); }   // lowest when a leg stands under the body
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;   // a flat world ends in the fog of war; on the little planet the horizon hides the edge
@@ -970,20 +991,25 @@ const Walk = {
     const jump = sp > 1500 || Math.abs(vy) > 1500;   // carried somewhere else in one frame: not a movement
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
     else if (sp > 1.5 && !jump) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
-    const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
-    me.gait += (walk - me.gait) * Math.min(1, dt * 10);
+    // running: wider swings (a gait over 1.25 is the run, so the other players' screens can tell it, see Walk.cad), quicker steps and the
+    // body leaning into the run
+    const rk = p.fly || p.hung ? 0 : this.runK, walk = p.fly ? 0 : (clamp(sp / 15, 0, 1.25) + .5 * rk * clamp(sp / 20, 0, 1)) * (p.ground || p.air < .2 ? 1 : .35);
+    me.gait += (walk - me.gait) * Math.min(1, dt * 10); this.cad(me, dt);
     // flying: the body lies along the flight path, head first. Level flight stretches it out flat, a climb raises the head, a dive
     // lowers it; hovering and going straight up or down it stays upright (coming down to land feet first, not on the head)
-    let lean = .3 * dk;
+    let lean = .3 * dk + .2 * rk;
     if (p.fly && !jump) lean = clamp(Math.atan2(sp, vy < 0 ? vy * sp / (sp + 10) : vy), 0, 2.4) * clamp(Math.hypot(sp, vy) / 18, 0, 1);
     else if (p.fly) lean = me.tilt || 0;
     const tl = me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);
-    me.ft = p.fly || me.ft > .01 ? tl - .3 * dk : 0;   // the part of the lean that is the flight (the first person body follows it, see 79_fp.js)
+    me.ft = p.fly || me.ft > .01 ? tl - .3 * dk - .2 * rk : 0;   // the part of the lean that is the flight (the first person body follows it, see 79_fp.js)
     // the lean turns the body around its middle, not around the feet: the player stays inside their own body
     const h = me.ht * .5, o = h * Math.sin(me.ft), base = p.y + (this.stepY || 0) - 1.5 * dk;
     me.x = p.x - o * Math.sin(me.yaw); me.y = base + h * (1 - Math.cos(me.ft)); me.z = p.z - o * Math.cos(me.yaw);
     me.inst.flat = p.fly && tl > .9; me.inst.arms = Law.cuff ? 8 : p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
   },
+  // the pace of the steps of a body (the player's own one, other players): from 1.25 on the gait is a run, up to 30% quicker steps.
+  // The swinging parts follow Anim.t + c.ph (74_town.js), so the extra pace goes into the phase
+  cad(c, dt) { const r = clamp((c.gait - 1.25) / .5, 0, 1); if (r > 0) c.ph = (c.ph || 0) + dt * .3 * r; return r; },
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.
   third(cam, dt) {

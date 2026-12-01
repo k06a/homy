@@ -3,7 +3,7 @@
 // players in separate browser profiles, with a small MQTT broker of this test as the meeting point: a guest knocks and nothing
 // connects until the owner lets them in, the guest gets the same world, blocks and furniture travel both ways, bodies and the clock
 // follow, a refused guest stays out, closing the world tells the guests. NO_BROWSER=1 runs only the first part.
-// SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
+// BG_ONLY=1 stops after the hidden tab check. SHOTS=dir also writes pictures of the panel, the knock and the two players seeing each other.
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -28,9 +28,11 @@ if (process.env.NO_BROWSER) process.exit(0);
 
 // ----- a meeting point for the test: MQTT 3.1.1 at QoS 0 over a WebSocket, nothing more -----
 let page = fs.readFileSync(path.join(ROOT, 'index.html'));
-const subs = new Map(); let published = 0; const seenTopics = new Set();
+const subsFast = new Map(), subsSlow = new Map(), subs = subsFast; let published = 0;   // two meeting points: /mqtt and /slow (every message waits SLOW ms there), so the way round has a fast and a slow path to choose from
+const SLOW = 180; const seenTopics = new Set();
 const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); r.end(page); });
 server.on('upgrade', (req, sock) => {
+  const slow = /slow/.test(req.url), subs = slow ? subsSlow : subsFast;
   const key = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${key}\r\nSec-WebSocket-Protocol: mqtt\r\n\r\n`);
   let buf = Buffer.alloc(0), mq = Buffer.alloc(0);
@@ -38,7 +40,7 @@ server.on('upgrade', (req, sock) => {
   const packet = (type, flags, body) => {
     if (type === 1) send(Buffer.from([0x20, 2, 0, 0]));
     else if (type === 8) { const tl = body.readUInt16BE(2), t = body.subarray(4, 4 + tl).toString(); if (!subs.has(t)) subs.set(t, new Set()); subs.get(t).add(send); send(Buffer.from([0x90, 3, body[0], body[1], 0])); }
-    else if (type === 3) { const tl = body.readUInt16BE(0), t = body.subarray(2, 2 + tl).toString(); published++; seenTopics.add(t); payloads.push(body.subarray(2 + tl)); const len = []; let r = body.length; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r); for (const s of subs.get(t) || []) s(Buffer.concat([Buffer.from([0x30, ...len]), body])); }
+    else if (type === 3) { const tl = body.readUInt16BE(0), t = body.subarray(2, 2 + tl).toString(); published++; seenTopics.add(t); payloads.push(body.subarray(2 + tl)); const len = []; let r = body.length; do { let b = r & 127; r >>= 7; if (r) b |= 128; len.push(b); } while (r); const pk = Buffer.concat([Buffer.from([0x30, ...len]), body]); for (const s of subs.get(t) || []) slow ? setTimeout(() => s(pk), SLOW) : s(pk); }
     else if (type === 12) send(Buffer.from([0xd0, 0]));
   };
   sock.on('data', d => {
@@ -71,7 +73,7 @@ const open = async (url, name, w = 900, h = 700) => {
   p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/WebGL|GroupMarker|GPU stall|Failed to load resource/.test(t)) console.log(`[${name}]`, t.slice(0, 600)); });
   p.on('pageerror', e => console.log(`[${name} pageerror]`, e.stack || e.message));
   p.on('error', e => console.log(`[${name} crashed]`, e && e.message));
-  await p.evaluateOnNewDocument((port, nick) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '');
+  await p.evaluateOnNewDocument((port, nick, relay) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/slow`, `ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); if (relay) localStorage.setItem('hsh.netpol', '"relay"'); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '', !!process.env.RELAY && name !== 'host');   // RELAY=1: no direct way for the guests, everything goes round
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
 };
 const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
@@ -85,7 +87,7 @@ try {
   await sleep(1500); await host.evaluate(() => { G.Game.play(); }); await until(host, '!!G.Walk.w && G.Game.state === "walk"', 'host world');
   await sleep(3000);
   assert.equal(await host.evaluate(() => G.Net.role), '');
-  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'host at the meeting point');
+  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 2', 'host at the meeting point');
   const code = await host.evaluate(() => G.Net.code), link = await host.evaluate(() => G.Net.link());
   assert.match(code, /^[2-9A-HJ-NP-Z]{6}$/); assert.equal(link, URL0 + '#j=' + code);
   // everything of playing together is the 👥 tab of the ☰ menu: the code there, 🔳 shows the QR code in place of the rows below it
@@ -108,6 +110,35 @@ try {
   await until(guest, 'G.Net.inWorld && G.Game.state === "walk" && G.Net.st === "on"', 'the guest is in the world').catch(async e => { throw new Error(e.message + ' | host ' + await host.evaluate(() => JSON.stringify([...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, hi: P.hi, pid: P.pid, ready: P.ready, out: P.out.length, bo: P.bo, next: P.link.next, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold, rlT: !!G.Net.rlT } : { direct: 1 })))); });
   await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
   console.log('first join', await guest.evaluate(() => G.Net.peers.get('host').link ? 'round through the meeting point' : 'direct'));
+  if (await guest.evaluate(() => !!G.Net.peers.get('host').link)) {   // round: both ends measure both paths and send through the fast one first
+    for (const p of [host, guest]) await until(p, '[...G.Net.peers.values()].every(P => P.link && P.link.best[0] === 1 && P.link.rt[0] != null && P.link.rt[1] != null)', 'the fast path is found', 120000);
+    const rt = await guest.evaluate(() => { const L = G.Net.peers.get('host').link; return [L.rt[0], L.rt[1], G.Net.rlMs(G.Net.peers.get('host')), G.Net.rlPaths(L)]; }); console.log('paths', JSON.stringify(rt));
+    assert.ok(rt[0] > rt[1] && rt[2] === rt[1], 'the main delay is that of the fastest path');
+  }
+
+  // ----- the owner's tab is hidden (browser minimised): no frames, the world and the link still go on (Bg in 99_main.js) -----
+  {
+    const hide = on => host.evaluate(on => {
+      if (on) { G.Bg.rf = G.Render.frame; G.Render.frame = () => {}; } else { G.Render.frame = G.Bg.rf; }   // a hidden tab draws nothing, and nothing ticks from the frames
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => on ? 'hidden' : 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, on);
+    await hide(true);
+    assert.ok(await host.evaluate(() => !!G.Bg.w), 'a hidden owner ticks from the worker');
+    const n0 = await host.evaluate(() => G.Bg.n);
+    await host.evaluate(() => { G.Walk.p.x += 6; });   // the owner's body moves while the tab is hidden (a car that rolls on, a push)
+    await sleep(500); const x0 = await host.evaluate(() => G.Net.pose()[1]);
+    await until(guest, `(()=>{ const pl = [...G.Net.players.values()].find(q => q.id === 0); return pl && pl.to && Math.abs(pl.to[1] - (${x0})) < .5; })()`, 'a hidden owner still sends its pose', 15000).catch(async e => { throw new Error(e.message + ' | x0 ' + x0 + ' guest ' + await guest.evaluate(() => JSON.stringify([...G.Net.players.values()].map(q => [q.id, q.to && Array.from(q.to).slice(0, 4)]))) + ' host ' + await host.evaluate(() => JSON.stringify([G.Bg.n, !!G.Bg.w, G.Walk.p.x, Array.from(G.Net.pose()).slice(0, 4)]))); });
+    await sleep(3000);
+    const n1 = await host.evaluate(() => G.Bg.n); console.log('hidden owner steps in ~3 s:', n1 - n0);
+    assert.ok(n1 - n0 > 30, 'the hidden world steps about 20 times a second');
+    assert.equal(await guest.evaluate(() => G.Net.st), 'on', 'the guest stays connected');
+    await hide(false);
+    assert.ok(await host.evaluate(() => !G.Bg.w), 'back in front: the frames tick again, the worker stops');
+    await host.evaluate(() => { G.Walk.p.x -= 6; });
+    console.log('hidden tab ok');
+    if (process.env.BG_ONLY) { await browser.close(); server.close(); process.exit(0); }
+  }
 
   // ----- the same world on both sides -----
   const sum = `(()=>{ const w = G.Walk.w, ph = new Map(), pk = id => { let v = ph.get(id); if (v === undefined) { v = 7; for (const c of id ? w.pal[id].join() : '') v = v * 31 + c.charCodeAt(0) | 0; ph.set(id, v); } return v; }; let h = 0;
@@ -322,7 +353,7 @@ try {
   assert.deepEqual(await host.evaluate(() => [G.Net.role, G.Net.knocks.size, G.Net.players.size]), ['host', 0, 1], 'without a second question at the door');
   await host.evaluate(() => { G.Net.stop(); });
   // ----- a network with no direct way between the devices (a phone's hotspot, a carrier NAT): the game goes round through the meeting point -----
-  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 1', 'the owner opens the world again');
+  await host.evaluate(() => G.Net.open()); await until(host, 'G.Net.role === "host" && G.Net.linked() === 2', 'the owner opens the world again');
   const link2 = await host.evaluate(() => G.Net.link());
   await guest.evaluate(() => localStorage.setItem('hsh.netpol', '"relay"'));   // only TURN allowed and no TURN given: a direct connection cannot come up
   await guest.goto('about:blank'); await guest.goto(link2);

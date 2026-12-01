@@ -26,22 +26,50 @@ async function get(u, o, ms, read) {
   const c = new AbortController(), k = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(u, { ...o, signal: c.signal }); return { r, body: r.ok ? await read(r) : null }; } finally { clearTimeout(k); }
 }
+// The game's own code: the text of every <script> tag without attributes, in order (build/build.mjs writes its SHA-256 as hc).
+// Some antivirus programs and proxies put a script tag of their own into every page they pass on; the page is then not the bytes
+// that were published (h), but the game in it is (hc), and that is what a browser would run on a plain reload anyway.
+const core = t => { let s = '', m; const re = /<script>([\s\S]*?)<\/script>/g; while ((m = re.exec(t))) s += m[1] + '\n'; return s; };
+const sha = async b => hex(await crypto.subtle.digest('SHA-256', b));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// what differs in a page that did not match: its size against the published one and the scripts it loads from elsewhere
+const odd = (t, buf, v) => ({ len: buf.byteLength, vlen: v.len || 0, src: [...t.matchAll(/<script[^>]*\ssrc=["']?([^"' >]+)/gi)].map(m => m[1].slice(0, 60)).slice(0, 3) });
 async function pull() {
   const had = await have();
   let v; try { v = (await get('version.json?' + Date.now(), { cache: 'no-store' }, 20000, r => r.json())).body; } catch (e) { await note({ why: 'net', had }); return had; }
   if (!v || !(v.n > had)) { await note({ why: 'same', srv: v ? v.n : 0, had }); return had; }
-  // the page past the HTTP cache (revalidated with the server), read to the end before anything is stored
-  let r, buf; try { ({ r, body: buf } = await get('./', { cache: 'no-cache' }, 180000, r => r.arrayBuffer())); } catch (e) { await note({ why: 'net', srv: v.n, had }); return had; }
-  if (!r.ok) { await note({ why: 'http', code: r.status, srv: v.n, had }); return had; }
-  const text = new TextDecoder().decode(buf), b = buildOf(text);
-  // another build (the CDN still gives the page before the last deploy, or a sign-in page) or a page cut short
-  if (b !== v.n) { await note({ why: 'build', page: b, srv: v.n, had }); return had; }
-  if (!/<\/html>\s*$/.test(text)) { await note({ why: 'cut', srv: v.n, had }); return had; }
-  if (v.h ? hex(await crypto.subtle.digest('SHA-256', buf)) !== v.h : buf.byteLength < 100000) { await note({ why: 'hash', srv: v.n, had }); return had; }   // not the bytes that were published
-  try { await (await caches.open(STORE)).put(KEY, new Response(buf, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-build': String(v.n) } })); }
-  catch (e) { await note({ why: 'store', e: String(e && (e.name || e)).slice(0, 80), srv: v.n, had }); return had; }   // no room on the device
-  await note({ why: 'ok', srv: v.n, had: v.n });
-  return v.n;
+  // Right after a deploy the CDN gives the new version.json with the page of the deploy before, or a page that is still on its
+  // way: such a page is asked for again a few times, further apart each time, past every cache, before this check gives up
+  // (the game checks again in 45 s anyway).
+  let fail = null, seen = '';
+  for (const pause of [0, 4000, 12000, 30000]) {
+    if (pause) await wait(pause);
+    // the page past the HTTP cache (revalidated with the server; later tries take it anew), read to the end before anything is stored
+    let r, buf; try { ({ r, body: buf } = await get('./', { cache: pause ? 'reload' : 'no-cache' }, 180000, r => r.arrayBuffer())); } catch (e) { fail = { why: 'net' }; continue; }
+    if (!r.ok) { fail = { why: 'http', code: r.status }; if (r.status < 500) break; continue; }
+    const text = new TextDecoder().decode(buf), b = buildOf(text);
+    // another build (the CDN still gives the page before the last deploy, or a sign-in page) or a page cut short
+    if (b !== v.n) { fail = { why: 'build', page: b }; continue; }
+    if (!/<\/html>\s*$/.test(text)) { fail = { why: 'cut' }; continue; }
+    // the bytes that were published, or (a script put into the page on the way) the game's own code that was published
+    // Two downloads in a row that bring the very same bytes of the right build are what this device gets from the server
+    // (a reload would show the same page), not a transfer that broke on the way: they are kept too, or one change on the way
+    // that the checks above miss would keep the device on its old copy for good.
+    let how = 'ok';
+    const hb = await sha(buf);
+    if (v.h ? hb !== v.h : buf.byteLength < 100000) {
+      if (v.hc && await sha(new TextEncoder().encode(core(text))) === v.hc) how = 'core';
+      else if (seen === hb) how = 'twice';
+      else { seen = hb; fail = { why: 'hash', ...odd(text, buf, v) }; continue; }
+      fail = odd(text, buf, v);
+    }
+    try { await (await caches.open(STORE)).put(KEY, new Response(buf, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-build': String(v.n) } })); }
+    catch (e) { await note({ why: 'store', e: String(e && (e.name || e)).slice(0, 80), srv: v.n, had }); return had; }   // no room on the device
+    await note({ why: how, srv: v.n, had: v.n, ...(how !== 'ok' ? fail : {}) });
+    return v.n;
+  }
+  await note({ ...fail, srv: v.n, had });
+  return had;
 }
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(stage()); });

@@ -1,17 +1,21 @@
-// a hundred charges going off in one frame by the house (tools/boom100.bench.mjs measures the same field): the ball of each charge, the
-// picture of the world for gravity and the spot where every piece of rubble lands are worked out in the Rust core (BoomCore, 79_boom.js)
+// v289: the builders put the fallen bricks back into their own places. A blast at a neighbour's house; the crew comes, and every hole is
+// matched with a fallen block of the same kind that flies from the heap back into it; only what is missing comes from the truck
 import { game, TOWN } from './lib.mjs';
+// run(s): s seconds of the world. till(cond): run until cond (at most 300 s). look(x, y, z, yaw, pitch): the player flies there.
+// S0(): the repair site. The police are kept away (Law.harm) so that the player stays to watch
 const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.till = (f, max) => { let i = 0; for (; i < (max || 300) * 10 && !f(); i++) run(.1); return i / 10; };
 window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
-window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
-window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
-const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(.5)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
-const EYE = 'look(67, gy(67, -37) + 72, 4, Math.PI, -1.05)';
+window.S0 = () => G.Fix.sites[0]; 1`.replace(/\n/g, ' ');
+const FAR = 'look(-34, 92, -52, -.32, -.42)', NEAR = 'look(-60, 82, -4, 0, -.42)', SIDE = 'look(-28, 86, -30, -.55, -.38)';
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; return 1 })()', 'wait:6000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; G.Law.harm = () => false; G.Walk.dayT = 420; return 1 })()', FAR, 'wait:4000'],
   shots: [
-    { name: 'boom100-set', title: 'A hundred charges of power 4 in a 10 × 10 grid by the house, all on the same fuse', steps: ['(()=>{ G.Crash.hold = 1; for (let j = 0; j < 100; j++) { const x = 40 + (j % 10) * 6, z = -10 - Math.floor(j / 10) * 6; G.Boom.add(x, gy(x, z), z, 4, 1.5, true); } return 1 })()', EYE, 'wait:6000'] },
-    { name: 'boom100-after', title: 'They went off in one frame: one shared picture for gravity, the balls and the landing spots of the rubble in the Rust core. On a computer the whole blast took ~0.2 s of the longest frame instead of ~0.5 s, on a phone ~0.25 s instead of 1.7 s', steps: ['(()=>{ G.Crash.hold = 0; return 1 })()', ...steps(16), 'settle()', EYE, 'wait:8000'] },
-    { name: 'boom100-undo', title: 'Every charge is one undo step: a hundred of them put the field back', steps: ['(()=>{ for (let i = 0; i < 100; i++) G.Build.undoLast(); return run(.3) })()', EYE, 'wait:6000'] },
+    { name: 'fix-heap', title: 'A charge of power 3 at the front of a neighbour’s house: the bricks of the wall lie scattered over the lawn', steps: [
+      '(()=>{ G.Boom.blast({ x: -60, y: 65, z: 29, n: 3, own: true }); run(3); G.Crash.settle(); return G.Fix.sites.length })()', NEAR, 'wait:5000'] },
+    { name: 'fix-back', title: 'The builders pick the fallen bricks up and put each back into its own place: the cubes fly from the heap into their holes', steps: [
+      'till(() => S0().ph === 2 && S0().t > 22)', NEAR, 'wait:5000'] },
+    { name: 'fix-whole', title: 'Done: the wall, the window and the lawn are as the world made them; only furniture bits went into the truck', steps: [
+      'till(() => S0().ph !== 2)', 'run(1)', SIDE, 'wait:5000'] },
   ],
 };

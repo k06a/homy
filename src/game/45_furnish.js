@@ -58,7 +58,7 @@ function furnKit(w, R, L, add, S) {
   // against wall k with its back to the wall; want — desired coordinate along the wall; pref: 'win' — under a window, 'solid' — at a solid part
   const atWall = (rm, id, k, mode, yo, want, pref) => {
     const it = L(id); if (!it) return null;
-    const r = [0, 3, 2, 1][k], d = instDims(it, r), wallIt = it.meta.anchor === 'wall', y = it.meta.anchor === 'ceil' ? rm.y + 13 - d[1] : rm.y + (yo || 0);
+    const r = [0, 3, 2, 1][k], d = instDims(it, r), wallIt = it.meta.anchor === 'wall', y = it.meta.anchor === 'ceil' ? rm.y + (rm.ch || 13) - d[1] : rm.y + (yo || 0);
     const horiz = k === 0 || k === 2, n = horiz ? d[0] : d[2], a0 = lo(rm, k), a1 = hi(rm, k) - n + 1;
     if (a1 < a0) return null;
     let cand = []; for (let a = a0; a <= a1; a++) cand.push(a);
@@ -79,7 +79,7 @@ function furnKit(w, R, L, add, S) {
   };
   const wallAny = (rm, id, mode, yo, ks, pref) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo, null, pref); if (i) return i; } return null; };
   const mid = (rm, id, r, cx, cz, y) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return add(it, Math.round((cx == null ? (rm.X0 + rm.X1 + 1) / 2 : cx) - d[0] / 2), y == null ? rm.y : y, Math.round((cz == null ? (rm.Z0 + rm.Z1 + 1) / 2 : cz) - d[2] / 2), r); };
-  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + 13 + (rm.up || 0) - it.model.ch); };   // rm.up — a double-height room: its ceiling is a storey higher
+  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + (rm.ch || 13) + (rm.up || 0) - it.model.ch); };   // rm.ch — the clear height of the room (13 cells before GENV.gh 5); rm.up — a double-height room: its ceiling is a storey higher
   // put on top of item sup (table, nightstand), sitting at the real height of its surface
   const onTop = (sup, id, fx, r) => {
     const it = L(id); if (!it || !sup) return null;
@@ -259,10 +259,10 @@ function furnishWorld(w, P) {
   for (const d of m.doors || []) add(L(d[0]), d[1], d[2], d[3], d[4]);
   if (!P.furnish) return;
   // keep the areas in front of doors free: temporarily mark them in the occupancy grid
-  const keep = [];
+  const keep = [], fh = fhOf(plan);   // fh — the storey of the plan (40_house.js HM_XL)
   const zone = (x0, y, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let yy = y; yy < y + 2; yy++) if (w.inb(x, yy, z)) { const q = (yy * w.sz + z) * w.sx + x; if (!w.occ[q]) { w.occ[q] = 65535; keep.push(q); } } };
   plan.floors.forEach((fl, f) => {
-    const y = GY + f * FH + 1;
+    const y = GY + f * fh + 1;
     for (const d of fl.doors) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + d.w - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + d.w - 1);
     if (plan.stairs) zone(ox + plan.stairs.x0 + 1, y, oz + plan.zc + 1, ox + plan.stairs.x0 + 11, oz + (plan.stairs.zs || D) - 1);
     for (const d of plan.xd || []) if (d.f === f) d.ax === 'x' ? zone(ox + d.x, y, oz + d.z - 4, ox + d.x + (d.w || 5) - 1, oz + d.z + 4) : zone(ox + d.x - 4, y, oz + d.z, ox + d.x + 4, oz + d.z + (d.w || 5) - 1);
@@ -274,7 +274,7 @@ function furnishWorld(w, P) {
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const tk = plan.vil ? 0 : 1;   // the outer walls of a villa are one block thick
-      const rm = { t: r.type, up: f === 0 && r.type === 'living' && plan.vil && plan.vil.b && plan.vil.b.dh ? FH : 0, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? tk : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? tk : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? tk : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? tk : 0) };
+      const rm = { t: r.type, ch: fh - 2, up: f === 0 && r.type === 'living' && plan.vil && plan.vil.b && plan.vil.b.dh ? fh : 0, y: GY + f * fh + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? tk : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? tk : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? tk : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? tk : 0) };
       const n0 = w.insts.length; K.room(rm, r.open, f === 0 ? { x: ox + plan.door.x, w: plan.door.w } : null);
       // a light switch by the door of every room that has lamps: on the room's side of the wall, right next to the opening
       if (w.insts.slice(n0).some(i => i && Use.lamp(i))) {

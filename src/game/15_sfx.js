@@ -14,13 +14,13 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
+const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, run: 17, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
-    this.ctx = null; this.wn = null; this.rn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
+    this.ctx = null; this.wn = null; this.rn = null; this.jn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
     this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
   },
@@ -187,6 +187,22 @@ const Sfx = {
     const t = c.currentTime, v = this.on ? Math.min(1, k) : 0, o = clamp(this.L.open * 2.2 - .15, 0, 1);
     this.rn.g.gain.setTargetAtTime(Math.sqrt(v) * (.05 + .06 * o), t, .4); this.rn.f.frequency.setTargetAtTime(520 + (980 + 1300 * v) * o, t, .4);
   },
+  // the jet of the tool in hand (79_jet.js), from the player's own hands, so not placed: k 'flame' — a deep roar with crackles,
+  // 'water' — a hiss; null — it fades out. start: the whoosh of the fire catching, the slap of the water leaving the nozzle
+  jet(k, v = 1, start) {
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.jn && !k) return;
+    if (!this.jn) {
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0); let b = 0;
+      for (let i = 0; i < n; i++) { b = b * .6 + (Math.random() * 2 - 1) * .4; a[i] = b * (Math.random() < .002 ? 4 : 1); }   // rumbling noise with rare cracks
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
+      f.type = 'lowpass'; f.Q.value = .8; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
+      this.jn = { f, g };
+    }
+    const t = c.currentTime, on = this.on && k, fl = k === 'flame';
+    this.jn.g.gain.setTargetAtTime(on ? (fl ? .3 : .16) * v : 0, t, on ? .05 : .12);
+    if (k) { this.jn.f.type = fl ? 'lowpass' : 'bandpass'; this.jn.f.frequency.setTargetAtTime(fl ? 750 : 2600, t, .03); this.jn.f.Q.value = fl ? .8 : .7; }
+    if (on && start) { if (fl) { this.noise(.55, .32, 900); this.tone(70, 140, .4, 'sawtooth', .05); } else this.noise(.25, .18, 3200); }
+  },
   // thunder: k = 1 right overhead (a crack and a boom), small k far away (a long low rumble)
   thunder(k) {   // from the whole sky: flat on purpose
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
@@ -239,6 +255,7 @@ const Sfx = {
       case 'ui': this.tone(880, 880, .03, 'square', .03); break;
       case 'err': this.tone(170, 110, .14, 'square', .06); break;
       case 'step': this.noise(.045, .07, 420 + Math.random() * 200); break;
+      case 'run': this.noise(.035, .11, 520 + Math.random() * 260); this.tone(95, 60, .05, 'sine', .05); break;   // a running footfall: shorter, harder, with a thud
       case 'honk': this.tone(415, 405, .13, 'square', .05); this.tone(415, 400, .2, 'square', .05, .17); break;
       case 'siren': this.tone(660, 660, .55, 'square', .035); this.tone(495, 495, .55, 'square', .035, .62); break;
       case 'rotor': for (let i = 0; i < 4; i++) this.tone(88, 52, .08, 'triangle', .2, i * .2); this.noise(.8, .05, 260); break;   // the blades of a helicopter: whop whop whop
@@ -258,6 +275,7 @@ for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListen
 // back from the background: iOS leaves the context 'interrupted', so try to resume right away (the next gesture retries)
 document.addEventListener('visibilitychange', () => {
   const c = Sfx.ctx; if (!c) return;
+  if (document.hidden && Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
   if (document.hidden) { clearTimeout(Sfx.chk); if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   else Sfx.wake();
 });

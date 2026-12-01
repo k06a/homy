@@ -30,7 +30,7 @@ function day(P, A, D, T) {
     for (const ag of A) {
       const st = Folk.state(P, ag, D, h); if (st === undefined) throw new Error('a way was not found in time');
       const pr = last.get(ag.i);
-      if (st && pr) { const d = Math.hypot(st.x - pr.x, st.z - pr.z), lim = st.drv || pr.drv ? 14 : 9; if (d > lim) { T.jump++; if (d > T.worst) { T.worst = d; T.at = `${ag.name} D${D} ${h.toFixed(3)} ${pr.drv}->${st.drv} ${pr.tx} -> ${st.v.tx}`; } } }
+      if (st && pr) { const d = Math.hypot(st.x - pr.x, st.z - pr.z), lim = st.drv || pr.drv ? 14 : 9; if (d > lim) { T.jump++; if (d > T.worst) { T.worst = d; T.at = `${T.id} · ${ag.name} D${D} ${h.toFixed(3)} ${pr.drv}->${st.drv} ${pr.tx} -> ${st.v.tx}`; } } }
       last.set(ag.i, st ? { x: st.x, z: st.z, drv: st.drv, tx: st.v.tx } : null);
       if (st && st.drv) T.drvSteps++;
     }
@@ -77,7 +77,7 @@ function test() {
     for (const [pp, AA, out] of [[a.P, A, s1], [b.P, B, s2]]) { Folk.rc = new Map(); for (const ag of AA.slice(0, 40)) { Folk.budget = 1e9; const st = Folk.state(pp, ag, 2, 12); out.push(st ? Math.round(st.x * 8) + ',' + Math.round(st.z * 8) : '-'); } for (const ag of pp.own) { const c = Folk.carAt(pp, ag, 2, 12, null, {}); out.push(Math.round(c.x * 8) + ';' + Math.round(c.z * 8)); } }
     if (s1.join() !== s2.join()) throw new Error('two copies of the town live differently: ' + id);
     Folk.rc = new Map();
-    for (const D of process.env.FULL ? [0, 1, 2, 3, 4, 5, 6] : [1, 5]) day(P, B, D, T);
+    T.id = id; for (const D of process.env.FULL ? [0, 1, 2, 3, 4, 5, 6] : [1, 5]) day(P, B, D, T);
     n++;
   }
   const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(0) + '%';
