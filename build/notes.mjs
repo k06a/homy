@@ -2,11 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  315: {
+  316: {
     ru: ['🛣️ Там, где тропинка пересекает дорогу, дорога остаётся целой: тропа подходит к её краю и продолжается за ней, а не забирает себе полосу дороги, из-за которой машины и навигатор видели в дороге разрыв',
       '🧭 Маршрут навигатора и такси объезжает островок кольцевой развязки справа, как машины, а не идёт напрямик через газон'],
     en: ['🛣️ Where a footpath crosses a road the road stays whole: the path meets its edge and goes on behind it instead of taking a strip of the road, which made cars and the navigator see a gap in it',
       '🧭 The way of the navigator and the taxi goes round the island of a roundabout on the right, as the cars do, instead of straight across the lawn'],
+  },
+  315: {
+    ru: ['🚌 Автобус стал настоящего размера: 11,8 м в длину и 2,9 м в ширину вместо 8,4 и 2,2. Внутри 34 сиденья по схеме 2+1 и 18 мест стоя, двери шире, руль и место водителя впереди',
+      '🚒 Пожарная машина выросла до 8,4 м (была 5,2), трактор стал выше и длиннее, задние колёса 1,3 м',
+      '🚐 Фургоны и пикапы длиннее легковушек, как в жизни, а остановки автобуса стали длиннее под новый автобус',
+      '📏 Все машины теперь в одном масштабе с людьми ростом 1,75 м'],
+    en: ['🚌 The bus is real size: 11.8 m long and 2.9 m wide instead of 8.4 and 2.2. Inside are 34 seats in 2+1 rows and 18 standing places, wider doors, the wheel and the driver in front',
+      '🚒 The fire engine grew to 8.4 m (it was 5.2), the tractor is taller and longer, with 1.3 m rear wheels',
+      '🚐 Vans and pickups are longer than cars, as in real life, and bus stops are longer for the new bus',
+      '📏 Every vehicle is now on the same scale as the 1.75 m tall people'],
   },
   314: {
     ru: ['🔄 Обновление игры больше не обрывает поездку с полицией: наручники, дорога в участок, камера с оставшимся временем, поездка домой и пенальти продолжаются',

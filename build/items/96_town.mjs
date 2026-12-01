@@ -7,46 +7,75 @@ import { steerWheel } from './71_cars.mjs';
 // Same conventions as the animals: the model faces +z (front at max z), stands on y = 0, centred on x.
 
 // ---------- cars ----------
+// A painter that draws a model made for one size into a bigger box: every box keeps its place and share of the old one (the fire engine
+// and the tractor grew to the real proportions of a person 1.75 m tall; wheels, doors and the steering wheel are drawn by hand at the new size)
+const grow = (m, kx, ky, kz) => {
+  const sp = (k, a, n) => { const a0 = Math.round(a * k), a1 = Math.round((a + n) * k); return [a0, Math.max(1, a1 - a0)]; };
+  const at = (x, y, z, w, h, d) => [...sp(kx, x, w), ...sp(ky, y, h), ...sp(kz, z, d)];
+  const g = {
+    X: v => Math.round(v * kx), Y: v => Math.round(v * ky), Z: v => Math.round(v * kz),
+    box(x, y, z, w, h, d, sl, sh) { const [x0, ww, y0, hh, z0, dd] = at(x, y, z, w, h, d); m.box(x0, y0, z0, ww, hh, dd, sl, sh); },
+    del(x, y, z, w, h, d) { const [x0, ww, y0, hh, z0, dd] = at(x, y, z, w, h, d); m.del(x0, y0, z0, ww, hh, dd); },
+    set(x, y, z, sl, sh) { g.box(x, y, z, 1, 1, 1, sl, sh); },
+    part(a, fn) { m.part(a.p ? Object.assign({}, a, { p: [a.p[0] * kx, a.p[1] * ky, a.p[2] * kz] }) : a, fn); },
+  };
+  return g;
+};
 // a fire engine: a crew cab, a body with shutters, a ladder on the roof and two beacons (the game flashes them, see Town.dispatch)
-item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [40, 46, 104], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, m => {
-  m.box(1, 6, 1, 38, 30, 69, 0);   // the body
-  m.box(3, 6, 70, 34, 27, 2, 7);
-  m.box(1, 6, 72, 38, 32, 30, 0); m.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
-  m.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
-  for (const x of [1, 38]) { m.box(x, 22, 78, 1, 11, 18, 1); m.box(x, 22, 86, 1, 11, 1, 0); m.box(x, 16, 1, 1, 2, 69, 8); m.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) m.box(x, 20, z, 1, 13, 1, 0); }
-  m.box(1, 16, 72, 38, 2, 30, 8, 5); m.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
-  m.box(7, 9, 80, 26, 8, 8, 6); m.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
-  m.box(2, 20, 0, 36, 13, 1, 8); m.box(2, 12, 0, 5, 6, 1, 5); m.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
-  m.box(3, 11, 102, 7, 4, 1, 4); m.box(30, 11, 102, 7, 4, 1, 4); m.box(1, 5, 102, 38, 5, 2, 7); m.box(1, 5, 0, 38, 3, 1, 7);
-  for (const x of [11, 27]) m.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) m.box(13, 37, z, 14, 1, 1, 10);   // the ladder
-  m.box(5, 38, 86, 9, 3, 6, 9); m.box(26, 38, 86, 9, 3, 6, 9); m.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
-  for (const z of [20, 84]) for (const x0 of [0, 34]) m.del(x0, 4, z - 9, 6, 12, 18);
-  for (const z of [20, 84]) wheelPair(m, z, 8, 7.9, [[0, 0], [35, 39]], 5, 2, 3, z > 50);
-  m.box(4, 9, 96, 32, 13, 5, 7, 3); m.box(24, 19, 96, 3, 2, 1, 4, 3); m.box(29, 19, 96, 3, 2, 1, 4, 3); m.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
-  carDoors(m, [[0, 1, 3, 16, 33, 78, 95]]);
-  steerWheel(m, 28, 23, 92, 7, 8);
+item('car_fire', { name: 'Пожарная машина', cat: 'cars', emoji: '🚒', size: [56, 64, 168], slots: [['Кузов', '#c8281e', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Салон', '#34343c', 'fabric', 0], ['Бампер', '#2a2a30', 'plain'], ['Шторки', '#d9dce2', 'metal'], ['Маячки', '#2f6bff', 'glow'], ['Лестница', '#b9bec8', 'metal']] }, M => {
+  const m = M, g = grow(M, 1.4, 1.39, 1.62);
+  g.box(1, 6, 1, 38, 30, 69, 0);   // the body
+  g.box(3, 6, 70, 34, 27, 2, 7);
+  g.box(1, 6, 72, 38, 32, 30, 0); g.del(4, 9, 75, 32, 26, 24);   // the cab, hollow
+  g.box(4, 22, 101, 32, 11, 1, 1);   // windscreen
+  for (const x of [1, 38]) { g.box(x, 22, 78, 1, 11, 18, 1); g.box(x, 22, 86, 1, 11, 1, 0); g.box(x, 16, 1, 1, 2, 69, 8); g.box(x, 20, 5, 1, 13, 61, 8); for (let z = 5; z <= 66; z += 15) g.box(x, 20, z, 1, 13, 1, 0); }
+  g.box(1, 16, 72, 38, 2, 30, 8, 5); g.del(4, 16, 75, 32, 2, 24);   // a white band around the cab
+  g.box(7, 9, 80, 26, 8, 8, 6); g.box(7, 17, 78, 26, 10, 2, 6, 5);   // the bench of the crew
+  g.box(2, 20, 0, 36, 13, 1, 8); g.box(2, 12, 0, 5, 6, 1, 5); g.box(33, 12, 0, 5, 6, 1, 5);   // the rear shutter and the tail lights
+  g.box(3, 11, 102, 7, 4, 1, 4); g.box(30, 11, 102, 7, 4, 1, 4); g.box(1, 5, 102, 38, 5, 2, 7); g.box(1, 5, 0, 38, 3, 1, 7);
+  for (const x of [11, 27]) g.box(x, 36, 3, 2, 2, 64, 10); for (let z = 5; z < 66; z += 6) g.box(13, 37, z, 14, 1, 1, 10);   // the ladder
+  g.box(5, 38, 86, 9, 3, 6, 9); g.box(26, 38, 86, 9, 3, 6, 9); g.box(14, 38, 87, 12, 2, 4, 8);   // the beacons
+  for (const z of [20, 84]) for (const x0 of [0, 34]) g.del(x0, 4, z - 9, 6, 12, 18);
+  for (const z of [20, 84]) wheelPair(m, g.Z(z), 10, 9.9, [[0, 0], [50, 55]], 6, 2, 3, z > 50);
+  g.box(4, 9, 96, 32, 13, 5, 7, 3); g.box(24, 19, 96, 3, 2, 1, 4, 3); g.box(29, 19, 96, 3, 2, 1, 4, 3); g.box(27, 22, 93, 2, 2, 3, 7);   // the dashboard with dials
+  carDoors(m, [[0, g.X(1), g.X(3), g.Y(16), g.Y(33), g.Z(78), g.Z(95)]]);
+  steerWheel(m, g.X(28), g.Y(23), g.Z(92), 7, 8);
+
 });
 
-// a city bus: rows of seats behind big windows, two doors on the kerb side
-item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [44, 52, 168], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'plain'], ['Полоса', '#e8604c', 'metal']] }, m => {
-  m.box(1, 5, 1, 42, 45, 166, 0); m.del(2, 8, 2, 40, 40, 164);
-  for (const x of [1, 42]) for (const z of [1, 166]) m.del(x, 5, z, 1, 45, 1);
-  m.box(2, 49, 2, 40, 1, 164, 0, 5); m.del(1, 49, 1, 42, 1, 1); m.del(1, 49, 166, 42, 1, 1); for (const x of [1, 42]) m.del(x, 49, 1, 1, 1, 166);
-  // the stripe, the windows between the pillars and the doors
-  for (const x of [1, 42]) {
-    m.box(x, 19, 2, 1, 3, 164, 8);
-    for (let z = 6; z < 146; z++) if ((z - 6) % 16 < 13) m.box(x, 26, z, 1, 15, 1, 1);
-    m.box(x, 26, 150, 1, 15, 13, 1);
+// a city bus, 2.9 × 3.2 × 11.8 m (a real one is 2.55 × 3 × 12 m; the width follows the person, who is 0.6 m wide): rows of 2 + 1 seats
+// behind big windows (the pair on the driver's side, +x), an aisle of 16 where people stand, two doors on the kerb side (x 1): the front
+// one by the driver and one in the middle. BUS gives the measures; the places are listed in TOWN_VEH.car_bus (src/game/74_town.js)
+export const BUS = { W: 58, H: 64, D: 236, floor: 8, hip: 18, pitch: 16, z0: 10, zr: 196, single: -20, pair: [8, 20], doors: [[100, 122], [204, 224]], axles: [46, 186], wr: 10 };
+item('car_bus', { name: 'Автобус', cat: 'cars', emoji: '🚌', size: [BUS.W, BUS.H, BUS.D], slots: [['Кузов', '#f4f1ea', 'metal'], ['Стёкла', '#9fc7dc', 'glass'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Фары', '#fff2c0', 'glow'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Сиденья', '#3a5fa8', 'fabric'], ['Бампер', '#2a2a30', 'metal'], ['Полоса', '#e8604c', 'metal']] }, m => {
+  const B = BUS, W = B.W, D = B.D, cx = W / 2, top = B.H - 4, wy = 28, wh = 20;   // wy, wh: the windows
+  m.box(1, 5, 1, W - 2, top - 4, D - 2, 0); m.del(2, B.floor, 2, W - 4, top - B.floor - 1, D - 4);
+  for (const x of [1, W - 2]) for (const z of [1, D - 2]) m.del(x, 5, z, 1, top - 4, 1);
+  m.box(2, top + 1, 2, W - 4, 1, D - 4, 0, 5);
+  m.box(cx - 10, top + 2, 30, 20, 2, 60, 0, 5);   // the roof box of the air conditioning
+  // the stripe, the windows between the pillars, the doors
+  for (const x of [1, W - 2]) {
+    m.box(x, wy - 7, 2, 1, 3, D - 4, 8);
+    for (let z = 6; z < D - 30; z++) if ((z - 6) % B.pitch < B.pitch - 3) m.box(x, wy, z, 1, wh, 1, 1);
+    m.box(x, wy, D - 28, 1, wh + 2, 24, 1);
   }
-  for (const z of [72, 148]) { m.box(1, 9, z, 1, 34, 14, 1); m.box(1, 9, z + 6, 1, 34, 2, 0, 3); m.box(1, 8, z, 1, 1, 14, 7); }
-  m.box(4, 22, 166, 36, 21, 1, 1); m.box(6, 28, 1, 32, 13, 1, 1); m.box(8, 44, 166, 28, 3, 1, 4, 3);
-  m.box(1, 5, 167, 42, 4, 1, 7); m.box(1, 5, 0, 42, 4, 1, 7); m.box(3, 11, 166, 6, 4, 1, 4); m.box(35, 11, 166, 6, 4, 1, 4); m.box(2, 12, 1, 4, 6, 1, 5); m.box(38, 12, 1, 4, 6, 1, 5);
-  // seats: one at each window, as wide as a person (12), and an aisle of 14 between them where people stand; no seats at the middle door;
-  // the driver's seat in front. The places themselves are listed in TOWN_VEH.car_bus (src/game/74_town.js)
-  for (let z = 8; z < 140; z += 16) for (const x of [3, 29]) { if (x === 3 && z > 60 && z < 90) continue; m.box(x, 8, z + 2, 12, 9, 7, 6); m.box(x, 17, z, 12, 10, 2, 6, 5); }
-  m.box(29, 8, 150, 12, 9, 7, 6); m.box(29, 17, 148, 12, 10, 2, 6, 5); m.box(28, 22, 162, 13, 2, 3, 7, 3);
-  m.box(34, 25, 162, 2, 2, 1, 7); steerWheel(m, 35, 27, 161, 7, 3);   // the driver's wheel
-  for (const z of [30, 132]) { for (const x of [1, 42]) m.del(x, 5, z - 9, 1, 12, 18); m.box(2, 8, z - 10, 5, 10, 20, 7, 2); m.box(37, 8, z - 10, 5, 10, 20, 7, 2); wheelPair(m, z, 8, 7.9, [[0, 0], [38, 43]], 6, 2, 3, z > 80); }
+  for (const [z0, z1] of B.doors) { m.box(1, B.floor + 1, z0, 1, top - B.floor - 6, z1 - z0, 1); m.box(1, B.floor + 1, (z0 + z1) >> 1, 1, top - B.floor - 6, 2, 0, 3); m.box(1, B.floor, z0, 1, 1, z1 - z0, 7); }
+  m.box(4, 22, D - 2, W - 8, 30, 1, 1); m.box(6, 30, 1, W - 12, 16, 1, 1); m.box(10, top - 5, D - 2, W - 20, 3, 1, 4, 3);   // the windscreen, the rear window, the route sign
+  m.box(1, 5, D - 1, W - 2, 5, 1, 7); m.box(1, 5, 0, W - 2, 5, 1, 7); m.box(3, 12, D - 2, 8, 5, 1, 4); m.box(W - 11, 12, D - 2, 8, 5, 1, 4); m.box(2, 13, 1, 5, 8, 1, 5); m.box(W - 7, 13, 1, 5, 8, 1, 5);
+  // seats as wide as a person (12): a single one by the door side, a pair by the driver's side, an aisle between them; no single seats at the
+  // doors, none of the pair beside the driver
+  const seat = (x, z) => { m.box(x, B.floor + 1, z + 2, 12, B.hip - B.floor - 2, 7, 6); m.box(x, B.hip - 1, z, 12, 12, 2, 6, 5); };
+  for (let z = B.z0; z <= B.zr; z += B.pitch) {
+    if (!B.doors.some(([z0, z1]) => z + 10 > z0 - 2 && z < z1 + 2)) seat(cx + B.single - 6, z);
+    for (const x of B.pair) seat(cx + x - 6, z);
+  }
+  const dz = D - 24; seat(cx + 14, dz); m.box(cx + 13, 22, D - 10, 14, 2, 3, 7, 3);   // the driver
+  m.box(cx + 18, 25, D - 10, 2, 2, 1, 7); steerWheel(m, cx + 20, 27, D - 11, 7, 3);   // the driver's wheel
+  for (const z of B.axles) {
+    for (const x of [1, W - 2]) m.del(x, 5, z - 12, 1, 15, 24);
+    m.box(2, B.floor, z - 13, 7, 12, 26, 7, 2); m.box(W - 9, B.floor, z - 13, 7, 12, 26, 7, 2);
+    wheelPair(m, z, B.wr, B.wr - .1, [[0, 0], [W - 6, W - 1]], 6, 2, 3, z > D / 2);
+  }
 });
 // a horse trailer: solid below, open above the walls, so the horses look out
 item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴', size: [36, 56, 72], slots: [['Кузов', '#e9ecef', 'metal'], ['Крыша', '#3a5fa8', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#c9ccd2', 'metal'], ['Стоп-сигналы', '#ff3a2a', 'glow'], ['Настил', '#8a6a48', 'wood'], ['Рама', '#2a2a30', 'metal']] }, m => {
@@ -62,17 +91,19 @@ item('trailer_horse', { name: 'Коневозка', cat: 'carts', emoji: '🐴',
   for (const z of [20, 32]) wheelPair(m, z, 5, 4.9, [[0, 0], [32, 35]], 4, 2, 3);
 });
 // a farm tractor: big rear wheels, a roof on posts, an exhaust pipe
-item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [32, 48, 56], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, m => {
-  m.box(8, 8, 4, 16, 8, 48, 0, 3); m.box(6, 14, 4, 20, 2, 24, 0, 3);
-  m.box(9, 16, 28, 14, 10, 24, 0); m.box(10, 26, 29, 12, 1, 22, 0, 5); m.box(11, 17, 51, 10, 7, 1, 6, 2); m.box(9, 22, 51, 2, 2, 1, 5); m.box(21, 22, 51, 2, 2, 1, 5);
-  m.box(20, 27, 44, 2, 10, 2, 6); m.box(20, 37, 44, 2, 1, 3, 6, 2);
-  for (const x of [0, 25]) { m.box(x, 22, 3, 7, 2, 22, 0); m.box(x, 18, 24, 7, 5, 2, 0); }   // mudguards over the rear wheels
-  m.box(11, 16, 8, 10, 4, 8, 4); m.box(11, 20, 6, 10, 8, 2, 4, 5);
-  m.box(15, 26, 26, 2, 3, 1, 6); m.part({ t: 'spin', axis: 'y', p: [16, 0, 25.5], steer: -1.6 }, () => { m.box(13, 28, 24, 6, 1, 3, 6, 2); m.box(15, 28, 23, 2, 1, 5, 6, 2); });
-  for (const x of [7, 24]) for (const z of [5, 27]) m.box(x, 16, z, 1, 30, 1, 6);
-  m.box(5, 46, 3, 22, 2, 28, 3);
-  m.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
-  wheelPair(m, 14, 11, 10.9, [[0, 0], [26, 31]], 6, 1, 2); wheelPair(m, 46, 6, 5.9, [[2, 2], [26, 29]], 4, 1, 2, 1);
+item('tractor', { name: 'Трактор', cat: 'cars', emoji: '🚜', size: [44, 58, 80], slots: [['Кузов', '#3e8948', 'metal'], ['Колёса', '#1c1c20', 'plain'], ['Диски', '#feae34', 'metal'], ['Крыша', '#f4f1ea', 'metal'], ['Сиденье', '#2a2a30', 'leather'], ['Фары', '#fff2c0', 'glow'], ['Рама', '#2a2a30', 'metal']] }, M => {
+  const m = M, g = grow(M, 1.375, 1.2, 1.43);   // 2.2 × 2.9 × 4 m
+  g.box(8, 8, 4, 16, 8, 48, 0, 3); g.box(6, 14, 4, 20, 2, 24, 0, 3);
+  g.box(9, 16, 28, 14, 10, 24, 0); g.box(10, 26, 29, 12, 1, 22, 0, 5); g.box(11, 17, 51, 10, 7, 1, 6, 2); g.box(9, 22, 51, 2, 2, 1, 5); g.box(21, 22, 51, 2, 2, 1, 5);
+  g.box(20, 27, 44, 2, 10, 2, 6); g.box(20, 37, 44, 2, 1, 3, 6, 2);
+  for (const x of [0, 25]) { g.box(x, 22, 3, 7, 2, 22, 0); g.box(x, 18, 24, 7, 5, 2, 0); }   // mudguards over the rear wheels
+  g.box(11, 16, 8, 10, 4, 8, 4); g.box(11, 20, 6, 10, 8, 2, 4, 5);
+  g.box(15, 26, 26, 2, 3, 1, 6); g.part({ t: 'spin', axis: 'y', p: [16, 0, 25.5], steer: -1.6 }, () => { g.box(13, 28, 24, 6, 1, 3, 6, 2); g.box(15, 28, 23, 2, 1, 5, 6, 2); });
+  for (const x of [7, 24]) for (const z of [5, 27]) g.box(x, 16, z, 1, 30, 1, 6);
+  g.box(5, 46, 3, 22, 2, 28, 3);
+  g.box(14, 9, 0, 4, 2, 4, 6);   // the hitch
+  wheelPair(m, g.Z(14), 13, 12.9, [[0, 0], [36, 43]], 8, 1, 2); wheelPair(m, g.Z(46), 7, 6.9, [[3, 3], [36, 40]], 5, 1, 2, 1);
+
 });
 // a hay cart: pulled by a tractor, a pickup or a horse; the back half of the deck is free to ride on
 item('cart_hay', { name: 'Телега с сеном', cat: 'carts', emoji: '🌾', size: [32, 30, 72], slots: [['Дерево', '#a9743f', 'wood'], ['Колёса', '#3a2a1e', 'wood'], ['Диски', '#8a5a36', 'wood'], ['Сено', '#e2b84a', 'fabric'], ['Рама', '#2a2a30', 'metal']] }, m => {
