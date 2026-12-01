@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  259: {
+    ru: ['🗺️ Большая карта больше не тормозит при быстром перетаскивании и зуме. Сверху каждый пиксель одного размера, поэтому мир строится одним уровнем кубиков на весь экран, примерно кубик на пиксель, а не кольцами, как при ходьбе. На дальнем масштабе тайлов и треугольников в 6..20 раз меньше, а края карты такие же резкие, как середина',
+      '🏃 Пока карта движется, мир не строит под ней точные блоки и не пересчитывает свет ламп. Раньше на это уходило до 25 мс каждого кадра, и всё выбрасывалось, потому что карта уезжала дальше. Когда карта остановилась, крупный план достраивается как прежде',
+      '🛣️ Дороги, маршрут и названия едут и масштабируются вместе с картой и перерисовываются, только когда вид ушёл далеко или карта остановилась',
+      '🦀 Свет из окон, от ламп и светящихся растений считается в WebAssembly на Rust: примерно вдвое быстрее, без мусора для сборщика, результат байт в байт прежний'],
+    en: ['🗺️ The big map no longer stutters when you drag and zoom it fast. From straight above every pixel is the same size, so the world is built in one level of cubes over the whole screen, about a cube per pixel, instead of the rings of the walk. Far out there are 6 to 20 times fewer tiles and triangles, and the edges of the map are as sharp as its middle',
+      '🏃 While the map moves, the world no longer builds the exact blocks under it or works out the light of the lamps again. That took up to 25 ms of every frame and was thrown away, because the map had moved on. Once the map rests, the close-up fills in as before',
+      '🛣️ Roads, the route and the names move and scale with the map and are drawn again only when the view has gone far or the map comes to rest',
+      '🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust: about twice as fast, with no garbage for the collector, the same result to the byte'],
+  },
   258: {
     ru: ['⛲ Площади городов собираются из независимых частей: мощение (кольца, лучи, роза ветров, волны, брусчатка, шахматка, звёздная плитка, грабленый гравий), центр (фонтан в одну, две или три чаши, бассейн с танцующими струями, восьмиконечный фонтан, статуя, всадник, колонна, обелиск, эстрада, старый дуб с круглой скамьёй, колодец, часы, якорь, армиллярная сфера, сад камней) и кольца вокруг: скамейки лицом к центру, клумбы, фонари, деревья по стилю города, кадки, флаги, лотки. У каждого стиля свои характеры площадей и свои цвета',
       '🌹 Парки шести видов: регулярный с партерами в стриженых изгородях и топиари, английский с прудом, мостиком и ротондой, японский с садом камней, чайным домиком и фонарями, оазис с каналами и звёздным бассейном, тропический, лесной. В них розовые арки, перголы под лозой, беседки, клумбы, рощи, столы для пикника, площадки для детей; двух одинаковых парков нет',

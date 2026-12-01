@@ -20,14 +20,58 @@ const LightTex = {
     gl.uniform1f(u.uLMix, ok ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
   },
 };
+// The same light in WebAssembly (wasm/light → wasm/homy_light.wasm, carried as base64 LIGHT_B64): the Land's window is spread there,
+// about twice as fast as the JS below and with no garbage (the JS keeps an array per light level). One instance for the page
+// (only the main thread lights); its memory may grow while it works, so the views over it are taken again after each call.
+// LightVol stays the reference and the fallback: localStorage hsh.lightw = 0 turns the WebAssembly off, tools/light.test.mjs compares them.
+const LightW = {
+  one: undefined,
+  get() {
+    if (this.one !== undefined) return this.one; this.one = null;
+    try {
+      if (typeof LIGHT_B64 !== 'string' || !LIGHT_B64 || typeof WebAssembly === 'undefined' || IN_WORKER || !store.get('lightw', 1)) return null;
+      const s = atob(LIGHT_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+      this.one = new WebAssembly.Instance(new WebAssembly.Module(b), {}).exports;
+    } catch (e) { this.one = null; }
+    return this.one;
+  },
+};
 class LightVol {
   constructor(sx, sy, sz) {
     this.sx = sx; this.sy = sy; this.sz = sz; this.ox = this.oy = this.oz = 0; this.tx = this.ty = this.tz = 0;   // o* — origin of the volume being computed, t* — origin of what is already in the texture
     this.blk = null; this.L = new Uint8Array(sx * sy * sz * 4); this.H = new Int16Array(sx * sz); this.tex = null; this.job = null;
   }
-  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; }
+  free() { if (this.tex) gl.deleteTexture(this.tex); this.tex = null; this.job = null; this.L = this.H = this.blk = null; this.W = null; }
+  // the WebAssembly twin holds blk and L in its own memory (LightW); false: no WebAssembly here, the JS arrays stay
+  useW() {
+    const x = LightW.get(); if (!x) return false;
+    try { x.size(this.sx, this.sy, this.sz); } catch (e) { return false; }
+    this.W = x; this.wb = null; this.view(); return true;
+  }
+  // blk and L as views over the WebAssembly memory, new ones when it has grown (the old buffer is then detached)
+  view() {
+    const x = this.W; if (!x || x.memory.buffer === this.wb && x.blk_ptr() === this.wp) return this.blk;
+    const M = this.wb = x.memory.buffer, n = this.sx * this.sy * this.sz;
+    this.blk = new Uint16Array(M, this.wp = x.blk_ptr(), n); this.L = new Uint8Array(M, x.l_ptr(), n * 4); return this.blk;
+  }
+  // the WebAssembly job: the tables of the palette and the lamps of the items go in, the spreading runs there
+  beginW(w) {
+    const x = this.W, ox = this.ox, oy = this.oy, oz = this.oz, n = w.pal.length;
+    let M = x.memory.buffer; new Uint8Array(M, x.tr_ptr(), 65536).set(w.transp); new Uint8Array(M, x.sf_ptr(), 65536).set(w.soft);
+    const g = new Uint8Array(M, x.glow_ptr(), 65536); g.fill(0); for (let id = 1; id < n; id++) { const m = w.pm[id]; if (m === MAT.glow || m === MAT.lava) g[id] = 1; else if (m === MAT.biolum) g[id] = 2; }
+    const S = [];
+    for (const inst of w.insts) if (inst) {
+      const sc = inst.it.model.slotC, A = inst.M;
+      for (let s = 0; s < inst.slots.length; s++) if (inst.mats[s] === MAT.glow && sc[s]) {
+        const c = sc[s]; S.push(Math.floor(A[0] * c[0] + A[4] * c[1] + A[8] * c[2] + A[12]) - ox, Math.floor(A[1] * c[0] + A[5] * c[1] + A[9] * c[2] + A[13]) - oy, Math.floor(A[2] * c[0] + A[6] * c[1] + A[10] * c[2] + A[14]) - oz);
+      }
+    }
+    const p = x.seeds(S.length / 3); new Int32Array(x.memory.buffer, p, S.length).set(S);
+    x.begin(); this.job = { w: true };
+  }
   // start recomputing: direct sky light down the columns + seeds for spreading
   begin(w) {
+    if (this.W) return this.beginW(w);
     const L = this.L, sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, sf = w.soft, H = this.H, bk = [];
     L.fill(0); for (let i = 0; i < 256; i++) bk.push([]);
     for (let z = 0; z < sz; z++) for (let x = 0; x < sx; x++) {
@@ -80,6 +124,7 @@ class LightVol {
   // one computation step within the time budget; true when the recompute is finished and the texture is updated
   tick(ms, w) {
     if (!this.job) return true;
+    if (this.W) { const t0 = now(); while (!this.W.tick(16384)) if (now() - t0 > ms) return false; this.view(); return this.done(); }
     const t0 = now(), sx = this.sx, sy = this.sy, sz = this.sz, sxz = sx * sz, blk = this.blk, tr = w.transp, L = this.L;
     for (;;) {
       const job = this.job, ch = job.ch, step = job.step, bk = job.bk; let cnt = 0;
@@ -105,6 +150,11 @@ class LightVol {
       if (ch === 1 && this.bio && this.bio.length) { this.glows(w); continue; }
       break;
     }
+    return this.done();
+  }
+  // the job is over: the texture takes the new light
+  done() {
+    const sx = this.sx, sy = this.sy, sz = this.sz, L = this.L;
     this.job = null;
     if (!this.tex) this.tex = LightTex.make(sx, sz, sy, L);
     else { gl.bindTexture(gl.TEXTURE_3D, this.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, sx, sz, sy, gl.RGBA, gl.UNSIGNED_BYTE, L); }

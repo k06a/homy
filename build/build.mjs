@@ -54,7 +54,8 @@ const files = fs.readdirSync(gameDir).filter(f => f.endsWith('.js')).sort();
 // the Rust core (wasm/, built by wasm/build.sh into wasm/homy_core.wasm): carried as base64, see src/game/09_core.js
 const coreFile = path.join(ROOT, 'wasm/homy_core.wasm'), coreB64 = fs.existsSync(coreFile) && process.env.CORE !== '0' ? fs.readFileSync(coreFile).toString('base64') : '';
 const flowFile = path.join(ROOT, 'wasm/homy_flow.wasm'), flowB64 = fs.existsSync(flowFile) && process.env.CORE !== '0' ? fs.readFileSync(flowFile).toString('base64') : '';
-const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\nconst FLOW_B64=${JSON.stringify(flowB64)};\n`;
+const lightFile = path.join(ROOT, 'wasm/homy_light.wasm'), lightB64 = fs.existsSync(lightFile) && process.env.CORE !== '0' ? fs.readFileSync(lightFile).toString('base64') : '';
+const head = `(()=>{'use strict';\nconst BUILD=${JSON.stringify({ n: buildN, t: t0 })};\nconst NOTES=${JSON.stringify(notes)};\nconst CORE_B64=${JSON.stringify(coreB64)};\nconst FLOW_B64=${JSON.stringify(flowB64)};\nconst LIGHT_B64=${JSON.stringify(lightB64)};\n`;
 let body = '';
 for (const f of files) {
   body += `\n// ---- ${f} ----\n` + fs.readFileSync(path.join(gameDir, f), 'utf8') + '\n';
