@@ -52,10 +52,10 @@ try {
   const out = [];
   for (let i = 1; i <= N; i++) {
     // the same place, a few steps apart: a crater by a house that grows with every charge (one spot alone soon reaches the floor of the world)
-    const x = X + ((i - 1) % 5 - 2) * 6, z = Z - Math.floor((i - 1) / 5) * 6, y = await ev(`gy(${x}, ${z})`);
+    const x = X + ((i - 1) % 5 - 2) * 6, z = Z - Math.floor((i - 1) / 5) * 6; if (process.env.TRACE) console.log('step gy', x, z); const y = await ev(`gy(${x}, ${z})`); if (process.env.TRACE) console.log('step put', y);
     if (await ev(`put(${x}, ${y}, ${z}, ${POW})`) !== 1) { console.log('no charge at', x, y, z); continue; }
     const t = Date.now(); const dog = setTimeout(async () => { try { cdp.once('Debugger.paused', e => { console.log('STUCK at', e.callFrames.slice(0, 12).map(f => f.functionName + ':' + f.location.lineNumber + ':' + f.location.columnNumber).join(' < ')); cdp.send('Debugger.resume'); }); await cdp.send('Debugger.pause'); } catch (e) { console.log('dog', e.message); } }, 90000);
-    await ev('run(10.4)'); clearTimeout(dog); await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await ev('run(3)'); const ms = Date.now() - t;
+    if (process.env.TRACE) console.log('step run'); await ev('run(10.4)'); clearTimeout(dog); if (process.env.TRACE) console.log('step wait'); await until('!G.Crash.jobs.size && !G.Crash.bat', 'gravity'); await ev('run(3)'); const ms = Date.now() - t;
     const h = await heap(), c = await ev('count()'); row(i, h, c, ms); out.push({ i, ...h, ...c, ms });
   }
   fs.writeFileSync(process.env.OUT || '/tmp/boom-mem.json', JSON.stringify(out));

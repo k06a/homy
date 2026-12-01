@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  251: {
+    ru: ['🌊 Вода затекает в ямы: взорвал яму у моря, реки или озера, выкопал кирками канал к воде, обрушилась стена у берега, и вода втекает в открывшееся место. Сначала заполняется самое низкое, и уровень поднимается до уровня воды, из которой она пришла: выше не поднимается, сухая яма выше уровня остаётся сухой. Шахта под рекой становится водопадом, а пещера под ней затапливается',
+      '↩️ Вода, которая затекла, принадлежит тому же действию: одна отмена убирает и яму, и воду, повтор возвращает обе',
+      '🧠 Много взрывов подряд больше не съедают память телефона. История отмены хранит изменённые блоки компактно, 16 байт на блок вместо примерно 90, а рабочие массивы гравитации (около 30 МБ на мощный взрыв) освобождаются сразу после расчёта. После 20 взрывов силы 8 в одном месте JS-куча и буферы занимают на треть меньше',
+      '🧱 Дно мира больше не пробивается: раньше десяток мощных взрывов в одной точке прокапывал мир насквозь'],
+    en: ['🌊 Water runs into holes: blow a hole by the sea, a river or a lake, dig a channel to the water, or bring a wall down at the shore, and the water flows into the opened space. The lowest cells fill first and the level rises to the level of the water it came from, never higher: a dry pit above that level stays dry. A shaft under a river becomes a waterfall and the cave under it floods',
+      '↩️ The water that ran in belongs to the same action: one undo takes away both the hole and the water, redo brings both back',
+      '🧠 Many blasts in a row no longer eat the memory of a phone. The undo history keeps changed blocks compactly, 16 bytes a block instead of about 90, and the work arrays of gravity (some 30 MB for a strong blast) are freed right after they are used. After 20 blasts of power 8 in one place the JS heap and the buffers take a third less',
+      '🧱 The floor of the world can no longer be blown through: a dozen strong blasts in one spot used to dig through the whole world'],
+  },
   250: {
     ru: ['☰ Сохранённая игра теперь всегда открывается с закрытым меню, даже если вы вышли из неё через меню'],
     en: ['☰ A saved game now always opens with the menu closed, even if you left it through the menu'],
