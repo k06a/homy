@@ -107,7 +107,7 @@ Fresh from the current build, on an iPad (2360×1640). The pictures are assets o
 - **The sea.** A real swell made of voxel steps: trochoidal (Gerstner) waves with sharp crests and flat troughs, deep-water dispersion, sets of tall waves, shoaling by Green's law and breaking at 0.78 of the depth. Waves break into foam at the beach, straits and bays stay sheltered, lakes and rivers stay calm. Surfers ride the crests, the rowing boat climbs the waves. Every water surface mirrors the sky at a low angle and carries a path of sun sparks.
 - **Saves.** Several worlds are kept in the browser, and reloading the page brings you back to the same spot. A world can be exported to a file and imported back.
 - **27 interface languages**, switched at any moment in the ☰ menu with no reload: English, Chinese, Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Ukrainian, Belarusian, Indonesian, Urdu, German, Japanese, Marathi, Telugu, Turkish, Tamil, Vietnamese, Korean, Persian, Italian, Swahili, Punjabi, Thai and Filipino. The world never depends on the language.
-- **Updates.** When a new version is out, an update button appears in the game with short release notes.
+- **Updates and offline.** A small service worker (`sw.js`) keeps one whole copy of the game page, so the game starts with no network. A new version is downloaded in the background and checked against the SHA-256 in `version.json`; only then does the update button appear with short release notes, and it works with no network. A download that fails or stops half way shows nothing and leaves the kept copy alone.
 
 ## 🗺️ Roadmap
 
@@ -149,6 +149,7 @@ DRY=1 BUILD=readme node tools/release.mjs   # take the README screenshots into t
 node tools/icons.mjs          # regenerate the icons
 node tools/undo.test.mjs      # undo / redo: the command model, then the buttons and the history panel in headless Chrome
 node tools/place.test.mjs     # placing furniture: the offered spot is never behind a wall (a stage of blocks and a scan of the house in headless Chrome)
+A=dir B=dir node tools/update.test.mjs   # updates: two builds (index.html + version.json each) behind a failing server, the button only after a whole download, the update with no network
 ```
 
 - Game sources live in `src/game/*.js` (concatenated in name order), styles in `src/style.css`.

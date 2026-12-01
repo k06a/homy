@@ -562,8 +562,8 @@ const Net = {
   // News.update is about to load the page again with the build n
   updating(n) { if (this.role === 'host') { this.hereNote(true); for (const P of this.peers.values()) if (P.ready) try { this.tx(P, { t: 'x', why: 'upd', b: n > 0 ? n : BUILD.n + 1 }); } catch (e) {} } else this.posNote(); },
   async autoUpd() {
-    if (this.updBusy || this.role !== 'guest' || !(this.hostB > BUILD.n) || (this.updT && now() - this.updT < 8000)) return; this.updBusy = true; this.updT = now(); let got = 0;
-    try { const m = /const BUILD=\{"n":(\d+)/.exec(await (await fetch(location.href.split('#')[0], { cache: 'reload' })).text()); got = m ? +m[1] : 0; } catch (e) {}
+    if (this.updBusy || this.role !== 'guest' || !(this.hostB > BUILD.n) || (this.updT && now() - this.updT < 8000)) return; this.updBusy = true; this.updT = now();
+    const got = await News.stage();   // the whole newer page is on the device before the reload
     this.updBusy = false; this.updT = now(); if (this.role !== 'guest' || got <= BUILD.n) return;   // the newer build is not served here yet: asked again in a few seconds
     this.posNote(); try { sessionStorage.setItem('hsh.upd', String(BUILD.n)); } catch (e) {}
     News.leaving = true; try { gl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} setTimeout(() => location.reload(), 300);

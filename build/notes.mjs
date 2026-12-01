@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  192: {
+    ru: ['Обновление теперь сначала скачивается целиком и проверяется, и только потом появляется кнопка «Обновить». Нажатие срабатывает даже без интернета. Если загрузка оборвалась, кнопки нет, а текущая версия остаётся как была', 'Игра запускается без сети: копия страницы хранится на устройстве'],
+    en: ['An update is now downloaded in full and checked first, and only then does the "Update" button appear. Tapping it works even with no internet. If the download breaks off, there is no button and the current version stays as it was', 'The game starts with no network: a copy of the page is kept on the device'],
+  },
   191: {
     ru: ['Новая шкала в ☰: ⚖️ «Детали ↔ даль». Она решает, на что уходит один и тот же запас мощности: влево мелкие кубы и короткий вид, вправо далёкий горизонт более крупными кубами. Частоту кадров игра держит сама при любом положении'],
     en: ['A new slider in ☰: ⚖️ "Detail ↔ distance". It decides where the same power goes: left for fine cubes and a shorter view, right for a far horizon in coarser cubes. The game holds the frame rate by itself at any setting'],
