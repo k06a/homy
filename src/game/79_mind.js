@@ -140,21 +140,23 @@ const Mind = {
   },
   // ---- words ----
   // the line a person says about a topic; n — the moment (the same on every device: from the world clock or the event)
-  line(c, topic, n) {
+  line(c, topic, n, alt) {
     const m = this.of(c), q = this.now(c), S = MIND_SAY[topic]; if (!S) return '';
     const R = hash2(m.k % 1000003, n | 0, 77), R2 = hash2(m.k % 999983, n | 0, 78);
-    if (m.role === 'k' && S.k && R < .45) return S.k[(n >>> 0) % S.k.length];
-    if (m.wise && S.o && R < .55 && q.f < .6) return S.o[(n >>> 0) % S.o.length];
-    const pI = clamp(.5 + (m.i - m.w) * .35, .15, .85), useI = R2 < pI, st = clamp(Math.floor(useI ? q.li : q.lw), 0, 3);
+    if (!alt && m.role === 'k' && S.k && R < .45) return S.k[(n >>> 0) % S.k.length];
+    if (!alt && m.wise && S.o && R < .55 && q.f < .6) return S.o[(n >>> 0) % S.o.length];
+    const pI = clamp(.5 + (m.i - m.w) * .35, .15, .85), useI = (R2 < pI) !== !!alt, st = clamp(Math.floor(useI ? q.li : q.lw), 0, 3);
     return (useI ? S.i : S.w)[st];
   },
   say(c, topic, n, force) {
     if (!c) return; if (c.of) c = c.of; if (!c.inst || !c.inst.hip) return;
     const m = this.of(c), t = now(), last = this.said.get(m.k) || 0; if (!force && t - last < MIND.cool * 1000) return;
-    const txt = this.line(c, topic, n == null ? Math.floor(Life.T * 3600) : n); if (!txt) return;
+    // the same words twice on the screen sound like a chorus: then the other axis speaks, or nobody
+    const n0 = n == null ? Math.floor(Life.T * 3600) : n, dup = t => this.bubs.some(b => b.c !== c && b.t > 0 && b.raw === t);
+    let txt = this.line(c, topic, n0); if (txt && dup(txt)) txt = this.line(c, topic, n0, 1); if (!txt || dup(txt)) return;
     this.said.set(m.k, t); const q = this.now(c);
     const b = this.bubs.find(b => b.c === c) || (this.bubs.length >= MIND.bubs ? this.bubs.shift() : null) || {}; if (this.bubs.indexOf(b) < 0) this.bubs.push(b);
-    b.c = c; b.s = MIND_MOOD[q.mood][0] + ' ' + sexed(c.sex, txt); b.t = 4.2;
+    b.c = c; b.raw = txt; b.s = MIND_MOOD[q.mood][0] + ' ' + sexed(c.sex, txt); b.t = 4.2;
   },
   // ---- what the players cause: events stamped with the world clock, sent to the other devices ----
   // k: 'h' a horn, 'r' a vehicle rushing at people, 'b' somebody stands in a walker's way; x, z, yaw — where and which way; v — the speed
