@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  265: {
+    ru: ['🪑 Сесть можно на любой уступ, а не только на скамейки: край крыши, стена, пень, бревно, кочка, бордюр, ступенька крыши, камень, ящик или стол без своих мест. Работает по форме блоков, одинаково для построенного и для мира вокруг, далеко от дома тоже',
+      '🦵 Подошёл к краю крыши, стены или обрыва, и кнопка «Сесть» появляется сама: садишься на край, ноги свисают и покачиваются, их видно и от первого лица. На пень, кочку или ступеньку достаточно посмотреть',
+      '🚶 На ровной земле и на склонах кнопка не навязывается: только там, где есть уступ и место для ног'],
+    en: ['🪑 You can sit on any ledge, not only on benches: a roof edge, a wall, a stump, a log, a hummock, a kerb, a step of a roof, a rock, a crate or a table without seats of its own. It goes by the shape of the blocks, the same for what you built and for the world around, far from home too',
+      '🦵 Walk up to the edge of a roof, a wall or a cliff and the “Sit down” button shows up by itself: you sit on the edge with the legs hanging and swinging, seen in first person too. For a stump, a hummock or a step just look at it',
+      '🚶 On flat ground and slopes the button does not nag: only where there is a ledge and room for the legs'],
+  },
   264: {
     ru: ['👥 На карте живут: приблизь карту так, чтобы человек был различим, и там, куда ты смотришь, появятся горожане, их машины, машины на дорогах, звери у нор, рыбы и самолёты. Хоть за несколько километров от тебя, каждый там, где он был бы по своему расписанию, одинаково на любом устройстве',
       '🚗 Дороги в кадре заполняются машинами сразу: поток каждой полосы рассчитывается по часам мира, а не ждёт, пока машины въедут с края',
