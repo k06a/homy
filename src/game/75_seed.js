@@ -22,7 +22,8 @@
 // gh 2 · gl 2 · gw 7: roomier houses (40_house.js HM_NEW): rooms ×1.25, a 1.6 m hallway, 1.2 × 2.4 m doors; the outbuildings of the lot and the neighbours' houses too
 // gw 8: airports next to the big towns, with a road to the town; the other roads go around them (38_air.js)
 // gw 9: towns belong to regional cultures (46, 36_cult.js) and each town draws its own genes: palette tint, heights, roofs, facades, street furniture
-const GENV = { gh: 2, gl: 2, gw: 9 };
+// gh 3 · gw 10: villas come up often when the seed picks the house type (40_house.js pickType), their bold moves more often; the neighbours too
+const GENV = { gh: 3, gl: 2, gw: 10 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
