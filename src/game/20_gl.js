@@ -114,6 +114,7 @@ flat in vec2 vSg;
 uniform vec4 uSw, uSw2, uSeaZ, uRip[4], uUW; uniform vec3 uUWC;   // uUW: the eye is under water (w) whose surface is at height x, y is the density of the water; uUWC its colour
 uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
+uniform vec4 uJL, uJLC;   // the flame of a flamethrower (79_jet.js): where it is and how far it lights; its light (rgb)
 uniform vec4 uBm, uBmC;   // the beam of a flying saucer (79_ufo.js): the hatch (x, y, z) and its radius there; the light (rgb) and how much it widens per cell down
 uniform vec4 uOcc; uniform vec3 uOccK;   // the map in play mode (73_minimap_big.js): whatever rises over the player (x, y, z) within the radius w is screened; uOccK: how much of it stays right over the player, how much of what the floor cut lifts away stays as a ghost, 1 / the cells of a pixel
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
@@ -332,6 +333,10 @@ void main(){
     if (uBm.w > 0.) {   // the beam of a flying saucer: a cone of light straight down from its hatch, in whole cells (a stepped disc on the ground), brighter in the middle
       vec3 bq = floor(sp) + .5; float by = uBm.y - bq.y, bd = length(bq.xz - uBm.xz), br = floor(uBm.w + max(by, 0.)*uBmC.w + .5);
       if (by > 0. && bd < br) c += alb*uBmC.rgb*(bd < br*.5 ? 1. : .6)*(.5 + .5*max(wn.y, 0.))*lg.a*vAO;
+    }
+    if (uJL.w > 0.) {   // the flame of a flamethrower lights what is around it: whole bands, brighter near it and on the faces turned to it
+      vec3 jd = uJL.xyz - sp; float jl = length(jd), jk = 1. - jl/uJL.w;
+      if (jk > 0.) { jk = floor(jk*jk*6. + .5)/6.; c += alb*uJLC.rgb*jk*(.3 + .7*max(dot(wn, jd/max(jl, .01)), 0.))*vAO; }
     }
   }
   if (!gl_FrontFacing) {
@@ -771,6 +776,7 @@ const Render = {
     if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
     else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
+    if (u.uJL) { const j = typeof Jet !== 'undefined' && Jet.light; gl.uniform4fv(u.uJL, j || BM0); gl.uniform4fv(u.uJLC, j ? Jet.LC : BM0); }   // the light of a flamethrower (79_jet.js)
     if (u.uBm) { const b = this.bm; gl.uniform4fv(u.uBm, b || BM0); gl.uniform4fv(u.uBmC, b ? this.bmC : BM0); }   // the beam of a flying saucer (79_ufo.js)
     if (o.occ) { gl.uniform4fv(u.uOcc, o.occ); gl.uniform3fv(u.uOccK, o.occK); } else { gl.uniform4f(u.uOcc, 0, 0, 0, 0); gl.uniform3f(u.uOccK, 0, 0, 0); }
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);

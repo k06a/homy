@@ -82,7 +82,8 @@ const Venue = {
   // the venue the point stands in (or at the door of)
   at(P, x, z) { for (const sh of P.shops) { const v = sh.v; if (x >= v.x0 - 2 && x <= v.x1 + 3 && z >= v.z0 - 2 && z <= v.z1 + 3) return sh; } return null; },
   // ---- the interior: boxes [x0, y0, z0, x1, y1, z1, id, pattern] above the settlement level, and spots for people ----
-  inner(P, sh) {
+  inner(P, sh) { const r = this.inner0(P, sh); return P.ent && typeof Dwell !== 'undefined' ? Dwell.clip(P, sh, r) : r; },
+  inner0(P, sh) {
     const v = sh.v, dir = sh.dir, L = P.L, I = P.I, T = VENUES[sh.kind], C = this.pal(L), hz = !(dir & 1), y0 = v.y0, sd = v.seed, R = RNG(sd + 77);
     const len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, dep = hz ? v.z1 - v.z0 + 1 : v.x1 - v.x0 + 1, mid = len >> 1, H = v.fh - 2, a = 1, b = len - 2, e = dep - 2;
     const out = [], spots = { staff: [], browse: [], queue: [], sit: [], lie: [], cell: [], out: [] }, umb = [];   // out — chairs of the terrace, umb — where its parasols stand
@@ -312,7 +313,7 @@ const Venue = {
   draw(inn, gy, X0, Z0, X1, Z1, put) {
     for (const b of inn.x) {
       if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; const p = b[7];
-      for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) { const id = p ? this.cell(p, x, y - b[1], y, z) : b[6]; if (id) put(x, gy + y, z, id); }
+      for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) { const id = p ? this.cell(p, x, y - b[1], y, z) : b[6]; if (id) put(x, gy + y, z, id < 0 ? 0 : id); }   // -1: cut out (an opening in a floor)
     }
   },
 };
