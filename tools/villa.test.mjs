@@ -73,6 +73,9 @@ console.log(`${n} houses, ${fall} fell back to an ordinary block, ${bad} problem
 if (want) fs.writeFileSync(path.join(want, 'plans.json'), JSON.stringify(dump));
 assert(bad === 0, 'villa plans are broken');
 for (const k of ['villa bold cross', 'bold dh', 'bold frame', 'bold fins', 'bold deck', 'bold sunk', 'bold thru']) assert(stat[k] >= 3, 'the seed hardly ever draws: ' + k);
+// since GENV.gh 3 the seed makes a good part of its houses villas: Anton found the bold ones hardly ever came up (1 house in 25)
+{ let v = 0, b = 0; for (let i = 0; i < 400; i++) { const p = genPlan({ type: 'any', floors: 1 + i % 3, beds: 3, baths: 2, area: 160, size: 1, garage: 0, garden: 2, lot: 1200, pool: 1, trees: 1, flowers: 1, terrace: 1, fence: 1, roof: 'any', style: 'any', biome: ['meadow', 'desert', 'tropic', 'snow'][i & 3], wings: 1, outs: [], furnish: 1, gh: 3, gl: 2 }, 9000 + i * 7919, i & 3); if (p.vil) v++; if (p.vil && p.vil.b) b++; }
+  console.log(`gh 3, the seed picks the type: ${v} villas of 400, ${b} with bold moves`); assert(v >= 140 && b >= 100, 'villas are rare again'); }
 // THE PROMISE OF GENV: a house made by an older build stays the same blocks for ever. A change of this hash means an old world would be rebuilt:
 // gate the change by the generator version (P.gh) instead of changing the number here
 const GOLD = '2674cab0720f4ac7e05d08a449006e8d47753bb30ef05226fdf860515589ef69', got = gold.digest('hex'); if (process.env.GOLD) console.log(got); else assert.strictEqual(got, GOLD, 'houses of gh 0 have changed'); assert(fall < n * .05, 'too many villas fall back to an ordinary block');

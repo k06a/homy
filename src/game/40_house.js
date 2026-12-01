@@ -109,7 +109,13 @@ for (const g in HGROUPS) HGROUPS[g].ids = HTYPE_IDS.filter(k => HTYPES[k].g === 
 const HG_BIO = { west: [4, 1, 0, 0, 4, 1, 1, 2, 2], north: [2, 6, 0, 0, 3, 1, 0, 3, 2], south: [1, 0, 6, 2, 1, 0, 4, 0, 0], asia: [1, 0, 0, 5, 1, 6, 1, 2, 2], new: [2, 1, 1, 1, 2, 1, 1, 0, 1] };
 // the type the seed picks: of a group, or of any group weighted by the biome; h — a number 0..1
 function pickGroup(bio, h) { const gs = Object.keys(HGROUPS), wt = gs.map(g => HG_BIO[g][bio | 0] + .5), tot = wt.reduce((a, b) => a + b, 0); let p = h * tot, i = 0; while (i < gs.length - 1 && p >= wt[i]) p -= wt[i++]; return [gs[i], p / wt[i]]; }
-function pickType(want, bio, h) {
+// gh — the house generator version (GENV.gh): since 3 the villas of 41_villa.js are no longer one type in twenty-two. When the seed picks the type
+// (want = 'any') a good part of the houses are villas: mostly the modern one with its bold moves, a patio villa in the south, a tropical one in the tropics
+const VIL_FAM = [['villa', () => 4], ['patio', b => HG_BIO.south[b] * .5], ['pavilion', b => HG_BIO.asia[b] * .4]];
+function pickType(want, bio, h, gh) {
+  const pv = (gh | 0) < 3 ? 0 : want === 'any' || want == null ? .45 : want === 'new' ? .55 : 0;
+  if (h < pv) { const wt = VIL_FAM.map(([, f]) => f(bio | 0)), tot = wt.reduce((a, b) => a + b, 0); let p = h / pv * tot, i = 0; while (i < wt.length - 1 && p >= wt[i]) p -= wt[i++]; return VIL_FAM[i][0]; }
+  if (pv) h = (h - pv) / (1 - pv);
   let g = want; if (!HGROUPS[g]) [g, h] = pickGroup(bio, h);
   const ids = HGROUPS[g].ids; return ids[Math.min(ids.length - 1, Math.floor(h * ids.length))];
 }
@@ -365,7 +371,7 @@ function addWings(plan, seed, ht) {
 
 // hint — number of the house type when the type is not set
 function genPlan(P, seed, kind, hint) {
-  const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint), T = HTYPES[type];
+  const type = HTYPES[P.type] ? P.type : pickType(P.type, BIO[P.biome], hint == null ? hash2(seed, kind, 71) : hint, P.gh), T = HTYPES[type];
   const gen = Q => {
     let b = null;
     for (let i = 0; i < 40; i++) { const p = tryPlan(Q, seed + i * 7919, kind, type); if (p && (!b || p.pen < b.pen)) b = p; }
