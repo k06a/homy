@@ -31,7 +31,7 @@ await page.evaluate(() => {
     const p = W.p, X = Math.floor(p.x), Y = Math.floor(p.y), Z = Math.floor(p.z), wl = G.Tp.lvl(w.T, p.x, p.z)[1];
     const wet = (y) => { const id = w.get(X, y, Z); return id !== 0 && w.transp[id] === 2; };
     const r = { ok, open: B.on, st: G.Tp.st, x: p.x, y: p.y, z: p.z, tx: G.Tp.x, tz: G.Tp.z, d: Math.hypot(p.x - G.Tp.x, p.z - G.Tp.z), moved: Math.hypot(G.Tp.x - x, G.Tp.z - z),
-      hit: W.hitTest(p.x, p.y, p.z), dry: !wet(Y) && !wet(Y + 1), above: p.y >= Math.ceil(wl), under: w.solid(X, Y - 1, Z), road: [w.B.asph, w.B.line].includes(w.get(X, Y - 1, Z)), fly: p.fly, s: ((performance.now() - t0) / 1000).toFixed(1) };
+      hit: W.hitTest(p.x, p.y, p.z), dry: !wet(Y) && !wet(Y + 1), above: p.y >= Math.ceil(wl), under: w.solid(X, Y - 1, Z), road: [w.B.asph, w.B.line].includes(w.get(X, Y - 1, Z)) || G.Tp.lvl(w.T, p.x, p.z)[3], fly: p.fly, s: ((performance.now() - t0) / 1000).toFixed(1) };
     G.Navi.del(w, i); return r;
   };
 });

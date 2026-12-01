@@ -29,8 +29,12 @@ const Tp = {
     return true;
   },
   // the ground and the water level of the landscape at a point (the generator at full detail; it leaves its numbers in T and WL)
-  // [ground, water level, a road here]
-  lvl(T, x, z) { const q0 = T.q, w0 = WL; T.q = 0; const h = T.at(x, z), r = [h, Math.max(T.pool, WL), !!(T.rd || T.lk)]; T.q = q0; WL = w0; return r; },
+  // [ground, water level, a road here, a roadway of a planned town here]
+  lvl(T, x, z) {
+    const q0 = T.q, w0 = WL; T.q = 0; const h = T.at(x, z), st = T._stl && T._stl.s, P = st && st.plan, X = Math.floor(x) - (P ? P.ox : 0), Z = Math.floor(z) - (P ? P.oz : 0);
+    const m = P && X >= 0 && Z >= 0 && X < P.S && Z < P.S ? P.m[Z * P.S + X] : -1, r = [h, Math.max(T.pool, WL), !!(T.rd || T.lk), m === SM.ROAD || m === SM.LINE];
+    T.q = q0; WL = w0; return r;
+  },
   dry(T, x, z) { const l = this.lvl(T, x, z); return l[0] >= l[1] || l[2]; },
   // the mark itself when there is dry land within reach of the landing search, else the nearest dry point in rings around it
   // [x, z, moved] or null (open sea as far as it looks)
@@ -55,7 +59,7 @@ const Tp = {
     for (let Y = top + 6; Y > top - 12 && Y > 0; Y--) {
       if (!w.solid(X, Y - 1, Z) || w.solid(X, Y, Z)) continue;
       if (Y < wl || this.wet(w, X, Y, Z) || this.wet(w, X, Y + 1, Z) || this.wet(w, X, Y - 1, Z)) continue;
-      if (!rd) { const g = w.get(X, Y - 1, Z), B = w.B; if (B && (g === B.asph || g === B.line)) continue; }
+      if (!rd) { const g = w.get(X, Y - 1, Z), B = w.B; if (l[3] || B && (g === B.asph || g === B.line)) continue; }
       if (Walk.hitTest(X + .5, Y, Z + .5)) continue;
       return Y;
     }

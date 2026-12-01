@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  259: {
+  262: {
     ru: ['🌀 Телепорт: поставь точку на большой карте, в её меню рядом с 🧭 путём теперь есть 🌀, одно касание, и ты там',
       '✨ Пока земля на месте ещё строится, экран закрывает вихрь: в недостроенный мир не попадёшь, а приземлишься только когда всё готово',
       '🦶 Высадка всегда безопасная: на землю или пол ближе всего к точке, где помещаешься, не в стене, не в дереве, не в машине и не в воде. Точка в море переносится на ближайший берег',
@@ -11,6 +11,34 @@ export const NOTES = {
       '✨ While the land there is still being made, a swirl covers the screen: you never drop into a half-built world and land only when it is ready',
       '🦶 Always a safe landing: on the ground or floor nearest to the point where you fit, never in a wall, a tree, a car or the water. A point out at sea moves to the nearest shore',
       '🚨 No teleport while the police are after you or hold you, nor on a scheduled flight: land first. A car, a bench or an instrument stays where it is; in multiplayer only you move'],
+  },
+  261: {
+    ru: ['📋 Побывал в гостях в чужом мире, и он остаётся у тебя: копия этого мира сама сохраняется в «Моих мирах» под именем «📋 Копия: название мира (хозяин)». Потом в неё можно зайти одному, без хозяина и без сети',
+      '🔄 Каждый новый визит в тот же мир обновляет ту же копию, а не плодит новые. Если же ты что-то поменял в копии у себя, она становится твоей, и следующий визит сохранит новую копию рядом',
+      '🧬 Любой мир из списка можно склонировать: кнопка 🧬 у выбранного мира делает полную копию со всеми постройками, жителями и местом, где ты стоял. Удобно, чтобы попробовать что-то, не рискуя основным миром'],
+    en: ['📋 Visit somebody else\'s world and it stays with you: a copy of that world is kept in "My worlds" by itself, named "📋 Copy: world name (owner)". Later you can walk in it alone, with no owner and no network',
+      '🔄 Every new visit to the same world refreshes the same copy instead of adding more. Once you change something in the copy yourself, it becomes yours, and the next visit keeps a new copy beside it',
+      '🧬 Any world in the list can be cloned: the 🧬 button of the chosen world makes a full copy with every building, the residents and the spot where you stood. Handy to try something without risking the main world'],
+  },
+  260: {
+    ru: ['⬆️ На карте стрелка вверх теперь всегда значит вверх по экрану, куда бы ни смотрел игрок: и в режиме 🎮, и когда просто смотришь карту 👁️',
+      '🚗 За рулём тоже: WASD и стрелки показывают, куда ехать по экрану, машина сама доворачивает. Если нужное направление позади, она тормозит и сдаёт назад, разворачиваясь хвостом туда, куда надо. Конь и самолёт на земле просто разворачиваются',
+      '🐉 Дракон и самолёт в воздухе летят туда, куда нажата стрелка'],
+    en: ['⬆️ On the map the up arrow now always means up the screen, wherever the player faces: in 🎮 mode and while just looking at the map 👁️',
+      '🚗 At the wheel too: WASD and the arrows point where to go on the screen and the car turns there by itself. When the way is behind it, it brakes and backs up with its tail turning that way. A horse and a plane on the ground just turn round',
+      '🐉 A dragon or a plane in the air flies where the arrow points'],
+  },
+  259: {
+    ru: ['🎮 Игра сверху на большой карте: кнопка 🎮 (или клавиша P) превращает карту в вид сверху на тебя самого. Бегаешь, ездишь, летаешь как обычно, с той же физикой, только камера над головой. 👁️ возвращает просто карту',
+      '🎥 Камера держит тебя в кадре с упреждением по ходу движения и поднимается со скоростью: пешком близко, в машине выше, на самолёте или драконе совсем высоко. Колесо, + − или два пальца только поправляют высоту',
+      '🕹️ Управление по экрану: вверх значит вверх. Палец в любом месте карты становится джойстиком, геймпад тоже работает. В машине стик показывает, куда ехать, а WASD рулят как с водительского места',
+      '🌳 Кроны, крыши и мосты над тобой просвечивают пиксельной сеткой, так что тебя видно и под деревом. В доме этаж над головой снят, а пол верхнего этажа остаётся бледным призраком',
+      '🌍 Это только твой вид: мир остаётся трёхмерным и общим, в совместной игре один может играть сверху, а другой ходить в VR'],
+    en: ['🎮 Play from above on the big map: the 🎮 button (or the P key) turns the map into a top-down view of yourself. Run, drive and fly as usual, with the same physics, only the camera is overhead. 👁️ brings back the plain map',
+      '🎥 The camera keeps you in frame with a lead along the way and rises with the speed: close on foot, higher in a car, high up on a plane or a dragon. The wheel, + − or two fingers only correct the height',
+      '🕹️ Controls follow the screen: up is up. A finger anywhere on the map is the joystick, a gamepad works too. In a car the stick points where to go, and WASD steer as from the driver\'s seat',
+      '🌳 Crowns, roofs and bridges over you are seen through a pixel screen, so you are visible even under a tree. Indoors the floor above is lifted away and its floor stays as a faint ghost',
+      '🌍 It is only your view: the world stays 3D and shared, so in a game together one player can play from above while another walks in VR'],
   },
   258: {
     ru: ['⛲ Площади городов собираются из независимых частей: мощение (кольца, лучи, роза ветров, волны, брусчатка, шахматка, звёздная плитка, грабленый гравий), центр (фонтан в одну, две или три чаши, бассейн с танцующими струями, восьмиконечный фонтан, статуя, всадник, колонна, обелиск, эстрада, старый дуб с круглой скамьёй, колодец, часы, якорь, армиллярная сфера, сад камней) и кольца вокруг: скамейки лицом к центру, клумбы, фонари, деревья по стилю города, кадки, флаги, лотки. У каждого стиля свои характеры площадей и свои цвета',
