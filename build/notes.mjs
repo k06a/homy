@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  241: {
+    ru: ['💾 Дальние плитки мира теперь сохраняются на устройстве: при повторном входе или перезагрузке горизонт появляется из кэша, а не строится заново, и процессор свободен для игры. Кэш свой для каждого мира, старые миры вытесняются сами, на телефоне он меньше'],
+    en: ['💾 Far tiles of the world are now kept on the device: on the next visit or after a reload the horizon comes from the cache instead of being built again, and the processor stays free for the game. Each world has its own cache, old worlds make room by themselves, and a phone keeps a smaller one'],
+  },
   240: {
     ru: ['Полиция ездит по дорогам: каждая патрульная машина выезжает из участка ближайшего города и мчится к тебе кратчайшим путём по дорожной сети, как навигатор, по городу по его улицам, по своей полосе и притормаживая в поворотах. Из ниоткуда рядом с тобой никто больше не появляется, вертолёт тоже вылетает из участка. Если ты далеко от дороги, машина едет по бездорожью, объезжая дома, заборы, деревья и глубокую воду (мелкое место проезжает вброд), а куда не проехать, дальше бегут полицейские',
       'Каждую минуту машин всё больше: сначала одна, потом две, три и так до пяти за раз. Чтобы арестовать, полицейскому нужно две секунды продержаться рядом с тобой',
