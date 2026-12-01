@@ -220,7 +220,8 @@ const Walk = {
     this.pending = saved && saved.insts ? saved.insts.slice() : null;
     Wind.world(w.seed); Wx.reset(w); this.dayT = 2 * HOUR_S;   // a new world starts at 9:00, a saved one restores its clock in Ent.load
     Fauna.reset(w, saved && saved.fauna); Town.reset(w); Ent.load(saved && saved.ent || null, w);
-    this.buildHud(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
+    // the HUD outlives a game: panels open at the last exit (☰ menu, big map) must not greet the next one
+    this.buildHud(); this.shut(); this.hud.classList.remove('hidden'); this.hud.classList.toggle('lh', !!this.lh); Build.reset(); this.refreshHist(); this.foc = null; this.setSlot(); this.setMode('look');
     this.setZoom(this.zm == null ? (this.tp ? clamp((this.tpZ - .4) / 2.6, .08, 1) : 0) : this.zm);
     this._night = false; this.syncButtons(); Net.entered(); Net.ui();
     if (Mouse.desk && Mouse.can()) { if (!store.get('ml')) toast(tr('🖱️ Клик по миру захватывает мышь · WASD — ходить · E — действие', '🖱️ Click the world to capture the mouse · WASD to walk · E to use'), 5000); }   // a computer: the hint stays until the mouse has been captured once
@@ -344,9 +345,11 @@ const Walk = {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
     try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
     Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0); Sfx.rain(0); Sfx.deaf();
-    Mouse.unlock(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
+    Mouse.unlock(); this.shut(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
+  // close the passing panels of the HUD (the open ☰ menu is no setting: it is never remembered between games)
+  shut() { $('#menu', this.hud).classList.add('hidden'); this.helpOn = false; if (typeof BigMap !== 'undefined' && BigMap.on) BigMap.close(); },
   buildHud() {
     if (this.hud) return;
     const h = this.hud = el(`<div id="hud">
