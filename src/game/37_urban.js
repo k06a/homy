@@ -97,18 +97,22 @@ const Urban = {
     for (const L of [P.homes, P.shops, P.parking]) for (const q of L) if (q.zn == null) q.zn = this.at(P, q.x, q.z).i;
     for (const zn of P.zones) { zn.homes = 0; zn.shops = 0; } for (const h of P.homes) P.zones[h.zn].homes++; for (const sh of P.shops) P.zones[sh.zn].shops++;
     const rd = []; for (const g of o.segs) if (g[4] >= 4) rd.push([g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4]]);
-    const a = P.ave; if (a) {   // the avenue from the home street and the roundabout it ends in
-      const cx = a.x, cz = P.oz + o.c, n = Math.max(12, Math.round(TAU * a.rr / 16));
-      rd.push([cx, a.z0 - 2, cx, a.z1 + 8, 13]);
-      for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU; rd.push([cx + Math.cos(p) * a.rr, cz + Math.sin(p) * a.rr, cx + Math.cos(q) * a.rr, cz + Math.sin(q) * a.rr, 7]); }
-    }
-    P.rd = rd;
+    P.rd = this.ave(P, rd);
+  },
+  // the avenue from the home street and the roundabout it ends in, as street pieces [x0, z0, x1, z1, half width] (world cells) added to rd
+  ave(P, rd) {
+    const a = P.ave; if (!a) return rd;
+    const cx = a.x, cz = P.oz + (P.S >> 1), n = Math.max(12, Math.round(TAU * a.rr / 16));
+    rd.push([cx, a.z0 - 2, cx, a.z1 + 8, 13]);
+    for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU; rd.push([cx + Math.cos(p) * a.rr, cz + Math.sin(p) * a.rr, cx + Math.cos(q) * a.rr, cz + Math.sin(q) * a.rr, 7]); }
+    return rd;
   },
 
   // ---- 2. the car net ----
-  net(P) {
-    if (P.net) return P.net;
-    const G = P.rd, n = G.length, cuts = G.map(() => [0, 1]), links = [], N = [], E = [], hash = new Map();
+  // the street pieces G = [[x0, z0, x1, z1, half width], …] cut where they meet: { N: [{ x, z, e: [edge numbers], g: the part of the net }],
+  // E: [{ a, b, w, len, c (the price of a car: lanes are dear) }], main: the biggest part }. Also the streets of the navigator (73_navi.js)
+  graph(G) {
+    const n = G.length, cuts = G.map(() => [0, 1]), links = [], N = [], E = [], hash = new Map();
     const pt = (g, t) => [g[0] + (g[2] - g[0]) * t, g[1] + (g[3] - g[1]) * t];
     for (let i = 0; i < n; i++) {
       const a = G[i], ax0 = Math.min(a[0], a[2]), ax1 = Math.max(a[0], a[2]), az0 = Math.min(a[1], a[3]), az1 = Math.max(a[1], a[3]);
@@ -133,6 +137,11 @@ const Urban = {
     let nc = 0; for (const q of N) q.g = -1;
     for (let i = 0; i < N.length; i++) { if (N[i].g >= 0) continue; const st = [i]; N[i].g = nc; while (st.length) { const k = st.pop(); for (const ei of N[k].e) { const e = E[ei], o = e.a === k ? e.b : e.a; if (N[o].g < 0) { N[o].g = nc; st.push(o); } } } nc++; }
     const size = new Int32Array(nc); for (const q of N) size[q.g]++; let main = 0; for (let i = 1; i < nc; i++) if (size[i] > size[main]) main = i;
+    return { N, E, main };
+  },
+  net(P) {
+    if (P.net) return P.net;
+    const { N, E, main } = this.graph(P.rd);
     const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;

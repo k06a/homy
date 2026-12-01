@@ -1,0 +1,97 @@
+// The navigator without a browser: real terrain, settlements with their plans, the road network and footpaths (src/game/73_navi.js).
+//   node tools/navi.test.mjs              — the checks: routes between many places lie on roads, footpaths and streets, the same twice
+//   node tools/navi.test.mjs draw <dir>   — pictures (PPM) of a few routes over the town plans and the roads
+//   NAVI=<file> node tools/navi.test.mjs  — the same checks with another navigator (e.g. an old 73_navi.js, to compare)
+// A route sample is "on the network" when a road or footpath (Terr.at flags it) or a street, square or sidewalk of a settlement plan lies
+// (a park, for a walker) within 2.5 cells of it (the home street and the road to town count as roads). Only the two ends may leave the network: from the point to the nearest road, footpath or street.
+import fs from 'node:fs';
+import path from 'node:path';
+import { load, fakeLand } from './city.mjs';
+const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
+const X = load(['31_terrforms', '35_roads', '38_air', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+  'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
+const { Settle, Roads, Navi, SM } = X;
+Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)
+const GW = +(process.env.GW || 14);
+const OK = new Set([SM.ROAD, SM.LINE, SM.PATH, SM.PLAZA, SM.WALK, SM.LOT]), OKF = new Set([...OK, SM.PARK]);   // a walker may cross a park
+
+function world(seed, site) {
+  const T = new X.Terr(seed, 120, 124, { site, gw: GW }); T.at(0, 0);
+  const w = fakeLand(X, null); w.T = T; w.opt = { gw: GW }; w.inf = 1;
+  return w;
+}
+// is (x, z) on a road, a footpath or a street
+function on(w, x, z, car) {
+  const T = w.T;
+  for (const s of Settle.over(T, x - 3, z - 3, x + 3, z + 3, [])) {
+    if (Math.hypot(x - s.x, z - s.z) > s.R + 3) continue; const P = Settle.plan(w, s);
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = Math.round(x + dx - P.ox), j = Math.round(z + dz - P.oz); if (i >= 0 && j >= 0 && i < P.S && j < P.S && (car ? OK : OKF).has(P.m[j * P.S + i])) return true; }
+  }
+  const q0 = T.q; T.q = 0;
+  for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const X0 = Math.round(x + dx), Z0 = Math.round(z + dz); T.at(X0, Z0); if (T.rd || T.lk || T.road(X0, Z0)) { T.q = q0; return true; } }   // a road of the network, the road to town, the home street
+  T.q = q0; return false;
+}
+function route(w, a, b, car) {
+  const J = Navi.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, car); let n = 0; while (!Navi.step(w, J, 1e9)) if (++n > 1e5) throw new Error('no end'); return J.out;
+}
+// samples every 2 cells along the route, the ends left out (the stretches off the network and the curve that joins them to it)
+function check(w, R, car) {
+  const P = R.pts, off = R.off || [Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), Math.hypot(P[P.length - 1][0] - P[P.length - 2][0], P[P.length - 1][1] - P[P.length - 2][1])];
+  let s = 0, n = 0, bad = 0, worst = null; const L = R.len, s0 = off[0] + 14, s1 = L - off[1] - 14;
+  for (let i = 1; i < P.length; i++) {
+    const A = P[i - 1], B = P[i], d = Math.hypot(B[0] - A[0], B[1] - A[1]), k = Math.max(1, Math.ceil(d / 2));
+    for (let j = 0; j < k; j++) { const t = j / k, x = A[0] + (B[0] - A[0]) * t, z = A[1] + (B[1] - A[1]) * t, u = s + d * t; if (u < s0 || u > s1) continue; n++; if (!on(w, x, z, car)) { bad++; if (!worst) worst = [Math.round(x), Math.round(z)]; } }
+    s += d;
+  }
+  return { n, bad, worst };
+}
+// places to go: points of streets in the settlements around, points of roads, points in the open country
+function places(w, seed) {
+  const T = w.T, G = X.ST_G, out = [], r = X.RNG(seed);
+  for (let gz = -1; gz <= 1; gz++) for (let gx = -1; gx <= 1; gx++) {
+    const s = Settle.cell(T, gx, gz).s; if (!s) continue; const P = Settle.plan(w, s);
+    for (let k = 0, got = 0; k < 400 && got < 2; k++) { const i = r.int(0, P.S - 1), j = r.int(0, P.S - 1); if (Math.hypot(i - P.S / 2, j - P.S / 2) > s.R - 30) continue; const v = P.m[j * P.S + i]; if (got === 0 ? v === SM.ROAD || v === SM.PATH : v === SM.YARD || v === SM.PARK) { out.push({ x: P.ox + i, z: P.oz + j, what: s.name + (got ? ' yard' : ' street') }); got++; } }
+  }
+  for (const rd of Roads.list(T, -G, -G, 2 * G, 2 * G, 0).slice(0, 3)) { const i = rd.n >> 1; out.push({ x: Math.round(rd.px[i]), z: Math.round(rd.pz[i]), what: 'road ' + rd.key }); }
+  return out;
+}
+const ppm = (file, W, H, img) => fs.writeFileSync(file, Buffer.concat([Buffer.from(`P6 ${W} ${H} 255\n`), img]));
+function draw(w, R, file) {
+  const T = w.T, P = R.pts, at = process.env.AT ? process.env.AT.split(',').map(Number) : null, sp = +(process.env.SPAN || 600);
+  const x0 = at ? at[0] - sp / 2 : Math.min(...P.map(q => q[0])) - 150, x1 = at ? at[0] + sp / 2 : Math.max(...P.map(q => q[0])) + 150, z0 = at ? at[1] - sp / 2 : Math.min(...P.map(q => q[1])) - 150, z1 = at ? at[1] + sp / 2 : Math.max(...P.map(q => q[1])) + 150;
+  const span = Math.max(x1 - x0, z1 - z0), W = 1000, sc = span / W, img = Buffer.alloc(W * W * 3);
+  const col = { [SM.ROAD]: [70, 72, 78], [SM.LINE]: [240, 240, 235], [SM.WALK]: [190, 186, 176], [SM.PLAZA]: [214, 204, 180], [SM.PATH]: [150, 124, 92], [SM.PARK]: [70, 150, 70], [SM.BLD]: [170, 100, 80], [SM.YARD]: [120, 176, 96], [SM.LOT]: [100, 102, 110], [SM.WATER]: [63, 143, 208] };
+  const towns = Settle.over(T, x0, z0, x0 + span, z0 + span, []);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const x = x0 + i * sc, z = z0 + j * sc; let c = null;
+    for (const s of towns) if (Math.hypot(x - s.x, z - s.z) < s.R) { const Pl = Settle.plan(w, s), u = Math.round(x - Pl.ox), v = Math.round(z - Pl.oz); if (u >= 0 && v >= 0 && u < Pl.S && v < Pl.S) c = col[Pl.m[v * Pl.S + u]] || [200, 190, 150]; }
+    if (!c) { T.q = sc > 4 ? Math.min(32, sc) : 0; const h = T.at(Math.round(x), Math.round(z)); c = T.rd ? (T.rd === 5 ? [235, 215, 150] : [60, 60, 66]) : h < X.getWL() ? [60, 130, 200] : [150, 175, 110]; T.q = 0; }
+    const o = (j * W + i) * 3; img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2];
+  }
+  for (let k = 1; k < P.length; k++) { const A = P[k - 1], B = P[k], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / sc) + 1; for (let t = 0; t <= n; t++) { const u = Math.round((A[0] + (B[0] - A[0]) * t / n - x0) / sc), v = Math.round((A[1] + (B[1] - A[1]) * t / n - z0) / sc); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = ((v + b) * W + u + a) * 3; if (u + a >= 0 && v + b >= 0 && u + a < W && v + b < W) { img[q] = 44; img[q + 1] = 232; img[q + 2] = 245; } } } }
+  ppm(file, W, W, img);
+}
+
+const cmd = process.argv[2];
+let fails = 0, N = 0, samples = 0, offs = 0, ms = 0, worstShare = 0;
+const fail = m => { fails++; console.log('FAIL', m); };
+const cases = [[20261139, ['town']], [20261140, ['river']], [7, ['town']], [123456, ['island', 'sea']], [20261129, ['town']]];
+for (const [seed, site] of cases) {
+  if (process.env.SEED && +process.env.SEED !== seed) continue;
+  const w = world(seed, site), Q = places(w, seed);
+  for (let i = 0; i < Q.length; i++) for (let j = 0; j < Q.length; j++) {
+    if (i === j || (i * 7 + j * 3 + seed) % 3) continue;   // a third of the pairs
+    if (process.env.PAIR && process.env.PAIR !== i + ',' + j) continue;
+    const a = [Q[i].x, Q[i].z], b = [Q[j].x, Q[j].z];
+    for (const car of [false, true]) {
+      const t0 = performance.now(), R = route(w, a, b, car); ms += performance.now() - t0; N++;
+      const R2 = route(w, a, b, car); if (JSON.stringify(R.pts) !== JSON.stringify(R2.pts)) fail(`seed ${seed}: ${Q[i].what} → ${Q[j].what} differs the second time`);
+      const c = check(w, R, car); samples += c.n; offs += c.bad; const share = c.n ? c.bad / c.n : 0; worstShare = Math.max(worstShare, share);
+      if (share > .03 && c.bad > 3) fail(`seed ${seed} ${car ? 'car' : 'foot'}: ${Q[i].what} → ${Q[j].what}: ${c.bad} of ${c.n} samples off the roads and streets (first at ${c.worst}), ${Math.round(R.len)} long`);
+      if (process.env.V) console.log(i + ',' + j, car ? 'car' : 'foot', Q[i].what, '→', Q[j].what, Math.round(R.len), c.bad + '/' + c.n, c.worst);
+      if (cmd === 'draw' && N <= 12) { const dir = process.argv[3] || '.'; fs.mkdirSync(dir, { recursive: true }); draw(w, R, path.join(dir, `route-${N}.ppm`)); }
+    }
+  }
+}
+console.log(`${fails ? 'FAILED' : 'ok'}: ${N} routes, ${samples} samples, ${offs} off the network (${(offs / Math.max(1, samples) * 100).toFixed(2)} %, worst route ${(worstShare * 100).toFixed(1)} %), ${(ms / N).toFixed(1)} ms per route (plans of the towns made before)`);
+process.exit(fails ? 1 : 0);
