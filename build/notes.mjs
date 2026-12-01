@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  208: {
+    ru: ['В игре по сети под именем каждого игрока теперь две цифры: задержка до него в миллисекундах и трафик, которым вы обменялись за эту игру. В меню игрока трафик разложен на отправленный ↑ и полученный ↓. Считается всё, что реально прошло по соединению: игра, голос и служебные данные',
+      'Гости общаются через хозяина мира, поэтому у гостя строка хозяина показывает всё соединение, а у другого гостя стоит ≈ задержка через хозяина и ↓ то, что от него пришло'],
+    en: ['In a shared game every player of the list has two numbers under the name: the delay to them in milliseconds and the traffic you have exchanged in this game. The menu of a player splits the traffic into sent ↑ and received ↓. Everything that really went over the connection counts: the game, the voice and the service data',
+      'Guests talk through the owner of the world, so on a guest\'s screen the owner\'s row shows the whole connection, and another guest has ≈ the delay through the owner and ↓ what came from them'],
+  },
   203: {
     ru: ['Настройки экрана стали плотнее: 4 строки вместо 7. Звуки и язык стоят в одной строке, а переключатели картинки собраны в одну строку значков: 🌅 реалистичный свет, 🔭 горизонт лучом и 🌎 маленькая планета, которая переехала сюда с вкладки «Мир». Тап по значку называет его и новое состояние',
       'Ползунок ⚖️ теперь называется коротко, «Даль», и его полоска стала заметно длиннее: влево чётче 🔍, вправо дальше 🏔️'],
