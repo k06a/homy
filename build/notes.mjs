@@ -2,6 +2,24 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  246: {
+    ru: ['⌨️ Клавиша E рядом с W теперь главное действие: сесть за руль и выйти, сесть на скамейку и встать, пройти на посадку в аэропорту, задёрнуть шторы, включить лампу, взять инструмент. Это та же зелёная кнопка: короткое нажатие действует, удержание раскрывает лепестки (✋ 🎨 📋 🗑️). С кубиками E ставит или копает, пока держишь',
+      '🛋️ Каталог переехал на B. G по-прежнему работает как зелёная кнопка',
+      '🔤 На компьютере на кнопках видны их клавиши: E на зелёной, ␣ на прыжке, C, F, B, Z и 1–5 на остальных. Подсказка при входе и помощь тоже говорят про E'],
+    en: ['⌨️ The E key next to W is now the main action: get in and out of a car, sit down on a bench and stand up, board a plane at the airport, draw the curtains, switch a lamp, take an instrument. It is the same green button: a short press acts, holding it opens the petals (✋ 🎨 📋 🗑️). With blocks, E places or digs for as long as you hold it',
+      '🛋️ The catalog moved to B. G still works as the green button',
+      '🔤 On a computer the buttons show their keys: E on the green one, ␣ on jump, C, F, B, Z and 1–5 on the others. The hint on entering and the help mention E too'],
+  },
+  245: {
+    ru: ['🅿️ Многоэтажные парковки в городах: в центре и деловом квартале каждого города, а иногда и в городке поменьше, стоит паркинг на 3–6 уровней с открытыми этажами, цветной полосой по парапетам, лестничной башней с большой буквой P и въездом с улицы',
+      '🚗 Можно заехать на любой машине: прямой пандус ведёт на следующий этаж, по центральному проезду к следующему пандусу, и так до самой крыши, где тоже паркуются',
+      'На этажах стоят машины горожан: днём в деловом квартале паркинг почти полон, ночью пуст, у жилых кварталов наоборот; нижние этажи занимают первыми. Ночью этажи освещены',
+      'Внутри паркинга подсказка показывает «🅿️ Многоэтажная парковка» и число уровней. Паркинги появляются только в новых мирах, старые города не меняются'],
+    en: ['🅿️ Multi-storey car parks in towns: the centre and the business quarter of every city, and sometimes a smaller town, get a car park of 3 to 6 levels with open decks, a coloured stripe along the parapets, a stair tower with a big P and a way in from the street',
+      '🚗 Any car can drive in: a straight ramp leads to the next deck, the middle aisle to the next ramp, and so on up to the roof, which is parked on too',
+      'The decks hold the cars of townsfolk: by day the car park of the business quarter is nearly full and at night empty, by the homes the other way round; the lower decks fill first. At night the decks are lit',
+      'Inside, the hint shows “🅿️ Multi-storey car park” and the number of levels. Car parks come in new worlds only, old towns stay as they were'],
+  },
   244: {
     ru: ['📱 Настройки нового мира больше не ездят вбок на узких телефонах: всё помещается по ширине экрана от 320 до 430 точек и лёжа. Шкалы площади и размера участка встают под название во всю ширину, кнопки переносятся на следующую строку, а список листается только вверх и вниз'],
     en: ['📱 The new world options no longer slide sideways on narrow phones: everything fits the width of the screen from 320 to 430 points and on its side. The floor area and lot size scales go under their names at full width, buttons wrap to the next line, and the list scrolls only up and down'],

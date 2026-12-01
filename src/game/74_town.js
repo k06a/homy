@@ -396,6 +396,7 @@ const Town = {
       if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < 18 && !(urb && !q.vis) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
       lot.seen = near;
     }
+    if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
     // the shops of the home street
     if (Math.abs(p.z) < 330) for (let i = Math.floor((p.x - 300) / SLOT); i <= Math.floor((p.x + 300) / SLOT); i++) {
       const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < 290;
