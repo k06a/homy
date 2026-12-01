@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  269: {
+    ru: ["🦀 Свет из окон, от ламп и светящихся растений снова считается в WebAssembly на Rust: при слиянии двух версий его модуль выпал из сборки, и игра молча считала свет на JS, вдвое медленнее",
+      "🧪 Вернулись проверки телепорта, света и истории правок: им снова видны модули игры, которые потерялись при том же слиянии"],
+    en: ["🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust again: a merge of two versions had dropped its module from the build, and the game quietly fell back to JS, twice as slow",
+      "🧪 The checks of the teleport, the light and the history of edits are back: they see the parts of the game that the same merge had lost"],
+  },
   268: {
     ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',
       '🪜 Между этажами лестницы: два марша с площадкой у стены, проём в перекрытии с перилами. По ним можно подняться на любой этаж, даже в высотке',
