@@ -1,4 +1,4 @@
-// ---------- bridges and interchanges of the road network (worlds since GENV.gw 14) ----------
+// ---------- bridges and interchanges of the road network (worlds since GENV.gw 15) ----------
 // Everything here is a pure function of the road lines (35_roads.js), so it is computed where it is asked for, like the roads themselves.
 // THE BRIDGES (Span). A road's profile is laid as before with three changes:
 //  · a gorge is closed over: the land under the line is "closed" (dilated, then eroded) with a window as wide as the longest bridge of the
@@ -16,7 +16,7 @@ const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COV
 const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
 const SP_BRH = 9, SP_GORGE = 8, SP_WIN = [0, 8, 14, 24, 28, 5, 4], SP_M = 5;   // bridge height, the least gorge depth, half closing window per class (points), structure margin beside the deck
 const Span = {
-  // ---- the profile of a road (replaces Roads.prof in gw 14 worlds) ----
+  // ---- the profile of a road (replaces Roads.prof in gw 15 worlds) ----
   prof(T, N, r) {
     if (r.hy) return r;
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), gn = new Float32Array(n), wl = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
@@ -547,7 +547,7 @@ const Xing = {
   },
   // the junctions in a radius (tests, screenshots)
   find(T, x, z, R, ty) {
-    if (!Roads.ok(T) || T.gw < 14) return []; const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0;
+    if (!Roads.ok(T) || T.gw < 15) return []; const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0;
     const out = this.near4(T, N, x - R, z - R, x + R, z + R).filter(j => (ty == null || j.ty === ty) && Math.abs(j.x - x) < R && Math.abs(j.z - z) < R).map(j => ({ j, x: j.x, z: j.z, y: Math.max(j.yA, j.yB), ty: j.ty, name: XG_NAME[j.ty] }));
     T.q = q0; WL = w0; return out;
   },

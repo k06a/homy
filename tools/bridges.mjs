@@ -1,11 +1,11 @@
-// Bridges and interchanges of the road network (src/game/35_span.js, worlds since GENV.gw 14) without a browser.
+// Bridges and interchanges of the road network (src/game/35_span.js, worlds since GENV.gw 15) without a browser.
 //   node tools/bridges.mjs test                — over many seeds: determinism, every kind seen, heights of grade separations, ramps that meet their roads
 //   node tools/bridges.mjs stats               — how many of each kind
 //   node tools/bridges.mjs find <b|j> <kind>   — where the first bridge / junction of a kind is (seed, x, z) for screenshots
 import { load } from './roads.mjs';
 const X = load(), R = X.Roads, G = X.ST_G, A = 3;
 const SEEDS = (process.env.SEEDS || '20261139,20261140,7,123456,99,5150,4242,1,2,3,4,5,6,8').split(',').map(Number), SITES = [['town'], ['river', 'mount']];
-const world = (seed, site) => new X.Terr(seed, 120, 124, { site, gw: 14 });
+const world = (seed, site) => new X.Terr(seed, 120, 124, { site, gw: 15 });
 function scan(T) {
   const roads = R.list(T, -A * G, -A * G, A * G, A * G, 1), paths = R.paths(T, -A * G, -A * G, A * G, A * G); for (const r of paths) R.fprof(T, r);
   const J = X.Xing.find(T, 0, 0, A * G); return { roads, paths, J };
@@ -53,8 +53,8 @@ if (cmd === 'stats' || cmd === 'test') {
   console.log('junctions:', X.XG_NAME.map((n, i) => n + ' ' + nj[i]).join(', '), '·', ramps, 'ramps', '·', Math.round(performance.now() - t0), 'ms');
   if (cmd === 'test') {
     nb.forEach((v, i) => ok(v > 0, `no ${X.SP_NAME[i]} bridge in ${SEEDS.length} seeds`)); nj.forEach((v, i) => ok(v > 0, `no ${X.XG_NAME[i]} in ${SEEDS.length} seeds`)); ok(gorges > 0, 'no bridge over a dry gorge');
-    // old worlds keep their roads: gw 13 has no spans, no junction objects
-    const T = new X.Terr(20261139, 120, 124, { site: ['town'], gw: 13 }), L = R.list(T, -G, -G, G, G, 1); ok(L.every(r => !r.sp) && !T._rn.xp, 'a gw 13 world got bridges or junctions of gw 14');
+    // old worlds keep their roads: gw 14 has no spans, no junction objects
+    const T = new X.Terr(20261139, 120, 124, { site: ['town'], gw: 14 }), L = R.list(T, -G, -G, G, G, 1); ok(L.every(r => !r.sp) && !T._rn.xp, 'a gw 14 world got bridges or junctions of gw 15');
     console.log(`${bad ? 'FAILED' : 'ok'}: ${checks} checks`); process.exit(bad ? 1 : 0);
   }
 }
