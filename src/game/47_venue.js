@@ -74,7 +74,7 @@ const Venue = {
   pick(P, s, rnd) {
     if (P.zone) return Urban.pick(P, s, rnd);   // a planned town: by the menu of the quarter
     const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', vil = s.kind === 0, cn = P.venN || (P.venN = {}); let sum = 0, best = 'grocery';
-    const wt = k => { const T = VENUES[k], w = vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
+    const wt = k => { const T = VENUES[k], w = T.bg ? 0 : vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
     for (const k of VEN_KEYS) sum += wt(k);
     let r = rnd() * sum; for (const k of VEN_KEYS) { r -= wt(k); if (r < 0) { best = k; break; } }
     cn[best] = (cn[best] || 0) + 1; return best;
@@ -126,7 +126,8 @@ const Venue = {
       else if (ex === 'pots') for (let u = a + 1; u <= b - 1; u += 2) if (Math.abs(u - mid) > v.dw + 2) pots(u, -1);
       else if (ex === 'table') for (const u of [a + 3, b - 3]) if (Math.abs(u - mid) > v.dw + 4) { F(u, 0, -2, u, 3, -2, I.dark); F(u, 4, -2, u, 4, -2, C.white); F(u - 2, 0, -2, u - 2, 1, -2, I.w2); F(u + 2, 0, -2, u + 2, 1, -2, I.w2); }
     };
-    sign(); outside();
+    if (T.inn && typeof Bldg !== 'undefined') { if (!T.nos) { sign(); outside(); } return Bldg.inner(T.inn, { sh, v, P, L, I, C, R, T, F, spot, pt, P2, a, b, e, mid, H, len, dep, au, aw, hz, y0, out, spots, shelf, heap, wallShelf, gondU, gondW, fridge, chest, crate, table, pots, mannequin, lamps }); }   // the kinds of 79_bldg.js
+    if (!T.nos) sign(); outside();
     if (sh.kind === 'market') {
       // checkouts on the left of the entrance, fruit and vegetables on the right, aisles of shelves behind, chillers along the walls
       const cats = [D('cn'), D('dy'), D('dr'), C.home, D('sw'), D('sn'), D('bk'), D('dr')];   // the aisles by department
