@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  295: {
+    ru: ['🌉 Дорога въезжает на мост без разрыва: на стыке с настилом больше нет полосы травы, кустов и заборов поперёк дороги. Касается всех мостов всех видов в мирах с мостами, тест проверяет каждый стык'],
+    en: ['🌉 The road goes onto a bridge without a gap: no more strip of grass, bushes and fences across it where the deck begins. For every bridge of every kind in worlds with bridges; a test checks each end'],
+  },
   294: {
     ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
       '🪑 Ты едешь в своём кресле вместе с машиной: вид плавно следует за её поворотами и наклонами, а водитель и другие игроки видят тебя на этом месте. Выйти можно в любой момент, на ходу сразу',
