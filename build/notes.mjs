@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  282: {
+    ru: ['👥 Другие игроки теперь видны на большой карте на любом масштабе: стрелка их цвета показывает, куда они смотрят, рядом имя. Кто за краем экрана, тот висит на краю в свою сторону. Вблизи видны и сами их тела и машины. Работает и через релей'],
+    en: ['👥 Other players now show on the big map at every scale: an arrow of their colour shows where they look, with their name next to it. Anyone off the screen waits at its edge in their direction. Close in their bodies and vehicles are seen too. Works through the relay as well'],
+  },
   281: {
     ru: ['🏘 В новых мирах дороги и тропинки больше не проходят сквозь дома: город и деревня оставляют под каждую дорогу, съезд развязки и тропу свой коридор, и ни один дом на нём не встаёт',
       '🥾 Тропинка, которая ведёт в деревню, больше не обрывается у крайних домов: она идёт дальше тропой до ближайшей улицы. А тропа к соседней деревне обходит чужие сёла стороной',
