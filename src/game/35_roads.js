@@ -28,7 +28,7 @@ const Roads = {
     if (T.link === undefined) T.mkLink();
     // the home and its street: the roads between the settlements keep away from it
     const no = T.rdx0 > T.rdx1, m = 240, hz = no ? [-600, -500, T.lx + 600, T.lz + 500] : [T.rdx0 - m, -340, T.rdx1 + m, Math.max(T.lz, SLOT) + 320];
-    return T._rn = { own: new Map(), roads: new Map(), cells: new Map(), lat: new Map(), lc: null, spur: undefined, inc: new Map(), hz, o: [0, 0, 0] };
+    return T._rn = { own: new Map(), roads: new Map(), cells: new Map(), lat: new Map(), lc: null, spur: undefined, inc: new Map(), pn: new Map(), hz, o: [0, 0, 0] };
   },
   cls(c) { return RD_CLS[c]; },
   key(gx, gz) { return (gx + 32768) * 65536 + (gz + 32768); },
@@ -351,38 +351,48 @@ const Roads = {
   },
   // ---- the network as a graph, for the navigator (73_navi.js) ----
   // Nodes: 's' + cell key: a settlement (everything that ends there meets in its middle) · 'h-1', 'h1': the two ends of the home street ·
-  // 'hk': its junction with the road to town. An arc is { to, len, e (an edge of own(), its line is made when it is drawn), r (a road with a line), rev }.
-  node(T, id) { if (id[0] === 's') { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; return s ? [s.x, s.z] : null; } const z = (ROAD.z0 + ROAD.z1) / 2; return id === 'hk' ? [T.link.x, z] : [id === 'h1' ? T.rdx1 : T.rdx0, z]; },
+  // 'hk': its junction with the road to town · 'p' + key: the far end of a footpath to a hill top or the water (walkers only).
+  // An arc is { to, len, e (an edge of own(), its line is made when it is drawn), f (a footpath between two settlements), r (a road with a line), rev }.
+  // foot: the graph of a walker: footpaths too, and the big roads are no faster than the small ones.
+  node(T, id) { if (id[0] === 'p') { const r = T._rn && T._rn.pn.get(id); return r ? [r.px[r.n - 1], r.pz[r.n - 1]] : null; } if (id[0] === 's') { const k = +id.slice(1), s = Settle.cell(T, Math.floor(k / 65536) - 32768, k % 65536 - 32768).s; return s ? [s.x, s.z] : null; } const z = (ROAD.z0 + ROAD.z1) / 2; return id === 'hk' ? [T.link.x, z] : [id === 'h1' ? T.rdx1 : T.rdx0, z]; },
   // the home street and the road to town as roads of the graph (lines without heights)
   local(T, N) {
     if (N.loc) return N.loc; const L = N.loc = [], z = (ROAD.z0 + ROAD.z1) / 2, k = T.link; if (T.rdx0 > T.rdx1 || T.rdx0 < -1e8 || T.rdx1 > 1e8) return L;
     const mk = (key, V, na, nb, cls) => { const r = this.mk(key, cls, V, null, null); r.na = na; r.nb = nb; r.loc = 1; L.push(r); };
     const kx = k && k.x > T.rdx0 + 20 && k.x < T.rdx1 - 20 ? k.x : null, cls = T.trk(T.lx / 2) ? 1 : T.hw ? 3 : 2;
-    if (kx != null) { mk('hsa', [T.rdx0, z, kx, z], 'h-1', 'hk', cls); mk('hsb', [kx, z, T.rdx1, z], 'hk', 'h1', cls); mk('hl', [kx, z, kx, k.z1 + 16, k.s.x, k.s.z], 'hk', 's' + this.key(k.s.gx, k.s.gz), 2); }
+    if (kx != null) { mk('hsa', [T.rdx0, z, kx, z], 'h-1', 'hk', cls); mk('hsb', [kx, z, T.rdx1, z], 'hk', 'h1', cls); mk('hl', this.clip([kx, z, kx, k.z1 + 16, k.s.x, k.s.z], k.s, 1), 'hk', 's' + this.key(k.s.gx, k.s.gz), 2); }   // ends at the edge of the town: its streets go on (73_navi.js)
     else mk('hs', [T.rdx0, z, T.rdx1, z], 'h-1', 'h1', cls);
     for (const r of this.spurs(T, N)) { r.na = 'h' + r.home; r.nb = 's' + this.key(r.b.gx, r.b.gz); }
     return L;
   },
-  arcs(T, id) {
+  arcs(T, id, foot) {
     const N = T._rn || this.init(T), q0 = T.q, w0 = WL, out = []; T.q = 0;
-    const W = [1.25, 1, .85, .8], loc = this.local(T, N).concat(this.spurs(T, N));
+    const W = foot ? [1, 1, 1.15, 1.3, .95] : [1.25, 1, .85, .8], loc = this.local(T, N).concat(this.spurs(T, N));
     for (const r of loc) { if (r.na === id) out.push({ to: r.nb, len: r.len * W[r.cls - 1], r, rev: 0 }); else if (r.nb === id) out.push({ to: r.na, len: r.len * W[r.cls - 1], r, rev: 1 }); }
+    if (id[0] === 'p') { const r = N.pn.get(id); if (r) out.push({ to: r.na, len: r.len * W[4], r, rev: 1 }); }
     if (id[0] === 's') { const k = +id.slice(1), gx = Math.floor(k / 65536) - 32768, gz = k % 65536 - 32768, s = Settle.cell(T, gx, gz).s;
-      if (s) for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) for (const e of this.own(T, N, cx, cz)) if (e.a === s || e.b === s) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); } }
+      if (s) for (let cz = gz - 3; cz <= gz + 3; cz++) for (let cx = gx - 3; cx <= gx + 3; cx++) for (const e of this.own(T, N, cx, cz)) if (e.a === s || e.b === s) { const o = e.a === s ? e.b : e.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (e.r ? e.r.len + e.a.R + e.b.R : e.d * 1.08) * W[e.cls - 1], e, rev: e.a === s ? 0 : 1 }); }
+      // a walker also takes the footpaths to the neighbours no road joins (they belong to the cell of their first end, the second is in the next row or to the right)
+      if (s && foot && T.gw >= 6) for (let cz = gz - 1; cz <= gz; cz++) for (let cx = gx - 1; cx <= gx + 1; cx++) for (const f of this.foot(T, N, cx, cz)) if (f.b && (f.a === s || f.b === s) && !f.no) { const o = f.a === s ? f.b : f.a; out.push({ to: 's' + this.key(o.gx, o.gz), len: (f.r ? f.r.len + o.R + s.R : Math.hypot(o.x - s.x, o.z - s.z) * 1.12) * W[4], f, rev: f.a === s ? 0 : 1 }); }
+      // a footpath to a hill top or the water that was snapped to: its far end
+      if (s && foot) for (const r of N.pn.values()) if (r.na === id) out.push({ to: r.nb, len: r.len * W[4], r, rev: 0 }); }
     T.q = q0; WL = w0; return out;
   },
   // the point of a road nearest to (x, z) within reach: { r, i (the point number, fractional), x, z, d } or null. The roads get their graph ends (na, nb).
-  snap(T, x, z, reach) {
+  snap(T, x, z, reach, foot) {
     if (!this.ok(T)) return null; const N = T._rn || this.init(T); let best = null, bd = reach;
-    for (const r of this.list(T, x - reach, z - reach, x + reach, z + reach, 0).concat(this.local(T, N))) {
-      if (r.ring) continue; if (!r.na) { r.na = 's' + this.key(r.a.gx, r.a.gz); r.nb = 's' + this.key(r.b.gx, r.b.gz); }
+    const L = this.list(T, x - reach, z - reach, x + reach, z + reach, 0).concat(this.local(T, N)); if (foot) for (const r of this.paths(T, x - reach, z - reach, x + reach, z + reach)) L.push(r);
+    for (const r of L) {
+      if (r.ring || r.cls === 5 && !r.a) continue;
+      if (!r.na) { r.na = 's' + this.key(r.a.gx, r.a.gz); r.nb = r.b ? 's' + this.key(r.b.gx, r.b.gz) : 'p' + r.key; }
       if (x < r.x0 - bd || x > r.x1 + bd || z < r.z0 - bd || z > r.z1 + bd) continue;
       for (let i = 0; i + 1 < r.n; i++) { const ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < bd) { bd = d; best = { r, i: i + t, x: ax + dx * t, z: az + dz * t, d }; } }
     }
+    if (best && best.r.nb[0] === 'p') N.pn.set(best.r.nb, best.r);   // a dead end of the graph from now on
     return best;
   },
   // the line of an arc (made now if it was only an edge so far)
-  line(T, arc) { if (arc.r) return arc.r; const N = T._rn, q0 = T.q, w0 = WL; T.q = 0; const r = this.edge(T, N, arc.e); T.q = q0; WL = w0; return r; },
+  line(T, arc) { if (arc.r) return arc.r; const N = T._rn, q0 = T.q, w0 = WL; T.q = 0; const f = arc.f, r = f ? f.r || (f.no ? null : (f.r = this.walk(T, N, f)) || (f.no = 1, null)) : this.edge(T, N, arc.e); T.q = q0; WL = w0; return r; },
   // every road that touches the rectangle, with heights when hy is asked (the maps, the navigator, the traffic)
   // the footpaths that touch the rectangle (the big map)
   paths(T, x0, z0, x1, z1) {

@@ -112,6 +112,8 @@ try {
   const wh = await host.evaluate(sum), wg = await guest.evaluate(sum);
   assert.deepEqual(wg, wh, 'seed, voxels around the house and furniture match');
   assert.equal(await guest.evaluate(() => G.Save.id), null, 'a guest world is not written among the guest\'s own worlds');
+  await until(guest, 'G.Save.cp && G.Save.list().some(e => e.cp && e.id === G.Save.cp)', 'a local copy of the visited world is kept among the guest\'s worlds');
+  assert.match(await guest.evaluate(() => G.loc(G.Save.list().find(e => e.id === G.Save.cp).name)), /^📋 (Copy|Копия): .+ \(.+\)$/u, 'the name says whose world it is a copy of');
 
   // ----- blocks both ways, in colours the other side has never seen -----
   const at = await host.evaluate(() => { const p = G.Walk.p; return [Math.floor(p.x) + 3, Math.floor(p.y) + 1, Math.floor(p.z) + 3]; });
