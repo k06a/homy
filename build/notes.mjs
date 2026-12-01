@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  309: {
+    ru: ['🔊 Звук возвращается после сворачивания: игра проверяет, что звук действительно идёт, и если система его не отпустила, сама перезапускает звук. На iPhone и iPad первое касание после возврата всегда запускает звук заново, потому что iOS может оставить его включённым, но немым. Музыка, инструменты и голоса друзей подхватываются сами'],
+    en: ['🔊 Sound comes back after minimising: the game checks that sound really plays, and if the system did not let it go, it restarts the sound by itself. On iPhone and iPad the first touch after returning always starts sound afresh, because iOS can leave it on but mute. The music, instruments and friends\' voices pick up by themselves'],
+  },
   308: {
     ru: ['🚕 Такси едет весь маршрут целиком, без чёрного экрана и прыжков посередине: быстрее на прямых дорогах, медленнее в поворотах и в городах, а где земля ещё не догрузилась, притормаживает и ждёт',
       '🚧 Такси больше не проезжает сквозь дома, стены и машины: тормозит перед машинами, людьми и препятствиями, сигналит, объезжает стену, а машину, которая не уступает, аккуратно подталкивает, как это делает игрок',
