@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  228: {
+    ru: ['Рыболовный домик теперь появляется всегда. У воды (море, озеро, река, остров) он стоит на воде за садом у мостков, и теперь виден уже в превью на экране создания мира; его кнопка там горит сама и подсказывает, где он',
+      'Без воды домик ставится в сад, даже если там уже бассейн, пруд и другие постройки: когда места не хватает, участок становится немного глубже. То же для бани, теплицы, беседки и садового домика',
+      'Исправлено: при соседях по улице река за садом засыпалась ровной площадкой, и домик стоял на сухом месте. Теперь река идёт за всем рядом домов, море и озеро подходят прямо к забору'],
+    en: ['The fishing hut always appears now. By the water (a sea, a lake, a river, an island) it stands on the water behind the garden by the boardwalk, and it is seen already in the preview of the world creation screen; its button there lights up by itself and tells where it is',
+      'Without water the hut goes into the garden even when a pool, a pond and other buildings are already there: when there is no room, the lot gets a little deeper. The same holds for the bathhouse, the greenhouse, the gazebo and the garden house',
+      'Fixed: with next-door neighbours the river behind the garden was filled in as level ground and the hut stood on dry land. Now the river runs behind the whole row of houses, and the sea and a lake come right up to the fence'],
+  },
   227: {
     ru: ['Полиция. Сломал чужой дом киркой, машиной или динамитом, или тебя увидели, когда поджигал лес: свидетель звонит в полицию (дом без свидетелей сам включает сигнализацию). Каждую минуту приезжает патрульная машина с мигалками и двумя полицейскими, они бегут за тобой и лезут на стены до 2,8 м. Поймали: наручники, руки за спиной, заднее сиденье и участок ближайшего города. Там три минуты в камере с сокамерниками, которые объясняют, почему так нельзя, потом тебя везут домой и отпускают на УДО: 10 минут можно ходить, но нельзя копать, строить, взрывать, красить и ставить, отсчёт на экране. Свой участок твой: на нём ничего не считается преступлением',
       'После десяти машин прилетает вертолёт: спецназ спускается по тросам, бегает быстрее и лезет выше, вертолёт кружит над тобой, ночью с прожектором. Если 4 минуты тебя никто не видит, полиция прекращает поиски. Пока тебя ищут, взлететь нельзя'],
