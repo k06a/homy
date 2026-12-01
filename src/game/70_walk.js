@@ -883,18 +883,28 @@ const Walk = {
   mkMe() { const me = Me.body(this.p); me.yaw = this.p.yaw; return this.me = me; },
   // the body follows the player: it turns where they walk and swings its arms and legs with the speed
   meTick(dt) {
-    const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z]);
-    const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0; L[0] = p.x; L[1] = p.z;
-    if (!me || this.ride) return;   // in a vehicle the body is seated and drawn by the vehicle code
-    if (Sit.on) return Sit.body(me);   // on a seat (see 78_sit.js)
+    const p = this.p, me = this.me || this.mkMe(), L = this.tpL || (this.tpL = [p.x, p.z, p.y]);
+    const dx = p.x - L[0], dz = p.z - L[1], sp = dt > 0 ? Math.hypot(dx, dz) / dt : 0, vy = dt > 0 ? (p.y - L[2]) / dt : 0; L[0] = p.x; L[1] = p.z; L[2] = p.y;
+    if (!me || this.ride) { if (me) me.ft = 0; return; }   // in a vehicle the body is seated and drawn by the vehicle code
+    if (Sit.on) { me.ft = 0; return Sit.body(me); }   // on a seat (see 78_sit.js)
     const dk = this.duckK = (this.duckK || 0) + ((p.duck ? 1 : 0) - (this.duckK || 0)) * Math.min(1, dt * 12);   // crouched: knees bent, the back leaning forward
-    me.x = p.x; me.y = p.y + (this.stepY || 0) - 1.5 * dk; me.z = p.z; me.inst.legs = dk > .5 ? 3 : 0;
+    me.inst.legs = dk > .5 ? 3 : 0;
+    const jump = sp > 1500 || Math.abs(vy) > 1500;   // carried somewhere else in one frame: not a movement
     if (p.hung) me.yaw = _turn(me.yaw, p.hyaw, dt * 11);   // hanging on a hold: facing it
-    else if (sp > 1.5 && sp < 400) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
+    else if (sp > 1.5 && !jump) me.yaw = _turn(me.yaw, Math.atan2(dx, dz), dt * 11);
     const walk = p.fly ? 0 : clamp(sp / 15, 0, 1.25) * (p.ground || p.air < .2 ? 1 : .35);
     me.gait += (walk - me.gait) * Math.min(1, dt * 10);
-    const lean = p.fly ? clamp(sp / 110, 0, .55) : .3 * dk; me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);   // flying: leaning forward, arms out front
-    me.inst.arms = p.fly && sp > 20 ? 4 : p.hung ? 5 : Jam.on ? 1 : 0;   // hanging on a hold: hands up
+    // flying: the body lies along the flight path, head first. Level flight stretches it out flat, a climb raises the head, a dive
+    // lowers it; hovering and going straight up or down it stays upright (coming down to land feet first, not on the head)
+    let lean = .3 * dk;
+    if (p.fly && !jump) lean = clamp(Math.atan2(sp, vy < 0 ? vy * sp / (sp + 10) : vy), 0, 2.4) * clamp(Math.hypot(sp, vy) / 18, 0, 1);
+    else if (p.fly) lean = me.tilt || 0;
+    const tl = me.tilt = (me.tilt || 0) + (lean - (me.tilt || 0)) * Math.min(1, dt * 5);
+    me.ft = p.fly || me.ft > .01 ? tl - .3 * dk : 0;   // the part of the lean that is the flight (the first person body follows it, see 79_fp.js)
+    // the lean turns the body around its middle, not around the feet: the player stays inside their own body
+    const h = me.ht * .5, o = h * Math.sin(me.ft), base = p.y + (this.stepY || 0) - 1.5 * dk;
+    me.x = p.x - o * Math.sin(me.yaw); me.y = base + h * (1 - Math.cos(me.ft)); me.z = p.z - o * Math.cos(me.yaw);
+    me.inst.flat = p.fly && tl > .9; me.inst.arms = p.fly && Math.hypot(sp, vy) > 20 ? (tl > .9 ? 5 : 4) : p.hung ? 5 : Jam.on ? 1 : 0;   // flying: arms out front (stretched flat they point along the body); hanging on a hold: hands up
   },
   // moves the camera of the main view back from the eye point. Rays from the pivot to the corners of the near plane
   // stop at walls, ceilings and furniture, so indoors the camera slides towards the head instead of looking through a wall.

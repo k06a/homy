@@ -93,6 +93,29 @@ function quadsToRecs(q, fill, i16, u8, base) {
     u8[b + 10] = _qr[8]; u8[b + 11] = _qr[9]; u8[b + 12] = _qr[10]; u8[b + 13] = a[o + 3]; u8[b + 14] = _qr[13]; u8[b + 15] = _qr[15] === 2 ? 5 : _qr[15];
   }
 }
+// The faces of a near chunk, four vertices of 16 bytes each (as quadsToVerts and the Rust core make them), as records of
+// 16 bytes per face for QMesh: x, y, z · width | height << 8 · light of the corners | cut << 8 | sway grows << 9 · r, g, b ·
+// side, material, wind. Nothing is lost: the vertex shader makes the same four vertices again.
+const _AOI = new Uint8Array(256); _AOI[190] = 1; _AOI[225] = 2; _AOI[255] = 3;
+function packQuads(src) {
+  const n = src.length >> 6, out = new Uint8Array(n * 16), s16 = new Int16Array(src.buffer, src.byteOffset, n * 32), o16 = new Int16Array(out.buffer), p = [0, 0, 0];
+  for (let k = 0; k < n; k++) {
+    const v = k * 32, b = k * 64, dir = src[b + 12], ax = dir >> 1, u = (ax + 1) % 3, w = (ax + 2) % 3;
+    for (let c = 0; c < 3; c++) p[c] = Math.min(s16[v + c], s16[v + 8 + c], s16[v + 16 + c], s16[v + 24 + c]) >> 2;
+    let qw = 0, qh = 0, ao = 0, c0 = 0, wb = src[b + 15], grow = 0;
+    for (let i = 0; i < 4; i++) {
+      const du = (s16[v + i * 8 + u] >> 2) - p[u], dv = (s16[v + i * 8 + w] >> 2) - p[w], cn = du ? (dv ? 2 : 1) : dv ? 3 : 0;
+      if (du > qw) qw = du; if (dv > qh) qh = dv; if (!i) c0 = cn;
+      ao |= _AOI[src[b + i * 16 + 11]] << (cn === 0 ? 0 : cn === 1 ? 2 : cn === 2 ? 6 : 4);
+      const wi = src[b + i * 16 + 15]; if (wi !== wb) { grow = 1; if (wi < wb) wb = wi; }
+    }
+    if (!(dir & 1)) p[ax]--;
+    const o = k * 8, q = k * 16;
+    o16[o] = p[0]; o16[o + 1] = p[1]; o16[o + 2] = p[2]; o16[o + 3] = qw | qh << 8; o16[o + 4] = ao | (c0 ? 256 : 0) | grow << 9;
+    out[q + 10] = src[b + 8]; out[q + 11] = src[b + 9]; out[q + 12] = src[b + 10]; out[q + 13] = dir; out[q + 14] = src[b + 13]; out[q + 15] = wb;
+  }
+  return out;
+}
 function quadsToVerts(q, scale, fill, i16, u8, vbase) {
   const a = q.a, c = [0, 0, 0], ord = [0, 0, 0, 0];
   for (let k = 0; k < q.n; k++) {
