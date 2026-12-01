@@ -39,7 +39,7 @@ const LodPool = {
     if (!this.ws) this.init();
     if (!this.ok || !L.inf || L.opt.hole) return false;
     if (!L.pid) {
-      const m = L.meta, sp = m.spawn, msg = { t: 'land', id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
+      const m = L.meta, sp = m.spawn, msg = { t: 'land', id: L.pid = ++this.nid, seed: L.seed, opt: L.opt, sx: L.lot.sx, sz: L.lot.sz, meta: { ox: m.ox, oz: m.oz, nf: m.nf, box: m.box, trees: m.trees, flora: m.flora || null, outs: m.outs || null, spawn: { x: sp.x, y: sp.y - L.ly, z: sp.z, yaw: sp.yaw } } };
       try { for (const w of this.ws) w.postMessage(msg); } catch (e) { this.fail(); return false; }
     }
     return true;
@@ -115,7 +115,7 @@ class Land {
   relot(lot) {
     this.lot = lot; this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     const m = lot.meta, sp = m.spawn;
-    this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
+    this.meta = { ox: m.ox, oz: m.oz, ly: this.ly, rooms: m.rooms, nf: m.nf, furn: 1, box: m.box || null, trees: m.trees || null, flora: m.flora && m.flora.length ? m.flora.map(t => Object.assign({}, t, { y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) })) : null, spawn: { x: sp.x, y: sp.y + this.ly, z: sp.z, yaw: sp.yaw } };
   }
   // ---- block access ----
   col(cx, cz) {
@@ -197,7 +197,7 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 2 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       const hx = 20 + plan.wl, sx = hx + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
@@ -212,6 +212,7 @@ class Land {
     if (!s.w) {
       const w = s.w = s.shop ? buildShop(s.seed, s.shop, ((this.opt || 0).gw | 0) >= 1 && !this.T.noRoad) : buildHouse(s.plan, s.P);
       if (s.shop) furnishShop(w); else furnishWorld(w, s.P);
+      if (!s.flora) s.flora = (w.meta && w.meta.flora || []).map(t => Object.assign({}, t, { x: t.x + s.x0, y: LG, R: Math.ceil(Sp.reach(t.sp, t.H)) }));
       s.map = new Uint16Array(w.pal.length); for (let i = 1; i < w.pal.length; i++) s.map[i] = this.bid(w.pal[i][0], w.pal[i][1]);
       this.slru.push(s); if (this.slru.length > 6) { const o = this.slru.shift(); o.w = null; o.map = null; }
     }
@@ -270,12 +271,19 @@ class Land {
     else if (b === 0) s = f > .45 ? (!lod && hash2(x, z, 77) < .12 ? B.dirt : B.fgrass) : B.grass;
     else if (b === 2) { s = B.sand; u = B.sstone; }
     else s = B.bg[b];
+    if (this.T.gw >= 3 && !this._nc && (s === B.grass || s === B.agrass || s === B.pgrass)) { const c = this.T.crop(x, z, b, m, f); if (c) s = this.ffx().g[c]; }   // a field
     this._u = u; return s;
+  }
+  // blocks of the fields, the tall grass and the floor of a thicket (worlds since GENV.gw 3), made on first use so that the palettes of old worlds keep their order
+  ffx() {
+    if (this._ff) return this._ff; const b = (m, c) => this.bid(m, c), lv = c => this.bid(MAT.leaves, c), g = [0, b(MAT.grass, '#cdb04c'), b(MAT.grass, '#86a84a'), b(MAT.grass, '#a89a3e'), b(MAT.grass, '#8f84a8'), b(MAT.dirt, '#6e5238'), b(MAT.grass, '#74b34c')];
+    return this._ff = { g, k: new Map(g.map((id, i) => [id, i])), wheat: lv('#e2c35a'), ear: lv('#f0d77a'), rye: lv('#9dbb50'), rear: lv('#c9cf6a'), sun: b(MAT.petal, '#f2c21e'), sunc: b(MAT.plain, '#5a3d20'), lav: lv('#6f8a5a'), lavf: b(MAT.petal, '#8a6fd0'),
+      ridge: b(MAT.dirt, '#5c4430'), hay: b(MAT.plain, '#d9bb55'), moss: b(MAT.grass, '#4a7a34'), tall: lv('#6fae4a'), tall2: lv('#8fc75a'), dryg: lv('#b8a84a') };
   }
   // colours of giant and ordinary trees per biome (the same up close and on the far tiles)
   gbark(t) { return t.b === 0 && t.kind ? this.B.bark2 : this.B.bark; }
   gleaf(t) { const B = this.B, i = (t.seed >>> 3) % 3; return t.b === 4 ? B.aleaf[i] : t.b === 5 ? (i ? B.leaf[4] : B.pleaf) : t.b === 3 ? B.tleaf[i & 1] : t.b === 8 ? B.cap3[i] : t.kind ? B.leaf[3] : B.leaf[i]; }
-  sleaf(t) { const B = this.B, b = t.b, k = t.k; return t.palm || b === 3 ? B.tleaf[k & 1] : b === 2 ? B.cactus : b === 1 ? B.leaf[2] : b === 6 ? B.dry2 : b === 7 ? B.wleaf[0] : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2]; }
+  sleaf(t) { const B = this.B, b = t.b, k = t.k; if (t.sp) return Sp.ids(this, t).lf[0]; return t.palm || b === 3 ? B.tleaf[k & 1] : b === 2 ? B.cactus : b === 1 ? B.leaf[2] : b === 6 ? B.dry2 : b === 7 ? B.wleaf[0] : b === 8 ? B.cap3[k % 3] : b === 4 ? B.aleaf[k % 3] : b === 5 ? B.leaf[4] : B.leaf[k === 3 ? 3 : k === 4 ? 2 : k % 2]; }
 
   // water block by depth: a lighter band at the edge, darker in the deep
   wid(sea, dep) { return (sea ? this.B.sea : this.B.lake)[dep <= 1 ? 0 : dep <= 3 ? 1 : dep <= 8 ? 2 : 3]; }
@@ -370,7 +378,7 @@ class Land {
       else if (rs) { s = rs === 1 ? B.asph : rs === 2 ? B.walk : rs === 3 ? B.curb : rs === 4 ? B.line : B.dirt; u = rs === 5 ? B.dirt : B.stone; }
       else if (lkx && z < ROAD.side0 && z >= lk.z1 && x >= lk.x - lk.w && x < lk.x + lk.w) {   // the road to town: a dashed centre line and solid edge lines
         const d = x - lk.x; u = B.stone; s = (d === 0 || d === -1) && ((z % 20) + 20) % 20 < 10 && z < ROAD.side0 - 24 || d === lk.w - 2 || d === 1 - lk.w || d < -1 && d > 1 - lk.w && (z === ROAD.side0 - 21 || z === ROAD.side0 - 22) ? B.line : B.asph;
-      } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
+      } else { const lf = _lf[q]; if (lf === 1 && sl >= 3 && !_rk[q] && !_fl[q]) _rk[q] = 1; this._nc = _fl[q] || _pl[q]; s = this.surf(x, z, h, sl, _bi[q], _mf[q * 2], _mf[q * 2 + 1], _rk[q], _sd[q], 0, lf, lf === 4 && _fq[q] <= reach); u = this._u; }
       surf[k * 16 + i] = s; under[k * 16 + i] = u; _kp[k * 16 + i] = s === B.asph || s === B.line || rs ? h + KEEP : 0;   // nothing wild on a road or over it up to the height of a bus
     }
     for (let cy = 0; cy < LNCY; cy++) {
@@ -552,6 +560,8 @@ class Land {
     const gh = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; };   // also switches to the water level of that cell
     for (const p of T.props(X0, Z0, X1, Z1, [])) this.propDraw(p, X0, Z0, X1, Z1, put, gh);
     for (const l of T.lairs(X0, Z0, X1, Z1, [])) this.lairDraw(l, X0, Z0, X1, Z1, put, gh);
+    const gw2 = T.gw >= 3, FF = gw2 ? this.ffx() : null;
+    if (gw2) for (const p of T.unders(X0, Z0, X1, Z1, [])) Sp.under(this, p, X0, Z0, X1, Z1, put, gh);   // the undergrowth (33_species.js)
     const reed = (x, z, h, r, g) => { const t = Math.max(h, WL) + 3 + (r * 1000 & 7); for (let y = h; y < t; y++) put(x, y, z, B.reed); if ((r * 100 & 7) < 3) { const c = g || B.cat; put(x, t, z, c); put(x, t + 1, z, c); } };
     const BIO = B.bio, sdg = this.seed + 777;
     // --- small things: flowers, bushes, mushrooms, boulders, reeds ---
@@ -569,6 +579,27 @@ class Land {
           else if (dep > 0 && dep <= 7 && cl < .42 && r < .022) { put(x, WL - 1, z, B.lily); if (r < .005) put(x, WL, z, gr ? BIO[r < .0025 ? 6 : 4] : B.flower[r < .0025 ? 4 : 3], true); }
         }
         continue;
+      }
+      if (gw2) {
+        const ck = FF.k.get(s);
+        if (ck) {   // a field: the crop stands in rows, tramlines run through the corn
+          if (ck === 1 || ck === 2) { if ((x & 7) !== 7 && r < .5) { const hh = (ck === 1 ? 3 : 2) + (r * 100 & 1), st = ck === 1 ? FF.wheat : FF.rye; for (let j = 0; j < hh; j++) put(x, h + j, z, st, true); put(x, h + hh, z, ck === 1 ? FF.ear : FF.rear, true); } }
+          else if (ck === 3) { if (x % 3 === 0 && (z + (x & 1)) % 3 === 0 && r < .85) { const hh = 5 + (r * 100 & 1); for (let j = 0; j < hh; j++) put(x, h + j, z, B.stem, true); put(x, h + hh, z, FF.sun, true); put(x + 1, h + 2 + (r * 50 & 1), z, B.tuft, true); if (r < .3) put(x, h + hh, z - 1, FF.sunc, true); } }
+          else if (ck === 4) { if (x % 5 < 2 && r < .85) { put(x, h, z, FF.lav, true); put(x, h + 1, z, r < .7 ? FF.lavf : FF.lav, true); if (r < .25) put(x, h + 2, z, FF.lavf, true); } }
+          else if (ck === 5) { if (x % 3 === 0) put(x, h, z, FF.ridge, true); }
+          else if (hash2(x >> 3, z >> 3, this.seed + 313) < .05 && (x & 7) < 3 && (z & 7) < 3 && (x >> 4) === ((x + 2) >> 4)) { put(x, h, z, FF.hay, true); put(x, h + 1, z, FF.hay, true); if ((x & 7) === 1) put(x, h + 2, z, FF.hay, true); }
+          else if (r < .05) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[r < .025 ? 4 : 2], true); }
+          continue;
+        }
+        if (s === B.fgrass || (bi && s === B.bg[bi] && bi !== 2 && bi !== 6 && bi !== 8)) {   // the floor of a thicket: cushions of moss, small ferns
+          const tn = vnoise(x / 230, z / 230, this.seed + 131);
+          if (tn > .6) { const tt = sstep(.6, .72, tn); if (r > .2 && r < .2 + tt * .3) { put(x, h, z, FF.moss, true); continue; } if (r > .56 && r < .56 + tt * .05) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.tuft, true); continue; } }
+        }
+        if (r > .1 && (s === B.grass || s === B.sgrass || s === B.pgrass || s === B.agrass || s === B.tgrass)) {   // meadows of tall grass and drifts of flowers of one colour
+          const mg = vnoise(x / 23, z / 23, this.seed + 311) - .56;
+          if (mg > 0 && r < .1 + mg * 2.4) { const id = s === B.sgrass ? B.dry2 : s === B.agrass ? FF.dryg : FF.tall, hh = 1 + ((r * 977 | 0) % 3); for (let j = 0; j < hh; j++) put(x, h + j, z, j && j === hh - 1 && s !== B.sgrass ? FF.tall2 : id, true); continue; }
+          if (s !== B.sgrass && r > .9) { const fd = vnoise(x / 31, z / 31, this.seed + 312) - .62; if (fd > 0 && r < .9 + fd * .3) { put(x, h, z, B.stem, true); put(x, h + 1, z, B.flower[Math.floor(vnoise(x / 97, z / 97, this.seed + 314) * 9) % 6], true); continue; } }
+        }
       }
       // plants that glow at night grow in glades: a few cells are candidates, a slow noise picks the glades (dense forest has more of them)
       const rg = hash2(x, z, sdg);
@@ -726,9 +757,20 @@ class Land {
       }
     };
     const trunk = (t, hh, bark, tw) => { for (let y = t.y; y < t.y + hh; y++) for (let i = 0; i < tw; i++) for (let k = 0; k < tw; k++) put(t.x + i, y, t.z + k, bark); };
+    // the tall trees of the lots (lots since GENV.gl 1; see lotPlant): they only take empty cells, so nothing that is built gives way
+    if (what & 2 && Z0 < Math.max(SLOT, this.lot.sz) + 60 && Z1 > -60) {
+      const soft = (x, y, z, id) => put(x, y, z, id, true), far = this._lt | 0;
+      if (this.meta.flora) for (const t of this.meta.flora) if (!(t.x + t.R < X0 || t.x - t.R > X1 || t.z + t.R < Z0 || t.z - t.R > Z1)) Sp.draw(this, t, X0, Z0, X1, Z1, soft);
+      // a neighbour's tall trees stay inside the columns of their slot (see buildHouse), and those columns have built the lot already
+      if (Z0 < SLOT && Z1 >= 0) for (let i = Math.floor(X0 / SLOT); i <= Math.floor(X1 / SLOT); i++) if (T.built(i)) {
+        const sl = this.slot(i); if (sl.shop) continue; if (!sl.flora) { if (IN_WORKER || far > 4) continue; this.slotWorld(sl); }
+        for (const t of sl.flora) if (!(t.x + t.R < X0 || t.x - t.R > X1 || t.z + t.R < Z0 || t.z - t.R > Z1)) Sp.draw(this, t, X0, Z0, X1, Z1, soft);
+      }
+    }
     if (what & 2) for (const t of T.smalls(X0, Z0, X1, Z1, [])) {
       const b = t.b, k = t.k, H = t.H, tw = H > 24 ? 2 : 1;
       if (Fire.list.length) { const fs = Fire.of(Math.floor(t.x / 30), Math.floor(t.z / 30)); if (fs) { Fire.draw(this, t, fs, X0, Z0, X1, Z1, put); continue; } }   // a burning or a charred tree (79_fire.js)
+      if (t.sp) { if (this._lt >= 8 && H < 30) continue; Sp.draw(this, t, X0, Z0, X1, Z1, put); continue; }   // a species with its own form (33_species.js); cubes of 8 cells cannot show a tree lower than 6 m
       if (t.palm || (b === 3 && k < 2)) {   // a palm: a curved trunk and a fan of leaves
         const hh = 14 + (H >> 1), a0 = hash2(t.x, t.z, 3) * TAU, lean = hash2(t.x, t.z, 4) * .2; let X = t.x, Z = t.z;
         for (let y = 0; y <= hh; y++) { X = Math.round(t.x + Math.cos(a0) * lean * y * y / hh); Z = Math.round(t.z + Math.sin(a0) * lean * y * y / hh); put(X, t.y + y, Z, B.pbark); }
@@ -773,7 +815,7 @@ class Land {
       if (!bc[c]) { bb[o] = bb[o + 1] = sx; bb[o + 2] = bb[o + 3] = sz; } else { if (sx < bb[o]) bb[o] = sx; if (sx > bb[o + 1]) bb[o + 1] = sx; if (sz < bb[o + 2]) bb[o + 2] = sz; if (sz > bb[o + 3]) bb[o + 3] = sz; }
       if (bc[c] < 255) bc[c]++; bi[c] = id;
     };
-    this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, what);
+    this._lt = step; this.trees(X0, Z0, X0 + size - 1, Z0 + size - 1, put, what); this._lt = 0;   // _lt: the trees know the cube size they are drawn for
     if (j1 < 0) return -1e9;
     const lo = j0 * n * n, hi = (j1 + 1) * n * n, nn = n * n;
     // cubes under the ground are dropped (roots, the foot of a trunk on a slope)
@@ -824,7 +866,7 @@ class Land {
       const rs = T.flat > .999 || ib ? T.road(Math.floor(x), Math.floor(z)) : 0;
       if (rs) s = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (T.lk) s = B.asph;
-      else s = this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
+      else s = (this._nc = T.flat > 0 || T.pool, this.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1)));
       const cl = T.cl && T.pool === T.cl ? T.cl : 0; red[k * N + i] = T.lf === 1 ? 1 : 0;   // cl: the lake in the crater of a sleeping volcano is seen from afar
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
@@ -838,7 +880,7 @@ class Land {
       for (const t of T.smalls(X0 - step, Z0 - step, X0 + size + step - 1, Z0 + size + step - 1, [])) {
         if (t.b === 2 && !t.palm) continue;
         const i = Math.floor((t.x - X0) / step) + 1, k = Math.floor((t.z - Z0) / step) + 1; if (i < 0 || k < 0 || i >= N || k >= N) continue;
-        const q = k * N + i, r = Math.max(3, t.H * .26), y = t.y + t.H * .8; acc[q] += 4 * r * r; if (y > tp[q]) { tp[q] = y; lid[q] = this.sleaf(t); }
+        const q = k * N + i, r = t.sp ? Sp.cr(t) : Math.max(3, t.H * .26), y = t.y + t.H * .8; if (!r) continue; acc[q] += 4 * r * r; if (y > tp[q]) { tp[q] = y; lid[q] = this.sleaf(t); }
       }
       for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) { const q = k * N + i; if (acc[q] && !wsf[q] && acc[q] / (step * step) > hash2(X0 / step + i, Z0 / step + k, 4177) && tp[q] > hs[q]) { hs[q] = Math.floor(tp[q] / quant) * quant; sf[q] = lid[q]; } }
     }
@@ -922,7 +964,7 @@ class Land {
       else if (huge) { const r = t.H * .3; box(_lq, x - r, t.y + t.H * .55, z - r, x + r, t.y + t.H * 1.02, z + r, lf); }
       else for (const c of T.clumps(t)) box(_lq, c[0] - X0 - c[3] * .72, c[1] - c[4] * .72, c[2] - Z0 - c[3] * .72, c[0] - X0 + c[3] * .72, c[1] + c[4] * .72, c[2] - Z0 + c[3] * .72, lf);
     }
-    if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = Math.max(3, t.H * .26); if (t.b === 2 && !t.palm) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
+    if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = t.sp ? Sp.cr(t) : Math.max(3, t.H * .26); if (!r || (t.b === 2 && !t.palm)) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, wf.base - 2, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
@@ -934,7 +976,8 @@ class Land {
     const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
-    if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
+    if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // lots since GENV.gl 1: a tall tree is drawn in cubes on the near levels, a low one is too small for a box
+      const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {
       const o = new Uint32Array(n * n * (fc ? 2 : 1)), u8 = new Uint8Array(16), par = ((tx >> fld) & 1) | ((tz >> fld) & 1) << 1;   // fld is the wrap of the texture in tiles, as a shift
       for (let q = 0; q < n * n; q++) {
