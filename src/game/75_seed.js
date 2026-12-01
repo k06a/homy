@@ -47,7 +47,9 @@
 //   strips 12, sidewalks 6 to 15, kerb bays 27 long, stalls of car parks 14 wide; towns 12% and villages 10% wider once placed (34_settle.js CAR_GW)
 // gh 6 · gl 5 · gw 22: houses true to the scale of the person (1.75 m) and of the furniture instead of ×1.5 by eye (40_house.js HM_REAL):
 //   a 3.0 m ceiling, 1.0 × 2.2 m door openings, a 1.6 m hallway, rooms ×1.2 of those before gh 2, stairs of 20 cm risers and 40 cm treads
-const GENV = { gh: 6, gl: 5, gw: 22 };
+// gw 23: the roads between settlements are built for the grown cars (35_roads.js RDW_GW): a lane of 20 cells (4 m, 1.9 cars) with shoulders,
+//   1+1 roads 48 wide, motorways 96 and 136, dirt tracks 20 (4 m), footpaths 8
+const GENV = { gh: 6, gl: 5, gw: 23 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
