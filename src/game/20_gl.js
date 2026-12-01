@@ -116,7 +116,7 @@ uniform float uTime, uAlpha, uClipY, uLit, uFogK, uFogR;
 uniform vec4 uTint, uGrid, uCut, uCut2;
 uniform vec3 uEye, uFogCol, uFogO, uSun, uLSize, uLOrg; uniform vec2 uLod, uLodO; uniform vec3 uLodQ;
 uniform mediump sampler3D uLight;
-uniform float uLMix, uDay, uShOn, uFeedOn;
+uniform float uLMix, uLFade, uDay, uShOn, uFeedOn;   // uLFade: how many cells the edge of the light volume blends over (wide on the map seen from above, where the edge is in plain view)
 uniform highp sampler2DArray uShT;
 uniform mat4 uShM[4];
 uniform vec4 uShP[4], uShL;
@@ -305,7 +305,7 @@ void main(){
     vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
     if (uLMix > .5) { // light from the volume around the player; near its borders blend smoothly into "open sky"
       vec3 lp = sp + vWN*.5 - uLOrg, e = min(lp, uLSize - lp);
-      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/6., 0., 1.));
+      lg = mix(lg, texture(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y)), clamp(min(e.x, min(e.y, e.z))/uLFade, 0., 1.));
     }
     if (uUW.w > 0. && vWorld.y < uUW.x) lg.r = max(lg.r, .8);   // seen from under water: water lets the light of the sky through (the volume counts it as a roof)
     vec3 wn = sn.y < .999 ? sn : vWN;
@@ -457,21 +457,21 @@ void main(){
 const FS_POST = `#version 300 es
 precision highp float;
 uniform sampler2D uTex; uniform highp sampler2D uDep;
-uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels, uFogD;
+uniform vec2 uRes; uniform float uK, uNear, uFar, uOutline, uLevels, uFogD, uOrtho;   // uOrtho: the depth is linear (the map seen from straight above)
 // Beams of light: where the air between the eye and what it sees is lit by the sun, it glows a little; where it is in shade, it does not.
 // A ray that keeps crossing from light to shade and back (under a crown with gaps, behind a fence) glows much more: there the beams
 // are seen one by one. uRay.rgb — the colour of the glow, uRay.a — the number of views in the picture (two eyes in VR), each with its rectangle and its rays
 uniform highp sampler2DArray uShT; uniform mat4 uShM[2]; uniform vec4 uRay, uVw[2]; uniform vec4 uShL; uniform vec3 uRayL, uVE[2], uVF[2], uVR[2], uVU[2]; uniform vec2 uVZ[2];
 float lit(vec3 a, vec3 b, float l){ return max(abs(a.x), abs(a.y)) < .97 ? step(a.z*.5 + .5, texture(uShT, vec3(a.xy*.5 + .5, uShL.x)).r) : max(abs(b.x), abs(b.y)) < .97 ? step(b.z*.5 + .5, texture(uShT, vec3(b.xy*.5 + .5, uShL.y)).r) : l; }
 out vec4 o;
-float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return (uFar - d*(uFar - uNear))/(uNear*uFar); }
+float W(ivec2 p){ p = clamp(p, ivec2(0), ivec2(uRes) - 1); float d = texelFetch(uDep, p, 0).r; return uOrtho > .5 ? uNear + d*(uFar - uNear) : (uFar - d*(uFar - uNear))/(uNear*uFar); }
 const float B[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 void main(){
   ivec2 p = ivec2(gl_FragCoord.xy/uK);
   vec3 c = texelFetch(uTex, p, 0).rgb;
   float w = W(p);
   float lx = W(p + ivec2(1,0)) + W(p - ivec2(1,0)) - 2.*w, ly = W(p + ivec2(0,1)) + W(p - ivec2(0,1)) - 2.*w;
-  float e = max(lx, ly)/w;
+  float e = uOrtho > .5 ? max(lx, ly)*.03 : max(lx, ly)/w;   // from above: the edge of whatever stands 2 cells or more over its neighbour
   c *= 1. - .45*smoothstep(.03, .09, e)*uOutline*(1. - step(uFogD*.45, 1./w));   // no outlines where the billows of the fog of war may be: they must hide shapes, not trace them
   float th = (B[(p.x & 3) + (p.y & 3)*4] + .5)/16.;
   if (uRay.a > .5) {
@@ -611,7 +611,19 @@ class Camera {
     const r = this.r, u = this.u; r[0] = rx; r[1] = 0; r[2] = rz; u[0] = -rz * f[1]; u[1] = rz * f[0] - rx * f[2]; u[2] = rx * f[1];
     // roll around the line of sight (the view from a banking dragon): the right and up axes turn together, in the matrix and for the sky
     if (this.roll) { const c = Math.cos(this.roll), s = Math.sin(this.roll), v = this.v; for (let i = 0; i < 16; i += 4) { const a = v[i], b = v[i + 1]; v[i] = a * c + b * s; v[i + 1] = b * c - a * s; } for (let i = 0; i < 3; i++) { const a = r[i], b = u[i]; r[i] = a * c + b * s; u[i] = b * c - a * s; } }
-    M4.mul(this.vp, this.p, this.v);
+    M4.mul(this.vp, this.p, this.v); this.ortho = 0; this.planes();
+  }
+  // straight down from above with no perspective (the real picture of the big map, 73_minimap_big.js): the view spans x0..x1 to the
+  // right and zt..zb from the top of the picture to its bottom (north, −z, is up), the heights y0..y1 front to back
+  orthoTop(x0, x1, zt, zb, y0, y1) {
+    const W = x1 - x0, H = zb - zt, R = y1 - y0, m = this.vp; m.fill(0);
+    m[0] = 2 / W; m[12] = -2 * x0 / W - 1; m[9] = -2 / H; m[13] = 2 * zb / H - 1; m[6] = -2 / R; m[14] = 2 * y1 / R - 1; m[15] = 1;
+    this.p.set(m); this.v.fill(0); this.v[0] = this.v[5] = this.v[10] = this.v[15] = 1;   // the projection carries it all, the view is the identity
+    this.eye[0] = (x0 + x1) / 2; this.eye[1] = y1; this.eye[2] = (zt + zb) / 2; this.f[0] = 0; this.f[1] = -1; this.f[2] = 0;
+    this.r[0] = 1; this.r[1] = this.r[2] = 0; this.u[0] = this.u[1] = 0; this.u[2] = -1; this.aspect = W / H; this.roll = 0; this.bk = 0; this.ortho = R;
+    this.planes();
+  }
+  planes() {
     // frustum planes (for culling invisible chunks and items)
     const m = this.vp, pl = this.pl || (this.pl = new Float32Array(24));
     for (let i = 0; i < 4; i++) { const w = m[i * 4 + 3], a = m[i * 4], b = m[i * 4 + 1], c = m[i * 4 + 2]; pl[i] = w + a; pl[4 + i] = w - a; pl[8 + i] = w + b; pl[12 + i] = w - b; pl[16 + i] = w + c; pl[20 + i] = w - c; }
@@ -641,7 +653,7 @@ const M_BLOCK = new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, 0, 0
 
 const Render = {
   rt: { fbo: null, fbo2: null, col: null, dep: null, out: null, w: 0, h: 0, k: 1 },
-  far: 1200, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
+  far: 1200, ortho: 0, fogA: 0, fogD: 0, dpr: 1, vh: 0, time: 0, pixel: store.get('pixel', 300), outline: 1, cur: [0, 0, 1, 1], day: 1,
   tgt: null,       // VR: { w, h — the size of a foreign framebuffer (an XR layer), px — its own sharpness }
   present: null,   // VR: replaces the final blit to the screen (lens distortion, an XR layer)
   resize() {
@@ -667,7 +679,7 @@ const Render = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; Shadow.nv = 0; Wx.live = 0;
+    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; this.ortho = 0; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
@@ -679,7 +691,7 @@ const Render = {
     gl.useProgram(PPOST.p); const u = PPOST.u;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rt.col); gl.uniform1i(u.uTex, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, rt.dep); gl.uniform1i(u.uDep, 1);
-    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, .35); gl.uniform1f(u.uFar, this.far); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
+    Shadow.post(u); gl.uniform2f(u.uRes, rt.w, rt.h); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uNear, this.ortho ? 0 : .35); gl.uniform1f(u.uFar, this.ortho || this.far); gl.uniform1f(u.uOrtho, this.ortho ? 1 : 0); gl.uniform1f(u.uOutline, this.outline); gl.uniform1f(u.uFogD, this.fogD || 1e9); gl.uniform1f(u.uLevels, 48);
     gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (this.present) return this.present(rt);
     // to the screen: k× upscale without smoothing
@@ -727,7 +739,7 @@ const Render = {
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
-    gl.uniform2f(u.uLod, 0, 1e9);
+    gl.uniform2f(u.uLod, 0, 1e9); gl.uniform1f(u.uLFade, cam.ortho ? 48 : 6);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy);
