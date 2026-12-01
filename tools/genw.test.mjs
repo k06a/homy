@@ -31,12 +31,12 @@ try {
     for (let i = 0; i < 5; i++) w.bid(G.MAT.plain, '#0102' + (10 + i));   // colours only the page has: the new colours of the workers get other ids here, the columns are mapped
     const want = []; for (let cz = -180; cz <= 180; cz += 9) for (let cx = -180; cx <= 180; cx += 9) { const k = G.ckey(cx, cz); if (w.genOk(cx, cz, k)) want.push([cx, cz, k]); }
     for (const [cx, cz] of want) { while (!L.gen(w, cx, cz)) await new Promise(r => setTimeout(r, 2)); }
-    const t = performance.now(); while (got.size < want.length && performance.now() - t < 120000) await new Promise(r => setTimeout(r, 20));
+    const t = performance.now(); while (want.some(q => !got.has(q[2])) && performance.now() - t < 120000) await new Promise(r => setTimeout(r, 20));
     w.gotGen = g0; G.GENW.tap = null; let bad = 0, diff = 0, ms = 0; const where = [], why = new Map(); for (const m of got.values()) if (m.bad) why.set(String(m.bad).slice(0, 160), (why.get(String(m.bad).slice(0, 160)) || 0) + 1); console.log('left to the page: ' + JSON.stringify([...why]));
     for (const [cx, cz, k] of want) { const m = got.get(k); if (!m || m.bad) { bad++; continue; } ms += m.ms; const c = w.gen(cx, cz).ch; let d = 0;
       for (let cy = 0; cy < c.length; cy++) { const a = c[cy], b = m.ch[cy]; if (typeof a === 'number' || typeof b === 'number') { if (a !== b && !(typeof a !== 'number' && a.every(v => v === b)) && !(typeof b !== 'number' && b.every(v => v === a))) d++; } else { for (let i = 0; i < 4096; i++) if (a[i] !== b[i]) { d++; break; } } }
       if (d) { diff++; if (where.length < 8) where.push(cx + ',' + cz + ':' + d); } }
-    return [want.length, got.size, bad, diff, Math.round(ms / Math.max(1, got.size - bad) * 10) / 10, where.join(' '), [...w.gmaps.values()].some(M => M.lo < 65536)] })()`);
+    return [want.length, want.filter(q => got.has(q[2])).length, bad, diff, Math.round(ms / Math.max(1, want.length - bad) * 10) / 10, where.join(' '), [...w.gmaps.values()].some(M => M.lo < 65536)] })()`);
   console.log('columns asked', same[0], 'answered', same[1], 'left to the page', same[2], 'different', same[3], 'ms a column in a worker', same[4], same[5], 'mapped', same[6]);
   assert(same[0] > 800, 'enough columns'); assert.equal(same[1], same[0], 'every column answered'); assert(same[2] < same[0] * .05, 'few columns left to the page'); assert.equal(same[3], 0, 'the workers make the same columns'); assert(same[6], 'some colours of a worker got other ids on the page (the mapping was checked)');
   // 2. a flight: n steps of 24 cells along x, each step the land loads with the time it gets in a frame, the workers answer in between
