@@ -322,7 +322,7 @@
 "🎯 Aim at a spot": "🎯 Навядзіце на месца",
 "🚫 It doesn't fit here": "🚫 Тут не змяшчаецца",
 "{0} lives here now": "{0} цяпер жыве тут",
-"🖱️ Click the world to capture the mouse · WASD to walk": "🖱️ Клік па свеце захоплівае мыш · WASD — хадзіць",
+"🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ Клік па свеце захоплівае мыш · WASD — хадзіць · E — дзеянне",
 "🕹️ Left side — move, right side — look": "🕹️ Левая частка: рух, правая: агляд",
 "Realistic light": "Рэалістычнае святло",
 "Little planet": "Маленькая планета",
@@ -345,7 +345,7 @@
 "tap the same tool again or 👆 for free hands · ⛏️ ➖ ➕ — pickaxe size up to 8×8×8": "дакраніцеся да таго ж інструмента яшчэ раз або да 👆, каб вызваліць рукі · ⛏️ ➖ ➕: памер кіркі да 8×8×8",
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 палёт · 🌙 ноч · ↩️ адмена, утрыманне — гісторыя дзеянняў",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ клік па свеце — захоп мышы · левая кнопка — дзеянне · правая — зваротнае · кола — інструмент або зум · Esc — адпусціць",
-"⌨️ WASD — move · Space — jump · C — crouch · F — fly · G — sit · E — catalog · V — third person · 1–5 — tools": "⌨️ WASD — хадзіць · Прабел — скачок · C — прысесці · F — палёт · G — сесці · E — каталог · V — від збоку · 1–5 — інструменты",
+"⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — хадзіць · Прабел — скачок · C — прысесці · F — палёт · E — дзеянне (утрымаць — яшчэ) · B — каталог · V — від збоку · 1–5 — інструменты",
 "Day": "Дзень",
 "Night": "Ноч",
 "To the gate": "Да брамкі",
@@ -2254,7 +2254,6 @@
 "Green light": "Зялёны агонь",
 "White light": "Белы агонь",
 "Instruments": "Прыборы",
-"Interior": "Салон",
 "Shopping bag": "Сумка з пакупкамі",
 "auto": "аўта"
 }

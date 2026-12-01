@@ -162,6 +162,9 @@ body.clean #news{display:none!important}
 #acts .selname{flex:none;width:max-content;max-width:44vw;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acts .xr{flex:none;width:max-content}
 #acts .more{position:absolute;left:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#10301a;opacity:.6}
+/* a computer: the letter of the key on its button (data-k), white on a dark chip so it reads on any button colour */
+#hud.desk .btn[data-k]::after{content:attr(data-k);position:absolute;right:2px;top:2px;font-size:10px;line-height:1;font-weight:bold;color:#fff;background:rgba(16,12,24,.72);padding:2px 3px;border-radius:3px;pointer-events:none;text-shadow:none}
+#hud.desk #acts .big[data-k]::after{font-size:12px;right:3px;top:3px}
 #hud{--hb:44px;--gb:64px}
 @media (min-width:900px) and (min-height:700px) and (pointer:coarse){#hud{--hb:56px;--gb:80px}}
 #pet{position:absolute;inset:0;pointer-events:none!important;z-index:26}

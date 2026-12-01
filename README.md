@@ -122,7 +122,8 @@ What comes next in the world, as batches of one pull request each: [docs/ROADMAP
 | Look | drag a finger over the rest of the screen | drag with the mouse button held |
 | Field of view | pinch with two fingers (landscape), or the ☰ menu slider | mouse wheel |
 | Pick an item / action | short tap | click |
-| Catalog | 🛋️ | `E` |
+| Use: doors of cars, seats, check-in desks, curtains, lamps, instruments | the green button (hold for more) | `E` (hold for more) |
+| Catalog | 🛋️ | `B` |
 | Place / rotate / 45° | ✅ / 🔄 / ↗️ | `Enter` / `R` / `T` |
 | Blocks: place, remove, paint | 🧱 ⛏️ 🎨 | `2` `3` `4` |
 | Fly, jump | 🪽, ⤴️ | `F`, `Space` |
