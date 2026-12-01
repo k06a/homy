@@ -110,6 +110,8 @@ mod exports {
     static mut WK_CAP: usize = 0;
     static mut STRENGTH: [f64; 64] = [0.0; 64];
     static mut CLS: [u8; 64] = [0; 64];
+    static mut FDUST: [u8; 64] = [0; 64];
+    static mut FSTR: [f64; 64] = [0.0; 64];
     static mut BOX: [i32; 10] = [0; 10];   // slot, occ, data, occd (byte addresses), cx0, cy0, cz0, ncx, ncy, ncz
     static mut BOXN: [usize; 2] = [0; 2];  // data chunks, occupancy chunks
     /// a scratch area of at least n bytes (8-aligned) → its address, 0 when the memory cannot grow
@@ -133,6 +135,9 @@ mod exports {
     /// 64 strengths of the materials (CRASH_S || 1.2) as f64, then 64 classes of gravity (CLS) as bytes: JS fills them once
     #[no_mangle] pub extern "C" fn wk_strength() -> *mut f64 { addr_of_mut!(STRENGTH) as *mut f64 }
     #[no_mangle] pub extern "C" fn wk_cls() -> *mut u8 { addr_of_mut!(CLS) as *mut u8 }
+    /// for fling: 64 bytes, 1 for the materials that turn to dust (CRASH_DUST), and 64 strengths CRASH_S || 1.5 as f64
+    #[no_mangle] pub extern "C" fn wk_fdust() -> *mut u8 { addr_of_mut!(FDUST) as *mut u8 }
+    #[no_mangle] pub extern "C" fn wk_fstr() -> *mut f64 { addr_of_mut!(FSTR) as *mut f64 }
     #[no_mangle]
     pub extern "C" fn wk_box(slot: i32, occ: i32, data: i32, occd: i32, cx0: i32, cy0: i32, cz0: i32, ncx: i32, ncy: i32, ncz: i32, nd: i32, no: i32) {
         unsafe { BOX = [slot, occ, data, occd, cx0, cy0, cz0, ncx, ncy, ncz]; BOXN = [nd as usize, no as usize]; }
@@ -169,6 +174,18 @@ mod exports {
                 world::Rest::At(a, b, c) => { let o = core::slice::from_raw_parts_mut(out as usize as *mut i32, 3); o[0] = a; o[1] = b; o[2] = c; 1 }
                 world::Rest::Lost => 0, world::Rest::Out => -1,
             }
+        }
+    }
+    /// Boom.fling of the n cells (x, y, z, id) at io from i0 on → how many were done (see world::fling); each cell's 4 i32 become
+    /// (1, x, y, z) where it lands or (0, …) when it is lost
+    #[no_mangle]
+    pub extern "C" fn boom_fling(io: i32, n: i32, i0: i32, cx: f64, cy: f64, cz: f64, r: f64, sd: i32, ly: i32, gone: i32, rsv: i32) -> i32 {
+        unsafe {
+            let st = stage(); let t = &*addr_of_mut!(TABLES); let nb = ((st.ncx * st.ncy * st.ncz) as usize) << 9;
+            let (g, rv) = (core::slice::from_raw_parts(gone as usize as *const u8, nb), core::slice::from_raw_parts_mut(rsv as usize as *mut u8, nb));
+            let c = core::slice::from_raw_parts_mut(io as usize as *mut i32, n as usize * 4);
+            let m = world::FlingMats { dust: &*addr_of_mut!(FDUST), strength: &*addr_of_mut!(FSTR) };
+            world::fling(&st, g, rv, c, i0 as usize, cx, cy, cz, r, sd, ly, &t.transp, &t.mat, &m) as i32
         }
     }
 }

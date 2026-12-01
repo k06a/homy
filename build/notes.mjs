@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  328: {
+    ru: ['🦀 Куда ложится каждый обломок взрыва, теперь считает Rust-ядро: один вызов на заряд вместо тысяч переходов между JS и ядром. JS-двойник даёт те же клетки бит в бит: синус, косинус и арктангенс теперь свои, одинаковые в JS и Rust (обычные Math.sin/atan2 на разных движках могут отличаться в последнем знаке). Сто динамитов разом: на компьютере 2,7 с игрового времени вместо 3,0, мелких сборок мусора 62 вместо 242',
+      '⚡ Вспышка от зарядов одного кадра одна, а не по одной на заряд (каждая заставляла страницу заново раскладываться), журнал отмены сразу берёт место под весь взрыв'],
+    en: ['🦀 Where each piece of rubble of a blast lands is now worked out by the Rust core: one call per charge instead of thousands of hops between JS and the core. The JS twin gives the same cells bit for bit: sine, cosine and arctangent are our own now, the same in JS and Rust (the usual Math.sin/atan2 may differ in the last digit between engines). A hundred dynamite charges at once: 2.7 s of game time on a computer instead of 3.0, 62 minor garbage collections instead of 242',
+      '⚡ The charges of one frame give one flash, not one each (each made the page lay itself out again), and the undo record takes room for the whole blast at once'],
+  },
   327: {
     ru: ['🛣️ Дороги между городами в новых мирах стали шире под новые машины: каждая полоса 4 м, почти в две машины, с обочиной. На трассах по две и по три таких полосы в каждую сторону, грунтовки 4 м, пешеходные тропы 1.6 м'],
     en: ['🛣️ Roads between towns in new worlds are wider for the new cars: every lane is 4 m, almost two cars wide, with a shoulder. Motorways have two or three such lanes each way, dirt tracks are 4 m and footpaths 1.6 m'],

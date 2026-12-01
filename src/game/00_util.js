@@ -23,7 +23,23 @@ const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => [...(el || document).querySelectorAll(s)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, HALF_PI = Math.PI / 2;
+// Sine, cosine and arctangent from + − × ÷ and floor alone, so the Rust core (wasm/src/world.rs) gives the very same bits: Math.sin and
+// Math.atan2 differ in the last bits between engines. For what must come out the same on both sides (where rubble lands); error below
+// 1e-7 (dsin, dcos) and 1e-5 (datan2)
+function dsin(x) {
+  let r = x - Math.floor(x / TAU + .5) * TAU;   // -π … π
+  if (r > HALF_PI) r = Math.PI - r; else if (r < -HALF_PI) r = -Math.PI - r;
+  const q = r * r;
+  return r * (1 + q * (-1 / 6 + q * (1 / 120 + q * (-1 / 5040 + q * (1 / 362880 + q * (-1 / 39916800))))));
+}
+function dcos(x) { return dsin(x + HALF_PI); }
+function datan2(y, x) {
+  const ax = Math.abs(x), ay = Math.abs(y), mx = ax > ay ? ax : ay; if (mx === 0) return 0;
+  const z = (ax > ay ? ay : ax) / mx, q = z * z;
+  let r = z * (.999866 + q * (-.3302995 + q * (.180141 + q * (-.085133 + q * .0208351))));
+  if (ay > ax) r = HALF_PI - r; if (x < 0) r = Math.PI - r; return y < 0 ? -r : r;
+}
 const now = () => performance.now();
 
 function mulberry(seed) {
