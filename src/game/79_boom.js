@@ -19,7 +19,7 @@ const Boom = {
     const c = this.cell(hit), t = now(); if (!c || t - this.last < BOOM.gap * 1000) return;
     if (this.list.some(d => d.x === c[0] && d.y === c[1] && d.z === c[2])) return;
     if (this.list.filter(d => d.own).length >= BOOM.live) return toast(tr('🧨 Слишком много зарядов сразу', '🧨 Too many charges at once'), 1600);
-    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); Sfx.play('place'); Net.boom(d);
+    this.last = t; const d = this.add(c[0], c[1], c[2], this.pow, BOOM.fuse, true); Sfx.play('place', [c[0] + .5, c[1] + .5, c[2] + .5]); Net.boom(d);
     if (!this.told) { this.told = 1; toast(tr('🧨 Динамит поставлен: 10 секунд, бегите!', '🧨 The dynamite is set: 10 seconds, run!'), 2600); }
   },
   add(x, y, z, n, t, own) {
@@ -43,7 +43,7 @@ const Boom = {
     for (let i = L.length - 1; i >= 0; i--) {
       const d = L[i]; d.t -= dt;
       if (d.lit > 0 && (d.lit -= dt) <= 0) this.lamp(d, false);
-      if (d.t <= d.nb && d.t > 0) { d.nb = d.t - Math.max(.07, d.t * .12); Sfx.beep(this.ear(d), d.t < 1.2); this.lamp(d, true); d.lit = Math.min(.09, Math.max(.035, d.t * .05)); }
+      if (d.t <= d.nb && d.t > 0) { d.nb = d.t - Math.max(.07, d.t * .12); Sfx.beep(d.t < 1.2, [d.x + .5, d.y + .5, d.z + .5]); this.lamp(d, true); d.lit = Math.min(.09, Math.max(.035, d.t * .05)); }
       if (d.t <= 0) { L.splice(i, 1); this.unbody(d); this.blast(d); i = Math.min(i, L.length); }
     }
   },
@@ -90,7 +90,7 @@ const Boom = {
   // what everybody sees and hears: the flash, the fireball, the smoke, the thump; whoever is near is thrown up, animals bolt, people run
   fx(d, R) {
     const w = Walk.w, p = Walk.p, cx = d.x + .5, cy = d.y + .5, cz = d.z + .5, dp = Math.hypot(cx - p.x, cy - (p.y + 4), cz - p.z), v = this.ear(d);
-    Sfx.boom(v * (.55 + .06 * d.n));
+    Sfx.boom(.55 + .06 * d.n, [cx, cy, cz]);
     const fire = [w.bid(MAT.flame, '#ffd23e'), w.bid(MAT.flame, '#ff8a2a'), w.bid(MAT.glow, '#fff2c0')], smoke = [w.bid(MAT.plain, '#4a4642'), w.bid(MAT.plain, '#77726c'), w.bid(MAT.plain, '#2e2b29')], r = () => Math.random() - .5;
     for (let i = 0; i < 40; i++) { const s = 5 + R * 2.6; Crash.dust(cx - .5 + r() * R * .4, cy - .5 + r() * R * .4, cz - .5 + r() * R * .4, fire[i % 3], r() * s, r() * s + R, r() * s, .45 + Math.random() * .5, 1.3 + R * .14, 3); }
     for (let i = 0; i < 26; i++) Crash.dust(cx - .5 + r() * R, cy - .5 + r() * R * .6, cz - .5 + r() * R, smoke[i % 3], r() * 5, 2 + Math.random() * 5, r() * 5, 1.3 + Math.random() * 1.6, 1.4 + R * .16, -1.5 - Math.random() * 2);

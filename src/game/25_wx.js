@@ -13,7 +13,7 @@
 //   Lightning: every cell of a second grid may be struck once in a slot of three seconds, the chance is the thunder of the map there.
 // The player may fix the weather in the ☰ menu (Wx.mode): then the humidity is the same everywhere.
 const WX = { S: 64, N: 256, G: 704, H: 624, DH: 40, slot: 3, cell: 640, M: [0, 0, .4, .68, .84], drops: 3200 };
-const WX_UI = [[tr('авто', 'auto'), tr('как в мире', 'as the world goes')], ['☀️', tr('ясно', 'clear')], ['⛅', tr('облака', 'clouds')], ['🌧️', tr('дождь', 'rain')], ['⛈️', tr('гроза', 'thunderstorm')]];
+const WX_UI = [['🔄', tr('авто: как в мире', 'auto: as the world goes')], ['☀️', tr('ясно', 'clear')], ['⛅', tr('облака', 'clouds')], ['🌧️', tr('дождь', 'rain')], ['⛈️', tr('гроза', 'thunderstorm')]];
 const VS_RAIN = `#version 300 es
 precision highp float;
 uniform mat4 uVP; uniform vec3 uEye, uVel, uTail, uLSize, uLOrg; uniform vec4 uWxO;
@@ -30,9 +30,10 @@ void main(){
   vec2 uv = (p.xz - uEye.xz - uWxO.xy)*uWxO.z;
   float r = textureLod(uWx, uv, 0.).g, open = 1.;
   // and never under a roof (the A channel of the light volume)
-  if (uLMix > .5) { vec3 lp = p - uLOrg; if (all(greaterThan(lp, vec3(1.))) && all(lessThan(lp, uLSize - 1.))) open = textureLod(uLight, vec3(lp.x/uLSize.x, lp.z/uLSize.z, lp.y/uLSize.y), 0.).a; }
+  if (uLMix > .5) { ivec3 lc = ivec3(floor(p - uLOrg)), ls = ivec3(uLSize); if (all(greaterThanEqual(lc, ivec3(0))) && all(lessThan(lc, ls))) open = texelFetch(uLight, lc.xzy, 0).a; }   // the very cell, not a blend with the open air next to a wall
   vA = 1. - smoothstep(.75, 1., max(abs(q.x), max(abs(q.y), abs(q.z)))/(B*.5));
-  if (h1(i + 5.5) > r*1.15 || open < .6) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  // hidden: no rain here, under a roof, or so close to the eye that it would cross the whole picture
+  if (h1(i + 5.5) > r*1.15 || open < .99 || dot(q, q) < 4.) { gl_Position = vec4(2., 2., 2., 1.); return; }
   gl_Position = uVP*vec4(p - uTail*e, 1.);
 }`;
 const FS_RAIN = `#version 300 es
@@ -137,7 +138,7 @@ const Wx = {
     this.snow += ((this.cold || 0) - this.snow) * Math.min(1, dt * .5);
     Wind.wx = .5 * this.r + .9 * this.s;
     for (let i = 0; i < 3; i++) Sky.ray[i] *= 1 - .9 * Math.min(1, this.c * 1.4);   // no beams of light under a cloud
-    Sfx.rain(this.r * (1 - .75 * this.snow), indoor);
+    Sfx.rain(this.r * (1 - .75 * this.snow));
     // lightning
     const si = Math.floor(tw / WX.slot); if (si !== this.si) { this.si = si; this.strikes(si, p); }
     for (let i = this.plan.length - 1; i >= 0; i--) { const q = this.plan[i]; if (tw >= q.t) { this.plan.splice(i, 1); if (tw - q.t < 1) this.strike(q, p, w); } }

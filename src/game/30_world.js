@@ -56,6 +56,8 @@ class World {
     if (id && this.transp[id] !== 2) return true;
     return this.occ ? this.occ[i] !== 0 : false;
   }
+  // what a sound meets in this cell (15_sfx.js): 0 air, material + 1, SFX_FURN furniture
+  ac(x, y, z) { if (!this.inb(x, y, z)) return y < 0 ? MAT.dirt + 1 : 0; const i = (y * this.sz + z) * this.sx + x, id = this.blk[i]; return id ? this.pm[id] + 1 : this.occ && this.occ[i] ? SFX_FURN : 0; }
   meshChunk(ci) {
     const cx = ci % this.ncx, cz = Math.floor(ci / this.ncx) % this.ncz, cy = Math.floor(ci / (this.ncx * this.ncz));
     const x0 = cx * CH, y0 = cy * CH, z0 = cz * CH, x1 = Math.min(this.sx, x0 + CH), y1 = Math.min(this.sy, y0 + CH), z1 = Math.min(this.sz, z0 + CH);

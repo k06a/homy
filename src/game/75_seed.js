@@ -16,7 +16,9 @@
 // gh 1: the bold moves of the villas (41_villa.js: the crossing box, a double-height room, frames, fins, roof decks, a pool through the house, a sunken court)
 // gw 1: the towns are built by the grammars of 36_arch.js, car parks stand beside the avenue · gw 2: the villas of the neighbours make the bold moves too
 // gw 3: trees are species with forms and sizes of their own, undergrowth, thickets, fields (33_species.js) · gl 1: the lot grows the same species at every size
-// gw 5: the road network between the settlements (35_roads.js) · gw 6: footpaths between neighbours, to the hill tops and to the water
+// gw 4: towns and cities are planned in districts (centre, residential, business and leisure quarters, a shop for every quarter), residents own cars
+// gw 5: a road network between settlements, approach streets into towns
+// gw 6: footpaths between neighbours, to the hill tops and to the water (35_roads.js)
 const GENV = { gh: 1, gl: 1, gw: 6 };
 const Seed = {
   VER: 1,
