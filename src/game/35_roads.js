@@ -45,9 +45,16 @@ const Roads = {
         if (Settle.kmax(T, cx, cz) < lv) continue; const c = Settle.cell(T, cx, cz).s; if (!c || c === a || c === b || c.kind < lv) continue;
         if (Math.max(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) < d) { free = false; break; }
       }
+      if (free && this.hits(a.x, a.z, b.x, b.z, N.hz)) free = false;   // the home and its street lie between the two: no road across the neighbours' gardens
       if (free) L.push({ a, b, d, cls: lv === 2 ? (a.R >= 465 && b.R >= 465 ? 4 : 3) : lv + 1, key: 'e' + k + ':' + this.key(gx + dx, gz + dz), r: null });
     }
     return L;
+  },
+  // does the straight piece a → b pass the rectangle r = [x0, z0, x1, z1]
+  hits(ax, az, bx, bz, r) {
+    let t0 = 0, t1 = 1; const dx = bx - ax, dz = bz - az, P = [-dx, dx, -dz, dz], Q = [ax - r[0], r[2] - ax, az - r[1], r[3] - az];
+    for (let i = 0; i < 4; i++) { if (P[i] === 0) { if (Q[i] < 0) return false; } else { const t = Q[i] / P[i]; if (P[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } } }
+    return true;
   },
   // ---- the coarse relief the lines are laid on: the land sampled every RD_LAT cells, shared by all the roads around ----
   latN(T, N, ix, iz) { const k = this.key(ix, iz); let v = N.lat.get(k); if (!v) { const h = T.nat(ix * RD_LAT, iz * RD_LAT); v = [h, h - WL, T.m]; N.lat.set(k, v); } return v; },

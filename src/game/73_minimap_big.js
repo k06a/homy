@@ -10,11 +10,11 @@
 //    from the centre outwards, a few milliseconds per frame; the old one fades out when the new one is complete.
 //  · A drag only moves the canvas; the bitmap follows in steps of 8 texels and is put on the canvas in the same frame, so the picture never
 //    jumps. Pointer events only record where the map should be, the canvas is moved once per frame (tick).
-// ZOOMING OUT ALMOST WITHOUT END: the world is a function of the coordinates, so any scale can be drawn. A coarse level asks the landscape
+// ZOOMING FAR OUT: the world is a function of the coordinates, so any scale can be drawn. A coarse level asks the landscape
 // for its own scale (Terr.q); it appears at once in 4 × 4 blocks and then sharpens, a few milliseconds per frame. The roads and the settlements
 // are not texels but lines and dots on a canvas of their own (drawRoads), with the hierarchy of the network as levels of detail: close up every
 // road along its real line, further out the roads and motorways, further still the motorways as straight edges between the cities, then the land alone.
-const BM_SC = [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];   // cells per texel: 205 m … 105 km across the bitmap
+const BM_SC = [4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 205 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
 const BM_RD = [40, 120, 520];   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
 const BigMap = Object.assign(Object.create(Minimap), {
   on: false, el: null, si: 2, cx: 0, cz: 0, k: 1, vw: 0, vh: 0, follow: true, lsig: '', z: 16, zt: 16, vx: 0, vz: 0, held: false, moved: true, old: null, zT: 0,
@@ -105,7 +105,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   roads(w, t) {
     const T = w.T, z = this.z; if (!Roads.ok(T) || z > BM_RD[2]) { if (this.rdOn) { this.rdOn = false; this.rcx.clearRect(0, 0, this.rcv.width, this.rcv.height); } return; }
     this.rdOn = true; const mode = z > BM_RD[1] ? 1 : 0, hw = this.vw / this.k * z / 2, hh = this.vh / this.k * z / 2, g = v => Math.floor(v / ST_G);
-    if (now() - t < 6 && !(this.held && this.rcT > t - 80)) {
+    if (!this.held && this.z === this.zt && !this.vx && !this.vz || t - (this.rcT || 0) > 250) {   // a cell may take a few milliseconds: one per frame while the map is still, four a second while it moves
       let best = null, bd = 1e9; const cx = g(this.cx), cz = g(this.cz);
       for (let gz = g(this.cz - hh); gz <= g(this.cz + hh); gz++) for (let gx = g(this.cx - hw); gx <= g(this.cx + hw); gx++) { const k = Roads.key(gx, gz), c = this.rcd.get(k); if (c !== undefined && (c & 1 << mode)) continue; const d = Math.hypot(gx - cx, gz - cz); if (d < bd) { bd = d; best = [gx, gz, k, c | 0]; } }
       if (best) {

@@ -1,4 +1,4 @@
-// The road network between the settlements (35_roads.js) and the big map that zooms out to the whole country
+// The road network between the settlements (35_roads.js) and the big map that zooms out to 26 km
 import { game, TOWN, view } from './lib.mjs';
 // run the big map without waiting for frames (a software renderer draws one in seconds)
 const ff = `(()=>{ const B=G.BigMap,w=G.Walk.w,p=G.Walk.p,t=performance.now(); for(let i=0;i<900&&performance.now()-t<60000;i++){ B.tk=0; B.tick(w,p); } return 1 })()`;
@@ -13,8 +13,7 @@ export default {
     { id: 'map', start: [...game(TOWN, 20261139), "G.Walk.act('mm'); 1", 'wait:3000'], shots: [
       { name: 'map-near', title: 'The big map near home: every road along its real line, tracks dashed, towns with their names', steps: zoom(14) },
       { name: 'map-roads', title: 'Further out: roads and motorways between the towns and cities, ring roads around the cities', steps: zoom(60) },
-      { name: 'map-motorways', title: 'Further still: the motorway net between the cities', steps: zoom(300) },
-      { name: 'map-country', title: 'The whole country, 100 km across: the map zooms out as far as the land goes', steps: zoom(2048) },
+      { name: 'map-motorways', title: 'Furthest out, 26 km across: the motorway net between the cities', steps: zoom(512) },
     ] },
     { id: 'roads', start: game(TOWN, 20261139), shots: [
       { name: 'street-end', title: 'The home street is no longer endless: where it ends, a road runs on to the next town', steps: view(end, 6, 30000) },
