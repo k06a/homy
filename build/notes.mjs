@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  289: {
+  290: {
     ru: ['🛣 Улицы в городах новых миров стали гораздо шире и в основном двусторонние: в больших городах проспекты по две полосы в каждую сторону с двойной сплошной, обычные улицы по полосе в каждую сторону с парковочными карманами вдоль тротуаров, тротуары шире. Сами города на 20% просторнее, кварталы крупнее',
       '🏘 В старых центрах узкие переулки, часть из них с односторонним движением: сколько таких, решает культура города (в средиземноморских и старых европейских больше, в современных меньше). В середине некоторых городов-сеток есть пары встречных односторонних улиц',
       '➡️ Разметка: пунктир между встречными полосами, линии между полосами, края парковочных карманов, стрелки на односторонних улицах. В карманах стоят припаркованные машины, ночью их больше',
@@ -11,6 +11,10 @@ export const NOTES = {
       '🏘 Old centres keep narrow lanes, some of them one-way: how many is up to the culture of the town (more in Mediterranean and old European towns, fewer in modern ones). Some grid towns have pairs of one-way streets running opposite ways in the middle',
       '➡️ Markings: a dashed line between the two directions, lines between lanes, the edges of the parking bays, arrows on one-way streets. Parked cars stand in the bays, more of them at night',
       '🚗 Residents\' cars, taxis, the police and repair crews keep to their lane and never drive against a one-way street, and the navigator plans a drive by the directions. Also fixed: service cars kept to the left lane, now they keep right. Old worlds stay as they were'],
+  },
+  289: {
+    ru: ['🧱 Строители больше не сваливают обломки в кузов: каждый упавший кирпич они подбирают и ставят обратно на его место, кубики сами взлетают из кучи в свою дыру. Из кузова везут только то, чего не хватило, а в кузов уходят лишь остатки мебели и чужой мусор'],
+    en: ['🧱 The builders no longer dump the debris into the truck: every fallen brick is picked up and put back into its own place, the cubes fly from the heap into their holes. Only what is missing comes from the truck, and only furniture bits and stray junk go into its bed'],
   },
   288: {
     ru: ['🧹 В сетевой игре на компьютере в правом верхнем углу больше не висит длинный id вроде uSX5PG7…: кнопки игроков под мини-картой ошибочно получали подпись клавиши, и браузер выводил их ключи в углу экрана. Так же почищены строки истории правок'],
