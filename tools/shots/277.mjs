@@ -7,6 +7,6 @@ export default {
     { name: 'relay-connecting', title: 'No direct way between the devices: the game says why and goes round through the invitation service', steps: [
       `(()=>{ const N=G.Net; N.knock=()=>{}; N.role='guest'; N.code='K7MPQ4'; N.mqs=[{ok:true,close(){}}]; N.why='net'; N.st='relay'; N.stT=performance.now()-5000; N.inWorld=false; N.ui(); return 1 })()`, 'wait:1500'] },
     { name: 'relay-loading', title: 'The world comes in through the way round', steps: [
-      `(()=>{ const N=G.Net; N.peers.set('host',{k:'host',bi:184000,link:{},pc:{close(){}}}); N.st='load'; N.ui(); return 1 })()`, 'wait:1500'] },
+      `(()=>{ const N=G.Net; N.peers.set('host',{k:'host',bi:184000,link:{dead:true},pc:{close(){}}}); N.st='load'; N.ui(); return 1 })()`, 'wait:1500'] },
   ],
 };
