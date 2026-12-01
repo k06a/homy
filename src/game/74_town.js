@@ -105,7 +105,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Volc.reset(w); Ferry.reset(w); Plane.reset(w); Crash.reset(); Boom.reset(); Law.reset(w); Fix.reset(w);
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Volc.reset(w); Ferry.reset(w); Plane.reset(w); Crash.reset(); Jet.reset(); Boom.reset(); Law.reset(w); Fix.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   // a catalog item by its id; 'car~17' — look 17 of the cars put together from parts (the way another player's vehicle is named, see Net.rideNow)
@@ -910,7 +910,7 @@ const Town = {
     const t0 = Anim.t, e = cam.eye;
     const one = c => {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);
-      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
+      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho && !cam.all || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
       // model voxels → world: turned by the yaw around the vertical and, for those lying down, tilted back around the feet
       const M = c.inst.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2, tc = c.tilt ? Math.cos(c.tilt) : 1, ts = c.tilt ? Math.sin(c.tilt) : 0;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = sn * ts; M[5] = .25 * tc; M[6] = cs * ts; M[7] = 0; M[8] = sn * tc; M[9] = -.25 * ts; M[10] = cs * tc; M[11] = 0;

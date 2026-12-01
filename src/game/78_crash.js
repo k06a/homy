@@ -142,12 +142,19 @@ const Crash = {
   // ---- gravity (77_fall.js) ----
   // The blows of one pass through a wall are worked out together: the first takes a picture of the blocks around (snap), the next ones
   // only add their cells, and a moment after the last one the kernel says what comes down (flush → collapse).
-  snap(cells) {
-    const w = Walk.w, R = FALL.r + 2; let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9;
+  // the region of the picture round the cells (x, y, z, id, …)
+  reg(cells) {
+    const R = FALL.r + 2; let ax = 1e9, ay = 1e9, az = 1e9, bx = -1e9, by = -1e9, bz = -1e9;
     for (let i = 0; i < cells.length; i += 4) { const X = cells[i], Y = cells[i + 1], Z = cells[i + 2]; if (X < ax) ax = X; if (X > bx) bx = X; if (Y < ay) ay = Y; if (Y > by) by = Y; if (Z < az) az = Z; if (Z > bz) bz = Z; }
     // layer 0 and the outer ring stay empty (the kernel checks no bounds); layer 1 and the ring next to the outer one are anchors
-    const x0 = ax - R, z0 = az - R, y0 = ay - 2, nx = bx - ax + 1 + 2 * R, nz = bz - az + 1 + 2 * R, y1 = Math.min(LSY - 1, by + FALL.up), nyA = y1 - y0 + 2, g = new Uint8Array(nx * nyA * nz);
-    const cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
+    const x0 = ax - R, z0 = az - R, y0 = ay - 2, nx = bx - ax + 1 + 2 * R, nz = bz - az + 1 + 2 * R, y1 = Math.min(LSY - 1, by + FALL.up);
+    return { x0, y0, z0, nx, nz, y1, nyA: y1 - y0 + 2 };
+  },
+  // the picture: the cells (or a region from reg); core: the chunks of the region are staged in the Rust core (BoomCore, 79_boom.js)
+  snap(cells, core) {
+    const w = Walk.w, r = cells.nyA ? cells : this.reg(cells), { x0, y0, z0, nx, nz, y1, nyA } = r;
+    if (core) { const [g, top] = BoomCore.snap(r); if (Core.verify) { const j = this.snap(r); if (j.ny !== top + 2 || j.g.some((v, k) => v !== g[k])) Core.bad++; } return { w, g, x0, y0, z0, nx, ny: top + 2, nz, hit: [], t: 0, T: 0 }; }
+    const g = new Uint8Array(nx * nyA * nz), cls = this.cls, pm = w.pm, tp = w.transp; let top = 1;
     for (let cz = (z0 + 1) >> 4; cz <= (z0 + nz - 2) >> 4; cz++) for (let cx = (x0 + 1) >> 4; cx <= (x0 + nx - 2) >> 4; cx++) {
       const col = w.col(cx, cz), X0 = Math.max(cx << 4, x0 + 1), X1 = Math.min((cx << 4) + 15, x0 + nx - 2), Z0 = Math.max(cz << 4, z0 + 1), Z1 = Math.min((cz << 4) + 15, z0 + nz - 2);
       for (let cy = Math.max(0, (y0 + 1) >> 4); cy <= y1 >> 4; cy++) {
@@ -177,7 +184,7 @@ const Crash = {
   // the blows are over: ask the kernel (in a worker thread when there is one; the answer comes back to solved)
   flush(now) {
     const b = this.bat; if (!b) return; this.bat = null; const hit = Int32Array.from(b.hit), g = b.g; b.g = b.hit = null;
-    if (!now && !this.sync) { const j = LodPool.fall({ g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
+    if (!now && !this.sync) { const m = { g, nx: b.nx, ny: b.ny, nz: b.nz, hit }, j = LodPool.fall(m, [g.buffer, hit.buffer]) || MeshW.fall(m, [g.buffer, hit.buffer]); if (j) { this.jobs.set(j, b); return; } }
     this.collapse(b, Fall.solve(g, b.nx, b.ny, b.nz, hit));
   },
   solved(j, r) { const b = this.jobs.get(j); if (!b) return; this.jobs.delete(j); this.collapse(b, r); },
@@ -365,6 +372,7 @@ const Crash = {
       const i16 = this.i16, u8 = this.u8, F = this.face, ox = Math.floor(L[0].x0), oy = Math.floor(L[0].y0), oz = Math.floor(L[0].z0), M = this.M; M[12] = ox; M[13] = oy; M[14] = oz;
       let v = 0;
       for (const p of L) {
+        if (v >= CRASH.max * 24) break;   // more in the air than the buffer holds (a hundred charges at once, each a cube of its own): the rest wait for room
         if (p.x == null) { p.x = p.x0; p.y = p.y0; p.z = p.z0; }
         const sz = p.s * 16, o = (1 - p.s) * 8, bx = (p.x - ox) * 16 + o, by = (p.y - oy) * 16 + o, bz = (p.z - oz) * 16 + o, r = w.pr[p.id], g = w.pg[p.id], b = w.pb[p.id], m = w.pm[p.id];
         for (let f = 0; f < 24; f++, v++) {

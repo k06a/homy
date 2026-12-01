@@ -5,7 +5,7 @@ const RUN = 1.8;   // running: the share of the walking speed (17 cells/s walkin
 const STEP = 2, KNEE = 2, HAND = 7;   // STEP: a ledge this high is walked onto without a jump; climbing: how high above the feet a foot can be put on a hold, and how high the hands reach
 const REACH = 70;
 // tools taken from the catalog (🧰): [picture, name]; how they work is in Tool (79_fire.js)
-const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Ведро воды', 'Bucket of water')], boom: ['🧨', tr('Динамит', 'Dynamite')] };
+const TOOLS = { fire: ['🔥', tr('Зажигалка', 'Lighter')], flame: ['☄️', tr('Огнемёт', 'Flamethrower')], water: ['💦', tr('Водомёт', 'Water cannon')], boom: ['🧨', tr('Динамит', 'Dynamite')] };
 // the offsets tried when an item does not fit where it is aimed: up to 5 cells away, the nearest first
 const SNAP = (() => { const a = []; for (let z = -5; z <= 5; z++) for (let x = -5; x <= 5; x++) if (x || z) a.push([x, z]); return a.sort((p, q) => p[0] * p[0] + p[1] * p[1] - q[0] * q[0] - q[1] * q[1]); })();
 
@@ -362,7 +362,7 @@ const Walk = {
     this.w.free(); this.w = null; Game.toStart();
   },
   // close the passing panels of the HUD (the open ☰ menu is no setting: it is never remembered between games)
-  shut() { $('#menu', this.hud).classList.add('hidden'); this.helpOn = false; if (typeof BigMap !== 'undefined' && BigMap.on) BigMap.close(); },
+  shut() { $('#menu', this.hud).classList.add('hidden'); this.helpOn = false; if (typeof BigMap !== 'undefined' && BigMap.on) BigMap.close(true); },
   buildHud() {
     if (this.hud) return;
     const h = this.hud = el(`<div id="hud">
@@ -870,7 +870,7 @@ const Walk = {
       const d = inst.d, near = Math.hypot(inst.x + d[0] / 2 - p.x, inst.z + d[2] / 2 - p.z) < 9 && Math.abs(inst.y - p.y) < 8 || Town.ppl.length > 0 && Town.near(inst.x + d[0] / 2, inst.z + d[2] / 2, inst.y);
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
-    Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Flood.update(dt); Splash.tick(dt);
+    Fauna.update(dt, p); Town.update(dt, p); Ufo.update(dt, p); PlazaLife.tick(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Boom.update(dt); Navi.work(w); Law.update(dt, p); Taxi.tick(dt, p); Fix.update(dt, p); Crash.update(dt); Jet.update(dt); Flood.update(dt); Splash.tick(dt);
     Law.mind(); Nav.keep(dt);   // whoever moved this frame, nobody ends up inside a wall (71_nav.js)
     { const bx = w.meta.box, ly = w.meta.ly || 0, ind = !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h; Sfx.wind(Wind.s); Wx.tick(dt, p, w, ind); }   // the room probe of 15_sfx.js tells how closed the place is (any house, a cave, a canopy) for the wind and the rain; the weather still asks about the own house
     Save.tick();
@@ -910,7 +910,7 @@ const Walk = {
     vis.length = 0;
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
-    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw();   // the player's own body and hands (79_fp.js)
+    Fauna.draw(cam); Ufo.draw(cam); PlazaLife.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw(); Jet.draw(cam);   // the player's own body and hands (79_fp.js)
     if (RayFar.on && w.inf && !cam.sh && !cam.ortho && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
     Render.blend(true); w.layer = 0;
@@ -942,6 +942,8 @@ const Walk = {
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
     this.third(cam, dt);
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;   // a flat world ends in the fog of war; on the little planet the horizon hides the edge
+    const fk = BigMap.flyTick(), wf = cam.fov; cam.near = .35; cam.all = fk >= 0;   // flying out of the body to the big map or back (73_minimap_big.js): the camera of the walk goes there, everyone is drawn at any distance
+    if (fk >= 0 && BigMap.flyCam(cam, fk, w) > 8) this.body = true;   // the own body is seen from outside once the head no longer fills the view (Town.draw), no hands (Fp)
     cam.update(asp);
     // the shadow maps of this frame (see 21_sun.js), then back to the picture
     const mf = w.inf ? BigMap.focus(w, p) : null;   // the big map is open: the land, its light and the sun's shadows are made around its middle, with its detail (73_minimap_big.js)
@@ -954,7 +956,7 @@ const Walk = {
     // The angle of a game pixel for the eye: in a headset it is the field of view over the pixels of an eye; on a flat screen a
     // CSS pixel is by its definition about 1.28 minutes of arc at the usual viewing distance of the device (0.000372 rad).
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
-    if (w.inf) { const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null; w.noGen = !!mf && (w.noX || BigMap.moving()); }   // the map looks straight down: its own detail (the walk's perspective rule says nothing there), one level over the screen (lodU) far out, no exact voxels while it moves   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
+    if (w.inf) { const c = mf ? mf[3] : clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(wf / 2)), 64, 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; w.lodU = mf ? mf[7] : 0; w.mapH = mf ? [mf[8], mf[9]] : null; w.noGen = !!mf && (w.noX || BigMap.moving()); }   // the map looks straight down: its own detail (the walk's perspective rule says nothing there), one level over the screen (lodU) far out, no exact voxels while it moves   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
     if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs(), mf[5], mf[6]); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); Dwell.tick(w, p, 2); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
@@ -963,13 +965,13 @@ const Walk = {
     const gr = this.grid;
     if (B.mode === 'place') { const gi = B.ghost.inst; if (gi) { const d = gi.d; gr[0] = gi.x + d[0] / 2; gr[1] = gi.y; gr[2] = gi.z + d[2] / 2; gr[3] = 9 + Math.max(d[0], d[2]); grid = gr; } }
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
-    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf && this.planet; ro.sh = true;   // little planet (a switch in ☰): the horizon curves away and the edge of the loaded world stays below it; off = a flat world that ends in the fog of war
+    const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf && this.planet; ro.sh = true; ro.cut = fk > .1 ? BigMap.roof(w, p) : null; if (fk >= 0) BigMap.flyFog(ro);   // in flight indoors the ceiling lifts away early, as on the map   // little planet (a switch in ☰): the horizon curves away and the edge of the loaded world stays below it; off = a flat world that ends in the fog of war
     // one view, or one per eye in VR
     Sfx.hear(cam, w, this.under(cam.eye));   // the ears are where the eyes are
     ro.uw = Render.uw = this.under(cam.eye); if (ro.uw) Render.fogD = Math.min(Render.fogD || 1e9, 150);   // under water: its own light, no sky, the surface seen from below
-    Wx.live = Wx.on ? 1 : 0;   // the weather belongs to the views of the walk only (not to the screens with a neighbour's view or the catalog)
+    Wx.live = Wx.on ? fk >= 0 ? BigMap.flyWx() : 1 : 0;   // the weather belongs to the views of the walk only (not to the screens with a neighbour's view or the catalog)
     Navi.tick(w, p); BigMap.tick(w, p);   // before the picture: the big map covers the view of the walk and may draw its own real picture instead
-    if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else if (BigMap.on) BigMap.draw3d(w, p, this.vis); else { Render.sky(cam); this.eye(cam, t, hit); }
+    if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else if (BigMap.on && fk < 0) BigMap.draw3d(w, p, this.vis); else { Render.sky(cam); if (fk > .5) BigMap.under(cam); this.eye(cam, t, hit); }
     Render.uw = null; Wx.live = 0;
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
     Minimap.tick(w, p);

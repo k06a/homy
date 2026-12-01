@@ -37,6 +37,11 @@ const Fire = {
   near(x, z, r) { for (const f of this.list) if (f.live && Math.hypot(f.x - x, f.z - z) < r) return f; return null; },
   // water on the fires around a spot: how many it put out
   douse(x, z) { const gx = Math.floor(x / FIRE.G), gz = Math.floor(z / FIRE.G); let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; } return n; },
+  // the water cannon reached (x, z): the fire of a burning tree within a few cells goes out (how many fires it put out)
+  wet(x, z) {
+    let n = 0; for (const f of this.list) if (f.live && !f.cA && Math.abs(Math.floor(x / FIRE.G) - f.gx) < 4 && Math.abs(Math.floor(z / FIRE.G) - f.gz) < 4 && this.trees(f).some(t => t.s === 1 && Math.hypot(t.x - x, t.z - z) < Math.max(3, t.H * .24) + 5)) { f.o = Math.min(f.o, f.a); f.cA = 0; n++; }
+    return n;
+  },
   // the lighter: a tap on a tree sets it on fire, a tap on a burning one stamps the fire out
   // q: a quiet try within q cells (the flamethrower sweeps over things all the time: no messages, and it never stamps a fire out)
   tap(hit, q) {
@@ -140,18 +145,9 @@ Ent.reg('fire', { v: 1, q: { a: 10, o: 10, c0: 10, cA: 10 },
 // ---------- tools in the player's hands (TOOLS in 70_walk.js; they are taken from the catalog, section 🧰) ----------
 // A tool is a mode of Build like the pickaxe: the green button uses it at the crosshair, holding the button repeats.
 const Tool = {
-  n: 0,
   use(k, hit) {
     if (k === 'fire') return Fire.tap(hit);
     if (k === 'boom') return Boom.put(hit);
-    const W = Walk, f = W.cam.f, w = W.w, p = W.p, n = this.n++, fl = k === 'flame', far = hit && hit.t ? hit.t : 50, v = fl ? 55 : 38;
-    // the stream: bits that fly from the hands along the look and die where it ends
-    const id = w.bid('plain', fl ? (n & 1 ? '#ff7a1a' : '#ffd23e') : (n & 1 ? '#6fc3ff' : '#d6f1ff')), r = () => (Math.random() - .5) * 8;
-    for (let i = 0; i < 5; i++) Crash.dust(p.x + f[0] * 4, W.eyeY - 1.5 + f[1] * 4, p.z + f[2] * 4, id, f[0] * v + r(), f[1] * v + r() + (fl ? 2 : 6), f[2] * v + r(), clamp(far / v, .12, .9), .3, fl ? -6 : 18);
-    if ((n & 3) === 0) Sfx.play(fl ? 'paint' : 'step', p);
-    if (!hit || hit.x == null) return;
-    if (fl) return Fire.tap(hit, 8);
-    if ((n & 3) === 0) Splash.at(hit.x + .5, hit.y + 1, hit.z + .5, .5);
-    if (w.inf && Fire.douse(hit.x, hit.z)) { Sfx.play('break', [hit.x, hit.y, hit.z]); toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
+    if (k === 'flame' || k === 'water') return Jet.press(k);   // the jet itself and what it does: 79_jet.js
   },
 };

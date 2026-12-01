@@ -95,7 +95,7 @@ const Arch = {
     const pw = F.pw | 0;
     if (d <= pw) return yy < (F.pl | 0) ? v.pl || v.w2 : v.wl;
     if (fy === fh - 1) return F.ar === 3 ? v.w2 : v.wl;
-    if (F.rl && fy < 3 && (side === v.door || F.all || v.y0)) return fy === 2 || !(u & 1) ? v.w2 : 0;
+    if (F.rl && fy < 3 && (side === v.door || F.all || v.y0)) return v.rg && side === v.door && Math.abs(u - (len >> 1)) <= 1 ? 0 : fy === 2 || !(u & 1) ? v.w2 : 0;   // rg (gw 20): a gap in the railing at the top of the steps
     if (F.ar === 1) { if ((fy === fh - 2 && d <= 2 + pw) || (fy === fh - 3 && d <= 1 + pw)) return v.wl; }
     else if (F.ar === 2) { if (fy >= fh - 4 && d <= fy - (fh - 5) + pw) return v.wl; }
     else if (F.ar === 3) { if (fy === fh - 2 && d === 1) return v.w2; }
@@ -122,7 +122,7 @@ const Arch = {
         if (inn) { if (fy === 0) return v.bs || v.w2; if (d === (F.bd2 || 2) || e) { const bk = F.bk; return bk === 1 ? (fy === 3 || !(u & 1) ? I.dark : 0) : bk === 2 ? (F.bc === 2 ? v.ac : v.wl) : bk === 3 ? (fy === 3 ? I.dark : v.gl) : fy === 3 || !(u & 1) ? v.w2 : 0; } return 0; }
       }
     }
-    if (F.fb && d === 1 && b >= 0 && p >= 0 && p < ww && ws >= 3 && !(v.gf && !fa) && (fy === ws - 1 || fy === ws) && hash2(b, fa * 4 + side, v.seed + 5) < F.fb) return fy === ws ? (hash2(u, yy, v.seed) < .7 ? I.flowers[(b + fa + p) % I.flowers.length] : 0) : I.dark2;
+    if (F.fb && d === 1 && b >= 0 && !(v.ent && front && !fa && Math.abs(u - (len >> 1)) <= v.dw + 2) && p >= 0 && p < ww && ws >= 3 && !(v.gf && !fa) && (fy === ws - 1 || fy === ws) && hash2(b, fa * 4 + side, v.seed + 5) < F.fb) return fy === ws ? (hash2(u, yy, v.seed) < .7 ? I.flowers[(b + fa + p) % I.flowers.length] : 0) : I.dark2;
     if (F.vg && d === 1 && fy === fh - 3 && u % 4 === 1) return I.dark2;
     if (F.ln && front && !fa && d === 1 && Math.abs(u - (len >> 1)) === v.dw + 2 && (yy === 8 || yy === 9)) return yy === 9 ? I.dark : v.lit;
     return 0;
@@ -223,8 +223,12 @@ const Arch = {
         if (y0) {   // a house on posts: a veranda along the front, a stair down to the path
           for (let u = u0; u < u0 + hw; u += Math.max(6, Math.round((hw - 1) / Math.round(hw / 9)))) for (const w of [fg, fg + (hd >> 1), fg + hd - 1]) bx(f, Math.min(u, u0 + hw - 1), w, 0, Math.min(u, u0 + hw - 1), w, y0 - 2, c.w2);
           bx(f, u0 + hw - 1, fg, 0, u0 + hw - 1, fg, y0 - 2, c.w2); bx(f, u0 + hw - 1, fg + hd - 1, 0, u0 + hw - 1, fg + hd - 1, y0 - 2, c.w2);
-          if (fg >= 5) { const pv = vol(...f.rc(u0, fg - 4, u0 + hw - 1, fg - 1), y0, 11, { F: fa('ver'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); for (const u of [u0, u0 + hw - 1]) bx(f, u, fg - 4, 0, u, fg - 4, y0 - 2, c.w2); }
-          const w0 = fg >= 5 ? fg - 5 : fg - 1; for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
+          if (fg >= 5) { const pv = vol(...f.rc(u0, fg - 4, u0 + hw - 1, fg - 1), y0, 11, { F: fa('ver'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1, rg: P.ent | 0 }); m.vols.push(pv); for (const u of [u0, u0 + hw - 1]) bx(f, u, fg - 4, 0, u, fg - 4, y0 - 2, c.w2); }
+          const w0 = fg >= 5 ? fg - 5 : fg - 1;
+          if (P.ent && w0 + 1 < y0 && w0 >= 2) {   // gw 20: the garden in front is too short for a straight flight: a landing at the top, the steps run along the front
+            const sg = mid + y0 + 1 < f.len ? 1 : -1; bx(f, mid - 1, w0 - 2, y0 - 1, mid + 1, w0, y0 - 1, I.floor);
+            for (let j = 1; j < y0; j++) bx(f, mid + sg * (1 + j), w0 - 2, y0 - 1 - j, mid + sg * (1 + j), w0, y0 - 1 - j, I.floor);
+          } else for (let i = 0; i < y0 && w0 - i >= 0; i++) bx(f, mid - 1, w0 - i, y0 - 1 - i, mid + 1, w0 - i, y0 - 1 - i, I.floor);
         } else if (o.porch && rnd() < o.porch && fg >= 5) { const pv = vol(...f.rc(mid - 5, fg - 4, mid + 5, fg - 1), 0, 11, { F: fa(o.porchF || 'porch'), fh: 11, door: dir, wl: c.w2, w2: c.w2, gl: 0, fl: I.floor, par: 0, sl: rid, rid, slab: 1, nf: 1 }); m.vols.push(pv); }
         H.paint(r.x0, r.z0, r.x1, r.z1, SM.YARD); for (const v of m.vols) if ((!v.y0 || (v.y0 < 9 && ((H.P.L.opt || 0).gw | 0) >= 13)) && !(v.F && v.F.pr)) H.paint(v.x0, v.z0, v.x1, v.z1, SM.BLD);   // since GENV.gw 13 a house on posts too: no tree grows through its floor
         done(m, dir, sk);
@@ -270,9 +274,9 @@ const Arch = {
       // cubes stacked into terraces: every storey is smaller than the one below, its roof is the terrace of the next
       stack(r0, r, dir, z, o) {
         const f = fm(r, dir), c = cols(o), n = clamp(rnd.int(o.n[0], o.n[1]) - (z > 1 ? 1 : 0), 1, 4), sk = rnd() < sp((o.shop || 0) * (z ? .5 : 1)) ? Venue.pick(P, s, rnd) : '', vs = [];
-        let u0 = 0, u1 = f.len - 1, w0 = 0, w1 = f.dep - 1, T = null;
+        let u0 = 0, u1 = f.len - 1, w0 = 0, w1 = f.dep - 1, T = null, cs = null;
         for (let i = 0; i < n; i++) {
-          if (i) { const cu = Math.round((u1 - u0) * rnd.range(.25, .45)), cw = Math.round((w1 - w0) * rnd.range(.2, .4)); if (rnd() < .5) u0 += cu; else u1 -= cu; w0 += cw; if (u1 - u0 < 12 || w1 - w0 < 12) break; }
+          if (i) { const cu = Math.round((u1 - u0) * rnd.range(.25, .45)), cw = Math.round((w1 - w0) * rnd.range(.2, .4)), c = rnd() < .5; if (cs == null) cs = c; if (P.ent ? cs : c) u0 += cu; else u1 -= cu; w0 += cw; if (u1 - u0 < (P.ent ? 16 : 12) || w1 - w0 < (P.ent ? 16 : 12)) break; }   // gw 20: every terrace steps back from the same side, so the stairs in the back corner reach them all
           const m = mass(f.rc(u0, w0, u1, w1), dir, Object.assign({}, o, c, o.mix && i ? { wl: rnd.pick(TH.walls) } : null, { y0: i * fh, n: 1, roof: 'flat', par: 2, sk: i ? '' : sk, gm: 0, arc: 0, jet: 0 }));
           if (i) { for (const v of m.vols) { v.f0 = i; v.door = dir; v.dw = 1; } vs.push(...m.vols); } else done(m, dir, sk);
           T = m.T;

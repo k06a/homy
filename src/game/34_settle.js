@@ -107,7 +107,9 @@ const Settle = {
       if (!style) continue;
       let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
-      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+      // since gw 19 a village grows 6% for its wider streets once its place is chosen, so villages stand where they stood (and the roads between them stay)
+      // since gw 21 (cars 25% wider, lanes 1.85 cars) towns grow 12% more and villages 10% (not 6%) the same way
+      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R: Math.round(R * (T.gw >= CAR_GW ? (kind ? 1.12 : 1.1) : !kind && T.gw >= VIL_GW ? 1.06 : 1)), kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
     return null;
@@ -145,12 +147,12 @@ const Settle = {
       tints: ['#7fb0d0', '#6fa8a0', '#8090a8', '#a0c4d8', '#5a7890'].map(h => L.bid(MAT.glass, h)), teal: L.bid(MAT.tile, '#2f9a9a'), water: B.water, dark2: L.bid(MAT.wood, '#4a3324'),
       awn: ['#d8443c', '#3a7fa8', '#3e8948', '#e8a030', '#f4f1ea'].map(h => L.bid(MAT.fabric, h)), wallC: st.wallC ? id(st.wallC) : 0,
     };
-    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0 };   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
+    const P = s.plan = { m, S, ox, oz, y: s.y, bld: [], boxes: [], trees: [], grid: new Map(), I, sf: new Uint16Array(16), lf: new Uint16Array(16), wallR: s.wall ? Re - 4 : 0, bx: Math.floor(ox / 32) * 32, bz: Math.floor(oz / 32) * 32, L, shops: [], parking: [], parks: [], homes: [], seats: [], play: [], sw: 0, gw: NEW ? 1 : 0, str: ((L.opt || 0).gw | 0) >= STR_GW && NEW ? 1 : 0, ent: ((L.opt || 0).gw | 0) >= 20 ? 1 : 0 };   // ent: every building has a way in (gw 20, A.doors)   // str: streets with lanes (Street)   // play: things on playgrounds { x, z, k: sand / swing / slide }   // homes: doors of the houses; seats: places on benches { x, z, yaw }   // bx, bz: origin of the 32-cell index buckets, aligned with the world's columns and tiles
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
     // worlds since GENV.gw 17 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
-    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind) : null;
+    const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind, (L.opt || 0).gw | 0) : null;
     const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
       blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
@@ -483,6 +485,7 @@ const Settle = {
     }
     if (STR && kind > 0) P.kerb = Street.bays({ P, segs, m, S, own, ROAD, LINE, WALK, LOT: SM.LOT });   // kerb parking bays (Town.lots puts parked cars there)
     if (URB) Urban.finish(P, s, { segs, c });
+    if (P.ent) A.doors();   // gw 20: a door that opens onto another building moves to a free side
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)
@@ -512,9 +515,9 @@ const Settle = {
         const r = W(r0), arc = this.K[q.ty](r0, r, r.dir, z, q.o);
         if (arc) for (let k = 0; k < arc; k++) for (let u = 0; u < flen(r0, r0.dir); u++) { const p = front(r0, r0.dir, u, -k); P.m[p[1] * P.S + p[0]] = SM.WALK; }
       },
-      fence(x0, z0, x1, z1, dir) {   // local coordinates; dir — the side with a gate (−1: none)
+      fence(x0, z0, x1, z1, dir, d2) {   // local coordinates; dir — the side with a gate (−1: none), d2 — one more
         const f = I.w2, X0 = x0 + ox, Z0 = z0 + oz, X1 = x1 + ox, Z1 = z1 + oz, mx = (X0 + X1) >> 1, mz = (Z0 + Z1) >> 1;
-        const side = (k, a0, a1, fixed, horiz) => { const seg = (a, b) => { if (b >= a) horiz ? box(a, 0, fixed, b, 2, fixed, f) : box(fixed, 0, a, fixed, 2, b, f); }; if (k === dir) { const mid = horiz ? mx : mz; seg(a0, mid - 3); seg(mid + 3, a1); } else seg(a0, a1); };
+        const side = (k, a0, a1, fixed, horiz) => { const seg = (a, b) => { if (b >= a) horiz ? box(a, 0, fixed, b, 2, fixed, f) : box(fixed, 0, a, fixed, 2, b, f); }; if (k === dir || k === d2) { const mid = horiz ? mx : mz; seg(a0, mid - 3); seg(mid + 3, a1); } else seg(a0, a1); };
         side(0, X0, X1, Z0, true); side(2, X0, X1, Z1, true); side(3, Z0, Z1, X0, false); side(1, Z0, Z1, X1, false);
       },
       // a bench of five cells; hz — it stands along x; sg — where its back is (±1 on the other axis)
@@ -601,6 +604,28 @@ const Settle = {
         box(x0, y + 1, z0, x0, y + 1, z0, I.lit); box(x1, y + 1, z1, x1, y + 1, z1, I.lit);
       },
       // a venue in the ground floor of building bd (see 47_venue.js); its interior is generated when the building is built near the player
+      // gw 20: every ground volume with a door must open onto something a person can stand on. Where the cells in front of the
+      // doorway belong to another building (lots that touch at a corner, a hall put over the end of a row), the door moves to the
+      // first free side: the back, then the ends. A shop takes its sign, its kerb and its door point along
+      doors() {
+        const S = P.S, occ = new Int32Array(S * S), bs = P.bld, m = P.m, reach = new Uint8Array(S * S), Q = [];
+        bs.forEach((b, i) => { for (const v of b.vols) if (!v.lo && v.y0 <= 3) for (let z = Math.max(0, v.z0 - oz); z <= Math.min(S - 1, v.z1 - oz); z++) occ.fill(i + 1, z * S + Math.max(0, v.x0 - ox), z * S + Math.min(S - 1, v.x1 - ox) + 1); });
+        // where a person gets to from the streets: around the ground floors of the buildings, the water, and fences, hedges and walls
+        const wall = new Uint8Array(S * S); for (const q of P.boxes) if (q[1] <= 1 && q[4] >= q[1] + 1) for (let z = Math.max(0, q[2] - oz); z <= Math.min(S - 1, q[5] - oz); z++) wall.fill(1, z * S + Math.max(0, q[0] - ox), z * S + Math.min(S - 1, q[3] - ox) + 1);
+        const pass = q => !occ[q] && !wall[q] && m[q] !== SM.WATER;
+        for (let q = 0; q < S * S; q++) { const v = m[q]; if ((v === SM.ROAD || v === SM.WALK || v === SM.PLAZA || v === SM.PATH || v === SM.LINE) && pass(q)) { reach[q] = 1; Q.push(q); } }
+        for (let h = 0; h < Q.length; h++) { const q = Q[h], x = q % S; for (const n of [x > 0 ? q - 1 : -1, x < S - 1 ? q + 1 : -1, q - S, q + S]) if (n >= 0 && n < S * S && !reach[n] && pass(n)) { reach[n] = 1; Q.push(n); } }
+        const at = (v, d, u, k) => { const q = front(v, d, u, k), lx = q[0] - ox, lz = q[1] - oz; return lx < 0 || lz < 0 || lx >= S || lz >= S ? -1 : lz * S + lx; };
+        const open = (i, v, d) => { const mid = flen(v, d) >> 1; for (let k = 1; k <= 2; k++) for (let u = mid - 1; u <= mid + 1; u++) { const q = at(v, d, u, k); if (q < 0 || (occ[q] && occ[q] !== i + 1) || m[q] === SM.WATER) return false; } const q = at(v, d, mid, 2); return reach[q] === 1; };
+        bs.forEach((b, i) => { for (const v of b.vols) {
+          v.ent = 1;   // no flower box under the doorway (Arch.out)
+          if (v.door < 0 || v.lo || v.y0 > 3 || v.gt || open(i, v, v.door)) continue;
+          const d0 = v.door, d = [(d0 + 2) & 3, (d0 + 1) & 3, (d0 + 3) & 3].find(d => open(i, v, d)); if (d == null) continue;
+          const was = front(v, d0, flen(v, d0) >> 1, 1); v.door = d;
+          const h = P.homes.find(h => h.x === was[0] + .5 && h.z === was[1] + .5); if (h) { const q = front(v, d, flen(v, d) >> 1, 1); h.x = q[0] + .5; h.z = q[1] + .5; }
+          const sh = b.shop; if (sh && sh.v === v) { const n = this.shop(b, v, d, sh.kind); P.shops.pop(); Object.assign(sh, n); b.shop = sh; }   // the same shop, its door, sign and kerb on the new side
+        } });
+      },
       shop(bd, v, dir, kind, far) {
         const d = front(v, dir, flen(v, dir) >> 1, 1), sh = { kind, x: d[0], z: d[1], y: s.y + v.y0, dir, v, awn: st.awn ? 1 : 0, curb: null, inn: null }; bd.shop = sh; P.shops.push(sh);
         if (dir === 0) bd.z0 -= 10; else if (dir === 1) bd.x1 += 10; else if (dir === 2) bd.z1 += 10; else bd.x0 -= 10;   // room for the sign and the things by the door
@@ -621,8 +646,8 @@ const Settle = {
       lot(r0, r, dir, sh, lot) {
         const len = flen(r, dir), mid = len >> 1; lot = lot || { x: 0, z: 0, dir, hz: !(dir & 1), shop: sh, stalls: [] };
         this.yard(r0, dir, 27, (u, k) => k <= 3 || Math.abs(u - mid) <= 4 ? SM.WALK : SM.LOT);
-        const off = ((len - 1) % 12) >> 1;
-        for (let u = off; u < len; u += 12) { if (Math.abs(u - mid) <= 5) continue; const a = front(r, dir, u, 5), b = front(r, dir, u, 27); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + 12 < len && Math.abs(u + 6 - mid) > 10) { const c = front(r, dir, u + 6, 16); lot.stalls.push({ x: c[0], z: c[1] }); } }
+        const PIT = ((P.L.opt || 0).gw | 0) >= CAR_GW ? 14 : 12, off = ((len - 1) % PIT) >> 1;   // PIT: the stalls, wider for the cars of gw 21
+        for (let u = off; u < len; u += PIT) { if (Math.abs(u - mid) <= 5) continue; const a = front(r, dir, u, 5), b = front(r, dir, u, 27); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + PIT < len && Math.abs(u + PIT / 2 - mid) > 10) { const c = front(r, dir, u + PIT / 2, 16); lot.stalls.push({ x: c[0], z: c[1] }); } }
         const c = front(r, dir, mid, 16); lot.x = c[0]; lot.z = c[1]; sh.curb = { x: c[0], z: c[1], hz: lot.hz }; P.parking.push(lot); return lot;
       },
       // things of a playground: a sandbox, a swing, a slide
@@ -659,7 +684,7 @@ const Settle = {
           return;
         }
         this.yard(r0, dir, sb, u => Math.abs(u - mid) <= 2 ? SM.WALK : SM.PARK);
-        const a = front(r0, dir, 0, 1), b = front(r0, dir, len - 1, sb); this.fence(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), dir);
+        const a = front(r0, dir, 0, 1), b = front(r0, dir, len - 1, sb); this.fence(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), dir, P.ent ? (dir + 2) & 3 : -1);   // gw 20: a gate at the door of the building too
         for (const [u, o, i] of [[mid >> 1, 8, 0], [mid >> 1, 16, 1], [mid + (mid >> 1), 8, 2], [mid + (mid >> 1), 16, 0]]) { const q = fr(u, o); this.play(q[0], q[1], i, hz); }
       },
       canopy(r, dir, len) { const a = front(r, dir, 2, 1), b = front(r, dir, len - 3, 3); box(a[0], 13, a[1], b[0], 13, b[1], rnd.pick(I.awn), 1); },   // along the whole front of a market
@@ -667,7 +692,8 @@ const Settle = {
       carpark(r0) {
         const r = W(r0), dir = r.dir, len = flen(r, dir), lot = { x: (r.x0 + r.x1) >> 1, z: (r.z0 + r.z1) >> 1, dir, hz: !(dir & 1), shop: null, stalls: [] };
         for (let z = r0.z0; z <= r0.z1; z++) for (let x = r0.x0; x <= r0.x1; x++) P.m[z * P.S + x] = SM.LOT;
-        for (let u = 0; u < len; u += 12) { const a = front(r, dir, u, 0), b = front(r, dir, u, -22); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + 12 < len) { const c = front(r, dir, u + 6, -12); lot.stalls.push({ x: c[0], z: c[1] }); } }
+        const PIT = ((P.L.opt || 0).gw | 0) >= CAR_GW ? 14 : 12;
+        for (let u = 0; u < len; u += PIT) { const a = front(r, dir, u, 0), b = front(r, dir, u, -22); box(a[0], -1, a[1], b[0], -1, b[1], I.line); if (u + PIT < len) { const c = front(r, dir, u + PIT / 2, -12); lot.stalls.push({ x: c[0], z: c[1] }); } }
         const p = front(r, dir, 0, -25), q = front(r, dir, 2, -25); box(p[0], 0, p[1], p[0], 14, p[1], I.dark, 1); box(p[0], 11, p[1], q[0], 14, q[1], P.L.bid(MAT.plain, '#2f6fd8'), 1);   // the blue P sign
         P.parking.push(lot);
       },
@@ -773,6 +799,15 @@ const Settle = {
     else if (acc === 9) { if (u % 6 === 0 || u === len - 1 || fy === fh - 1 || yy === 0) return v.w2; }          // a timber frame
     return v.wl;
   },
+  // the opening of the doorway of a volume, cleared after everything else of the column is drawn (as wallId / Arch.wall open it)
+  door(v, gy, X0, Z0, X1, Z1, put) {
+    const d = v.door; if (d < 0 || v.lo || (v.F && (v.F.pr || (v.f0 | 0)))) return;
+    const hz = !(d & 1), len = hz ? v.x1 - v.x0 + 1 : v.z1 - v.z0 + 1, mid = len >> 1, gs = v.gt && !v.F ? v.gt : [0], yb = gy + v.y0, wx = d === 1 ? v.x1 : v.x0, wz = d === 2 ? v.z1 : v.z0;
+    for (const g of gs) for (let u = mid + g - v.dw; u <= mid + g + v.dw; u++) {
+      if (u < 0 || u >= len) continue; const x = hz ? v.x0 + u : wx, z = hz ? wz : v.z0 + u; if (x < X0 || x > X1 || z < Z0 || z > Z1) continue;
+      for (let y = 0; y < v.dh && y < v.h; y++) put(x, yb + y, z, 0);
+    }
+  },
   vol(v, gy, X0, Z0, X1, Z1, put) {
     if (v.lo) return;   // stands for boxes in the far tiles only
     const F = v.F, o = v.o, dp = F ? F.dp | 0 : 0, e = o > dp ? o : dp, ex0 = v.x0 - o, ex1 = v.x1 + o, ez0 = v.z0 - o, ez1 = v.z1 + o;
@@ -852,6 +887,7 @@ const Settle = {
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.vol(v, gy, X0, Z0, X1, Z1, put);
     for (const b of g.x) { if (b[3] < X0 || b[0] > X1 || b[5] < Z0 || b[2] > Z1) continue; for (let z = Math.max(Z0, b[2]); z <= Math.min(Z1, b[5]); z++) for (let x = Math.max(X0, b[0]); x <= Math.min(X1, b[3]); x++) for (let y = b[1]; y <= b[4]; y++) put(x, gy + y, z, b[6]); }
     for (const t of g.t) this.tree(L, t, X0, Z0, X1, Z1, put);
+    if (P.ent) for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) for (const v of b.vols) this.door(v, gy, X0, Z0, X1, Z1, put);   // gw 20: no wall of another volume, box or trunk stands in a doorway
     for (const b of g.b) if (b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Dwell.draw(P, b, gy, X0, Z0, X1, Z1, put); Dwell.seen(P, b, gy); }   // stairs and rooms inside (49_dwell.js)
     for (const b of g.b) if (b.shop && b.x1 + 10 >= X0 && b.x0 - 10 <= X1 && b.z1 + 10 >= Z0 && b.z0 - 10 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); if (b.shop.inn.umb && b.shop.inn.umb.length) Dwell.terr(P, b.shop, gy); }   // shop fittings: the finest level, generated here
   },
@@ -913,7 +949,9 @@ const L_glass = (I, rnd) => rnd.pick(I.tints);
 // size smaller, villages have plain two-way lanes. A profile belongs to one street (all the pieces it is drawn in share it, `id` = whose asphalt
 // a cell is), so markings, the cars of the residents (37_urban.js), the navigator and the services (73_navi.js) read the same lanes.
 // Directions: the right-hand side of a piece going from (ax, az) to (bx, bz) is (-uz, ux), like the lanes of 37_urban.js and 74_town.js.
-const STR_GW = 17;
+const STR_GW = 17, VIL_GW = 19, CAR_GW = 21;   // VIL_GW: the lanes of a village are wide enough for two cars to pass (8.5 cells a car)
+// CAR_GW: the cars grew to 10.5 cells (11.5 with the mirrors; build/items/71_cars.mjs CAR.grown), so a lane is 1.85 cars as in life (a car
+// 1.8 m, a lane 3.3 m): 19 or 20 cells, a parking strip 12 (2.4 m), sidewalks 6 to 15 (1.2 to 3 m: two people pass on a lane, a crowd on an avenue), the gap between the halves of an avenue 4
 // how many of the side streets of the old centre are one-way, by the family of the town's culture (a town draws its own share around it)
 const STR_OW = { euro: .7, medit: .75, asian: .55, adobe: .65, nordic: .45, brick: .5, modern: .3, rustic: .12, tropic: .3 };
 const Street = {
@@ -921,8 +959,14 @@ const Street = {
   // piece), lw: lane width, cl: half the gap between the two directions, pk: the parking strip at each kerb, sw: the sidewalk, w: half the asphalt
   mk(c, n, ow, lw, cl, pk, sw) { return { c, n, ow, lw, cl, pk, sw, w: ow ? n * lw / 2 + 1.5 + pk : cl + n * lw + pk, id: 0 }; },
   // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
-  set(kind) {
+  set(kind, gw) {
     const M = (...a) => this.mk(...a);
+    if (gw >= CAR_GW) return (this._car || (this._car = [
+      [M(2, 1, 0, 17, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0)],
+      [M(1, 1, 0, 19, 0, 12, 12), M(1, 1, 0, 19, 0, 0, 10), M(2, 1, 0, 14, 0, 0, 6), M(3, 1, 1, 16, 0, 0, 6), M(1, 2, 1, 17, 0, 0, 10)],
+      [M(0, 2, 0, 20, 4, 0, 15), M(1, 1, 0, 19, 0, 12, 12), M(2, 1, 0, 15, 0, 0, 6), M(3, 1, 1, 16, 0, 0, 6), M(1, 2, 1, 17, 0, 0, 10)],
+    ]))[kind];
+    if (!kind && gw >= VIL_GW) return this._vil || (this._vil = [M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 9, 0, 0, 0), M(2, 1, 0, 9, 0, 0, 0), M(2, 1, 0, 10, 0, 0, 0)]);   // gw 19: every lane of a village two cars wide
     return (this._set || (this._set = [
       [M(2, 1, 0, 10, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 6, 0, 0, 0), M(2, 1, 0, 8, 0, 0, 0)],
       [M(1, 1, 0, 13, 0, 8, 5), M(1, 1, 0, 12, 0, 0, 4), M(2, 1, 0, 10, 0, 0, 3), M(3, 1, 1, 12, 0, 0, 3), M(1, 2, 1, 12, 0, 0, 4)],
@@ -1018,23 +1062,23 @@ const Street = {
       if (p.pk && p.mk > 1) for (const sd of [1, -1]) line(sd * (w - p.pk), false);
     }
   },
-  // Kerb parking: bays of 23 cells along the parking strips, where the kerb has sidewalk all along (no crossing, no car park, no zebra,
+  // Kerb parking: bays of 23 cells (27 since gw 21) along the parking strips, where the kerb has sidewalk all along (no crossing, no car park, no zebra,
   // no bus stop). Each bay's two ends are painted. Returns [{ x, z, yaw }] (world cells; yaw the way the nose points: with the traffic of that side)
   bays(o) {
     const { P, segs, m, S, own, ROAD, LINE, WALK, LOT } = o, out = [], at = (x, z) => { x = Math.round(x); z = Math.round(z); return x < 0 || z < 0 || x >= S || z >= S ? -1 : z * S + x; };
     for (const g of segs) {
       const p = g[7]; if (!p || !p.pk || !p.mk) continue;
-      const [ax, az, bx, bz, w, sw] = g, len = g[6], ux = (bx - ax) / len, uz = (bz - az) / len, rx = -uz, rz = ux;
-      for (const sd of [1, -1]) for (let t = 13; t <= len - 13; t += 23) {
+      const [ax, az, bx, bz, w, sw] = g, len = g[6], ux = (bx - ax) / len, uz = (bz - az) / len, rx = -uz, rz = ux, BL = p.pk >= 12 ? 27 : 23, bh = BL / 2;   // since gw 21 the bays hold the longer cars
+      for (const sd of [1, -1]) for (let t = bh + 1.5; t <= len - bh - 1.5; t += BL) {
         let ok = true;
-        for (let a = -11.5; a <= 11.5 && ok; a += 1) {
+        for (let a = -bh; a <= bh && ok; a += 1) {
           for (let s = w - p.pk + 1; s <= w - .5 && ok; s += 1) { const q = at(ax + ux * (t + a) + rx * s * sd, az + uz * (t + a) + rz * s * sd); if (q < 0 || m[q] !== ROAD || own[q] !== p.id) ok = false; }
           const k = at(ax + ux * (t + a) + rx * (w + 1) * sd, az + uz * (t + a) + rz * (w + 1) * sd), j = at(ax + ux * (t + a) + rx * (w + sw + 1.5) * sd, az + uz * (t + a) + rz * (w + sw + 1.5) * sd);
           if (k < 0 || m[k] !== WALK || j >= 0 && m[j] === LOT) ok = false;
         }
         const s0 = sd * (w - p.pk / 2), x = ax + ux * t + rx * s0, z = az + uz * t + rz * s0;
         if (!ok || P.stops.some(q => Math.hypot(q.x - P.ox - x, q.z - P.oz - z) < 22) || P.zeb.some(q => Math.hypot(q[0] - P.ox - x, q[1] - P.oz - z) < 16)) continue;
-        for (const a of [-11.5, 11.5]) for (let s = w - p.pk; s <= w - .5; s += .5) { const q = at(ax + ux * (t + a) + rx * s * sd, az + uz * (t + a) + rz * s * sd); if (q >= 0 && m[q] === ROAD && own[q] === p.id) m[q] = LINE; }
+        for (const a of [-bh, bh]) for (let s = w - p.pk; s <= w - .5; s += .5) { const q = at(ax + ux * (t + a) + rx * s * sd, az + uz * (t + a) + rz * s * sd); if (q >= 0 && m[q] === ROAD && own[q] === p.id) m[q] = LINE; }
         const fwd = p.ow || sd > 0;   // the right-hand kerb faces the way of the piece; the left one of a two-way street the other way
         out.push({ x: P.ox + x, z: P.oz + z, yaw: Math.atan2(ux, uz) + (fwd ? 0 : Math.PI) });
       }

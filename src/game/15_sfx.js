@@ -20,7 +20,7 @@ const Sfx = {
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
-    this.ctx = null; this.wn = null; this.rn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
+    this.ctx = null; this.wn = null; this.rn = null; this.jn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
     this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
   },
@@ -187,6 +187,22 @@ const Sfx = {
     const t = c.currentTime, v = this.on ? Math.min(1, k) : 0, o = clamp(this.L.open * 2.2 - .15, 0, 1);
     this.rn.g.gain.setTargetAtTime(Math.sqrt(v) * (.05 + .06 * o), t, .4); this.rn.f.frequency.setTargetAtTime(520 + (980 + 1300 * v) * o, t, .4);
   },
+  // the jet of the tool in hand (79_jet.js), from the player's own hands, so not placed: k 'flame' — a deep roar with crackles,
+  // 'water' — a hiss; null — it fades out. start: the whoosh of the fire catching, the slap of the water leaving the nozzle
+  jet(k, v = 1, start) {
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.jn && !k) return;
+    if (!this.jn) {
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0); let b = 0;
+      for (let i = 0; i < n; i++) { b = b * .6 + (Math.random() * 2 - 1) * .4; a[i] = b * (Math.random() < .002 ? 4 : 1); }   // rumbling noise with rare cracks
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
+      f.type = 'lowpass'; f.Q.value = .8; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
+      this.jn = { f, g };
+    }
+    const t = c.currentTime, on = this.on && k, fl = k === 'flame';
+    this.jn.g.gain.setTargetAtTime(on ? (fl ? .3 : .16) * v : 0, t, on ? .05 : .12);
+    if (k) { this.jn.f.type = fl ? 'lowpass' : 'bandpass'; this.jn.f.frequency.setTargetAtTime(fl ? 750 : 2600, t, .03); this.jn.f.Q.value = fl ? .8 : .7; }
+    if (on && start) { if (fl) { this.noise(.55, .32, 900); this.tone(70, 140, .4, 'sawtooth', .05); } else this.noise(.25, .18, 3200); }
+  },
   // thunder: k = 1 right overhead (a crack and a boom), small k far away (a long low rumble)
   thunder(k) {   // from the whole sky: flat on purpose
     if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
@@ -259,6 +275,7 @@ for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListen
 // back from the background: iOS leaves the context 'interrupted', so try to resume right away (the next gesture retries)
 document.addEventListener('visibilitychange', () => {
   const c = Sfx.ctx; if (!c) return;
+  if (document.hidden && Net.role && (Voice.ears.size || Voice.mic)) return;   // playing together with voices: the friends stay heard and the microphone open, like a call
   if (document.hidden) { clearTimeout(Sfx.chk); if (c.state === 'running') try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   else Sfx.wake();
 });
