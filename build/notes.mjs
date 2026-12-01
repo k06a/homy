@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  301: {
+    ru: ['📱 Свёрнутый браузер больше не останавливает совместную игру: мир, жители, машины и связь продолжают идти без картинки, а друзья не видят тебя замершим и не теряют. Хозяин мира в фоне продолжает передавать всё остальным', '🎙️ Если в игре вместе включён голос, при сворачивании друзей по-прежнему слышно, как в звонке', '🔌 Связь с точкой встречи держится и в фоне, даже когда браузер притормаживает таймеры вкладки до раза в минуту'],
+    en: ['📱 A minimised browser no longer stops playing together: the world, the residents, the cars and the link go on without the picture, and friends do not see you frozen or lose you. A world owner in the background keeps passing everything to the others', '🎙️ With voice on while playing together, friends stay heard when the browser is minimised, like in a call', '🔌 The link to the meeting point holds in the background too, even when the browser slows the tab\'s timers to one a minute'],
+  },
   300: {
     ru: ['🚦 Релиз со скриншотами больше не ждёт полчаса установки шрифтов на GitHub: ставится только то, что нужно скриншотам этой версии, и без перестройки справочника man'],
     en: ['🚦 A release with screenshots no longer waits half an hour for fonts to install on GitHub: only what the screenshots of that build need is installed, and without rebuilding the man page index'],
