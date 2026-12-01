@@ -169,8 +169,8 @@ const Span = {
       let o = null; for (let k = 0; k < m; k++) if (P[k].r === r) { o = P[k]; break; }
       if (!o) { o = P[m] || (P[m] = {}); m++; o.r = r; o.s = 1e9; } if (s < o.s) { o.i = i; o.t = t; o.d = d; o.s = s; }
       // (more than half a step beyond an end of its segment a point is on the deck only where the deck goes on past that end: no ring of rails
-      // round the first point of a span, no notch at a bend)
-      if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp && (t0 > -.5 || i > 0 && r.br[i - 1]) && (t0 < 1.5 || i + 2 < r.n && r.br[i + 2])) {   // over a bridge deck (or beside it, where its towers and cables stand)
+      // round the first point of a span, no notch at a bend; never more than a step past it: no slab of deck on the road beyond the end of a span)
+      if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp && (t0 > -.5 || t0 > -1 && i > 0 && r.br[i - 1]) && (t0 < 1.5 || t0 < 2 && i + 2 < r.n && r.br[i + 2])) {   // over a bridge deck (or beside it, where its towers and cables stand)
         if (!dk) dk = []; let o = null; for (const e of dk) if (e.r === r) { o = e; break; }
         if (!o || d < o.d) { const l = d * (dx * (z - az) - dz * (x - ax) < 0 ? -1 : 1), y = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t; if (o) { o.y = y; o.i = i; o.t = t; o.l = l; o.d = d; } else dk.push({ r, i, t, l, d, y }); }
       }
@@ -477,15 +477,35 @@ const Xing = {
   holds(T, N, r) {
     const H = [];
     for (const o of Rail.cand(T, r.x0, r.z0, r.x1, r.z1, Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, []))) for (const j of this.pair(T, N, r, o)) {
-      const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = RD_CLS[oth.cls].w, sn = Math.max(.42, j.sn);
+      const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = RD_CLS[oth.ring ? 3 : oth.cls].w, sn = Math.max(.42, j.sn);
+      // (an oblique crossing: the other road lies under the edges of this one over (wo + wu · cos) / sin of its length, which on the wide roads
+      // of gw 27 is far more than wo / sin: a deck of wo / sin left the corners of the lower road under the embankment of the upper one)
+      const wc = RD_CLS[r.ring ? 3 : r.cls].w * Math.sqrt(Math.max(0, 1 - j.sn * j.sn));
       let k, kb = 0;
       if (j.ty === XG.ROUND) k = (j.rr + 26) / RD_STEP;
-      else if (j.up < 0) k = (wo + 6) / sn / RD_STEP;
-      else if (j.up === me) { k = (wo + 22) / sn / RD_STEP; kb = (wo + 14) / sn / RD_STEP; }   // the deck spans the lower road and its shoulders
+      else if (j.up < 0) k = (wo + wc + 6) / sn / RD_STEP;
+      else if (j.up === me) {   // the deck spans the lower road and its shoulders
+        kb = Math.max((wo + wc + 14) / sn / RD_STEP, this.reach(r, c, oth, me ? j.iA : j.iB, wo)); k = kb + 8 / sn / RD_STEP;
+      }
       else k = (RD_CLS[r.cls].w + wo + 12) / sn / RD_STEP;
       H.push({ c, y, k, kb, j }); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
     }
     return H;
+  },
+  // how far along road U (points from c) the lower road O (near its index co, half width wo) still passes under the cross-section of U, measured:
+  // the formula of a straight crossing misses a lower road that bends towards the upper one (a railway curving under a motorway), and
+  // there the lower road cut a slot through the embankment of the upper one
+  reach(U, c, O, co, wo) {
+    const wu = RD_CLS[U.ring ? 3 : U.cls].w + 3, lim = wo + 4, F = 40;
+    const under = f => {
+      const [px, pz] = this.pt(U, f), [tx, tz] = this.tan(U, f), ax = px + tz * wu, az = pz - tx * wu, bx = px - tz * wu, bz = pz + tx * wu, dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz;
+      for (let g = Math.max(O.closed ? -1e9 : 0, co - F); g <= Math.min(O.closed ? 1e9 : O.n - 1, co + F); g += .25) {
+        const [x, z] = this.pt(O, g), t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1); if ((x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2 < lim * lim) return true;
+      }
+      return false;
+    };
+    let m = 0; for (let d = .5; d <= 24; d += .5) { const a = U.closed || c - d >= 0 ? under(c - d) : false, b = U.closed || c + d <= U.n - 1 ? under(c + d) : false; if (a || b) m = d; else if (d - m > 2) break; }
+    return m + .6;   // (the deck begins half a step before its first point)
   },
   // the junctions whose middle is within the rectangle (and m around it)
   near4(T, N, x0, z0, x1, z1) {

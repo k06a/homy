@@ -235,7 +235,11 @@ const Rail = {
       up = d > 0 || d === 0 && R.key > O.key; const D = Math.max(0, up ? fO + XG_CLR - yR : yR + XG_CLR - fO), sR = this.slack(T, R, iR), sO = this.slack(T, O, iO), a = D * sR / (sR + sO + 1e-6);   // shared by the free room of each
       yr = yR + (up ? a : -a); yo = fO + (up ? a - D : D - a); }
     else if (pO != null) { if (Math.abs(pO + XG_CLR - yR) < Math.abs(pO - XG_CLR - yR) || pO - XG_CLR < lo) { up = 1; yr = Math.max(yR, pO + XG_CLR); } else { up = 0; yr = Math.min(yR, pO - XG_CLR); } yo = pO; }
-    else { up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0; yo = up ? yR - XG_CLR : yR + XG_CLR; }
+    else {
+      up = !big && fO < yR - XG_CLR / 2 && yR - XG_CLR >= lo ? 1 : 0;
+      if (nO) { const miss = y => Math.abs(rch(nO, y) - y), ov = miss(yR + XG_CLR), un = yR - XG_CLR >= lo ? miss(yR - XG_CLR) : 1e9; if (Math.max(ov, un) > 1) up = un < ov ? 1 : 0; }   // a road held close by (another junction): the side it can reach
+      yo = up ? yR - XG_CLR : yR + XG_CLR;
+    }
     j.ty = XG.FLY; set(yr, yo); j.up = up ? (rA ? 0 : 1) : (rA ? 1 : 0);
     if (Math.max(yr, yo) <= yg + 4) j.ty = XG.UNDER;
     return j;
