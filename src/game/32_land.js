@@ -89,14 +89,28 @@ const LodPool = {
 // kept in IndexedDB and the next visit (a reload, the same world again) takes it from there instead of building it: the
 // horizon is back in a moment and the cores stay free. Only tiles from the workers are kept: edited tiles and the near lot
 // are built on this thread and never come from here. One namespace per world and build; the least recently used worlds
-// go first when the cache grows over its size (smaller on a phone).
+// go first when the cache grows over its size (smaller on a phone, and never more than a tenth of the room left for the game).
+// Where the browser has storage buckets (Chromium), the cache lives in a bucket of its own that is not persisted: the browser may
+// clear it whenever the disk is short without touching the saves (Save.keep asks for those to be persisted). Losing it costs
+// nothing but building the tiles again. Elsewhere it shares the storage of the saves and only its own cap keeps it small.
+// Nothing that moves is ever in it: the people, animals and cars are drawn over the land every frame.
 const FarCache = {
-  p: null, pk: null, on: false, ns: '', have: null, q: [], rd: 0, hit: 0, put0: 0, b: 0,
-  db() {
-    return this.p || (this.p = new Promise((res, rej) => { const r = indexedDB.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })
+  p: null, pk: null, on: false, ns: '', have: null, q: [], rd: 0, hit: 0, put0: 0, b: 0, room: 0,
+  // the IndexedDB of the cache: the one of its own bucket, else the page's (and the old cache of the page goes once the bucket is there)
+  idb() {
+    const sb = typeof navigator !== 'undefined' && navigator.storageBuckets;
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { if (e && e.quota) this.room = Math.max(0, e.quota - (e.usage || 0)); }).catch(() => {});
+    if (!sb) return Promise.resolve(indexedDB);
+    return sb.open('far', { persisted: false, durability: 'relaxed' }).then(b => {
+      if (!store.get('farcB', 0)) { store.set('farcB', 1); store.set('farc', []); try { indexedDB.deleteDatabase('hsh-far'); } catch (e) {} }   // moved into the bucket: the old copy goes
+      return b.indexedDB;
+    }).catch(() => indexedDB);
+  },
+  db() {   // (closed: the browser cleared the bucket, the tiles are built again)
+    return this.p || (this.p = this.idb().then(f => new Promise((res, rej) => { const r = f.open('hsh-far', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => { r.result.onclose = () => { this.p = this.pk = null; this.have = null; }; res(r.result); }; r.onerror = () => rej(r.error); }))
       .catch(() => { this.on = false; return null; }));
   },
-  cap() { return (Mem.phone || Mem.budget < 600 ? 64 : 256) * 1048576; },
+  cap() { const c = (Mem.phone || Mem.budget < 600 ? 64 : 256) * 1048576; return this.room ? Math.max(8 * 1048576, Math.min(c, this.room * .1)) : c; },
   range(ns) { return IDBKeyRange.bound(ns + '|', ns + '|\uffff'); },
   // a world starts using the pool: its namespace, room for it, and the list of tiles kept for it (until that list is read,
   // every tile goes to the workers as before: the cache never makes the horizon wait)

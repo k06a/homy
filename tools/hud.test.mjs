@@ -205,7 +205,7 @@ try {
     await ev(`(() => { const W = G.Walk; if (G.Catalog.isOpen()) G.Catalog.close(); W.pet(false); W.w.way = null; W.hud.querySelector('.mmw').click(); return 1 })()`);
     await until('G.BigMap.on && G.BigMap.fp > 3000', 'the big map opens and fills');
     const bm = await ev(`(() => { const e = G.BigMap.el.getBoundingClientRect(), b = [...G.BigMap.el.querySelectorAll('.bmb .btn:not(.hidden)')].map(x => x.getBoundingClientRect()); return { w: e.width, h: e.height, n: b.length, min: Math.min(...b.map(r => Math.min(r.width, r.height))), in: b.every(r => r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight) } })()`);
-    assert.ok(bm.w === 393 && bm.h === 852, 'the big map covers the screen'); assert.ok(bm.n === 4 && bm.min >= 44 && bm.in, 'its buttons are large and on the screen');
+    assert.ok(bm.w === 393 && bm.h === 852, 'the big map covers the screen'); assert.ok(bm.n === 5 && bm.min >= 44 && bm.in, 'its buttons are large and on the screen');
     await page.touchscreen.tap(300, 300); await sleep(400);
     const way = await ev(`(() => { const W = G.Walk, B = G.BigMap, w = W.w.way; return w && { d: Math.hypot(w.x - W.p.x, w.z - W.p.z), want: Math.hypot(300 - 393 / 2, 300 - 852 / 2) / B.k * B.z, del: !B.el.querySelector('[data-bm=del]').classList.contains('hidden') } })()`);
     await until('!G.BigMap.el.querySelector("[data-bm=del]").classList.contains("hidden")', 'the remove button appears');

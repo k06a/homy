@@ -134,6 +134,7 @@ const Settle = {
     // Since GENV.gw 9 the character is the town's regional culture with its own genes (36_cult.js)
     const GV = ((L.opt || 0).gw | 0) >= 1 ? Arch.G[s.style] : null, NEW = !!GV, GA = !NEW ? null : ((L.opt || 0).gw | 0) >= 9 && s.cu ? Cult.make(s) : GV[Math.min(GV.length - 1, Arch.force != null ? Arch.force : (hash2(s.seed & 65535, 5, 77) * GV.length) | 0)], st = NEW ? Object.assign({}, st0, GA.st, { A: GA }) : st0;
     const URB = NEW && ((L.opt || 0).gw | 0) >= 4 && kind > 0;   // a planned town: districts, offices, car parks of the residents (37_urban.js)
+    const PLZ_ON = NEW && ((L.opt || 0).gw | 0) >= 14;   // squares and parks put together from independent parts (38_plaza.js)
     const Re = R - 10, Rb = s.wall ? Re - 14 : Re - 2, ox = s.x - R, oz = s.z - R, id = p => L.bid(p[0], p[1]);
     const snow = s.b === 1, dry = s.b === 2 || s.b === 6;
     const I = {
@@ -151,6 +152,7 @@ const Settle = {
     const RW = (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
       blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
       SW = kind === 0 ? 0 : st.sw ? (kind === 1 ? 2 : st.sw + 1) : 0, SF = kind === 0 ? PATH : ROAD, lamps = [], benches = [], stops = [], streets = [], segs = [];   // segs: every piece of street [ax, az, bx, bz, half width, sidewalk], for the lots along it
+    P.sg = segs;   // kept: the navigator's streets (73_navi.js)
     // --- streets: thick segments rasterised into the mask ---
     const piece = (ax, az, bx, bz, w, sw, sf, dash) => {
       const e = w + sw + 1, x0 = Math.max(0, Math.floor(Math.min(ax, bx) - e)), x1 = Math.min(S - 1, Math.ceil(Math.max(ax, bx) + e)), z0 = Math.max(0, Math.floor(Math.min(az, bz) - e)), z1 = Math.min(S - 1, Math.ceil(Math.max(az, bz) + e));
@@ -307,7 +309,7 @@ const Settle = {
       for (let z = r.z0 - yard; z <= r.z1 + yard; z++) for (let x = r.x0 - yard; x <= r.x1 + yard; x++) { if (x < 0 || z < 0 || x >= S || z >= S) continue; const q = z * S + x, ins = x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1; if (ins) m[q] = BLD; else if (m[q] === 0) m[q] = YARD; }
     };
     P.sw = SW;
-    const A = this.arch(P, s, st, I, rnd);
+    const A = this.arch(P, s, st, I, rnd), PX = PLZ_ON ? { P, s, st, I, A, L } : null;
     if (URB) Urban.zone(P, s, { c, Re, plaza });
     // car parks beside the avenue (new towns): a supermarket behind its car park on one side, a public car park on the other. The traffic from the home
     // street turns into their places nose first and leaves them backwards (Town.path), so they are places of the avenue like the ones along the kerb
@@ -350,6 +352,7 @@ const Settle = {
     if (kind > 0) for (let i = 0, n = 0; i < 80 && n < (kind === 2 ? 5 : 2); i++) {
       const a = rnd() * TAU, rr = rnd.range(.2, .85) * Rb, w = rnd.int(44, kind === 2 ? 90 : 70), d = rnd.int(44, kind === 2 ? 90 : 70), x0 = Math.round(c + Math.cos(a) * rr - w / 2), z0 = Math.round(c + Math.sin(a) * rr - d / 2);
       if (cnt(x0, z0, x0 + w - 1, z0 + d - 1) || !free(x0, z0, x0 + w - 1, z0 + d - 1)) continue;
+      if (PLZ_ON) { Plaza.park(PX, x0, z0, w, d, n); n++; continue; }
       const mx = x0 + (w >> 1) + rnd.int(-4, 4), mz = z0 + (d >> 1) + rnd.int(-4, 4), pond = !snow && !dry && rnd() < .4;
       fillRect(x0, z0, x0 + w - 1, z0 + d - 1, PARK); n++; P.parks.push({ x: ox + x0 + (w >> 1), z: oz + z0 + (d >> 1), w, d });
       fillRect(x0, mz - 1, x0 + w - 1, mz + 1, WALK, PARK + 1); fillRect(mx - 1, z0, mx + 1, z0 + d - 1, WALK, PARK + 1);
@@ -408,12 +411,12 @@ const Settle = {
       else if (rnd() < .5) A.fence(x0 - 1, z0 - 1, x0 + w, z0 + d, -1);
     }
     // --- the square: a fountain, a well, a statue, an old tree, market stalls ---
-    A.square(plaza, kind);
+    if (PLZ_ON) Plaza.square(PX, plaza, kind); else A.square(plaza, kind);
     // --- trees: in parks, gardens and leftover corners ---
     const near = (x, z, v, r) => m[z * S + x - r] === v || m[z * S + x + r] === v || m[(z - r) * S + x] === v || m[(z + r) * S + x] === v;
     for (let i = 0, n = Math.round(S * S / (kind === 2 ? 900 : 650)); i < n; i++) {
       const x = rnd.int(12, S - 13), z = rnd.int(12, S - 13), v = m[z * S + x]; if (!disc(x, z, Rb - 2)) continue;
-      if (v === PARK ? rnd() < .5 : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
+      if (v === PARK ? !PLZ_ON && rnd() < .5 : v === YARD ? rnd() < .25 && !near(x, z, BLD, 5) && !near(x, z, FIELD, 3) && !near(x, z, FIELD2, 3) : v === 0 ? rnd() < .4 && !near(x, z, ROAD, 3) && !near(x, z, PATH, 3) && !near(x, z, BLD, 5) : false)
         P.trees.push({ x: ox + x, z: oz + z, y: s.y, H: v === PARK ? rnd.int(16, 30) : rnd.int(12, 22), k: rnd.int(0, 4), seed: (s.seed ^ Math.imul(i + 1, 83492791)) | 0, b: s.b, palm: s.b === 2 || (s.b === 3 && rnd() < .6) ? 1 : 0 });
     }
     // --- zebra crossings: where a street with sidewalks runs into another one, a few steps before the junction; one more in the middle of a long block ---
@@ -443,7 +446,7 @@ const Settle = {
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) add(b, b.x0, b.z0, b.x1, b.z1);
     for (const b of P.boxes) add(b, b[0], b[2], b[3], b[5]);
-    for (const t of P.trees) add(t, t.x - 12, t.z - 12, t.x + 12, t.z + 12);
+    for (const t of P.trees) { const r = t.rr || 12; add(t, t.x - r, t.z - r, t.x + r, t.z + r); }
     this.lru.push(s); if (this.lru.length > 14) this.lru.shift().plan = null;
     return P;
   },
@@ -798,7 +801,7 @@ const Settle = {
         if (d > -2 && d <= 2 && v !== ROAD && v !== PATH && v !== LINE && v !== WALK) { for (let y = gy - 1; y < gy + 18; y++) put(x, y, z, I.wallC); if ((d > 1 || d <= -1) && ((x >> 1) + (z >> 1)) & 1) { put(x, gy + 18, z, I.wallC); put(x, gy + 19, z, I.wallC); } continue; }
       }
       if (!v) continue;
-      if (sf[v]) put(x, gy - 1, z, sf[v]);
+      if (sf[v]) put(x, gy - 1, z, P.pv && P.pv.length && Plaza.pave(P, x, z, v) || sf[v]);
       if (v === WATER) { put(x, gy - 1, z, B.water); put(x, gy - 2, z, B.water); put(x, gy - 3, z, B.sand); }
       else if (v === FIELD) { if (x & 1) { const h = 2 + (hash2(x, z, 31) * 2 | 0); for (let y = 0; y < h; y++) put(x, gy + y, z, I.wheat, true); } }
       else if (v === FIELD2) { if (x % 4 === 0 && z & 1) put(x, gy, z, I.veg, true); }
@@ -811,7 +814,8 @@ const Settle = {
     for (const b of g.b) if (b.shop && b.x1 >= X0 && b.x0 <= X1 && b.z1 >= Z0 && b.z0 <= Z1) { Venue.draw(b.shop.inn || (b.shop.inn = Venue.inner(P, b.shop)), gy, X0, Z0, X1, Z1, put); Stock.seen(P, b.shop, gy); }   // shop fittings: the finest level, generated here
   },
   tree(L, t, X0, Z0, X1, Z1, put) {
-    if (t.x + 12 < X0 || t.x - 12 > X1 || t.z + 12 < Z0 || t.z - 12 > Z1) return;
+    const rr = t.rr || 12; if (t.x + rr < X0 || t.x - rr > X1 || t.z + rr < Z0 || t.z - rr > Z1) return;
+    if (t.sp) return Sp.draw(L, t, X0, Z0, X1, Z1, put);   // a species of a square or a park (38_plaza.js)
     const B = L.B, T = L.T, H = t.H, b = t.b, lf = L.sleaf(t);
     if (t.palm) { for (let y = 0; y <= H; y++) put(t.x, t.y + y, t.z, B.pbark); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t.seed, n = 6 + (i & 1) * 2; for (let j = 1; j <= n; j++) put(t.x + Math.round(Math.cos(a) * j), t.y + H + 1 - Math.round(j * j * .09), t.z + Math.round(Math.sin(a) * j), B.tleaf[i & 1], true); } }
     else if (b === 1) { for (let y = 0; y < H; y++) { put(t.x, t.y + y, t.z, B.bark); if (y > 3) { const r = Math.round((H - y) * .28 + ((y & 3) < 2 ? 1 : 0)); for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dz * dz <= r * r) put(t.x + dx, t.y + y, t.z + dz, (y & 3) === 3 ? B.snowleaf : B.leaf[2], true); } } }

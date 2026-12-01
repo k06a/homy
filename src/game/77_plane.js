@@ -18,16 +18,17 @@ const Plane = {
   // ---- the planes of the timetable around the player ----
   update(dt, p) {
     const T = this.T(); if (!T || !Air.ok(T) || !Town.ready()) return;
-    if ((this.scanT -= dt) <= 0) { this.scanT = .5; this.scan(T, p); }
+    const e = Sim.eye(p);   // the planes in sight of the player, or of the big map (Sim.E)
+    if ((this.scanT -= dt) <= 0) { this.scanT = .5; this.scan(T, e); }
     const S = this.clock();
     for (const R of this.rts) for (let i = 0; i < 2; i++) {
-      const k = R.id * 2 + i, q = Air.when(R, i, S), o = Air.pose(q.p, q.t, this.o), d = Math.hypot(o[0] - p.x, o[2] - p.z); let c = this.live.get(k);
+      const k = R.id * 2 + i, q = Air.when(R, i, S), o = Air.pose(q.p, q.t, this.o), d = Math.hypot(o[0] - e.x, o[2] - e.z); let c = this.live.get(k);
       if (c && Town.cars.indexOf(c) < 0) { this.live.delete(k); c = null; }
       if (!c && d < PLANE_VIS) { c = this.make(R, i, o); if (c) this.live.set(k, c); }
       else if (c && d > PLANE_VIS + 200 && !(Walk.ride && Walk.ride.car === c)) { Town.cars.splice(Town.cars.indexOf(c), 1); this.live.delete(k); }
     }
     if (this.pend) this.rejoin();
-    this.parked(T, p);
+    this.parked(T, e);
     if (this.go) this.walk(dt, p);
     this.trip(S);
     if ((this.deskT -= dt) <= 0) { this.deskT = .2; const k = this.atDesk(T, p) ? 1 : 0; if (k !== this.desk) { this.desk = k; Walk.refreshActs(); } }
