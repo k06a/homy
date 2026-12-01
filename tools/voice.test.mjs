@@ -103,7 +103,7 @@ try {
   assert.deepEqual(await B.evaluate(() => [G.Voice.ears.size, !!G.Voice.mic, G.Voice.spk]), [3, false, true], 'three slots to listen to, the microphone is off until asked');
   assert.deepEqual(await host.evaluate(() => [...G.Voice.links.values()].map(L => L.slot)), [[-1, -1, -1], [-1, -1, -1]]);
   await until(B, `!!document.querySelector('#netl .nvr [data-act=net-vmic].off') && !!document.querySelector('#netl .nvr [data-act=net-vspk]')`, 'the two switches stand above the list of players', 30000);   // the list is drawn in the next frame
-  const stats = p => p.evaluate(async () => { const P = [...G.Net.peers.values()][0], out = { codecs: [], sent: 0, recv: 0, state: P.pc.connectionState }; (await P.pc.getStats()).forEach(s => { if (s.type === 'codec') out.codecs.push(s.mimeType + ' ' + s.sdpFmtpLine); if (s.type === 'outbound-rtp') out.sent += s.bytesSent; if (s.type === 'inbound-rtp') out.recv += s.bytesReceived; }); return out; });
+  const stats = p => p.evaluate(async () => { const P = [...G.Net.peers.values()][0], out = { codecs: [], sent: 0, recv: 0, ts: 0, state: P.pc.connectionState }; (await P.pc.getStats()).forEach(s => { if (s.type === 'codec') out.codecs.push(s.mimeType + ' ' + s.sdpFmtpLine); if (s.type === 'outbound-rtp') { out.sent += s.bytesSent; out.ts = Math.max(out.ts, s.timestamp); } if (s.type === 'inbound-rtp') out.recv += s.bytesReceived; }); return out; });
   assert.equal((await stats(A)).sent, 0, 'no microphone: nothing is sent');
   assert.deepEqual(await A.evaluate(() => [G.Net.st, G.Net.peers.get('host').r.readyState]), ['on', 'open'], 'the game channels live through the new lines');
 
@@ -122,7 +122,7 @@ try {
   assert.ok(sa.codecs.every(c => /opus/i.test(c)), 'only Opus: ' + sa.codecs.join(' | '));
   const sh = await host.evaluate(async () => { const out = []; for (const P of G.Net.peers.values()) { const st = await P.pc.getStats(), ids = new Set(); st.forEach(s => { if (s.type === 'outbound-rtp' && s.codecId) ids.add(s.codecId); }); st.forEach(s => { if (s.type === 'codec' && ids.has(s.id)) out.push(s.sdpFmtpLine); }); } return out; });
   assert.ok(sh.length && sh.every(c => /usedtx=1/.test(c) && /useinbandfec=1/.test(c)), 'the owner forwards with the same settings: ' + sh.join(' | '));
-  await sleep(1000); const s0 = await stats(A); await sleep(6000); const s1 = await stats(A), kbps = (s1.sent - s0.sent) * 8 / 6000;
+  await sleep(1000); const s0 = await stats(A); await sleep(6000); const s1 = await stats(A), kbps = (s1.sent - s0.sent) * 8 / (s1.ts - s0.ts);   // over the time between the two reports (a busy page answers late)
   console.log('A sends', kbps.toFixed(1), 'kbit/s'); assert.ok(kbps > 1 && kbps < 34, 'the voice stays under the cap: ' + kbps);
 
   // ----- traffic and delay by player: a guest's link is to the owner, another guest is reached through the owner -----
@@ -153,7 +153,10 @@ try {
   // the voice is steered in the game's frame: wait for two frames first (software rendering draws about one a second)
   const ear = () => B.evaluate(a => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => B.evaluate(a => { const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e && { far: e.far, gain: e.gain, wall: e.wall, x: e.at[0], z: e.at[2], lp: e.at[3], hp: 60 + 340 * e.far }; }, a));   // what the voice is steered to (the audio parameters glide there)
   await B.evaluate(() => { window.BT = setInterval(() => { const p = G.Walk.p; p.x = B0[0]; p.y = B0[1]; p.z = B0[2]; p.vy = 0; p.yaw = 0; p.pitch = 0; }, 30); });
-  await sleep(1500); const R = await B.evaluate(() => [...G.Walk.cam.r]), EO = await B.evaluate(() => G.Walk.cam.eye[1] - B0[1]) - 7;   // the right hand of B's camera; EO puts A's head level with B's eyes
+  // the camera follows in B's next frames (about one a second in software): read it only once it stands at B0, eyes above the feet
+  await until(B, 'Math.abs(G.Walk.cam.eye[0] - B0[0]) < 1 && Math.abs(G.Walk.cam.eye[2] - B0[2]) < 1 && G.Walk.cam.eye[1] > B0[1] && G.Walk.cam.eye[1] < B0[1] + 20', 'B\'s camera stands at B0', 30000);
+  await B.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const R = await B.evaluate(() => [...G.Walk.cam.r]), EO = await B.evaluate(() => G.Walk.cam.eye[1] - B0[1]) - 7;   // the right hand of B's camera; EO puts A's head level with B's eyes
   await putA(R[0] * 8, EO, R[2] * 8); let e = await ear(); console.log('right', JSON.stringify(e));
   assert.ok(e.x > .8 && Math.abs(e.z) < .4, 'a voice on the right is heard on the right'); assert.ok(e.gain > .99 && e.far === 0 && e.wall === 0 && e.lp > 15000, 'close and in the open: full and clear');
   await until(B, `(()=>{ const e = [...G.Voice.ears.values()].find(e => e.pid === ${a}); return e.g.gain.value > .9 && e.pan.positionX.value > .7 })()`, 'the audio nodes follow', 30000);
@@ -174,8 +177,9 @@ try {
   if (SHOTS) { await A.evaluate(() => { HOLD[2] -= 8; }); await B.evaluate(() => { G.Build.undoLast(); G.Net.sel = 'p1'; G.Net.ui(); }); await sleep(4000); await shot(B, 'voice-talking'); await B.evaluate(() => { G.Net.sel = ''; G.Net.ui(); }); }
 
   // ----- B does not want to hear A -----
-  await B.evaluate(a => { G.Net.sel = 'p' + a; G.Net.ui(); document.querySelector('#netm [data-act=net-vm]').click(); }, a);
-  assert.equal((await ear()).gain, 0, 'muted at once on B\'s side');
+  // read in the same task as the tap: "at once" means before any frame or message (later the owner stops sending and the ear may go)
+  const gm = await B.evaluate(a => { G.Net.sel = 'p' + a; G.Net.ui(); document.querySelector('#netm [data-act=net-vm]').click(); const e = [...G.Voice.ears.values()].find(e => e.pid === a); return e ? e.gain : null; }, a);
+  assert.equal(gm, 0, 'muted at once on B\'s side');
   await until(host, `[...G.Voice.links.values()].find(L => L.P.pid === ${b}).m.has(${a})`, 'the owner is told'); await until(B, `![...G.Voice.links.values()][0].slot.includes(${a})`, 'and stops sending A to B');
   assert.ok(await B.evaluate(a => /🔇/.test(document.querySelector(`#netl [data-k=p${a}]`).textContent) && document.querySelector('#netm [data-act=net-vm]').classList.contains('on'), a), 'the list and the menu show it');
   if (SHOTS) await shot(B, 'voice-muted-player');
@@ -200,7 +204,8 @@ try {
   const t0 = (await stats(A)).sent; await sleep(2500); assert.ok((await stats(A)).sent - t0 < 600, 'a microphone that is off sends nothing');
 
   // ----- a reloaded guest gets its lines back, with the microphone it had on -----
-  await B.evaluate(() => { clearInterval(BT); }); await B.reload(); await until(B, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'B is back'); await B.evaluate(() => G.Sfx.init());
+  await B.evaluate(() => { clearInterval(BT); }); await B.reload({ waitUntil: 'domcontentloaded', timeout: 0 });   // (three pages run at once: the big page takes longer than 30 s to load again on a small CI machine)
+  await until(B, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'B is back'); await B.evaluate(() => G.Sfx.init());
   await until(B, linked, 'B has a line again'); await until(B, '!!G.Voice.mic && G.Voice.mode === 2', 'and the microphone that was on, in the same state'); await until(host, 'G.Voice.links.size === 2 && [...G.Voice.links.values()].every(L => L.ok)', 'the owner has two lines again');
   const b2 = await host.evaluate(() => Math.max(...G.Net.players.keys())); await hears(B, 0, 'B hears the owner after the reload'); await hears(A, b2, 'A hears B after the reload');
 

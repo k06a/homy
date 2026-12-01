@@ -56,9 +56,12 @@ const Fall = {
   // regions; a big one gets a fresh instance that is dropped right after, so the memory of a big blast goes with it (a WebAssembly
   // memory never shrinks). Off: localStorage hsh.fallw = 0 or G.Fall.wasm = false
   wasm: true, wm: undefined, wx: null, last: '',   // last: which twin solved the last region
-  rust(g, nx, ny, nz, hit) {
+  module() {
     if (this.wm === undefined) { this.wm = null; try { if (typeof FALL_B64 === 'string' && FALL_B64 && typeof WebAssembly !== 'undefined' && (typeof store === 'undefined' || store.get('fallw', 1))) { const s = atob(FALL_B64), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); this.wm = new WebAssembly.Module(b); } } catch (e) { this.wm = null; } }
-    if (!this.wm) return null;
+    return this.wm;
+  },
+  rust(g, nx, ny, nz, hit) {
+    if (!this.module()) return null;
     try {
       const n = g.length, small = n <= FALL.keep, x = small && this.wx || new WebAssembly.Instance(this.wm, {}).exports; this.wx = small ? x : null;
       const gp = x.begin(n, hit.length); new Uint8Array(x.memory.buffer, gp, n).set(g); new Int32Array(x.memory.buffer, x.hit_ptr(), hit.length).set(hit);

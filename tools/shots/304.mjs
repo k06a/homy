@@ -1,22 +1,17 @@
-// v304: villages that grew (worlds since GENV.gw 22, src/game/34_vill.js): street villages, clustered villages, green villages, river rows,
-// grid hamlets of the plains; their streets follow the land, the houses thin out from the core, fields lie in strips behind the plots
-import { game, TOWN, LOAD } from './lib.mjs';
-// TW(): the nearest village, its plan in G.__P. SKY(d, h, a): the camera d cells from the middle of the village in the direction a (0 = from the
-// south), h cells above it, looking at the middle. LANE(): the camera low over the longest winding lane. RUNW(n): n frames with the camera held.
-const LIB = `window.TW = () => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind === 0 && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + (s.vg ? s.vg.ty : '?') + ' ' + s.cu + ' R ' + s.R; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SKY = (d, h, a) => { const p = G.Walk.p, s = G.__s, V = s.vg, cx = V ? V.cx : s.x, cz = V ? V.cz : s.z; p.fly = true; p.x = cx + Math.sin(a) * d; p.z = cz - Math.cos(a) * d; p.y = s.y + h; p.yaw = Math.atan2(cx - p.x, cz - p.z); p.pitch = -Math.atan2(h, d); G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.LANE = () => { const s = G.__s, V = s.vg, p = G.Walk.p; let b = null, bl = 0; for (const q of V.st) { if (q.ave) continue; let l = 0; for (let i = 2; i < q.p.length; i += 2) l += Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); if (l > bl) { bl = l; b = q; } }
-  const P = b.p, k = Math.min(P.length - 4, 6), x = P[k], z = P[k + 1], ux = P[k + 2] - x, uz = P[k + 3] - z, l = Math.hypot(ux, uz) || 1; p.fly = true; p.x = x - ux / l * 30; p.z = z - uz / l * 30; p.y = G.Walk.w.T.at(p.x, p.z) + 16; p.yaw = Math.atan2(ux, uz); p.pitch = -.22; G.__cam = [p.x, p.y, p.z]; return RUNW(30); };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW() })()`;
-const scene = (id, seed, shots) => ({ id, start: [...game({ ...TOWN, site: ['town'] }, seed), LIB, day, 'wait:3000'], shots });
-const sky = (name, title, d, h, a) => ({ name, title, steps: [`SKY(${d}, ${h}, ${a})`, LOAD, 'wait:20000'] });
-export default { scenes: [
-  scene('strasse', 20261150, [sky('village-street', 'A street village: houses in a row on both sides of one long street, plots and strips of field behind them', 330, 260, .6)]),
-  scene('anger', 20261160, [sky('village-green', 'A green village: the street splits round a long green with a pond, the houses face it', 320, 250, 2.2)]),
-  scene('haufen', 20261158, [sky('village-cluster', 'A clustered village: crooked lanes that grew out of the core at uneven angles and branched again', 340, 270, 4),
-    { name: 'village-lane', title: 'A lane of the clustered village winds with the land', steps: ['LANE()', LOAD, 'wait:20000'] }]),
-  scene('river', 20261175, [sky('village-river', 'A river village: a row of houses along the bank, a second street behind it', 380, 280, 1.2)]),
-  scene('grid', 20261153, [sky('village-grid', 'A plains hamlet: a grid of straight roads off the highway, farmsteads far apart', 380, 300, 5.2)]),
-] };
+// a hundred charges going off in one frame by the house (tools/boom100.bench.mjs measures the same field): the ball of each charge, the
+// picture of the world for gravity and the spot where every piece of rubble lands are worked out in the Rust core (BoomCore, 79_boom.js)
+import { game, TOWN } from './lib.mjs';
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
+window.settle = () => { G.Crash.settle(); return 1; }; 1`.replace(/\n/g, ' ');
+const steps = s => { const o = []; for (let i = 0; i < s; i++) o.push('run(.5)', 'wait:250'); return o; };   // the gravity kernel answers between the steps
+const EYE = 'look(67, gy(67, -37) + 72, 4, Math.PI, -1.05)';
+export default {
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129), LIB, '(()=>{ G.Quality.lock = 7; G.Fp.on = false; return 1 })()', 'wait:6000'],
+  shots: [
+    { name: 'boom100-set', title: 'A hundred charges of power 4 in a 10 × 10 grid by the house, all on the same fuse', steps: ['(()=>{ G.Crash.hold = 1; for (let j = 0; j < 100; j++) { const x = 40 + (j % 10) * 6, z = -10 - Math.floor(j / 10) * 6; G.Boom.add(x, gy(x, z), z, 4, 1.5, true); } return 1 })()', EYE, 'wait:6000'] },
+    { name: 'boom100-after', title: 'They went off in one frame: one shared picture for gravity, the balls and the landing spots of the rubble in the Rust core. On a computer the whole blast took ~0.2 s of the longest frame instead of ~0.5 s, on a phone ~0.25 s instead of 1.7 s', steps: ['(()=>{ G.Crash.hold = 0; return 1 })()', ...steps(16), 'settle()', EYE, 'wait:8000'] },
+    { name: 'boom100-undo', title: 'Every charge is one undo step: a hundred of them put the field back', steps: ['(()=>{ for (let i = 0; i < 100; i++) G.Build.undoLast(); return run(.3) })()', EYE, 'wait:6000'] },
+  ],
+};

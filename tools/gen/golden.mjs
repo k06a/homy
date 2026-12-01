@@ -45,7 +45,9 @@ export const WORLDS = [
   // build 297: GENV gw 19 (village streets two cars wide, villages 6% wider; bandstand roofs without gaps)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 5, gl: 4, gw: 19 },
   { seed: 182254764, type: 'any', site: ['river', 'town'], biome: 'snow', relief: ['canyon', 'cave', 'volcano', 'rift', 'sink'], way: 'track', gh: 5, gl: 4, gw: 19 },
-  // build 304: GENV gw 22 (villages grow along their streets and the land instead of filling a disc: 34_vill.js)
+  // build 307: GENV gw 21 (cars 25% wider, streets grown for them: 34_settle.js CAR_GW)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 5, gl: 4, gw: 21 },
+  // build 312: GENV gw 22 (villages grow along their streets and the land instead of filling a disc: 34_vill.js)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 5, gl: 4, gw: 22 },
   { seed: 20261160, type: 'any', site: ['town'], biome: 'meadow', gh: 5, gl: 4, gw: 22 },
 ];

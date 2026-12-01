@@ -43,7 +43,8 @@
 //   stairs start on the ground floor behind a shop, run up into the upper parts of blocks, towers and terraces or along a side wall of a narrow
 //   house; verandas, fences and loading docks have a way through, flower boxes stay out of doorways; a
 //   department store's escalator rises through an opening in the floor above
-// gw 21: kept for the streets thread (wider town streets)
+// gw 21: the cars are 25% wider (build/items/71_cars.mjs CAR.grown), so the streets are too: a lane is 1.85 cars (19 or 20 cells), parking
+//   strips 12, sidewalks 6 to 15, kerb bays 27 long, stalls of car parks 14 wide; towns 12% and villages 10% wider once placed (34_settle.js CAR_GW)
 // gw 22: villages grow instead of filling a disc (34_vill.js): street villages, rows along a river, clustered villages, green villages, crossroads
 //   hamlets, highway grids, farmsteads, fork villages by the culture's mix; the streets follow the land and the roads that come in, houses
 //   thin out from the core with gaps and farms far out, strips of field behind; only what the plan covers is levelled

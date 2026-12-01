@@ -33,10 +33,10 @@ const VIL_FS = 16, VIL_G = 8;   // the grids of the land's fit and of the distan
 const Vill = {
   force: null,   // tests: a plan type by name
   // the half width of a street of level lv (0 main, 1 street, 2 lane, 4 a road coming in) as Settle.plan will draw it
-  wid(lv) { const p = Street.set(0, true); return (p[lv] || p[1]).w; },
+  wid(lv) { const p = Street.set(0, this.gw); return (p[lv] || p[1]).w; },   // (gw of the world being grown: make sets it)
   make(T, s) {
     if (s.vg) return s.vg;
-    const q0 = T.q, w0 = WL; T.q = 0;
+    const q0 = T.q, w0 = WL; T.q = 0; this.gw = T.gw;
     try { s.vg = this.grow(T, s); } finally { T.q = q0; WL = w0; }
     return s.vg;
   },
@@ -99,7 +99,7 @@ const Vill = {
       for (let dz = -n; dz <= n; dz++) for (let dx = -n; dx <= n; dx++) { const a = OG.get(ok(x + dx * 16, z + dz * 16)); if (a) for (let k = 0; k < a.length; k += 3) { if (a[k + 2] === self) continue; const d = (a[k] - x) ** 2 + (a[k + 1] - z) ** 2; if (d < bd) { bd = d; best = [a[k], a[k + 1], a[k + 2]]; } } }
       return best;
     };
-    const add = (p, lv, o) => { if (p.length < 4) return null; const i = st.length, q = Object.assign({ p, lv, w: lv === 'ave' ? 12 : this.wid(lv), i }, o || {}); st.push(q); reg(p, i); return q; };
+    const add = (p, lv, o) => { if (p.length < 4) return null; const i = st.length, q = Object.assign({ p, lv, w: this.wid(lv === 'ave' ? 0 : lv), i }, o || {}); st.push(q); reg(p, i); return q; };
     // a street from (x, z) heading a: every step takes, of five headings, the one whose ground stays nearest the village level (looking one
     // and three steps ahead), turning as little as it can; to: a point it is drawn to; road: a way in, it never stops for the land
     const trace = (x, z, a, len, o) => {

@@ -117,7 +117,8 @@ if (import.meta.url === new URL('file://' + path.resolve(process.argv[1] || ''))
     }
   }
   // what is left (0.6 % at gw 20): a building whose every side faces another lot that was put over its yard. The bar stops a regression
-  const MAX = +(process.env.MAX || .0075), fail = nbad > blds * MAX;
+  // (gw 22: grown villages hold about 15 % fewer buildings than the full discs did, the same ~53 shut ones then weigh 0.8 %)
+  const MAX = +(process.env.MAX || (GW >= 22 ? .009 : .0075)), fail = nbad > blds * MAX;
   console.log(`${fail ? 'FAILED' : 'ok'}: ${towns} settlements, ${blds} buildings, ${nbad} without a way in (${(nbad / blds * 100).toFixed(2)} %, at most ${(MAX * 100).toFixed(2)} %)`, JSON.stringify(by), Math.round((performance.now() - t0) / 1000) + ' s');
   process.exit(fail ? 1 : 0);
 }
