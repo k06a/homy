@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  300: {
+    ru: ['🚦 Релиз со скриншотами больше не ждёт полчаса установки шрифтов на GitHub: ставится только то, что нужно скриншотам этой версии, и без перестройки справочника man'],
+    en: ['🚦 A release with screenshots no longer waits half an hour for fonts to install on GitHub: only what the screenshots of that build need is installed, and without rebuilding the man page index'],
+  },
   299: {
     ru: ['☄️ Огнемёт бьёт настоящей струёй длиной в два роста человечка: у сопла белое раскалённое ядро, дальше оно раздувается в жёлтые, оранжевые и красные языки пламени, которые лижут стены и землю, поднимаются вверх и уходят тёмным дымом',
       '🌙 Пламя освещает всё вокруг: ночью стены, деревья и земля рядом со струёй мерцают оранжевым',
