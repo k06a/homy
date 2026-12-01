@@ -46,7 +46,7 @@ const Build = {
   setBlocks(cells) {
     const w = Walk.w, rec = [];
     for (const [x, y, z, id] of cells) { const old = w.get(x, y, z); if (old !== id && w.inb(x, y, z)) rec.push([x, y, z, old, id]); }
-    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block'); }
+    if (rec.length) { this.exec(Cmd.blocks(this.mode, rec)); Sfx.play(this.mode === 'del' ? 'break' : this.mode === 'paint' ? 'paint' : 'block', [rec[0][0] + .5, rec[0][1] + .5, rec[0][2] + .5]); }
     return rec.length;
   },
   undoLast() {
@@ -202,7 +202,7 @@ const Build = {
     { const j = Use.act.indexOf(i); if (j >= 0) Use.act[j] = n; }
     Sfx.play('ok'); Save.touch(); this.select(n);
   },
-  delSel() { const i = this.sel; if (!i) return; Sfx.play('break'); this.exec(Cmd.del(i)); },
+  delSel() { const i = this.sel; if (!i) return; Sfx.play('break', i); this.exec(Cmd.del(i)); },
 };
 
 // flying speed steps (×26 cells/s): ×16 ≈ 83 m/s
@@ -326,7 +326,7 @@ const Walk = {
   exit() {
     // the picture of the world for the list: a fresh frame, taken as the player leaves
     try { Render.frame(now() / 1000, 0); Save.grab(); } catch (e) {}
-    Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0, false);
+    Net.left(); Me.close(); if (this.ride) Drive.exit(true); Jam.end(); Sit.end(); Save.now(); store.del('cur'); Save.id = null; if (Build.ghost) Build.cancel(); Sfx.wind(0); Sfx.deaf();
     Mouse.unlock(); this.hud.classList.add('hidden'); if (typeof Catalog !== 'undefined') Catalog.close(); Sky.reset(); Shadow.off();
     this.w.free(); this.w = null; Game.toStart();
   },
@@ -743,7 +743,7 @@ const Walk = {
       // jump: the button may be pressed a little before landing or right after stepping off a ledge, so it is not "lost" while running
       p.air = p.ground ? 0 : (p.air || 0) + dt; if (p.ground) p.mant = 0;
       // hanging on a hold found by climb(): a slow slide instead of a fall, and a jump is allowed as if from the ground
-      if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step'); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
+      if (p.hang && !p.ground) { if (!p.hung) Sfx.play('step', p); p.air = 0; if (p.vy < -1.5) p.vy = -1.5; } p.hung = !!p.hang && !p.ground; p.hang = 0;
       if (this.jumpQ || upK || k.jump) this.jumpBuf = .18; else this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
       if (this.jumpBuf > 0 && (p.air < .14 || inWater) && p.vy <= 1) { p.vy = inWater ? 9 : 17; p.ground = false; p.air = 1; this.jumpBuf = 0; }
       if (p.vy < -90) p.vy = -90;
@@ -767,7 +767,7 @@ const Walk = {
     if (carry) { this.moveStep(0, carry, 0); if (carry > 0) p.ground = false; }
     // head under water: the air goes up in bubbles, a puff with every breath out and a thin trickle in between
     if (top != null && p.y + EYE < top - 1) { const b = this.bub = ((this.bub || 0) + dt) % 2.8, n = (b < .6 ? 14 : 1.5) * dt, m = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); if (m) Splash.bubbles(p.x + sy * 1.3, p.y + EYE - .9, p.z + cy * 1.3, top, m, .35); } else this.bub = 0;
-    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step'); } }
+    if (p.ground && !p.fly && ml > .2) { this.stepD += Math.hypot(vx, vz) * dt; if (this.stepD > 6.5) { this.stepD = 0; Sfx.play('step', [p.x, p.y, p.z]); } }
     { this.dayT = ((this.dayT || 0) + dt) % CYC_S; const n = this.dayT > DAY_S; if (n !== this._night) { this._night = n; this.syncButtons(); } }   // 18 minutes of day, 6 minutes of night
     Sky.tick(dt, this.dayT);   // the sun and the moon follow the clock; the brightness of the day (Render.day) follows the sun
     if (p.y < -40) { const s = w.meta.spawn; p.x = s.x; p.y = s.y + 2; p.z = s.z; p.vy = 0; }
@@ -786,7 +786,7 @@ const Walk = {
       inst.open += ((near ? 1 : 0) - inst.open) * Math.min(1, dt * 7);
     }
     Fauna.update(dt, p); Town.update(dt, p); Sit.tick(dt, p); Jam.tick(dt, p); Use.tick(dt); if (w.inf) { Fire.update(dt, p, w); Volc.update(dt, p, w); } Crash.update(dt); Splash.tick(dt);
-    { const bx = w.meta.box, ly = w.meta.ly || 0; Sfx.wind(Wind.s, !!bx && p.x > bx.x0 && p.x < bx.x1 && p.z > bx.z0 && p.z < bx.z1 && p.y < ly + GY + bx.h); }   // inside the house the wind sounds muffled
+    Sfx.wind(Wind.s);   // the room probe of 15_sfx.js knows how closed the place is: any house, a cave, a canopy
     Save.tick();
   },
   // a ray from a screen point → hit on a block / furniture / a "flat" item
@@ -869,6 +869,7 @@ const Walk = {
     else if (hit && B.mode !== 'look') { gr[0] = hit.x + .5; gr[1] = hit.y + .5; gr[2] = hit.z + .5; gr[3] = 9; grid = gr; }
     const ro = this.ro; ro.grid = grid; ro.light = w; ro.fogR = w.inf ? w.farR() : 0; ro.planet = w.inf && this.planet; ro.sh = true;   // little planet (a switch in ☰): the horizon curves away and the edge of the loaded world stays below it; off = a flat world that ends in the fog of war
     // one view, or one per eye in VR
+    Sfx.hear(cam, w, this.under(cam.eye));   // the ears are where the eyes are
     ro.uw = Render.uw = this.under(cam.eye); if (ro.uw) Render.fogD = Math.min(Render.fogD || 1e9, 150);   // under water: its own light, no sky, the surface seen from below
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
     Render.uw = null;

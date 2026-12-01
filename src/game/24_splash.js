@@ -15,7 +15,7 @@ const Splash = {
     }
     if (d < 90) for (let i = 0, m = Math.round(4 + 8 * k); i < m; i++) this.bubbles(x, y - 1 - Math.random() * (2 + 7 * k), z, y, 1, 1 + k);   // the air dragged under comes back up
     this.src.push([x, z, 0, Math.min(1, .35 + .65 * k)]); if (this.src.length > SPLASH.n) this.src.shift();
-    if (d < 120) Sfx.splash(k * (1 - d / 150));
+    Sfx.splash(k, [x, y, z]);
   },
   bids(L) { return L._bub || (L._bub = [L.bid(MAT.glow, '#d9f3ff'), L.bid(MAT.glow, '#a8dcf2')]); },   // bubbles shine by themselves: seen from below, a small cube would show only its unlit faces
   // n bubbles from around (x, y, z) rise to the surface at height top and are gone there: the same flying cubes, without gravity

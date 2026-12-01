@@ -45,10 +45,10 @@ const Fire = {
     if (!best) return q ? 0 : toast(tr('🔥 Здесь нечему гореть: подойдите к дереву в лесу', '🔥 Nothing to burn here: walk up to a tree in the forest'), 2200);
     const gx = Math.floor(best.x / FIRE.G), gz = Math.floor(best.z / FIRE.G), s = this.of(gx, gz);
     if (s === 1 && q) return;
-    if (s === 1) { for (const f of this.list) if (f.live && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; } Sfx.play('break'); return toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
+    if (s === 1) { for (const f of this.list) if (f.live && Math.abs(gx - f.gx) < 3 && Math.abs(gz - f.gz) < 3) { f.o = Math.min(f.o, f.a); f.cA = 0; } Sfx.play('break', best); return toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
     if (s === 2) return q ? 0 : toast(tr('🌱 Здесь уже всё сгорело. Лес отрастёт сам', '🌱 It has all burnt here already. The forest will grow back'), 2200);
     const f = { gx, gz, a: 0, o: 1e5, sd: (hash2(gx, gz, w.seed | 0) * 1e6) | 0, x: best.x, y: best.y, z: best.z, c0: 0, cA: 0, fx: 0, fz: 0, live: 1, seen: 0, who: '' };
-    this.list.push(f); Sfx.play('break'); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f });
+    this.list.push(f); Sfx.play('break', f); f.ev = Evt.emit({ k: 'fire', x: f.x, y: f.y, z: f.z, r: FIRE.see, f });
     if (!q) toast(tr('🔥 Дерево загорелось. Огонь перекинется на соседние, пока его не потушат', '🔥 The tree is on fire. It will spread to the next ones until somebody puts it out'), 3200);
   },
   // a service was called (Evt.on.call): the nearest town sends its brigade; when it arrives and when the fire is out is known at once
@@ -146,10 +146,10 @@ const Tool = {
     // the stream: bits that fly from the hands along the look and die where it ends
     const id = w.bid('plain', fl ? (n & 1 ? '#ff7a1a' : '#ffd23e') : (n & 1 ? '#6fc3ff' : '#d6f1ff')), r = () => (Math.random() - .5) * 8;
     for (let i = 0; i < 5; i++) Crash.dust(p.x + f[0] * 4, W.eyeY - 1.5 + f[1] * 4, p.z + f[2] * 4, id, f[0] * v + r(), f[1] * v + r() + (fl ? 2 : 6), f[2] * v + r(), clamp(far / v, .12, .9), .3, fl ? -6 : 18);
-    if ((n & 3) === 0) Sfx.play(fl ? 'paint' : 'step');
+    if ((n & 3) === 0) Sfx.play(fl ? 'paint' : 'step', p);
     if (!hit || hit.x == null) return;
     if (fl) return Fire.tap(hit, 8);
     if ((n & 3) === 0) Splash.at(hit.x + .5, hit.y + 1, hit.z + .5, .5);
-    if (w.inf && Fire.douse(hit.x, hit.z)) { Sfx.play('break'); toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
+    if (w.inf && Fire.douse(hit.x, hit.z)) { Sfx.play('break', [hit.x, hit.y, hit.z]); toast(tr('💧 Вы затоптали огонь', '💧 You stamped the fire out'), 2200); }
   },
 };

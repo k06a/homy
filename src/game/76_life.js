@@ -394,7 +394,7 @@ const Life = {
   planYou(a, x) {
     const m = this.w.meta, dx = m.spawn.x, dz = m.oz - 1.5;
     a.steps.push({ t: 'go', pts: () => { const p = this.route(a, null, dx, TOWN_SW + a.off); p.push([dx, dz, 0]); return p; }, say: x.say },
-      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi'); toast('🔔 ' + tr('Динь-дон! К вам в гости: {0}', 'Ding-dong! A visitor: {0}', a.name + ' (' + a.fam.sur + ')'), 3200); } } },
+      { t: 'fn', fn: () => { a.yaw = 0; if (Math.hypot(Walk.p.x - a.x, Walk.p.z - a.z) < 70) { Sfx.play('hi', a); toast('🔔 ' + tr('Динь-дон! К вам в гости: {0}', 'Ding-dong! A visitor: {0}', a.name + ' (' + a.fam.sur + ')'), 3200); } } },
       { t: 'wait', s: 7, arms: 3, say: '🔔 ' + tr('звонит в вашу дверь', 'is ringing your doorbell') }, this.go(a, a.fam, a.fam.entry[0], a.fam.entry[1], '🏡 ' + tr('идёт домой', 'is going home')));
   },
   // a picnic in the yard: a checked blanket with a kettle and fruit, the family sits around it
@@ -587,8 +587,8 @@ const Life = {
     this.cam = best; this.camT = 14; return best;
   },
   tap(c) {
-    if (c.dog) { Sfx.play('hi'); toast(`🐕 ${c.name} (${c.fam.sur}): ${tr('гав!', 'woof!')}`, 2000); return; }
-    Sfx.play('hi'); const s = c.steps[0];
+    if (c.dog) { Sfx.play('hi', c); toast(`🐕 ${c.name} (${c.fam.sur}): ${tr('гав!', 'woof!')}`, 2000); return; }
+    Sfx.play('hi', c); const s = c.steps[0];
     if (s && (s.t === 'go' || s.t === 'roam' || s.t === 'wait')) { c.pause = 2; c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z); }
     Who.open(null, c);   // the card: who it is, the family, what everybody is doing (79_who.js)
   },

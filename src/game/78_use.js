@@ -19,8 +19,8 @@ const Use = {
   },
   tap(inst) {
     const on = inst.on ? 0 : 1; this.set(inst, on); Save.touch(); Net.tint(inst, 3);
-    if (inst.id === 'light_switch') { for (const q of this.room(inst)) if (q !== inst && !q.on !== !on) { this.set(q, on); Net.tint(q, 3); } Sfx.play('click'); }
-    else Sfx.play(this.lamp(inst) ? 'click' : 'swish');
+    if (inst.id === 'light_switch') { for (const q of this.room(inst)) if (q !== inst && !q.on !== !on) { this.set(q, on); Net.tint(q, 3); } Sfx.play('click', inst); }
+    else Sfx.play(this.lamp(inst) ? 'click' : 'swish', inst);
   },
   // lamps and other switches of the room the switch hangs in
   room(sw) {

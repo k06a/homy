@@ -70,7 +70,7 @@ const Crash = {
     }
     cmd.grow(before);
     if (fresh) { Build.push(cmd); if (nAll >= 12) Evt.emit({ k: 'crash', x, z }); } else { Save.touch(); Walk.refreshHist(); }
-    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash'); } } c.shake = 1; Drive.wild += Math.min(1.2, S.cost / 120);
+    { const tn = now(); if (tn - (this.sT || 0) > 130) { this.sT = tn; Sfx.play('crash', c); } } c.shake = 1; Drive.wild += Math.min(1.2, S.cost / 120);
     return true;
   },
   // whatever stood on the broken blocks and now hangs in the air: flood fill from their neighbours; a part that reaches down to the level

@@ -156,7 +156,7 @@ try {
   // a wall of voxels between the two
   await putA(0, EO, 20); e = await ear(); assert.equal(e.wall, 0); const open0 = e.gain;
   await B.evaluate(() => { const w = G.Walk.w, id = w.bid(1, '#808080'), q = []; for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = 9; z <= 11; z++) q.push([Math.floor(B0[0]) + x, Math.floor(G.Walk.cam.eye[1]) + y, Math.floor(B0[2]) + z, id]); G.Build.mode = 'add'; G.Build.setBlocks(q); G.Build.mode = 'look'; });
-  await sleep(2500); e = await ear(); console.log('behind a wall', JSON.stringify(e)); assert.equal(e.wall, 3, 'three voxels of wall are counted'); assert.ok(e.gain < open0 * .8 && e.lp < 5000, 'a wall muffles the voice');
+  await sleep(2500); e = await ear(); console.log('behind a wall', JSON.stringify(e)); assert.ok(Math.abs(e.wall - 3.3) < .05, 'three voxels of brick are counted, by what brick does to sound (SFX_AC: 1.1 a voxel)'); assert.ok(e.gain < open0 * .8 && e.lp < 5000, 'a wall muffles the voice');
   if (SHOTS) { await A.evaluate(() => { HOLD[2] -= 8; }); await B.evaluate(() => { G.Build.undoLast(); G.Net.sel = 'p1'; G.Net.ui(); }); await sleep(4000); await shot(B, 'voice-talking'); await B.evaluate(() => { G.Net.sel = ''; G.Net.ui(); }); }
 
   // ----- B does not want to hear A -----

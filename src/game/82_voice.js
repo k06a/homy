@@ -81,12 +81,12 @@ const Voice = {
       // a remote track gives sound to WebAudio in Chrome only while some media element holds its stream
       if (!e.el) { e.el = new Audio(); e.el.muted = true; e.el.srcObject = st; const p = e.el.play(); if (p && p.catch) p.catch(() => {}); }
       e.src = c.createMediaStreamSource(st); e.hp = c.createBiquadFilter(); e.hp.type = 'highpass'; e.hp.frequency.value = 60; e.lp = c.createBiquadFilter(); e.lp.type = 'lowpass'; e.lp.frequency.value = 20000;
-      e.g = c.createGain(); e.g.gain.value = 0; e.pan = c.createPanner(); e.pan.distanceModel = 'inverse'; e.pan.rolloffFactor = 0; e.pan.panningModel = e.hrtf = VR.session ? 'HRTF' : 'equalpower';
+      e.g = c.createGain(); e.g.gain.value = 0; e.pan = c.createPanner(); e.pan.distanceModel = 'inverse'; e.pan.rolloffFactor = 0; e.pan.panningModel = 'HRTF'; e.rv = c.createGain(); e.rv.gain.value = 0;
       e.an = c.createAnalyser(); e.an.fftSize = 256;
-      e.src.connect(e.hp); e.hp.connect(e.lp); e.lp.connect(e.g); e.g.connect(e.pan); e.pan.connect(this.out(c)); e.src.connect(e.an); e.an.connect(this.quiet(c)); e.ctx = c; this.place(e, true);
+      e.src.connect(e.hp); e.hp.connect(e.lp); e.lp.connect(e.g); e.g.connect(e.pan); e.pan.connect(this.out(c)); e.g.connect(e.rv); e.rv.connect(Sfx.space(c)); e.src.connect(e.an); e.an.connect(this.quiet(c)); e.ctx = c; this.place(e, true);
     } catch (er) { console.error('voice ear', er); }
   },
-  unbuild(e) { for (const k of ['src', 'hp', 'lp', 'g', 'pan', 'an']) if (e[k]) { try { e[k].disconnect(); } catch (er) {} e[k] = null; } e.ctx = null; },
+  unbuild(e) { for (const k of ['src', 'hp', 'lp', 'g', 'pan', 'an', 'rv']) if (e[k]) { try { e[k].disconnect(); } catch (er) {} e[k] = null; } e.ctx = null; },
   // all the voices together: a boost over the game's own sounds and a limiter, so that a shout does not clip
   out(c) { if (this.outC !== c) { this.outC = c; const g = this.outG = c.createGain(), l = c.createDynamicsCompressor(); g.gain.value = VOICE_GAIN; l.threshold.value = -8; l.knee.value = 6; l.ratio.value = 14; l.attack.value = .003; l.release.value = .15; g.connect(l); l.connect(c.destination); } return this.outG; },
   // does this player talk to the whole world (or only to those who stand near)
@@ -94,13 +94,14 @@ const Voice = {
   // an analyser is only sure to run when it leads somewhere: a silent way to the output
   quiet(c) { if (this.sinkC !== c) { this.sinkC = c; this.sink = c.createGain(); this.sink.gain.value = 0; this.sink.connect(c.destination); } return this.sink; },
   peak(an) { if (!an) return 0; const a = this.buf || (this.buf = new Uint8Array(256)); an.getByteTimeDomainData(a); let m = 0; for (let i = 0; i < a.length; i += 2) { const v = Math.abs(a[i] - 128); if (v > m) m = v; } return m / 128; },
-  // solid voxels on the straight line between the listener and the speaker
-  walls(w, e0, dx, dy, dz, d) {
-    const n = Math.min(240, Math.floor(d)); let k = 0;
-    for (let i = 2; i < n - 1; i++) { const t = i / d; if (w.solid(Math.floor(e0[0] + dx * t), Math.floor(e0[1] + dy * t), Math.floor(e0[2] + dz * t))) k++; }
-    return k;
+  // Where the voice is for the ears (the listener is the camera, 15_sfx.js moves it every frame): one voxel from the ear towards the
+  // speaker, so that the panner gives the direction only and the loudness stays ours; a radio voice (far = 1) sits right in front
+  aim(e) {
+    const pn = e.pan; if (!pn) return; const L = Sfx.L, f = L.f, w = e.w; let x = L.x + f[0], y = L.y + f[1], z = L.z + f[2];
+    if (w) { const dx = w[0] - L.x, dy = w[1] - L.y, dz = w[2] - L.z, k = (1 - w[3]) / (Math.hypot(dx, dy, dz) || .001), t = w[3]; x = L.x + dx * k + f[0] * t; y = L.y + dy * k + f[1] * t; z = L.z + dz * k + f[2] * t; }
+    if (pn.positionX) { pn.positionX.value = x; pn.positionY.value = y; pn.positionZ.value = z; } else pn.setPosition(x, y, z);
   },
-  // where a voice is heard from and how: gain, filters and direction follow the speaker's body
+  frame() { for (const e of this.ears.values()) if (e.pan) this.aim(e); },
   place(e, hard) {
     const c = e.ctx; if (!c || !e.g) return; const pl = e.pid >= 0 ? Net.players.get(e.pid) : null, a = pl && pl.to, cam = Walk.cam, w = Walk.w;
     let g = 0, t = 1, cut = 20000, x = 0, y = 0, z = -1;
@@ -108,19 +109,19 @@ const Voice = {
       const floor = this.far(e.pid) ? VOICE_FLOOR : 0; g = floor;
       if (a && w) {
         const dx = a[1] - cam.eye[0], dy = a[2] + 7 - cam.eye[1], dz = a[3] - cam.eye[2], d = Math.hypot(dx, dy, dz) || .001, m = d / 5, T = now();   // 5 voxels are a metre
-        if (m < 48) { if (hard || T - e.wallT > 280) { e.wallT = T; e.wall = this.walls(w, cam.eye, dx, dy, dz, d); } } else e.wall = 0;
+        if (m < 48) { if (hard || T - e.wallT > 280) { e.wallT = T; const o = Sfx.occ(a[1], a[2] + 7, a[3]); e.wall = o[0]; e.muf = o[1]; } } else e.wall = e.muf = 0;   // what stands in between, by its material (15_sfx.js)
         const near = Math.min(1, 4 / m) / (1 + e.wall * .12);
         if (floor) { g = Math.max(near, floor); t = clamp((floor * 2 - near) / floor, 0, 1); } else { g = near * clamp((VOICE_NEAR - m) / 8, 0, 1); t = 0; }   // a near voice dies out before VOICE_NEAR
-        cut = Math.max(700, 20000 / (1 + e.wall * 1.2)); cut += (3400 - cut) * t;
-        // in the listener's own frame (the panner's listener stays at its default: at the origin, looking down -z)
+        cut = Math.max(700, 20000 / (1 + e.muf * 1.2)); cut += (3400 - cut) * t;
+        // in the listener's own frame, for the tests; the panner gets a place in the world every frame (aim)
+        e.w = [a[1], a[2] + 7, a[3], t];
         const r = cam.r, f = cam.f, k = (1 - t) / d; x = (dx * r[0] + dy * r[1] + dz * r[2]) * k; y = dy * k; z = -(dx * f[0] + dy * f[1] + dz * f[2]) * k - t;
-      } else if (floor) cut = 3400;
+      } else { e.w = null; if (floor) cut = 3400; }
     }
     e.gain = g; e.far = t; e.at = [x, y, z, cut]; if (e.direct) { try { e.el.volume = clamp(g, 0, 1); } catch (er) {} return; }
     const T = c.currentTime, set = (p, v) => { if (hard) p.value = v; else p.setTargetAtTime(v, T, .09); };
     set(e.g.gain, g); set(e.lp.frequency, cut); set(e.hp.frequency, 60 + 340 * t);
-    if (e.pan.positionX) { set(e.pan.positionX, x); set(e.pan.positionY, y); set(e.pan.positionZ, z); } else e.pan.setPosition(x, y, z);
-    const h = VR.session ? 'HRTF' : 'equalpower'; if (e.hrtf !== h) e.pan.panningModel = e.hrtf = h;
+    set(e.rv.gain, 1 - t); if (!pl || !a || !w) e.w = null; this.aim(e);   // the room answers a near voice, not a radio one
   },
   // ---- my microphone ----
   async micSet(v) {
