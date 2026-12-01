@@ -633,7 +633,7 @@ const Net = {
       const a = pl.to, c = a && this.body(pl); if (!c) continue;
       if (!pl.e || Math.hypot(a[1] - c.x, a[2] - c.y, a[3] - c.z) > 60) { c.x = a[1]; c.y = a[2]; c.z = a[3]; c.yaw = a[4]; pl.e = 1; }
       else { c.x += (a[1] - c.x) * k; c.y += (a[2] - c.y) * k; c.z += (a[3] - c.z) * k; let d = (a[4] - c.yaw) % TAU; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; c.yaw += d * k; }
-      c.gait += (a[5] - c.gait) * k; c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
+      c.gait += (a[5] - c.gait) * k; Walk.cad(c, dt); c.tilt = (c.tilt || 0) + (a[6] - (c.tilt || 0)) * k; c.inst.arms = a[7] & 128 ? 8 : a[7] & 7; c.inst.legs = a[7] >> 3 & 7; c.inst.flat = c.tilt > .9;
       const U = a[8] ? this.units(pl) : null; pl.vn = U && U.length === a[8] ? U.length : 0;
       for (let i = 0; i < pl.vn; i++) {
         const u = U[i], o = 9 + i * 5;
@@ -734,7 +734,7 @@ const Net = {
   },
   statUi() {
     if (!this.lbox || !this.lbox.isConnected) return; let ppl = null;
-    for (const b of this.lbox.children) { const e = b.lastElementChild; if (!e || !e.classList.contains('nst')) continue; ppl = ppl || this.people(); const s = loc(this.statText(ppl.find(x => x.k === b.dataset.k)) || '…'); if (e._s !== s) { e._s = s; e.textContent = s; } }
+    for (const b of this.lbox.children) { const e = b.lastElementChild; if (!e || !e.classList.contains('nst')) continue; ppl = ppl || this.people(); const s = loc(this.statText(ppl.find(x => x.k === b.dataset.pk)) || '…'); if (e._s !== s) { e._s = s; e.textContent = s; } }
     if (this.sel) this.menuUi();
   },
   // ---- moving to each other ----
@@ -819,8 +819,8 @@ const Net = {
   logUi() {
     if (this.sel) this.menuUi();
     if (!this.logU || !this.logRoot) return; const L = this.logs.get(this.logU) || { list: [], at: 0 }, r = this.roster.get(this.logU) || {}, rows = [];
-    for (let k = L.list.length; k >= 1; k--) { const [e, n] = this.logName(L.list[k - 1]); rows.push(`<button class="btn sm hr${k === L.at ? ' on' : k > L.at ? ' un' : ''}" data-act="net-lgo" data-k="${k}"><span>${e}</span><span class="ht">${n}</span></button>`); }
-    if (L.list.length) rows.push(`<button class="btn sm hr${L.at ? '' : ' on'}" data-act="net-lgo" data-k="0"><span>🌱</span><span class="ht">${tr('До всех этих действий', 'Before all these actions')}</span></button>`);
+    for (let k = L.list.length; k >= 1; k--) { const [e, n] = this.logName(L.list[k - 1]); rows.push(`<button class="btn sm hr${k === L.at ? ' on' : k > L.at ? ' un' : ''}" data-act="net-lgo" data-i="${k}"><span>${e}</span><span class="ht">${n}</span></button>`); }
+    if (L.list.length) rows.push(`<button class="btn sm hr${L.at ? '' : ' on'}" data-act="net-lgo" data-i="0"><span>🌱</span><span class="ht">${tr('До всех этих действий', 'Before all these actions')}</span></button>`);
     this.logRoot.innerHTML = `<div class="dhd"><div class="dn">🕘 ${this.label(r)}</div><button class="xb btn sm" data-act="net-lx"><i class="xx"></i></button></div>` +
       (L.list.length ? `<div class="hl scroll">${rows.join('')}</div><div class="hn">${tr('Тапни шаг: всё, что этот игрок сделал после него, будет отменено', 'Tap a step: everything this player did after it is taken back')}</div>` : `<div class="hn">${tr('Этот игрок пока ничего не менял', 'This player has changed nothing yet')}</div>`);
   },
@@ -832,14 +832,14 @@ const Net = {
     const host = this.role === 'host', pl = q.pl, r = this.roster.get(q.u), L = host && q.u ? this.logs.get(q.u) : null, n = L ? L.at : 0, ro = !!(r && r.ro), boss = pl && pl.id === 0, bt = (act, txt, more) => `<button class="btn sm${more || ''}" data-act="${act}">${txt}</button>`;
     const sx = this.statText(q, 1), d = pl && pl.to ? Math.hypot(pl.to[1] - Walk.p.x, pl.to[3] - Walk.p.z) / 5 : -1;
     const st = (boss ? tr('⭐ хозяин мира', '⭐ owner of the world') : pl ? tr('🟢 в игре', '🟢 in the game') : tr('⚪ не в игре', '⚪ not in the game')) + (d >= 0 ? ' · ' + (d < 1000 ? tr('{0} м', '{0} m', Math.round(d)) : tr('{0} км', '{0} km', (d / 1000).toFixed(1))) : '') + (ro ? ' · 👁️' : '');
-    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-k=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}${sx ? '<br><span class="nsx">📶 ' + sx + '</span>' : ''}</div>` +
+    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-pk=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}${sx ? '<br><span class="nsx">📶 ' + sx + '</span>' : ''}</div>` +
       (pl ? bt('net-go', tr('🚀 Переместиться к игроку', '🚀 Go to the player')) + (host ? bt('net-bring', tr('🧲 Переместить ко мне', '🧲 Bring to me')) : '') + bt('net-path', tr('🧭 Путь на карте', '🧭 Way on the map'), this.track === pl.id ? ' on' : '') + Voice.row(q) : '') +
       (host ? `<button class="btn sm${n ? '' : ' dim'}" data-act="net-undo" data-long="net-log">${tr('↩️ Отменить действие', '↩️ Undo an action')}${n ? ' · ' + n : ''}</button><div class="hn">${tr('Зажмите ↩️, чтобы увидеть все действия игрока', 'Hold ↩️ to see all the actions of the player')}</div>` +
         bt('net-ro', tr('👁️ Только смотреть', '👁️ Looking only'), ro ? ' on' : '') + (pl ? bt('net-kick', tr('🚪 Выставить', '🚪 Show out'), ' red') : '') : '');
     if (m._h !== html) { m._h = html; m.innerHTML = html; }
     m.classList.remove('hidden');
     // beside its row of the list, inside the screen
-    const b = this.lbox && [...this.lbox.children].find(x => x.dataset.k === q.k), H = hud.getBoundingClientRect(), R = b ? b.getBoundingClientRect() : H, mh = m.offsetHeight, mw = m.offsetWidth;
+    const b = this.lbox && [...this.lbox.children].find(x => x.dataset.pk === q.k), H = hud.getBoundingClientRect(), R = b ? b.getBoundingClientRect() : H, mh = m.offsetHeight, mw = m.offsetWidth;
     let x = R.right + 8 - H.left, y = R.top - H.top; if (x + mw > H.width - 6) { x = Math.max(6, H.width - 6 - mw); y = R.bottom + 6 - H.top; }
     m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(clamp(y, 6, Math.max(6, H.height - mh - 6))) + 'px';
   },
@@ -1072,10 +1072,10 @@ const Net = {
     else if (a === 'net-share') { try { navigator.share({ title: 'Homy', url: this.link() }).catch(() => {}); } catch (e) {} }
     else if (a === 'net-yes' || a === 'net-no') this.answer(b.dataset.g, a === 'net-yes');
     else if (a === 'net-kick') { const q = this.cur(); this.kick(b.dataset.id ? +b.dataset.id : q && q.pl ? q.pl.id : -1); }
-    else if (a === 'net-p') { const k = b.dataset.k || ''; this.sel = this.sel === k ? '' : k; this.ui(); }
+    else if (a === 'net-p') { const k = b.dataset.pk || ''; this.sel = this.sel === k ? '' : k; this.ui(); }
     else if (a === 'net-lx') this.logClose();
     else if (a === 'net-z') { this.zSet(b.dataset.z); this.pane = ''; this.ui(); }
-    else if (a === 'net-lgo') this.logGo(this.logU, +b.dataset.k);
+    else if (a === 'net-lgo') this.logGo(this.logU, +b.dataset.i);
     else if (a !== 'net-name' && a !== 'net-z') {
       const q = this.cur(); if (!q) return;
       if (a === 'net-go') { this.goTo(q.pl); this.sel = ''; this.ui(); }
@@ -1101,7 +1101,7 @@ const Net = {
     if (hud) {
       const mm = $('#mm', hud), ppl = this.role && walk && (this.role === 'host' || this.inWorld) ? this.people() : [];
       if (!this.lbox) this.lbox = el('<div id="netl"></div>'); if (mm && this.lbox.parentNode !== mm) mm.appendChild(this.lbox);
-      const html = Voice.bar() + ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}${Voice.mark(q)}${q.pl ? '<i class="nst">…</i>' : ''}</button>`; }).join('');
+      const html = Voice.bar() + ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-pk="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}${Voice.mark(q)}${q.pl ? '<i class="nst">…</i>' : ''}</button>`; }).join('');
       if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; this.statUi(); $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 16 : 0) + 'px'); }
       hud.classList.toggle('ro', this.role === 'guest' && this.ro && this.inWorld);
       this.menuUi(); if (!this.role) this.logClose();

@@ -214,7 +214,7 @@ const Voice = {
   },
   paint(all) {
     if (all) return Net.ui(); const box = Net.lbox, tags = Net.tagBox;
-    if (box) for (const b of box.children) { const k = b.dataset.k; if (k && k[0] === 'p') b.classList.toggle('talk', this.talk.has(+k.slice(1))); else if (b.firstChild && b.firstChild.classList) b.firstChild.classList.toggle('talk', this.talk.has(Net.pid)); }
+    if (box) for (const b of box.children) { const k = b.dataset.pk; if (k && k[0] === 'p') b.classList.toggle('talk', this.talk.has(+k.slice(1))); else if (b.firstChild && b.firstChild.classList) b.firstChild.classList.toggle('talk', this.talk.has(Net.pid)); }
     if (tags) for (const t of tags.children) t.classList.toggle('talk', !!t._p && this.talk.has(t._p.id));
   },
 };
