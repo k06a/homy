@@ -58,7 +58,13 @@ const LodPool = {
     if (!this.ok || !this.ws || !this.ws.length) return 0; let b = this.ws[0]; for (const w of this.ws) if (w.busy < b.busy) b = w;
     m.t = 'fall'; m.j = ++this.seq; try { b.postMessage(m, tr); } catch (e) { return 0; } b.busy++; return m.j;
   },
+  // a question about the lava of an eruption (79_lava.js): always the first worker, which keeps the simulation between questions
+  lava(m) {
+    if (!this.ok || !this.ws || !this.ws.length) return 0;
+    m.t = 'lava'; m.j = ++this.seq; try { this.ws[0].postMessage(m); } catch (e) { return 0; } return m.j;
+  },
   done(w, m) {
+    if (m.lava) { Lava.got(m); return; }
     if (m.fall) { w.busy--; Crash.solved(m.j, m.fall); return; }
     if (m.err) { console.warn('far tile worker: ' + m.err); this.fail(); return; }
     w.busy--; const j = this.jobs.get(m.j); if (!j) return; this.jobs.delete(m.j);
@@ -70,6 +76,7 @@ const LodPool = {
   serve(m) {
     if (m.t === 'land') { const L = new Land(m.seed, { pal: [null], sx: m.sx, sz: m.sz, meta: m.meta }, null, m.opt); L.meta.outs = m.meta.outs; this.lands.set(m.id, L); return null; }
     if (m.t === 'drop') { this.lands.delete(m.id); return null; }
+    if (m.t === 'lava') { try { return Lava.serve(this.lands.get(m.id), m); } catch (e) { Lava.wk = null; return { j: m.j, lava: 1, err: String(e && e.stack || e) }; } }
     if (m.t === 'fall') { const r = Fall.solve(m.g, m.nx, m.ny, m.nz, m.hit); return { j: m.j, fall: r, tr: [r.idx.buffer, r.comp.buffer, r.att.buffer] }; }
     const L = this.lands.get(m.id), st = 2 << m.k, t0 = now(), d = L.lodData(m.tx, m.tz, LODT * st, st, Math.max(1, st >> 1), m.f);
     return { j: m.j, d, ms: now() - t0 };
@@ -145,6 +152,7 @@ class Land {
     if (y < 0 || y >= LSY) return false;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
+    if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
@@ -202,7 +210,7 @@ class Land {
   addInst(inst) {
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return -1;
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
-    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1), inst.h);
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1); if (!j && this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); }, inst.h);
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
     inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(1, inst);
@@ -212,7 +220,7 @@ class Land {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
     if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
-    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); }, inst.h);
+    if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
   }
   fkey(inst) { return ckey(inst.x >> 5, inst.z >> 5); }
@@ -244,14 +252,14 @@ class Land {
     if (h(1) < (Math.abs(i) < 2 ? 0 : Math.abs(i) < 10 ? .12 : .3) || i === 2) { const kind = i === 2 ? 'grocery' : SHOP_KINDS[Math.floor(h(2) * SHOP_KINDS.length)], x0 = i * SLOT + 28; s = { i, shop: kind, seed: sd, sx: 120, x0, box: { x0: x0 + 20, z0: 30, x1: x0 + 101, z1: 91, h: 19, rh: 1, wm: MAT.plain, wc: SHOPS[kind].wall, rm: MAT.concrete, rc: '#8d8f92' } }; }
     else {
       // every neighbour is different: the size of the house (70–340 m², small ones are more common), its wings, the depth of the garden
-      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
+      const P2 = { floors: 1 + Math.floor(h(4) * 2.6), beds: 1 + Math.floor(h(5) * 4), baths: 1 + Math.floor(h(6) * 2), garage: h(7) < .25 ? 1 : 0, garden: [0, 1, 1, 2][Math.floor(h(11) * 4)], area: Math.round(70 * Math.pow(2, h(10) * h(10) * 2.3)), wings: 1, maxZ: SLOT - 4, pool: h(8) < .35 ? 1 : 0, trees: 1, flowers: 1, terrace: 1, fence: h(9) < .5 ? 1 : 2, roof: 'any', style: 'any', furnish: 1, type: h(12) < .7 ? this.streetG() : 'any', biome: BIOMES[this.T.biome(i * SLOT + 88, 60)], gh: ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 2 ? 1 : 0, gl: ((this.opt || 0).gw | 0) >= 7 ? 2 : ((this.opt || 0).gw | 0) >= 3 ? 1 : 0 };   // gh: the neighbours build by the house rules of the build their world was made with
       let plan = genPlan(P2, sd, i & 3);
       if (20 + plan.wl + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0) > SLOT - 4 || 32 + plan.D + 1 + plan.wb + 12 > SLOT - 4) { P2.wings = 0; plan = genPlan(P2, sd, i & 3); }   // the wings do not fit the lot
       const hx = 20 + plan.wl, sx = hx + plan.W + 1 + plan.wr + 20 + (plan.garage ? 18 : 0), x0 = i * SLOT + ((SLOT - sx) >> 1), flat = plan.roof === 'flat';
       s = { i, shop: null, P: P2, plan, sx, x0, hx, box: { x0: x0 + hx, z0: 32, x1: x0 + hx + 1 + plan.W, z1: 33 + plan.D, h: plan.F * FH, rh: flat ? 2 : 5, wm: STYLES[plan.style].mat, wc: plan.wallColor, rm: flat ? MAT.concrete : plan.roofMat || MAT.roof, rc: flat ? '#8d8f92' : plan.roofColor } };
     }
     // where neighbours come out of and go into: the front door of a house (see buildHouse: the house starts at x 20, z 32) or the shop entrance
-    s.door = s.shop ? { x: s.x0 + 60, z: 28, shop: s.shop } : { x: s.x0 + s.hx + s.plan.door.x + 2.5, z: 31, shop: null };
+    s.door = s.shop ? { x: s.x0 + 60, z: 28, shop: s.shop } : { x: s.x0 + s.hx + s.plan.door.x + s.plan.door.w / 2, z: 31, shop: null };
     s.w = null; s.pop = this.popped.has(i); this.slots.set(i, s); return s;
   }
   // dense world of a lot (built on first access, the last few are kept)
@@ -302,6 +310,11 @@ class Land {
     return this._rf || (this._rf = { red: ['#b5673f', '#c8794a', '#a4552f', '#d9a066', '#b5673f', '#8f4a2c', '#c8794a', '#e0b47a', '#a4552f', '#c8794a', '#d9a066', '#8f4a2c'].map(c => this.bid(MAT.stone, c)),
       bas: ['#3a3836', '#2e2c2b', '#45413e'].map(c => this.bid(MAT.stone, c)), ash: this.bid(MAT.sand, '#5d5754'), lava: this.bid(MAT.lava, '#ff6a1e'), cool: this.bid(MAT.stone, '#241f1e'),
       crys: ['#c58bff', '#7fe8ff', '#ffd27a'].map(c => this.bid(MAT.glow, c)), steam: 0 });
+  }
+  // running lava: one block per way it runs and how fast (code = direction 0..8 + 9 × speed 0..3, see LavaSim.pic); the shader moves its pattern
+  lavaId(code) {
+    const R = this.rfx(), L = R.lv || (R.lv = []); if (L[code]) return L[code];
+    const id = L[code] = this.bid(MAT.lava, '#ff6a' + (0x1e + code).toString(16).padStart(2, '0')); this.wave[id] = 32 + code; return id;
   }
   steam() { const R = this.rfx(); return R.steam || (R.steam = this.bid(MAT.plain, '#f2f5f7')); }   // made apart from the rest: the palettes of worlds saved before it keep their order
   // surface block (and this._u — the layer below): biome b, mountains m, forest f, height h, slope sl; rk — rock, sd — beach;
@@ -501,7 +514,10 @@ class Land {
       for (let z = Math.max(Z0, 0); z <= Math.min(Z1, lw.sz - 1); z++) for (let x = Math.max(X0, ax); x <= Math.min(X1, ax + lw.sx - 1); x++)
         for (let y = 0; y < lw.sy; y++) put(x, y + ly0, z, lm[lb[(y * lw.sz + z) * lw.sx + x - ax]]);
     }
-    made = true; Settle.keep(this, X0, Z0, _kp, KEEP);
+    made = true; Settle.keep(this, X0, Z0, _kp, KEEP); Air.keep(this, X0, Z0, _kp);
+    // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
+    // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
+    if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
     // --- bridges of the road network: a deck two cells thick with kerb rails, on piers every 64 cells; the water and the land below stay ---
     if (nrb) {
       const wood = this.bid(MAT.wood, '#a47b52');
@@ -715,6 +731,7 @@ class Land {
       for (let y = L; y < up; y++) put(X0 + i - 1, y, Z0 + k - 1, B.water, true);
     }
     Settle.draw(this, X0, Z0, put);   // streets and buildings of towns and villages
+    Air.draw(this, X0, Z0, put);   // an airport (38_air.js)
     // uniform chunks are stored as a single number
     for (let cy = 0; cy < LNCY; cy++) { const a = col.ch[cy]; if (typeof a === 'number') continue; const v = a[0]; let u = true; for (let i = 1; i < 4096; i++) if (a[i] !== v) { u = false; break; } if (u) col.ch[cy] = v; }
     return col;
@@ -923,7 +940,7 @@ class Land {
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
   lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new QMesh(); mesh.upload(d); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
   // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
-  lodLocal(k, tx, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0 || !!this.modT && this.modT[k].has(ckey(tx, tz)); }
+  lodLocal(k, tx, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0 || !!this.modT && this.modT[k].has(ckey(tx, tz)) || Lava.far(this, size, tx, tz); }
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
@@ -939,7 +956,9 @@ class Land {
       hs[k * N + i] = T.pool && !cl ? Math.min(hq, T.pool - 4) : hq; hf[k * N + i] = T.pool ? Math.min(h, T.pool - 4) : h; sf[k * N + i] = s; wls[k * N + i] = cl || WL; wsf[k * N + i] = cl ? (h < cl ? B.water : 0) : h < WL ? (T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : T.pool ? B.water : this.wid(T.sea, WL - h)) : 0;
     }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
+    Air.lodSurf(this, X0, Z0, step, N, sf);
     this.modLay(X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
+    Lava.lay(this, X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
     let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     T.q = 0;
     // Ordinary trees are smaller than a cube of the coarse levels, so there a wood is part of the ground: a cube turns into
@@ -961,7 +980,35 @@ class Land {
     const ft = fld ? new Int16Array(n * n) : null, fi = fld ? new Uint16Array(n * n) : null;
     const fc = fld && step <= 2 << RAYK + RAYC - 1, fg = fc ? new Int16Array(n * n) : null, fcb = fc ? new Int16Array(n * n) : null, fct = fc ? new Int16Array(n * n) : null, fci = fc ? new Uint16Array(n * n) : null, ftr = fc ? new Uint8Array(n * n) : null;
     if (fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; if (wsf[q]) { ft[k * n + i] = wls[q]; fi[k * n + i] = wsf[q]; } else { ft[k * n + i] = hs[q] + 1; fi[k * n + i] = sf[q]; } if (fc) fg[k * n + i] = ft[k * n + i]; }
-    if (!fld) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
+    // From the 0.8 m level out a cell is about the size of a pixel or smaller, and the ground is one sloped surface (GridMesh):
+    // a third of the triangles of steps with their side walls, and no step can be seen at that size anyway. Each cell stays
+    // one flat colour; a steep one takes the colour of a cliff, as a side wall would.
+    // Only where it is the smaller choice: a plain or a lake is a few big merged tops, cheaper than the fixed 17 KB grid;
+    // hills, where side walls are most of the faces, become the grid (fewer bytes and about a third of the triangles).
+    let slope = !fld && step >= 4 && step <= 128 && n === GRID_N, gbuf = null;
+    if (slope) {
+      let f = 0; for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) { const q = k * N + i, h = hs[q]; f += (hs[q + 1] < h) + (hs[q - 1] < h) + (hs[q + N] < h) + (hs[q - N] < h); }
+      const kk = new Int32Array(n * n); for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; kk[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
+      for (let k = 0; k < n && f <= (n + 1) * (n + 1); k++) for (let i = 0; i < n;) {   // the greedy tops, only counted
+        const m = kk[k * n + i]; if (!m) { i++; continue; }
+        let w = 1, d = 1; while (i + w < n && kk[k * n + i + w] === m) w++;
+        grow: for (; k + d < n; d++) for (let j = 0; j < w; j++) if (kk[(k + d) * n + i + j] !== m) break grow;
+        for (let b = 0; b < d; b++) for (let j = 0; j < w; j++) kk[(k + b) * n + i + j] = 0;
+        f++; i += w;
+      }
+      slope = f > (n + 1) * (n + 1);   // a face record and a grid vertex are both 16 bytes
+    }
+    if (slope) {
+      const V = n + 1, i16 = new Int16Array(V * V * 8), u8 = new Uint8Array(i16.buffer), lim = quant * 5; gbuf = i16.buffer;
+      for (let b = 0; b < V; b++) for (let a = 0; a < V; a++) {
+        const q00 = b * N + a, y = (hs[q00] + hs[q00 + 1] + hs[q00 + N] + hs[q00 + N + 1]) / 4 + 1, v = b * V + a, o = v * 16;
+        i16[v * 8] = a * step * 4; i16[v * 8 + 1] = Math.round(y * 4); i16[v * 8 + 2] = b * step * 4; i16[v * 8 + 3] = 0;
+        const q = (b ? b : 1) * N + (a ? a : 1), h = hs[q], id = sf[q];   // the vertex of cell (a−1, b−1): its own colour
+        const st = Math.max(Math.abs(hs[q + 1] - h), Math.abs(hs[q - 1] - h), Math.abs(hs[q + N] - h), Math.abs(hs[q - N] - h)) > lim;
+        this._fill(st ? (red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id)) : id, u8, o); u8[o + 11] = 255; u8[o + 12] = 6; u8[o + 15] = 0;
+      }
+    }
+    if (!fld && !slope) for (let k = 1; k <= n; k++) for (let i = 1; i <= n; i++) {
       const q = k * N + i, h = hs[q], id = sf[q], x = (i - 1) * step, z = (k - 1) * step, sd = red[q] ? this.rfx().red[(h / 3 | 0) % 12] : side(id);
       const lim = quant * 5;   // gentle steps get the surface colour (as up close), cliffs get dirt/rock
       let d = hs[q + 1]; if (d < h) _lq.push(x + step - 1, d + 1, z, 0, h - d, step, h - d > lim ? sd : id, 255);
@@ -992,7 +1039,7 @@ class Land {
       }
     };
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = (hs[q] + 1) << 16 | sf[q]; }
-    if (!fld) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
+    if (!fld && !slope) top(-1, (x, y, z, a, b, id) => _lq.push(x, y, z, 2, a, b, id, 255));
     if (!fld) for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const q = (k + 1) * N + i + 1; key[k * n + i] = wsf[q] && wls[q] << 16 | wsf[q]; }
     if (!fld) top(-1, (x, y, z, a, b, id) => (id === B.ice ? _lq : _lt).push(x, y, z, 2, a, b, id, 255));
     // box [x0,x1)×[y0,y1)×[z0,z1) in tile coordinates, clipped to its borders
@@ -1035,6 +1082,7 @@ class Land {
     }
     if (step <= 8 && !vox) for (const t of T.smalls(X0, Z0, X0 + size - 1, Z0 + size - 1, [])) { const x = t.x - X0, z = t.z - Z0, r = t.sp ? Sp.cr(t) : Math.max(3, t.H * .26); if (!r || (t.b === 2 && !t.palm)) continue; if (t.b !== 8) box(_lq, x - 1, t.y, z - 1, x + 1, t.y + t.H * (t.b === 6 ? .5 : .4), z + 1, B.bark); box(_lq, x - r, t.y + t.H * (t.b === 6 ? .5 : .4), z - r, x + r, t.y + t.H * (t.b === 6 ? .7 : 1), z + r, this.sleaf(t)); }
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
+    Air.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // airports
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };
@@ -1045,6 +1093,8 @@ class Land {
     const hb = this.meta.box; // the house is visible from afar too
     if (0) { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); }
     if (hb && !this.opt.hole) { hbox(hb); for (const o of this.meta.outs || []) hbox(o); }
+    { const r = T.hutRect(); if (r && r[2] >= X0 && r[0] < X0 + size && r[3] >= Z0 && r[1] < Z0 + size) { const fy = T.hutPlan().fy;   // the fishing hut on the water
+      box(_lq, r[0] - X0, fy - 3, r[1] - Z0, r[2] - X0, fy + 8, r[3] - Z0, this.bid(MAT.wood, '#7a5a3a')); box(_lq, r[0] - 1 - X0, fy + 9, r[1] - 1 - Z0, r[2] + 1 - X0, fy + 13, r[3] + 1 - Z0, this.bid(MAT.roof, '#4a5a52')); } }
     if (this.meta.trees && !this.opt.hole) for (const t of this.meta.trees) { if (t[5] ? vox : this.meta.flora) continue;   // lots since GENV.gl 1: a tall tree is drawn in cubes on the near levels, a low one is too small for a box
       const x = t[0] - X0, z = t[1] - Z0, r = t[3] * .78; box(_lq, x - 2, LG, z - 2, x + 2, LG + t[2] * .6, z + 2, B.bark); box(_lq, x - r, LG + t[2] * .42, z - r, x + r, LG + t[2], z + r, this.bid(MAT.leaves, t[4])); }
     if (fld) {
@@ -1070,7 +1120,7 @@ class Land {
     }
     let y0 = 1e9, y1 = -1; for (let i = 0; i < N * N; i++) { if (hs[i] < y0) y0 = hs[i]; if (hs[i] > y1) y1 = hs[i]; }
     if (y1 > ymax) ymax = y1;
-    return { buf, sbuf, nq, ns, no, nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
+    return { buf, sbuf, gbuf, nq, ns, no: no + (gbuf ? GRID_N * GRID_N * 2 : 0), nt, x0: X0, z0: Z0, x1: X0 + size, z1: Z0 + size, y0: Math.min(y0, wlo) - 2 - (big ? step : 0), y1: Math.min(LSY, ymax + 2) };
   }
 
   farR() { return this.fogR; }
@@ -1145,18 +1195,20 @@ class Land {
   // xkeep is a little wider than the wanted set, so turning the head back and forth does not unload and rebuild.
   extra(tx, tz) {
     const list = [], px = this.px, pz = this.pz, fx = this.fx, fz = this.fz, r = this.lodR(0), rm = this.lodR(1) * .9;   // exact voxels are wanted up to r and must end before the second far level starts
-    for (let k = -4; k <= 4; k++) for (let i = -4; i <= 4; i++) {
+    const n = this.opt.hole ? 6 : 4;   // the preview reaches out to the fishing hut
+    for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) {
       if (Math.max(Math.abs(i), Math.abs(k)) < 2) continue;
       const x0 = (tx + i) * TILE, z0 = (tz + k) * TILE, dx = x0 + TILE / 2 - px, dz = z0 + TILE / 2 - pz, d = Math.hypot(dx, dz);
       const dn = Math.hypot(Math.max(x0 - px, 0, px - x0 - TILE), Math.max(z0 - pz, 0, pz - z0 - TILE)), df = Math.hypot(Math.max(px - x0, x0 + TILE - px), Math.max(pz - z0, z0 + TILE - pz));
-      if (df > rm || dn > r * 1.2) continue;
       // the start-screen preview looks at the lot from outside: beyond the lot only the neighbours' lots get exact voxels (their houses are
       // seen as they are, with furniture), nearest first; the nature around stays in the 0.4 m cubes, which look the same from that far
-      // and so does the fishing hut on the water (Terr.hutBox), which belongs to the home as much as the lot does
+      // and so does the fishing hut on the water (Terr.hutBox), which belongs to the home as much as the lot does (the preview moves the
+      // 0.8 m ring out past it, see UIStart.build, so it may lie beyond the exact ring)
       if (this.opt.hole) { const hb = this.T.hutBox();
-        if (z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]);
-        else if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        if (hb && x0 <= hb[2] && x0 + TILE > hb[0] && z0 <= hb[3] && z0 + TILE > hb[1]) list.push([tx + i, tz + k, d, true]);
+        else if (df <= rm && dn <= r * 1.2 && z0 < SLOT && z0 + TILE > 0 && (this.T.built(Math.floor(x0 / SLOT)) || this.T.built(Math.floor((x0 + TILE - 1) / SLOT)))) list.push([tx + i, tz + k, d, dn < r]);
         continue; }
+      if (df > rm || dn > r * 1.2) continue;
       const f = (dx * fx + dz * fz) / d; list.push([tx + i, tz + k, d * (f > .5 ? 1 : f > 0 ? 1.7 : 3.2), dn < r]);
     }
     list.sort((a, b) => a[2] - b[2]);

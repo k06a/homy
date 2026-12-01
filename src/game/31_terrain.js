@@ -156,7 +156,7 @@ class Terr {
     const z1 = cliff ? lz + 32 : this.site === 'river' ? (this.rv ? 0 : this.river(this.bx) + 40) : this.site === 'lake' ? lz + 118 : this.site === 'sea' ? this.coast(this.bx) + 46 : 0;
     const zi = this.isl ? lz + (cliff ? 62 : 96) : 0;   // on an island: a jetty over its shore   // on a cliff: a lookout deck over the edge
     this.walk = z1 || zi ? { x: this.bx, z0: lz, z1: Math.round(zi ? (cliff ? zi : Math.max(zi, Math.min(z1, lz + 130))) : z1), head: cliff || this.site !== 'river' } : null;
-    this.hutOn = 1;   // the boathouse is a part of the scene: wherever there is water by the house
+    this.hutOn = opt.hut == null ? 1 : opt.hut ? 1 : 0;   // the fishing hut on the water: the 🎣 switch of the lot (worlds saved before it was a switch keep theirs)
   }
   // what the composer made of the switches, in words (for the start screen)
   topo() {
@@ -172,13 +172,18 @@ class Terr {
   hutPlan() {
     if (this._hut !== undefined) return this._hut;
     this._hut = null; const wk = this.walk; if (!this.hutOn || !(this.site || this.isl)) return null;   // no water (a dry cliff): the fishing hut stays on the lot
-    if (!wk) {   // a river past the side fence: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
-      if (!this.rv || !this.wR) return null;
+    // Two waters by the house (the sea or a lake behind the garden and a river past the side fence): the seed picks which one the hut stands on
+    if (this.rv && this.wR && (!wk || hash2(this.s, 63, 977) < .5)) {   // the river: a low walkway from the bank, across the fence line, and the boathouse where it reaches the water
       const e = this.rv, ox = e < 0 ? -4 : this.lx + 4, oz = Math.round(this.lz * .55); let zw = -1;
       for (let w = 4; w < 70; w++) if (this.at(ox + e * w, oz + 10) < this.wl - 1.5) { zw = w; break; }
-      if (zw < 0) return null;
-      return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
+      if (zw >= 0) return this._hut = { x: 0, hx: 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: { ox, oz, e } };
     }
+    if (this.rm && this.rs && hash2(this.s, 63, 977) < .5) {   // the river that runs past the side of the garden into the sea: the hut stands on it upstream of the mouth, a walkway from its near bank
+      const x = Math.round(this.rm.x - this.rm.e * 46), z0 = Math.round(this.river(x)) - 60; let zw = -1;
+      for (let z = z0; z < z0 + 60; z++) if (this.at(x + 10, z) < this.wl - 1.5 && this.at(x, z) < this.wl - 1.5) { zw = z; break; }
+      if (zw > z0 + 12) return this._hut = { x, hx: x + 4, hz: zw + 1, fy: WL0 + 2, s0: zw - 12, s1: zw - 12, w1: zw + 13, cliff: 0, way: 1, rot: null };
+    }
+    if (!wk) return null;
     const x = wk.x, cl = this.cliff; let fy = LG - 1, s0 = 0, s1 = 0, zs = wk.z0 + 5, zm = wk.z1 - 24;
     if (cl) { fy = WLB + 3; s0 = wk.z1 + 1; s1 = s0 + (LG - 1 - fy); zs = s1 + 2; zm = s1 + 200; }
     let zw = -1; for (let z = zs; z <= zm; z++) { const h = this.at(x + 10, z); if (h < this.wl - 1.5) { zw = z; break; } }
@@ -187,6 +192,12 @@ class Terr {
   }
   // the box the boathouse with its walkway and berth takes in the world [x0, z0, x1, z1] (Land.gen builds inside it; the start-screen preview
   // gives exact voxels to the tiles under it, so the hut on the water is seen there too)
+  // the hut itself with its porch [x0, z0, x1, z1] (a box for the far tiles, the roof on the minimap)
+  hutRect() {
+    const hp = this.hutPlan(); if (!hp) return null;
+    const A = this.hutW(hp.hx - 1, hp.hz - 1), B = this.hutW(hp.hx + 13, hp.hz + 14);
+    return [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1])];
+  }
   hutBox() {
     const hp = this.hutPlan(); if (!hp) return null;
     const A = this.hutW(hp.x - 3, hp.s0 || hp.hz - 4), B = this.hutW(hp.hx + 26, hp.w1 + 6);
@@ -557,6 +568,7 @@ class Terr {
   at(x, z) {
     if (this.link === undefined) this.mkLink();
     const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0;   // the road network (35_roads.js); looked up first as well
+    const ap = this.gw >= 8 && this.q <= 400 ? Air.at(this, x, z) : null;   // an airport (38_air.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
@@ -589,6 +601,7 @@ class Terr {
       if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
     if (rn) h = Roads.apply(this, x, z, rn, h);
+    if (ap) h = Air.pad(this, ap, x, z, h);
     this.wl = wl; WL = wl; this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell

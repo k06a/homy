@@ -14,7 +14,7 @@ const SFX_FURN = 31, SFX_AC = new Float32Array(32 * 3);
 // rays: samples per occlusion ray (one a voxel up to 128 voxels, so that a thin wall is not stepped over), reach of the room probe (voxels), what going round a corner costs; distance: roll-off, the gain below which a sound is not played
 const SFX_RAY = 128, SFX_ROOM = 130, SFX_BEND = 2.5, SFX_ROLL = 2, SFX_CUT = .03, SFX_RT = [.35, 1, 2.6], SFX_WET = .55;
 // the distance (voxels, 5 to a metre) within which a sound is at full volume: quiet things are heard near, loud ones far
-const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
+const SFX_REF = { yeti: 40, bigfoot: 34, stone_troll: 40, lake_monster: 50, sea_serpent: 50, kraken: 50, thunderbird: 80, witch: 30, step: 14, click: 8, swish: 8, door: 12, place: 12, block: 12, break: 12, paint: 10, hi: 14, eek: 16, bell: 16, honk: 24, brake: 22, crash: 30, siren: 34, rotor: 70, dragon: 45, jet: 160, whale: 60, wolf: 22, pet_dog: 18, horse: 18, cow: 18, dolphin: 20 };
 const Sfx = {
   ctx: null, on: store.get('snd', 1),
   make() {
@@ -234,6 +234,7 @@ const Sfx = {
       case 'block': this.noise(.07, .25, 900); this.tone(180, 120, .06, 'triangle', .12); break;
       case 'break': this.noise(.12, .3, 500); break;
       case 'crash': this.noise(.28, .4, 320); this.tone(110, 45, .22, 'triangle', .16); break;
+      case 'jet': this.noise(1.9, .2, 520); this.noise(1.2, .05, 2400); this.tone(2100, 1900, 1.6, 'sawtooth', .006); break;   // a jet engine: a deep roar and its whine
       case 'paint': this.tone(600, 900, .07, 'triangle', .08); break;
       case 'ui': this.tone(880, 880, .03, 'square', .03); break;
       case 'err': this.tone(170, 110, .14, 'square', .06); break;

@@ -84,6 +84,7 @@ const Minimap = {
       let hb = w.meta.box;
       if (!(hb && x >= hb.x0 - 2 && x < hb.x1 + 2 && z >= hb.z0 - 2 && z < hb.z1 + 2)) { hb = null; if (z >= 0 && z < SLOT) { const k = Math.floor(x / SLOT); if (k && T.built(k)) { const b = w.slot(k).box; if (x >= b.x0 - 2 && x < b.x1 + 2 && z >= b.z0 - 2 && z < b.z1 + 2) hb = b; } } }
       if (hb && hb.rc) { c = this.pack(hb.rc); y = LG + hb.h + hb.rh; }
+      else { const r = T.hutRect(); if (r && x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) { c = this.pack('#4a5a52'); y = T.hutPlan().fy + 12; } }   // the roof of the fishing hut on the water
       this.src[q] = 1;
     }
     this.rgb[q] = c; this.hgt[q] = y; return true;
