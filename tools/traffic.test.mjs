@@ -2,7 +2,8 @@
 //   node tools/traffic.test.mjs            — several worlds, several places in each, a day and a night
 //   SEEDS=1,2,3 MIN=10 node tools/traffic.test.mjs
 // For every world: a new game in a town house, then the traffic alone (Town.update, no drawing) is run for MIN minutes of game time
-// at each watch point: the house on the home street, the junction with the road to town, the middle of that road, the avenue in town.
+// at each watch point: the house on the home street, the junction with the road to town, the middle of that road, the avenue in town,
+// and the house again as if the world had no road to town (street: buses come along the street with the rest of the traffic).
 // A vehicle counts once, when it first drives (v > 1) within R cells of the watcher. Cars = car, car_mini, car_van, car_pickup (all looks);
 // buses = car_bus. Fails unless there is about one bus per 20 cars (14 to 30) over all the worlds, or if no bus came on any bus line.
 import puppeteer from 'puppeteer-core';
@@ -28,17 +29,18 @@ for (const seed of SEEDS) {
     const W = G.Walk, T = G.Town, p = W.p, N = T.net(), out = [];
     const pts = [['house', p.x, p.z]];
     if (N) { const P = N.bus, at = f => { const i = Math.floor(P.n * f); return [P.x[i], P.z[i]]; }; pts.push(['junction', N.kx, (N.zo + N.zi) / 2], ['road', ...at(.2)], ['avenue', N.kx, N.cz + N.a.rr + 60]); }
-    for (const night of [0, 1]) for (const [name, x, z] of pts) {
-      T.cars.length = 0; if (N) { N.busT = [-1e9, -1e9]; for (const sp of N.a.spots) { sp.car = null; sp.seen = false; } }
+    pts.push(['street', p.x, p.z, 1]);   // the same house as if the world had no road to town: buses come along the street with the other traffic
+    for (const night of [0, 1]) for (const [name, x, z, solo] of pts) {
+      T._net = solo ? null : N; T.cars.length = 0; if (N) { N.busT = [-1e9, -1e9]; for (const sp of N.a.spots) { sp.car = null; sp.seen = false; } }
       W.night = !!night; p.x = x; p.z = z; p.y = G.Walk.w.T.at(Math.floor(x), Math.floor(z)) + 2; p.fly = true;
       const seen = new Set(), n = { car: 0, bus: 0, other: 0 }, dt = 1 / 20;
       for (let i = 0; i < MIN * 60 / dt; i++) {
         T.update(dt, p);
         for (const c of T.cars) if (!seen.has(c) && c.v > 1 && Math.hypot(c.x - p.x, c.z - p.z) < R) { seen.add(c); const k = c.kind; n[k === 'car_bus' ? 'bus' : /^car(_mini|_van|_pickup)?$/.test(k) ? 'car' : 'other']++; }
       }
-      out.push({ name, night, line: !!N, ...n });
+      out.push({ name, night, line: !!N && !solo, ...n });
     }
-    return out;
+    T._net = N; return out;
   }, MIN, R).catch(e => [{ err: e.message }]);
   for (const r of res) {
     if (r.err) { console.log(seed, 'ERROR', r.err); continue; }
