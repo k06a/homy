@@ -59,6 +59,9 @@ export const WORLDS = [
   // build 323: GENV gw 25 (street lamps, bus stop kerbs and multistorey car parks on the scale of the person, 34_settle.js SCL_GW)
   { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', gh: 6, gl: 5, gw: 25 },
   { seed: 5150, type: 'medit', site: ['town', 'sea'], biome: 'desert', nb: 'street', gh: 6, gl: 5, gw: 25 },
+  // build 325: GENV gh 7, gl 6, gw 26 (door openings 1.2 × 2.4 m, a garage door a van gets through: 40_house.js HM_R7)
+  { seed: 20261201, type: 'cottage', site: ['town', 'river'], biome: 'meadow', outs: ['shed', 'glass'], extras: ['furnish', 'garage'], gh: 7, gl: 6, gw: 26 },
+  { seed: 31337, type: 'villa', site: ['island'], biome: 'tropic', floors: 2, gh: 7, gl: 6, gw: 26 },
 ];
 function layers(W, spec) {
   const out = {}, h = house(W, spec);
