@@ -23,7 +23,7 @@ const RD_CLS = [null, { w: 5, sk: 20, sl: 1 / 6, ln: 0, md: 0, vl: 24 }, { w: 12
 // (4 m, 1.9 cars; build/scale.mjs road.lane) between the edge lines, with a shoulder; a dirt track is 4 m whole, a footpath 1.6 m (two people
 // pass). Ramps keep theirs (35_span.js). RD_CLS is shared by everything that draws or drives a road, so the widths of the world in use are
 // put into it (Roads.use, from the Terr of that world)
-const RDW_GW = 24, RD_W0 = RD_CLS.map(c => c && { w: c.w, md: c.md, sk: c.sk }), RD_W1 = [null, { w: 10, md: 0, sk: 22 }, { w: 24, md: 0, sk: 44 }, { w: 48, md: 4, sk: 50 }, { w: 68, md: 4, sk: 54 }, { w: 4, md: 0, sk: 4 }, null];
+const RDW_GW = 26, RD_W0 = RD_CLS.map(c => c && { w: c.w, md: c.md, sk: c.sk }), RD_W1 = [null, { w: 10, md: 0, sk: 22 }, { w: 24, md: 0, sk: 44 }, { w: 48, md: 4, sk: 50 }, { w: 68, md: 4, sk: 54 }, { w: 4, md: 0, sk: 4 }, null];
 let RD_WV = 0;
 const RD_PG = 40;   // the grid footpaths are searched on (cells)
 const RD_STEP = 16, RD_BK = 64, RD_NB = ST_G / RD_BK, RD_LAT = 320, RD_RING = 66;
