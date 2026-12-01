@@ -58,7 +58,8 @@ const Taxi = {
   // ---- the ways ----
   // where the car stops for a person at (x, z): the point of the way along the roads nearest to them, however far (the kerb of the right
   // lane: the line already keeps right; a taxi never drives into yards or houses, the person walks the rest). Only a way with no road on it
-  // at all goes off the roads (Navi.off, around houses and trees) and stops a few steps short of them. l, raw — the line and the points of Navi.way (a point on a road or a street has its lane as the third number)
+  // at all goes off the roads (Navi.off, around houses and trees) and stops a few steps short of them.
+  // l, raw — the line and the points of Navi.way (a point on a road or a street has its lane as the third number)
   stop(l, raw, x, z) {
     const P = l.pts; let e = -1; for (let i = raw.length - 1; i > 0; i--) if (raw[i][2] != null) { e = i; break; }
     // the line has its own points (lanes, rounded corners): the end of the part along the roads is its point nearest to the last road point
@@ -68,7 +69,8 @@ const Taxi = {
       const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, f = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2, 0, 1), d = Math.hypot(a[0] + dx * f - x, a[1] + dz * f - z);
       if (d < bd - .01 || d < bd + 2 && i > bi) { bd = d; bi = i; bf = f; }   // the last of the nearest: a way that passes by twice stops on the second pass
     }
-    if (bi >= 0) {   // on the street: never into the yards and the houses (the person walks the rest) const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }
+    // on the street: never into the yards and the houses (the person walks the rest)
+    if (bi >= 0) { const a = P[bi], b = P[bi + 1]; return Navi.line([...P.slice(0, bi + 1), [a[0] + (b[0] - a[0]) * bf, a[1] + (b[1] - a[1]) * bf]]); }
     if (l.L < 8) return l;
     const s = Navi.at(l, l.L - 6); return Navi.line([...P.slice(0, s.i + 1), [s.x, s.z]]);
   },

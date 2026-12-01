@@ -7,7 +7,7 @@
 // o: { brk: braking (cells/s², the speed comes from v² = 2·brk·gap), land: check the land, off: a sideways shift of the way (+ right, cells),
 //      cars: false — do not see the cars (one pushing its way), gap: cells more to keep from what stands, nome: do not stop for the player (they are where the car is going), skip: a car not to see (a trailer, the one being overtaken on purpose) }.
 // Sets c.blk ('' | 'car' | 'me' | 'wall' | 'land'), c.bo (the car in the way) and c.be (how far ahead of the front it is) for whoever wants to react (honk, go round, wait).
-const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [2, 5] };
+const AHEAD = { brk: 21, step: 2, min: 36, pad: 2.5, lat: .85, lv: [3, 6] };   // lv: body heights over the ground checked for blocks (DRIVE_STEP + 1 and up; 78_drive.js loads later)
 Town.ahead = function (c, l, s, o = {}) {
   const w = Walk.w, brk = o.brk || AHEAD.brk, off = o.off || 0, v = Math.max(c.v || 0, 0), hl = (c.len || 8) / 2, hw = (c.wid || 6) / 2;
   const look = Math.min(l.L - s, v * v / (2 * brk) + AHEAD.min + hl);
@@ -16,7 +16,7 @@ Town.ahead = function (c, l, s, o = {}) {
   const near = [], R = look + 30;
   if (o.cars !== false) for (const q of Town.cars) if (q !== c && q !== o.skip && !q.hid && Math.abs(q.x - c.x) < R && Math.abs(q.z - c.z) < R) near.push(q);
   const p = Walk.p, me = p && !o.nome && !Walk.ride && Math.abs(p.x - c.x) < R && Math.abs(p.z - c.z) < R;
-  let lim = 1e9, gy = Math.round(c.y);   // gy: the ground under the way so far (a step of one block is climbed, two and more are a wall)
+  let lim = 1e9, gy = Math.round(c.y);   // gy: the ground under the way so far (a step of up to DRIVE_STEP blocks is climbed, as the player's wheels do; higher is a wall)
   const hit = (e, vo, what, q) => { const g = Math.max(0, e - AHEAD.pad - (vo < .5 ? o.gap || 0 : 0)), u = Math.sqrt(2 * brk * g + vo * vo); if (u < lim) { lim = u; c.blk = what; c.bo = q || null; c.be = e; } };
   for (let e = 0; hl + e <= look; e += AHEAD.step) {
     const a = Navi.at(l, s + hl + e), nx = Math.cos(a.yaw), nz = -Math.sin(a.yaw), x = a.x + nx * off, z = a.z + nz * off;   // the front of the car then
@@ -28,11 +28,11 @@ Town.ahead = function (c, l, s, o = {}) {
       }
     }
     if (me && Math.hypot(x - p.x, z - p.z) < hw + 1.5 && Math.abs(p.y - c.y) < 12) hit(e, 0, 'me');
-    // a wall across the way: the ground rises by two blocks or more at once (in the middle or under a side: a high kerb), or solid blocks at body height over it (only where blocks are made)
+    // a wall across the way: the ground rises by more than DRIVE_STEP at once (under the middle of the car), or solid blocks at body height over it across the inner part of the car (leaves and petals are no wall: a car brushes through a bough; a railing or a kerb at the edge of a narrow bridge is not in the way: lane cars pass there too); only where blocks are made
     if (lim > 1e8 && Town.loaded(x, z)) {
-      const f = Law.ground(x, z, gy + 2);
-      if (f - gy >= 2) { hit(e, 0, 'wall'); c.bw = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
-      else { gy = f; for (const k of [-.8, 0, .8]) { const X = Math.floor(x + nx * hw * k), Z = Math.floor(z + nz * hw * k); if (k && Law.ground(X + .5, Z + .5, gy + 2) - gy >= 2) { hit(e, 0, 'wall'); c.bw = [X, gy, Z, 'side']; break; } const h = AHEAD.lv.find(h => w.solid(X, Math.floor(gy + h), Z)); if (h) { hit(e, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break; } } }
+      const f = Law.ground(x, z, gy + 1);   // (looks from DRIVE_STEP + 1 up down: a bough or a lamp arm overhead is no ground)
+      if (f - gy > DRIVE_STEP) { hit(e, 0, 'wall'); c.bw = [Math.floor(x), f - 1, Math.floor(z), 'rise', gy]; }
+      else { gy = f; for (const k of [-.4, 0, .4]) { const X = Math.floor(x + nx * hw * k), Z = Math.floor(z + nz * hw * k); const h = AHEAD.lv.find(h => { const Y = Math.floor(gy + h), id = w.get(X, Y, Z); return w.solid(X, Y, Z) && !(id && CRASH_S[w.pm[id]] < .2); }); if (h) { hit(e, 0, 'wall'); c.bw = [X, Math.floor(gy + h), Z]; break; } } }
     }
     if (lim < 1e8) break;   // the first thing in the way is the one that counts
   }
