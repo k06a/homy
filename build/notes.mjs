@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  312: {
+    ru: ['🚕 В поездке на такси вверху видно, сколько осталось ехать: ⏱ минуты и секунды и расстояние. Время считается по тому, как эта машина реально едет (города, повороты, ожидание дороги), и обновляется на ходу',
+      '🚕 Пока такси едет к тебе, там же видно, через сколько оно будет'],
+    en: ['🚕 On a taxi ride the top line shows how long is left: ⏱ minutes and seconds and the distance. The time follows how this car really drives (towns, bends, waiting for the road) and updates as you go',
+      '🚕 While the taxi is coming, the same line shows how soon it will be there'],
+  },
   311: {
     ru: ['🧍 Люди стали ростом 1,75 м вместо 1,45: длиннее ноги и туловище, голова 50 см вместо 60, лица и стиль прежние. Теперь человек чуть выше крыши седана и ниже двери, как в жизни',
       '👀 Глаза людей теперь почти на высоте камеры от первого лица, поэтому своё тело, если посмотреть вниз, растягивается совсем чуть-чуть',
