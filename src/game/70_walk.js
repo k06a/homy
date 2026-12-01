@@ -890,7 +890,7 @@ const Walk = {
     if (VR.two) VR.draw(cam, c => this.eye(c, t, hit)); else { Render.sky(cam); this.eye(cam, t, hit); }
     Render.uw = null; Wx.live = 0;
     if (typeof Catalog !== 'undefined') Catalog.draw(t, dt);
-    Minimap.tick(w, p); BigMap.tick(w, p);
+    Navi.tick(w, p); Minimap.tick(w, p); BigMap.tick(w, p);
   },
   // ---- third person ----
   // The camera hangs behind and a little above the player (or above the vehicle the player sits in) and looks the same way

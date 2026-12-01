@@ -1,6 +1,8 @@
 // ---------- the big map: a tap on the minimap opens it over the whole screen ----------
 // North is up. Drag moves the map (it glides on after a flick), + − (wheel, pinch) change the scale, 🎯 returns to the player.
-// A tap sets a point 📍: the minimap then shows an arrow to it and the distance (w.way, kept in the save), until the player gets there or removes it.
+// A tap puts a mark (up to NAVI_MAX, each with a sign from a picker) and makes it the current one: the navigator (73_navi.js) lays the way to it
+// along the roads, drawn here and on the minimap, until the player gets there. A tap on a mark opens the picker for it: another sign,
+// 🧭 the way to it (or no way), 🗑️ remove. The marks are kept in the save.
 // The picture is the minimap's own sampler (the top blocks of loaded columns, the landscape function further out) on a second
 // 256 × 256 bitmap: BigMap inherits Minimap and only has buffers, an origin and a scale of its own.
 // SMOOTH BY CONSTRUCTION: what the fingers do never waits for the picture.
@@ -14,14 +16,15 @@
 // for its own scale (Terr.q); it appears at once in 4 × 4 blocks and then sharpens, a few milliseconds per frame. The roads and the settlements
 // are not texels but lines and dots on a canvas of their own (drawRoads), with the hierarchy of the network as levels of detail: close up every
 // road along its real line, further out the roads and motorways, further still the motorways as straight edges between the cities, then the land alone.
-const BM_SC = [4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 205 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
-const BM_RD = [40, 120, 520];   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
+const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 51 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
+const BM_RD = [40, 120, 520], BM_ZMIN = .3, BM_TOWN = 6;   // BM_ZMIN: the closest scale (a block is 3 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
 const BigMap = Object.assign(Object.create(Minimap), {
   on: false, el: null, si: 2, cx: 0, cz: 0, k: 1, vw: 0, vh: 0, follow: true, lsig: '', z: 16, zt: 16, vx: 0, vz: 0, held: false, moved: true, old: null, zT: 0,
   isOpen() { return this.on; },
   toggle() { this.on ? this.close() : this.open(); },
   make() {
-    const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><i class="bmp"></i>
+    const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><b class="bmk"></b><i class="bmp"></i>
+      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
       <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
       <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
@@ -42,17 +45,22 @@ const BigMap = Object.assign(Object.create(Minimap), {
       } else if (P.size === 2 && pinch) { const m = mid(); this.zoom(z0 * pinch / Math.max(20, m[2]), m[0], m[1], true); }
     });
     const up = ev => { const a = P.get(ev.pointerId); if (!a) return; P.delete(ev.pointerId); this.held = P.size > 0; if (P.size) { this.vx = this.vz = 0; pinch = 0; } else if (now() - lt > 90) this.vx = this.vz = 0;
-      if (ev.type === 'pointerup' && moved <= 8 && !P.size) this.point(this.cx + (a[0] - this.vw / 2) / this.k * this.z, this.cz + (a[1] - this.vh / 2) / this.k * this.z); };
+      if (ev.type === 'pointerup' && moved <= 8 && !P.size) this.tap(a[0], a[1]); };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
     box.addEventListener('wheel', ev => { ev.preventDefault(); this.zoom(this.zt * Math.exp(clamp(ev.deltaY, -240, 240) * .0022), ev.clientX, ev.clientY); }, { passive: false });
-    e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null); else this.scale(a === '+' ? -1 : 1); });
+    e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
+      else if (a === 'ic') { Navi.sign(this.w, this.sel, +b.dataset.i); this.edit(this.sel); }
+      else if (a === 'go') { Navi.pick(this.w, this.w.mark === this.sel ? -1 : this.sel); this.edit(this.sel); }
+      else if (a === 'rm') { Navi.del(this.w, this.sel); this.edit(-1); }
+      else if (a === 'ok') this.edit(-1);
+      else this.scale(a === '+' ? -1 : 1); });
     addEventListener('resize', () => { if (this.on) this.size(); });
   },
   open() {
     const w = Walk.w, p = Walk.p; if (!w || !w.inf) return; if (!this.el) this.make();
     if (typeof Catalog !== 'undefined' && Catalog.isOpen()) Catalog.close(); Walk.pet(false);
     this.on = true; this.follow = true; this.w = w; this.el.classList.remove('hidden'); Walk.hud.classList.add('bmap');
-    this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_SC[0], BM_SC[BM_SC.length - 1]); this.ax = null; this.drop(); this.size(); this.level(true); Sfx.play('ui');
+    this.rds = new Map(); this.rcd = new Map(); this.rdD = true; this.cx = p.x; this.cz = p.z; this.vx = this.vz = 0; this.z = this.zt = clamp(this.zt, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = null; this.sel = -1; this.edit(-1); this.drop(); this.size(); this.level(true); Sfx.play('ui');
     if (!w.way) toast(tr('📍 Тапни по карте, чтобы поставить точку', '📍 Tap the map to set a point'), 2200);
   },
   close() { if (!this.on) return; this.on = false; this.el.classList.add('hidden'); Walk.hud.classList.remove('bmap'); },
@@ -77,7 +85,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // + and − : one step of the scale, eased; zoom(): any scale, around a point of the screen (the cursor, the middle of a pinch)
   scale(d) { this.zoom(this.zt * (d > 0 ? 1.7 : 1 / 1.7)); },
   zoom(z, sx, sy, now_) {
-    this.zt = clamp(z, BM_SC[0], BM_SC[BM_SC.length - 1]); this.ax = sx == null || this.follow ? null : [sx - this.vw / 2, sy - this.vh / 2];
+    this.zt = clamp(z, BM_ZMIN, BM_SC[BM_SC.length - 1]); this.ax = sx == null || this.follow ? null : [sx - this.vw / 2, sy - this.vh / 2];
     if (now_) this.setZ(this.zt);
   },
   setZ(z) {
@@ -95,15 +103,45 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // set (x, z in cells) or remove (null) the point
   point(x, z) {
     const w = Walk.w; if (!w) return;
-    if (x == null) { if (w.way) { w.way = null; toast(tr('📍 Точка убрана', '📍 Point removed'), 1200); } }
-    else { w.way = { x: Math.round(x), z: Math.round(z) }; Sfx.play('ok'); }
+    if (x == null) { if (w.way) { if (w.mark >= 0) Navi.del(w, w.mark); else Navi.pick(w, -1); this.edit(-1); toast(tr('📍 Точка убрана', '📍 Point removed'), 1200); } }
+    else { const i = Navi.add(w, x, z); if (i < 0) { toast(`📍 ${NAVI_MAX} / ${NAVI_MAX} 🗑️`, 1600); return; } Sfx.play('ok'); this.edit(i); }
     this.lsig = ''; Minimap.lx = NaN;
+  },
+  // a tap without a drag: on a mark it opens the picker for that mark, with the picker open it closes it, else a new mark goes there
+  tap(sx, sy) {
+    const w = this.w, M = Navi.marks(w); let best = -1, bd = 26;
+    for (let i = 0; i < M.length; i++) { const a = this.at(M[i].x, M[i].z), d = Math.hypot(a[0] - sx, a[1] - sy + 12); if (d < bd) { bd = d; best = i; } }
+    if (best >= 0) { Sfx.play('ui'); this.edit(best === this.sel ? -1 : best); return; }
+    if (this.sel >= 0) { this.edit(-1); return; }
+    this.point(this.cx + (sx - this.vw / 2) / this.k * this.z, this.cz + (sy - this.vh / 2) / this.k * this.z);
+  },
+  // the picker for the mark i (-1: closed)
+  edit(i) {
+    const q = $('.bmq', this.el), m = Navi.marks(this.w)[i]; this.sel = m ? i : -1; q.classList.toggle('hidden', !m); this.lsig = '';
+    if (!m) return; for (const b of q.querySelectorAll('[data-bm=ic]')) b.classList.toggle('on', +b.dataset.i === m.ic);
+    $('[data-bm=go]', q).classList.toggle('on', this.w.mark === i);
+  },
+  // the marks as signs on the map: the current one larger, the one being edited ringed
+  marks() {
+    const box = $('.bmk', this.el), M = Navi.marks(this.w), E = box.children;
+    while (E.length < M.length) box.appendChild(el('<i class="bmm"></i>'));
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i], m = M[i]; if (!m) { e.className = 'bmm hidden'; continue; }
+      const a = this.at(m.x, m.z), c = 'bmm' + (i === this.w.mark ? ' on' : '') + (i === this.sel ? ' sel' : ''); if (e.className !== c) e.className = c;
+      if (e._i !== m.ic) e.textContent = NAVI_IC[e._i = m.ic]; e.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)`;
+    }
+  },
+  // the way to the current mark, over the roads
+  drawWay(f, ox, oz) {
+    const R = Navi.rt, c = this.rcx, d = this.rdp; if (!R || !this.w.way) return;
+    c.beginPath(); R.pts.forEach((q, i) => i ? c.lineTo(q[0] * f + ox, q[1] * f + oz) : c.moveTo(q[0] * f + ox, q[1] * f + oz));
+    c.setLineDash(R.road ? [] : [6 * d, 5 * d]); c.strokeStyle = '#06262e'; c.lineWidth = 8 * d; c.stroke(); c.strokeStyle = '#2ce8f5'; c.lineWidth = 4.5 * d; c.stroke(); c.setLineDash([]);
   },
   // ---- the roads and the settlements: lines and dots over the picture ----
   // What is in view is asked from the generator cell by cell, nearest to the middle first, one cell per frame (rcd: the cells that are done,
   // rds: their roads by key). The canvas is redrawn in the frame the view or the data changed.
   roads(w, t) {
-    const T = w.T, z = this.z; if (!Roads.ok(T) || z > BM_RD[2]) { if (this.rdOn) { this.rdOn = false; this.rcx.clearRect(0, 0, this.rcv.width, this.rcv.height); } return; }
+    const T = w.T, z = this.z; if (!Roads.ok(T) || z > BM_RD[2]) { if (this.rdOn || this.rdD) { this.rdOn = false; this.rdD = false; this.drawRoads(-1, 0, 0); } return; }
     this.rdOn = true; const mode = z > BM_RD[1] ? 1 : 0, hw = this.vw / this.k * z / 2, hh = this.vh / this.k * z / 2, g = v => Math.floor(v / ST_G);
     if (!this.held && this.z === this.zt && !this.vx && !this.vz || t - (this.rcT || 0) > 250) {   // a cell may take a few milliseconds: one per frame while the map is still, four a second while it moves
       let best = null, bd = 1e9; const cx = g(this.cx), cz = g(this.cz);
@@ -111,18 +149,58 @@ const BigMap = Object.assign(Object.create(Minimap), {
       if (best) {
         const [gx, gz, k, c] = best, s = Settle.cell(T, gx, gz).s; this.rcT = t; if (this.rds.size > 4000) { this.rds.clear(); this.rcd.clear(); }
         if (mode) { if (s && s.kind === 2) { this.rds.set('s' + k, { dot: s }); for (const e of Roads.own(T, T._rn || Roads.init(T), gx, gz)) if (e.cls > 2) this.rds.set('q' + e.key, { cls: e.cls, a: e.a, b: e.b, x0: Math.min(e.a.x, e.b.x), x1: Math.max(e.a.x, e.b.x), z0: Math.min(e.a.z, e.b.z), z1: Math.max(e.a.z, e.b.z) }); } }
-        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); }
+        else { if (s) this.rds.set('s' + k, { dot: s }); for (const r of Roads.list(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G, 0)) this.rds.set(r.key, r); if (z <= BM_RD[0] / 2) for (const r of Roads.paths(T, gx * ST_G, gz * ST_G, gx * ST_G + ST_G, gz * ST_G + ST_G)) this.rds.set(r.key, r); }
         this.rcd.set(k, c | 1 << mode); this.rdD = true;
       }
     }
+    if (z <= BM_TOWN && !this.held) this.plans(w, hw, hh);
     if (this.rdD) { this.rdD = false; this.drawRoads(mode, hw, hh); }
+  },
+  // close in: the towns in view are planned (one per frame, the nearest first), so that their streets, buildings and shops can be drawn;
+  // the texels over a town that were drawn as bare land are sampled again
+  plans(w, hw, hh) {
+    let best = null, bd = 1e18;
+    for (const r of this.rds.values()) { const s = r.dot; if (!s || s.plan || s.x + s.R < this.cx - hw || s.x - s.R > this.cx + hw || s.z + s.R < this.cz - hh || s.z - s.R > this.cz + hh) continue; const d = Math.hypot(s.x - this.cx, s.z - this.cz); if (d < bd) { bd = d; best = s; } }
+    if (!best) return; const P = Settle.plan(w, best), S = MM_S, sc = this.sc, src = this.src;
+    const i0 = Math.max(0, Math.floor(P.ox / sc) - this.ox), i1 = Math.min(S - 1, Math.ceil((P.ox + P.S) / sc) - this.ox), j0 = Math.max(0, Math.floor(P.oz / sc) - this.oz), j1 = Math.min(S - 1, Math.ceil((P.oz + P.S) / sc) - this.oz);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (src[j * S + i] === 1) src[j * S + i] = 0;
+    this.rdD = true;
+  },
+  // the buildings of the planned towns as their roof boxes (where the columns are loaded the picture has the real blocks), and the shops' signs
+  drawTowns(f, ox, oz, x0, z0, x1, z1) {
+    const c = this.rcx, d = this.rdp, w = this.w, z = this.z, sh = [];
+    for (const r of this.rds.values()) {
+      const s = r.dot, P = s && s.plan; if (!P || s.x + s.R < x0 || s.x - s.R > x1 || s.z + s.R < z0 || s.z - s.R > z1) continue;
+      const B = P.boxes.filter(b => b[3] >= x0 && b[0] <= x1 && b[5] >= z0 && b[2] <= z1 && !w.cols.has(ckey(((b[0] + b[3]) / 2) >> 4, ((b[2] + b[5]) / 2) >> 4))).sort((a, b) => a[4] - b[4]);
+      for (const b of B) { const id = b[6]; c.fillStyle = `rgb(${w.pr[id]},${w.pg[id]},${w.pb[id]})`; c.fillRect(b[0] * f + ox, b[2] * f + oz, (b[3] - b[0] + 1) * f, (b[5] - b[2] + 1) * f); }
+      if (z < 2.5) { c.strokeStyle = 'rgba(20,18,30,.55)'; c.lineWidth = d; for (const b of B) if (b[4] - b[1] > 6) c.strokeRect(b[0] * f + ox, b[2] * f + oz, (b[3] - b[0] + 1) * f, (b[5] - b[2] + 1) * f); }
+      // the buildings: each volume as its roof seen from above, a pitched roof in two halves (the far one darker) with its ridge
+      const loaded = (x, z) => w.cols.has(ckey(x >> 4, z >> 4)), V = [];
+      for (const bd of P.bld) if (bd.x1 >= x0 && bd.x0 <= x1 && bd.z1 >= z0 && bd.z0 <= z1 && !loaded((bd.x0 + bd.x1) >> 1, (bd.z0 + bd.z1) >> 1)) for (const v of bd.vols) V.push(v);
+      V.sort((a, b) => a.y0 + a.h - b.y0 - b.h);
+      const rgb = (id, k) => `rgb(${w.pr[id] * k | 0},${w.pg[id] * k | 0},${w.pb[id] * k | 0})`;
+      for (const v of V) {
+        const o = v.o | 0, X = (v.x0 - o) * f + ox, Z = (v.z0 - o) * f + oz, W = (v.x1 - v.x0 + 1 + 2 * o) * f, H = (v.z1 - v.z0 + 1 + 2 * o) * f, rt = v.rt, pit = rt === 'gable' || rt === 'hip', id = pit || rt === 'dome' ? v.rid : v.acc === 3 ? P.I.lodGlass : v.rid || v.wl;
+        if (!pit) { c.fillStyle = rgb(id, 1); c.fillRect(X, Z, W, H); if (z < 2.5) { c.strokeStyle = 'rgba(20,18,30,.5)'; c.lineWidth = d; c.strokeRect(X, Z, W, H); } continue; }
+        const ax = v.gx != null ? !!v.gx : v.x1 - v.x0 >= v.z1 - v.z0;
+        c.fillStyle = rgb(id, 1); if (ax) c.fillRect(X, Z + H / 2, W, H / 2); else c.fillRect(X + W / 2, Z, W / 2, H);
+        c.fillStyle = rgb(id, .72); if (ax) c.fillRect(X, Z, W, H / 2); else c.fillRect(X, Z, W / 2, H);
+        if (z < 2.5) { c.strokeStyle = 'rgba(20,18,30,.55)'; c.lineWidth = d; c.strokeRect(X, Z, W, H); c.beginPath(); if (ax) { const m = rt === 'hip' ? Math.min(H / 2, W / 2) : 0; c.moveTo(X + m, Z + H / 2); c.lineTo(X + W - m, Z + H / 2); } else { const m = rt === 'hip' ? Math.min(H / 2, W / 2) : 0; c.moveTo(X + W / 2, Z + m); c.lineTo(X + W / 2, Z + H - m); } c.stroke(); }
+      }
+      for (const q of P.shops) if (q.x >= x0 && q.x <= x1 && q.z >= z0 && q.z <= z1 && VENUES[q.kind]) sh.push(q);
+    }
+    if (z > 3 || !sh.length) return;
+    c.font = `${Math.round(16 * d)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const q of sh) { const x = q.x * f + ox, y = q.z * f + oz; c.beginPath(); c.arc(x, y, 12 * d, 0, TAU); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill(); c.strokeStyle = '#2a2433'; c.lineWidth = 1.5 * d; c.stroke(); c.fillStyle = '#000'; c.fillText(VENUES[q.kind].e, x, y + d); }
   },
   drawRoads(mode, hw, hh) {
     const c = this.rcx, d = this.rdp, z = this.z, f = this.k / z * d, ox = this.vw / 2 * d - this.cx * f, oz = this.vh / 2 * d - this.cz * f, x0 = this.cx - hw, x1 = this.cx + hw, z0 = this.cz - hh, z1 = this.cz + hh;
     c.clearRect(0, 0, this.rcv.width, this.rcv.height); c.lineJoin = c.lineCap = 'round';
-    const min = z > BM_RD[0] ? 2 : 1, CAS = [0, '#5a4630', '#3a3c42', '#7a4a10', '#7a2a10'], COL = [0, '#c9a878', '#f6f3e8', '#ffb030', '#ff7a3a'], PX = [0, 1.2, 2, 3.2, 4];
-    for (let pass = 0; pass < 2; pass++) for (let cls = 1; cls <= 4; cls++) {
-      if (cls < min) continue; let any = false; c.beginPath();
+    if (mode < 0) return this.drawWay(f, ox, oz);
+    if (z <= BM_TOWN) this.drawTowns(f, ox, oz, x0, z0, x1, z1);
+    const min = z > BM_RD[0] ? 2 : 1, CAS = [0, '#5a4630', '#3a3c42', '#7a4a10', '#7a2a10', '#4a3a26'], COL = [0, '#c9a878', '#f6f3e8', '#ffb030', '#ff7a3a', '#e9dcc0'], PX = [0, 1.2, 2, 3.2, 4, 1];
+    for (let pass = 0; pass < 2; pass++) for (const cls of [5, 1, 2, 3, 4]) {
+      if (cls === 5 ? z > BM_RD[0] / 2 || !pass : cls < min) continue; let any = false; c.beginPath();   // footpaths: thin dashes under the roads, close up only
       for (const r of this.rds.values()) {
         if (r.dot || r.cls !== cls || r.x0 > x1 || r.x1 < x0 || r.z0 > z1 || r.z1 < z0) continue;
         if (r.px) { if (mode) continue; const st = z > 24 ? 3 : 1, n = r.n; c.moveTo(r.px[0] * f + ox, r.pz[0] * f + oz); for (let i = st; i < n - 1; i += st) c.lineTo(r.px[i] * f + ox, r.pz[i] * f + oz); c.lineTo(r.px[n - 1] * f + ox, r.pz[n - 1] * f + oz); }
@@ -130,9 +208,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
         any = true;
       }
       if (!any) continue; const wd = Math.max(PX[cls] * d, 2 * RD_CLS[cls].w * f);
-      c.strokeStyle = pass ? COL[cls] : CAS[cls]; c.lineWidth = pass ? wd : wd + 2 * d; if (cls === 1 && pass) c.setLineDash([4 * d, 3 * d]); else c.setLineDash([]); c.stroke();
+      c.strokeStyle = pass ? COL[cls] : CAS[cls]; c.lineWidth = pass ? wd : wd + 2 * d; if (cls === 1 && pass) c.setLineDash([4 * d, 3 * d]); else if (cls === 5) c.setLineDash([2 * d, 2.5 * d]); else c.setLineDash([]); c.stroke();
     }
-    c.setLineDash([]);
+    c.setLineDash([]); this.drawWay(f, ox, oz);
     // the settlements: a dot by size (close up the town itself is on the picture) and the name
     c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 3 * d;
     for (const r of this.rds.values()) {
@@ -169,13 +247,13 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
     this.roads(w, t);
     // the player, the home, the point and the line to it
-    const way = w.way, sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3)].join(); if (sig === this.lsig) return; this.lsig = sig;
+    const way = w.way, M = Navi.marks(w), sig = [p.x | 0, p.z | 0, (p.yaw * 40) | 0, way ? way.x + ':' + way.z : '', this.cx.toFixed(1), this.cz.toFixed(1), this.z.toFixed(3), M.length, w.mark, this.sel, Navi.rt ? Navi.rt.len | 0 : 0].join(); if (sig === this.lsig) return; this.lsig = sig; this.marks();
     const e = this.el, put = (q, x, z, rot) => { const a = this.at(x, z); $(q, e).style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px)` + (rot != null ? ` rotate(${rot.toFixed(3)}rad)` : ''); return a; };
     const a = put('.bmp', p.x, p.z, Math.PI - p.yaw), hb = w.meta.box, sp = w.meta.spawn, hx = hb ? (hb.x0 + hb.x1) / 2 : sp.x, hz = hb ? (hb.z0 + hb.z1) / 2 : sp.z; put('.bmh', hx, hz);
-    const y = $('.bmy', e), l = $('.bml', e); y.classList.toggle('hidden', !way); l.classList.toggle('hidden', !way); $('[data-bm=del]', e).classList.toggle('hidden', !way);
+    const ym = !!way && w.mark < 0, y = $('.bmy', e), l = $('.bml', e); y.classList.toggle('hidden', !ym); l.classList.toggle('hidden', !way || !!Navi.rt); $('[data-bm=del]', e).classList.toggle('hidden', !way);
     const home = (hb ? dRect(p.x, p.z, hb.x0, hb.z0, hb.x1, hb.z1) : Math.hypot(hx - p.x, hz - p.z)) / 5;
     let txt = '🏠 ' + (home < .5 ? tr('дома', 'home') : this.dist(home));
-    if (way) { const b = put('.bmy', way.x, way.z), dx = b[0] - a[0], dz = b[1] - a[1]; l.style.width = Math.hypot(dx, dz).toFixed(1) + 'px'; l.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px) rotate(${Math.atan2(dz, dx).toFixed(4)}rad)`; txt = '📍 ' + this.dist(Math.hypot(way.x - p.x, way.z - p.z) / 5) + ' · ' + txt; }
+    if (way) { const b = put('.bmy', way.x, way.z), dx = b[0] - a[0], dz = b[1] - a[1]; l.style.width = Math.hypot(dx, dz).toFixed(1) + 'px'; l.style.transform = `translate(${a[0].toFixed(1)}px,${a[1].toFixed(1)}px) rotate(${Math.atan2(dz, dx).toFixed(4)}rad)`; txt = (M[w.mark] ? NAVI_IC[M[w.mark].ic] : '📍') + ' ' + this.dist((Navi.rt ? Navi.rt.len : Math.hypot(way.x - p.x, way.z - p.z)) / 5) + ' · ' + txt; }
     $('.bmd', e).textContent = txt; $('.bmi', e).textContent = '↔ ' + this.dist(this.vw / this.k * this.z / 5);
   },
 });

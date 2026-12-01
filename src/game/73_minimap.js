@@ -76,7 +76,7 @@ const Minimap = {
       if (rs) id = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (sv) id = sv;
       else if (T.lk) id = B.asph;   // the road to town
-      else if (T.rd && 2 * RD_CLS[T.rd].w >= sc * .75) { id = T.rd === 1 ? B.dirt : B.asph; if (T.rdb > y) y = Math.floor(T.rdb); }   // the road network
+      else if (T.rd && 2 * RD_CLS[T.rd].w >= sc * .75) { id = T.rd === 1 || T.rd === 5 ? B.dirt : B.asph; if (T.rdb > y) y = Math.floor(T.rdb); }   // the road network
       else if (h < wl) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; }
       else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
       c = w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];
@@ -109,7 +109,8 @@ const Minimap = {
       c.beginPath(); for (let i = 0; i < r.pts.length; i++) { const q = r.pts[i], u = (q[0] / sc - ox) * 2, v = (q[1] / sc - oz) * 2; if (i) c.lineTo(u, v); else c.moveTo(u, v); }
       c.strokeStyle = edge; c.lineWidth = 10; c.stroke(); c.strokeStyle = col; c.lineWidth = 6; c.stroke();
     };
-    if (r) line(r, '#3a0a30', '#ff5ad2');
+    if (Walk.w && Walk.w.way && Navi.rt) line(Navi.rt, '#06262e', '#2ce8f5');   // the way to the current mark (73_navi.js)
+    else if (r) line(r, '#3a0a30', '#ff5ad2');
     // playing together (81_net.js): the way to the player that is followed
     const N = this.net; if (!N) return; if (N.rt) line(N.rt, '#0b2a33', N.col);
   },
@@ -153,8 +154,8 @@ const Minimap = {
     if (fo) {
       const fx = fo.x - p.x, fz = fo.z - p.z, qx = (fz * sy - fx * cy) * k / sc, qu = (fx * sy + fz * cy) * k / sc; pin = Math.hypot(qx, qu) >= R - 9;
       if (pin) { this.parrow.style.transform = `rotate(${Math.atan2(qx, qu).toFixed(3)}rad) translateY(${-(R + 2).toFixed(1)}px)`; this.parrow.style.borderBottomColor = nfo ? this.net.col : '#2ce8f5'; }
-      m = (nfo && this.net.rt ? this.net.rt.len : Math.hypot(fx, fz)) / 5;
-      if (!nfo) { won = !pin; if (won) this.wmark.style.transform = `translate(${qx.toFixed(1)}px,${(-qu).toFixed(1)}px)`; if (m < 2.5) { w.way = null; this.lx = NaN; toast(tr('📍 На месте', '📍 You are there'), 1500); } }
+      m = (nfo && this.net.rt ? this.net.rt.len : !nfo && Navi.rt ? Navi.rt.len : Math.hypot(fx, fz)) / 5;
+      if (!nfo) { won = !pin; if (won) this.wmark.style.transform = `translate(${qx.toFixed(1)}px,${(-qu).toFixed(1)}px)`; const mk = Navi.marks(w)[w.mark], ic = mk ? NAVI_IC[mk.ic] : '📍'; if (this.wic !== ic) this.wmark.textContent = this.wic = ic; if (Math.hypot(fx, fz) / 5 < 2.5) { Navi.arrive(w); this.lx = NaN; toast(tr('📍 На месте', '📍 You are there'), 1500); } }
     }
     if (won !== this.lwon) { this.lwon = won; this.wmark.classList.toggle('hidden', !won); }
     if (pin !== this.lpin) { this.lpin = pin; this.parrow.classList.toggle('hidden', !pin); }
@@ -166,7 +167,7 @@ const Minimap = {
       if (e._e !== q.e) e.textContent = e._e = q.e; if (e._c !== cls) e.className = e._c = cls; e.style.transform = `translate(${(qx * s).toFixed(1)}px,${(-qu * s).toFixed(1)}px)`;
     }
     for (let i = M.length; i < pm.length; i++) if (pm[i]._c !== 'mmpl hidden') pm[i].className = pm[i]._c = 'mmpl hidden';
-    const txt = (nfo ? '🧭 ' : fo ? '📍 ' : '🏠 ') + (m < .5 && fo ? tr('рядом', 'here') : m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
+    const txt = (nfo ? '🧭 ' : fo ? (this.wic || '📍') + ' ' : '🏠 ') + (m < .5 && fo ? tr('рядом', 'here') : m < .5 ? tr('дома', 'home') : m < 1000 ? tr('{0} м', '{0} m', Math.round(m)) : tr('{0} км', '{0} km', (m / 1000).toFixed(1)));
     if (txt !== this.ltxt) this.dist.textContent = this.ltxt = txt;
   },
 };
