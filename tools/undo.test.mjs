@@ -12,9 +12,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 { // ----- 1. the model -----
   const src = fs.readFileSync(path.join(ROOT, 'src/game/68_hist.js'), 'utf8');
   const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {}, Net = { tint() {} };
-  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', src + '; return { Cmd, Hist };')(tr, instDims, instColors, Net);
+  // the water that runs into opened holes (77_flood.js), as seen by the history: the command being done is Flood.cur, undo and redo are mute
+  const Flood = { cur: null, mute: 0, seen: [], cancelled: [], cancel(c) { this.cancelled.push(c); }, reset() { this.cur = null; } };
+  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', 'Flood', src + '; return { Cmd, Hist };')(tr, instDims, instColors, Net, Flood);
   const cells = new Map(), insts = new Set(), key = (x, y, z) => x + ',' + y + ',' + z;
-  const w = { set: (x, y, z, id) => { id ? cells.set(key(x, y, z), id) : cells.delete(key(x, y, z)); }, get: (x, y, z) => cells.get(key(x, y, z)) || 0, addInst: i => insts.add(i), removeInst: i => insts.delete(i), markInst() {} };
+  const w = { set: (x, y, z, id) => { Flood.seen.push([Flood.cur, Flood.mute]); id ? cells.set(key(x, y, z), id) : cells.delete(key(x, y, z)); }, get: (x, y, z) => cells.get(key(x, y, z)) || 0, addInst: i => insts.add(i), removeInst: i => insts.delete(i), markInst() {} };
   const state = () => [...cells].sort().join(' ') + ' | ' + [...insts].map(i => i.id + ':' + i.slots).sort().join(' ');
   const sofa = { id: 'sofa', x: 5, y: 0, z: 5, r: 0, slots: [['a']], it: { name: 'Sofa', meta: { emoji: '🛋️' } } }, sofa2 = { ...sofa, id: 'sofa2', x: 9 };
   const steps = [
@@ -29,7 +31,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   for (const c of steps) { Hist.exec(w, c); seen.push(state()); }
   assert.equal(new Set(seen).size, seen.length, 'every step changes the world');
   assert.equal(steps[0].n, 'Blocks placed: 3'); assert.deepEqual(steps[0].box, [1, 0, 1, 2, 1, 1]); assert.equal(steps[2].n, 'Placed: 🛋️ Sofa'); assert.deepEqual(steps[2].box, [5, 0, 5, 6, 2, 5]);
-  for (let k = steps.length; k--;) { Hist.undo(w); assert.equal(state(), seen[k], 'undo to step ' + k); }
+  assert(Flood.seen.length && Flood.seen.every(([c, m]) => c && steps.includes(c) && !m), 'a command is Flood.cur while it is done'); assert.equal(Flood.cur, null);
+  Flood.seen.length = 0;
+  for (let k = steps.length; k--;) { Hist.undo(w); assert.equal(state(), seen[k], 'undo to step ' + k); assert.equal(Flood.cancelled.at(-1), steps[k], 'undo takes the water of its step along'); }
+  assert(Flood.seen.every(([c, m]) => !c && m === 1) && Flood.mute === 0, 'undo wakes no water');
   assert.equal(Hist.undo(w), null);
   for (let k = 1; k <= steps.length; k++) { Hist.redo(w); assert.equal(state(), seen[k], 'redo to step ' + k); }
   assert.equal(Hist.redo(w), null);
