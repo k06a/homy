@@ -145,7 +145,7 @@ class Terr {
     if (this.rv && this.wS) { let z = lz; for (let i = 0; i < 300 && z < this.coast(this.rx(z)); i++) z++; this.rm = { x: this.rx(z), z: z + 14, e: 0 }; }
     this.q = 0; this.falls = new Map(); this.cn = new Map(); this.lc = new Map(); this.pc = new Map(); this.smc = new Map(); this.gc = new Map(); this.uc = new Map(); this.gw = opt.gw | 0; this._c = [0, 0, 0, 0, 0];
     // result of the last at() call
-    this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
+    this.rd = 0; this.rdl = 0; this.rdt = 0; this.rdb = 0; this.rdr = null; this.se0 = 0; this.se1 = 0; this.h = 0; this.m = 0; this.f = 0; this.flat = 0; this.pool = 0; this.rk = 0; this.b = 0; this.sand = 0; this.sw = 0; this.ds = 0; this.sea = 0;
     // The way to the house (opt.road, the option of the start screen): 'none': no street at all, the house stands in the wild (no road to town, no bridge,
     // the neighbours near home stay as a hamlet); 'track': the dirt track; 'road': an asphalt street, the seed picks its form; 'highway': a wide through road with shoulders
     // instead of sidewalks and fast, dense traffic. Nothing given: the seed decides between the track and the streets, as before.
@@ -400,6 +400,13 @@ class Terr {
       this.rz0 = this.rdc.z - Rr - 8;
     }
     if (rdk === 'grid') this.rz1 = this.gz + 51;
+    // Worlds with the road network (GENV.gw 5): the street is a finite piece, and each open end runs on as a road to the nearest settlement
+    // on its side (Roads.spurs). se0 / se1: the end at rdx0 / rdx1 is such an open end.
+    if (this.gw >= 5) {
+      const far = 1400, lo = Math.round(Math.min(hx - far, k ? k.x - 220 : 1e9)), hi = Math.round(Math.max(hx + far, k ? k.x + 220 : -1e9));
+      if (this.rdx0 < -1e8) { this.rdx0 = lo; this.rdi0 = Math.max(this.rdi0, Math.ceil(lo / SLOT)); this.se0 = 1; }
+      if (this.rdx1 > 1e8) { this.rdx1 = hi; this.rdi1 = Math.min(this.rdi1, Math.floor(hi / SLOT) - 1); this.se1 = 1; }
+    }
   }
   // is the street a dirt track at x (the 'track' kind, around home only: far away it is the usual asphalt)
   trk(x) { return this.rdk === 'track' && Math.abs(x - this.lx / 2) < 1500; }
@@ -538,11 +545,12 @@ class Terr {
   linkH(z) { const k = this.link, t = clamp((k.z0 - z) / 8, 0, k.n - 1e-6), i = Math.floor(t); return lerp(k.pr[i], k.pr[i + 1], t - i); }
   at(x, z) {
     if (this.link === undefined) this.mkLink();
+    const rn = this.gw >= 5 && Roads.on && this.q <= 64 ? Roads.near(this, x, z) : undefined; this.rd = 0; this.rdb = 0;   // the road network (35_roads.js); looked up first as well
     const wf = this.fallAt(x, z);   // looked up first: finding a waterfall for the first time samples other points
     let h = this.nat(x, z); const wl = this.wl;
     const fl = this.flatAt(x, z); this.flat = fl; this.pool = 0; this.rk = this.crk;
     if (fl > 0) { h = h + (LG - h) * fl; if (fl > .97 && !(this.beach && z > 2)) this.sand = 0; if (fl > .5) { this.lf = 0; this.lq = 0; this.cl = 0; } }
-    else if (Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
+    else if (this.q <= 400 && Settle.pad(this, x, z, h)) { h = this.h; if (this.flat) { this.lf = 0; this.lq = 0; this.cl = 0; } }   // a levelled town or village
     else {
       const w = wf;
       if (w) { const m = this.m, f = this.f, b = this.b, sd = this.sand, se = this.sea, dx = Math.abs(x - w.x);
@@ -569,6 +577,7 @@ class Terr {
       const d = Math.abs(x - k.x), w = 1 - sstep(k.w + 2, k.w + 42, d);
       if (w > 0) { h += (this.linkH(z) - h) * w; if (w > .5) { this.pool = 0; this.rk = 0; this.sand = 0; if (w > this.flat) this.flat = w; } if (d <= k.w) this.lk = 1; }
     }
+    if (rn) h = Roads.apply(this, x, z, rn, h);
     this.wl = wl; WL = wl; this.h = h; return h;
   }
   // giant trees (giant mushrooms in the mushroom forest) around a column: a 56×56 grid, at most one per cell

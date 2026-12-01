@@ -67,7 +67,7 @@ const Minimap = {
       if (this.src[q] === 2 && this.rgb[q] === c && this.hgt[q] === y) return false;
       this.src[q] = 2;
     } else {
-      if (this.src[q]) return false;   // the landscape does not change; texels of unloaded columns keep their last real look
+      if (this.src[q] && this.src[q] !== 3) return false;   // the landscape does not change; texels of unloaded columns keep their last real look (3: a stand-in from the coarse pass of the big map)
       const T = w.T, B = w.B, q0 = T.q; T.q = sc > 8 ? sc : 0;   // far out the generator is asked for a coarse scale, as the far tiles do
       const h = T.at(x, z), wl = Math.max(T.pool, WL), st = T._stl && T._stl.s, P = st && st.plan; let id; T.q = q0;
       const sv = P && x >= P.ox && z >= P.oz && x < P.ox + P.S && z < P.oz + P.S ? P.lf[P.m[(z - P.oz) * P.S + x - P.ox]] : 0;   // streets, squares and fields of a town that is already planned
@@ -76,6 +76,7 @@ const Minimap = {
       if (rs) id = rs === 2 || rs === 3 ? B.walk : rs === 5 ? B.dirt : B.asph;
       else if (sv) id = sv;
       else if (T.lk) id = B.asph;   // the road to town
+      else if (T.rd && 2 * RD_CLS[T.rd].w >= sc * .75) { id = T.rd === 1 ? B.dirt : B.asph; if (T.rdb > y) y = Math.floor(T.rdb); }   // the road network
       else if (h < wl) { id = T.b === 1 && !T.pool ? B.ice : T.b === 7 ? B.swater : B.water; y = wl - 1; }
       else id = w.surf(x, z, h, h > LG + 60 ? 2 : 0, T.b, T.m, T.f, T.rk, T.sand, 1, T.lf, T.lf === 4 && T.lq <= (T.vq ? Volc.reach(T.vq) : 1));
       c = w.pb[id] << 16 | w.pg[id] << 8 | w.pr[id];

@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  210: {
+    ru: ['Сеть дорог в новых мирах: города, городки и деревни соединены дорогами. Между большими городами идут автомагистрали по две и по три полосы в каждую сторону с разделительной, между городками дороги по одной полосе, к деревням ведут просёлки. Дороги огибают горы и воду, идут по рельефу с выемками и насыпями, через воду перекинуты мосты',
+      'Вокруг больших городов кольцевая дорога, в неё впадают магистрали; каждая дорога входит в город и продолжается его улицей. Домашняя улица больше не тянется через весь мир: её концы переходят в дороги к ближайшим городам. По дорогам ездят машины',
+      'Большая карта отдаляется в 8 раз дальше, чем раньше: до 26 км в поперечнике. Дороги и города нарисованы линиями и точками с названиями: вблизи видны все дороги, дальше только дороги и магистрали, ещё дальше сеть магистралей между городами. Новый масштаб появляется сразу крупными пятнами и дорисовывается на ходу',
+      'Уже созданные миры не меняются: сеть дорог появляется в мирах, созданных начиная с этой версии'],
+    en: ['A road network in new worlds: cities, towns and villages are joined by roads. Motorways with two and three lanes each way and a median run between the big cities, roads with a lane each way between the towns, dirt tracks lead to the villages. Roads go around mountains and water, follow the land with cuttings and embankments, and cross water on bridges',
+      'A ring road runs around every big city and the motorways end on it; every road enters its town and goes on as a street. The home street no longer runs across the whole world: its ends become roads to the nearest towns. Cars drive along the roads',
+      'The big map zooms out 8 times further than before: up to 26 km across. Roads and towns are drawn as lines and dots with names: close up every road, further out the roads and motorways, further still the motorway net between the cities. A new scale appears at once in coarse blocks and sharpens as you look',
+      'Worlds that already exist do not change: the road network appears in worlds made from this version on'],
+  },
   209: {
     ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
       'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
