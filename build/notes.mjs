@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  293: {
+    ru: ['🏠 Комнаты в новых мирах в полтора раза больше по ширине, глубине и высоте, чтобы мебель смотрелась на своём месте: потолки 3,8 м вместо 2,6, коридор 2,4 м, окна выше и шире, лестницы длиннее на столько же ступенек. Касается своего дома, вилл, построек на участке и домов соседей; площадь в настройках та же, что выбрана',
+      '🏘️ Соседский дом, которому стало тесно на участке, строится в два-три этажа или чуть меньше. Старые миры остаются как были'],
+    en: ['🏠 Rooms in new worlds are half as big again in width, depth and height, so the furniture looks in place: 3.8 m ceilings instead of 2.6, a 2.4 m hallway, taller and wider windows, and stairs with as many more steps. This covers your own house, villas, the outbuildings on the lot and the neighbours\' houses; the floor area in the options means what you picked',
+      '🏘️ A neighbour\'s house that no longer fits its lot gets another storey or shrinks a little. Old worlds stay as they were'],
+  },
   292: {
     ru: ['⏱️ Наказание короче: 3 минуты в камере, потом полиция везёт домой, и ещё 3 минуты УДО, когда можно гулять, но нельзя копать, строить, взрывать, красить и ставить',
       '🔒 Перезагрузка страницы больше не выпускает из тюрьмы: розыск, арест, поездка в участок, камера с оставшимся сроком, дорога домой и УДО возвращаются точно такими, какими были',
