@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  224: {
+    ru: ['Лава теперь течёт как жидкость: во время извержения жерла на склонах вулкана изливают лаву, и она стекает по настоящему рельефу клетка за клеткой: по линии наибольшего уклона, заполняет ложбины и переливается через их край, растекается языками на пологом. Поверхность движется по направлению течения, на крутом быстрее. Остывая, лава покрывается тёмной коркой, густеет и застывает камнем, после извержения на склоне остаётся новое каменное поле',
+      'Где лава доходит до воды, она мгновенно застывает чёрным камнем и шипит паром; камень наращивает мыс, а следующая лава течёт уже по нему',
+      'Течение лавы считается в отдельном потоке на WebAssembly (в 1,6 раза быстрее того же расчёта на JS, результат совпадает до бита), поэтому игра не тормозит. Всё детерминировано: извержение одинаково у всех игроков и после перезагрузки'],
+    en: ['Lava now flows as a liquid: during an eruption the vents on the flanks pour out lava and it runs down the real relief cell by cell: along the steepest way down, filling hollows and spilling over their lowest edge, spreading into lobes on gentle ground. Its surface moves the way it flows, faster where it is steep. As it cools it grows a dark crust, thickens and sets into stone, and after the eruption a new field of stone remains on the flank',
+      'Where lava reaches water it freezes at once into black stone and hisses with steam; the stone builds a cape out into the water and the next lava runs over it',
+      'The flow of lava is worked out in a separate thread in WebAssembly (1.6 times faster than the same work in JS, with the very same numbers), so the game does not stutter. All of it is deterministic: an eruption is the same for every player and after a reload'],
+  },
   223: {
     ru: ['Динамит снова работает: после появления гравитации взрыв падал с ошибкой «drop is not a function», а заряд, сохранённый за секунду до взрыва, мог снова взорваться прямо при загрузке. Теперь ошибка внутри взрыва не останавливает игру, а заряд из сохранения ждёт хотя бы 3 секунды',
       'Взрыв больше не уничтожает блоки: каждый кубик воронки вылетает по своей дуге и ложится рядом обычным блоком. Ближние к центру летят дальше, края воронки остаются валом вокруг неё, листья и стекло разлетаются дальше камня. Что потеряло опору, обрушивается по новой гравитации',

@@ -515,7 +515,8 @@ class Land {
     }
     made = true; Settle.keep(this, X0, Z0, _kp, KEEP);
     // --- the lava of an eruption over the land, and the stone it left (79_lava.js) ---
-    if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => _hs[(k + 1) * 18 + i + 1]);
+    // (not over what is built: the lots of the street row, roads and the houses of settlements, see _kp)
+    if (col.vq || Lava.pic) Lava.draw(this, X0, Z0, put, (i, k) => (Z0 + k >= 0 && Z0 + k < SLOT) || _kp[k << 4 | i] ? -1 : _hs[(k + 1) * 18 + i + 1]);
     // --- bridges of the road network: a deck two cells thick with kerb rails, on piers every 64 cells; the water and the land below stay ---
     if (nrb) {
       const wood = this.bid(MAT.wood, '#a47b52');
@@ -938,7 +939,7 @@ class Land {
   // the tile for drawing from its data: the only part that needs the graphics (the data may come from a worker thread)
   lodTile(d, k) { if (d.f) return RayFar.put(this, k, Math.round(d.x0 / (d.x1 - d.x0)), Math.round(d.z0 / (d.z1 - d.z0)), d); const mesh = new QMesh(); mesh.upload(d); return { mesh, no: d.no, nt: d.nt, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, y0: d.y0, y1: d.y1, M: new Float32Array([.25, 0, 0, 0, 0, .25, 0, 0, 0, 0, .25, 0, d.x0, 0, d.z0, 1]) }; }
   // Tiles that show the neighbours' lots in their real shape need the furnished houses, which only the main thread has.
-  lodLocal(k, tx, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0 || !!this.modT && this.modT[k].has(ckey(tx, tz)); }
+  lodLocal(k, tx, tz) { const size = LODT * (2 << k); return k < 2 && tz * size < SLOT && tz * size + size > 0 || !!this.modT && this.modT[k].has(ckey(tx, tz)) || Lava.far(this, size, tx, tz); }
   lodData(tx, tz, size, step, quant, fld) {
     const T = this.T, B = this.B, n = size / step, X0 = tx * size, Z0 = tz * size, N = n + 2, hs = new Int16Array(N * N), sf = new Uint16Array(N * N), wsf = new Uint16Array(N * N), hf = new Float32Array(N * N), wls = new Int16Array(N * N), red = new Uint8Array(N * N), big = step > 4, huge = step > 16, vast = step > 32;
     T.q = big ? step : 0;   // coarse levels ask the generator for their own scale: octaves finer than two cells are skipped
@@ -955,6 +956,7 @@ class Land {
     }
     Settle.lodSurf(this, X0, Z0, step, N, sf);
     this.modLay(X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
+    Lava.lay(this, X0, Z0, step, quant, N, hs, hf, sf, wsf, wls);
     let wlo = 255; for (let q = 0; q < N * N; q++) if (wls[q] < wlo) wlo = wls[q];
     T.q = 0;
     // Ordinary trees are smaller than a cube of the coarse levels, so there a wood is part of the ground: a cube turns into

@@ -114,7 +114,7 @@ const LavaW = {
 // One eruption of one volcano, replayed from its start. The region is a square around the cone in cells of LAVA.cs world cells;
 // vents sit on the flanks where the beds of the traced flows (Terr.lavaPlan) leave the rim. Step k is the moment k / LAVA.sph hours
 // after the eruption began.
-const LAVA = { cs: 2, sph: 500, q: 500, cap: 64 * 40, pad: 40, max: 600 * 600 };
+const LAVA = { cs: 2, sph: 500, q: 500, cap: 64 * 40, pad: 40, max: 600 * 600, fk: 3 };   // fk: the coarsest far level that shows the flow (cubes of 16 cells)
 class LavaSim {
   constructor(T, v, K) {
     this.T = T; this.v = v; this.K = K || LavaK; this.k = 0; this.prep = 0; this.ms = 0;
@@ -188,7 +188,8 @@ class LavaSim {
 // The main thread: which eruption is near, asking for its picture (from a worker, or running it here a little every frame when there is
 // no worker), drawing it into the land, redrawing the columns where it changed.
 const Lava = {
-  w: null, sim: null, wk: null, pic: null, v: null, want: 0, job: 0, jt: 0, ready: false, tick: 0, q: [], qs: new Set(),
+  w: null, sim: null, wk: null, pic: null, hold: false,   // hold: keep the picture as it is (pictures and tests)
+  v: null, want: 0, job: 0, jt: 0, ready: false, tick: 0, q: [], qs: new Set(),
   reset() { this.sim = null; this.pic = null; this.v = null; this.ready = false; this.job = 0; this.q.length = 0; this.qs.clear(); },
   // the step an eruption is at now: the whole of it (the stone it left) between eruptions
   target(v) { const a = Volc.age(v), end = VOLC.dur + VOLC.cool; return Math.floor(Math.min(a, end) * LAVA.sph); },
@@ -199,7 +200,8 @@ const Lava = {
     if (!v || !v.act || !v.lp) { if (this.v) { const old = this.pic; this.reset(); this.redraw(w, old, null); } return; }
     if (!this.v || this.v.sd !== v.sd) { const old = this.pic; this.reset(); this.v = v; this.redraw(w, old, null); }
     this.want = this.target(v);
-    if (LodPool.ok && w.pid) {   // in a worker: one question at a time, about twice a second (a lost answer is given up after 20 s)
+    if (this.hold) ;
+    else if (LodPool.ok && w.pid) {   // in a worker: one question at a time, about twice a second (a lost answer is given up after 20 s)
       if (this.job && now() - this.jt > 20000) this.job = 0;
       if (!this.job && (this.tick -= dt) <= 0) { this.tick = .45; this.jt = now(); this.job = LodPool.lava({ id: w.pid, x: v.x, z: v.z, sd: v.sd, k: this.want }); }
     } else {
@@ -207,6 +209,7 @@ const Lava = {
       const done = this.sim.run(this.want, this.ready ? 4 : 8);
       if ((this.tick -= dt) <= 0 && this.sim.src) { this.tick = .45; if (done || this.ready) this.take(w, this.sim.pic()); }
     }
+    this.flush(w);
     for (let i = 0; i < 3 && this.q.length; i++) { const k = this.q.shift(); this.qs.delete(k); w.regen(Math.floor(k / 65536) - 32768, k % 65536 - 32768); }
   },
   // inside a worker (LodPool.serve): run the eruption of the land L on to step m.k and answer with its picture. The simulation stays
@@ -230,29 +233,50 @@ const Lava = {
     else this.redraw(w, old, p, false);
     if (p.steam.length) Volc.steamAt(p.steam);
   },
+  // Far tiles. A tile the picture covers is built on the main thread (Land.lodLocal) with the lava and the new stone laid over the
+  // generated heights (lay); where the picture changes, its tiles of every level are rebuilt, a batch every 3 s (one tile a frame, Land.modPump)
+  over(p, x0, z0, x1, z1) { return !!p && x1 > p.x0 && x0 < p.x0 + p.w * LAVA.cs && z1 > p.z0 && z0 < p.z0 + p.h * LAVA.cs; },
+  far(L, size, tx, tz) { return size <= LODT * (2 << LAVA.fk) && L === this.w && this.ready && this.over(this.pic, tx * size, tz * size, tx * size + size, tz * size + size); },
+  lay(L, X0, Z0, step, quant, N, hs, hf, sf, wsf, wls) {
+    const p = this.pic, x0 = X0 - step, z0 = Z0 - step; if (step > 2 << LAVA.fk || L !== this.w || !this.ready || !this.over(p, x0, z0, x0 + N * step, z0 + N * step)) return;
+    const R = L.rfx(), cs = LAVA.cs;
+    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) {
+      const x = Math.floor(x0 + i * step + step / 2), z = Math.floor(z0 + k * step + step / 2), pi = Math.floor((x - p.x0) / cs), pk = Math.floor((z - p.z0) / cs);
+      if (pi < 0 || pk < 0 || pi >= p.w || pk >= p.h) continue;
+      const o = pk * p.w + pi, tp = p.top[o], rk = p.rk[o], y = Math.max(tp, rk) - 1, q = k * N + i; if (y <= hf[q]) continue;
+      hs[q] = Math.floor(y / quant) * quant; hf[q] = y; sf[q] = tp > rk && p.ht[o] > 150 ? L.lavaId(p.dir[o]) : R.cool; if (y >= wls[q]) wsf[q] = 0;
+    }
+  },
+  tiles: new Map(), tt: 0,
+  // the far tiles of every level over a box of the world (the lava changed there)
+  mark(x0, z0, x1, z1) { for (let k = 0; k <= LAVA.fk; k++) { const sz = LODT * (2 << k); for (let tz = Math.floor(z0 / sz); tz <= Math.floor(z1 / sz); tz++) for (let tx = Math.floor(x0 / sz); tx <= Math.floor(x1 / sz); tx++) this.tiles.set(k + ckey(tx, tz) * 8, [k, tx, tz]); } },
+  flush(w) { if (!this.tiles.size || now() - this.tt < 3000) return; this.tt = now(); const Q = w.modQ || (w.modQ = new Map()); for (const [k, t] of this.tiles) Q.set(k, t); this.tiles.clear(); },
   // queue the loaded columns where the picture changed (all of the region when the flow is first shown or goes away)
   redraw(w, a, b, all) {
     const mark = (x, z) => { const k = ckey(x >> 4, z >> 4); if (!this.qs.has(k) && w.cols.has(k)) { this.qs.add(k); this.q.push(k); } };
+    for (const p of [a, b]) if (p && (all || !a || !b)) this.mark(p.x0, p.z0, p.x0 + p.w * LAVA.cs, p.z0 + p.h * LAVA.cs);
     if (all || !a || !b) {
       for (const p of [a, b]) if (p) for (const c of w.cols.values()) { const X = c.cx * 16, Z = c.cz * 16; if (X + 16 > p.x0 && X < p.x0 + p.w * LAVA.cs && Z + 16 > p.z0 && Z < p.z0 + p.h * LAVA.cs) mark(X, Z); }
       if (all) for (const c of w.cols.values()) if (c.vq && c.vq.sd === b.sd) mark(c.cx * 16, c.cz * 16);
       return;
     }
     const cs = LAVA.cs, at = (p, x, z) => { const i = Math.floor((x - p.x0) / cs), k = Math.floor((z - p.z0) / cs); return i < 0 || k < 0 || i >= p.w || k >= p.h ? -1 : k * p.w + i; };
+    const ch = new Set();   // far tiles of the finest level (64 cells) where something changed
     const x0 = Math.min(a.x0, b.x0), z0 = Math.min(a.z0, b.z0), x1 = Math.max(a.x0 + a.w * cs, b.x0 + b.w * cs), z1 = Math.max(a.z0 + a.h * cs, b.z0 + b.h * cs);
     for (let z = z0; z < z1; z += cs) for (let x = x0; x < x1; x += cs) {
       const i = at(a, x, z), j = at(b, x, z);
       const ta = i < 0 ? 0 : a.top[i], tb = j < 0 ? 0 : b.top[j], ra = i < 0 ? 0 : a.rk[i], rb = j < 0 ? 0 : b.rk[j];
-      if (ta !== tb || ra !== rb || (ta && ((a.dir[i] !== b.dir[j]) || (a.ht[i] >> 5) !== (b.ht[j] >> 5)))) { mark(x, z); if ((x & 15) === 14) mark(x + 2, z); if ((z & 15) === 14) mark(x, z + 2); }   // a neighbour column shows the side of a changed cell too
+      if (ta !== tb || ra !== rb || (ta && ((a.dir[i] !== b.dir[j]) || (a.ht[i] >> 5) !== (b.ht[j] >> 5)))) { mark(x, z); ch.add(ckey(x >> 6, z >> 6)); if ((x & 15) === 14) mark(x + 2, z); if ((z & 15) === 14) mark(x, z + 2); }   // a neighbour column shows the side of a changed cell too
     }
+    for (const k of ch) { const tx = Math.floor(k / 65536) - 32768, tz = k % 65536 - 32768; this.mark(tx * 64, tz * 64, tx * 64 + 63, tz * 64 + 63); }
   },
-  // Land.gen hook: the new stone and the lava over the cells of a column. hs(i, k) — the height of the ground there
+  // Land.gen hook: the new stone and the lava over the cells of a column. hs(i, k) — the height of the ground there (-1: leave the cell as it is)
   draw(L, X0, Z0, put, hs) {
     const p = this.pic; if (!p || !this.ready || X0 + 16 <= p.x0 || X0 >= p.x0 + p.w * LAVA.cs || Z0 + 16 <= p.z0 || Z0 >= p.z0 + p.h * LAVA.cs) return;
     const R = L.rfx(), cs = LAVA.cs;
     for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
       const x = X0 + i, z = Z0 + k, pi = Math.floor((x - p.x0) / cs), pk = Math.floor((z - p.z0) / cs); if (pi < 0 || pk < 0 || pi >= p.w || pk >= p.h) continue;
-      const o = pk * p.w + pi, h = hs(i, k), rk = p.rk[o], tp = p.top[o];
+      const o = pk * p.w + pi, h = hs(i, k), rk = p.rk[o], tp = p.top[o]; if (h < 0) continue;
       for (let y = h; y < rk; y++) put(x, y, z, R.cool);
       const b = Math.max(h, rk); if (tp <= b) continue;
       // crust: as the lava cools, more and more of its surface is dark; underneath it stays molten
