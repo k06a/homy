@@ -218,8 +218,10 @@ const Navi = {
   way(w, a, b, cb) { const J = this.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); J.cb = cb; J.w = w; this.jobs.push(J); return J; },
   work(w) {
     const t = now();
-    while (this.jobs.length && now() - t < 5) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, 3)) break; this.jobs.shift(); const raw = this.ends(w, J.out.pts); J.cb(this.line(this.lane(raw)), raw); }
+    while (this.jobs.length && now() - t < 5) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, 3)) break; this.jobs.shift(); const raw = this.ends(w, J.out.pts); J.cb(this.car(raw), raw); }
   },
+  // a way for a car: to the right lane, the corners rounded to a turn a car can drive (Kin.round, 73_kin.js)
+  car(raw, R) { return this.line(Kin.round(this.lane(raw), R || KIN_R)); },
   line(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; },
   // the point at s along a line: { x, z, yaw (the direction of the line there), i (its piece) }
   at(l, s) {

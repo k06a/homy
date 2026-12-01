@@ -205,12 +205,15 @@ item('bicycle', { name: 'Велосипед', cat: 'carts', emoji: '🚲', size:
 });
 // a pair of wheels on one axle as a single moving part: rolls with the distance driven (inst.roll), static when placed as furniture.
 // z, cy — axle position, r — tyre radius, xs — [[tyre x, hub x], ...] for both sides, w — tyre width; tyre/hub — slots
-export const wheelPair = (m, z, cy, r, xs, w, tyre, hub) => m.part({ t: 'spin', axis: 'x', p: [0, cy, z], walk: 1 }, () => {
-  for (const [xw, xh] of xs) {
+// front: a steered pair, each wheel a part of its own turning about its own upright (t: 'wheel', see carWheels in 71_cars.mjs)
+export const wheelPair = (m, z, cy, r, xs, w, tyre, hub, front) => {
+  const one = (xw, xh) => {
     m.cyl(cy, xw, z, r, w, tyre, 4, 'x'); m.cyl(cy, xh, z, r * .5, 1, hub, 4, 'x'); m.cyl(cy, xh, z, 1, 1, hub, 2, 'x');
     m.set(xh, Math.floor(cy + r * .5 - 1), Math.floor(z), hub, 1); m.set(xh, Math.floor(cy - r * .5), Math.floor(z), hub, 1);   // marks on the rim, so the rolling is visible
-  }
-});
+  };
+  if (front) for (const [xw, xh] of xs) m.part({ t: 'wheel', p: [xw + w / 2, cy, z], walk: 1 }, () => one(xw, xh));
+  else m.part({ t: 'spin', axis: 'x', p: [0, cy, z], walk: 1 }, () => { for (const [xw, xh] of xs) one(xw, xh); });
+};
 // side doors, cut out of the finished body and hinged at their front edge. Each entry: [row (0 front, 1 back), x from, x to (of the low-x side,
 // the other side is its mirror), y from, y to, z from, z to, keep]. Door numbers: 0 the driver's (high x), 1 next to it, 2 and 3 behind them (see Drive.door).
 export const carDoors = (m, list) => {
