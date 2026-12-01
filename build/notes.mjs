@@ -2,9 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  227: {
+  229: {
     ru: ['Взрыв ломает всё: мебель в доме разлетается на кубики, а машины теряют массу. Если машина потеряла от 20 до 60% кубиков, она загорается. Прохожие вызывают пожарных, и если те успевают, они тушат и чинят машину, а если нет, через полминуты она взрывается. Если от машины осталось меньше 40%, гореть уже нечему: она разлетается сразу, и её кубики просто лежат вокруг. Отмена возвращает и машины, и мебель одним шагом'],
     en: ['A blast breaks everything: furniture in the house flies apart into cubes, and cars lose mass. A car that lost 20 to 60% of its cubes catches fire. Passers-by call the fire brigade, and if it comes in time it puts the car out and repairs it; if not, the car blows up half a minute later. A car with less than 40% left has nothing left to burn: it flies apart at once and its cubes simply lie around. Undo brings back cars and furniture in one step'],
+  },
+  228: {
+    ru: ['Рыболовный домик теперь появляется всегда. У воды (море, озеро, река, остров) он стоит на воде за садом у мостков, и теперь виден уже в превью на экране создания мира; его кнопка там горит сама и подсказывает, где он',
+      'Без воды домик ставится в сад, даже если там уже бассейн, пруд и другие постройки: когда места не хватает, участок становится немного глубже. То же для бани, теплицы, беседки и садового домика',
+      'Исправлено: при соседях по улице река за садом засыпалась ровной площадкой, и домик стоял на сухом месте. Теперь река идёт за всем рядом домов, море и озеро подходят прямо к забору'],
+    en: ['The fishing hut always appears now. By the water (a sea, a lake, a river, an island) it stands on the water behind the garden by the boardwalk, and it is seen already in the preview of the world creation screen; its button there lights up by itself and tells where it is',
+      'Without water the hut goes into the garden even when a pool, a pond and other buildings are already there: when there is no room, the lot gets a little deeper. The same holds for the bathhouse, the greenhouse, the gazebo and the garden house',
+      'Fixed: with next-door neighbours the river behind the garden was filled in as level ground and the hut stood on dry land. Now the river runs behind the whole row of houses, and the sea and a lake come right up to the fence'],
+  },
+  227: {
+    ru: ['Полиция. Сломал чужой дом киркой, машиной или динамитом, или тебя увидели, когда поджигал лес: свидетель звонит в полицию (дом без свидетелей сам включает сигнализацию). Каждую минуту приезжает патрульная машина с мигалками и двумя полицейскими, они бегут за тобой и лезут на стены до 2,8 м. Поймали: наручники, руки за спиной, заднее сиденье и участок ближайшего города. Там три минуты в камере с сокамерниками, которые объясняют, почему так нельзя, потом тебя везут домой и отпускают на УДО: 10 минут можно ходить, но нельзя копать, строить, взрывать, красить и ставить, отсчёт на экране. Свой участок твой: на нём ничего не считается преступлением',
+      'После десяти машин прилетает вертолёт: спецназ спускается по тросам, бегает быстрее и лезет выше, вертолёт кружит над тобой, ночью с прожектором. Если 4 минуты тебя никто не видит, полиция прекращает поиски. Пока тебя ищут, взлететь нельзя'],
+    en: ['The police. Wreck somebody else’s house with the pickaxe, a car or dynamite, or be seen setting the forest on fire, and a witness phones the police (a house nobody watches has an alarm). A patrol car with flashing beacons and two officers comes every minute; they run after you and climb walls up to 2.8 m. Once caught: handcuffs, hands behind the back, the back seat and the station of the nearest town. Three minutes in the cell with inmates who explain why one should not do that, then a ride home and parole: 10 minutes when you may walk but not dig, build, blast, paint or place, with a countdown on screen. Your own lot is yours: nothing done there is a crime',
+      'After ten cars a helicopter comes: a SWAT team slides down on ropes, runs faster and climbs higher, and the helicopter circles over you, by night with a searchlight. Out of sight for 4 minutes, and the police call off the search. While they hunt you, you cannot take off'],
   },
   226: {
     ru: ['Нитро 🔥 в скоростных машинах: спорткар, купе, кабриолет и мотоцикл. За рулём такой машины кнопка прыжка становится 🔥: держи её вместе с газом, и машина рвёт вперёд сильнее и быстрее своей максималки, а из выхлопа бьёт пламя. Заряд виден прямо на кнопке, хватает на 3–4 секунды и восстанавливается за 18–22. На клавиатуре это пробел. Удар на нитро считается по той же энергии ½·m·v², так что разрушает он заметно сильнее'],
