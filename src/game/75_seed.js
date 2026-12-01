@@ -18,7 +18,8 @@
 // gw 3: trees are species with forms and sizes of their own, undergrowth, thickets, fields (33_species.js) · gl 1: the lot grows the same species at every size
 // gw 4: towns and cities are planned in districts (centre, residential, business and leisure quarters, a shop for every quarter), residents own cars
 // gw 5: a road network between settlements, approach streets into towns
-const GENV = { gh: 1, gl: 1, gw: 5 };
+// gw 6: footpaths between neighbours, to the hill tops and to the water (35_roads.js)
+const GENV = { gh: 1, gl: 1, gw: 6 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
