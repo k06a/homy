@@ -449,7 +449,7 @@
 "home": "البيت",
 "{0} km": "{0} كم",
 "📍 Tap the map to set a point": "📍 انقر على الخريطة لوضع نقطة",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 اللعب من الأعلى: WASD للأعلى واليسار والأسفل واليمين على الشاشة؛ وفي السيارة الدواسات والمقود. العجلة تضبط الارتفاع، 👁️ للخريطة فقط",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 اللعب من الأعلى: WASD والأسهم للأعلى واليسار والأسفل واليمين على الشاشة، سيرًا وخلف المقود. العجلة تضبط الارتفاع، 👁️ للخريطة فقط",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 اللعب من الأعلى: إصبع في أي مكان هو عصا التحكم، تذهب حيث تدفعها. إصبعان يضبطان الارتفاع، 👁️ للخريطة فقط",
 "📍 Point removed": "📍 أزيلت النقطة",
 "Mike": "مايك",
@@ -2408,6 +2408,5 @@
 "Green light": "ضوء أخضر",
 "White light": "ضوء أبيض",
 "Instruments": "العدادات",
-"Shopping bag": "كيس تسوق",
-"auto": "تلقائي"
+"Shopping bag": "كيس تسوق"
 }

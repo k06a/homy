@@ -449,7 +449,7 @@
 "home": "自宅",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 地図をタップして地点を置く",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 上から遊ぶ：WASD で画面の上・左・下・右へ。車ではアクセルとハンドル。ホイールで高さ、👁️ は地図だけ",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 上から遊ぶ：WASD と矢印キーで画面の上・左・下・右へ、歩きでも運転でも同じ。ホイールで高さ、👁️ は地図だけ",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 上から遊ぶ：どこに指を置いてもジョイスティック、押した方へ進む。2本指で高さ、👁️ は地図だけ",
 "📍 Point removed": "📍 地点を消しました",
 "Mike": "マイク",
@@ -2408,6 +2408,5 @@
 "Green light": "緑灯",
 "White light": "白灯",
 "Instruments": "計器",
-"Shopping bag": "買い物袋",
-"auto": "自動"
+"Shopping bag": "買い物袋"
 }

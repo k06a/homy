@@ -449,7 +449,7 @@
 "home": "bahay",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 I-tap ang mapa para maglagay ng punto",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Maglaro mula sa itaas: WASD pataas, pakaliwa, pababa, pakanan sa screen; sa kotse, ang mga pedal at manibela. Ang gulong ang nagtatakda ng taas, 👁️ ay mapa lang",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Maglaro mula sa itaas: WASD at mga arrow pataas, pakaliwa, pababa, pakanan sa screen, naglalakad man o nagmamaneho. Ang gulong ang nagtatakda ng taas, 👁️ ay mapa lang",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Maglaro mula sa itaas: daliri kahit saan ang joystick, pupunta ka kung saan mo ito itulak. Dalawang daliri ang nagtatakda ng taas, 👁️ ay mapa lang",
 "📍 Point removed": "📍 Inalis ang punto",
 "Mike": "Mike",
@@ -2408,6 +2408,5 @@
 "Green light": "Berdeng ilaw",
 "White light": "Puting ilaw",
 "Instruments": "Mga instrumento",
-"Shopping bag": "Supot ng pinamili",
-"auto": "auto"
+"Shopping bag": "Supot ng pinamili"
 }

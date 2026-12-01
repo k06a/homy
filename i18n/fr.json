@@ -449,7 +449,7 @@
 "home": "à la maison",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 Touchez la carte pour poser un point",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Jouer vu d'en haut : WASD va vers le haut, la gauche, le bas et la droite de l'écran ; en voiture, les pédales et le volant. La molette règle la hauteur, 👁️ n'est que la carte",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Jouer vu d'en haut : WASD et les flèches vont vers le haut, la gauche, le bas et la droite de l'écran, à pied comme au volant. La molette règle la hauteur, 👁️ n'est que la carte",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Jouer vu d'en haut : un doigt n'importe où est le joystick, tu vas là où tu le pousses. Deux doigts règlent la hauteur, 👁️ n'est que la carte",
 "📍 Point removed": "📍 Point retiré",
 "Mike": "Mike",
@@ -2408,6 +2408,5 @@
 "Green light": "Feu vert",
 "White light": "Feu blanc",
 "Instruments": "Instruments",
-"Shopping bag": "Sac de courses",
-"auto": "auto"
+"Shopping bag": "Sac de courses"
 }

@@ -449,7 +449,7 @@
 "home": "дім",
 "{0} km": "{0} км",
 "📍 Tap the map to set a point": "📍 Торкніться карти, щоб поставити точку",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Гра згори: WASD — вгору, вліво, вниз, вправо по екрану; в машині — газ і кермо. Коліщатко — вище чи нижче, 👁️ — просто мапа",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Гра згори: WASD і стрілки — вгору, вліво, вниз, вправо по екрану, пішки й за кермом. Коліщатко — вище чи нижче, 👁️ — просто мапа",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Гра згори: палець будь-де — джойстик, куди ведеш, туди й ідеш чи їдеш. Два пальці — вище чи нижче, 👁️ — просто мапа",
 "📍 Point removed": "📍 Точку прибрано",
 "Mike": "Мишко",
@@ -2408,6 +2408,5 @@
 "Green light": "Зелений вогонь",
 "White light": "Білий вогонь",
 "Instruments": "Прилади",
-"Shopping bag": "Сумка з покупками",
-"auto": "авто"
+"Shopping bag": "Сумка з покупками"
 }

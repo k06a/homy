@@ -449,7 +449,7 @@
 "home": "বাড়ি",
 "{0} km": "{0} কিমি",
 "📍 Tap the map to set a point": "📍 বিন্দু বসাতে মানচিত্রে ট্যাপ করুন",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 ওপর থেকে খেলা: WASD স্ক্রিনে ওপরে, বাঁয়ে, নিচে, ডানে; গাড়িতে প্যাডেল আর স্টিয়ারিং। চাকা দিয়ে উচ্চতা, 👁️ শুধু মানচিত্র",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 ওপর থেকে খেলা: WASD আর তীর স্ক্রিনে ওপরে, বাঁয়ে, নিচে, ডানে, হেঁটে আর গাড়িতে একইভাবে। চাকা দিয়ে উচ্চতা, 👁️ শুধু মানচিত্র",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 ওপর থেকে খেলা: যেকোনো জায়গায় আঙুল রাখলেই জয়স্টিক, যেদিকে ঠেলবে সেদিকে যাবে। দুই আঙুলে উচ্চতা, 👁️ শুধু মানচিত্র",
 "📍 Point removed": "📍 বিন্দু সরানো হয়েছে",
 "Mike": "মাইক",
@@ -2408,6 +2408,5 @@
 "Green light": "সবুজ আলো",
 "White light": "সাদা আলো",
 "Instruments": "যন্ত্রপাতি",
-"Shopping bag": "বাজারের থলে",
-"auto": "অটো"
+"Shopping bag": "বাজারের থলে"
 }

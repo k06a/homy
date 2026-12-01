@@ -449,7 +449,7 @@
 "home": "집",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 지도를 눌러 지점을 찍으세요",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 위에서 플레이: WASD로 화면의 위, 왼쪽, 아래, 오른쪽으로; 차에서는 페달과 핸들. 휠로 높이, 👁️ 는 지도만",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 위에서 플레이: WASD와 화살표로 화면의 위, 왼쪽, 아래, 오른쪽으로, 걸을 때도 운전할 때도. 휠로 높이, 👁️ 는 지도만",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 위에서 플레이: 아무 데나 손가락을 대면 조이스틱, 미는 쪽으로 갑니다. 두 손가락으로 높이, 👁️ 는 지도만",
 "📍 Point removed": "📍 지점을 지웠어요",
 "Mike": "마이크",
@@ -2408,6 +2408,5 @@
 "Green light": "초록 등",
 "White light": "흰 등",
 "Instruments": "계기",
-"Shopping bag": "장바구니",
-"auto": "자동"
+"Shopping bag": "장바구니"
 }

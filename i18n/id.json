@@ -449,7 +449,7 @@
 "home": "rumah",
 "{0} km": "{0} km",
 "📍 Tap the map to set a point": "📍 Ketuk peta untuk memasang titik",
-"🎮 Playing from above: WASD go up, left, down, right on the screen; in a car, the pedals and the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Main dari atas: WASD ke atas, kiri, bawah, kanan di layar; di mobil, pedal dan setir. Roda mengatur ketinggian, 👁️ hanya peta",
+"🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map": "🎮 Main dari atas: WASD dan panah ke atas, kiri, bawah, kanan di layar, saat berjalan maupun menyetir. Roda mengatur ketinggian, 👁️ hanya peta",
 "🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map": "🎮 Main dari atas: jari di mana saja adalah joystick, kamu pergi ke arah dorongannya. Dua jari mengatur ketinggian, 👁️ hanya peta",
 "📍 Point removed": "📍 Titik dihapus",
 "Mike": "Mike",
@@ -2408,6 +2408,5 @@
 "Green light": "Lampu hijau",
 "White light": "Lampu putih",
 "Instruments": "Instrumen",
-"Shopping bag": "Tas belanja",
-"auto": "otomatis"
+"Shopping bag": "Tas belanja"
 }
