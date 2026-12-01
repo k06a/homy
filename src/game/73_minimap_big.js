@@ -200,6 +200,9 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const q = $('.bmq', this.el), m = Navi.marks(this.w)[i]; this.sel = m ? i : -1; q.classList.toggle('hidden', !m); this.lsig = '';
     if (!m) return; for (const b of q.querySelectorAll('[data-bm=ic]')) b.classList.toggle('on', +b.dataset.i === m.ic);
     $('[data-bm=go]', q).classList.toggle('on', this.w.mark === i);
+    // 🚕 says how long a taxi takes there (real minutes:seconds) and the time of the game clock on arrival
+    const tb = $('[data-bm=taxi]', q); tb.textContent = '🚕'; const g = this.eg = (this.eg || 0) + 1;
+    Taxi.eta(m.x, m.z, (s, h) => { if (g !== this.eg || this.sel !== i) return; const S = Math.round(s), hh = Math.floor(h), hm = Math.floor((h - hh) * 60); tb.textContent = `🚕 ⏱${Math.floor(S / 60)}:${String(S % 60).padStart(2, '0')} 🕐${hh}:${String(hm).padStart(2, '0')}`; });
   },
   // the marks as signs on the map: the current one larger, the one being edited ringed
   marks() {
