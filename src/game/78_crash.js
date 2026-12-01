@@ -282,9 +282,10 @@ const Crash = {
       grow(from) {
         for (let i = from; i < this.rec.length; i++) { const r = this.rec[i]; for (let k = 0; k < 3; k++) { if (r[k] < this.box[k]) this.box[k] = r[k]; if (r[k] > this.box[k + 3]) this.box[k + 3] = r[k]; } }
         const add = this.rec.length - this.cells; this.cells = this.rec.length; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
+        Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
         let n = 0; for (const r of this.rec) if (!r[4]) n++; this.n = tr('Блоки убраны: {0}', 'Blocks removed: {0}', n);
       },
-      do(w) { this.on = true; for (const r of this.rec) w.set(r[0], r[1], r[2], r[4]); },
+      do(w) { this.on = true; for (const r of this.rec) w.set(r[0], r[1], r[2], r[4]); Fix.rec(this, 0); },
       undo(w) { this.on = false; for (let i = this.rec.length - 1; i >= 0; i--) { const r = this.rec[i]; w.set(r[0], r[1], r[2], r[3]); } Crash.cancel(this); },
     };
     return C;

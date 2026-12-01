@@ -873,6 +873,9 @@
 "✅ The fire is out. The burnt trees will grow back in a few days": "✅ Пажар патушаны. Згарэлыя дрэвы адрастуць за некалькі дзён",
 "🌫️ The fire has died down. The burnt trees will grow back in a few days": "🌫️ Агонь згас. Згарэлыя дрэвы адрастуць за некалькі дзён",
 "🚒 The fire brigade is here: the fire will not spread any further": "🚒 Пажарныя на месцы: агонь далей не пойдзе",
+"🚧 Builders from {0} are on their way to repair the damage": "🚧 Будаўнікі з {0} едуць рамантаваць разбурэнні",
+"🚧 Builders are on their way to repair the damage": "🚧 Будаўнікі едуць рамантаваць разбурэнні",
+"✅ The builders have repaired everything and taken the debris away": "✅ Будаўнікі ўсё адрамантавалі і вывезлі смецце",
 "Well, new guy? What are you in for?": "Ну што, навічок? За што цябе?",
 "You don’t wreck other people’s houses: people live there": "Чужыя хаты ламаць нельга: там жа людзі жывуць",
 "I also thought nobody would see. The neighbours always see": "Я таксама думаў, што ніхто не ўбачыць. Суседзі заўсёды бачаць",
@@ -2044,6 +2047,7 @@
 "Police car": "Паліцэйская машына",
 "Blue beacon": "Сіні маячок",
 "Red beacon": "Чырвоны маячок",
+"Works truck": "Машына будбрыгады",
 "Police helicopter": "Паліцэйскі верталёт",
 "Searchlight": "Пражэктар",
 "Interior": "Салон",
@@ -2255,7 +2259,6 @@
 "Green light": "Зялёны агонь",
 "White light": "Белы агонь",
 "Instruments": "Прыборы",
-"Interior": "Салон",
 "Shopping bag": "Сумка з пакупкамі",
 "auto": "аўта"
 }

@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  243: {
+    ru: ['🚧 Ремонтные бригады: если на дороге, на улице или в городе что-то сломано машиной, взрывом или киркой, через полминуты из стройдвора ближайшего города выезжает жёлтый пикап с оранжевыми маячками и тремя строителями в касках и едет по дорогам, как полиция',
+      '🧱 Строители выходят, идут к дому через калитку (сквозь изгороди и стены не ходят), сначала собирают обломки и кидают их в кузов, потом молотками кубик за кубиком возвращают стены, крыши и дорогу ровно такими, какими их создал мир. Чем больше разрушения, тем быстрее они работают, но дольше двух с половиной минут не задерживаются',
+      '🪑 Мебель не чинят: её разлетевшиеся кубики просто собирают до конца и увозят. Твой собственный участок и дом не трогают никогда',
+      '🌍 Если ты далеко, ремонт идёт и без тебя в том же темпе; бригада, обломки и ход работ переживают перезагрузку'],
+    en: ['🚧 Repair crews: when something on a road, a street or in a town is broken by a car, a blast or a pickaxe, half a minute later a yellow pickup with amber lamps and three builders in hard hats leaves the works yard of the nearest town and drives along the roads, like the police',
+      '🧱 The builders get out, walk to the house through the gate (never through hedges or walls), first gather the debris and toss it into the bed, then hammer the walls, roofs and the road back cube by cube, exactly as the world made them. The more damage, the faster they work, but they never stay longer than two and a half minutes',
+      '🪑 Furniture is not repaired: its scattered cubes are simply gathered up and carried off. Your own lot and house are never touched',
+      '🌍 When you are far away the repair goes on at the same pace without you; the crew, the debris and the progress survive a reload'],
+  },
   242: {
     ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',
       '🚪 Инварианты: в каждом типе дома можно дойти до каждой комнаты и двери, мебель не стоит в стенах, здания городов всех стилей не налезают друг на друга и на проезжую часть, двери выходят к улицам, жители не ходят сквозь стены, сеть дорог связывает все поселения, ничего не висит в воздухе и вода не стоит на воздухе',
