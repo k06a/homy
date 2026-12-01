@@ -59,7 +59,7 @@ const Sit = {
       const table = (w.solid(X + 2 * dx, Y + 1, Z + 2 * dz) || w.solid(X + 2 * dx, Y + 2, Z + 2 * dz)) && !w.solid(X + 2 * dx, Y + 5, Z + 2 * dz);   // a table or a bar (not a wall) one cell away
       const sc = (back ? 1.5 : 0) + (table ? 3 : 0) + (tx * dx + tz * dz) / tl;   // with neither, the sitter faces where the player stands
       // over a real drop the legs hang down and the hips move up to the edge (seen from outside and in first person, see posed())
-      if (sc > bs) { const hang = drop >= 3 && !table, o = hang ? .3 : deep ? -.5 : 0; bs = sc; b = { k: 'v', X, Y, Z, any, drop, legs: hang ? 4 : 1, x: X + .5 + dx * o, y: Y + 1, z: Z + .5 + dz * o, yaw: Math.atan2(dx, dz) }; }
+      if (sc > bs) { const hang = drop >= 3 && !table, o = hang ? .3 : deep ? -.5 : 0; bs = sc; b = { k: 'v', X, Y, Z, any, drop, legs: hang ? 4 : drop >= 2 ? 6 : 1, x: X + .5 + dx * o, y: Y + 1, z: Z + .5 + dz * o, yaw: Math.atan2(dx, dz) }; }
     }
     return b;
   },

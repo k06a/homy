@@ -177,7 +177,7 @@ const Span = {
       if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
       return d <= C.w + 2 && h > hr - 3 ? hr - 3 : h;
     }
-    if (C.foot) { if (d <= C.w) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
+    if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
     h += (hr - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= W) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
@@ -348,7 +348,7 @@ const XG_CLR = 24, XG_RL = 72;   // the height between the two levels (a bus is 
 const Xing = {
   // the junctions of two roads (the same objects whichever of the two asks)
   pair(T, N, A, B) {
-    if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (gw 21, 35_track.js)
+    if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (gw 23, 35_track.js)
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);

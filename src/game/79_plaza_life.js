@@ -69,7 +69,7 @@ const PlazaLife = {
     }
     // who feeds them: a person on a bench busy with 'birds' (Folk), crumbs every second or two
     if ((this.fd -= dt) <= 0) {
-      this.fd = .5; const feed = []; for (const c of Folk.act.values()) if (c.act === 'birds' && c.inst.legs === 1) feed.push(c);
+      this.fd = .5; const feed = []; for (const c of Folk.act.values()) if (c.act === 'birds' && (c.inst.legs === 1 || c.inst.legs === 6)) feed.push(c);
       // somebody feeding them on a bench away from the flocks of the plan: the birds of the street come to the bread all the same
       if (!this.night()) for (const c of feed) if (Math.hypot(c.x - p.x, c.z - p.z) < L.flockR && !this.F.some(F => Math.hypot(c.x - F.f.x, c.z - F.f.z) < F.f.r + L.feedR))
         this.F.push({ f: { x: c.x + Math.sin(c.yaw) * 3.4, z: c.z + Math.cos(c.yaw) * 3.4, r: 5, n: 0 }, b: [], per: [], feeder: null, fx: 0, fz: 0, fT: -99, toss: 0, adhoc: 1 });

@@ -158,7 +158,7 @@ const Roads = {
   // level 4: the heights of a road along its line
   prof(T, N, r) {
     if (r.hy) return r;
-    if (r.rail) return Rail.prof(T, N, r);   // a railway (35_track.js, gw 21)
+    if (r.rail) return Rail.prof(T, N, r);   // a railway (35_track.js, gw 23)
     if (T.gw >= 15) return Span.prof(T, N, r);   // bridges over gorges, junctions at their own heights (35_span.js)
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     if (r.ring) { const y = r.ring.y; for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); if (h < WL - 1 && y > WL + 4) br[i] = br[Math.min(n - 1, i + 1)] = 1; } hy.fill(y); return r; }
@@ -246,7 +246,7 @@ const Roads = {
       if (d <= C.w + 1) { T.rdb = hr; if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; } }
       return bf < 1 && hr > h ? h + (hr - h) * w * (1 - bf) : h;
     }
-    if (C.foot) { if (d <= C.w) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
+    if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
     h += (hr - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; }

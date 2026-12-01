@@ -1,10 +1,10 @@
-// The railways (src/game/35_track.js, worlds since GENV.gw 21) without a browser.
+// The railways (src/game/35_track.js, worlds since GENV.gw 23) without a browser.
 //   node tools/rail.mjs map <file.ppm> [seed cx cz span px]   — the land, the roads, the loops (black and white), stations (blue), crossings (red)
 //   node tools/rail.mjs test                                  — checks over many seeds
 //   node tools/rail.mjs info [seed]                           — the loops around home: length, stations, crossings, bridges
 import { load, drawMap } from './roads.mjs';
 import fs from 'node:fs';
-const X = load(), R = X.Roads, RL = X.Rail, G = X.ST_G, GW = +(process.env.GW || 21);
+const X = load(), R = X.Roads, RL = X.Rail, G = X.ST_G, GW = +(process.env.GW || 23);
 const world = (seed, site) => new X.Terr(seed, 120, 124, { site: site || ['town'], gw: GW });
 const cmd = process.argv[2];
 const ppmRead = f => { const b = fs.readFileSync(f), m = /^P6\s+(\d+)\s+(\d+)\s+255\s/.exec(b.toString('latin1', 0, 40)); return { W: +m[1], H: +m[2], o: m[0].length, b }; };

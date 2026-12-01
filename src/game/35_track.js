@@ -1,4 +1,4 @@
-// ---------- the railways: loops of track past the towns, with stations and level crossings (worlds since GENV.gw 21) ----------
+// ---------- the railways: loops of track past the towns, with stations and level crossings (worlds since GENV.gw 23) ----------
 // Like the roads (35_roads.js) everything is a pure function of the seed, computed where it is asked for, nothing stored.
 // THE HIERARCHY:
 //  1. Regions of RL_G × RL_G cells (4 × 4 settlement cells, the same grid as the airports). The towns and cities of a region, the
@@ -16,7 +16,7 @@
 //     each one is follows from the world clock (Wx.clock) alone, so does the state of every level crossing.
 // The track is a road object of class 7 (r.rail): Terr.at levels the land to it and flags T.rd = 7 (Span.apply / lay), Land.gen
 // draws the ballast, the sleepers, the rails and the platforms (Rail.surf / Rail.draw), the bridges come from Span like any road's.
-const RL_GW = 21, RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
+const RL_GW = 23, RL_G = ST_G * 4, RL_W = 8, RL_RAIL = 3.5, RL_PW = [9, 21], RL_PH = 5, RL_PL = 14, RL_OFF = 84, RL_ST = 260;
 // RL_W: half width of the bed · RL_RAIL: the rails off the axis (a gauge of 7 cells, 1.4 m) · RL_PW: the platform from/to across ·
 // RL_PH: its height over the bed · RL_PL: half its length (points of RD_STEP) · RL_ST: half the straight piece of the control polygon at a station
 const RL_SM = 10, RL_TUN = 24, RL_BORE = 21;   // the smoothing window of the grade line (points), the depth under the land where a cutting becomes a tunnel

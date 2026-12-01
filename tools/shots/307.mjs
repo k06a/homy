@@ -1,23 +1,25 @@
-// Build 307: railways (35_track.js, 79_train.js, GENV gw 21): a train at a station, a level crossing with a car waiting, a ride, the map
+// v307: the cars are 25% wider and 10% longer (build/items/71_cars.mjs CAR.grown), and the streets of new worlds grew with them
+// (GENV.gw 21, CAR_GW in src/game/34_settle.js): a lane is 1.85 cars, parking strips 2.4 m, sidewalks 1.2 to 3 m, stalls and kerb bays longer
 import { game, TOWN, LOAD } from './lib.mjs';
-// run the world for secs of game time with the camera held where it is (unless riding)
-const run = secs => `(()=>{ const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z,yw=p.yaw,pt=p.pitch; for(let i=0;i<60*${secs};i++){ W.update(1/60); if(!W.ride){p.x=x;p.y=y;p.z=z;p.vy=0;p.yaw=yw;p.pitch=pt;} } return 1 })()`;
-// the station nearest home; its next train is due in 20 s (the timetable of the loop is shifted, it is a pure function of the world clock)
-const station = `(()=>{ const T=G.Walk.w.T, L=G.Rail.list(T,-9000,-9000,9000,9000,1); let b=null; for(const r of L) for(const q of r.st){ const d=Math.hypot(r.px[q.i],r.pz[q.i]); if(!b||d<b.d) b={r,q,d}; } window._b=b;
-  const r=b.r, tt=G.Rail.tt(r), k=r.st.indexOf(b.q), g=tt.seg.find(g=>g.k===k), S=G.Wx.clock(); tt.ph=((g.t0-50-S)%tt.P+tt.P)%tt.P;
-  const W=G.Walk, p=W.p, [x,z]=G.Train.pt(r, b.q.i*16+190, b.q.side*44), [x2,z2]=G.Train.pt(r, b.q.i*16-30, 0); W.night=false; p.fly=true; p.x=x; p.z=z; p.y=b.q.y+30; p.yaw=Math.atan2(x2-x, z2-z); p.pitch=-0.3; return b.q.name })()`;
-// the level crossing of a two-lane road nearest home; a train reaches it in 12 s and a car drives up to it
-const crossing = `(()=>{ const T=G.Walk.w.T, L=G.Rail.list(T,-12000,-12000,12000,12000,1); let b=null; for(const r of L) for(const j of r.xs){ const O=j.A.rail?j.B:j.A, d=Math.hypot(j.x,j.z)+(O.cls>=2?0:5000); if(!b||d<b.d) b={r,j,d}; }
-  const r=b.r, j=b.j, tt=G.Rail.tt(r), S=G.Wx.clock(); tt.ph=((G.Rail.when(r,(j.A.rail?j.iA:j.iB)*16)-12-S)%tt.P+tt.P)%tt.P; window._x=b;
-  const tO=j.A.rail?j.tb:j.ta, W=G.Walk, p=W.p; W.night=false; p.fly=true; p.x=j.x-tO[0]*70-tO[1]*4; p.z=j.z-tO[1]*70+tO[0]*4; p.y=j.yA+14; p.yaw=Math.atan2(j.x-p.x, j.z-p.z); p.pitch=-0.18; return 1 })()`;
-const car = `(()=>{ const j=window._x.j, O=j.A.rail?j.B:j.A, near=P=>{ let bi=0,bd=1e9; for(let i=0;i<P.n;i++){ const d=Math.hypot(P.x[i]-j.x,P.z[i]-j.z); if(d<bd){bd=d;bi=i;} } return bi; };
-  let P=G.Town.rdPath(O,0,0), e=near(P)-90; if(e<0){ P=G.Town.rdPath(O,1,0); e=near(P)-90; } const c=G.Town.addRoute('car', P, Math.max(0,e), [], {solo:true}); if(c) c.rdn=1; return !!c })()`;
-export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true)],
-  shots: [
-    { name: 'crossing', title: 'A level crossing: the lights flash, the arms are down, a car waits while the train goes by', steps: [crossing, 'wait:12000', LOAD, car, run(12), 'wait:5000'] },
-    { name: 'station', title: 'A station: the train of a loco and five carriages stands at the platform, the doors are open, people get off and on', steps: [station, 'wait:12000', LOAD, run(24), 'wait:6000'] },
-    { name: 'carriage', title: 'Inside a carriage at the station: two and two seats, the doors in the vestibule open onto the platform', steps: [`(()=>{ const c=G.Town.cars.find(c=>c.kind==='train'); if(!c||!G.Train.open(c)) return 'closed'; const u=c.units[1]; G.Drive.enter({u,n:42,now:1}); return 1 })()`, run(1), `(()=>{ G.Walk.p.yaw+=Math.PI; G.Walk.p.pitch=-0.1; return 1 })()`, 'wait:8000'] },
-    { name: 'map', title: 'The big map: the railway loops with their stations run past the towns', steps: ['G.Drive.exit && G.Drive.exit(); 1', `(()=>{ G.BigMap.open && G.BigMap.open(); return 1 })()`, 'wait:8000', `(()=>{ const B=G.BigMap; B.zt=B.z=8; return B.z })()`, 'wait:15000'] },
-  ],
-};
+// TW(k): the nearest settlement of at least kind k (k = -1: the nearest village), its plan in G.__P. ST(test): the longest street piece that passes test
+// ALONG(g, back, up, side, t): the camera behind the point t of piece g looking along it. RUNW(n): n frames with the camera held. SETH(h): the hour
+const LIB = `window.TW = k => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && (k < 0 ? q.kind === 0 : q.kind >= k) && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.layout + ' ' + s.cu; };
+window.ST = (f, near) => { const P = G.__P, s = G.__s; let b = null, bv = -1e9; for (const g of P.sg) { if (!g[7] || !f(g[7], g)) continue; const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2, v = g[6] - (near ? Math.hypot(mx - P.S / 2, mz - P.S / 2) * near : 0); if (v > bv) { bv = v; b = g; } } return b; };
+window.ALONG = (g, back, up, side, t) => { const P = G.__P, p = G.Walk.p, ux = (g[2] - g[0]) / g[6], uz = (g[3] - g[1]) / g[6], tt = t == null ? .5 : t, mx = P.ox + g[0] + (g[2] - g[0]) * tt, mz = P.oz + g[1] + (g[3] - g[1]) * tt; p.fly = true; p.x = mx - ux * back - uz * side; p.z = mz - uz * back + ux * side; p.y = G.__s.y + up; p.yaw = Math.atan2(ux, uz); p.pitch = -Math.atan2(up, back); G.__cam = [p.x, p.y, p.z]; return 1; };
+window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
+window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
+const day = k => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${k}) })()`;
+export default { scenes: [
+  { id: 'city', start: [...game(TOWN, 20261160), LIB, day(2), 'wait:3000'], shots: [
+    { name: 'city-avenue', title: 'An avenue of a new world: two lanes each way of 1.85 cars, wide sidewalks', steps: [
+      '(()=>{ SETH(10.5); const g = ST(p => p.c === 0, .2); return ALONG(g, 50, 20, 0, .3) && RUNW(120) })()', LOAD, 'wait:20000'] },
+    { name: 'city-street', title: 'A street with parking strips at both kerbs: the grown cars fit, two people pass on the sidewalk', steps: [
+      '(()=>{ const g = ST(p => p.c === 1 && p.pk > 0, .3); return ALONG(g, 40, 14, 0, .3) && RUNW(120) })()', LOAD, 'wait:20000'] },
+    { name: 'city-kerb', title: 'At eye level by the kerb: a parked car next to the sidewalk', steps: [
+      '(()=>{ const g = ST(p => p.c === 1 && p.pk > 0, .3), p = G.__s; return ALONG(g, 26, 7, -(g[4] + 4), .45) && RUNW(120) })()', LOAD, 'wait:20000'] },
+  ] },
+  { id: 'village', start: [...game(TOWN, 20261160), LIB, day(-1), 'wait:3000'], shots: [
+    { name: 'village-wide', title: 'A village of a new world: its streets let two of the grown cars pass', steps: [
+      '(()=>{ SETH(10.5); const g = ST(() => true, .1); return ALONG(g, 40, 16, 0, .2) && RUNW(90) })()', LOAD, 'wait:20000'] },
+  ] },
+] };
