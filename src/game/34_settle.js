@@ -157,7 +157,7 @@ const Settle = {
     P.sg = segs;   // kept: the navigator's streets (73_navi.js)
     // STR: own[cell] — the street (profile id) whose asphalt the cell is, 65535 where two streets meet; cp: a profile of its own for a new street; old: the
     // side streets of the old centre are narrow lanes, one-way by the culture's share (STR_OW), both ways where a one-way lane would lead nowhere
-    let sid = 0, cur = 0, oldOn = STR && kind > 0 && s.layout !== 'grid' && s.layout !== 'radial'; const own = STR ? new Uint16Array(S * S) : null, cp = p => Object.assign({}, p, { id: ++sid, mk: kind > 0 ? 1 : 0 });
+    let sid = 0, cur = 0, oldOn = STR && kind > 0 && s.layout !== 'grid' && s.layout !== 'radial'; const own = STR ? new Uint16Array(S * S) : null, mkL = kind === 0 ? 0 : st.road[0] === MAT.stone || st.road[0] === MAT.concrete ? 2 : 1, cp = p => Object.assign({}, p, { id: ++sid, mk: mkL });   // mk: 2 lines, arrows and bays (asphalt, stone), 1 arrows and bays only (a dirt or sand road)
     const owS = STR && kind > 0 ? clamp((GA.ow != null ? GA.ow : STR_OW[s.style] || 0) * (.6 + hash2(s.seed & 65535, 41, 7) * .7), 0, .95) : 0, oldR = Re * (s.layout === 'mixed' ? .44 : .46);
     const prof = (w, x, z, lvl) => {   // the profile of a new street of half width w (one of RW) starting at (x, z) local
       let k = RW.indexOf(w); if (k < 0) { k = 0; for (let i = 1; i < 3; i++) if (Math.abs(RW[i] - w) < Math.abs(RW[k] - w)) k = i; }
@@ -980,14 +980,15 @@ const Street = {
       const put = (t, s) => { const x = Math.round(ax + ux * t + rx * s), z = Math.round(az + uz * t + rz * s); if (x < 0 || z < 0 || x >= S || z >= S) return; const q = z * S + x; if (m[q] === ROAD && own[q] === p.id) m[q] = LINE; };
       const line = (s, dash) => { for (let t = 0; t <= len; t += .5) if (!dash || (L0 + t) % 12 < 6) put(t, s); };
       if (p.ow) {
-        for (let k = 1; k < p.n; k++) line(k * p.lw - p.n * p.lw / 2, true);
+        if (p.mk > 1) for (let k = 1; k < p.n; k++) line(k * p.lw - p.n * p.lw / 2, true);
         // an arrow in every lane where the street passes a multiple of 70 cells (the whole arrow on this piece)
         const at = Math.ceil((L0 + 8) / 70) * 70 - L0; if (at <= len - 8) for (let k = 0; k < p.n; k++) { const s0 = this.off(p, k); for (let t = at - 7; t <= at + 1; t += .5) put(t, s0); for (let j = 0; j <= 4; j++) for (let s = -(4 - j); s <= 4 - j; s += .5) put(at + 1 + j, s0 + s); }
-      } else if (p.n > 1) {
+      } else if (p.mk < 2) continue;
+      else if (p.n > 1) {
         line(-p.cl + .5, false); line(p.cl - .5, false);
         for (let k = 1; k < p.n; k++) for (const sd of [1, -1]) line(sd * (p.cl + k * p.lw), true);
       } else if (p.lw >= 9) line(0, true);
-      if (p.pk) for (const sd of [1, -1]) line(sd * (w - p.pk), false);
+      if (p.pk && p.mk > 1) for (const sd of [1, -1]) line(sd * (w - p.pk), false);
     }
   },
   // Kerb parking: bays of 23 cells along the parking strips, where the kerb has sidewalk all along (no crossing, no car park, no zebra,

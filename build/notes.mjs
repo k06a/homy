@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  281: {
+    ru: ['🛣 Улицы в городах новых миров стали гораздо шире и в основном двусторонние: в больших городах проспекты по две полосы в каждую сторону с двойной сплошной, обычные улицы по полосе в каждую сторону с парковочными карманами вдоль тротуаров, тротуары шире. Сами города на 20% просторнее, кварталы крупнее',
+      '🏘 В старых центрах узкие переулки, часть из них с односторонним движением: сколько таких, решает культура города (в средиземноморских и старых европейских больше, в современных меньше). В середине некоторых городов-сеток есть пары встречных односторонних улиц',
+      '➡️ Разметка: пунктир между встречными полосами, линии между полосами, края парковочных карманов, стрелки на односторонних улицах. В карманах стоят припаркованные машины, ночью их больше',
+      '🚗 Машины горожан, такси, полиция и ремонтники едут по своей полосе и никогда против одностороннего движения, а навигатор прокладывает путь для машины с учётом направлений. Заодно исправлено: машины служб держались левой полосы, теперь правой. Старые миры не меняются'],
+    en: ['🛣 Town streets in new worlds are much wider and mostly two-way: cities have avenues of two lanes each way with a double solid line, ordinary streets have a lane each way with parking bays along the kerbs, and wider sidewalks. Towns themselves are 20% roomier, with bigger blocks',
+      '🏘 Old centres keep narrow lanes, some of them one-way: how many is up to the culture of the town (more in Mediterranean and old European towns, fewer in modern ones). Some grid towns have pairs of one-way streets running opposite ways in the middle',
+      '➡️ Markings: a dashed line between the two directions, lines between lanes, the edges of the parking bays, arrows on one-way streets. Parked cars stand in the bays, more of them at night',
+      '🚗 Residents\' cars, taxis, the police and repair crews keep to their lane and never drive against a one-way street, and the navigator plans a drive by the directions. Also fixed: service cars kept to the left lane, now they keep right. Old worlds stay as they were'],
+  },
   279: {
     ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
     en: ['👽 Aliens left walking the streets from older saves are gone: now they only fly at night in their saucers. Aliens you placed from the catalog stay'],
