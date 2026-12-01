@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  269: {
+  271: {
     ru: ['⏩ Время можно ускорить: в меню ☰ → 🌍 Мир ползунок от ×1 до ×120. На ×120 сутки проходят за 12 секунд: солнце и луна бегут по небу, облака несутся, самолёты, машины на дорогах, горожане и рыбы живут по ускоренным часам',
       '🎯 Мир в каждый момент тот же, что и на обычной скорости: всё по-прежнему детерминировано. В совместной игре часами управляет хозяин мира, гость просит его',
       '🌙 Кнопка «День / Ночь» переехала во вкладку 🌍 Мир, рядом с ползунком времени',
@@ -11,6 +11,18 @@ export const NOTES = {
       '🎯 The world at any moment is the same as at the normal pace: everything stays deterministic. In a shared game the owner of the world sets the clock, a guest asks the owner',
       '🌙 The Day / Night button moved to the 🌍 World tab, next to the time slider',
       '🗺️ The menu has no Map button anymore: open the map with a tap on the minimap or the M key'],
+  },
+  270: {
+    ru: ['🧠 Дальние города больше не копятся в памяти: магазин, оставшийся далеко позади, забывается вместе с планом своего города (раньше каждый посещённый город держался до перезапуска). На телефонах в памяти держится меньше планов городов',
+      '⚡ Парковки у магазинов и площадей заполняются машинами по нескольку за кадр, а не все сразу: приезд в незнакомый район больше не замирает на секунду, пока рисуются модели машин'],
+    en: ['🧠 Far towns no longer pile up in memory: a shop left far behind is forgotten together with the plan of its town (before, every town visited stayed until a restart). Phones keep fewer town plans in memory',
+      '⚡ Car parks by shops and squares fill with cars a few per frame instead of all at once: arriving in an unknown district no longer freezes for a second while the car models are drawn'],
+  },
+  269: {
+    ru: ["🦀 Свет из окон, от ламп и светящихся растений снова считается в WebAssembly на Rust: при слиянии двух версий его модуль выпал из сборки, и игра молча считала свет на JS, вдвое медленнее",
+      "🧪 Вернулись проверки телепорта, света и истории правок: им снова видны модули игры, которые потерялись при том же слиянии"],
+    en: ["🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust again: a merge of two versions had dropped its module from the build, and the game quietly fell back to JS, twice as slow",
+      "🧪 The checks of the teleport, the light and the history of edits are back: they see the parts of the game that the same merge had lost"],
   },
   268: {
     ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',
