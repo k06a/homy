@@ -2,13 +2,47 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  268: {
+  272: {
     ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит вдвое меньше времени, так что кадры при полёте ровнее',
       '📱 Этот воркер весит всего несколько мегабайт, поэтому работает и на телефоне, где для больших воркеров дальних тайлов памяти не хватает',
       '⛏️ Правки (кирка, взрывы, стройка) по-прежнему перестраиваются сразу в том же кадре; грани из воркера проверены и побайтно совпадают с теми, что строит главный поток'],
     en: ['🧵 New land is built on a thread of its own: the columns that load while you walk, drive or fly are turned into faces by the Rust core in a light worker. The main thread only hands it the blocks and spends half the time on meshing it did, so frames in flight are smoother',
       '📱 The worker weighs only a few megabytes, so a phone has it too, where the big far-tile workers do not fit in memory',
       '⛏️ Edits (the pickaxe, blasts, building) are still rebuilt at once in the same frame; the faces from the worker are checked to be the same, byte for byte, as the main thread makes them'],
+  },
+  271: {
+    ru: ['⏩ Время можно ускорить: в меню ☰ → 🌍 Мир ползунок от ×1 до ×120. На ×120 сутки проходят за 12 секунд: солнце и луна бегут по небу, облака несутся, самолёты, машины на дорогах, горожане и рыбы живут по ускоренным часам',
+      '🎯 Мир в каждый момент тот же, что и на обычной скорости: всё по-прежнему детерминировано. В совместной игре часами управляет хозяин мира, гость просит его',
+      '🌙 Кнопка «День / Ночь» переехала во вкладку 🌍 Мир, рядом с ползунком времени',
+      '🗺️ Кнопки карты в меню больше нет: карта открывается тапом по миникарте или клавишей M'],
+    en: ['⏩ Time can run faster: ☰ menu → 🌍 World has a slider from ×1 to ×120. At ×120 a whole day passes in 12 seconds: the sun and the moon race across the sky, clouds rush by, planes, traffic, townsfolk and fish live by the faster clock',
+      '🎯 The world at any moment is the same as at the normal pace: everything stays deterministic. In a shared game the owner of the world sets the clock, a guest asks the owner',
+      '🌙 The Day / Night button moved to the 🌍 World tab, next to the time slider',
+      '🗺️ The menu has no Map button anymore: open the map with a tap on the minimap or the M key'],
+  },
+  270: {
+    ru: ['🧠 Дальние города больше не копятся в памяти: магазин, оставшийся далеко позади, забывается вместе с планом своего города (раньше каждый посещённый город держался до перезапуска). На телефонах в памяти держится меньше планов городов',
+      '⚡ Парковки у магазинов и площадей заполняются машинами по нескольку за кадр, а не все сразу: приезд в незнакомый район больше не замирает на секунду, пока рисуются модели машин'],
+    en: ['🧠 Far towns no longer pile up in memory: a shop left far behind is forgotten together with the plan of its town (before, every town visited stayed until a restart). Phones keep fewer town plans in memory',
+      '⚡ Car parks by shops and squares fill with cars a few per frame instead of all at once: arriving in an unknown district no longer freezes for a second while the car models are drawn'],
+  },
+  269: {
+    ru: ["🦀 Свет из окон, от ламп и светящихся растений снова считается в WebAssembly на Rust: при слиянии двух версий его модуль выпал из сборки, и игра молча считала свет на JS, вдвое медленнее",
+      "🧪 Вернулись проверки телепорта, света и истории правок: им снова видны модули игры, которые потерялись при том же слиянии"],
+    en: ["🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust again: a merge of two versions had dropped its module from the build, and the game quietly fell back to JS, twice as slow",
+      "🧪 The checks of the teleport, the light and the history of edits are back: they see the parts of the game that the same merge had lost"],
+  },
+  268: {
+    ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',
+      '🪜 Между этажами лестницы: два марша с площадкой у стены, проём в перекрытии с перилами. По ним можно подняться на любой этаж, даже в высотке',
+      '☕ В кафе, пиццериях и кафе-мороженом на тротуаре стоят столики с зонтами. Посетители садятся и внутри, и на террасе, и каждый на свой стул: если место занято, гость садится на соседнее свободное',
+      '☔ Когда начинается дождь, зонты над уличными столиками раскрываются, а после дождя складываются',
+      '⚡ Мебель расставляется только в домах рядом с тобой и только на ближних этажах, дальние комнаты убираются: город не тяжелеет ни по памяти, ни по скорости. Всё детерминировано: у всех игроков одинаково'],
+    en: ['🏢 Town houses have a life inside now: rooms behind partitions with doorways, each furnished for its purpose from the catalog: living room, kitchen, bedrooms, bathroom, study, nursery. Flats above the shops, rows of desks with computers in the offices',
+      '🪜 Stairs between the floors: two flights with a landing by the wall, an opening in the floor with a railing. Walk up to any floor, even in a tower',
+      '☕ Cafés, pizzerias and ice cream parlours have tables with parasols on the pavement. Guests sit both inside and on the terrace, each on a chair of their own: when a seat is taken the guest takes the next free one',
+      '☔ When it starts to rain the parasols over the street tables open, and fold again after the rain',
+      '⚡ Furniture is put only into the houses near you and only on the nearby floors, far rooms are cleared away: the town gets no heavier in memory or speed. All of it is deterministic: the same for every player'],
   },
   267: {
     ru: ['🧊 Мир, на который никто не смотрит, сжимается: колонны блоков вдали от игрока, к которым ничего не обращалось секунд двадцать, упаковываются в память Rust-ядра. В каждом чанке своя короткая палитра, 1–8 бит на блок вместо 16. Колонна распаковывается мгновенно, как только она снова нужна. После 20 мощных взрывов блоки мира занимают 10 МБ вместо 21,5',
