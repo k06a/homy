@@ -21,7 +21,7 @@
 // shader from the position alone: no mesh is ever rebuilt. The only data is the depth field: a 256×256 texture that scrolls with
 // the player (a texel is 8 cells, filled from Terr.at by a time budget, nearest texels first).
 // Sea.h(x, z) is the same formula in JS: surfers, boats and swimming animals sit exactly on the drawn surface.
-const SEA_G = 16, SEA_TX = 8, SEA_N = 256, SEA_NR = 64, SEA_IN = 900, SEA_OFF = .7, SEA_LEAN = -.9;
+const SEA_G = 16, SEA_TX = 8, SEA_TX2 = 32, SEA_RMAX = 7, SEA_FINE = 5, SEA_N = 256, SEA_NR = 64, SEA_IN = 900, SEA_OFF = .7, SEA_LEAN = -.9;
 // wave trains: [direction offset (rad), length, height amplitude, steepness s, 0 — swell (towards the shore, −z) | 1 — wind sea]
 const SEA_W = [[0, 112, 6, .72, 0], [.14, 90, 4.2, .68, 0], [-.32, 54, 1.6, .5, 0], [0, 31, .9, .5, 1], [.55, 17, .5, .45, 1]];
 
@@ -34,16 +34,17 @@ uniform vec4 uSeaP, uRing, uHole;
 uniform vec4 uSeaK[5];
 uniform float uSeaA[5];
 uniform vec3 uSeaC;
-uniform highp sampler2D uSeaT;
+uniform highp sampler2D uSeaT, uSeaT2;
+uniform float uSeaF;   // 1 — this ring reads the coarse field (texels of ${SEA_TX2} cells, 4 times as far): the outer rings reach past the fine one
 out vec4 oA, oB;   // oA: height above the still water (−1 — no column), still water level, the wave −1..1, how much it breaks; oB: slope x, z, colour band
 const float SH[5] = float[5](${SEA_W.map(w => w[3].toFixed(3)).join(',')});
 void main(){
   vec2 p = uRing.xy + (aCell + .5)*uRing.z;   // the middle of the column
   oA = vec4(-1., 0., 0., 0.); oB = vec4(0.); gl_Position = vec4(0., 0., 0., 1.);
   if (p.x > uHole.x && p.x < uHole.z && p.y > uHole.y && p.y < uHole.w) return;   // the finer ring draws here
-  vec2 uv = p*uSeaP.z;
-  vec4 tx = textureLod(uSeaT, uv, 0.); float d = tx.r*63.75; if (d < .5) return;
-  float e = textureLod(uSeaT, uv, 5.).r*63.75;
+  bool cf = uSeaF > .5; vec2 uv = p*uSeaP.z*(cf ? ${SEA_TX / SEA_TX2} : 1.);
+  vec4 tx = cf ? textureLod(uSeaT2, uv, 0.) : textureLod(uSeaT, uv, 0.); float d = tx.r*63.75; if (d < .5) return;
+  float e = (cf ? textureLod(uSeaT2, uv, 3.) : textureLod(uSeaT, uv, 5.)).r*63.75;   // the mean depth over 256 cells: open water or a sheltered bay
   float F = tx.b*smoothstep(2., 11., e)*(1. - smoothstep(uSeaP.y*.7, uSeaP.y*.94, max(abs(p.x - uSeaC.x), abs(p.y - uSeaC.y))));
   if (F < .01) return;
   float G = clamp(pow(42./d, .25), 1., 1.45), S = uSeaP.x*F*G, b = min(1., .39*d/(.6*S)), br = clamp((1. - b)*1.6, 0., 1.), M = F*G*b, n = 0.; vec2 g = vec2(0.);
@@ -53,7 +54,7 @@ void main(){
     g -= w.xy*(w.w*uSeaA[i]*sin(a)/max(.25, 1. - s*cos(a + ln)));   // the slope of the smooth surface: it lights the flat tops
   }
   float q = max(1., uRing.z*.25), h = floor(M*(n + ${SEA_OFF.toFixed(2)}*uSeaP.x)/q + .5)*q;   // 0 — a trough: the still water
-  float wl = floor(textureLod(uSeaT, (floor(p*uSeaP.z*${SEA_N}.) + .5)/${SEA_N}., 0.).g*255. + .5);
+  vec2 wu = (floor(uv*${SEA_N}.) + .5)/${SEA_N}.; float wl = floor((cf ? textureLod(uSeaT2, wu, 0.) : textureLod(uSeaT, wu, 0.)).g*255. + .5);
   oA = vec4(h, wl, n/uSeaP.x, br); oB = vec4(g*M, d <= 1. ? 0. : d <= 3. ? 1. : d <= 8. ? 2. : 3., 0.);
 }`;
 // Pass 2: a column is a top and its two sides turned to the eye, down to the still water
@@ -93,7 +94,9 @@ const PSEA = compile(VS_SEA, FS_MAIN), PSEAC = compile(VS_SEAC, `#version 300 es
 precision lowp float; out vec4 o; void main(){ o = vec4(0.); }`, ['oA', 'oB']);
 
 const Sea = {
-  w: null, tex: null, vao: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N),
+  w: null, tex: null, vao: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N), tx: SEA_TX, n: 0,
+  // the coarse field: the same 256×256 texels, 4 times as big, for the outer rings (waves all the way out, coarser with distance)
+  F2: { tex: null, data: new Uint8Array(SEA_N * SEA_N * 4), wx: new Int32Array(SEA_N * SEA_N), wz: new Int32Array(SEA_N * SEA_N), tx: SEA_TX2, cur: 0, ci: 1e9, ck: 1e9, dirty: false, upT: 0, n: 0 },
   m5: new Float32Array(64), order: null, cur: 0, ci: 1e9, ck: 1e9, dirty: false, upT: 0, nsea: 0, frame: -1, on: 1,
   cx: 0, cz: 0, R: 512, max: 0, nr: 5, cnr: 0, pc: false, fb: null, vaoC: null, ro: new Float32Array(10), K: new Float32Array(20), ra: new Float32Array(5), wv: [], sum: 1, sw: new Float32Array([0, -.03, 0, 1]), sw2: new Float32Array([0, -.037, 0, 1]), col: new Float32Array(12), state: 1, t: 0,
   // every world has its own sea: where the swell comes from, how heavy it is; the wind sea runs along the prevailing wind
@@ -114,37 +117,39 @@ const Sea = {
     const a = this.wv[0], b = this.wv[1]; if (a) { this.sw[0] = a.kx; this.sw[1] = a.kz; this.sw[2] = a.ph; this.sw2[0] = b.kx; this.sw2[1] = b.kz; this.sw2[2] = b.ph; }
   },
   bind(w) {
-    if (this.w === w) return; this.w = w; this.cnr = 0; this.wx.fill(1e9); this.data.fill(0); this.m5.fill(0); this.ci = 1e9; this.nsea = 0; this.dirty = true; this.world(w.seed);
+    if (this.w === w) return; this.w = w; this.cnr = 0; this.m5.fill(0); this.nsea = 0;
+    for (const F of [this, this.F2]) { F.wx.fill(1e9); F.data.fill(0); F.ci = 1e9; F.n = 0; F.dirty = true; }
+    this.world(w.seed);
     const B = w.B.sea; for (let i = 0; i < 4; i++) { this.col[i * 3] = w.pr[B[i]] / 255; this.col[i * 3 + 1] = w.pg[B[i]] / 255; this.col[i * 3 + 2] = w.pb[B[i]] / 255; }
   },
   // the depth field around (cx, cz): texels that scrolled into the window are sampled from the terrain, nearest first
-  fill(cx, cz, ms) {
-    const w = this.w, T = w.T, N = SEA_N, ci = Math.floor(cx / SEA_TX), ck = Math.floor(cz / SEA_TX);
+  fill(F, cx, cz, ms) {
+    const w = this.w, T = w.T, N = SEA_N, X = F.tx, ci = Math.floor(cx / X), ck = Math.floor(cz / X);
     if (!this.order) { const o = []; for (let k = -N / 2; k < N / 2; k++) for (let i = -N / 2; i < N / 2; i++) o.push([i, k, (i + .5) * (i + .5) + (k + .5) * (k + .5)]); o.sort((a, b) => a[2] - b[2]); this.order = new Int16Array(N * N * 2); o.forEach((e, j) => { this.order[j * 2] = e[0]; this.order[j * 2 + 1] = e[1]; }); }
-    if (ci !== this.ci || ck !== this.ck) { this.ci = ci; this.ck = ck; this.cur = 0; }
-    if (this.cur >= N * N) return;
-    const t0 = now(), O = this.order, D = this.data, wx = this.wx, wz = this.wz, wl0 = WL, tq = T.q, F = T.fer; T.q = 0; let n = 0;
-    for (; this.cur < N * N; this.cur++) {
-      const j = this.cur * 2, i = ci + O[j], k = ck + O[j + 1], q = (k & (N - 1)) * N + (i & (N - 1));
+    if (ci !== F.ci || ck !== F.ck) { F.ci = ci; F.ck = ck; F.cur = 0; }
+    if (F.cur >= N * N) return;
+    const t0 = now(), O = this.order, D = F.data, wx = F.wx, wz = F.wz, wl0 = WL, tq = T.q, Fe = T.fer; T.q = 0; let n = 0;
+    for (; F.cur < N * N; F.cur++) {
+      const j = F.cur * 2, i = ci + O[j], k = ck + O[j + 1], q = (k & (N - 1)) * N + (i & (N - 1));
       if (wx[q] === i && wz[q] === k) continue;
       if ((++n & 63) === 0 && now() - t0 > ms) break;
-      const h = T.at((i + .5) * SEA_TX, (k + .5) * SEA_TX), was = D[q * 4], v = T.sea && !T.pool ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0;
+      const h = T.at((i + .5) * X, (k + .5) * X), was = D[q * 4], v = T.sea && !T.pool ? clamp(Math.round((T.wl - h) * 4), 0, 255) : 0;
       wx[q] = i; wz[q] = k; D[q * 4] = v; D[q * 4 + 1] = clamp(T.wl, 0, 255);
       // the fairway of a ferry is sheltered water: its deck lies level with the quays and must stay dry
-      const x = (i + .5) * SEA_TX, z = (k + .5) * SEA_TX; D[q * 4 + 2] = F && x > Math.min(F.xm, F.xi) - 90 && x < Math.max(F.xm, F.xi) + 90 ? 255 * clamp(.22 + (Math.abs(z - F.z) - 30) / 70, .22, 1) : 255; this.nsea += (v ? 1 : 0) - (was ? 1 : 0);
+      const x = (i + .5) * X, z = (k + .5) * X; D[q * 4 + 2] = Fe && x > Math.min(Fe.xm, Fe.xi) - 90 && x < Math.max(Fe.xm, Fe.xi) + 90 ? 255 * clamp(.22 + (Math.abs(z - Fe.z) - 30) / 70, .22, 1) : 255; F.n += (v ? 1 : 0) - (was ? 1 : 0);
     }
-    T.q = tq; WL = wl0; if (n) this.dirty = true;
+    T.q = tq; WL = wl0; if (n) F.dirty = true; this.nsea = this.n + this.F2.n;
   },
-  upload(t) {
-    if (!this.dirty || (this.cur < SEA_N * SEA_N && t - this.upT < .25)) return;   // while the field is filling: four times a second is enough
-    this.dirty = false; this.upT = t; const N = SEA_N, D = this.data, m = this.m5; m.fill(0);
-    for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) m[(k >> 5) * 8 + (i >> 5)] += D[(k * N + i) * 4];
-    for (let i = 0; i < 64; i++) m[i] /= 1024 * 4;   // the same box filter as the mip level 5 of the texture, in cells
-    if (!this.tex) {
-      this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
+  upload(F, t) {
+    if (!F.dirty || (F.cur < SEA_N * SEA_N && t - F.upT < .25)) return;   // while the field is filling: four times a second is enough
+    F.dirty = false; F.upT = t; const N = SEA_N, D = F.data, m = this.m5;
+    if (F === this) { m.fill(0); for (let k = 0; k < N; k++) for (let i = 0; i < N; i++) m[(k >> 5) * 8 + (i >> 5)] += D[(k * N + i) * 4];
+      for (let i = 0; i < 64; i++) m[i] /= 1024 * 4; }   // the same box filter as the mip level 5 of the texture, in cells
+    if (!F.tex) {
+      F.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, F.tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
-    } else gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    } else gl.bindTexture(gl.TEXTURE_2D, F.tex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, D); gl.generateMipmap(gl.TEXTURE_2D);
   },
   // bilinear samples of the field, as the texture gives them: the depth of the sea at a point and the mean depth far around it
@@ -181,11 +186,16 @@ const Sea = {
   // once per frame: scroll the depth field (around the player, or around the lot on the start screen)
   tick(w, cx, cz, ms) {
     this.bind(w); this.clock(Render.time); this.cx = cx; this.cz = cz;
-    // how far the rings go follows the view distance the device holds: 3 rings (26 m) on the two weakest levels, 4 (51 m) in the middle, 5 (102 m) on the upper ones
-    this.pc = !!(w.opt && w.opt.hole); this.nr = Math.min(this.max || (navigator.webdriver && !this.pc ? 3 : 5), this.pc ? 5 : (v => v < 1400 ? 3 : v < 3000 ? 4 : 5)(Quality.view())); this.R = SEA_NR / 2 << (this.nr - 1);
+    // The rings reach as far as the view (up to 7 rings, 410 m): every wave stays visible, only coarser with distance. A ring of
+    // columns twice as wide starts twice as far, so a column covers about the same number of pixels in every ring (as the far
+    // levels of the land do); past the last ring a swell is smaller than a pixel on any screen.
+    this.pc = !!(w.opt && w.opt.hole); { let r = 1; const v = w.fogR || Quality.view(); while (r < SEA_RMAX && (SEA_NR / 2 << (r - 1)) * .7 < v) r++; this.nr = Math.min(this.max || (navigator.webdriver && !this.pc ? 3 : SEA_RMAX), this.pc ? 5 : r); }
+    this.R = SEA_NR / 2 << (this.nr - 1);
     // (an automated run draws with a software renderer, where every vertex is dear: three rings there, unless the recipe asks for more through Sea.max)
     if (!w.T.wS) return;
-    this.fill(cx, cz, ms); this.upload(Render.time);
+    this.fill(this, cx, cz, ms); this.upload(this, Render.time);
+    if (this.cur >= SEA_N * SEA_N && this.nr > SEA_FINE) { this.fill(this.F2, cx, cz, ms / 2); this.upload(this.F2, Render.time); }   // the coarse field once the fine one is complete
+    if (!this.F2.tex && this.nr > SEA_FINE) { this.nr = SEA_FINE; this.R = SEA_NR / 2 << (this.nr - 1); }   // the outer rings wait for their field
     if (this.tex && this.nsea && this.on) this.compute(); else this.cnr = 0;
   },
   // pass 1: the heights of the columns of all rings, once per frame
@@ -197,7 +207,7 @@ const Sea = {
       const o = []; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) o.push([i, k, Math.max(Math.abs(i - n / 2 + .5), Math.abs(k - n / 2 + .5)) * 1e3 + Math.abs(i - n / 2 + .5) + Math.abs(k - n / 2 + .5)]); o.sort((a, b) => a[2] - b[2]);
       const a = new Uint8Array(N * 2); o.forEach((e, j) => { a[j * 2] = e[0]; a[j * 2 + 1] = e[1]; });
       const cells = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cells); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-      this.fb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); gl.bufferData(gl.ARRAY_BUFFER, N * 5 * 32, gl.DYNAMIC_COPY);
+      this.fb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); gl.bufferData(gl.ARRAY_BUFFER, N * SEA_RMAX * 32, gl.DYNAMIC_COPY);
       this.vaoC = gl.createVertexArray(); gl.bindVertexArray(this.vaoC); gl.bindBuffer(gl.ARRAY_BUFFER, cells); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 2, 0);
       this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 2, 0); gl.vertexAttribDivisor(0, 1);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.fb); for (let i = 1; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }
@@ -205,14 +215,15 @@ const Sea = {
       gl.bindVertexArray(null); this.cells = cells;
     }
     gl.useProgram(PSEAC.p); gl.bindVertexArray(this.vaoC); gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u.uSeaT, 5); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(u.uSeaT, 5);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, this.F2.tex || this.tex); gl.uniform1i(u.uSeaT2, 6); gl.activeTexture(gl.TEXTURE0);
     gl.uniform4fv(u.uSeaK, this.K); gl.uniform4f(u.uSeaP, this.sum, this.R, 1 / (SEA_TX * SEA_N), SEA_TX); gl.uniform3f(u.uSeaC, cx, cz, 0);
     gl.enable(gl.RASTERIZER_DISCARD);
     let hx0 = 0, hz0 = 0, hx1 = 0, hz1 = 0; const ro = this.ro;
     for (let r = 0, s = 1; r < nr; r++, s *= 2) {
       const ox = Math.round(cx / (2 * s)) * 2 * s - n / 2 * s, oz = Math.round(cz / (2 * s)) * 2 * s - n / 2 * s; ro[r * 2] = ox; ro[r * 2 + 1] = oz;
-      for (let i = 0; i < 5; i++) this.ra[i] = clamp((SEA_W[i][1] / s - 3) / 3, 0, 1);   // a train shorter than a few columns of this ring cannot be shown by it
-      gl.uniform4f(u.uRing, ox, oz, s, 0); gl.uniform4f(u.uHole, hx0, hz0, hx1, hz1); gl.uniform1fv(u.uSeaA, this.ra);
+      for (let i = 0; i < 5; i++) this.ra[i] = clamp((SEA_W[i][1] / s - 1.2) / 1.8, 0, 1);   // a train shorter than two columns of this ring cannot be shown by it (at three it is whole)
+      gl.uniform4f(u.uRing, ox, oz, s, 0); gl.uniform1f(u.uSeaF, r >= SEA_FINE && this.F2.tex ? 1 : 0); gl.uniform4f(u.uHole, hx0, hz0, hx1, hz1); gl.uniform1fv(u.uSeaA, this.ra);
       const i0 = r ? SEA_IN : 0;
       gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, this.fb, (r * N + i0) * 32, (N - i0) * 32);
       gl.beginTransformFeedback(gl.POINTS); gl.drawArrays(gl.POINTS, i0, N - i0); gl.endTransformFeedback(); Stats.draws--; Stats.tris -= (N - i0) / 3;
