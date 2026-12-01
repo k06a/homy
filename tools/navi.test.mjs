@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load, fakeLand } from './city.mjs';
 const NAVI = process.env.NAVI ? fs.readFileSync(process.env.NAVI, 'utf8') : null;
-const X = load(['31_terrforms', '35_roads', '35_span', '38_air', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
+const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_tunnel', '38_air', ...(NAVI ? [] : ['73_navi'])], { BigMap: {}, Minimap: {}, now: () => performance.now(), Volc: { reach: () => 1 } },
   'X.Terr = Terr; X.getWL = () => WL; X.Roads = Roads; X.ST_G = ST_G; X.RD_STEP = RD_STEP; X.RD_CLS = RD_CLS;' + (NAVI ? NAVI + ';' : '') + 'X.Navi = Navi;');
 const { Settle, Roads, Navi, SM } = X;
 Navi.full = 1;   // every town on the way gets its streets (in the game a town far ahead is crossed through its middle until the player comes near)

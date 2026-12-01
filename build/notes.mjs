@@ -2,6 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  295: {
+    ru: ['🌊 В новых мирах вдали от дома появились моря с пляжами и скалистыми мысами и реки, которые петляют километрами, соединяют озёра и впадают в море. В горах реки прорезают долины, как в Швейцарии',
+      '🏘️ Города и деревни стоят там, где их поставили бы люди: на берегу реки, на морском побережье, у озера, реже в горной долине, остальные на равнине. У каждого места своя вероятность, у воды города встречаются чаще всего, край города у воды стал набережной',
+      '🚇 Часть дорог не обходит горы, а идёт напрямик: через хребет в тоннеле, над реками и ущельями по мостам. Тоннели освещены: лампы в своде и в стенах, тротуары по бокам, у автомагистралей две трубы с перегородкой, у въездов каменные порталы',
+      '🌍 Уже созданные миры остаются как были'],
+    en: ['🌊 New worlds have seas with beaches and rocky headlands far from home, and rivers that wind for kilometres, link the lakes and run into the sea. In the mountains the rivers cut valleys, the Swiss way',
+      '🏘️ Towns and villages stand where people would put them: on a river bank, on the sea coast, by a lake, more rarely in a mountain valley, the rest on open land. Each kind of place has its own chance, by the water most often, and the edge of a town at the water is a quay',
+      '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
+      '🌍 Worlds made before stay as they were'] },
   294: {
     ru: ['🚗 К другому игроку теперь можно сесть в машину пассажиром: подойди к двери его машины, автобуса или стоящего самолёта, и появится кнопка «Сесть пассажиром» (клавиша G). Место за рулём остаётся за водителем',
       '🪑 Ты едешь в своём кресле вместе с машиной: вид плавно следует за её поворотами и наклонами, а водитель и другие игроки видят тебя на этом месте. Выйти можно в любой момент, на ходу сразу',

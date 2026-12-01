@@ -37,7 +37,10 @@
 //   and the services keep to their lane and to the direction of a one-way street
 // gh 5 · gl 4 · gw 18: every room half as big again in width, depth and height, so that the furniture looks in place (40_house.js HM_XL):
 //   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
-const GENV = { gh: 5, gl: 4, gw: 18 };
+// gw 19: geography far from home (31_terrgeo.js): seas with beaches and rocky headlands, rivers winding for kilometres in valleys that cut
+//   through the mountains; settlements stand where people would put them (on a river bank, a sea coast, a lake shore, in a mountain valley,
+//   each with its own chance, 34_settle.js geoSite); some roads take the mountains on and go through lit tunnels (35_tunnel.js)
+const GENV = { gh: 5, gl: 4, gw: 19 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
