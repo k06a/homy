@@ -975,6 +975,7 @@ const STR_GW = 17, VIL_GW = 19, CAR_GW = 21;
 // SCL_GW: the street furniture on the scale of the 1.75 m person and the 11.8 m bus (build/scale.mjs): street lamps 4 to 8 m tall instead of
 // 2 to 5 m, the kerb kept free 36 cells each way of a bus stop (a bus is 59 cells long), car parks with stalls 14 wide (37_garage.js)
 const SCL_GW = 25;
+const VLN_GW = 28;   // gw 28: every lane of a village street at least 14 cells (2.8 m for a 2.1 m car, build/scale.mjs street.lane.village)
 const LAMP_TOP = { modern: 1, iron: 4, wood: 2, rustic: 2 };   // the top of a lamp over the height h of its post
 const lampH = (fu, kind, gw) => { const n = gw >= SCL_GW; return fu === 'modern' ? (n ? [26, 26, 40][kind] : kind === 2 ? 24 : 18) : fu === 'wood' ? (n ? [17, 21, 23][kind] : 11) : fu === 'rustic' ? (n ? [16, 21, 21][kind] : 7) : (n ? [18, 22, 28][kind] : kind === 2 ? 16 : 13); };
 const LAMP_H = gw => { const t = k => Math.min(...Object.keys(LAMP_TOP).map(f => lampH(f, k, gw) + LAMP_TOP[f])); return { village: t(0), town: t(1), city: lampH('modern', 2, gw) + 1 }; };   // the lowest lamp top of a village and a town, the lamp of a city avenue (tools/scale.test.mjs)
@@ -990,6 +991,7 @@ const Street = {
   // the profiles of a village, a town, a city: [main street, street, lane, old one-way lane, one-way street of a pair]
   set(kind, gw) {
     const M = (...a) => this.mk(...a);
+    if (!kind && gw >= VLN_GW) return this._vln || (this._vln = [M(2, 1, 0, 18, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 16, 0, 0, 0)]);
     if (gw >= CAR_GW) return (this._car || (this._car = [
       [M(2, 1, 0, 17, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0), M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 12, 0, 0, 0), M(2, 1, 0, 14, 0, 0, 0)],
       [M(1, 1, 0, 19, 0, 12, 12), M(1, 1, 0, 19, 0, 0, 10), M(2, 1, 0, 14, 0, 0, 6), M(3, 1, 1, 16, 0, 0, 6), M(1, 2, 1, 17, 0, 0, 10)],

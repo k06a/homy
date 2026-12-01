@@ -44,7 +44,7 @@ export const SCALE = [
   // ---- town streets (worlds of the current GENV.gw) ----
   C('street.lane.main', 'lane of a two-way avenue or main street', 3.8, 4.4, '3.5 × 1.15 (1.8 car widths)', 'streets'),
   C('street.lane.side', 'lane of a side street or a one-way lane', 2.8, 4.4, '2.75 × 1.15', 'streets'),
-  C('street.lane.village', 'lane of a village street', 2.8, 4.0, '2.5-3.0 × 1.15', 'streets, villages', 1),
+  C('street.lane.village', 'lane of a village street', 2.8, 4.0, '2.5-3.0 × 1.15', 'streets, villages'),
   C('street.parking', 'parking strip along the kerb', 2.4, 3.0, '2.0-2.5', 'streets'),
   C('street.walk', 'sidewalk (where there is one)', 1.2, 4.0, '1.5-3 (two people pass: 1.2)', 'streets'),
   C('street.walk.main', 'sidewalk of an avenue or a main street', 2.0, 4.0, '2.5-4', 'streets'),

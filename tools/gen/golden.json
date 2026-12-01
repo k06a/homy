@@ -416,5 +416,17 @@
   "town medit": "f43f168d",
   "land in the town": "88c55c19",
   "roads": "3854043a"
+ },
+ "{\"seed\":20261160,\"type\":\"any\",\"site\":[\"town\"],\"biome\":\"meadow\",\"gh\":7,\"gl\":6,\"gw\":28}": {
+  "house": "73ff3927",
+  "furniture": "ad09560d",
+  "terrain": "098d0236",
+  "land at home": "33bfc6f6",
+  "land in the wild": "0156891e",
+  "far tile level 2": "9ed9e663",
+  "far tile level 5": "c861bb58",
+  "town brick": "0caafc8a",
+  "land in the town": "6ee2c2a7",
+  "roads": "7f71cfcf"
  }
 }
