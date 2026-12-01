@@ -357,8 +357,9 @@ body.clean #ver,body.clean #upd{display:none!important}
 .wn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wn small{color:var(--mut);font-size:11px}
 .wb{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.wrow.on{flex-wrap:wrap}.wrow.on .wb{flex:1 0 100%}
 .imp{align-self:flex-start}
-@media (max-width:460px){.wb{display:grid;grid-template-columns:auto auto}.wth{width:80px}}
+@media (max-width:460px){.wth{width:80px}}
 #start:not(.home) .pvname{right:96px}
 @media (max-width:700px),(max-height:520px){.vt{width:66px;height:45px}.ft{width:54px;height:37px}#start .fstrip{top:8px}#start:not(.home) .pvname{right:74px}}
 @media (max-height:520px){.nrow small{display:none}.nrow{padding:6px 10px}}
@@ -520,6 +521,10 @@ html.rtl #netm,html.rtl #netu{direction:rtl}
 @keyframes lawb{50%{border-color:#4a7aff}}
 #lawf{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:58}
 #lawf.on{opacity:1}
+#tpf{position:absolute;inset:0;background:radial-gradient(circle,#c8f4ff 0,#6a5cff 38%,#120a2e 80%);opacity:0;transition:opacity .45s;pointer-events:none;z-index:58;display:flex;align-items:center;justify-content:center}
+#tpf.on{opacity:1;pointer-events:auto}
+#tpf i{font-style:normal;font-size:64px;animation:tpspin 1.1s linear infinite;filter:drop-shadow(0 0 12px #fff)}
+@keyframes tpspin{to{transform:rotate(360deg)}}
 #lawt{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 .ntag.say{white-space:normal;max-width:240px;text-align:center;background:rgba(250,248,240,.95);color:#1b1b1f;border-color:#1b1b1f;font-size:14px}
 .ntag small{margin-left:5px;opacity:.75;font-size:11px}
@@ -564,7 +569,7 @@ body.clean #netj{display:none!important}
 #bmap{position:absolute;inset:0;z-index:40;background:#12131f;overflow:hidden;pointer-events:auto!important;touch-action:none}
 #bmap .bmc{position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
 #bmap canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated}
-#bmap canvas.bmr{width:100%;height:100%;image-rendering:auto;pointer-events:none;z-index:1}
+#bmap canvas.bmr{left:-25%;top:-25%;width:150%;height:150%;transform-origin:50% 50%;image-rendering:auto;pointer-events:none;z-index:1}   /* BM_RM = 1.5 times the screen */
 #bmap>i{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
 .bmp{width:0;height:0;margin:-10px -8px;border:8px solid transparent;border-top:0;border-bottom:20px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:8px 10px}
 .bmh,.bmy{width:28px;height:28px;margin:-14px;font:normal 22px/28px sans-serif;text-align:center;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}

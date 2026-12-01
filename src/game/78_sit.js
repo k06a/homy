@@ -3,12 +3,14 @@
 //   · furniture with `sit` points in its model (build/dsl.mjs): sofas, chairs, stools, beds, a swing… A point on a swinging part
 //     (a swing, a rocking chair, a hammock) carries the player along, and the part swings wider while somebody sits on it;
 //   · the same points on things that move (the bench of the ferry);
-//   · voxels: a plank at knee height with air under it is a bench and is offered when the player is near it; any other built ledge
-//     two or three cells high with room above it becomes a seat when the player looks at it (the stools and benches of the venues,
-//     a low wall, a rock, a block the player has just put down).
+//   · voxels, by their shape alone (Sit.ledge): any top the player could stand on, with room for a seated body above it and a side
+//     with room for the knees and air under them. A seat with air under it (a bench) and an edge at the level of the feet with a
+//     drop (a roof, a wall top, a cliff, a pier: the legs dangle) are offered when the player is near them; any other top (a stump,
+//     a rock, a hummock, a kerb, a step of a roof, a low wall, a stool, a crate or a table without seats of its own) when the
+//     player looks at it. Built or generated, near or far from home, it is the same test.
 // The 🪑 button of the action column (key G, the contextual action in VR) sits the player down from where they stand; the same button,
 // the joystick or a jump stands them up again. Nothing around is touched; seen from outside, the body sits and swings too.
-const SIT_R = 3.4, SIT_HEAD = 17 / 4;   // reach (cells, to the edge of a big thing); from the hips to the eyes of a seated person (cells)
+const SIT_R = 3.4, SIT_HEAD = 17 / 4, SIT_DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]];   // reach (cells, to the edge of a big thing); from the hips to the eyes of a seated person (cells)
 const Sit = {
   on: null, near: null, nearT: 0, lab: '', t: 0, dir: 0, k: 0, from: null, dy: 0, dp: 0, armed: false, q: null, fade: [], UM: new Float32Array(16), O: { x: 0, y: 0, z: 0, yaw: 0, ux: 0, uy: 1, uz: 0, tilt: 0 },
   reset() { this.on = this.near = this.q = null; this.nearT = 0; this.lab = ''; this.t = this.dir = this.k = 0; this.fade = []; },
@@ -32,26 +34,39 @@ const Sit = {
   },
   // somebody already sits there
   taken(x, y, z) { for (const L of [Town.ppl, Folk.list]) for (const c of L) if (Math.abs(c.x - x) < 1.3 && Math.abs(c.z - z) < 1.3 && Math.abs(c.y + 2 - y) < 4) return true; return false; },
-  // ---- a voxel as a seat: something firm with room above it and room for the knees on one side; null — not a seat ----
-  firm(w, x, y, z) { const id = w.get(x, y, z), m = id ? w.pm[id] : -1; return id && w.transp[id] !== 2 && m !== MAT.leaves && m !== MAT.petal && m !== MAT.biolum && m !== MAT.flame ? id : 0; },
-  ledge(w, X, Y, Z, p) {
-    if (!this.firm(w, X, Y, Z)) return null;
+  // ---- a voxel as a seat, by its shape alone ----
+  // firm: something to sit on. Strictly: a block that is not a plant (benches and edges offered just by walking up to them);
+  // any: whatever the player can stand on, a mossy stump, a tussock, a hedge, sand and grass, and the cells of a piece of furniture
+  // without seats of its own (a crate, a table, a boulder of the catalog); then it is minus the number of the piece.
+  firm(w, x, y, z, any) {
+    const id = w.get(x, y, z);
+    if (id) { const m = w.pm[id]; return w.transp[id] !== 2 && m !== MAT.flame && m !== MAT.lava && (any || m !== MAT.leaves && m !== MAT.petal && m !== MAT.biolum) ? id : 0; }
+    if (!any || !w.occAt) return 0; const o = w.occAt(x, y, z), i = o && w.insts[o - 1]; return i && !i.it.meta.sit ? -o : 0;
+  },
+  // the top of (X, Y, Z) as a seat: room for a seated body above it (5 cells), and a side to face with room for the knees and the
+  // chest and somewhere for the legs to go down. drop: air cells under the knees, 1 a kerb or a hummock, 2 to 3 a bench, more an
+  // edge to dangle the legs from (a roof, a wall, a cliff, a pier). null: not a seat
+  ledge(w, X, Y, Z, p, any) {
+    if (!this.firm(w, X, Y, Z, any)) return null;
     for (let j = 1; j <= 5; j++) if (w.solid(X, Y + j, Z)) return null;
     let b = null, bs = -1e9; const tx = p.x - X - .5, tz = p.z - Z - .5, tl = Math.hypot(tx, tz) || 1;
-    for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-      if (w.solid(X + dx, Y, Z + dz) || w.solid(X + dx, Y + 1, Z + dz) || w.solid(X + dx, Y + 2, Z + dz)) continue;
+    for (const [dx, dz] of SIT_DIRS) {
+      if (w.solid(X + dx, Y + 1, Z + dz) || w.solid(X + dx, Y + 2, Z + dz)) continue;
+      let drop = 0; while (drop < 6 && !w.solid(X + dx, Y - drop, Z + dz)) drop++;
+      if (!drop) continue;   // a floor on that side: nowhere to put the legs
       // what decides the way the sitter looks: a back rest or a wall right behind (or behind a second row of the seat), else a table in front
-      const deep = this.firm(w, X - dx, Y, Z - dz) && !w.solid(X - dx, Y + 1, Z - dz), back = w.solid(X - dx, Y + 1, Z - dz) || deep && w.solid(X - 2 * dx, Y + 1, Z - 2 * dz);
+      const deep = this.firm(w, X - dx, Y, Z - dz, any) && !w.solid(X - dx, Y + 1, Z - dz), back = w.solid(X - dx, Y + 1, Z - dz) || deep && w.solid(X - 2 * dx, Y + 1, Z - 2 * dz);
       const table = (w.solid(X + 2 * dx, Y + 1, Z + 2 * dz) || w.solid(X + 2 * dx, Y + 2, Z + 2 * dz)) && !w.solid(X + 2 * dx, Y + 5, Z + 2 * dz);   // a table or a bar (not a wall) one cell away
       const sc = (back ? 1.5 : 0) + (table ? 3 : 0) + (tx * dx + tz * dz) / tl;   // with neither, the sitter faces where the player stands
-      if (sc > bs) { bs = sc; b = { k: 'v', X, Y, Z, x: X + .5 - dx * (deep ? .5 : 0), y: Y + 1, z: Z + .5 - dz * (deep ? .5 : 0), yaw: Math.atan2(dx, dz) }; }
+      // over a real drop the legs hang down and the hips move up to the edge (seen from outside and in first person, see posed())
+      if (sc > bs) { const hang = drop >= 3 && !table, o = hang ? .3 : deep ? -.5 : 0; bs = sc; b = { k: 'v', X, Y, Z, any, drop, legs: hang ? 4 : 1, x: X + .5 + dx * o, y: Y + 1, z: Z + .5 + dz * o, yaw: Math.atan2(dx, dz) }; }
     }
     return b;
   },
   // ---- the best seat within reach: the nearest one, those in front of the player first ----
   find(p) {
     const w = Walk.w, O = this.O, sy = Math.sin(p.yaw), cy = Math.cos(p.yaw); let best = null, bs = 1e9;
-    const rate = (x, y, z, bonus, inset) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d - (inset || 0) > SIT_R || y < p.y - 1.5 || y > p.y + 5) return 1e9; return d + (d < .6 ? 0 : 1.5 * (1 - (dx * sy + dz * cy) / d)) - (bonus || 0); };
+    const rate = (x, y, z, bonus, inset) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d - (inset || 0) > SIT_R || y < p.y - 1.5 || y > p.y + 5.6) return 1e9; return d + (d < .6 ? 0 : 1.5 * (1 - (dx * sy + dz * cy) / d)) - (bonus || 0); };
     const item = (inst, u) => {
       const S = inst.it.meta.sit, sz = inst.it.model.size;
       for (let i = 0; i < S.length; i++) {
@@ -66,18 +81,24 @@ const Sit = {
     };
     for (const inst of w.insts) { if (!inst || !inst.it.meta.sit) continue; const d = inst.d; if (Math.abs(inst.x + d[0] / 2 - p.x) > d[0] / 2 + SIT_R || Math.abs(inst.z + d[2] / 2 - p.z) > d[2] / 2 + SIT_R || Math.abs(inst.y - p.y) > 8) continue; item(inst, null); }
     for (const c of Town.cars) if (Math.abs(c.x - p.x) < 70 && Math.abs(c.z - p.z) < 70) for (const u of c.units) if (u.it.meta.sit && !(u.veh && u.veh.seats)) item(u.inst, u);
-    // voxels: benches around the player
-    const F = Math.round(p.y), X0 = Math.floor(p.x), Z0 = Math.floor(p.z);
-    for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
-      const X = X0 + dx, Z = Z0 + dz; if (!this.firm(w, X, F + 1, Z) || w.get(X, F, Z) || w.occAt && w.occAt(X, F, Z)) continue;
-      const v = this.ledge(w, X, F + 1, Z, p); if (!v) continue;
-      const sc = rate(v.x, v.y, v.z); if (sc < bs && !this.taken(v.x, v.y, v.z)) { bs = sc; best = v; }
+    // voxels, by shape alone. Around the player: a bench (a seat with air under it) and an edge at the level of the feet with a real
+    // drop (a roof, a wall top, a cliff, a pier) are offered as soon as they are within reach; any other top with a side to sit facing
+    // (a stump, a rock, a hummock, a kerb, a step of a roof, a crate, a table) when the player looks at it or right next to it
+    const F = Math.round(p.y), X0 = Math.floor(p.x), Z0 = Math.floor(p.z), cp = Math.cos(p.pitch), ex = sy * cp, ey = Math.sin(p.pitch), ez = cy * cp, eye = Walk.eyeY;
+    const h = w.raycast(p.x, eye, p.z, ex, ey, ez, 12, 0), T = h && [p.x + ex * h.t, eye + ey * h.t, p.z + ez * h.t];
+    for (let Y = F - 2; Y <= F + 4; Y++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+      const X = X0 + dx, Z = Z0 + dz, id = this.firm(w, X, Y, Z, 1); if (!id || w.solid(X, Y + 1, Z)) continue;
+      let g = 0;   // how much it is looked at: its own column met by the ray at its top or below, or its top right next to the point met
+      if (T) {
+        if (h.x === X && h.z === Z && h.y <= Y && h.y >= Y - 6) { g = 2; for (let k = h.y + 1; k < Y; k++) if (!w.solid(X, k, Z)) { g = 0; break; } }
+        if (!g) { const e = Math.hypot(T[0] - X - .5, T[2] - Z - .5); if (e < 1.6 && Math.abs(T[1] - Y - 1) < 1.3) g = 2 - e; }
+      }
+      const bench = id > 0 && !!this.firm(w, X, Y, Z, 0) && Y >= F && Y <= F + 2 && !w.solid(X, Y - 1, Z), edge = Y === F - 1;   // on top of anything, its edge is a seat
+      if (!g && !bench && !edge) continue;
+      const v = this.ledge(w, X, Y, Z, p, g || edge ? 1 : 0); if (!v || !g && !bench && v.drop < 3) continue;
+      if (id < 0) v.o = -id;   // a piece of furniture: its cells are the seat
+      const sc = rate(v.x, v.y, v.z, g ? 1.5 + g : 0, g ? 1.6 : 0); if (sc < bs && !this.taken(v.x, v.y, v.z)) { bs = sc; best = v; }
     }
-    // … and the ledge the player looks at
-    const cp = Math.cos(p.pitch), h = w.raycast(p.x, Walk.eyeY, p.z, sy * cp, Math.sin(p.pitch), cy * cp, 9, 0);
-    if (h && h.id && h.y >= F && h.y <= F + 2 && w.pm[h.id] !== MAT.grass && w.pm[h.id] !== MAT.dirt && w.pm[h.id] !== MAT.sand) {
-      let Y = h.y; while (Y < F + 2 && this.firm(w, h.x, Y + 1, h.z)) Y++;   // looking at the leg of a stool means its top
-      const v = Y > F ? this.ledge(w, h.x, Y, h.z, p) : null; if (v) { const sc = rate(v.x, v.y, v.z, 1.5); if (sc < bs && !this.taken(v.x, v.y, v.z)) { bs = sc; best = v; } } }
     return best;
   },
   // the button for the action column (see Walk.refreshActs)
@@ -93,7 +114,7 @@ const Sit = {
   sit(v) {
     const p = Walk.p, O = this.pose(v, this.O); if (p.fly) Walk.act('fly');
     this.on = v; this.dir = 1; this.t = this.k = 0; this.from = [p.x, p.y, p.z]; this.armed = false; this.L = null;
-    v.oi = v.k === 'i' && !v.u ? Walk.w.insts.indexOf(v.inst) + 1 : 0;   // for the third-person camera: its rays pass through the seat
+    v.oi = v.k === 'i' && !v.u ? Walk.w.insts.indexOf(v.inst) + 1 : v.o || 0;   // for the third-person camera: its rays pass through the seat
     this.dy = _wrap(O.yaw - p.yaw); this.dp = clamp(p.pitch, -.35, .3) - p.pitch;
     if (v.a) { const i = this.fade.indexOf(v.inst); if (i >= 0) this.fade.splice(i, 1); if (!v.inst.sw || v.inst.sw.a !== v.a) v.inst.sw = { a: v.a, k: 1 }; }
     this.book(O); this.near = null; this.lab = 'on'; Sfx.play('step', Walk.p); Walk.refreshActs();
@@ -124,7 +145,7 @@ const Sit = {
   // the joystick or a jump stands the player up (once the stick has been let go after sitting down)
   input(ml, jump) { if (ml < .2 && !jump) this.armed = true; else if (this.armed && this.dir > 0 && (ml > .5 || jump)) this.stand(); },
   // the seat is still there
-  alive(v) { const w = Walk.w; return v.k === 'v' ? !!this.firm(w, v.X, v.Y, v.Z) : v.u ? Town.cars.indexOf(v.u.car || v.u) >= 0 : w.insts.indexOf(v.inst) >= 0; },
+  alive(v) { const w = Walk.w; return v.k === 'v' ? v.o ? w.occAt(v.X, v.Y, v.Z) === v.o : !!this.firm(w, v.X, v.Y, v.Z, v.any) : v.u ? Town.cars.indexOf(v.u.car || v.u) >= 0 : w.insts.indexOf(v.inst) >= 0; },
   tick(dt, p) {
     for (let i = this.fade.length - 1; i >= 0; i--) { const s = this.fade[i].sw; if (!s || (s.k += (1 - s.k) * Math.min(1, dt * 1.5)) < 1.02) { this.fade[i].sw = null; this.fade.splice(i, 1); } }
     if ((this.nearT -= dt) <= 0) {
@@ -149,7 +170,7 @@ const Sit = {
     // the feet under the eyes while walking up; in the seat, the hips on its surface
     const bx = O.x + O.ux * (.1 - h), by = O.y + O.uy * (.1 - h), bz = O.z + O.uz * (.1 - h);
     me.x = p.x + (bx - s[0]) * q; me.y = p.y + (by - s[1]) * q; me.z = p.z + (bz - s[2]) * q;
-    me.inst.legs = sat ? v.s && v.s[4] || 1 : 0; me.inst.arms = sat ? Jam.on ? 1 : v.s && v.s[5] || 0 : 0; me.gait = sat ? 0 : 1; me.tilt = sat ? O.tilt : 0;
+    me.inst.legs = sat ? v.legs || v.s && v.s[4] || 1 : 0; me.inst.arms = sat ? Jam.on ? 1 : v.s && v.s[5] || 0 : 0; me.gait = sat ? 0 : 1; me.tilt = sat ? O.tilt : 0;
     me.yaw = sat ? O.yaw : Math.atan2((s[0] - f[0]) * this.dir, (s[2] - f[2]) * this.dir);
   },
 };

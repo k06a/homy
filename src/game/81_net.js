@@ -408,7 +408,8 @@ const Net = {
     this.rosterIn(o.rs); this.ro = false; this.setRo(!!o.ro, true);
     if (hid) { this.host = { u: hid, n: String((o.pp[0] || {}).n || '') }; const f = store.get('netf', {}); f[hid] = { n: this.host.n, me: (o.pp[0] || {}).me, w: Save.name, code: this.code, t: Date.now() }; const ks = Object.keys(f).sort((a, b) => f[b].t - f[a].t); for (const k of ks.slice(30)) delete f[k]; store.set('netf', f); }   // the owners this device has visited
     this.clockIn(o.c, true); this.inWorld = true; this.tries = 0; this.setSt('on');
-    if (!re) toast(tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), 3500);
+    const cp = Save.visit((hid || '?') + '|' + this.code, o.name, this.host && this.host.n);   // a local copy of this world among my worlds
+    if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
   // ---- the clock is the owner's ----
   clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0 }; },

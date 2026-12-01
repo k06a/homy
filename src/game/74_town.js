@@ -140,7 +140,7 @@ const Town = {
   // different ages, looks and clothes), the horses in a trailer, a dog in the bed of a pickup. The stream of traffic follows from the world seed.
   // sv — a row of the 'cars' kind: the same vehicle again, put back where it was
   spawnCar(p, sv) {
-    const seed = sv ? sv.seed : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (260 + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
+    const seed = sv ? sv.seed : Net.salt((this.R() * 4294967296) >>> 0), R = RNG(seed), dir = R.chance(.5) ? 1 : -1, x0 = p.x + (R.chance(.5) ? -1 : 1) * (Sim.r(260) + R() * 60), x = sv ? sv.x : x0, rr = this.rural * 2 - 1, N = this.net();
     // the stream of the street has no buses: a bus comes when its turn has come (busDue), and with a road to town it is a route bus (see spawnRoute)
     let tot = 0; for (const k of TOWN_KINDS) if (k[0] !== 'car_bus') tot += k[1] * (1 + k[2] * rr);
     let kind = 'car', t = R() * tot; for (const k of TOWN_KINDS) { if (k[0] === 'car_bus') continue; t -= k[1] * (1 + k[2] * rr); if (t <= 0) { kind = k[0]; break; } }
@@ -399,17 +399,17 @@ const Town = {
   lots(p) {
     const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
     const s = Settle.at(w.T, p.x, p.z);
-    const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 260 ? Settle.plan(w, s) : null, urb = P && P.zones && lifeOn(w.opt, 'people');   // a planned town: the residents park their own cars, strangers get the few stalls left to them (q.vis, 77_folk_cars.js)
+    const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + Sim.r(260) ? Settle.plan(w, s) : null, nr = Sim.r(300), cap = Sim.E ? 60 : 18, urb = P && P.zones && lifeOn(w.opt, 'people');   // a planned town: the residents park their own cars, strangers get the few stalls left to them (q.vis, 77_folk_cars.js)
     if (P && !(urb && !P.own)) for (const lot of P.parking) {
-      if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < 300;
-      if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < 18 && !(urb && !q.vis) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
+      if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < nr;
+      if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < cap && !(urb && !q.vis) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
       lot.seen = near;
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
     // the shops of the home street
-    if (Math.abs(p.z) < 330) for (let i = Math.floor((p.x - 300) / SLOT); i <= Math.floor((p.x + 300) / SLOT); i++) {
-      const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < 290;
-      if (near && !sl.lotSeen) for (const sp of L) if (n < 18 && hash2(i, sp.j, 40 + hb) < (day ? .34 : .12) && this.free(sp) && this.still((hash2(i * 8 + sp.j, 5, 500 + D) * 4294967296) >>> 0, sp.x, sp.z, LG, 0)) n++;
+    if (Math.abs(p.z) < Sim.r(330)) for (let i = Math.floor((p.x - nr) / SLOT); i <= Math.floor((p.x + nr) / SLOT); i++) {
+      const L = this.shopLot(i); if (!L) continue; const sl = L[0].sl, near = Math.abs(sl.x0 + 60 - p.x) < nr - 10;
+      if (near && !sl.lotSeen) for (const sp of L) if (n < cap && hash2(i, sp.j, 40 + hb) < (day ? .34 : .12) && this.free(sp) && this.still((hash2(i * 8 + sp.j, 5, 500 + D) * 4294967296) >>> 0, sp.x, sp.z, LG, 0)) n++;
       sl.lotSeen = near;
     }
   },
@@ -623,19 +623,19 @@ const Town = {
     // the cars parked along the avenue are there as it comes into view
     for (const sp of a.spots) {
       if (sp.car && this.cars.indexOf(sp.car) < 0) sp.car = null;
-      const near = Math.hypot(sp.x - p.x, sp.z - p.z) < 400;
+      const near = Math.hypot(sp.x - p.x, sp.z - p.z) < Sim.r(400);
       if (near && !sp.seen && !sp.car && R.chance(night ? .25 : .5)) this.trip(sp, null);
       sp.seen = near;
     }
     // buses: the next one comes into view about a minute after the previous one, in each direction
-    for (const e of this.entries(N.bus, p, 420)) {
+    for (const e of this.entries(N.bus, p, Sim.r(420))) {
       const leg = e < N.bus.mid ? 0 : 1; if (this.sigT - N.busT[leg] < (night ? 110 : 55) || !this.busDue()) continue;
       if (this.cars.some(k => k.route && k.route.path === N.bus && Math.abs(k.route.s - e) < 500)) continue;
       if (this.addRoute('car_bus', N.bus, e, N.busStops, { col: N.col })) N.busT[leg] = this.sigT;
     }
     // cars on a trip to town: on the way there (to a free parking place) or on the way back home
     if (a.spots.length && R.chance(.6) && this.cars.filter(k => k.route && k.route.trip && !k.route.at).length < (night ? 2 : 5)) {
-      const free = a.spots.filter(q => !q.car); if (free.length) { const sp = R.pick(free), es = this.entries(this.tripPath(sp), p, 420); if (es.length) this.trip(sp, R.pick(es)); }
+      const free = a.spots.filter(q => !q.car); if (free.length) { const sp = R.pick(free), es = this.entries(this.tripPath(sp), p, Sim.r(420)); if (es.length) this.trip(sp, R.pick(es)); }
     }
   },
   // ---- traffic on the road network (35_roads.js) ----
@@ -650,18 +650,34 @@ const Town = {
   },
   rdTraffic(p) {
     const T = this.w.T; if (!Roads.ok(T)) return;
-    const R = this.R, night = Walk.night;
-    for (const r of Roads.list(T, p.x - 520, p.z - 520, p.x + 520, p.z + 520, 1)) {
+    const R = this.R, night = Walk.night, rr = Sim.r(520), E = Sim.E;
+    for (const r of Roads.list(T, p.x - rr, p.z - rr, p.x + rr, p.z + rr, 1)) {
       if (r.ring || r.cls < 2 && !R.chance(.25)) continue;
       const C = RD_CLS[r.cls], gap = (r.cls === 1 ? 60 : r.cls === 2 ? 16 : 9) * (night ? 2.2 : 1);
       for (let dir = 0; dir < 2; dir++) for (let lane = 0; lane < Math.max(1, C.ln); lane++) {
         const P = this.rdPath(r, dir, lane); if (this.rdT - P.lt < gap * (lane ? 1.6 : 1)) continue;
-        for (const e of this.entries(P, p, 440)) {
+        if (E && P.fe !== Town.feK) this.rdFill(P, r, dir, lane, gap, E);   // under the big map: the lanes in sight have their cars at once
+        for (const e of this.entries(P, p, Sim.r(440))) {
           if (e > P.n - 80) continue; P.lt = this.rdT + (R() - .5) * gap * .8;
-          const kind = this.force || R.pick(r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'moto']);
+          const kind = this.force || R.pick(this.rdKinds(r, lane));
           const c = this.addRoute(kind, P, e, [], { solo: true }); if (c) c.rdn = 1;
         }
       }
+    }
+  },
+  rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'moto']; },
+  // Under the big map a lane in sight gets its cars at once, not only those that enter the circle later. The stream of a lane is a
+  // function of the world clock: car j set off at the start of the lane at j·G/v seconds (G: the gap between cars, v: the speed), so it is
+  // now G·j behind the head of the stream; whether car j runs at all and what it is follows from a hash of the lane and j.
+  // Once made they drive like any other car of the road.
+  feK: 0, feE: null,
+  rdFill(P, r, dir, lane, gap, E) {
+    P.fe = this.feK;
+    const v = Math.min(P.vl || TOWN_VL, 60), G = Math.max(60, gap * v * (lane ? 1.6 : 1)), S = Wx.clock() * v, ks = this.rdKinds(r, lane), sd = Math.floor(r.px[0] * 7 + r.pz[0] * 13) * 8 + dir * 4 + lane;
+    for (let s = S % G; s < P.n - 80; s += G) {
+      const i = s | 0; if (Math.hypot(P.x[i] - E.x, P.z[i] - E.z) > E.r) continue;
+      const j = Math.round((S - s) / G); if (hash2(sd, j, 311) > (Walk.night ? .45 : .8)) continue;
+      const c = this.addRoute(this.force || ks[Math.floor(hash2(sd, j, 312) * ks.length)], P, i, [], { solo: true }); if (c) c.rdn = 1;
     }
   },
   // a lane car at an open end of the home street runs on along the road that starts there
@@ -805,7 +821,8 @@ const Town = {
   rideOf(p) { for (const c of this.cars) if (Math.abs(c.x - p.x) < 70 && Math.abs(c.z - p.z) < 70) for (const u of c.units) { const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
-    const town = Math.abs(p.z + 20) < 320 && p.y < LG + 260;
+    { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdFill)
+    const e = Sim.eye(p), town = Math.abs(e.z + 20) < Sim.r(320) && e.y < LG + 260;   // e: where the cars are made, the player or the middle of the big map (Sim.E)
     if (this.pend) { const rows = this.pend; this.pend = null; for (const r of rows) this.revive(r, p); }
     this.cross.length = 0;
     // neighbours live their own lives (see Life); here is the list of those who can be seen
@@ -814,7 +831,7 @@ const Town = {
     Evt.tick(dt, p);   // events and the reactions of people to them (79_evt.js)
     Folk.update(dt, p, w, lifeOn(w.opt, 'people'));   // the people of cities and villages (77_folk.js)
     this.gather(p); Nav.crowd(dt);   // nobody walks through anybody (71_nav.js)
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4) && this.rdOut(c)) continue; if ((Math.hypot(c.x - p.x, c.z - p.z) > (c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && c.mode !== 'cop' && c.mode !== 'fix' && !c.own && c.kind !== 'dragon' && c.kind !== 'plane' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4) && this.rdOut(c)) continue; if ((Math.hypot(c.x - e.x, c.z - e.z) > Sim.r(c.mode === 'route' ? 480 : c.mode === 'ferry' ? 560 : 360) || c.mode === 'lane' && (c.x < w.T.rdx0 - 4 || c.x > w.T.rdx1 + 4)) && c.mode !== 'you' && c.mode !== 'call' && c.mode !== 'cop' && c.mode !== 'fix' && !c.own && c.kind !== 'dragon' && c.kind !== 'plane' && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); }
     // cars move after the walkers, the car ahead first, so that the queue keeps its gaps
     this.cars.sort((a, b) => b.x * b.dir - a.x * a.dir);
     // whatever the player stands on carries them along; a bumper that reaches the player pushes them ahead
@@ -835,10 +852,10 @@ const Town = {
     }
     Drive.tick(dt, p); this.meet(p);
     this.carT -= dt;
-    if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(p); }
-    this.rdT += dt; if ((this.rdN -= dt) <= 0) { this.rdN = 1.3; this.rdTraffic(p); }
-    if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = 1.2; this.lots(p); this.shopCars(); }
-    if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(p); }
+    if (N && (this.routeT -= dt) <= 0) { this.routeT = 1.5; this.spawnRoute(e); }
+    this.rdT += dt; if ((this.rdN -= dt) <= 0) { this.rdN = Sim.E ? .5 : 1.3; this.rdTraffic(e); }
+    if ((this.lotT = (this.lotT || 0) - dt) <= 0) { this.lotT = Sim.E ? .4 : 1.2; this.lots(e); this.shopCars(); }
+    if (this.carT <= 0) { this.carT = 1.6 + this.R() * 2; if (town && this.cars.length < Math.round((Walk.night ? 4 : 9) * (w.T.pop || 1))) this.spawnCar(e); }
   },
   // a door opens when a neighbour walks through it
   near(x, z, y) { for (const c of this.ppl) if (Math.abs(c.x - x) < 6 && Math.abs(c.z - z) < 6 && Math.abs(c.y - y) < 6) return true; return false; },
@@ -847,7 +864,7 @@ const Town = {
     const t0 = Anim.t, e = cam.eye;
     const one = c => {
       const r = Math.max(c.rad, c.ht) + 1, d = Math.hypot(c.x - e[0], c.z - e[2]), y = c.y + (c.jy || 0);
-      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
+      if (c === Feed.skip || d > (c.far || 120 + c.rad * 40) && !cam.ortho || !cam.boxVisible(c.x - r, y - 3, c.z - r, c.x + r, y + c.ht + 2, c.z + r)) return;
       // model voxels → world: turned by the yaw around the vertical and, for those lying down, tilted back around the feet
       const M = c.inst.M, s = c.it.model.size, cs = Math.cos(c.yaw) * .25, sn = Math.sin(c.yaw) * .25, hx = s[0] / 2, hz = s[2] / 2, tc = c.tilt ? Math.cos(c.tilt) : 1, ts = c.tilt ? Math.sin(c.tilt) : 0;
       M[0] = cs; M[1] = 0; M[2] = -sn; M[3] = 0; M[4] = sn * ts; M[5] = .25 * tc; M[6] = cs * ts; M[7] = 0; M[8] = sn * tc; M[9] = -.25 * ts; M[10] = cs * tc; M[11] = 0;
