@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  209: {
+    ru: ['Игра стала легче: 822 КБ вместо 867 при загрузке. Переводы на 25 языков теперь сжаты собственным компрессором, который знает, что перевод идёт следом за английским текстом строка в строку, а родственные языки (белорусский после украинского, португальский после испанского) похожи ещё сильнее. Распаковывает его маленький модуль WebAssembly, а для старых браузеров есть такой же на JavaScript',
+      'Первый запуск быстрее: переводы лежат в самом конце файла, и игра начинает работать, пока они ещё догружаются. На медленной сети (2 Мбит/с) старт наступает на треть раньше'],
+    en: ['The game is lighter: 822 KB instead of 867 to download. The translations into 25 languages are packed by a compressor of our own that knows a translation follows its English text line by line, and that related languages (Belarusian after Ukrainian, Portuguese after Spanish) are closer still. A small WebAssembly module unpacks it, with the same one in JavaScript for older browsers',
+      'The first start is faster: the translations sit at the very end of the file, and the game starts while they are still arriving. On a slow network (2 Mbit/s) it starts a third sooner'],
+  },
   208: {
     ru: ['В игре по сети под именем каждого игрока теперь две цифры: задержка до него в миллисекундах и трафик, которым вы обменялись за эту игру. В меню игрока трафик разложен на отправленный ↑ и полученный ↓. Считается всё, что реально прошло по соединению: игра, голос и служебные данные',
       'Гости общаются через хозяина мира, поэтому у гостя строка хозяина показывает всё соединение, а у другого гостя стоит ≈ задержка через хозяина и ↓ то, что от него пришло'],
