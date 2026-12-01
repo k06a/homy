@@ -230,7 +230,7 @@ class Land {
     this.lotMap = new Uint16Array(lot.pal.length); for (let i = 1; i < lot.pal.length; i++) this.lotMap[i] = this.bid(lot.pal[i][0], lot.pal[i][1]);
     this.T = new Terr(this.seed, lot.sx, lot.sz, this.opt);
     this.cols = new Map(); this.tick = 0; this.lastCol = null; this.dirty = new Set(); this.groups = new Map(); this.gdirty = new Set(); this.fb = new Map(); this.fdirty = new Set(); this.fgone = new Set(); this.occs = new Map();   // fgone — furniture batches freed because they are far away, occs — the cells taken by furniture in columns that are not loaded
-    this.insts = []; this.occ = true; this.ltDirty = true; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
+    this.insts = []; this.occ = true; this.ltDirty = true; this.ltT = 0; this.lv = null; this.lods = []; for (let k = 0; k < LODN; k++) this.lods.push(new Map()); this.lodC = 46; this.ltodo = []; this.lpend = new Map(); this.gpend = new Map(); this.gneed = new Set(); this.gwait = new Set(); this.gbad = new Set(); this.gmaps = new Map(); this.wpal = 0; this.genMs = 0; this.genN = 0; this.lready = []; this.lloc = []; this.pid = 0; this.lplan = null; this.lodMs = 0; this.lodCnt = 0;   // lodMs, lodCnt — time spent building far tiles and their number (for measurements) this.queue = []; this.ft = null; this.px = 0; this.py = LG; this.pz = 0;
     // fogR — the view distance (set by Quality); lods — the far levels, see lodR
     this.fogR = clamp(store.get('fog', 900), FOG_MIN, FOG_MAX); this.xt = []; this.xkeep = null; this.xtick = 0; this.xdrop = false; this.fx = 0; this.fz = 1; this._idle = false;   // xN — how many tiles of exact voxels beyond the 3×3 (set by Quality)
     this.slots = new Map(); this.popped = new Set(); this.slru = []; this.popT = 0;   // neighbours' and shops' lots along the street
@@ -288,6 +288,25 @@ class Land {
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
+  }
+  // many cells (x, y, z, id, … — the ids are not read) to air at once, as set(x, y, z, 0) for each in that order: the bookkeeping
+  // that is the same for a whole chunk or column (far tiles, meshing) is done once for it (a blast: tens of thousands of cells)
+  clear(cells) {
+    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
+    const net = Net.role && !Net.mute && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
+    for (let i = 0; i < cells.length; i += 4) {
+      const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
+      const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.col(x >> 4, z >> 4)), cy = y >> 4;
+      this.arr(col, cy)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = 0; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy;
+      if (!cols.has(k)) { cols.add(k); this.modEdit(x, z); }
+      if (this.ed && this.ed.length < 8192) this.ed.push(x, z);
+      Flood.near(this, x, y, z);
+      if (net) Net.blk(x, y, z, 0);
+      const X = x & 15, Y = y & 15, Z = z & 15;
+      if (X && X < 15 && Y && Y < 15 && Z && Z < 15) { D.add(k * 32 + cy); continue; }   // inside its chunk: only that one is meshed again
+      for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const q = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) D.add(q * 32 + c); }
+    }
+    this.ltDirty = true;
   }
   // Edits seen from afar. Far tiles come from the seed, so a tile whose ground holds edited columns (modC) is built on this
   // thread with the real blocks laid over the generated heights (lodData), and an edit rebuilds the far tiles it falls in,
@@ -889,18 +908,19 @@ class Land {
   // ---- meshes ----
   fin(col) { if (col.todo > 0 && --col.todo === 0) col.ready = true; }   // one chunk of a loading column is meshed
   meshChunk(col, cy) {
-    const aw = col.todo > 0 && MeshW.ready(col);   // a loading column: meshed in the worker (09_core.js), the column is ready when the answers are in
+    // a loading column is meshed in the worker (09_core.js), the column is ready when the answers are in; so are edits when there are many
+    // waiting (a blast, a hundred of them): those keep their old faces drawn until the answer comes, a frame or two later
+    const ld = col.todo > 0, aw = (ld || this.dirty.size >= MESHW_EDITS) && MeshW.ready(col), keep = aw && !ld;
     if (!aw) this.fin(col);
     if (!col.mesh) col.mesh = new Array(LNCY).fill(null);
     if (col.z) this.thaw(col);
     if (col.mj) col.mj[cy] = 0;   // an answer of the worker still on its way is too old now
-    const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp;
-    this.gdirty.add(ckey(cx >> 1, cz >> 1));
-    col.mesh[cy] = null;
-    if (c === 0) { if (aw) this.fin(col); return; }
+    const cx = col.cx, cz = col.cz, c = col.ch[cy], tr = this.transp, drop = () => { this.gdirty.add(ckey(cx >> 1, cz >> 1)); col.mesh[cy] = null; };
+    if (!keep) drop();
+    if (c === 0) { if (keep) drop(); if (aw) this.fin(col); return; }
     if (typeof c === 'number' && !tr[c]) { // a solid chunk surrounded by solid ones has no faces
       const s = v => typeof v === 'number' && v !== 0 && !tr[v];
-      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) { if (aw) this.fin(col); return; }
+      if ((cy === 0 || s(col.ch[cy - 1])) && cy < LNCY - 1 && s(col.ch[cy + 1]) && s(this.col(cx - 1, cz).ch[cy]) && s(this.col(cx + 1, cz).ch[cy]) && s(this.col(cx, cz - 1).ch[cy]) && s(this.col(cx, cz + 1).ch[cy])) { if (keep) drop(); if (aw) this.fin(col); return; }
     }
     // a copy of the chunk with a border from the neighbours (1 cell on the sides and on top, 3 below, to see the support under the stems) → the usual greedy mesher
     const P = aw ? MeshW.buf() : Core.on ? Core.pad : _pad, y0 = cy * 16, bed = this.B.stone;   // with the Rust core the copy is written straight into its memory
@@ -1623,8 +1643,9 @@ class Land {
       const moved = !lv.tex || Math.abs(ox - lv.ox) >= 32 || Math.abs(oz - lv.oz) >= 32 || Math.abs(oy - lv.oy) >= 32;
       if (!this.ltDirty && !moved) return true;
       if (moved && this.noGen && lv.tex) return true;   // the big map is moving (or far out): the light waits where it is instead of chasing it, and makes no columns to light
+      const t = now(); if (!moved && lv.tex && t - this.ltT < LIGHT_GAP) return true;   // edits keep coming (the rubble of a blast lands for seconds): the light follows them a few times a second, not every frame
       if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
-      this.ltDirty = false;
+      this.ltDirty = false; this.ltT = t;
       // copy the window's blocks into a dense array
       const D = lv.view(), X = lv.ox, Y = lv.oy, Z = lv.oz;
       for (let cz = Z >> 4; cz < (Z + LW) >> 4; cz++) for (let cx = X >> 4; cx < (X + LW) >> 4; cx++) {

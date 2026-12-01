@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  289: {
+    ru: ['💥 Сто динамитов разом больше не подвешивают игру: на компьютере взрыв и всё, что за ним падает, занимают 2,6 с игрового времени вместо 13,5, самый долгий кадр ~0,2 с вместо ~0,5, кадров дольше 33 мс 9 вместо 160. На телефоне самый долгий кадр ~0,25 с вместо 1,7 с',
+      '🦀 Rust-ядро берёт на себя то, что обходит каждую клетку: шар, который вырывает заряд, снимок мира для гравитации и место, куда ложится каждый обломок, считаются в ядре рядом с копией чанков. JS-двойники остались эталоном: проверка на тех же зарядах даёт те же клетки, мир после взрывов совпадает блок в блок',
+      '🧱 Заряды одного кадра делят один снимок мира для гравитации (раньше каждый снимал свой), блоки взрыва убираются одним проходом, а грани после массовых правок размечает воркер, пока видны старые',
+      '💡 Свет после правок пересчитывается не чаще четырёх раз в секунду: обломки сыплются секундами, и раньше каждый кадр пересчитывал всё окно света',
+      '📱 На телефонах без фоновых воркеров гравитация большого взрыва теперь тоже считается не в главном потоке, а в маленьком воркере Rust-ядра'],
+    en: ['💥 A hundred dynamite charges at once no longer freeze the game: on a computer the blast and everything that falls after it take 2.6 s of game time instead of 13.5, the longest frame is ~0.2 s instead of ~0.5, and 9 frames take longer than 33 ms instead of 160. On a phone the longest frame is ~0.25 s instead of 1.7 s',
+      '🦀 The Rust core takes over what walks every cell: the ball a charge tears out, the picture of the world for gravity and the spot where each piece of rubble lands are worked out in the core next to a copy of the chunks. The JS twins stay the reference: on the same charges they give the same cells, and the world after the blasts is the same block for block',
+      '🧱 The charges of one frame share one picture of the world for gravity (each used to take its own), the blocks of a blast leave in one pass, and the faces after a mass of edits are meshed by the worker while the old ones stay drawn',
+      '💡 After edits the light is worked out again at most four times a second: rubble keeps landing for seconds, and every frame used to light the whole window again',
+      '📱 On phones without background workers the gravity of a big blast is no longer solved on the main thread either, but in the small worker of the Rust core'],
+  },
   288: {
     ru: ['🧹 В сетевой игре на компьютере в правом верхнем углу больше не висит длинный id вроде uSX5PG7…: кнопки игроков под мини-картой ошибочно получали подпись клавиши, и браузер выводил их ключи в углу экрана. Так же почищены строки истории правок'],
     en: ['🧹 In a shared game on a computer the top right corner no longer shows a long id like uSX5PG7…: the buttons of the players under the minimap were mistaken for keyboard keys, and the browser printed their keys in the corner. The rows of the edit history are cleaned the same way'],
