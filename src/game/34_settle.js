@@ -85,15 +85,14 @@ const Settle = {
     let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     // a city that does not fit the relief tries a few other spots in its cell, then shrinks to a town, then to a village
     for (; kind >= 0; kind--) for (let tr = 0; tr < 4; tr++) {
-      const R0 = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1));   // worlds since GENV.gw 17: towns 20% wider for their wider streets
-      const R = !kind && T.gw >= VGR_GW ? R0 * 2 : R0, Rs = R + ST_SK;   // gw 20: a village reaches further along its roads (it levels only what it covers, 34_vill.js); the land is checked within R0
+      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1)), Rs = R + ST_SK;   // worlds since GENV.gw 17: towns 20% wider for their wider streets
       const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
       if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
       if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
       // the ground under it: mostly dry, not in the mountains and not too hilly (a bit of shore is fine: the disc is filled up)
       let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0, ok = true;
       for (let i = 0; i < 21 && ok; i++) {
-        const a = i * 2.4, rr = i === 0 ? 0 : i < 9 ? R0 * .55 : R0, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
+        const a = i * 2.4, rr = i === 0 ? 0 : i < 9 ? R * .55 : R, v = T.nat(x + Math.cos(a) * rr, z + Math.sin(a) * rr);
         if (T.m > .2 || (i === 0 && v < WL + 1.5)) ok = false;
         if (v < WL + 1.5) { wet++; continue; }
         if (v < lo) lo = v; if (v > hi) hi = v; sum += v; n++;
@@ -109,7 +108,9 @@ const Settle = {
       let layout = ST_LAYOUTS[kind][Math.floor(h(5) * 4)]; if (style === 'modern' && layout === 'organic') layout = 'grid';
       const st = ST_STYLES[style], seed = (h(7) * 4294967296) | 0, N = cu && CULT_BY[cu].names || st.names;
       // since gw 19 a village grows 6% for its wider streets once its place is chosen, so villages stand where they stood (and the roads between them stay)
-      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R: !kind && T.gw >= VIL_GW ? Math.round(R * 1.06) : R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
+      // gw 20: a village reaches further along its roads (it levels only what it covers, 34_vill.js), as far as its cell, the home and the home street let it
+      const Rv = () => Math.round(Math.max(R, Math.min(R * 2, Math.min(x - gx * ST_G, (gx + 1) * ST_G - x, z - gz * ST_G, (gz + 1) * ST_G - z, z > 0 ? z - SLOT - 150 : -130 - z, Math.hypot(x - hx, z - hz) - 260) - ST_SK)));
+      return { gx, gz, x, z, y: Math.max(WL + 4, Math.round(sum / n)), R: !kind && T.gw >= VGR_GW ? Rv() : !kind && T.gw >= VIL_GW ? Math.round(R * 1.06) : R, kind, b, style, cu, layout, seed, wall: kind > 0 && layout !== 'grid' && h(6) < st.wallP,
         name: N[0][Math.floor(h(8) * N[0].length)] + N[1][Math.floor(h(9) * N[1].length)], plan: null };
     }
     return null;
@@ -154,6 +155,7 @@ const Settle = {
     // worlds since GENV.gw 20 (VGR_GW): a village grows along its streets from the land and the roads that come in (34_vill.js); "inside" is where its pad is level
     const VIL = NEW && ((L.opt || 0).gw | 0) >= VGR_GW && kind === 0, V = VIL ? Vill.make(L.T, s) : null;
     const disc = V ? (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r && Vill.d(V, ox + x, oz + z) <= -3 : (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
+    const onRd = V ? (x, z) => (x - c) * (x - c) + (z - c) * (z - c) <= Re * Re && Vill.d(V, ox + x, oz + z) <= 0 : (x, z) => disc(x, z, Re);   // a street or a path may run to the very edge of the level ground
     // worlds since GENV.gw 17 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
     const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind, ((L.opt || 0).gw | 0) >= VIL_GW) : null;
     const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
@@ -175,7 +177,7 @@ const Settle = {
       const dx = bx - ax, dz = bz - az, ll = dx * dx + dz * dz || 1, len = Math.sqrt(ll);
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
         const t = clamp(((x - ax) * dx + (z - az) * dz) / ll, 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-        if (d > w + sw || !disc(x, z, Re)) continue;
+        if (d > w + sw || !onRd(x, z)) continue;
         const q = z * S + x, v = m[q];
         if (d <= w) { if (v === LINE) m[q] = sf; else if (v !== ROAD && v !== PATH) m[q] = dash && d < .8 && (t * len) % 14 < 7 ? LINE : sf; if (own) { const o = own[q]; own[q] = !o || o === cur ? cur : 65535; } }
         else if (v === 0 || v === PARK) m[q] = WALK;
@@ -284,6 +286,13 @@ const Settle = {
     //     then every cell a road, a ramp or a footpath of the network paints is kept: no lot is put over it (Roads.keep) ---
     if (((L.opt || 0).gw | 0) >= 16 && typeof Roads !== 'undefined' && Roads.ok(L.T)) {
       for (const f of Roads.feetInto(L.T, s)) {
+        if (V) {   // gw 20: straight to the nearest street of the village; only the last unbroken run on its level ground is painted, so the path is never cut off
+          let bx = c, bz = c, bd = 1e9; for (const q of V.st) for (let i = 0; i < q.p.length; i += 2) { const d = Math.hypot(q.p[i] - f.x, q.p[i + 1] - f.z); if (d < bd) { bd = d; bx = q.p[i] - ox; bz = q.p[i + 1] - oz; } }
+          const ax = f.x - ox, az = f.z - oz, n = Math.max(1, Math.ceil(bd / 4)); let i0 = 0;
+          for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (isRoad(x, z)) break; if (!onRd(Math.round(x), Math.round(z)) || m[Math.round(z) * S + Math.round(x)] === WATER) i0 = i + 1; }
+          for (let i = i0; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (isRoad(x, z)) break; piece(x, z, ax + (bx - ax) * (i + 1) / n, az + (bz - az) * (i + 1) / n, 1.5, 0, PATH, false); }
+          continue;
+        }
         let x = f.x - ox, z = f.z - oz; const d = Math.hypot(c - x, c - z) || 1, ux = (c - x) / d, uz = (c - z) / d;
         for (let k = 0; k < d - Math.abs(plaza[2]) && !isRoad(x + ux * 5, z + uz * 5) && !isRoad(x + ux * 5 - uz * 3, z + uz * 5 + ux * 3) && !isRoad(x + ux * 5 + uz * 3, z + uz * 5 - ux * 3); k += 4) {
           const q = Math.round(z + uz * 4) * S + Math.round(x + ux * 4); if (m[q] === WATER) break;
@@ -331,14 +340,14 @@ const Settle = {
     const place = (px, pz, w, d, sb, g) => {
       let dir = -1, bv = 0;
       for (let k = 0; k < 4; k++) { const sx = k & 1 ? d : w, sz = k & 1 ? w : d, x0 = px - (sx >> 1), z0 = pz - (sz >> 1); if (cnt(x0, z0, x0 + sx - 1, z0 + sz - 1)) continue; const v = strip(k, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, 34); if (v > bv) { bv = v; dir = k; } }
-      if (dir < 0) { Settle._why = 'dir'; return null; }
+      if (dir < 0) return null;
       const sx = dir & 1 ? d : w, sz = dir & 1 ? w : d; let x0 = px - (sx >> 1), z0 = pz - (sz >> 1);
       if (sb > 8) for (let k = 0; k < sb && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb) > 0; k++) { x0 -= FX[dir]; z0 -= FZ[dir]; }   // a deep forecourt: step back from the street first
       for (let k = 0; k < 36 && strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, 1, sb + 1) === 0; k++) { x0 += FX[dir]; z0 += FZ[dir]; }
       // the lot with its gap: g to the sides and the back, sb to the street in front
       const fits = (x0, z0) => { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); return cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) === 0 && free(ex0, ez0, ex1, ez1); };
-      if (!fits(x0, z0)) { const x1 = x0 + sx - 1, z1 = z0 + sz - 1, ex0 = x0 - (dir === 3 ? sb : g), ez0 = z0 - (dir === 0 ? sb : g), ex1 = x1 + (dir === 1 ? sb : g), ez1 = z1 + (dir === 2 ? sb : g); Settle._why = cnt(x0 - (dir === 3 ? sb : 1), z0 - (dir === 0 ? sb : 1), x1 + (dir === 1 ? sb : 1), z1 + (dir === 2 ? sb : 1)) ? 'cnt' : (!disc(ex0, ez0, Rb) || !disc(ex1, ez0, Rb) || !disc(ex0, ez1, Rb) || !disc(ex1, ez1, Rb)) ? 'disc' : 'free'; return null; }
-      const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) { Settle._why = 'th'; return null; }
+      if (!fits(x0, z0)) return null;
+      const th = Math.max(4, w >> 1); if (strip(dir, x0, z0, x0 + sx - 1, z0 + sz - 1, sb + 1, sb + th) < .1 * w * th) return null;
       { const ax = dir & 1 ? 0 : -1, az = dir & 1 ? -1 : 0; let k = 0; while (k < 8 && fits(x0 + ax * (k + 1), z0 + az * (k + 1))) k++; if (k < 8) { x0 += ax * k; z0 += az * k; } }   // row houses close up to their neighbour
       return { x0, z0, x1: x0 + sx - 1, z1: z0 + sz - 1, dir };
     };
@@ -494,7 +503,7 @@ const Settle = {
     }
     if (STR && kind > 0) P.kerb = Street.bays({ P, segs, m, S, own, ROAD, LINE, WALK, LOT: SM.LOT });   // kerb parking bays (Town.lots puts parked cars there)
     if (URB) Urban.finish(P, s, { segs, c });
-    if (V) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const q = z * S + x; if (m[q] && Vill.d(V, ox + x, oz + z) > -1) m[q] = 0; }   // nothing is painted off the levelled ground
+    if (V) for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) { const q = z * S + x; if (!m[q]) continue; const d = Vill.d(V, ox + x, oz + z); if (d > 0 || (d > -1 && m[q] !== ROAD && m[q] !== LINE && m[q] !== PATH)) m[q] = 0; }   // nothing is painted off the levelled ground (a path keeps its last cell on the edge of it)
     // --- spatial index: 32-cell buckets ---
     const add = (o, x0, z0, x1, z1) => { for (let bz = Math.max(0, z0 - P.bz) >> 5; bz <= Math.max(0, z1 - P.bz) >> 5; bz++) for (let bx = Math.max(0, x0 - P.bx) >> 5; bx <= Math.max(0, x1 - P.bx) >> 5; bx++) { const k = bz * 1024 + bx; let a = P.grid.get(k); if (!a) P.grid.set(k, a = { b: [], x: [], t: [] }); (o.vols ? a.b : o.H ? a.t : a.x).push(o); } };
     for (const b of P.bld) { const m = b.shop ? 10 : 0; add(b, b.x0 - m, b.z0 - m, b.x1 + m, b.z1 + m); }   // a shop reaches out: its terrace and sign stand on the pavement (47_venue.js)

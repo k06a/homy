@@ -117,6 +117,8 @@ const Vill = {
           if (c < bc) { bc = c; ba = b; }
         }
         a = ba; const nx = x + Math.cos(a) * stp, nz = z + Math.sin(a) * stp, dc = Math.hypot(nx - X, nz - Z);
+        let loop = false; for (let k = 0; k < p.length - 8; k += 2) if (Math.abs(p[k] - nx) < 26 && Math.abs(p[k + 1] - nz) < 26) { loop = true; break; }
+        if (loop) break;   // it came round to itself: a street does not knot
         if (o.road ? dc > R - 14 : (fit(nx, nz) > VIL_TOL + 3 || dc > R - 30)) break;
         if (d >= fr) { const j = near(nx, nz, 32, self); if (j) { p.push(j[0], j[1]); o.joined = j[2]; return p; } }
         p.push(nx, nz); x = nx; z = nz;
@@ -173,11 +175,15 @@ const Vill = {
         const a = Math.atan2(P[3], P[2]) + (rnd() < .5 ? 1 : -1) * (Math.PI / 2 + rnd.range(-.35, .35)), p = trace(P[0], P[1], a, rnd.range(80, 170), { free: 40 });
         const r = add(p, 2); if (r) G[r.i] = TY === 'scatter' ? { core: 0, p: 0, fall: 1, tail: .7, step: [90, 140], far: 1, fd: [60, 100] } : { core: rnd.range(50, 120), p: .85, fall: 60, tail: .15, step: [35, 43], fd: TY === 'strasse' || TY === 'river' ? [30, 60] : [0, 0] };
       }
-      // a back lane behind the gardens of a street village (the "back of the plots", зады): a path, no houses on it
-      if ((TY === 'strasse' || TY === 'river') && arms.length && rnd() < (s.cu === 'slavic' ? .6 : .25)) {
-        const q = arms[0], sd = G[q.i].sides ? G[q.i].sides[0] : rnd() < .5 ? 1 : -1, off = q.w + 30 + 26 + 70, L = Math.min(len(q.p), G[q.i].core + 30), p = [];
-        for (let t = 20; t < L; t += 12) { const P = this.at(q.p, t); if (!P) break; const x = P[0] - P[3] * off * sd, z = P[1] + P[2] * off * sd; if (fit(x, z) > VIL_TOL + 2 || Math.hypot(x - X, z - Z) > R - 30) break; p.push(x, z); }
-        if (p.length >= 8) { const r = add(p, 2, { back: 1 }); if (r) { G[r.i] = { core: 0, p: 0, fall: 1, tail: 0, step: [43, 43] }; G[q.i].fd = [50, Math.min(G[q.i].fd[1], 62)]; } }
+      // behind the first row: a river village grew a second street (houses on both sides of it), a street village keeps a back lane behind
+      // its gardens (the "back of the plots", зады: a path, no houses). Joined to the main street by a lane at its start.
+      for (const q of arms.slice()) {
+        const two = TY === 'river' && rnd() < .8, back = !two && (TY === 'strasse' || TY === 'river') && rnd() < (s.cu === 'slavic' ? .6 : .25); if (!two && !back) continue;
+        const sd = G[q.i].sides ? G[q.i].sides[0] : rnd() < .5 ? 1 : -1, w2 = this.wid(2), off = two ? q.w + 60 + 18 + w2 + 4 : q.w + 30 + 26 + 70, L = Math.min(len(q.p), G[q.i].core + 30), p = [];
+        for (let t = 30; t < L; t += 12) { const P = this.at(q.p, t); if (!P) break; const x = P[0] - P[3] * off * sd, z = P[1] + P[2] * off * sd; if (fit(x, z) > VIL_TOL + 2 || Math.hypot(x - X, z - Z) > R - 30 ) break; const j = near(x, z, off - 8, -1); if (j && j[2] !== q.i) break; p.push(x, z); }   // not across another street
+        if (p.length < 8) continue;
+        const r = add(p, 2, { back: 1 }); if (!r) continue; const P0 = this.at(q.p, 30); add([P0[0] - P0[3] * (q.w - 2) * sd, P0[1] + P0[2] * (q.w - 2) * sd, p[0], p[1]], 2);
+        if (two) { G[r.i] = { core: 999, p: .7, fall: 1, tail: 0, step: [33, 41], fd: [0, 0] }; G[q.i].fd = [0, 0]; } else { G[r.i] = { core: 0, p: 0, fall: 1, tail: 0, step: [43, 43] }; G[q.i].fd = [50, Math.min(G[q.i].fd[1], 62)]; }
       }
     }
     else if (TY === 'haufen') {
@@ -233,14 +239,12 @@ const Vill = {
       }
     }
     tries.sort((a, b) => a.ord - b.ord);
-    this.dbg = st.map(q => [q.lv, Math.round(len(q.p)), G[q.i] ? Math.round(G[q.i].core) : -1, tries.filter(y => y.q === q).length]);
-    const rj = this.rj = { n: tries.length, fit: 0, edge: 0, slot: 0, street: 0, sq: 0 };
     for (const y of tries) {
       const P = this.at(y.q.p, y.t); if (!P) continue;
       const nx = -P[3] * y.sd, nz = P[2] * y.sd, o = y.q.w + 30 + (y.far ? 34 : 0), x = P[0] + nx * o, z = P[1] + nz * o;
-      if (fit(x, z) > VIL_TOL) { rj.fit++; continue; } if (Math.hypot(x - X, z - Z) > R - 40) { rj.edge++; continue; } if (sl.some(u => Math.hypot(u.x - x, u.z - z) < 30)) { rj.slot++; continue; }
-      const j = near(x, z, TY === 'haufen' ? 26 : 32, y.q.i); if (j) { rj.street++; continue; }   // too close to another street
-      if (sq && sq.r && Math.hypot(x - sq.x, z - sq.z) < sq.r + 30) { rj.sq++; continue; }
+      if (fit(x, z) > VIL_TOL || Math.hypot(x - X, z - Z) > R - 40 || sl.some(u => Math.hypot(u.x - x, u.z - z) < 30)) continue;
+      if (near(x, z, TY === 'haufen' ? 26 : 32, y.q.i)) continue;   // too close to another street
+      if (sq && sq.r && Math.hypot(x - sq.x, z - sq.z) < sq.r + 30) continue;
       if (gr && this.inGreen(gr, x, z, 30)) continue;
       const u = { x, z, lx: P[0] + nx * (y.q.w + 30), lz: P[1] + nz * (y.q.w + 30), bx: P[0] + nx * (y.q.w + 1), bz: P[1] + nz * (y.q.w + 1), ux: P[2], uz: P[3], nx, nz, o, far: y.far, tz: Math.hypot(x - cx, z - cz) < R * .33 && !y.far ? 1 : 2, fd: y.fd, fw: Math.round(y.step * .5), st: y.q.i };
       sl.push(u);
@@ -301,11 +305,15 @@ const Vill = {
     const { ox, oz, lot, m, S, YARD, PATH } = o;
     for (const u of V.sl) {
       let r = null;   // the slot, or a little along the street either way (the house the grammar picks may be wider than the slot)
-      for (const sh of [0, 10, -10, 20, -20]) if ((r = lot(Math.round(u.lx + u.ux * sh - ox), Math.round(u.lz + u.uz * sh - oz), { z: u.tz, sb: u.far ? 30 : null }))) break;   // a farm stands back from the street by itself (sb)
-      u.ok = !!r; if (!r) u.why = m[Math.round(u.lz - oz) * S + Math.round(u.lx - ox)] + (Settle._why || '');
-      if (r && u.far) {   // a drive from the street to the front of the farmhouse, over the grass only
-        const fx = (r.x0 + r.x1) / 2 + ox, fz = (r.z0 + r.z1) / 2 + oz, ax = u.bx, az = u.bz, n = Math.ceil(Math.hypot(fx - ax, fz - az));
-        for (let i = 0; i <= n; i++) { const x = ax + (fx - ax) * i / n, z = az + (fz - az) * i / n; for (let d = -1.5; d <= 1.5; d += .5) { const xi = Math.round(x - u.uz * d - ox), zi = Math.round(z + u.ux * d - oz); if (xi < 0 || zi < 0 || xi >= S || zi >= S) continue; const v = m[zi * S + xi]; if (v === 0 || v === YARD) m[zi * S + xi] = PATH; } }
+      for (const dd of [0, 9, 18]) { for (const sh of [0, 10, -10, 20, -20]) if ((r = lot(Math.round(u.lx + u.ux * sh + u.nx * dd - ox), Math.round(u.lz + u.uz * sh + u.nz * dd - oz), { z: u.tz, sb: u.far ? 30 : null }))) break; if (r) break; }   // deeper: an upright lot by a slanting street   // a farm stands back from the street by itself (sb)
+      u.ok = !!r;
+      if (r && u.far) {   // a drive from the street to the front of the farmhouse, over the grass only: it ends where it meets anything else (the farm's yard)
+        const fx = (r.x0 + r.x1) / 2 + ox, fz = (r.z0 + r.z1) / 2 + oz, ax = u.bx - u.nx * 4, az = u.bz - u.nz * 4, L = Math.hypot(fx - ax, fz - az) || 1, n = Math.ceil(L), px = -(fz - az) / L, pz = (fx - ax) / L;
+        for (let i = 0; i <= n; i++) {
+          const x = ax + (fx - ax) * i / n, z = az + (fz - az) * i / n, ci = Math.round(z - oz) * S + Math.round(x - ox), cv = m[ci];
+          if (i > 6 && cv !== 0 && cv !== PATH) break;
+          for (let d = -1.5; d <= 1.5; d += .5) { const xi = Math.round(x + px * d - ox), zi = Math.round(z + pz * d - oz); if (xi < 0 || zi < 0 || xi >= S || zi >= S) continue; if (m[zi * S + xi] === 0) m[zi * S + xi] = PATH; }
+        }
       }
     }
   },
