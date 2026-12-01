@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  215: {
+    ru: ['Погода: под крышей больше не идёт дождь. Капли проверяют сам блок, где летят, и в доме их нет, а за окном дождь виден. Капли у самых глаз больше не перечёркивают весь экран', 'Кнопка «авто» в строке 🌦️ Погода стала значком 🔄 и помещается даже на самом узком телефоне'],
+    en: ['Weather: no more rain under a roof. A drop checks the very block it flies through, so there are none in the house while the rain is still seen through the window. Drops right at the eye no longer streak across the whole screen', 'The "auto" button of the 🌦️ Weather row is now the 🔄 icon and fits even the narrowest phone'],
+  },
   214: {
     ru: ['На маленькой планете больше нет тумана: край мира прячет сам горизонт. Кривизна планеты следует за дальностью и становится сильнее, только если край мог бы показаться над горизонтом (короткая дальность или взгляд с большой высоты)', 'Даль рисуется в своём разрешении: кубы дальних уровней и так грубее пикселя, поэтому их пиксели крупнее ровно настолько, насколько это не добавляет видимой ошибки (в 2, 3 или 4 раза), а ближний мир остаётся чётким. Где дальние кубы уже мельче глаза, разрешение полное', '«Держать FPS»: 30, 40, 50 или 60, по умолчанию 30. Чем ниже цель, тем дальше горизонт'],
     en: ['No more fog on the little planet: the horizon itself hides the edge of the world. The curve of the planet follows the view distance and grows stronger only when the edge could show above the horizon (a short view or a look from high up)', 'The distance is drawn at its own resolution: the cubes of the far levels are coarser than a pixel anyway, so their pixels are bigger exactly as much as adds no visible error (2, 3 or 4 times), while the near world stays sharp. Where far cubes are already finer than the eye, the resolution is full', 'Hold FPS: 30, 40, 50 or 60, 30 by default. The lower the target, the farther the horizon'],
