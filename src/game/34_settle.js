@@ -19,7 +19,7 @@ const CIVIC = {
   townhall: { n: [0, 1, 1], w: [50, 62], d: [40, 48], sb: 2, F: [1, 2, 3], acc: 2, flat: 1, mid: 1 },
   library: { n: [0, 0, 1], w: [40, 52], d: [36, 44], sb: 2, F: [1, 2, 2], acc: 5, mid: 1 },
 };
-const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12 };   // LOT: the asphalt of a car park
+const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12, KEEP: 14 };   // LOT: the asphalt of a car park · KEEP: the corridor of a road or a footpath of the network (gw 16): nothing is built on it, the land shows the road's own surface (13 is SM.DIRT of 79_bldg.js)
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
   euro: { e: '🏰', kinds: [1, 1, 1], walls: [[0, '#efe4c8'], [0, '#e8d8b0'], [0, '#f3ead8'], [0, '#e0c9a0'], [0, '#d9b98c'], [0, '#f0d9c0']], w2: [2, '#4a3324'], acc: 1, roofs: [[11, '#a8452f'], [11, '#8c3b2a'], [11, '#b5553a'], [11, '#7a4a3a']], rt: ['gable', 'gable', 'hip'], k: 1.3, o: 1,
@@ -85,7 +85,7 @@ const Settle = {
     let kind = near ? (r < .08 ? -1 : r < .4 ? 0 : r < .7 ? 1 : 2) : (r < .2 ? -1 : r < .55 ? 0 : r < .8 ? 1 : 2);
     // a city that does not fit the relief tries a few other spots in its cell, then shrinks to a town, then to a village
     for (; kind >= 0; kind--) for (let tr = 0; tr < 4; tr++) {
-      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1)), Rs = R + ST_SK;   // worlds since GENV.gw 16: towns 20% wider for their wider streets
+      const R = Math.round(([150, 250, 400][kind] + h(1) * [80, 110, 130][kind]) * (kind && T.gw >= STR_GW ? 1.2 : 1)), Rs = R + ST_SK;   // worlds since GENV.gw 17: towns 20% wider for their wider streets
       const x = Math.round(gx * ST_G + Rs + h(2 + tr * 16) * (ST_G - 2 * Rs)); let z = Math.round(gz * ST_G + Rs + h(3 + tr * 16) * (ST_G - 2 * Rs));
       if (z + Rs > -130 && z - Rs < SLOT + 150) z = gz >= 0 ? SLOT + 150 + Rs : -130 - Rs;   // keep off the home street
       if (Math.hypot(x - hx, z - hz) < Rs + 260) continue;
@@ -149,7 +149,7 @@ const Settle = {
     P.sf[ROAD] = I.road; P.sf[WALK] = I.walk; P.sf[PLAZA] = I.plaza; P.sf[LINE] = I.line; P.sf[PATH] = I.path; P.sf[FIELD] = I.soil; P.sf[FIELD2] = I.soil; P.sf[PARK] = I.park; P.sf[SM.LOT] = I.road;
     P.lf.set(P.sf); P.lf[LINE] = I.road; P.lf[FIELD] = I.lodWheat; P.lf[FIELD2] = I.lodVeg; P.lf[WATER] = B.water;
     const disc = (x, z, r) => (x - c) * (x - c) + (z - c) * (z - c) <= r * r;
-    // worlds since GENV.gw 16 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
+    // worlds since GENV.gw 17 (STR): every street has a profile of lanes (Street, at the end of this file); RW are the half widths of its main street, street and lane
     const STR = NEW && ((L.opt || 0).gw | 0) >= STR_GW, SP = STR ? Street.set(kind) : null;
     const RW = STR ? SP.slice(0, 3).map(p => p.w) : (NEW ? [[4, 3, 3], [8, 5, 4], [11, 7, 4]] : [[4, 3, 3], [6, 5, 4], [9, 6, 5]])[kind],   // new towns: broad main streets and narrow lanes
       blvd = NEW && kind > 0 && rnd() < (GA.blvd == null ? .6 : GA.blvd), stTrees = [],   // blvd: the main streets of this town are lined with trees
@@ -273,6 +273,19 @@ const Settle = {
     if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined') for (const e of Roads.into(L.T, s)) {
       const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1, r0 = Re - 1, w = kind === 0 ? RW[e.cls > 1 ? 0 : 1] : e.cls > 2 ? RW[0] : e.cls === 2 ? Math.max(RW[1], 6) : RW[2];
       walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1, STR ? cp(SP[Math.max(0, RW.indexOf(w))]) : null);
+    }
+    // --- gw 16: a footpath of the network that ends here runs on as a path to the nearest street (straight in, no draw of the town's dice),
+    //     then every cell a road, a ramp or a footpath of the network paints is kept: no lot is put over it (Roads.keep) ---
+    if (((L.opt || 0).gw | 0) >= 16 && typeof Roads !== 'undefined' && Roads.ok(L.T)) {
+      for (const f of Roads.feetInto(L.T, s)) {
+        let x = f.x - ox, z = f.z - oz; const d = Math.hypot(c - x, c - z) || 1, ux = (c - x) / d, uz = (c - z) / d;
+        for (let k = 0; k < d - Math.abs(plaza[2]) && !isRoad(x + ux * 5, z + uz * 5) && !isRoad(x + ux * 5 - uz * 3, z + uz * 5 + ux * 3) && !isRoad(x + ux * 5 + uz * 3, z + uz * 5 - ux * 3); k += 4) {
+          const q = Math.round(z + uz * 4) * S + Math.round(x + ux * 4); if (m[q] === WATER) break;
+          piece(x, z, x + ux * 4, z + uz * 4, 1.5, 0, PATH, false); x += ux * 4; z += uz * 4;
+        }
+        if (isRoad(x + ux * 5, z + uz * 5) || isRoad(x + ux * 5 - uz * 3, z + uz * 5 + ux * 3) || isRoad(x + ux * 5 + uz * 3, z + uz * 5 - ux * 3)) piece(x, z, x + ux * 6, z + uz * 6, 1.5, 0, PATH, false);
+      }
+      Roads.keep(L.T, m, S, ox, oz, SM.KEEP);
     }
 
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
@@ -826,7 +839,7 @@ const Settle = {
       const lx = x - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
       if (R) {   // the town wall: a ring with battlements, open where a street passes
         const d = Math.hypot(x - s.x, z - s.z) - R;
-        if (d > -2 && d <= 2 && v !== ROAD && v !== PATH && v !== LINE && v !== WALK) { for (let y = gy - 1; y < gy + 18; y++) put(x, y, z, I.wallC); if ((d > 1 || d <= -1) && ((x >> 1) + (z >> 1)) & 1) { put(x, gy + 18, z, I.wallC); put(x, gy + 19, z, I.wallC); } continue; }
+        if (d > -2 && d <= 2 && v !== ROAD && v !== PATH && v !== LINE && v !== WALK && v !== SM.KEEP) { for (let y = gy - 1; y < gy + 18; y++) put(x, y, z, I.wallC); if ((d > 1 || d <= -1) && ((x >> 1) + (z >> 1)) & 1) { put(x, gy + 18, z, I.wallC); put(x, gy + 19, z, I.wallC); } continue; }
       }
       if (!v) continue;
       if (sf[v]) put(x, gy - 1, z, P.pv && P.pv.length && Plaza.pave(P, x, z, v) || sf[v]);
@@ -893,14 +906,14 @@ const Settle = {
 // small palette helpers used by the architect
 const L_glass = (I, rnd) => rnd.pick(I.tints);
 
-// ---------- the streets of towns made since GENV.gw 16 (STR_GW): profiles with lanes, directions and markings ----------
+// ---------- the streets of towns made since GENV.gw 17 (STR_GW): profiles with lanes, directions and markings ----------
 // A street is no longer a width alone but a profile: how many lanes each way, how wide a lane is (a car is 8.5 cells wide, a lane 12 or 13),
 // whether it is one-way, a parking strip at each kerb, the sidewalk. A city has avenues of two lanes each way, its streets one lane each way
 // with a parking strip at both kerbs, and the old centre (where the culture of the town keeps one) narrow one-way lanes. Towns are the same one
 // size smaller, villages have plain two-way lanes. A profile belongs to one street (all the pieces it is drawn in share it, `id` = whose asphalt
 // a cell is), so markings, the cars of the residents (37_urban.js), the navigator and the services (73_navi.js) read the same lanes.
 // Directions: the right-hand side of a piece going from (ax, az) to (bx, bz) is (-uz, ux), like the lanes of 37_urban.js and 74_town.js.
-const STR_GW = 16;
+const STR_GW = 17;
 // how many of the side streets of the old centre are one-way, by the family of the town's culture (a town draws its own share around it)
 const STR_OW = { euro: .7, medit: .75, asian: .55, adobe: .65, nordic: .45, brick: .5, modern: .3, rustic: .12, tropic: .3 };
 const Street = {

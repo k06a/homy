@@ -183,7 +183,7 @@ const Folk = {
       if (b && b.lp && at === 'park') return this.onLoop(b.lp, R() * b.lp.len, '🌳 ' + tr('парк', 'the park'));   // a round of the park's walk (38_plaza.js)
       if (b) return pt(b.x + R.range(-.35, .35) * b.w, b.z + R.range(-.35, .35) * b.d, '🌳 ' + tr('парк', 'the park'));
       if (at === 'park') return ag.role === 'k' ? this.spot(P, ag, 'yard', R, wd) : this.spot(P, ag, 'seat', R, wd) || this.spot(P, ag, 'centre', R, wd);
-      // a round of the streets turns at a point of open ground: in towns of wide streets (gw 16) the blocks are big, and a point inside one would send
+      // a round of the streets turns at a point of open ground: in towns of wide streets (gw 17) the blocks are big, and a point inside one would send
       // the way round to its far side, far longer than the plan's guess (4 times the straight line) — a few tries for a point that is on a way already
       const nm = '🚶 ' + tr('круг по улицам', 'a round of the streets'), nv = P.str ? this.nav(P) : null; let x = 0, z = 0;
       for (let i = 0; i < (nv ? 6 : 1); i++) {

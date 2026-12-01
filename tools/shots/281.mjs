@@ -1,26 +1,24 @@
-// v281: town streets with lanes (worlds since GENV.gw 16, Street in src/game/34_settle.js): avenues of two lanes each way, two-way streets
-// with kerb parking bays, narrow one-way lanes with arrows in the old centre, residents' cars in their lanes
+// v281: roads and footpaths keep their corridors through towns and villages (GENV.gw 16): no lot on a road (Roads.keep), a footpath
+// runs on into a village as a path to its nearest street (Roads.feetInto), a footpath goes round the settlements it does not go to
 import { game, TOWN, LOAD } from './lib.mjs';
-// TW(k): the nearest settlement of at least kind k, its plan in G.__P. ST(test): the longest street piece of the plan that passes test(profile, piece)
-// ALONG(g, back, up, side): the camera behind the middle of piece g looking along it. RUNW(n): n frames of the world with the camera held
-const LIB = `window.TW = k => { const W = G.Walk, w = W.w; let s = null; for (let gz = -6; gz <= 6; gz++) for (let gx = -6; gx <= 6; gx++) { const q = G.Settle.cell(w.T, gx, gz).s; if (q && q.kind >= k && (!s || Math.hypot(q.x, q.z) < Math.hypot(s.x, s.z))) s = q; } G.__s = s; G.__P = G.Settle.plan(w, s); return s.name + ' ' + s.layout + ' ' + s.cu; };
-window.ST = (f, near) => { const P = G.__P, s = G.__s; let b = null, bv = -1e9; for (const g of P.sg) { if (!g[7] || !f(g[7], g)) continue; const mx = (g[0] + g[2]) / 2, mz = (g[1] + g[3]) / 2, v = g[6] - (near ? Math.hypot(mx - P.S / 2, mz - P.S / 2) * near : 0); if (v > bv) { bv = v; b = g; } } return b; };
-window.ALONG = (g, back, up, side, t) => { const P = G.__P, p = G.Walk.p, ux = (g[2] - g[0]) / g[6], uz = (g[3] - g[1]) / g[6], tt = t == null ? .5 : t, mx = P.ox + g[0] + (g[2] - g[0]) * tt, mz = P.oz + g[1] + (g[3] - g[1]) * tt; p.fly = true; p.x = mx - ux * back - uz * side; p.z = mz - uz * back + ux * side; p.y = G.__s.y + up; p.yaw = Math.atan2(ux, uz); p.pitch = -Math.atan2(up, back); G.__cam = [p.x, p.y, p.z]; return 1; };
-window.RUNW = n => { const W = G.Walk, p = W.p, [x, y, z] = G.__cam; for (let i = 0; i < n; i++) { W.update(1 / 30); p.x = x; p.y = y; p.z = z; p.vy = 0; } return 1; };
-window.SETH = t => { const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < t && d < 1e5) d++; W.dayT = d; L.T += t - h0; L.h = t; return 1; }; 1`.replace(/\n/g, ' ');
-const day = k => `(()=>{ G.Walk.night = false; G.Fp.on = false; G.Wx && G.Wx.setMode && G.Wx.setMode(1); SETH(10.5); return TW(${k}) })()`;
-export default { scenes: [
-  { id: 'city', start: [...game(TOWN, 20261160), LIB, day(2), 'wait:3000'], shots: [
-    { name: 'avenue', title: 'A city avenue: two lanes each way, a double solid line in the middle, dashed lines between the lanes, wide sidewalks', steps: [
-      '(()=>{ const g = ST(p => p.c === 0 && p.n > 1, .3); return ALONG(g, 70, 30, 0) && RUNW(90) })()', LOAD, 'wait:20000'] },
-    { name: 'kerb-parking', title: 'An ordinary street: a lane each way and parking bays along both kerbs, cars parked with the traffic of their side', steps: [
-      '(()=>{ SETH(9.5); const P = G.__P; let g = null, bn = 0; for (const q of P.sg) { if (!q[7] || !q[7].pk || q[6] < 60) continue; const hx = q[2] - q[0], hz = q[3] - q[1], ll = hx * hx + hz * hz; let n = 0; for (const b of P.kerb) { const t = ((b.x - P.ox - q[0]) * hx + (b.z - P.oz - q[1]) * hz) / ll, d = Math.hypot(P.ox + q[0] + hx * t - b.x, P.oz + q[1] + hz * t - b.z); if (t > 0 && t < 1 && d < q[4] + 3) n++; } if (n > bn) { bn = n; g = q; } } return ALONG(g, 34, 16, 0, .12) && RUNW(150) })()', LOAD, 'wait:20000'] },
-    { name: 'from-above', title: 'The city from above: avenues, two-way streets with parking bays, the narrow lanes of the old centre', steps: [
-      '(()=>{ const p = G.Walk.p, s = G.__s; p.fly = true; p.x = s.x + s.R * .35; p.z = s.z + s.R * .35; p.y = s.y + s.R * .5; p.yaw = Math.atan2(-1, -1); p.pitch = -.7; G.__cam = [p.x, p.y, p.z]; return RUNW(30) })()', LOAD, 'wait:30000'] },
-  ] },
-  // a nordic town of the world 20261129 (Borgköping): its old lanes are one-way, the arrow painted on the dirt
-  { id: 'old', start: [...game(TOWN, 20261129), LIB, day(1), 'wait:3000'], shots: [
-    { name: 'one-way-lane', title: 'An old town: a narrow one-way lane, the arrow says which way', steps: [
-      '(()=>{ SETH(10.5); const g = ST(p => p.ow && p.n === 1, 0) || ST(p => p.ow, 0); return ALONG(g, 30, 14, 0, .15) && RUNW(60) })()', LOAD, 'wait:20000'] },
-  ] },
-] };
+// place(name): the settlement of that name around home · entry(name, foot, D, H, inn): the camera D cells outside where a footpath (foot)
+// or the biggest road comes into it, H cells up, looking inn cells into the town · above(name, H): high above the middle, looking down
+const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
+  const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz) || 1; p.yaw = Math.atan2(dx, dz); p.pitch = Math.atan2(ty - y, d); for (let i = 0; i < 30; i++) { W.update(1 / 60); p.x = x; p.z = z; p.y = y - 8; p.vy = 0; } return 1; };
+window.place = name => { const T = G.Walk.w.T; for (let gz = -3; gz <= 3; gz++) for (let gx = -3; gx <= 3; gx++) { const s = G.Settle.cell(T, gx, gz).s; if (s && s.name === name) return s; } return null; };
+window.entry = (name, foot, D, H, inn) => { const T = G.Walk.w.T, s = place(name); if (!s) return 'no ' + name;
+  const L = foot ? G.Roads.feetInto(T, s) : G.Roads.into(T, s).slice().sort((a, b) => b.cls - a.cls); if (!L.length) return 'no way into ' + name; const e = L[0];
+  const d = Math.hypot(e.x - s.x, e.z - s.z) || 1, ux = (e.x - s.x) / d, uz = (e.z - s.z) / d, cx = e.x + ux * D + uz * D * .35, cz = e.z + uz * D - ux * D * .35;
+  camAt(cx, cz, Math.max(s.y, T.at(cx, cz)) + H, e.x - ux * inn, e.z - uz * inn, s.y); return name + ' at ' + Math.round(e.x) + ',' + Math.round(e.z); };
+window.above = (name, H) => { const s = place(name); if (!s) return 'no ' + name; camAt(s.x, s.z + H * .35, s.y + H, s.x, s.z, s.y); return name; }; 1`.replace(/\n/g, ' ');
+const START = (P, seed) => [...game(P, seed), CAM, 'G.Walk.night=false; G.Wx.hold=0; G.Wx.setMode&&G.Wx.setMode(1); G.Fp&&(G.Fp.on=false); G.Quality.err=()=>2.2; G.Walk.w.lodC=260; 1', LOAD, 'wait:6000'];
+const go = js => [js, LOAD, 'wait:20000', LOAD, 'wait:6000'];
+export default {
+  scenes: [
+    { id: 'corridors', start: START(TOWN, 20261139), shots: [
+      { name: 'path-into-village', title: 'A footpath reaches the village and runs on as a path between the houses to its street; no house stands on it', steps: go(`entry('Akurnes', 1, 60, 40, 50)`) },
+      { name: 'village-from-above', title: 'The village from above: the footpaths and tracks come in through gaps the houses leave for them', steps: go(`above('Akurnes', 260)`) },
+      { name: 'road-into-city', title: 'A motorway comes into the city: the houses at its edge stand back from the road instead of on it', steps: go(`entry('Neufeld', 0, 170, 95, 80)`) },
+    ] },
+  ],
+};

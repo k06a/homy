@@ -261,12 +261,14 @@ const Town = {
   },
   vacate(u, o) { if (o.seat != null && u.occ[o.seat] === o) u.occ[o.seat] = null; if (o.st != null && u.sto[o.st] === o) u.sto[o.st] = null; o.seat = o.st = null; },
   // the units follow the main one along its heading; wheels roll with the distance driven, hooves trot while moving
+  // the front wheels show where the front axle goes (Kin.wheels, 73_kin.js), and the wheel in the hands of a driver of the traffic with them
   place(c, dt) {
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), wk = Kin.wheels(c, dt), hs = wk ? c.steer || 0 : Kin.geo(c).st ? Kin.hands(c) : c.steer || 0;
     for (const u of c.units) {
-      u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? c.steer || 0 : 0;
+      u.x = c.x + fx * u.off; u.z = c.z + fz * u.off; u.y = c.y; u.yaw = c.yaw; u.tilt = c.tilt || 0; u.jy = c.jy || 0; u.inst.steer = u === c ? hs : 0; u.inst.wa = u === c ? c.wa || 0 : 0;
       if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
+    if (c.units.length > 1) Kin.tow(c, dt);   // a trailer swings on its hitch
   },
   stepCar(c, dt, p) {
     // once: how to get a lift (the tip is remembered between sessions)
@@ -315,7 +317,7 @@ const Town = {
     this.stepCall(c, 0); if (this.cars.indexOf(c) < 0) this.cars.push(c); this.calls.set(q.id, c);
     // the way along the roads (Navi.way, 73_navi.js): there and back, each on its own side of the road. Until it is found the engine goes
     // straight; it keeps its time of arrival, so on a longer way it drives faster (up to twice)
-    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.line(Navi.lane(raw.slice().reverse())); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); });
+    Navi.way(this.w, [q.from.x, q.from.z], [q.curb.x, q.curb.z], (l, raw) => { if (this.calls.get(q.id) !== c) return; c.rl = l; c.rb = Navi.carWay(raw.slice().reverse()); c.rV = clamp(l.L / Math.max(1, c.cA - c.ct), 70, 140); });
     return true;
   },
   stepCall(c, dt, p) {
@@ -324,7 +326,7 @@ const Town = {
     if (back && s0 > L) { this.calls.delete(q.id); const i = this.cars.indexOf(c); if (i >= 0 && (!Walk.ride || Walk.ride.car !== c)) this.cars.splice(i, 1); else { c.mode = 'park'; c.ghost = false; } return; }   // home again
     // along the roads (c.rl there, c.rb back); before the way is found, straight to the spot across the country
     let x, z, yaw; const s = Math.min(s0, L), mv = s > 0 && s < L;
-    if (l) { const a = Navi.at(l, back ? s : L - s); x = a.x; z = a.z; yaw = dt && mv ? _turn(c.yaw, a.yaw, dt * 5) : a.yaw; }
+    if (l) { Kin.follow(c, l, back ? s : L - s, mv ? dt : 0); x = c.x; z = c.z; yaw = c.yaw; }   // front axle on the way, the rear one trailing (73_kin.js)
     else { x = k.x + k.ux * s; z = k.z + k.uz * s; yaw = Math.atan2(k.ux, k.uz) + (back ? 0 : Math.PI); }
     const fx = Math.sin(yaw), fz = Math.cos(yaw), hl = c.len * .35;
     const gy = (x, z) => { const h = Math.ceil(Math.max(this.w.T.at(x, z), WL)); return this.loaded(x, z) ? Drive.floor(x, z, h + 1) : h; }, gf = gy(x + fx * hl, z + fz * hl), gr = gy(x - fx * hl, z - fz * hl), y = (gf + gr) / 2, e = dt ? Math.min(1, dt * 10) : 1;
@@ -407,7 +409,7 @@ const Town = {
       lot.seen = near;
     }
     if (P && P.garages) Garage.cars(P, s, p, h, D, hb);   // the decks of the multistorey car parks (37_garage.js)
-    // the bays along the kerbs of the streets with a parking strip (worlds since GENV.gw 16): fuller at night, when people are home
+    // the bays along the kerbs of the streets with a parking strip (worlds since GENV.gw 17): fuller at night, when people are home
     if (P && P.kerb) { const ks = P._ks || (P._ks = new Uint8Array(P.kerb.length)), kn = Sim.r(240), kc = cap + (Sim.E ? 40 : 14); P.kerb.forEach((b, i) => { const near = Math.abs(b.x - p.x) < kn && Math.abs(b.z - p.z) < kn && Math.hypot(b.x - p.x, b.z - p.z) < kn; if (near && !ks[i] && n < kc && hash2(Math.round(b.x), Math.round(b.z), 913 + hb) < (day ? .42 : .62) && this.still((hash2(Math.round(b.x), Math.round(b.z), 79 + D) * 4294967296) >>> 0, b.x, b.z, s.y, b.yaw, 1)) n++; ks[i] = near ? 1 : 0; }); }
     // the shops of the home street
     if (Math.abs(p.z) < Sim.r(330)) for (let i = Math.floor((p.x - nr) / SLOT); i <= Math.floor((p.x + nr) / SLOT); i++) {
@@ -796,19 +798,29 @@ const Town = {
   },
   // every unit lies on the path as a chord (from near its tail to its front axle), so long vehicles and trailers swing through the bends
   // without throwing the tail into the next lane; the wheels follow the ground
+  // A vehicle on its own with steered wheels (cars, buses, small ones) goes as a bicycle instead (Kin.track, 73_kin.js): the front axle on the
+  // path, the rear one trailing and cutting the bends inwards; backing out of a parking place the rear axle leads
   placeRoute(c, dt) {
     const R = c.route, P = R.path, k = dt ? Math.min(1, dt * 10) : 1;
     const at = s => { s = clamp(s, 0, P.n - 1.001); const i = s | 0, t = s - i; return [P.x[i] + (P.x[i + 1] - P.x[i]) * t, P.z[i] + (P.z[i + 1] - P.z[i]) * t]; };
+    const kin = Kin.geo(c).st;
     for (const u of c.units) {
       const su = R.s + u.off, h = Math.max(1, u.len * .32), hr = Math.max(1, u.len * .4), rv = P.rv, back = rv && su >= rv[0] && su < rv[1], lo = !rv || su < rv[0] ? 0 : back ? rv[0] : rv[1], hi = !rv || su >= rv[1] ? P.n - 1 : back ? rv[1] : rv[0];
       let sa = su - (back ? h : hr), sb = su + (back ? hr : h); if (sb > hi) { sa -= sb - hi; sb = hi; } if (sa < lo) { sb += lo - sa; sa = lo; }   // the chord stays on one side of the point where the car changes direction
       const [ax, az] = at(sa), [bx, bz] = at(sb), ga = this.hAt(ax, az, P, u.y), gb = this.hAt(bx, bz, P, u.y);
-      if (back) { u.yaw = Math.atan2(ax - bx, az - bz); u.x = bx + Math.sin(u.yaw) * hr; u.z = bz + Math.cos(u.yaw) * hr; }
+      if (kin && u !== c) { if (u.off < 0) { /* towed: Kin.tow below */ } else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; } }
+      else if (kin) {
+        const g = Kin.geo(u), sg = back ? R.s - g.ar : R.s + g.af, [gx, gz] = at(sg), [hx, hz] = at(sg + 1), py = Math.atan2(hx - gx, hz - gz);
+        Kin.track(u, gx, gz, back ? py + Math.PI : py, !!back, dt);
+      }
+      else if (back) { u.yaw = Math.atan2(ax - bx, az - bz); u.x = bx + Math.sin(u.yaw) * hr; u.z = bz + Math.cos(u.yaw) * hr; }
       else { u.yaw = Math.atan2(bx - ax, bz - az); u.x = ax + Math.sin(u.yaw) * hr; u.z = az + Math.cos(u.yaw) * hr; }
       u.dir = Math.sin(u.yaw) < 0 ? -1 : 1;
       u.y += ((ga + gb) / 2 - u.y) * k; u.tilt = (u.tilt || 0) + (Math.atan2(back ? gb - ga : ga - gb, h + hr) - (u.tilt || 0)) * (dt ? Math.min(1, dt * 6) : 1); u.jy = 0;
       if (u.veh.wr) u.roll = c.dist / (u.veh.wr / 4); else u.gait += ((Math.abs(c.v) > .5 ? 1 : 0) - u.gait) * Math.min(1, dt * 6);
     }
+    if (kin && c.units.length > 1) Kin.tow(c, dt);
+    Kin.wheels(c, dt); c.inst.wa = c.wa || 0; if (kin) c.inst.steer = Kin.hands(c);
   },
   // ---- solid vehicles ----
   // Every unit is a height field in its own cells (vehicles only drive along x, so it stays axis-aligned): the player's box hits it like blocks,

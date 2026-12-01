@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  281: {
+  286: {
     ru: ['🛣 Улицы в городах новых миров стали гораздо шире и в основном двусторонние: в больших городах проспекты по две полосы в каждую сторону с двойной сплошной, обычные улицы по полосе в каждую сторону с парковочными карманами вдоль тротуаров, тротуары шире. Сами города на 20% просторнее, кварталы крупнее',
       '🏘 В старых центрах узкие переулки, часть из них с односторонним движением: сколько таких, решает культура города (в средиземноморских и старых европейских больше, в современных меньше). В середине некоторых городов-сеток есть пары встречных односторонних улиц',
       '➡️ Разметка: пунктир между встречными полосами, линии между полосами, края парковочных карманов, стрелки на односторонних улицах. В карманах стоят припаркованные машины, ночью их больше',
@@ -11,6 +11,43 @@ export const NOTES = {
       '🏘 Old centres keep narrow lanes, some of them one-way: how many is up to the culture of the town (more in Mediterranean and old European towns, fewer in modern ones). Some grid towns have pairs of one-way streets running opposite ways in the middle',
       '➡️ Markings: a dashed line between the two directions, lines between lanes, the edges of the parking bays, arrows on one-way streets. Parked cars stand in the bays, more of them at night',
       '🚗 Residents\' cars, taxis, the police and repair crews keep to their lane and never drive against a one-way street, and the navigator plans a drive by the directions. Also fixed: service cars kept to the left lane, now they keep right. Old worlds stay as they were'],
+  },
+  285: {
+    ru: ['👥 Другие игроки теперь видны на большой карте на любом масштабе: стрелка их цвета показывает, куда они смотрят, рядом имя. Кто за краем экрана, тот висит на краю в свою сторону. Вблизи видны и сами их тела и машины. Работает и через релей'],
+    en: ['👥 Other players now show on the big map at every scale: an arrow of their colour shows where they look, with their name next to it. Anyone off the screen waits at its edge in their direction. Close in their bodies and vehicles are seen too. Works through the relay as well'],
+  },
+  284: {
+    ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
+      '🎨 Колонны из воркеров побайтно те же, что строит сама страница (проверено на 1645 колоннах: города, море, леса, дороги); новые цвета, которые воркер встречает первым, страница добавляет в свою палитру и переводит',
+      '🏡 Участки дома, соседей и магазинов вдоль улицы, а также земля под лавой извержения по-прежнему строятся в главном потоке. На телефонах с малой памятью воркеров нет, там всё как раньше'],
+    en: ['🏗️ New land is now also made on background threads: the columns of blocks that load while you walk, drive or fly are generated in workers, and the Rust core meshes them in its own worker. The main thread only takes in what is ready: it spends about a third less time loading land in flight, so frames are smoother',
+      '🎨 Columns from the workers are the same, byte for byte, as the page makes them (checked on 1645 columns: towns, the sea, forests, roads); new colours a worker meets first are added to the page\'s palette and mapped',
+      '🏡 The lots of the house, the neighbours and the shops along the street, and the land under the lava of an eruption, are still made on the main thread. Phones with little memory have no workers, everything there is as before'],
+  },
+  283: {
+    ru: ['🛞 Передние колёса поворачиваются: у машин, автобуса, пожарной, трактора, квадроцикла, гольфкара, мотоцикла и самокатов колёса и руль поворачиваются вместе с рулением, а колёса крутятся на ходу',
+      '🚗 Машины больше не крутятся на месте: корпус поворачивает вокруг задней оси, как у настоящей машины. Самый крутой поворот следует из колёсной базы и угла руля класса: малолитражка разворачивается теснее автобуса, на скорости руль поворачивается меньше',
+      '🚌 Трафик, автобусы, полиция, такси и пожарные ведут переднюю ось по своему пути, а задняя идёт следом и срезает поворот внутрь. Углы маршрутов по дорогам скруглены под радиус, который машина может проехать',
+      '🚜 Прицеп висит на сцепке: в повороте он складывается на фаркопе и катится за своими колёсами, а на прямой сам выравнивается'],
+    en: ['🛞 Front wheels steer: cars, the bus, the fire engine, the tractor, the quad bike, the golf cart, the motorcycle and the scooters turn their wheels and handlebars with the steering, and the wheels roll as they go',
+      '🚗 Cars no longer turn on the spot: the body swings about the rear axle the way a real car does. The tightest turn follows from the wheelbase and the full lock of the class: a city car turns tighter than a bus, and at speed the wheel turns less',
+      '🚌 Traffic, buses, the police, the taxi and the fire brigade put their front axle on their way and the rear one follows, cutting the bend inwards. The corners of the ways along the roads are rounded to a radius a car can drive',
+      '🚜 A trailer hangs on the hitch: in a bend it folds about it and rolls after its own wheels, and on the straight it lines up again by itself'],
+  },  282: {
+    ru: ['👥 Всё для игры вместе теперь в одной вкладке меню ☰ → 👥 Вместе: открыть мир для гостей или закрыть его, код приглашения с 📋 ссылкой и 🔳 QR-кодом, ваше имя и зверёк, 🎙️ микрофон и 🔊 звук других игроков, 🤝 друзья',
+      '🌍 Вкладка «Мир» стала короче: в ней остались время, существа, погода и сид. Кнопка 👥 вверху экрана во время игры вместе открывает эту же вкладку, отдельной панели больше нет',
+      '🧍 Сами игроки остаются в списке под миникартой: тап по игроку открывает его карточку (переместиться, путь, не слышать, отменить действия, выставить)'],
+    en: ['👥 Everything for playing together now lives on one tab of the ☰ menu → 👥 Together: open the world to guests or close it, the invitation code with a 📋 link and a 🔳 QR code, your name and animal, the 🎙️ microphone and 🔊 the sound of the others, 🤝 friends',
+      '🌍 The World tab got shorter: time, creatures, weather and the seed stay there. The 👥 button at the top of the screen in a shared game opens the same tab, there is no separate panel anymore',
+      '🧍 The players themselves stay in the list under the minimap: a tap on one opens their card (go to them, the way, mute, undo their actions, show out)'],
+  },
+  281: {
+    ru: ['🏘 В новых мирах дороги и тропинки больше не проходят сквозь дома: город и деревня оставляют под каждую дорогу, съезд развязки и тропу свой коридор, и ни один дом на нём не встаёт',
+      '🥾 Тропинка, которая ведёт в деревню, больше не обрывается у крайних домов: она идёт дальше тропой до ближайшей улицы. А тропа к соседней деревне обходит чужие сёла стороной',
+      '🧪 Новая проверка генератора на 12 сидах: ни одна стена здания не стоит на дороге или тропе (до правки так было в 10 городах из 124). Старые миры не меняются'],
+    en: ['🏘 In new worlds roads and footpaths no longer run through houses: a town or a village leaves a corridor for every road, interchange ramp and footpath, and no house is built on it',
+      '🥾 A footpath that leads to a village no longer stops at the first houses: it runs on as a path to the nearest street. A footpath to the next village goes round the other villages on its way',
+      '🧪 A new generator check over 12 seeds: no wall of a building stands on a road or a footpath (before the fix 10 towns of 124 had one). Old worlds stay as they were'],
   },
   280: {
     ru: ['🚗 Машины держатся шоссе, дорог и грунтовых колей: маршрут навигатора на машине больше не идёт по пешеходным тропам, дорожкам парков и тротуарам. Пешком, на велосипеде, самокате или верхом тропы по-прежнему открыты',

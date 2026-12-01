@@ -189,7 +189,7 @@ const Navi = {
     for (const [g, o] of NA) { const q = NB.get(g); if (q && o.d + q.d < bd) { bd = o.d + q.d; sa = o; sb = q; } }
     // no part of the net has both ends near it (a house was put over a junction): the street mask decides, else the nearest part all the same
     if (!sa || bd > 24) { const q = this.streets(w, s, a, b, car); if (q) return q; if (!sa) return [a, [s.x, s.z], b]; }
-    // a car keeps to the kerb lane of a street with lanes (e.p, worlds since GENV.gw 16) and drives a one-way piece only from its a to its b
+    // a car keeps to the kerb lane of a street with lanes (e.p, worlds since GENV.gw 17) and drives a one-way piece only from its a to its b
     const N = G.N, E = G.E, ea = E[sa.e], eb = E[sb.e], cost = e => car ? e.cc : e.fc, lane = e => !car ? 0 : e.p ? Street.lane(e.p, 0) : Math.max(0, Math.min(e.w / 2, e.w - 4.4, NAVI_LANE));
     const owA = car && ea.p && ea.p.ow, owB = car && eb.p && eb.p.ow;
     const out = [a, [sa.x, sa.z, lane(ea)]];
@@ -220,8 +220,10 @@ const Navi = {
   way(w, a, b, cb) { const J = this.start(w, { x: a[0], z: a[1] }, { x: b[0], z: b[1] }, true); J.cb = cb; J.w = w; this.jobs.push(J); return J; },
   work(w) {
     const t = now();
-    while (this.jobs.length && now() - t < 5) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, 3)) break; this.jobs.shift(); const raw = this.ends(w, J.out.pts); J.cb(this.line(this.lane(raw)), raw); }
+    while (this.jobs.length && now() - t < 5) { const J = this.jobs[0]; if (J.w !== w) { this.jobs.shift(); continue; } if (!this.step(w, J, 3)) break; this.jobs.shift(); const raw = this.ends(w, J.out.pts); J.cb(this.carWay(raw), raw); }
   },
+  // a way for a car: to the right lane, the corners rounded to a turn a car can drive (Kin.round, 73_kin.js)
+  carWay(raw, R) { return this.line(Kin.round(this.lane(raw), R || KIN_R)); },
   line(pts) { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, cum, L: cum[cum.length - 1] }; },
   // the point at s along a line: { x, z, yaw (the direction of the line there), i (its piece) }
   at(l, s) {

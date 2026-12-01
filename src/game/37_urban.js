@@ -100,7 +100,7 @@ const Urban = {
     P.rd = this.ave(P, rd);
   },
   // the avenue from the home street and the roundabout it ends in, as street pieces [x0, z0, x1, z1, half width] (world cells) added to rd.
-  // Streets with lanes (P.str, worlds since GENV.gw 16) give each piece its profile too: the avenue one lane each way (6.5 off the middle, as
+  // Streets with lanes (P.str, worlds since GENV.gw 17) give each piece its profile too: the avenue one lane each way (6.5 off the middle, as
   // Town drives it), the roundabout one-way anticlockwise on the map (the way Town.path goes round it)
   ave(P, rd) {
     const a = P.ave; if (!a) return rd;
@@ -117,7 +117,7 @@ const Urban = {
   },
 
   // ---- 2. the car net ----
-  // the street pieces G = [[x0, z0, x1, z1, half width, profile (worlds since GENV.gw 16, see Street)], …] cut where they meet (chk(ax, az, bx, bz): may an
+  // the street pieces G = [[x0, z0, x1, z1, half width, profile (worlds since GENV.gw 17, see Street)], …] cut where they meet (chk(ax, az, bx, bz): may an
   // edge join the two points): { N: [{ x, z, e: [edge numbers], g: the part of the net }], E: [{ a, b, w, len, c (the price of a car: lanes are dear),
   // p: the profile (a one-way piece is driven from a to b), gi, t0, t1: the piece and the part of it }], main: the biggest part }. Also the streets of the navigator (73_navi.js)
   graph(G, chk) {
@@ -168,7 +168,7 @@ const Urban = {
     // not through what was built over a street later: the pieces are cut there, and a joint that would cross it is left out
     const m = P.m, S = P.S, ok = (x, z) => { const i = Math.round(x - P.ox), j = Math.round(z - P.oz); return i >= 0 && j >= 0 && i < S && j < S && this.drv(m[j * S + i]); };
     const { N, E, main } = this.graph(this.keep(P, P.rd, v => this.drv(v)), (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k <= n; k++) if (!ok(ax + (bx - ax) * k / (n || 1), az + (bz - az) * k / (n || 1))) return false; return true; });
-    if (P.str) Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere (worlds since GENV.gw 16)
+    if (P.str) Street.fix(N, E, main);   // a street built over later: no one-way piece that leads nowhere (worlds since GENV.gw 17)
     const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
     // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
     const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
@@ -201,7 +201,7 @@ const Urban = {
       const pop = () => { const top = heap[0], n = heap.pop(), k = hk.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; heap[i] = heap[q]; hk[i] = hk[q]; i = q; } heap[i] = n; hk[i] = k; } return top; };
       const seed = (n, c) => { if (st[n] !== stamp || d[n] > c) { st[n] = stamp; d[n] = c; from[n] = -1; push(n, c); } };
       let pts = null;   // the middle line of the way: [x, z, half width, profile] per point
-      // one-way pieces (worlds since GENV.gw 16) are only driven from a to b: the start leaves its piece forwards, the end is reached forwards
+      // one-way pieces (worlds since GENV.gw 17) are only driven from a to b: the start leaves its piece forwards, the end is reached forwards
       const owA = ea.p && ea.p.ow, owB = eb.p && eb.p.ow;
       if (a.g.e === b.g.e && (!owA || b.g.t >= a.g.t)) pts = [[a.g.x, a.g.z, ea.w, ea.p], [b.g.x, b.g.z, ea.w, ea.p]];
       else {
