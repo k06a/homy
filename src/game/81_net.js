@@ -105,7 +105,7 @@ const Net = {
   peers: new Map(),     // the live connections: on the owner's side by guest id, on a guest's side the single 'host'
   players: new Map(),   // the other players as this device sees them: pid → { id, n, me, e, to, c }
   knocks: new Map(), ok: new Set(), no: new Set(), nextPid: 1,
-  gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, knockT: 0, inWorld: false, swap: false, tries: 0,
+  gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0,
   roster: new Map(),    // everybody who has ever been let into this world: uid → { u, n, me, t, ro, id (the pid while here) }; kept with the world by its owner
   logs: new Map(), logW: null,   // the owner's record of what every guest changed: uid → { list, at, cells } (see log)
   nonce: new Map(), ro: false, cr: 0, track: -1, sel: '', host: null,
@@ -265,7 +265,7 @@ const Net = {
   },
   // ---- connections ----
   mkPeer(k, pc) {
-    const P = { k, pc, r: null, u: null, open: false, ready: false, q: [], out: [], fr: [], chain: Promise.resolve(), pid: 0 }; this.peers.set(k, P);
+    const P = { k, pc, r: null, u: null, open: false, ready: false, q: [], out: [], fr: [], chain: Promise.resolve(), pid: 0, bo: 0, bi: 0, up: null, dn: null, ms: null, ap: 0 }; this.peers.set(k, P);
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') this.drop(P); };
     return P;
   },
@@ -276,7 +276,7 @@ const Net = {
       P.r = ch; ch.onopen = () => { P.open = true; if (this.role === 'guest') { if (!this.inWorld) this.setSt('load'); this.hello(P); } };
       ch.onmessage = e => this.frame(P, new Uint8Array(e.data)); ch.onclose = () => this.drop(P);
       if (ch.readyState === 'open') ch.onopen();
-    } else { P.u = ch; ch.onmessage = e => { try { this.poseIn(P, new Float32Array(e.data)); } catch (er) {} }; }
+    } else { P.u = ch; ch.onmessage = e => { P.bi += e.data.byteLength; try { this.poseIn(P, new Float32Array(e.data)); } catch (er) {} }; }
   },
   // the first words of a guest: who it is, with the owner's one-time number signed by the key of this device
   async hello(P) {
@@ -284,7 +284,7 @@ const Net = {
     if (this.peers.get(P.k) === P) this.tx(P, { t: 'hi', n: this.nick(), me: this.look(), z: this.myZ(), b: BUILD.n, pk: me.pk, sg, u: me.uid, c, xk: me.xk || '' });
   },
   drop(P, quiet) {
-    if (this.peers.get(P.k) !== P) return; this.peers.delete(P.k); const was = P.ready;
+    if (this.peers.get(P.k) !== P) return; this.peers.delete(P.k); const was = P.ready; this.statKeep(P);
     try { P.pc.onconnectionstatechange = null; if (P.r) P.r.onclose = null; P.pc.close(); } catch (e) {}
     if (this.role === 'host') { if (P.pid) { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); this.players.delete(P.pid); if (pl) this.unbody(pl); if (this.track === P.pid) this.track = -1; if (r && r.id === P.pid) { r.id = 0; r.t = Date.now(); this.rosterPut(); } if (was) { this.cast({ t: 'p-', id: P.pid }); if (pl && !quiet) toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); } } }
     else if (this.role === 'guest') { this.clearPlayers(); this.knockT = 0; if (this.inWorld && !quiet && this.st === 'on') { this.setSt('lost'); toast(tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 4000); } }
@@ -299,13 +299,19 @@ const Net = {
   },
   pump(P) {
     const ch = P.r; if (!ch || ch.readyState !== 'open') return;
-    try { while (P.out.length && ch.bufferedAmount < 1 << 20) ch.send(P.out.shift()); } catch (e) { console.error('net send', e); }
+    try { while (P.out.length && ch.bufferedAmount < 1 << 20) { const f = P.out.shift(); ch.send(f); P.bo += f.length; } } catch (e) { console.error('net send', e); }
     if (P.out.length && !ch.onbufferedamountlow) { ch.bufferedAmountLowThreshold = 1 << 18; ch.onbufferedamountlow = () => this.pump(P); }
   },
   frame(P, f) {
-    P.fr.push(f.subarray(1)); if (f[0]) return;
+    P.bi += f.length; P.fr.push(f.subarray(1)); if (f[0]) return;
     let n = 0; for (const x of P.fr) n += x.length; const m = new Uint8Array(n); n = 0; for (const x of P.fr) { m.set(x, n); n += x.length; } P.fr = [];
     let o, bin; try { const jl = new DataView(m.buffer).getUint32(0); o = JSON.parse(new TextDecoder().decode(m.subarray(4, 4 + jl))); bin = m.slice(4 + jl); } catch (e) { return; }
+    // the echo that measures the delay answers at once, ahead of everything that waits in the chain
+    if (o.t === 'pg') return this.tx(P, { t: 'po', c: o.c }); if (o.t === 'po') { if (typeof o.c === 'number') this.statMs(P, now() - o.c); return; }
+    if (this.role === 'guest' && o.t !== 'w') {
+      if (o.t === 'ns') { this.hping.clear(); if (Array.isArray(o.p)) for (const e of o.p.slice(0, 64)) if (Array.isArray(e) && e[1] >= 0) this.hping.set(e[0] | 0, +e[1]); return; }
+      const src = o.f != null ? o.f : o.id; if (src > 0 && src !== this.pid) this.statFrom(src, m.length);   // what the owner passed on from another guest
+    }
     // one after another: taking a world in is not instant, and what comes after it must wait
     P.chain = P.chain.then(() => this.peers.get(P.k) === P ? (this.role === 'host' ? this.hostMsg(P, o, bin) : this.guestMsg(P, o, bin)) : 0).catch(e => console.error('net msg', o && o.t, e));
   },
@@ -490,7 +496,7 @@ const Net = {
   },
   poseIn(P, a) {
     if (this.role === 'host') { const pl = this.players.get(P.pid); if (pl && a.length >= 9 && a.length === 9 + a[8] * 5) pl.to = a; }
-    else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) pl.to = a.subarray(i, i + n); i += n; }
+    else for (let i = 0; i + 9 <= a.length;) { const n = 9 + a[i + 8] * 5; if (!(n >= 9) || i + n > a.length) break; const pl = this.players.get(a[i]); if (pl) { pl.to = a.subarray(i, i + n); if (a[i] > 0) this.statFrom(a[i], n * 4); } i += n; }
   },
   // what I ride, for the others to draw: the models and colours of its units (sent when it changes)
   rideNow() { const v = Walk.ride; return v && v.car ? v.car.units.map(u => [u.it.vn != null ? u.it.id + '~' + u.it.vn : u.it.id, u.inst.slots, u.bp || 0]) : null; },
@@ -507,14 +513,15 @@ const Net = {
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
     this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t);
+    if (t - this.statT > 2000) { this.statT = t; this.statPoll(); }
     if (t - this.poseT > 66) {
       this.poseT = t; const mine = this.pose(), rk = JSON.stringify(this.rideNow()), lk = JSON.stringify(this.look());
       if (lk !== this.lk) { if (this.lk) { const me = JSON.parse(lk); if (this.role === 'host') this.cast({ t: 'lk', id: 0, me }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'lk', me }); } } this.lk = lk; }   // the character was edited
       if (rk !== (this.rk || 'null')) { this.rk = rk; const u = JSON.parse(rk); if (this.role === 'host') this.cast({ t: 'v', id: 0, u }); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'v', u }); } }
-      if (this.role === 'guest') { const P = this.peers.get('host'); if (P && P.u && P.u.readyState === 'open') try { P.u.send(mine); } catch (e) {} }
+      if (this.role === 'guest') { const P = this.peers.get('host'); if (P && P.u && P.u.readyState === 'open') try { P.u.send(mine); P.bo += mine.byteLength; } catch (e) {} }
       else for (const P of this.peers.values()) if (P.ready && P.u && P.u.readyState === 'open') {
         const all = [mine]; let n = mine.length; for (const pl of this.players.values()) if (pl.id !== P.pid && pl.to) { const b = pl.to.slice(); b[0] = pl.id; all.push(b); n += b.length; }
-        const out = new Float32Array(n); n = 0; for (const b of all) { out.set(b, n); n += b.length; } try { P.u.send(out); } catch (e) {}
+        const out = new Float32Array(n); n = 0; for (const b of all) { out.set(b, n); n += b.length; } try { P.u.send(out); P.bo += out.byteLength; } catch (e) {}
       }
     }
     if (this.role === 'host' && t - this.clockT > 2000) { this.clockT = t; this.cast({ t: 'c', c: this.clockNow() }); if (t - (this.hereT || 0) > 20000) this.hereNote(); }
@@ -584,6 +591,50 @@ const Net = {
   },
   col(id) { return NET_COL[id % NET_COL.length]; },
   peer(pid) { for (const P of this.peers.values()) if (P.pid === pid) return P; return null; },
+  // ---- how much was exchanged with every player and how far away they are in time ----
+  // The numbers are those of the real link: the bytes of the transport (the game, the voices and all the wrapping) and the round trip
+  // of its own keep-alive checks (RTCPeerConnection.getStats). Guests talk only through the owner, so on a guest's screen the owner's
+  // row is the whole link, and another guest's row is what the owner passed on from them and the delay of both legs added up.
+  // The sums live as long as the session does: a connection that broke and came back goes on counting (acc: by key for the owner, 'host' for a guest).
+  statKey(P) { return this.role === 'host' ? P.uid || '' : 'host'; },
+  statKeep(P) { const k = this.statKey(P); if (!k) return; const a = this.acc.get(k) || { up: 0, dn: 0 }; a.up += P.up != null ? P.up : P.bo; a.dn += P.dn != null ? P.dn : P.bi; this.acc.set(k, a); },
+  statFrom(pid, n) { const pl = this.players.get(pid), k = pl && pl.u; if (!k) return; const a = this.acc.get(k); if (a) a.dn += n; else this.acc.set(k, { up: 0, dn: n }); },
+  statMs(P, v) { if (v >= 0 && v < 6e4) P.ms = P.ms == null ? v : P.ms * .6 + v * .4; },
+  statPoll() {
+    const t = now();
+    for (const P of this.peers.values()) {
+      if (!P.open) continue;
+      if (P.ap && t - P.ap > 1500) { P.ap = t; this.tx(P, { t: 'pg', c: t }); }   // a browser whose statistics have no delay: our own echo
+      let pr; try { pr = P.pc.getStats(); } catch (e) { P.ap = P.ap || 1; continue; }
+      pr.then(rep => {
+        let tp = null, pair = null; rep.forEach(s => { if (s.type === 'transport') tp = tp || s; else if (s.type === 'candidate-pair' && (s.selected || (s.nominated && s.state === 'succeeded'))) pair = pair || s; });
+        if (tp && tp.selectedCandidatePairId && rep.get(tp.selectedCandidatePairId)) pair = rep.get(tp.selectedCandidatePairId);
+        const b = tp && tp.bytesSent != null ? tp : pair; if (b && b.bytesSent != null) { P.up = Math.max(P.up || 0, b.bytesSent); P.dn = Math.max(P.dn || 0, b.bytesReceived || 0); }
+        if (pair && pair.currentRoundTripTime != null) { P.ap = 0; this.statMs(P, pair.currentRoundTripTime * 1000); } else P.ap = P.ap || 1;
+      }).catch(() => { P.ap = P.ap || 1; }).then(() => this.statUi());
+    }
+    // the owner tells its delays to the guests: theirs to each other is the sum of two legs
+    if (this.role === 'host' && this.players.size > 1) { const p = []; for (const P of this.peers.values()) if (P.ready && P.ms != null) p.push([P.pid, Math.round(P.ms)]); if (p.length) this.cast({ t: 'ns', p }); }
+  },
+  // of one row of the list: { ms, up, dn, via } (via: through the owner, up is not known then), null for those who are not here
+  stat(q) {
+    const pl = q && q.pl; if (!pl) return null;
+    const P = this.role === 'host' ? this.peer(pl.id) : this.peers.get('host'); if (!P) return null;
+    if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u); return { ms: P.ms != null && h != null ? P.ms + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
+    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0 };
+  },
+  bytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); },
+  // the short line under a name of the list and the full line of the player's menu
+  statText(q, full) {
+    const s = this.stat(q); if (!s) return ''; const ms = s.ms != null ? (s.via ? '≈' : '') + tr('{0} мс', '{0} ms', Math.max(1, Math.round(s.ms))) : '';
+    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn)].filter(Boolean).join(' · ');
+    return [ms, s.via ? '↓ ' + this.bytes(s.dn) : '⇅ ' + this.bytes(s.up + s.dn)].filter(Boolean).join(' · ');
+  },
+  statUi() {
+    if (!this.lbox || !this.lbox.isConnected) return; let ppl = null;
+    for (const b of this.lbox.children) { const e = b.lastElementChild; if (!e || !e.classList.contains('nst')) continue; ppl = ppl || this.people(); const s = loc(this.statText(ppl.find(x => x.k === b.dataset.k)) || '…'); if (e._s !== s) { e._s = s; e.textContent = s; } }
+    if (this.sel) this.menuUi();
+  },
   // ---- moving to each other ----
   jump(x, y, z, yaw) { if (Walk.ride) Drive.exit(true); Sit.end(); Object.assign(Walk.p, { x, y, z, yaw, vy: 0 }); },
   goTo(pl) { const a = pl && pl.to; if (!a) return toast(tr('📡 Этого игрока пока не видно', '📡 This player is not seen yet'), 2000); this.jump(a[1], a[2] + (a[7] & 64 ? 2 : 0), a[3], a[4]); },
@@ -677,9 +728,9 @@ const Net = {
     if (!q) { this.sel = ''; if (m) m.classList.add('hidden'); return; }
     if (!m) { m = this.mroot = el('<div id="netm" class="px hidden"></div>'); hud.appendChild(m); }
     const host = this.role === 'host', pl = q.pl, r = this.roster.get(q.u), L = host && q.u ? this.logs.get(q.u) : null, n = L ? L.at : 0, ro = !!(r && r.ro), boss = pl && pl.id === 0, bt = (act, txt, more) => `<button class="btn sm${more || ''}" data-act="${act}">${txt}</button>`;
-    const d = pl && pl.to ? Math.hypot(pl.to[1] - Walk.p.x, pl.to[3] - Walk.p.z) / 5 : -1;
+    const sx = this.statText(q, 1), d = pl && pl.to ? Math.hypot(pl.to[1] - Walk.p.x, pl.to[3] - Walk.p.z) / 5 : -1;
     const st = (boss ? tr('⭐ хозяин мира', '⭐ owner of the world') : pl ? tr('🟢 в игре', '🟢 in the game') : tr('⚪ не в игре', '⚪ not in the game')) + (d >= 0 ? ' · ' + (d < 1000 ? tr('{0} м', '{0} m', Math.round(d)) : tr('{0} км', '{0} km', (d / 1000).toFixed(1))) : '') + (ro ? ' · 👁️' : '');
-    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-k=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}</div>` +
+    const html = `<div class="dhd"><div class="dn">${this.label(q)}</div><button class="xb btn sm" data-act="net-p" data-k=""><i class="xx"></i></button></div><div class="hn">${st}<br>${q.u && q.u[0] !== '~' ? '🔑 ' + esc(q.u.slice(0, 4) + '-' + q.u.slice(4, 8)) : tr('🔓 ключ не подтверждён', '🔓 the key is not confirmed')}${sx ? '<br><span class="nsx">📶 ' + sx + '</span>' : ''}</div>` +
       (pl ? bt('net-go', tr('🚀 Переместиться к игроку', '🚀 Go to the player')) + (host ? bt('net-bring', tr('🧲 Переместить ко мне', '🧲 Bring to me')) : '') + bt('net-path', tr('🧭 Путь на карте', '🧭 Way on the map'), this.track === pl.id ? ' on' : '') + Voice.row(q) : '') +
       (host ? `<button class="btn sm${n ? '' : ' dim'}" data-act="net-undo" data-long="net-log">${tr('↩️ Отменить действие', '↩️ Undo an action')}${n ? ' · ' + n : ''}</button><div class="hn">${tr('Зажмите ↩️, чтобы увидеть все действия игрока', 'Hold ↩️ to see all the actions of the player')}</div>` +
         bt('net-ro', tr('👁️ Только смотреть', '👁️ Looking only'), ro ? ' on' : '') + (pl ? bt('net-kick', tr('🚪 Выставить', '🚪 Show out'), ' red') : '') : '');
@@ -866,7 +917,7 @@ const Net = {
     setTimeout(() => { for (const P of old) try { P.pc.close(); } catch (e) {} }, 400);   // a goodbye that was just sent leaves first
     this.clearPlayers(); this.knocks.clear(); this.ok.clear(); this.no.clear(); this.gone.clear(); this.seen.clear(); this.bq = []; this.nextPid = 1; this.sent = this.foreign = 0;
     this.inWorld = false; this.st = ''; this.tries = 0; this.code = ''; this.key = null; this.verT = 0;
-    this.roster.clear(); this.nonce.clear(); this.back.clear(); this.auto.clear(); this.vq.clear(); this.track = -1; this.sel = ''; this.host = null; this.ro = false; this.logClose();
+    this.roster.clear(); this.nonce.clear(); this.back.clear(); this.auto.clear(); this.vq.clear(); this.track = -1; this.sel = ''; this.host = null; this.ro = false; this.logClose(); this.acc.clear(); this.hping.clear();
   },
   stop() {
     if (!this.role) return; const guest = this.role === 'guest';
@@ -928,8 +979,8 @@ const Net = {
     if (hud) {
       const mm = $('#mm', hud), ppl = this.role && walk && (this.role === 'host' || this.inWorld) ? this.people() : [];
       if (!this.lbox) this.lbox = el('<div id="netl"></div>'); if (mm && this.lbox.parentNode !== mm) mm.appendChild(this.lbox);
-      const html = Voice.bar() + ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}${Voice.mark(q)}</button>`; }).join('');
-      if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 16 : 0) + 'px'); }
+      const html = Voice.bar() + ppl.map(q => { const r = this.roster.get(q.u); return `<button class="btn sm npc${q.pl ? '' : ' past'}${this.sel === q.k ? ' on' : ''}" data-act="net-p" data-k="${esc(q.k)}"><span>${this.label(q)}</span>${r && r.ro ? '👁️' : ''}${q.pl && q.pl.id === this.track ? '🧭' : ''}${Voice.mark(q)}${q.pl ? '<i class="nst">…</i>' : ''}</button>`; }).join('');
+      if (this.lbox._h !== html) { this.lbox._h = html; this.lbox.innerHTML = html; this.statUi(); $('#tl', hud).style.setProperty('--netl', (ppl.length ? this.lbox.offsetHeight + 16 : 0) + 'px'); }
       hud.classList.toggle('ro', this.role === 'guest' && this.ro && this.inWorld);
       this.menuUi(); if (!this.role) this.logClose();
     }
