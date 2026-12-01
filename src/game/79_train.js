@@ -1,4 +1,4 @@
-// ---------- the trains (the railways of 35_track.js, GENV.gw 19) ----------
+// ---------- the trains (the railways of 35_track.js, GENV.gw 21) ----------
 // Every loop has its trains (Rail.tt): a loco and RL_CARS carriages that go round by the timetable of the world clock (Wx.clock), so after
 // a reload a train is where the timetable puts it, and every player sees it at the same place. A train near the player is a vehicle of the
 // street (Town.cars, mode 'rail'): solid, its driver in the cab and its passengers in their seats; nothing of it is saved.

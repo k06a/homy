@@ -92,7 +92,7 @@ const News = {
       row('🌐', tr('На сервере', 'On the server'), S.at ? (S.err ? '📡 ' + esc(S.e || '') : `v${S.srv}`) + ' · ' + this.ago(S.at) : '…') +
       row('💾', tr('Скачана', 'Downloaded'), this.ready > 0 ? `v${this.ready}` : '—') +
       row('⚙️', tr('Служба обновлений', 'Update worker'), sw) +
-      (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}`) : '') +
+      (L && L.t ? row('🕓', tr('Последняя загрузка', 'Last download'), this.ago(L.t) + ` · ${esc(L.why || '')}${L.page ? ' · page v' + L.page : ''}${L.e ? ' · ' + esc(L.e) : ''}${L.len ? ` · ${L.len}/${L.vlen || '?'} B` : ''}${L.src && L.src.length ? ' · ' + esc(L.src.join(' ')) : ''}`) : '') +
       `</ul></div><div class="nf"><button class="btn" data-act="later">${tr('Закрыть', 'Close')}</button><button class="btn" data-act="chk">${tr('🔍 Проверить', '🔍 Check')}</button>` +
       (this.ready > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : '') + `</div>`;
   },
@@ -196,13 +196,34 @@ function frame() {
   if (t - fpsT > 500) { const e = $('#fps'); if (e) e.textContent = `⏱ ${Math.round(fpsN * 1000 / (t - fpsT))} ${tr('к/с', 'fps')} · ${(fpsMs / fpsN).toFixed(1)} ${tr('мс', 'ms')} · ${Render.rt.w}×${Render.rt.h} · ${Stats.lastDraws} draw · ${Math.round(Stats.lastTris / 1000)}k tri · Q${Quality.cur().toFixed(1)} → ${Math.round(Quality.target())} · ${Math.round(Mem.mb())}/${Math.round(Mem.budget)} MB`; fpsT = t; fpsN = 0; fpsMs = 0; }
   VR.raf(frame);   // inside an XR session the frames come from the headset
 }
+// A hidden tab (the browser minimised, another app or tab in front) gets no frames, and its timers may be held back to one a second
+// or even one a minute. A shared world must go on there all the same: the owner sends what its residents, traffic and animals do,
+// passes the poses of the guests along and answers the pings; a guest keeps its body and its link alive. A worker's timer is not held
+// back, so its beats drive the step of the world without the picture (the frames come back by themselves with the tab).
+const Bg = {
+  w: null, t: 0, n: 0,
+  want() { return !!document.hidden && !!Net.role && Game.state === 'walk'; },
+  sync() { if (this.want()) this.go(); else this.stop(); },
+  go() {
+    if (this.w) return; this.t = now();
+    try { this.w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); this.w.onmessage = () => this.step(); } catch (e) { this.w = null; }
+  },
+  stop() { if (this.w) { this.w.terminate(); this.w = null; } },
+  step() {
+    for (const q of Mq.all) q.ping();
+    if (!this.want()) return this.stop();
+    const t = now(), dt = Math.min(.05, (t - this.t) / 1000); this.t = t; lastT = t; this.n++;
+    try { Walk.update(dt); Walk.meTick(dt); Anim.tick(t / 1000); Net.tick(dt); } catch (e) { console.error(e); }
+  },
+};
+if (!IN_WORKER) { document.addEventListener('visibilitychange', () => Bg.sync()); setInterval(() => Bg.sync(), 1000); }
 // benchmark: n frames in a row waiting for the GPU (readPixels) → average full frame time in ms
 function bench(n) {
   const px = new Uint8Array(4), t0 = now();
   for (let i = 0; i < n; i++) { Render.frame(now() / 1000, 1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
   return { ms: +((now() - t0) / n).toFixed(2), draws: Stats.draws, tris: Math.round(Stats.tris) };
 }
-window.G = { Kin, Rail, Train, MeshW, GENW, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
+window.G = { Bg, Jet, JET, Kin, Rail, Train, MeshW, GENW, LightVol, LightW, Plaza, PlazaLife, ckey, Cold, COLD, coldEnc, coldDec, Flood, FLOOD, Recs, MAT, Fix, FIX, FarLayer, FarCache, Roads, RD_CLS, Span, Xing, BRT_NAME, XG_NAME, Vcls, VCLS, Navi, Wx, WX, Arch, Fall, Pal, Core, Tool, Law, BigMap, Mem, Cars, CAR, LodPool, RayFar, Game, Mouse, Seed, Lib, Thumb, Hist, HistPanel, Cmd, Minimap, P, Picker, UIStart, Render, Walk, Build, Save, Worlds, DB, Catalog, Favs, Stats, Fauna, Aqua, Legend, LEGENDS, Ufo, UFO, Town, Ferry, Plane, Air, Boat, Drive, Crash, Boom, BOOM, Splash, Sit, Jam, Use, Taxi, TAXI, Life, Ent, Feed, Sim, Nav, Flora, Settle, Urban, Garage, Venue, Stock, Dwell, Folk, Who, Me, Fp, Ppl, RNG, Fire, Volc, Lava, LavaSim, LavaW, Evt, News, Net, Voice, QR, Mq, NOTES, Wind, VR, Sfx, Music, Quality, Sea, Sky, Shadow, I18N, Unz, LANGS, loc, tr, bench, dbg: { greedyQuads, quadsToVerts, QuadBuf, fbm, vnoise, genPlan, buildHouse, furnishWorld, makeInst, rowInst, instRow, Terr, WL, ROAD, SLOT } };
 // save when the tab is hidden; when the WebGL context is lost (happens on tablets), reload with auto-resume
 document.addEventListener('visibilitychange', () => { if (document.hidden && Game.state === 'walk') Save.now(); });
 addEventListener('pagehide', () => { if (Game.state === 'walk') Save.now(); });

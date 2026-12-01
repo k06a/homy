@@ -348,7 +348,7 @@ const XG_CLR = 24, XG_RL = 72;   // the height between the two levels (a bus is 
 const Xing = {
   // the junctions of two roads (the same objects whichever of the two asks)
   pair(T, N, A, B) {
-    if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (gw 19, 35_track.js)
+    if (A === B || A.ring && B.ring || A.cls > 4 && !A.rail || B.cls > 4 && !B.rail) return [];   // railways too (gw 21, 35_track.js)
     if (A.key > B.key) { const t = A; A = B; B = t; }
     const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
     L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);

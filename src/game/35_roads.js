@@ -158,7 +158,7 @@ const Roads = {
   // level 4: the heights of a road along its line
   prof(T, N, r) {
     if (r.hy) return r;
-    if (r.rail) return Rail.prof(T, N, r);   // a railway (35_track.js, gw 19)
+    if (r.rail) return Rail.prof(T, N, r);   // a railway (35_track.js, gw 21)
     if (T.gw >= 15) return Span.prof(T, N, r);   // bridges over gorges, junctions at their own heights (35_span.js)
     const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
     if (r.ring) { const y = r.ring.y; for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); if (h < WL - 1 && y > WL + 4) br[i] = br[Math.min(n - 1, i + 1)] = 1; } hy.fill(y); return r; }
