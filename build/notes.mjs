@@ -10,6 +10,13 @@ export const NOTES = {
       '🛣️ The streets of new worlds grew for the new cars, as in real life: a lane is almost two cars wide, kerb parking is 2.4 m, car park stalls are wider, and towns and villages are a little bigger',
       '🚶 Sidewalks in new worlds are wider: 3 m on avenues, 2.4 m on main streets, 2 m on ordinary ones'],
   },
+    ru: ['🦅 Вылет из тела: карта открывается полётом камеры. Взгляд опускается вниз, камера поднимается над тобой и плавно превращается в вид карты сверху, без склейки. Закрытие ныряет обратно в глаза. Кривая времени как у Apple (ease-in-out), 0,8 секунды',
+      '🎮 Так же входит и выходит игра сверху, а в доме потолок приподнимается уже в начале полёта, как на плане этажа',
+      '↩️ Нажми карту ещё раз посреди полёта, и он развернётся с того места, где камера сейчас'],
+    en: ['🦅 Out of the body: the map opens with a flight of the camera. The view tilts down, the camera rises above you and smoothly becomes the top-down map, with no cut. Closing dives back into the eyes. Apple\'s time curve (ease-in-out), 0.8 seconds',
+      '🎮 Play from above starts and ends the same way, and indoors the ceiling lifts away early in the flight, as on the floor plan',
+      '↩️ Press the map again mid-flight and it turns back from where the camera is now'],
+  },
   305: {
     ru: ['🗺️ Большая карта теперь в двух режимах с общим каркасом: слева сверху «где я», справа сверху ✕. 🎮 Игра: только кольцо джойстика под большим пальцем, действия и кнопка 🗺️. 🗺️ Карта: + − 🎯 🔍 и большая «🎮 Играть»',
       '👆 Из игры в карту переходишь сам собой: потяни карту пальцем вне джойстика (или мышью) либо сильно отдали щипком или колесом. Обратно: «🎮 Играть» или просто начни идти, камера плавно садится к тебе',

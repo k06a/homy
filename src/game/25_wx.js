@@ -192,7 +192,7 @@ const Wx = {
   bind(u, cam) {
     if (!u.uWx) return; if (!this.tex) this.mkTex();
     gl.uniform1i(u.uWx, 6); const on = this.live && this.map;
-    if (on) { gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), 1); gl.uniform2f(u.uWxE, this.r, this.snow); } else gl.uniform4f(u.uWxO, 0, 0, 0, 0);
+    if (on) { gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), this.live); gl.uniform2f(u.uWxE, this.r, this.snow); } else gl.uniform4f(u.uWxO, 0, 0, 0, 0);
   },
   // the light of the sky with the flash of a bolt in it
   ambient() { const a = this.amb, f = this.live ? this.fl : 0, g = this.live ? 1 - .25 * this.gloom : 1; a[0] = Sky.amb[0] * g + f * .5; a[1] = Sky.amb[1] * g + f * .55; a[2] = Sky.amb[2] * g + f * .7; return a; },
@@ -227,7 +227,7 @@ const Wx = {
     gl.useProgram(PRN.p); gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1f(u.uT, this.tw % 512); gl.uniform1f(u.uSnow, sn);
     if (sn) { gl.uniform3f(u.uVel, Wind.u[0] * wv * .5, -7, Wind.u[1] * wv * .5); gl.uniform3f(u.uTail, 0, .55, 0); gl.uniform4f(u.uCol, .5 + .5 * d, .52 + .48 * d, .6 + .4 * d, .95); }
     else { const vx = Wind.u[0] * wv, vz = Wind.u[1] * wv; gl.uniform3f(u.uVel, vx, -62, vz); gl.uniform3f(u.uTail, vx * -.055, 62 * .055, vz * -.055); gl.uniform4f(u.uCol, .3 + .5 * d, .34 + .52 * d, .45 + .5 * d, .55); }
-    gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), 1); gl.uniform1i(u.uWx, 6);
+    gl.uniform4f(u.uWxO, this.ox + this.dx - cam.eye[0], this.oz + this.dz - cam.eye[2], 1 / (WX.N * WX.S), this.live); gl.uniform1i(u.uWx, 6);
     gl.uniform1i(u.uLight, 2); gl.uniform1f(u.uLMix, ok ? 1 : 0); if (ok) { gl.uniform3f(u.uLSize, lv.sx, lv.sy, lv.sz); gl.uniform3f(u.uLOrg, lv.tx, lv.ty, lv.tz); }
     gl.bindVertexArray(null); gl.drawArrays(gl.LINES, 0, WX.drops * 2);
     gl.useProgram(PM.p);
