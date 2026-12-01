@@ -2,6 +2,22 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  308: {
+    ru: ['🚕 Такси едет весь маршрут целиком, без чёрного экрана и прыжков посередине: быстрее на прямых дорогах, медленнее в поворотах и в городах, а где земля ещё не догрузилась, притормаживает и ждёт',
+      '🚧 Такси больше не проезжает сквозь дома, стены и машины: тормозит перед машинами, людьми и препятствиями, сигналит, объезжает стену, а машину, которая не уступает, аккуратно подталкивает, как это делает игрок',
+      '🛞 Колёса такси поворачивают по-настоящему: передние рулят, задние идут за ними',
+      '🛣️ Такси забирает и высаживает только на улице у тротуара, а не во дворах и не внутри зданий: остаток пути проходишь пешком',
+      '⏱️ В карточке метки на карте у 🚕 видно, сколько ехать (ожидание машины плюс дорога) и 🕐 во сколько по игровым часам приедешь',
+      '💾 Поездка на такси переживает перезагрузку и обновление игры: машина появляется там же, ты на том же заднем сиденье, и она едет дальше по тому же маршруту',
+      '🛑 Если дорога впереди непроезжаема, такси останавливается и предлагает выйти здесь, вместо того чтобы проехать сквозь препятствие'],
+    en: ['🚕 The taxi drives the whole way, with no black screen and no jump in the middle: faster on straight roads, slower in bends and towns, and where the land is not loaded yet it slows down and waits',
+      '🚧 The taxi no longer drives through houses, walls and cars: it brakes for cars, people and obstacles, honks, goes round a wall, and gently nudges a car that does not give way, as the player does',
+      '🛞 The taxi\'s wheels really turn: the front ones steer, the rear ones follow',
+      '🛣️ The taxi picks you up and drops you off only on the street at the kerb, never in yards or inside buildings: you walk the rest',
+      '⏱️ The card of a mark on the map shows at 🚕 how long the trip takes (the wait for the car plus the ride) and 🕐 what time on the game clock you arrive',
+      '💾 A taxi trip survives a reload and a game update: the car comes back where it was, you on the same back seat, and it drives on along the same way',
+      '🛑 When the road ahead cannot be passed, the taxi stops and lets you out there instead of driving through the obstacle'],
+  },
   307: {
     ru: ['🚗 Машины стали просторнее: на четверть шире и на десятую длиннее, высота прежняя. В салоне больше места, сиденья дальше друг от друга',
       '🛣️ Улицы новых миров выросли под новые машины, как в жизни: полоса почти в две машины шириной, парковка у тротуара 2.4 м, места на стоянках шире, а сами города и деревни чуть больше',
