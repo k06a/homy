@@ -76,7 +76,7 @@ const Taxi = {
     const c = this.car, L = { k, l: null, s: 0, V: TAXI.V }, g = c.gen = (c.gen || 0) + 1; c.lg = L; c.rnd = null; c.stk = c.wt = 0; if (k === 'come') this.q = [x, z];
     Navi.way(Walk.w, [c.x, c.z], [x, z], (l, raw) => {
       if (c.gen !== g || c !== this.car) return;
-      L.l = k === 'leave' ? l : this.stop(l, raw, x, z);
+      L.l = k === 'leave' ? l : this.stop(l, raw, x, z); L.on = raw.filter(q => q[2] != null).length + '/' + raw.length;
       if (seen) { L.s = Math.max(0, L.l.L - seen); L.V = clamp((L.l.L - L.s) / TAXI.come, 40, TAXI.V * 1.3); }
       if (c.hid) { c.hid = 0; const a = Navi.at(L.l, L.s); c.x = a.x; c.z = a.z; c.yaw = a.yaw; c.y = Law.ground(a.x, a.z); c.v = L.V; if (Town.cars.indexOf(c) < 0) Town.cars.push(c); }
       if (k === 'come') { const sec = Math.round((L.l.L - L.s) / L.V) + 2; toast(tr('🚕 Такси едет к вам: будет через {0} с', '🚕 A taxi is on its way: here in {0} s', sec), 3000); }
