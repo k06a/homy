@@ -399,7 +399,7 @@ const Folk = {
     const pd = this.left(P, ag, day, k - 1); if (pd === undefined) return undefined;
     const a = V[k - 1], A = k > 1 ? V[k - 2].p : ag.hh.pl, w = a.w, sp = (w && w.sp) || day.sp, lag = (w && w.lag) || 0;
     const stay = Math.min(a.t - a.s, a.p.sh ? .16 : .08);   // however late, one stays at least this long
-    if (pd + (a.car ? this.carMax(ag, a, A) : (Math.hypot(A.x - a.p.x, A.z - a.p.z) * 2.6 + lag + 8) / sp) + stay <= v.dep) return v.ed = v.dep;
+    if (pd + (a.car ? this.carMax(ag, a, A) : (Math.hypot(A.x - a.p.x, A.z - a.p.z) * 4.2 + lag + 8) / sp) + stay <= v.dep) return v.ed = v.dep;   // a way in town may be 4 times the straight line (round a block whose front faces a narrow gap)
     const tp = this.trip(P, ag, day, k - 1); if (!tp) return undefined;
     return v.ed = Math.max(v.dep, pd + tp.dur + stay);
   },

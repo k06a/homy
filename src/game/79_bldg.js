@@ -254,7 +254,7 @@ const Bldg = {
 Bldg.MK = {
   // a market hall: a long roof on brick piers, big windows, rows of stalls inside
   hall(H, F, C, R) {
-    const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, 22, { wl: R.pick(H.I.walls), w2: C.brick, fh: 22, rt: H.st.roofs.length ? 'gable' : 'flat', rid: H.roofId(), k: .45, o: 2, slab: 0, door: F.dir, dw: 5, dh: 14, wp: 8, ww: 5, ws: 5, wh: 12, acc: 2, gx: F.hz ? 1 : 0 });
+    const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, 22, { wl: R.pick(H.I.walls), w2: C.brick, fh: 22, rt: H.st.roofs.length ? 'gable' : 'flat', rid: H.roofId() || C.conc, k: .45, o: 2, slab: 0, door: F.dir, dw: 5, dh: 14, wp: 8, ww: 5, ws: 5, wh: 12, acc: 2, gx: F.hz ? 1 : 0 });
     F.ven([v], v, 'hall', 6); H.A.yard(F.r0, F.dir, H.P.S ? 6 : 0, () => SM.PLAZA);
   },
   // a department store: four floors over shop windows, a canopy and a name band along the top
@@ -293,7 +293,7 @@ Bldg.MK = {
   // a motel: one long floor of rooms, a door each, a car park in front and a lit sign on a pole at the road
   motel(H, F, C, R) {
     const fh = H.st.fh, n = Math.max(2, Math.floor((F.len - 16) / 14)), gt = []; for (let i = 0; i < n; i++) gt.push(Math.round(-F.mid + 16 + i * 14 + 7));
-    const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, fh, { wl: R.pick(H.I.walls), fh, door: F.dir, dw: 2, gt: [-F.mid + 8, ...gt], acc: 2, par: 2, rt: H.st.roofs.length ? 'gable' : 'flat', rid: H.roofId(), k: .4, o: 2, slab: 0, gx: F.hz ? 1 : 0 });
+    const v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, fh, { wl: R.pick(H.I.walls), fh, door: F.dir, dw: 2, gt: [-F.mid + 8, ...gt], acc: 2, par: 2, rt: H.st.roofs.length ? 'gable' : 'flat', rid: H.roofId() || C.conc, k: .4, o: 2, slab: 0, gx: F.hz ? 1 : 0 });
     const sh = F.ven([v], v, 'motel'); sh.x = F.fr(8, 1)[0]; sh.z = F.fr(8, 1)[1];
     H.A.lot(F.r0, F.r, F.dir, sh);
     const p = F.fr(2, 26); H.box(p[0], 0, p[1], p[0], 30, p[1], C.dark, 1); F.bx(0, 26, 24, 8, 26, 34, C.red, 1); F.bx(1, 27, 26, 7, 27, 32, C.glow);
@@ -318,7 +318,7 @@ Bldg.MK = {
   },
   // a college: three floors, a clock tower over the entrance, a forecourt with trees and benches
   uni(H, F, C, R) {
-    const fh = H.st.fh, h = 3 * fh, wl = R.pick(H.I.walls), v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, h, { wl, fh, door: F.dir, dw: 3, acc: 2, par: 2, rt: H.st.roofs.length ? 'hip' : 'flat', rid: H.roofId(), k: .5, o: 1, gx: F.hz ? 1 : 0 });
+    const fh = H.st.fh, h = 3 * fh, wl = R.pick(H.I.walls), v = F.on(0, 0, F.len - 1, -(F.dep - 1), 0, h, { wl, fh, door: F.dir, dw: 3, acc: 2, par: 2, rt: H.st.roofs.length ? 'hip' : 'flat', rid: H.roofId() || C.conc, k: .5, o: 1, gx: F.hz ? 1 : 0 });
     const t = F.on(F.mid - 7, 0, F.mid + 7, -14, 0, h + 24, { wl, fh: h + 24, gl: 0, acc: 2, rt: 'hip', rid: H.st.roofs.length ? H.roofId() : C.dark, k: 1.4, o: 1, slab: 0 });
     F.bx(F.mid - 3, 1, h + 8, F.mid + 3, 1, h + 14, C.white); F.bx(F.mid, 2, h + 11, F.mid, 2, h + 13, C.black); F.bx(F.mid, 2, h + 11, F.mid + 2, 2, h + 11, C.black);
     F.ven([v, t], v, 'uni', 22);
