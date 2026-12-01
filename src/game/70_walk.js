@@ -897,7 +897,8 @@ const Walk = {
     cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;   // a flat world ends in the fog of war; on the little planet the horizon hides the edge
     cam.update(asp);
     // the shadow maps of this frame (see 21_sun.js), then back to the picture
-    { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = p.x; sc[1] = this.eyeY; sc[2] = p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
+    const mf = w.inf ? BigMap.focus(w, p) : null;   // the big map is open: the land, its light and the sun's shadows are made around its middle, with its detail (73_minimap_big.js)
+    { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = mf ? mf[0] : p.x; sc[1] = mf ? mf[1] : this.eyeY; sc[2] = mf ? mf[2] : p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
     // How far a cube of one cell may go before it covers fewer pixels than allowed: 1 / (pixels · angle of one pixel).
     // It follows the field of view and the real size of the picture (per eye in a headset); all far rings scale with it.
     // Not below 40: the rings are cheap, and the exact voxels of the 3×3 tiles must end before the second ring starts.
@@ -906,8 +907,8 @@ const Walk = {
     // The angle of a game pixel for the eye: in a headset it is the field of view over the pixels of an eye; on a flat screen a
     // CSS pixel is by its definition about 1.28 minutes of arc at the usual viewing distance of the device (0.000372 rad).
     Quality.acuity(Quality.vr ? 2 * Math.tan(cam.fov / 2) / Render.rt.h : 3.72e-4 * Render.rt.k / Render.dpr);
-    if (w.inf) { const c = clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 2000); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); }
-    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
+    if (w.inf) { const c = Math.max(mf ? mf[3] : 0, clamp(Render.rt.h / (Quality.err() * 2 * Math.tan(cam.fov / 2)), 64, 2000)); w.lodC += (c - w.lodC) * Math.min(1, dt * 2); w.mapR = mf ? mf[4] : 0; w.noX = !!mf && BigMap.z / BigMap.k > .8; }   // the big map: its own detail and reach; the far levels alone where a cell is smaller than a pixel
+    if (w.inf) { { const fl = Math.hypot(cam.f[0], cam.f[2]) || 1; w.keepT = mf ? [Math.floor(p.x / TILE), Math.floor(p.z / TILE)] : null; if (mf) w.update(mf[0], mf[1], mf[2], Quality.loadMs()); else w.update(p.x, p.y, p.z, Quality.loadMs(), cam.f[0] / fl, cam.f[2] / fl); } w.lightTick(3); Stock.tick(w, p.x, p.z, 3); } else if (w.remesh(7)) w.lightTick(5);
     // the target under the crosshair
     const hit = B.hit = B.mode === 'look' ? null : this.pick(innerWidth / 2, innerHeight / 2);
     if (B.ghost) B.updGhost(hit);

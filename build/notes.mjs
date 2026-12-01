@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  257: {
+    ru: ['🗺️ Большая карта теперь целиком рендер мира сверху на любом масштабе, а не схема: чем дальше отдаляешь, тем крупнее кубики, чем ближе, тем мельче, вплоть до мебели и людей. Дороги, названия городов, метки и маршрут подсвечены поверх',
+      '👀 Мир строится там, куда смотрит карта, а не только вокруг тебя: перетащи карту хоть за километры, и через пару секунд там появится настоящая картинка, которая уточняется по мере загрузки. Пока она строится, на её месте видна схема',
+      '🔋 Пока карта открыта, мир с его светом и тенями строится вокруг её центра, а сам ты стоишь на месте: земля под тобой остаётся загруженной'],
+    en: ['🗺️ The big map is now a render of the world from above at every scale instead of a diagram: zoomed out the cubes are bigger, zoomed in they are smaller, down to the furniture and the people. Roads, town names, marks and the route are highlighted on top',
+      '👀 The world is built where the map looks, not only around you: drag the map even kilometres away and in a couple of seconds the real picture appears there and sharpens as it loads. While it is being built, the diagram shows in its place',
+      '🔋 While the map is open, the world with its light and shadows is built around its middle, and you stay where you are: the ground under you stays loaded'],
+  },
   256: {
     ru: ['🧱 Жители больше не проскальзывают между двумя блоками, которые касаются только углом: стена, построенная наискосок «лесенкой», теперь сплошная и для прямой дороги, и для обхода',
       '🚶 Шаг обхода, когда житель сошёл с расписания и идёт вокруг препятствия, тоже проверяется по вокселям, как и обычный шаг',
