@@ -42,6 +42,10 @@ const VENUES = {
   post: { e: '✉️', n: tr('Почта', 'Post office'), c: '#e8a030', i: '......./XXXXXXX/XX...XX/X.X.X.X/X..X..X/X.....X/XXXXXXX', h: [9, 18], p: 'parcel', q: 'parcel', cen: '', ctr: 'teller', ext: 'box', w: 2, old: 1 },
   laundry: { e: '🫧', n: tr('Прачечная', 'Laundromat'), c: '#8fb8e0', i: 'XXXXXXX/X.X...X/XXXXXXX/X.XXX.X/X.X.X.X/X.XXX.X/XXXXXXX', h: [7, 22], p: 'home', q: 'home', cen: 'mach', ctr: '', w: 1.5 },
   pets: { e: '🐾', n: tr('Зоомагазин', 'Pet shop'), c: '#3e8948', i: '.X...X./.X.X.X./...X.../..XXX../.XXXXX./.XXXXX./..X.X..', h: [9, 20], p: 'feed', q: 'toys', cen: 'tank', ctr: 'plain', w: 1.5 },
+  // workplaces and the bar: only planned towns have them (37_urban.js gives them out by quarter: urb), w 0 keeps them out of every other town
+  office: { e: '🏢', n: tr('Офис', 'Office'), c: '#4a6a8a', i: '.XXXXX./.X.X.X./.XXXXX./.X.X.X./.XXXXX./.X.X.X./.XX.XX.', h: [9, 18], p: 'parcel', q: 'books', pt: 3, cen: 'desk', ctr: 'plain', w: 0, urb: 1, j: tr('Офисный работник', 'Office worker') },
+  works: { e: '🛠️', n: tr('Мастерская', 'Workshop'), c: '#6a5a4a', i: 'XX...XX/.XX.XX./..XXX../..XXX../.XX.XX./XX...XX/X.....X', h: [8, 17], p: 'tools', q: 'tools', pt: 5, cen: 'gond', ctr: 'plain', w: 0, urb: 1, j: tr('Мастер', 'Craftsman') },
+  bar: { e: '🍸', n: tr('Бар', 'Bar'), c: '#68386c', f: '#f2d24a', i: 'XXXXXXX/.XXXXX./..XXX../...X.../...X.../...X.../.XXXXX.', h: [16, 24], p: 'drink', q: 'drink', cen: 'table', ctr: 'bar', w: 0, urb: 1, j: tr('Бармен', 'Bartender') },
   // public institutions: never picked for a shop building, the settlement plan places them itself (CIVIC in 34_settle.js); j — the job of the staff
   school: { e: '🏫', n: tr('Школа', 'School'), c: '#e8a030', i: '...X.../..XXX../.XXXXX./XXXXXXX/X.X.X.X/X.X.X.X/XXX.XXX', h: [8, 15], w: 0, civ: 1, j: tr('Учитель', 'Teacher') },
   kinder: { e: '🧒', n: tr('Детский сад', 'Kindergarten'), c: '#3a9ad8', f: '#f2d24a', i: '.XXXXX./X.....X/X.X.X.X/X.....X/X.XXX.X/X.....X/.XXXXX.', h: [7, 18], w: 0, civ: 1, j: tr('Воспитатель', 'Nursery teacher') },
@@ -68,6 +72,7 @@ const Venue = {
   },
   // which venue opens in the next shop building: common ones first, repeats get rarer
   pick(P, s, rnd) {
+    if (P.zone) return Urban.pick(P, s, rnd);   // a planned town: by the menu of the quarter
     const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', vil = s.kind === 0, cn = P.venN || (P.venN = {}); let sum = 0, best = 'grocery';
     const wt = k => { const T = VENUES[k], w = vil ? T.vil || 0 : old ? (T.old ? T.w || T.old : 0) : T.w; return w / (1 + 6 * (cn[k] || 0)); };
     for (const k of VEN_KEYS) sum += wt(k);

@@ -356,9 +356,10 @@ const Town = {
   lots(p) {
     const w = this.w, h = Life.h, D = Folk.dayN(), day = h > 7.5 && h < 20.5, hb = D * 8 + (h / 4 | 0); let n = 0; for (const c of this.cars) if (c.still) n++;
     const s = Settle.at(w.T, p.x, p.z);
-    if (s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 260) for (const lot of Settle.plan(w, s).parking) {
+    const P = s && Math.hypot(p.x - s.x, p.z - s.z) < s.R + 260 ? Settle.plan(w, s) : null, urb = P && P.zones && lifeOn(w.opt, 'people');   // a planned town: the residents park their own cars, strangers get the few stalls left to them (q.vis, 77_folk_cars.js)
+    if (P && !(urb && !P.own)) for (const lot of P.parking) {
       if (lot.ave) continue; const near = Math.hypot(lot.x - p.x, lot.z - p.z) < 300;
-      if (near && !lot.seen) { const fill = lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < 18 && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
+      if (near && !lot.seen) { const fill = urb ? (day ? .8 : .3) : lot.shop ? (day ? .7 : .12) : day ? .6 : .4, yaw = [0, -Math.PI / 2, Math.PI, Math.PI / 2][lot.dir & 3]; for (const q of lot.stalls) if (n < 18 && !(urb && !q.vis) && hash2(q.x, q.z, 911 + hb) < fill && this.still((hash2(q.x, q.z, 77 + D) * 4294967296) >>> 0, q.x + .5, q.z + .5, s.y, yaw)) n++; }
       lot.seen = near;
     }
     // the shops of the home street
@@ -770,6 +771,7 @@ const Town = {
   },
   tap(c) {
     if (c.kind === 'ferry' || c.kind === 'boat') return Ferry.tap(c);
+    if (c.car && c.car.res) return Folk.tapCar(c.car);   // a resident's car
     if (c.car && c.car.empty) { const q = this.why(c.car); return toast(q === 0 ? tr('🛒 Хозяева ушли в магазин', '🛒 The owners went shopping') : q === 1 ? tr('💼 Хозяева на работе', '💼 The owners are at work') : tr('🌳 Хозяева гуляют в парке', '🌳 The owners are out for a walk in the park'), 1800); }
     if (c.id === 'dragon') { Sfx.animal('dragon'); return toast(tr('🐉 Р-р-рау! Садись верхом, полетаем 🔥', '🐉 Rooaar! Climb on, let us fly 🔥'), 1800); }
     // a wave at passing traffic: it stops and waits, so that the player can walk up and get in or take the wheel

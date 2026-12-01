@@ -1,0 +1,230 @@
+// ---------- town planning: districts, what stands where, where cars drive and park (towns and cities of worlds since GENV.gw 4) ----------
+// A town is planned the way a real one works, in three small generators on top of the street plan of 34_settle.js:
+//   1. districts (Urban.zone) — the middle is the centre, the rest is cut into quarters around it; every quarter gets a role:
+//        core — the centre: bank, post, offices, shops of things, cafés;        fun  — the leisure quarter of a city: cafés, bars, pizza, ice cream;
+//        work — the business quarter: offices and workshops, big car parks;     res  — a residential quarter: homes, and by its middle a
+//        neighbourhood centre: the grocery, a bakery or a café, a pharmacy or a barber.
+//      The role decides what a building of the quarter becomes (Urban.shopP: how often a ground floor is a venue; Urban.pick: which one;
+//      Urban.band: how tall the architect builds) and how many car parks the quarter gets (Urban.lots).
+//   2. the car net (Urban.net) — the street pieces of the plan cut where they meet: nodes and edges with a width. A stall of a car park
+//      knows the point of the street it is entered from (its gate).
+//   3. a drive (Urban.drive) — from one stall to another: backwards out of the stall, along the right-hand lane of the shortest way
+//      (broad streets are preferred, lanes are the last resort and slow), nose first into the other stall. A list of points with the
+//      time at each, so that where a car is follows from the clock alone (77_folk_cars.js).
+// Nothing here is stored: districts, net and drives are pure functions of the plan, and the plan of the seed.
+const URB_ROLE = { core: ['🏛️', tr('Центр', 'Centre')], fun: ['🎭', tr('Весёлый квартал', 'Leisure quarter')], work: ['🏢', tr('Деловой квартал', 'Business quarter')], res: ['🏘️', ''] };
+// residential quarters are named by where they lie (the octant of the compass, +x east, +z south)
+const URB_DIR = [tr('Восточный район', 'East End'), tr('Юго-восточный район', 'South-East End'), tr('Южный район', 'South End'), tr('Юго-западный район', 'South-West End'),
+  tr('Западный район', 'West End'), tr('Северо-западный район', 'North-West End'), tr('Северный район', 'North End'), tr('Северо-восточный район', 'North-East End')];
+// what the ground floors of a quarter become: venue kind → weight
+const URB_MENU = {
+  core: { office: 5, bank: 2, clothes: 3, books: 2, tech: 2, cafe: 3, pharmacy: 1.5, flowers: 1.5, barber: 1.5, toys: 1, post: 1, bakery: 1.5, pizza: 1.5, bar: 1.5, ice: 1, pets: 1, hardware: 1, grocery: 1, tavern: 1 },
+  fun: { cafe: 5, bar: 5, pizza: 4, ice: 3, tavern: 3, books: 1, clothes: 1.5, toys: 1, flowers: 1, bakery: 1 },
+  work: { office: 10, works: 5, cafe: 1.5, hardware: 1.5, tech: 1, laundry: .5 },
+  res: { grocery: 2, general: 2, bakery: 3, green: 2, butcher: 1.5, fish: 1, pharmacy: 2, barber: 2, laundry: 2, flowers: 1.5, pets: 1, cafe: 2, ice: 1 },
+};
+// the venues a quarter must have, in the order they are given out (a town has no leisure quarter: its centre is where people go out)
+const URB_MUST = {
+  core: [['cafe', 'bank', 'post', 'office', 'bar', 'pizza', 'office', 'clothes', 'ice'], ['bank', 'office', 'cafe', 'office', 'post', 'clothes', 'office', 'books', 'office']],
+  fun: [[], ['cafe', 'bar', 'pizza', 'ice', 'bar', 'cafe', 'tavern']],
+  work: [['office', 'office', 'works', 'cafe', 'office', 'works'], ['office', 'office', 'works', 'cafe', 'office', 'works', 'office', 'office']],
+};
+const URB_LOCAL = ['pharmacy', 'barber', 'laundry'];
+const URB_V = [28, 21, 11, 5];   // how fast a car goes, cells a second: a broad street, a street, a lane, in and out of a stall
+
+const Urban = {
+  // ---- 1. districts ----
+  // o: { c — the middle of the plan (local cells), Re — the radius of the built town, plaza }
+  zone(P, s, o) {
+    const R = RNG((s.seed ^ 0x2b7e15) >>> 0), kind = s.kind, c = o.c, Re = o.Re, city = kind === 2 ? 1 : 0, rc = Re * (city ? .3 : .34) + Math.abs(o.plaza[2]) * .3, n = city ? R.int(6, 8) : R.int(4, 5), a0 = R() * TAU, Z = [];
+    const old = s.style === 'rustic' || s.style === 'tropic' || s.style === 'adobe' || s.style === 'nordic', ok = k => { const T = VENUES[k]; return !!T && (!old || !!T.old || !!T.urb); };
+    const used = {};
+    const mk = (role, x, z, a) => {
+      const T = URB_ROLE[role], i = Z.length; let nm = T[1];
+      if (role === 'res') { let d = ((Math.round(a / (TAU / 8)) % 8) + 8) % 8; for (let t = 0; t < 8 && used[d]; t++) d = (d + (t & 1 ? 8 - t : t) + 1) % 8; used[d] = 1; nm = URB_DIR[d]; }
+      const must = (role === 'res' ? ['grocery', i & 1 ? 'bakery' : 'cafe', URB_LOCAL[i % 3]].concat(city ? [URB_LOCAL[(i + 1) % 3]] : []) : URB_MUST[role][city]).filter(ok);
+      const zn = { i, role, x: P.ox + x, z: P.oz + z, lx: x, lz: z, e: T[0], nm, cn: {}, shops: 0, homes: 0, must, cap: must.length };
+      Z.push(zn); return zn;
+    };
+    mk('core', c, c, 0);
+    const roles = []; for (let i = 0; i < n; i++) roles.push('res');
+    const w0 = R.int(0, n - 1); roles[w0] = 'work';
+    if (city) { roles[(w0 + (n >> 1)) % n] = 'work'; roles[(w0 + 1 + R.int(0, 1)) % n] = 'fun'; }
+    for (let i = 0; i < n; i++) { const a = a0 + (i + R.range(-.18, .18)) / n * TAU, r = Re * R.range(.58, .68); mk(roles[i], c + Math.cos(a) * r, c + Math.sin(a) * r, a); }
+    P.zones = Z; P.urb = { rc, c, R, old };
+    P.zoneAt = (lx, lz) => { if (Math.hypot(lx - c, lz - c) < rc) return Z[0]; let b = Z[1], bd = 1e18; for (let i = 1; i < Z.length; i++) { const q = Z[i], d = (q.lx - lx) * (q.lx - lx) + (q.lz - lz) * (q.lz - lz); if (d < bd) { bd = d; b = q; } } return b; };
+    return P.urb;
+  },
+  // the district of a point of the world (null outside a planned town)
+  at(P, x, z) { return P.zoneAt ? P.zoneAt(x - P.ox, z - P.oz) : null; },
+  // the height band the architect builds in (0 — the tall middle … 2 — the low edge): the centre and the business quarter are tall, homes are low
+  band(zn, z) { return zn.role === 'core' ? 0 : zn.role === 'work' || zn.role === 'fun' ? Math.min(z, 1) : Math.max(z, 1); },
+  // how often the ground floor of a building here is a venue (p — what the building type would do by itself; P.zone, P.znear are set by the lot being built)
+  shopP(P, p) {
+    const Z = P.zone;
+    if (Z.role === 'res') return (P.znear || Z.homes >= 10) && Z.must.length ? 1 : Z.shops < Z.cap + 2 ? Math.min(p, .5) * .12 : 0;
+    return Z.must.length ? 1 : Z.shops >= Z.cap * 2 ? Math.min(p, .5) * .3 : Math.max(p, Z.role === 'work' ? .45 : .7);   // past twice the musts a quarter fills up with homes
+  },
+  // which venue: first what the quarter must have, then by its menu (a kind that is already there is less likely)
+  pick(P, s, rnd) {
+    const Z = P.zone, cn = Z.cn, old = P.urb.old, M = URB_MENU[Z.role]; let k = null;
+    if (Z.must.length && (Z.role !== 'res' || P.znear || Z.homes >= 10)) k = Z.must.shift();
+    else { let sum = 0; const wt = q => VENUES[q] && (!old || VENUES[q].old || VENUES[q].urb) ? M[q] / (1 + 3 * (cn[q] || 0)) : 0; for (const q in M) sum += wt(q); let r = rnd() * sum; for (const q in M) { r -= wt(q); if (r < 0) { k = q; break; } } if (!k) k = 'grocery'; }
+    cn[k] = (cn[k] || 0) + 1; Z.shops++; return k;
+  },
+  // car parks of the quarters, each beside a street a car can drive: homes get places for the cars of those who live there, the business quarter for
+  // those who work there. o: { place, carpark, segs, m, S } of Settle.plan
+  lots(P, s, o) {
+    const R = P.urb.R, city = s.kind === 2, m = o.m, S = o.S;
+    for (const zn of P.zones) {
+      let need = zn.role === 'res' ? (city ? 4 : 3) : zn.role === 'work' ? 3 : zn.role === 'fun' ? 2 : 1; const C = [], got = [];
+      for (const [ax, az, bx, bz, w, sw, len] of o.segs) {
+        if (w < 4) continue; const ux = (bx - ax) / len, uz = (bz - az) / len;
+        for (let t = Math.min(6, len / 2); t < len; t += 12) for (const sd of [1, -1]) { const px = Math.round(ax + ux * t - uz * (w + sw + 15) * sd), pz = Math.round(az + uz * t + ux * (w + sw + 15) * sd); if (px < 4 || pz < 4 || px >= S - 4 || pz >= S - 4 || P.zoneAt(px, pz) !== zn) continue; C.push([Math.hypot(px - zn.lx, pz - zn.lz) + R() * 50 + (w < 5 ? 80 : 0), px, pz]); }
+      }
+      C.sort((a, b) => a[0] - b[0]);
+      for (const q of C) {
+        if (!need) break; if (m[q[2] * S + q[1]] || got.some(g => Math.hypot(g[0] - q[1], g[1] - q[2]) < 70)) continue;
+        const n = zn.role === 'work' ? R.int(5, 7) : R.int(5, 7), r = o.place(q[1], q[2], n * 12 + 1, 26, 0, 1) || o.place(q[1], q[2], 37, 26, 0, 1); if (!r) continue;
+        o.carpark(r); P.parking[P.parking.length - 1].zn = zn.i; got.push([q[1], q[2]]); need--;
+      }
+      o.resat(1);
+    }
+  },
+  // when the plan is done: every door, venue and car park learns its quarter; the street pieces a car can drive are kept for the net
+  finish(P, s, o) {
+    for (const L of [P.homes, P.shops, P.parking]) for (const q of L) if (q.zn == null) q.zn = this.at(P, q.x, q.z).i;
+    for (const zn of P.zones) { zn.homes = 0; zn.shops = 0; } for (const h of P.homes) P.zones[h.zn].homes++; for (const sh of P.shops) P.zones[sh.zn].shops++;
+    const rd = []; for (const g of o.segs) if (g[4] >= 4) rd.push([g[0] + P.ox, g[1] + P.oz, g[2] + P.ox, g[3] + P.oz, g[4]]);
+    const a = P.ave; if (a) {   // the avenue from the home street and the roundabout it ends in
+      const cx = a.x, cz = P.oz + o.c, n = Math.max(12, Math.round(TAU * a.rr / 16));
+      rd.push([cx, a.z0 - 2, cx, a.z1 + 8, 13]);
+      for (let i = 0; i < n; i++) { const p = i / n * TAU, q = (i + 1) / n * TAU; rd.push([cx + Math.cos(p) * a.rr, cz + Math.sin(p) * a.rr, cx + Math.cos(q) * a.rr, cz + Math.sin(q) * a.rr, 7]); }
+    }
+    P.rd = rd;
+  },
+
+  // ---- 2. the car net ----
+  net(P) {
+    if (P.net) return P.net;
+    const G = P.rd, n = G.length, cuts = G.map(() => [0, 1]), links = [], N = [], E = [], hash = new Map();
+    const pt = (g, t) => [g[0] + (g[2] - g[0]) * t, g[1] + (g[3] - g[1]) * t];
+    for (let i = 0; i < n; i++) {
+      const a = G[i], ax0 = Math.min(a[0], a[2]), ax1 = Math.max(a[0], a[2]), az0 = Math.min(a[1], a[3]), az1 = Math.max(a[1], a[3]);
+      for (let j = i + 1; j < n; j++) {
+        const b = G[j], e = a[4] + b[4] + 4; if (Math.min(b[0], b[2]) > ax1 + e || Math.max(b[0], b[2]) < ax0 - e || Math.min(b[1], b[3]) > az1 + e || Math.max(b[1], b[3]) < az0 - e) continue;
+        const rx = a[2] - a[0], rz = a[3] - a[1], sx = b[2] - b[0], sz = b[3] - b[1], d = rx * sz - rz * sx, qx = b[0] - a[0], qz = b[1] - a[1];
+        if (Math.abs(d) > 1e-6) { const t = (qx * sz - qz * sx) / d, u = (qx * rz - qz * rx) / d; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) { cuts[i].push(t); cuts[j].push(u); links.push(i, t, j, u); continue; } }
+        // an end of one piece on the body of the other: a T junction, or two pieces of one winding street
+        const end = (g, gi, t, h, hi) => { const p = pt(g, t), hx = h[2] - h[0], hz = h[3] - h[1], ll = hx * hx + hz * hz || 1, u = clamp(((p[0] - h[0]) * hx + (p[1] - h[1]) * hz) / ll, 0, 1), q = pt(h, u); if (Math.hypot(p[0] - q[0], p[1] - q[1]) <= h[4] + 2.5) { cuts[hi].push(u); links.push(gi, t, hi, u); } };
+        end(a, i, 0, b, j); end(a, i, 1, b, j); end(b, j, 0, a, i); end(b, j, 1, a, i);
+      }
+    }
+    const node = (x, z) => {
+      const gx = Math.floor(x / 4), gz = Math.floor(z / 4);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const L = hash.get((gx + dx) * 65536 + gz + dz); if (L) for (const k of L) if (Math.hypot(N[k].x - x, N[k].z - z) < 3.2) return k; }
+      const k = N.length, key = gx * 65536 + gz; N.push({ x, z, e: [] }); let L = hash.get(key); if (!L) hash.set(key, L = []); L.push(k); return k;
+    };
+    const edge = (a, b, w) => { if (a === b) return; for (const k of N[a].e) { const e = E[k]; if ((e.a === a ? e.b : e.a) === b) return; } const len = Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z); N[a].e.push(E.length); N[b].e.push(E.length); E.push({ a, b, w, len, c: len * (w >= 7 ? 1 : w >= 5 ? 1.35 : 3) }); };
+    for (let i = 0; i < n; i++) { const g = G[i], ts = cuts[i].sort((a, b) => a - b); let pr = -1; for (const t of ts) { const p = pt(g, t), k = node(p[0], p[1]); if (pr >= 0) edge(pr, k, g[4]); pr = k; } }
+    for (let k = 0; k < links.length; k += 4) { const p = pt(G[links[k]], links[k + 1]), q = pt(G[links[k + 2]], links[k + 3]); edge(node(p[0], p[1]), node(q[0], q[1]), Math.min(G[links[k]][4], G[links[k + 2]][4])); }
+    // the parts of the net that hang together
+    let nc = 0; for (const q of N) q.g = -1;
+    for (let i = 0; i < N.length; i++) { if (N[i].g >= 0) continue; const st = [i]; N[i].g = nc; while (st.length) { const k = st.pop(); for (const ei of N[k].e) { const e = E[ei], o = e.a === k ? e.b : e.a; if (N[o].g < 0) { N[o].g = nc; st.push(o); } } } nc++; }
+    const size = new Int32Array(nc); for (const q of N) size[q.g]++; let main = 0; for (let i = 1; i < nc; i++) if (size[i] > size[main]) main = i;
+    const net = P.net = { N, E, main, rc: new Map(), d: new Float64Array(N.length), from: new Int32Array(N.length), st: new Uint32Array(N.length), stamp: 0 };
+    // the stalls: every one gets a number and its gate, the point of the nearest street that lies in front of the car park
+    const FX = [0, 1, 0, -1], FZ = [-1, 0, 1, 0]; let id = 0;
+    P.parking.forEach((lot, li) => { lot.i = li; lot.ok = 0; const dx = FX[lot.dir & 3], dz = FZ[lot.dir & 3]; for (const q of lot.stalls) { q.id = id++; q.lot = lot; q.g = this.gate(P, net, q.x + .5, q.z + .5, dx, dz); if (q.g) lot.ok = 1; } });
+    return net;
+  },
+  // where a stall at (x, z) that opens towards (dx, dz) meets the net: { e — the edge, t — where on it, x, z }; null — no street a car can take is near
+  gate(P, net, x, z, dx, dz) {
+    const N = net.N, E = net.E; let b = null, bd = 70;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i], A = N[e.a], B = N[e.b]; if (A.g !== net.main) continue;
+      const hx = B.x - A.x, hz = B.z - A.z, t = clamp(((x - A.x) * hx + (z - A.z) * hz) / (hx * hx + hz * hz || 1), 0, 1), px = A.x + hx * t, pz = A.z + hz * t, fr = (px - x) * dx + (pz - z) * dz;
+      const d = Math.hypot(px - x, pz - z) + (fr < 6 ? 200 : 0) + (e.w < 5 ? 14 : 0); if (d < bd) { bd = d; b = { e: i, t, x: px, z: pz }; }
+    }
+    if (!b) return null;
+    // nothing built may stand between the stall and its gate
+    const m = P.m, S = P.S, k = Math.ceil(Math.hypot(b.x - x, b.z - z) / 2); for (let i = 1; i < k; i++) { const lx = Math.floor(x + (b.x - x) * i / k - P.ox), lz = Math.floor(z + (b.z - z) * i / k - P.oz); if (lx < 0 || lz < 0 || lx >= S || lz >= S || m[lz * S + lx] === SM.BLD) return null; }
+    return b;
+  },
+
+  // ---- 3. a drive from stall a to stall b ----
+  // { p: [x, z, …], L: the length driven at every point, T: the time (seconds) at every point, len, dur, rev: the length of the backing out }; null — no way
+  drive(P, a, b) {
+    const net = this.net(P), key = a.id * 4096 + b.id; let r = net.rc.get(key); if (r !== undefined) return r;
+    r = null;
+    if (a.g && b.g && a !== b) {
+      const N = net.N, E = net.E, d = net.d, from = net.from, st = net.st, stamp = ++net.stamp, ea = E[a.g.e], eb = E[b.g.e];
+      const heap = [], hk = [];
+      const push = (n, k) => { let i = heap.length; heap.push(n); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = n; hk[i] = k; };
+      const pop = () => { const top = heap[0], n = heap.pop(), k = hk.pop(), len = heap.length; if (len) { let i = 0; for (;;) { let q = 2 * i + 1; if (q >= len) break; if (q + 1 < len && hk[q + 1] < hk[q]) q++; if (hk[q] >= k) break; heap[i] = heap[q]; hk[i] = hk[q]; i = q; } heap[i] = n; hk[i] = k; } return top; };
+      const seed = (n, c) => { if (st[n] !== stamp || d[n] > c) { st[n] = stamp; d[n] = c; from[n] = -1; push(n, c); } };
+      let pts = null;   // the middle line of the way: [x, z, half width] per point
+      if (a.g.e === b.g.e) pts = [[a.g.x, a.g.z, ea.w], [b.g.x, b.g.z, ea.w]];
+      else {
+        seed(ea.a, a.g.t * ea.c); seed(ea.b, (1 - a.g.t) * ea.c);
+        let end = -1, best = 1e18;
+        while (heap.length) {
+          const k = hk[0], n = pop(); if (k > d[n] + 1e-9) continue; if (k >= best) break;
+          if (n === eb.a || n === eb.b) { const c = k + (n === eb.a ? b.g.t : 1 - b.g.t) * eb.c; if (c < best) { best = c; end = n; } }
+          for (const ei of N[n].e) { const e = E[ei], o = e.a === n ? e.b : e.a, c = k + e.c; if (st[o] !== stamp || d[o] > c) { st[o] = stamp; d[o] = c; from[o] = n; push(o, c); } }
+        }
+        if (end >= 0) {
+          const seq = []; for (let n = end; n >= 0; n = from[n]) seq.push(n); seq.reverse();
+          pts = [[a.g.x, a.g.z, ea.w]];
+          for (let i = 0; i < seq.length; i++) { let w = eb.w; if (i + 1 < seq.length) for (const ei of N[seq[i]].e) { const e = E[ei]; if ((e.a === seq[i] ? e.b : e.a) === seq[i + 1]) { w = e.w; break; } } pts.push([N[seq[i]].x, N[seq[i]].z, w]); }
+          pts.push([b.g.x, b.g.z, eb.w]);
+        }
+      }
+      if (pts) r = this.lane(pts, a, b);
+    }
+    if (net.rc.size > 500) net.rc.delete(net.rc.keys().next().value);
+    net.rc.set(key, r); return r;
+  },
+  // the middle line of a way → what a car really drives: out of stall a backwards, the right-hand lane with rounded corners, into stall b
+  lane(pts, a, b) {
+    // drop points that sit on top of each other
+    const C = [pts[0]]; for (let i = 1; i < pts.length; i++) { const p = C[C.length - 1], q = pts[i]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 1.5 || i === pts.length - 1) C.push(q); else p[2] = Math.min(p[2], q[2]); }
+    if (C.length > 2 && Math.hypot(C[C.length - 1][0] - C[C.length - 2][0], C[C.length - 1][1] - C[C.length - 2][1]) < 1.5) C.splice(C.length - 2, 1);
+    if (C.length < 2 || Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]) < .5) { const e = C[C.length - 1]; C.length = 0; C.push([a.x + .5, a.z + .5, 5], e); if (Math.hypot(e[0] - C[0][0], e[1] - C[0][1]) < .5) return null; }
+    const n = C.length, off = w => Math.max(0, Math.min(w / 2, w - 4.4)), dir = [], O = [];
+    for (let i = 0; i + 1 < n; i++) { const dx = C[i + 1][0] - C[i][0], dz = C[i + 1][1] - C[i][1], l = Math.hypot(dx, dz) || 1; dir.push([dx / l, dz / l, off(C[i][2]), C[i][2]]); }
+    // the lane: every piece moved to its right; at a corner the two moved lines meet
+    for (let i = 0; i < n; i++) {
+      const p = C[i], d0 = dir[Math.max(0, i - 1)], d1 = dir[Math.min(n - 2, i)];
+      if (i === 0 || i === n - 1 || Math.abs(d0[0] * d1[1] - d0[1] * d1[0]) < .05) { const d = i === 0 ? d1 : d0, o = i === 0 || i === n - 1 ? d[2] : (d0[2] + d1[2]) / 2; O.push([p[0] - d[1] * o, p[1] + d[0] * o]); continue; }
+      const ax = p[0] - d0[1] * d0[2], az = p[1] + d0[0] * d0[2], bx = p[0] - d1[1] * d1[2], bz = p[1] + d1[0] * d1[2], den = d0[0] * d1[1] - d0[1] * d1[0], t = ((bx - ax) * d1[1] - (bz - az) * d1[0]) / den;
+      const x = ax + d0[0] * t, z = az + d0[1] * t; O.push(Math.hypot(x - p[0], z - p[1]) < 18 ? [x, z] : [(ax + bx) / 2, (az + bz) / 2]);
+    }
+    const out = [], sp = [], add = (x, z, v) => { const k = out.length; if (k && Math.hypot(x - out[k - 2], z - out[k - 1]) < .05) return; out.push(x, z); sp.push(v); };
+    const bez = (x0, z0, cx, cz, x1, z1, v, k) => { for (let i = 1; i <= k; i++) { const t = i / k, u = 1 - t; add(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * z0 + 2 * u * t * cz + t * t * z1, v); } };
+    const vOf = w => URB_V[w >= 8 ? 0 : w >= 5 ? 1 : 2], ax = a.x + .5, az = a.z + .5, bx = b.x + .5, bz = b.z + .5, d0 = dir[0], dn = dir[n - 2], back = 9;
+    // backwards out of the stall, turning the tail against the way to go
+    add(ax, az, URB_V[3]); const q0 = [O[0][0] - d0[0] * back, O[0][1] - d0[1] * back]; bez(ax, az, O[0][0], O[0][1], q0[0], q0[1], URB_V[3], 8); const revN = out.length >> 1;
+    add(O[0][0], O[0][1], URB_V[3]);
+    for (let i = 1; i < n - 1; i++) {   // a rounded corner
+      const p = O[i], l0 = Math.hypot(p[0] - O[i - 1][0], p[1] - O[i - 1][1]), l1 = Math.hypot(O[i + 1][0] - p[0], O[i + 1][1] - p[1]), r0 = Math.min(9, l0 * .45), r1 = Math.min(9, l1 * .45), a0 = dir[i - 1], a1 = dir[i], v = vOf(Math.min(a0[3], a1[3]));
+      if (Math.abs(a0[0] * a1[1] - a0[1] * a1[0]) < .05) { add(p[0], p[1], vOf(a0[3])); continue; }
+      const sx = p[0] - (p[0] - O[i - 1][0]) / (l0 || 1) * r0, sz = p[1] - (p[1] - O[i - 1][1]) / (l0 || 1) * r0, ex = p[0] + (O[i + 1][0] - p[0]) / (l1 || 1) * r1, ez = p[1] + (O[i + 1][1] - p[1]) / (l1 || 1) * r1;
+      add(sx, sz, vOf(a0[3])); bez(sx, sz, p[0], p[1], ex, ez, Math.min(v, 10), 5);
+    }
+    // nose first into the stall
+    const e = O[n - 1], l = Math.hypot(e[0] - O[n - 2][0], e[1] - O[n - 2][1]), k = Math.min(back, l * .8), wx = e[0] - dn[0] * k, wz = e[1] - dn[1] * k;
+    add(wx, wz, vOf(dn[3])); bez(wx, wz, e[0], e[1], bx, bz, URB_V[3], 8);
+    const m = out.length >> 1, L = new Float32Array(m), T = new Float32Array(m);
+    for (let i = 1; i < m; i++) { const d = Math.hypot(out[i * 2] - out[i * 2 - 2], out[i * 2 + 1] - out[i * 2 - 1]); L[i] = L[i - 1] + d; T[i] = T[i - 1] + d / sp[i]; }
+    return { p: out, L, T, len: L[m - 1], dur: T[m - 1] + 3, rev: L[revN - 1], revT: T[revN - 1] };   // + 3 s: the door, the belt, the key
+  },
+  // where a car is t seconds into a drive: o.x, o.z, o.yaw (the way its nose points), o.rev — it is backing
+  at2(r, t, o) {
+    const T = r.T, p = r.p; let lo = 1, hi = T.length - 1; t = clamp(t - 1.5, 0, T[hi]);
+    while (lo < hi) { const m = (lo + hi) >> 1; if (T[m] < t) lo = m + 1; else hi = m; }
+    const a = lo - 1, f = (t - T[a]) / Math.max(1e-6, T[lo] - T[a]), rev = t < r.revT;
+    o.x = p[a * 2] + (p[lo * 2] - p[a * 2]) * f; o.z = p[a * 2 + 1] + (p[lo * 2 + 1] - p[a * 2 + 1]) * f; o.yaw = Math.atan2(p[lo * 2] - p[a * 2], p[lo * 2 + 1] - p[a * 2 + 1]) + (rev ? Math.PI : 0); o.rev = rev; o.d = r.L[a] + (r.L[lo] - r.L[a]) * f;
+    return o;
+  },
+};
