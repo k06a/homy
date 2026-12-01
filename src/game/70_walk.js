@@ -620,7 +620,8 @@ const Walk = {
     const g = N[2]; put(2, f.e + (f.pet ? '<i class="more"></i>' : '')); g.classList.toggle('off', !(f.a || f.hold || f.pet));
     if (f.hold) { g.dataset.hold = f.hold; delete g.dataset.act; } else { g.dataset.act = 'go'; if (g.dataset.hold) { this.keys[g.dataset.hold] = false; g.classList.remove('down'); } delete g.dataset.hold; }
     if (f.pet) g.dataset.long = 'pet'; else delete g.dataset.long;
-    const j = N[3], jh = up ? 'hold_up' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down'); } put(3, up ? '🔼' : '⤴️');
+    const nos = !up && this.ride && this.seat === 0 && this.ride.car && this.ride.car.units && Vcls.get(this.ride.car).nos;   // at the wheel of a fast car the jump is the nitro (78_drive.js pedal)
+    const j = N[3], jh = up ? 'hold_up' : nos ? 'nitro' : 'jump'; if (j.dataset.hold !== jh) { if (j.dataset.hold) this.keys[j.dataset.hold] = false; j.dataset.hold = jh; j.classList.remove('down', 'off'); j.style.background = ''; j._q = null; } put(3, up ? '🔼' : nos ? '🔥' : '⤴️');
     put(4, `<button class="btn big low${p && p.fly ? ' on' : ''}" data-act="fly">🪽</button>${up ? '<button class="btn big low" data-hold="hold_down">🔽</button>' : this.duckBtn()}`);
     if (this.petOn) { if (f.pet) this.pet(true); else this.pet(false); }
   },
