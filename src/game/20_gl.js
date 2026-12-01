@@ -111,6 +111,7 @@ uniform vec3 uAmb, uSunC, uShN;
 uniform sampler2D uFeed;
 uniform vec4 uWind;
 uniform vec2 uWindP;
+uniform sampler2D uWx; uniform vec4 uWxO; uniform vec2 uWxE;   // the weather map (25_wx.js): its corner from the eye, 1 / its size, on; the rain over the eye and how much of it is snow
 out vec4 o;
 ${FOG_GLSL}
 const float FOGB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
@@ -277,6 +278,10 @@ void main(){
     gw = (1. - uDay)*(.66 + .34*sin(uTime*(.5 + ph) + ph*40.))*(h3(t + 5.) > .78 ? 1.5 : .8 + .3*n1);
     c = mix(c, vec3(dot(c, vec3(.3,.5,.2)))*.9, .5*uDay)*(.8 + .25*n1);
   }
+  // the weather over this very spot: r — cloud, g — rain, b — thunder
+  vec4 wx = vec4(0.);
+  if (uWxO.w > 0.) { vec2 wq = (vWorld.xz - uEye.xz - uWxO.xy)*uWxO.z, we = min(wq, 1. - wq); wx = texture(uWx, wq)*clamp(min(we.x, we.y)*14., 0., 1.); }
+  float wc = smoothstep(.1, .55, wx.r), wo = 1.;   // wo: open to the sky (no rain and no haze of it under a roof)
   if (em < .5) {
     vec3 pw = fwidth(vPos); c = mix(c, vCol*.94, smoothstep(2., 5., max(pw.x, max(pw.y, pw.z))));   // far away the material pattern blends into a flat colour (no shimmer)
     vec4 lg = vec4(1., 0., 0., 1.); vec3 alb = c, sp = (floor(vWorld*4. + vWN*.5) + .5)*.25;   // sp — the centre of the texel in front of the face
@@ -292,9 +297,10 @@ void main(){
     float ndl = dot(wn, uSun), ind = .87 + .09*wn.y + .05*wn.x, sh = 0.;
     if (ndl > 0.) sh = uShOn > .5 ? shadow(sp, vWN, n1) : lg.r;
     if (sn.y < .999) ndl = floor((.25 + .75*ndl)*7. + .5)/7.;   // the sea: a few flat tones over the slopes of the waves
-    vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))) + uSunC*(max(ndl, 0.)*sh);
+    wo = lg.a; c *= 1. - .16*wx.g*wo*(1. - uWxE.y);   // wet in the rain
+    vec3 lit = uAmb*(ind*(.39 + .61*lg.r)*(1. + .75*(1. - lg.a))*(1. - .2*wc - .22*wx.b)) + uSunC*(max(ndl, 0.)*sh*(1. - .88*wc));   // a cloud takes the sun away, a thundercloud the light of the sky too
     // the classic light: no sun as such, faces are simply toned by where they look
-    if (uShOn < -.5) lit = uAmb*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
+    if (uShOn < -.5) lit = uAmb*(1. - .3*wc - .2*wx.b)*((.39 + .61*lg.r)*mix(ind, wn.y < -.5 ? .9 : sn.y < .999 ? floor((.4 + .75*dot(wn, uSun))*7. + .5)/7. : .72 + .32*dot(wn, uSun), lg.r));
     c *= max(lit, vec3(1.,.86,.62)*(.28 + .9*lg.g)*ind)*vAO;
     c += (alb*vec3(.3,.95,.8)*lg.b*vAO + vCol*gw)*(1. - uDay);   // night: the soft light of glowing plants on everything around them, and their own glow
   }
@@ -337,8 +343,10 @@ void main(){
     }
     c *= exp(-fd*vec3(.012,.003,.001));   // and on the way to the eye
     c = mix(uUWC, c, exp(-fd*uUW.y));
-  } else
+  } else {
+  c = mix(c, mix(vec3(.08,.09,.14), vec3(.52,.57,.65), uDay), .8*(.5*wx.g + .5*uWxE.x)*(1. - exp(-fd*.0035))*(.25 + .75*wo));   // the haze of rain between the eye and whatever stands in it
   c = mix(c, uFogR < 1e8 ? fogC(uFogCol, fN) : uFogCol, max(1. - exp(-fd*uFogK), fw2));
+  }
   c = mix(c, uTint.rgb, uTint.a);
   o = vec4(c, al*uAlpha);
 }`;
@@ -349,7 +357,13 @@ void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)
 const FS_SKY = `#version 300 es
 precision highp float;
 uniform vec4 uRect; uniform vec3 uF, uR, uU, uSun, uMoon, uSunC, uFogC; uniform float uTime, uDay, uDusk, uFogA; uniform vec2 uCl;
+// the weather (25_wx.js): the map of the clouds around the eye. uWxO: xy — its corner from the eye (cells), z — texels per cell, w — on;
+// uWxH: x — the base of the clouds above the eye, y — the height of a slab, z — how far the map reaches, w — how gloomy it is overhead;
+// uFl: xy — where a bolt has struck (from the eye), z — its flash, w — the size of the map in texels
+uniform sampler2D uWx; uniform vec4 uWxO, uWxH, uFl;
 out vec4 o;
+vec4 wxAt(vec2 p){ ivec2 i = ivec2(floor((p - uWxO.xy)*uWxO.z)); int n = int(uFl.w);
+  return i.x < 0 || i.y < 0 || i.x >= n || i.y >= n ? vec4(0.) : texelFetch(uWx, i, 0)*(1. - smoothstep(.7, 1., length(p)/uWxH.z)); }
 float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y)*q.z); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1,0)), f.x), mix(h2(i + vec2(0,1)), h2(i + vec2(1,1)), f.x), f.y); }
 ${FOG_GLSL}
@@ -362,7 +376,8 @@ void main(){
   hor = mix(hor, mix(vec3(.62,.56,.72), vec3(1.,.6,.3), sa*sa), uDusk); top = mix(top, vec3(.22,.32,.66), uDusk);
   vec3 c = mix(hor, top, pow(clamp(d.y, 0., 1.), .55 + .25*uDusk));
   if (d.y < 0.) c = mix(hor, mix(vec3(.56,.74,.9), hor*.8, uDusk), clamp(-d.y*2.5, 0., 1.));
-  if (d.y > .02) {
+  if (uWxO.w > 0.) c = mix(c, vec3(.52,.56,.62)*dot(c, vec3(.3,.5,.2))*1.15, uWxH.w*.8);   // under heavy clouds the sky itself is grey
+  else if (d.y > .02) {
     vec2 cp = floor(d.xz/(d.y + .1)*14. + uCl);
     float n = vn(cp/7.)*.65 + vn(cp/2.5)*.35;
     if (n > .6) c = mix(c, mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk), .9*smoothstep(.02, .2, d.y));   // clouds take the colour of the low sun
@@ -385,6 +400,37 @@ void main(){
     float nt = 1. - uDay;
     c += vec3(.5,.56,.75)*nt*.16*pow(max(md, 0.), 250.);
     if (md > .99915) c = mix(c, dot(d, mo) > .99935 ? vec3(.07,.09,.2) : vec3(.93,.95,1.), nt);
+  }
+  if (uWxO.w > 0.) {
+    // The clouds are slabs of voxels: the map says how dense the cloud is over a point, and the denser it is the more slabs stand on
+    // one another there. The ray climbs through the planes between the slabs: at each it either meets the underside of the next slab
+    // or finds itself inside the slab below (it came in through its side). Whatever is under a cloud sees its dark base, whatever
+    // looks from afar sees the lit towers.
+    if (d.y > .015) {
+      vec2 dh = d.xz/d.y; vec3 sunc = mix(vec3(1.), mix(vec3(.72,.6,.74), vec3(1.,.74,.56), sa), uDusk);
+      for (int j = 0; j < 12; j++) {   // eight slabs by the density of the cloud, four more on top of a thundercloud: an anvil seen from far away
+        vec2 q = dh*(uWxH.x + float(j)*uWxH.y); if (dot(q, q) > uWxH.z*uWxH.z) break;
+        vec4 s = wxAt(q); float lo = j < 8 ? .1 + .125*float(j) : 2., lp = j < 9 ? .1 + .125*float(j - 1) : 2.;
+        if (j > 7) { lo = s.r > .8 && s.b > float(j - 7)*.22 ? 0. : 2.; if (j > 8) lp = s.r > .8 && s.b > float(j - 8)*.22 ? 0. : 2.; }
+        if (s.r > (j > 0 ? lp : lo)) {
+          bool under = s.r > lo && j < 11; float dark = max(s.b, .45*s.g), hg = float(j)/11.;
+          float sh = under ? mix(.97, .56, smoothstep(.3, .95, s.r))*(1. - .6*dark) : mix(.84, 1.06, min(1., hg*1.5))*(1. - .6*dark*(1. - .75*hg));
+          sh += (h2(floor((q - uWxO.xy)*uWxO.z) + float(j)*7.) - .5)*.045;   // every voxel a shade of its own
+          vec3 cc = mix(sunc, vec3(.82,.87,1.), .55*dark)*sh;
+          cc = mix(vec3(.035,.045,.08) + cc*.09, cc, uDay) + vec3(.75,.8,1.)*uFl.z*exp(-distance(q, uFl.xy)/700.);
+          c = mix(c, cc, .96*smoothstep(.015, .06, d.y)); break;
+        }
+      }
+    }
+    // rain seen from afar: a grey veil that hangs from the base of the cloud to the ground
+    float dv = max(d.y, .03), tm = min(uWxH.x*length(d.xz)/dv, uWxH.z), ra = 0.; vec2 dn = normalize(d.xz + 1e-5);
+    for (int i = 0; i < 6; i++) ra += wxAt(dn*tm*(float(i) + .5)/6.).g;
+    if (ra > 0.) {
+      const float FB[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.); ivec2 fp = ivec2(gl_FragCoord.xy) >> 1;
+      float veil = (1. - exp(-ra*tm*.00022))*smoothstep(-.12, .0, d.y);
+      c = mix(c, mix(vec3(.06,.07,.12), vec3(.36,.42,.52), uDay), .9*clamp(floor(veil*6. + (FB[(fp.x & 3) + (fp.y & 3)*4] + .5)/16.)/6., 0., 1.));
+    }
+    c += vec3(.5,.55,.7)*uFl.z*.12;
   }
   o = vec4(c, 1.);
 }`;
@@ -575,7 +621,7 @@ const Render = {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt.out, 0);
   },
   frame(t, dt) {
-    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; Shadow.nv = 0;
+    this.time = t; this.resize(); this.far = 1200; this.fogA = 0; Shadow.nv = 0; Wx.live = 0;
     Stats.lastDraws = Stats.draws; Stats.lastTris = Stats.tris; Stats.draws = 0; Stats.tris = 0;
     const rt = this.rt;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo); gl.viewport(0, 0, rt.w, rt.h); gl.disable(gl.SCISSOR_TEST);
@@ -611,22 +657,22 @@ const Render = {
     gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.uniform3fv(u.uF, cam.sf || cam.f);
     gl.uniform3f(u.uR, cam.r[0] * sx, cam.r[1] * sx, cam.r[2] * sx); gl.uniform3f(u.uU, cam.u[0] * sy, cam.u[1] * sy, cam.u[2] * sy);
     gl.uniform3fv(u.uSun, Sky.sun); gl.uniform3fv(u.uMoon, Sky.moon); gl.uniform3fv(u.uSunC, Sky.disc); gl.uniform1f(u.uDusk, Sky.dusk); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDay, this.day); gl.uniform2fv(u.uCl, Wind.cl);
-    gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, this.day, this.day, this.day);
+    { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
     gl.uniform2f(u.uLod, 0, 1e9);
-    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Sky.amb); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
+    gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
-    const dy = this.day; gl.uniform1f(u.uDay, dy);
+    const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy);
     // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
     // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
     if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
-    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war at the edge of the view, white by day, black at night (the same in the game and on the start screen)
-    else if (o.fogR) { gl.uniform3f(u.uFogCol, dy, dy, dy); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
+    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war at the edge of the view, white by day, black at night (the same in the game and on the start screen)
+    else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);

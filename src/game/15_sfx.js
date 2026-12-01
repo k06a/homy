@@ -4,7 +4,7 @@ const Sfx = {
   make() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     if (this.ctx) { try { this.ctx.close(); } catch (e) {} }
-    this.ctx = null; this.wn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
+    this.ctx = null; this.wn = null; this.rn = null; this.dead = 0; this.born = performance.now();   // the wind loop belongs to the old context and is rebuilt on demand
     try { this.ctx = new AC(); } catch (e) { return; }
     this.ctx.onstatechange = () => { if (!document.hidden) this.wake(); };
   },
@@ -50,6 +50,25 @@ const Sfx = {
     }
     const t = c.currentTime, k = this.on ? Math.min(1.5, s) : 0;
     this.wn.g.gain.setTargetAtTime(k * k * (indoor ? .05 : .2), t, .25); this.wn.f.frequency.setTargetAtTime(260 + 420 * k, t, .3);
+  },
+  // rain: looped white noise through a band-pass filter; a hiss in the open, a dull patter on the roof indoors
+  rain(k, indoor) {
+    const c = this.ctx; if (!c || c.state !== 'running' || !this.rn && k < .01) return;
+    if (!this.rn) {
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), a = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true;
+      f.type = 'bandpass'; f.Q.value = .45; g.gain.value = 0; src.connect(f); f.connect(g); g.connect(this.bus(c)); src.start();
+      this.rn = { f, g };
+    }
+    const t = c.currentTime, v = this.on ? Math.min(1, k) : 0;
+    this.rn.g.gain.setTargetAtTime(Math.sqrt(v) * (indoor ? .05 : .11), t, .4); this.rn.f.frequency.setTargetAtTime(indoor ? 520 : 1500 + 1300 * v, t, .4);
+  },
+  // thunder: k = 1 right overhead (a crack and a boom), small k far away (a long low rumble)
+  thunder(k) {
+    if (!this.on || !this.ctx || this.ctx.state !== 'running') return;
+    this.noise(4.2 - 2.4 * k, .14 + .5 * k, 120 + 220 * k);
+    if (k > .55) { this.noise(.25, .7 * k, 2800); this.tone(95, 36, .8, 'sawtooth', .13 * k); }
   },
   // animal voices: short synthesized sounds
   animal(id) {
