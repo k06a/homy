@@ -2,13 +2,21 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  273: {
+  274: {
     ru: ['🚕 Вместо телепорта такси: отметь место на большой карте, нажми на метку и 🚕. Машина выезжает из ближайшего города и едет к тебе по настоящим дорогам и улицам, останавливается у ближайшего бордюра и ждёт',
       '🚪 «Сесть в такси» сажает тебя назад, пассажиром: за руль вызванного такси не сесть. Такси везёт до бордюра рядом с меткой (метку в воде до ближайшего берега), камера едет вместе с машиной. Длинная дорога пролетает в короткой затемнённой паузе',
       '🛑 «Выйти» по дороге: такси прижимается и останавливается, выпускает тебя и уезжает. ✕ в строке сверху отменяет вызов. Пока ищет полиция или под арестом, такси не приедет'],
     en: ['🚕 A taxi instead of the teleport: mark a place on the big map, tap the mark and 🚕. A car sets out from the nearest town, drives to you along the real roads and streets, stops at the nearest kerb and waits',
       '🚪 “Get in the taxi” puts you in the back as a passenger: nobody takes the wheel of a called taxi. It drives you to the kerb next to the mark (a mark on the water: to the nearest shore), and the camera rides along with the car. A long way flies by in a short black pause',
       '🛑 “Get out” on the way: the taxi pulls over, lets you out and drives off. ✕ in the line at the top cancels the call. No taxi comes while the police are after you or holding you'],
+  },
+  273: {
+    ru: ['🧵 Новая земля строится в отдельном потоке: колонны, которые подгружаются, пока идёшь, едешь или летишь, превращает в грани Rust-ядро в своём лёгком воркере. Главный поток только передаёт ему блоки, и на разметку граней он тратит на 35–50% меньше времени (остаётся только копия блоков), так что кадры при полёте ровнее',
+      '📱 Этот воркер весит всего несколько мегабайт, поэтому работает и на телефоне, где для больших воркеров дальних тайлов памяти не хватает',
+      '⛏️ Правки (кирка, взрывы, стройка) по-прежнему перестраиваются сразу в том же кадре; грани из воркера проверены и побайтно совпадают с теми, что строит главный поток'],
+    en: ['🧵 New land is built on a thread of its own: the columns that load while you walk, drive or fly are turned into faces by the Rust core in a light worker. The main thread only hands it the blocks and spends 35 to 50% less time on meshing (only the copy of the blocks is left), so frames in flight are smoother',
+      '📱 The worker weighs only a few megabytes, so a phone has it too, where the big far-tile workers do not fit in memory',
+      '⛏️ Edits (the pickaxe, blasts, building) are still rebuilt at once in the same frame; the faces from the worker are checked to be the same, byte for byte, as the main thread makes them'],
   },
   272: {
     ru: ['🔄 Проверили кнопку обновления от начала до конца: на сайте она появляется, как только новая версия целиком скачана, и переносит в неё даже без сети. Теперь эта проверка идёт при каждом изменении игры, и в ней есть случай посреди игры: кнопка видна поверх интерфейса и ничем не закрыта'],

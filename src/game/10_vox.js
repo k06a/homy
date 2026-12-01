@@ -97,7 +97,7 @@ function quadsToRecs(q, fill, i16, u8, base) {
 // 16 bytes per face for QMesh: x, y, z · width | height << 8 · light of the corners | cut << 8 | sway grows << 9 · r, g, b ·
 // side, material, wind. Nothing is lost: the vertex shader makes the same four vertices again.
 const _AOI = new Uint8Array(256); _AOI[190] = 1; _AOI[225] = 2; _AOI[255] = 3;
-function packQuads(src) {
+function packQuads(src, aoi = _AOI) {   // aoi: the table passed in by the mesher worker (09_core.js), where _AOI has another name
   const n = src.length >> 6, out = new Uint8Array(n * 16), s16 = new Int16Array(src.buffer, src.byteOffset, n * 32), o16 = new Int16Array(out.buffer), p = [0, 0, 0];
   for (let k = 0; k < n; k++) {
     const v = k * 32, b = k * 64, dir = src[b + 12], ax = dir >> 1, u = (ax + 1) % 3, w = (ax + 2) % 3;
@@ -106,7 +106,7 @@ function packQuads(src) {
     for (let i = 0; i < 4; i++) {
       const du = (s16[v + i * 8 + u] >> 2) - p[u], dv = (s16[v + i * 8 + w] >> 2) - p[w], cn = du ? (dv ? 2 : 1) : dv ? 3 : 0;
       if (du > qw) qw = du; if (dv > qh) qh = dv; if (!i) c0 = cn;
-      ao |= _AOI[src[b + i * 16 + 11]] << (cn === 0 ? 0 : cn === 1 ? 2 : cn === 2 ? 6 : 4);
+      ao |= aoi[src[b + i * 16 + 11]] << (cn === 0 ? 0 : cn === 1 ? 2 : cn === 2 ? 6 : 4);
       const wi = src[b + i * 16 + 15]; if (wi !== wb) { grow = 1; if (wi < wb) wb = wi; }
     }
     if (!(dir & 1)) p[ax]--;

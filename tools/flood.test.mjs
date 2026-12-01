@@ -2,6 +2,7 @@
 // 1. a charge on the beach by the sea: the crater fills with water up to the level of the sea, never above it;
 // 2. one undo step takes the water away together with the crater, redo brings both back;
 // 3. a pit dug with the pickaxe inland, away from water, stays dry.
+import './chrome.mjs';   // Chrome as shipped in cloud containers
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

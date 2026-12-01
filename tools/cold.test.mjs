@@ -4,6 +4,7 @@
 // 2. columns read far from the player are packed after a while and come back unchanged when read again, edited ones too;
 // 3. above the budget the packed columns nobody edited are dropped and made again by the generator, the edited ones stay;
 // 4. the same with the JS twin alone (no core).
+import './chrome.mjs';   // Chrome as shipped in cloud containers
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
