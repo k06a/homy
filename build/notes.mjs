@@ -2,13 +2,23 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  265: {
+  266: {
     ru: ['🪑 Сесть можно на любой уступ, а не только на скамейки: край крыши, стена, пень, бревно, кочка, бордюр, ступенька крыши, камень, ящик или стол без своих мест. Работает по форме блоков, одинаково для построенного и для мира вокруг, далеко от дома тоже',
       '🦵 Подошёл к краю крыши, стены или обрыва, и кнопка «Сесть» появляется сама: садишься на край, ноги свисают и покачиваются, их видно и от первого лица. На пень, кочку или ступеньку достаточно посмотреть',
       '🚶 На ровной земле и на склонах кнопка не навязывается: только там, где есть уступ и место для ног'],
     en: ['🪑 You can sit on any ledge, not only on benches: a roof edge, a wall, a stump, a log, a hummock, a kerb, a step of a roof, a rock, a crate or a table without seats of its own. It goes by the shape of the blocks, the same for what you built and for the world around, far from home too',
       '🦵 Walk up to the edge of a roof, a wall or a cliff and the “Sit down” button shows up by itself: you sit on the edge with the legs hanging and swinging, seen in first person too. For a stump, a hummock or a step just look at it',
       '🚶 On flat ground and slopes the button does not nag: only where there is a ledge and room for the legs'],
+  },
+  265: {
+    ru: ['🗺️ Большая карта больше не тормозит при быстром перетаскивании и зуме. Сверху каждый пиксель одного размера, поэтому мир строится одним уровнем кубиков на весь экран, примерно кубик на пиксель, а не кольцами, как при ходьбе. На дальнем масштабе тайлов и треугольников в 6..20 раз меньше, а края карты такие же резкие, как середина',
+      '🏃 Пока карта движется, мир не строит под ней точные блоки и не пересчитывает свет ламп. Раньше на это уходило до 25 мс каждого кадра, и всё выбрасывалось, потому что карта уезжала дальше. Когда карта остановилась, крупный план достраивается как прежде',
+      '🛣️ Дороги, маршрут и названия едут и масштабируются вместе с картой и перерисовываются, только когда вид ушёл далеко или карта остановилась',
+      '🦀 Свет из окон, от ламп и светящихся растений считается в WebAssembly на Rust: примерно вдвое быстрее, без мусора для сборщика, результат байт в байт прежний'],
+    en: ['🗺️ The big map no longer stutters when you drag and zoom it fast. From straight above every pixel is the same size, so the world is built in one level of cubes over the whole screen, about a cube per pixel, instead of the rings of the walk. Far out there are 6 to 20 times fewer tiles and triangles, and the edges of the map are as sharp as its middle',
+      '🏃 While the map moves, the world no longer builds the exact blocks under it or works out the light of the lamps again. That took up to 25 ms of every frame and was thrown away, because the map had moved on. Once the map rests, the close-up fills in as before',
+      '🛣️ Roads, the route and the names move and scale with the map and are drawn again only when the view has gone far or the map comes to rest',
+      '🦀 The light from windows, lamps and glowing plants is worked out in WebAssembly written in Rust: about twice as fast, with no garbage for the collector, the same result to the byte'],
   },
   264: {
     ru: ['👥 На карте живут: приблизь карту так, чтобы человек был различим, и там, куда ты смотришь, появятся горожане, их машины, машины на дорогах, звери у нор, рыбы и самолёты. Хоть за несколько километров от тебя, каждый там, где он был бы по своему расписанию, одинаково на любом устройстве',

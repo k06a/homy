@@ -34,6 +34,10 @@
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
 const BM_SC = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];   // cells per texel: 51 m … 26 km across the bitmap (the land has no shapes larger than a few kilometres yet: further out it would be noise)
+// The lines over the picture (roads, the way, the names) lie on a canvas BM_RM times the screen, drawn for one view (rd0) and moved
+// and scaled by CSS like the bitmap: a drag or a pinch does not draw them again until the view leaves its margin (drawing them every
+// frame of a drag was the slowest part of the map on a software renderer: a full-screen canvas of paths and text).
+const BM_RM = 1.5;
 const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_CUBE = 6, BM_LIFE = 2;   // BM_LIFE: from this many cells per pixel of the game in, the map shows the life around its middle (a person is about 3 cells across)
 // play from above: cells across the screen standing still, more per cell per second over a walk, the lead (seconds of travel ahead),
 // how far the lead may take the player from the middle (a share of the way to the nearer edge), the zoom the player may add or take away
@@ -145,7 +149,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (jump) { this.ld[0] = this.ld[1] = 0; } const b = 1 - Math.exp(-s * 2.2); this.ld[0] += (tx - this.ld[0]) * b; this.ld[1] += (tz - this.ld[1]) * b;
     const cx = p.x + this.ld[0], cz = p.z + this.ld[1]; if (cx !== this.cx || cz !== this.cz) { this.cx = cx; this.cz = cz; this.moved = true; }
   },
-  size() { this.vw = this.el.clientWidth; this.vh = this.el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); this.rcv.width = Math.round(this.vw * d); this.rcv.height = Math.round(this.vh * d); this.rdp = d; this.rdD = true; this.k = Math.max(this.vw, this.vh) / (MM_S - 24); this.lsig = ''; this.moved = true; },
+  size() { this.vw = this.el.clientWidth; this.vh = this.el.clientHeight; const d = Math.min(2, devicePixelRatio || 1); this.rcv.width = Math.round(this.vw * BM_RM * d); this.rcv.height = Math.round(this.vh * BM_RM * d); this.rd0 = null; this.rdF = true; this.rdp = d; this.rdD = true; this.k = Math.max(this.vw, this.vh) / (MM_S - 24); this.lsig = ''; this.moved = true; },
   // the level the bitmap is sampled at: the smallest that is not finer than the scale on screen (so the bitmap always covers the screen)
   // (on the way out the scale it is easing to counts already: the coarser level starts at once)
   want() { const z = Math.max(this.z, this.zt); let i = 0; while (i < BM_SC.length - 1 && BM_SC[i] < z * .999) i++; return i; },
@@ -236,7 +240,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
       }
     }
     if (z <= BM_TOWN && !this.held) this.plans(w, hw, hh);
-    if (this.rdD) { this.rdD = false; this.drawRoads(mode, hw, hh); }
+    if (this.rdD && (this.rdF || !this.moving() || t - (this.rdT || 0) > 600)) { this.rdD = this.rdF = false; this.rdT = t; this.drawRoads(mode, hw, hh); }   // new roads while the map moves wait a little: the canvas is drawn whole each time
   },
   // close in: the towns in view are planned (one per frame, the nearest first), so that their streets, buildings and shops can be drawn;
   // the texels over a town that were drawn as bare land are sampled again
@@ -275,8 +279,17 @@ const BigMap = Object.assign(Object.create(Minimap), {
     c.font = `${Math.round(16 * d)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const q of sh) { const x = q.x * f + ox, y = q.z * f + oz; c.beginPath(); c.arc(x, y, 12 * d, 0, TAU); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill(); c.strokeStyle = '#2a2433'; c.lineWidth = 1.5 * d; c.stroke(); c.fillStyle = '#000'; c.fillText(VENUES[q.kind].e, x, y + d); }
   },
+  // the canvas of the lines follows the view by CSS; it is drawn again when the view leaves its margin, the scale went too far from
+  // the one it was drawn at, or the map came to rest at another scale (the text sharp again)
+  rdMove(t) {
+    const r = this.rd0; if (!r) { this.rdD = this.rdF = true; return; }
+    const s = r[2] / this.z, k = this.k / this.z, dx = (r[0] - this.cx) * k, dz = (r[1] - this.cz) * k, m = (BM_RM - 1) / 2 * .8;
+    if (s < .8 || s > 1.25 || Math.abs(dx) > this.vw * m || Math.abs(dz) > this.vh * m || s !== 1 && !this.moving()) { this.rdD = this.rdF = true; return; }
+    const tf = `translate(${dx.toFixed(2)}px,${dz.toFixed(2)}px) scale(${s.toFixed(5)})`; if (tf !== this.rdTf) this.rcv.style.transform = this.rdTf = tf;
+  },
   drawRoads(mode, hw, hh) {
-    const c = this.rcx, d = this.rdp, z = this.z, f = this.k / z * d, ox = this.vw / 2 * d - this.cx * f, oz = this.vh / 2 * d - this.cz * f, x0 = this.cx - hw, x1 = this.cx + hw, z0 = this.cz - hh, z1 = this.cz + hh;
+    hw *= BM_RM; hh *= BM_RM; this.rd0 = [this.cx, this.cz, this.z]; if (this.rdTf !== 'none') this.rcv.style.transform = this.rdTf = 'none';
+    const c = this.rcx, d = this.rdp, z = this.z, f = this.k / z * d, ox = this.vw * BM_RM / 2 * d - this.cx * f, oz = this.vh * BM_RM / 2 * d - this.cz * f, x0 = this.cx - hw, x1 = this.cx + hw, z0 = this.cz - hh, z1 = this.cz + hh;
     c.clearRect(0, 0, this.rcv.width, this.rcv.height); c.lineJoin = c.lineCap = 'round';
     if (mode < 0) return this.drawWay(f, ox, oz);
     c.globalAlpha = 1 - this.ra;   // the buildings of the towns: the real picture has them
@@ -312,11 +325,18 @@ const BigMap = Object.assign(Object.create(Minimap), {
   // finer towards the middle (lodC), and the rings reach the corners of the screen (R). → [x, y, z, lodC, R], or null.
   focus(w, p) {
     if (!this.on || VR.two || !this.vw) return Sim.E = null;
-    const f = this.mf || (this.mf = [0, 0, 0, 0, 0, 0, 0]), T = w.T, q0 = T.q, w0 = WL; T.q = 0; const h = T.at(this.cx, this.cz), wl = WL; T.q = q0; WL = w0;   // the landscape function sets the water level as it goes
+    const f = this.mf || (this.mf = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), T = w.T, q0 = T.q, w0 = WL; T.q = 0; const h = T.at(this.cx, this.cz), wl = WL; T.q = q0; WL = w0;   // the landscape function sets the water level as it goes
     const H = Math.hypot(this.vw, this.vh) / 2;   // from the middle to a corner, in pixels
     // playing: the land is made a little ahead of the camera along the way, so a fast car or a plane does not run into the unmade land
     const V = this.vel, v = this.top() ? Math.hypot(V[0], V[1]) : 0, ah = Math.min(v * .7, Math.min(this.vw, this.vh) / 2 * this.z / this.k * .5), ax = v > 1 ? V[0] / v : 0, az = v > 1 ? V[1] / v : 0;
-    f[0] = this.cx + ax * ah; f[1] = Math.max(h, wl) + 8; f[2] = this.cz + az * ah; f[3] = H / BM_CUBE; f[4] = Math.min(60000, H * this.z / this.k * 1.05 + 64 + ah); f[5] = v > 1 ? ax : undefined; f[6] = az; this.eye(f[1] - 8, H); return f;
+    f[0] = this.cx + ax * ah; f[1] = Math.max(h, wl) + 8; f[2] = this.cz + az * ah; f[3] = H / BM_CUBE; f[4] = Math.min(60000, H * this.z / this.k * 1.05 + 64 + ah); f[5] = v > 1 ? ax : undefined; f[6] = az;
+    // further out than a cell a pixel (the walk's exact voxels are not drawn, Land.noX) one far level covers the whole screen: from straight
+    // above every pixel is the same size, so the cube is the largest power of two not larger than a pixel of the game's picture (times
+    // the allowed error): one cube per pixel, the detail no eye could tell apart and no more (Land.lodR). f[8], f[9]: half the screen
+    // in cells around f[0], f[2] (widened by the lead)
+    const g = Render.rt.k / Render.dpr * this.z / this.k * Quality.err();   // cells per game pixel
+    f[7] = this.z / this.k > .8 ? Math.min(LODN - 1, Math.max(0, Math.floor(Math.log2(g)) - 1)) + 1 : 0;
+    f[8] = this.vw / 2 * this.z / this.k + Math.abs(ax * ah); f[9] = this.vh / 2 * this.z / this.k + Math.abs(az * ah); this.eye(f[1] - 8, H); return f;
   },
   // the life under the map: once a person is a few pixels of the game, the people, animals and cars are made around the middle of the map
   // (Sim.E) — the same ones that would be there for the player, since they follow from the seed and the clock
@@ -325,6 +345,8 @@ const BigMap = Object.assign(Object.create(Minimap), {
     if (g > BM_LIFE) return Sim.E = null;
     const E = Sim.E || (Sim.E = { x: 0, y: 0, z: 0, r: 0, yaw: 0 }); E.x = this.cx; E.y = y; E.z = this.cz; E.r = Math.min(1200, H * this.z / this.k + 24);
   },
+  // the map moved in the last moments (a drag, a glide, a zoom): the land waits with its exact voxels and light until it rests
+  moving() { return now() - (this.mvT || 0) < 350; },
   // how much of the real picture shows: all of it (where the land is not made yet, the schematic picture shows inside it, see under())
   realK() { return VR.two || !Walk.w || !Walk.w.inf ? 0 : 1; },
   // the roads drawn over it: none close in (the real ones are seen), stronger further out where a street is thinner than a pixel
@@ -389,19 +411,20 @@ void main(){ vec4 t = texture(uT, vT); if (t.a < .5) discard; o = vec4(t.rgb*uK,
     // the scale has settled on another level: sample it, the old picture stays below meanwhile
     if (this.want() !== this.si && !this.held && this.z === this.zt && t0 - this.zT > 120) this.level();
     else if (this.want() !== this.si && (this.want() > this.si || this.z / this.sc < .45 && t0 - this.zT > 250)) this.level();   // zooming out past the level: the bitmap would not cover the screen; a pinch held far inside it
-    if (this.moved) { this.moved = false; this.place(); this.rdD = true; }
+    if (this.moved) { this.moved = false; this.place(); if (!this.top() && (!this.follow || this.held || this.z !== this.zt)) this.mvT = t0; }   // moved by the fingers, a glide or a zoom (not following the player, not playing: there the land must keep up)
+    this.rdMove(t0);
     const ra = this.realK(); if (ra !== this.ra) { const q = Math.round(ra * 50) !== Math.round(this.ra * 50) || !ra !== !this.ra || (ra === 1) !== (this.ra === 1); this.ra = ra; if (q) { this.el.style.background = `rgba(18,19,31,${(1 - ra).toFixed(2)})`; $('.bmc', this.el).style.opacity = (1 - ra).toFixed(2); this.rdD = true; } }
     if (this.old && (this.fp >= this.nf || this.ph && this.sc >= 16) && !this.dirty) { const o = this.old; this.old = null; o.cv.style.transition = 'opacity .25s'; o.cv.style.opacity = 0; }
     // fill the empty texels from the centre outwards, then keep refreshing what is there
     const n = this.nf, t = now(), ord = this.order, src = this.src;
     if (this.fp < n) {
-      const f0 = this.f0, ms = this.old ? 8 : 5, S = MM_S, rgb = this.rgb, hgt = this.hgt;
+      const f0 = this.f0, ms = (this.old ? 8 : 5) * (this.ra >= 1 ? .4 : 1), S = MM_S, rgb = this.rgb, hgt = this.hgt;
       if (!this.ph) {   // a coarse level, first pass: one texel of every 4 × 4 block stands for the whole block
-        do { for (let b = 0; b < 256 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n], i = q % S, j = (q - i) / S; if ((i & 3) || (j & 3) || src[q]) continue; this.sample(q); this.dirty = true; for (let v = 0; v < 4 && j + v < S; v++) for (let u = 0; u < 4 && i + u < S; u++) { const o = q + v * S + u; if (!src[o]) { rgb[o] = rgb[q]; hgt[o] = hgt[q]; src[o] = 3; } } } } while (this.fp < n && now() - t < ms);
+        do { for (let b = 0; b < 32 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n], i = q % S, j = (q - i) / S; if ((i & 3) || (j & 3) || src[q]) continue; this.sample(q); this.dirty = true; for (let v = 0; v < 4 && j + v < S; v++) for (let u = 0; u < 4 && i + u < S; u++) { const o = q + v * S + u; if (!src[o]) { rgb[o] = rgb[q]; hgt[o] = hgt[q]; src[o] = 3; } } } } while (this.fp < n && now() - t < ms);
         if (this.fp >= n) { this.ph = 1; this.fp = 0; }
-      } else do { for (let b = 0; b < 64 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n]; if (!src[q] || src[q] === 3) { this.sample(q); this.dirty = true; } } } while (this.fp < n && now() - t < ms);
+      } else do { for (let b = 0; b < 16 && this.fp < n; b++) { const q = ord[(this.fp++ + f0) % n]; if (!src[q] || src[q] === 3) { this.sample(q); this.dirty = true; } } } while (this.fp < n && now() - t < ms);
     }
-    else for (let b = 0; b < 512; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
+    else for (let b = 0, nb = this.ra >= 1 ? 128 : 512; b < nb; b++) { if (this.sample(ord[this.rp])) this.dirty = true; if (++this.rp >= n) this.rp = 0; }
     if (this.dirty && t - this.drawT > (this.old ? 50 : 140)) { this.dirty = false; this.drawT = t; this.compose(); }
     this.roads(w, t); this.over(w, p);
   },

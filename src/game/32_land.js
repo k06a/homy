@@ -1227,11 +1227,36 @@ class Land {
   // of pixels: r_k = 2^(k+1)·lodC, lodC = 1 / (pixels allowed · angle of one pixel), see Walk.draw. It lasts up to 2·r_k,
   // where the next level starts. Every ring holds about the same number of cubes, so the cost of the whole view grows
   // with the logarithm of its distance, and one number (the pixels allowed) sets all the radii at once.
-  lodR(k) { return (2 << k) * this.lodC; }
-  lodTop() { let k = 0; while (k < LODN - 1 && this.lodR(k + 1) < this.farR()) k++; return k; }
+  // The big map looks straight down (orthographic, 73_minimap_big.js): there every pixel covers the same ground, so rings that get
+  // finer towards the middle only waste work (cubes of a thirtieth of a pixel in the middle, coarse ones at the edges). There one
+  // level fits the whole screen: lodU = that level + 1 (0: the rings of the walk), mapH = half the screen rectangle in cells, and
+  // only the tiles of that level under the rectangle are wanted. Its ring starts at 0 and ends nowhere.
+  lodR(k) { const u = this.lodU; return u ? (k < u ? 0 : 1e7) : (2 << k) * this.lodC; }
+  lodTop() { if (this.lodU) return this.lodU - 1; let k = 0; while (k < LODN - 1 && this.lodR(k + 1) < this.farR()) k++; return k; }
+  // a far tile lies outside the map's rectangle widened by m cells
+  mapOut(x0, z0, x1, z1, m) { const H = this.mapH; return x1 < this.px - H[0] - m || x0 > this.px + H[0] + m || z1 < this.pz - H[1] - m || z0 > this.pz + H[1] + m; }
+  // the plan of the map: the tiles of its level under the screen, the middle first. Tiles of other levels stay only as long as they
+  // stand in for that level where it is not built yet (a finer one whose place the level covers, a coarser one whose place it covers whole, goes)
+  lodPlanU() {
+    const K = this.lodU - 1, px = this.px, pz = this.pz, H = this.mapH, sK = LODT * (2 << K), mK = this.lods[K], todo = [];
+    for (let k = 0; k < LODN; k++) {
+      const m = this.lods[k], size = LODT * (2 << k);
+      for (const [key, l] of m) {
+        let drop = this.mapOut(l.x0, l.z0, l.x1, l.z1, k === K ? sK : sK + size);
+        if (!drop && k < K) drop = mK.has(ckey(Math.floor(l.x0 / sK), Math.floor(l.z0 / sK)));
+        else if (!drop && k > K && k - K <= 4) { const n = 1 << (k - K), a = Math.floor(l.x0 / sK), b = Math.floor(l.z0 / sK); drop = true; for (let j = 0; j < n && drop; j++) for (let i = 0; i < n; i++) if (!mK.has(ckey(a + i, b + j))) { drop = false; break; } }
+        if (drop) { l.mesh.free(); m.delete(key); }
+      }
+    }
+    const x0 = Math.floor((px - H[0]) / sK), x1 = Math.floor((px + H[0]) / sK), z0 = Math.floor((pz - H[1]) / sK), z1 = Math.floor((pz + H[1]) / sK), cx = px / sK - .5, cz = pz / sK - .5;
+    for (let tz = z0; tz <= z1; tz++) for (let tx = x0; tx <= x1; tx++) if (!mK.has(ckey(tx, tz)) && !(this.lpend.size && this.lpend.has(K + ckey(tx, tz) * 8))) todo.push([K, tx, tz, Math.hypot(tx - cx, tz - cz)]);
+    todo.sort((a, b) => b[3] - a[3]); this.lplan = [px, pz, this.lodC, this.farR(), 0, this.lodU, H[0], H[1]];
+    if (this.pid) { this.lloc = todo.filter(t => this.lodLocal(t[0], t[1], t[2])); this.ltodo = todo.filter(t => !this.lodLocal(t[0], t[1], t[2])); } else { this.ltodo = todo; this.lloc = []; }
+  }
   // what to build and what to drop: tiles of every level that touch its ring (with a margin: no thrash at the borders).
   // The order is by distance measured in the level's own cubes, so near detail and a coarse horizon come in together.
   lodPlan() {
+    if (this.lodU) return this.lodPlanU();
     const px = this.px, pz = this.pz, R = this.farR(), top = this.lodTop(), todo = [], fx = this.fx, fz = this.fz;
     for (let k = 0; k < LODN; k++) {
       const m = this.lods[k], st = 2 << k, size = LODT * st, rin = k ? this.lodR(k) : 0, rout = k >= top ? R : Math.min(R, this.lodR(k + 1));
@@ -1279,7 +1304,7 @@ class Land {
     const R = this.lready, top = this.lodTop(), far = this.farR(), px = this.px, pz = this.pz; let n = 0;
     while (R.length && n < 16 && (!n || now() - t0 < ms)) {
       const r = R.shift(), k = r.k, m = this.lods[k], key = ckey(r.tx, r.tz), d = r.d, size = d.x1 - d.x0;
-      if (m.has(key) || k > top || Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5) continue;   // not wanted any more
+      if (this.lodU ? m.has(key) || k !== top || this.mapOut(d.x0, d.z0, d.x1, d.z1, size) : m.has(key) || k > top || Math.hypot(Math.max(d.x0 - px, 0, px - d.x1), Math.max(d.z0 - pz, 0, pz - d.z1)) > (k >= top ? far : Math.min(far, this.lodR(k + 1))) * 1.3 + size * .5) continue;   // not wanted any more
       if ((d.f || 0) !== this.rayK(k)) continue;   // the switch was turned meanwhile
       m.set(key, this.lodTile(d, k)); this.lodCnt++; n++;
     }
@@ -1342,11 +1367,11 @@ class Land {
     const t0 = now(), tx = Math.floor(px / TILE), tz = Math.floor(pz / TILE);
     if (fx != null) { this.fx = fx; this.fz = fz; }
     if (!(this.xtick = (this.xtick + 1) % 20)) this.extra(tx, tz);
-    if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz || this.xdrop) {
-      this.xdrop = false;
+    if (!this.ft || this.ft[0] !== tx || this.ft[1] !== tz || this.xdrop || this.ftG !== !!this.noGen) {
+      this.xdrop = false; this.ftG = !!this.noGen;
       this.ft = [tx, tz]; const want = [];
       for (let cz = (tz - 1) * 4; cz < (tz + 2) * 4; cz++) for (let cx = (tx - 1) * 4; cx < (tx + 2) * 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) want.push([cx, cz, Math.hypot(cx * 16 + 8 - px, cz * 16 + 8 - pz)]); }
-      want.sort((a, b) => a[2] - b[2]); this.queue = want;
+      want.sort((a, b) => a[2] - b[2]); this.queue = this.noGen ? [] : want;   // noGen: the big map moves or shows cells smaller than a pixel, exact voxels at its middle would be thrown away
       // unload far columns and groups (with a margin, so it does not flicker at tile borders)
       const kt = this.keepT;   // the big map has moved the focus away: the columns around the player stay (they carry the player, the people and the cars)
       for (const [k, c] of this.cols) if ((Math.abs((c.cx >> 2) - tx) > 2 || Math.abs((c.cz >> 2) - tz) > 2) && !(this.xkeep && this.xkeep.has(ckey(c.cx >> 2, c.cz >> 2))) && !(kt && Math.abs((c.cx >> 2) - kt[0]) <= 2 && Math.abs((c.cz >> 2) - kt[1]) <= 2)) {
@@ -1365,14 +1390,14 @@ class Land {
     // far tiles: when everything nearby is ready (or one per frame)
     // far tiles: at least one per frame, and as many as fit into the time left (more when everything nearby is ready)
     const par = LodPool.use(this);
-    { const P = this.lplan; if (!P || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
+    { const P = this.lplan; if (!P || (P[5] | 0) !== (this.lodU | 0) || this.lodU && (Math.abs(P[6] / this.mapH[0] - 1) > .03 || Math.abs(P[7] / this.mapH[1] - 1) > .03) || Math.hypot(P[0] - px, P[1] - pz) > 16 || Math.abs(P[2] / this.lodC - 1) > .03 || Math.abs(P[3] / this.farR() - 1) > .03 || (!this.ltodo.length && !this.lloc.length && !this.lpend.size && ++P[4] > 40)) this.lodPlan(); }
     let n = 0;
     if (par) n = this.lodPump(ms, t0) + this.lpend.size + this.lready.length + this.lloc.length;
     else { const lim = done && !this.queue.length ? ms : ms * .4; while ((!n || now() - t0 < lim) && n < 24 && this.lodStep()) n++; }
     if (this.modPump()) n++;   // a far tile that holds a fresh edit
     // exact voxels grow outwards one tile at a time, where the player looks first
     let more = false;
-    if (done && !this.queue.length) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
+    if (done && !this.queue.length && !this.noGen) for (const t of this.xt) if (!this.fineReady(t[0], t[1])) {
       for (let cz = t[1] * 4; cz < t[1] * 4 + 4; cz++) for (let cx = t[0] * 4; cx < t[0] * 4 + 4; cx++) { const c = this.cols.get(ckey(cx, cz)); if (!c || (!c.ready && !c.todo)) this.queue.push([cx, cz, 0]); }
       if (this.queue.length) { more = true; break; }
     }
@@ -1423,6 +1448,7 @@ class Land {
     // per quarter of a tile: where the finer tile exists, it owns everything nearer than the border and the coarse tile is
     // cut there; where it is not built yet, the coarse tile owns that quarter whole. So there is never a hole and never
     // two levels in one place. (A shadow map has no such cut in its shader: there a tile is left out when it lies outside its ring.)
+    if (this.lodU) { this.drawU(cam, pass, cut, coarse, tk, far, fine, ly); if (cut) gl.uniform2f(u.uLod, 0, 1e9); gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); return; }
     const top = this.lodTop();
     for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
       const m = this.lods[k]; if (!m.size) continue;
@@ -1453,6 +1479,28 @@ class Land {
     if (cut) gl.uniform2f(u.uLod, 0, 1e9);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK);
   }
+  // the far tiles of the big map (lodU): its level owns every place it has built; a finer tile shows only where that level is missing,
+  // a coarser one only in the quarters that hold none of it (a quarter that does is cut whole by the shader, uLodQ)
+  drawU(cam, pass, cut, coarse, tk, far, fine, ly) {
+    const u = PM.u, K = this.lodU - 1, mK = this.lods[K], sK = LODT * (2 << K);
+    for (let k = ly === 2 ? 1 : 0; k < (ly === 1 ? 1 : LODN); k++) {
+      const m = this.lods[k]; if (!m.size) continue;
+      const half = LODT * (2 << k) / 2, n2 = Math.max(1, half / sK);
+      for (const l of m.values()) {
+        const n = pass ? l.nt : l.no; if (!n || far(l) || !cam.boxVisible(l.x0, l.y0, l.z0, l.x1, l.y1, l.z1)) continue;
+        let mask = 0;
+        if (k < K) { if (mK.has(ckey(Math.floor(l.x0 / sK), Math.floor(l.z0 / sK)))) continue; }
+        else if (k > K) {
+          for (let j = 0; j < 4; j++) { const a = Math.floor((l.x0 + (j & 1) * half) / sK), b = Math.floor((l.z0 + (j >> 1) * half) / sK); let any = false; for (let z = 0; z < n2 && !any; z++) for (let x = 0; x < n2; x++) if (mK.has(ckey(a + x, b + z))) { any = true; break; } if (any) mask |= 1 << j; }
+          if (mask === 15) continue;
+        }
+        if (!k && !coarse && fine(l.x0 / TILE, l.z0 / TILE)) continue;
+        if (tk && !cam.take(n)) continue;
+        if (cut) { gl.uniform2f(u.uLod, mask ? 1e9 : 0, 1e9); gl.uniform3f(u.uLodQ, l.x0 + half, l.z0 + half, mask); }
+        gl.uniformMatrix4fv(u.uModel, false, l.M); l.mesh.draw(pass ? l.no : 0, n);
+      }
+    }
+  }
   drawOpaque(cam) { this.drawPass(cam, 0); }
   drawTransp(cam) {
     const uw = Render.lo && Render.lo.uw; if (!uw && this.layer !== 2) Sea.draw(cam, this);
@@ -1462,16 +1510,17 @@ class Land {
 
   // ---- light: a dense window around the player ----
   lightTick(ms) {
-    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); }
+    if (!this.lv) { this.lv = new LightVol(LW, LH, LW); if (!this.lv.useW()) this.lv.blk = new Uint16Array(LW * LH * LW); Mem.setTex('lv', LW * LH * LW * 10); }
     const lv = this.lv;
     if (!lv.job) {
       const ox = ((Math.floor(this.px) - LW / 2) >> 4) << 4, oz = ((Math.floor(this.pz) - LW / 2) >> 4) << 4, oy = clamp(((Math.floor(this.py) - 44) >> 4) << 4, 0, LSY - LH);
       const moved = !lv.tex || Math.abs(ox - lv.ox) >= 32 || Math.abs(oz - lv.oz) >= 32 || Math.abs(oy - lv.oy) >= 32;
       if (!this.ltDirty && !moved) return true;
+      if (moved && this.noGen && lv.tex) return true;   // the big map is moving (or far out): the light waits where it is instead of chasing it, and makes no columns to light
       if (moved) { lv.ox = ox; lv.oy = oy; lv.oz = oz; }
       this.ltDirty = false;
       // copy the window's blocks into a dense array
-      const D = lv.blk, X = lv.ox, Y = lv.oy, Z = lv.oz;
+      const D = lv.view(), X = lv.ox, Y = lv.oy, Z = lv.oz;
       for (let cz = Z >> 4; cz < (Z + LW) >> 4; cz++) for (let cx = X >> 4; cx < (X + LW) >> 4; cx++) {
         const col = this.col(cx, cz), bx = cx * 16 - X, bz = cz * 16 - Z;
         for (let cy = Y >> 4; cy < (Y + LH) >> 4; cy++) {
