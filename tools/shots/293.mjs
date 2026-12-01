@@ -1,5 +1,5 @@
 // v293: every room half as big again in width, depth and height. The same options and seed built by the generators of build 292
-// (gh 4, gl 3, gw 16) and by the new ones (gh 5, gl 4, gw 17): the living room, a bedroom upstairs, the stairs and the house from the street
+// (gh 4, gl 3, gw 17) and by the new ones (gh 5, gl 4, gw 18): the living room, a bedroom upstairs, the stairs and the house from the street
 import { READY } from './lib.mjs';
 const HIDE = `(()=>{const s=document.createElement('style'); s.textContent='#toast,#ver,#upd,#news{display:none!important}'; document.head.appendChild(s); return 1})()`;
 const P = { type: 'cottage', floors: 2, beds: 3, baths: 2, area: 3, extras: ['furnish'], lot: 4, water: [], outs: ['shed'], yard: ['flowers'], trees: 1, fence: 1, roof: 'gable', style: 'brick', site: [], biome: 'meadow', town: 0, nb: 'none', life: [] };
@@ -14,7 +14,7 @@ const ROOM = (t, f) => at(`pl=>{const fl=pl.floors[${f}], r=fl.rooms.filter(r=>r
 const STAIRS = at(`pl=>{const s=pl.stairs, a=s.flip?s.x0+9.5:s.x0+3.5, ze=s.zs||pl.D; return [a, pl.zc+2, a, ze]}`, 0, 0, .25);
 // the house from the street, a little above eye height
 const FRONT = at(`pl=>[pl.W/2, -42, pl.W/2, pl.D/2]`, 0, 6, -.02);
-const pair = (id, title, P, seed) => ['before', 'after'].map(k => ({ id: id + '-' + k, w: 1280, h: 720, dpr: 1, start: start(P, seed, k === 'before' ? { gh: 4, gl: 3, gw: 16 } : { gh: 5, gl: 4, gw: 17 }), shots: [
+const pair = (id, title, P, seed) => ['before', 'after'].map(k => ({ id: id + '-' + k, w: 1280, h: 720, dpr: 1, start: start(P, seed, k === 'before' ? { gh: 4, gl: 3, gw: 17 } : { gh: 5, gl: 4, gw: 18 }), shots: [
   { name: `${id}-living-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: ${title}, the living room`, steps: put(ROOM('living', 0)) },
   { name: `${id}-bed-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the main bedroom upstairs`, steps: put(ROOM('bed', 1)) },
   { name: `${id}-stairs-${k}`, title: `${k === 'before' ? 'Before' : 'After'}: the stairs${k === 'after' ? ' (3.8 m ceilings, 21 rises a storey)' : ' (2.6 m ceilings, 15 rises a storey)'}`, steps: put(STAIRS) },
