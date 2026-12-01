@@ -145,7 +145,8 @@ const Venue = {
     if (T.civ && !T.cen) {
       const wl = C.white, res = { x: out, spots, door: P2(mid, 1) };
       // a partition at c from p0 to p1 with doorways at the given places (hz: it runs along the front)
-      const part = (hz, c, p0, p1, gaps) => { let s = p0; for (const g of [...gaps, 1e9]) { const t = Math.min(p1, g - 3); if (t >= s) hz ? F(s, 0, c, t, H, c, wl) : F(c, 0, s, c, H, t, wl); if (g < 1e9) hz ? F(g - 2, 11, c, g + 2, H, c, wl) : F(c, 11, g - 2, c, H, g + 2, wl); s = g + 3; } };
+      const gd = ((P.L.opt || 0).gw | 0) >= 7 ? 3 : 2, gh = gd === 3 ? 12 : 11;   // a doorway: 7 × 12 cells in worlds since GENV.gw 7 (roomier), 5 × 11 before
+      const part = (hz, c, p0, p1, gaps) => { let s = p0; for (const g of [...gaps, 1e9]) { const t = Math.min(p1, g - gd - 1); if (t >= s) hz ? F(s, 0, c, t, H, c, wl) : F(c, 0, s, c, H, t, wl); if (g < 1e9) hz ? F(g - gd, gh, c, g + gd, H, c, wl) : F(c, gh, g - gd, c, H, g + gd, wl); s = g + gd + 1; } };
       // a bed n cells long (al: along the front), the head at its low end; via — the way to it for the one who lies down
       const bed = (u, w, al, n, col, via) => { const du = al ? n - 1 : 3, dw = al ? 3 : n - 1; F(u, 0, w, u + du, 1, w + dw, C.steel); F(u, 2, w, u + du, 2, w + dw, col); al ? F(u, 3, w + 1, u + 1, 3, w + 2, C.white) : F(u + 1, 3, w, u + 2, 3, w + 1, C.white); if (via) spot('lie', u + du / 2, w + dw / 2, al ? 1 : 2, via, 3); };
       const desk = (u0, w0, u1, w1, scr) => { F(u0, 0, w0, u1, 3, w1, I.floor); if (scr) { F(u0 + 1, 4, w1, u0 + 2, 6, w1, C.belt); F(u0 + 1, 5, w1, u0 + 2, 6, w1, C.screen); } };
