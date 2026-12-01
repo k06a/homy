@@ -7,13 +7,15 @@ const town = h => [`(()=>{const W=G.Walk,w=W.w,p=W.p; let s=null; for(let gz=-6;
 const run = n => `(()=>{const W=G.Walk,p=W.p,x=p.x,y=p.y,z=p.z; for(let i=0;i<${n};i++){W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0} return 1})()`;
 // a resident who walks straight along a free stretch; a wall (11 wide, 9 high) is built across it 5 cells ahead
 // a resident who walks along open ground (free ahead and to both sides); a light wall (11 wide, 9 high) is built across the way 5 cells ahead
-const wall = `(()=>{const W=G.Walk,w=W.w,p=W.p,Nv=G.Nav,M=Nv.MAN,px=p.x,py=p.y,pz=p.z; let c=null; G.Wx.setMode(1);
-  const open=o=>{const fx=Math.sin(o.yaw),fz=Math.cos(o.yaw),y=Math.round(o.y); if(Nv.pass(o.x,o.z,y,o.x+fx*12,o.z+fz*12,M)<0) return false; for(const s of [-12,12]) if(Nv.pass(o.x+fx*5,o.z+fz*5,y,o.x+fx*5+fz*s,o.z+fz*5-fx*s,M)<0) return false; return true};
-  for(let f=0;f<2400&&!c;f++){ W.update(1/30); p.x=px; p.y=py; p.z=pz; p.vy=0; if(f%10) continue;
-    for(const o of G.Folk.list){ if(!o.ag||!o.mob||o.on||o.inst.legs===1||o.hide||o.bike&&o.bike.on||w.get(Math.floor(o.x),Math.round(o.y)-1,Math.floor(o.z))!==w.B.walk) continue; if(open(o)){c=o;break} } }
+const wall = `(()=>{const W=G.Walk,w=W.w,p=W.p,Nv=G.Nav,M=Nv.MAN,px=p.x,py=p.y,pz=p.z; let c=null,best=0; G.Wx.setMode(1);
+  const open=o=>{const fx=Math.sin(o.yaw),fz=Math.cos(o.yaw),y=Math.round(o.y); if(Nv.pass(o.x,o.z,y,o.x+fx*12,o.z+fz*12,M)<0) return 0; for(const s of [-12,12]) if(Nv.pass(o.x+fx*5,o.z+fz*5,y,o.x+fx*5+fz*s,o.z+fz*5-fx*s,M)<0) return 0;
+    let n=0; for(let a=-12;a<=12;a+=2) for(let b=-12;b<=12;b+=2) if(Nv.stand(Math.floor(o.x)+a,Math.floor(o.z)+b,y,M,1)===y) n++; return n};
+  for(let f=0;f<900;f++){ W.update(1/30); p.x=px; p.y=py; p.z=pz; p.vy=0; if(f%15) continue;
+    for(const o of G.Folk.list){ if(!o.ag||!o.mob||o.on||o.inst.legs===1||o.hide||o.bike&&o.bike.on) continue; const n=open(o); if(n>best){best=n;c=o} }
+    if(c&&f>300) break; }
   if(!c) return 0;
   const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),cx=c.x+fx*5,cz=c.z+fz*5,y=Math.round(c.y),b=w.B.wall; G.__c=c; G.__w=[cx,y,cz,fx,fz];
-  for(let s=-5;s<=5;s++){const X=Math.floor(cx+fz*s),Z=Math.floor(cz-fx*s); for(let k=0;k<9;k++) if(!w.get(X,y+k,Z)) w.set(X,y+k,Z,b);} return c.name})()`;
+  for(let s=-5;s<=5;s++){const X=Math.floor(cx+fz*s),Z=Math.floor(cz-fx*s); for(let k=0;k<9;k++) if(!w.get(X,y+k,Z)) w.set(X,y+k,Z,b);} return c.name+' '+best})()`;
 // the camera high above the middle between the wall and the person, moved back along the way until nothing hangs over it
 const look = up => `(()=>{const w=G.Walk.w,p=G.Walk.p,[x,y,z,fx,fz]=G.__w,c=G.__c,tx=(x+c.x)/2,tz=(z+c.z)/2,d=Math.hypot(x-c.x,z-c.z),H=y+${up}+d; let b=3;
   const clear=(cx,cz)=>{for(let Y=y+3;Y<H+2;Y++) for(let a=-2;a<=2;a++) for(let e=-2;e<=2;e++) if(w.get(Math.floor(cx)+a,Y,Math.floor(cz)+e)) return false; return true};
