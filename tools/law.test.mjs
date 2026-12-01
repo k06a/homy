@@ -109,8 +109,8 @@ try {
   // 8. dynamite: who saw what (the people around are stubbed: L.folks)
   {
     const r = await ev(`(() => { const W = G.Walk, w = W.w, L = G.Law, p = W.p, f0 = L.folks, out = {}; if (W.ride) { L.let = 1; G.Drive.exit(true); L.let = 0; } W.keys = {};
-      const b = ${JSON.stringify(b)}, one = (k, wit0, wit1, far, other) => { L.reset(w); let wit = wit0; L.folks = (x, z, r) => [...wit, ...(other ? [{ x: b[0] + 5, z: b[1] + 5, name: 'Other' }] : [])].filter(c => Math.hypot(c.x - x, c.z - z) < r);
-        const h0 = G.Hist.at; p.fly = false; p.x = b[0] + 12.5; p.z = b[1] + .5; p.y = gy(b[0] + 12, b[1]); run(.5); put(b[0], b[1], 3); wit = wit1; if (far) p.x += 200; run(14); out[k] = called(); while (G.Hist.at > h0) G.Build.undoLast(); };
+      const b = ${JSON.stringify(b)}, one = (k, wit0, wit1, far, other) => { L.reset(w); G.Evt.reset(); let wit = wit0, oth = []; L.folks = (x, z, r) => [...wit, ...oth].filter(c => Math.hypot(c.x - x, c.z - z) < r);
+        const h0 = G.Hist.at; p.fly = false; p.x = b[0] + 12.5; p.z = b[1] + .5; p.y = gy(b[0] + 12, b[1]); run(.5); let y = gy(b[0], b[1]) - 1; while (w.get(b[0], y + 1, b[1]) && y < gy(b[0], b[1]) + 40) y++; G.Boom.last = -1e9; G.Boom.setPow(3); G.Boom.put({ x: b[0], y, z: b[1], nx: 0, ny: 1, nz: 0, id: w.get(b[0], y, b[1]) }); out[k + 'Set'] = G.Boom.list.length; wit = wit1; if (other) oth = [{ x: b[0] + 5, z: b[1] + 5, name: 'Other' }]; if (far) p.x += 200; run(14); out[k] = called(); while (G.Hist.at > h0) G.Build.undoLast(); };
       const P = () => [{ x: b[0] + 72, z: b[1], name: 'Witness' }];
       one('nobody', [], [], 0, 0); one('setSeen', P(), [], 1, 0); one('aloneSeen', [], P(), 0, 0); one('notAlone', [], P(), 0, 1); one('farUnseen', [], P(), 1, 0);
       L.folks = f0; L.reset(w); return out })()`);

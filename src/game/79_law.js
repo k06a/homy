@@ -100,7 +100,7 @@ const Law = {
       const s = Settle.at(T, x, z), town = s && Math.hypot(x - s.x, z - s.z) < s.R, street = !T.noRoad && z >= 0 && z < SLOT && Math.floor(x / SLOT) !== 0;
       if (!town && !street) continue;
       if (!this.born(x, y, z, id)) continue;
-      if (how === 'boom') { const who = this.blamed(D, x0, z0); if (!who) return false; const ev = Evt.emit({ k: 'vandal', x, y, z, r: 1, law: 1 }); ev.law = 1; this.alarm = { ev, t: 2.5, who }; return true; }
+      if (how === 'boom') { const who = this.blamed(D, x0, z0); if (!who) return false; const ev = Evt.emit({ k: 'vandal', x, y, z, r: 1, law: 1, src: D || {} }); ev.law = 1; this.alarm = { ev, t: 2.5, who }; return true; }
       this.offend('vandal', x, y, z, how === 'pick' ? 60 : 120);
       return true;
     }
