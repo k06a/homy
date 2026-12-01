@@ -9,7 +9,7 @@
 //   st: 0 none, 1 on the way to the player, 2 waiting for them, 3 the ride, 4 there (the doors open), 5 driving away
 const TAXI = { V: 70, come: 22, seen: 420, wait: 150, far: 90, curb: 46, near: 30, skip: 1300, tail: 650, acc: 14, brk: 30, gone: 700, shore: 640, step: 8, R: 24 };
 const Taxi = {
-  st: 0, car: null, x: 0, z: 0, t: 0, el: null, fe: null, fade: null, n: 0,
+  st: 0, car: null, x: 0, z: 0, t: 0, el: null, fe: null, fade: null, n: 0, hold: 0,
   busy() { return this.st > 0; },
   // why there is no taxi now ('' — there is)
   why() {
@@ -109,6 +109,7 @@ const Taxi = {
   // ---- every frame ----
   // the car on its way (Town.update): along the line, slower before a bend and before the end, to a stop when the player asks to get out
   drive(c, dt) {
+    if (this.hold) return Town.place(c, 0);   // frozen for a picture (tools/shots/269.mjs)
     const L = c.lg; if (c !== this.car || !L || !L.l) { c.v = Math.max(0, (c.v || 0) - TAXI.brk * dt); return Town.place(c, dt); }
     const l = L.l, ah = Navi.at(l, L.s + 14); let db = ah.yaw - c.yaw; db = Math.atan2(Math.sin(db), Math.cos(db));
     const rest = l.L - L.s, out = Drive.halt && Walk.ride === this.unit();
@@ -133,11 +134,16 @@ const Taxi = {
     else if (k === 'leave') this.drop();
     this.ui();
   },
-  // a back seat for a player by the car: the one on their side (Drive.find); never the wheel
-  seat(u, p) { const [pa, pb] = Drive.local(u, p.x, p.z); let n = -1, bd = 1e9; for (let j = 2; j < u.veh.seats.length; j++) { if (u.occ[j]) continue; const [a, b] = Drive.seatAB(u, j), d = Math.hypot(pa - a, pb - b); if (d < bd) { bd = d; n = j; } } return n >= 0 ? n : u.occ[1] ? -1 : 1; },
+  // a back seat for a player by the car: the free one nearest to them, the one behind the empty front seat first (as people take a taxi:
+  // the view ahead goes past the driver, not into the back of their head); never the wheel
+  seat(u, p) {
+    const [pa, pb] = Drive.local(u, p.x, p.z), S = u.veh.seats; let n = -1, bd = 1e9;
+    for (let j = 2; j < S.length; j++) { if (u.occ[j]) continue; const [a, b] = Drive.seatAB(u, j), d = Math.hypot(pa - a, pb - b) + (Math.sign(S[j][0]) === Math.sign(S[0][0]) ? 6 : 0); if (d < bd) { bd = d; n = j; } }
+    return n >= 0 ? n : u.occ[1] ? -1 : 1;
+  },
   tick(dt, p) {
     if (this.fade) { const f = this.fade; f.t += dt; if (f.t >= .7 && !f.done) { f.done = 1; f.fn(); } if (f.t >= 1.6) this.fade = null; this.ui(); }
-    if (!this.st) return;
+    if (!this.st || this.hold) return;
     const w = Walk.w, c = this.car, u = this.unit(); if (!w || !w.inf || !c) return this.drop();
     this.t += dt;
     const inside = Walk.ride === u;
