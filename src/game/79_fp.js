@@ -105,6 +105,7 @@ const Fp = {
     const tv = Math.min(1, Math.tan(cam.fov / 2)), th = Math.min(1.25, Math.tan(cam.fov / 2) * cam.aspect), down = Math.max(sm((-f[1] - .35) / .55) * Math.max(0, Math.cos(ft)), qs * .85), G = this.G || (this.G = [0, 0, 0, 0]);
     gl.depthRange(0, .08);
     for (const pt of arms) {
+      if (Law.cuff) break;   // handcuffed: the hands are behind the back, out of sight (79_law.js)
       const a = pt.a, side = a.p[0] < cx ? 1 : -1, ai = side > 0 ? 0 : 1; this.goal(side, g, ph, qs, tool, G);
       let c = this.arm[ai]; if (!c) c = this.arm[ai] = [G[0], G[1], G[2], G[3]]; else { const kk = Math.min(1, dt * 11); for (let i = 0; i < 4; i++) c[i] += (G[i] - c[i]) * kk; }
       const w = c[0], len = (b.body - 1.5) * k, hz = c[3] * (.55 + .45 * s / s0);   // (a body of its real size has shorter arms: the hands stay nearer)

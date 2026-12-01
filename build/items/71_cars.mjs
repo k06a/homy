@@ -150,6 +150,7 @@ const carDraw = (m, S) => {
     case 6: { bars(); const a = Math.max(1, r0 - 6), b = Math.min(L - 2, r1 + 8); for (let z = a; z <= b; z++) { const e = Math.min(z - a, b - z), w = e < 1 ? 2 : e < 3 ? 4 : 6; m.box(cx + 2 - w / 2, top + 2, z, w, 1, 1, 8, Math.abs(z - (a + b) / 2) < 2 ? 2 : 5); } m.box(cx + 1, top + 3, a + 4, 1, 2, 3, 8, 3); break; }   // a surfboard
     case 7: if (zr > 8) { for (const x of [5, W - 7]) m.box(x, belt - S.ht, 2, 2, 3, 2, 0, 3); m.box(3, belt - S.ht + 3, 1, W - 6, 1, 5, 7, 3); } else m.box(gx0 + 1, top + 1, zry(top) - 1, gx1 - gx0 - 1, 1, 3, 7, 3); break;   // a wing
     case 9: for (const x of [5, W - 7]) m.box(x, belt, zr - 5, 2, 9, 2, 10, 4); m.box(5, belt + 9, zr - 5, W - 10, 2, 2, 10, 4); for (const x of [8, cx - 2, W - 12]) m.box(x, belt + 11, zr - 5, 4, 3, 2, 4, 4); break;   // a roll bar with lamps over the bed
+    case 11: { const z0 = S.rows[0] - 4; m.box(cx - 10, top + 1, z0, 20, 1, 5, 7, 3); m.box(cx - 9, top + 2, z0, 9, 3, 5, 11, 4); m.box(cx, top + 2, z0, 9, 3, 5, 12, 4); m.box(cx - 1, top + 2, z0 + 1, 2, 3, 3, 10, 4); break; }   // a police light bar: blue and red (slots 11 and 12)
     case 10: m.box(cx - 9, top + 1, r1 - 2, 18, 3, 2, 7, 3); for (const x of [cx - 8, cx - 3, cx + 1, cx + 5]) m.box(x, top + 1, r1, 3, 2, 1, 4, 5); break;   // a row of lamps
   }
   carWheels(m, S, S.za, S.r); carWheels(m, S, S.zb, S.r);
@@ -195,7 +196,7 @@ export const CAR = {
   },
   // the cars of the catalog: fixed looks. [class, body, front, tail, grille, rims, roof, bumpers, paint]
   cat: { car: ['car', 0, 0, 0, 0, 1, 0, 0, 0], car_estate: ['car', 2, 2, 1, 2, 0, 1, 1, 0], car_cabrio: ['car', 4, 1, 3, 1, 3, 0, 2, 0], car_sport: ['car', 5, 2, 2, 2, 1, 7, 1, 2], car_suv: ['car', 6, 4, 1, 3, 2, 1, 0, 0],
-    car_mini: ['car_mini', 0, 1, 3, 2, 0, 0, 2, 1], car_van: ['car_van', 0, 0, 1, 0, 0, 0, 0, 1], car_pickup: ['car_pickup', 0, 3, 0, 3, 2, 0, 2, 0] },
+    car_police: ['car', 0, 2, 1, 2, 2, 11, 0, 3], car_mini: ['car_mini', 0, 1, 3, 2, 0, 0, 2, 1], car_van: ['car_van', 0, 0, 1, 0, 0, 0, 0, 1], car_pickup: ['car_pickup', 0, 3, 0, 3, 2, 0, 2, 0] },
   // the look number n of a class: every number is a car of its own
   look(c, n) {
     let h = (n * 2654435761 + c.length * 40503 + 977) >>> 0; const r = k => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0; return (h >>> 8) % k; };
@@ -213,8 +214,9 @@ export const CAR = {
     const zB = S.rows[0] - 8; S.doors = [[zB + 2, B.zf]]; if (B.dr > 2) S.doors.push([Math.max(B.zr + 4, S.rows[1] - 9), zB - 1]);
     if (B.bed) S.bed = [4, B.bed];
     const seats = []; for (const z of S.rows) seats.push([S.sx, z], [-S.sx, z]);
-    const xh = S.open ? 0 : [0, 1, 6, 0, 6, 5, 5, 1, 0, 0, 4][S.x] || 0, H = (S.open ? S.belt + 10 : S.x === 9 ? Math.max(S.top + 1, S.belt + 14) : S.top + 1) + xh;
+    const xh = S.open ? 0 : [0, 1, 6, 0, 6, 5, 5, 1, 0, 0, 4, 5][S.x] || 0, H = (S.open ? S.belt + 10 : S.x === 9 ? Math.max(S.top + 1, S.belt + 14) : S.top + 1) + xh;
     const veh = { wr: S.wr, hip: S.hip, seats }; if (B.bed) { veh.bed = S.bedY; veh.bz = (4 + B.bed) / 2 + 4; }
+    if (S.x === 11) return { size: [S.W, H, S.L], veh, slots: CAR_SLOTS.concat([['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow']]), draw: m => carDraw(m, S), S };
     return { size: [S.W, H, S.L], veh, slots: B.bed ? CAR_SLOTS.map((s, i) => i === 8 ? ['Настил', '#4a4e58', 'metal'] : s) : CAR_SLOTS, draw: m => carDraw(m, S), S };
   },
 };
@@ -227,6 +229,34 @@ carItem('car_estate', 'Универсал', '🚗', '#3e6f8f', { 6: '#c9a273' })
 carItem('car_cabrio', 'Кабриолет', '🏎️', '#f4f1ea', { 6: '#8a2a2a', 8: '#2a2a30' });
 carItem('car_sport', 'Спорткар', '🏎️', '#feae34', { 8: '#1b1b1f', 3: '#2a2a30' });
 carItem('car_suv', 'Внедорожник', '🚙', '#4a6a4a', { 6: '#c9a273' });
+carItem('car_police', 'Полицейская машина', '🚓', '#f4f6f8', { 8: '#1f3a8a', 3: '#c9ccd2' });
+// the police helicopter (src/game/79_law.js: it comes after ten patrol cars and lets a SWAT team down on ropes). 1 voxel = 5 cm: a light
+// twin-engine machine, a cabin pod with a glass nose, a tail boom with a fin and a tail rotor, skids; the rotors are parts that spin
+item('heli_police', { name: 'Полицейский вертолёт', cat: 'cars', emoji: '🚁', size: [152, 56, 180], slots: [['Корпус', '#f4f6f8', 'metal'], ['Стекло', '#9ec9e8', 'glass'], ['Полоса', '#1f3a8a', 'metal'], ['Лопасти', '#2a2c30', 'metal'], ['Полозья', '#8a8f96', 'metal'], ['Синий маячок', '#2f6bff', 'glow'], ['Красный маячок', '#ff2a2a', 'glow'], ['Прожектор', '#fff6d0', 'glow'], ['Салон', '#2a2c30', 'fabric']] }, m => {
+  const cx = 75.5, cy = 27, cz = 116, rx = 16, ry = 15, rz = 38, inE = (dx, dy, dz, k) => (dx / (rx - k)) ** 2 + (dy / (ry - k)) ** 2 + (dz / (rz - k)) ** 2 <= 1;
+  // the pod: a shell two voxels thick with a flat belly; the nose and the side windows are glass, a blue band runs round it
+  m.fn(58, 12, 77, 36, 31, 78, (i, j, k) => {
+    const dx = 58 + i + .5 - cx, dy = 12 + j + .5 - cy, dz = 77 + k + .5 - cz; if (!inE(dx, dy, dz, 0) || inE(dx, dy, dz, 2) && dy > -12) return null;
+    if (dz > 16 && dy > -4 || Math.abs(dx) > 9 && dy > 0 && dy < 10 && dz > -12 && dz < 14) return [1, 4];
+    return dy > -7 && dy < -2 ? [2, 4] : [0, dy < -9 ? 3 : 4];
+  });
+  m.box(64, 15, 96, 24, 1, 44, 8, 3); for (const x of [65, 79]) { m.box(x, 16, 126, 8, 4, 7, 8); m.box(x, 20, 124, 8, 9, 2, 8); m.box(x, 16, 104, 8, 4, 7, 8); m.box(x, 20, 102, 8, 9, 2, 8); }   // the floor, two rows of seats
+  m.box(66, 16, 141, 20, 4, 3, 8, 2);   // the instrument panel
+  m.ell(cx, 41, 104, 10, 6, 20, 0, 3); m.box(66, 38, 86, 20, 4, 6, 3, 2);   // the engine cowling with its exhaust
+  // the tail boom: thinner and higher towards the fin
+  for (let z = 14; z < 84; z++) { const t = (z - 14) / 70; m.cyl(cx, z, 35 - 7 * t, 3 + 4 * t, 1, 0, 4, 'z'); }
+  m.box(74, 30, 6, 4, 22, 14, 2); m.box(74, 46, 2, 4, 9, 8, 2); m.box(60, 33, 34, 32, 2, 7, 0, 3); m.box(60, 33, 34, 2, 6, 7, 2); m.box(90, 33, 34, 2, 6, 7, 2);
+  m.part({ t: 'spin', axis: 'x', p: [72, 41, 14], speed: 40 }, () => { m.box(71, 33, 13, 1, 16, 2, 3); m.box(71, 40, 6, 1, 2, 16, 3); m.box(71, 40, 13, 1, 2, 2, 4); });
+  // skids on struts
+  for (const x of [57, 93]) { m.box(x, 1, 74, 2, 2, 68, 4); m.box(x, 2, 142, 2, 2, 3, 4); m.box(x, 3, 145, 2, 2, 2, 4); for (const z of [86, 128]) m.box(x, 3, z, 2, 9, 2, 4); }
+  for (const z of [86, 128]) m.box(57, 11, z, 38, 2, 2, 4);
+  // the beacons on the cowling and under the belly, the searchlight under the nose
+  m.box(71, 46, 92, 3, 2, 3, 5); m.box(78, 46, 92, 3, 2, 3, 6); m.box(74, 11, 100, 3, 1, 3, 6);
+  m.box(77, 10, 136, 5, 3, 5, 4, 2); m.box(78, 9, 137, 3, 1, 3, 7);
+  // the mast and the main rotor: four blades round the hub
+  m.cyl(cx, 46, 108, 2, 6, 3);
+  m.part({ t: 'spin', axis: 'y', p: [76, 53, 108], speed: 22 }, () => { m.box(73, 51, 105, 6, 2, 6, 3, 3); m.box(79, 52, 106, 68, 1, 4, 3); m.box(5, 52, 106, 68, 1, 4, 3); m.box(74, 52, 111, 4, 1, 68, 3); m.box(74, 52, 37, 4, 1, 68, 3); });
+});
 carItem('car_mini', 'Малолитражка', '🚙', '#7bc4c4', { 6: '#f4efe2', 8: '#f4f1ea' });
 carItem('car_van', 'Минивэн', '🚐', '#f2c14e', { 8: '#f6f3ec' });
 carItem('car_pickup', 'Пикап', '🛻', '#3a5fa8');

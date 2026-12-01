@@ -56,7 +56,7 @@ const Boom = {
     const w = Walk.w, R = BOOM.R(d.n), cx = d.x + .5, cy = d.y + .5, cz = d.z + .5;
     this.fx(d, R);
     for (const o of this.list) if (Math.hypot(o.x - d.x, o.y - d.y, o.z - d.z) < R * 1.4) o.t = Math.min(o.t, .1 + .25 * hash2(o.x + o.y * 57, o.z, 3));   // the charges near it go off after it
-    if (!d.own || Net.ro || !w) return;
+    if (!d.own || Net.ro || Law.ro() || !w) return;
     const cells = [], sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1);
     for (let y = d.y - E; y <= d.y + E; y++) for (let z = d.z - E; z <= d.z + E; z++) for (let x = d.x - E; x <= d.x + E; x++) {
       const dx = x + .5 - cx, dy = y + .5 - cy, dz = z + .5 - cz, r2 = dx * dx + dy * dy + dz * dz; if (r2 > R * R * 1.21) continue;
@@ -66,6 +66,7 @@ const Boom = {
       cells.push(x, y, z, id);
     }
     if (!cells.length) return;
+    Law.harm(cells, 4, 'boom');   // somebody else's house: the police (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] };
     const cmd = Crash.cmd(); cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;

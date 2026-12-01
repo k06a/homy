@@ -96,6 +96,7 @@ function posed(a, inst, ang, t) {
     case 5: return inst.flat ? -3.05 : -2.7 + .3 * Math.sin(TAU * t * 2);                                   // hands up (flat: flying stretched out, the arms lie along the body, still)
     case 7: return right ? 0 : ang;                                                                         // a bag in the hand
     case 6: return right ? -.55 : ang;                                                                      // the leash hand
+    case 8: return .62;                                                                                     // handcuffed: both hands behind the back (79_law.js)
   }
   return ang;
 }
