@@ -544,6 +544,7 @@ const Folk = {
     for (let k = 0, n = Math.min(pop.length, Sim.E ? 48 : 24); k < n; k++) { const ag = pop[this.at = (this.at + 1) % pop.length]; if (!act.has(ag.i)) born(ag); }
     const list = this.list = [], dogs = this.dogs = [];
     for (const [key, c] of act) {
+      if (c.ufo) { if (!c.hide) list.push(c); continue; }   // in the hands of a flying saucer, or walking home after it (79_ufo.js)
       const st = this.state(P, c.ag, D, h - (c.ag.lag || 0), p);
       if (st !== undefined) { if (!st || Math.hypot(st.x - p.x, st.z - p.z) > R + 30) { act.delete(key); continue; } this.claim(P, c, st); this.place(c, st, y, dt); if (st && (c.re || c.ev || Evt.list.length)) Evt.body(c, st, dt, P, y); }
       if (!c.hide) list.push(c); for (const o of [c.bag, c.bike, c.pet]) if (o && o.on) { list.push(o); if (o.dog) dogs.push(o); }

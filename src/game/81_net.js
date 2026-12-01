@@ -94,6 +94,7 @@ class Mq {
   close() { this.dead = true; this.ok = false; clearTimeout(this.rt); clearInterval(this.pt); const ws = this.ws; this.ws = null; if (ws) try { ws.close(); } catch (e) {} }
 }
 
+const NET_DIRECT = 12000, NET_ROUND = 30000;   // how long a direct connection may take before the game goes round through the meeting point, and how long that may take
 const NET_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // the letters of an invitation code: none that look alike
 const NET_COL = ['#2ce8f5', '#feae34', '#63c74d', '#ff5ad2', '#f77622', '#b55088', '#fee761', '#0099db'];   // a colour per player: the dot in the list and on the map
 const NET_RO = new Set(['undo', 'redo', 'hist', 'h-go', 'h-keep', 'cat', 'ok', 'move', 'copy', 'del', 'color', 'sz0-', 'sz0+', 'sz1-', 'sz1+', 'sz2-', 'sz2+', 'r-ok', 'blk', 'pick', 'fill', 'area']);   // what a guest who may only look cannot press (Walk.act)
@@ -105,13 +106,14 @@ const Net = {
   peers: new Map(),     // the live connections: on the owner's side by guest id, on a guest's side the single 'host'
   players: new Map(),   // the other players as this device sees them: pid → { id, n, me, e, to, c }
   knocks: new Map(), ok: new Set(), no: new Set(), nextPid: 1,
-  gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0,
+  gone: new Set(), bq: [], sent: 0, foreign: 0, poseT: 0, clockT: 0, statT: 0, acc: new Map(), hping: new Map(), knockT: 0, inWorld: false, swap: false, tries: 0, rl: null, viaRl: false, why: '', rlT: 0,
   roster: new Map(),    // everybody who has ever been let into this world: uid → { u, n, me, t, ro, id (the pid while here) }; kept with the world by its owner
   logs: new Map(), logW: null,   // the owner's record of what every guest changed: uid → { list, at, cells } (see log)
   nonce: new Map(), ro: false, cr: 0, track: -1, sel: '', host: null,
   back: new Map(), auto: new Map(), vq: new Set(),   // back: the keys that were in the world when the owner's page was reloaded (uid → until when they return without a question)
   brokers() { return store.get('netb', null) || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io/mqtt']; },
   ice() { const i = store.get('netice', null); return i || [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }]; },
+  rtc() { const c = { iceServers: this.ice() }; if (store.get('netpol', '') === 'relay') c.iceTransportPolicy = 'relay'; return c; },
   // ---- who I am for the others ----
   // the look of a player is the handful of numbers of the character editor (see Me): it travels as it is
   look() { return Me.look(); },
@@ -177,6 +179,7 @@ const Net = {
   },
   async sigIn(topic, p) {
     if (topic !== this.inbox || !this.role) return; let o;
+    if (p[0] === 2 || p[0] === 3) return this.rlIn(p);
     try { const raw = p[0] === 1 ? (this.key ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(1, 13) }, this.key, p.subarray(13))) : null) : this.key ? null : p.subarray(1); if (!raw) return; o = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { return; }
     if (!o || !o.i || this.seen.has(o.i)) return; this.seen.add(o.i); if (this.seen.size > 4000) this.seen.clear();
     try { if (this.role === 'host') this.hostSig(o); else this.guestSig(o); } catch (e) { console.error('net sig', e); }
@@ -211,7 +214,8 @@ const Net = {
         } else ask('');
       }
       this.sig(to, { t: 'w' });
-    } else if (o.t === 'o' && this.ok.has(g) && typeof o.sdp === 'string') this.accept(g, o.sdp);
+    } else if (o.t === 'o' && this.ok.has(g) && typeof o.sdp === 'string' && !(this.peers.get(g) || {}).link) this.accept(g, o.sdp);   // (a late offer never breaks a link that went round)
+    else if (o.t === 'rl' && this.ok.has(g)) this.rlHost(g, o.l >>> 0);
   },
   answer(g, yes) {
     const k = this.knocks.get(g); if (!k) return; this.knocks.delete(g);
@@ -222,7 +226,7 @@ const Net = {
     let P = this.peers.get(g);
     if (P && P.offer === sdp) { if (P.ans) this.sig('g/' + g, { t: 'a', sdp: P.ans }); return; }   // the same offer again: the answer got lost on its way
     if (P) this.drop(P, true);
-    const pc = new RTCPeerConnection({ iceServers: this.ice() }); P = this.mkPeer(g, pc); P.offer = sdp;
+    const pc = new RTCPeerConnection(this.rtc()); P = this.mkPeer(g, pc); P.offer = sdp;
     pc.ondatachannel = e => this.wire(P, e.channel);
     try { await pc.setRemoteDescription({ type: 'offer', sdp }); await pc.setLocalDescription(await pc.createAnswer()); await this.gathered(pc); } catch (e) { console.error('net accept', e); return this.drop(P, true); }
     if (this.peers.get(g) !== P) return; P.ans = pc.localDescription.sdp; this.sig('g/' + g, { t: 'a', sdp: P.ans });
@@ -244,11 +248,12 @@ const Net = {
     if (o.t === 'w') { if (this.st === 'find') this.setSt('ask'); }
     else if (o.t === 'no') { this.setSt('no'); this.unmeet(); }
     else if (o.t === 'ver') { this.hostB = o.b | 0; this.setSt('ver'); this.autoUpd(); }
-    else if (o.t === 'ok') { this.hc = String(o.c || ''); if (!P) this.offer(); }
-    else if (o.t === 'a' && P && !P.got && typeof o.sdp === 'string') { P.got = true; P.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }).catch(e => { console.error('net answer', e); this.drop(P); }); }
+    else if (o.t === 'ok') { this.hc = String(o.c || ''); if (!P && !this.rl) this.viaRl ? this.rlAsk('') : this.offer(); }
+    else if (o.t === 'rl' && this.rl && o.l === this.rl.l) this.rlGuest();
+    else if (o.t === 'a' && P && !P.link && !P.got && typeof o.sdp === 'string') { P.got = true; P.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }).catch(e => { console.error('net answer', e); this.drop(P); }); }
   },
   async offer() {
-    const pc = new RTCPeerConnection({ iceServers: this.ice() }), P = this.mkPeer('host', pc); P.t0 = now();
+    const pc = new RTCPeerConnection(this.rtc()), P = this.mkPeer('host', pc); P.t0 = now();
     if (!this.inWorld) this.setSt('conn');
     this.wire(P, pc.createDataChannel('r')); this.wire(P, pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
     try { await pc.setLocalDescription(await pc.createOffer()); await this.gathered(pc); } catch (e) { console.error('net offer', e); return this.drop(P); }
@@ -258,8 +263,12 @@ const Net = {
   knock() {
     const P = this.peers.get('host');
     if (P && P.open) return;
-    if (P && now() - P.t0 > 20000) { this.drop(P); this.tries++; if (!this.inWorld && this.tries >= 2) this.setSt('fail'); return; }
     if (this.st === 'no' || !this.mqs.length) return;
+    if (this.rl) {   // going round through the meeting point: asked again until the owner hears it, given up after a while
+      if (now() - this.rl.t > NET_ROUND) { this.rl = null; if (P) this.drop(P, true); this.tries++; if (!this.inWorld) this.setSt('fail'); return; }
+      if (!P) this.sig('h', { t: 'rl', g: this.gid, l: this.rl.l }); return;
+    }
+    if (P && now() - P.t0 > NET_DIRECT) { const why = P.got ? 'net' : 'ans'; this.drop(P, true); return this.rlAsk(why); }
     if (P) { if (P.offer && !P.got) this.sig('h', { t: 'o', g: this.gid, sdp: P.offer }); }
     else this.sig('h', { t: 'k', g: this.gid, n: this.nick(), me: this.look(), z: this.myZ(), b: BUILD.n, pk: this.kpk, sg: this.ksg });
   },
@@ -287,9 +296,96 @@ const Net = {
     if (this.peers.get(P.k) !== P) return; this.peers.delete(P.k); const was = P.ready; this.statKeep(P);
     try { P.pc.onconnectionstatechange = null; if (P.r) P.r.onclose = null; P.pc.close(); } catch (e) {}
     if (this.role === 'host') { if (P.pid) { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); this.players.delete(P.pid); if (pl) this.unbody(pl); if (this.track === P.pid) this.track = -1; if (r && r.id === P.pid) { r.id = 0; r.t = Date.now(); this.rosterPut(); } if (was) { this.cast({ t: 'p-', id: P.pid }); if (pl && !quiet) toast(tr('👋 {0} покидает мир', '👋 {0} leaves the world', this.label(pl, 1)), 2500); } } }
-    else if (this.role === 'guest') { this.clearPlayers(); this.knockT = 0; if (this.inWorld && !quiet && this.st === 'on') { this.setSt('lost'); toast(tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 4000); } }
+    else if (this.role === 'guest') { if (P.link) this.rl = null; this.clearPlayers(); this.knockT = 0; if (this.inWorld && !quiet && this.st === 'on') { this.setSt('lost'); toast(tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 4000); } }
     this.ui();
   },
+  // ---- the way round: when no direct connection comes up ----
+  // A phone that shares its mobile internet and the tablet on it, two phones behind the carrier's NAT, a guest network that keeps its
+  // devices apart: no direct way between the two devices exists there, and STUN alone cannot make one. Both still reach the meeting
+  // point (the knock went through), so the game goes there: the same two channels, sealed with the key of the invitation, in messages
+  // of the brokers. Slower than a direct link and as fast as a free public broker allows, but it comes up wherever the invitation did.
+  // The reliable channel numbers its frames: the other side puts them in order, says what it has, and what is not confirmed is sent
+  // again; every frame goes through two brokers, the first copy wins. Poses go through one broker, at most 7 a second.
+  // A message: [2][iv 12][AES-GCM of: kind (0 frame, 1 pose, 2 have-all-before, 3 the end), gid length, gid, link number u32, n u32, bytes]
+  // (kind [3] and no sealing on a page without crypto). A TURN server of one's own can still be given in store 'netice'.
+  rlAsk(why) {
+    this.rl = { l: crypto.getRandomValues(new Uint32Array(1))[0] >>> 0, t: now() }; if (why) this.why = why;
+    if (!this.inWorld) this.setSt('relay'); this.knockT = 0;
+  },
+  rlLink(g, l) {
+    const L = { g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, seq: 0, next: 0, un: new Map(), unB: 0, got: new Map(), ackT: 0, ackDue: false, heard: now(), dead: false, uT: 0, moved: now(), rto: 3000 };
+    const mk = label => {
+      const ch = { label, readyState: 'open', bufferedAmount: 0, bufferedAmountLowThreshold: 0, binaryType: 'arraybuffer', onopen: null, onmessage: null, onclose: null, onbufferedamountlow: null, close: () => this.rlEnd(L, true) };
+      ch.send = d => {
+        const b = new Uint8Array(d.buffer || d, d.byteOffset || 0, d.byteLength).slice();
+        if (label === 'u') { const t = now(); if (t - L.uT < 140) return; L.uT = t; return this.rlOut(L, 1, 0, b, 1); }
+        const n = L.seq++; L.un.set(n, { b, t: now() }); L.unB += b.length; ch.bufferedAmount = L.unB; this.rlOut(L, 0, n, b);
+      };
+      return ch;
+    };
+    L.r = mk('r'); L.u = mk('u');
+    L.pc = { connectionState: 'connected', onconnectionstatechange: null, close: () => this.rlEnd(L, true), getStats: () => Promise.reject(new Error('relay')) };   // (the delay is then measured by the game's own echo)
+    return L;
+  },
+  rlPeer(k, L) { const P = this.mkPeer(k, L.pc); P.link = L; P.t0 = now(); this.wire(P, L.r); this.wire(P, L.u); return P; },
+  // the owner: a guest asks to go round
+  rlHost(g, l) {
+    let P = this.peers.get(g);
+    if (!(P && P.link && P.link.l === l)) { if (P) this.drop(P, true); this.rlPeer(g, this.rlLink(g, l)); }
+    this.sig('g/' + g, { t: 'rl', l });
+  },
+  // a guest: the owner is ready on the way round
+  rlGuest() {
+    const P = this.peers.get('host'); if (P && P.link && P.link.l === this.rl.l) return; if (P) this.drop(P, true);
+    this.viaRl = true; this.rlPeer('host', this.rlLink(this.gid, this.rl.l));
+  },
+  async rlOut(L, k, n, b, one) {
+    if (L.dead && k !== 3) return;
+    const g = new TextEncoder().encode(L.g), m = new Uint8Array(10 + g.length + (b ? b.length : 0)), dv = new DataView(m.buffer);
+    m[0] = k; m[1] = g.length; m.set(g, 2); dv.setUint32(2 + g.length, L.l); dv.setUint32(6 + g.length, n); if (b) m.set(b, 10 + g.length);
+    let out;
+    if (L.key) { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, L.key, m)); out = new Uint8Array(13 + ct.length); out[0] = 2; out.set(iv, 1); out.set(ct, 13); }
+    else if (self.crypto && crypto.subtle) return;   // a page that can seal never sends in the open
+    else { out = new Uint8Array(1 + m.length); out[0] = 3; out.set(m, 1); }
+    let sent = 0; for (const q of L.qs) if (q.ok) { q.pub(L.room + '/' + L.to, out); if (++sent >= (one ? 1 : 2)) break; }
+  },
+  async rlIn(p) {
+    let m; try { m = p[0] === 2 ? (this.key ? new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: p.subarray(1, 13) }, this.key, p.subarray(13))) : null) : this.key ? null : p.subarray(1); } catch (e) { return; }
+    if (!m || m.length < 10) return; const gl = m[1]; if (m.length < 10 + gl) return;
+    const g = new TextDecoder().decode(m.subarray(2, 2 + gl)), dv = new DataView(m.buffer, m.byteOffset, m.byteLength), l = dv.getUint32(2 + gl), n = dv.getUint32(6 + gl), b = m.subarray(10 + gl), k = m[0];
+    const P = this.peers.get(this.role === 'host' ? g : 'host'), L = P && P.link;
+    if (!L || L.dead || L.l !== l || L.g !== g) {   // a link this side no longer has: the other side is told at once, so it comes again instead of waiting
+      if (k !== 3 && (this.role === 'guest' ? g === this.gid : this.ok.has(g))) this.rlOut({ g, l, to: this.role === 'host' ? 'g/' + g : 'h', qs: this.mqs, room: this.room, key: this.key, dead: false }, 3, 0);
+      return;
+    }
+    L.heard = now();
+    if (k === 0) {
+      if (n >= L.next && !L.got.has(n) && L.got.size < 4096) L.got.set(n, b.slice()); L.ackDue = true;
+      while (L.got.has(L.next)) { const f = L.got.get(L.next); L.got.delete(L.next); L.next++; if (L.r.onmessage) L.r.onmessage({ data: f.buffer }); }
+      if (now() - L.ackT > 150) this.rlAck(L);
+    } else if (k === 1) { if (L.u.onmessage && !(b.length & 3)) L.u.onmessage({ data: b.slice().buffer }); }
+    else if (k === 2) {
+      for (const [q, e] of L.un) if (q < n) { L.un.delete(q); L.unB -= e.b.length; L.moved = now(); L.rto = 3000; }
+      L.r.bufferedAmount = L.unB; if (L.unB <= L.r.bufferedAmountLowThreshold && L.r.onbufferedamountlow) L.r.onbufferedamountlow();
+    } else if (k === 3) this.rlEnd(L);
+  },
+  rlAck(L) { L.ackDue = false; L.ackT = now(); this.rlOut(L, 2, L.next); },
+  rlTick() {
+    const t = now(); if (t - this.rlT < 250) return; this.rlT = t;
+    for (const P of this.peers.values()) {
+      const L = P.link; if (!L || L.dead) continue;
+      if (L.ackDue || t - L.ackT > 2000) this.rlAck(L);   // (also the sign of life when nothing else is said)
+      // sent again only when nothing has been confirmed for a while, the oldest few, and the wait doubles each time: a slow side that answers
+      // late is never buried under copies of what it already has
+      if (L.un.size && t - L.moved > L.rto) { L.moved = t; L.rto = Math.min(L.rto * 2, 30000); let k = 0; for (const [n, e] of L.un) { this.rlOut(L, 0, n, e.b); if (++k >= 6) break; } }
+      if (t - L.heard > 60000) this.rlEnd(L, true);   // (a page that was put away for a while has its timers stopped: it gets a minute)
+    }
+  },
+  rlEnd(L, tell) {
+    if (L.dead) return; if (tell) this.rlOut(L, 3, 0); L.dead = true; L.r.readyState = L.u.readyState = 'closed';
+    if (L.r.onclose) L.r.onclose();
+  },
+  // ---- the bytes of a message ----
   // a message: 4 bytes of JSON length, the JSON, then raw bytes; cut into frames of 16 KB (the first byte says whether more follow)
   tx(P, o, bin) {
     const j = new TextEncoder().encode(JSON.stringify(o)), b = bin ? new Uint8Array(bin.buffer || bin, bin.byteOffset || 0, bin.byteLength) : null, m = new Uint8Array(4 + j.length + (b ? b.length : 0));
@@ -299,8 +395,9 @@ const Net = {
   },
   pump(P) {
     const ch = P.r; if (!ch || ch.readyState !== 'open') return;
-    try { while (P.out.length && ch.bufferedAmount < 1 << 20) { const f = P.out.shift(); ch.send(f); P.bo += f.length; } } catch (e) { console.error('net send', e); }
-    if (P.out.length && !ch.onbufferedamountlow) { ch.bufferedAmountLowThreshold = 1 << 18; ch.onbufferedamountlow = () => this.pump(P); }
+    const cap = P.link ? 1 << 18 : 1 << 20;   // (a public broker takes less at once than a direct link)
+    try { while (P.out.length && ch.bufferedAmount < cap) { const f = P.out.shift(); ch.send(f); P.bo += f.length; } } catch (e) { console.error('net send', e); }
+    if (P.out.length && !ch.onbufferedamountlow) { ch.bufferedAmountLowThreshold = cap >> 2; ch.onbufferedamountlow = () => this.pump(P); }
   },
   frame(P, f) {
     P.bi += f.length; P.fr.push(f.subarray(1)); if (f[0]) return;
@@ -512,9 +609,10 @@ const Net = {
   },
   // called every frame of the game
   tick(dt) {
-    if (!this.role) return; const t = now();
+    if (!this.role) return; const t = now(); this.rlTick();
     if (this.role === 'guest' && this.st === 'ver' && this.hostB > BUILD.n) this.autoUpd();
     if (this.role === 'guest' && t - this.knockT > (this.st === 'ask' ? 4000 : 2500)) { this.knockT = t; this.knock(); if (this.st === 'find' || this.st === 'lost') this.ui(); }
+    if (this.role === 'guest' && !this.inWorld && (this.st === 'conn' || this.st === 'relay' || this.st === 'load')) this.ui();   // (the seconds of the card)
     if (Game.state !== 'walk' || !Walk.w || (this.role === 'guest' && !this.inWorld)) return;
     this.flush(); this.lifeOut(t); this.trOut(t); this.faOut(t);
     if (t - this.statT > 2000) { this.statT = t; this.statPoll(); }
@@ -625,14 +723,14 @@ const Net = {
     const pl = q && q.pl; if (!pl) return null;
     const P = this.role === 'host' ? this.peer(pl.id) : this.peers.get('host'); if (!P) return null;
     if (this.role === 'guest' && pl.id) { const h = this.hping.get(pl.id), a = this.acc.get(pl.u); return { ms: P.ms != null && h != null ? P.ms + h : null, up: 0, dn: a ? a.dn : 0, via: 1 }; }
-    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0 };
+    const a = this.acc.get(this.statKey(P)) || { up: 0, dn: 0 }; return { ms: P.ms, up: a.up + (P.up != null ? P.up : P.bo), dn: a.dn + (P.dn != null ? P.dn : P.bi), via: 0, rl: !!P.link };
   },
   bytes(n) { return n < 1e3 ? tr('{0} Б', '{0} B', Math.round(n)) : n < 1e6 ? tr('{0} КБ', '{0} KB', Math.round(n / 1e3)) : n < 1e9 ? tr('{0} МБ', '{0} MB', (n / 1e6).toFixed(n < 1e7 ? 1 : 0)) : tr('{0} ГБ', '{0} GB', (n / 1e9).toFixed(n < 1e10 ? 2 : 1)); },
   // the short line under a name of the list and the full line of the player's menu
   statText(q, full) {
     const s = this.stat(q); if (!s) return ''; const ms = s.ms != null ? (s.via ? '≈' : '') + tr('{0} мс', '{0} ms', Math.max(1, Math.round(s.ms))) : '';
-    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn)].filter(Boolean).join(' · ');
-    return [ms, s.via ? '↓ ' + this.bytes(s.dn) : '⇅ ' + this.bytes(s.up + s.dn)].filter(Boolean).join(' · ');
+    if (full) return [s.via && ms ? tr('{0} через хозяина', '{0} via the owner', ms) : ms, s.via ? '' : '↑ ' + this.bytes(s.up), '↓ ' + this.bytes(s.dn), s.rl ? tr('🛰️ через сервис приглашений', '🛰️ through the invitation service') : ''].filter(Boolean).join(' · ');
+    return [ms, s.via ? '↓ ' + this.bytes(s.dn) : '⇅ ' + this.bytes(s.up + s.dn), s.rl ? '🛰️' : ''].filter(Boolean).join(' · ');
   },
   statUi() {
     if (!this.lbox || !this.lbox.isConnected) return; let ppl = null;
@@ -916,11 +1014,12 @@ const Net = {
   },
   // ---- the end of a session ----
   reset() {
-    this.unmeet(); const old = [...this.peers.values()]; this.peers.clear();
+    const qs = this.mqs; this.mqs = []; setTimeout(() => { for (const q of qs) q.close(); }, 700);   // (the goodbye of a link that goes round leaves through them)
+    const old = [...this.peers.values()]; this.peers.clear();
     for (const P of old) { P.pc.onconnectionstatechange = null; if (P.r) P.r.onclose = P.r.onmessage = null; if (P.u) P.u.onmessage = null; }
     setTimeout(() => { for (const P of old) try { P.pc.close(); } catch (e) {} }, 400);   // a goodbye that was just sent leaves first
     this.clearPlayers(); this.knocks.clear(); this.ok.clear(); this.no.clear(); this.gone.clear(); this.seen.clear(); this.bq = []; this.nextPid = 1; this.sent = this.foreign = 0;
-    this.inWorld = false; this.st = ''; this.tries = 0; this.code = ''; this.key = null; this.verT = 0;
+    this.inWorld = false; this.st = ''; this.tries = 0; this.code = ''; this.key = null; this.verT = 0; this.rl = null; this.viaRl = false; this.why = '';
     this.roster.clear(); this.nonce.clear(); this.back.clear(); this.auto.clear(); this.vq.clear(); this.track = -1; this.sel = ''; this.host = null; this.ro = false; this.logClose(); this.acc.clear(); this.hping.clear();
   },
   stop() {
@@ -1013,8 +1112,12 @@ const Net = {
       this.card.classList.toggle('hidden', !show);
       if (show) {
         const s = this.st, late = now() - this.stT > 12000;
-        const msg = s === 'ask' ? tr('🙋 Ждём, пока хозяин мира вас впустит…', '🙋 Waiting for the owner of the world to let you in…') : s === 'conn' ? tr('🤝 Соединяемся…', '🤝 Connecting…') : s === 'load' ? tr('📦 Загружаем мир…', '📦 Loading the world…')
-          : s === 'no' ? tr('🚫 Хозяин мира не разрешил вход', '🚫 The owner of the world did not let you in') : s === 'fail' ? tr('📡 Не получается соединиться напрямую. Попробуйте одну сеть Wi-Fi. Пробуем ещё…', '📡 A direct connection does not come up. Try the same Wi-Fi network. Trying again…')
+        const sec = Math.max(0, Math.round((now() - this.stT) / 1000));
+        const msg = s === 'ask' ? tr('🙋 Ждём, пока хозяин мира вас впустит…', '🙋 Waiting for the owner of the world to let you in…') : s === 'conn' ? tr('🤝 Соединяемся напрямую… {0} с из {1}', '🤝 Connecting directly… {0} s of {1}', Math.min(sec, NET_DIRECT / 1000), NET_DIRECT / 1000)
+          : s === 'relay' ? (this.why === 'ans' ? tr('🛰️ Хозяин мира не ответил на прямое соединение. Соединяемся через сервис приглашений… {0} с', '🛰️ The owner of the world did not answer the direct connection. Connecting through the invitation service… {0} s', sec)
+            : this.why === 'net' ? tr('🛰️ Напрямую не вышло: сеть (мобильный интернет, точка доступа или гостевой Wi-Fi) не пропускает прямую связь между устройствами. Соединяемся через сервис приглашений… {0} с', '🛰️ No direct way: the network (mobile internet, a hotspot or a guest Wi-Fi) does not let the devices reach each other directly. Connecting through the invitation service… {0} s', sec)
+            : tr('🛰️ Соединяемся через сервис приглашений… {0} с', '🛰️ Connecting through the invitation service… {0} s', sec)) : s === 'load' ? tr('📦 Загружаем мир… {0}', '📦 Loading the world… {0}', this.bytes((this.peers.get('host') || { bi: 0 }).bi))
+          : s === 'no' ? tr('🚫 Хозяин мира не разрешил вход', '🚫 The owner of the world did not let you in') : s === 'fail' ? tr('📡 Не получается соединиться ни напрямую, ни через сервис приглашений: проверьте интернет на обоих устройствах. Пробуем ещё…', '📡 No connection either directly or through the invitation service: check the internet on both devices. Trying again…')
           : s === 'ver' ? (this.hostB > BUILD.n ? tr('🔄 Хозяин мира обновил игру: обновляемся и возвращаемся…', '🔄 The owner of the world updated the game: updating and coming back…') : tr('🔄 У хозяина мира старая версия v{0}: попросите его обновить игру', '🔄 The owner of the world has the old version v{0}: ask them to update the game', this.hostB))
           : !this.linked() ? tr('📡 Связываемся с сервисом приглашений…', '📡 Reaching the invitation service…') : late ? tr('😴 Хозяина мира сейчас нет в игре. Ждём…', '😴 The owner of the world is not in the game now. Waiting…') : tr('🔎 Ищем мир…', '🔎 Looking for the world…');
         const html = `<div class="nh"><b>${tr('🔗 Вход в мир по приглашению', '🔗 Entering a world by invitation')}</b><b class="njc">${esc(this.code)}</b></div><div class="njs">${msg}</div><div class="nf">${s === 'ver' && this.hostB > BUILD.n ? `<button class="btn go" data-act="upd">${tr('🔄 Обновить', '🔄 Update')}</button>` : ''}<button class="btn" data-act="x">${s === 'no' ? tr('👍 Понятно', '👍 Got it') : tr('Отмена', 'Cancel')}</button></div>`;
@@ -1029,5 +1132,6 @@ if (!IN_WORKER) {
   addEventListener('hashchange', () => { const c = Net.linkCode(); if (c && c !== Net.code) Net.join(c); });
   setInterval(() => { if (Net.role === 'guest' && Game.state !== 'walk') Net.tick(0); }, 500);   // on the start screen nothing else ticks the knocking
   addEventListener('pageshow', () => { Net.frozen = false; });
+  setInterval(() => Net.rlTick(), 300);   // the way round confirms and sends again by itself, whatever the game is doing
   addEventListener('pagehide', () => { Net.hereNote(true); Net.posNote(); if (Net.role === 'host') for (const P of Net.peers.values()) if (P.ready) try { Net.tx(P, { t: 'x', why: 'bye' }); } catch (e) {} });
 }
