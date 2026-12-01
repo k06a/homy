@@ -15,12 +15,11 @@ const JOY = `(()=>{ const W = G.Walk, jb = document.querySelector('#joyb'); jb.c
 export default {
   scenes: [
     { id: 'land', w: 1180, h: 820, dpr: 1, start, shots: [
-      { name: 'run-side', title: 'Running, seen from the side: quicker steps, wide swings of the arms and legs, the body leaning into the run (about 1.8 times the walking pace)', steps: ['go(1, Math.PI / 2)', 'side(2.3)', 'wait:9000'] },
-      { name: 'walk-side', title: 'Walking, the same place, for comparison', steps: ['go(0, Math.PI / 2)', 'side(2.3)', 'wait:9000'] },
-      { name: 'run-first-person', title: 'Running in first person: the fists pump in front of the chest, the head dips a little with every step', steps: ['go(1, Math.PI / 2)', 'fp(-.3)', 'wait:9000'] },
+      { name: 'run-side', title: 'Running, the third-person camera: quicker steps, wide swings of the arms and legs, the body leaning into the run (about 1.8 times the walking pace)', steps: ['go(1, Math.PI)', 'side(1.75)', 'wait:9000'] },
+      { name: 'walk-side', title: 'Walking, the same place, for comparison', steps: ['go(0, Math.PI)', 'side(1.75)', 'wait:9000'] },
     ] },
     { id: 'phone', w: 393, h: 852, dpr: 2, start, shots: [
-      { name: 'run-joystick', title: 'Phone: the joystick pushed past the edge of its ring runs; the ring and the knob light up', steps: ['go(1, Math.PI)', 'fp(-.1)', JOY, 'wait:9000'] },
+      { name: 'run-joystick', title: 'Phone, first person: the joystick pushed past the edge of its ring runs, the ring and the knob light up; a fist pumps up into the view', steps: ['go(1, Math.PI)', 'fp(-.1)', JOY, 'wait:9000'] },
     ] },
   ],
 };
