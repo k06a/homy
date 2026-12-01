@@ -141,7 +141,7 @@ try {
   await until(guest, `G.Net.find(${JSON.stringify([...moved, 0, 0, 0])}).slots[0][0] === '#a0b0c0'`, 'a new colour arrives');
 
   // the neighbours: one device decides for a person, the other replays the same plan
-  const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready).map(f => f.i));
+  const fams = p => p.evaluate(() => [...G.Life.fams.values()].filter(f => f.ready && f.mem.some(a => G.Life.live(a.x, a.z))).map(f => f.i));   // a family near enough to live (one two lots away is ready too, but stands still)
   let fi = null; for (let t = 0; fi == null; t++) { for (const p of [host, guest]) await p.evaluate(() => { for (let i = 0; i < 30; i++) G.Walk.w.populate(); });   // the lots get their furniture faster than a slow test machine would let them
     const [A, B] = [await fams(host), await fams(guest)]; fi = A.find(i => B.includes(i)); if (fi == null) { if (t > 240) assert.fail('no family in common: ' + JSON.stringify([A, B, await guest.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })]), await host.evaluate(() => [[...G.Life.fams.values()].map(f => [f.i, f.ready, Math.round(f.door.x), f.row]), Math.round(G.Walk.p.x), Math.round(G.Walk.p.z), [-4,-3,-2,-1,0,1].map(i => { const w = G.Walk.w, b = w.T.built(i), s = b && w.slot(i); return [i, b, s && !!s.shop, s && s.pop]; })])])); await sleep(500); } }
   const lives = p => p.evaluate(i => G.Life.fams.get(i).mem.map(a => a.re ? null : [a.act || '', a.ps >>> 0, a.ld, a.hide ? 0 : Math.round(a.x), a.hide ? 0 : Math.round(a.z), G.Life.live(a.x, a.z) ? 1 : 0]), fi);   // (the last number: near enough to live; somebody far away stands still on every device)
@@ -275,7 +275,7 @@ try {
   await third.close();
 
   // ----- the guest reloads the page: the link brings them back without a new question -----
-  await guest.reload(); await until(guest, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'back after a reload');
+  await guest.reload({ waitUntil: 'domcontentloaded', timeout: 0 }); await until(guest, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'back after a reload');
   await until(host, 'G.Net.players.size === 1 && G.Net.knocks.size === 0', 'the owner was not asked twice');
   assert.equal(await cell(guest, ...at), '1,#12ab34', 'the reloaded guest gets the edits made so far');
   assert.equal(await guest.evaluate(k => !!G.Net.find([...k, 0, 0, 0]), moved) || await guest.evaluate(k => (G.Walk.pending || []).some(s => s[0] === k[0] && s[1] === k[1] && s[2] === k[2]), moved), true);

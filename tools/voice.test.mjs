@@ -204,7 +204,8 @@ try {
   const t0 = (await stats(A)).sent; await sleep(2500); assert.ok((await stats(A)).sent - t0 < 600, 'a microphone that is off sends nothing');
 
   // ----- a reloaded guest gets its lines back, with the microphone it had on -----
-  await B.evaluate(() => { clearInterval(BT); }); await B.reload(); await until(B, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'B is back'); await B.evaluate(() => G.Sfx.init());
+  await B.evaluate(() => { clearInterval(BT); }); await B.reload({ waitUntil: 'domcontentloaded', timeout: 0 });   // (three pages run at once: the big page takes longer than 30 s to load again on a small CI machine)
+  await until(B, 'window.G && G.Net.inWorld && G.Net.st === "on"', 'B is back'); await B.evaluate(() => G.Sfx.init());
   await until(B, linked, 'B has a line again'); await until(B, '!!G.Voice.mic && G.Voice.mode === 2', 'and the microphone that was on, in the same state'); await until(host, 'G.Voice.links.size === 2 && [...G.Voice.links.values()].every(L => L.ok)', 'the owner has two lines again');
   const b2 = await host.evaluate(() => Math.max(...G.Net.players.keys())); await hears(B, 0, 'B hears the owner after the reload'); await hears(A, b2, 'A hears B after the reload');
 
