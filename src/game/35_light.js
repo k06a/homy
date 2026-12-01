@@ -2,6 +2,7 @@
 // LightVol is a dense volume of sx×sy×sz cells starting at (ox, oy, oz) in the world. For the lot on the house picker it is the whole world,
 // for the endless world it is a window around the player that is recomputed as the player moves.
 const SKY_STEP = 8, LAMP_STEP = 12, BIO_STEP = 24, BIO_LV = 168;
+const LIGHT_GAP = 250;   // ms at least between two recomputes for edits (the window moving is not held back)
 const LightTex = {
   def: null,
   make(w, h, d, data) {

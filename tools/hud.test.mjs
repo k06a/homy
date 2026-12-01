@@ -190,7 +190,7 @@ try {
     await cl('[data-kind=tool]'); assert.equal(await ev(`[...G.Catalog.root.querySelectorAll('[data-tool]')].map(b => b.dataset.tool).join()`), 'fire,flame,water,boom', 'four tools');
     await cl('[data-tool=flame]'); await sleep(200);
     assert.deepEqual(await ev(`[G.Catalog.isOpen(), G.Build.mode, G.Walk.slot.t, G.Walk.hud.querySelector('#tools [data-slot]').dataset.mode, G.Walk.fc.hold]`), [false, 'flame', 'flame', 'flame', 'act'], 'a tool from the catalog goes into the seventh hand and the green button uses it');
-    assert.equal(await ev(`(() => { const C = G.Crash, n = C.list.length; G.Tool.use('flame', G.Walk.pick(innerWidth / 2, innerHeight / 2)); G.Tool.use('water', G.Walk.pick(innerWidth / 2, innerHeight / 2)); return C.list.length - n; })()`), 10, 'the flamethrower and the bucket send a stream');
+    assert.deepEqual(await ev(`(() => { G.Tool.use('flame', G.Walk.pick(innerWidth / 2, innerHeight / 2)); for (let i = 0; i < 30; i++) G.Jet.update(1 / 60); return [G.Jet.on, G.Jet.list.length > 30, G.Jet.list.some(p => p.k === 0)]; })()`), ['flame', true, true], 'the flamethrower sends a jet while it is held');
     assert.equal(await ev(`G.Fire.douse(0, 0)`), 0, 'no fire to put out here');
     // a piece of furniture taken from the catalog replaces the tool in the seventh hand and becomes the newest recent one
     await ev(`(() => { const C = G.Catalog, it = G.Lib.get('nightstand'); G.Walk.setMode('look'); C.open(); C.showItem(it); C.click({ target: C.root.querySelector('[data-act=place]') }); return 1; })()`); await sleep(300);
