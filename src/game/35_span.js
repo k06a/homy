@@ -1,0 +1,554 @@
+// ---------- bridges and interchanges of the road network (worlds since GENV.gw 15) ----------
+// Everything here is a pure function of the road lines (35_roads.js), so it is computed where it is asked for, like the roads themselves.
+// THE BRIDGES (Span). A road's profile is laid as before with three changes:
+//  · a gorge is closed over: the land under the line is "closed" (dilated, then eroded) with a window as wide as the longest bridge of the
+//    road's class, so a canyon, a rift or a narrow valley is crossed at the level of its rims instead of being dived into;
+//  · where the road stands more than SP_BRH cells over the land, or over water, it is a bridge, not an embankment;
+//  · where it meets another road the junction (Xing below) holds it at an exact height.
+// Each run of bridge points is a span. Its kind follows from the span (length, depth, water under it), the road (class) and the
+// culture of the settlement at its nearer end, with a hash for variety: 12 kinds, each drawn cell by cell from (along, across, height).
+// THE INTERCHANGES (Xing). Where the lines of two roads cross, the junction kind follows from the two classes, the crossing angle, the
+// relief (how far apart the two roads would be without the junction) and the room around: 10 kinds, from a plain crossroads to a
+// four-level stack. Grade-separated kinds hold the lower road at its level and lift the upper one by XG_CLR (or cut the lower one into
+// a ridge); their ramps are short roads of class 6 made from the two road lines, with heights from the two profiles.
+// The traffic, the navigator and the police keep using the main roads only: the junctions change heights, never the graph.
+const BRT = { BEAM: 0, ARCH: 1, VIA: 2, TRUSS: 3, TIED: 4, SUSP: 5, STAY: 6, COVER: 7, ROPE: 8, BASC: 9, PONT: 10, DECK: 11 };
+const BRT_NAME = ['beam', 'stone arch', 'viaduct', 'steel truss', 'tied arch', 'suspension', 'cable-stayed', 'covered wooden', 'rope', 'bascule', 'pontoon', 'deck arch'];
+const SP_BRH = 9, SP_GORGE = 8, SP_WIN = [0, 8, 14, 24, 28, 5, 4], SP_M = 5;   // bridge height, the least gorge depth, half closing window per class (points), structure margin beside the deck
+const Span = {
+  // ---- the profile of a road (replaces Roads.prof in gw 15 worlds) ----
+  prof(T, N, r) {
+    if (r.hy) return r;
+    const n = r.n, C = RD_CLS[r.cls], s = C.sl * RD_STEP, g = new Float32Array(n), gn = new Float32Array(n), wl = new Float32Array(n), wet = new Uint8Array(n), pin = new Float32Array(n).fill(NaN), hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), px = r.px, pz = r.pz;
+    for (let i = 0; i < n; i += 2) { const h = T.nat(px[i], pz[i]); gn[i] = h; wl[i] = WL; g[i] = Math.max(WL + 3, h); wet[i] = h < WL - 1 ? 1 : 0; }
+    for (let i = 1; i < n; i += 2) { const j = i + 1 < n ? i + 1 : i - 1; g[i] = (g[i - 1] + g[j]) / 2; gn[i] = (gn[i - 1] + gn[j]) / 2; wl[i] = Math.max(wl[i - 1], wl[j]); wet[i] = wet[i - 1] & wet[j]; }
+    r.gn = gn; r.wl = wl;
+    const H = Xing.holds(T, N, r);
+    if (r.ring) { hy.fill(r.ring.y); this.hold(r, H, s); for (let i = 0; i < n; i++) if (wet[i] && hy[i] > wl[i] + 4 || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, true)) br[i] = 1; this.force(r, H); this.runs(T, r); return r; }
+    // held heights: inside the skirts of the two settlements, at the home street, where the road to town crosses (as before)
+    for (const [st, e] of [[r.a, 0], [r.b, 1]]) {
+      if (!st) { for (let i = 0; i < 5 && i < n; i++) pin[e ? n - 1 - i : i] = LG; continue; }
+      const R = st.R + (st.kind === 2 ? RD_RING + 34 : 30); for (let i = 0; i < n; i++) { const j = e ? n - 1 - i : i; if (Math.hypot(px[j] - st.x, pz[j] - st.z) > R) break; pin[j] = st.y; }
+    }
+    const k = T.link; if (k) for (let i = 0; i + 1 < n; i++) if ((px[i] - k.x) * (px[i + 1] - k.x) <= 0 && pz[i] < k.z0 && pz[i] > k.z1) pin[i] = pin[i + 1] = T.linkH(pz[i]);
+    for (let i = 0; i < n; i++) hy[i] = isNaN(pin[i]) ? g[i] : pin[i];
+    const clo = this.close(g, SP_WIN[r.cls] | 0);
+    // cuttings within the slope limit, then up to what the held points, the water and the gorges need
+    for (let i = 1; i < n; i++) hy[i] = Math.min(hy[i], hy[i - 1] + s);
+    for (let i = n - 2; i >= 0; i--) hy[i] = Math.min(hy[i], hy[i + 1] + s);
+    // the points that end up exactly at their pin (the ends, the streets of the settlements) cap the road around them within the slope
+    const hard = i => !isNaN(pin[i]) && (i < 3 || i > n - 4 || (r.a && Math.hypot(px[i] - r.a.x, pz[i] - r.a.z) < r.a.R + 8) || (r.b && Math.hypot(px[i] - r.b.x, pz[i] - r.b.z) < r.b.R + 8));
+    const cap = new Float32Array(n).fill(1e9); for (let i = 0; i < n; i++) if (hard(i)) cap[i] = pin[i];
+    for (let i = 1; i < n; i++) cap[i] = Math.min(cap[i], cap[i - 1] + s); for (let i = n - 2; i >= 0; i--) cap[i] = Math.min(cap[i], cap[i + 1] + s);
+    for (let i = 0; i < n; i++) { if (!isNaN(pin[i])) hy[i] = Math.max(hy[i], pin[i]); else if (wet[i]) hy[i] = Math.max(hy[i], wl[i] + 7); else if (clo[i] - g[i] > SP_GORGE) hy[i] = Math.max(hy[i], clo[i]); }
+    for (let i = 1; i < n; i++) hy[i] = Math.max(hy[i], hy[i - 1] - s);
+    for (let i = n - 2; i >= 0; i--) hy[i] = Math.max(hy[i], hy[i + 1] - s);
+    for (let i = 0; i < n; i++) if (hy[i] > cap[i]) hy[i] = cap[i];
+    for (let it = 0; it < 2; it++) { let a = hy[0], b = hy[0]; for (let i = 0; i < n; i++) { const c = hy[i], d = hy[Math.min(n - 1, i + 1)], e = hy[Math.min(n - 1, i + 2)]; hy[i] = (a + b + c + d + e) / 5; a = b; b = c; } }
+    for (let i = 0; i < n; i++) if (hard(i)) hy[i] = pin[i]; else if (hy[i] > cap[i]) hy[i] = cap[i];
+    this.hold(r, H, s);
+    for (let i = 0; i < n; i++) if (wet[i] || hy[i] - g[i] > SP_BRH && !this.emb(H, i, n, false) && isNaN(pin[i])) br[i] = 1;
+    this.force(r, H); this.runs(T, r);
+    return r;
+  },
+  // the land closed over with a flat window of 2W + 1 points: valleys narrower than the window are filled to their lower rim
+  close(g, W) {
+    const n = g.length; if (!W) return g; const d = new Float32Array(n), e = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let m = -1e9; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) if (g[j] > m) m = g[j]; d[i] = m; }
+    for (let i = 0; i < n; i++) { let m = 1e9; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) if (d[j] < m) m = d[j]; e[i] = m; }
+    return e;
+  },
+  // the junction holds: exact height across the other road, then back to the free profile within the slope limit
+  // (all holds at once: where two of them cannot both be met, the nearer one wins)
+  hold(r, H, s) {
+    if (!H.length) return; const n = r.n, hy = r.hy, cl = r.closed, P = n - 1;
+    for (let i = 0; i < n; i++) {
+      let lo = -1e9, hi = 1e9, bm = 1e9, by = 0;
+      for (const h of H) { let d = Math.abs(i - h.c); if (cl) d = Math.min(d, P - d); const m = Math.max(0, d - h.k) * s; if (h.y - m > lo) lo = h.y - m; if (h.y + m < hi) hi = h.y + m; if (m < bm) { bm = m; by = h.y; } }
+      hy[i] = lo <= hi ? clamp(hy[i], lo, hi) : by;
+    }
+  },
+  // inside the ramp of a grade separation the road is an embankment, not a viaduct (unless the land falls away far below)
+  emb(H, i, n, cl) {
+    for (const h of H) { if (h.j.up < 0) continue; let d = Math.abs(i - h.c); if (cl) d = Math.min(d, n - 1 - d); if (d <= h.k + XG_CLR * 14 / RD_STEP) return true; }
+    return false;
+  },
+  // the upper road of a grade separation is a bridge over the lower one
+  force(r, H) { const n = r.n, P = n - 1; for (const h of H) if (h.kb) for (let i = 0; i < n; i++) { let d = Math.abs(i - h.c); if (r.closed) d = Math.min(d, P - d); if (d <= h.kb) { r.br[i] = 1; (r.fo || (r.fo = new Uint8Array(n)))[i] = 1; } } },
+  // the runs of bridge points become spans
+  runs(T, r) {
+    const n = r.n, br = r.br;
+    for (let i = 1; i < n - 1; i++) if (!br[i] && br[i - 1]) { let j = i; while (j < n && !br[j] && j - i < 3) j++; if (j < n && br[j] && j - i <= 2) for (let q = i; q < j; q++) br[q] = 1; }
+    r.sp = []; const spi = r.spi = new Int16Array(n).fill(-1);
+    for (let i = 0; i < n; i++) if (br[i]) { let j = i; while (j + 1 < n && br[j + 1]) j++; const sp = this.span(T, r, i, j); for (let q = i; q <= j; q++) spi[q] = r.sp.length; r.sp.push(sp); i = j; }
+  },
+  // the style of the land the road passes: the culture of the settlement at the nearer end
+  style(r, i) { if (r.ring) return r.ring.style; const a = r.a, b = r.b, s = !a ? b : !b ? a : i < r.n / 2 ? a : b; return s ? s.style : r.ramp ? 'modern' : ''; },
+  span(T, r, i0, i1) {
+    const hy = r.hy, gn = r.gn, wl = r.wl, n = r.n; let dep = 0, wet = 0, y0 = 1e9, y1 = -1e9, ys = 0;
+    for (let i = i0; i <= i1; i++) { const b = Math.max(gn[i], 0); if (hy[i] - b > dep) dep = hy[i] - b; if (gn[i] < wl[i] - 1) wet++; if (hy[i] < y0) y0 = hy[i]; if (hy[i] > y1) y1 = hy[i]; ys += hy[i]; }
+    const L = (i1 - i0 + 1) * RD_STEP, wf = wet / (i1 - i0 + 1), st = this.style(r, (i0 + i1) / 2), h = hash2(Math.round(r.px[i0]), Math.round(r.pz[i0]), 1414);
+    const sp = { i0, i1, L, dep, wf, st, y0, y1, yd: ys / (i1 - i0 + 1), ty: 0 };
+    let near = false; for (const s of [r.a, r.b, r.ring]) if (s && Math.hypot(r.px[(i0 + i1) >> 1] - s.x, r.pz[(i0 + i1) >> 1] - s.z) < s.R + 700) near = true;
+    const lowB = hy[Math.max(0, i0 - 1)] < wl[i0] + 10 && hy[Math.min(n - 1, i1 + 1)] < wl[i1] + 10;
+    const ty = sp.ty = this.pick(r, L, dep, wf, st, near, lowB, r.fo && r.fo[(i0 + i1) >> 1], h);
+    // the shape of each kind
+    if (ty === BRT.ARCH) sp.P = wf > .3 ? (L > 300 ? 40 : 32) : clamp(Math.round(dep * .9 / 8) * 8, 24, 48);
+    else if (ty === BRT.VIA) sp.P = dep > 60 ? 64 : 48;
+    else if (ty === BRT.TRUSS) { sp.ns = Math.max(1, Math.ceil(L / 176)); sp.H = 17 + (L / sp.ns > 120 ? 6 : 0); }
+    else if (ty === BRT.TIED) { sp.ns = Math.max(1, Math.ceil(L / 240)); sp.R = Math.min(L / sp.ns * .22, 52); }
+    else if (ty === BRT.SUSP) { const f = L > 600 ? .2 : .25; sp.a0 = L * f; sp.a1 = L * (1 - f); sp.yt = Math.min(LSY - 8, y1 + Math.max(28, (sp.a1 - sp.a0) * .11 + 14)); }
+    else if (ty === BRT.STAY) { sp.py = L < 420 ? [L / 2] : [L * .28, L * .72]; sp.fan = L < 420 ? L / 2 - 6 : L * .22; sp.yt = Math.min(LSY - 8, y1 + Math.max(24, sp.fan * .3 + 10)); }
+    else if (ty === BRT.DECK) { const a = i0 + Math.round((i1 - i0) * .1), b = i1 - Math.round((i1 - i0) * .1); sp.ys = clamp(Math.max(gn[a], gn[b]) - 2, sp.yd - dep * .9, sp.yd - 14); }
+    else if (ty === BRT.BASC) sp.Lm = Math.min(64, Math.round(L * .4));
+    else if (ty === BRT.PONT) {   // the deck comes down to float on the water: the banks are low, the road leans down onto it within its slope limit
+      const s = RD_CLS[r.cls].sl * RD_STEP, ya = hy[Math.max(0, i0 - 1)], yb = hy[Math.min(n - 1, i1 + 1)];
+      for (let i = i0; i <= i1; i++) hy[i] = Math.max(wl[i] + 2, Math.min(hy[i], ya - s * (i - i0 + 1), yb - s * (i1 - i + 1)));
+      sp.y0 = 1e9; for (let i = i0; i <= i1; i++) sp.y0 = Math.min(sp.y0, hy[i]);
+    }
+    return sp;
+  },
+  // the kind of a span: c the class, L its length, dep the depth under it, wf the part over water, st the style, h the hash
+  pick(r, L, dep, wf, st, near, lowB, forced, h) {
+    const c = r.cls, old = st === 'euro' || st === 'medit' || st === 'asian' || st === 'adobe', rust = st === 'rustic' || st === 'nordic', ind = st === 'brick', mod = st === 'modern' || st === 'tropic' || !st;
+    if (c === 5) return L >= 24 ? BRT.ROPE : BRT.BEAM;
+    if (r.ramp || forced) return !r.ramp && old && L <= 96 && h < .5 ? BRT.ARCH : BRT.BEAM;   // over another road
+    if (wf < .3) {   // a gorge, a canyon, a rift, a dry valley
+      if (L <= 48) return rust && c <= 2 && h < .5 ? BRT.COVER : old && h < .6 ? BRT.ARCH : BRT.BEAM;
+      if (dep > 34 && L <= 400 && h < .62) return BRT.DECK;
+      if ((old || rust) && dep < 80 && L < 800 && h < .6) return BRT.ARCH;
+      return BRT.VIA;
+    }
+    // over water
+    if (c <= 2 && L >= 160 && L <= 900 && lowB && h < .4) return BRT.PONT;
+    if (L <= 64) return rust && c <= 2 && h < .55 ? BRT.COVER : old && h < .6 ? BRT.ARCH : BRT.BEAM;
+    if (near && L <= 220 && (ind || rust || st === 'euro') && h < .45) return BRT.BASC;
+    if (L <= 150) return old && h < .45 ? BRT.ARCH : ind || rust ? BRT.TRUSS : h < .5 ? BRT.TIED : BRT.BEAM;
+    if (L <= 360) return ind || rust || st === 'euro' && h < .6 ? BRT.TRUSS : mod || st === 'asian' ? (h < .5 ? BRT.TIED : BRT.STAY) : h < .5 ? BRT.TRUSS : BRT.TIED;
+    if (L <= 760) return c >= 3 || mod ? (h < .65 ? BRT.STAY : BRT.SUSP) : h < .6 ? BRT.SUSP : BRT.STAY;
+    return BRT.SUSP;
+  },
+  // footpaths: the land as it is, a plank or rope bridge over water and over the gorges they cannot go round
+  fprof(T, r) {
+    if (r.hy) return r; const n = r.n, hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), gn = r.gn = new Float32Array(n), wl = r.wl = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const h = T.nat(r.px[i], r.pz[i]); gn[i] = h; wl[i] = WL; if (h < WL - 1) { br[i] = 1; hy[i] = WL + 4; } else hy[i] = h; }
+    const clo = this.close(hy, SP_WIN[5]); for (let i = 0; i < n; i++) if (clo[i] - hy[i] > 12) { br[i] = 1; hy[i] = clo[i]; }
+    for (let i = 0; i < n; i++) if (br[i] === 1) { if (i > 0 && !br[i - 1]) br[i - 1] = 2; if (i + 1 < n && !br[i + 1]) br[i + 1] = 2; }
+    for (let i = 0; i < n; i++) if (br[i]) br[i] = 1;
+    this.runs(T, r);
+    for (const sp of r.sp) if (sp.ty === BRT.ROPE) {   // the rope bridge sags between its two ends
+      const a = Math.max(0, sp.i0), b = Math.min(n - 1, sp.i1), ya = hy[a], yb = hy[b], m = b - a, sag = Math.min(10, sp.L / 16);
+      for (let i = a + 1; i < b; i++) { const f = (i - a) / m; hy[i] = Math.max(ya + (yb - ya) * f - sag * 4 * f * (1 - f), wl[i] + 3); }
+    }
+    return r;
+  },
+  // ---- Terr.at: the land levelled to the nearest roads; the decks over the point listed in T.dk (replaces Roads.apply in gw 14) ----
+  apply(T, x, z, bk, h) {
+    let r1 = null, i1 = 0, t1 = 0, d1 = 1e9, s1 = 1e9, r2 = null, i2 = 0, t2 = 0, d2 = 0, s2 = 1e9, dk = null;
+    for (let q = 0; q < bk.length; q += 2) {
+      const r = bk[q], i = bk[q + 1], ax = r.px[i], az = r.pz[i], dx = r.px[i + 1] - ax, dz = r.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t, d = Math.sqrt(ex * ex + ez * ez), s = d - r.w;
+      if (s < s1) { if (r1 !== r) { r2 = r1; i2 = i1; t2 = t1; d2 = d1; s2 = s1; } r1 = r; i1 = i; t1 = t; d1 = d; s1 = s; }
+      else if (s < s2 && r !== r1) { r2 = r; i2 = i; t2 = t; d2 = d; s2 = s; }
+      if (s <= SP_M && r.br[i] + r.br[i + 1] && (r.br[i] + (r.br[i + 1] - r.br[i]) * t) >= .5 && r.sp) {   // over a bridge deck (or beside it, where its towers and cables stand)
+        if (!dk) dk = []; let o = null; for (const e of dk) if (e.r === r) { o = e; break; }
+        if (!o || d < o.d) { const l = d * (dx * (z - az) - dz * (x - ax) < 0 ? -1 : 1), y = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t; if (o) { o.y = y; o.i = i; o.t = t; o.l = l; o.d = d; } else dk.push({ r, i, t, l, d, y }); }
+      }
+    }
+    if (r2) h = this.lay(T, x, z, r2, i2, t2, d2, h);
+    if (r1) h = this.lay(T, x, z, r1, i1, t1, d1, h);
+    const c = T._rn.lc; if (c && c.isl && T.rd) for (const s of c.isl) if ((x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < s.ri * s.ri) { T.rd = 0; T.rdg = 0; break; }   // the island of a roundabout
+    if (dk) {
+      for (let q = dk.length - 1; q >= 0; q--) { const e = dk[q]; if (Math.floor(e.y) <= Math.floor(h) + 1) { if (!T.rdg && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; T.rdg = 1; } dk.splice(q, 1); } }   // the deck lies on the land here: an ordinary road
+      if (dk.length) {
+        dk.sort((a, b) => a.y - b.y); T.dk = dk;
+        for (const e of dk) if (e.d <= e.r.w + 1) { T.rdb = Math.max(T.rdb, e.y); if (!T.rd && e.d <= e.r.w) { T.rd = e.r.cls; T.rdl = e.l; T.rdt = (e.i + e.t) * RD_STEP; T.rdr = e.r; } }
+      }
+    }
+    return h;
+  },
+  lay(T, x, z, r, i, t, d, h) {
+    const C = RD_CLS[r.cls], w = 1 - sstep(C.w + 2, C.w + 2 + C.sk, d); if (w <= 0) return h;
+    const hr = r.hy[i] + (r.hy[i + 1] - r.hy[i]) * t, bf = r.br[i] + (r.br[i + 1] - r.br[i]) * t;
+    if (bf > 0) {   // a bridge: the land under it stays (it rises to the road at the two ends; a bump that would reach the deck is cut under it)
+      if (hr > h) return bf < 1 ? h + (hr - h) * w * (1 - bf) : h;
+      return d <= C.w + 2 && h > hr - 3 ? hr - 3 : h;
+    }
+    if (C.foot) { if (d <= C.w) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; T.rk = 0; } return h; }
+    h += (hr - h) * w;
+    if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
+    if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdg = 1; }
+    return h;
+  },
+  // ---- the blocks ----
+  pal(L) {
+    if (L._spP) return L._spP; const b = (m, c) => L.bid(m, c), B = L.B;
+    const stone = { euro: '#9c968c', medit: '#cdb48c', asian: '#8d918a', adobe: '#c49a6c', rustic: '#8a8378', nordic: '#7e7a74', brick: '#9a5a3e', modern: '#b5b2aa', tropic: '#a89a84' };
+    const P = L._spP = { conc: b(MAT.concrete, '#b9b6ae'), conc2: b(MAT.concrete, '#a19e96'), dark: b(MAT.concrete, '#6d6b66'), wood: b(MAT.wood, '#a47b52'), wood2: b(MAT.wood, '#6e4a2e'),
+      rope: b(MAT.fabric, '#c8a670'), float: b(MAT.metal, '#4c5560'), cable: b(MAT.metal, '#d6d8dc'), cwall: b(MAT.wood, '#8e3b2e'), croof: b(MAT.roof, '#4a3a30'), win: b(MAT.glass, '#9fc7dc'),
+      white: b(MAT.plain, '#ecebe6'), rail: b(MAT.metal, '#9aa0a8'), roofB: b(MAT.roof, '#3f5a6a'), glow: B.glow, metal: B.metal, asph: B.asph, line: B.line, curb: B.curb, dirt: B.dirt, stone: {}, steel: {}, tower: {} };
+    for (const k in stone) P.stone[k] = b(MAT.stone, stone[k]);
+    const steel = { euro: '#4f6f52', nordic: '#4f6f52', brick: '#a8432f', rustic: '#3b3f44', modern: '#e6e4de', asian: '#c0392b', medit: '#d8d2c4', adobe: '#8a5a3c', tropic: '#2f6f8a' };
+    for (const k in steel) P.steel[k] = b(MAT.metal, steel[k]);
+    const tower = { euro: '#8d8a84', nordic: '#6f6b66', brick: '#a8432f', rustic: '#7a7570', modern: '#d2cfc8', asian: '#c0392b', medit: '#d6cdb8', adobe: '#b88a5c', tropic: '#e6e2d8' };
+    for (const k in tower) P.tower[k] = b(MAT.concrete, tower[k]);
+    return P;
+  },
+  // every deck over the cells of a column (Land.gen, the "made" phase)
+  draw(L, X0, Z0, put) {
+    const P = this.pal(L);
+    for (let k = 0; k < 16; k++) for (let i = 0; i < 16; i++) {
+      const q = (k + 1) * 18 + i + 1, D = _dk[q]; if (!D) continue;
+      for (const e of D) this.cell(P, put, X0 + i, Z0 + k, _hs[q], _wl[q], e);
+    }
+  },
+  cell(P, put, x, z, g, wl, e) {
+    const r = e.r, si = r.spi[e.i] >= 0 ? r.spi[e.i] : r.spi[Math.min(r.n - 1, e.i + 1)], sp = r.sp[si]; if (!sp) return;
+    const cls = r.cls, C = RD_CLS[cls], w = C.w, al = Math.abs(e.l), y = Math.floor(e.y), t = (e.i + e.t) * RD_STEP, a = t - (sp.i0 - .5) * RD_STEP, Ls = sp.L, fb = Math.max(1, g - 2), st = sp.st || 'modern';
+    if (y <= g) return;
+    const col = (y0, y1, id) => { for (let Y = Math.max(1, y0); Y < Math.min(LSY, y1); Y++) put(x, Y, z, id); };
+    const wood = cls === 1 || cls === 5, ty = sp.ty, deckIn = al <= w, edge = al > w && al <= w + 1;
+    const surf = () => { const k = Roads.surf(cls, e.l, t, x, z); return k === 0 ? P.asph : k === 1 ? P.line : k === 2 ? P.curb : wood ? P.wood : P.dirt; };
+    const lamp = () => { if (cls >= 2 && edge && ((t + 24) % 64) < 1 && (e.l > 0) === ((Math.floor(t / 64) & 1) === 1)) { col(y, y + 10, P.metal); put(x, y + 10, z, P.glow); } };
+    const rail = id => { if (edge) { put(x, y - 1, z, id); put(x, y - 2, z, id); put(x, y, z, id); put(x, y + 1, z, P.rail); } };
+    switch (ty) {
+      case BRT.BEAM: case BRT.PONT: case BRT.BASC: {
+        const gm = wood ? P.wood2 : P.conc;
+        if (ty === BRT.PONT) {   // floats on the water, a trestle where the deck is still high near the banks
+          if (deckIn) { put(x, y - 1, z, cls === 1 ? P.wood : surf()); put(x, y - 2, z, P.wood2); if (y - 2 <= wl + 3) { if (a % 14 < 10) col(wl - 2, y - 2, P.float); } else if (a % 16 < 2 && (al < 1 || al > w - 2)) col(fb, y - 2, P.wood2); }
+          else if (edge) { put(x, y - 1, z, P.wood2); if (a % 4 < 1) put(x, y, z, P.metal); put(x, y + 1, z, P.rail); }
+          return;
+        }
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, gm); if (!wood && al <= w - 1) put(x, y - 3, z, gm); }
+        else if (edge) { if (wood) { put(x, y - 1, z, P.wood2); put(x, y - 2, z, P.wood2); if (a % 4 < 1) put(x, y, z, P.wood2); put(x, y + 1, z, P.wood2); } else rail(P.conc); }
+        if (ty === BRT.BASC) {   // two leaves over the middle, a tower house at each pivot with a gate across the road
+          const m0 = Ls / 2 - sp.Lm / 2, m1 = Ls / 2 + sp.Lm / 2, tw = (a >= m0 - 10 && a < m0) || (a > m1 && a <= m1 + 10), ac = a < Ls / 2 ? m0 - 5 : m1 + 5;
+          if (deckIn && Math.abs(a - Ls / 2) < .6) put(x, y - 1, z, P.metal);
+          if (edge && a >= m0 && a <= m1) { put(x, y, z, P.steel[st] || P.metal); put(x, y + 1, z, P.steel[st] || P.metal); }
+          if (tw) {
+            const ts = P.stone[st] || P.conc2;
+            if (al > w + 1 && al <= w + 8) { col(fb, y + 24, ts); if (Math.abs(a - ac) < 2 && al > w + 7) for (const yy of [y + 7, y + 8, y + 15, y + 16]) put(x, yy, z, P.win); const hr = Math.min(5.5 - Math.abs(a - ac), 4 - Math.abs(al - (w + 4.5))); if (hr > 0) col(y + 24, y + 24 + Math.round(hr * 1.6) + 1, P.roofB); }
+            if (al <= w + 1 && Math.abs(a - ac) < 3) col(y + 19, y + 24, ts);   // the gate over the road
+            if (al <= w) col(fb, y - 3, P.conc2);   // the counterweight pit
+          } else if (a > 8 && a < Ls - 8 && (a + 16) % 32 < 3 && al <= w - 2) col(fb, y - 3, P.conc2);
+          lamp(); return;
+        }
+        // piers: posts under a wooden deck, a wall under a road, columns under a motorway
+        const Pp = wood ? 16 : cls >= 3 ? 64 : 48;
+        if (a > 6 && a < Ls - 6 && (a + Pp / 2) % Pp < (wood ? 2 : 4)) {
+          if (wood) { if (al < 1 || (al > w - 2 && al <= w)) col(fb, y - 2, P.wood2); }
+          else if (cls <= 2 || r.ramp) { if (al <= w - 2) col(fb, y - 3, P.conc2); }
+          else { if (al <= w - 1 && al % 12 < 3) col(fb, y - 4, P.conc2); if (al <= w) put(x, y - 4, z, P.conc); }
+        }
+        lamp(); return;
+      }
+      case BRT.ARCH: {   // masonry arches in tiers, narrower and lower the deeper they go
+        const sm = P.stone[st] || P.stone.euro; if (al > w + 1) return;
+        if (deckIn) put(x, y - 1, z, surf()); else { put(x, y - 1, z, sm); put(x, y, z, sm); if (Math.floor(a) % 4 < 2) put(x, y + 1, z, sm); }
+        const Pa = sp.P, pl = Math.max(4, Math.round(Pa * .2)), f = (((a % Pa) + Pa) % Pa) - Pa / 2, ho = (Pa - pl) / 2, Ht = Math.max(ho * 2.4, 18);
+        for (let Y = fb; Y <= y - 2; Y++) {
+          const dd = y - 2 - Y, tier = Math.floor(dd / Ht), yy = dd - tier * Ht, hoT = ho - tier * 1.5;
+          const open = hoT > 2 && Math.abs(f) < hoT && yy > 2 && (yy - 2) > hoT * (1 - Math.sqrt(Math.max(0, 1 - (f / hoT) * (f / hoT))));
+          if (!open) put(x, Y, z, sm);
+        }
+        return;
+      }
+      case BRT.VIA: {   // slender piers that widen to the ground, a haunched box girder, a hammerhead on each pier
+        const Pp = sp.P, f = (((a % Pp) + Pp) % Pp) - Pp / 2;
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); if (al <= w - 2) { const gd = 2 + Math.floor(5 * Math.pow(Math.max(0, 1 - Math.abs(f) / (Pp * .35)), 2)); col(y - 2 - gd, y - 2, P.conc); } }
+        else rail(P.conc);
+        if (Math.abs(f) < 3.5 && a > 6 && a < Ls - 6) { if (al <= w - 1) col(y - 6, y - 3, P.conc2); for (let Y = fb; Y < y - 5; Y++) if (al <= w * .32 + (y - Y) * .05) put(x, Y, z, P.conc2); }
+        lamp(); return;
+      }
+      case BRT.DECK: {   // one arch from wall to wall of the gorge, posts from the arch to the deck
+        const ya = sp.ys + (sp.yd - 6 - sp.ys) * (1 - Math.pow(2 * a / Ls - 1, 2)), rib = al >= w - 5 && al <= w - 1;
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); put(x, y - 3, z, P.conc); } else rail(P.conc);
+        if (al <= w - 1) {
+          if (rib || a % 24 < 2) col(Math.floor(ya) - (rib ? 4 : 2), Math.floor(ya) + 1, P.conc);
+          if (rib && a % 16 < 2) col(Math.floor(ya) + 1, y - 3, P.conc2);
+          if (Math.floor(ya) - 4 <= g + 2) col(fb, Math.floor(ya) - 3, P.conc2);   // the feet on the rock
+        }
+        lamp(); return;
+      }
+      case BRT.TRUSS: {   // through trusses (Warren, the longer ones with a curved top chord), stone piers between them
+        const ns = sp.ns, Lq = Ls / ns, f = a - Math.floor(a / Lq) * Lq, H = Math.round(sp.H + (sp.H > 20 ? 6 * Math.sin(Math.PI * f / Lq) : 0)), Pn = 12, sm = P.steel[st] || P.steel.rustic;
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); if (al % 4 < 1) put(x, y - 3, z, sm); }
+        if (al > w && al <= w + 1.5) {
+          col(y - 2, y + 1, sm); col(y + H - 1, y + H + 1, sm);
+          if (f % Pn < 1.2 || f < 2 || f > Lq - 2) col(y, y + H, sm);
+          const p = Math.floor(f / Pn), ff = f - p * Pn, yd = y + H * (p % 2 ? ff / Pn : 1 - ff / Pn); col(Math.floor(yd - .8), Math.floor(yd + 1.2), sm);
+        }
+        if (al <= w && f % (2 * Pn) < 1.5) put(x, y + H, z, sm);
+        if ((f < 3 || f > Lq - 3) && a > 3 && a < Ls - 3 && al <= w + 2) col(fb, y - 2, P.stone[st] || P.conc2);
+        return;
+      }
+      case BRT.TIED: {   // a bowstring arch over each part, hangers down to the tie under the deck edge
+        const ns = sp.ns, Lq = Ls / ns, f = a - Math.floor(a / Lq) * Lq, R = sp.R, ya = u => y + R * (1 - Math.pow(2 * u / Lq - 1, 2)), sm = P.steel[st] || P.white;
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); }
+        if (al > w && al <= w + 2) {
+          col(y - 2, y + 1, sm); const p = ya(f - .5), q = ya(f + .5); col(Math.floor(Math.min(p, q)) - 1, Math.floor(Math.max(p, q)) + 1, sm);
+          if (f % 6 < 1 && al <= w + 1) col(y, Math.floor(ya(f)), P.cable);
+        }
+        if (al <= w && f % 24 < 2 && ya(f) > y + 20) col(Math.floor(ya(f)) - 1, Math.floor(ya(f)) + 1, sm);
+        if ((f < 3 || f > Lq - 3) && a > 3 && a < Ls - 3 && al <= w + 2) col(fb, y - 2, P.conc2);
+        lamp(); return;
+      }
+      case BRT.SUSP: {   // two towers, the main cables in parabolas over the main span and down to the anchorages, hangers every 4 cells
+        const a0 = sp.a0, a1 = sp.a1, Yt = sp.yt, tw = P.tower[st] || P.tower.modern, cy = u => u < a0 ? y + 3 + (Yt - y - 3) * Math.pow(Math.max(0, u) / a0, 1.4) : u > a1 ? y + 3 + (Yt - y - 3) * Math.pow(Math.max(0, Ls - u) / (Ls - a1), 1.4) : y + 4 + (Yt - y - 4) * Math.pow(2 * (u - a0) / (a1 - a0) - 1, 2);
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); if (al >= w - 1) col(y - 4, y - 2, P.dark); } else if (edge) rail(P.dark);
+        const twr = Math.abs(a - a0) < 3 || Math.abs(a - a1) < 3;
+        if (twr && al > w + 1 && al <= w + 4) col(fb, Yt + 2, tw);
+        if (twr && al <= w + 4) { col(y - 6, y - 2, tw); col(Yt - 3, Yt + 1, tw); if (Yt - y > 46) col(Math.floor(y + (Yt - y) * .55), Math.floor(y + (Yt - y) * .55) + 3, tw); }
+        if (al > w + 1.5 && al <= w + 2.5 && !twr) { const p = cy(a - .5), q = cy(a + .5); col(Math.floor(Math.min(p, q)), Math.floor(Math.max(p, q)) + 1, P.cable); if (a % 4 < 1) col(y, Math.floor(cy(a)), P.cable); }
+        if ((a < 6 || a > Ls - 6) && al > w + 1 && al <= w + 4) col(fb, y + 5, P.conc2);   // the anchorages
+        lamp(); return;
+      }
+      case BRT.STAY: {   // one or two pylons, the stays fanning down to the deck edges every 8 cells
+        const Yt = sp.yt, tw = P.tower[st] || P.tower.modern;
+        if (deckIn) { put(x, y - 1, z, surf()); put(x, y - 2, z, P.conc); put(x, y - 3, z, P.conc); } else if (edge) rail(P.conc);
+        for (const ap of sp.py) {
+          const af = Math.abs(a - ap);
+          if (af < 2.5) { if (al > w + 1 && al <= w + 4) col(fb, Yt + 1, tw); if (al <= w + 4) { col(y - 6, y - 2, tw); col(Yt - 3, Yt + 1, tw); } continue; }
+          if (al > w + 1.5 && al <= w + 2.5) {
+            const K = Math.floor(sp.fan / 8), dy = (Yt - 4 - (y + 22)) / Math.max(1, K);
+            for (let k = 1; k <= K; k++) { const dk = 8 * k + 2; if (af > dk) continue; const Yk = Yt - 4 - (k - 1) * dy, c = u => y + (Yk - y) * (1 - u / dk), p = c(af - .5), q = c(af + .5); col(Math.floor(Math.min(p, q)), Math.floor(Math.max(p, q)) + 1, P.cable); }
+          }
+        }
+        lamp(); return;
+      }
+      case BRT.COVER: {   // a timber deck under walls with windows and a gabled roof
+        if (deckIn) { put(x, y - 1, z, P.wood); put(x, y - 2, z, P.wood2); }
+        if (edge) { put(x, y - 1, z, P.wood2); for (let Y = y; Y < y + 11; Y++) if (!(a % 10 >= 3 && a % 10 < 7 && Y >= y + 4 && Y < y + 8)) put(x, Y, z, P.cwall); }
+        if (al <= w + 2) { const yr = y + 11 + Math.floor((w + 2 - al) * .55); put(x, yr, z, P.croof); if (a < 1 || a > Ls - 1) col(y + 11, yr, P.cwall); }
+        if (a > 4 && a < Ls - 4 && a % 32 < 2 && al <= w) col(fb, y - 2, P.stone[st] || P.conc2);
+        return;
+      }
+      case BRT.ROPE: {   // planks with gaps, rope hand lines, posts at the ends
+        if (deckIn) { if (hash2(x, z, 515) > .1) put(x, y - 1, z, P.wood); }
+        else if (al <= w + 1.5) { put(x, y + 2, z, P.rope); if (a % 3 < 1) col(y - 1, y + 2, P.rope); if (a < 2 || a > Ls - 2) col(fb, y + 4, P.wood2); }
+        return;
+      }
+    }
+  },
+  // the decks near (x, z) in a radius: [{ r, sp, x, z, y }] for the tests and the screenshots
+  find(T, x, z, R, ty) {
+    const out = []; for (const r of Roads.list(T, x - R, z - R, x + R, z + R, 1).concat(Roads.paths(T, x - R, z - R, x + R, z + R))) { if (r.cls === 5) this.fprof(T, r); if (!r.sp) continue; for (const sp of r.sp) { if (ty != null && sp.ty !== ty) continue; const m = (sp.i0 + sp.i1) >> 1; if (Math.abs(r.px[m] - x) < R && Math.abs(r.pz[m] - z) < R) out.push({ r, sp, x: r.px[m], z: r.pz[m], y: r.hy[m], ty: sp.ty, name: BRT_NAME[sp.ty] }); } }
+    return out;
+  },
+};
+
+// ---- the interchanges ----
+const XG = { CROSS: 0, ROUND: 1, FLY: 2, UNDER: 3, DIAM: 4, DUMB: 5, PARCLO: 6, TRUMP: 7, CLOVER: 8, STACK: 9 };
+const XG_NAME = ['crossroads', 'roundabout', 'flyover', 'underpass', 'diamond', 'dumbbell', 'partial cloverleaf', 'trumpet', 'cloverleaf', 'stack'];
+const XG_CLR = 24, XG_RL = 72;   // the height between the two levels (a bus is 13 cells), the radius of a loop ramp
+const Xing = {
+  // the junctions of two roads (the same objects whichever of the two asks)
+  pair(T, N, A, B) {
+    if (A === B || A.ring && B.ring || A.cls > 4 || B.cls > 4) return [];
+    if (A.key > B.key) { const t = A; A = B; B = t; }
+    const M = N.xp || (N.xp = new Map()), k = A.key + '|' + B.key; let L = M.get(k); if (L) return L;
+    L = []; M.set(k, L); const o = []; Roads.cross(A, B, o);
+    for (let q = 0; q < o.length; q += 3) { const x = o[q + 1], z = o[q + 2]; if (L.some(j => Math.hypot(j.x - x, j.z - z) < 160)) continue; L.push(this.make(T, A, B, this.near(A, x, z), this.near(B, x, z), x, z)); }
+    return L;
+  },
+  // the (fractional) index of the point of road R nearest to (x, z)
+  near(R, x, z) {
+    let bd = 1e18, bi = 0;
+    for (let i = 0; i + 1 < R.n; i++) { const ax = R.px[i], az = R.pz[i], dx = R.px[i + 1] - ax, dz = R.pz[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), d = (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2; if (d < bd) { bd = d; bi = i + t; } }
+    return bi;
+  },
+  fi(R, f) { const P = R.n - 1; return R.closed ? ((f % P) + P) % P : clamp(f, 0, P); },
+  pt(R, f) { f = this.fi(R, f); const i = Math.min(R.n - 2, Math.floor(f)), t = f - i; return [R.px[i] + (R.px[i + 1] - R.px[i]) * t, R.pz[i] + (R.pz[i + 1] - R.pz[i]) * t]; },
+  tan(R, f) { f = this.fi(R, f); const i = Math.min(R.n - 2, Math.floor(f)), dx = R.px[i + 1] - R.px[i], dz = R.pz[i + 1] - R.pz[i], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; },
+  hy(R, f) { f = this.fi(R, f); const i = Math.min(R.n - 2, Math.floor(f)), t = f - i; return R.hy[i] + (R.hy[i + 1] - R.hy[i]) * t; },
+  // a height the road is held at near index i: the ring, the settlement it enters, the home street
+  pin(R, i) {
+    if (R.ring) return R.ring.y; const [x, z] = this.pt(R, i);
+    for (const s of [R.a, R.b]) if (s && Math.hypot(x - s.x, z - s.z) <= s.R + (s.kind === 2 ? RD_RING + 34 : 30)) return s.y;
+    if (R.home && (i < 5 || !R.a && i < 5)) return LG;
+    return null;
+  },
+  // the nearest held point of road R within the reach of a grade separation from index i: { y, d (points), s (slope per point) }
+  npin(R, i) {
+    if (R.ring) return null; const s = RD_CLS[R.cls].sl * RD_STEP, M = Math.ceil(XG_CLR / s) + 8;
+    for (let d = 1; d <= M; d++) for (const e of [i - d, i + d]) { if (e < 0 || e > R.n - 1) continue; const y = this.pin(R, e); if (y != null) return { y, d, s }; }
+    return null;
+  },
+  // the height the road would have here without the junction: the mean land along it
+  free(T, R, c) { let s = 0, n = 0; for (let d = -8; d <= 8; d += 2) { const [x, z] = this.pt(R, c + d), h = T.nat(x, z); s += Math.max(WL + 3, h); n++; } return s / n; },
+  make(T, A, B, iA, iB, x, z) {
+    const ta = this.tan(A, iA), tb = this.tan(B, iB), sn = Math.abs(ta[0] * tb[1] - ta[1] * tb[0]), y0n = T.nat(x, z), wet = y0n < WL - 1, wlx = WL, yg = wet ? wlx + 7 : Math.max(wlx + 3, y0n);
+    const pA = this.pin(A, iA), pB = this.pin(B, iB), fA = pA != null ? pA : this.free(T, A, iA), fB = pB != null ? pB : this.free(T, B, iB);
+    const nA = pA == null ? this.npin(A, iA) : null, nB = pB == null ? this.npin(B, iB) : null, rch = (n, y) => n ? clamp(y, n.y - n.d * n.s, n.y + n.d * n.s) : y;   // a held point of a road close by: its level here stays within reach of it
+    const cA = A.ring ? 3 : A.cls, cB = B.ring ? 3 : B.cls, lo = Math.min(cA, cB), hi = Math.max(cA, cB), h = hash2(Math.round(x), Math.round(z), 7717), rel = Math.abs(fA - fB), ringJ = A.ring || B.ring;
+    let near = 1e9, st = ''; for (const s of [A.a, A.b, B.a, B.b, A.ring, B.ring]) if (s) { const d = Math.hypot(x - s.x, z - s.z) - s.R; if (d < near) { near = d; st = s.style; } }
+    let town = 1e9; for (const s of [A.a, A.b, B.a, B.b]) if (s) { const d = Math.hypot(x - s.x, z - s.z) - s.R; if (d < town) town = d; }
+    // the room along the arms: at a ring only the outer arm of the other road counts (the ramps stay outside the ring)
+    const arm = (R, i, rg) => { if (R.closed) return 1e9; if (rg) { const [tx, tz] = this.tan(R, i), out = tx * (x - rg.x) + tz * (z - rg.z) > 0; return (out ? R.n - 1 - i : i) * RD_STEP; } return Math.min(i, R.n - 1 - i) * RD_STEP; };
+    const room = Math.min(arm(A, iA, B.ring), arm(B, iB, A.ring));
+    let ty;
+    if ((pA != null || nA) && (pB != null || nB) && !ringJ) ty = (pA != null && pB != null) || hi < 2 ? XG.CROSS : XG.ROUND;   // both inside (or close to) the skirt of a settlement: a street crossing or a roundabout
+    else if (ringJ) {   // a road meets the ring of a city: the ring goes over it, ramps on the outer side only (a roundabout on the ring for a small road now and then)
+      const o = A.ring ? B : A, eu = st === 'euro' || st === 'nordic' || st === 'brick' || st === 'medit';
+      ty = o.cls <= 1 ? (h < .4 ? XG.FLY : h < .8 ? XG.UNDER : XG.ROUND) : o.cls === 2 ? (h < .3 ? XG.DIAM : h < .5 ? (eu ? XG.DUMB : XG.DIAM) : h < .7 ? XG.TRUMP : h < .85 ? XG.ROUND : XG.PARCLO) : (rel > 10 || h < .25 ? XG.STACK : h < .65 ? XG.PARCLO : XG.TRUMP);
+    }
+    else if (sn < .42) ty = hi >= 3 || rel > 12 ? XG.FLY : XG.CROSS;   // a shallow angle leaves no room for ramps
+    else if (hi <= 1) ty = rel > 14 ? XG.FLY : XG.CROSS;
+    else if (lo === 1) ty = hi === 2 && rel <= 12 ? XG.CROSS : XG.FLY;
+    else if (hi === 2) ty = rel > 12 ? XG.FLY : h < .72 ? XG.ROUND : XG.CROSS;
+    else if (lo === 2) ty = rel > 18 ? (h < .5 ? XG.PARCLO : XG.TRUMP) : h < .3 ? XG.DIAM : h < .5 ? (st === 'euro' || st === 'medit' || st === 'nordic' || st === 'brick' ? XG.DUMB : XG.DIAM) : h < .65 ? XG.PARCLO : h < .82 ? XG.CLOVER : XG.TRUMP;
+    else ty = rel > 10 || h < .35 ? XG.STACK : XG.CLOVER;
+    // another crossing on either road within the reach of a level change: no room to climb, both stay at grade
+    if (!ringJ && ty !== XG.CROSS && ty !== XG.ROUND) {
+      let crowd = false; const q = [];
+      for (const R of [A, B]) { const D = (XG_CLR / (RD_CLS[R.cls].sl * RD_STEP) + 10) * RD_STEP; q.length = 0; for (const C of Roads.cand(T, T._rn, x - D, z - D, x + D, z + D, [])) if (C !== R && C.cls <= 4) Roads.cross(R, C, q); for (let i = 0; i < q.length && !crowd; i += 3) { const d = Math.hypot(q[i + 1] - x, q[i + 2] - z); if (d > 2 && d < D) crowd = true; } }
+      if (crowd) ty = hi >= 2 ? XG.ROUND : XG.CROSS;
+    }
+    // the ramps need room along both roads and away from the settlements
+    const need = [0, 70, 0, 0, 300, 320, 420, 420, 420, 520][ty], ty0 = ty;
+    if (need && (room < need + 48 || !ringJ && town < need * .8)) ty = ty === XG.ROUND ? XG.CROSS : hi >= 3 || rel > 12 ? XG.FLY : XG.CROSS;
+    // two roads meet the ring close together: one level for the ring there (over both), or its holds would fight
+    if (ringJ && (ty === XG.ROUND || ty === XG.CROSS || ty === XG.UNDER)) {
+      const Rg = A.ring ? A : B, o = A.ring ? B : A, D = (XG_CLR / (RD_CLS[3].sl * RD_STEP) + 12) * RD_STEP, q = [];
+      for (const C of Roads.cand(T, T._rn, x - D, z - D, x + D, z + D, [])) if (C !== o && !C.ring && C.cls <= 4) Roads.cross(Rg, C, q);
+      for (let i = 0; i < q.length; i += 3) if (Math.hypot(q[i + 1] - x, q[i + 2] - z) < D) { ty = XG.FLY; break; }
+    }
+    if (Xing.dbg) Xing.dbg.push({ ty0, ty, room, town, sn, rel, cA, cB, ringJ: !!ringJ });
+    const j = { x, z, A, B, iA, iB, ta, tb, sn, ty, st, up: -1, yA: 0, yB: 0, rr: 0, isl: [], rmp: null, key: A.key + '|' + B.key + '@' + Math.round(x) + ',' + Math.round(z) };
+    if (ty === XG.CROSS || ty === XG.ROUND) {
+      const y = pA != null ? pA : pB != null ? pB : rch(nB, rch(nA, yg)); j.yA = j.yB = y;
+      if (ty === XG.ROUND) { j.rr = Math.max(RD_CLS[cA].w, RD_CLS[cB].w) + 18; j.isl.push({ x, z, ri: j.rr - 8, rr: j.rr, y }); }
+      return j;
+    }
+    // grade separated: the ring and the road with the higher land around go over; the lower road keeps its level (or is cut into a ridge)
+    let up = A.ring ? 0 : B.ring ? 1 : pA != null || nA && !nB ? 1 : pB != null || nB && !nA ? 0 : rel > 4 ? (fA > fB ? 0 : 1) : cA !== cB ? (cA > cB ? 0 : 1) : 0;
+    if (ringJ && ty === XG.UNDER && (up ? pA : pB) - XG_CLR < (wet ? wlx + 7 : wlx + 3)) ty = j.ty = XG.FLY;   // no room under the ring: it goes over
+    if (ringJ && ty === XG.UNDER) up = 1 - up;   // the ring dives under the road that comes into the city
+    const fLo = up ? fA : fB, pLo = up ? pA : pB, pUp = up ? pB : pA, wmin = wet ? wlx + 7 : wlx + 3;
+    let yLo = pLo != null ? pLo : Math.max(wmin, rch(up ? nA : nB, clamp(fLo, yg - XG_CLR, yg))), yUp = pUp != null && !(up ? B : A).ring ? Math.max(pUp, yLo + XG_CLR) : yLo + XG_CLR;
+    if (ringJ && ty === XG.UNDER) { yUp = pUp; yLo = Math.max(wmin, pUp - XG_CLR); }
+    j.up = up; if (up) { j.yB = yUp; j.yA = yLo; } else { j.yA = yUp; j.yB = yLo; }
+    if (ty === XG.FLY && yUp <= yg + 4 && !ringJ) ty = j.ty = XG.UNDER;
+   // the upper road stays on the ground and the lower one dives under it
+    if (ty === XG.DUMB) {   // the two roundabouts on the minor road, one on each side of the major (their height comes with the ramps)
+      const ax = A.cls >= B.cls, Y = ax ? B : A, cy = ax ? iB : iA, tY = ax ? tb : ta, tX = ax ? ta : tb, wX = RD_CLS[ax ? cA : cB].w, wY = RD_CLS[Y.cls].w, rr = wY + 14, dm = wX / Math.max(.42, sn) + 44;
+      for (const sb of [1, -1]) { const c = this.arm(Y, cy, sb, dm + rr, [tX[0], tX[1]], 0); j.isl.push({ x: c.x, z: c.z, ri: rr - 8, rr, y: 0, sb }); }
+    }
+    return j;
+  },
+  // the holds of every junction on road r: { c (index), y, k (exact half width, points), kb (bridge half width), j }
+  holds(T, N, r) {
+    const H = [];
+    for (const o of Roads.cand(T, N, r.x0, r.z0, r.x1, r.z1, [])) for (const j of this.pair(T, N, r, o)) {
+      const me = j.A === r ? 0 : 1, c = me ? j.iB : j.iA, y = me ? j.yB : j.yA, oth = me ? j.A : j.B, wo = RD_CLS[oth.cls].w, sn = Math.max(.42, j.sn);
+      let k, kb = 0;
+      if (j.ty === XG.ROUND) k = (j.rr + 26) / RD_STEP;
+      else if (j.up < 0) k = (wo + 6) / sn / RD_STEP;
+      else if (j.up === me) { k = (wo + 12) / sn / RD_STEP; kb = (wo + 6) / sn / RD_STEP; }
+      else k = (RD_CLS[r.cls].w + wo + 12) / sn / RD_STEP;
+      H.push({ c, y, k, kb, j }); if (j.isl.length) r.isl = (r.isl || []).concat(j.isl);   // the lanes of the traffic go round the islands (74_town.js rdPath)
+    }
+    return H;
+  },
+  // the junctions whose middle is within the rectangle (and m around it)
+  near4(T, N, x0, z0, x1, z1) {
+    const m = 560, L = Roads.cand(T, N, x0 - m, z0 - m, x1 + m, z1 + m, []), out = [];
+    for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b]; if (A.x0 > B.x1 || B.x0 > A.x1 || A.z0 > B.z1 || B.z0 > A.z1) continue;
+      for (const j of this.pair(T, N, A, B)) if (j.x > x0 - m && j.x < x1 + m && j.z > z0 - m && j.z < z1 + m && !out.includes(j)) out.push(j);
+    }
+    return out;
+  },
+  // ---- the ramps: roads of class 6 made from the two lines and their heights ----
+  // a point on the arm of road R (index c, way sg) at distance d from the middle, moved by o cells towards the vector q;
+  // dx, dz: the way along the arm away from the middle
+  arm(R, c, sg, d, q, o) {
+    const f = c + sg * d / RD_STEP, [x, z] = this.pt(R, f), [tx, tz] = this.tan(R, f), nx = -tz, nz = tx, k = nx * q[0] + nz * q[1] < 0 ? -1 : 1;
+    return { x: x + nx * k * o, z: z + nz * k * o, dx: tx * sg, dz: tz * sg, y: R.hy ? this.hy(R, f) : 0, f };
+  },
+  // a cubic from p0 leaving along d0 to p3 arriving along d3
+  bez(V, p0, d0, p3, d3, k0, k3) {
+    const ax = p0.x + d0[0] * k0, az = p0.z + d0[1] * k0, bx = p3.x - d3[0] * k3, bz = p3.z - d3[1] * k3, L = Math.hypot(p3.x - p0.x, p3.z - p0.z) + k0 + k3, n = Math.max(4, Math.ceil(L / 6));
+    for (let i = 1; i <= n; i++) { const t = i / n, u = 1 - t; V.push(u * u * u * p0.x + 3 * u * u * t * ax + 3 * u * t * t * bx + t * t * t * p3.x, u * u * u * p0.z + 3 * u * u * t * az + 3 * u * t * t * bz + t * t * t * p3.z); }
+  },
+  ramps(T, N, j) {
+    if (j.rmp) return j.rmp; const out = j.rmp = [];
+    if (j.ty === XG.CROSS || j.ty === XG.FLY || j.ty === XG.UNDER) return out;
+    const A = j.A, B = j.B; Span.prof(T, N, A); Span.prof(T, N, B);
+    if (j.ty === XG.ROUND) { out.push(this.circle(T, j, 0, j.x, j.z, j.rr, j.yA)); return out; }
+    // the major road (the ring, or the higher class) is X, the minor Y
+    const ax = A.ring || !B.ring && A.cls >= B.cls, X = ax ? A : B, Y = ax ? B : A, cx = ax ? j.iA : j.iB, cy = ax ? j.iB : j.iA, tX = ax ? j.ta : j.tb, tY = ax ? j.tb : j.ta;
+    const wX = RD_CLS[X.ring ? 3 : X.cls].w, wY = RD_CLS[Y.cls].w, sn = Math.max(.42, j.sn), ty = j.ty, h = hash2(Math.round(j.x), Math.round(j.z), 7718);
+    const city = X.ring || Y.ring, out1 = sb => !city || ((tY[0] * sb) * (j.x - city.x) + (tY[1] * sb) * (j.z - city.z)) > 0;   // at a ring only the outer side has room
+    let sbF = h < .5 ? 1 : -1; if (city) sbF = out1(1) ? 1 : -1;
+    const Do = 2 * XG_RL + Math.max(wX, wY) / sn + 200, Dd = 250, dm = wX / sn + 44;
+    let n = 0; const add = (V, ys, ye, fly, lev) => { const r = this.ramp(T, j, n++, V, ys, ye, fly, lev); if (r) out.push(r); return r; };
+    const Q = []; for (const sa of [1, -1]) for (const sb of [1, -1]) Q.push([sa, sb]);
+    const flys = [];
+    for (const [sa, sb] of Q) {
+      const u = [tX[0] * sa, tX[1] * sa], v = [tY[0] * sb, tY[1] * sb], mu = [-u[0], -u[1]], mv = [-v[0], -v[1]];
+      let kinds;
+      if (ty === XG.DIAM) kinds = city && !out1(sb) ? [] : ['diag'];
+      else if (ty === XG.DUMB) kinds = ['dumb'];
+      else if (ty === XG.PARCLO) kinds = sb === sbF ? ['loop', 'outer'] : city ? [] : ['diag'];
+      else if (ty === XG.TRUMP) kinds = sb !== sbF ? [] : sa === 1 ? ['loop', 'outer'] : ['outer'];
+      else if (ty === XG.CLOVER) kinds = ['loop', 'outer'];
+      else kinds = ['outer', 'fly'];
+      for (const k of kinds) {
+        if (k === 'outer') { const p0 = this.arm(X, cx, sa, Do, v, wX + 2), p3 = this.arm(Y, cy, sb, Do, u, wY + 2), V = [p0.x, p0.z]; this.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], Do * .2, Do * .2); add(V, p0.y, p3.y); }
+        else if (k === 'diag' || k === 'dumb') {
+          const p0 = this.arm(X, cx, sa, Dd + wY / sn, v, wX + 2), V = [p0.x, p0.z], rr = wY + 14;
+          let p3; if (k === 'dumb') { const c = this.arm(Y, cy, sb, dm + rr, u, 0); p3 = { x: c.x + u[0] * (rr - 2), z: c.z + u[1] * (rr - 2), y: c.y }; } else p3 = this.arm(Y, cy, sb, dm, u, wY + 2);
+          this.bez(V, p0, mu, p3, mu, (Dd - dm) * .4, (Dd - dm) * .3); add(V, p0.y, p3.y);
+        }
+        else if (k === 'loop') {
+          const R = XG_RL, p0 = this.arm(X, cx, sa, R + wY / sn + 2, v, wX + 2), nx = -p0.dz, nz = p0.dx, kk = nx * v[0] + nz * v[1] < 0 ? -1 : 1, qx = p0.x + nx * kk * R, qz = p0.z + nz * kk * R, V = [p0.x, p0.z];
+          const a0 = Math.atan2(p0.z - qz, p0.x - qx), sw = -p0.dx * (p0.z - qz) + p0.dz * (p0.x - qx) > 0 ? 1 : -1;   // the way round that leaves along the arm
+          for (let s = 1; s <= 36; s++) { const a = a0 + sw * s / 36 * Math.PI * 1.5; V.push(qx + Math.cos(a) * R, qz + Math.sin(a) * R); }
+          const p3 = this.arm(Y, cy, sb, R + wX / sn + 2, u, wY + 2), e = { x: V[V.length - 2], z: V[V.length - 1] }, ed = Math.hypot(p3.x - e.x, p3.z - e.z);
+          if (ed > 4) this.bez(V, e, mv, p3, mv, ed * .35, ed * .35);
+          add(V, p0.y, p3.y);
+        }
+        else if (k === 'fly') {   // a left turn over the middle, one level above the upper road, two where it crosses another one
+          const D = 460, p0 = this.arm(X, cx, sa, D, mv, wX + 2), p3 = this.arm(Y, cy, sb, D, mu, wY + 2), V = [p0.x, p0.z]; this.bez(V, p0, [-p0.dx, -p0.dz], p3, [p3.dx, p3.dz], D * .62, D * .62);
+          let lev = 1; for (const f of flys) if (f.lev === lev && this.hits(V, f.V)) lev++; for (const f of flys) if (f.lev === lev && this.hits(V, f.V)) lev++;
+          flys.push({ V, lev }); add(V, p0.y, p3.y, Math.max(j.yA, j.yB) + XG_CLR * lev, lev);
+        }
+      }
+      if (ty === XG.DUMB && sa === 1) { const c = this.arm(Y, cy, sb, dm + wY + 14, u, 0), s = j.isl.find(o => o.sb === sb); s.y = c.y; out.push(this.circle(T, j, 10 + (sb > 0 ? 0 : 1), s.x, s.z, s.rr, c.y)); }
+    }
+    return out;
+  },
+  // do two polylines cross
+  hits(V, W) {
+    for (let i = 0; i + 3 < V.length; i += 2) for (let k = 0; k + 3 < W.length; k += 2) {
+      const x1 = V[i], z1 = V[i + 1], x2 = V[i + 2], z2 = V[i + 3], x3 = W[k], z3 = W[k + 1], x4 = W[k + 2], z4 = W[k + 3], den = (x2 - x1) * (z4 - z3) - (z2 - z1) * (x4 - x3); if (!den) continue;
+      const t = ((x3 - x1) * (z4 - z3) - (z3 - z1) * (x4 - x3)) / den, u = ((x3 - x1) * (z2 - z1) - (z3 - z1) * (x2 - x1)) / den; if (t > 0 && t < 1 && u > 0 && u < 1) return true;
+    }
+    return false;
+  },
+  // a ramp from its line: heights from ys to ye (held at both ends while it runs beside the main road), a hump to peak for a fly
+  ramp(T, j, k, V, ys, ye, peak, lev) {
+    const r = Roads.mk('x' + j.key + ':' + k, 6, V, null, null), n = r.n; if (n < 3) return null;
+    const C = RD_CLS[6], hy = r.hy = new Float32Array(n), br = r.br = new Uint8Array(n), gn = r.gn = new Float32Array(n), wl = r.wl = new Float32Array(n), s = (peak ? 1 / 7 : C.sl) * RD_STEP, ho = 3;
+    for (let i = 0; i < n; i++) {
+      const f = clamp((i - ho) / Math.max(1, n - 1 - 2 * ho), 0, 1), b = ys + (ye - ys) * (.4 * f + .6 * f * f * (3 - 2 * f));
+      hy[i] = peak ? Math.max(b, Math.min(peak, ys + s * Math.max(0, i - ho), ye + s * Math.max(0, n - 1 - ho - i))) : b;
+      const g = T.nat(r.px[i], r.pz[i]); gn[i] = g; wl[i] = WL;
+      if (hy[i] - Math.max(g, WL + 3) > (peak ? SP_BRH : 30) || g < WL - 1) br[i] = 1;   // ramps stand on embankments unless the land falls away
+    }
+    // over the main roads: a bridge where it passes higher than a vehicle
+    for (const R of [j.A, j.B]) { const w = RD_CLS[R.cls].w + 6; for (let i = 0; i < n; i++) { const f = this.near(R, r.px[i], r.pz[i]), [x, z] = this.pt(R, f); if (Math.hypot(x - r.px[i], z - r.pz[i]) < w && hy[i] > this.hy(R, f) + 10) { br[i] = 1; if (i) br[i - 1] = 1; if (i + 1 < n) br[i + 1] = 1; } } }
+    r.ramp = 1; r.j = j; r.lev = lev | 0; Span.runs(T, r); return r;
+  },
+  // a roundabout ring (closed, at the height y)
+  circle(T, j, k, x, z, R, y) {
+    const n = Math.max(24, Math.round(TAU * R / 10)), V = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU; V.push(x + Math.cos(a) * R, z + Math.sin(a) * R); }
+    const r = Roads.mk('x' + j.key + ':o' + k, 6, V, null, null, true); r.hy = new Float32Array(r.n).fill(y); r.br = new Uint8Array(r.n); r.gn = new Float32Array(r.n).fill(y); r.wl = new Float32Array(r.n).fill(WL); r.ramp = 1; r.j = j; r.rnd = 1; Span.runs(T, r); return r;
+  },
+  // the junctions in a radius (tests, screenshots)
+  find(T, x, z, R, ty) {
+    if (!Roads.ok(T) || T.gw < 15) return []; const N = T._rn || Roads.init(T), q0 = T.q, w0 = WL; T.q = 0;
+    const out = this.near4(T, N, x - R, z - R, x + R, z + R).filter(j => (ty == null || j.ty === ty) && Math.abs(j.x - x) < R && Math.abs(j.z - z) < R).map(j => ({ j, x: j.x, z: j.z, y: Math.max(j.yA, j.yB), ty: j.ty, name: XG_NAME[j.ty] }));
+    T.q = q0; WL = w0; return out;
+  },
+};

@@ -533,7 +533,9 @@ const Town = {
   hAt(x, z, P, y) {
     if (P && P.rd) {   // a path of the road network: the blocks where they are loaded (a bridge deck too), the generator's road level further away
       if (y != null && this.loaded(x, z)) { const g = this.ground(x, z, y); if (g != null) return g; }
-      const T = this.w.T, h = T.at(x, z); return Math.floor(T.rdb > h ? T.rdb : h);
+      const T = this.w.T, h = T.at(x, z);
+      if (T.dk) { for (const e of T.dk) if (e.r === P.rd) return Math.floor(e.y); return Math.floor(h); }   // gw 15: the deck of this very road, or the ground under somebody else's bridge
+      return Math.floor(T.rdb > h ? T.rdb : h);
     }
     const N = this._net, a = z > ROAD.side0 - .5 ? LG : z > N.k.z1 ? Math.floor(this.w.T.linkH(z)) : N.y;
     if (this.loaded(x, z)) { const g = this.ground(x, z, a); if (g != null) return g; }
@@ -647,6 +649,9 @@ const Town = {
     const tp = r.tp || (r.tp = []), k = dir * 4 + lane; if (tp[k]) return tp[k];
     const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.w * .5, V = [], n = r.n;
     for (let j = 0; j < n; j += 2) { const i = dir ? n - 1 - j : j, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), sg = dir ? -1 : 1, dx = (r.px[b] - r.px[a]) * sg, dz = (r.pz[b] - r.pz[a]) * sg, l = Math.hypot(dx, dz) || 1; V.push(r.px[i] - dz / l * off, r.pz[i] + dx / l * off); }
+    if (r.isl) for (let q = 0; q < V.length; q += 2) for (const s of r.isl) {   // gw 15: round the island of a roundabout on the right-hand side, like the ring lane
+      const dx = V[q] - s.x, dz = V[q + 1] - s.z, d = Math.hypot(dx, dz), R = s.ri + 4.5; if (d < R && d > .01) { V[q] = s.x + dx / d * R; V[q + 1] = s.z + dz / d * R; }
+    }
     const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.lt = -1e9; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
   },
   rdTraffic(p) {
