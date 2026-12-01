@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  280: {
+    ru: ['🏘 В новых мирах дороги и тропинки больше не проходят сквозь дома: город и деревня оставляют под каждую дорогу, съезд развязки и тропу свой коридор, и ни один дом на нём не встаёт',
+      '🥾 Тропинка, которая ведёт в деревню, больше не обрывается у крайних домов: она идёт дальше тропой до ближайшей улицы. А тропа к соседней деревне обходит чужие сёла стороной',
+      '🧪 Новая проверка генератора на 12 сидах: ни одна стена здания не стоит на дороге или тропе (до правки так было в 10 городах из 124). Старые миры не меняются'],
+    en: ['🏘 In new worlds roads and footpaths no longer run through houses: a town or a village leaves a corridor for every road, interchange ramp and footpath, and no house is built on it',
+      '🥾 A footpath that leads to a village no longer stops at the first houses: it runs on as a path to the nearest street. A footpath to the next village goes round the other villages on its way',
+      '🧪 A new generator check over 12 seeds: no wall of a building stands on a road or a footpath (before the fix 10 towns of 124 had one). Old worlds stay as they were'],
+  },
   279: {
     ru: ['👽 Пришельцы, оставшиеся бродить по улицам из старых сохранений, исчезли: теперь они только летают ночью в тарелках. Своих пришельцев из каталога это не касается'],
     en: ['👽 Aliens left walking the streets from older saves are gone: now they only fly at night in their saucers. Aliens you placed from the catalog stay'],
