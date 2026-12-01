@@ -27,7 +27,7 @@ const bump = (b, n) => {
   const text = b.page.toString('utf8'), re = /const BUILD=\{"n":\d+/;
   assert.equal(text.split('const BUILD={"n":').length, 2, 'one BUILD in the page');
   const page = Buffer.from(text.replace(re, 'const BUILD={"n":' + n)), v = JSON.parse(b.ver);
-  return { page, ver: Buffer.from(JSON.stringify({ ...v, n, h: crypto.createHash('sha256').update(page).digest('hex'), notes: [[n, ['проверка'], ['test']], ...(v.notes || [])] })) };
+  return { page, ver: Buffer.from(JSON.stringify({ ...v, n, h: crypto.createHash('sha256').update(page).digest('hex'), hc: crypto.createHash('sha256').update([...page.toString('utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1] + '\n').join('')).digest('hex'), len: page.length, notes: [[n, ['проверка'], ['test']], ...(v.notes || [])] })) };
 };
 const A = load(process.env.A || ROOT), nA = JSON.parse(A.ver).n, B = process.env.B ? load(process.env.B) : bump(A, nA + 1), nB = JSON.parse(B.ver).n;
 const C = bump(B, nB + 1), nC = nB + 1, sw = fs.readFileSync(path.join(ROOT, 'sw.js'));
@@ -45,7 +45,10 @@ const server = http.createServer((q, r) => {
   if (u === '/sw.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(sw); }
   if (u === '/version.json') { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(S.ver); }
   if (u !== '/' && u !== '/index.html') { r.writeHead(404); return r.end('no'); }
-  S.pages++; r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': S.page.length });
+  S.pages++;
+  // 'flip': one byte differs at another place each time (a transfer that breaks on the way, never the same bytes twice)
+  if (S.how === 'flip') { const p = Buffer.from(S.page); p[(p.length >> 1) + S.pages] ^= 1; r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': p.length }); return r.end(p); }
+  r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': S.page.length });
   const half = S.page.length >> 1;
   if (S.how === 'cut') { r.write(S.page.subarray(0, half)); return setTimeout(() => q.socket.destroy(), 200); }
   if (S.how === 'slow') { r.write(S.page.subarray(0, half)); return setTimeout(() => r.end(S.page.subarray(half)), 4000); }
@@ -78,10 +81,9 @@ try {
   S.how = 'ok'; await sleep(5000);   // the first check of this page has passed
 
   // ----- 2. downloads that must not count -----
-  const bad = Buffer.from(B.page); bad[bad.length >> 1] ^= 1;
   const cases = [
     ['the download stops half way', { ver: B.ver, page: B.page, how: 'cut' }, 'net', '📡'],
-    ['one byte differs from what was published', { ver: B.ver, page: bad, how: 'ok' }, 'hash', '⚠️'],
+    ['one byte differs from what was published, at another place each time', { ver: B.ver, page: B.page, how: 'flip' }, 'hash', '⚠️'],
     ['another page answers (a Wi-Fi sign-in)', { ver: B.ver, page: Buffer.from('<!doctype html><html><body>Sign in to the network</body></html>'), how: 'ok' }, 'build', '⏳'],
     ['the new version.json is out, the page is not yet', { ver: B.ver, page: A.page, how: 'ok' }, 'build', '⏳'],
   ];
@@ -104,7 +106,7 @@ try {
   await page.evaluate(() => document.querySelector('#news [data-act="later"]').click());
 
   // ----- 2b. a server that never answers -----
-  await until('G.News.going === 0', 'the check of the card is over', 30000);
+  await until('G.News.going === 0', 'the check of the card is over', 150000);
   Object.assign(S, { ver: A.ver, page: A.page, how: 'hang' });
   await page.evaluate(() => { G.News.check(); }); await sleep(1000);   // (not awaited: evaluate would wait for the whole check)
   assert.ok(await page.evaluate(() => G.News.going > 0), 'the check waits');
@@ -115,6 +117,24 @@ try {
   S.how = 'down'; await page.reload(); await until('window.G && document.querySelector("#ver")', 'the game started after the failed downloads');
   assert.equal(await running(), nA); assert.equal(await button(), false); pass('after the failed downloads the game still starts with no network');
   Object.assign(S, { ver: A.ver, page: A.page, how: 'ok' }); await sleep(5000);
+
+  // ----- 2c. a page that is not the published bytes but is what this device always gets -----
+  // an antivirus puts a script tag of its own into the page: the game's code still matches (hc), the build is kept
+  const inj = Buffer.from(B.page.toString('utf8').replace('<head>', '<head><script type="text/javascript" src="https://av.example/inject.js" charset="UTF-8"></script>'));
+  Object.assign(S, { ver: B.ver, page: inj, how: 'ok' });
+  assert.equal(await page.evaluate(() => G.News.stage()), nB, 'a page with a script put in on the way is kept');
+  const l = await page.evaluate(() => G.News.st.last); assert.equal(l.why, 'core'); assert.equal(l.len, inj.length); assert.deepEqual(l.src, ['https://av.example/inject.js']);
+  pass('a page with a script put in by an antivirus is kept: the game in it is the published one (the card names the script)');
+  // undo: the copy goes back to A for the next parts
+  await page.evaluate(async () => { const c = await caches.open('homy-app'); await c.delete('app'); });
+  Object.assign(S, { ver: A.ver, page: A.page, how: 'ok' }); await page.evaluate(() => G.News.stage()); assert.equal(await kept(), nA);
+  // any other change that comes the same way twice in a row is what a reload would show too: kept, never stuck on the old copy
+  const odd = Buffer.from(B.page.toString('utf8').replace('<script>', '<script>;')); Object.assign(S, { ver: B.ver, page: odd, how: 'ok' });
+  assert.equal(await page.evaluate(() => G.News.stage()), nB); assert.equal(await page.evaluate(() => G.News.st.last.why), 'twice');
+  pass('a page that differs from the published one the same way twice in a row is kept');
+  await page.evaluate(async () => { const c = await caches.open('homy-app'); await c.delete('app'); });
+  Object.assign(S, { ver: A.ver, page: A.page, how: 'ok' }); await page.evaluate(() => G.News.stage()); assert.equal(await kept(), nA);
+  await page.evaluate(() => { G.News.ready = 0; G.News.known = 0; });
 
   // ----- 3. the button comes after the whole download -----
   Object.assign(S, { ver: B.ver, page: B.page, how: 'slow' });
