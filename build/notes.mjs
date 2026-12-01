@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  194: {
+    ru: ['У шкалы ⚖️ «Чёткость ↔ даль» появились засечки на каждом делении, средняя выше остальных: видно, где середина и на сколько шагов вы от неё ушли'],
+    en: ['The ⚖️ "Sharpness ↔ distance" slider has a notch at every stop, the middle one taller: you see where the middle is and how many steps away you are'],
+  },
   193: {
     ru: ['Шкала ⚖️ в ☰ теперь меняет «Чёткость ↔ даль»: влево больше пикселей и короче вид, вправо дальний горизонт при более крупных пикселях. Дальние кубы подстраиваются сами и остаются мелкими для глаза при любом положении'],
     en: ['The ⚖️ slider in ☰ now trades "Sharpness ↔ distance": left for more pixels and a shorter view, right for a far horizon in bigger pixels. Far cubes follow by themselves and stay small for the eye at any setting'],
