@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  223: {
+    ru: ['Динамит снова работает: после появления гравитации взрыв падал с ошибкой «drop is not a function», а заряд, сохранённый за секунду до взрыва, мог снова взорваться прямо при загрузке. Теперь ошибка внутри взрыва не останавливает игру, а заряд из сохранения ждёт хотя бы 3 секунды',
+      'Взрыв больше не уничтожает блоки: каждый кубик воронки вылетает по своей дуге и ложится рядом обычным блоком. Ближние к центру летят дальше, края воронки остаются валом вокруг неё, листья и стекло разлетаются дальше камня. Что потеряло опору, обрушивается по новой гравитации',
+      'Отмена взрыва и аварии больше не теряет отдельные блоки: если обломок падал в соседнюю яму того же взрыва, отмена иногда оставляла дырку'],
+    en: ['Dynamite works again: since gravity arrived, a blast failed with “drop is not a function”, and a charge saved a second before the blast could go off again right while the world loaded. Now an error inside a blast never stops the game, and a charge from a save waits at least 3 seconds',
+      'A blast no longer destroys blocks: every cube of the crater flies out along its own arc and lands nearby as an ordinary block. The ones near the centre fly farther, the edge of the crater piles up as a rim around it, leaves and glass fly farther than stone. Whatever lost its support comes down by the new gravity',
+      'Undoing a blast or a crash no longer loses single blocks: when a piece of rubble fell into a neighbouring hole of the same blow, undo could leave a hole'],
+  },
   222: {
     ru: ['Остановись и смотри: пока камера стоит, свободное время уходит в даль. Дальность обзора растёт по шагам до двух раз, пока держится частота кадров, а первое движение возвращает её обратно. Пиксели и размер дальних кубов не меняются, поэтому картинка остаётся такой же, просто видно больше мира'],
     en: ['Stop and look: while the camera stands still, the spare time goes into the distance. The view grows step by step up to twice as far as long as the frame rate holds, and the first move takes it back. Pixels and the size of far cubes do not change, so the picture keeps its look; more of the world simply shows'],

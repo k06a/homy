@@ -58,9 +58,9 @@ const Crash = {
     this.note(cells, cmd, c, x, z, Math.sin(yaw) * Math.sign(c.v || 1), Math.cos(yaw) * Math.sign(c.v || 1));   // the building as it stood before the blow: gravity is worked out from it a moment later
     for (let i = 0; i < cells.length; i += 4) w.set(cells[i], cells[i + 1], cells[i + 2], 0);
     const fx = Math.sin(yaw) * Math.sign(c.v || 1), fz = Math.cos(yaw) * Math.sign(c.v || 1), nAll = cells.length / 4, sd = (ox * 73 + oz * 31 + cmd.rec.length) | 0, before = cmd.rec.length;
+    for (let i = 0; i < cells.length; i += 4) cmd.rec.push([cells[i], cells[i + 1], cells[i + 2], cells[i + 3], 0]);   // all removals before the landings: undo walks backwards
     for (let i = 0, q = 0; i < cells.length; i += 4, q++) {
       const X = cells[i], Y = cells[i + 1], Z = cells[i + 2], id = cells[i + 3], h = hash2(X + Y * 57, Z, sd), h2 = hash2(Z - Y * 31, X, sd + 9);
-      cmd.rec.push([X, Y, Z, id, 0]);
       if (CRASH_DUST[w.pm[id]]) { if (q % 3 === 0) this.dust(X, Y, Z, id, fx * sp * .3 + (h - .5) * 8, 3 + h2 * 6, fz * sp * .3 + (h2 - .5) * 8); continue; }
       let to = null;
       for (let k = 0; k < 3 && !to; k++) {
@@ -259,16 +259,16 @@ const Crash = {
     };
     return C;
   },
-  cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; this.dirty = true; },
+  cancel(cmd) { this.list = this.list.filter(p => p.cmd !== cmd); this.parts = this.parts.filter(p => p.cmd !== cmd || (p.mesh.free(), false)); if (this.bat && this.bat.cmd === cmd) this.bat = null; for (const [j, b] of this.jobs) if (b.cmd === cmd) this.jobs.delete(j); if (this.cur === cmd) this.cur = null; if (typeof Boom !== 'undefined') Boom.q = Boom.q.filter(p => p.cmd !== cmd); this.dirty = true; },
   land(p) { if (p.cmd && p.cmd.on) { const w = Walk.w; if (!w.get(p.x1, p.y1, p.z1)) { Net.cr = 1; w.set(p.x1, p.y1, p.z1, p.id); } } },
   // everything still in the air lands at once (before the world is written)
-  settle() { this.flush(1); for (const p of this.parts) this.put(p); this.parts.length = 0; if (!this.list.some(p => p.cmd)) { this.rc.clear(); return; } this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
+  settle() { this.flush(1); if (typeof Boom !== 'undefined') Boom.settle(); for (const p of this.parts) this.put(p); this.parts.length = 0; if (!this.list.some(p => p.cmd)) { this.rc.clear(); return; } this.rc.clear(); for (const p of this.list) this.land(p); this.list = this.list.filter(p => !p.cmd); this.res.clear(); this.dirty = true; },   // dust and droplets write nothing: they fly on
   update(dt) {
     if (this.hold) return;   // the flight frozen (for pictures)
     if (this.t > 0) this.t -= dt;
     const b = this.bat; if (b) { b.t += dt; b.T += dt; if (b.t > .12 || b.T > .4) this.flush(); }
     const P = this.parts; if (P.length) { let k = 0; for (let i = 0; i < P.length; i++) { const p = P[i]; p.t += dt; if (p.t >= p.T) this.put(p); else P[k++] = p; } P.length = k; }
-    const L = this.list; if (!L.length) { if (!P.length && this.rc.size && !this.bat && !this.jobs.size) this.rc.clear(); return; }
+    const L = this.list; if (!L.length) { if (!P.length && this.rc.size && !this.bat && !this.jobs.size && !(typeof Boom !== 'undefined' && Boom.q.length)) this.rc.clear(); return; }
     let n = 0;
     for (let i = 0; i < L.length; i++) {
       const p = L[i]; p.t += dt;
