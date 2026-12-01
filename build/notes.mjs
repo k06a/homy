@@ -2,13 +2,27 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  285: {
+  288: {
     ru: ['🏃 Бег! Shift на клавиатуре, джойстик за край круга на экране (круг и ручка светлеют), клик левого стика на геймпаде и контроллере VR, в VR голыми руками — щипок и протянуть руку дальше, сантиметров на десять. Бегом примерно в 1,8 раза быстрее, прыжок с разбега дальше',
       '🦵 Тело бежит по-настоящему: шаги чаще, руки и ноги машут шире, корпус наклонён вперёд. От первого лица кулаки работают перед грудью, а голова чуть проседает на каждом шаге (в шлеме VR не качает). Шаги звучат чаще и твёрже',
       '👥 В игре вместе другие игроки видят, что вы бежите. ⌨️ Присед теперь только на C (Shift отдан бегу), в полёте Shift по-прежнему снижает'],
     en: ['🏃 Running! Shift on a keyboard, the joystick pushed past the edge of its ring on a screen (the ring and the knob light up), a click of the left stick on a gamepad or a VR controller, and with bare hands in VR a pinch dragged farther, about ten centimetres. Running is about 1.8 times faster, and a running jump goes farther',
       '🦵 The body really runs: quicker steps, wider swings of the arms and legs, the body leaning forward. In first person the fists pump in front of the chest and the head dips a little with every step (never in a VR headset). Footsteps sound quicker and harder',
       '👥 Playing together, the others see you run. ⌨️ Crouching is now on C only (Shift went to running); flying, Shift still takes you down'],
+  },
+  287: {
+    ru: ['🔄 Видно, что с обновлениями: в ☰ → «Экран и звук» строка «Версия», а тап по номеру версии в углу открывает карточку: что запущено, что на сервере, что уже скачано, работает ли служба обновлений и почему кнопки «Обновить» сейчас нет (новая версия ещё выкладывается, загрузка прервалась, нет связи, нет места). Там же «🔍 Проверить» сейчас',
+      '🛠️ Проверка обновлений больше не может зависнуть навсегда: каждый запрос к серверу ограничен по времени, поэтому соединение, повисшее после сна ноутбука, не отключает кнопку обновления до перезагрузки'],
+    en: ['🔄 You can see what is going on with updates: a Version row in ☰ → Screen and sound, and a tap on the version number in the corner opens a card: what runs, what the server has, what is already downloaded, whether the update worker runs and why there is no Update button right now (the new version is still being published, the download broke off, no connection, no room). A 🔍 Check button checks right away',
+      '🛠️ The update check can no longer hang for good: every request to the server has a time limit, so a connection that stalled while the laptop slept no longer turns the Update button off until a reload'],
+  },
+  286: {
+    ru: ['🚕 Такси, полиция, пожарные и ремонтники едут от дома по дорогам, даже если цель далеко в поле: раньше без дороги рядом с целью путь шёл одной прямой через сады и заборы. Навигатор на машине теперь тоже доводит по дорогам до ближайшей к метке точки'],
+    en: ['🚕 Taxis, the police, the fire brigade and repair crews leave the house along the roads even when the goal lies far out in the fields: with no road near the goal the way used to be one straight line through gardens and fences. The navigator by car also takes the roads to the point nearest to the mark'],
+  },
+  285: {
+    ru: ['👥 Другие игроки теперь видны на большой карте на любом масштабе: стрелка их цвета показывает, куда они смотрят, рядом имя. Кто за краем экрана, тот висит на краю в свою сторону. Вблизи видны и сами их тела и машины. Работает и через релей'],
+    en: ['👥 Other players now show on the big map at every scale: an arrow of their colour shows where they look, with their name next to it. Anyone off the screen waits at its edge in their direction. Close in their bodies and vehicles are seen too. Works through the relay as well'],
   },
   284: {
     ru: ['🏗️ Новая земля теперь и создаётся в фоновых потоках: колонны блоков, которые подгружаются, пока идёшь, едешь или летишь, генерируют воркеры, а грани размечает Rust-ядро в своём воркере. Главный поток только принимает готовое: на загрузку земли в полёте он тратит примерно на треть меньше времени, и кадры ровнее',
