@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  192: {
+    ru: ['Виллы стали смелее. В новых мирах современная вилла может получить: верхний этаж-бокс, повёрнутый поперёк первого и висящий над террасой и бассейном; гостиную в два света за сплошным стеклом; белую раму со скруглёнными углами и балконом; ламели на фасаде; террасу на крыше с выходом по лестнице и перголой; бассейн, проходящий сквозь дом под стеклянным полом; утопленный дворик с очагом и прозрачным бортом бассейна', 'Каждый приём сид включает отдельно, спокойные виллы остались. Соседи в новых мирах строят так же. Уже созданные миры и дома не меняются'],
+    en: ['Villas got bolder. In new worlds a modern villa may get: an upper box turned across the ground floor that flies out over the terrace and the pool; a double-height living room behind one sheet of glass; a white frame with rounded corners and a balcony; fins on the facade; a roof deck reached by the stairs, with a pergola; a pool that runs through the house under a glass floor; a sunken sitting court with a fire and a glass wall to the pool', 'The seed switches every move on by itself, and calm villas still come up. Neighbours in new worlds build the same way. Worlds and houses that already exist do not change'],
+  },
   191: {
     ru: ['Новая шкала в ☰: ⚖️ «Детали ↔ даль». Она решает, на что уходит один и тот же запас мощности: влево мелкие кубы и короткий вид, вправо далёкий горизонт более крупными кубами. Частоту кадров игра держит сама при любом положении'],
     en: ['A new slider in ☰: ⚖️ "Detail ↔ distance". It decides where the same power goes: left for fine cubes and a shorter view, right for a far horizon in coarser cubes. The game holds the frame rate by itself at any setting'],

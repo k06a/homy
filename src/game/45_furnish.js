@@ -96,7 +96,7 @@ function furnishWorld(w, P) {
   };
   const wallAny = (rm, id, mode, yo, ks, pref) => { for (const k of ks || R.shuffle([0, 1, 2, 3])) { const i = atWall(rm, id, k, mode, yo, null, pref); if (i) return i; } return null; };
   const mid = (rm, id, r, cx, cz, y) => { const it = L(id); if (!it) return null; const d = instDims(it, r); return add(it, Math.round((cx == null ? (rm.X0 + rm.X1 + 1) / 2 : cx) - d[0] / 2), y == null ? rm.y : y, Math.round((cz == null ? (rm.Z0 + rm.Z1 + 1) / 2 : cz) - d[2] / 2), r); };
-  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + 13 - it.model.ch); };
+  const lamp = (rm, id, cx, cz) => { const it = L(id); if (it) return mid(rm, id, 0, cx, cz, rm.y + 13 + (rm.up || 0) - it.model.ch); };   // rm.up — a double-height room: its ceiling is a storey higher
   // put on top of item sup (table, nightstand), sitting at the real height of its surface
   const onTop = (sup, id, fx, r) => {
     const it = L(id); if (!it || !sup) return null;
@@ -153,7 +153,7 @@ function furnishWorld(w, P) {
   plan.floors.forEach((fl, f) => {
     for (const r of fl.rooms) {
       const tk = plan.vil ? 0 : 1;   // the outer walls of a villa are one block thick
-      const rm = { t: r.type, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? tk : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? tk : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? tk : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? tk : 0) };
+      const rm = { t: r.type, up: f === 0 && r.type === 'living' && plan.vil && plan.vil.b && plan.vil.b.dh ? FH : 0, y: GY + f * FH + 1, X0: ox + r.x0 + 1 + (r.x0 === 0 ? tk : 0), X1: ox + r.x1 - 1 - (r.x1 === W ? tk : 0), Z0: oz + r.z0 + 1 + (r.z0 === 0 ? tk : 0), Z1: oz + r.z1 - 1 - (r.z1 === D ? tk : 0) };
       const t = rm.t, sx = rm.X1 - rm.X0 + 1, sz = rm.Z1 - rm.Z0 + 1, big = sx * sz > 500, mx = (rm.X0 + rm.X1 + 1) / 2, mz = (rm.Z0 + rm.Z1 + 1) / 2;
       accent = TH.a; const n0 = w.insts.length;
       if (t === 'living') {
