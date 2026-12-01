@@ -326,6 +326,8 @@
 "{0} lives here now": "{0}: இனி இங்கேதான் வீடு",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ மவுஸைப் பிடிக்க உலகில் கிளிக் செய்யவும் · நடக்க WASD · E — பயன்படுத்து",
 "🕹️ Left side — move, right side — look": "🕹️ இடப்பக்கம்: நகர்வு, வலப்பக்கம்: பார்வை",
+"Day": "பகல்",
+"Night": "இரவு",
 "Realistic light": "யதார்த்தமான ஒளி",
 "Little planet": "சிறிய கோள்",
 "Ray-traced horizon": "கதிரால் வரையும் அடிவானம்",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 பறத்தல் · 🌙 இரவு · ↩️ செயல்தவிர், வரலாற்றுக்கு அழுத்திப் பிடிக்கவும்",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ மவுஸைப் பிடிக்க உலகில் கிளிக் செய்யவும் · இடது பொத்தான் — செயல் · வலது பொத்தான் — எதிர்ச் செயல் · சக்கரம் — கருவி அல்லது ஜூம் · Esc — விடுவி",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — நகர்தல் · Space — குதித்தல் · C — குனிதல் · F — பறத்தல் · E — பயன்படுத்து (அழுத்திப் பிடி — மேலும்) · B — பட்டியல் · V — மூன்றாம் நபர் பார்வை · 1–5 — கருவிகள்",
-"Day": "பகல்",
-"Night": "இரவு",
 "To the gate": "வாசலுக்கு",
-"Map": "வரைபடம்",
 "Character": "கதாபாத்திரம்",
 "Photo": "படம்",
 "Help": "உதவி",
+"Time": "நேரம்",
 "Creatures": "உயிரினங்கள்",
 "Play together": "சேர்ந்து விளையாடு",
 "visiting": "விருந்தினராக",
@@ -2412,5 +2412,6 @@
 "Green light": "பச்சை விளக்கு",
 "White light": "வெள்ளை விளக்கு",
 "Instruments": "கருவிகள்",
-"Shopping bag": "ஷாப்பிங் பை"
+"Shopping bag": "ஷாப்பிங் பை",
+"Map": "வரைபடம்"
 }

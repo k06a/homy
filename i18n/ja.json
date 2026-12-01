@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} はここに住むことになりました",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ ワールドをクリックでマウスをキャプチャ · WASD で歩く · E — 使う",
 "🕹️ Left side — move, right side — look": "🕹️ 左側：移動、右側：視点",
+"Day": "昼",
+"Night": "夜",
 "Realistic light": "リアルな光",
 "Little planet": "小さな惑星",
 "Ray-traced horizon": "レイトレースの地平線",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 飛行 · 🌙 夜 · ↩️ 元に戻す、長押しで操作の履歴",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ ワールドをクリック — マウスをキャプチャ · 左ボタン — アクション · 右ボタン — 逆のアクション · ホイール — 道具またはズーム · Esc — 解除",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — 移動 · スペース — ジャンプ · C — しゃがむ · F — 飛行 · E — 使う（長押し — その他） · B — カタログ · V — 三人称視点 · 1–5 — 道具",
-"Day": "昼",
-"Night": "夜",
 "To the gate": "門へ",
-"Map": "地図",
 "Character": "キャラクター",
 "Photo": "写真",
 "Help": "ヘルプ",
+"Time": "時間",
 "Creatures": "生き物",
 "Play together": "一緒に遊ぶ",
 "visiting": "訪問中",
@@ -2412,5 +2412,6 @@
 "Green light": "緑灯",
 "White light": "白灯",
 "Instruments": "計器",
-"Shopping bag": "買い物袋"
+"Shopping bag": "買い物袋",
+"Map": "地図"
 }

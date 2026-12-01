@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} {g:يسكن|تسكن} هنا الآن",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ انقر على العالم لالتقاط الفأرة · WASD للمشي · E — استخدام",
 "🕹️ Left side — move, right side — look": "🕹️ الجهة اليسرى — الحركة، الجهة اليمنى — النظر",
+"Day": "نهار",
+"Night": "ليل",
 "Realistic light": "إضاءة واقعية",
 "Little planet": "كوكب صغير",
 "Ray-traced horizon": "أفق بتتبع الأشعة",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 طيران · 🌙 ليل · ↩️ تراجع، اضغط مطولًا لعرض سجل الإجراءات",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ انقر على العالم لالتقاط الفأرة · الزر الأيسر — الفعل · الزر الأيمن — عكسه · العجلة — الأداة أو التكبير · Esc — تحرير",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — الحركة · Space — القفز · C — الانحناء · F — الطيران · E — استخدام (ضغط مطوّل — المزيد) · B — الكتالوج · V — منظور الشخص الثالث · 1–5 — الأدوات",
-"Day": "نهار",
-"Night": "ليل",
 "To the gate": "إلى البوابة",
-"Map": "الخريطة",
 "Character": "الشخصية",
 "Photo": "صورة",
 "Help": "مساعدة",
+"Time": "الوقت",
 "Creatures": "الكائنات",
 "Play together": "اللعب معًا",
 "visiting": "في زيارة",
@@ -2412,5 +2412,6 @@
 "Green light": "ضوء أخضر",
 "White light": "ضوء أبيض",
 "Instruments": "العدادات",
-"Shopping bag": "كيس تسوق"
+"Shopping bag": "كيس تسوق",
+"Map": "الخريطة"
 }

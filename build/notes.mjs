@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  269: {
+    ru: ['⏩ Время можно ускорить: в меню ☰ → 🌍 Мир ползунок от ×1 до ×120. На ×120 сутки проходят за 12 секунд: солнце и луна бегут по небу, облака несутся, самолёты, машины на дорогах, горожане и рыбы живут по ускоренным часам',
+      '🎯 Мир в каждый момент тот же, что и на обычной скорости: всё по-прежнему детерминировано. В совместной игре часами управляет хозяин мира, гость просит его',
+      '🌙 Кнопка «День / Ночь» переехала во вкладку 🌍 Мир, рядом с ползунком времени',
+      '🗺️ Кнопки карты в меню больше нет: карта открывается тапом по миникарте или клавишей M'],
+    en: ['⏩ Time can run faster: ☰ menu → 🌍 World has a slider from ×1 to ×120. At ×120 a whole day passes in 12 seconds: the sun and the moon race across the sky, clouds rush by, planes, traffic, townsfolk and fish live by the faster clock',
+      '🎯 The world at any moment is the same as at the normal pace: everything stays deterministic. In a shared game the owner of the world sets the clock, a guest asks the owner',
+      '🌙 The Day / Night button moved to the 🌍 World tab, next to the time slider',
+      '🗺️ The menu has no Map button anymore: open the map with a tap on the minimap or the M key'],
+  },
   268: {
     ru: ['🏢 В городских домах теперь есть жизнь внутри: комнаты за перегородками с дверными проёмами, и в каждой мебель по назначению из каталога: гостиная, кухня, спальни, ванная, кабинет, детская. Над магазинами квартиры, в офисах ряды столов с компьютерами',
       '🪜 Между этажами лестницы: два марша с площадкой у стены, проём в перекрытии с перилами. По ним можно подняться на любой этаж, даже в высотке',
