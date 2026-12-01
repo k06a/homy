@@ -105,7 +105,7 @@ try {
     if (i % 5 === 0 || process.env.CLK) console.log('owner', JSON.stringify(a), '\nguest', JSON.stringify(b), process.env.CLK ? await guest.evaluate(() => JSON.stringify([G.Lock.gs, G.Lock.rate, G.Lock.B, G.Lock.rtt.slice(-3)])) : '');
     // SHOTS=dir: both screens from the same spot at the same moment of the work, side by side
     if (SHOTS && !shot && a && b && a.ph === 2 && b.ph === 2 && a.w > 160) {
-      shot = 1; const cam = () => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; G.Walk.dayT = 420; Object.assign(p, { x: -57, y: 122, z: -46, vy: 0, yaw: 0, pitch: -.78 }); return 1; };
+      shot = 1; const cam = () => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; G.Walk.dayT = 420; Object.assign(p, { x: -57, y: 122, z: -46, vy: 0, yaw: 0, pitch: -.78 }); const N = G.Net; if (!N._body) { N._body = N.body; N.body = () => null; } for (const pl of N.players.values()) N.unbody(pl); return 1; };   // (both stand on one spot: the other player's body would fill the screen)
       const T = Math.max(a.n, b.n) + 10; for (const p of [host, guest]) await p.evaluate(T => { G.Lock.cap = T; }, T);   // both stop at one tick
       for (const p of [host, guest]) { await p.setViewport({ width: 640, height: 420, deviceScaleFactor: 1, hasTouch: true }); await p.evaluate(cam); }
       for (const p of [host, guest]) for (let i = 0; i < 40 && await p.evaluate(T => RUN(Math.max(.05, (T - G.Lock.n) / 20 + .05)) < T, T); i++);
@@ -115,7 +115,7 @@ try {
       const [A, B] = await Promise.all([host.screenshot({ type: 'png' }), guest.screenshot({ type: 'png' })]);
       fs.writeFileSync(path.join(SHOTS, 'owner.png'), A); fs.writeFileSync(path.join(SHOTS, 'guest.png'), B);
       console.log('shots at ticks', t0.join('/'));
-      for (const p of [host, guest]) { await p.setViewport({ width: 360, height: 260, deviceScaleFactor: 1, hasTouch: true }); await p.evaluate(() => { G.Lock.cap = Infinity; }); }
+      for (const p of [host, guest]) { await p.setViewport({ width: 360, height: 260, deviceScaleFactor: 1, hasTouch: true }); await p.evaluate(() => { G.Lock.cap = Infinity; const N = G.Net; if (N._body) { N.body = N._body; delete N._body; } }); }
     }
     if (a && a.ph >= 4 && seen.has(2)) break;
     await both(1); await sleep(100);
