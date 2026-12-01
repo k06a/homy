@@ -15,6 +15,7 @@ const EVT = {
   theft: { e: '🦹', r: 45, t: 20, call: 'police', far: 14, w: [1, 1.5], n: tr('кража', 'a theft') },
   monster: { e: '😱', r: 60, t: 3, call: 'police', far: 38, w: [3, 1], n: tr('чудовище', 'a monster') },
   wonder: { e: '😮', r: 45, t: 3, far: 9, w: [.3, 2], n: tr('чудо', 'a wonder') },
+  boom: { e: '🧨', r: 70, t: 14, call: 'police', far: 34, w: [4, .5], n: tr('взрыв', 'an explosion') },
   erupt: { e: '🌋', r: 900, t: 12, far: 140, w: [1.2, 2], n: tr('извержение вулкана', 'a volcano erupting') },
   noise: { e: '👂', r: 32, t: 1.6, far: 0, w: [0, 1], n: tr('шум', 'a noise') },
 };
