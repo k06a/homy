@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  239: {
+    ru: ['📱 Настройки нового мира больше не ездят вбок на узких телефонах: всё помещается по ширине экрана от 320 до 430 точек и лёжа. Шкалы площади и размера участка встают под название во всю ширину, кнопки переносятся на следующую строку, а список листается только вверх и вниз'],
+    en: ['📱 The new world options no longer slide sideways on narrow phones: everything fits the width of the screen from 320 to 430 points and on its side. The floor area and lot size scales go under their names at full width, buttons wrap to the next line, and the list scrolls only up and down'],
+  },
   238: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
