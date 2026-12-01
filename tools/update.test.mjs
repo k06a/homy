@@ -1,23 +1,34 @@
 // The update is on the device before the game offers it (sw.js, News.stage in src/game/99_main.js):
-//   A=dir of the running build B=dir of the next build node tools/update.test.mjs     (each dir holds index.html and version.json)
+//   node tools/update.test.mjs                   the committed build is N; the next build N+1 (and N+2) is the same page renumbered
+//   A=dir B=dir node tools/update.test.mjs       two real builds (each dir holds index.html and version.json)
 // A small server of this test plays GitHub Pages and its failures. Checked in headless Chrome:
 // 1. the worker keeps a copy of the page, and the game starts with the server gone;
 // 2. a new build whose download is cut, changed, replaced by another page or not yet published shows no button and leaves
 //    the kept copy alone (the game still starts from it with no network);
 // 3. no button while the download is on its way; the button comes when the whole build is kept;
-// 4. with the server gone, the button brings the new build.
+// 4. with the server gone, the button brings the new build;
+// 5. during the game a newer build shows the button on top of the HUD (nothing covers it), and it works there too.
+// Runs on every pull request, so a change to sw.js, News or the HUD that loses the button is caught.
 // SHOTS=dir also writes pictures.
-// @needs A,B
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const load = d => ({ page: fs.readFileSync(path.join(d, 'index.html')), ver: fs.readFileSync(path.join(d, 'version.json')) });
-const A = load(process.env.A), B = load(process.env.B), nA = JSON.parse(A.ver).n, nB = JSON.parse(B.ver).n, sw = fs.readFileSync(path.join(ROOT, 'sw.js'));
+// the same build under another number: what a deploy looks like to the worker and the page (BUILD.n, version.json n and h)
+const bump = (b, n) => {
+  const text = b.page.toString('utf8'), re = /const BUILD=\{"n":\d+/;
+  assert.equal(text.split('const BUILD={"n":').length, 2, 'one BUILD in the page');
+  const page = Buffer.from(text.replace(re, 'const BUILD={"n":' + n)), v = JSON.parse(b.ver);
+  return { page, ver: Buffer.from(JSON.stringify({ ...v, n, h: crypto.createHash('sha256').update(page).digest('hex'), notes: [[n, ['проверка'], ['test']], ...(v.notes || [])] })) };
+};
+const A = load(process.env.A || ROOT), nA = JSON.parse(A.ver).n, B = process.env.B ? load(process.env.B) : bump(A, nA + 1), nB = JSON.parse(B.ver).n;
+const C = bump(B, nB + 1), nC = nB + 1, sw = fs.readFileSync(path.join(ROOT, 'sw.js'));
 assert.ok(nB > nA, 'B is the newer build');
 const SHOTS = process.env.SHOTS; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -97,5 +108,21 @@ try {
   await until(`window.G && document.querySelector('#ver') && +document.querySelector('#ver').textContent.match(/v(\\d+)/)[1] === ${nB}`, 'the new build runs', 30000);
   assert.equal(await button(), false); pass(`with the server gone the button brought build ${nB}`);
   await shot('updated-offline');
+
+  // ----- 5. in the game -----
+  Object.assign(S, { ver: B.ver, page: B.page, how: 'ok' }); await sleep(5000);
+  await page.evaluate(() => G.Game.play()); await until(`G.Game.state === 'walk'`, 'the game', 60000); await sleep(3000);
+  assert.equal(await button(), false, 'no button with nothing new');
+  Object.assign(S, { ver: C.ver, page: C.page }); await check();
+  await until('document.querySelector("#upd")', 'the button in the game', 30000); await sleep(500);
+  const top = await page.evaluate(() => { const r = document.querySelector('#upd').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { on: r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight, top: !!e && !!e.closest('#upd'), card: !document.querySelector('#news') || document.querySelector('#news').classList.contains('hidden') }; });
+  assert.ok(top.on, 'the button is on the screen'); assert.ok(top.top, 'nothing covers the button'); assert.ok(top.card, 'no card over the game');
+  assert.equal(await kept(), nC); pass(`in the game the button for build ${nC} is on top of the HUD`);
+  await shot('in-game-button');
+  await page.evaluate(() => document.querySelector('#upd').click()); await until('document.querySelector("#news [data-act=upd]")', 'the card');
+  await page.evaluate(() => document.querySelector('#news [data-act="upd"]').click());
+  await until(`window.G && document.querySelector('#ver') && +document.querySelector('#ver').textContent.match(/v(\\d+)/)[1] === ${nC}`, 'build ' + nC + ' runs', 60000);
+  pass(`the button in the game brought build ${nC}`);
   console.log('all ' + ok + ' passed');
 } finally { await browser.close(); server.close(); }
