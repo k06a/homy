@@ -91,7 +91,7 @@ void main(){
   c *= .94*max(lit, vec3(1.,.86,.62)*.28*ind);
   vec3 wp = vec3(e.x + dir.x*hs, hy, e.y + dir.y*hs), vd = wp - uEye;
   float fN = fogN(normalize(vd), uTime);
-  float fw2 = smoothstep(uFogR*.45, uFogR*.8, length(vd)*(1. + .3*(fN - .5)));
+  float fw2 = step(uFogR*.6, length(vd)*(1. + .45*(fN - .5)));   // opaque billows, as in FS_MAIN
   if (fw2 > 0. && fw2 < 1.) fw2 = clamp(floor(fw2*6. + (FOGB[(lp.x & 3) + (lp.y & 3)*4] + .5)/16.)/6., 0., 1.);
   o = vec4(mix(c, fogC(uFogCol, fN), fw2), 1.);
 }`;

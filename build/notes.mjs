@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  220: {
+    ru: ['Туман войны в плоском мире (🌎 выключена) теперь из непрозрачных пиксельных клубов: пиксель либо чистый, либо целиком облако, граница клубится и медленно движется. Горы и деревья за ним скрыты, а не выцветают белым. На маленькой планете тумана по-прежнему нет'],
+    en: ['The fog of war of a flat world (🌎 off) is made of opaque pixel billows now: a pixel is either clear or wholly cloud, and the edge billows and drifts slowly. Mountains and trees behind it are hidden instead of fading to white. The little planet still has no fog'],
+  },
   219: {
     ru: ['Кнопка приседа ⤵️ (в полёте ▼) теперь ровно такого же размера, как кнопка прыжка над ней, и не обрезается ни на маленьком телефоне, ни на Pro Max, ни стоя, ни лёжа'],
     en: ['The crouch button ⤵️ (▼ in flight) is now exactly the size of the jump button above it and is not cut on any phone, small or Pro Max, upright or on its side'],
