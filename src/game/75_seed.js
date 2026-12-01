@@ -35,7 +35,9 @@
 // gw 17: town streets with lanes (34_settle.js Street): avenues of two lanes each way, two-way streets with parking bays at the kerbs, narrow one-way
 //   lanes in the old centres (as many as the town's culture keeps), one-way pairs in the middle of some grids; markings, arrows; cars, the navigator
 //   and the services keep to their lane and to the direction of a one-way street
-const GENV = { gh: 4, gl: 3, gw: 17 };
+// gh 5 · gl 4 · gw 18: every room half as big again in width, depth and height, so that the furniture looks in place (40_house.js HM_XL):
+//   3.8 m ceilings with stairs of more steps, a 2.4 m hallway, bigger windows; the outbuildings of the lot and the neighbours' houses too
+const GENV = { gh: 5, gl: 4, gw: 18 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
