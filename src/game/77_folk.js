@@ -351,6 +351,17 @@ const Folk = {
     for (const zb of P.zeb || []) for (let d = -zb[4]; d <= zb[4]; d++) for (let a = -2; a <= 2; a++) { const x = Math.round(zb[0] + zb[2] * a - zb[3] * d - P.ox) >> 1, z = Math.round(zb[1] + zb[3] * a + zb[2] * d - P.oz) >> 1, q = z * W + x; if (x >= 0 && z >= 0 && x < W && z < W && c[q] === 90) c[q] = 11; }
     const open = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < c.length && !c[q] && m[Math.floor(z - P.oz) * S + Math.floor(x - P.ox)] !== SM.BLD) c[q] = 22; };
     for (const h of P.homes) open(h.x, h.z); for (const sh of P.shops) open(sh.x, sh.z);
+    { // a pocket of a few cells shut in by things (the inside of a well's rim) is no place to walk to: the nearest node of a walk must not land there
+      const dr = new Uint8Array(W * W), at = (x, z) => { const q = (Math.floor(z - P.oz) >> 1) * W + (Math.floor(x - P.ox) >> 1); if (q >= 0 && q < dr.length) dr[q] = 1; };
+      for (const h of P.homes) at(h.x, h.z); for (const sh of P.shops) at(sh.x, sh.z);
+      const seen = new Uint8Array(W * W), st = [], cells = [];
+      for (let q0 = 0; q0 < W * W; q0++) {
+        if (!c[q0] || seen[q0]) continue; seen[q0] = 1; st.push(q0); cells.length = 0; let door = 0;
+        while (st.length) { const q = st.pop(); if (cells.length < 9) cells.push(q); door |= dr[q]; const x = q % W, z = (q / W) | 0;
+          for (let k = 0; k < 4; k++) { const X = x + (k === 0) - (k === 1), Z = z + (k === 2) - (k === 3); if (X < 0 || Z < 0 || X >= W || Z >= W) continue; const r = Z * W + X; if (c[r] && !seen[r]) { seen[r] = 1; st.push(r); } } }
+        if (!door && cells.length < 9) for (const q of cells) c[q] = 0;
+      }
+    }
     return P.nav = { W, c, g: new Float32Array(W * W), from: new Int32Array(W * W), st: new Uint32Array(W * W), stamp: 0 };
   },
   // the walkable node nearest to a point (a point of a walk may fall deep inside a big building, a church or a barn: the ring grows

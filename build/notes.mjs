@@ -13,6 +13,11 @@ export const NOTES = {
       '🚇 Some roads take the mountains on instead of going round: through a ridge in a tunnel, over rivers and gorges on bridges. The tunnels are lit, with lamps in the crown and in the walls, walkways on both sides, two tubes with a wall between them for a motorway and stone portals at the mouths',
       '⛰️ In the world constructor all of the relief is on from the start: the canyon, caves, volcano, rift and sinkhole are seen from home, switch off what you do not want',
       '🌍 Worlds made before stay as they were'] },
+    ru: ['🛣️ В новых мирах деревенские улицы в масштабе машины: полоса не уже 2,8 м, главная улица шире переулков',
+      '🚶 Жители больше не идут сквозь дома к колодцу на площади: точка прогулки не попадает внутрь сруба'],
+    en: ['🛣️ In new worlds village streets are to the scale of the car: no lane narrower than 2.8 m, the main street wider than the lanes',
+      '🚶 Residents no longer walk through houses to the well on the square: a walk never ends inside its rim'],
+  },
   331: {
     ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
       '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
