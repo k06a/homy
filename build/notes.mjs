@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  239: {
+    ru: ['Виллы выпадают часто. Раньше при типе дома 🎲 вилла была одним типом из двадцати двух, и смелая вилла попадалась примерно в одном доме из двадцати пяти. Теперь сид делает виллой почти каждый второй дом: чаще всего современную, со своими приёмами (бокс над бассейном, второй свет, белая рама, ламели, терраса на крыше, утопленный дворик), на юге виллу с патио, в тропиках тропическую. Сами приёмы тоже выпадают чаще', 'Вилла выбирается и напрямую: Тип → 🏙️ Новое время → 🏙️ Вилла. Соседи в новых мирах строят так же. Уже созданные миры не меняются'],
+    en: ['Villas come up often. With the 🎲 house type a villa used to be one type of twenty-two, and a bold villa came up in about one house in twenty-five. Now the seed makes nearly every second house a villa: most often the modern one with its moves (a box over the pool, a double-height room, a white frame, fins, a roof deck, a sunken court), a patio villa in the south, a tropical one in the tropics. The moves themselves come up more often too', 'A villa can be picked directly: Type → 🏙️ Modern times → 🏙️ Villa. Neighbours in new worlds build the same way. Worlds that already exist do not change'],
+  },
   238: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
