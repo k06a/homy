@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  309: {
+  310: {
     ru: ["🚗 Машина больше не взлетает на крышу дома: когда передним колесом заезжаешь на бордюр под низкой перемычкой двери или карнизом, кузов в них не влезает, а упирается или пробивает их по энергии удара. Раньше игра «выталкивала» машину из блоков прямо наверх, на 20 с лишним кубиков",
       "🚌 Автобус и машины, которые сами возвращаются на полосу, тоже не наезжают кузовом на низкую стенку или карниз",
       "🚁 Вертолёт со спецназом снова прилетает: на вызове игра падала с ошибкой",
@@ -23,6 +23,10 @@ export const NOTES = {
       "🧱 When a block appears right inside a person, they are pushed out to the nearest place they could walk to, never through the next wall",
       "↩️ A quick tap on Undo on a slow phone no longer opens the history instead of undoing a step",
       "🚙 A car that goes off a cliff or a ledge falls faster and faster and lands, instead of sinking slowly as if it hung in the air. If the quay under it is broken and water runs in, it goes down to the bottom"],
+  },
+  309: {
+    ru: ['🔊 Звук возвращается после сворачивания: игра проверяет, что звук действительно идёт, и если система его не отпустила, сама перезапускает звук. На iPhone и iPad первое касание после возврата всегда запускает звук заново, потому что iOS может оставить его включённым, но немым. Музыка, инструменты и голоса друзей подхватываются сами'],
+    en: ['🔊 Sound comes back after minimising: the game checks that sound really plays, and if the system did not let it go, it restarts the sound by itself. On iPhone and iPad the first touch after returning always starts sound afresh, because iOS can leave it on but mute. The music, instruments and friends\' voices pick up by themselves'],
   },
   308: {
     ru: ['🚕 Такси едет весь маршрут целиком, без чёрного экрана и прыжков посередине: быстрее на прямых дорогах, медленнее в поворотах и в городах, а где земля ещё не догрузилась, притормаживает и ждёт',
