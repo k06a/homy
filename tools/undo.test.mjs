@@ -2,6 +2,7 @@
 // 1. the Command model on a fake world; 2. the built game in headless Chrome: ↩️ ↪️ sit in the bottom row of world tools on a phone
 // screen (upright and on its side), a tap undoes exactly one step, a hold opens the history panel, a tap on a step shows the world
 // right after it, "as it was" puts everything back. NO_BROWSER=1 runs only the first part.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import fs from 'node:fs';
 import assert from 'node:assert';
 import path from 'node:path';
@@ -10,8 +11,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 { // ----- 1. the model -----
   const src = fs.readFileSync(path.join(ROOT, 'src/game/68_hist.js'), 'utf8');
-  const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {};
-  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', src + '; return { Cmd, Hist };')(tr, instDims, instColors);
+  const tr = (ru, en, ...a) => en.replace(/\{(\d)\}/g, (_, i) => a[i]), instDims = () => [2, 3, 1], instColors = () => {}, Net = { tint() {} };
+  const { Cmd, Hist } = new Function('tr', 'instDims', 'instColors', 'Net', src + '; return { Cmd, Hist };')(tr, instDims, instColors, Net);
   const cells = new Map(), insts = new Set(), key = (x, y, z) => x + ',' + y + ',' + z;
   const w = { set: (x, y, z, id) => { id ? cells.set(key(x, y, z), id) : cells.delete(key(x, y, z)); }, get: (x, y, z) => cells.get(key(x, y, z)) || 0, addInst: i => insts.add(i), removeInst: i => insts.delete(i), markInst() {} };
   const state = () => [...cells].sort().join(' ') + ' | ' + [...insts].map(i => i.id + ':' + i.slots).sort().join(' ');
@@ -55,7 +56,9 @@ if (!process.env.NO_BROWSER) { // ----- 2. the game -----
   try {
     const page = await browser.newPage(), sleep = ms => new Promise(r => setTimeout(r, ms)), errs = [];
     page.on('pageerror', e => errs.push(e.message));
-    const size = async (w, h) => { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(600); };
+    // the game lays out its panels and turns the camera in its frame: wait for two of them (software rendering draws about one a second)
+    const frames = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const size = async (w, h) => { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false }); await sleep(600); await frames().catch(() => {}); };
     await size(393, 852);
     await page.goto('file://' + path.join(ROOT, 'index.html'));
     const until = async (js, what) => { for (let i = 0; i < 600; i++) { if (await page.evaluate(js).catch(() => false)) return; await sleep(500); } throw new Error('timed out: ' + what); };
@@ -63,7 +66,7 @@ if (!process.env.NO_BROWSER) { // ----- 2. the game -----
     await page.evaluate('G.UIStart.setSeed(20261129); G.Game.play(); 1'); await until('!!G.Walk.w && !!G.Walk.hud', 'the world'); await sleep(3000);
     const cdp = await page.createCDPSession();
     // the finger goes down and up on the clock of the test, not of the page: software rendering stalls for longer than a tap lasts
-    const press = async ([x, y], ms) => { const a = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] }); await sleep(ms); await Promise.all([a, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]); await sleep(1200); };
+    const press = async ([x, y], ms) => { const a = cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 0 }] }); await sleep(ms); await Promise.all([a, cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]); await sleep(1200); await frames(); };
     const tap = at => press(at, 40), hold = at => press(at, 800);
     const mid = async q => { const at = await page.evaluate(q => { const e = document.querySelector(q); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; }, q); assert.ok(at, 'on the screen: ' + q); return at; };
     // three edits through the same door the tools use
@@ -89,9 +92,11 @@ if (!process.env.NO_BROWSER) { // ----- 2. the game -----
     // the view turns so that the change is seen in the part of the screen the panel leaves free: above it on an upright screen
     const seen = () => page.evaluate(`(() => { const W = G.Walk, c = W.cam, p = W.p, [x, y, z] = window.T, d = [x + .5 - p.x, y + 1 - W.eyeY, z + .5 - p.z], dot = v => v[0] * d[0] + v[1] * d[1] + v[2] * d[2], t = Math.tan(c.fov / 2), R = document.querySelector('#hist').getBoundingClientRect();
       return { front: dot(c.f) > 0, x: (1 + dot(c.r) / dot(c.f) / t / (innerWidth / innerHeight)) / 2 * innerWidth, y: (1 - dot(c.u) / dot(c.f) / t) / 2 * innerHeight, left: R.left, top: R.top } })()`);
-    let s = await seen(); assert.ok(s.front && s.y > 60 && s.y < s.top - 30 && Math.abs(s.x - 196) < 60, 'the change is in sight above the panel: ' + JSON.stringify(s));
+    // the camera takes the new view with the next frame: software rendering draws about one a second, so wait for it
+    const view = async ok => { let s; for (let i = 0; i < 20; i++) { s = await seen(); if (ok(s)) break; await sleep(500); } return s; };
+    let s = await view(s => s.front && s.y > 60 && s.y < s.top - 30 && Math.abs(s.x - 196) < 60); assert.ok(s.front && s.y > 60 && s.y < s.top - 30 && Math.abs(s.x - 196) < 60, 'the change is in sight above the panel: ' + JSON.stringify(s));
     await size(852, 393); await tap(await mid('#hist [data-k="2"]')); await tap(await mid('#hist [data-k="1"]'));
-    s = await seen(); assert.ok(s.front && s.x > 40 && s.x < s.left - 40 && Math.abs(s.y - 196) < 90, 'on a screen lying on its side the change is in sight to the left of the panel: ' + JSON.stringify(s));
+    s = await view(s => s.front && s.x > 40 && s.x < s.left - 40 && Math.abs(s.y - 196) < 90); assert.ok(s.front && s.x > 40 && s.x < s.left - 40 && Math.abs(s.y - 196) < 90, 'on a screen lying on its side the change is in sight to the left of the panel: ' + JSON.stringify(s));
     await size(393, 852);
     await tap(await mid('#hist [data-k="0"]')); assert.equal((await st()).blk, '000');
     await tap(await mid('#hist .hf [data-act=h-back]')); assert.deepEqual(await st(), { at: 3, n: 3, blk: '101', open: false, box: false }, '"as it was" puts the world back');

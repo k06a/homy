@@ -8,7 +8,7 @@
 // Playing together the owner of the world lets the water run (a guest gets its blocks like any other edit).
 const FLOOD = { rate: 900, cap: 60000, up: 64 };   // cells a second, cells one opening may fill at most, how far above the opening the surface of the water is looked for
 const Flood = {
-  w: null, n: 0, b: [], h: [], lo: LSY, seen: new Set(), cmds: [], mute: 0, got: 0, cur: null,   // cur: the command being done right now (before it is in the history)
+  w: null, n: 0, b: [], h: [], lo: LSY, seen: new Set(), cmds: [], mute: 0, got: 0, cur: null,   // cur: the command being done right now (before it is in the history); 0: a change of nobody's (the builders)
   reset() { this.w = null; this.n = 0; this.b = []; this.h = []; this.lo = LSY; this.seen.clear(); this.cmds.length = 0; this.got = 0; },
   water(w, id) { return id && w.pm[id] === MAT.water; },
   key(x, y, z) { return (y * 65536 + z + 32768) * 65536 + x + 32768; },
@@ -19,7 +19,7 @@ const Flood = {
       const dx = k === 1 ? 1 : k === 2 ? -1 : 0, dz = k === 3 ? 1 : k === 4 ? -1 : 0, dy = k ? 0 : 1, X = x + dx, Y = y + dy, Z = z + dz, id = this.peek(w, X, Y, Z);
       if (!this.water(w, id)) continue;
       let t = Y; while (t < Y + FLOOD.up && this.water(w, this.peek(w, X, t + 1, Z))) t++;   // the surface of that water: everything below it fills
-      if (y <= t) { const c = this.cur || (Hist.at ? Hist.list[Hist.at - 1] : null); this.add(w, x, y, z, t + 1, id, c); }
+      if (y <= t) { const c = this.cur === 0 ? null : this.cur || (Hist.at ? Hist.list[Hist.at - 1] : null); this.add(w, x, y, z, t + 1, id, c); }
     }
   },
   // a block of a column that is loaded (water never makes the world generate more land)

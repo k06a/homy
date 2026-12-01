@@ -62,7 +62,7 @@ const Boom = {
     const own = d.own && !Net.ro && !Law.ro(), cmd = own ? this.cmd() : null, sd = (d.x * 73 + d.z * 31 + d.y * 7) | 0, E = Math.ceil(R * 1.1), cells = [], loose = [];
     // the vehicles around lose a share of their mass (every device: the cars of the street are its own); see hurt
     for (const c of Town.cars.slice()) {
-      if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call') continue;
+      if (!c.inst || !c.it || !c.it.model || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'fix') continue;
       const dd = Math.hypot(c.x - cx, c.y + (c.ht || 6) / 2 - cy, c.z - cz) - (c.len || 8) * .25, loss = c === d.car ? 1 : clamp((1 - dd / (R * 1.6)) * (.25 + R / 20), 0, 1);
       if (loss > .01) this.hurt(c, loss, cmd, loose, cx, cz);
     }
@@ -81,7 +81,7 @@ const Boom = {
       this.parts(i, (x, y, z, id) => loose.push(x, y, z, id)); cmd.ops.push({ do: W => W.removeInst(i), undo: W => W.addInst(i) }); w.removeInst(i);
     }
     if (!cells.length && !loose.length && !cmd.ops.length) return;
-    if (cells.length) Law.harm(cells, 4, 'boom');   // somebody else's house: the police (79_law.js)
+    if (cells.length && d.own) Law.harm(cells, 4, 'boom', d.x, d.z);   // somebody else's house: the police (79_law.js)
     Net.cr = 1; const n0 = cells.length, nobody = { units: [] }; cmd.e = '🧨'; Crash.cur = null;
     // gravity (77_fall.js): the kernel takes a picture of the world before the blast and says a moment later what has lost its support;
     // what falls is added to this same command (Crash.collapse), so one undo step still brings everything back

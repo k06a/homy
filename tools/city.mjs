@@ -12,7 +12,7 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load(extra = [], more = {}, expose = '') {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, ...more });
-  const files = ['00_util', '08_mats', '31_terrain', '33_flora', '34_settle', '36_arch', '36_cult', '37_urban', '47_venue', ...extra].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '31_terrain', '33_flora', '34_settle', '36_arch', '36_cult', '37_garage', '37_urban', '47_venue', ...extra, '79_bldg'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
   vm.runInContext(code + '\n;globalThis.X = { Settle, ST_STYLES, ST_LAYOUTS, SM, MAT, RNG, hash2, Venue, VENUES, LSY, CIVIC, Arch: typeof Arch === "undefined" ? null : Arch, Cult: typeof Cult === "undefined" ? null : Cult, CULT: typeof CULT === "undefined" ? null : CULT, Urban: typeof Urban === "undefined" ? null : Urban, TAU, clamp };' + expose + ';', ctx);
   return ctx.X;
@@ -79,7 +79,13 @@ export function drawView(X, L, s, file, cx, cz, size, dir = 0, S = 4) {
 // node tools/city.mjs test: every character of every style in every size and layout — the plan is made twice and must come out the same, every
 // column of the town is drawn (nothing may throw or leave the height of the world), the avenue of a linked town gets its car parks
 function test() {
-  const X = load(); let n = 0, lots = 0, linked = 0, worst = 0;
+  const X = load(); let n = 0, lots = 0, linked = 0, worst = 0, gar = 0;
+  // multistorey car parks (GW >= 10): on their own ground, a drive to the street, nothing built into them
+  const garages = (P, id) => { for (const g of P.garages || []) {
+      gar++; if (!g.dk) throw new Error('a garage without a way to the street: ' + id);
+      for (const o of P.bld) for (const v of o.vols) if (!v.lo && v.x1 >= g.x0 && v.x0 <= g.x1 && v.z1 >= g.z0 && v.z0 <= g.z1 && !(v.x0 >= g.x0 && v.x1 <= g.x1 && v.z0 >= g.z0 && v.z1 <= g.z1)) throw new Error('a building inside a garage: ' + id + ' ' + [v.x0, v.z0, v.x1, v.z1] + ' in ' + [g.x0, g.z0, g.x1, g.z1]);
+      if (g.stalls.length !== (g.two ? 2 : 1) * g.n * (g.K + 1)) throw new Error('garage stalls: ' + id);
+    } };
   X.Settle.tree = () => {};   // the trees are the terrain's business
   const sig = P => { let h = 2166136261; for (let i = 0; i < P.m.length; i++) h = Math.imul(h ^ P.m[i], 16777619); for (const b of P.bld) for (const v of b.vols) h = Math.imul(h ^ (v.x0 * 31 + v.z0 * 17 + v.h * 7 + v.wl + (v.seed | 0)), 16777619); return (h ^ P.boxes.length * 977 ^ P.trees.length * 131) >>> 0; };
   for (const style of Object.keys(X.ST_STYLES)) for (let va = 0; va < X.Arch.G[style].length; va++) for (const kind of [0, 1, 2]) if (X.ST_STYLES[style].kinds[kind]) for (const layout of X.ST_LAYOUTS[kind]) for (const seed of [3, 11]) {
@@ -92,6 +98,7 @@ function test() {
     const put = (x, y, z, bk) => { if (!(y >= 0 && y < top) || !L.pal[bk]) throw new Error('a block out of the world: ' + bk + ' at ' + [x, y - s.y, z] + ' in ' + id); cells++; };
     for (let Z0 = Math.floor((s.z - R) / 16) * 16; Z0 <= s.z + R; Z0 += 16) for (let X0 = Math.floor((s.x - R) / 16) * 16; X0 <= s.x + R; X0 += 16) if (((X0 + Z0) >> 4) % (kind === 2 ? 5 : 2) === 0) X.Settle.draw(L, X0, Z0, put);
     if (!cells) throw new Error('nothing drawn: ' + id); n++;
+    garages(a.P, id);
   }
   // worlds since GENV.gw 9: every regional culture (36_cult.js) in every size it may have, with the genes of two towns
   let nc = 0; if ((+process.env.GW || 1) >= 9) { X.Arch.force = null; for (const C of X.CULT) for (const kind of [0, 1, 2]) if ((C.kd || X.ST_STYLES[C.f].kinds)[kind]) for (const seed of [3, 11, 29]) {
@@ -102,9 +109,9 @@ function test() {
     const { L, s } = b, R = s.R, top = X.LSY; let cells = 0;
     const put = (x, y, z, bk) => { if (!(y >= 0 && y < top) || !L.pal[bk]) throw new Error('a block out of the world: ' + bk + ' at ' + [x, y - s.y, z] + ' in ' + id); cells++; };
     for (let Z0 = Math.floor((s.z - R) / 16) * 16; Z0 <= s.z + R; Z0 += 16) for (let X0 = Math.floor((s.x - R) / 16) * 16; X0 <= s.x + R; X0 += 16) if (((X0 + Z0) >> 4) % (kind === 2 ? 5 : 2) === 0) X.Settle.draw(L, X0, Z0, put);
-    if (!cells) throw new Error('nothing drawn: ' + id); nc++;
+    if (!cells) throw new Error('nothing drawn: ' + id); nc++; garages(a.P, id);
   } }
-  console.log('ok:', n, 'towns,', nc, 'towns of the regional cultures,', lots + '/' + linked, 'linked towns with a car park beside the avenue, slowest plan', Math.round(worst), 'ms');
+  console.log('ok:', n, 'towns,', nc, 'towns of the regional cultures,', lots + '/' + linked, 'linked towns with a car park beside the avenue,', gar, 'multistorey car parks, slowest plan', Math.round(worst), 'ms');
 }
 const cmd = process.argv[2];
 if (cmd === 'test') test();

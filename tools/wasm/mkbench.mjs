@@ -2,6 +2,7 @@
 // (JavaScriptCore, the engine of Safari) and, wrapped into bench.html, in any browser. The inputs are real chunks of the game
 // recorded while flying; the JS kernels are taken from the game sources as they are.
 // node tools/wasm/mkbench.mjs <game html with the core> <out dir>
+import '../chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';

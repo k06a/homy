@@ -284,9 +284,10 @@ const Crash = {
         const R = this.rec, b = this.box, n = R.length;
         for (let i = from; i < n; i++) { const x = R.x(i), y = R.y(i), z = R.z(i); if (x < b[0]) b[0] = x; if (x > b[3]) b[3] = x; if (y < b[1]) b[1] = y; if (y > b[4]) b[4] = y; if (z < b[2]) b[2] = z; if (z > b[5]) b[5] = z; if (!R.to(i)) this.out++; }
         const add = n - this.cells; this.cells = n; if (Hist.list.indexOf(this) >= 0) Hist.cells += add;
+        Fix.rec(this, from);   // a road or a house of the world broken: the builders will come (79_fix.js)
         this.n = tr('Блоки убраны: {0}', 'Blocks removed: {0}', this.out);
       },
-      do(w) { this.on = true; this.rec.do(w); },
+      do(w) { this.on = true; this.rec.do(w); Fix.rec(this, 0); },
       undo(w) { this.on = false; this.rec.undo(w); Crash.cancel(this); },
     };
     return C;

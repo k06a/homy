@@ -2,6 +2,7 @@
 // The built game in headless Chrome. 1. a stage of blocks in the sky: a corridor too narrow for a dresser (the ghost must not jump
 // behind either wall) and a niche at a wall (the ghost snaps away from the wall, not through it); 2. a scan of the house and garden:
 // from hundreds of standing points and view directions no offered spot is hidden from the player.
+import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import assert from 'node:assert';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
