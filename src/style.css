@@ -542,7 +542,7 @@ body.clean #netj{display:none!important}
 
 /* the big map over the whole screen (73_minimap_big.js) */
 #bmap{position:absolute;inset:0;z-index:40;background:#12131f;overflow:hidden;pointer-events:auto!important;touch-action:none}
-#bmap .bmc{position:absolute;inset:0;touch-action:none;cursor:grab}
+#bmap .bmc{position:absolute;inset:0;z-index:0;touch-action:none;cursor:grab}
 #bmap canvas{position:absolute;left:0;top:0;width:256px;height:256px;transform-origin:0 0;image-rendering:pixelated}
 #bmap>i{position:absolute;left:0;top:0;pointer-events:none}
 .bmp{width:0;height:0;margin:-10px -8px;border:8px solid transparent;border-top:0;border-bottom:20px solid #fff;filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000) drop-shadow(0 0 2px #000);transform-origin:8px 10px}
@@ -579,3 +579,76 @@ body.clean #netj{display:none!important}
 .it .rm{display:flex;align-items:center;justify-content:center;border-color:#fff}
 .it .rm .xx{font-size:12px}
 #tools [data-mode].on:not([data-mode=look])::after{box-shadow:0 0 0 1.5px #fff}
+/* The ☰ menu fits any screen: the tiles, a strip of three tabs, the rows of one tab, the way out. Nothing scrolls unless one tab alone is
+   taller than the screen, and then only its rows do: the tiles, the tabs and the way out stay in sight. Sizes follow the free height (--mh) */
+#menu{--mh:calc(100dvh - 72px - var(--sat) - var(--sab));max-height:var(--mh);overflow:hidden;gap:6px}
+#menu .mtabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;flex:none}
+#menu .mtabs .btn{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 4px;min-width:0;min-height:40px;white-space:normal;line-height:1.1;font-size:12px;overflow-wrap:anywhere}
+#menu .mtabs .btn i{font-style:normal;font-size:16px}
+#menu .mtabs .btn span{min-width:0}
+#menu .mbody{display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#menu .mtiles,#menu .mfoot{flex:none}
+#menu .mfoot{position:static;margin:0;padding:0;border:0;background:none}
+#menu .mfoot .btn{min-height:46px}
+#menu .mt{min-height:58px}
+@media (max-height:720px){#menu{padding:8px;gap:5px}#menu .mt{min-height:50px}#menu .mt i{font-size:20px}#menu .mbody{gap:4px}#menu .mfoot .btn{min-height:42px}}
+/* a low wide screen: two columns, the actions and the way out on the left, the tabs and their rows on the right */
+@media (orientation:landscape) and (max-height:560px){
+  #menu{--mh:calc(100dvh - 60px - var(--sat) - var(--sab));top:calc(54px + var(--sat));width:min(640px,calc(100% - 16px - var(--sal) - var(--sar)));display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"tiles tabs" "tiles body" "foot body";column-gap:10px;row-gap:5px;padding:8px}
+  #menu .mtiles{grid-area:tiles;align-content:start;gap:5px}#menu .mtabs{grid-area:tabs}#menu .mbody{grid-area:body}#menu .mfoot{grid-area:foot;align-self:end}
+  #menu .mt{min-height:44px}#menu .mt i{font-size:18px}#menu .mt span{font-size:11px}
+}
+#menu .mrow{min-height:38px}
+#menu .mrow span{white-space:nowrap}
+#menu .mrow .mrng{flex:1 1 60px;min-width:50px}
+#menu .mrow.mw{min-height:0}
+#menu .mbody>.mrow:last-child:has(#fps){min-height:0;height:14px;margin-top:-4px}
+#menu .mtabs .btn{white-space:nowrap;overflow-wrap:normal}
+#menu .mtabs .btn span{overflow:hidden;text-overflow:ellipsis}
+@media (max-width:480px){#menu .mtabs .btn{flex-direction:column;gap:0;font-size:11px;padding:3px 2px;min-height:42px}}
+/* the smallest phones upright: flat tiles (picture beside the word) and lower rows */
+@media (orientation:portrait) and (max-height:600px){
+  #menu{--mh:calc(100dvh - 62px - var(--sat) - var(--sab));top:calc(56px + var(--sat));gap:4px}
+  #menu .mt{flex-direction:row;gap:4px;min-height:36px;padding:2px 3px}#menu .mt i{font-size:17px}#menu .mt span{font-size:11px;text-align:left}
+  #menu .mtiles{gap:4px}#menu .mrow{min-height:32px}#menu .mrow .btn.sm,#menu .mrow select{min-height:32px;padding-top:2px;padding-bottom:2px}#menu .mtabs .btn{min-height:36px}#menu .mfoot .btn{min-height:40px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #menu{grid-template-columns:minmax(0,6fr) minmax(0,8fr)}
+  #menu .mt{padding:3px 2px}#menu .mt span{font-size:10.5px}
+  #menu .mrow{min-height:34px}#menu .mrow .btn.sm,#menu .mrow select{min-height:32px;padding-top:2px;padding-bottom:2px}#menu .mbody{gap:3px}
+}
+/* the lowest screens on their side: the menu starts at the very top, beside the ☰ button and not under it */
+@media (orientation:landscape) and (max-height:360px){
+  #menu{--mh:calc(100dvh - 12px - var(--sat) - var(--sab));top:calc(6px + var(--sat));right:calc(124px + var(--sar));width:min(560px,calc(100% - 132px - var(--sal) - var(--sar)));padding:6px}
+  #hud.lh #menu{right:auto;left:calc(8px + var(--sal))}
+  #menu .mrow{min-height:32px}#menu .mtabs .btn{min-height:34px}#menu .mfoot .btn{min-height:38px}
+}
+#menu .mrow:has(.mrng) span{flex:none}
+#menu .mrow .mrng{flex:1 1 40px;min-width:36px}
+#menu .mbody>.mrow:last-child:has(#fps){overflow:hidden;flex:none}
+#menu #fps{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:14px}
+@media (orientation:portrait) and (max-height:600px){
+  #menu .mt{flex-direction:column;gap:0;min-height:42px;padding:2px}#menu .mt i{font-size:16px}#menu .mt span{font-size:10.5px;text-align:center}
+}
+@media (orientation:landscape) and (max-height:360px){
+  #menu .mtiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #menu{grid-template-columns:minmax(0,5fr) minmax(0,9fr)}
+  #menu .mtabs .btn{flex-direction:column;gap:0;font-size:10.5px;padding:2px;min-height:36px}
+  #menu .mrow span{font-size:13px}#menu .mrow b[data-rv]{min-width:52px;font-size:12px}#menu .mrow{gap:6px}
+}
+#menu .mtabs .btn span{max-width:100%}
+@media (max-width:480px){#menu .mtabs .btn{white-space:normal;line-height:1.05}#menu .mtabs .btn span{overflow-wrap:anywhere}}
+@media (orientation:landscape) and (max-height:360px){#menu .mtabs .btn{white-space:normal;line-height:1.05}#menu .mtabs .btn span{overflow-wrap:anywhere}}
+/* the start screen: "New world" folds and unfolds its options (the chevron turns down when they are open); the options are three tabs */
+.nrow{position:relative;padding-right:40px}
+.nrow .chev{position:absolute;right:14px;top:50%;width:11px;height:11px;margin-top:-7px;border-right:3px solid #fff;border-top:3px solid #fff;transform:rotate(45deg);transition:transform .15s;filter:drop-shadow(0 0 1px #000)}
+#start:not(.home):not(.fold) .nrow .chev{transform:rotate(135deg);margin-top:-10px}
+#start.fold .nbody{display:none!important}
+#start.fold:not(.home) .nrow small{display:none}
+.otabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;grid-column:1/-1;margin-top:6px}
+.otabs .btn{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:6px 4px;font-size:14px;font-weight:800;white-space:nowrap}
+.otabs .btn i{font-style:normal;font-size:18px}
+.otabs .btn span{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.otabs+.oh{margin-top:0;padding-top:4px;font-size:12px;border-bottom:0}
+.otabs+.oh .btn{opacity:1;white-space:nowrap}
+.otabs+.oh{opacity:1}.otabs+.oh span{color:var(--mut)}

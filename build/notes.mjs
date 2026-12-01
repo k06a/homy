@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  197: {
+    ru: ['Меню ☰ помещается на любом экране: настройки разложены по трём вкладкам (🌍 Мир, 🎮 Управление, 🖥️ Экран и звук), быстрые действия сверху и «Выйти» внизу всегда на виду. На телефоне, лежащем на боку, меню встаёт в две колонки',
+      'Новый мир состоит из трёх частей со своими опциями и своим 🎲: 🏠 Дом, 🌳 Участок, 🌍 Мир. Тап по шапке «Новый мир» сворачивает и разворачивает опции. При смене опции пересобирается только затронутая часть: дорога или соседи больше не перестраивают дом',
+      'Большая карта: тянется без рывков и скользит после броска пальцем; приближение плавное (щипок, колесо, кнопки), а новая детальность дорисовывается поверх уже видимой картинки'],
+    en: ['The ☰ menu fits any screen: settings sit on three tabs (🌍 World, 🎮 Controls, 🖥️ Screen and sound), quick actions on top and Exit at the bottom are always in sight. On a phone on its side the menu takes two columns',
+      'A new world is three parts with their own options and their own 🎲: 🏠 House, 🌳 Lot, 🌍 World. A tap on the "New world" header folds and unfolds the options. Changing an option rebuilds only the part it belongs to: the road or the neighbours no longer rebuild the house',
+      'The big map: it drags without jerks and glides after a flick; zooming is smooth (pinch, wheel, buttons), and the new level of detail is drawn over the picture already on the screen'],
+  },
   196: {
     ru: ['Виллы стали смелее. В новых мирах современная вилла может получить: верхний этаж-бокс, повёрнутый поперёк первого и висящий над террасой и бассейном; гостиную в два света за сплошным стеклом; белую раму со скруглёнными углами и балконом; ламели на фасаде; террасу на крыше с выходом по лестнице и перголой; бассейн, проходящий сквозь дом под стеклянным полом; утопленный дворик с очагом и прозрачным бортом бассейна', 'Каждый приём сид включает отдельно, спокойные виллы остались. Соседи в новых мирах строят так же. Уже созданные миры и дома не меняются'],
     en: ['Villas got bolder. In new worlds a modern villa may get: an upper box turned across the ground floor that flies out over the terrace and the pool; a double-height living room behind one sheet of glass; a white frame with rounded corners and a balcony; fins on the facade; a roof deck reached by the stairs, with a pergola; a pool that runs through the house under a glass floor; a sunken sitting court with a fire and a glass wall to the pool', 'The seed switches every move on by itself, and calm villas still come up. Neighbours in new worlds build the same way. Worlds and houses that already exist do not change'],

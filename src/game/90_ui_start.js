@@ -15,7 +15,7 @@ const WAYS = ['any', 'none', 'track', 'road', 'highway'], wayOpt = PP => PP.road
 const NB = { none: [0, 0], hamlet: [1, 0], street: [1, 1], dense: [2, 1] };   // step → [the `town` number, next-door neighbours]
 const multi = (k, e, n, map) => ({ k, e, n, t: 'multi', names: 1, v: Object.keys(map).map(id => [id, map[id][0], map[id][1]]) });
 const OPTS = [
-  { h: tr('🏠 Дом', '🏠 House'), d: 'h' },
+  { h: tr('Дом', 'House'), e: '🏠', d: 'h', a: tr('другой дом', 'another house') },
   // the type is a two-level choice: a tradition (the seed picks a house of it) and, inside it, a house type
   { k: 'type', e: '🏘️', n: tr('Тип', 'Type'), t: 'tree', v: [['any', '🎲']].concat(Object.keys(HGROUPS).map(g => [g, HGROUPS[g].e, HGROUPS[g].ids.map(k => [k, HTYPES[k].e])])) },
   { k: 'style', e: '🎨', n: tr('Стены', 'Walls'), t: 'seg', v: [['any', '🎲']].concat(Object.keys(STYLE_UI).map(k => [k, STYLE_UI[k]])) },
@@ -25,14 +25,14 @@ const OPTS = [
   { k: 'beds', e: '🛏️', n: tr('Спальни', 'Bedrooms'), t: 'num', min: 1, max: 6 },
   { k: 'baths', e: '🛁', n: tr('Ванные', 'Bathrooms'), t: 'num', min: 1, max: 3 },
   multi('extras', '➕', tr('В доме', 'Extras'), EXTRAS),
-  { h: tr('🌳 Участок', '🌳 Lot'), d: 'l' },
+  { h: tr('Участок', 'Lot'), e: '🌳', d: 'l', a: tr('другой участок', 'another lot') },
   { k: 'lot', e: '📏', n: tr('Размер', 'Size'), t: 'rng', v: LOT_TICKS, u: tr('сот.', 'm²'), f: v => tr('{0}', '{1}', v / 100, v) },   // Russian counts lots in hundreds of square metres
   { k: 'fence', e: '🚧', n: tr('Забор', 'Fence'), t: 'seg', v: [[0, '🚫'], [1, '🪵'], [2, '🌿']] },
   { k: 'trees', e: '🌲', n: tr('Деревья', 'Trees'), t: 'seg', v: [[0, '🚫'], [1, tr('мало', 'few')], [2, tr('много', 'many')]] },
   multi('yard', '🌷', tr('Сад', 'Garden'), YARD),
   multi('water', '💧', tr('Вода', 'Water'), WATER),
   multi('outs', '🛖', tr('Постройки', 'Outbuildings'), OUTS),
-  { h: tr('🌍 Мир', '🌍 World'), d: 'w' },
+  { h: tr('Мир', 'World'), e: '🌍', d: 'w', a: tr('другой мир', 'another world') },
   { k: 'biome', e: '🌦️', n: tr('Природа', 'Nature'), t: 'seg', v: [['any', '🎲']].concat(BIOMES.slice(0, 6).map(k => [k, BIOME_UI[k][0]])) },
   { k: 'site', e: '📍', n: tr('Рядом', 'Nearby'), t: 'multi', any: 1, names: 1, v: SITES.filter(k => k !== 'town').map(k => [k, SITE_UI[k][0], SITE_UI[k][1]]) },   // next-door neighbours ('town') are a step of the Neighbours row
   multi('relief', '⛰️', tr('Рельеф', 'Relief'), RELIEF_UI),
@@ -70,14 +70,14 @@ function parseSeed(t) {
   let h = 0x811c9dc5; for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0;
 }
 const UIStart = {
-  root: null, PP: null, regenT: 0,
+  root: null, PP: null, regenT: 0, otab: store.get('otab', 'h'), fold: store.get('fold', false),
   show() {
     if (!this.root) {
       this.root = el(`<div id="start"><div class="pvw"><div class="pvname"></div>
         <div class="vstrip scroll new">${Array.from({ length: NVAR }, (_, i) => `<button class="vt" data-v="${i}">${i + 1}</button>`).join('')}</div><div class="fstrip new"></div></div><div class="card px">
         <div class="hrow"><h1>🏡 Homy</h1><button class="btn sm new" data-act="shuffle">🎲</button>${I18N.select()}</div>
         <div class="list scroll">
-          <button class="nrow" data-act="new"><b>${tr('➕ Новый мир', '➕ New world')}</b><small class="new">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</small></button>
+          <button class="nrow" data-act="new"><b>${tr('➕ Новый мир', '➕ New world')}</b><i class="chev"></i><small class="new">${tr('Настрой дом, жми 🎲 или листай варианты под домом 👉', 'Set the options, hit 🎲 or browse the variants under the house 👉')}</small></button>
           <div class="nbody new">
             <div class="seedrow"><span title="${tr('Сид мира', 'World seed')}">🌱</span><input class="seedin" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="${tr('вставьте сид: мир с его настройками', 'paste a seed: a world with its settings')}"><button class="btn sm" data-act="copy" title="${tr('Сид мира', 'World seed')}">📋</button><button class="btn sm" data-act="seed">🎲</button></div>
             <div class="opts"></div>
@@ -87,7 +87,7 @@ const UIStart = {
         </div>
         <div class="foot"><button class="btn big go new" data-act="gen">${tr('🏡 Создать', '🏡 Create')}</button><button class="btn big go home" data-act="open">${tr('▶️ Открыть', '▶️ Open')}</button></div></div></div>`);
       this.root.addEventListener('change', async e => { if (e.target.type === 'file' && e.target.files[0]) { const id = await Save.import(e.target.files[0]); e.target.value = ''; if (id) this.pick(id); } });
-      $('#ui').appendChild(this.root);
+      $('#ui').appendChild(this.root); this.root.classList.toggle('fold', !!this.fold);
       this.root.addEventListener('click', e => this.click(e));
       // tick sliders (lot size, house area): tap or drag along the ticks
       const opts = $('.opts', this.root); let sdrag = null;
@@ -169,7 +169,7 @@ const UIStart = {
   stop() { const j = this.tj; if (j && j.own && j.c) j.c.world.free(); this.tj = null; this.tq.length = 0; },
   // after a build: the floors of the house on the screen, and the pack of variants when the options or the seed changed
   pack() {
-    const d = this.demo, key = d.seed + JSON.stringify(P), bg = (q, u) => { const e = $(q, this.root); if (e) e.style.backgroundImage = u ? `url(${u})` : ''; };
+    const d = this.demo, key = this.lotSig(this.PP || P, (P.hs || d.seed) >>> 0), bg = (q, u) => { const e = $(q, this.root); if (e) e.style.backgroundImage = u ? `url(${u})` : ''; };
     const card = (b, cut) => ({ world: b.world, plan: b.plan, cut, yaw: 3.75, pitch: cut ? 1.05 : .6, zoom: cut ? .78 : .92, auto: false, cam: new Camera(), land: null });
     this.fth = []; this.cutUI();
     for (let i = 0; i <= d.plan.F; i++) this.tq.push({ make: () => card(d, i), done: u => { this.fth[i] = u; bg(`.ft[data-cut="${i}"]`, u); } });
@@ -213,6 +213,15 @@ const UIStart = {
   // The same seed then grows the world around the lot (see Game.enter)
   // the options and a seed → the options as the generator reads them (PP), the plan and the lot with the house
   make(seed, hs = this.hseed()) {
+    const PP = this.prep(seed), plan = genPlan(PP, hs, (hs >>> 8) & 3), world = buildHouse(plan, PP); PP.garden = world.meta.garden; world.markAll();
+    return { PP, plan, world };
+  },
+  // What each layer is grown from. The preview rebuilds a layer only when its own signature changes: a house or lot option leaves the world
+  // around as it stands, a world option (the road, the relief, the creatures…) leaves the house and the lot. The house and the lot share one
+  // block of voxels, so they are rebuilt together; the nature and the place shape the lot too (its ground, its plants, the house type the seed picks)
+  lotSig(PP, hs) { const o = Object.assign({}, PP); for (const k of ['way', 'relief', 'life', 'nb', 'town', 'gw', 'hs']) delete o[k]; return JSON.stringify([o, hs]); },
+  landOpt(PP, w) { return { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: w.meta.back, hole: true, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: PP.relief }; },
+  prep(seed) {
     const PP = Object.assign({}, P); PP.ls = this.lseed();
     // "random" location: the seed picks a combination of features (at least one)
     if (!Array.isArray(PP.site)) { const pr = { town: .55, river: .25, lake: .25, sea: .25, cliff: .2, mount: .3, forest: .35, island: .12 }; PP.site = SITES.filter((k, i) => hash2(seed, 20 + i, 5) < pr[k]); if (!PP.site.length) PP.site = [SITES[Math.floor(hash2(seed, 1, 5) * SITES.length)]]; }
@@ -226,16 +235,17 @@ const UIStart = {
       PP.hutOut = q.wat || q.island ? 1 : 0; if (PP.hutOut) PP.outs = PP.outs.filter(k => k !== 'hut'); }   // a house on the beach stands on sand
     PP.area = AREA_TICKS[PP.area]; PP.lot = LOT_TICKS[PP.lot];
     if (BIO[PP.biome] == null) PP.biome = hash2(seed, 2, 5) < .4 ? 'meadow' : BIOMES[Math.floor(hash2(seed, 3, 5) * 6)];
-    const plan = genPlan(PP, hs, (hs >>> 8) & 3), world = buildHouse(plan, PP); PP.garden = world.meta.garden; world.markAll();
-    return { PP, plan, world };
+    return PP;
   },
   build() {
-    const d = this.demo; if (!d) return; this.regenT = 0; this.stop(); if (d.world) d.world.free();
-    const v = d.v, seed = this.seed(), b = this.make(seed), PP = this.PP = b.PP;
-    d.plan = b.plan; d.world = b.world; d.cut = 0;
+    const d = this.demo; if (!d) return; this.regenT = 0;
+    const v = d.v, seed = this.seed(), hs = this.hseed(), PP = this.PP = this.prep(seed), ls = this.lotSig(PP, hs), newLot = !d.world || ls !== d.lotSig;
+    if (newLot) { this.stop(); if (d.world) d.world.free(); const b = this.make(seed, hs); d.plan = b.plan; d.world = b.world; d.cut = 0; d.lotSig = ls; }
+    PP.garden = d.world.meta.garden; this.built = { lot: newLot, land: false };   // what this call rebuilt (for tests)
     // the world around the lot: the same seed and world options as in the game (a hole is left for the lot, which is drawn on its own)
-    if (d.land) d.land.free();
-    d.land = new Land(seed | 0, d.world, null, { site: PP.site, biome: PP.biome, town: PP.town, life: [], bx: d.world.meta.back, hole: true, gw: PP.gw | 0, road: wayOpt(PP), ferry: PP.ferry, hut: PP.hutOut, relief: PP.relief }); d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
+    const lo = this.landOpt(PP, d.world), gs = JSON.stringify([seed | 0, d.world.sx, d.world.sz, lo]);
+    if (d.land && gs === d.landSig) d.land.relot(d.world);
+    else { if (d.land) d.land.free(); d.land = new Land(seed | 0, d.world, null, lo); d.landSig = gs; this.built.land = true; } d.land.fogR = Math.min(Quality.view(), 1250);   // how far the world around the lot is shown: follows the automatic quality level, up to 250 m
     // the neighbours next door stand in exact voxels, like the house itself: the ring of exact voxels reaches the far corner of their lots
     { const L = d.land, cx = d.world.sx / 2, cz = d.world.sz / 2; let r = 92;
       for (const i of [-1, 1]) if (L.T.built(i)) { const q = L.slot(i); r = Math.max(r, Math.hypot(Math.max(cx - q.x0, q.x0 + q.sx - cx), Math.max(cz, SLOT - cz))); }
@@ -248,7 +258,7 @@ const UIStart = {
     if (d.land && d.land.T.topo) more.push(...d.land.T.topo());
     const S = sc[0] + ' ' + sc[1] + (sc[1] === tr('На улице', 'On a street') || !more.length ? '' : ' · ' + more.join(' · '));
     if (!this.home) $('.pvname', this.root).innerHTML = `<b>${tr('Вариант', 'Variant')} ${v + 1}/${NVAR}</b> · ${T.e} ${T.n} · ${d.plan.area} ${tr('м²', 'm²')} · ${tr('участок {0} сот.', 'lot {1} m²', (lotA / 100).toFixed(1), lotA)}<br>${S} · ${B[0]} ${B[1]}`;
-    this.varUI(); this.pack();
+    this.varUI(); if (newLot) this.pack();
   },
   varUI() { const v = this.demo.v; $$('.vt', this.root).forEach((c, i) => { c.classList.toggle('on', i === v); if (i === v && c.scrollIntoView && c.parentNode.scrollWidth > c.parentNode.clientWidth) c.parentNode.scrollLeft = c.offsetLeft - (c.parentNode.clientWidth - c.offsetWidth) / 2; }); },
   setVar(v) { const d = this.demo; v = clamp(v, 0, NVAR - 1); if (v === d.v) return; d.v = v; Sfx.play('ui'); this.regenT = now() + 40; this.varUI(); },
@@ -268,8 +278,12 @@ const UIStart = {
     Picker.drawCard(d, dt, 10); this.tiles(dt);
   },
   render() {
-    $('.opts', this.root).innerHTML = OPTS.map(o => {
-      if (o.h) return `<div class="oh"><span>${o.h}</span><button class="btn sm" data-act="dice-${o.d}" title="${tr('Другой вариант, остальное не меняется', 'Another one, the rest stays')}">🎲</button></div>`;
+    // Three parts, three tabs: the house, the lot, the world around. Each has its own generator and its own 🎲 (another one, the other two stay),
+    // and only the options of the open part are shown
+    const secs = OPTS.filter(o => o.h), cur = secs.find(o => o.d === this.otab) || secs[0]; let sec = null;
+    $('.opts', this.root).innerHTML = `<div class="otabs">${secs.map(o => `<button class="btn sm${o === cur ? ' on' : ''}" data-act="otab" data-t="${o.d}"><i>${o.e}</i><span>${o.h}</span></button>`).join('')}</div>` +
+      `<div class="oh"><span>${tr('Остальное не меняется', 'The rest stays as it is')}</span><button class="btn sm" data-act="dice-${cur.d}">🎲 ${cur.a}</button></div>` + OPTS.map(o => {
+      if (o.h) { sec = o; return ''; } if (sec !== cur) return '';
       let ctl = '';
       if (o.t === 'seg') ctl = o.v.map(([v, l]) => `<button class="btn sm${P[o.k] == v ? ' on' : ''}" data-k="${o.k}" data-v="${v}">${l}</button>`).join('');
       // two levels: the groups, then the members of the chosen group (the group button itself leaves the member to the seed)
@@ -300,7 +314,8 @@ const UIStart = {
       store.set('params', P); this.render(); this.regenT = now() + 350; return;
     }
     if (a === 'gen') Game.play();
-    else if (a === 'new') this.pick('new');
+    else if (a === 'new') { if (this.sel === 'new') { this.fold = !this.fold; store.set('fold', this.fold); this.root.classList.toggle('fold', !!this.fold); } else { this.fold = false; store.set('fold', false); this.root.classList.remove('fold'); this.pick('new'); } }
+    else if (a === 'otab') { Sfx.play('ui'); this.otab = b.dataset.t; store.set('otab', this.otab); this.render(); }
     else if (a === 'join') Net.ask();
     else if (a === 'pals') Pal.open();
     else if (a === 'open') Save.resume(this.sel);
