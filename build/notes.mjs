@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  239: {
+    ru: ['🧪 Генератор мира под тестами (node tools/gen.test.mjs, без браузера, части идут параллельно): одно зерно даёт один и тот же мир в новой копии игры, при обратном порядке запросов, в фоновых потоках и в WebAssembly против JS, байт в байт',
+      '🚪 Инварианты: в каждом типе дома можно дойти до каждой комнаты и двери, мебель не стоит в стенах, здания городов всех стилей не налезают друг на друга и на проезжую часть, двери выходят к улицам, жители не ходят сквозь стены, сеть дорог связывает все поселения, ничего не висит в воздухе и вода не стоит на воздухе',
+      '📊 Доли по сотне зёрен (биомы, места, типы домов, стили городов, вода, поселения) и golden-хэши слоёв нескольких миров для каждой версии генератора: старые миры игроков не должны меняться',
+      '🔎 Тесты уже нашли: соломенная крыша тропической виллы висит над стенами, в тропических деревнях деревья растут сквозь дома на сваях, саванна, болото и грибной лес никогда не выпадают в случайном мире. Это записано как известные проблемы'],
+    en: ['🧪 The world generator is under test (node tools/gen.test.mjs, no browser, the parts run side by side): one seed gives the same world in a fresh copy of the game, with the questions asked in the opposite order, in worker threads and in WebAssembly against JS, byte for byte',
+      '🚪 Invariants: in every house type every room and door can be walked to, no furniture stands in a wall, the buildings of towns of every style overlap neither each other nor the carriageway, doors open onto the streets, residents do not walk through walls, the road network joins every settlement, nothing hangs in the air and no water stands on air',
+      '📊 Shares over a hundred seeds (biomes, places, house types, town styles, water, settlements) and golden hashes of the layers of a few worlds for every generator version: the old worlds of the players must not change',
+      '🔎 What the tests found already: the thatch of the tropical villa hovers above its walls, in tropical villages trees grow through the houses on stilts, savanna, swamp and mushroom forest never come in a random world. They are listed as known problems'],
+  },
   238: {
     ru: ['🧱 Люди и животные больше не ходят сквозь стены, не застревают в них и не появляются внутри блоков. Каждый шаг каждого, кто стоит на ногах (соседи, жители городов, собаки, звери, полиция, пожарные), проверяется по настоящим кубикам: где стена, там стена',
       '🚧 Построил стену поперёк тротуара: прохожие обходят её, а горожанин, который шёл по своему расписанию, сворачивает в обход и догоняет его за углом. Замурованный ждёт, пока появится проход, а не проходит насквозь. Сетка участка соседей узнаёт о каждом новом блоке сразу',
