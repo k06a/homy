@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  290: {
+  291: {
     ru: ['🛣 Улицы в городах новых миров стали гораздо шире и в основном двусторонние: в больших городах проспекты по две полосы в каждую сторону с двойной сплошной, обычные улицы по полосе в каждую сторону с парковочными карманами вдоль тротуаров, тротуары шире. Сами города на 20% просторнее, кварталы крупнее',
       '🏘 В старых центрах узкие переулки, часть из них с односторонним движением: сколько таких, решает культура города (в средиземноморских и старых европейских больше, в современных меньше). В середине некоторых городов-сеток есть пары встречных односторонних улиц',
       '➡️ Разметка: пунктир между встречными полосами, линии между полосами, края парковочных карманов, стрелки на односторонних улицах. В карманах стоят припаркованные машины, ночью их больше',
@@ -11,6 +11,14 @@ export const NOTES = {
       '🏘 Old centres keep narrow lanes, some of them one-way: how many is up to the culture of the town (more in Mediterranean and old European towns, fewer in modern ones). Some grid towns have pairs of one-way streets running opposite ways in the middle',
       '➡️ Markings: a dashed line between the two directions, lines between lanes, the edges of the parking bays, arrows on one-way streets. Parked cars stand in the bays, more of them at night',
       '🚗 Residents\' cars, taxis, the police and repair crews keep to their lane and never drive against a one-way street, and the navigator plans a drive by the directions. Also fixed: service cars kept to the left lane, now they keep right. Old worlds stay as they were'],
+  },
+  290: {
+    ru: ['🏃 Бег! Shift на клавиатуре, джойстик за край круга на экране (круг и ручка светлеют), клик левого стика на геймпаде и контроллере VR, в VR голыми руками — щипок и протянуть руку дальше, сантиметров на десять. Бегом примерно в 1,8 раза быстрее, прыжок с разбега дальше',
+      '🦵 Тело бежит по-настоящему: шаги чаще, руки и ноги машут шире, корпус наклонён вперёд. От первого лица кулаки работают перед грудью, а голова чуть проседает на каждом шаге (в шлеме VR не качает). Шаги звучат чаще и твёрже',
+      '👥 В игре вместе другие игроки видят, что вы бежите. ⌨️ Присед теперь только на C (Shift отдан бегу), в полёте Shift по-прежнему снижает'],
+    en: ['🏃 Running! Shift on a keyboard, the joystick pushed past the edge of its ring on a screen (the ring and the knob light up), a click of the left stick on a gamepad or a VR controller, and with bare hands in VR a pinch dragged farther, about ten centimetres. Running is about 1.8 times faster, and a running jump goes farther',
+      '🦵 The body really runs: quicker steps, wider swings of the arms and legs, the body leaning forward. In first person the fists pump in front of the chest and the head dips a little with every step (never in a VR headset). Footsteps sound quicker and harder',
+      '👥 Playing together, the others see you run. ⌨️ Crouching is now on C only (Shift went to running); flying, Shift still takes you down'],
   },
   289: {
     ru: ['🧱 Строители больше не сваливают обломки в кузов: каждый упавший кирпич они подбирают и ставят обратно на его место, кубики сами взлетают из кучи в свою дыру. Из кузова везут только то, чего не хватило, а в кузов уходят лишь остатки мебели и чужой мусор'],

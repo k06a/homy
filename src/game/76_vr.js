@@ -262,7 +262,7 @@ const VR = {
   // a held controller (a stick and buttons), as opposed to a tracked bare hand
   isCtl(s) { return !!(s && s.gamepad && s.gamepad.axes.length >= 4 && !s.hand); },
   // controllers: XR ones and ordinary gamepads paired with a phone or a tablet. XR controllers carry the full set of actions:
-  //   left:  stick — walk (or drive); trigger — the suggested action (get in / out, otherwise jump); grip — pickaxe size; X — undo; Y — day / night
+  //   left:  stick — walk (or drive), a click of it — run; trigger — the suggested action (get in / out, otherwise jump); grip — pickaxe size; X — undo; Y — day / night
   //   right: stick — turn in steps, up / down while flying; trigger — act where the controller points; grip — next tool; A — jump; B — fly; a click of the stick — crouch / stand up
   //   both grips held — move the hands apart / together to scale the world
   pads(p, dt) {
@@ -281,7 +281,7 @@ const VR = {
         if (!g || !g.connected || g.axes.length < 2) continue;
         mx += dz(g.axes[0]); mz += dz(g.axes[1]); if (g.axes.length >= 4) { tx += dz(g.axes[2]); ty += dz(g.axes[3]); }
         const B = i => g.buttons[i] && g.buttons[i].pressed;
-        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16; if (B(1)) btn |= 8 << 16;
+        if (B(3)) btn |= 1 << 16; if (B(0)) btn |= 2 << 16; if (B(7) || B(5)) btn |= 4 << 16; if (B(1)) btn |= 8 << 16; if (B(10)) btn |= 16 << 16;
       }
     }
     if (mx || mz) { const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } Walk.joy[0] = mx; Walk.joy[1] = mz; this.padJoy = true; }
@@ -293,10 +293,11 @@ const VR = {
     if (p.fly && Math.abs(ty) > .5) { k.hold_up = ty < 0; k.hold_down = ty > 0; this.padV = true; } else if (this.padV) { this.padV = false; k.hold_up = k.hold_down = false; }
     const hit = btn & ~this.btn0, rel = this.btn0 & ~btn; this.btn0 = btn;
     if (Game.state !== 'walk') return;
-    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap(); if (hit & (8 << 16)) Walk.act('duck');
+    if (hit & (1 << 16)) Walk.act('fly'); if (hit & (2 << 16)) Walk.jumpQ = true; if (hit & (4 << 16)) this.tap(); if (hit & (8 << 16)) Walk.act('duck'); if (hit & (16 << 16)) Walk.runL = !Walk.runL;   // a click of the left stick: run until the stick is let go
     if (!xr && !rel) return;
     const B = Build, C = this.ctl;
     if (hit & 1) this.ctx();
+    if (hit & 16) { Walk.runL = !Walk.runL; this.flash(Walk.runL ? '🏃' : '🚶'); }   // a click of the left stick: run until the stick is let go
     if (hit & 4) { B.undoLast(); this.flash('↩️'); }
     if (hit & 8) { Walk.setNight(!Walk.night); this.flash(Walk.night ? '🌙' : '🌞'); }
     if (hit & (1 << 8)) { const c = C.right; if (c) this.tap(c.d, c.o); else this.tap(); }
@@ -320,7 +321,7 @@ const VR = {
   // a sign floating in front of the player for a moment (nothing of the page's own interface is visible inside a headset)
   flash(e, n) { this.fl = { e, n: n || 0, t: now() }; },
   // --- bare hands in a headset (Vision Pro, Quest without controllers): a pinch is a "select" that lasts while the fingers stay together ---
-  //   left hand:  pinch and drag — a joystick in the air (walk and strafe, or drive)
+  //   left hand:  pinch and drag — a joystick in the air (walk and strafe, or drive); dragged farther, about 10 cm — run
   //   right hand: pinch and drag sideways — turn, up / down — climb / sink while flying
   //   either hand: two quick pinches — the one suggested action (get in / out when a vehicle is within reach, otherwise jump)
   //   both hands: pinch and move them apart / together — the world grows / shrinks (the player becomes a child … a giant)
@@ -359,8 +360,9 @@ const VR = {
       // so the push holds while the head steers the flight (see steer)
       return [pick(dx * a[0] + dz * a[1], p.l[0] - p.l0[0]) / .07, (p.r - p.r0) / .07];
     };
-    walk.onChanged = p => { let [jx, jf] = ax(p); const l = Math.hypot(jx, jf); if (l < .2) jx = jf = 0; else if (l > 1) { jx /= l; jf /= l; } Walk.joy[0] = jx; Walk.joy[1] = -jf; };
-    walk.onEnded = walk.onCancelled = () => { Walk.joy[0] = Walk.joy[1] = 0; };
+    // a drag past one and a half full deflections (about 10 cm) runs, kept down to 1.25, like the joystick past the edge of its ring on a screen
+    walk.onChanged = p => { let [jx, jf] = ax(p); const l = Math.hypot(jx, jf); Walk.jr = l > (Walk.jr ? 1.25 : 1.5); if (l < .2) jx = jf = 0; else if (l > 1) { jx /= l; jf /= l; } Walk.joy[0] = jx; Walk.joy[1] = -jf; };
+    walk.onEnded = walk.onCancelled = () => { Walk.joy[0] = Walk.joy[1] = 0; Walk.jr = false; };
     turn.onChanged = (p, dt) => {
       const tx = clamp(ax(p)[0], -1, 1), vy = p.p[1] - p.o[1], pl = Walk.p;
       if (Math.abs(tx) > .3) pl.yaw -= (tx - Math.sign(tx) * .3) / .7 * dt * 1.7;   // a smooth turn past a 2 cm dead zone, up to about 100° a second
