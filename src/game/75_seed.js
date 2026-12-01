@@ -58,7 +58,8 @@
 //   (40_house.js HM_R7, build/scale.mjs)
 // gw 27: the roads between settlements are built for the grown cars (35_roads.js RDW_GW): a lane of 20 cells (4 m, 1.9 cars) with shoulders,
 //   1+1 roads 48 wide, motorways 96 and 136, dirt tracks 20 (4 m), footpaths 8
-const GENV = { gh: 7, gl: 6, gw: 27 };
+// gw 28: every lane of a village street is at least 14 cells (2.8 m: 1.35 of the 2.1 m car): main street 18, streets 16, lanes 14 (34_settle.js VLN_GW)
+const GENV = { gh: 7, gl: 6, gw: 28 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
