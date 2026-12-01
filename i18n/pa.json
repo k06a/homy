@@ -326,6 +326,8 @@
 "{0} lives here now": "{0}: ਹੁਣ ਇੱਥੇ ਹੀ ਘਰ ਹੈ",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ ਮਾਊਸ ਫੜਨ ਲਈ ਦੁਨੀਆ ’ਤੇ ਕਲਿੱਕ ਕਰੋ · ਤੁਰਨ ਲਈ WASD · E — ਵਰਤੋ",
 "🕹️ Left side — move, right side — look": "🕹️ ਖੱਬਾ ਪਾਸਾ: ਤੁਰਨਾ, ਸੱਜਾ ਪਾਸਾ: ਦੇਖਣਾ",
+"Day": "ਦਿਨ",
+"Night": "ਰਾਤ",
 "Realistic light": "ਯਥਾਰਥਵਾਦੀ ਰੋਸ਼ਨੀ",
 "Little planet": "ਨਿੱਕਾ ਗ੍ਰਹਿ",
 "Ray-traced horizon": "ਕਿਰਨ ਨਾਲ ਬਣਿਆ ਦਿਸਹੱਦਾ",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 ਉਡਾਣ · 🌙 ਰਾਤ · ↩️ ਵਾਪਸ, ਇਤਿਹਾਸ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ ਮਾਊਸ ਫੜਨ ਲਈ ਦੁਨੀਆ ’ਤੇ ਕਲਿੱਕ ਕਰੋ · ਖੱਬਾ ਬਟਨ — ਕਾਰਵਾਈ · ਸੱਜਾ ਬਟਨ — ਉਲਟ ਕਾਰਵਾਈ · ਪਹੀਆ — ਸੰਦ ਜਾਂ ਜ਼ੂਮ · Esc — ਛੱਡੋ",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — ਤੁਰਨਾ · Space — ਛਾਲ · C — ਝੁਕਣਾ · F — ਉੱਡਣਾ · E — ਵਰਤੋ (ਦਬਾ ਕੇ ਰੱਖੋ — ਹੋਰ) · B — ਕੈਟਾਲਾਗ · V — ਤੀਜੇ ਵਿਅਕਤੀ ਦਾ ਨਜ਼ਾਰਾ · 1–5 — ਸੰਦ",
-"Day": "ਦਿਨ",
-"Night": "ਰਾਤ",
 "To the gate": "ਫਾਟਕ ਵੱਲ",
-"Map": "ਨਕਸ਼ਾ",
 "Character": "ਪਾਤਰ",
 "Photo": "ਫੋਟੋ",
 "Help": "ਮਦਦ",
+"Time": "ਸਮਾਂ",
 "Creatures": "ਜੀਵ",
 "Play together": "ਇਕੱਠੇ ਖੇਡੋ",
 "visiting": "ਮਹਿਮਾਨ ਹੋ",
@@ -2412,5 +2412,6 @@
 "Green light": "ਹਰੀ ਬੱਤੀ",
 "White light": "ਚਿੱਟੀ ਬੱਤੀ",
 "Instruments": "ਯੰਤਰ",
-"Shopping bag": "ਖ਼ਰੀਦਦਾਰੀ ਵਾਲਾ ਝੋਲਾ"
+"Shopping bag": "ਖ਼ਰੀਦਦਾਰੀ ਵਾਲਾ ਝੋਲਾ",
+"Map": "ਨਕਸ਼ਾ"
 }

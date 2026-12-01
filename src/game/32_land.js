@@ -318,6 +318,7 @@ class Land {
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
     inst.fk = this.fkey(inst); this.fdirty.add(inst.fk);
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(1, inst);
+    if (inst.tmp) Dwell.back(this, inst);   // a piece of town furniture put back (an undo)
     return idx;
   }
   removeInst(inst) {
@@ -326,6 +327,7 @@ class Land {
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
+    if (inst.tmp) Dwell.took(this, inst);   // town furniture taken away by the player stays away (49_dwell.js)
   }
   fkey(inst) { return ckey(inst.x >> 5, inst.z >> 5); }
   forg(key) { return [(Math.floor(key / 65536) - 32768) * 32, (key % 65536 - 32768) * 32]; }

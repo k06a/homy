@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} giờ sống ở đây",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ Nhấp vào thế giới để bắt chuột · WASD để đi · E — dùng",
 "🕹️ Left side — move, right side — look": "🕹️ Bên trái: di chuyển, bên phải: nhìn",
+"Day": "Ngày",
+"Night": "Đêm",
 "Realistic light": "Ánh sáng chân thực",
 "Little planet": "Hành tinh nhỏ",
 "Ray-traced horizon": "Chân trời dò tia",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 bay · 🌙 đêm · ↩️ hoàn tác, giữ để xem lịch sử thao tác",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ nhấp vào thế giới — bắt chuột · nút trái — hành động · nút phải — ngược lại · con lăn — công cụ hoặc thu phóng · Esc — thả",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — di chuyển · Space — nhảy · C — cúi người · F — bay · E — dùng (giữ — thêm) · B — danh mục · V — góc nhìn thứ ba · 1–5 — công cụ",
-"Day": "Ngày",
-"Night": "Đêm",
 "To the gate": "Ra cổng",
-"Map": "Bản đồ",
 "Character": "Nhân vật",
 "Photo": "Ảnh",
 "Help": "Trợ giúp",
+"Time": "Thời gian",
 "Creatures": "Sinh vật",
 "Play together": "Chơi cùng nhau",
 "visiting": "đang làm khách",
@@ -2412,5 +2412,6 @@
 "Green light": "Đèn xanh",
 "White light": "Đèn trắng",
 "Instruments": "Đồng hồ",
-"Shopping bag": "Túi mua sắm"
+"Shopping bag": "Túi mua sắm",
+"Map": "Bản đồ"
 }

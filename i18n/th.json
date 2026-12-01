@@ -326,6 +326,8 @@
 "{0} lives here now": "ตอนนี้ {0} อยู่ที่นี่แล้ว",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ คลิกที่โลกเพื่อจับเมาส์ · WASD เพื่อเดิน · E — ใช้",
 "🕹️ Left side — move, right side — look": "🕹️ ด้านซ้าย — เดิน, ด้านขวา — มอง",
+"Day": "กลางวัน",
+"Night": "กลางคืน",
 "Realistic light": "แสงสมจริง",
 "Little planet": "ดาวเคราะห์น้อย",
 "Ray-traced horizon": "ขอบฟ้าแบบเรย์เทรซ",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 บิน · 🌙 กลางคืน · ↩️ เลิกทำ กดค้างเพื่อดูประวัติการกระทำ",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ คลิกที่โลก — จับเมาส์ · ปุ่มซ้าย — ลงมือ · ปุ่มขวา — ทำตรงกันข้าม · ล้อเมาส์ — เครื่องมือหรือซูม · Esc — ปล่อย",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — เดิน · Space — กระโดด · C — ย่อตัว · F — บิน · E — ใช้ (กดค้าง — เพิ่มเติม) · B — แคตตาล็อก · V — มุมมองบุคคลที่สาม · 1–5 — เครื่องมือ",
-"Day": "กลางวัน",
-"Night": "กลางคืน",
 "To the gate": "ไปที่ประตูรั้ว",
-"Map": "แผนที่",
 "Character": "ตัวละคร",
 "Photo": "ถ่ายรูป",
 "Help": "ช่วยเหลือ",
+"Time": "เวลา",
 "Creatures": "สิ่งมีชีวิต",
 "Play together": "เล่นด้วยกัน",
 "visiting": "กำลังเป็นแขก",
@@ -2412,5 +2412,6 @@
 "Green light": "ไฟเขียว",
 "White light": "ไฟขาว",
 "Instruments": "เครื่องวัด",
-"Shopping bag": "ถุงช้อปปิ้ง"
+"Shopping bag": "ถุงช้อปปิ้ง",
+"Map": "แผนที่"
 }

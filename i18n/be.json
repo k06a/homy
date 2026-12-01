@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} цяпер жыве тут",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ Клік па свеце захоплівае мыш · WASD — хадзіць · E — дзеянне",
 "🕹️ Left side — move, right side — look": "🕹️ Левая частка: рух, правая: агляд",
+"Day": "Дзень",
+"Night": "Ноч",
 "Realistic light": "Рэалістычнае святло",
 "Little planet": "Маленькая планета",
 "Ray-traced horizon": "Далягляд промнем",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 палёт · 🌙 ноч · ↩️ адмена, утрыманне — гісторыя дзеянняў",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ клік па свеце — захоп мышы · левая кнопка — дзеянне · правая — зваротнае · кола — інструмент або зум · Esc — адпусціць",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — хадзіць · Прабел — скачок · C — прысесці · F — палёт · E — дзеянне (утрымаць — яшчэ) · B — каталог · V — від збоку · 1–5 — інструменты",
-"Day": "Дзень",
-"Night": "Ноч",
 "To the gate": "Да брамкі",
-"Map": "Карта",
 "Character": "Персанаж",
 "Photo": "Фота",
 "Help": "Дапамога",
+"Time": "Час",
 "Creatures": "Істоты",
 "Play together": "Гуляць разам",
 "visiting": "у гасцях",
@@ -2412,5 +2412,6 @@
 "Green light": "Зялёны агонь",
 "White light": "Белы агонь",
 "Instruments": "Прыборы",
-"Shopping bag": "Сумка з пакупкамі"
+"Shopping bag": "Сумка з пакупкамі",
+"Map": "Карта"
 }

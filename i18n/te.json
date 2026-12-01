@@ -326,6 +326,8 @@
 "{0} lives here now": "ఇప్పుడు ఇక్కడ {0} ఉంటారు",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ మౌస్‌ను పట్టుకోవడానికి ప్రపంచంపై క్లిక్ చేయండి · నడవడానికి WASD · E — ఉపయోగించు",
 "🕹️ Left side — move, right side — look": "🕹️ ఎడమ వైపు — కదలిక, కుడి వైపు — చూపు",
+"Day": "పగలు",
+"Night": "రాత్రి",
 "Realistic light": "వాస్తవిక కాంతి",
 "Little planet": "చిన్న గ్రహం",
 "Ray-traced horizon": "కిరణంతో గీసిన దిగంతం",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 ఎగరడం · 🌙 రాత్రి · ↩️ రద్దు, చరిత్ర కోసం నొక్కి పట్టుకోండి",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ మౌస్‌ను పట్టుకోవడానికి ప్రపంచంపై క్లిక్ చేయండి · ఎడమ బటన్ — చర్య · కుడి బటన్ — వ్యతిరేక చర్య · చక్రం — పనిముట్టు లేదా జూమ్ · Esc — వదలండి",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — కదలడం · Space — దూకడం · C — వంగడం · F — ఎగరడం · E — ఉపయోగించు (నొక్కి పట్టు — మరిన్ని) · B — కేటలాగ్ · V — మూడవ వ్యక్తి వీక్షణ · 1–5 — పనిముట్లు",
-"Day": "పగలు",
-"Night": "రాత్రి",
 "To the gate": "గేటుకు",
-"Map": "మ్యాప్",
 "Character": "పాత్ర",
 "Photo": "ఫోటో",
 "Help": "సహాయం",
+"Time": "సమయం",
 "Creatures": "జీవులు",
 "Play together": "కలిసి ఆడండి",
 "visiting": "అతిథిగా ఉన్నారు",
@@ -2412,5 +2412,6 @@
 "Green light": "పచ్చ దీపం",
 "White light": "తెల్ల దీపం",
 "Instruments": "పరికరాలు",
-"Shopping bag": "షాపింగ్ బ్యాగ్"
+"Shopping bag": "షాపింగ్ బ్యాగ్",
+"Map": "మ్యాప్"
 }

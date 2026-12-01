@@ -326,6 +326,8 @@
 "{0} lives here now": "{0} sasa anaishi hapa",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ Bofya dunia ili kunasa kipanya · WASD kutembea · E — tumia",
 "🕹️ Left side — move, right side — look": "🕹️ Upande wa kushoto: kutembea, upande wa kulia: kutazama",
+"Day": "Mchana",
+"Night": "Usiku",
 "Realistic light": "Mwanga halisi",
 "Little planet": "Sayari ndogo",
 "Ray-traced horizon": "Upeo kwa miale",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 kuruka · 🌙 usiku · ↩️ tendua, shikilia ili kuona historia ya vitendo",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ bofya dunia — nasa kipanya · kitufe cha kushoto — kitendo · kitufe cha kulia — kinyume chake · gurudumu — zana au kukuza · Esc — achilia",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — kusogea · Space — kuruka · C — kuchutama · F — kupaa · E — tumia (shikilia — zaidi) · B — katalogi · V — mtazamo wa nafsi ya tatu · 1–5 — zana",
-"Day": "Mchana",
-"Night": "Usiku",
 "To the gate": "Kwenye lango",
-"Map": "Ramani",
 "Character": "Mhusika",
 "Photo": "Picha",
 "Help": "Msaada",
+"Time": "Muda",
 "Creatures": "Viumbe",
 "Play together": "Cheza pamoja",
 "visiting": "mgeni",
@@ -2412,5 +2412,6 @@
 "Green light": "Taa ya kijani",
 "White light": "Taa nyeupe",
 "Instruments": "Vipimo",
-"Shopping bag": "Mfuko wa manunuzi"
+"Shopping bag": "Mfuko wa manunuzi",
+"Map": "Ramani"
 }

@@ -580,7 +580,7 @@ const Life = {
   },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf) return;
-    this.clock(dt);
+    this.clock(dt * Walk.tk);   // the pace of the clock (menu ☰ → World); the residents themselves still walk at their own pace
     this.scanT -= dt;
     const e = Sim.eye(p), lr = Sim.r(LIFE_R);   // the families are found around the player, or around the middle of the big map (Sim.E)
     if (this.scanT <= 0) { this.scanT = 1; if (Math.abs(e.z) < 500) for (let i = Math.floor((e.x - lr) / SLOT); i <= Math.floor((e.x + lr) / SLOT); i++) if (!this.fams.has(i) && w.T.built(i)) { const s = w.slot(i); if (!s.shop && s.pop) this.fams.set(i, this.makeFam(s)); } }

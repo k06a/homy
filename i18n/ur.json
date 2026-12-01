@@ -326,6 +326,8 @@
 "{0} lives here now": "اب یہاں {0} {g:رہتا|رہتی} ہے",
 "🖱️ Click the world to capture the mouse · WASD to walk · E to use": "🖱️ ماؤس پکڑنے کے لیے دنیا پر کلک کریں · چلنے کے لیے WASD · E — استعمال",
 "🕹️ Left side — move, right side — look": "🕹️ بائیں طرف — حرکت، دائیں طرف — دیکھنا",
+"Day": "دن",
+"Night": "رات",
 "Realistic light": "حقیقت پسندانہ روشنی",
 "Little planet": "ننھا سیارہ",
 "Ray-traced horizon": "شعاع سے بنا افق",
@@ -348,13 +350,11 @@
 "🪽 fly · 🌙 night · ↩️ undo, hold it for the action history": "🪽 پرواز · 🌙 رات · ↩️ واپس، تاریخ کے لیے دبائے رکھیں",
 "🖱️ click the world to capture the mouse · left button — action · right button — the opposite · wheel — tool or zoom · Esc — release": "🖱️ ماؤس پکڑنے کے لیے دنیا پر کلک کریں · بایاں بٹن — عمل · دایاں بٹن — الٹا عمل · پہیہ — اوزار یا زوم · Esc — چھوڑیں",
 "⌨️ WASD — move · Space — jump · C — crouch · F — fly · E — use (hold: more) · B — catalog · V — third person · 1–5 — tools": "⌨️ WASD — چلنا · Space — چھلانگ · C — جھکنا · F — اڑنا · E — استعمال (دبائے رکھیں — مزید) · B — کیٹلاگ · V — تیسرے شخص کا منظر · 1–5 — اوزار",
-"Day": "دن",
-"Night": "رات",
 "To the gate": "پھاٹک پر",
-"Map": "نقشہ",
 "Character": "کردار",
 "Photo": "تصویر",
 "Help": "مدد",
+"Time": "وقت",
 "Creatures": "جاندار",
 "Play together": "ساتھ کھیلیں",
 "visiting": "مہمان ہیں",
@@ -2412,5 +2412,6 @@
 "Green light": "سبز بتی",
 "White light": "سفید بتی",
 "Instruments": "آلات",
-"Shopping bag": "شاپنگ بیگ"
+"Shopping bag": "شاپنگ بیگ",
+"Map": "نقشہ"
 }
