@@ -159,10 +159,10 @@ float shadow(vec3 p, vec3 n, float rnd){
 void main(){
   if (vWorld.y > uClipY) discard;
   if (uLod.x > 0. || uLod.y < 1e8) {   // a far level inside its ring: both sides of a border use the same dither, so they interleave without gaps
-    ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float ld = distance(vWorld.xz, uLodO)*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
-    float lin = uLod.x;   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
+    ivec2 lp = ivec2(gl_FragCoord.xy) >> 1; float dw = distance(vWorld.xz, uLodO), ld = dw*(1. + (FOGB[(lp.x & 3) + (lp.y & 3)*4]/16. - .47)*.1);
+    float lin = abs(uLod.x);   // negative: a hard cut with no dither (the far layer under the sharp near one: they overlap a little instead, see Land.drawPass)   // the inner cut holds only in the quarters of the tile where the finer tile is built (uLodQ: the centre of the tile, a bit per quarter)
     if (lin > 0.) { float qb = (vWorld.x >= uLodQ.x ? 1. : 0.) + (vWorld.z >= uLodQ.y ? 2. : 0.); if (mod(floor(uLodQ.z/exp2(qb)), 2.) < .5) lin = 0.; }
-    if (ld < lin || ld >= uLod.y) discard;
+    if ((uLod.x < 0. ? dw : ld) < lin || ld >= uLod.y) discard;
   }
   // preview: things between the camera and the lot are cut away where they rise above the line of sight to the near edge of the lot
   // (uCut2: the lot as a circle and the slope of that line), so a tree at the fence goes and a neighbour's house further off stays whole
@@ -673,6 +673,24 @@ const Render = {
     { const fc = this.day * Wx.fog(); gl.uniform1f(u.uFogA, this.fogA); gl.uniform3f(u.uFogC, fc, fc, fc); } Wx.sky(u, cam);
     gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   },
+  // The curvature of the little planet. It follows the view radius R (1.6 / R: the ground has dropped by 0.58 R at the edge), and it
+  // is made stronger when that is not enough to keep the edge of the world below the horizon: a short radius on a slow device,
+  // or an eye high in the air. The edge is checked at its worst: the highest thing the world has (LSY) standing right at the edge,
+  // against the highest angle the surface reaches from the eye (the surface never lies below the water). E — the eye height,
+  // w — where the curve starts, off — how far the eye is from the centre of the globe (the start screen looks at the lot from aside).
+  _pk: [0, 0, 0, 0, 0],
+  planetK(R, E, w, off) {
+    const c = this._pk; if (Math.abs(c[0] - R) < R * .01 && Math.abs(c[1] - E) < 1 && Math.abs(c[2] - w) < 1 && Math.abs(c[3] - off) < 1) return c[4];
+    const g = WL0 - 1, e = Math.max(E, g + 1), top = LSY + 4, far = R + off, n = 48;
+    let k = 1.6 / R;
+    for (let i = 0; i < 30; i++) {
+      let hz = -1e9;
+      for (let j = 1; j <= n; j++) { const t = far * j / n, d = Math.abs(t - off), D = d > w ? k * (d - w) * (d - w) : 0, a = (g - D - e) / t; if (a > hz) hz = a; }
+      if ((top - k * (R - w) * (R - w) - e) / far < hz) break;
+      k *= 1.25;
+    }
+    c[0] = R; c[1] = E; c[2] = w; c[3] = off; c[4] = k; return k;
+  },
   // set up the main shader
   // the uniforms of the main fragment shader for a program that shares it (the main one, the sea sheet)
   uni(u, cam, o) {
@@ -680,12 +698,16 @@ const Render = {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, Sky.L); gl.uniform3fv(u.uAmb, Wx.ambient()); Wx.bind(u, cam); gl.uniform3fv(u.uSunC, Sky.dc); gl.uniform1f(u.uShOn, Shadow.bind(u, o.sh && !Sky.classic) ? 1 : Sky.classic ? -1 : 0); gl.uniform1f(u.uTime, this.time);
     gl.uniform4fv(u.uWind, Wind.u); gl.uniform2fv(u.uWindP, Wind.ph);
     const dy = this.day, fc = dy * Wx.fog(); gl.uniform1f(u.uDay, dy);
-    // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon; only a light haze remains
-    // (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
-    if (o.planet && o.fogR) { cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bk = 1.6 / o.fogR; cam.bw = o.pw || o.fogR * .4; gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw); } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
+    // little planet: the curve starts at 40% of the view distance and hides the edge of the world below the horizon, so there is
+    // no fog at all (o.pc — the centre of the globe when it is not the camera: the lot on the start screen; o.pw — where the curve starts)
+    if (o.planet && o.fogR) {
+      cam.bx = o.pc ? o.pc[0] : cam.eye[0]; cam.bz = o.pc ? o.pc[1] : cam.eye[2]; cam.bw = o.pw || o.fogR * .4;
+      cam.bk = this.planetK(o.fogR, cam.eye[1], cam.bw, Math.hypot(cam.eye[0] - cam.bx, cam.eye[2] - cam.bz));
+      gl.uniform4f(u.uPlanet, cam.bx, cam.bz, cam.bk, cam.bw);
+    } else { cam.bk = 0; gl.uniform4f(u.uPlanet, 0, 0, 0, 0); }
     if (o.pc) gl.uniform3f(u.uFogO, o.pc[0], LG, o.pc[1]); else gl.uniform3fv(u.uFogO, cam.eye);
-    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war at the edge of the view, white by day, black at night (the same in the game and on the start screen)
-    else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // fog of war: white by day, black at night
+    if (o.planet && o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, 0); }   // the horizon hides the edge: no fog (the same in the game and on the start screen)
+    else if (o.fogR) { gl.uniform3f(u.uFogCol, fc, fc, fc); gl.uniform1f(u.uFogR, o.fogR); gl.uniform1f(u.uFogK, 0); }   // a flat world ends in the fog of war: white by day, black at night
     else { gl.uniform3f(u.uFogCol, .07 + (SKYFOG[0] - .07) * dy, .09 + (SKYFOG[1] - .09) * dy, .2 + (SKYFOG[2] - .2) * dy); gl.uniform1f(u.uFogR, 1e9); gl.uniform1f(u.uFogK, o.fog == null ? .0012 : o.fog); } gl.uniform1f(u.uClipY, o.clipY == null ? 1e9 : o.clipY);
     if (o.cut) { gl.uniform4fv(u.uCut, o.cut); if (o.cut2) gl.uniform4fv(u.uCut2, o.cut2); else gl.uniform4f(u.uCut2, 0, 0, 0, 0); } else gl.uniform4f(u.uCut, 0, 0, 0, 0);
     if (o.grid) gl.uniform4fv(u.uGrid, o.grid); else gl.uniform4f(u.uGrid, 0, 0, 0, 0);
@@ -706,5 +728,64 @@ const Render = {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3f(u.uOff, x, y, z); gl.uniform3f(u.uSize, w, h, d); gl.uniform4fv(u.uColor, rgba);
     if (wire) { gl.bindVertexArray(Cube.lines); gl.drawElements(gl.LINES, 24, gl.UNSIGNED_SHORT, 0); }
     else { gl.bindVertexArray(Cube.tris); gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0); }
+  },
+};
+
+// ---------- The far layer at its own resolution ----------
+// One measure of quality for the whole picture: the smallest error the eye could see, as an angle. Up close it is the pixel:
+// exact voxels have no error of their own. Far away the cubes of the far levels already move a surface by up to half a cube,
+// which is err/2 game pixels at the inner edge of a ring and err/4 at its outer edge (a cube twice as big starts twice as far,
+// Land.lodR). A pixel misplaces an edge by half of itself, so pixels f = err/2 game pixels wide add no error bigger than the
+// smallest one any ring already has: the levels from the 0.8 m one out (and the ray horizon) are drawn into a target that
+// much coarser and laid under the sharp near world by their depth. It pays where pixels cost most: a phone at a low quality,
+// the ray. Where the cubes are as fine as the eye resolves (err = 2) the factor is 1 and the layer is not used.
+const FS_FARC = `#version 300 es
+precision highp float;
+uniform highp sampler2D uC, uD; uniform vec4 uR; uniform vec2 uS; out vec4 o;
+void main(){
+  ivec2 p = ivec2((gl_FragCoord.xy - uR.xy)*uS); vec4 c = texelFetch(uC, p, 0); if (c.a < .02) discard;
+  o = vec4(c.rgb, 1.); gl_FragDepth = min(texelFetch(uD, p, 0).r, .9999999);
+}`;
+const FarLayer = {
+  P: compile(VS_FS, FS_FARC), fbo: null, col: null, dep: null, w: 0, h: 0, f: 1, on: false, off: false, cur: [0, 0, 1, 1],
+  // the factor for this view (1 — no far layer: the cubes are as fine as the pixels, or the view is not the main flat one)
+  factor(cam, L) {
+    if (this.off || !L || !L.inf || VR.two || Render.tgt || Render.uw || cam !== Walk.cam || Render.cur[0] || Render.cur[1]) return 1;
+    const e = Render.rt.h / (L.lodC * 2 * Math.tan(cam.fov / 2));   // pixels a cube covers at the inner edge of its ring (lodC may be capped: the real number)
+    return Math.floor(clamp(e / 2, 1, 4));   // whole numbers: a coarse pixel is exactly f×f fine ones (an uneven grid shimmers as moiré)
+  },
+  begin(cam, L) {
+    const f = this.factor(cam, L); this.f = f; if (f < 2) return this.on = false;
+    const rt = Render.rt, w = Math.ceil(rt.w / f), h = Math.ceil(rt.h / f);
+    if (w !== this.w || h !== this.h || !this.fbo) {
+      if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteTexture(this.col); gl.deleteTexture(this.dep); }
+      const tex = (ifmt, fmt, type) => {
+        const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, type, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
+      };
+      this.col = tex(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); this.dep = tex(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+      this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.col, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.dep, 0);
+      this.w = w; this.h = h; Mem.setTex('far', w * h * 8);
+    }
+    const c = this.cur, r = Render.cur; for (let i = 0; i < 4; i++) c[i] = r[i];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); r[0] = r[1] = 0; r[2] = Math.ceil(c[2] / f); r[3] = Math.ceil(c[3] / f);
+    gl.viewport(0, 0, r[2], r[3]); gl.scissor(0, 0, r[2], r[3]);
+    gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    L.farM = 2 * f * 2 * Math.tan(cam.fov / 2) / Render.rt.h;   // two coarse pixels, as a share of the distance: how far the far layer reaches under the near one
+    return this.on = true;
+  },
+  // back to the picture, the far layer laid into it with its depth
+  end() {
+    const c = this.cur, r = Render.cur, lw = r[2], lh = r[3]; for (let i = 0; i < 4; i++) r[i] = c[i];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]);
+    gl.useProgram(this.P.p); const u = this.P.u;
+    gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.col); gl.uniform1i(u.uC, 11);
+    gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, this.dep); gl.uniform1i(u.uD, 12); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform4f(u.uR, r[0], r[1], r[2], r[3]); gl.uniform2f(u.uS, lw / r[2], lh / r[3]);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); Stats.draws++;
   },
 };

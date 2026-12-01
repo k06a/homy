@@ -507,7 +507,7 @@ const Walk = {
   said(e, n, on) { toast(e + n + ': ' + (on ? tr('вкл', 'on') : tr('выкл', 'off'))); },
   rngLabel(k) {
     switch (k) {
-      case 'fps': return Quality.min ? Quality.min + '' : tr('авто', 'auto') + ' ' + Math.round(Quality.target());
+      case 'fps': return Quality.min + '';
       case 'bias': return Quality.bias < -.1 ? '🔍' : Quality.bias > .1 ? '🏔️' : '';
       case 'sens': return this.sens.toFixed(1);
       case 'fsp': return '×' + this.fspd;
@@ -517,7 +517,7 @@ const Walk = {
   // a menu slider moved: apply at once (fin — the finger is lifted: save)
   rng(k, v, fin) {
     switch (k) {
-      case 'fps': Quality.min = Quality.stops()[v] || 0; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fpsmin', Quality.min); break;
+      case 'fps': Quality.min = Quality.stops()[v] || 30; Quality.cap = 99; Quality.capT = 0; Quality.wait = 30000; if (fin) store.set('fps', Quality.min); break;
       case 'bias': Quality.bias = clamp(+v || 0, -2, 2); Quality.skip = true; if (fin) store.set('qbias', Quality.bias); break;
       case 'sens': this.sens = v; if (fin) store.set('sens', v); break;
       case 'fsp': this.fspd = FLY_SPEEDS[v] || 1; if (fin) store.set('fspd', this.fspd); break;
@@ -818,7 +818,13 @@ const Walk = {
   // the world as seen by a camera: blocks, furniture, animals, neighbours and cars (the main view and the neighbour's view on the screens);
   // leaves blending on, so the caller can draw its translucent overlays
   scene(cam, ro, vis) {
-    const w = this.w, u = PM.u;
+    const w = this.w, u = PM.u, fl = FarLayer.begin(cam, w);
+    if (fl) {   // the solid far levels and the ray horizon in their own coarser target, laid under the near world by depth (see FarLayer);
+      // water stays with the near pass, over both: it is a few big flat faces, and the sea sheet must cover the still water under it
+      Render.main(cam, ro); Feed.bind(u); w.layer = 2; w.drawOpaque(cam);
+      if (RayFar.on) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }
+      FarLayer.end(); w.layer = 1;
+    }
     Render.main(cam, ro); Feed.bind(u);
     w.drawOpaque(cam);
     w.drawFurn(cam, 0, true);   // all static furniture in a few batches
@@ -828,13 +834,13 @@ const Walk = {
     for (const inst of w.insts) if (inst && (inst.h || inst.it.model.anim)) { const d = inst.d; if (cam.boxVisible(inst.x - 2, inst.y - 2, inst.z - 2, inst.x + d[0] + 2, inst.y + d[1] + 2, inst.z + d[2] + 2)) vis.push(inst); }
     for (const inst of vis) inst.h ? drawInst(inst, 0) : drawInstAnim(inst, 0);
     Fauna.draw(cam); Town.draw(cam, 0); if (cam === this.cam) Fp.draw(cam); Crash.draw();   // the player's own body and hands (79_fp.js)
-    if (RayFar.on && w.inf && !cam.sh && !Render.uw) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
+    if (RayFar.on && w.inf && !cam.sh && !Render.uw && !fl) { RayFar.draw(w, cam, ro); gl.useProgram(PM.p); }   // the far horizon by a ray, behind everything drawn so far
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    Render.blend(true);
+    Render.blend(true); w.layer = 0;
     w.drawTransp(cam); w.drawFurn(cam, 1, true); Stock.draw(cam, 1); Town.draw(cam, 1);
     for (const inst of vis) if (inst.h) drawInst(inst, 1); else if (inst.it.model.animT) drawInstAnim(inst, 1);
     gl.uniformMatrix4fv(u.uModel, false, M_BLOCK); gl.uniform1f(u.uLit, 1);
-    Town.drawLines(cam);
+    Town.drawLines(cam); w.layer = 0;
   },
   // whatever casts a shadow, as seen from the light: i = 0..2 — the still world (the land and, for the two nearer maps, the furniture),
   // 3 — everything that moves (door leaves, animals, people, cars, the player's own body)
@@ -856,7 +862,7 @@ const Walk = {
     cam.fov = this.fov * Math.PI / 180 * (asp < 1 ? 1.15 : 1); cam.eye[0] = p.x; cam.eye[1] = this.eyeY; cam.eye[2] = p.z; cam.f[0] = cp * Math.sin(p.yaw); cam.f[1] = Math.sin(pt); cam.f[2] = cp * Math.cos(p.yaw);
     cam.roll = this.tpOn() || VR.two ? 0 : Drive.roll(p.yaw);   // on a banking dragon the horizon tilts (never in a headset: the head owns the view there)
     this.third(cam, dt);
-    cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf ? 1 : 0; Render.fogD = w.inf ? w.farR() : 0;
+    cam.far = w.inf ? Math.max(1200, w.farR() * 1.15 + 400) : 1200; Render.far = cam.far; Render.fogA = w.inf && !this.planet ? 1 : 0; Render.fogD = w.inf && !this.planet ? w.farR() : 0;   // a flat world ends in the fog of war; on the little planet the horizon hides the edge
     cam.update(asp);
     // the shadow maps of this frame (see 21_sun.js), then back to the picture
     { const sc = this.shC || (this.shC = [0, 0, 0]); sc[0] = p.x; sc[1] = this.eyeY; sc[2] = p.z; Shadow.update(t, sc, w.inf ? w.farR() : 300, this.shF || (this.shF = (c, i) => this.casters(c, i))); const r = Render.cur; gl.bindFramebuffer(gl.FRAMEBUFFER, Render.rt.fbo); gl.viewport(r[0], r[1], r[2], r[3]); gl.scissor(r[0], r[1], r[2], r[3]); gl.enable(gl.SCISSOR_TEST); }
