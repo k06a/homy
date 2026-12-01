@@ -131,7 +131,7 @@ const Garage = {
     for (let j = 1; j < n; j += 2) for (const a of [i0 - 1, i1 + 1]) if (a > 13) { bx(a, 13 + 12 * j, K * H, a, 13 + 12 * j, K * H + 9, dark, 1); bx(a, 13 + 12 * j, K * H + 10, a, 13 + 12 * j, K * H + 10, lit); }
     // the stair tower at the front corner, with the P on its front
     const t0 = F(ta, 0), t1 = F(we, 11), th = K * H + 14;
-    const tv = G.vol(Math.min(t0[0], t1[0]), Math.min(t0[1], t1[1]), Math.max(t0[0], t1[0]), Math.max(t0[1], t1[1]), 0, th, { wl: R.pick(I.walls), fh: H, wp: 5, ww: 2, ws: 4, wh: 8, rt: 'flat', rid: I.slab, k: 1, o: 0, door: dir, dw: 2, acc: 2, par: 1, fl: I.floor });
+    const tv = G.vol(Math.min(t0[0], t1[0]), Math.min(t0[1], t1[1]), Math.max(t0[0], t1[0]), Math.max(t0[1], t1[1]), 0, th, { wl: R.pick(I.walls), fh: H, wp: 5, ww: 2, ws: 4, wh: 8, rt: 'flat', rid: I.slab, k: 1, o: 0, door: dir, dw: 2, acc: 2, par: 1, fl: I.floor, nd: 1 });   // nd: no rooms inside (49_dwell.js)
     G.build([tv]);
     const mir = dir === 0 || dir === 1, py = th - 3;   // a sign is read from the street: seen from outside, a runs to the left for fronts 0 and 1
     bx(ta + 1, -1, py - 16, we - 1, -1, py, blue, 1);
