@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  331: {
+    ru: ['👋 Новый игрок появляется пешком рядом с хозяином мира, на свободном месте у его машины, лодки или дракона, а не в точке старта где-то вдали',
+      '🚗 Транспорт хозяина больше не копируется новичку: раньше у вошедшего появлялась вторая такая же машина (или лодка, самолёт, дракон), и он сразу сидел в ней. Теперь машина одна, и в неё можно сесть пассажиром'],
+    en: ['👋 A new player appears on foot next to the world owner, on a free spot beside their car, boat or dragon, not at the start point somewhere far away',
+      '🚗 The owner\'s vehicle is no longer copied to the newcomer: before, whoever joined got a second identical car (or boat, plane, dragon) and sat in it right away. Now there is one car, and you can ride in it as a passenger'],
+  },
   330: {
     ru: ['🚃 Поезда стали в настоящий масштаб: вагон 20 м длиной, 3,4 м шириной и 3,9 м высотой над рельсами (раньше 12 м и 3 м). В вагоне 80 мест по два и два у прохода шириной с человека и 12 стоячих в тамбурах',
       '🚆 Локомотив двухкабинный, тоже 20 м: кабины с фарами смотрят в обе стороны',

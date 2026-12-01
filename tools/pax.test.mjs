@@ -62,7 +62,8 @@ const open = async (url, name, w = 900, h = 700) => {
   await p.evaluateOnNewDocument((port, nick, relay) => { localStorage.setItem('hsh.netb', JSON.stringify([`ws://127.0.0.1:${port}/mqtt`])); localStorage.setItem('hsh.netice', '[]'); localStorage.setItem('hsh.lang', '"en"'); localStorage.setItem('hsh.seen', '99999'); if (relay) localStorage.setItem('hsh.netpol', '"relay"'); if (nick) localStorage.setItem('hsh.nick', JSON.stringify(nick)); }, PORT, name === 'host' ? 'Anton' : name === 'guest' ? 'Mila' : '', !!process.env.RELAY);
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 0 }); return p;   // two pages load the big page at once: on a small CI machine that takes longer than the default 30 s
 };
-const until = async (p, js, what, ms = 240000) => { const t = Date.now(); for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
+const SLOW = +(process.env.SLOW || 1);   // a software renderer that draws a frame in 5 to 10 s (cloud containers): every wait on game time gets longer
+const until = async (p, js, what, ms = 240000) => { const t = Date.now(); ms *= SLOW; for (;;) { const v = await p.evaluate(js).catch(() => false); if (v) return v; if (Date.now() - t > ms) throw new Error('timed out: ' + (what || js) + ' ' + await p.evaluate(() => JSON.stringify(window.G ? { st: G.Net.st, role: G.Net.role, mq: G.Net.linked(), game: G.Game.state, inWorld: G.Net.inWorld, peers: G.Net.peers.size, knocks: G.Net.knocks.size, links: [...G.Net.peers.values()].map(P => P.link ? { k: P.k, open: P.open, ready: P.ready, out: P.out.length, bi: P.bi, bo: P.bo, next: P.link.next, got: P.link.got.size, seq: P.link.seq, un: P.link.un.size, unB: P.link.unB, rto: P.link.rto, moved: Math.round(performance.now() - P.link.moved), heard: Math.round(performance.now() - P.link.heard), dead: P.link.dead, low: !!P.r.onbufferedamountlow, thr: P.r.bufferedAmountLowThreshold } : { k: P.k, direct: 1, open: P.open }) } : { noG: document.readyState })).catch(e => String(e))); await sleep(300); } };
 const shot = async (p, name) => { if (SHOTS) { await sleep(1500); await p.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
 
 try {
@@ -80,6 +81,19 @@ try {
   assert.ok(await host.evaluate(() => G.Net.isOpen() && document.querySelector('#menu .ncode b').textContent === G.Net.code), 'the 👥 tab shows the invitation');
   await host.evaluate(() => document.querySelector('#menu [data-act=net-qr]').click()); await until(host, `!!document.querySelector('#menu .nqr svg path')`, 'the tab shows a QR code');
 
+  // ----- the owner gets into a car of their own, standing where it can roll ahead, before anybody joins -----
+  const placed = await host.evaluate(() => {
+    const p = G.Walk.p, D = G.Drive, T = G.Town;
+    for (let r = 8; r < 90; r += 3) for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null) continue;
+      const c = D.own('car', null, x, y, z, a, 0); if (!c) continue;
+      if (D.worldFree(c, x, z, a, 1.4) && [10, 20, 30].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3))) { window.HC = c; D.enter({ u: c, n: 0, now: 1 }); return [x, y, z, a]; }
+      T.cars.splice(T.cars.indexOf(c), 1);
+    }
+    return null;
+  });
+  assert.ok(placed, 'a spot for the owner\'s car'); console.log('car at', placed.map(v => Math.round(v)));
+  assert.ok(await host.evaluate(() => G.Walk.ride === HC && G.Walk.seat === 0));
   // ----- a guest opens the link: a knock, and nothing else before the owner answers -----
   const guest = await open(link, 'guest');
   await until(guest, 'window.G && G.Net.st === "ask"', 'guest is waiting for the owner', 60000).catch(async e => { const d = p => p.evaluate(() => { const N = G.Net; return { st: N.st, role: N.role, code: N.code, room: N.room, key: !!N.key, gid: N.gid, kpk: !!N.kpk, ksg: !!N.ksg, mqs: N.mqs.map(m => [m.ok, [...m.subs]]), knocks: N.knocks.size, vq: N.vq.size, no: N.no.size, ok: N.ok.size, seen: N.seen.size }; }).catch(String); throw new Error(e.message + ' | published ' + published + ' topics ' + [...seenTopics] + ' subs ' + [...subs].map(([t, v]) => t + ':' + v.size) + ' | guest ' + JSON.stringify(await d(guest)) + ' | host ' + JSON.stringify(await d(host))); });
@@ -96,21 +110,14 @@ try {
   await until(host, 'G.Net.players.size === 1', 'the owner sees the guest');
 
   const via = await guest.evaluate(() => G.Net.peers.get('host').link ? 'round through the meeting point' : 'direct'); console.log('link', via);
+  // ----- the guest appears on foot beside the owner's car: not in it, not on it, and with no copy of it -----
+  { await sleep(3000); const hc = await host.evaluate(() => [HC.x, HC.y, HC.z, HC.len]);
+    const g = await guest.evaluate(hc => ({ ride: !!G.Walk.ride, fly: !!G.Walk.p.fly, p: [G.Walk.p.x, G.Walk.p.y, G.Walk.p.z], cars: G.Town.cars.filter(c => c.own || c.mode === 'you').length, furn: G.Walk.w.insts.filter(i => i && i.id === 'car' && Math.hypot(i.x - hc[0], i.z - hc[2]) < 12).length }), hc);
+    const d = Math.hypot(g.p[0] - hc[0], g.p[2] - hc[2]);
+    assert.ok(!g.ride && !g.fly, 'the guest stands on foot: ' + JSON.stringify(g)); assert.equal(g.cars, 0, 'no copy of the owner\'s vehicle at the guest\'s'); assert.equal(g.furn, 0, 'nor a parked copy of it');
+    assert.ok(d > hc[3] / 2 + 1 && d < 60 && Math.abs(g.p[1] - hc[1]) < 8, 'beside the owner\'s car, not in or on it: ' + JSON.stringify({ d, g, hc })); console.log('joined beside the car', d.toFixed(1), 'cells from it'); }
   const gid = await guest.evaluate(() => G.Net.pid); assert.ok(gid > 0);
 
-  // ----- the owner gets into a car of their own, standing where it can roll ahead -----
-  const placed = await host.evaluate(() => {
-    const p = G.Walk.p, D = G.Drive, T = G.Town;
-    for (let r = 8; r < 90; r += 3) for (let k = 0; k < 16; k++) {
-      const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, y = T.ground(x, z, p.y + 2); if (y == null) continue;
-      const c = D.own('car', null, x, y, z, a, 0); if (!c) continue;
-      if (D.worldFree(c, x, z, a, 1.4) && [10, 20, 30].every(d => D.worldFree(c, x + Math.sin(a) * d, z + Math.cos(a) * d, a, 3))) { window.HC = c; D.enter({ u: c, n: 0, now: 1 }); return [x, y, z, a]; }
-      T.cars.splice(T.cars.indexOf(c), 1);
-    }
-    return null;
-  });
-  assert.ok(placed, 'a spot for the owner\'s car'); console.log('car at', placed.map(v => Math.round(v)));
-  assert.ok(await host.evaluate(() => G.Walk.ride === HC && G.Walk.seat === 0));
   await until(guest, '(()=>{ const pl = G.Net.players.get(0); return pl && pl.vn === 1 && pl.vu[0].car.net === 0 && pl.vu[0].veh.seats.length >= 2 })()', 'the owner\'s car is drawn at the guest\'s with its seats');
   assert.equal(await guest.evaluate(() => G.Net.seatCode(G.Net.players.get(0), 0, 0)), 1, 'the wheel is taken');
   assert.equal(await guest.evaluate(() => G.Net.seatFree(G.Net.players.get(0), 0, 0)), false, 'the wheel is never offered');
@@ -135,7 +142,7 @@ try {
   const seat = await guest.evaluate(() => G.Drive.near.n); assert.ok(seat >= 1, 'a passenger seat');
   await until(guest, '/Ride as a passenger/.test((document.querySelector("#acts .selname") || {}).textContent || "")', 'the "Ride as a passenger" offer over the green button', 30000);
   await guest.evaluate(() => G.Walk.act('ride'));
-  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net === 0 && G.Drive.sit === 1 && !G.Drive.tr', 'the guest sits in the owner\'s car', 120000);
+  await until(guest, 'G.Walk.ride && G.Walk.ride.car.net === 0 && G.Drive.sit === 1 && !G.Drive.tr', 'the guest sits in the owner\'s car', 120000).catch(async e => { throw new Error(e.message + ' ' + await guest.evaluate(() => JSON.stringify({ ride: G.Walk.ride && [G.Walk.ride.car.net, G.Walk.seat], sit: G.Drive.sit, trT: G.Drive.tr && G.Drive.tr.t, near: G.Drive.near && G.Drive.near.n }))); });
   assert.equal(await guest.evaluate(() => G.Walk.seat), seat);
   await until(host, `(HC.units[0].np || {})[${seat}] === ${gid} && G.Net.rideNow()[0][3][${seat}] === ${gid + 2} && HC.units[0].occ[${seat}] === 'net'`, 'the owner\'s device keeps the seat for the guest', 60000);
   await until(guest, `G.Net.seatCode(G.Net.players.get(0), 0, ${seat}) === ${gid + 2}`, 'and the guest learns that the seat is theirs', 60000);
@@ -158,7 +165,7 @@ try {
     assert.ok(g, 'still seated while the car moves'); worst = Math.max(worst, g[2]);
     const h = await host.evaluate(() => [HC.x, HC.z]); lag = Math.max(lag, Math.hypot(h[0] - g[3], h[1] - g[4]));
     if (Math.hypot(h[0] - h0[0], h[1] - h0[1]) > 12 && Math.hypot(g[0] - g0[0], g[1] - g0[1]) > 8) break;
-    if (Date.now() - t > 240000) assert.fail('the car did not take the guest along: ' + JSON.stringify({ h, h0, g, g0 }));
+    if (Date.now() - t > 240000 * SLOW) assert.fail('the car did not take the guest along: ' + JSON.stringify({ h, h0, g, g0 }));
     await sleep(400);
   }
   await host.evaluate(() => { G.Walk.keys.KeyW = false; });

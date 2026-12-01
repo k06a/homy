@@ -689,7 +689,7 @@ Ent.reg('dragon', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40 },
   save() {
     const D = Drive.dr; if (!D.tame) return []; if (D.row) return [D.row];
     const c = Town.cars.find(k => k.kind === 'dragon' && !k.fa), r = { t: Math.round(Math.max(0, D.t || 0)), sl: D.sl || '', st: 0 };
-    if (c && c.pet !== 'leave') Object.assign(r, { st: Walk.ride === c ? 3 : c.pet === 'visit' ? 2 : 1, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw) });
+    if (c && c.pet !== 'leave') Object.assign(r, { st: Walk.ride === c ? (Net.pk ? 0 : 3) : c.pet === 'visit' ? 2 : 1, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw) });
     return [r];
   },
   load(rows) { const r = rows[0]; Drive.dr = r ? { tame: 1, t: r.t || 0, sl: r.sl || '', row: r.st ? r : null } : { tame: 0, t: 0 }; },
