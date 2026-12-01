@@ -248,7 +248,7 @@ const Roads = {
       if (d <= C.w + 1) { T.rdb = hr; if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; } }
       return bf < 1 && hr > h ? h + (hr - h) * w * (1 - bf) : h;
     }
-    if (C.foot) { if (d <= C.w) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
+    if (C.foot) { if (d <= C.w && !(T.rd && T.rd !== 5)) { T.rd = 5; T.rdl = d; T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; T.rk = 0; } return h; }   // a footpath lies on the land as it is
     h += (hr - h) * w;
     if (w > .5) { T.pool = 0; T.rk = 0; T.sand = 0; if (w > T.flat) T.flat = Math.min(w, .99); T.lf = 0; T.lq = 0; T.cl = 0; }
     if (d <= C.w) { T.rd = r.cls; T.rdl = d * ((r.px[i + 1] - r.px[i]) * (z - r.pz[i]) - (r.pz[i + 1] - r.pz[i]) * (x - r.px[i]) < 0 ? -1 : 1); T.rdt = (i + t) * RD_STEP; T.rdr = r; T.rdb = 0; }

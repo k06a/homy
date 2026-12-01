@@ -86,7 +86,7 @@ const LIFE_ACTS = [];
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
 function posed(a, inst, ang, t) {
-  if (a.p[1] <= inst.hip) return inst.legs === 3 ? -1.3 + ang * .4 : inst.legs === 1 ? -1.5 : inst.legs === 2 ? -1.15 + .45 * Math.sin(TAU * t * 1.3 + (a.ph || 0)) : inst.legs === 4 ? -.55 + .2 * Math.sin(TAU * t * .45 + (a.ph || 0)) : ang;   // crouching: knees forward; sitting: legs forward; pedalling; sitting on an edge: the legs hang and swing
+  if (a.p[1] <= inst.hip) return inst.legs === 3 ? -1.3 + ang * .4 : inst.legs === 1 || inst.legs === 6 && inst.hip < 11 ? -1.5 : inst.legs === 6 ? -1.0 : inst.legs === 2 ? -1.15 + .45 * Math.sin(TAU * t * 1.3 + (a.ph || 0)) : inst.legs === 4 ? -.55 + .2 * Math.sin(TAU * t * .45 + (a.ph || 0)) : ang;   // crouching: knees forward; sitting: legs forward; pedalling; sitting on an edge: the legs hang and swing; 6 on a chair or a bench: the feet reach the floor (a leg is one part, so a long one goes down and forward instead of sticking out level; short ones of kids stay level)
   const right = !a.ph;
   switch (inst.arms) {
     case 1: return -.8 + .35 * Math.sin(TAU * t * 2.1 + (a.ph || 0) * 1.3);                                // busy hands
@@ -516,7 +516,7 @@ const Life = {
       const dx = q.x - a.x, dz = q.z - a.z, d = Math.hypot(dx, dz);
       if (d > .25 && use !== 't' && use !== 'f') { if (!s.back) s.back = [a.x, a.z, a.y]; const k = Math.min(d, 4 * dt); a.x += dx / d * k; a.z += dz / d * k; a.yaw = _turn(a.yaw, Math.atan2(dx, dz), dt * 8); a.gait += (1 - a.gait) * Math.min(1, dt * 9); return false; }
       s.in = true; a.gait = 0; a.yaw = q.yaw; i.arms = x.arms || 0; i.legs = x.legs || 0; a.jump = x.jump || 0;
-      if (use === 's') { i.legs = x.legs || 1; a.y = q.y - i.hip / 4 + .1; }
+      if (use === 's') { i.legs = x.legs || 6; a.y = q.y - i.hip / 4 + .1; }
       else if (use === 'f') { const y0 = s.floor ? q.y : a.y; i.legs = 1; a.y = y0 + .35 - i.hip / 4; s.back = [a.x, a.z, y0]; }
       else if (use === 'l') { a.tilt = -Math.PI / 2; a.y = q.y + a.it.model.size[2] / 8; i.arms = 0; }
       else if (use === 'o') { a.x = q.x; a.z = q.z; a.y = q.y; }
@@ -661,7 +661,7 @@ const Feed = {
   },
   render(w, a) {
     if (!this.fbo) this.init();
-    const back = this.front ^ 1, c = this.cam, W = this.W, H = this.H, rc = Render.cur, sv = [rc[0], rc[1], rc[2], rc[3]], pt = a.inst.legs === 1 ? -.04 : -.12, cp = Math.cos(pt);
+    const back = this.front ^ 1, c = this.cam, W = this.W, H = this.H, rc = Render.cur, sv = [rc[0], rc[1], rc[2], rc[3]], pt = a.inst.legs === 1 || a.inst.legs === 6 ? -.04 : -.12, cp = Math.cos(pt);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo[back]); gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true); gl.clearColor(.1, .11, .17, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND);
     c.fov = 1.2; c.far = 320; c.eye[0] = a.x + Math.sin(a.yaw) * .6; c.eye[1] = a.y + a.jy + a.ht * .84; c.eye[2] = a.z + Math.cos(a.yaw) * .6; c.f[0] = Math.sin(a.yaw) * cp; c.f[1] = Math.sin(pt); c.f[2] = Math.cos(a.yaw) * cp; c.update(W / H);

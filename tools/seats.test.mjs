@@ -10,9 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Model, itemDef } from '../build/dsl.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of fs.readdirSync(path.join(ROOT, 'build/items')).sort()) await import(pathToFileURL(path.join(ROOT, 'build/items', f)));
-const { PPL } = await import('../build/items/96_town.mjs'), { CAR } = await import('../build/items/71_cars.mjs');
+const { PPL, BUS } = await import('../build/items/96_town.mjs'), { CAR } = await import('../build/items/71_cars.mjs');
 const src = fs.readFileSync(path.join(ROOT, 'src/game/74_town.js'), 'utf8'), a = src.indexOf('const TOWN_VEH'), b = src.indexOf('const TOWN_EMO');
-const VEH = new Function('CAR', src.slice(a, b) + '; return TOWN_VEH;')(CAR);
+const VEH = new Function('CAR', 'BUS', src.slice(a, b) + '; return TOWN_VEH;')(CAR, BUS);
 const B = PPL.build.reduce((m, q) => ({ hw: Math.max(m.hw, q.hw), hd: Math.max(m.hd, q.hd), head: Math.max(m.head, q.head), body: Math.max(m.body, q.body), leg: Math.max(m.leg, q.leg) }));
 // the boxes of a person at a place: [x0, x1, y0, y1, z0, z1] in model voxels; the torso is 8 wide and 5 deep under a head of hw × hd
 const boxes = (v, st, cx, up) => {
