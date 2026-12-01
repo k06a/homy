@@ -2,6 +2,7 @@
 //!   snap — the picture of the world for the gravity kernel (Crash.snap in src/game/78_crash.js), a byte per cell
 //!   ball — the cells a charge tears out (the scan of Boom.blast), charge after charge: what one took the next no longer finds
 //!   rest — where a block thrown out comes to rest (Crash.rest): down its column, rolling off into lower neighbours
+//!   fling — where every block a charge tears out flies to (Boom.fling): its aim from the centre, four tries, rest for each
 //! JS copies the chunks of the box in (a uniform chunk is only its id) and keeps the twins of both loops as the reference and
 //! the fallback; tools/boomw.test.mjs checks that both give the same bytes. The cut of a blast is ragged by hash2 and a square
 //! root: both are exact in IEEE doubles, so every device gets the same cells.
@@ -117,6 +118,60 @@ pub fn rest(st: &Stage, gone: &[u8], rsv: &[u8], x0: i32, ys: i32, z0: i32, roll
         r += 1;
     }
     Rest::At(x, y, z)
+}
+
+/// The materials for fling: fine[m] = 1 for those that turn to dust (CRASH_DUST), strength[m] = CRASH_S[m] || 1.5
+pub struct FlingMats<'a> { pub dust: &'a [u8; 64], pub strength: &'a [f64; 64] }
+/// Boom.fling for the cells from i0 on (x, y, z, id, … in cells): out[4 i…] = found (1) or lost (0), then the cell it lands in. Every
+/// landing cell is marked in rsv at once (the next block cannot take it). Returns how many cells were done: fewer than asked when
+/// the search for the next one left the box (JS does that one and calls again from the one after it).
+pub fn fling(st: &Stage, gone: &[u8], rsv: &mut [u8], io: &mut [i32], i0: usize, cx: f64, cy: f64, cz: f64, r: f64, sd: i32, ly: i32, transp: &[u8], mat: &[u8], m: &FlingMats) -> usize {
+    let n = io.len() / 4; let fy = floor(cy) as i32;
+    for i in i0..n {
+        let (x, y, z, id) = (io[4 * i], io[4 * i + 1], io[4 * i + 2], io[4 * i + 3] as usize);
+        let h = hash2(x.wrapping_add(y.wrapping_mul(57)), z, sd.wrapping_add(1));
+        let (dx, dy, dz) = (x as f64 + 0.5 - cx, y as f64 + 0.5 - cy, z as f64 + 0.5 - cz);
+        let rr = sqrt(dx * dx + dy * dy + dz * dz) / r; let dh = sqrt(dx * dx + dz * dz);
+        let a0 = if dh > 0.7 { datan2(dx, dz) } else { h * TAU };
+        let mt = mat[id] as usize & 63;
+        let fine = if m.dust[mt] != 0 { 1.6 } else { let v = 1.35 - m.strength[mt] * 0.12; if v < 0.8 { 0.8 } else if v > 1.25 { 1.25 } else { v } };
+        let far = r * (0.3 + 2.2 * (if 1.0 - rr > 0.15 { 1.0 - rr } else { 0.15 }) * (0.65 + 0.7 * h)) * fine * (if dy > -1.0 { 1.0 } else { 0.75 });
+        let hh = (h * 64.0) as i32; let mut found = false;
+        for k in 0..4 {
+            let kf = k as f64;
+            let a = a0 + (hash2(x.wrapping_add(k * 7), z.wrapping_add(y), sd.wrapping_add(21 + k)) - 0.5) * (0.7 + kf * 0.9); let dist = far * (1.0 - kf * 0.18) + kf;
+            let (tx, ty, tz) = (floor(x as f64 + 0.5 + dsin(a) * dist) as i32, (if y > fy { y } else { fy }) + 2, floor(z as f64 + 0.5 + dcos(a) * dist) as i32);
+            match rest(st, gone, rsv, tx, ty, tz, 3, hh, ly, transp) {
+                Rest::Out => return i - i0,
+                Rest::Lost => {}
+                Rest::At(a, b, c) => { let q = st.cell(a, b, c); rsv[q >> 3] |= 1 << (q & 7); io[4 * i] = 1; io[4 * i + 1] = a; io[4 * i + 2] = b; io[4 * i + 3] = c; found = true; break; }
+            }
+        }
+        if !found { io[4 * i] = 0; }
+    }
+    n - i0
+}
+
+const TAU: f64 = core::f64::consts::TAU;
+const HALF_PI: f64 = core::f64::consts::PI / 2.0;
+const PI: f64 = core::f64::consts::PI;
+/// dsin, dcos, datan2 of src/game/00_util.js: + − × ÷ and floor only, the same bits as there
+pub fn dsin(x: f64) -> f64 {
+    let mut r = x - floor(x / TAU + 0.5) * TAU;
+    if r > HALF_PI { r = PI - r; } else if r < -HALF_PI { r = -PI - r; }
+    let q = r * r;
+    r * (1.0 + q * (-1.0 / 6.0 + q * (1.0 / 120.0 + q * (-1.0 / 5040.0 + q * (1.0 / 362880.0 + q * (-1.0 / 39916800.0))))))
+}
+pub fn dcos(x: f64) -> f64 { dsin(x + HALF_PI) }
+pub fn datan2(y: f64, x: f64) -> f64 {
+    let (ax, ay) = (if x < 0.0 { -x } else { x }, if y < 0.0 { -y } else { y }); let mx = if ax > ay { ax } else { ay }; if mx == 0.0 { return 0.0; }
+    let z = (if ax > ay { ay } else { ax }) / mx; let q = z * z;
+    let mut r = z * (0.999866 + q * (-0.3302995 + q * (0.180141 + q * (-0.085133 + q * 0.0208351))));
+    if ay > ax { r = HALF_PI - r; } if x < 0.0 { r = PI - r; } if y < 0.0 { -r } else { r }
+}
+#[inline] fn floor(x: f64) -> f64 {
+    #[cfg(target_arch = "wasm32")] { use core::arch::wasm32::*; f64x2_extract_lane::<0>(f64x2_floor(f64x2_splat(x))) }
+    #[cfg(not(target_arch = "wasm32"))] { x.floor() }
 }
 
 #[inline] fn sqrt(x: f64) -> f64 {
