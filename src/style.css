@@ -155,6 +155,8 @@ body.clean #news{display:none!important}
 #acts .big.off{opacity:.45}
 /* the action, jump and crouch are one column of large buttons under the thumb; the smaller fly button stands beside crouch */
 #acts .low2{display:flex;gap:6px;flex:none;align-items:flex-end;width:max-content}
+/* the row is a .row2, whose buttons share its width (flex:1): here each keeps its own size, so crouch (and ▼ in flight) is exactly as large as the jump above it */
+#acts .low2 .btn{flex:none}
 #acts .low2 .big:first-child{width:var(--jb);height:var(--jb);font-size:calc(var(--jb)*.46)}
 #acts.col{width:var(--gb)}
 #acts .selname{flex:none;width:max-content;max-width:44vw;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -2,6 +2,10 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  216: {
+    ru: ['Кнопка приседа ⤵️ (в полёте ▼) теперь ровно такого же размера, как кнопка прыжка над ней, и не обрезается ни на маленьком телефоне, ни на Pro Max, ни стоя, ни лёжа'],
+    en: ['The crouch button ⤵️ (▼ in flight) is now exactly the size of the jump button above it and is not cut on any phone, small or Pro Max, upright or on its side'],
+  },
   215: {
     ru: ['Погода: под крышей больше не идёт дождь. Капли проверяют сам блок, где летят, и в доме их нет, а за окном дождь виден. Капли у самых глаз больше не перечёркивают весь экран', 'Кнопка «авто» в строке 🌦️ Погода стала значком 🔄 и помещается даже на самом узком телефоне'],
     en: ['Weather: no more rain under a roof. A drop checks the very block it flies through, so there are none in the house while the rain is still seen through the window. Drops right at the eye no longer streak across the whole screen', 'The "auto" button of the 🌦️ Weather row is now the 🔄 icon and fits even the narrowest phone'],

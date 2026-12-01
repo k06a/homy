@@ -53,6 +53,18 @@ try {
     if (mode === 'pet') assert.equal(R.filter(r => r[0] === 'pet').length, 4, tag + ': four petals for a piece of furniture');
   }
   await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); W.pet(false); G.Build.select(null); W.setMode('look'); return 1; })()`);
+  // crouch (▼ in flight) is exactly the size of the jump (▲) above it, and the whole column is in sight, from the smallest phone to the largest, upright and on its side
+  for (const [w, h] of [[320, 568], [375, 667], [393, 852], [430, 932], [430, 740], [568, 320], [667, 375], [932, 430], [932, 380]]) for (const fly of [0, 1]) for (const lh of [0, 1]) {
+    await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, hasTouch: true, isMobile: false });
+    await ev(`(() => { const W = G.Walk; if (!!W.lh !== !!${lh}) W.act('m-hand'); if (!!W.p.fly !== !!${fly}) W.act('fly'); W.layoutHud(); return 1; })()`); await sleep(250);
+    const [j, d, col] = await ev(`(() => { const h = G.Walk.hud, r = s => { const q = h.querySelector(s).getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom].map(v => Math.round(v * 10) / 10); };
+      return [r('#acts > .btn[data-hold]'), r('#acts .low2 .btn:last-child'), [...h.querySelectorAll('#acts .btn')].map(b => b.getBoundingClientRect()).filter(q => q.width).map(q => [q.left, q.top, q.right, q.bottom])]; })()`);
+    const tag = `${w}×${h} ${lh ? 'left' : 'right'} hand${fly ? ', flying' : ''}`;
+    assert(Math.abs((d[2] - d[0]) - (j[2] - j[0])) < .6 && Math.abs((d[3] - d[1]) - (j[3] - j[1])) < .6, `${tag}: crouch ${d} is not the size of the jump ${j}`);
+    assert(Math.abs(lh ? d[0] - j[0] : d[2] - j[2]) < .6, `${tag}: crouch ${d} is not right under the jump ${j}`);
+    for (const q of col) assert(q[0] >= 0 && q[1] >= 0 && q[2] <= w + .5 && q[3] <= h + .5, `${tag}: a button of the hand column is cut by the screen edge: ${q}`);
+  }
+  await ev(`(() => { const W = G.Walk; if (W.lh) W.act('m-hand'); if (W.p.fly) W.act('fly'); return 1; })()`);
   // the ☰ menu in every language on the narrowest phones: no label leaves its button, no button leaves the panel
   // …and the whole menu in sight with nothing to scroll, tab by tab, from the smallest phone to a tablet, upright and on its side
   // (430 × 740 and 932 × 380: the largest iPhone inside the browser, with its bars)
