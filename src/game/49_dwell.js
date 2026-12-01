@@ -27,34 +27,58 @@ const Dwell = {
     if (b.dw !== undefined) return b.dw;
     b.dw = null; const sh = b.shop, T = sh && VENUES[sh.kind];
     if (b.lmk || (T && T.civ)) return null;
-    const vs = b.vols.filter(v => v.slab && v.gl !== 0 && v.fh >= 11 && v.h >= v.fh && v.rt !== 'dome' && v.x1 - v.x0 >= 8 && v.z1 - v.z0 >= 8);
+    const ok = v => (!P.ent || (!v.lo && !v.nd)) && v.slab && v.gl !== 0 && v.fh >= 11 && v.h >= v.fh && v.rt !== 'dome' && v.x1 - v.x0 >= 8 && v.z1 - v.z0 >= 8;
+    const vs = b.vols.filter(ok);
     let base = null; for (const v of vs) if (v.door >= 0 && (!base || v.y0 < base.y0)) base = v;
     if (!base) return null;
+    // gw 20: the storeys above may belong to another building of the plan (the flats over a row of shops, the shaft of a tower over its
+    // podium, the terraces of a stack): the stairs climb into them too
+    const up = P.ent ? vs.concat(...P.bld.filter(o => o !== b && o.x0 <= base.x1 && o.x1 >= base.x0 && o.z0 <= base.z1 && o.z1 >= base.z0).map(o => o.vols.filter(v => ok(v) && v.y0 > base.y0))) : vs;
     const dir = base.door, fh = base.fh, hz = !(dir & 1), len = hz ? base.x1 - base.x0 + 1 : base.z1 - base.z0 + 1, dep = hz ? base.z1 - base.z0 + 1 : base.x1 - base.x0 + 1;
     const a = 1, bb = len - 2, e = dep - 2, mid = len >> 1, sd = base.seed | 0;
-    const mr = hash2(sd, 7, 31) < .5;   // the stairs at the right or at the left end of the back wall
     // local frame of the base: u along the front, w into the building (as in Venue.inner); mirrored when the stairs are on the left
-    const pt = (u, w) => { if (mr) u = len - 1 - u; return dir === 0 ? [base.x0 + u, base.z0 + w] : dir === 1 ? [base.x1 - w, base.z0 + u] : dir === 2 ? [base.x0 + u, base.z1 - w] : [base.x0 + w, base.z0 + u]; };
-    const rect = (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; };
+    // (by the seed; gw 20: or on the side where they reach more storeys)
+    const frame = mr => {
+      const pt = (u, w) => { if (mr) u = len - 1 - u; return dir === 0 ? [base.x0 + u, base.z0 + w] : dir === 1 ? [base.x1 - w, base.z0 + u] : dir === 2 ? [base.x0 + u, base.z1 - w] : [base.x0 + w, base.z0 + u]; };
+      return { mr, pt, rect: (u0, w0, u1, w1) => { const p = pt(u0, w0), q = pt(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
+    };
     const inside = (v, r) => r[0] > v.x0 && r[1] > v.z0 && r[2] < v.x1 && r[3] < v.z1;
     // the stairs: two flights with a landing at the side wall, the first one along the back wall. A tower that steps back as it rises
     // gets them further in (ins cells from the back and the side), where they reach the most storeys
     const h1 = (fh - 2) >> 1, SW = e >= 2 * DW.SW + 3 + 8 ? DW.SW : 3, chain = blk => {
       const lv = [];
-      for (const v of vs) if (v.fh === fh && inside(v, blk)) for (let f = 0; f * fh < v.h; f++) { const y = v.y0 + f * fh; if (y >= base.y0 && !lv.some(q => q.y === y)) lv.push({ y, v }); }
+      for (const v of up) if (v.fh === fh && inside(v, blk)) for (let f = 0; f * fh < v.h; f++) { const y = v.y0 + f * fh; if (y >= base.y0 && !lv.some(q => q.y === y)) lv.push({ y, v }); }
       lv.sort((p, q) => p.y - q.y); let n = 0; while (n < lv.length && lv[n].y === base.y0 + n * fh) n++; lv.length = n; return lv;
     };
-    let st = null, lv = chain(rect(a, 1, bb, e));
-    for (let ins = 0; ins <= 12; ins += 2) {
-      const u0 = bb - ins - h1 - 3, uE = bb - ins, eb = e - ins, wr = eb - 2 * SW - 2; if (u0 - 3 < a || wr < 6) break;
-      const l2 = chain(rect(u0 - 3, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0)));
-      if (!st || l2.length > st.n) st = { h1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2 };
+    const m0 = hash2(sd, 7, 31) < .5;
+    let fr = frame(m0), st = null, lv = chain(fr.rect(a, 1, bb, e));
+    for (const mr of P.ent ? [m0, !m0] : [m0]) {
+      const f = frame(mr);
+      for (let ins = 0; ins <= 12; ins += 2) {
+        const u0 = bb - ins - h1 - 3, uE = bb - ins, eb = e - ins, wr = eb - 2 * SW - 2; if (u0 - 3 < a || wr < 6) break;
+        const l2 = chain(f.rect(u0 - 3, wr - 1, uE + (ins ? 1 : 0), eb + (ins ? 1 : 0)));
+        if (!st || l2.length > st.n) { st = { h1, L: fh - 1 - h1, SW, u0, uE, wr, e: eb, ins, n: l2.length, lv: l2 }; fr = f; }
+      }
     }
-    if (st && st.n >= 2) lv = st.lv; else st = null;
+    if (P.ent && !(st && st.n >= 2) && chain(fr.rect(a, 1, bb, e)).length >= 2) {
+      // gw 20: a house too narrow for the stairs along its back wall gets them along a side wall: the same two flights in a frame turned
+      // a quarter (u runs into the house, w across it towards the side wall), flights 2 or 3 cells wide, a way past them at least 2 wide
+      const e2 = len - 2, bb2 = dep - 2, S2 = e2 - 2 * 3 - 2 >= 3 ? 3 : 2, u0 = bb2 - h1 - 3, wr = e2 - 2 * S2 - 2;
+      if (u0 - 3 >= a + 4 && wr >= 3) for (const mr of [m0, !m0]) {
+        const f = frame(mr), pr = (u, w) => f.pt(len - 1 - w, u), r2 = { pt: pr, rect: (u0, w0, u1, w1) => { const p = pr(u0, w0), q = pr(u1, w1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; } };
+        const l2 = chain(r2.rect(u0 - 3, wr - 1, bb2, e2));
+        if (l2.length >= 2 && (!st || l2.length > st.n)) { st = { h1, L: fh - 1 - h1, SW: S2, u0, uE: bb2, wr, e: e2, ins: 0, n: l2.length, lv: l2, pt: pr, rect: r2.rect, side: 1 }; fr = f; }
+      }
+    }
+    if (st && st.n >= 2) lv = st.lv; else { st = null; fr = frame(m0); }
+    const { pt, rect, mr } = fr;
+    if (st && !st.pt) { st.pt = pt; st.rect = rect; }
+    if (P.ent && !st) lv.length = Math.min(lv.length, 1);   // gw 20: no stairs fit, nobody lives upstairs
     const n = lv.length; if (st) { delete st.lv; delete st.n; }
     if (!n) return null;
-    if (sh && n < 3) st = null;   // a shop with one flat above it: no stairs
+    if (sh && n < 3 && !P.ent) st = null;   // a shop with one flat above it: no stairs (before gw 20)
     const s0 = sh ? 1 : 0; if (s0 >= n) return null;   // a shop keeps its ground floor (47_venue.js); the stairs start from the first floor of the flats
+    const sb = st && P.ent ? 0 : s0;   // gw 20: the stairs start on the ground floor, behind a shop in a hall of their own (hall)
     // the rooms of each storey: cut along the front by partitions with a doorway near the front wall; the stairwell stays in the last room
     const tot = bb - a + 1, nr = tot < 26 ? 1 : Math.max(2, Math.round(tot / 21)), cuts = [];
     for (let i = 1; i < nr; i++) { let c = a + Math.round(i * tot / nr); if (st && c >= st.u0 - 4) c = st.u0 - 4; if (c - (cuts.length ? cuts[cuts.length - 1] : a - 1) >= 9 && bb - c >= 9) cuts.push(c); }
@@ -63,12 +87,20 @@ const Dwell = {
       const k = cuts.length + 1, seq = office && i ? null : big || sh ? DW_ROOMS.flat : n - s0 === 1 ? DW_ROOMS.one[Math.min(k, 5) - 1] : k === 1 ? [DW_ROOMS.tall[Math.min(i - s0, 5)]] : i === s0 ? DW_ROOMS.ground : DW_ROOMS.upper, rs = [];
       for (let j = 0; j < k; j++) {
         const ua = j ? cuts[j - 1] + 1 : a, ub = j < cuts.length ? cuts[j] - 1 : bb, stair = st && j === k - 1, t = seq ? (stair && k > 1 ? (i === s0 ? 'hall' : 'corr') : seq[j % seq.length]) : 'work';
-        rs.push({ t, r: rect(ua, 1, ub, stair ? st.wr - 1 : e) });
+        rs.push({ t, r: stair && st.side ? rect(ua, 1, ub, st.u0 - 5) : rect(ua, 1, ub, stair ? st.wr - 1 : e) });   // side stairs: the room in front of them
       }
       rooms.push({ i, y: lv[i].y, rs });
     }
     const L = P.L, I = P.I, ids = Dwell.pal(L);
-    return b.dw = { base, dir, fh, len, dep, e, mid, mr, pt, rect, st, n, s0, cuts, rooms, sd, tread: s0 || hash2(sd, 3, 5) < .5 ? I.floor : ids.stone, rail: I.dark, part: ids.wall, door: pt(mid, 0) };
+    return b.dw = { base, dir, fh, len, dep, e, mid, mr, pt, rect, st, n, s0, cuts, rooms, sd, tread: s0 || hash2(sd, 3, 5) < .5 ? I.floor : ids.stone, rail: I.dark, part: ids.wall, door: pt(mid, 0), sb };
+  },
+  // gw 20: the fittings of a shop stay out of the stair hall behind it (and out of the way to its doorway); Venue.inner hook
+  clip(P, sh, inn) {
+    const b = P.bld.find(o => o.shop === sh), d = b && this.lay(P, b), st = d && d.st; if (!st || d.sb >= d.s0) return inn;
+    const r = st.rect(st.u0 - 8, st.wr - 2, st.uE + (st.ins ? 3 : 1), st.e + (st.ins ? 3 : 1)), y1 = d.base.y0 + d.fh;
+    inn.x = inn.x.filter(q => q[3] < r[0] || q[0] > r[2] || q[5] < r[1] || q[2] > r[3] || q[1] >= y1);
+    for (const k in inn.spots) inn.spots[k] = inn.spots[k].filter(q => q.x < r[0] || q.x > r[2] + 1 || q.z < r[1] || q.z > r[3] + 1);
+    return inn;
   },
   pal(L) { return L._dw || (L._dw = { wall: L.bid(MAT.plain, '#ece6da'), stone: L.bid(MAT.stone, '#b8b2a6') }); },
   // ---- the blocks: Settle.draw hook, after the volumes of the building ----
@@ -76,18 +108,28 @@ const Dwell = {
     const d = this.lay(P, b); if (!d) return;
     const { pt, st, fh, e } = d, yb = gy + d.base.y0;
     // a box in local cells (u, w) and storey heights (y relative to the floor of storey i)
+    let fp = pt;   // the frame of what is drawn: the building's, then the stairs' (turned for stairs along a side wall)
     const F = (i, u0, y0, w0, u1, y1, w1, id) => {
-      const p = pt(u0, w0), q = pt(u1, w1), xa = Math.max(X0, Math.min(p[0], q[0])), xb = Math.min(X1, Math.max(p[0], q[0])), za = Math.max(Z0, Math.min(p[1], q[1])), zb = Math.min(Z1, Math.max(p[1], q[1]));
+      const p = fp(u0, w0), q = fp(u1, w1), xa = Math.max(X0, Math.min(p[0], q[0])), xb = Math.min(X1, Math.max(p[0], q[0])), za = Math.max(Z0, Math.min(p[1], q[1])), zb = Math.min(Z1, Math.max(p[1], q[1]));
       if (xa > xb || za > zb) return; const Y = yb + i * fh;
       for (let z = za; z <= zb; z++) for (let x = xa; x <= xb; x++) for (let y = y0; y <= y1; y++) put(x, Y + y, z, id);
     };
     const r = d.rect(1, 1, d.len - 2, e); if (r[2] < X0 || r[0] > X1 || r[3] < Z0 || r[1] > Z1) return;
-    for (let i = d.s0; i < d.n; i++) {
+    const sb = d.sb == null ? d.s0 : d.sb;
+    for (let i = sb; i < d.n; i++) {
       // partitions: a wall across the storey with a doorway 5 cells wide (2.2 m high) one cell from the front wall
-      for (const c of d.cuts) { F(i, c, 0, 1, c, fh - 2, e, d.part); F(i, c, 0, 2, c, 10, 6, 0); }
+      fp = pt; if (i >= d.s0) for (const c of d.cuts) { F(i, c, 0, 1, c, fh - 2, e, d.part); F(i, c, 0, 2, c, 10, 6, 0); }
       if (!st) continue;
+      fp = st.pt || pt;
       const { h1, L, SW, u0, uE, wr, ins } = st, se = st.e, wa = se - SW + 1, wv = se - SW, wb = se - 2 * SW;
-      if (i > d.s0) {
+      if (i < d.s0) {
+        // gw 20: the stair hall behind a shop: walls round the foot of the stairs, a doorway from the shop towards the first flight
+        const ue = uE + (ins ? 2 : 0), we = se + (ins ? 2 : 0);
+        const ul = Math.max(1, u0 - 5); F(i, ul, 0, wr - 2, ue, fh - 2, wr - 2, d.part); if (u0 - 5 >= 1) F(i, ul, 0, wr - 2, ul, fh - 2, we, d.part);
+        if (ins) { F(i, ue, 0, wr - 2, ue, fh - 2, we, d.part); F(i, ul, 0, we, ue, fh - 2, we, d.part); }
+        if (u0 - 5 >= 3) F(i, u0 - 5, 0, Math.max(wr - 1, se - 3), u0 - 5, 10, se, 0); else F(i, u0 - 4, 0, wr - 2, u0 - 1, 10, wr - 2, 0);   // in the side wall, or in the front one when the stairs come close to the end wall
+      }
+      if (i > sb) {
         // the hole in this floor over the stairs below, and a railing around it (on the open sides of a stairwell inside a tower too)
         F(i, u0, -1, wr + 1, uE, -1, wv - 1, 0); F(i, u0, -1, wv + 1, uE, -1, se, 0); F(i, u0 + h1, -1, wv, uE, -1, wv, 0);
         const rl = (u, w) => F(i, u, (u + w) % 2 ? 3 : 0, w, u, 3, w, d.rail);
@@ -139,7 +181,8 @@ const Dwell = {
     // the ways stay free: the front door, the doorways of the partitions, the stairwell with the way onto it
     if (i === 0) keep(d.mid - 4, 1, d.mid + 4, 7, Y);
     for (const c of d.cuts) keep(c - 4, 1, c + 4, 8, Y);
-    if (st) keep(st.u0 - 3, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0), Y);
+    if (st) { const kr = (u0, w0, u1, w1) => { const r = st.rect(u0, w0, u1, w1); for (let z = r[1]; z <= r[3]; z++) for (let x = r[0]; x <= r[2]; x++) { occ.add(K(x, Y, z)); occ.add(K(x, Y + 1, z)); } };
+      kr(st.u0 - 3, st.wr - 2, st.uE + (st.ins ? 2 : 0), st.e + (st.ins ? 2 : 0)); if (st.side) kr(1, 1, st.u0, st.wr - 1); }   // side stairs: the way past them to the foot too
     const kit = furnKit(W, R, id => Lib.get(id), add, { seed: d.sd + i, TH, acc: c => { accent = c; } });
     const rm0 = d.rooms.find(q => q.i === i); if (!rm0) return [];
     for (const q of rm0.rs) {
