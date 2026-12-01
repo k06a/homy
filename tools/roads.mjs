@@ -10,9 +10,9 @@ const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive
 export function load() {
   const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub, requestAnimationFrame: () => 0, tr: (ru, en) => en, trk: (ru, en) => en, loc: s => s, setTimeout,
     Stock: { seen() {} }, FOODS: {}, Lib: stub, Life: { T: 0, h: 12 }, Net: { mute: 0 }, Volc: { reach: () => 1 }, Minimap: {}, BigMap: {}, now: () => performance.now() });
-  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '33_flora', '33_species', '34_settle', '35_roads', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
+  const files = ['00_util', '08_mats', '31_terrain', '31_terrforms', '33_flora', '33_species', '34_settle', '35_roads', '35_span', '36_arch', '36_cult', '38_air', '47_venue', '49_dwell', '73_navi'].filter(f => fs.existsSync(path.join(ROOT, 'src/game', f + '.js')));
   const code = files.map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-  vm.runInContext(code + '\n;globalThis.X = { Terr, Settle, Roads: typeof Roads === "undefined" ? null : Roads, ST_G, LG, hash2, ROAD, getWL: () => WL, Navi: typeof Navi === "undefined" ? null : Navi };', ctx);
+  vm.runInContext(code + '\n;const ckey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);\nglobalThis.X = { Terr, Settle, Air, Span: typeof Span === "undefined" ? null : Span, Xing: typeof Xing === "undefined" ? null : Xing, SP_NAME: typeof BRT_NAME === "undefined" ? null : BRT_NAME, XG_NAME: typeof XG_NAME === "undefined" ? null : XG_NAME, Roads: typeof Roads === "undefined" ? null : Roads, ST_G, LG, hash2, ROAD, getWL: () => WL, Navi: typeof Navi === "undefined" ? null : Navi };', ctx);
   return ctx.X;
 }
 const GW = +(process.env.GW || 6);
@@ -32,7 +32,7 @@ export function drawMap(X, T, file, cx, cz, span, W) {
   if (R && sc > 3) { const col = [0, [120, 80, 40], [30, 30, 34], [240, 130, 20], [220, 40, 40], [255, 245, 200]]; for (const r of R.list(T, cx - span / 2, cz - span / 2, cx + span / 2, cz + span / 2, process.env.HY).concat(R.paths(T, cx - span / 2, cz - span / 2, cx + span / 2, cz + span / 2))) for (let i = 0; i < r.n; i++) { const u = Math.round((r.px[i] - cx) / sc + W / 2), v = Math.round((r.pz[i] - cz) / sc + W / 2), c = r.br && r.br[i] ? [255, 255, 255] : col[r.cls]; for (let a = 0; a < (r.cls > 2 ? 2 : 1); a++) for (let b = 0; b < (r.cls > 2 ? 2 : 1); b++) if (u + a >= 0 && v + b >= 0 && u + a < W && v + b < W) { const o = ((v + b) * W + u + a) * 3; img[o] = c[0]; img[o + 1] = c[1]; img[o + 2] = c[2]; } } }
   ppm(file, W, W, img);
 }
-const cmd = process.argv[2];
+const cmd = import.meta.url === new URL('file://' + path.resolve(process.argv[1] || '')).href ? process.argv[2] : null;   // only when run, not when imported (tools/bridges.mjs)
 if (cmd === 'map') {
   const X = load(), a = process.argv, seed = +(a[4] || 20261139), T = new X.Terr(seed, 120, 124, { site: ['town'], gw: process.env.OLD ? 3 : GW });
   const t0 = performance.now(); drawMap(X, T, a[3], +(a[5] || 0), +(a[6] || 0), +(a[7] || 16000), +(a[8] || 800)); console.log('map', Math.round(performance.now() - t0), 'ms');

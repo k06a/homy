@@ -19,7 +19,7 @@ const CIVIC = {
   townhall: { n: [0, 1, 1], w: [50, 62], d: [40, 48], sb: 2, F: [1, 2, 3], acc: 2, flat: 1, mid: 1 },
   library: { n: [0, 0, 1], w: [40, 52], d: [36, 44], sb: 2, F: [1, 2, 2], acc: 5, mid: 1 },
 };
-const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12 };   // LOT: the asphalt of a car park
+const SM = { ROAD: 1, WALK: 2, PLAZA: 3, LINE: 4, PATH: 5, FIELD: 6, FIELD2: 7, PARK: 8, WATER: 9, YARD: 10, BLD: 11, LOT: 12, KEEP: 14 };   // LOT: the asphalt of a car park · KEEP: the corridor of a road or a footpath of the network (gw 16): nothing is built on it, the land shows the road's own surface (13 is SM.DIRT of 79_bldg.js)
 // architectural styles. kinds: allowed for [village, town, city]; win: [pitch, width, sill, height]; F: floors [centre min, max, edge min, max] (cities)
 const ST_STYLES = {
   euro: { e: '🏰', kinds: [1, 1, 1], walls: [[0, '#efe4c8'], [0, '#e8d8b0'], [0, '#f3ead8'], [0, '#e0c9a0'], [0, '#d9b98c'], [0, '#f0d9c0']], w2: [2, '#4a3324'], acc: 1, roofs: [[11, '#a8452f'], [11, '#8c3b2a'], [11, '#b5553a'], [11, '#7a4a3a']], rt: ['gable', 'gable', 'hip'], k: 1.3, o: 1,
@@ -255,6 +255,19 @@ const Settle = {
     if (((L.opt || 0).gw | 0) >= 5 && typeof Roads !== 'undefined') for (const e of Roads.into(L.T, s)) {
       const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1, r0 = Re - 1, w = kind === 0 ? RW[e.cls > 1 ? 0 : 1] : e.cls > 2 ? RW[0] : e.cls === 2 ? Math.max(RW[1], 6) : RW[2];
       walk(c - dx / d * r0, c - dz / d * r0, Math.atan2(dz, dx), r0 - Math.max(8, Math.abs(plaza[2]) - 2), w, e.cls > 1 ? SW : 0, SF, Re, .1);
+    }
+    // --- gw 16: a footpath of the network that ends here runs on as a path to the nearest street (straight in, no draw of the town's dice),
+    //     then every cell a road, a ramp or a footpath of the network paints is kept: no lot is put over it (Roads.keep) ---
+    if (((L.opt || 0).gw | 0) >= 16 && typeof Roads !== 'undefined' && Roads.ok(L.T)) {
+      for (const f of Roads.feetInto(L.T, s)) {
+        let x = f.x - ox, z = f.z - oz; const d = Math.hypot(c - x, c - z) || 1, ux = (c - x) / d, uz = (c - z) / d;
+        for (let k = 0; k < d - Math.abs(plaza[2]) && !isRoad(x + ux * 5, z + uz * 5) && !isRoad(x + ux * 5 - uz * 3, z + uz * 5 + ux * 3) && !isRoad(x + ux * 5 + uz * 3, z + uz * 5 - ux * 3); k += 4) {
+          const q = Math.round(z + uz * 4) * S + Math.round(x + ux * 4); if (m[q] === WATER) break;
+          piece(x, z, x + ux * 4, z + uz * 4, 1.5, 0, PATH, false); x += ux * 4; z += uz * 4;
+        }
+        if (isRoad(x + ux * 5, z + uz * 5) || isRoad(x + ux * 5 - uz * 3, z + uz * 5 + ux * 3) || isRoad(x + ux * 5 + uz * 3, z + uz * 5 - ux * 3)) piece(x, z, x + ux * 6, z + uz * 6, 1.5, 0, PATH, false);
+      }
+      Roads.keep(L.T, m, S, ox, oz, SM.KEEP);
     }
 
     // --- the road from the player's home street (Terr.mkLink) comes in from the +z edge and becomes the main avenue: two lanes, in a town
@@ -798,7 +811,7 @@ const Settle = {
       const lx = x - P.ox; if (lx < 0 || lx >= S) continue; const v = m[lz * S + lx];
       if (R) {   // the town wall: a ring with battlements, open where a street passes
         const d = Math.hypot(x - s.x, z - s.z) - R;
-        if (d > -2 && d <= 2 && v !== ROAD && v !== PATH && v !== LINE && v !== WALK) { for (let y = gy - 1; y < gy + 18; y++) put(x, y, z, I.wallC); if ((d > 1 || d <= -1) && ((x >> 1) + (z >> 1)) & 1) { put(x, gy + 18, z, I.wallC); put(x, gy + 19, z, I.wallC); } continue; }
+        if (d > -2 && d <= 2 && v !== ROAD && v !== PATH && v !== LINE && v !== WALK && v !== SM.KEEP) { for (let y = gy - 1; y < gy + 18; y++) put(x, y, z, I.wallC); if ((d > 1 || d <= -1) && ((x >> 1) + (z >> 1)) & 1) { put(x, gy + 18, z, I.wallC); put(x, gy + 19, z, I.wallC); } continue; }
       }
       if (!v) continue;
       if (sf[v]) put(x, gy - 1, z, P.pv && P.pv.length && Plaza.pave(P, x, z, v) || sf[v]);

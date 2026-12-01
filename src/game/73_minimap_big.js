@@ -2,7 +2,7 @@
 // North is up. Drag moves the map (it glides on after a flick), + − (wheel, pinch) change the scale, 🎯 returns to the player.
 // A tap puts a mark (up to NAVI_MAX, each with a sign from a picker) and makes it the current one: the navigator (73_navi.js) lays the way to it
 // along the roads, drawn here and on the minimap, until the player gets there. A tap on a mark opens the picker for it: another sign,
-// 🧭 the way to it (or no way), 🌀 teleport there (79_tp.js), 🗑️ remove. The marks are kept in the save.
+// 🧭 the way to it (or no way), 🚕 a taxi there (79_taxi.js), 🗑️ remove. The marks are kept in the save.
 // The picture is the minimap's own sampler (the top blocks of loaded columns, the landscape function further out) on a second
 // 256 × 256 bitmap: BigMap inherits Minimap and only has buffers, an origin and a scale of its own.
 // SMOOTH BY CONSTRUCTION: what the fingers do never waits for the picture.
@@ -28,8 +28,8 @@
 // with its furniture, the walls as dark lines between the rooms, like a floor plan.
 // PLAYING FROM ABOVE (🎮, the other mode of the map; 👁 is the map to look at): the same body walks, drives and flies with the same
 // physics, only the camera is the map. It follows the player with a lead in the direction of travel and rises with the speed (close on foot,
-// higher in a car, high on a plane or a dragon); + − and the fingers only correct that height. The controls are those of the screen: up is up
-// (steer(), also while just looking at the map), a finger anywhere on the map is the joystick. Whatever rises over the player near them (a crown, a roof, a bridge, the floor
+// higher in a car, high on a plane or a dragon); + − and the fingers only correct that height. The controls are those of the body or the
+// seat: ↑ forward where it faces, ↓ back, ← → turn, on foot and at the wheel (steer()); the map stays north up; moving while just looking at the map switches to play mode. A finger anywhere on the map is the joystick. Whatever rises over the player near them (a crown, a roof, a bridge, the floor
 // above) is drawn through a screen door that lets the body show, and the floor cut leaves the floor above as a ghost (FS_MAIN uOcc).
 // IT IS A WAY TO LOOK, NOT A STATE OF THE WORLD: nothing that is saved or sent to the other players knows about it (the body, its turn and the
 // vehicle are what they are in any view), so in a shared world one player may play from above while another walks in a headset.
@@ -41,7 +41,7 @@ const BM_RM = 1.5;
 const BM_RD = [40, 120, 520], BM_ZMIN = .15, BM_TOWN = 6, BM_CUBE = 6, BM_LIFE = 2;   // BM_LIFE: from this many cells per pixel of the game in, the map shows the life around its middle (a person is about 3 cells across)
 // play from above: cells across the screen standing still, more per cell per second over a walk, the lead (seconds of travel ahead),
 // how far the lead may take the player from the middle (a share of the way to the nearer edge), the zoom the player may add or take away
-const BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];   // BM_CUBE: the largest cube of the land on the map at the edge of the screen, pixels   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
+const BM_TURN = 3.2, BM_PV = 110, BM_PS = 6, BM_PL = .9, BM_PM = .45, BM_PZ = [.3, 4];   // BM_CUBE: the largest cube of the land on the map at the edge of the screen, pixels   // BM_ZMIN: the closest scale (a block is 7 texels); BM_TOWN: from this scale in, the towns show their buildings and shops   // the scale up to which the map draws: every road · roads and motorways along their lines · motorways as straight edges
 let BM_UNDER = null;   // the program that lays the schematic picture under the real one
 const bmSm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const BigMap = Object.assign(Object.create(Minimap), {
@@ -54,7 +54,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
   toggle() { this.on ? this.close() : this.open(); },
   make() {
     const S = MM_S, e = this.el = el(`<div id="bmap" class="hidden"><div class="bmc"><canvas width="${S}" height="${S}"></canvas><canvas width="${S}" height="${S}"></canvas></div><canvas class="bmr"></canvas><i class="bml"></i><i class="bmh">🏠</i><i class="bmy hidden">📍</i><b class="bmk"></b><i class="bmp"></i>
-      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn" data-bm="tp">🌀</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
+      <div class="bmq hidden"><div class="bmqi">${NAVI_IC.map((c, i) => `<button class="btn" data-bm="ic" data-i="${i}">${c}</button>`).join('')}</div><div class="bmqa"><button class="btn" data-bm="go">🧭</button><button class="btn" data-bm="taxi">🚕</button><button class="btn red" data-bm="rm">🗑️</button><button class="btn" data-bm="ok">✓</button></div></div>
       <div class="bmt"><b class="bmd"></b><span class="bmi"></span></div>
       <div class="bmb"><button class="xb btn" data-bm="x"><i class="xx"></i></button><button class="btn" data-bm="play" data-k="P"></button><button class="btn" data-bm="me">🎯</button><button class="btn" data-bm="-">−</button><button class="btn" data-bm="+">+</button><button class="xb btn red hidden" data-bm="del">📍<i class="xx"></i></button></div></div>`);
     Walk.hud.appendChild(e);
@@ -83,7 +83,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     e.addEventListener('click', ev => { const b = ev.target.closest('[data-bm]'); if (!b) return; ev.stopPropagation(); Sfx.play('ui'); const a = b.dataset.bm; if (a === 'x') this.close(); else if (a === 'play') this.setPlay(!this.play); else if (a === 'me') { this.follow = true; this.vx = this.vz = 0; this.lsig = ''; } else if (a === 'del') this.point(null);
       else if (a === 'ic') { Navi.sign(this.w, this.sel, +b.dataset.i); this.edit(this.sel); }
       else if (a === 'go') { Navi.pick(this.w, this.w.mark === this.sel ? -1 : this.sel); this.edit(this.sel); }
-      else if (a === 'tp') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Tp.go(m.x, m.z); } }
+      else if (a === 'taxi') { const m = Navi.marks(this.w)[this.sel]; if (m) { this.edit(-1); Taxi.call(m.x, m.z); } }
       else if (a === 'rm') { Navi.del(this.w, this.sel); this.edit(-1); }
       else if (a === 'ok') this.edit(-1);
       else this.scale(a === '+' ? -1 : 1); });
@@ -108,7 +108,7 @@ const BigMap = Object.assign(Object.create(Minimap), {
     const on = this.on && this.play, b = $('[data-bm=play]', this.el);
     this.el.classList.toggle('play', on); Walk.hud.classList.toggle('bmplay', this.on && on); b.textContent = on ? '👁️' : '🎮'; b.classList.toggle('on', on); $('[data-bm=me]', this.el).classList.toggle('hidden', on);
   },
-  hint() { toast(Mouse.desk ? tr('🎮 Игра сверху: WASD и стрелки — вверх, влево, вниз, вправо по экрану, пешком и за рулём. Колесо — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: WASD and the arrows go up, left, down, right on the screen, on foot and at the wheel. The wheel sets the height, 👁️ is just the map') : tr('🎮 Игра сверху: палец в любом месте — джойстик, куда ведёшь, туда и идёшь или едешь. Два пальца — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: a finger anywhere is the joystick, you go where you push it. Two fingers set the height, 👁️ is just the map'), 3600); },
+  hint() { toast(Mouse.desk ? tr('🎮 Игра сверху: ↑ вперёд, куда смотришь, ↓ назад, ← → поворот (WASD так же), пешком и за рулём. Колесо мыши — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: ↑ goes forward where you face, ↓ back, ← → turn (WASD alike), on foot and driving. The mouse wheel sets the height, 👁️ is just the map') : tr('🎮 Игра сверху: палец в любом месте — джойстик: вверх — вперёд, куда смотришь, вниз — назад, в стороны — поворот, пешком и за рулём. Два пальца — выше или ниже, 👁️ — просто карта', '🎮 Playing from above: a finger anywhere is the joystick: up goes forward where you face, down back, the sides turn, on foot and driving. Two fingers set the height, 👁️ is just the map'), 3600); },
   // the joystick of play mode: it starts where the finger lands (null: let go). Walk.update reads Walk.joy, as from the walking joystick
   stick(id, x, y) {
     const W = Walk, jb = W.hud && $('#joyb', W.hud), jk = W.hud && $('#joyk', W.hud);
@@ -117,26 +117,21 @@ const BigMap = Object.assign(Object.create(Minimap), {
     let jx = (x - this.jy.x0) / 56, jz = (y - this.jy.y0) / 56; const l = Math.hypot(jx, jz); if (l > 1) { jx /= l; jz /= l; }
     W.joy[0] = jx; W.joy[1] = jz; if (jk) jk.style.transform = `translate(-50%,-50%) translate(${jx * 44}px,${jz * 44}px)`;
   },
-  // The input on the map (mx right, mz up on the screen; both modes, the map is always north up) → what Walk.update moves with. Up is up
-  // whatever the body or the vehicle faces, keys and stick alike. On foot the body turns to where it goes and goes there (the walk's
-  // [sideways, ahead] of its turn). In a vehicle [steering, pedal]: the steering turns it to the way; a way behind it brakes and then backs
-  // up with the tail turning to the way (it keeps backing while the way stays behind), a horse or a plane turns round instead.
-  // A dragon or a plane in the air flies where the input points (they follow the rider's gaze, see Drive.fly, Plane.fly)
+  // The input on the map (mx right, mz up) → what Walk.update moves with. The controls are those of the body or the seat, keys and stick
+  // alike (Anton: "up is forward where it faces", on foot and at the wheel): ↑ forward where the body or the car faces, ↓ back, ← → turn
+  // (on foot the body turns BM_TURN rad/s, at the wheel ← → is the wheel). The screen never turns anything by itself and stays north up.
+  // A dragon or a plane flies the same way: the rider's gaze stays along its own way (they follow the gaze, see Drive.fly, Plane.fly), so
+  // the input alone steers and pulls it.
   steer(mx, mz, dt) {
-    const W = Walk, p = W.p, v = W.ride, l = Math.min(1, Math.hypot(mx, mz)), h = Math.atan2(mx, -mz);
+    const W = Walk, p = W.p, v = W.ride;
     if (v) {
-      const c = v.car || v, gaze = c.kind === 'dragon' || c.kind === 'plane' && c.air;
-      if (l < .05) { if (c.kind === 'dragon' || c.kind === 'plane') { p.yaw = c.yaw; p.pitch = 0; } return [0, 0]; }   // no input: the gaze along its own way, so it flies straight
-      if (gaze) { p.yaw = h; p.pitch = 0; return [0, l]; }
-      if (c.kind === 'plane') { p.yaw = c.yaw; p.pitch = .3; }   // a plane on the runway: the nose comes up by itself at the speed of the take-off
-      const a = _wrap(h - c.yaw), sp = c.v || 0;
-      if (!Drive.steed(c) && c.kind !== 'plane' && (Math.abs(a) > 2.3 || sp < -1 && Math.abs(a) > 1.4)) { if (sp > 3) return [0, -l]; return [clamp(_wrap(h + Math.PI - c.yaw) * 2.2, -1, 1), -l]; }
-      return [clamp(-a * 2.2, -1, 1), l * (Math.abs(a) > 1.9 ? .55 : 1)];
+      const c = v.car || v;
+      if (c.kind === 'dragon' || c.kind === 'plane') { p.yaw = c.yaw; p.pitch = c.kind === 'plane' && !c.air && mz > .2 ? .3 : 0; }   // a plane on the runway: the nose comes up by itself at the speed of the take-off
+      return [mx, mz];
     }
-    if (Sit.on || l < .05) return [mx, mz];
-    p.yaw = _turn(p.yaw, h, dt * 12); p.pitch += (-.35 - p.pitch) * Math.min(1, dt * 4);   // the face to where they go, the eyes a little down (what is at hand: the green button)
-    const s = Math.sin(p.yaw), q = Math.cos(p.yaw), dx = mx, dz = -mz;
-    return [dz * s - dx * q, dx * s + dz * q];
+    if (Sit.on) return [mx, mz];
+    p.yaw -= mx * BM_TURN * dt; p.pitch += (-.35 - p.pitch) * Math.min(1, dt * 4);   // → turns the body to its right (the yaw falls, as a car's wheel to the right); the eyes a little down (what is at hand: the green button)
+    return [0, mz];
   },
   // the camera of play mode: over the player with a lead along the way, as high as the speed asks (the player's + − correct it)
   cam(p, s) {
