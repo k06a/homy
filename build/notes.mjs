@@ -2,6 +2,12 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  297: {
+    ru: ['🏡 Улицы в деревнях новых миров тоже стали шире: главная улица, обычные улицы и переулки везде пропускают две встречные машины, а машины держатся правой стороны. Деревни чуть просторнее, чтобы домам хватило места. Старые миры не меняются',
+      '🎪 У беседок и эстрад на площадях новых миров верх крыши больше не висит в воздухе'],
+    en: ['🏡 Village streets in new worlds are wider too: the main street, the streets and the lanes all let two cars pass, and cars keep to the right. Villages are a little roomier so the houses still fit. Old worlds stay as they were',
+      '🎪 The tops of gazebo and bandstand roofs on the squares of new worlds no longer float in the air'],
+  },
   296: {
     ru: ['Обходной путь стал быстрее: игра каждые две секунды меряет задержку через каждый сервис приглашений и шлёт через самые быстрые. Надёжные сообщения идут сразу по двум путям, выигрывает первое дошедшее, движения игроков идут по самому быстрому',
       'Пинг игрока теперь показывает задержку самого быстрого пути, а в меню игрока видны задержки всех путей',
