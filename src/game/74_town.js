@@ -115,7 +115,14 @@ const Town = {
     return { it, inst, x, y, z, yaw, rad: Math.max(s[0], s[2]) / 8, ht: s[1] / 4, ph: Math.random() * 9, gait: 0 };
   },
   // ground under a walker: the first free cell above something solid around the street level
-  ground(x, z, y) { const w = this.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 3; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
+  ground(x, z, y) {
+    const w = this.w, X = Math.floor(x), Z = Math.floor(z); let Y = Math.floor(y) + 3;
+    for (; Y > y - 6; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y;
+    // nothing within a step or two, only air below: a pit (a crater, a hole blown or dug). What stands here goes down to its bottom;
+    // water on the way means a lake or the sea, where nothing walks
+    for (; Y > y - 72 && Y > 0; Y--) { if (w.solid(X, Y, Z)) return null; const id = w.get(X, Y - 1, Z); if (id && w.transp[id] === 2) return null; if (w.solid(X, Y - 1, Z)) return Y; }
+    return null;
+  },
   loaded(x, z) { return Fauna.loaded(x, z); },
   // may a walker start crossing at x? Only if every car coming towards the crossing can still stop in front of it
   safe(x) {
