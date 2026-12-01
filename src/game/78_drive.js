@@ -348,8 +348,9 @@ const Drive = {
     else if (c.mode === 'back') {
       [thr, st] = this.pilot(c, dt);
       // the driver brakes for what is ahead: as far as it takes to stop (the brakes of the class)
-      const sg = c.v < 0 ? -1 : 1, look = c.v * c.v / (2 * Vcls.get(c).brk) + 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-      if (Math.abs(c.v) > 1 && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = -sg;
+      // (pulling away too: a driver does not drive into a wall at a crawl either; boxed in, pilot backs up after a while)
+      const sg = Math.abs(c.v) > .3 ? Math.sign(c.v) : Math.sign(thr), look = c.v * c.v / (2 * Vcls.get(c).brk) + 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      if (sg && !c.ghost && !this.free(c, c.x + fx * sg * look, c.z + fz * sg * look, c.yaw)) thr = Math.abs(c.v) > .3 ? -sg : 0;
     }
     const top = Vcls.get(c).top, v0 = c.v, you = c.mode === 'you', rate = this.phys(c, thr, st, dt);
     // what the people inside think of it
