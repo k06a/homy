@@ -21,7 +21,8 @@ await sleep(4000);
 await page.evaluate((P, seed) => { localStorage.setItem('hsh.lang', JSON.stringify('en')); Object.assign(G.P, P); G.UIStart.setSeed(seed); }, { ...TOWN, pets: 1 }, SEED);
 await sleep(8000); await until('G.Lib.done && G.Lib.loaded >= G.Lib.total', 'the library');
 await page.evaluate(() => G.Game.play()); await until('!!G.Walk.w', 'the world');
-await page.evaluate(() => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); for (; !w._idle && performance.now() - t < 90000;) w.update(s.x, s.y, s.z, 200, w.fx, w.fz); return 1; });
+// the land is made in the workers (Land GENW): the loop yields so their columns come back to the page
+await page.evaluate(async () => { const W = G.Walk, w = W.w, s = w.meta.spawn, t = performance.now(); for (; !w._idle && performance.now() - t < 90000;) { w.update(s.x, s.y, s.z, 200, w.fx, w.fz); await new Promise(r => setTimeout(r, 4)); } return 1; });
 await until('G.Fauna.list.some(c => c.it.id === "pet_cat" && c.own)', 'the cat');
 let fails = 0; const ok = (c, what, more) => { if (!c) fails++; console.log((c ? '  ✓ ' : '  ✗ ') + what + (more !== undefined ? ' — ' + JSON.stringify(more) : '')); };
 
