@@ -89,6 +89,10 @@ const LIFE_ACTS = [];
   A('ball', '⚽', tr('гоняет мяч', 'is kicking a ball around'), { at: 'yard', who: 'ak', h: [[10, 20]], w: 4, sp: 7, d: [.3, .5] });
   A('phone', '📱', tr('болтает по телефону', 'is chatting on the phone'), { at: 'yard', arms: 4, who: 'a', h: [[9, 21]], w: 2, d: [.1, .2] });
   A('knit', '🧶', tr('вяжет', 'is knitting'), { at: ['arm', 'sofa'], arms: 1, who: 'o', w: 4 });
+  // the things of the world (79_art.js): a telescope in the yard on a clear night, binoculars for the birds, a spade to dig for treasure
+  A('stars', '🔭', tr('смотрит на звёзды в телескоп', 'is looking at the stars through a telescope'), { at: 'yard', who: 'ak', h: [[21, 23.8]], w: 3, d: [.3, .5] });
+  A('birds', '🐦', tr('смотрит на птиц в бинокль', 'is watching birds through binoculars'), { at: 'yard', who: 'ao', h: [[7, 11]], w: 2, d: [.2, .35] });
+  A('dig', '⛏️', tr('копает клад', 'is digging for treasure'), { at: 'yard', who: 'k', h: [[10, 19]], w: 3, d: [.2, .35] });
 })();
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)

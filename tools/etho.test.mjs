@@ -46,6 +46,8 @@ function mkWorld() {
   return w;
 }
 // ---- the game code in a vm ----
+// the other living things Fauna resets and updates each frame (water life, legends, night life, fields...): quiet stand-ins, found in the code
+const MODS = {}; for (const m of fs.readFileSync(path.join(ROOT, 'src/game/72_fauna.js'), 'utf8').matchAll(/\b([A-Z][a-z]+)\.(?:reset|update)\(/g)) if (!['Fauna', 'Etho', 'Nav'].includes(m[1])) MODS[m[1]] = { reset() {}, update() {}, T: 0 };
 function load() {
   const H = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : H, apply: () => H, construct: () => H });
   let seed = 12345; const rand = () => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x6d2b79f5 | 0; return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
@@ -58,7 +60,7 @@ function load() {
     Town: { cars: [], hit: () => false, ground: () => null, ppl: [] },
     Sim: { live: () => true, r: x => x, R: 170, eye: p => p, E: 0 },
     Sfx: { from: (at, r, fn) => { sounds.push(at && at.it ? at.it.id : '?'); }, play() {}, animal(id) { sounds.push(id); }, splash() {}, tone() {}, noise() {} },
-    Aqua: { reset() {}, update() {} }, Legend: { reset() {}, update() {} }, Ufo: { reset() {}, update() {} }, Leash: { step() {} },
+    ...MODS, Leash: { step() {} },
     Ent: { reg() {} }, Save: { touch() {} }, Drive: {}, Anim: { t: 0 }, Render: { time: 0 }, Sea: {}, Lib: { byId: {}, items: [], done: true, loaded: 1, total: 1 },
     makeInst: () => ({ M: new Float32Array(16) }), defSlots: () => [], toast() {}, drawInst() {}, GY: 10, CAMEL_KNEEL: 1,
     ckey: (cx, cz) => (cx + 32768) * 65536 + (cz + 32768),
