@@ -1,4 +1,4 @@
-// v341: no cliffs and no steps where a road meets a deck (35_span.js ease, apply): the camera at a driver's eyes on the road, looking along it
+// v342: no cliffs and no steps where a road meets a deck (35_span.js ease, apply): the camera at a driver's eyes on the road, looking along it
 import { game, TOWN, LOAD } from './lib.mjs';
 // road(key, x, z, back): the camera on road `key` (a main road or a ramp) `back` points before its point nearest to (x, z), looking along it
 const CAM = `window.camAt = (x, z, y, tx, tz, ty) => { const W = G.Walk, p = W.p; W.night = false; p.fly = true; p.x = x; p.z = z; p.y = y - 8; p.vy = 0;
