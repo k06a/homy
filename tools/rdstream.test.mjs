@@ -1,8 +1,8 @@
 // The traffic of the roads between towns is the same on every device (74_town.js: Town.rdTraffic, rdQ, rdFind; 81_net.js: rdHot, trIn),
 // in headless Chrome:   node tools/rdstream.test.mjs
-// Anton, 2026-12-02, as a guest: a motorcyclist gave him a ride and vanished. His rule: "У каждого обитателя должен работать свой
-// детерминистичный алгоритм… если игрок на него влияет, то ведет себя детерминистично от инпута юзера и синкаем инпут по сети, а после
-// расставания с игроком продолжает вести себя детерминистично и синкать ничего не надо". The cars of the roads used to be drawn from the
+// Anton, 2026-12-02, as a guest: a motorcyclist gave him a ride and vanished. His rule: every inhabitant runs its own deterministic
+// algorithm; while a player acts on it, it follows that player's input, and only that goes over the net; after they part it carries on
+// deterministically with nothing to sync. The cars of the roads used to be drawn from the
 // random stream of each device, so the owner of the world and the guest never had the same ones, and the one the guest rode was nowhere on
 // the owner's screen. Now the stream of a lane is a function of the world clock:
 //   1. a device that has been driving the world for a while and one that has just arrived have the same cars on the lanes around them
@@ -88,7 +88,7 @@ if (one.kinds !== one.both) fails.push(`1: ${one.both - one.kinds} cars of the s
 for (const l of one.early.slice(0, 6)) fails.push('2: a car of the stream appeared in sight: ' + l);
 
 // ----- 5. as many cars as a real road of that kind carries at that hour -----
-// Anton, 2026-12-02: "Сейчас дорог больше чем машин". The cars that pass the player on the lane into the town in a minute at 8:00
+// Anton, 2026-12-02: there were more roads than cars. The cars that pass the player on the lane into the town in a minute at 8:00
 // (the morning peak) and at 3:00, against the flow that lane is meant to carry then (Town.rdPeak × rdShare)
 const flow = await page.evaluate(() => {
   const W = G.Walk, T = G.Town, P = RP, back = hold(), out = {};

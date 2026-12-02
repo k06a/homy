@@ -770,7 +770,7 @@ const Town = {
     }
   },
   rdKinds(r, lane) { return r.cls === 1 ? ['tractor', 'car_pickup', 'quad', 'moto'] : lane ? ['car', 'car', 'car_mini', 'moto', 'car_tri'] : ['car', 'car', 'car_mini', 'car_van', 'car_pickup', 'car_van', 'car_xl', 'moto']; },
-  // How many cars a lane carries, as real roads do (Anton, 2026-12-02: "Сейчас дорог больше чем машин"): the flow of the busiest hour of
+  // How many cars a lane carries, as real roads do (Anton, 2026-12-02, found the roads emptier than real ones): the flow of the busiest hour of
   // a weekday, vehicles an hour per lane (a dirt track a dozen; a road of one lane each way about 380, as a busy regional road; on a road of
   // two or three lanes each way the right lane 900 to 1000, the others less), and the share of it at each hour (the usual weekday curve
   // of traffic counts: next to nothing at 3, the morning peak at 8, a plateau over the day, the evening peak at 17). The stream of a lane
@@ -850,8 +850,8 @@ const Town = {
   // is a vehicle of the road before anybody's eyes? (the player rides it, or it is near enough to be seen)
   seen(c, p) { return !!(Walk.ride && Walk.ride.car === c) || Math.hypot(c.x - p.x, c.z - p.z) < Sim.r(320); },
   // A vehicle of a road between towns comes to the town at its end (the road ends at the edge of the town). Anton, 2026-12-02: a
-  // motorcyclist who had given him a ride vanished with his motorcycle there the moment he got off ("каждый обитатель может куда угодно
-  // отправиться и детерминистично действовать"). In a planned town (37_urban.js) it drives on along the streets to a stall left to
+  // motorcyclist who had given him a ride vanished with his motorcycle there the moment he got off; every inhabitant may go anywhere and
+  // acts deterministically. In a planned town (37_urban.js) it drives on along the streets to a stall left to
   // strangers (q.vis, 77_folk_cars.js), parks, and its people walk to the nearest door (afoot). The way: the rest of the road, then the
   // lane of the town from the street the road meets (Urban.gate) to the stall, as for the cars of the residents (Urban.way, Urban.lane).
   // False — no planned town there, no free stall or no way (it pulls up at the end of the road and waits).

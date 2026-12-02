@@ -1176,8 +1176,8 @@ const Net = {
   trRow(c, fl) { const r = c.route, q = v => Math.round(v * 100) / 100; const a = [c.seed >>> 0, c.kind, q(c.x), q(c.y), q(c.z), q(_ang(c.yaw)), q(c.v || 0), Math.max(0, TOWN_MODES.indexOf(c.mode)), r ? q(r.s) + 1 : 0, Town.rtOf(c), c.dir || 1, fl]; if (c.dnS) a.push(Dent.row(c)); return a; },   // (13th: its dents, once it has had any: 78_dent.js)
   trSkip(c) { return c.still && c.empty || c.rdn && c.mode === 'route' && !this.rdHot(c) || c.own || c.kind === 'dragon' || c.kind === 'ferry' || c.kind === 'ship' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'taxi' || c.mode === 'ferry' || c.mode === 'fix' || c.fix || c.seed == null; },   // (a works truck is the body of a Lock agent: every device draws its own, 79_fix.js)
   // a car of the stream of a road (Town.rdTraffic) is the same on every device and travels only while a player rides it or has just done
-  // something to it (Anton, 2026-12-02: "…ведет себя детерминистично от инпута юзера и синкаем инпут по сети, а после расставания с игроком
-  // продолжает вести себя детерминистично и синкать ничего не надо"); then every device drives its own copy on (rows with rt −1, −2: Town.rtOf)
+  // something to it (Anton's rule, 2026-12-02: while a player acts on an inhabitant, it follows that player's input, which goes over the net;
+  // after they part it carries on deterministically with nothing to sync); then every device drives its own copy on (rows with rt −1, −2 − k: Town.rtOf)
   rdHot(c) { return c.rj != null && (!!(Walk.ride && Walk.ride.car === c) || !!c.mineH || c.mineT > now()); },
   trSend(rows) { for (let i = 0; i < rows.length; i += 40) { const o = { t: 'tr', f: this.pid, r: rows.slice(i, i + 40) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } } },
   trOut(t) {
