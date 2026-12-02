@@ -265,6 +265,7 @@ const Drive = {
   // a vehicle standing as furniture becomes a vehicle of the street while the player drives it…
   adopt(i) {
     const d = i.d, yaw = -(i.r * 2 + (i.h ? 1 : 0)) * Math.PI / 4, u = this.own(i.id, i.slots, i.x + d[0] / 2, i.y + (i.vo || 0) / 4, i.z + d[2] / 2, yaw, i.vo || 0); if (!u) return null;
+    if (i.on) u.inst.on = u.inst.use = i.on;   // its state goes along (a boat trailer whose boat is on the water: 79_slip.js)
     Walk.w.removeInst(i); Save.touch(); return u;
   },
   // (also the way such a vehicle comes back after a reload in the middle of a drive, see Town.revive)
@@ -294,7 +295,7 @@ const Drive = {
     const w = Walk.w, it = c.it, n = ((Math.round(-c.yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, d = instDims(it, r, h);
     for (const dy of [0, 1, 2]) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = Math.round(c.x - d[0] / 2) + ox, y = Math.round(c.y) + dy, z = Math.round(c.z - d[2] / 2) + oz;
-      if (w.canPlace(it, x, y, z, r, 0, h)) { if (dry) return true; w.addInst(makeInst(it, x, y, z, r, c.inst.slots, c.own.vo, h)); Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch(); return true; }
+      if (w.canPlace(it, x, y, z, r, 0, h)) { if (dry) return true; const ni = makeInst(it, x, y, z, r, c.inst.slots, c.own.vo, h); if (c.inst.on) ni.on = ni.use = c.inst.on; w.addInst(ni); Town.cars.splice(Town.cars.indexOf(c), 1); Save.touch(); return true; }
     }
     return false;
   },
