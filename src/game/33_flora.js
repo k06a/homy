@@ -8,8 +8,12 @@
 // along the ground, dipping in and out of the soil.
 // Everything is a pure function of the tree's seed and the landscape, so every device grows the same tree.
 const Flora = {
-  cache: new Map(), bytes: 0,
-  // a tree, memoised by key (columns of the same tree ask for it many times)
+  cache: new Map(), bytes: 0, wids: new WeakMap(), nw: 0,
+  // the number of a world (its terrain, which the roots follow): a key of the memo below names it, so that a tree of one world is never
+  // taken for the tree of another one with the same seed (a house of the start screen, the next world of the session, a golden world)
+  wid(T) { if (!T) return 0; let n = this.wids.get(T); if (!n) this.wids.set(T, n = ++this.nw); return n; },
+  // a tree, memoised by key (columns of the same tree ask for it many times); the key holds everything the tree is made of: the world
+  // (wid), the seed, the kind, the size and the place, so what comes out never depends on what was grown before
   get(key, make) {
     let t = this.cache.get(key);
     if (t) { this.cache.delete(key); this.cache.set(key, t); return t; }

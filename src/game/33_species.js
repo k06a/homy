@@ -134,7 +134,7 @@ const Sp = {
   reach(sp, H) { const S = SP[sp], g = S.g; return S.f === 'b' ? Math.max(H * g[2] * 1.5 + 8, H * (S.rt ? S.rt[1] : .22) + 4) : S.f === 'c' ? H * g[1] + 3 : H * (g[0] + .22) + 5; },
   // the skeleton of a branching tree (memoised)
   skel(T, t) {
-    return Flora.get('s' + t.seed + t.sp + t.H, () => {
+    return Flora.get('s' + Flora.wid(T) + ':' + t.seed + t.sp + ':' + t.H + ':' + t.x + ',' + t.y + ',' + t.z + (t.lot ? 'l' : ''), () => {
       const S = SP[t.sp], g = S.g, H = t.H, x = t.x + .5, z = t.z + .5, y = t.y, R = RNG(t.seed + 5), big = clamp((H - 30) / 80, 0, 1);
       const rx = Math.max(3, H * g[2]), ry = Math.max(2.5, H * g[3]), cy = y + H * g[1], n = g[4], env = [[x, cy, z, rx * (n ? .72 : 1), ry]];
       for (let i = 0; i < n; i++) { const a = (i + R() * .7) / n * TAU, d = rx * (.5 + R() * .2); env.push([x + Math.cos(a) * d, cy + (R() - .6) * ry * .8, z + Math.sin(a) * d, rx * (.48 + R() * .14), ry * (.6 + R() * .3)]); }
