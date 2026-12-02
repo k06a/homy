@@ -2,6 +2,14 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  395: {
+    ru: ['💡 Фары, стоп-сигналы, мигалки и налобные фонари больше не теряются: светят все огни в кадре (до 256), а не 16 самых важных (на телефоне 8). Раньше в оживлённой ночной сцене фары мигали и пропадали',
+      '🧩 Свет движущихся огней раскладывается по клеткам земли 1,6 × 1,6 м, и каждый пиксель смотрит только на огни своей клетки. При том же числе огней это на 11–26% легче для видеокарты (замер на M5 Max), а 50–200 огней стоят как прежние 16',
+      '📏 Замерили и то, что переносить не стали: частицы, волны и облака стоят меньше 1% кадра, и WebGPU тут не выигрывает. Бенчмарк света открывается с ?lbench'],
+    en: ['💡 Head lights, brake lamps, beacons and head torches are no longer lost: every light in view shines (up to 256), not only the 16 that matter most (8 on a phone). A busy night scene used to make head lights blink in and out',
+      '🧩 The light of moving lamps is binned on 1.6 × 1.6 m tiles of the ground, and each pixel looks only at the lights of its own tile. At the same number of lights that is 11–26% lighter on the GPU (measured on an M5 Max), and 50–200 lights cost what the old 16 did',
+      '📏 Measured too, and left as it is: particles, waves and clouds cost under 1% of a frame, so WebGPU compute wins nothing there. The light bench opens with ?lbench'],
+  },
   394: {
     ru: ['🚚 Цирковой караван: в среду утром, когда цирк приезжает в город, с края города, обращённого к прошлому городу маршрута, въезжают грузовики с цирковыми фургонами на прицепе, едут по улицам, съезжают на площадку и встают в ряд. В полдень, пока никто не смотрит, на их месте вырастает шапито',
       '👋 В понедельник утром, когда шатёр сняли, грузовики с фургонами снова стоят на площадке носом к улице и по одному уезжают к краю города, что смотрит на следующий город',
