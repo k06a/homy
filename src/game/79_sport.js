@@ -865,10 +865,13 @@ SPORT_MD.dodge = {
 };
 // tug of war: two teams in lines along a rope, the knot moves to the side that pulls harder
 SPORT_MD.tug = {
-  init(S) { const n = S.P.length; S.P.forEach((p, i) => { p.tm = i & 1; p.j = i >> 1; p.home = [(p.tm ? 1 : -1) * (2.5 + p.j * 2), (p.j % 2 ? .4 : -.4)]; p.a = p.home[0]; p.b = p.home[1]; p.fix = 1; }); S.st = { w: S.R() < .5 ? -1 : 1, per: 22 }; },
-  x(S, t) { const st = S.st, u = (t % st.per) / st.per, k = Math.floor(t / st.per), w = hash2(k, S.se.seed & 0xffff, 29) < .5 ? -1 : 1; return u < .1 ? 0 : u < .8 ? Math.sin(u * 23 + k) * .6 + w * 4 * sstep(.1, .8, u) : w * 4 * (1 - sstep(.8, 1, u)); },
+  // the teams fit the ground: 2 cells between pullers and a pull of 4 cells to a side where there is room, closer and shorter on a short lawn
+  // (the last puller at the far point of the pull stays half a cell inside the margin of the ground: sport.test "nobody leaves the ground")
+  init(S) { const n = S.P.length, m = Math.ceil(n / 2), room = Math.max(1, S.G.hl + (S.md.out || 4) - .5 - 2.5), sp = Math.min(2, room * .6 / Math.max(1, m - 1)), A = Math.max(0, Math.min(4, room - (m - 1) * sp));
+    S.P.forEach((p, i) => { p.tm = i & 1; p.j = i >> 1; p.home = [(p.tm ? 1 : -1) * (2.5 + p.j * sp), (p.j % 2 ? .4 : -.4)]; p.a = p.home[0]; p.b = p.home[1]; p.fix = 1; }); S.st = { w: S.R() < .5 ? -1 : 1, per: 22, sp, A }; },
+  x(S, t) { const st = S.st, A = st.A == null ? 4 : st.A, u = (t % st.per) / st.per, k = Math.floor(t / st.per), w = hash2(k, S.se.seed & 0xffff, 29) < .5 ? -1 : 1; return u < .1 ? 0 : u < .8 ? Math.sin(u * 23 + k) * .6 * A / 4 + w * A * sstep(.1, .8, u) : w * A * (1 - sstep(.8, 1, u)); },
   step(S, dt) { const x = this.x(S, S.t), u = (S.t % S.st.per) / S.st.per; for (const p of S.P) { p.a = p.home[0] + x; p.b = p.home[1]; p.va = p.vb = 0; p.f = p.tm ? Math.PI : 0; p.face = p.f; p.q = u > .8 && Math.sign(x) === (p.tm ? 1 : -1) ? 8 : 4; p.y = p.q === 8 ? Math.abs(Math.sin(S.t * 8 + p.i)) : 0; } },
-  rope(S, t, line) { const x = this.x(S, t), L = 2.5 + Math.ceil(S.P.length / 2) * 2 + 1; line(-L + x, 0, 3.6, L + x, 0, 3.6); line(-L + x, .12, 3.5, L + x, .12, 3.5); },
+  rope(S, t, line) { const x = this.x(S, t), L = 2.5 + Math.ceil(S.P.length / 2) * (S.st.sp || 2) + 1; line(-L + x, 0, 3.6, L + x, 0, 3.6); line(-L + x, .12, 3.5, L + x, .12, 3.5); },
 };
 // the long rope: two turn it, the others jump in the middle
 SPORT_MD.rope = {
@@ -1006,7 +1009,7 @@ if (typeof BLDG !== 'undefined') {
   Bldg.MK.pitch = function (H, F, C, R) { pi0.call(this, H, F, C, R); if (Sport.on(H.L)) Sport.reg(H.P, 'pitch', F, 4, -4, F.len - 5, -(F.dep - 5), F.pg || { gw: 6, gh: 7 }); };
   Bldg.MK.courts = function (H, F, C, R) { const P = H.P; co0.call(this, H, F, C, R); if (!Sport.on(H.L)) return; const lab = F.pl && F.pl.k; const c = F.cr, rl = Bldg.real(H.L);   // a court of real size: the game is played on its lines, the rim 3.05 m up, the net 0.914 m
     if (c) Sport.reg(P, lab === 'tennis' ? 'tennis' : 'basket', F, c[0] + (lab === 'tennis' ? 0 : -2), c[1], c[2] + (lab === 'tennis' ? 0 : 2), c[3], lab === 'tennis' ? { net: SPR.tnet + .6 } : { rim: SPR.rim + .25 });
-    else Sport.reg(P, lab === 'tennis' ? 'tennis' : 'basket', F, 5, -5, F.len - 6, -(F.dep - 6), lab === 'tennis' ? { net: 3.2 } : {}); void rl; };
+    else Sport.reg(P, lab === 'tennis' ? 'tennis' : 'basket', F, 5, -5, F.len - 6, -(F.dep - 6), lab === 'tennis' ? { net: rl ? SPR.tnet + .6 : 3.2 } : rl ? { rim: SPR.rim + .25 } : {}); };
   Object.assign(BLDG_LBL, { yard: ['🛝', tr('Двор', 'Yard')], sand: ['🏐', tr('Пляжный волейбол', 'Beach volleyball')] });
 }
 // the label on the screen names a meadow where games are played

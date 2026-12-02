@@ -376,6 +376,23 @@ reload, with nothing stored. A memo (a timetable, a recorded game) is a cache th
 Enforced by `tools/sport.test.mjs` (grounds, invitations and recorded games are the same in two copies of the world) and the other
 `tools/*.test.mjs` of the town systems.
 
+### Everything is at its real size against the person
+
+- **Every model and every generated ground is measured against the person, and a test holds it.** Anton (2026-12-02): "Все масштабы
+  теперь соблюдены относительно размеров людей? Перебери все конструкции". The yardstick is the person of 1.75 m (1 cell = 20 cm,
+  1 voxel = 5 cm); heights are real, widths a person or a car passes through are real × 1.15. A model drawn in a coarse grid keeps its
+  drawing and states its real size (`meta.real`: metres of its largest side, or `[w, h, d]` with `null` for "as drawn"); the model
+  generator (`59_dsl.js`, `dslK`) maps every primitive onto the real grid, and its seats, grips, treads and animated parts move with it,
+  so nobody redraws a model to fix its size, and code that needs a model's measures (doors, cabins, seats) reads them from
+  `it.model.size`, never from numbers of its own (the police helicopter, `Law.dim`). Sports grounds and venues use the real rules
+  (FIFA futsal, FIBA, ITF, FIVB, FINA, World Bowling) from one table (`SPR`, `BLDG_RL` in `79_bldg.js`), behind the world version
+  (`REAL_GW`): what stands up (goals, hoops, boards, nets, seat rows, pool lanes) is real everywhere; a field is drawn at its real size
+  only where its lot holds it, and a lot is never made bigger than the town can place (a real football pitch, tennis court or running
+  track is bigger than any block between today's streets: those rows of `docs/SCALE.md` wait for the town layout, owner named). Every catalog item has a line of its real size in `build/scale_items.mjs` (a range in metres, a class rule, or `x` with
+  the reason it is exempt: miniatures, legends); a new item without one fails. Tests: `tools/scale.test.mjs` (98 measures of people,
+  houses, vehicles, streets, sports and venues against `build/scale.mjs`, and all 1171 catalog items against their real sizes; the table
+  is `docs/SCALE.md`).
+
 ### New world content comes behind its world version
 
 A generator that adds rows to a table (for example the `BLDG` rows with `gw`) or new ground to a town checks `L.opt.gw` before it throws
