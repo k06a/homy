@@ -386,21 +386,21 @@ class Land {
   put(x, y, z, id) { if (y < 0 || y >= LSY) return; const col = this.col(x >> 4, z >> 4); this.arr(col, y >> 4)[(y & 15) << 8 | (z & 15) << 4 | (x & 15)] = id; }
   set(x, y, z, id) {
     if (y < 0 || y >= LSY) return false;
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return false;   // a guest who may only look (81_net.js)
     const col = this.col(x >> 4, z >> 4), cy = y >> 4; if (!(col.mod & 1 << cy) && Grass.byCol.size) Grass.lift(this, col, cy);   // flattened grass stands up again first (79_grass.js)
     const A = this.arr(col, cy), ai = (y & 15) << 8 | (z & 15) << 4 | (x & 15), o = A[ai]; A[ai] = id; col.sv = (col.sv | 0) + 1; if (!col.mod) this.modMark(x >> 4, z >> 4); col.mod |= 1 << cy; this.ltDirty = true; this.modEdit(x, z);
     if (this._icf && (this._icf[o] | this._icf[id])) Ice.on(this, x, y, z, o, id);   // the ice of a lake cracked, opened or froze again (79_ice.js)
     if (this.ed && this.ed.length < 8192) this.ed.push(x, z);   // the walkers learn about it (Nav.edits)
     if (!id) Flood.near(this, x, y, z);   // water beside it runs in (77_flood.js)
-    if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
+    if (Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live()) Net.blk(x, y, z, id);   // playing together: the edit goes to the other players (81_net.js)
     for (let cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) for (let cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) { const k = ckey(cx, cz); for (let c = (y - 1) >> 4; c <= (y + 1) >> 4; c++) if (c >= 0 && c < LNCY) this.dirty.add(k * 32 + c); }
     return true;
   }
   // many cells (x, y, z, id, … — the ids are not read) to air at once, as set(x, y, z, 0) for each in that order: the bookkeeping
   // that is the same for a whole chunk or column (far tiles, meshing) is done once for it (a blast: tens of thousands of cells)
   clear(cells) {
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
-    const net = Net.role && !Net.mute && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
+    const net = Net.role && !Net.mute && !Net.det && this === Walk.w && Net.live(), cols = new Set(), D = this.dirty; let lc = null, lk = 0;
     for (let i = 0; i < cells.length; i += 4) {
       const x = cells[i], y = cells[i + 1], z = cells[i + 2]; if (y < 0 || y >= LSY) continue;
       const k = ckey(x >> 4, z >> 4), col = k === lk && lc ? lc : (lk = k, lc = this.col(x >> 4, z >> 4)), cy = y >> 4;
@@ -476,7 +476,7 @@ class Land {
     return ok;
   }
   addInst(inst) {
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return -1;
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return -1;
     let idx = this.insts.indexOf(null); if (idx < 0) { idx = this.insts.length; this.insts.push(inst); } else this.insts[idx] = inst;
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { this.occPut(inst.x + i, inst.y + j, inst.z + k, idx + 1); if (!j && this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); }, inst.h);
     if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
@@ -487,7 +487,7 @@ class Land {
   }
   removeInst(inst) {
     const idx = this.insts.indexOf(inst); if (idx < 0) return;
-    if (Net.ro && !Net.mute && this === Walk.w && Net.deny()) return;
+    if (Net.ro && !Net.mute && !Net.det && this === Walk.w && Net.deny()) return;
     if (Net.role && !Net.mute && this === Walk.w && Net.live()) Net.inst(0, inst);
     if (!inst.it.meta.walk) maskCells(inst.it, inst.r, (i, j, k) => { if (this.occAt(inst.x + i, inst.y + j, inst.z + k) === idx + 1) { this.occPut(inst.x + i, inst.y + j, inst.z + k, 0); if (this.ed && this.ed.length < 8192) this.ed.push(inst.x + i, inst.z + k); } }, inst.h);
     this.insts[idx] = null; this.fdirty.add(inst.fk); if (inst.mats.indexOf(MAT.glow) >= 0) this.ltDirty = true;
@@ -980,6 +980,7 @@ class Land {
         }
       }
     }
+    if (T.gw >= STAIR_GW && T.cliff) { const g2 = (x, z) => _hs[(z - Z0 + 1) * 18 + x - X0 + 1], kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const s of T.stairs(X0, Z0, X1, Z1, [])) StairGen.draw(this, s, X0, Z0, X1, Z1, put, g2, kp); }   // the way down the cliff (35_stair.js)
     if (T.gw >= RENT_GW) { const g2 = (x, z) => { const q = (z - Z0 + 1) * 18 + x - X0 + 1; WL = _wl[q]; return _hs[q]; }; const kp = (x, z, y) => { const o = (z - Z0) << 4 | (x - X0); if (_kp[o] < y) _kp[o] = y; }; for (const r of T.rents(X0, Z0, X1, Z1, [])) RentGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp);   // kayaks for rent: the jetty and the kiosk (35_rent.js)
       if (T.gw >= SKI_GW) for (const r of T.lifts(X0, Z0, X1, Z1, [])) SkiGen.draw(this, r, X0, Z0, X1, Z1, put, g2, kp); }   // the chairlifts of snowy slopes: stations, towers, cable (35_ski.js)
     made = false; wild = true;
@@ -1087,6 +1088,7 @@ class Land {
     Settle.draw(this, X0, Z0, put);   // streets and buildings of towns and villages
     Air.draw(this, X0, Z0, put);   // an airport (38_air.js)
     Port.draw(this, X0, Z0, put);   // a sea port: the pier (38_port.js)
+    Air.ddraw(this, X0, Z0, put);   // a seaplane dock (38_dock.js)
     // uniform chunks are stored as a single number
     for (let cy = 0; cy < LNCY; cy++) { const a = col.ch[cy]; if (typeof a === 'number') continue; const v = a[0]; let u = true; for (let i = 1; i < 4096; i++) if (a[i] !== v) { u = false; break; } if (u) col.ch[cy] = v; }
     return col;
@@ -1474,6 +1476,7 @@ class Land {
     Settle.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // towns and villages
     Air.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // airports
     Port.lodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // the piers of sea ports
+    Air.dlodBox(this, X0, Z0, size, huge ? 2 : big ? 1 : 0, box, _lq);   // seaplane docks
     const wf = T.fallNear(X0 + size / 2, Z0 + size / 2) || (big ? T.fallNear(X0, Z0) || T.fallNear(X0 + size, Z0 + size) : null);
     if (wf) box(_lt, wf.x - 4 - X0, T.stream(wf).lp, wf.z - 2 - Z0, wf.x + 5 - X0, wf.top, wf.z - Z0, B.water);
     const hbox = hb => { box(_lq, hb.x0 - X0, LG, hb.z0 - Z0, hb.x1 - X0, LG + hb.h, hb.z1 - Z0, this.bid(hb.wm, hb.wc)); box(_lq, hb.x0 - 2 - X0, LG + hb.h, hb.z0 - 2 - Z0, hb.x1 + 2 - X0, LG + hb.h + hb.rh, hb.z1 + 2 - Z0, this.bid(hb.rm, hb.rc)); };

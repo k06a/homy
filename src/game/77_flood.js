@@ -157,10 +157,11 @@ const Flood = {
     return t < y;
   },
   invade(P, end) {
-    const w = P.w, rc = Crash.rc && Crash.rc.size ? Crash.rc : null, B = P.B || (P.B = new Array(LSY).fill(null));
+    const w = P.w, B = P.B || (P.B = new Array(LSY).fill(null));
     if (!P.bh) { P.bh = new Int32Array(LSY); for (let i = 0; i < P.seeds.length; i += 3) this.push(P, P.seeds[i], P.seeds[i + 1], P.seeds[i + 2], 0); }
     // the column and the chunk record of the last cell looked at (most neighbours share them)
     let ck = NaN, cc = null, ek = NaN, ee = null, k = 0;
+    const run = P.f !== -2;   // the sea is the lowest water there is: nothing it reaches runs off (land not loaded by it is more sea or its shore, a cell of swell is no fall), it fills all below its level
     const col = (X, Z) => { const q = ckey(X >> 4, Z >> 4); if (q !== ck) { ck = q; const c = w.cols.get(q); cc = c && !c.z ? c : null; } return cc; };
     const ent = (X, Y, Z) => { const q = ckey(X >> 4, Z >> 4) * 32 + (Y >> 4); if (q !== ek) { ek = q; ee = P.reg.get(q) || this.at(P, X >> 4, Y >> 4, Z >> 4); } return ee; };
     for (;;) {
@@ -180,11 +181,11 @@ const Flood = {
       for (let d = 0; d < 6; d++) {   // down, the four sides, up
         const X = x + (d === 1) - (d === 2), Y = y - (d === 0) + (d === 5), Z = z + (d === 3) - (d === 4); if (Y < 0 || Y >= P.L) continue;
         const c = col(X, Z);
-        if (!c) { if (d && this.sky(P, x, y, z)) this.push(P, X, Y, Z, 1); continue; }   // off the land loaded along the open ground (underground it is a wall)
+        if (!c) { if (run && d && this.sky(P, x, y, z)) this.push(P, X, Y, Z, 1); continue; }   // off the land loaded along the open ground (underground it is a wall)
         const e = ent(X, Y, Z), i = (Y & 15) << 8 | (Z & 15) << 4 | (X & 15), b = 1 << (i & 31); if (e.bits[i >> 5] & b) continue;   // offered already
         const a = c.ch[Y >> 4], u = typeof a === 'number' ? a : a[i];
-        if (u === 0) { if (rc && rc.has(this.key(X, Y, Z))) continue; e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 0); if (Y < P.bl) P.bl = Y; }   // (cells where rubble lands are left to it)
-        else if (this.water(w, u) && this.lower(P, X, Y, Z)) this.push(P, X, Y, Z, 1);
+        if (u === 0) { e.bits[i >> 5] |= b; let r = B[Y]; if (!r) r = B[Y] = []; r.push(X, Z, 0); if (Y < P.bl) P.bl = Y; }   // (a cell where rubble is about to land is on the way all the same, as it is on every device: the writer leaves it to the rubble)
+        else if (run && this.water(w, u) && this.lower(P, X, Y, Z)) this.push(P, X, Y, Z, 1);
       }
       if (++k === 256) { k = 0; if (now() > end) return false; }
     }

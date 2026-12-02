@@ -91,7 +91,7 @@ const Post = {
     if (!gin || !gout) return this.no = 'edge', null;
     for (const g of Caravan.gates(P, net, po.x, po.z)) {
       if (g.d > 80) break; const wi = Urban.way(P, gin, g), wo = Urban.way(P, g, gout); if (!wi || !wo) continue;
-      const r = Urban.lane(wi.concat(wo.slice(1)), null, null); if (!r) continue;
+      const r = Urban.lane(wi.concat(wo.slice(1)), null, null, P); if (!r) continue;
       const path = Town.pathOf(r.p); path.rd = { town: 1 }; path.vl = 18;
       let st = 0, sd = 1e9; for (let i = 0; i < path.n; i++) { const d = Math.hypot(path.x[i] - g.x, path.z[i] - g.z); if (d < sd) { sd = d; st = i; } }
       if (st < 40 || st > path.n - 60) continue;

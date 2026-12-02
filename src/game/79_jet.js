@@ -98,7 +98,7 @@ const Jet = {
     if (lw > 6) { const k = Math.min(1, lw / 60) * (.85 + .3 * Math.random()); this.L[0] = lx / lw; this.L[1] = ly / lw + 1; this.L[2] = lz / lw; this.L[3] = 26; this.LC[0] = 1.9 * k; this.LC[1] = 1.05 * k; this.LC[2] = .35 * k; this.light = this.L; }
     this.act(dt, w);
   },
-  wy: 1e9, wx: 0, wp: null,
+  wy: 1e9, wp: null,
   solid(w, x, y, z) { return w.solid(Math.floor(x), Math.floor(y), Math.floor(z)); },
   wet(w, x, y, z) { const id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id && w.pm[id] === MAT.water; },
   bump(p, a, b, c) {
