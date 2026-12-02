@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import S from './shots/352.mjs';
+import S from './shots/356.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, L = G.Lamps, out = {}; G.Fp.on = false;
   car('car', -60, -13.5, Math.PI / 2, 901); night(23); const lt = () => HC.lt | 0;
@@ -26,11 +26,11 @@ const T = `(()=>{ const W = G.Walk, L = G.Lamps, out = {}; G.Fp.on = false;
   const c = other('car', -20, -13.5, Math.PI / 2, 5, 'lane'); c.v = 10; c.ped = .3; const y0 = c.yaw; c.lw = { L: 1e9, at: s => [0, 0, y0 + (s > 8 ? 1.3 : 0)] }; c.ls = 0; c.sgT = 0; c.sgH = 0;
   out.ai = L.signal(c, .25); c.lw = { L: 1e9, at: s => [0, 0, y0] }; c.ls = 0; c.sgT = 0; c.sgH = 0; out.straight = L.signal(c, .25);
   G.Town.cars.splice(G.Town.cars.indexOf(c), 1);
-  night(22); L.tick(0); const a = G.Town.ppl[0]; let tn = -1;
-  if (a) { a.jog = 1; a.hide = false; tn = 0; L.torches({ eye: [a.x, a.y, a.z] }, () => tn++); a.jog = 0; }
+  night(22); L.tick(0); const a = { x: HC.x, y: HC.y, z: HC.z + 8, yaw: 0, ht: 8.6, aid: 'jogN' }, b = Object.assign({}, a, { aid: 'read' }); let tn = 0;
+  G.Folk.list.push(a, b); L.torches({ eye: [a.x, a.y, a.z] }, () => tn++); G.Folk.list.splice(G.Folk.list.indexOf(a), 2);
   out.torch = tn;
   return out; })()`.replace(/\n/g, ' ');
-const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...S.start, 'until:[...G.Life.fams.values()].some(f => f.ready)', T], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const out = execFileSync('node', [path.join(ROOT, 'tools/shot.mjs'), ...S.start, T], { encoding: 'utf8', maxBuffer: 1 << 26 });
 const line = out.split('\n').filter(l => l.startsWith('=> {')).pop(); if (!line) { console.log(out); process.exit(1); }
 const R = JSON.parse(line.slice(3)); let bad = 0; console.log(R);
 const ok = (c, why) => { if (!c) { bad++; console.log('FAIL', why); } };
@@ -45,5 +45,5 @@ ok(R.pose === R.lt, 'the lamps ride with the pose: ' + R.pose + ' vs ' + R.lt);
 ok(!(R.day & 1), 'by day: no head lights');
 ok(R.ai === 8, 'a driver of the game whose way turns left ahead signals left: ' + R.ai);
 ok(R.straight === 0, 'a straight way: no signal');
-ok(R.torch === 1, 'a runner after dark wears a head torch: ' + R.torch);
+ok(R.torch === 1, 'a runner after dark wears a head torch, a reader does not: ' + R.torch);
 console.log(bad ? 'FAIL' : 'ok'); process.exit(bad ? 1 : 0);
