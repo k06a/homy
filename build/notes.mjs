@@ -2,11 +2,39 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  378: {
+  380: {
     ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
       '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],
     en: ['❄️ Tyre prints in snow, sand and mud: the wheels press into bare soft ground as wide as their tread (four cells for a monster truck, two for a car). Snow fills a print in after six minutes of the world clock, sand after three, mud after four, the same for every player',
       '🌻 A field no longer stands up through a car: the body presses the crop down with its whole outline, the bumper before the wheels, the back when reversing, the sides in a turn. A car left in the middle of a field stands on pressed stalks too'],
+  },
+  379: {
+    ru: ['💡 У машины теперь два луча: каждая фара светит своим пятном на дорогу, ночью перед машиной два световых пятна, а не одно',
+      '🔴 Задние огни ночью горят как светящиеся растения в лесу: сами фонари ярко-красные, а по дороге и всему сзади разливается мягкое красное сияние вдоль всего ряда фонарей. На тормозе ярче и шире',
+      '🚪 Свет в салоне: когда кто-то садится в машину или выходит из неё, внутри загорается тёплый плафон и освещает сиденья и людей сквозь окна, а через несколько секунд плавно гаснет. Работает для всех: для тебя, пассажиров, жителей и ремонтников, и виден другим игрокам',
+      '✨ Движущиеся огни стали гибче: один источник в шейдере может быть парой фар или целой полосой фонарей, с мягким свечением без ступенек, так что на телефоне это стоит столько же'],
+    en: ['💡 A car has two beams now: each head light throws its own pool onto the road, so at night there are two pools of light ahead of a car, not one',
+      '🔴 At night the tail lights glow like the glowing plants of the forest: the lamps burn a bright deep red and a soft red glow spreads over the road and everything behind along the whole row of them. Brighter and wider on the brake',
+      '🚪 The light inside: when somebody gets into a car or out of it, a warm dome light comes on, lights the seats and the people through the windows, and fades a few seconds later. It works for everybody, you, passengers, residents and repair crews, and other players see it',
+      '✨ Moving lights are more flexible: one light of the shader can be a pair of head lights or a whole row of lamps, with a smooth glow instead of steps, so on a phone it costs the same'],
+  },
+  378: {
+    ru: ['🧊 Лёд на озёрах и реках может не выдержать. Прочность считается из толщины и температуры: толщина растёт по закону Стефана из морозных градусо-дней сезона (мир начинается в начале зимы, около 24 см, к середине зимы до метра, в оттепель лёд гнилой), тоньше над родниками, на реках и в море, а тёплый, солнечный и дождливый лёд слабее. Что выдержит, считается по формуле Голда P = K·h²',
+      '🚙 Нагрузка равна массе класса машины из общей физики: седан в начале зимы проезжает, монстр-трак (5 т) и автобус (12 т) проваливаются, над родником или на реке не держит и легковую, человек пешком почти никогда. Быстрая машина может уйти от трещин, медленная или стоящая — нет',
+      '💥 Сначала из-под колёс бегут радиальные трещины, потом кольцевая, лёд звенит и трещит, и плита внутри кольца уходит под воду: всплеск, осколки, вокруг полыньи льдины. Машина тонет носом вниз, пузыри поднимаются',
+      '🏊 Когда вода доходит до сидений, игрока выбрасывает из машины и он всплывает (прыжок). В затонувший транспорт сесть нельзя: это общее правило для любой машины под водой',
+      '❄️ Полынья замерзает по тому же закону: через пару игровых часов её затягивает молодой тёмный лёд, тонкий и слабый, через несколько дней он как весь остальной; трещины залечиваются за пару часов мороза. В оттепель вода стоит открытой',
+      '🌊 На замёрзшей воде больше нет волн: слой морских волн и пены теперь знает, где вода покрыта льдом, по тому же правилу, по которому генератор кладёт лёд, и над льдом ничего не рисует. Лодкам, пловцам и животным там тоже нечего качать',
+      '🌐 Трещины и полынья состоят из блоков мира: они сохраняются и приходят другим игрокам как любые правки, и всплеск с осколками каждый видит у себя. Замораживает хозяин мира',
+      '🧪 Новый тест tools/ice.test.mjs: сезон, кто проваливается, трещины до пролома, скорость, замерзание, сохранение'],
+    en: ['🧊 The ice of lakes and rivers may not hold. Its strength comes from thickness and temperature: it grows by Stefan\'s law from the frost degree-days of the season (a world starts early in the winter at about 24 cm, by midwinter up to a metre, in a thaw it is rotten), thinner over springs, on rivers and on the sea, and warm, sunny or rain-soaked ice is weaker. What it holds follows Gold\'s formula P = K·h²',
+      '🚙 The load is the mass of the vehicle class from the one shared physics: a sedan crosses at the start of the winter, a monster truck (5 t) and a bus (12 t) go through, over a spring or on a river not even a car is safe, a person on foot almost never. A fast car may outrun the cracks, a slow or standing one does not',
+      '💥 Radial cracks run out from under the wheels first, then the ring crack, the ice rings and creaks, and the plate inside the ring drops: a splash, shards, floes around the hole. The vehicle sinks nose first, bubbles come up',
+      '🏊 When the water reaches the seats the player is thrown out and swims up (jump). Nobody can get into a sunken vehicle: a general rule for any vehicle under water',
+      '❄️ A hole freezes over by the same law: young dark ice, thin and weak, closes it in a couple of game hours, after some days it is like the rest; cracks heal in a couple of hours of frost. In a thaw the water stays open',
+      '🌊 No more waves on frozen water: the sheet of sea waves and foam now knows where the water is covered with ice, by the same rule the generator lays the ice with, and draws nothing over it. Nothing rocks boats, swimmers or animals there either',
+      '🌐 Cracks and holes are blocks of the world: they are saved and reach the other players like any edit, and everybody sees the splash and the shards. The owner of the world freezes them',
+      '🧪 New test tools/ice.test.mjs: the season, who goes through, cracks before the break, speed, freezing over, saving'],
   },
   377: {
     ru: ['🌙 Ночью мир живёт своей жизнью: над тёплыми лугами у воды вспыхивают волнами светлячки, в сумерках над охотничьими угодьями кружат летучие мыши, совы сидят на макушках высоких деревьев, ухают, перелетают и пикируют за мышами',

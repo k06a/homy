@@ -40,7 +40,9 @@ const res = await page.evaluate(() => {
     const d = c.z - (B.z - 20); G.Drive.exit(true); G.Drive.end(); c.hid = 1; return d;
   };
   // cells of the strip whose ground shows the pressed colour, per row across: the widest run
-  const prints = id => { const t = Gr.trod(L, id); let n = 0, wmax = 0; for (let k = 0; k < 40; k++) { let run = 0; for (let d = -10; d <= 10; d++) { if (L.get(B.x + d, B.g, B.z + k) === t) { n++; run++; wmax = Math.max(wmax, run); } else run = 0; } } return { n, wmax }; };
+  // (wmax: the widest run the most rows have: a townsman's scooter or other traffic crossing the strip leaves a slanting track of its own)
+  const prints = id => { const t = Gr.trod(L, id), H = {}; let n = 0; for (let k = 0; k < 40; k++) { let run = 0, w = 0; for (let d = -10; d <= 10; d++) { if (L.get(B.x + d, B.g, B.z + k) === t) { n++; run++; w = Math.max(w, run); } else run = 0; } if (w) H[w] = (H[w] || 0) + 1; }
+    const wmax = +(Object.entries(H).sort((a, b) => b[1] - a[1])[0] || [0])[0]; return { n, wmax }; };
   const inStrip = () => [...Gr.cells.values()].filter(r => Math.abs(r.x - B.x) <= 10 && r.z >= B.z - 30 && r.z <= B.z + 80).length;   // (traffic elsewhere leaves its own)
   const mods = () => [...L.cols.values()].filter(o => o.mod).length;
   const grow = k => { G.Life.T += GR.grow * k; flush(); };
