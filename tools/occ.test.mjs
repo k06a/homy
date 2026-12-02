@@ -6,6 +6,7 @@
 //                                             another body. The test fails on any, and on any vehicle that was let in without a free place
 //                                             (Occ.miss). Then the player gets in and out of the nearest car: out onto free floor, never into a wall.
 //   SEEDS=1,2 SEC=60 node tools/occ.test.mjs
+// @parts SEEDS=20261129,538604872,2285500403,2771481607,20261139,4242,777,90210
 import './chrome.mjs';   // Chrome as shipped in cloud containers (see there)
 import puppeteer from 'puppeteer-core';
 import path from 'node:path';
