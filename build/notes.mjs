@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  402: {
+  408: {
     ru: ['🛩️ Турбовинтовой самолёт: короткие рейсы между соседними городами летают на нём, а дальние на лайнере. Высокое крыло, два двигателя с крутящимися винтами (раскручиваются у гейта и замирают после посадки), Т-образный хвост, салон на 52 места, кабина с двумя штурвалами, свои огни',
       '🗺️ Сеть авиалиний: аэропорты связаны рейсами через несколько пустых краёв, у каждого рейса своя авиакомпания с цветами и номер вроде RN 417, тип самолёта по дальности и размеру городов',
       '🎫 Табло вылетов у стоек регистрации: прямые рейсы и рейсы с пересадкой, время посадки, гейт и прибытия. Тап по рейсу покупает билет, посадка объявляется сама, тебя проводят к самолёту. На пересадке выходишь, идёшь в зал и садишься на следующий рейс. Опоздал: билет переносится на следующий. Билет переживает перезагрузку',
@@ -13,6 +13,56 @@ export const NOTES = {
       '🎫 A departures board at the check-in desks: direct flights and flights with a transfer, boarding time, gate and arrival. Tap a flight to buy a ticket, boarding is called by itself and you are shown to the plane. At a transfer you get off, walk to the hall and board the next flight. Missed it: the ticket moves to the next one. The ticket survives a reload',
       '✈️ Long-haul traffic now crosses the sky above the clouds: airliners on straight airways, each airway and direction at a flight level of its own, so crossing flights never meet. The timetable is shared by all players and does not change on a reload',
       '☁️ Contrails: two lines from the engines merge into one, grow, drift with the wind and fade. In humid air they stretch across half the sky, in dry air they are short. White by day, pink at sunset; turboprops leave none. Clouds hide the planes and trails above them, and at night you see their lights: red and green at the wing tips, the beacon and the strobes'],
+  },
+  407: {
+    ru: ['📈 Профилировщик игры: с ?perf в адресе поверх игры видно, сколько миллисекунд кадра тратит каждая система (своё время, среднее и 95-й перцентиль), бюджеты систем, рывки и время, которое не покрыто ни одной системой. Часы ставятся на системы сами, по именам их методов, так что новая система видна без правок профилировщика',
+      '🧪 Сценарии производительности: ?perf=idle,night,drive,flight,tunnel,taxi,map прогоняет сценарии (покой, ночной город, езда на скорости, полёт, туннель, такси в далёкий район, большая карта) и показывает отчёт: кадры, перцентили CPU, рывки, промахи подгрузки, генерации на главном потоке, загрузку в видеокарту',
+      '🔒 Храповик производительности: каждый PR сравнивается с main по очереди на одной машине (tools/perf.mjs), регрессия сверх шума не мержится. Ночной прогон main пишет историю, а дашборд /perf/ показывает её по сценариям и системы сверх бюджета'],
+    en: ['📈 A profiler of the game: with ?perf in the address an overlay shows how many milliseconds of the frame each system spends (own time, mean and 95th percentile), the system budgets, the spikes and the time no system covers. The clocks put themselves on the systems by the names of their methods, so a new system shows up without touching the profiler',
+      '🧪 Performance scenarios: ?perf=idle,night,drive,flight,tunnel,taxi,map runs the scenarios (idle, night town, fast drive, flight, tunnel, a taxi to a far district, the big map) and shows the report: frames, CPU percentiles, spikes, streaming misses, generation on the main thread, uploads to the graphics card',
+      '🔒 A performance ratchet: every PR is compared with main by turns on one machine (tools/perf.mjs), and a regression past the noise does not merge. A nightly run of main keeps a history, and the /perf/ dashboard shows it per scenario with the systems over budget'],
+  },
+  406: {
+    ru: ['🎯 Регулятор качества больше не тратит картинку на потолок, который не сдвинуть. Если браузер сам держит кадры на 30 (Safari в режиме энергосбережения, Chrome Energy Saver на батарее), раньше игра считала это перегрузкой и снижала качество шаг за шагом, хотя кадров не прибавлялось. Теперь шаг вниз, который не дал кадров, откатывается: после двух таких шагов качество возвращается, а частота браузера запоминается как потолок 🔒. Как только потолок уходит (подключили зарядку), цель снова та, что выбрана в «Держать FPS»',
+      '⏱ Строка счётчика кадров в ☰ → Экран показывает отдельно время кадра на CPU и на GPU (там, где у браузера есть таймер GPU), так что видно, кто держит кадр: игра, видеокарта или браузер'],
+    en: ['🎯 The quality controller no longer spends the picture on a ceiling it cannot move. When the browser itself holds the frames at 30 (Safari in Low Power Mode, Chrome Energy Saver on battery), the game used to take that for overload and lowered the quality step by step though no frames came of it. Now a step down that buys no frames is taken back: after two such steps the quality returns and the browser\'s rate is kept as a ceiling 🔒. Once the ceiling goes (the charger is plugged in) the target is again the one chosen in Hold FPS',
+      '⏱ The frame counter in ☰ → Screen shows the CPU and the GPU time of a frame apart (where the browser has a GPU timer), so it is plain what holds the frame back: the game, the graphics card or the browser'],
+  },
+  405: {
+    ru: ['🚜 На полях работают настоящие рабочие тракторы: пашет трактор с опущенным плугом, луга на сено косит трактор с боковой косилкой, а сеет обычный трактор'],
+    en: ['🚜 Real work tractors on the fields: a tractor with its plough lowered does the ploughing, a tractor with a side mower mows the hay meadows, and an ordinary tractor sows'],
+  },
+  404: {
+    ru: ['🚜 Трактор с плугом: опусти плуг кнопкой 〰️ или клавишей T, и за трактором луг превращается в гребни и борозды тёмной земли. Поднятый плуг ничего не трогает',
+      '✂️ Трактор с косилкой срезает высокую траву и цветы до стерни полосой во всю ширину косилки',
+      '🌱 Всё отрастает само по мировым часам: пашня лежит сутки мира, потом выравнивается, и трава встаёт клетка за клеткой; скошенный луг тоже. У всех игроков одинаково, сохраняется и после перезагрузки',
+      '🚛 Самосвал: стоя, нажми 🪣, и он наберёт землю, песок или снег из-за кузова (остаётся яма), отвези и нажми ⛰️: кузов поднимается, грунт высыпается и ложится кучей с откосом сыпучей земли. Куча из настоящих клеток мира, по ней можно заехать как по трамплину; отменяется одним шагом',
+      '❄️ В снежных краях дороги, улицы и тротуары теперь под слоем свежего снега (в новых мирах), и вблизи, и вдали',
+      '🚜 Снегоуборщик с опущенным отвалом расчищает свою полосу до асфальта и оставляет справа, на обочине, снежный вал. Через несколько часов мира дорогу снова заметает, а вал оседает',
+      '🧪 Новый тест tools/till.test.mjs: борозды, стерня, отрастание по часам, сеть, перезагрузка, самосвал без потери грунта, откос кучи, снег на дорогах и его уборка'],
+    en: ['🚜 A tractor with a plough: lower the plough with the 〰️ button or the T key, and behind the tractor the meadow turns into ridges and grooves of dark earth. A raised plough touches nothing',
+      '✂️ A tractor with a mower cuts tall grass and flowers down to the stubble in a swath as wide as the mower',
+      '🌱 Everything grows back by itself on the world clock: ploughland lies turned for a world day, then levels out and the grass comes back a cell at a time; a mown meadow too. The same for every player, and it survives a reload',
+      '🚛 A dump truck: standing still, press 🪣 and it loads earth, sand or snow from behind its body (a pit is left), drive off and press ⛰️: the body tips, the earth pours out and settles into a heap with the slope of loose earth. The heap is real cells of the world, you can drive up it like a ramp, and one undo step takes it away',
+      '❄️ In snowy lands the roads, streets and pavements now lie under a layer of fresh snow (in new worlds), near and from afar',
+      '🚜 A snowplough with its blade down clears its lane to the asphalt and leaves a bank of snow on its right, on the verge. Some hours of the world later the road is snowed over again and the bank settles',
+      '🧪 New test tools/till.test.mjs: furrows, stubble, regrowth by the clock, the network, a reload, a dump truck that loses no earth, the slope of the heap, snow on the roads and clearing it'],
+  },
+  403: {
+    ru: ['🌊 Волны больше не проступают сквозь пирс снизу. Вода видна только там, где над спокойной водой открыто: под настилом пирса волна остаётся под досками, а через камни, песок, лёд и постройки не проходит вовсе',
+      '🌬️ Набег и перехлёст: волна взбегает на фронт пирса, волнолома, камня или берега и переливается через верхний край белой водой, а когда гребень проходит, вода стекает обратно. Перелитая вода лежит одним ровным слоем: стойки перил и камни торчат из неё или чуть заливаются, без столбов воды на них. Об отвесную стенку волна отражается и взбегает выше, на пологом пляже разбивается и набегает тонким заплеском',
+      '🦆 То, что плавает, тоже держится этого правила: утки, лодки и пловцы не всплывают сквозь пирс',
+      '🧪 Новый тест seawash.test в шторм считывает с видеокарты каждый столбик воды и сверяет его с вокселями: ни одного сквозь твёрдое, палуба намокает и обсыхает, на пляже есть заплеск'],
+    en: ['🌊 Waves no longer seep up through a pier from below. Water shows only where the column over the still water is open: under a pier deck the wave stays below the planks, and it never comes through rocks, sand, ice or buildings',
+      '🌬️ Run-up and overtopping: a wave runs up the front of a pier, a seawall, a rock or the shore and spills over the top edge as white water, then drains back as the crest passes. The spilt water lies as one level: rail posts and rocks stick out of it or are just awash, with no pillars of water on them. Against a steep wall it is reflected and climbs higher, on a gentle beach it breaks and runs up as a thin sheet of swash',
+      '🦆 Whatever floats keeps the same rule: ducks, boats and swimmers no longer bob up through a pier',
+      '🧪 A new test, seawash.test, reads every water column back from the GPU in a storm and checks it against the voxels: none through a solid, the deck gets wet and dries, the beach gets swash'],
+  },
+  402: {
+    ru: ['🌦️ Погода в общем мире одна на всех: у гостей те же облака, дождь, гроза и молнии в тех же местах, что и у хозяина мира. Выбирать погоду в ☰ может только хозяин (админ), у гостей ряд показывает его выбор с замком 🔒. Выбор погоды теперь хранится в самом мире, а не на устройстве',
+      '🕗 По той же причине время суток (🌙 / 🌞) и скорость часов тоже меняет только хозяин: ночь гостя сдвигала бы погоду для всех. И 🐾 существа мира (питомцы, звери, жители, пришельцы, магия) у всех те же, что выбрал хозяин'],
+    en: ['🌦️ A shared world has one weather for everybody: guests see the same clouds, rain, thunderstorms and bolts in the same places as the owner of the world. Only the owner (admin) chooses the weather in ☰; for guests the row shows that choice with a lock 🔒. The chosen weather is now kept in the world itself, not on the device',
+      '🕗 For the same reason the time of day (🌙 / 🌞) and the pace of the clock are changed by the owner only: a guest\'s night would move the weather on for everybody. And the 🐾 creatures of the world (pets, wild animals, residents, aliens, magic) are for everybody the ones the owner chose'],
   },
   401: {
     ru: ['🏠 Ещё быстрее планировки домов: вариант дома бросается, как только его штраф уже не может победить, не дорисовывая остальные этажи, двери и окна. Побеждают те же планы, а планирование ещё в 1,3 раза быстрее'],

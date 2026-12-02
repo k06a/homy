@@ -477,8 +477,7 @@ const Net = {
       if (a === 1 ? !i : i && a !== 3) { const L = this.logFor(P.uid); this.logEnt(L, false).ops.push({ a, r: a ? r.slice(0, 16) : this.row(i), was: a === 2 ? i.slots.map(x => x.slice()) : null }); this.logTrim(L); }
       this.instIn(o); Save.touch(); this.cast({ t: 'i', f: P.pid, a, r }); this.logUi();
     } else if (o.t === 'zz') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl && this.zFree(o.z, P.pid) === o.z) { pl.z = o.z; if (r) r.z = o.z; this.cast({ t: 'zz', id: P.pid, z: o.z }); this.rosterPut(); } }   // a taken animal is not given: nothing changes
-    else if (o.t === 'n') { if (!P.ro) { Walk.setNight(!!o.v); this.clockT = 0; } }
-    else if (o.t === 'ck') { if (!P.ro) Walk.setTk(+o.v); this.clockT = 0; }   // a look-only guest gets the owner's pace back at once
+    else if (o.t === 'n' || o.t === 'ck' || o.t === 'wx') this.clockT = 0;   // the clock and the weather are the owner's alone: a guest that asks gets them back as they are
     else if (o.t === 'lk') { const pl = this.players.get(P.pid), r = this.roster.get(P.uid); if (pl) { this.lookSet(pl, o.me); if (r) r.me = pl.me; this.cast({ t: 'lk', id: P.pid, me: pl.me }, null, P); } }
     else if (o.t === 'v') { const pl = this.players.get(P.pid); if (pl) { this.rideIn(pl, o.u); this.cast({ t: 'v', id: P.pid, u: pl.vd }, null, P); } }
     else if (o.t === 'tr') { const r = this.trIn(o.r, P.pid); if (r.length) this.cast({ t: 'tr', f: P.pid, r }, null, P); }
@@ -563,7 +562,7 @@ const Net = {
     if (!re) toast(cp ? tr('🙌 Вы в гостях: {0}. 📋 Копия этого мира сохранится в ваших мирах', '🙌 You are a guest in: {0}. 📋 A copy of this world will be kept in your worlds', Save.name) : tr('🙌 Вы в гостях: {0}', '🙌 You are a guest in: {0}', Save.name), cp ? 5000 : 3500);
   },
   // ---- the clock is the owner's ----
-  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk, u: Date.now() + Radio.skew }; },
+  clockNow() { return { h: Life.h, T: Life.T, day: Walk.dayT || 0, aq: Aqua.t || 0, k: Walk.tk, u: Date.now() + Radio.skew, wx: Wx.mode, cr: LIFE.filter(k => Fauna.on(k)) }; },   // wx: the weather chosen by the owner (25_wx.js), cr: the creatures that live in the world (☰ → World)
   // the owner's time of day in ms (radio stations, stamps of horns): a guest keeps how far its own clock is off, half the ping included
   skewIn(u, hard) { if (!(u > 0) || this.role !== 'guest') return; const P = this.peers.get('host'), d = u + (P && P.ms > 0 ? P.ms / 2 : 0) - Date.now(); Radio.skew = hard || Math.abs(d - Radio.skew) > 250 ? d : Radio.skew * .8 + d * .2; },
   rdIn(s) { s = Math.round(+s); return s >= 0 && s < RADIO_ST.length ? s : -1; },
@@ -573,9 +572,12 @@ const Net = {
     if (!c) return; this.skewIn(c.u, hard); Walk.setTk(c.k || 1); const k = Walk.tk;   // a fast clock drifts further between two messages
     Life.h = c.h; if (hard || Math.abs(Life.T - c.T) > .02 * k) Life.T = c.T;
     if (hard || Math.abs((Walk.dayT || 0) - c.day) > .4 * k) Walk.dayT = c.day; if (hard || Math.abs((Aqua.t || 0) - c.aq) > .4 * k) Aqua.t = c.aq;
+    if (c.wx != null) Wx.take(c.wx); if (c.cr) Fauna.sync(c.cr);
   },
-  night(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'n', v: v ? 1 : 0 }); },
-  tk(v) { const P = this.peers.get('host'); if (P && P.open) this.tx(P, { t: 'ck', v }); },
+  // What belongs to the whole world (the clock: its time and pace, the weather, the creatures that live in it) is changed by its owner (admin) only; a guest sees the
+  // owner's and the controls are locked (Anton, 2026-12-02: "the weather is the same for every player and only the admin changes it")
+  admin() { return this.role !== 'guest'; },
+  owner() { const t = now(); if (t - (this.ownT || 0) > 2500) { this.ownT = t; toast(tr('🔒 Это меняет только хозяин мира', '🔒 Only the owner of the world changes this'), 2500); } return true; },
   // ---- edits ----
   // a block changed by this player (called from Land.set): collected and sent once per frame
   live() { return this.role === 'host' || (this.role === 'guest' && this.inWorld && !this.swap); },
@@ -648,7 +650,7 @@ const Net = {
   // Seated (64 in my own vehicle, 256 in the vehicle of player a[5], see paxTick) a[6] is the unit × 64 + the seat: the others put the body there.
   pose() {
     const p = Walk.p, me = Walk.me, v = Walk.ride, pax = !!(v && v.car && v.car.net != null), U = v && v.car && !pax ? v.car.units : [], a = new Float32Array(9 + U.length * 5);
-    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64) | (pax ? 0 : (v.car.lt || 0) << 9); }   // << 9: the lamps of my vehicle (79_lamps.js)
+    if (v && me) { a[1] = p.x; a[2] = p.y + EYE - (me.inst.hip + 18) / 4; a[3] = p.z; a[4] = v.yaw; a[5] = pax ? v.car.net : 0; a[6] = Math.max(0, v.car.units.indexOf(v)) * 64 + Walk.seat; a[7] = 1 << 3 | (pax ? 256 : 64) | (pax ? 0 : (v.car.lt || 0) << 9 | (v.car.tl ? (v.car.tl.on ? 1 << 16 : 0) | (v.car.tl.ld ? 1 << 17 : 0) : 0)); }   // << 9: the lamps of my vehicle (79_lamps.js); << 16, 17: the tool of a work vehicle down, its body loaded (79_till.js)
     else if (me) { a[1] = me.x; a[2] = me.y; a[3] = me.z; a[4] = me.yaw; a[5] = me.gait || 0; a[6] = me.tilt || 0; a[7] = (me.inst.arms & 7) | (me.inst.legs & 7) << 3 | (me.inst.arms === 8 ? 128 : 0); }   // 128: handcuffed (79_law.js)
     else { a[1] = p.x; a[2] = p.y; a[3] = p.z; a[4] = p.yaw; }
     a[8] = U.length; U.forEach((u, i) => { const o = 9 + i * 5; a[o] = u.x; a[o + 1] = u.y + (u.jy || 0); a[o + 2] = u.z; a[o + 3] = u.yaw; a[o + 4] = u.bank || 0; });
@@ -807,7 +809,7 @@ const Net = {
         else { u.x += (x - u.x) * kv; u.y += (y - u.y) * kv; u.z += (z - u.z) * kv; u.yaw += this.ang(yaw - u.yaw) * kv; u.bank += (q[o + 4] - u.bank) * kv; }
         if (V) sp = Math.max(sp, Math.hypot(V[j], V[j + 2]));
       }
-      U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 127 : 0;   // its lamps as the driver's device has them (79_lamps.js)
+      U[0].spd = e > 0 ? sp : 0; U[0].lt = a[7] & 64 ? a[7] >> 9 & 127 : 0; if (TILL_TOOL[U[0].id]) { const s = U[0].tl || (U[0].tl = { on: 0, k: 0, ld: 0 }); s.on = a[7] >> 16 & 1; s.ld = a[7] >> 17 & 1; }   // its lamps as the driver's device has them (79_lamps.js)
       { const c = U[0]; Kin.wheels(c, dt); c.inst.wa = c.wa || 0; c.inst.steer = Kin.geo(c).st ? Kin.hands(c) : 0; }   // the front wheels, the bars and the wheel in the hands turn as the vehicle goes (73_kin.js)
       if (U[0].veh.sway) Drive.paced(U[0], dt);   // a camel paces and sways here on its own clock, and kneels where the pose puts it low
     }

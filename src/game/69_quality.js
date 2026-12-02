@@ -48,7 +48,17 @@ const Quality = {
   px() { const q = this.cur(), b = Math.pow(2, -this.bias / 2); if (this.lock != null && navigator.webdriver) return 180 * b * Math.pow(2, q / 4.5);   // automated pictures keep their small fixed size: software rendering is slow
     return b * (this.vr ? 180 * Math.pow(2, q / 2) : clamp(Math.min(innerWidth, innerHeight) * .45, 180, 600) * Math.pow(2, q / 3)); },
   target() { const b = Math.max(this.best, 60);   // every display does 60 or more: a slow device must not pass off its own slowness as the display rate
-    return this.vr ? b : Math.min(this.min, b); },
+    return this.vr ? b : Math.min(this.min, this.lim || b, b); },
+  // A ceiling the quality does not move: the browser or the system holds the frames at some rate whatever the frame costs (Safari's Low
+  // Power Mode and Chrome's Energy Saver hold requestAnimationFrame at 30), or the time goes into work the quality does not scale. A step down
+  // that buys no frames (dn: the quality and rate before it) is "deaf"; after two deaf steps in a row the quality goes back to where it was
+  // before them and the rate it stood at is the ceiling (lim), the target while it lasts. Under a ceiling the rate says nothing about the room
+  // left, so the quality climbs past where it was (qd) only while the frame's own work (ms: CPU, gpu: the GPU where the browser has a timer)
+  // stays under 60% of the frame of the rate to hold: the ceiling is not the device's own and may go any moment, and then the same frame must
+  // fit the real target. A rate well over it ends it (the power is back).
+  // Anton (2026-12-02): "почему 30фпс а не 60?" — 4.3 ms of work at a held 30, and the controller had spent the picture on it (Q5 → Q2).
+  lim: 0, dn: null, deaf: 0, qd: 0, DEAF_GAIN: 1.05, ms: 0, gpu: -1,
+  limQ() { return Math.max(this.qd, this.ms + Math.max(0, this.gpu) < .6 * 1000 / this.min ? 99 : 0); },
   // how long the world may build per frame: a third of the frame, so loading itself does not break the rate
   loadMs() { return clamp(330 / this.target(), 2.5, 8); },
   stops() { return this.STOPS; },
@@ -56,6 +66,16 @@ const Quality = {
   still(t) {
     const c = Walk.cam, e = this.se, m = Math.abs(c.eye[0] - e[0]) + Math.abs(c.eye[1] - e[1]) + Math.abs(c.eye[2] - e[2]) > .05 || Math.abs(c.f[0] - e[3]) + Math.abs(c.f[1] - e[4]) + Math.abs(c.f[2] - e[5]) > .002;
     if (m || VR.mode === 'xr') { if (this.sb > 1) this.skip = true; this.sT = t; this.sb = 1; } e[0] = c.eye[0]; e[1] = c.eye[1]; e[2] = c.eye[2]; e[3] = c.f[0]; e[4] = c.f[1]; e[5] = c.f[2];
+  },
+  // the windows after a step down: true when the step is undone (the ceiling is found)
+  deafCheck(fps) {
+    const d = this.dn;
+    if (fps > d.f * this.DEAF_GAIN) { this.dn = null; this.deaf = 0; return false; }   // it helped: the frame was heavy
+    if (++d.n < 2) return false;
+    this.dn = null; if (++this.deaf < 2) return false;
+    this.lim = fps; this.deaf = 0; this.cap = 99; this.capT = 0; this.wait = 30000; this.downs = Math.max(0, this.downs - 2); this.bad = 0;
+    Log.add('fps', `ceiling ${fps.toFixed(0)} fps: two steps down bought nothing, Q back to ${this.qd.toFixed(1)}`);
+    this.set(this.qd); return true;
   },
   set(q) { this.q = clamp(q, 0, this.QMAX); this.skip = true; this.good = this.bad = 0; store.set(this.vr ? 'qvvr' : 'qv', +this.q.toFixed(2)); },
   // called once per frame (page frames and headset frames alike)
@@ -83,6 +103,8 @@ const Quality = {
     if (this.lock != null || fps > 250) return;
     if (this.skip) { this.skip = false; return; }
     if (fps > this.best) this.best = fps;
+    if (this.lim && fps > this.lim * 1.15) { Log.add('fps', `ceiling ${this.lim.toFixed(0)} gone: ${fps.toFixed(0)} fps`); this.lim = 0; }
+    if (this.dn && this.deafCheck(fps)) return;
     if (vr && this.w === 3 && this.q < this.keep - .75) { this.set(this.keep - .75); return; }   // the rate of the headset is known: back near the quality it held last time
     // Probing, as in AIMD: a step up after two good seconds with everything loaded (four while the world still loads: a
     // walking player must not be stuck at a low quality), a bigger step down after two bad ones, and the quality that failed
@@ -90,10 +112,10 @@ const Quality = {
     // up are twice as big: the search for the level of the device is quick, the fine tuning afterwards is gentle.
     const T = this.target(), idle = w._idle;
     if (this.sb > 1) { this.sb = fps < T * .85 ? Math.max(1, this.sb - .25) : fps >= T * .93 && idle && t - this.sT > 1000 ? Math.min(2, this.sb + .25) : this.sb; return; }   // looking further: the rate answers to the distance, not to the quality
-    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < .85 && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX)) { this.sb = 1.25; return; }   // only once the quality itself has nowhere to grow
+    if (t - this.sT > 1000 && idle && fps >= T * .93 && this.lock == null && mo < .85 && this.q + .25 > Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99)) { this.sb = 1.25; return; }   // only once the quality itself has nowhere to grow
     if (fps < T * .85) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= T * .93 ? this.good + (idle ? 2 : 1) : 0; }
     if (this.cap < 99 && t > this.capT) this.cap = 99;   // time to try again
-    if (this.bad >= (idle ? 2 : 3) && this.q > 0) { this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
-    else if (this.good >= 4 && mo < .85) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX); if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); }
+    if (this.bad >= (idle ? 2 : 3) && this.q > 0) { if (!this.deaf) this.qd = this.q; this.dn = { q: this.q, f: fps, n: 0 }; this.cap = this.q - .25; this.capT = t + this.wait; this.wait = Math.min(this.wait * 2, 480000); this.downs++; this.set(this.q - Math.max(.5, this.q * .12)); }
+    else if (this.good >= 4 && mo < .85) { const s = this.downs ? .25 : .5, m = Math.min(this.cap, this.mcap, this.QMAX, this.lim ? this.limQ() : 99); if (this.q + s <= m) this.set(this.q + s); else if (this.q + .25 <= m) this.set(this.q + .25); }
   },
 };

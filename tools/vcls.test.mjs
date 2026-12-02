@@ -34,11 +34,11 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   R.pace = Object.entries(pace).map(([n, a]) => [n, a.length, Math.min(...a).toFixed(0), (a.reduce((p, q) => p + q) / a.length).toFixed(0), Math.max(...a).toFixed(0)]);
   const roam = []; const gb = (x, z, y) => { for (let Y = Math.floor(y) + 1; Y > y - 60; Y--) if (w.solid(Math.floor(x), Y - 1, Math.floor(z))) return Y; return -1e9; };
   const sp = W.w.meta.spawn; for (const k of ['car_sport', 'car', 'car_bus', 'car_pickup']) for (let a = 0; a < 8; a++) {
-    const yaw = a * Math.PI / 4 + .2; let r = 16, fr = false; for (; r < 140 && !fr; r += 3) { car(k, sp.x + Math.sin(yaw) * r, sp.z + Math.cos(yaw) * r, yaw); fr = G.Drive.worldFree(HC, HC.x, HC.z, yaw, 2.6) && !G.Drive.buried(HC, HC.x, HC.z, yaw); } if (!fr) continue; W.joy = [0, -1]; let bur = 0, hov = 0, run = 0, ib = 0, far = 0, hits = 0, h0 = G.Hist.at;
+    const yaw = a * Math.PI / 4 + .2; let r = 16, fr = false; for (; r < 140 && !fr; r += 3) { car(k, sp.x + Math.sin(yaw) * r, sp.z + Math.cos(yaw) * r, yaw); fr = G.Drive.worldFree(HC, HC.x, HC.z, yaw, 2.6) && !G.Drive.buried(HC, HC.x, HC.z, yaw); } if (!fr) continue; W.joy = [0, -1]; let bur = 0, hov = 0, run = 0, ib = 0, far = 0, hits = 0, h0 = G.Hist.at, pvy = 0;
     for (let i = 0; i < 60 * 8; i++) { W.update(1 / 60); W.joy = [Math.sin(i / 50) * .25, -1];
       ib = !HC.ghost && G.Drive.buried(HC, HC.x, HC.z, HC.yaw, 1) ? ib + 1 : 0; if (ib > 5) bur++;
       const fx = Math.sin(HC.yaw), fz = Math.cos(HC.yaw), hl = HC.len * .35, g = Math.max(gb(HC.x + fx * hl, HC.z + fz * hl, HC.y), gb(HC.x - fx * hl, HC.z - fz * hl, HC.y), gb(HC.x, HC.z, HC.y));
-      run = HC.y - g > 2.5 && !(HC.vy < 0) ? run + 1 : 0; if (run > 20) hov++; }
+      const fly = HC.air > 0 && Math.abs(((HC.vy || 0) - pvy) * 60 + 62) < 8; pvy = HC.vy || 0; run = HC.y - g > 2.5 && !(HC.vy < 0) && !fly ? run + 1 : 0; if (run > 20) hov++; }   /* (a jump off a crest flies, it does not hang: up and down under gravity) */
     W.joy = [0, 0]; far = Math.hypot(HC.x - sp.x, HC.z - sp.z); hits = G.Hist.at - h0; roam.push([k, a, far.toFixed(0), hits, bur, hov]); HC.v = 0; while (G.Hist.at > h0) G.Build.undoLast(); }
   R.roam = roam; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } HC.v = 0; G.Town.cars.splice(0);
   const X0 = Math.round(sp.x) + 40, blk = w.get(Math.floor(sp.x), Math.floor(sp.y) - 1, Math.floor(sp.z)) || 1, wall = []; for (let z = -34; z <= -7; z++) for (let Y = 64; Y < 70; Y++) for (let x = X0; x < X0 + 2; x++) { w.set(x, Y, z, blk); wall.push([x, Y, z]); }

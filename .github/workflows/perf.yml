@@ -1,0 +1,73 @@
+# Performance in the pipeline (tools/perf.mjs, src/game/98_perf.js, docs/PERF.md).
+# · Every pull request that changes the game: the build of the PR and the build of main run the scripted scenarios by turns on the same
+#   runner (machines differ by tens of percent, so only an A/B on one machine means anything); a table goes into one PR comment that is
+#   updated, and the check fails when the PR is slower than main beyond the noise of the turns (the perf ratchet).
+# · Every night (and by hand): main alone, all the scenarios, three turns; the folded numbers are added to history.json on the perf-data
+#   branch, which the dashboard (perf/index.html on Pages) draws, and the daily perf loop reads to pick the next bottleneck.
+name: perf
+on:
+  pull_request:
+    paths: ['src/**', 'wasm/**', 'index.html']
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ab:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the merge commit of the PR: its first parent is main as it is now
+      - run: git show HEAD^1:index.html > /tmp/base.html && cp index.html /tmp/head.html
+      - id: perf
+        run: node tools/perf.mjs /tmp/base.html /tmp/head.html; echo "code=$?" >> "$GITHUB_OUTPUT"
+        env:
+          CHROME: /usr/bin/google-chrome
+          SCEN: idle,night,drive,flight,tunnel
+          REP: 2
+          A: main
+          B: PR
+          OUT: tmp/perf
+      - run: node tools/perf.ci.mjs comment ${{ github.event.pull_request.number }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: tmp/perf
+      - if: steps.perf.outputs.code == '3'
+        run: echo "::error::The PR is slower than main (see the perf comment)" && exit 1
+  nightly:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/perf.mjs index.html || true
+        env:
+          CHROME: /usr/bin/google-chrome
+          REP: 3
+          PROF: 1
+          OUT: tmp/perf
+      - run: node tools/perf.ci.mjs history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: tmp/perf

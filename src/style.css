@@ -215,6 +215,7 @@ body.clean #news{display:none!important}
 .mrow i{font-style:normal;font-size:20px}
 .mrow span{flex:1;font-size:14px;min-width:100px}
 .mrow b{min-width:48px;text-align:center}
+.mrow.lk .btn:not(.on),.mrow.lk .mrng{opacity:.4}.mrow.lk .btn.on{opacity:1}.mrow b.lki{min-width:0;font-size:15px}
 
 /* catalog */
 #cat{position:absolute;left:calc(8px + var(--sal));top:calc(8px + var(--sat));bottom:calc(8px + var(--sab));width:min(calc(var(--fc,1)*150px + 380px),calc(100% - 16px - var(--sal) - var(--sar)));display:flex;flex-direction:column;pointer-events:none!important;z-index:20;transform-origin:var(--cx,80px) var(--cy,100%)}

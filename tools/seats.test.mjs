@@ -12,7 +12,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of fs.readdirSync(path.join(ROOT, 'build/items')).sort()) await import(pathToFileURL(path.join(ROOT, 'build/items', f)));
 const { PPL, BUS, PLANE } = await import('../build/items/96_town.mjs'), { CAR, TOW } = await import('../build/items/71_cars.mjs');
 const src = fs.readFileSync(path.join(ROOT, 'src/game/74_town.js'), 'utf8'), a = src.indexOf('const TOWN_VEH'), b = src.indexOf('const TOWN_EMO');
-const VEH = new Function('CAR', 'BUS', 'PLANE', 'TOW', src.slice(a, b) + '; return TOWN_VEH;')(CAR, BUS, PLANE, TOW);
+const { TRACTOR_TOOL, TRUCK } = await import('../build/items/96_work.mjs');
+const VEH = new Function('CAR', 'BUS', 'PLANE', 'TOW', 'TRACTOR_TOOL', 'TRUCK', src.slice(a, b) + '; return TOWN_VEH;')(CAR, BUS, PLANE, TOW, TRACTOR_TOOL, TRUCK);
 { const t = fs.readFileSync(path.join(ROOT, 'src/game/77_plane.js'), 'utf8'), { AIRC } = await import('../build/items/96_town_air.mjs'); new Function('TOWN_VEH', 'AIRC', t.slice(t.indexOf('const planeVeh'), t.indexOf('// (end of the places)')))(VEH, AIRC); }   // the other aircraft
 { const t = fs.readFileSync(path.join(ROOT, 'src/game/79_train.js'), 'utf8'); new Function('TOWN_VEH', 'TOWN_EMO', t.slice(t.indexOf('TOWN_VEH.train_loco'), t.indexOf('const TRAIN_LOOK')))(VEH, {}); }   // the trains
 const B = PPL.build.reduce((m, q) => ({ hw: Math.max(m.hw, q.hw), hd: Math.max(m.hd, q.hd), head: Math.max(m.head, q.head), body: Math.max(m.body, q.body), leg: Math.max(m.leg, q.leg) }));
