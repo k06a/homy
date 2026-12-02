@@ -110,7 +110,15 @@ const Drive = {
   // (up: to standing place n instead)
   move(u, o, n, up) { const x = o.sx, y = o.sy, z = o.sz; if (up) Town.stand(u, o, n); else Town.seat(u, o, n); if (x != null) { o.sl = [x - o.sx, y - o.sy, z - o.sz, 1]; if (this.slid.indexOf(o) < 0) this.slid.push(o); } },
   // where the eyes are in a seat (as the player's feet position)
-  seatP(u, seat) { if (u.id === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), [x, z] = this.world(u, a, b); return [x, u.y + (u.jy || 0) + (u.veh.hip + 18) / 4 - EYE, z]; },
+  seatP(u, seat) { if (u.id === 'plane') return Plane.eye(u, seat); const [a, b] = this.seatAB(u, seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4); q[1] -= EYE; return q; },
+  // a point of the body of a vehicle (a: cells ahead of its middle, b: to the right, h: up from where the wheels touch) in the world, as the
+  // body stands on its springs: pitched by u.tilt and, on wheels, rolled by u.bank about the line under its middle (Town.draw turns the model
+  // the same way). A camel's roll is its own (Drive.stride, hold)
+  body(u, a, b, h, o) {
+    const t = u.tilt || 0, r = u.veh.sway ? 0 : u.bank || 0, sn = Math.sin(u.yaw), cs = Math.cos(u.yaw), ts = Math.sin(t), tc = Math.cos(t), bs = Math.sin(r), bc = Math.cos(r);
+    const px = (u.bx || 0) / 4, xb = px + (b - px) * bc - h * bs, yh = h * bc + (b - px) * bs;   // rolled about the line px to the side (the outer wheels when it tips, Drive.tip): the side and the height
+    o = o || [0, 0, 0]; o[0] = u.x + cs * xb + sn * (tc * a + ts * yh); o[1] = u.y + (u.jy || 0) + tc * yh - ts * a; o[2] = u.z - sn * xb + cs * (tc * a + ts * yh); return o;
+  },
   // The first person view rides along with what carries the player: the nose going up or down pitches it, a banking dragon rolls it.
   // Looking sideways swaps the two. While the gaze itself commands the climb (c.lk) the pitch is already in the look and is not added twice.
   up(yaw) {   // the "up" of the body (its pitch and bank) along the look and to the right of it
@@ -128,13 +136,9 @@ const Drive = {
   },
   // seated: the eyes in the seat, and the view turns with the vehicle
   hold(u, p) {
-    const [a, b] = this.seatAB(u, Walk.seat), [x, z] = this.world(u, a, b);
-    p.x = x; p.z = z; p.y = u.y + (u.jy || 0) + (u.veh.hip + 18) / 4 - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
+    const [a, b] = this.seatAB(u, Walk.seat), q = this.body(u, a, b, (u.veh.hip + 18) / 4);   // the eyes ride with the body on its springs
+    p.x = q[0]; p.z = q[2]; p.y = q[1] - EYE; if (u.id === 'plane') { const q = Plane.eye(u, Walk.seat); p.x = q[0]; p.y = q[1]; p.z = q[2]; } p.vy = 0;
     if (u.veh.sway && u.bank) { const r = Math.sin(u.bank) * 18 / 4; p.x -= Math.cos(u.yaw) * r; p.z += Math.sin(u.yaw) * r; }   // on a camel the head swings with the roll about the saddle (Drive.stride)
-    else if (u.tp && u.bank) {   // a vehicle on two wheels or on its side (tip): the eyes swing about the line it rolls on
-      const sx = this.seatAB(u, Walk.seat)[1] * 4 - (u.bx || 0), sy = u.veh.hip + 18, bc = Math.cos(u.bank), bs = Math.sin(u.bank), dl = (sx * bc - sy * bs - sx) / 4, du = (sx * bs + sy * bc - sy) / 4;
-      p.x += Math.cos(u.yaw) * dl; p.z -= Math.sin(u.yaw) * dl; p.y += du;
-    }
     p.ground = true; p.yaw += u.yaw - this.yaw0; this.yaw0 = u.yaw;
   },
   toggle() { if (this.tr || this.halt) return; if (Walk.ride) this.exit(); else { const n = this.find(Walk.p); if (n) this.enter(n); } },
@@ -268,7 +272,8 @@ const Drive = {
   // ---- is there room for the vehicle at this pose ----
   // World: under a grid of points of every unit the ground is near the wheels and the space above it is empty. Other vehicles: rectangles.
   // Living things: nobody gets run over. Whatever already overlaps at the current pose does not count, so nothing ever gets stuck for good.
-  worldFree(c, x, z, yaw, tol) {
+  // dn: how far the ground may fall away below the body (default tol; a vehicle at speed goes over an edge and flies: glide)
+  worldFree(c, x, z, yaw, tol, dn) {
     const w = Walk.w, s = Math.sin(yaw), cs = Math.cos(yaw), slope = Math.tan(c.tilt || 0);
     for (const u of c.units) {
       // points one cell apart along the outline (a thin post must not slip between them) and a sparse row down the middle
@@ -277,8 +282,11 @@ const Drive = {
         if (i > -na && i < na && j > -nb && j < nb && (j || i % 3)) continue;
         const a = hl * i / na, b = hw * j / nb, px = ux + us * a + uc * b, pz = uz + uc * a - us * b, gy = uy - sl * a, g = Town.ground(px, pz, gy);
         // a kerb is fine, a fence or a wall is not; on a slope the ground is expected to follow the tilt of the vehicle
-        if (g == null || Math.abs(g - gy) > tol) return false;
+        const e = g == null ? 0 : g - gy; if (g == null || e > tol || -e > (dn == null ? tol : dn)) return false;
         const X = Math.floor(px), Z = Math.floor(pz), id = w.get(X, g, Z); if (id && w.transp[id] === 2) return false;   // water
+        // the ground found far below is a drop only if nothing stands between it and the body (Town.ground looks down from a little over
+        // the wheels: the face of a step a cell too high for them reads as a pit under it)
+        if (-e > tol) { const yb = Math.floor(gy) + DRIVE_STEP; for (let Y = g; Y <= yb; Y++) if (w.solid(X, Y, Z)) return false; }
         for (let k = 2; k < top; k += 2) if (w.solid(X, g + k, Z)) return false;
       }
     }
@@ -334,7 +342,7 @@ const Drive = {
   },
   // out of the blocks: straight up to the first height where the body is free (onto the hill it got into), at most to the top of the world
   unstick(c) {
-    const y0 = c.y; c.tilt = 0;
+    const y0 = c.y; c.tilt = 0; if (!c.veh.lean) c.bank = 0; c.tw = c.bw = 0; c.sg = null;
     for (let k = 1; y0 + k < LSY; k++) { c.y = Math.floor(y0) + k; if (!this.buried(c, c.x, c.z, c.yaw, 1)) { c.vy = 0; return true; } }
     c.y = y0; return false;
   },
@@ -350,7 +358,11 @@ const Drive = {
     // stuck: the body does not stand well where it is already (worked out only when the way ahead is not free). (worldFree looks at the
     // space above the ground under each point; the body of a vehicle half way up a kerb stands higher than that ground, so a lintel or an
     // eave just above it is checked on the body itself: buried)
-    const tol = DRIVE_STEP + .6; let stuck = null; const ok = (x, z, yaw) => c.ghost || this.worldFree(c, x, z, yaw, tol) && !this.buried(c, x, z, yaw, 1) || (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
+    // in the air only the body counts (it flies over whatever is under it, into whatever is in front of it); on the ground an edge is no
+    // wall either, at any speed: the wheels roll off it, the springs let the nose drop and the vehicle falls (Susp). (The drivers of the
+    // game look ahead and brake for an edge themselves: Drive.free)
+    const tol = DRIVE_STEP + .6, air = c.air > .05, dn = 80; let stuck = null;
+    const ok = (x, z, yaw) => c.ghost || (air || this.worldFree(c, x, z, yaw, tol, dn)) && !this.buried(c, x, z, yaw, 1) || !air && (stuck == null ? (stuck = !this.worldFree(c, c.x, c.z, c.yaw, tol)) : stuck) && !this.buried(c, x, z, yaw);
     const fx = Math.sin(ny + (b || 0)), fz = Math.cos(ny + (b || 0));   // b: the middle of a car in a turn moves a little off its heading (Kin.drive)
     if (d && !c.ghost) Crash.crush(c, c.x + fx * d, c.z + fz * d, ny, d < 0 ? -1 : 1);   // a stick or a stump at the bumper: the wheels crush it (78_crash.js)
     if (ok(c.x + fx * d, c.z + fz * d, ny)) { c.yaw = ny; c.x += fx * d; c.z += fz * d; c.scrape = 0; return; }
@@ -437,42 +449,59 @@ const Drive = {
   // ½·m·v², Crash.hit), against vehicles, people and animals (shove: they are pushed aside), and the wheels on the ground (both axles; off
   // an edge it falls). Returns the yaw rate; c.bump — how much the ground jolted it. The caller puts the units in place (Town.place).
   phys(c, thr, st, dt) {
-    const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
+    const K = Vcls.get(c), v0 = c.v, you = c.mode === 'you', air = c.air > .05, sub = !c.ghost && this.wet(c.x, c.y + 1.5, c.z);
     // under water above the hubs the wheels grip nothing: the pedals and the wheel do nothing, the water holds it back
     if (sub) { thr = 0; st = 0; c.v *= Math.exp(-2.5 * dt); c.nq = 0; }
-    // lying on its side the wheels touch nothing: it slides to a stop on the body, the pedals and the wheel do nothing (tip)
-    if (c.tpd) { thr = 0; st = 0; c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 26 * dt); } else this.pedal(c, K, thr, dt);
+    // lying on its side the wheels touch nothing: it slides to a stop on the body, the pedals and the wheel do nothing (tip);
+    // in the air the wheels push on nothing: no pull, no brakes, no turning (the front wheels still turn in the hands)
+    if (c.tpd) { thr = 0; st = 0; c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 26 * dt); } else if (!air) this.pedal(c, K, thr, dt); else c.v -= c.v * Math.min(1, dt * .05);
     // a bicycle (73_kin.js): the steering turns the front wheels, the car turns about its rear axle by v·tan(δ)/wb, its middle drifts inwards by β
-    const rate = c.tpd ? 0 : Kin.drive(c, st, dt), b = c.kb, d = c.v * dt;
-    this.turn(c, st, rate, dt); this.tip(c, rate, dt);
+    let rate = c.tpd ? 0 : Kin.drive(c, st, dt); if (air) rate = 0; const b = air ? 0 : c.kb, d = c.v * dt;
+    this.turn(c, st, rate, dt); if (!air) this.tip(c, rate, dt);
     const n = Math.max(1, Math.ceil(Math.abs(d) / .8)); for (let i = 0; i < n; i++) this.glide(c, c.yaw + rate * dt / n, c.v * dt / n, dt / n, b);   // in steps shorter than a cell: a long frame does not jump a thin fence
     if (you || Math.abs(c.v) > 1) this.shove(c, dt, v0, !you);
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     c.dist += c.v * dt;
-    // the wheels follow the ground: height from under both axles, the nose goes up and down with the slope
-    const hl = c.len * .35, gf = Town.ground(c.x + fx * hl, c.z + fz * hl, c.y + 1), gr = Town.ground(c.x - fx * hl, c.z - fz * hl, c.y + 1);
-    const gm = gf != null && gr != null ? (gf + gr) / 2 : null, drop = gm != null && !c.ghost && (c.vy < 0 || gm < c.y - DRIVE_STEP - .5);   // off a ledge the ground goes away under both axles at once: the vehicle falls, it does not sink slowly
-    c.bump = 0;
-    if (gm != null && !drop) {
-      const gy = gm, y0 = c.y, t0 = c.tilt || 0; c.bump = Math.abs(gy - c.y);
-      c.y += (gy - c.y) * Math.min(1, dt * 10); c.tilt = t0 + (Math.atan2(gr - gf, hl * 2) - t0) * Math.min(1, dt * 6); c.vy = 0;
-      // a wheel on a kerb under a lintel, a nose dipping at a low wall: the body does not move into them (a vehicle at rest costs nothing here)
-      if (!c.ghost && (Math.abs(c.y - y0) > 1e-4 || Math.abs(c.tilt - t0) > 1e-5) && this.buried(c, c.x, c.z, c.yaw, 1)) { const y1 = c.y, t1 = c.tilt; c.y = y0; c.tilt = t0; if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; } }
-    }
-    else if (!c.ghost && (drop || gf == null && gr == null || Town.ground(c.x, c.z, c.y + 1) == null) && !this.buried(c, c.x, c.z, c.yaw)) {
-      // nothing under either axle, or under the middle with one axle over a void or water: it falls (off a cliff, out of a broken floor,
-      // into water that ran into a broken quay) with gravity, slowly in water, and lands on the first solid thing under it
-      c.vy = Math.max(-90, (c.vy || 0) - 62 * dt);
-      if (this.wet(c.x, c.y + .5, c.z)) {   // in water it sinks slowly, nose first (the engine is the heavy end), and the air comes out of it in bubbles
-        c.vy = Math.max(c.vy, -2.5); c.tilt = (c.tilt || 0) + (.32 - (c.tilt || 0)) * Math.min(1, dt * 1.2);
-        if (Math.random() < dt * 10) { const top = this.horseSurf(c.x, c.z, c.y); if (top != null) Splash.bubbles(c.x, c.y + 2, c.z, top, 2, 1.5); }
-      }
-      const y1 = c.y + c.vy * dt; let g = null;
-      for (let k = -1; k <= 1; k++) { const q = this.bed(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
-      if (g != null && g >= y1) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; } else c.y = y1;
-    }
+    this.ride(c, rate, v0, dt);
     Ice.load(c, dt);   // the ice of a lake under the wheels takes the weight of the class, or gives way (79_ice.js)
     return rate;
+  },
+  // ---- the body on its wheels (78_susp.js): the springs follow the ground under the four wheels, the pedals and the turns tilt the body,
+  // over a crest at speed it flies and lands on its springs; with nothing under any wheel (off a cliff, a broken floor, into the water) it
+  // falls and lands on the first solid thing under it. c.bump — how hard the ground jolted it this frame (for the people inside) ----
+  ride(c, rate, v0, dt) {
+    if (!dt) return;
+    c.bump = 0;
+    const S = Susp.geo(c), G = c.sgN || (c.sgN = [0, 0, 0, 0]), fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    // a vehicle at rest sleeps on its springs and looks at the ground under it a few times a second (a block taken from under it wakes it)
+    const still = Math.abs(c.v) < .05 && !c.air && Math.abs(c.vy || 0) + Math.abs(c.tw || 0) + Math.abs(c.bw || 0) < .03 && c.sg;
+    c.rest = still ? (c.rest || 0) + dt : 0;
+    if (c.rest > .6) { if ((c.slT = (c.slT || 0) - dt) > 0) return; c.slT = .3; }
+    // moved further than it drives in a frame (put somewhere else): the ground under it gives it no speed
+    if (c.sg && (c.sgx == null || Math.hypot(c.x - c.sgx, c.z - c.sgz) > Math.abs(c.v) * dt * 2 + 1.5)) c.sg = null;
+    c.sgx = c.x; c.sgz = c.z;
+    if (!Susp.sample(c, S, G)) {
+      // nothing under any wheel: it falls with gravity, slowly in water, and lands on the first solid thing under it
+      c.sg = null; c.air = (c.air || 0) + dt; if (c.ghost) return;
+      c.vy = Math.max(-90, (c.vy || 0) - SUSP.g * dt);
+      if (this.wet(c.x, c.y + .5, c.z)) {   // in water it sinks slowly, nose first (the engine is the heavy end), and the air comes out of it in bubbles
+        c.vy = Math.max(c.vy, -2.5); c.tilt = (c.tilt || 0) + (.32 - (c.tilt || 0)) * Math.min(1, dt * 1.2); c.tw = 0;
+        if (Math.random() < dt * 10) { const top = this.horseSurf(c.x, c.z, c.y); if (top != null) Splash.bubbles(c.x, c.y + 2, c.z, top, 2, 1.5); }
+      }
+      const y1 = c.y + c.vy * dt, hl = c.len * .35; let g = null;
+      for (let k = -1; k <= 1; k++) { const q = this.bed(c.x + fx * hl * k, c.z + fz * hl * k, c.y + 1); if (q != null && q <= c.y + 1 && (g == null || q > g)) g = q; }
+      if (g != null && g >= y1) { if (c.vy < -25) { c.shake = 1; Sfx.play('step', c); } c.y = g; c.vy = 0; c.air = 0; } else c.y = y1;
+      return;
+    }
+    const y0 = c.y, t0 = c.tilt || 0, b0 = c.bank || 0, vy0 = c.vy || 0, air0 = c.air || 0, ax = clamp((c.v - v0) / dt, -120, 120);
+    const hit = Susp.step(c, S, G, c.air > .05 ? 0 : ax, rate * c.v, dt);
+    // landing: the springs take it (the harder, the louder), the people inside feel it
+    if (air0 > .15 && !c.air) { const k = -vy0; if (k > 10) { c.shake = Math.min(1, k / 45); Sfx.play('step', c); } c.bump = Math.max(c.bump, k / 30); }
+    c.bump = Math.max(c.bump, hit / 25);
+    // a wheel on a kerb under a lintel, a nose dipping at a low wall, a jump under a bridge: the body does not move into them
+    if (!c.ghost && (Math.abs(c.y - y0) > 1e-4 || Math.abs(c.tilt - t0) > 1e-5 || Math.abs((c.bank || 0) - b0) > 1e-5) && this.buried(c, c.x, c.z, c.yaw, 1)) {
+      const y1 = c.y, t1 = c.tilt, b1 = c.bank; c.y = y0; c.tilt = t0; if (!S.lean) c.bank = b0;
+      if (this.buried(c, c.x, c.z, c.yaw, 1)) { c.y = y1; c.tilt = t1; if (!S.lean) c.bank = b1; } else { c.vy = Math.min(0, c.vy); c.tw = 0; c.bw = 0; }
+    }
   },
   // the pedals: the pull of the class fades towards its top speed (as if through the gears), the brakes of the class, a slow roll when let go
   // Nitro (K.nos, the fast classes): while 🔥 is held with the throttle down, more pull and a higher top, and flames from the exhaust; the charge
@@ -509,21 +538,23 @@ const Drive = {
   // line, φ'' = (a·(h·cosφ + d·sinφ) − g·(d·cosφ − h·sinφ)) / (k² + d² + h²). Below the limit nothing happens; above it the inner wheels lift
   // (a tuk-tuk on two wheels), easing off the wheel brings it back down with a thump, held on past the balance point (the weight over the
   // line) it falls on its side, slides to a stop and is rocked back onto its wheels by those inside (c.tpd: the time it has lain).
-  // c.tp — the roll, c.tw — its rate, c.ts — the side that lifts (+1: the model's +x side); drawn as c.bank about the line (c.bx).
+  // c.tp — the roll, c.tpw — its rate, c.ts — the side that lifts (+1: the model's +x side); drawn as c.bank about the line (c.bx).
   tip(c, rate, dt) {
     const T = Kin.tip(c); if (!T) return;
-    let ph = c.tp || 0, om = c.tw || 0;
+    let ph = c.tp || 0, om = c.tpw || 0;
     if (c.tpd) {   // on its side: lies there, then is put back on its wheels in a second and a half
       c.tpd += dt; if (c.tpd > 3 && Math.abs(c.v) < .3) { ph = Math.max(0, ph - dt * 1.1); if (!ph) { c.tpd = 0; Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .5); } }
     } else {
-      const a = c.v * rate;   // > 0: the turn goes towards +x, the weight is pushed to −x, the +x wheels lift
+      const a = c.v * rate + KIN_G * Math.sin(c.gsl || 0);   // > 0: the turn goes towards +x, the weight is pushed to −x, the +x wheels lift; across a slope (c.gsl: + the right side up, Susp) gravity pushes it the same way
       if (ph <= 0) c.ts = a >= 0 ? 1 : -1;
       const al = a * c.ts, cs = Math.cos(ph), sn = Math.sin(ph), acc = (al * (T.h * cs + T.d * sn) - KIN_G * (T.d * cs - T.h * sn)) / (T.k2 + T.d * T.d + T.h * T.h);
       if (ph > 0 || acc > 0) { om += acc * dt; ph += om * dt; }
       if (ph <= 0) { if (om < -1.2) { Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .4); } ph = 0; om = 0; }   // back on all its wheels
       if (ph >= 1.45) { ph = 1.45; om = 0; c.tpd = dt; Sfx.play('crash', c); c.shake = 1; Dent.roll(c, -(c.ts || 1), T); if (c === (Walk.ride && Walk.ride.car)) toast(tr('💥 Перевернулись! Сейчас поставим на колёса', '💥 Tipped over! Putting it back on its wheels'), 2600); }
     }
-    c.tp = ph; c.tw = om; c.bank = ph * (c.ts || 1); c.bx = ph ? -(c.ts || 1) * T.w * 4 : 0; c.bp = 0;
+    // up on two wheels the roll is the tip's, about the outer wheels; on all four it is the springs' (Drive.ride), about the middle
+    if (ph || c.tp) { c.bank = ph * (c.ts || 1); c.bx = ph ? -(c.ts || 1) * T.w * 4 : 0; c.bp = 0; c.bw = 0; }
+    c.tp = ph; c.tpw = om;
   },
   // the steering wheel or the handlebars follow the hands; a two-wheeler leans into the turn, and the view of its rider with it (see up)
   turn(c, st, rate, dt) {

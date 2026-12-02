@@ -1,20 +1,23 @@
-// v389: dirt tracks and footpaths 1.5 times wider in new worlds (GENV.gw 46, 31_terrain.js TRK_GW, 35_roads.js RD_W2): a track 6 m with the ruts
-// under the wheels, a footpath 2.4 m, plank and rope footbridges 3.3 m. Each picture: from above beside a wooden bridge, and along a track.
-import { game, TOWN, view, LOAD } from './lib.mjs';
-// look at the first bridge of class cls (and kind ty when given) within reach of home: from the side, a little above, d cells away
-const bridge = (cls, d, up) => `G => { const T=G.Walk.w.T, h=G.Span.find(T,0,0,2400).filter(h=>h.r.cls===${cls}).sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0], r=h.r; let dx=0,dz=0,bd=1e9; for(let k=0;k+1<r.n;k++){const q=Math.hypot(r.px[k]-h.x,r.pz[k]-h.z); if(q<bd){bd=q; dx=r.px[k+1]-r.px[k]; dz=r.pz[k+1]-r.pz[k];}} const L=Math.hypot(dx,dz)||1, nx=-dz/L, nz=dx/L, cx=h.x+nx*${d}-dx/L*${d}*.6, cz=h.z+nz*${d}-dz/L*${d}*.6; return [cx, cz, h.y+${up}, Math.atan2(h.x-cx,h.z-cz), -Math.atan2(${up}, ${d}*1.17)]; }`;
-// along a dirt track: the camera above its axis, looking along it
-const track = (up, back) => `G => { const T=G.Walk.w.T, r=G.Roads.list(T,-3000,-3000,3000,3000,1).filter(r=>r.cls===1&&!r.ring).sort((a,b)=>Math.hypot(a.px[a.n>>1],a.pz[a.n>>1])-Math.hypot(b.px[b.n>>1],b.pz[b.n>>1]))[0], i=Math.floor(r.n*.3), dx=r.px[i+3]-r.px[i], dz=r.pz[i+3]-r.pz[i], d=Math.hypot(dx,dz); return [r.px[i]-dx/d*${back}, r.pz[i]-dz/d*${back}, r.hy[i]+${up}, Math.atan2(dx,dz), -Math.atan2(${up}, ${back} + 40)]; }`;
-const PRE = '(()=>{ G.Fp.on=false; G.Wx.hold=0; G.Wx.setMode(1); G.Walk.night=false; return 1 })()';
-export const STEPS = { bridge, track, PRE };
+// v389: the suspension and the jumps (78_susp.js), and roads no steeper than a car climbs (35_span.js CLIMB_GW)
+import S from './139.mjs';
+// a strip of blocks over the home: f(z) the height of the ground along it
+const STRIP = f => `(()=>{ const w = G.Walk.w, y0 = window.Y0 = Math.floor(w.meta.spawn.y) + 40, f = ${f};
+  for (let x = -30; x <= 30; x++) for (let z = -140; z <= 260; z++) { const h = f(z); for (let Y = y0 - 2; Y < y0 + 12; Y++) { const b = Y < y0 + h ? (Y >= y0 + h - 1 ? 2 : 1) : 0; if (w.get(x, Y, z) !== b) w.set(x, Y, z, b); } } return 1; })()`.replace(/\n/g, ' ');
+// the car stays as it is for the picture: no motion, no springs (FREE lets it go again)
+const HOLD = `(()=>{ G.Drive._ride = G.Drive._ride || G.Drive.ride; G.Drive.ride = () => {}; HC.v = 0; HC.tw = HC.bw = 0; G.Walk.joy = [0, 0]; G.Crash.hold = 1; return 1; })()`;
+const FREE = `(()=>{ if (G.Drive._ride) G.Drive.ride = G.Drive._ride; G.Crash.hold = 0; if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } return 1; })()`;
+// drive the car k from z at speed v with the throttle t until cond (JS on HC) or n frames
+const RUN = (k, z, v, t, cond, n = 600, st = 0) => `(()=>{ const W = G.Walk; car('${k}', .5, ${z}, 0); HC.y = Y0 + 0; HC.v = ${v}; G.Town.place(HC, 0); let i = 0;
+  for (; i < ${n}; i++) { W.joy = [${st}, ${t}]; W.update(1 / 60); if (${cond}) break; } return [i, HC.z.toFixed(1), (HC.y - Y0).toFixed(2), (HC.tilt * 57.3).toFixed(1), ((HC.bank || 0) * 57.3).toFixed(1), (HC.air || 0).toFixed(2)].join(' '); })()`.replace(/\n/g, ' ');
+const KICK = 'z => z < 0 ? 0 : z < 34 ? Math.floor(z * z / 160) : z < 70 ? 0 : 0';
 export default {
-  scenes: [
-    { id: 'track', start: [...game(TOWN, 20261139), PRE], shots: [
-      { name: 'track-wide', title: 'A dirt track 6 m wide (was 4 m): two ruts under the wheels of today\'s cars, grass between', steps: [...view(track(16, 30), 0, 30000), LOAD, 'wait:5000'] },
-      { name: 'track-bridge', title: 'A wooden bridge on a dirt track, 1.5 times wider with its track', steps: [...view(bridge(1, 60, 30), 0, 30000), LOAD, 'wait:5000'] },
-    ] },
-    { id: 'foot', start: [...game(TOWN, 5150), PRE], shots: [
-      { name: 'footbridge-wide', title: 'A rope footbridge 3.3 m wide (was 2.2 m) on a footpath of 2.4 m', steps: [...view(bridge(5, 40, 22), 0, 30000), LOAD, 'wait:5000'] },
-    ] },
+  start: [...S.start, '(()=>{ G.Fp.on = false; return 1 })()'],
+  shots: [
+    { name: 'jump-side', title: 'A sports car off a kicker at speed: in the air, nose up, the wheels hanging on the springs', steps: [STRIP(KICK), RUN('car_sport', -100, 75, -1, 'HC.air > .3'), HOLD, 'cam(Math.PI / 2 + .25, -.12)', 'wait:9000'] },
+    { name: 'jump-cockpit', title: 'The same jump from the driver\'s seat: the view rides with the body', steps: [FREE, RUN('car_sport', -100, 75, -1, 'HC.air > .25'), HOLD, '(()=>{ const W = G.Walk; if (W.tp) W.act("tp"); W.p.pitch = -.05; return 1; })()', 'wait:9000'] },
+    { name: 'landing', title: 'The landing: the springs take the blow and the nose dips', steps: [FREE, RUN('car_sport', -100, 75, -1, 'HC.air > .1 && (window.A = 1) && 0 || window.A && !HC.air && HC.tilt > .04'), HOLD, 'cam(Math.PI / 2 + .25, -.12)', 'wait:9000'] },
+    { name: 'brake-dive', title: 'Hard braking from 60: the nose dips, the tail rises', steps: [FREE, STRIP('z => 0'), RUN('car', -100, 60, 1, 'HC.v < 30'), HOLD, 'cam(Math.PI / 2 + .1, -.08)', 'wait:9000'] },
+    { name: 'turn-roll', title: 'A hard turn: the body rolls out of it', steps: [FREE, RUN('car', -60, 32, -.5, 'false', 70, 1), HOLD, '(()=>{ cam(HC.yaw + .15, -.06); return 1; })()', 'wait:9000'] },
+    { name: 'ledge-crawl', title: 'Off a ledge at a crawl: the front wheels roll off, the nose drops and the car comes down (no edge holds it back)', steps: [FREE, STRIP('z => 0'), `(()=>{ const w = G.Walk.w; for (let x = -30; x <= 30; x++) for (let z = 40; z <= 260; z++) { for (let Y = Y0 - 2; Y < Y0 + 2; Y++) w.set(x, Y, z, 0); w.set(x, Y0 - 10, z, 1); } return 1; })()`, RUN('car', 20, 5, -.3, 'HC.tilt > .3 || (HC.v > 5 && (HC.v = 5) && false)', 600), HOLD, '(()=>{ cam(HC.yaw + 1.45, -.12); return 1; })()', 'wait:9000'] },
   ],
 };
