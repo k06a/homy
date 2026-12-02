@@ -34,11 +34,11 @@ for (const id in CAR.cat) TOWN_VEH[id] = CAR.make(CAR.cat[id]).veh;
   for (let z = 16, k = 0; z < B.zr + 4; z += 12, k++) v.stand.push([-6, z, [0, 1, 0, -1, 0, 0][k % 6]]);
   const [d0, d1] = B.doors[0]; for (let z = d0 + 5; z < d1 - 3; z += 12) v.stand.push([B.single, z, 1]);
 })();
-// The airliner (build/items/96_town.mjs, PLANE): the captain (0) and the first officer (1) in the nose, then nine rows of 2 + 2 seats,
-// window seats first in every row (x ±21, then ±9); hw is half the fuselage, the side a door is looked for at
+// The airliner (build/items/96_town.mjs, PLANE): the captain (0) and the first officer (1) in the nose, then twenty rows of 2 + 2 seats,
+// window seats first in every row (x ±24, then ±12); hw is half the fuselage, the side a door is looked for at
 TOWN_VEH.boat_police = { hip: 10, hw: 4.5, seats: [[-8, 48], [8, 48], [0, 16]] };   // the police boat (79_law.js): two officers at the console, the bench at the stern
-TOWN_VEH.plane = { hip: 36, floor: 26, hw: 8.5, seats: [[9, 224], [-9, 224]] };   // the captain on the left (the model's +x)
-for (const z of [76, 90, 104, 118, 132, 146, 160, 174, 188]) for (const x of [-21, 21, -9, 9]) TOWN_VEH.plane.seats.push([x, z + 6]);
+TOWN_VEH.plane = { hip: PLANE.hip, floor: PLANE.floor, hw: PLANE.a / 4 + .5, seats: [[9, PLANE.pilots], [-9, PLANE.pilots]] };   // the captain on the left (the model's +x)
+for (const z of PLANE.rows) for (const k of [0, 3, 1, 2]) TOWN_VEH.plane.seats.push([PLANE.cols[k], z + 6]);
 const TOWN_EMO = { ferry: '⛴️', boat_police: '🚤', car_pickup: '🛻', car_bus: '🚌', tractor: '🚜', car_van: '🚐', car_fire: '🚒', car_police: '🚓', car_taxi: '🚕', car_mini: '🚙', horse: '🐎', unicorn: '🦄', camel: '🐪', dragon: '🐉', cart_hay: '🌾', trailer_horse: '🐴', bicycle: '🚲', motorcycle: '🏍️', quad: '🛞', golf_cart: '⛳', kick_scooter: '🛴', escooter: '🛴', scooter: '🛵', car_sport: '🏎️', car_cabrio: '🏎️', car_suv: '🚙' };
 // Buses are rare: one comes into view per BUS_EVERY cars that came into view (Anton: "buses 20 times rarer than cars"). The line keeps
 // its stops and runs as before; the next bus only waits until that many cars have passed the player (Town.met, Town.busAt).
@@ -839,13 +839,15 @@ const Town = {
     let t = 0; for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) { const h = u.hc[k * m.cw + i]; if (h > t) t = h; }
     return t && u.veh.sh ? u.veh.sh : t;   // sh: a cyclist is solid together with the bicycle
   },
-  hitU(u, x, y, z) { if (y + PH <= u.y || Math.abs(u.x - x) > u.len || Math.abs(u.z - z) > u.len) return false; const t = this.topU(u, x, z); return t > 0 && y < u.y + t - 1e-6; },
+  // the footprint of unit u may reach (x, z): every unit is asked by itself (a 30 m plane, a train of 90 m: the units are far from the first one)
+  nearU(u, x, z) { const r = Math.max(u.len, u.wid) / 2 + 2; return Math.abs(u.x - x) < r && Math.abs(u.z - z) < r; },
+  hitU(u, x, y, z) { if (y + PH <= u.y || !this.nearU(u, x, z)) return false; const t = this.topU(u, x, z); return t > 0 && y < u.y + t - 1e-6; },
   // does the player's box at (x, y, z) run into a vehicle
-  hit(x, y, z) { for (const c of this.cars) if (Math.abs(c.x - x) < 70 && Math.abs(c.z - z) < 70) for (const u of c.units) if (this.hitU(u, x, y, z)) return true; return false; },
+  hit(x, y, z) { for (const c of this.cars) for (const u of c.units) if (this.hitU(u, x, y, z)) return true; return false; },
   // the height of the vehicle surface under the footprint (null — nothing there)
-  top(x, z) { let t = null; for (const c of this.cars) if (Math.abs(c.x - x) < 70 && Math.abs(c.z - z) < 70) for (const u of c.units) { const h = this.topU(u, x, z); if (h && (t == null || u.y + h > t)) t = u.y + h; } return t; },
+  top(x, z) { let t = null; for (const c of this.cars) for (const u of c.units) { if (!this.nearU(u, x, z)) continue; const h = this.topU(u, x, z); if (h && (t == null || u.y + h > t)) t = u.y + h; } return t; },
   // the unit the player stands on
-  rideOf(p) { for (const c of this.cars) if (Math.abs(c.x - p.x) < 70 && Math.abs(c.z - p.z) < 70) for (const u of c.units) { const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
+  rideOf(p) { for (const c of this.cars) for (const u of c.units) { if (!this.nearU(u, p.x, p.z)) continue; const h = this.topU(u, p.x, p.z); if (h && Math.abs(p.y - u.y - h) < .05) return u; } return null; },
   update(dt, p) {
     const w = this.w; if (!w || !w.inf || !this.ready()) return;
     { const E = Sim.E, f = this.feE; if (!E) this.feE = null; else if (!f || Math.hypot(E.x - f.x, E.z - f.z) > E.r * .4 || E.r > f.r * 1.25) { this.feK++; this.feE = { x: E.x, z: E.z, r: E.r }; } }   // the map moved on: fill the lanes again (rdFill)

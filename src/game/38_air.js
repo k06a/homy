@@ -4,8 +4,9 @@
 //     city), on the side where the ground is dry, low and even and no other settlement is near. The airport lies wholly inside its region,
 //     so a point only ever asks the airport of its own region.
 //  2. The airport is a rectangle in its own frame, axis-aligned in the world: u runs along the runway (d), v across it towards the town (n).
-//     From the far side: the runway (v = 0), the taxiway (v = 100) with connectors, the apron with four stands (v = 160), the terminal with
-//     the check-in desks, the control tower and the hangar, the forecourt with a car park; a road of the network (35_roads.js) joins the
+//     From the far side: the runway (v = 0, 16 m wide, 168 m long), the taxiway (v = 110) with connectors, the apron with four stands
+//     (the plane's middle at v = 260: a real-size regional jet of 30 m with 28 m of wing, 32 m between the stands), the terminal with the
+//     check-in desks, the control tower and the hangar, the forecourt with a car park; a road of the network (35_roads.js) joins the
 //     forecourt to the town, and every other road goes around the rectangle (dodge).
 //  3. Routes: two airports of neighbouring regions (east, south, west, north) are joined by a route. Stand k of an airport serves the route
 //     in direction k, so a stand is only ever used by one route. Two planes fly every route, half a round trip apart.
@@ -13,8 +14,11 @@
 //     approach of the other runway, landing, taxi to the stand. It is laid out once (fly) and then sampled every 1/4 s; where a plane is
 //     follows from the world clock alone (when), so it needs no saving and every player sees the same plane at the same place.
 // Terr.at levels the land (pad), Land.gen paints and builds the voxels (keep, draw), the far tiles take boxes (lodSurf, lodBox).
-const AIR_G = ST_G * 4, AIR_UL = 340, AIR_V0 = -60, AIR_V1 = 316, AIR_SK = 64;
-const AIR_ST = [-120, -40, 40, 120], AIR_SV = 160, AIR_PU = -229, AIR_TX = 310, AIR_GATE = 80;   // stands (u), the plane's middle at a stand (v), the pilot's plane (u), the end connectors (u), the time at the gate (s)
+const AIR_G = ST_G * 4, AIR_UL = 480, AIR_V0 = -70, AIR_V1 = 459, AIR_SK = 64;
+const AIR_ST = [-240, -80, 80, 240], AIR_SV = 260, AIR_PU = -400, AIR_TX = 400, AIR_GATE = 120;   // stands (u), the plane's middle at a stand (v), the pilot's plane (u), the end connectors (u), the time at the gate (s)
+const AIR_RW = 40, AIR_RL = 420, AIR_TW = 110, AIR_TV = 345, AIR_TU = 310;   // the runway: half its width and length; the taxiway (v); the terminal: its front wall (v), half its length (u)
+const AIR_CN = [-AIR_TX, -200, 200, AIR_TX];   // the connectors between the runway and the taxiway
+const AIR_DOOR = AIR_SV + 52.5, AIR_FL = 10;   // the front door of a plane at a stand (v) and its sill over the field: PLANE.door and PLANE.floor (build/items/96_town.mjs) in cells
 const AIR_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const AIR_H = .25;   // seconds between the samples of a flight
 const Air = {
@@ -35,7 +39,7 @@ const Air = {
     }
     if (!s) return null;
     const hz = (T._rn || Roads.init(T)).hz, k0 = Math.floor(hash2(rx, rz, T.s + 911) * 4), X0 = rx * AIR_G, Z0 = rz * AIR_G, E = AIR_SK + 8;
-    for (let j = 0; j < 4; j++) for (const lat of [0, 180, -180]) {
+    for (let j = 0; j < 4; j++) for (const lat of [0, 180, -180, 360, -360]) {
       const o = AIR_DIR[(k0 + j) % 4], nx = -o[0], nz = -o[1], dx = -nz, dz = nx, F = s.R + (s.kind === 2 ? RD_RING : 0) + 110;   // o: out of the town; n: back towards it
       const fx = Math.round(s.x + o[0] * F + dx * lat), fz = Math.round(s.z + o[1] * F + dz * lat), x = fx - nx * AIR_V1, z = fz - nz * AIR_V1;
       const ax = x + (-AIR_UL - E) * dx + (AIR_V0 - E) * nx, az = z + (-AIR_UL - E) * dz + (AIR_V0 - E) * nz, bx = x + (AIR_UL + E) * dx + (AIR_V1 + E) * nx, bz = z + (AIR_UL + E) * dz + (AIR_V1 + E) * nz;
@@ -49,12 +53,13 @@ const Air = {
       }
       if (!ok) continue;
       // the ground: dry, not in the mountains, not too uneven
-      let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0;
+      // (about 180 samples: a few at the foot of a hill or in a pond are levelled or filled by the pad)
+      let lo = 1e9, hi = -1e9, sum = 0, n = 0, wet = 0, mt = 0;
       for (let v = AIR_V0; v <= AIR_V1 && ok; v += 47) for (let u = -AIR_UL; u <= AIR_UL; u += 68) {
-        const h = T.nat(x + u * dx + v * nx, z + u * dz + v * nz); if (T.m > .25) { ok = false; break; }
+        const h = T.nat(x + u * dx + v * nx, z + u * dz + v * nz); if (T.m > .25 && (T.m > .4 || ++mt > 4)) { ok = false; break; }
         if (h < WL + 1) { wet++; continue; } if (h < lo) lo = h; if (h > hi) hi = h; sum += h; n++;
       }
-      if (!ok || !n || wet > 12 || hi - lo > 48) continue;
+      if (!ok || !n || wet > 20 || hi - lo > 48) continue;
       const y = Math.max(WL0 + 4, clamp(Math.round(sum / n), s.y - 14, s.y + 14));
       return { key: this.key(rx, rz), rx, rz, s, name: s.name, x, z, y, nx, nz, dx, dz, fx, fz, x0, z0, x1, z1, rd: null, I: null, cb: null, rt: [] };
     }
@@ -85,27 +90,27 @@ const Air = {
   // ---- level 2: what the airport is made of ----
   // the paint of the ground at (u, v): a block id, or 0 for the land as it is. fine: the markings too (close up)
   surf(I, u, v, fine) {
-    const a = Math.abs(u), b = Math.abs(v);
-    if (b <= 30 && a <= 320) {   // the runway: edge lines, the dashed centre line, the threshold "piano keys", the aiming points
+    const a = Math.abs(u), b = Math.abs(v), TV = AIR_TV;
+    if (b <= AIR_RW && a <= AIR_RL) {   // the runway: edge lines, the dashed centre line, the threshold "piano keys", the aiming points
       if (!fine) return I.rwy;
-      if (b >= 27 && b <= 28) return I.line;
-      if (a >= 300 && a <= 316 && b >= 2 && b <= 24 && Math.floor(b / 3) % 2 === 0) return I.line;
-      if (a >= 220 && a <= 250 && b >= 8 && b <= 14) return I.line;
-      if ((v === 0 || v === -1) && a < 285 && ((u + 990) % 30) < 16) return I.line;
+      if (b >= AIR_RW - 3 && b <= AIR_RW - 2) return I.line;
+      if (a >= AIR_RL - 20 && a <= AIR_RL - 4 && b >= 3 && b <= AIR_RW - 6 && Math.floor(b / 4) % 2 === 0) return I.line;
+      if (a >= AIR_RL - 150 && a <= AIR_RL - 110 && b >= 10 && b <= 18) return I.line;
+      if ((v === 0 || v === -1) && a < AIR_RL - 40 && ((u + 990) % 40) < 22) return I.line;
       return I.rwy;
     }
-    if (v > 30 && v < 92) for (const c of [-AIR_TX, -120, 120, AIR_TX]) if (Math.abs(u - c) <= 8) return !fine ? I.taxi : u === c || v === 44 || v === 45 ? I.yel : I.taxi;
-    if (v >= 92 && v <= 108 && a <= AIR_TX + 8) return fine && v === 100 && a <= AIR_TX ? I.yel : I.taxi;
-    if (v > 108 && v < 202 && u >= -272 && u <= 200) {   // the apron: lead-in lines and stop bars of the stands, the pilot's spot by the hangar
-      if (fine) { for (const s of AIR_ST) { if (u === s && v < 183) return I.yel; if (v === 184 && Math.abs(u - s) <= 4) return I.yel; } if (u === AIR_PU && v < 196) return I.yel; }
+    if (v > AIR_RW && v < AIR_TW - 14) for (const c of AIR_CN) if (Math.abs(u - c) <= 14) return !fine ? I.taxi : u === c || v === AIR_RW + 12 || v === AIR_RW + 13 ? I.yel : I.taxi;
+    if (v >= AIR_TW - 14 && v <= AIR_TW + 14 && a <= AIR_TX + 14) return fine && v === AIR_TW && a <= AIR_TX ? I.yel : I.taxi;
+    if (v > AIR_TW + 14 && v < TV && u >= AIR_PU - 76 && u <= AIR_TU + 30) {   // the apron: lead-in lines and stop bars of the stands, the pilot's spot by the hangar
+      if (fine) { for (const s of AIR_ST) { if (u === s && v < AIR_SV + 61) return I.yel; if (v === AIR_SV + 62 && Math.abs(u - s) <= 6) return I.yel; } if (u === AIR_PU && v < AIR_SV + 40) return I.yel; }
       return I.conc;
     }
-    if (v >= 202 && v <= 250 && a <= 150) return I.floor;
-    if (u >= -268 && u <= -190 && v >= 202 && v <= 256 || u >= 166 && u <= 183 && v >= 202 && v <= 219) return I.conc;
-    if (a <= 152) {
-      if (v >= 251 && v <= 255) return I.walk;
-      if (v === 256) return I.curb;
-      if (v >= 257 && v <= AIR_V1) return fine && a >= 20 && (v === 283 || v === 311 || v > 283 && v < 311 && u % 12 === 0) ? I.line : I.taxi;
+    if (v >= TV && v <= TV + 48 && a <= AIR_TU) return I.floor;
+    if (u >= AIR_PU - 80 && u <= -AIR_TU - 12 && v >= TV && v <= TV + 110 || u >= AIR_TU + 8 && u <= AIR_TU + 25 && v >= TV && v <= TV + 17) return I.conc;
+    if (a <= AIR_TU + 2) {
+      if (v >= TV + 49 && v <= TV + 53) return I.walk;
+      if (v === TV + 54) return I.curb;
+      if (v >= TV + 55 && v <= AIR_V1) return fine && a >= 20 && (v === TV + 81 || v === TV + 109 || v > TV + 81 && v < TV + 109 && u % 12 === 0) ? I.line : I.taxi;
     }
     return 0;
   },
@@ -120,52 +125,53 @@ const Air = {
   },
   // the buildings and the things on the field as boxes in the frame: [u0, u1, v0, v1, y0, y1, id] (inclusive, y above the field)
   parts(I, lod) {
-    const P = [], bx = (u0, u1, v0, v1, y0, y1, id) => { if (u0 <= u1 && v0 <= v1 && y0 <= y1) P.push(u0, u1, v0, v1, y0, y1, id); };
-    if (lod) {   // a far tile: the volumes only
-      bx(-150, 150, 202, 250, 0, 27, I.lodGlass); bx(-152, 152, 200, 252, 28, 29, I.roof);
-      bx(170, 179, 206, 215, 0, 65, I.tower); bx(166, 183, 202, 219, 66, 75, I.lodGlass); bx(165, 184, 201, 220, 76, 77, I.roof);
-      bx(-268, -190, 204, 256, 0, 8, I.hang); bx(-262, -196, 204, 256, 9, 20, I.hang); bx(-250, -208, 204, 256, 21, 29, I.hang);
+    const P = [], bx = (u0, u1, v0, v1, y0, y1, id) => { if (u0 <= u1 && v0 <= v1 && y0 <= y1) P.push(u0, u1, v0, v1, y0, y1, id); }, TV = AIR_TV, TU = AIR_TU, G = TU + 8, H = AIR_PU;   // G: the tower (u), H: the middle of the hangar
+    if (lod) {   // a far tile: the volumes only (the terminal and the tower first: the farthest levels take only those)
+      bx(-TU, TU, TV, TV + 48, 0, 27, I.lodGlass); bx(-TU - 2, TU + 2, TV - 2, TV + 50, 28, 29, I.roof);
+      bx(G + 4, G + 13, TV + 4, TV + 13, 0, 65, I.tower); bx(G, G + 17, TV, TV + 17, 66, 75, I.lodGlass); bx(G - 1, G + 18, TV - 1, TV + 18, 76, 77, I.roof);
+      bx(H - 78, H + 66, TV + 2, TV + 110, 0, 16, I.hang); bx(H - 64, H + 52, TV + 2, TV + 110, 17, 40, I.hang); bx(H - 40, H + 28, TV + 2, TV + 110, 41, 58, I.hang);
       return P;
     }
     // the terminal: glass walls on frames, doors to the stands and to the town, a flat roof with a canopy over the kerb
-    const wallU = (v, gaps) => { let u = -150; for (const g of gaps.concat([[999, 999]])) { bx(u, Math.min(150, g[0] - 1), v, v, 0, 27, I.glass); if (g[0] < 999) { bx(g[0], g[1], v, v, 12, 27, I.glass); bx(g[0], g[1], v, v, 11, 11, I.frame); } u = g[1] + 1; }
-      for (let q = -150; q <= 150; q += 10) if (!gaps.some(g => q >= g[0] && q <= g[1])) bx(q, q, v, v, 0, 27, I.frame); bx(-150, 150, v, v, 27, 27, I.frame); };
-    wallU(202, AIR_ST.map(s => [s + 8, s + 13])); wallU(250, [[-63, -57], [-3, 3], [57, 63]]);
-    for (const u of [-150, 150]) { bx(u, u, 203, 249, 0, 27, I.glass); for (let v = 202; v <= 250; v += 8) bx(u, u, v, v, 0, 27, I.frame); }
-    bx(-152, 152, 200, 252, 28, 29, I.roof); bx(-153, 153, 199, 199, 27, 29, I.frame); bx(-153, 153, 253, 253, 27, 29, I.frame);
-    bx(-90, 90, 254, 265, 20, 20, I.roof); for (const u of [-90, -30, 30, 89]) bx(u, u + 1, 263, 264, 0, 19, I.steel);
-    bx(-50, 50, 250, 251, 30, 36, I.sign); bx(-44, 44, 252, 252, 32, 34, I.gw);   // the lit sign over the entrance
+    const wallU = (v, gaps) => { let u = -TU; for (const g of gaps.concat([[9999, 9999]])) { bx(u, Math.min(TU, g[0] - 1), v, v, 0, 27, I.glass); if (g[0] < 9999) { bx(g[0], g[1], v, v, 12, 27, I.glass); bx(g[0], g[1], v, v, 11, 11, I.frame); } u = g[1] + 1; }
+      for (let q = -TU; q <= TU; q += 10) if (!gaps.some(g => q >= g[0] && q <= g[1])) bx(q, q, v, v, 0, 27, I.frame); bx(-TU, TU, v, v, 27, 27, I.frame); };
+    wallU(TV, AIR_ST.map(s => [s + 20, s + 26])); wallU(TV + 48, [[-63, -57], [-3, 3], [57, 63]]);
+    for (const u of [-TU, TU]) { bx(u, u, TV + 1, TV + 47, 0, 27, I.glass); for (let v = TV; v <= TV + 48; v += 8) bx(u, u, v, v, 0, 27, I.frame); }
+    bx(-TU - 2, TU + 2, TV - 2, TV + 50, 28, 29, I.roof); bx(-TU - 3, TU + 3, TV - 3, TV - 3, 27, 29, I.frame); bx(-TU - 3, TU + 3, TV + 51, TV + 51, 27, 29, I.frame);
+    bx(-90, 90, TV + 52, TV + 63, 20, 20, I.roof); for (const u of [-90, -30, 30, 89]) bx(u, u + 1, TV + 61, TV + 62, 0, 19, I.steel);
+    bx(-50, 50, TV + 48, TV + 49, 30, 36, I.sign); bx(-44, 44, TV + 50, TV + 50, 32, 34, I.gw);   // the lit sign over the entrance
     // inside: two rows of check-in desks with the passage between them, a wall with a band of light behind them, the departures board over the passage
     for (const sg of [-1, 1]) {
-      for (let u = 10; u + 5 <= 66; u += 8) { const a = sg > 0 ? u : -u - 5; bx(a, a + 5, 230, 232, 0, 3, I.desk); bx(a, a + 5, 230, 232, 4, 4, I.top); }
-      const a0 = sg > 0 ? 8 : -70, a1 = sg > 0 ? 70 : -8; bx(a0, a1, 222, 222, 0, 14, I.wall); bx(a0, a1, 223, 223, 10, 11, I.sign); bx(a0, a1, 226, 227, 0, 1, I.dark);
+      for (let u = 10; u + 5 <= 66; u += 8) { const a = sg > 0 ? u : -u - 5; bx(a, a + 5, TV + 28, TV + 30, 0, 3, I.desk); bx(a, a + 5, TV + 28, TV + 30, 4, 4, I.top); }
+      const a0 = sg > 0 ? 8 : -70, a1 = sg > 0 ? 70 : -8; bx(a0, a1, TV + 20, TV + 20, 0, 14, I.wall); bx(a0, a1, TV + 21, TV + 21, 10, 11, I.sign); bx(a0, a1, TV + 24, TV + 25, 0, 1, I.dark);
     }
-    bx(-26, 26, 222, 222, 15, 22, I.board); for (const y of [16, 18, 20]) for (let u = -24; u <= 23; u += 3) if (hash2(u, y, 77) < .72) bx(u, u + 1, 223, 223, y, y, I.amber);
-    for (const s of AIR_ST) { bx(s - 20, s - 2, 211, 212, 0, 1, I.seat); bx(s - 20, s - 2, 213, 213, 0, 4, I.seat); }   // benches in the departures hall
-    for (let u = -140; u <= 140; u += 20) for (const v of [210, 226, 242]) bx(u, u + 1, v, v + 1, 27, 27, I.gw);
+    bx(-26, 26, TV + 20, TV + 20, 15, 22, I.board); for (const y of [16, 18, 20]) for (let u = -24; u <= 23; u += 3) if (hash2(u, y, 77) < .72) bx(u, u + 1, TV + 21, TV + 21, y, y, I.amber);
+    for (const s of AIR_ST) { bx(s - 20, s - 2, TV + 9, TV + 10, 0, 1, I.seat); bx(s - 20, s - 2, TV + 11, TV + 11, 0, 4, I.seat); }   // benches in the departures hall
+    for (let u = TU - 20; u >= -TU + 20; u -= 20) for (const v of [TV + 8, TV + 24, TV + 40]) bx(u, u + 1, v, v + 1, 27, 27, I.gw);
     // the control tower
-    bx(170, 179, 206, 215, 0, 65, I.tower); bx(166, 183, 202, 219, 66, 66, I.frame);
-    bx(166, 183, 202, 202, 67, 75, I.glass); bx(166, 183, 219, 219, 67, 75, I.glass); bx(166, 166, 203, 218, 67, 75, I.glass); bx(183, 183, 203, 218, 67, 75, I.glass);
-    for (const [u, v] of [[166, 202], [183, 202], [166, 219], [183, 219]]) bx(u, u, v, v, 67, 75, I.frame);
-    bx(168, 181, 204, 205, 67, 69, I.dark); bx(165, 184, 201, 220, 76, 77, I.roof); bx(174, 175, 210, 211, 78, 90, I.steel); bx(174, 175, 210, 211, 91, 91, I.gr);
-    // the hangar: an arch of sheet metal open towards the apron, with a red edge
-    for (let u = -268; u <= -190; u++) {
-      const t = (u + 229) / 39, h = 8 + Math.round(22 * Math.sqrt(Math.max(0, 1 - t * t)));
-      bx(u, u, 204, 256, h - 1, h, I.hang); bx(u, u, 204, 204, h - 2, h, I.red); bx(u, u, 256, 256, 0, h - 2, I.hang);
-      if (Math.abs(t) > .96) bx(u, u, 205, 255, 0, h - 2, I.hang);
+    bx(G + 4, G + 13, TV + 4, TV + 13, 0, 65, I.tower); bx(G, G + 17, TV, TV + 17, 66, 66, I.frame);
+    bx(G, G + 17, TV, TV, 67, 75, I.glass); bx(G, G + 17, TV + 17, TV + 17, 67, 75, I.glass); bx(G, G, TV + 1, TV + 16, 67, 75, I.glass); bx(G + 17, G + 17, TV + 1, TV + 16, 67, 75, I.glass);
+    for (const [u, v] of [[G, TV], [G + 17, TV], [G, TV + 17], [G + 17, TV + 17]]) bx(u, u, v, v, 67, 75, I.frame);
+    bx(G + 2, G + 15, TV + 2, TV + 3, 67, 69, I.dark); bx(G - 1, G + 18, TV - 1, TV + 18, 76, 77, I.roof); bx(G + 8, G + 9, TV + 8, TV + 9, 78, 90, I.steel); bx(G + 8, G + 9, TV + 8, TV + 9, 91, 91, I.gr);
+    // the hangar: an arch of sheet metal open towards the apron, with a red edge, tall and wide enough for the plane of the pilot
+    for (let u = H - 80; u <= -TU - 12; u++) {
+      const t = (u - H + 6) / 74, h = 12 + Math.round(48 * Math.sqrt(Math.max(0, 1 - t * t)));
+      bx(u, u, TV + 2, TV + 110, h - 1, h, I.hang); bx(u, u, TV + 2, TV + 2, h - 2, h, I.red); bx(u, u, TV + 110, TV + 110, 0, h - 2, I.hang);
+      if (Math.abs(t) > .98) bx(u, u, TV + 3, TV + 109, 0, h - 2, I.hang);
     }
-    // mobile stairs at every stand, by the front door of the plane (on its left, +u)
+    // mobile stairs at every stand, up to the front door of the plane (on its side towards +u): a landing at the sill and ten steps down
+    const d0 = Math.floor(AIR_DOOR) - 2, d1 = d0 + 5, n = Math.round(AIR_FL);
     for (const s of AIR_ST) {
-      bx(s + 9, s + 11, 176, 181, 0, 5, I.stair); for (let i = 0; i < 5; i++) bx(s + 12 + 2 * i, s + 13 + 2 * i, 176, 181, 0, 4 - i, I.stair);
-      for (const v of [175, 182]) { bx(s + 9, s + 11, v, v, 6, 9, I.rail); for (let i = 0; i < 5; i++) bx(s + 12 + 2 * i, s + 13 + 2 * i, v, v, 5 - i, 8 - i, I.rail); }
+      bx(s + 10, s + 12, d0, d1, 0, n - 1, I.stair); for (let i = 0; i < n; i++) bx(s + 13 + 2 * i, s + 14 + 2 * i, d0, d1, 0, n - 2 - i, I.stair);
+      for (const v of [d0 - 1, d1 + 1]) { bx(s + 10, s + 12, v, v, n, n + 3, I.rail); for (let i = 0; i < n; i++) bx(s + 13 + 2 * i, s + 14 + 2 * i, v, v, n - 1 - i, n + 2 - i, I.rail); }
     }
     // lights: floodlight masts on the apron, runway edge lights, threshold lights, approach lights, blue taxiway edge lights; the windsock
-    for (const u of [-210, -80, 0, 80, 190]) { bx(u, u, 200, 200, 0, 30, I.steel); bx(u - 2, u + 2, 198, 200, 31, 31, I.gw); }
-    for (let u = -320; u <= 320; u += 40) for (const v of [-32, 32]) bx(u, u, v, v, 0, 0, I.gw);
-    for (let v = -30; v <= 30; v += 6) { bx(-323, -322, v, v, 0, 0, I.gg); bx(322, 323, v, v, 0, 0, I.gg); }
-    for (const sg of [-1, 1]) { for (let a = 328; a <= 343; a += 5) { const u = sg * a; bx(u, u, -1, 0, 0, 1, I.steel); bx(u, u, -1, 0, 2, 2, I.gw); } bx(sg * 333, sg * 333, -8, 7, 2, 2, I.gw); }
-    for (let u = -300; u <= 300; u += 30) if (![-AIR_TX, -120, 120, AIR_TX].some(c => Math.abs(u - c) < 12)) bx(u, u, 90, 90, 0, 0, I.gb);
-    bx(60, 60, -46, -46, 0, 11, I.white); for (let i = 0; i < 6; i++) bx(61 + i, 61 + i, -46, -46, 10, 11, i & 1 ? I.white : I.orange);
+    for (const u of [-160, 0, 160]) { bx(u, u, TV - 2, TV - 2, 0, 30, I.steel); bx(u - 2, u + 2, TV - 4, TV - 2, 31, 31, I.gw); }
+    for (let u = -AIR_RL; u <= AIR_RL; u += 40) for (const v of [-AIR_RW - 2, AIR_RW + 2]) bx(u, u, v, v, 0, 0, I.gw);
+    for (let v = -AIR_RW; v <= AIR_RW; v += 6) { bx(-AIR_RL - 3, -AIR_RL - 2, v, v, 0, 0, I.gg); bx(AIR_RL + 2, AIR_RL + 3, v, v, 0, 0, I.gg); }
+    for (const sg of [-1, 1]) { for (let a = AIR_RL + 8; a <= AIR_RL + 48; a += 8) { const u = sg * a; bx(u, u, -1, 0, 0, 1, I.steel); bx(u, u, -1, 0, 2, 2, I.gw); } bx(sg * (AIR_RL + 32), sg * (AIR_RL + 32), -10, 9, 2, 2, I.gw); }
+    for (let u = -AIR_TX + 20; u <= AIR_TX - 20; u += 40) if (!AIR_CN.some(c => Math.abs(u - c) < 20)) bx(u, u, AIR_TW - 18, AIR_TW - 18, 0, 0, I.gb);
+    bx(60, 60, -AIR_RW - 18, -AIR_RW - 18, 0, 11, I.white); for (let i = 0; i < 6; i++) bx(61 + i, 61 + i, -AIR_RW - 18, -AIR_RW - 18, 10, 11, i & 1 ? I.white : I.orange);
     return P;
   },
   // the boxes of an airport in world cells, bucketed by the 16 × 16 columns they touch (made once per world)
@@ -345,20 +351,21 @@ const Air = {
     };
     const ua = AIR_ST[sa], ub = AIR_ST[sb], sg = Math.sign((B.x - A.x) * A.dx + (B.z - A.z) * A.dz) || 1, sgB = Math.sign((B.x - A.x) * B.dx + (B.z - A.z) * B.dz) || 1;
     // at the stand, then pushed back by the tug: straight back and a quarter turn, tail first, to face along the taxiway
+    const pr = 48, pb = AIR_TW + pr;   // the pushback: straight back to pb, then a quarter turn of radius pr onto the taxiway
     add(A, ua, AIR_SV, A.y, 0, 1, 1, 1); hold(0);
-    for (let v = AIR_SV - 2; v >= 136; v -= 2) add(A, ua, v, A.y, 3, 1, 1.2, 1);
-    for (let j = 1; j <= 28; j++) { const f = j / 28 * Math.PI / 2; add(A, ua + 36 * sg - 36 * sg * Math.cos(f), 136 - 36 * Math.sin(f), A.y, 3, 1, 1.2, 1); }
+    for (let v = AIR_SV - 2; v >= pb; v -= 2) add(A, ua, v, A.y, 3, 1, 1.2, 1);
+    for (let j = 1; j <= 36; j++) { const f = j / 36 * Math.PI / 2; add(A, ua + pr * sg - pr * sg * Math.cos(f), pb - pr * Math.sin(f), A.y, 3, 1, 1.2, 1); }
     hold(3);
     // taxi to the far end of the runway and line up
-    line(A, [[ua + 36 * sg, 100], [-AIR_TX * sg, 100], [-AIR_TX * sg, 0], [-270 * sg, 0]], 18, A.y, [22], 4, 5, 0); hold(3);
+    line(A, [[ua + pr * sg, AIR_TW], [-AIR_TX * sg, AIR_TW], [-AIR_TX * sg, 0], [-370 * sg, 0]], 24, A.y, [22], 4, 5, 0); hold(3);
     const t0 = X.length;
     // the take-off roll (it lifts off at about 125 cells a second, some 325 cells down the runway)
-    for (let u = -266; u <= 55; u += 4) add(A, u * sg, 0, A.y, 400, 24, 20, 0);
+    for (let u = -366; u <= -45; u += 4) add(A, u * sg, 0, A.y, 400, 24, 20, 0);
     const lift = X.length - 1;
     // in the air: straight on for a while, a smooth curve to the final approach of the other runway, the final approach
     // in the air: straight on for a while, then a turn of radius 900 or more towards a point on the extended centre line of the other
     // runway, then along that line (steering back onto it) down to the touchdown point
-    const p0 = this.xz(A, 55 * sg, 0), p1 = this.xz(A, 555 * sg, 0), td = this.xz(B, -250 * sgB, 0), Lx = B.dx * sgB, Lz = B.dz * sgB, I = [td[0] - Lx * 2200, td[1] - Lz * 2200];
+    const p0 = this.xz(A, -45 * sg, 0), p1 = this.xz(A, 455 * sg, 0), td = this.xz(B, -350 * sgB, 0), Lx = B.dx * sgB, Lz = B.dz * sgB, I = [td[0] - Lx * 2200, td[1] - Lz * 2200];
     const air = [[p0[0], p0[1]]]; for (let j = 1; j <= 62; j++) air.push([p0[0] + (p1[0] - p0[0]) * j / 62, p0[1] + (p1[1] - p0[1]) * j / 62]);
     for (const q of this.dubins(p1[0], p1[1], Math.atan2(A.dx * sg, A.dz * sg), I[0], I[1], Math.atan2(Lx, Lz), 900, 8)) air.push(q);
     for (let j = 1; j <= 275; j++) air.push([I[0] + (td[0] - I[0]) * j / 275, I[1] + (td[1] - I[1]) * j / 275]);
@@ -375,7 +382,7 @@ const Air = {
     for (let j = 1; j < na; j++) { const d = SL - S[j]; X.push(air[j][0]); Z.push(air[j][1]); Y.push(H[j]); VM.push(d <= 1100 ? 135 : 250); AC.push(18); DC.push(12); RV.push(0); HD.push(-1); }
     const down = X.length - 1;
     // the landing roll, off the runway at the far connector and along the taxiway to the stand
-    line(B, [[-250 * sgB, 0], [AIR_TX * sgB, 0], [AIR_TX * sgB, 100], [ub, 100], [ub, AIR_SV]], 18, B.y, [135, 22, 22, 10], 4, 20, 0);
+    line(B, [[-350 * sgB, 0], [AIR_TX * sgB, 0], [AIR_TX * sgB, AIR_TW], [ub, AIR_TW], [ub, AIR_SV]], 24, B.y, [135, 22, 22, 10], 4, 20, 0);
     hold(0);
     // the speeds: forward (pull) and backward (brakes) over the distances, zero where it stops
     const n = X.length, V = new Float64Array(n), ds = i => Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1], Y[i] - Y[i - 1]);
