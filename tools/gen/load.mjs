@@ -9,10 +9,10 @@ import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { VM_FAST } from '../vmfast.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const EXPOSE = ['Port', 'SHIP', 'bakeItem', 'decodeItem', 'Perf', 'PERF_SCEN', 'PERF_BUDGET', 'Quality', 'Mem', 'VR', 'Game', 'Render', 'RayFar', 'Log', 'Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Odds', 'ODD_KIND', 'Fauna', 'Aqua', 'Night', 'Nest', 'NEST', 'Farm', 'FARM', 'Bloom', 'BLOOM', 'Quake', 'QUAKE', 'Wx', 'Life', 'Walk', 'Sky', 'Urban', 'Arch',
+const EXPOSE = ['StShare', 'Under', 'Port', 'SHIP', 'bakeItem', 'decodeItem', 'Perf', 'PERF_SCEN', 'PERF_BUDGET', 'Quality', 'Mem', 'VR', 'Game', 'Render', 'RayFar', 'Log', 'Land', 'Terr', 'World', 'LodPool', 'Core', 'genPlan', 'buildHouse', 'Grade', 'furnishWorld', 'UIStart', 'P', 'GENV', 'Settle', 'Roads', 'Span', 'Xing', 'BRT_NAME', 'XG_NAME', 'XG', 'BRT', 'Flora', 'Sp', 'Odds', 'ODD_KIND', 'Fauna', 'Aqua', 'Night', 'Nest', 'NEST', 'Farm', 'FARM', 'Bloom', 'BLOOM', 'Quake', 'QUAKE', 'Wx', 'Life', 'Walk', 'Sky', 'Urban', 'Arch',
   'Aim', 'AIM', 'Kin', 'Drive', 'VCLS', 'BOAT_ROW', 'maskCells', 'instDims', 'greedyQuads', 'quadsToVerts', 'QuadBuf', 'MAT', 'HTYPES', 'BIOMES', 'SITES', 'ST_STYLES', 'ST_LAYOUTS', 'SM', 'LG', 'ROAD', 'GY', 'LSY', 'WL0', 'CH', 'TILE', 'LODT', 'hash2', 'Seed', 'Lib', 'ITEM_DEFS', 'BIO', 'FH', 'OUT_SIZE', 'LIFE', 'ST_G', 'ISL', 'MACRO_GW', 'RD_SEA'];
 let SRC = null;
-async function source() {
+export async function source() {
   if (SRC) return SRC;
   const dsl = await import(pathToFileURL(path.join(ROOT, 'build/dsl.mjs')));
   const itemDir = path.join(ROOT, 'build/items'), itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.mjs')).sort();
@@ -28,14 +28,16 @@ async function source() {
   SRC = `(()=>{'use strict';\n${VM_FAST}const BUILD={"n":0,"t":0};\nconst NOTES=[];\nconst CORE_B64=${b64('homy_core.wasm')};\nconst FLOW_B64=${b64('homy_flow.wasm')};\n${body}\n;globalThis.__W = { ${expose} };\n})();`;
   return SRC;
 }
-// A worker gets MessageChannel (the job queue of 99_main.js); here a stub that never fires: the tests call the game, no queue runs, and a
-// real port would keep Node from exiting.
+// A worker gets MessageChannel (the job queue of 99_main.js); here a stub that fires only when a test calls W.pump() (a real port would keep
+// Node from exiting). W.post(m) hands a message to the worker's own onmessage, as LodPool does; W.out holds what the worker posted back.
 // opt.quiet (default true): the game's own console output is dropped; opt.patch(src) → src: a changed copy of the game (A/B tests)
 export async function game(opt = {}) {
   const src = opt.patch ? opt.patch(await source()) : await source(), con = opt.quiet === false ? console : { log() {}, warn() {}, info() {}, debug() {}, error: (...a) => opt.errors && opt.errors.push(a.join(' ')) };
-  const win = {}, ctx = vm.createContext({ console: con, window: win, performance, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, MessageChannel: class { constructor() { this.port1 = {}; this.port2 = { postMessage() {} }; } }, atob, btoa, WebAssembly, navigator: { language: 'en', languages: ['en'], hardwareConcurrency: 4, userAgent: 'node' }, TextEncoder, TextDecoder, URL, Blob, queueMicrotask, structuredClone });
-  ctx.self = ctx;
+  const ticks = [], out = [], win = {}, ctx = vm.createContext({ console: con, window: win, performance, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, MessageChannel: class { constructor() { const c = this; this.port1 = {}; this.port2 = { postMessage() { ticks.push(c); } }; } }, atob, btoa, WebAssembly, navigator: { language: 'en', languages: ['en'], hardwareConcurrency: 4, userAgent: 'node' }, TextEncoder, TextDecoder, URL, Blob, queueMicrotask, structuredClone });
+  ctx.self = ctx; ctx.postMessage = r => out.push(r);
   vm.runInContext(src, ctx, { filename: 'homy-game.js' });
-  const W = ctx.__W; W.G = win.G; W.ctx = ctx;
+  const W = ctx.__W; W.G = win.G; W.ctx = ctx; W.out = out;
+  W.post = m => ctx.onmessage({ data: structuredClone(m) });
+  W.pump = () => { for (let n = 0; ticks.length && n < 1e6; n++) { const c = ticks.shift(); c.port1.onmessage && c.port1.onmessage({ data: 0 }); } return out; };
   return W;
 }
