@@ -1,21 +1,21 @@
-// build 482: a person gets into a car by the door of the seat they take, and that door opens (78_drive.js Drive.board / through, the one way
-// for the player, residents, police and builders)
-import S from './405.mjs';
-const start = S.scenes[0].start.slice(0, -2);   // without its LOAD of the whole view
-const W = +(process.env.SW || 1280), H = +(process.env.SH || 800);
-// a parked car near the spawn with four doors; a townsperson walks to its back door on the kerb side, the door opens and they get in by it
-// (Drive.board: the same steps as the player's); f: how far into the step (0 standing beside the car, 1 in the seat)
-const DOOR = f => `(()=>{ const p = G.Walk.p, D = G.Drive, w = G.Walk.w; let c = window.DC;
-  if (!c) { let at = null; for (let r = 8; r < 90 && !at; r += 3) for (let a = 0; a < 6.28 && !at; a += .2) { const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, k = w.T.road(x, z), g = G.Town.ground(x, z, p.y + 4); if (k === 1 && g != null && Math.abs(g - p.y) < 6) at = [x, g, z]; }
-    if (!at) return 'no road'; c = G.Town.build('car', at[0], at[2], 0, { solo: 1, seed: 7 }); if (!c) return 'no car'; c.mode = 'park'; c.v = 0; c.y = at[1]; G.Town.place(c, 0); G.Town.cars.push(c); }
-  window.DC = c; const u = c.units[0];
-  let o = window.DP || G.Town.ppl.slice().sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0]; if (!o || Math.hypot(o.x - c.x, o.z - c.z) > 60) { o = G.Life.person(G.RNG(5), 'a', 'f', '#c89a7a', c.x, c.z); if (!o) return 'nobody'; G.Town.ppl.push(o); } window.DP = o;
-  const [x, z] = D.beside(u, 3, 3), at = [x, G.Town.ground(x, z, u.y + 2) || u.y, z], q = D.body(u, ...D.seatAB(u, 3), 2), B = D.board(u, 3, 'in', at, q), [, b] = D.seatAB(u, 3), sd = b >= 0 ? 1 : -1;
-  const s = Math.sin(u.yaw), k = Math.cos(u.yaw), ex = u.x + k * sd * 22 - s * 14, ez = u.z - s * sd * 22 - k * 14; eyeAt(ex, u.y + 9, ez, u.x, u.y + 3, u.z);
-  return run(Math.round(${f} * B.T * 30), () => { B.t = 0; D.through(B, ${f} * B.T, o); o.yaw = Math.atan2(q[0] - o.x, q[2] - o.z); o.gait = 0; }) && 'car ' + u.id + ' door ' + D.door(u, 3); })()`.replace(/\n/g, ' ');
-const scene = (id, shots) => ({ id, w: W, h: H, dpr: 1, start, shots });
-export default { scenes: [
-  scene('door', [
-    { name: 'door-open', title: 'Anybody gets into a car by the door of the seat they take: a townsperson walks to the back door on the kerb side, it opens, and in they go (the same steps as the player, residents, police and builders)', steps: ['wait:3000', DOOR(.4), 'wait:2500', DOOR(.4), 'wait:1500'] },
-  ]),
-] };
+// v482: a blast of the top power (14, reach 100 cells) on a phone takes ~145 MB at once instead of ~235 and keeps ~55 MB instead of ~100
+// (typed cell lists, 10-byte undo records, undo steps made outside the blast); the crater is the same, undo still brings it all back
+import { game, TOWN, LOAD } from './lib.mjs';
+const LIB = `window.run = s => { const W = G.Walk; for (let i = 0; i < s * 60; i++) W.update(1 / 60); return 1; };
+window.look = (x, y, z, yaw, pitch) => { const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); W.night = false; Object.assign(p, { x, y, z, vy: 0, yaw, pitch }); return 1; };
+window.gy = (x, z) => { const w = G.Walk.w; let y = Math.floor(w.T.at(x, z)) + 3; while (y > 2 && !w.get(x, y - 1, z)) y--; return y; };
+window.wall = (x, z) => { const w = G.Walk.w, y = Math.floor(w.T.at(x, z)) + 4; while (!w.get(x, y, z) && z < 200) z++; return z; }; 1`.replace(/\n/g, ' ');
+const SET = `(()=>{ G.Mem.budget = 260; G.Fp.on = false; const W = G.Walk, w = W.w; W.setMode('boom'); G.Boom.setPow(1); for (let i = 0; i < 20; i++) W.act('pow+');
+  const X = 78, Z = wall(78, 23) - 1, Y = gy(X, Z); window.SPOT = [X, Y, Z]; G.Boom.last = 0; G.Build.tap({ x: X, y: Y - 1, z: Z, nx: 0, ny: 1, nz: 0, id: w.get(X, Y - 1, Z) }); return G.Boom.pow })()`.replace(/\n/g, ' ');
+const VIEW = `(()=>{ const [x, y, z] = SPOT; return look(x, y + 150, z + 210, Math.PI, -.6) })()`;
+// in the air over the edge of the crater, where the exact voxels are drawn (seen from afar the far layers keep the old garden for a while)
+const IN = `(()=>{ const [x, y, z] = SPOT; return look(x, y + 34, z + 88, Math.PI, -.62) })()`;
+export default {
+  scenes: [
+    { id: 'top', w: 440, h: 796, start: [...game(TOWN, 20261129), LOAD, LIB, 'wait:3000', SET], shots: [
+      { name: 'boom14-before', note: 1, title: 'A phone, power 14: the charge is set by the house', steps: [VIEW, 'wait:4000'] },
+      { name: 'boom14-after', note: 1, title: 'The crater of power 14 on a phone: the same blast, about 90 MB less memory at its peak and half as much kept', steps: ['run(10.5)', 'wait:1500', 'run(3)', 'wait:1500', 'run(2)', '(()=>{ G.Crash.settle(); return 1 })()', IN, LOAD, 'wait:12000', LOAD, 'wait:6000'] },
+      { name: 'boom14-undo', note: 1, title: 'One undo step brings it all back', steps: ['(()=>{ G.Build.undoLast(); return run(.3) })()', VIEW, LOAD, 'wait:12000', LOAD, 'wait:6000'] },
+    ] },
+  ],
+};

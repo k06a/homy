@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  482: {
+  485: {
     ru: ['🚪 Такси открывает ту дверь, через которую ты садишься: тебе даётся свободное заднее место с твоей стороны, а вход и выход идут через проём двери этого места, а не сквозь кузов. Это общее правило для всех: жители у своих машин, полицейские и строители тоже садятся и выходят через дверь своего места, и она открывается',
       '🧩 Всё, что движется, теперь в одном реестре: у каждого тела одна физика и один агент, а особая работа такси, полиции и ремонтников идёт задачей поверх общего агента, без обхода правил. Что ещё идёт в обход, записано с тредом-владельцем, и тест-храповик не даёт этому расти',
       '🔎 Одно понятие, один путь: тест нашёл 67 мест, где одно и то же (посадка в транспорт, высота земли под ногой, «помещается ли тело», падение, сидение, маршрут, строка по сети, урон) сделано отдельно для разных персонажей. Их число теперь может только уменьшаться, посадка уже общая',
@@ -14,6 +14,24 @@ export const NOTES = {
       '🔎 One concept, one way: a test found 67 places where the same thing (getting into a vehicle, the ground under a foot, whether a body fits, falling, sitting, a route, a network row, damage) is done separately for different characters. Their number can only go down now; getting in is already shared',
       '🏷️ The code asks what a vehicle is (flies, floats, ridden) instead of what it is called: 74 archetypes instead of lists of names',
       '🧪 New tests: movers.test (the register and the ratchet), split.test (second ways by concept), board.test (the door of your seat, the taxi seat on your side)'],
+  },
+  484: {
+    ru: ["📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ",
+      "⏱️ На iPhone с медленным в 4 раза процессором (эмуляция) земля вокруг после прыжка на 60 км готова за 11 с вместо 40, а вся земля за 53 с (раньше не успевала), памяти занято не больше",
+      "🧠 Поток живёт в классе памяти своей страницы: на телефоне он держит меньше планов городов, а картинка та же байт в байт. Если страница падала от нехватки памяти, потоков становится меньше",
+      "🏘️ Исправлено: города с жилыми посёлками (сборка 481) не строились, план такого города падал с ошибкой, и земля над ним не появлялась. Новый тест находит любое необъявленное имя во всём коде игры"],
+    en: ["📱 Phones got a helper: the world is now built by a thread of its own on a phone too. A thread used to be counted as 400 MB of memory, so a phone got none; measured, it takes 30–45 MB",
+      "⏱️ On an iPhone with a 4× slower processor (emulated) the land around after a 60 km jump is ready in 11 s instead of 40, and the whole land in 53 s (it did not finish before), with no more memory taken",
+      "🧠 The thread lives in its page's memory class: on a phone it keeps fewer town plans, and the picture is the same byte for byte. A page that ran out of memory gets fewer threads",
+      "🏘️ Fixed: towns with estates (build 481) were not built, the plan of such a town threw an error and the land over it never came. A new test finds any undeclared name in the whole code of the game"],
+  },
+  483: {
+    ru: ["🚤 Катер снова спускается с прицепа: кнопка 🚤 в машине пропала, когда лодки стали проверять воду под каждой клеткой корпуса. Теперь место за кормой спрашивают у самого катера, а не у коробки его длины"],
+    en: ["🚤 The motorboat launches from its trailer again: the 🚤 button in the car had gone when hulls began to check the water under every cell of the body. The place astern is now asked of the boat itself, not of a box of its length"],
+  },
+  482: {
+    ru: ["🧨 Взрыв мощности 14 на телефоне берёт разом около 145 МБ памяти вместо 235 и оставляет после себя около 55 МБ вместо 100: списки клеток теперь в плотных массивах, запись для отмены занимает 10 байт на клетку вместо 16, а шаг отмены больше не держит в памяти все клетки шара. Воронка та же, одна отмена по-прежнему возвращает всё"],
+    en: ["🧨 A power-14 blast on a phone takes about 145 MB at once instead of 235 and keeps about 55 MB instead of 100: the cell lists are packed arrays now, the undo record takes 10 bytes a cell instead of 16, and the undo step no longer holds every cell of the ball in memory. The crater is the same, and one undo still brings everything back"],
   },
   481: {
     ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",
