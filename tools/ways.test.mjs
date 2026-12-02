@@ -12,7 +12,7 @@
 //   vill  — Vill.grow: the streets of a village are one net, and a footpath that comes in ends on it
 //   foot  — Span.fx / Roads.walk: a footpath crosses a road on it when their heights are close, never runs under a deck with no room, and
 //           goes round the islands of the roundabouts
-//   node tools/netfix.test.mjs            — all parts; PART=twin node tools/netfix.test.mjs — one
+//   node tools/ways.test.mjs            — all parts; PART=twin node tools/ways.test.mjs — one
 import { load, fakeLand } from './city.mjs';
 import { GW } from './genv.mjs';
 const X = load(['31_terrforms', '31_terrgeo', '35_roads', '35_span', '35_track', '35_tunnel', '38_air', '38_port', '73_navi'], { BigMap: {}, Minimap: {}, StShare: {}, now: () => performance.now(), Volc: { reach: () => 1 } },

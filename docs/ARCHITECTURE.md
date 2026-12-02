@@ -435,7 +435,7 @@ Design and migration: `docs/WORLDGEN.md`.
     are joined by lanes, shortest first (Kruskal's order); footpaths are traced in as lanes.
   - *A footpath crosses a road level with it or with room to walk under (FP_CLR, 3.2 m), and goes round roundabout islands*
     (`Span.fx`, `Span.apply`, `Roads.walk`).
-  Tests: `tools/netfix.test.mjs` (every rule, each with the old world it caught), `tools/rail.mjs test`, `tools/navi.test.mjs`
+  Tests: `tools/ways.test.mjs` (every rule, each with the old world it caught), `tools/rail.mjs test`, `tools/navi.test.mjs`
   (0 routes off the net, no car on a walker's way).
 
 ## Robustness
