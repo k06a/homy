@@ -223,7 +223,7 @@ const Drive = {
     const [a, b] = this.seatAB(u, seat), hw = (u.veh.hw || u.wid / 2) + 1.2, s = Train.open(c) ? -Train.sd(u, c.tr.r.st[c.tr.k].side) : b < 0 ? -1 : 1; let done = false;   // out of a train onto its platform
     for (const [qa, qb] of [[a, s * hw], [a, -s * hw], [a + 3, s * hw], [a - 3, s * hw], [a - 3, -s * hw], [u.len / 2 + 1.5, 0], [-u.len / 2 - 1.5, 0]]) {
       const [x, z] = this.world(u, qa, qb), y = Town.ground(x, z, u.y + 1);
-      if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z)) { done = [x, y, z]; break; }
+      if (y != null && Math.abs(y - u.y) < 5 && !Walk.hitTest(x, y, z) && !Occ.onCar(x, y, z)) { done = [x, y, z]; break; }   // (no other vehicle there either: 71_occ.js)
     }
     // the climb out: the door opens and the player steps to that spot; the rest happens when they stand there (see leave)
     this.in = [0, 0];
@@ -242,7 +242,7 @@ const Drive = {
     if (c.arm) Arm.stow(c);   // the arm folds and lets go of what it holds (79_arm.js)
     const gave = !wet && Net.give(c);   // other players still aboard: the vehicle goes on living on the device of one of them (81_net.js)
     if (c.own && !wet && !gave && c.units.length < 2) this.park(c);   // (with something on its hitch it stays a vehicle: 78_hitch.js)
-    if (at) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }
+    if (at && !Occ.onCar(at[0], at[1], at[2]) && !Walk.hitTest(at[0], at[1], at[2])) { p.x = at[0]; p.y = at[1]; p.z = at[2]; }   // (a vehicle that came by while the door opened: the nearest free floor instead)
     else {
       const [x, z] = this.world(u, a, b); p.x = x; p.z = z; p.y = u.y + u.ht + .5;
       if (c.kind === 'dragon' || c.kind === 'plane') p.fly = true;   // off a dragon in the air: the player flies on
