@@ -2,6 +2,15 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  382: {
+    ru: ['🛹 Скейтборд и 🛼 ролики: в новом мире они лежат на участке у дома (и есть в каталоге). Встань на скейт, джойстик вперёд отталкивает, назад тормозит, в стороны поворачивает: на скорости плавный вираж с наклоном, на месте разворот',
+      '⤴️ Олли: прыжок с доской примерно на полметра. Допрыгни до перил, бордюра или края скамейки вдоль хода, и скейт поедет по нему грайндом с искрами, пока перила не кончатся',
+      '⛰️ Своя физика катания: отпустил джойстик, и доска катится дальше, понемногу теряя скорость; с горки разгоняется сама, в горку замедляется, ступеньки и бордюры проезжает',
+      '🛼 На роликах катаются лицом вперёд и покачиваются с ноги на ногу при каждом толчке, на перилах тоже скользят'],
+    en: ['🛹 A skateboard and 🛼 roller skates: in a new world they lie on the lot by the house (and are in the catalog). Step on the board: the joystick forward pushes, back brakes, sideways turns: a smooth leaning carve at speed, a kick turn on the spot',
+      '⤴️ Ollie: a jump with the board of about half a metre. Land on a rail, a curb or the edge of a bench along the way and the board grinds along it with sparks until the rail ends',
+      '⛰️ Physics of their own: let go of the joystick and the board rolls on, slowly losing speed; down a hill it speeds up by itself, up one it slows, it rolls down steps and curbs',
+      '🛼 On roller skates you face ahead and sway from foot to foot with every push; they grind on rails too'] },
   381: {
     ru: ['❄️ Следы шин на снегу, песке и в грязи: колёса продавливают голую мягкую землю на ширину протектора (у монстр-трака по четыре клетки, у легковушки по две). Снег засыпает след за шесть минут мировых часов, песок за три, грязь за четыре, одинаково у всех игроков',
       '🌻 Поле больше не торчит сквозь машину: кузов приминает посевы всем своим контуром, бампер раньше колёс, корма при заднем ходе, борта на повороте. Машина, оставленная посреди поля, тоже стоит на примятых стеблях'],
