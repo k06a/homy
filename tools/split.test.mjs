@@ -1,0 +1,107 @@
+// One concept, one way (docs/ARCHITECTURE.md "One concept, one way"): node tools/split.test.mjs   (--list prints the inventory)
+// Anton (2026-12-02): the taxi should open the door the player gets in by, and he asked whether there are many more such inconsistencies in the game
+// The same concept (getting into a vehicle, the height of the ground under a foot, whether a body fits somewhere, falling, sitting, a route,
+// a network row, damage) must have one code path that every actor goes through: the player, a resident, a taxi, the police, a repair crew.
+// An actor adds agency (what it wants and when), never a second way of doing the thing itself.
+// This test is the inventory of the second ways still in the code and a ratchet that only lets their number go down:
+//  1. every entry of SPLIT names a function that still exists (when one is folded into the shared way, delete its entry and lower the number);
+//  2. the detectors (loops that scan down a column for the ground, places that integrate gravity) count no more than the ratchet says;
+//  3. tools/rules/ratchet.json: split.<concept> and split.<detector> may only go down.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SRC = path.join(ROOT, 'src/game');
+const src = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+const files = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).sort();
+
+// concept: the shared way (what every actor should go through), then the second ways ('file:function — who uses it')
+const SPLIT = {
+  enter: {
+    seen: 'a person gets into or out of a vehicle',
+    rule: 'Drive.board / Drive.through: walk to the opening of the door of the seat (Drive.doorP), that door opens, then sit; the player, residents, police and builders',
+    shared: ['78_drive.js:board', '78_drive.js:through', '78_drive.js:doorP'],
+    apart: [
+      '74_town.js:board — bus passengers appear in a seat, no door',
+      '77_plane.js:board — plane passengers',
+      '77_ship.js:board — ship passengers',
+      '79_law.js:board — the officers who arrest the player sit down at once',
+      '79_law.js:ride — the prisoner is placed in the back seat',
+      '79_train.js:board — train passengers',
+      '79_coaster.js:ride — coaster riders',
+      '81_net.js:aboard — other players in a vehicle: placed, no door',
+    ],
+  },
+  ground: {
+    seen: 'the height a foot or a wheel stands on (ground, floor, bridge deck)',
+    rule: 'one finder of the standing height at (x, z) near y, for people, animals and wheels alike',
+    shared: [],
+    apart: [
+      '72_fauna.js:drop — animals', '74_town.js:ground — town cars and walkers', '76_life.js:floor — residents at home and outside',
+      '78_drive.js:floor — the player\'s vehicle', '78_roll.js:ground — rolling things', '79_arm.js:floor — crane loads',
+      '79_art.js:floor — dropped art', '79_law.js:ground — police', '79_taxi.js:gnd — the taxi', '79_train.js:floor — station platforms',
+      '79_farm.js:ground — farm machines',
+    ],
+  },
+  free: {
+    seen: 'whether a body can stand or move to a place',
+    rule: 'one test of a body (its box) against the voxels and the other bodies',
+    shared: ['78_drive.js:worldFree'],
+    apart: [
+      '71_nav.js:free — walkers on paths', '72_fauna.js:foot — animals', '76_life.js:freeCell — residents', '79_plaza_life.js:free — birds on squares',
+      '78_drive.js:free — vehicles among vehicles', '77_hull.js:free — boats and ships', '79_ufo.js:free — saucers',
+    ],
+  },
+  sit: {
+    seen: 'a person sits on a bench, a chair, a seat',
+    rule: 'Sit (the player\'s seat points in item meta) and one claim of a seat for anybody',
+    shared: ['78_sit.js:sit'],
+    apart: ['76_life.js:take — residents claim seats', '77_folk.js:claim — townsfolk claim benches', '74_town.js:seat — bus seats'],
+  },
+  path: {
+    seen: 'the way from here to there',
+    rule: 'Nav (on foot) and the road graph (on wheels) for everybody; a task only picks the goal',
+    shared: ['71_nav.js:find', '73_pilot.js:plan'],
+    apart: ['74_town.js:path — the street graph of town cars, apart from Navi.way', '77_folk.js:route — townsfolk clock paths', '79_law.js:chase — police pursuit steering'],
+  },
+  row: {
+    seen: 'how a moving thing is sent over the network',
+    rule: 'one row of a mover (kind, seed, pose, occupants) for every vehicle and agent',
+    shared: ['74_town.js:row'],
+    apart: ['78_hitch.js:row — towed things', '77_plane.js:row — planes', '76_life.js:row — residents', '81_net.js:pose — players'],
+  },
+  harm: {
+    seen: 'damage from a hit',
+    rule: 'Crash: energy ½mv² of the hit decides the damage of any body',
+    shared: ['78_crash.js:hit'],
+    apart: ['79_boom.js:hurt — explosions', '79_law.js:harm — people hurt by people', '78_glide.js:hit — boards and skates'],
+  },
+};
+// detectors: second ways that are written inline rather than as a named function
+const DETECT = {
+  scan: { seen: 'loops that walk down a column to find the ground', re: /\b[yY]--\)\s*\{?\s*if\s*\(\s*!?\s*\w*\.?(?:solid|get)\(/g },
+  gravity: { seen: 'places that integrate gravity', re: /\bvy\s*-=\s*[^;\n]*\b(?:dt|q|h)\b/g },
+};
+
+const bad = [], say = s => bad.push(s), fn = (f, n) => new RegExp(`^\\s*${n}\\s*\\([^)\\n]*\\)\\s*\\{`, 'm').test(src(f));
+const count = {};
+for (const [k, C] of Object.entries(SPLIT)) {
+  for (const e of [...C.shared, ...C.apart]) { const [f, n] = e.split(' — ')[0].split(':'); if (!files.includes(f)) say(`${k}: ${f} does not exist (${e})`); else if (!fn(f, n)) say(`${k}: no function ${n} in ${f}: if it went into the shared way, delete its entry in SPLIT and lower split.${k}`); }
+  count['split.' + k] = C.apart.length;
+}
+const hits = {};
+for (const [k, D] of Object.entries(DETECT)) { let n = 0; hits[k] = []; for (const f of files) { const m = src(f).match(D.re); if (m) { n += m.length; hits[k].push(`${f} ${m.length}`); } } count['split.' + k] = n; }
+
+const RF = path.join(ROOT, 'tools/rules/ratchet.json'), R = JSON.parse(fs.readFileSync(RF, 'utf8'));
+for (const [k, n] of Object.entries(count)) {
+  if (R[k] == null) say(`${k} has no number in tools/rules/ratchet.json: add "${k}": ${n}`);
+  else if (n > R[k]) say(`${k} went up: ${n} > ${R[k]}. A second way of a shared concept was added: go through the shared one instead`);
+  else if (n < R[k]) say(`${k} went down to ${n} (was ${R[k]}): good, lower it in tools/rules/ratchet.json`);
+}
+if (process.argv.includes('--list')) {
+  let total = 0;
+  for (const [k, C] of Object.entries(SPLIT)) { total += C.apart.length; console.log(`\n${k} (${C.seen}): ${C.apart.length} apart\n  shared: ${C.rule}`); for (const e of C.apart) console.log('  - ' + e); }
+  for (const [k, D] of Object.entries(DETECT)) { total += count['split.' + k]; console.log(`\n${k} (${D.seen}): ${count['split.' + k]}\n  ${hits[k].join(', ')}`); }
+  console.log(`\ntotal second ways: ${total}`);
+}
+if (bad.length) { console.error(bad.map(s => '✗ ' + s).join('\n')); process.exit(1); }
+console.log('split ok: ' + Object.entries(count).map(([k, n]) => `${k.slice(6)} ${n}`).join(', '));
