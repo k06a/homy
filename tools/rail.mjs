@@ -32,11 +32,7 @@ if (cmd === 'info') {
   }
 }
 if (cmd === 'test') {
-  // KNOWN: what the current worlds still get wrong, found when this test (pinned to worlds of gw 23 until build 468) was moved to the
-  // current numbers by the generator version floor. A ratchet: a new failure fails the run; a fixed one is to be taken off this list
-  // (a known one that no longer happens is reported). KNOWN=0 shows them as failures.
-  const KNOWN = new Set(process.env.KNOWN === '0' ? [] : ['rl2147450879: crossing at -3535,-4706 road 88.4 track 78.8', 'rl2147450879: platform of East Plaza not level (77.3 vs 78)', 'rl2147516416 runs through Long Ashby (kind 0) at 103.1, not at its level 104']), known = new Set();
-  let bad = 0, loops = 0, st = 0, xs = 0, fly = 0, steep = 0; const fail = m => { if (KNOWN.has(m)) { known.add(m); console.log('known', m); return; } bad++; console.log('FAIL', m); };
+  let bad = 0, loops = 0, st = 0, xs = 0, fly = 0, steep = 0; const fail = m => { bad++; console.log('FAIL', m); };
   for (const seed of [20261129, 20261139, 7, 123456, 99, 4242]) for (const site of [['town'], ['river'], ['island', 'sea']]) {
     const A = world(seed, site), B = world(seed, site);
     for (let gz = -2; gz <= 2; gz++) for (let gx = -2; gx <= 2; gx++) A.at(gx * G + 800, gz * G + 800);
@@ -62,6 +58,7 @@ if (cmd === 'test') {
     }
   }
   console.log(`${loops} loops, ${st} stations, ${xs} level crossings, steep steps ${steep}`);
+  if (steep) fail(`${steep} steps in the tracks steeper than twice the grade (a train follows them: none may be left)`);
   // worlds since RL_REACH_GW: a loop stays within its region's towns ±R ± RL_REACH (Rail.towns), else it is not built. The bound must hold by
   // itself, not by dropping loops: no region of these worlds may lose its loop to it, and the farthest overhang is printed against the margin
   if (X.RL_REACH_GW) {
@@ -73,6 +70,5 @@ if (cmd === 'test') {
     RL.make = make;
     console.log(`gw ${X.RL_REACH_GW}: ${n} loops, ${lost} dropped by the reach bound, farthest overhang ${Math.round(far)} of ${X.RL_REACH} cells beyond the towns`);
   }
-  for (const m of KNOWN) if (!known.has(m)) console.log('fixed (take it off KNOWN):', m);
-  console.log(bad ? `${bad} FAILED` : 'ok' + (known.size ? ` (${known.size} known)` : '')); process.exit(bad ? 1 : 0);
+  console.log(bad ? `${bad} FAILED` : 'ok'); process.exit(bad ? 1 : 0);
 }

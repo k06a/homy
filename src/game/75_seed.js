@@ -43,7 +43,12 @@
 //   shorter strips, the ends of a plot worked on the turns, so the cells of a field change at other moments than before
 // gl 9: the big trees of a lot stand on sites drawn from the lot seed alone (a Poisson-disk set, taken in order where the house leaves
 //   room: 40_house.js LOTTREE_GL), so another house leaves them where they were; before, the roomiest spot was searched again for each house
-const GENV = { gh: 9, gl: 9, gw: 70 };
+// gw 71: the ways are one net (35_track.js RL_PASS_GW, 35_span.js, 34_vill.js, 35_roads.js): a junction moves a track only within the
+//   band its platforms, settlements and the crossings near it leave it; a crossing in a corridor holds the track at the track's height;
+//   a station stands where the laid line (forecast as the generator rounds it) reaches the towns and stations beside it at the grade, and
+//   a town out of reach gets no station; the streets of a village are one net; footpaths go on into the village streets and cross roads
+//   level or with room to pass; no route crosses an island of the road net
+const GENV = { gh: 9, gl: 9, gw: 71 };
 // the oldest numbers this build still makes: every gate at or below them is collapsed (raise all three together, see THE FLOOR above)
 const GFLOOR = { gh: 9, gl: 8, gw: 60 };
 const Seed = {

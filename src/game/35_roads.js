@@ -388,7 +388,11 @@ const Roads = {
     const X0 = Math.floor((Math.min(ax, bx) - m) / G), Z0 = Math.floor((Math.min(az, bz) - m) / G), W = Math.ceil((Math.max(ax, bx) + m) / G) - X0 + 1, H = Math.ceil((Math.max(az, bz) + m) / G) - Z0 + 1, n = W * H;
     const ap = Air.ok(T); let A = null; const hh = new Float32Array(n).fill(NaN), g = new Float32Array(n).fill(1e30), from = new Int32Array(n).fill(-1), shut = new Uint8Array(n);
     const oth = (x, z) => { const o = Settle.at(T, x, z); return !!o && o !== a && o !== f.b && Math.hypot(x - o.x, z - o.z) < o.R + 30; };   // round the settlements it does not go to
-    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.natC(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) || oth(x, z) ? -2e4 : h; } return v; };
+    // (worlds since FP_X_GW) and round the islands of the roundabouts: a footpath across one was cut by it (Span.apply: no way over an
+    // island) and a walker who took it crossed the green (navi.test, seed 20261129 at 2904,1770)
+    const IL = []; if (T.gw >= FP_X_GW) for (const j of Xing.near4(T, N, Math.min(ax, bx) - m, Math.min(az, bz) - m, Math.max(ax, bx) + m, Math.max(az, bz) + m)) for (const s of j.isl) IL.push(s);
+    const isl = (x, z) => { for (const s of IL) if (Math.hypot(x - s.x, z - s.z) < s.rr + G / 2) return true; return false; };
+    const ht = q => { let v = hh[q]; if (v !== v) { const x = (X0 + q % W) * G, z = (Z0 + (q / W | 0)) * G, h = T.natC(x, z); v = hh[q] = h < WL - 1 ? -1e4 : x > hz[0] && x < hz[2] && z > hz[1] && z < hz[3] || ap && (A = Air.at(T, x, z)) && Air.inside(A, x, z, 8) || oth(x, z) || IL.length && isl(x, z) ? -2e4 : h; } return v; };
     const gr = q => .82 + .36 * hash2(X0 + q % W, Z0 + (q / W | 0), 77);   // the grain: some ground is easier to walk
     const s = Math.round(az / G - Z0) * W + Math.round(ax / G - X0), e = Math.round(bz / G - Z0) * W + Math.round(bx / G - X0), ex = e % W, ez = e / W | 0;
     const D = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1, 2, 1, 2, -1, -2, 1, -2, -1, 1, 2, 1, -2, -1, 2, -1, -2];

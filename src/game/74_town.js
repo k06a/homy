@@ -667,15 +667,18 @@ const Town = {
   },
   // how fast a driver goes under a speed limit: about the limit (a brisk one a little over it, a calm one under), never above their own pace
   lim(c, vl) { return Math.min(c.vmax, vl * (.92 + (c.dv || .5) * .16)); },
-  // how far ahead (cells from the front) the way is blocked by blocks: pt(k) → [x, z, sx, sz], the middle of the way k cells ahead and the
-  // sideways direction there. Looked up a few times a second near the player and carried forward by the distance driven in between
+  // how far ahead (cells from the front) the way is blocked by blocks: pt(k) → [x, z, sx, sz, y], the middle of the way k cells ahead and the
+  // sideways direction there, and the height of the way there (none: the vehicle's own). Looked up a few times a second near the player and
+  // carried forward by the distance driven in between
   wallAhead(c, dt, pt) {
     if ((c.wdT = (c.wdT || 0) - dt) > 0) return c.wd - (c.dist - c.wdS);
     c.wdT = .25; c.wdS = c.dist; c.wd = 1e9;
     const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260) return 1e9;   // (cyclists at the edge too: the physics would run them into it, 73_pilot.js)
     // (only where the blocks are made: a look ahead never makes land on this thread; past the land around the player nothing is known)
+    // (each k from the height of the way there, when pt gives it: a long vehicle on a climbing deck, its middle 20 cells behind its front,
+    // took the road ahead of it for a wall and stood, the traffic queued behind it: seed 20261129, the viaduct into Königsstadt)
     const y = Math.round(c.y), hw = c.wid / 2 - .5;
-    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
+    for (let k = 0; k < 64; k++) { const [x, z, sx, sz, yw] = pt(k), y0 = yw == null ? y : Math.round(yw); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y0 + DRIVE_STEP; Y < y0 + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
     return 1e9;
   },
   // an angry driver: back up for a run, then drive at the wall as hard as the vehicle can, through the same blow as the player's (Crash.hit,
@@ -735,7 +738,7 @@ const Town = {
     const tp = r.tp || (r.tp = []), k = dir * 4 + lane; if (tp[k]) return tp[k];
     const C = RD_CLS[r.cls], off = C.md ? C.md + 1.4 + (C.w - 4 - C.md) / C.ln * (lane + .5) : C.ln ? C.w * .5 : 0, V = [], n = r.n;   // (a road with no lanes marked, a dirt track: down the middle, both ways; see pass)
     for (let j = 0; j < n; j += 2) { const i = dir ? n - 1 - j : j, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), sg = dir ? -1 : 1, dx = (r.px[b] - r.px[a]) * sg, dz = (r.pz[b] - r.pz[a]) * sg, l = Math.hypot(dx, dz) || 1; V.push(r.px[i] - dz / l * off, r.pz[i] + dx / l * off); }
-    if (r.isl) for (let q = 0; q < V.length; q += 2) for (const s of r.isl) {   // round the island of a roundabout on the right-hand side, like the ring lane
+    const T = this.w.T, I = Xing.isls(T, T._rn || Roads.init(T), r); for (let q = 0; q < V.length; q += 2) for (const s of I) {   // round the island of a roundabout on the right-hand side, like the ring lane
       const dx = V[q] - s.x, dz = V[q + 1] - s.z, d = Math.hypot(dx, dz), R = s.ri + 4.5; if (d < R && d > .01) { V[q] = s.x + dx / d * R; V[q + 1] = s.z + dz / d * R; }
     }
     const P = tp[k] = this.pathOf(V); P.rd = r; P.vl = RD_CLS[r.cls].vl; P.lt = -1e9; P.one = !C.ln; if (r.cls > 2) for (let i = 0; i < P.n; i++) P.vm[i] *= 1.5; return P;
@@ -1139,7 +1142,7 @@ const Town = {
     if (!Walk.ride && (!this.ride || this.ride.car !== c) && Math.abs(p.y - c.y) < 8) probe(p.x, p.z, .7, 'you');
     // a gap to what is ahead that grows with the speed (about two thirds of a second): a driver never closes up at speed
     const hd = 3 + Math.max(0, c.v) * .65; if (gap - hd < lim) lim = Math.max(0, gap - hd); else why = null;
-    const wd = this.wallAhead(c, dt, k => { const j = Math.min(P.n - 2, s0 + k), dx = P.x[j + 1] - P.x[j], dz = P.z[j + 1] - P.z[j], l = Math.hypot(dx, dz) || 1; return [P.x[j], P.z[j], -dz / l, dx / l]; });
+    const wd = this.wallAhead(c, dt, k => { const j = Math.min(P.n - 2, s0 + k), dx = P.x[j + 1] - P.x[j], dz = P.z[j + 1] - P.z[j], l = Math.hypot(dx, dz) || 1; return [P.x[j], P.z[j], -dz / l, dx / l, this.hAt(P.x[j], P.z[j], P)]; });
     if (!c.ram && wd - 3 < lim) { lim = Math.max(0, wd - 3); why = 'wall'; }
     if (c.ram) { Pilot.off(c); const r = this.ram(c, dt, wd, c.x + Math.sin(c.yaw) * Math.max(c.v, 0) * dt, c.z + Math.cos(c.yaw) * Math.max(c.v, 0) * dt); if (r != null) { if (r) { R.s = Math.max(0, R.s + c.v * dt); c.dist += c.v * dt; } this.placeRoute(c, dt); return true; } }
     // the pace: the limit of the road, slower in the bends (P.vm: braking for them early, see pathOf); on a road between towns a long straight

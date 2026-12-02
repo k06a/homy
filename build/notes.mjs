@@ -3,6 +3,22 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
+  477: {
+    ru: ["🛤️ Железные дороги без обрывов: станция встаёт там, где её платформа успевает по уклону к соседям (прогноз линии теми же изгибами, что строит генератор), East Plaza теперь ровная; город, до которого рельсы не дотягиваются ни при каком сдвиге (Montejo на 20 м выше соседей), остаётся без станции",
+      "🌉 Переезды: дорога, пересекающая одну линию дважды рядом, пересекает её одинаково (дорога у -3535,-4706 переходит линию по мосту, а не спускается к «переезду» на 10 клеток выше рельсов); пересечение сдвигает путь только в пределах полосы платформ, деревень и соседних переездов (Long Ashby снова на своём уровне)",
+      "🚛 Длинные машины больше не встают на подъёме виадука перед Königsstadt: водитель меряет дорогу впереди от её собственной высоты, а не от середины грузовика; настоящая стена на дороге его по-прежнему останавливает",
+      "🧭 Навигатор: маршруты огибают острова кольцевых развязок на всех дорогах пути, машина не едет по пешеходным мостикам; вне городов маршруты идут строго по сети (0,07 % точек мимо дорог вместо 1 %)",
+      "🏘️ Деревни: все улицы связаны в одну сеть, тропинки доходят до улицы; тропинка пересекает дорогу на её уровне или проходит под ней с запасом 3,2 м и обходит островки развязок",
+      "📉 В линиях не осталось ни одной ступени: путь больше не взлетает на 24 клетки над дорогой у воды (Österdal) и не рвётся между мостом и переездом; поезд идёт по профилю как нарисовано",
+      "🧪 Тесты ways.test и climb.test держат каждое правило; список известных ошибок в rail.mjs удалён, в navi.test остался один счётчик: маршруты внутри растущих городов, пока их улицы не встретят каждую дорогу"],
+    en: ["🛤️ Railways without cliffs: a station stands where its platform reaches its neighbours within the grade (the line is forecast with the same bends the generator lays), East Plaza is level now; a town the rails cannot reach from any place (Montejo, 20 m above its neighbours) is left without a station",
+      "🌉 Crossings: a road that crosses one line twice close by crosses it the same way (the road at -3535,-4706 crosses on a bridge instead of coming down to a \"level crossing\" 10 cells above the rails); a crossing moves the track only within the band of the platforms, villages and nearby crossings (Long Ashby is at its level again)",
+      "🚛 Long vehicles no longer stop on the viaduct ramp into Königsstadt: a driver measures the road ahead from its own height, not from the middle of the lorry; a real wall on the road still stops it",
+      "🧭 Navigator: routes go round the roundabout islands of every road on the way, no car on a footbridge; outside the towns routes keep strictly to the net (0.07 % of samples off the roads instead of 1 %)",
+      "🏘️ Villages: all streets are one net, footpaths reach a street; a footpath crosses a road at its level or passes under it with 3.2 m of room, and goes round the islands of roundabouts",
+      "📉 No step is left in any line: the track no longer jumps 24 cells over a road by the water (Österdal) nor breaks between a bridge and a level crossing; a train follows the profile as drawn",
+      "🧪 ways.test and climb.test hold every rule; the known-fault list of rail.mjs is gone, navi.test keeps one counter: routes inside the towns that grew, until their streets meet every road"],
+  },
   476: {
     ru: ["🛣️ Машины на трассах теперь одни и те же у хозяина мира и у гостя: каждая машина полосы выезжает по мировым часам, а её вид, люди в ней и темп водителя следуют из сида мира. По сети из этого не идёт ничего",
       "🏍️ Машина, в которой едет игрок или которую он толкнул, идёт по сети, пока он с ней; потом каждое устройство ведёт её дальше само. Мотоцикл, на котором едет гость, хозяин видит один раз, вместе с гостем, без второй пустой копии. Машина, заехавшая в город, у всех едет к одной и той же стоянке",
