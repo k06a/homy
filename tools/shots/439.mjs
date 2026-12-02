@@ -1,27 +1,17 @@
-// v439: a stair down the cliff behind the lot (35_stair.js, GENV.gw 60): beside the lookout deck of a house on a cliff, and one in every
-// street slot along the rim. Three worlds: a sakura cliff over a lake by a mountain (timber, red lacquer), a desert cliff over a valley
-// (masonry), a rocky island (timber down to a landing stage on the water).
-// sv(i, d, up, du): the camera d cells out from the i-th stair (the home's first), up cells over its middle, du along the face;
-// top1(i): over the top landing, looking down the stair
-import { game, TOWN, view } from './lib.mjs';
-const LIB = `window.stairs = () => G.Walk.w.T.stairs(-700, -700, 900, 900, []).sort((a, b) => Math.abs(a.k) - Math.abs(b.k));
-window.sv = (i, d, up, du = 0) => { const s = stairs()[i], cx = s.x + s.e * (17 + du), cz = s.z + 5, cy = (s.y0 + s.yb) / 2, x = cx + s.e * du * .3, z = cz + d, y = Math.max(cy + up, G.Walk.w.T.at(x, z) + 6); return [x, z, y, Math.atan2(cx - x, cz - z), Math.atan2(cy - y, d)]; };
-window.top1 = i => { const s = stairs()[i], x = s.x + s.e * 2, z = s.zt - 2, y = s.y0 + 14, tx = s.x + s.e * 18, tz = s.z + 8, ty = s.yb; return [x, z, y, Math.atan2(tx - x, tz - z), Math.atan2(ty - y, Math.hypot(tx - x, tz - z))]; };
-window.dayLight = () => { G.Wx.take(1); G.Walk.dayT = 600; G.Fp.on = false; G.Quality.lock = 7; return 1; }; 1`.replace(/\n/g, ' ');
-const P = (site, biome) => ({ ...TOWN, site, biome, town: site.includes('town') ? 2 : 0, outs: [] });
+// v439: the hose of the fire engine: on foot by an engine E (🧯) takes the nozzle and Shift (💦 on a touch screen) pours water from the hands
+// towards the crosshair; the hose lies on the ground from the engine to the hands (79_arm.js)
+import { game, TOWN, LOAD } from './lib.mjs';
+import S400 from './417.mjs';
+// engine(x, z): a fire engine of the street parked there (EC); stand(x, z): the player on foot there, looking at the burning tree (TT);
+// the rest (run, aim, tree, look, cam…) as in 400.mjs
+const LIB = `window.engine = (x, z) => { const T = G.Town, W = G.Walk; T.carT = 1e9; T.routeT = 1e9; T.rdN = 1e9; T.cars.length = 0; const c = other('car_fire', x, z, Math.PI / 2, 5, '#c8281e'); window.EC = c; return c.id; };
+window.stand = (x, z) => { const W = G.Walk, p = W.p, T = W.w.T; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const g = G.Town.ground(x, z, T.at(x, z) + 20); Object.assign(p, { x, y: g == null ? Math.ceil(T.at(x, z)) : g, z, vy: 0, ground: true });
+  if (window.TT) { p.yaw = Math.atan2(TT.x - x, TT.z - z); p.pitch = -.05; } return 1; }; 1`.replace(/\n/g, ' ');
 export default {
-  scenes: [
-    { id: 'sakura', start: [...game(P(['cliff', 'lake', 'mount'], 'sakura'), 20261202), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-sakura', note: 1, title: 'A house on a sakura cliff over a lake: a stair now runs down the face beside the lookout deck, flights in turns with landings, red lacquered rails', steps: view('G => sv(0, 78, 10)', 0, 20000, true) },
-      { name: 'stair-sakura-top', note: 1, title: 'From the top landing at the edge of the garden: the first flight goes down along the face', steps: view('G => top1(0)', 0, 15000, true) },
-      { name: 'stair-sakura-foot', note: 1, title: 'From the shore at its foot: the way back up to the house', steps: view('G => sv(0, 34, -10)', 0, 15000, true) },
-    ] },
-    { id: 'desert', start: [...game(P(['cliff', 'town'], 'desert'), 20261203), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-desert', note: 2, title: 'A desert cliff over a valley: masonry stairs with parapets and piers, cut into the rock where the face stands out', steps: view('G => sv(0, 70, 8)', 0, 20000, true) },
-      { name: 'stair-desert-street', note: 2, title: 'Along a street on the cliff every slot has its own way down, so no lot is more than half a slot from one', steps: view('G => sv(1, 150, 40)', 0, 20000, true) },
-    ] },
-    { id: 'island', start: [...game(P(['cliff', 'island'], 'meadow'), 20261204), LIB, 'dayLight()', 'wait:4000'], shots: [
-      { name: 'stair-island', note: 3, title: 'A rocky island: the stair ends on a landing stage on the water, so a swimmer or a boat can come up to the house', steps: view('G => sv(0, 72, 6)', 0, 20000, true) },
-    ] },
+  start: [...S400.start, LIB],
+  shots: [
+    { name: 'fire-hose', note: 1, title: 'The hose of the fire engine: on foot by the engine, 🧯 (E) takes the nozzle and Shift (💦) pours water from the hands at the burning tree; the hose lies on the ground back to the engine', steps: [
+      '(()=>{ const t = tree().split(",").map(Number); engine(t[0] - 30, t[1] + 4); stand(t[0] - 22, t[1] - 3); run(120); G.Fire._wet = G.Fire.wet; G.Fire.wet = () => 0; aim(TT.x, Math.floor(G.Walk.w.T.at(TT.x, TT.z)) + 5, TT.z); G.Walk.act("hose"); G.Walk.keys.ShiftLeft = true; run(90); return G.Arm.hose ? "held" : "none" })()',
+      '(()=>{ const p = G.Walk.p; return cam(Math.atan2(TT.x - p.x, TT.z - p.z) - .9, -.28, .62) })()', LOAD, '(()=>{ G.Walk.keys.ShiftLeft = true; return 1 })()', 'wait:9000'] },
   ],
 };

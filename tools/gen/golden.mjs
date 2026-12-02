@@ -127,7 +127,7 @@ export const WORLDS = [
   { seed: 777, type: 'any', site: ['town', 'mount'], biome: 'meadow', relief: ['volcano', 'canyon'], gh: 9, gl: 8, gw: 57 },
   // GENV gw 59 (the police holding cell four times the floor: 47_venue.js JAIL_GW)
   { seed: 20261129, type: 'cottage', site: ['town'], biome: 'meadow', gh: 9, gl: 8, gw: 59 },
-  // build 439: GENV gw 60 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
+  // build 441: GENV gw 60 (a stair down the cliff behind the lots: 35_stair.js STAIR_GW)
   { seed: 4242, type: 'japan', site: ['lake', 'cliff'], biome: 'sakura', gh: 9, gl: 8, gw: 60 },
   { seed: 20261204, type: 'any', site: ['cliff', 'island'], biome: 'meadow', gh: 9, gl: 8, gw: 60 },
 ];
