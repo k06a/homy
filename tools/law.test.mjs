@@ -181,7 +181,7 @@ try {
         const TC = G.Town.cars, away = TC.filter(o => Math.hypot(o.x - x, o.z - z) < 80); for (const o of away) TC.splice(TC.indexOf(o), 1);   // passing traffic stays out of it
         const h0 = G.Hist.at, c = mine ? G.Drive.own('car', null, x, y, z, Math.PI / 2, 0) : G.Town.build('car', x, z, Math.PI / 2, { solo: 1, seed: 7 }); if (G.Town.cars.indexOf(c) < 0) G.Town.cars.push(c); c.y = y; c.mode = 'park'; c.v = 0; G.Town.place(c, 0);
         p.fly = false; p.x = x + 14; p.z = z; p.y = gy(x + 14, z); run(.5); const bx = Math.floor(x) + 3, by = gy(bx, Math.floor(z)) - 1;
-        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: Math.floor(z), nx: 0, ny: 1, nz: 0, id: w.get(bx, by, Math.floor(z)) }); wit = []; p.x += 200; run(14);
+        G.Boom.last = -1e9; G.Boom.setPow(6); G.Boom.put({ x: bx, y: by, z: Math.floor(z), nx: 0, ny: 1, nz: 0, id: w.get(bx, by, Math.floor(z)) }); wit = []; p.x += 200; run(30, () => called());   // the fuse, the blast, the call (the phone may take a while)
         out[k] = called(); out[k + 'Dmg'] = +(c.dmg || 0).toFixed(2); while (G.Hist.at > h0) G.Build.undoLast(); const i = TC.indexOf(c); if (i >= 0) TC.splice(i, 1); TC.push(...away.filter(o => TC.indexOf(o) < 0)); };
       const P = () => [{ x: x + 20, z, name: 'Witness' }];
       one('seen', P(), 0); one('nobody', [], 0); one('mine', P(), 1);
