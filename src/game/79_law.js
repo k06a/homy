@@ -536,7 +536,7 @@ const Law = {
   // Returns the distance
   fly(H, tx, ty, tz, V, dt, vk, o) {
     if (!(o && o.land)) ty = Math.max(ty, this.ground(H.x, H.z) + 30, this.ground(tx, tz) + 30);
-    const d = Rotor.aim(H, tx, ty, tz, V, dt, { vy: LAW.hVy * (vk || 1), dn: o && o.dn || LAW.hVy });
+    const d = Rotor.aim(H, tx, ty, tz, V, dt, { vy: LAW.hVy * (vk || 1), dn: o && o.dn || LAW.hVy, land: o && o.land });
     if (dt) Rotor.step(H, dt);
     return d;
   },

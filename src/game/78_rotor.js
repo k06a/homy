@@ -10,8 +10,8 @@
 // H: x, y (the skids), z, yaw; vx, vy, vz (cells/s); tilt (nose down, rad), bank (Town.mat: + lifts the right side, so the right turn is
 // a negative bank); in: { col, cp, cr, cy } the controls; gnd: sits on something. Units: cells (20 cm) and seconds.
 const ROTOR = {
-  g: 49, T: 1.6, A: .55, W: 1.3, lag: 4, wlag: 3,   // gravity (9.8 m/s²), full pull (× g), the most the disc tilts, the fastest turn, how fast the body follows
-  dF: .02, dQ: 2.6e-4, dS: .12, dY: .3,           // the air: along the way (linear and with the square of the speed), across it, up and down
+  g: 49, T: 1.6, A: .42, W: 1.3, lag: 4, wlag: 3,   // gravity (9.8 m/s²), full pull (× g), the most the disc tilts, the fastest turn, how fast the body follows
+  dF: .02, dQ: 2.0e-4, dS: .12, dY: .3,           // the air: along the way (linear and with the square of the speed), across it, up and down
   // the body, in cells from the mast: ahead (f), to the right (r), up (h): skids, nose, tail, and the tips of the rotor
   pts: [[14, 0, 2], [8, 4.7, .1], [8, -4.7, .1], [-4, 4.7, .1], [-4, -4.7, .1], [-20, 0, 8], [0, 0, 6], [16, 0, 13], [-16, 0, 13], [0, 16, 13], [0, -16, 13]],
 };
@@ -52,17 +52,17 @@ const Rotor = {
       else { H.vx = H.vy = H.vz = 0; nx = H.x; ny = H.y; nz = H.z; }
     } else if (H.vy > .5 || !this.hits(nx, ny - .3, nz, H.yaw)) H.gnd = 0;
     const fl = this.floor(nx, nz); if (ny <= fl) { ny = fl; if (H.vy < 0) H.vy = 0; H.gnd = 1; }
-    if (H.gnd) { const f = Math.max(0, 1 - dt * 6); H.vx *= f; H.vz *= f; H.wy *= f; }   // the skids hold it where it sits
+    if (H.gnd && T * up < R.g) { const f = Math.max(0, 1 - dt * 6); H.vx *= f; H.vz *= f; H.wy *= f; }   // the skids hold it where it sits (while its weight is on them)
     H.x = nx; H.y = ny; H.z = nz; H.v = Math.hypot(H.vx, H.vz);
   },
   // what the pilot sees ahead on the way to the point (as far as it takes to stop, at least 30 cells): a block anywhere from the skids
-  // to the rotor. Returns [the height to fly at to clear it, how far it is] or null
+  // to the rotor (right under it: from 4 cells below the skids, it keeps that clear of roofs and walls it passes over). Returns [the height to fly at to clear it, how far it is] or null
   see(H, dx, dz, d) {
     const w = Walk.w, vx = H.v > 4 ? H.vx / H.v : d > .01 ? dx / d : 0, vz = H.v > 4 ? H.vz / H.v : d > .01 ? dz / d : 0, far = Math.min(Math.max(30, H.v * H.v / (2 * ROTOR.g * Math.tan(ROTOR.A) * .5) + 20), d + 20);
     if (!vx && !vz) return null;
-    for (let k = 10; k <= far; k += 8) {
+    for (let k = 0; k <= far; k += k ? 8 : 10) {
       const X = Math.floor(H.x + vx * k), Z = Math.floor(H.z + vz * k); let y = -1;
-      for (let h = -2; h <= 16; h += 3) if (w.solid(X, Math.floor(H.y + h), Z)) { y = Math.floor(H.y + h); break; }
+      for (let h = k ? -2 : -4; h <= 16; h += 3) if (w.solid(X, Math.floor(H.y + h), Z)) { y = Math.floor(H.y + h); break; }
       if (y < 0) continue;
       let n = 0; while (n < 240 && w.solid(X, y, Z)) { y++; n++; }   // up to the top of it
       return [y + 4, k];
@@ -79,7 +79,7 @@ const Rotor = {
     // the speed of the point it follows (smoothed): to keep up with something that moves
     let tvx = 0, tvz = 0; if (H.ptx != null && dt > 0) { const k = Math.min(1, dt * 3); H.tvx += ((tx - H.ptx) / dt - H.tvx) * k; H.tvz += ((tz - H.ptz) / dt - H.tvz) * k; tvx = H.tvx; tvz = H.tvz; } else { H.tvx = H.tvz = 0; }
     H.ptx = tx; H.ptz = tz;
-    const dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), see = this.see(H, dx, dz, d);   // a tower, a hill, a tree in the way: over it
+    const dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), see = o && o.land ? null : this.see(H, dx, dz, d);   // a tower, a hill, a tree in the way: over it
     if (see) { ty = Math.max(ty, see[0]); }
     const u = Math.min(Math.max(V, 12), Math.sqrt(2 * aMax * .6 * d), d * 1.2, see && see[0] > H.y + 4 ? Math.max(4, Math.sqrt(2 * aMax * .6 * Math.max(0, see[1] - 22))) : 1e9), ux = d > .01 ? dx / d * u : 0, uz = d > .01 ? dz / d * u : 0;
     let wx = ux + tvx, wz = uz + tvz; const wv = Math.hypot(wx, wz), cap = Math.max(V, Math.hypot(tvx, tvz) + 12); if (wv > cap) { wx *= cap / wv; wz *= cap / wv; }
