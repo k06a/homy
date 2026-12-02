@@ -70,18 +70,21 @@ if (cmd === 'test') {
     RL.make = make;
     console.log(`gw ${X.RL_REACH_GW}: ${n} loops, ${lost} dropped by the reach bound, farthest overhang ${Math.round(far)} of ${X.RL_REACH} cells beyond the towns`);
   }
-  // the loop of a region is decided in as many rounds as it has towns: every round leaves a town out (Rail.reachW) or ends. Seed 271828
-  // (a city alone in its region, mountains and a canyon): the only town was left out, nothing was laid again and the same town was left
-  // out for ever: the world froze on the first look 600 m from home (found by tools/seam.test.mjs)
-  {
-    const reach = RL.reachW, make = RL.make; let rounds = 0, most = 0, none = 0;
-    RL.reachW = function (T, N, W) { if (++rounds > 12) throw new Error('rounds'); return reach.call(this, T, N, W); };
-    for (const [seed, site, relief] of [[271828, ['town', 'mount'], ['canyon']], [271828, ['town'], []], [1234, ['town', 'cliff', 'river'], ['rift', 'sink']]]) {
-      const T = new X.Terr(seed, 120, 140, { site, gw: GW, relief });
-      for (let rz = -2; rz <= 2; rz++) for (let rx = -2; rx <= 2; rx++) { rounds = 0; try { const r = make.call(RL, T, rx, rz); if (!r && RL.why === 'pass') none++; } catch (e) { if (e.message !== 'rounds') throw e; fail(`seed ${seed} ${site} region ${rx},${rz}: the loop is not decided after 12 rounds of leaving a town out (${(RL.towns(T, rx, rz) || { S: [] }).S.length} towns)`); } most = Math.max(most, rounds); }
+  // worlds since RL_PASS_GW: Rail.make leaves a town out of the loop when the grade cannot reach it and plans the loop again; every plan
+  // must cost the loop a town or a side of its last town, so the planning ends. It did not: with the last town left out the old plan was
+  // asked again for ever (seed 5150 by the sea in the desert, region 0,0: the golden world of this seed never came back; seed 260429754
+  // in a forest, region -1,-1: Terr.at(-2160, -2736) never returned; seed 20261146 in a town house, region 0,-1: the game never started)
+  if (X.RL_PASS_GW && GW >= X.RL_PASS_GW) {
+    const reach = RL.reachW; let asks = 0, cap = 0;
+    RL.reachW = function (T, N, W) { if (++asks > cap) throw new Error('asked ' + asks + ' times'); return reach.call(this, T, N, W); };
+    for (const [seed, site, biome] of [[5150, ['town', 'sea'], 'desert'], [260429754, ['forest']], [20261146, ['town']], [20261129, ['town']], [4242, ['town']], [99, ['town']]]) {
+      const T = new X.Terr(seed, 120, 124, { site, biome, gw: GW }); RL.init(T);
+      for (let rz = -1; rz <= 1; rz++) for (let rx = -1; rx <= 1; rx++) {
+        const TW = RL.towns(T, rx, rz); if (!TW) continue; asks = 0; cap = TW.S.length + 4;   // a town a plan, and the four sides of the last one
+        const q0 = T.q; T.q = 0; try { RL.make(T, rx, rz); } catch (e) { if (!/^asked/.test(e.message)) throw e; fail(`seed ${seed} ${site} region ${rx},${rz}: the loop of ${TW.S.length} towns was planned more than ${cap} times: the planning does not end`); } T.q = q0;
+      }
     }
     RL.reachW = reach;
-    console.log(`rounds of leaving a town out: at most ${most} per region, ${none} regions left with no town within the grade`);
   }
   console.log(bad ? `${bad} FAILED` : 'ok'); process.exit(bad ? 1 : 0);
 }

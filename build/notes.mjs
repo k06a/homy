@@ -3,13 +3,16 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  487: {
+  488: {
     ru: ["🧱 У стыков мира появился договор: у каждой границы между клетками мира (320 м) теперь одна запись на обе стороны. В ней названо, какие дороги, рельсы и тропы пересекают границу, на какой высоте, и где вдоль неё стоит вода и на каком уровне. Обе стороны строят до этой записи, мимо неё ничего не проходит. Так же названы ворота городов: где дорога переходит в улицу",
-      "🧊 Исправлено зависание мира: там, где в регионе один город (например, сид 271828), генератор железной дороги исключал этот город и прокладывал ту же линию снова, без конца, и земля в 600 м от дома не появлялась",
       "🔎 Новый тест швов проходит 600 границ в 12 мирах (обрывы, моря, реки, остров, каньоны, вулканы), 1,9 млн столбцов, и сверяет построенную землю с записями. Он нашёл 37 швов трёх видов: вода в выемках дорог ниже уровня воды, две линии, уложенные друг в друга (пешеходный мост сквозь насыпь рельсов, кольца двух соседних городов), и дороги, которые кончаются у города над водой. Их число теперь может только падать"],
     en: ["🧱 The seams of the world got a contract: every border between two cells of the world (320 m) now has one record for both sides. It names the roads, railways and paths that cross the border, at what height, and where water stands along it and at what level. Both sides build up to that record and nothing passes beside it. The gates of towns are named the same way: where a road hands over to a street",
-      "🧊 Fixed a world that never finished: where a region has one town (seed 271828, for one), the railway generator left that town out and laid the same line again, for ever, and the land 600 m from home never came",
       "🔎 A new seam test walks 600 borders in 12 worlds (cliffs, seas, rivers, an island, canyons, volcanoes), 1.9 million columns, and holds the built land to the records. It found 37 seams of three kinds: water in road cuttings below the water level, two lines laid into each other (a footbridge through a railway embankment, the ring roads of two neighbouring cities), and roads that end at a town over water. Their number can only go down now"],
+  },
+  487: {
+    ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
+    en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
+  },
   486: {
     ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
       "🔀 Где грунтовка отходит от дороги под острым углом, она идёт на уровне дороги, пока лежит на ней. Раньше между ними была ступенька до 3.8 кубика",
