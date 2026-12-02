@@ -375,6 +375,42 @@ Enforced by `tools/hull.test.mjs` (the oars give what they gave before, three sh
 a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to near without a jump, the saucer) and
 `tools/voyage.test.mjs` (every line and home voyage of four seeds keeps the hull over water and the helm within 1.5 % of the length).
 
+### Railways join towns; a train is moved the way real ones are
+
+The rule (2026-12-02, build 468): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second
+track, and a terminus works like a real one: the loco runs round its train and couples at the other end. Nothing on the railway is a
+shortcut that a real railway would not take.
+
+- **A region with two or more towns gets a line** (`Rail.mkLine`, `src/game/35_track_net.js`, worlds since `LN_GW`). Its ends are the two
+  towns farthest apart, and towns near the way between get a station. A share of regions with three or more towns keep their loop. Where
+  no line fits (towns too close, no straight ground for a yard, a town out of the line's grade), the region keeps its loop. A middle
+  station that the line's grade (`RD_CLS[7].sl`) cannot reach from the platforms on either side is dropped. The town is never forced onto
+  the line by a step in its height.
+- **A line never cuts through a settlement.** Every town (ring road included) and every village is a disc. A piece of the line that runs
+  into discs is replaced by the shortest way round them: a visibility graph over polygons drawn just outside the discs, searched with
+  Dijkstra. This is the tangent graph of circular obstacles (Red Blob Games, "Circular obstacle pathfinding"). The straights of yards
+  and stations never move.
+- **A terminus has a run-round loop and a headshunt** (Wikipedia "Run-round loop", "Headshunt"). The yard is straight and level at the
+  town's height, and the platform track P faces the town. The loop of P and Q is longer than the train. The turnouts are a pair of
+  reverse arcs of radius `LN_R` (`y = x²/2R`), so a Y turnout is `2√(D/2·R)` long and a crossover `2√(D·R)`. The loco does its run
+  round on the plan (`Rail.lnTT`) in five moves: it uncouples, goes forward into the headshunt, runs back along Q past its train and out
+  beyond the throat, comes forward onto P (on a double line, through the crossover) and couples. It then leads the same train back.
+- **Single line: one train working. Double line: right- or left-hand running, fixed blocks.** A line is double where a gravity model of
+  its towns (population product over distance squared) passes `LN_G2`, or when both ends are cities. Several trains run on it, spaced
+  by the timetable so that a terminus is clear before the next train arrives.
+- **Block signals show the plan, they never fight it** (Wikipedia "Signalling block system", "Automatic block signaling"). A three-aspect
+  signal stands at the entrance of every block, on lines and on the loops of new worlds. It shows red while its block is taken, yellow
+  before a taken block, and green otherwise. A starting signal clears only `LN_SGO` s before the departure. Because the timetable spaces
+  the trains, no train ever reaches a red signal.
+- **Every unit is placed by its route through the points** (`Rail.lane`): the loco, and the coaches standing where it left them. The
+  driver is the shared rail body (`RailPhys.follow`) in the frame of the way the plan goes, with no special case for shunting.
+
+Enforced by `tools/rline.test.mjs`. It checks 60 lines in four worlds for: determinism, straight yards facing their towns, no settlement
+crossed, a continuous plan, coaches that stand still while uncoupled, the loco never on its own coaches' track, two trains never on one
+track, and every station served both ways. Every signal shows red and clears, and no train passes a red signal (lines and loops). The
+driver stays within 1 cell of the plan at even and uneven frame rates. `tools/rail.mjs test` (with `GW` ≥ 71) runs its loop checks on
+lines too.
+
 ### Lives are pure functions of the seed and the clock
 
 What a resident does at hour h of day D follows from the seed alone (`77_folk.js`, `79_sport.js`): the same on every device and after a

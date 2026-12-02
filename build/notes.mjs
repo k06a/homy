@@ -2,6 +2,18 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  468: {
+    ru: ['🚆 Железные дороги в новых мирах соединяют города линиями, а не только кольцами: поезд идёт от конечной станции до конечной, останавливается в городах по пути и возвращается обратно. Линия обходит каждый город и деревню по кратчайшему пути, а не режет их насквозь',
+      '🔁 На конечной станции всё по-настоящему: пассажиры выходят, локомотив отцепляется, уходит в тупик, по соседнему пути петли обгоняет свой состав, через стрелки заходит с другого конца, прицепляется и везёт тот же поезд назад. Если едешь в вагоне, игра подскажет, что происходит',
+      '🛤️ Где много людей (большие города на концах или оживлённое сообщение), линия двухпутная: у каждого направления свой путь, по ней ходят сразу несколько поездов с интервалом, а на станциях по платформе с каждой стороны',
+      '🚦 Вдоль линий и колец стоят светофоры автоблокировки: красный, пока впереди занят участок, жёлтый перед занятым, зелёный, когда свободно. Выходной светофор открывается только перед отправлением',
+      '🧪 Новый тест rline.test: 60 линий в четырёх мирах, обгон локомотива (вагоны стоят, локомотив идёт по другому пути), два поезда никогда не на одном пути, ни один поезд не проезжает красный, машинист держит график с точностью до 4 см'],
+    en: ['🚆 Railways in new worlds join towns with lines, not only loops: a train runs from terminus to terminus, stops at the towns on the way and comes back. A line goes round every town and village on the shortest way instead of cutting through them',
+      '🔁 At a terminus it is done for real: the passengers get out, the loco uncouples, runs into the headshunt, passes its train on the other track of the loop, comes through the points onto the far end, couples and hauls the same train back. Riding in a coach, the game tells you what is going on',
+      '🛤️ Where there are many people (big cities at the ends or busy traffic) the line has two tracks: each way its own, several trains spaced out at once, and a platform on each side at the stations',
+      '🚦 Block signals stand along lines and loops: red while the block ahead is taken, yellow before a taken one, green when clear. A starting signal clears only just before the departure',
+      '🧪 A new test, rline.test: 60 lines in four worlds, the run round (the coaches stand, the loco passes on the other track), two trains never on one track, no train ever passes a red signal, the driver keeps the timetable within 4 cm'],
+  },
   467: {
     ru: ['🚜 Комбайны и тракторы на полях стали настоящими машинами: за рулём сидит житель, машина едет по общей физике транспорта (подвеска, склоны, столкновения) и не отстаёт от графика своего поля. Можно сесть за руль самому: фермер пересядет или подождёт рядом, а потом вернётся и продолжит работу',
       '🌾 Жатка комбайна висит на шарнире и поднимается над буграми поля вместе с мотовилом, между полями её везут поднятой. У комбайна, как у настоящего, рулят задние колёса: он разворачивается в конце полосы и выходит на соседнюю, не выезжая за свой участок',
