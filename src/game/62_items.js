@@ -13,7 +13,7 @@ function decodeItem(it, meta, chunks, keep) {
     // the still chunks of a big model go on growing one part (its first): one draw for the whole body
     const join = p.m && !p.a && parts.length && parts[parts.length - 1].big, last = join ? parts[parts.length - 1] : null;
     const qo = last ? last.qo : new QuadBuf(), qt = last ? last.qt : new QuadBuf(), n0 = qo.n, t0 = qt.n;
-    if (n) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt);
+    if (n && !Core.box(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt)) greedyQuads(data, w, h, d, M[0], M[1], M[2], M[3], M[4], M[5], _mt, qo, qt);   // the Rust core, or its JS twin
     for (const [q, k0] of [[qo, n0], [qt, t0]]) for (let i = k0; i < q.n; i++) { q.a[i * 8] += p.o[0]; q.a[i * 8 + 1] += p.o[1]; q.a[i * 8 + 2] += p.o[2]; }
     if (last) { total += qo.n - n0 + qt.n - t0; last.no = qo.n; last.nt = qt.n; }
     else { parts.push({ a: p.a, q0: total, no: qo.n, nt: qt.n, qo, qt, big: !!(p.m && !p.a) }); total += qo.n + qt.n; }
@@ -33,7 +33,7 @@ function decodeItem(it, meta, chunks, keep) {
   screenUV(meta, i16, u8, total * 4);
   // `keep` — the item already has its description (Lib): only the model is drawn again after it was freed
   if (!keep) { itemLabel(it, meta); it.meta = meta; it.thumb = null; }   // the thumbnail is drawn when the catalog first shows the item (Catalog.thumbOf)
-  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw'), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
+  it.model = new ItemModel(buf, total, { parts, i16, u8, cw, ch, cd, mask, hmap, size: meta.size, anim: parts.some(p => p.a), use: parts.some(p => p.a && p.a.t === 'draw' && !p.a.k), animT: parts.some(p => p.a && p.nt), see: parts.some(p => p.nt), slotC: sums.map(s => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null) });
 }
 // the names of an item and of its colour slots in the language of the player
 function itemLabel(it, meta) { meta.name = itemName(meta, it.id); for (const s of meta.slots) s[0] = trk(s[0], s[4] || s[0]); it.name = meta.name; }

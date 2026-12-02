@@ -1,51 +1,47 @@
-// v391: the turboprop (AIRC.prop in build/items/96_town_air.mjs), the airline network with its departures board and tickets with a
-// transfer (src/game/77_plane.js, 38_air.js), and the long-haul airliners on the airways high over the clouds with their contrails
-// (src/game/77_airway.js).
+// v391: the town underground (35_under.js): manholes in the streets, collectors and service tunnels along the street net, chambers and
+// utility rooms where they meet, basements under the houses with a passage to the tunnel under their street, play from above underground,
+// and the police who follow only if they saw the player go down.
 import { game, TOWN, LOAD } from './lib.mjs';
-// AP: the airport nearest to the home. cam(u, v, h, tu, tv, th): the flying camera at (u, v) of the airport frame, h above the field, looking
-// at (tu, tv, th). tk(n, stop): n steps of the world (1/30 s) or until stop(). on(u, v, yaw): the player on foot at (u, v).
-// gate(): a turboprop of AP's timetable at its stand, boarding for a while yet. flying(): one of them in the air, seen from beside.
-// sky(ty, side, back, up, dp, hmin): the world clock of the airways held still; the camera `side` cells off the airway of the nearest
-// plane of type ty (in air of humidity hmin or more), `back` cells behind it, `up` cells over the ground, looking at it (dp: tilted up).
-const LIB = `(()=>{ G.Fp.on = false; const T = G.Walk.w.T, p0 = G.Walk.p; let best = null;
-  for (let rx = -3; rx <= 2; rx++) for (let rz = -3; rz <= 2; rz++) { const A = G.Air.site(T, rx, rz); if (A && (!best || Math.hypot(A.x - p0.x, A.z - p0.z) < Math.hypot(best.x - p0.x, best.z - p0.z))) best = A; }
-  window.AP = best;
-  window.cam = (u, v, h, tu, tv, th) => { const W = G.Walk, p = W.p; W.night = false; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    const [x, z] = G.Air.xz(AP, u, v), [X, Z] = G.Air.xz(AP, tu, tv); Object.assign(p, { x, z, y: AP.y + h, vy: 0 }); p.yaw = Math.atan2(X - x, Z - z); p.pitch = Math.atan2(th - h, Math.hypot(X - x, Z - z)); return 1; };
-  window.tk = (n, stop) => { let i = 0; for (; i < n; i++) { G.Walk.update(1 / 30); if (stop && stop()) break; } return i; };
-  window.on = (u, v, yaw) => { const W = G.Walk, p = W.p; if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (p.fly) W.act('fly'); const [x, z] = G.Air.xz(AP, u, v); Object.assign(p, { x, z, y: AP.y, vy: 0, yaw, pitch: -.12 }); tk(10); return 1; };
-  window.tp = on => { if (!!G.Walk.tp !== on) G.Walk.act('tp'); return 1; };
-  window.props = () => G.Town.cars.filter(c => c.kind === 'plane' && c.it.id === 'plane_prop' && c.q);
-  window.propR = () => { if (window.PR) return PR; const T = G.Walk.w.T; for (let r = 0; r <= 4; r++) for (let rx = -r; rx <= r; rx++) for (let rz = -r; rz <= r; rz++) { if (Math.max(Math.abs(rx), Math.abs(rz)) !== r) continue;
-    const A = G.Air.site(T, rx, rz); if (A) for (let k = 0; k < 4; k++) { const R = G.Air.route(T, A, k); if (R && R.ty === 'prop') { window.AP = A; return (window.PR = R); } } } return null; };
-  window.gate = () => { const R = propR(); if (!R) return 'no turboprop route'; cam(0, 200, 120, 0, 0, 0); const n = tk(30 * 1500, () => props().some(c => c.R === R && c.q.gate === AP && c.q.left > 50)); const c = props().find(c => c.R === R && c.q.gate === AP && c.q.left > 50); if (!c) return 'no turboprop at the gate';
-    const U = G.Plane.stand(R, AP); cam(U + 95, 190, 38, U, 272, 6); tk(2); return AP.name + ' ' + n; };
-  window.flying = () => { const R = propR(), ok = c => c.R === R && !c.q.gate && c.y - AP.y > 60 && c.v > 150; tk(30 * 1500, () => props().some(ok)); const c = props().find(ok); if (!c) return 'none in the air';
-    const W = G.Walk, p = W.p; if (!p.fly) W.act('fly'); const f = () => { const s = Math.sin(c.yaw), k = Math.cos(c.yaw); Object.assign(p, { x: c.x + k * 120 + s * 40, z: c.z - s * 120 + k * 40, y: c.y + 12, vy: 0 }); p.yaw = Math.atan2(c.x - p.x, c.z - p.z); p.pitch = -.1; };
-    f(); tk(1); f(); return Math.round(c.y - AP.y); };
-  window.sky = (ty, side, back, up, dp, hmin) => { const A = G.Airway, W = G.Walk, p = W.p, T = W.w.T; W.night = false; G.Plane.hide(); if (W.tp) W.act('tp'); W.setZoom(0, true); if (W.ride) { G.Drive.exit(true); G.Drive.end(); } if (!p.fly) W.act('fly');
-    A.held = null; const t = G.Wx.clock(); A.held = t; const x0 = p.x, z0 = p.z;
-    for (let k = 0; k < 900; k++) { const a = k * 2.4, r = 400 * Math.sqrt(k), e = { x: x0 + r * Math.cos(a), z: z0 + r * Math.sin(a) };
-      for (const c of A.find(T, e, t)) {
-        if (c.L.ty !== ty || G.Wx.humid(c.x, c.z) < (hmin || 0)) continue;
-        const L = c.L, x = c.x - L.dz * side - L.dx * back, z = c.z + L.dx * side - L.dz * back; T.q = 0; const y = Math.max(T.at(x, z), 40) + up;
-        A.pk[0] = x; A.pk[1] = z; if (A.hid([x, y + 1.6, z], c.x, c.y, c.z)) continue;
-        Object.assign(p, { x, z, y, vy: 0 }); p.yaw = Math.atan2(c.x - x, c.z - z); p.pitch = Math.atan2(c.y - y, Math.hypot(c.x - x, c.z - z)) + (dp || 0); tk(3);
-        return [L.ty, Math.round(Math.hypot(c.x - x, c.y - y, c.z - z)), +G.Wx.humid(c.x, c.z).toFixed(2)]; } }
-    return 'none'; };
-  return AP ? AP.name : 'no airport'; })()`.replace(/\n/g, ' ');
-const SETH = h => `(()=>{ const W = G.Walk, L = G.Life, h0 = L.hourOf(W.dayT || 0); let d = 0; while (L.hourOf(d + 1) < ${h} && d < 1e5) d++; W.dayT = d; L.T += ${h} - h0; L.h = ${h}; return 1 })()`;
-// the departures board at the check-in desks, once the network around has been looked up
-const BOARD = `(()=>{ on(30, 380, G.Air.yaw(AP, 0, -1)); tk(30 * 40); G.Plane.board(); tp(true); G.Walk.p.pitch = -.15; tk(30 * 4); return document.querySelectorAll('#fly .yr').length; })()`;
+// the nearest town to the home and its underground (G.__U), a collector manhole, a utility room, a basement with a passage
+const FIND = `(()=>{const W=G.Walk,w=W.w; let s=null; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1&&(!s||Math.hypot(q.x,q.z)<Math.hypot(s.x,s.z))) s=q;}
+  const U=G.Under.lay(G.Settle.plan(w,s)), by=o=>Math.hypot(o.x-s.x,o.z-s.z); W.night=false;
+  G.__s=s; G.__U=U; G.__M=U.M.filter(m=>m.how==='col').sort((a,b)=>by(a)-by(b))[0]||U.M.slice().sort((a,b)=>by(a)-by(b))[0];
+  G.__C=U.C.filter(c=>c.kind==='pump'||c.kind==='power').sort((a,b)=>by(a)-by(b))[0]||U.C.filter(c=>c.kind)[0];
+  G.__Q=U.Q.slice().sort((a,b)=>by(a.B.b)-by(b.B.b))[0];
+  return s.name+': '+[U.E.length,U.M.length,U.C.length,U.B.length,U.Q.length].join('/')})()`;
+// stand (not flying) at x, z on the height y, look along yaw/pitch, run the game a little; zoom: 0 first person, else third person
+const STAND = (fn, zoom = 0, secs = .5) => [`(()=>{const W=G.Walk,p=W.p,U=G.__U; G.Law.hold=0; const [x,z,y,yaw,pitch]=(${fn})(G,U); p.fly=false; p.x=x; p.z=z; p.y=y; p.vy=0; p.yaw=yaw; p.pitch=pitch; W.setZoom(${zoom}); for(let i=0;i<60*${secs};i++) W.update(1/60); return [G.Under.lab,G.Under.inn,p.y.toFixed(1)].join(' ')})()`, LOAD, 'wait:12000'];
+// the collector manhole: in the street, then at the foot of its shaft
+const MH = '(G,U)=>{const M=G.__M, a=Math.atan2(-M.sx,-M.sz)+.5; return [M.x+.5-Math.sin(a)*2.2, M.z+.5-Math.cos(a)*2.2, U.gy+.2, a, -1.15]}';
+const FOOT = '(G,U)=>{const M=G.__M; return [M.x+.5,M.z+.5,U.F+.2,Math.atan2(-M.sx,-M.sz),1.15]}';
+// along a tunnel (k 1 collector, 0 service): on the walkway in its middle, looking along it
+const ALONG = k => `(G,U)=>{const e=U.E.filter(e=>e.k===${k}&&e.len>30).sort((a,b)=>Math.hypot(a.ax-G.__s.x,a.az-G.__s.z)-Math.hypot(b.ax-G.__s.x,b.az-G.__s.z))[0]; const t=e.len*.3, l=(e.hin-2)*(${k}?1:0); return [e.ax+e.ux*t+e.nx*l, e.az+e.uz*t+e.nz*l, U.F+.2, Math.atan2(e.ux,e.uz)+${k ? '-.12' : '0'}, -.08]}`;
+const ROOM = '(G,U)=>{const c=G.__C, a=.8; return [c.x-Math.sin(a)*(c.hs-3), c.z-Math.cos(a)*(c.hs-3), U.F+.2, a, -.2]}';
+// the basement: at the foot of its stairs, looking into it; the passage: at its end in the tunnel, looking up it to the basement
+const BASE = '(G,U)=>{const B=G.__Q.B, f=B.foot, c=[[B.x0+3,B.z0+3],[B.x1-3,B.z0+3],[B.x0+3,B.z1-3],[B.x1-3,B.z1-3]].sort((a,b)=>Math.hypot(b[0]-f[0],b[1]-f[1])-Math.hypot(a[0]-f[0],a[1]-f[1]))[0]; return [c[0]+.5, c[1]+.5, B.Bs+.2, Math.atan2(f[0]-c[0],f[1]-c[1]), .05]}';
+const PASS = '(G,U)=>{const Q=G.__Q, d=Q.d, [x,z]=d.pt(d.mid-.5,-Q.K+1), [bx,bz]=d.pt(d.mid-.5,0); return [x, z, U.F+.2, Math.atan2(bx-x,bz-z), .25]}';
+// the police: a patrol car by the manhole, its crew saw the player go down (seen) or stands far off (unseen)
+const COPS = (dx, see, t = 2.2) => `(()=>{const L=G.Law,W=G.Walk,p=W.p,M=G.__M,U=G.__U; if(W.ride){L.let=1; G.Drive.exit(true); L.let=0;} L.reset(W.w); G.Under.reset(); p.fly=false; p.x=M.x+.5; p.z=M.z+.5; p.y=U.gy+.2; p.vy=0; L.wanted(); L.next=1e9;
+  const c=L.make('car_police',M.x+${dx},M.z,0); c.y=L.ground(c.x,c.z); G.Town.cars.push(c); L.cars.push(c); L.out(c); G.Under.toggle(); for(let i=0;i<60*${t};i++) W.update(1/60); return [G.Under.known, G.Under.inn, L.cops.length].join(' ')})()`;
+const RUN = (secs, cond) => `(()=>{const W=G.Walk; for(let i=0;i<60*${secs};i++){ W.update(1/60); if(${cond || 'false'}) break; } return [G.Law.st, G.Law.cops.filter(o=>G.Under.under(o)).length, G.Law.hunters(), G.Walk.p.y.toFixed(1)].join(' ')})()`;
+// the nearest town with service tunnels (a town of wide streets has collectors only)
+const FIND2 = `(()=>{const W=G.Walk,w=W.w,all=[]; for(let gz=-6;gz<=6;gz++)for(let gx=-6;gx<=6;gx++){const q=G.Settle.cell(w.T,gx,gz).s; if(q&&q.kind>=1) all.push(q);} all.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)); W.night=false;
+  for(const s of all){const U=G.Under.lay(G.Settle.plan(w,s)); if(U&&U.E.some(e=>e.k===0&&e.len>30)){G.__s=s; G.__U=U; return s.name}} return 'none'})()`;
 export default {
-  start: [...game({ ...TOWN, site: ['town'] }, 20261129, true), LIB, SETH(12), 'wait:8000'],
-  shots: [
-    { name: 'prop-gate', note: 1, title: 'The turboprop at its stand: the high wing, the two engines with their propellers, the T-tail, the stairs at the front door', steps: ['gate()', LOAD, 'wait:12000'] },
-    { name: 'prop-flight', note: 1, title: 'A turboprop of the timetable climbing out, its propellers a blur', steps: ['flying()', 'G.Airway.held = null; 1', 'wait:10000'] },
-    { name: 'tickets-board', note: 3, title: 'The departures board at the check-in desks: direct flights and flights with a transfer, boarding, gate and arrival', steps: [BOARD, 'wait:10000'] },
-    { name: 'airway-contrail', note: 4, title: 'A long-haul airliner high over the clouds on its airway, its contrail across the sky', steps: [`sky('jet', 600, 1100, 380, .1, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-zoom', note: 5, title: 'Through the telescope: the two lines from the engines merge into one that grows and drifts with the wind', steps: [`(()=>{ const r = sky('jet', 700, 900, 120, 0, .35); G.Walk.setZoom(-1, true); return r })()`, 'wait:12000'] },
-    { name: 'airway-sunset', note: 5, title: 'At sunset the contrails turn pink', steps: [SETH(20.8), `sky('jet', 900, 1500, 300, .02, .4)`, LOAD, 'wait:12000'] },
-    { name: 'airway-night', note: 5, title: 'At night: the red and green lights at the wing tips, the beacon and the strobes', steps: [SETH(23.5), `(()=>{ G.Wx.setMode(1); tk(30); const r = sky('jet', 300, 100, 300, 0, 0); G.Walk.night = true; G.Walk.setZoom(-.5, true); tk(3); return r })()`, 'wait:12000'] },
+  scenes: [
+    { id: 'under', start: [...game(TOWN, 20261133, true), FIND], shots: [
+      { name: 'ug-manhole', title: '🕳️ A manhole in the carriageway: standing on its cover, the green button takes you down', steps: STAND(MH) },
+      { name: 'ug-shaft', title: '🪜 At the foot of the shaft: rungs up to the cover, the green button climbs out', steps: STAND(FOOT) },
+      { name: 'ug-collector', title: '🌊 A collector under a main street: a brick vault, the channel in the middle, walkways and lamps', steps: STAND(ALONG(1)) },
+      { name: 'ug-room', title: '⚙️ A utility room where the tunnels meet', steps: STAND(ROOM) },
+      { name: 'ug-basement', title: '🏚️ The basement of a town house: the stairs come down into it, lamps, shelves and a boiler', steps: STAND(BASE) },
+      { name: 'ug-passage', title: '🚪 From the tunnel a passage goes up to the basement of the house over it', steps: STAND(PASS) },
+      { name: 'ug-top', title: '🗺️ Playing from above under the ground: the town over the head is cut away, the plan of the tunnels shows', steps: [...STAND(ALONG(1)), `(()=>{const B=G.BigMap; if(!B.on) G.Walk.act('bmplay'); else if(!B.play) B.setPlay(true); B.pz=2.2; B.follow=true; return 1})()`, 'wait:25000'] },
+      { name: 'ug-cops-seen', title: '🚨 The police saw the player go down: an officer climbs down the same shaft', steps: [`(()=>{const B=G.BigMap; if(B.on) B.close(); return 1})()`, COPS(16, 1, 1.75), `(()=>{const W=G.Walk,p=W.p,M=G.__M,U=G.__U,q=G.Under.edge(U,M.x,M.z),e=q.e,k=q.t+11<e.len?11:-11; p.x=M.x+.5+e.ux*k; p.z=M.z+.5+e.uz*k; p.vy=0; for(let i=0;i<30;i++) W.update(1/60); return [p.x.toFixed(0),p.z.toFixed(0),p.y.toFixed(1)].join(' ')})()`, RUN(25, 'G.Law.cops.some(o=>o.ugc&&o.ugc.t>1.1)'), `(()=>{const W=G.Walk,p=W.p,M=G.__M; p.yaw=Math.atan2(M.x+.5-p.x,M.z+.5-p.z); p.pitch=.32; W.setZoom(0); G.Law.hold=1; return 1})()`, 'wait:12000'] },
+      { name: 'ug-cops-lost', title: '🤫 Nobody saw it: the officers search the street, and every minute in hiding one of them gives up', steps: [`(()=>{G.Law.hold=0; return 1})()`, COPS(95, 0), `(()=>{G.Law.next=8; G.Law.cops.forEach(o=>{o.x=G.__M.x+95; o.z=G.__M.z+4}); return 1})()`, 'wait:6000', RUN(80, 'G.Law.hunters()<2'), 'wait:600'] },
+    ] },
+    { id: 'service', start: [...game(TOWN, 20261133, true), FIND2], shots: [
+      { name: 'ug-service', title: '🔌 A service tunnel under a side street: water pipes on one wall, cables on the other, a gutter in the floor', steps: STAND(ALONG(0)) },
+    ] },
   ],
 };
