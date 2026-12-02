@@ -74,7 +74,13 @@ const Under = {
       for (let k = 1; k <= n; k++) { const at = k * e.len / (n + 1), sd = H(e.ax + at, e.az, 0x34 + k) < .5 ? -1 : 1, l = sd * (e.hin - 2); mh(e.ax + e.ux * at + e.nx * l, e.az + e.uz * at + e.nz * l, ...ax2(e.nx * sd, e.nz * sd), e.k ? 'col' : 'svc'); }
     }
     // the basements: every building whose stairs go down (Dwell.lay sets bm), and its passage to the tunnel under its street
-    const inT = (x, z) => this.inside({ t: U.E.concat(U.C) }, x, z);
+    // is a cell in a tunnel or a chamber: only the pieces whose reach touches its 32-cell bucket are asked (this used to build the list of
+    // every tunnel and chamber of the town for every cell asked and look through all of it: a second of a city's first column)
+    const TI = new Map(); for (const o of U.E.concat(U.C)) {
+      const r = (o.t ? o.hs : o.hin) + 1, x0 = o.t ? o.x - r : Math.min(o.ax, o.bx) - r, z0 = o.t ? o.z - r : Math.min(o.az, o.bz) - r, x1 = o.t ? o.x + r : Math.max(o.ax, o.bx) + r, z1 = o.t ? o.z + r : Math.max(o.az, o.bz) + r;
+      for (let gz = Math.floor(z0 / 32); gz <= Math.floor(z1 / 32); gz++) for (let gx = Math.floor(x0 / 32); gx <= Math.floor(x1 / 32); gx++) { const k = this.key(gx, gz); let a = TI.get(k); if (!a) TI.set(k, a = []); a.push(o); }
+    }
+    const inT = (x, z) => { const a = TI.get(this.key(Math.floor(x / 32), Math.floor(z / 32))); return !!a && !!this.inside({ t: a }, x, z); };
     for (const b of P.bld) {
       const d = typeof Dwell !== 'undefined' && Dwell.lay(P, b); if (!d || !d.bm) continue;
       const v = d.base, Bs = gy + v.y0 - d.fh, st = d.st, B = { t: 3, b, d, x0: v.x0, z0: v.z0, x1: v.x1, z1: v.z1, Bs, yb: gy + v.y0 };

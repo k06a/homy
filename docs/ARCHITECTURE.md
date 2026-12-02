@@ -236,6 +236,21 @@ agrees with the drawn columns. `tools/iceplay.test.mjs` part 5 checks the frozen
 - **A ratchet gates on absolute numbers, never on numbers relative to the build's own median**: a hitch is a frame over 50 ms
   (`slow/min`); spikes (three times the running median) only point at the system that jumped, because a faster build makes the same
   hitches count as more spikes. Test: `tools/perf.test.mjs` (faster frames with the same hitches pass).
+- **A fresh part of the world is measured, and its time gates** (Anton, 2026-12-02: "долго жду и ничего нет… это просчет мира… ускорить в
+  десятки раз"): `?perf=cold` jumps 12 km away and counts the seconds until the tile under the camera, the 3×3 around it and everything
+  has exact voxels, and the worker time it took; `ready s` gates in the ratchet. While the world fills in, a faster build shows more in the
+  same seconds, so draws, triangles and uploads never gate in such a scenario (`fill`). Test: `tools/perf.test.mjs`.
+- **Settlements are planned once for all threads.** A settlement cell (`Settle.cell`, a pure function of the seed and the cell) is the
+  costliest thing a fresh region needs: the page keeps one store of them per world (`StShare`, 32_land.js), sends them to each worker
+  with the land, forwards each fresh cell to the other workers and hands the cells around the player out in small jobs at the front of the
+  workers' queues. No thread plans a cell another one has; a record is plain data (no pointers, no town plan). Test:
+  `tools/gen.test.mjs workers` (a worker with shared cells makes the same columns colour for colour, and plans almost none itself).
+- **A faster generator proves the same world**: an index or an incremental table in a generator (the tunnel index of `Under.lay`, the
+  incremental summed-area table of `Settle.plan`) keeps the old code in a test that compares the output, plan for plan. Test:
+  `tools/gen.test.mjs townfast`.
+- **A worker's job is tested through the worker's own queue**, not only by calling `LodPool.serve`: a comment once swallowed the push
+  to the queue and the page waited for far tiles forever while every serve-level test passed. Test: `tools/gen.test.mjs workers`
+  (`W.post` / `W.pump` of tools/gen/load.mjs: every job answered, settlements first, columns by urgency, far tiles last).
 - **The main thread never makes a column; per-system budgets hold at 60 fps** (`PERF_BUDGET`, `Land.gen` = 0). The nightly run of main
   (`perf-data` branch, `perf/index.html`) lists the systems over budget; the daily perf loop takes the worst one nobody owns, fixes its
   cause and merges only an objective win (docs/PERF.md).
