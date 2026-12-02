@@ -5,7 +5,7 @@
 // put the car back to a person object's [0], [1]: the car and the player riding in it went to NaN, and the land made around NaN threw in
 // Cult.pick (null b[0]) every frame.
 // Checked here, with a person standing on the way 6 cells ahead of the taxi:
-//  1. Town.ahead (which calls Pilot.life) leaves c.lq alone and names the person in c.wq;
+//  1. Town.ahead (which calls Pilot.life) leaves c.lq alone and names who it waits for in c.wq;
 //  2. frames of Taxi.drive0 where every pose past the start is "in the blocks" (Taxi.core patched): the guard takes the car back to where
 //     it was, the position stays finite, the car does not go through.
 import './chrome.mjs';
@@ -36,7 +36,7 @@ const r = await page.evaluate(() => {
   const who = { x: x0 + c.len / 2 + 6, y: c.y, z: z0, vx: 0, vz: 0, yaw: 0 }, B = Nav.bodies;
   const put = () => { if (B.indexOf(B.find(e => e.o === who)) < 0) B.push({ o: who, car: 0 }); };
   // 1. the look ahead does not touch the taxi's pose
-  put(); c.lq = 'pose'; Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.lq = c.lq; out.wq = c.wq === who;
+  put(); c.lq = 'pose'; Town.ahead(c, l, L.s, { brk: 21, gap: 5 }); out.lq = c.lq; out.wq = !!c.wq && typeof c.wq === 'object';   // (the person put there, or a neighbour on the street even nearer)
   // 2. the guard against houses with that person there: every pose past the start is in the blocks
   const X0 = c.x, core = Taxi.core; Taxi.core = function (q, x) { return q === c ? x > X0 + .05 : core.apply(this, arguments); };
   try {
@@ -48,7 +48,7 @@ const r = await page.evaluate(() => {
   } finally { Taxi.core = core; const i = B.findIndex(e => e.o === who); if (i >= 0) B.splice(i, 1); Taxi.drop(); }
   return out;
 });
-const f = [r.lq !== 'pose' && 'Town.ahead overwrote c.lq with ' + JSON.stringify(r.lq), !r.wq && 'c.wq does not name the person in the way',
+const f = [r.lq !== 'pose' && 'Town.ahead overwrote c.lq with ' + JSON.stringify(r.lq), !r.wq && 'c.wq does not name anybody in the way',
   !r.fin && 'the taxi went to ' + JSON.stringify(r.at), r.fin && !r.hit && 'the guard never held the car', r.maxdx > .5 && 'the car went ' + r.maxdx.toFixed(2) + ' cells into the blocks', perr && perr + ' page errors'].filter(Boolean);
 console.log(`${f.length ? 'FAIL' : 'ok  '} taxi pose kept         held ${r.hit} frames, moved ${r.maxdx.toFixed(2)} ${f.join(', ')}`);
 await browser.close(); process.exit(f.length ? 1 : 0);
