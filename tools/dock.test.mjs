@@ -11,7 +11,7 @@ const X = load(); let bad = 0; const fail = m => { if (bad++ < 25) console.log('
   if (X.AIR_K.sea.sv !== X.DOCK_SV) fail('the mooring is not at AIR_K.sea.sv');
   if ((P.gear.floats[0] + P.gear.floats[1]) / 4 >= 20) fail('the float would hit the pier at u + 20'); }
 // worlds and regions known to have docks (found by node tools/air.mjs docks); every one is checked fully
-const W = [[20276977, [[-2, 0], [-1, 0]]], [20261139, [[-1, -5], [0, -5]]]];   // two shore towns; two islands
+const W = [[20276977, [[-2, 0], [0, 2]]], [20261139, [[-1, -5], [0, -5]]]];   // two port towns; two islands
 let docks = 0, routes = 0, flights = 0, clr = 1e9, islands = 0;
 const deep = (T, x, z) => { T.q = 0; return T.nat(x, z) < X.WL0 - 3 && !T.pool; };
 for (const [seed, regs] of W) {

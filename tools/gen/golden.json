@@ -892,5 +892,15 @@
   "town asian": "a526d9b8",
   "land in the town": "616c1b16",
   "roads": "1eac5cc8"
+ },
+ "{\"seed\":11,\"type\":\"any\",\"site\":[\"town\",\"sea\"],\"biome\":\"meadow\",\"gh\":9,\"gl\":8,\"gw\":61}": {
+  "house": "01db806b",
+  "furniture": "51fb3da6",
+  "terrain": "448ad659",
+  "land at home": "e8c869fd",
+  "land in the wild": "c77c66b9",
+  "far tile level 2": "48f50f47",
+  "far tile level 5": "43576c00",
+  "roads": "94c6b97e"
  }
 }
