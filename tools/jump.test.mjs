@@ -11,12 +11,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on = false; const D = 180 / Math.PI;
   const y0 = Math.floor(W.w.meta.spawn.y) + 60, X0 = -36, X1 = 36;
   const strip = f => { for (let x = X0; x <= X1; x++) for (let z = -130; z <= 300; z++) { const h = f(z); for (let Y = y0 - 2; Y < y0 + 22; Y++) { const b = Y < y0 + h ? 1 : 0; if (w.get(x, Y, z) !== b) w.set(x, Y, z, b); } } };
-  const drive = (k, z, n, joy, each, v) => { if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car(k, .5, z, 0); HC.y = y0 + Math.max(0, R.f(z)); HC.v = v || 0; G.Town.place(HC, 0); const h0 = G.Hist.at; for (let i = 0; i < n; i++) { W.joy = typeof joy === 'function' ? joy(i) : joy; W.update(1 / 60); if (each) each(i); } W.joy = [0, 0]; return G.Hist.at - h0; };
+  const drive = (k, z, n, joy, each, v) => { if (window.HC) { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car(k, .5, z, 0); HC.y = y0 + Math.max(0, R.f(z)); HC.v = v || 0; G.Town.place(HC, 0); const h0 = G.Hist.at; for (let i = 0; i < n; i++) { W.joy = typeof joy === 'function' ? joy(i) : joy; W.update(1 / 60); if (each) each(i); } G.Drive.tank = 1, W.joy = [0, 0]; return G.Hist.at - h0; };
   /* 1) pitch and roll on the flat */
   R.f = () => 0; strip(R.f); let pmin = 0, pmax = 0, rmax = 0, eye = 0;
   drive('car', -30, 90, [0, -1], () => { pmin = Math.min(pmin, HC.tilt); const q = G.Drive.seatP(HC, 0), t = HC.tilt; HC.tilt = 0; const q0 = G.Drive.seatP(HC, 0); HC.tilt = t; eye = Math.max(eye, Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2])); });
-  const v1 = HC.v; for (let i = 0; i < 60; i++) { W.joy = [0, 1]; W.update(1 / 60); pmax = Math.max(pmax, HC.tilt); if (HC.v < .5) break; }
-  car('car', .5, -30, 0); HC.y = y0; HC.v = 25; for (let i = 0; i < 120; i++) { W.joy = [1, -.4]; W.update(1 / 60); rmax = Math.max(rmax, Math.abs(HC.bank || 0)); } W.joy = [0, 0];
+  const v1 = HC.v; for (let i = 0; i < 60; i++) { G.Drive.tank = 1, W.joy = [0, 1]; W.update(1 / 60); pmax = Math.max(pmax, HC.tilt); if (HC.v < .5) break; }
+  car('car', .5, -30, 0); HC.y = y0; HC.v = 25; for (let i = 0; i < 120; i++) { G.Drive.tank = 1, W.joy = [1, -.4]; W.update(1 / 60); rmax = Math.max(rmax, Math.abs(HC.bank || 0)); } G.Drive.tank = 1, W.joy = [0, 0];
   R.flat = [v1.toFixed(0), (pmin * D).toFixed(1), (pmax * D).toFixed(1), (rmax * D).toFixed(1), eye.toFixed(2)];
   /* 2) a road of terraces, 1 in 3, 60 cells long */
   R.f = z => z < 0 ? 0 : z < 60 ? Math.floor(z / 3) : 20; strip(R.f); let hits = drive('car', -30, 60 * 6, [0, -1]); R.climb = [hits, HC.z.toFixed(0), (HC.y - y0).toFixed(1)];
@@ -25,13 +25,13 @@ const T = `(()=>{ const W = G.Walk, w = W.w, R = {}; G.Crash.sync = 1; G.Fp.on =
   let ha = G.Hist.at; R.why = []; hits = drive('car_sport', -120, 60 * 5, [0, -1], () => { if (HC.air > 0) air += 1 / 60; top = Math.max(top, HC.y - y0 - R.f(Math.floor(HC.z))); if (G.Hist.at !== ha) { ha = G.Hist.at; const c = G.Hist.list[ha - 1]; R.why.push([HC.z.toFixed(1), (HC.y - y0).toFixed(1), HC.v.toFixed(0), (HC.tilt * D).toFixed(0), HC.air.toFixed(2), c && c.rec ? c.rec.rows().slice(0, 4).map(r => r.slice(0, 3).join(',')).join(' ') : '?']); } }, 75);
   R.ramp = [hits, air.toFixed(2), top.toFixed(1), HC.z.toFixed(0), (HC.y - y0).toFixed(1), HC.air ? 'in the air' : 'landed'];
   /* 4) a 2-cell step at 30 cells/s */
-  R.f = z => z < 0 ? 0 : 2; strip(R.f); { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, -40, 0); HC.y = y0; HC.v = 30; hits = 0; let sa = 0; { const h0 = G.Hist.at; for (let i = 0; i < 180; i++) { W.joy = [0, -.5]; W.update(1 / 60); if (HC.air > 0) sa += 1 / 60; } hits = G.Hist.at - h0; } W.joy = [0, 0];
+  R.f = z => z < 0 ? 0 : 2; strip(R.f); { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, -40, 0); HC.y = y0; HC.v = 30; hits = 0; let sa = 0; { const h0 = G.Hist.at; for (let i = 0; i < 180; i++) { G.Drive.tank = 1, W.joy = [0, -.5]; W.update(1 / 60); if (HC.air > 0) sa += 1 / 60; } hits = G.Hist.at - h0; } G.Drive.tank = 1, W.joy = [0, 0];
   R.step = [hits, HC.z.toFixed(0), (HC.y - y0).toFixed(1), sa.toFixed(2)];
   /* 5) off the end of a raised strip */
-  R.f = z => z < 40 ? 8 : -1; strip(R.f); air = 0; { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, 10, 0); HC.y = y0 + 8; HC.v = 40; { for (let i = 0; i < 150; i++) { W.joy = [0, -.3]; W.update(1 / 60); if (HC.air > 0) air += 1 / 60; } } W.joy = [0, 0];
+  R.f = z => z < 40 ? 8 : -1; strip(R.f); air = 0; { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, 10, 0); HC.y = y0 + 8; HC.v = 40; { for (let i = 0; i < 150; i++) { G.Drive.tank = 1, W.joy = [0, -.3]; W.update(1 / 60); if (HC.air > 0) air += 1 / 60; } } G.Drive.tank = 1, W.joy = [0, 0];
   R.edge = [air.toFixed(2), HC.z.toFixed(0), (HC.y - y0).toFixed(1), HC.air ? 'in the air' : 'landed'];
   /* 6) off the same edge at a crawl (5 cells/s): no edge holds a vehicle back, the nose drops and it comes down */
-  { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, 20, 0); HC.y = y0 + 8; HC.v = 5; let pk = 0; { for (let i = 0; i < 60 * 9; i++) { W.joy = [0, -.3]; W.update(1 / 60); if (HC.v > 5) HC.v = 5; pk = Math.max(pk, HC.tilt || 0); } } W.joy = [0, 0];
+  { const i = G.Town.cars.indexOf(HC); if (i >= 0) G.Town.cars.splice(i, 1); } car('car', .5, 20, 0); HC.y = y0 + 8; HC.v = 5; let pk = 0; { for (let i = 0; i < 60 * 9; i++) { G.Drive.tank = 1, W.joy = [0, -.3]; W.update(1 / 60); if (HC.v > 5) HC.v = 5; pk = Math.max(pk, HC.tilt || 0); } } G.Drive.tank = 1, W.joy = [0, 0];
   R.crawl = [HC.z.toFixed(0), (HC.y - y0).toFixed(1), (pk * D).toFixed(0)];
   if (W.ride) { G.Drive.exit(true); G.Drive.end(); } HC.v = 0;
   return R; })()`.replace(/\n/g, ' ');

@@ -14,3 +14,22 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
+
+## Controls
+
+- **A stick is a direction, keys are pedals.** Whatever writes `Walk.joy` (a finger on the ring, a gamepad stick, a VR thumbstick or pinch
+  drag) asks for a heading on the screen and a speed; the arrow keys and WASD keep the pedals and the wheel. In a vehicle `Drive.input`
+  turns the stick into the same pedals and wheel a key gives (`Aim.pedals`, `src/game/73_aim.js`), so every vehicle keeps its one physics:
+  the wheel by a P-D on the heading error, the speed by how far it is pushed, slower in a sharp turn, pulled back on the move it brakes
+  first, still it backs up (on wheels) or turns where it stands (hooves, oars, boards). From above (north up) up on the stick is up on the
+  screen; in 3D the frame is the camera at the moment the stick leaves its dead zone, held fixed in the world while the stick is held (a
+  frame turning with a chase camera would keep the car circling). Not for what flies (it follows the gaze). Tests:
+  `tools/aim.test.mjs` (the mapping against the class physics in Node), `tools/aimplay.test.mjs` (the real game, 3D and from above).
+  Tests that drive by pedal numbers set `Drive.tank`.
+
+## HUD
+
+- **Only what can be seen takes room.** Layout code (`Walk.layoutHud`) measures obstacles by what is visible, not by boxes: a mode that
+  hides rows with `visibility: hidden` (playing from above) keeps their boxes, and the button column must not rise over buttons that are not
+  there. A mode switch that changes what is visible without a resize (a class on `#hud`) calls `Walk.layoutHud()` itself. Test:
+  `tools/aimplay.test.mjs` (a phone held upright, in a car from above: the column sits in its corner).
