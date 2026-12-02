@@ -7,10 +7,10 @@ const road = `(()=>{const W=G.Walk,p=W.p,T=G.Town,w=W.w,L=[]; for(const r of G.R
 // stream at once), a few seconds of driving, the camera high over the road looking along it towards the town
 const at = h => `(()=>{const W=G.Walk,T=G.Town,p=W.p,P=RP,s=RS,k=Math.min(P.n-1,s+260); W.dayT=${h}>=7&&${h}<21?(${h}-7)/14*1080:1080+((${h}-21+24)%24)/10*360; G.Wx.hold=0; G.Wx.setMode(1);
   T.cars=T.cars.filter(c=>c.rj==null); const rr=G.Sim.r(900); for(const r of G.Roads.list(W.w.T,p.x-rr,p.z-rr,p.x+rr,p.z+rr,1)) for(const L of r.tp||[]) if(L){L.made=null; L.on=-9;}
-  p.fly=true; p.x=P.x[s]-(P.z[k]-P.z[s])*.12; p.z=P.z[s]+(P.x[k]-P.x[s])*.12; p.y=T.hAt(P.x[s],P.z[s],P)+38; p.vy=0; p.yaw=Math.atan2(P.x[k]-p.x,P.z[k]-p.z); p.pitch=-.42;
-  const x=p.x,y=p.y,z=p.z; for(let f=0;f<30*6;f++){ W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; } return 1})()`;
+  p.fly=true; p.x=P.x[s]-(P.z[k]-P.z[s])*.12; p.z=P.z[s]+(P.x[k]-P.x[s])*.12; p.y=T.hAt(P.x[s],P.z[s],P)+26; p.vy=0; p.yaw=Math.atan2(P.x[k]-p.x,P.z[k]-p.z); p.pitch=-.3;
+  const x=p.x,y=p.y,z=p.z; for(let f=0;f<30*6;f++){ W.update(1/30); p.x=x; p.y=y; p.z=z; p.vy=0; } return T.cars.filter(c=>c.rj!=null).map(c=>Math.round(Math.hypot(c.x-x,c.z-z))).sort((a,b)=>a-b).join(' ')||'none'})()`;
 export default {
-  start: [...game(TOWN, 20261129), road, 'wait:12000'],
+  start: [...game({ ...TOWN, site: ['town'] }, 20261129), road, 'wait:12000'],
   shots: [
     { name: 'road-rush', note: 3, title: 'The road into the town at 8:00, the morning peak: as many cars as a road of one lane each way carries then', steps: [at(8), 'wait:15000'] },
     { name: 'road-night', note: 3, title: 'The same road at 3:00: next to nobody on it', steps: [at(3), 'wait:15000'] },
