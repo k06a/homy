@@ -93,9 +93,9 @@ const Cars = {
   },
   // the models nothing wears any more go, the longest unused first
   gc() {
-    const used = new Set(); for (const c of Town.cars) for (const u of c.units) used.add(u.it);
-    for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) used.add(u.it);
-    if (typeof Boom !== 'undefined') for (const c of Boom.gone) for (const u of c.units) used.add(u.it);   // blown up, but one undo may bring it back
+    const used = new Set(), use = u => used.add(u.it.dbase || u.it); for (const c of Town.cars) for (const u of c.units) use(u);   // (a dented car wears a model of its own: 78_dent.js; its clean one stays)
+    for (const pl of Net.players.values()) if (pl.vu) for (const u of pl.vu) use(u);
+    if (typeof Boom !== 'undefined') for (const c of Boom.gone) for (const u of c.units) use(u);   // blown up, but one undo may bring it back
     for (const [key, it] of this.m) { if (this.m.size < CARS_KEEP) break; if (!used.has(it)) { it.model.free(); this.m.delete(key); } }
   },
   // the colours of one vehicle: the body as given (or from the palette of its kit: CAR.pal), the rest from the number h. The second colour
@@ -116,7 +116,7 @@ const Town = {
   w: null, ppl: [], cars: [], carT: 0, calls: new Map(), cross: [], road: [],
   reset(w) { this.w = w; Nav.reset(w); Garage.pend = null; this.cross = []; this.road = []; this.ppl = []; this.cars = []; this.calls = new Map(); this.carT = .5; this.R = RNG(((w.seed | 0) ^ 0x51ed27) >>> 0); this.ride = this.rideC = null; this.offT = 0; this.pend = null; this._net = undefined; this.sigT = 0; this.routeT = 2; this.met = 0; this.busAt = Math.floor(this.R() * BUS_EVERY); Drive.reset();
     this.rural = hash2(17, 71, (w.seed | 0) + 4242);   // 0 — a city street (buses, small cars) … 1 — a country road (tractors, horses, pickups)
-    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Volc.reset(w); Ferry.reset(w); Train.reset(w); Plane.reset(w); Crash.reset(); Jet.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Art.reset(w);
+    Life.reset(w); Folk.reset(); Who.close(); Evt.reset(); Fire.reset(w); Grass.reset(w); Volc.reset(w); Ferry.reset(w); Train.reset(w); Plane.reset(w); Crash.reset(); Dent.reset(); Jet.reset(); Boom.reset(); Law.reset(w); Fix.reset(w); Fest.reset(); Art.reset(w);
   },
   ready() { return Lib.done && Lib.loaded >= Lib.total; },
   // a catalog item by its id; 'car~17' — look 17 of the cars put together from parts (the way another player's vehicle is named, see Net.rideNow)
@@ -168,6 +168,7 @@ const Town = {
   revive(r, p) {
     const c = r.own ? Drive.own(r.kind, r.sl ? JSON.parse(r.sl) : null, r.x, r.y, r.z, r.yaw, r.vo) : r.rs ? this.reroute(r) : this.spawnCar(p, r); if (!c) return;
     if (r.you) { const u = c.units[(r.you - 1) >> 6], n = (r.you - 1) & 63, yaw = p.yaw, pitch = p.pitch; if (u && u.veh.seats && u.veh.seats[n]) { Drive.enter({ u, n }); p.yaw = yaw; p.pitch = pitch; } }
+    if (r.dn) try { Dent.set(c, JSON.parse(r.dn)); } catch (e) {}   // its dents (78_dent.js)
     if (c.own && Walk.ride !== c) Drive.park(c);
   },
   // somebody new takes seat n of the unit
@@ -1054,14 +1055,14 @@ const Town = {
 // 'cars': everything that drives. seed — what the vehicle and its crew follow from (kind is kept too, in case the mix of the traffic changes), then where it is
 // and how it moves; mode — an index into TOWN_MODES; you — 0, or 1 + unit * 64 + seat if the player sits in it;
 // rs — 0, or 1 + the place on its path for a bus or a car on a trip (see Town.net), rt — 0 for a bus, or 1 + the index of the parking place of the trip;
-// own — a piece of furniture the player took for a drive (kind is its item id, sl its colours, vo its height offset).
+// own — a piece of furniture the player took for a drive (kind is its item id, sl its colours, vo its height offset); dn — its dents (Dent.row, JSON).
 // A new part of a vehicle's state (a route, a stop, a passenger…) is one more field of the row here.
 const TOWN_MODES = ['lane', 'you', 'back', 'park', 'route'];
 Ent.reg('cars', { v: 1, q: { x: 8, y: 8, z: 8, yaw: 40, v: 4 },
   save() {
     const out = (Town.pend || []).slice();
     for (const c of Town.cars) { if (c.kind === 'dragon' || c.kind === 'plane' || c.kind === 'train' || c.kind === 'ferry' || c.kind === 'boat' || c.mode === 'call' || c.mode === 'cop' || c.mode === 'fix' || c.mode === 'taxi' || c.still && c.empty || c.rdn && c.mode === 'route' || Net.pk && Walk.ride && Walk.ride.car === c) continue; const u = Walk.ride && Walk.ride.car === c ? Walk.ride : null; out.push({ seed: c.seed >>> 0, kind: c.kind, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), v: c.v, mode: Math.max(0, TOWN_MODES.indexOf(c.mode)),
-      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '' }); }
+      you: u ? 1 + c.units.indexOf(u) * 64 + Walk.seat : 0, rs: c.route ? Math.round(c.route.s) + 1 : 0, rt: Town.rtOf(c), own: c.own ? 1 : 0, vo: c.own ? c.own.vo : 0, sl: c.own ? JSON.stringify(c.inst.slots) : '', dn: Dent.dented(c) ? JSON.stringify(Dent.row(c)) : '' }); }
     return out;
   },
   load(rows) { Town.pend = rows.length ? rows : null; },

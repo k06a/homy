@@ -257,6 +257,7 @@ const Drive = {
   // …and furniture again where it is left (turned to the nearest 45°)
   park(c, dry) {
     if (c.beast || this.steed(c)) { if (!dry) this.release(c); return true; }
+    if (Dent.dented(c)) { c.mode = 'park'; c.v = 0; return true; }   // a dented one stays a vehicle where it is left (furniture has no dents) until a repair shop beats them out
     const w = Walk.w, it = c.it, n = ((Math.round(-c.yaw / (Math.PI / 4)) % 8) + 8) % 8, r = n >> 1, h = n & 1, d = instDims(it, r, h);
     for (const dy of [0, 1, 2]) for (const [ox, oz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const x = Math.round(c.x - d[0] / 2) + ox, y = Math.round(c.y) + dy, z = Math.round(c.z - d[2] / 2) + oz;
@@ -381,6 +382,7 @@ const Drive = {
     for (const u of c.units) {
       for (const k of Town.cars) if (k !== c && !done.has(k) && k.mode !== 'call' && k.kind !== 'dragon') for (const o of k.units) {
         if (Math.hypot(o.x - u.x, o.z - u.z) > (o.len + u.len) / 2 + 1 || Math.abs(o.y - c.y) > 8 || !this.rects(u, u.x, u.z, u.yaw, o)) continue;
+        if (!c.ghost && !k.ghost) Dent.meet(c, u, k, o);   // a blow: both bodies take a dent where they met (78_dent.js)
         const mk = Vcls.get(k).m, sh = Math.min(1.8, Math.max(.1, 2 * mc / (mc + mk))), lat = lat0 * sh, fwd = fwd0 * sh;   // equal masses: as before
         const side = (o.x - u.x) * cs - (o.z - u.z) * s >= 0 ? 1 : -1, dx = cs * side * lat + s * fwd, dz = -s * side * lat + cs * fwd;
         if (k.ghost && k.mode !== 'taxi' || this.worldFree(k, k.x + dx, k.z + dz, k.yaw, 1.6) || !this.worldFree(k, k.x, k.z, k.yaw, 1.4)) { k.x += dx; k.z += dz; }   // (a taxi is never pushed into a wall: 79_taxi.js)
@@ -513,7 +515,7 @@ const Drive = {
       const al = a * c.ts, cs = Math.cos(ph), sn = Math.sin(ph), acc = (al * (T.h * cs + T.d * sn) - KIN_G * (T.d * cs - T.h * sn)) / (T.k2 + T.d * T.d + T.h * T.h);
       if (ph > 0 || acc > 0) { om += acc * dt; ph += om * dt; }
       if (ph <= 0) { if (om < -1.2) { Sfx.play('step', c); c.shake = Math.max(c.shake || 0, .4); } ph = 0; om = 0; }   // back on all its wheels
-      if (ph >= 1.45) { ph = 1.45; om = 0; c.tpd = dt; Sfx.play('crash', c); c.shake = 1; if (c === (Walk.ride && Walk.ride.car)) toast(tr('💥 Перевернулись! Сейчас поставим на колёса', '💥 Tipped over! Putting it back on its wheels'), 2600); }
+      if (ph >= 1.45) { ph = 1.45; om = 0; c.tpd = dt; Sfx.play('crash', c); c.shake = 1; Dent.roll(c, -(c.ts || 1), T); if (c === (Walk.ride && Walk.ride.car)) toast(tr('💥 Перевернулись! Сейчас поставим на колёса', '💥 Tipped over! Putting it back on its wheels'), 2600); }
     }
     c.tp = ph; c.tw = om; c.bank = ph * (c.ts || 1); c.bx = ph ? -(c.ts || 1) * T.w * 4 : 0; c.bp = 0;
   },
