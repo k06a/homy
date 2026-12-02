@@ -6,10 +6,12 @@ export const NOTES = {
   482: {
     ru: ['📱 Телефоны получили помощника: мир теперь строит отдельный поток и на телефоне. Раньше поток считался как 400 МБ памяти, и телефону не доставалось ни одного; замер показал 30–45 МБ',
       '⏱️ На iPhone с медленным в 4 раза процессором (эмуляция) земля вокруг после прыжка на 60 км готова за 11 с вместо 40, а вся земля за 53 с (раньше не успевала), памяти занято не больше',
-      '🧠 Поток живёт в классе памяти своей страницы: на телефоне он держит меньше планов городов, а картинка та же байт в байт. Если страница падала от нехватки памяти, потоков становится меньше'],
+      '🧠 Поток живёт в классе памяти своей страницы: на телефоне он держит меньше планов городов, а картинка та же байт в байт. Если страница падала от нехватки памяти, потоков становится меньше',
+      '🏘️ Исправлено: города с жилыми посёлками (сборка 481) не строились, план такого города падал с ошибкой, и земля над ним не появлялась. Новый тест находит любое необъявленное имя во всём коде игры'],
     en: ['📱 Phones got a helper: the world is now built by a thread of its own on a phone too. A thread used to be counted as 400 MB of memory, so a phone got none; measured, it takes 30–45 MB',
       '⏱️ On an iPhone with a 4× slower processor (emulated) the land around after a 60 km jump is ready in 11 s instead of 40, and the whole land in 53 s (it did not finish before), with no more memory taken',
-      '🧠 The thread lives in its page\'s memory class: on a phone it keeps fewer town plans, and the picture is the same byte for byte. A page that ran out of memory gets fewer threads'],
+      '🧠 The thread lives in its page\'s memory class: on a phone it keeps fewer town plans, and the picture is the same byte for byte. A page that ran out of memory gets fewer threads',
+      '🏘️ Fixed: towns with estates (build 481) were not built, the plan of such a town threw an error and the land over it never came. A new test finds any undeclared name in the whole code of the game'],
   },
   481: {
     ru: ["🏘️ Посёлки с участками, как их строят по брошюрам и нормам: таунхаусы с парковкой у входа и садиком за домом (как в Дубае и Подмосковье), таунхаусы с гаражами на заднем проезде (США, английские мьюз), террасы с палисадниками и общими стоянками (Англия, Нидерланды, Германия), американский пригород с газонами и гаражами, коттеджный посёлок за глухим забором с охраной",
