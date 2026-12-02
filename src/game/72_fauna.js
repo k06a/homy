@@ -381,7 +381,7 @@ Ent.reg('fauna', { v: 2, q: { x: 8, y: 8, z: 8, yaw: 40, hx: 2, hy: 2, hz: 2, tx
   save() {
     const out = (Fauna.pending || []).slice();
     // a dragon the player rides right now is out of the list (see Drive.mount): it is saved where it flies, fl 8 puts the player back on it
-    { const u = Walk.ride, c = u && u.fa; if (c) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
+    { const u = Walk.ride, c = u && u.fa; if (c && !Net.pk) out.push({ sp: 'dragon', x: u.x, y: u.y, z: u.z, yaw: _ang(u.yaw), fl: c.own | 8, tx: u.x, ty: u.y, tz: u.z, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' }); }
     for (const c of Fauna.list) if (!c.home && !c.aq && !c.lg) out.push({ id: c.nid, sp: c.it.id, x: c.x, y: c.y, z: c.z, yaw: _ang(c.yaw), fl: c.own | (c.den ? 2 : 0) | (c.go ? 4 : 0), tx: c.tx, ty: c.ty, tz: c.tz, alt: c.alt, hx: c.hx, hy: c.hy, hz: c.hz, sl: c.own && c.inst.slots ? JSON.stringify(c.inst.slots) : '' });
     return out;
   },

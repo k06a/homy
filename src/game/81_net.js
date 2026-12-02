@@ -456,10 +456,10 @@ const Net = {
       P.uid = uid; P.pid = this.nextPid++; P.ro = !!r.ro; r.n = String(o.n || '').slice(0, 24); r.me = this.lookIn(o.me); r.t = Date.now(); r.id = P.pid;
       r.z = this.zFree(o.z, P.pid); const pl = { id: P.pid, n: r.n, me: r.me, u: uid, z: r.z, xk: typeof o.xk === 'string' && o.xk.length < 200 ? o.xk : '' }; Pal.met(uid, r.n, r.z, pl.xk, Save.name);   // (xk: the key for a secret between friends)
       // the world as it would be written to the disk, with everybody who lives in it
-      Crash.settle(); const p = Walk.p, s = Sit.on ? Sit.from : null, z = typeof CompressionStream !== 'undefined';
-      const at = Walk.ride || p.fly ? w.meta.spawn : { x: s ? s[0] : p.x, y: s ? s[1] : p.y, z: s ? s[2] : p.z, yaw: p.yaw };
+      Crash.settle(); const z = typeof CompressionStream !== 'undefined';
+      const at = this.spawnFor(w);
       const head = { t: 'w', id: P.pid, z, zz: pl.z, ro: P.ro, rs: this.rosterList(), hu: { pk: mine.pk, sg: hsg, u: mine.uid }, name: Save.name, pl: { x: at.x, y: at.y, z: at.z, yaw: at.yaw || 0 }, c: this.clockNow(), lk: Lock.pack(), pp: [{ id: 0, n: this.nick(), me: this.look(), v: this.rideNow(), rd: Radio.mine(), u: mine.uid, z: this.z, xk: mine.xk || '' }, ...[...this.players.values()].map(q => ({ id: q.id, n: q.n, me: q.me, v: q.vd, rd: q.rd, u: q.u, z: q.z, xk: q.xk || '' }))] };
-      let data = new TextEncoder().encode(Save.enc(Save.pack(w)));
+      let data; this.pk = true; try { data = new TextEncoder().encode(Save.enc(Save.pack(w))); } finally { this.pk = false; }   // pk: what I ride stays mine (Ent rows of the vehicles)
       if (z) data = await this.gz(data);   // edits made while this runs wait in P.q and follow the world
       if (this.peers.get(P.k) !== P) return;
       this.tx(P, head, data); P.ready = true; for (const [a, b] of P.q) this.tx(P, a, b); P.q = [];
@@ -485,6 +485,7 @@ const Net = {
     else if (o.t === 'hn') { if (!P.ro) { const k = (o.k | 0) % 1e9; this.cast({ t: 'hn', id: P.pid, o: o.o ? 1 : 0, k }, null, P); Horn.net(P.pid, !!o.o, k); } }   // a horn: on / off, stamped with the shared clock
     else if (o.t === 'rd') { const pl = this.players.get(P.pid); if (pl) { pl.rd = this.rdIn(o.s); this.cast({ t: 'rd', id: P.pid, s: pl.rd }, null, P); } }   // the station of the radio in the car this player sits in
     else if (o.t === 'dy') { const q = this.boomIn(o, P); if (q) this.cast(q, null, P); }
+    else if (o.t === 'md') { const e = !P.ro && Mind.netIn(o.e); if (e) this.cast({ t: 'md', e }, null, P); }   // a horn, a rush, a blocked walker (79_mind.js)
     else if (o.t === 'fa') { const r = this.faIn(o.r, P.pid); if (r.length) this.cast({ t: 'fa', f: P.pid, r }, null, P); }
     else if (o.t === 'lw') { if (Array.isArray(o.r) && o.r.length <= 64) { Law.netIn(P.pid, o.r); this.cast({ t: 'lw', f: P.pid, r: o.r }, null, P); } }
     else if (o.t === 'lf') { const r = this.lifeIn(o.r, P.pid); if (r.length) this.cast({ t: 'lf', f: P.pid, r }, null, P); }
@@ -515,6 +516,7 @@ const Net = {
     else if (o.t === 'fa') this.faIn(o.r, o.f | 0);
     else if (o.t === 'lw') { if ((o.f | 0) !== this.pid) Law.netIn(o.f | 0, o.r); }
     else if (o.t === 'dy') this.boomIn(o);
+    else if (o.t === 'md') Mind.netIn(o.e);
     else if (o.t === 'nm') { const pl = this.players.get(o.id); if (pl) { pl.n = String(o.n || '').slice(0, 24); this.ui(); } }
     else if (o.t === 'vo' || o.t === 'vs') await Voice.msg(P, o);
     else if (typeof o.t === 'string' && o.t[0] === 'L') Lock.rx(P, o, 0);
@@ -523,6 +525,19 @@ const Net = {
       else if (o.why === 'upd') { this.drop(P, true); this.hostB = o.b | 0; this.setSt('ver'); toast(tr('🔄 Хозяин мира обновил игру: обновляемся и возвращаемся…', '🔄 The owner of the world updated the game: updating and coming back…'), 6000); this.autoUpd(); }
       else { this.drop(P, true); this.setSt('lost'); toast(o.why === 'end' ? tr('🚪 Хозяин закрыл мир для гостей', '🚪 The owner closed the world for guests') : tr('📡 Связь с хозяином мира потеряна, соединяемся заново…', '📡 The connection to the owner of the world is lost, reconnecting…'), 5000); }
     }
+  },
+  // where a guest who joins now appears: on the ground a few steps from me, facing me; never in or on what I ride (that vehicle is mine:
+  // they see it drawn by my poses and may ride along, see paxTick). The spawn of the world only when there is no ground around (the sea, the sky)
+  spawnFor(w) {
+    const p = Walk.p, v = Walk.ride, U = v && v.car && v.car.units || [], s = Sit.on ? Sit.from : null, c = v && v.car || null;
+    const bx = v ? v.x : s ? s[0] : p.x, by = v ? v.y : s ? s[1] : p.y, bz = v ? v.z : s ? s[2] : p.z, hl = v ? (v.len || c && c.len || 4) / 2 : 0, air = p.fly || c && (c.air || c.kind === 'dragon');
+    for (let r = 3; r <= 42; r += 1.5) for (let k = 0; k < 12; k++) {
+      const a = (k / 12 + r * .13) * TAU, x = bx + Math.cos(a) * (r + hl), z = bz + Math.sin(a) * (r + hl);
+      let g = Drive.floor(x, z, by + 2); if (g <= by - 68) { if (!air) continue; g = Math.ceil(Math.max(w.T.at(x, z), WL)); }
+      const y = Town.ground(x, z, g); if (y == null || !air && Math.abs(y - by) > 8 || U.some(u => Drive.inside(u, u.x, u.z, u.yaw, x, z, 1.5)) || Walk.hitTest(x, y, z)) continue;
+      return { x, y, z, yaw: Math.atan2(bx - x, bz - z) };
+    }
+    return w.meta.spawn;
   },
   async welcome(o, bin) {
     const d = Save.dec(new TextDecoder().decode(o.z ? await this.gz(bin, true) : bin)); if (this.role !== 'guest') return;
@@ -1143,6 +1158,8 @@ const Net = {
     for (let i = 0; i < out.length; i += 60) { const o = { t: 'fa', f: this.pid, r: out.slice(i, i + 60) }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } }
   },
   // a charge of dynamite somebody put (79_boom.js): its place, power and the time left; here it only ticks and shows, the blocks come from its owner
+  // what a player caused to the townsfolk (79_mind.js): [kind, world clock, x, z, yaw, speed], one small message, everybody applies it
+  mind(e) { if (!this.live()) return; const o = { t: 'md', e }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boom(d) { if (!this.live()) return; const o = { t: 'dy', p: [d.x, d.y, d.z, d.n, d.t] }; if (this.role === 'host') this.cast(o); else { const P = this.peers.get('host'); if (P && P.open) this.tx(P, o); } },
   boomIn(o, P) { const q = o.p; if ((P && P.ro) || !Array.isArray(q) || q.length < 5 || !q.every(Number.isFinite) || Boom.list.length > 256) return null; Boom.add(q[0], q[1], q[2], q[3], q[4], false); return { t: 'dy', p: q.slice(0, 5) }; },
   faIn(rows, from) {

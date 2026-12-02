@@ -32,6 +32,11 @@ const size = id => { const d = itemDef(id); if (!d) throw new Error('no item ' +
 M['fire.len'] = V(size('car_fire')[2]); M['fire.w'] = V(size('car_fire')[0]); M['tractor.len'] = V(size('tractor')[2]);
 { const s = size('plane'), k = itemDef('plane').meta.vs || 1; M['plane.len'] = V(s[2]) * k; M['plane.span'] = V(s[0]) * k; }   // meta.vs: voxels of a big model are vs × 5 cm
 
+// the railway (79_train.js): a vehicle is two half models of 96_train.mjs back to back, so a coach is twice the model long
+{ const { TRAIN } = await import('../build/items/96_train.mjs'), m = grab('35_track', /RL_RAIL = ([\d.]+), RL_PW = \[[\d, ]+\], RL_PH = ([\d.]+)/, 'RL_RAIL, RL_PH');
+  M['train.w'] = V(TRAIN.W); M['train.h'] = V(TRAIN.H); M['train.len'] = V(2 * TRAIN.D);
+  M['rail.gauge'] = Cl(2 * +m[1]); M['rail.platform'] = Cl(+m[2] - 1); }   // the rails ±RL_RAIL off the middle; the rail top is one cell over the bed, the platform RL_PH
+
 // ---- town streets, stalls, stops, lamps ----
 const { load } = await import('./city.mjs');
 process.env.GW = String(GENV.gw);
@@ -55,6 +60,9 @@ const laneOf = C => (C.w - 2.6 - C.md - 1.4) / C.ln;   // the lane of a class (3
 M['road.track'] = Cl(RD[1].w * 2); M['road.lane'] = rng([RD[2], RD[3], RD[4]], C => Cl(laneOf(C))); M['road.ramp'] = Cl(RD[6].w * 2);
 M['span.level'] = Cl(+grab('35_span', /const XG_CLR = (\d+)/, 'XG_CLR')[1]);
 M['span.rail'] = Cl(+grab('35_span', /SP_RAIL = (\d+)/, 'SP_RAIL')[1]); M['span.foot'] = Cl(2 * grab('35_span', /SP_FOOT = ([\d.]+)/, 'SP_FOOT')[1]);   // parapet over the deck; the footbridge deck, both halves
+{ const m = grab('35_tunnel', /TN_HS = (\d+), TN_HC = (\d+), TN_HR = ([\d.]+), TN_WK = (\d+)/, 'TN_HS TN_HC TN_HR TN_WK'), hs = +m[1], hc = +m[2], hr = +m[3], wk = +m[4];
+  // the clear height over the middle of a tube (Tunnel.crown), for the classes that have tunnels; the walkway from the edge of the road to the wall
+  M['tunnel.h'] = rng([RD[2], RD[3], RD[4]], C => { const W = C.w + wk, wt = C.md ? (W - C.md - 1) / 2 : W; return Cl(hs + Math.round(Math.min(hc, wt * hr))); }); M['tunnel.walk'] = Cl(wk); }
 
 // ---- buildings ----
 {

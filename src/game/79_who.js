@@ -37,7 +37,7 @@ const Who = {
       <div class="wj">${J.e0} ${esc(sexed(ag.sex, J.t))}${J.sh ? ' · ' + esc(Venue.name(J.sh.kind)) + (J.k === 'staff' ? ' ' + Folk.hm(J.s + .12) + '–' + Folk.hm(J.e - .05) : '') : ''}</div>
       <div class="wj">🏡 ${esc(P.s.name)}${P.zones ? ', ' + esc(P.zones[hh.home.zn].nm) : ''}, ${tr('дом {0}', 'house {0}', hh.no)}${kin ? ' · ' + tr('семья: ', 'family: ') + kin : ''}${hh.dog ? ' · 🐕 ' + esc(hh.dog.name) : ''}</div>
       ${fr ? `<div class="wj">🤝 ${fr}</div>` : ''}${hob || ag.bike ? `<div class="wj">${tr('Любит: ', 'Likes: ')}${hob}${ag.bike ? ' 🚲' : ''}</div>` : ''}${hh.car ? `<div class="wj">🚗 ${hh.car.drv === ag ? tr('Водит машину семьи', 'Drives the family car') : tr('Машину семьи водит {0}', 'The family car is driven by {0}', esc(hh.car.drv.name))}</div>` : ''}
-      <div class="wn">${esc(sexed(ag.sex, Folk.say(P, ag)))}</div>
+      ${Mind.card(ag)}<div class="wn">${esc(sexed(ag.sex, Folk.say(P, ag)))}</div>
       <div class="wd">${FOLK_DAYS[day.wd]} · 🕗 ${Life.time()}</div><div class="wl">${rows}</div>
       <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button>${this.on ? `<button data-who="t" class="${this.fast ? 'on' : ''}">⏩ ×8</button>` : ''}</div>`;
     const cur = e.querySelector('.wc'); if (cur) cur.parentNode.scrollTop = cur.offsetTop - cur.parentNode.offsetTop - 34;
@@ -50,7 +50,7 @@ const Who = {
     const kin = f.mem.filter(m => m !== a).map(m => `<div><a data-who="${m.n}">${ico(m)} ${esc(m.name)}</a> ${esc(sexed(m.sex, m.say || ''))}</div>`).join('');
     e.innerHTML = `<div class="wh"><b>${ico(a)} ${esc(a.name)} (${esc(f.sur)})</b><button class="xb" data-who="x"><i class="xx"></i></button></div>
       <div class="wj">🏡 ${tr('Соседи по вашей улице', 'Neighbours of your street')}${f.dog ? ' · 🐕 ' + esc(f.dog.name) : ''}</div>
-      <div class="wn">${esc(sexed(a.sex, a.say || tr('дома', 'is at home')))}</div>
+      ${Mind.card(a)}<div class="wn">${esc(sexed(a.sex, a.say || tr('дома', 'is at home')))}</div>
       <div class="wd">🕗 ${Life.time()}${rows.length ? ' · ' + tr('дальше', 'next') : ''}</div>${rows.length ? `<div class="wl">${rows.map(t => `<div>${esc(sexed(a.sex, t))}</div>`).join('')}</div>` : ''}
       ${kin ? `<div class="wd">${tr('Семья сейчас', 'The family now')}</div><div class="wl">${kin}</div>` : ''}
       <div class="wb"><button data-who="f" class="${this.on ? 'on' : ''}">👁 ${this.on ? tr('Отпустить', 'Stop') : tr('Следовать', 'Follow')}</button></div>`;

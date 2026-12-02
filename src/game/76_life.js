@@ -82,6 +82,13 @@ const LIFE_ACTS = [];
   A('famwalk', '👨‍👩‍👧', tr('гуляет всей семьёй', 'is out for a family walk'), { at: 'walk', who: 'a', h: [[10, 20.5]], w: 5, fam: 1 });
   A('jog', '🏃', tr('бегает трусцой', 'is out jogging'), { at: 'walk', who: 'a', h: [[7, 10], [17, 21]], w: 3, sp: 9, far: 1 });
   A('stroll', '🌳', tr('гуляет, погода чудесная', 'is out for a stroll'), { at: 'walk', h: [[8, 21]], w: 3 });
+  // toys and occupations in the yard (79_mind.js puts the toy in the hand)
+  A('net', '🦋', tr('ловит бабочек сачком', 'is catching butterflies with a net'), { at: 'yard', who: 'k', h: [[9, 19.5]], w: 5, sp: 7, d: [.3, .5] });
+  A('squirt', '💦', tr('играет в водные пистолетики', 'is having a water pistol fight'), { at: 'yard', who: 'k', h: [[10, 19]], w: 5, sp: 8, d: [.25, .4] });
+  A('bubbles', '🫧', tr('пускает мыльные пузыри', 'is blowing soap bubbles'), { at: 'yard', who: 'k', h: [[9, 20]], w: 4, d: [.2, .35] });
+  A('ball', '⚽', tr('гоняет мяч', 'is kicking a ball around'), { at: 'yard', who: 'ak', h: [[10, 20]], w: 4, sp: 7, d: [.3, .5] });
+  A('phone', '📱', tr('болтает по телефону', 'is chatting on the phone'), { at: 'yard', arms: 4, who: 'a', h: [[9, 21]], w: 2, d: [.1, .2] });
+  A('knit', '🧶', tr('вяжет', 'is knitting'), { at: ['arm', 'sofa'], arms: 1, who: 'o', w: 4 });
 })();
 const LIFE_BY = {}; for (const a of LIFE_ACTS) LIFE_BY[a.id] = a;
 // the pose of a neighbour's arms and legs (they are swinging parts of the model, see partState)
@@ -608,7 +615,7 @@ const Life = {
   },
   tap(c) {
     if (c.dog) { Sfx.play('hi', c); toast(`🐕 ${c.name} (${c.fam.sur}): ${tr('гав!', 'woof!')}`, 2000); return; }
-    Sfx.play('hi', c); const s = c.steps[0];
+    Sfx.play('hi', c); Mind.say(c, 'hi'); const s = c.steps[0];
     if (s && (s.t === 'go' || s.t === 'roam' || s.t === 'wait')) { c.pause = 2; c.yaw = Math.atan2(Walk.p.x - c.x, Walk.p.z - c.z); }
     Who.open(null, c);   // the card: who it is, the family, what everybody is doing (79_who.js)
   },
