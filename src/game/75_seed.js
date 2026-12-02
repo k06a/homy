@@ -74,7 +74,10 @@
 //   through a bedroom, no pencil-case rooms; villa roof terraces have rails on every open edge; the neighbours build the same way (PLAN_GW)
 // gh 9 · gw 36: the Dubai villa (40_house.js gulf, 41_villa.js GU): a majlis with the guests' door, the maid's room behind the kitchen, a garage,
 //   a parapet round the flat roofs, a mashrabiya on the street face, a solid wall round the lot; an older generator never picks the type (htOf)
-const GENV = { gh: 9, gl: 6, gw: 36 };
+// gw 37: a door behind a porch, an arcade or a veranda stays where the house faces the street: their piers are open (34_settle.js PRC_GW);
+//   before, A.doors took the porch for a wall and moved the door to the back of the house; and a village house turns its front to the street
+//   of its slot (place fr), not to the side with the most taken cells around it
+const GENV = { gh: 9, gl: 6, gw: 37 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes

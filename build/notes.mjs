@@ -2,6 +2,16 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
+  363: {
+    ru: ['🚪 Вход в деревенские дома теперь со стороны улицы. Причина была в генераторе: столбы крыльца считались стеной, дверь за крыльцом казалась запертой, и её переносили на заднюю стену. Так было у каждого дома с крыльцом, а всего у пятой части деревенских домов',
+      '🏡 Дом в деревне поворачивается фасадом к улице своего участка, а не к стороне, где вокруг больше всего занято (площадь, задний проулок)',
+      '🧪 Новый тест проверяет каждый деревенский дом в 96 деревнях: дверь смотрит на улицу у 99,8 % (было 80 %), у всех домов с крыльцом дверь под крыльцом',
+      '🆕 Это работает в новых мирах: уже созданные миры сохраняют свои дома'],
+    en: ['🚪 Village houses now have their way in from the street. The cause was in the generator: the posts of a porch counted as a wall, the door behind the porch looked shut and was moved to the back wall. Every house with a porch had it, a fifth of all village houses',
+      '🏡 A village house turns its front to the street of its plot, not to the side with the most taken ground around it (the square, a back lane)',
+      '🧪 A new test checks every house of 96 villages: the door looks onto the street for 99.8 % (80 % before), every house with a porch has its door under the porch',
+      '🆕 This works in new worlds: worlds made before keep their houses'],
+  },
   362: {
     ru: ['🗣️ Жители заговорили: каждая реплика над головой звучит мультяшным «чиби»-голосом на выдуманном языке, похожем по звучанию на язык интерфейса. Японский идёт ровными слогами, китайский, вьетнамский и тайский поют тонами, русский и английский ударяют и проглатывают безударное, турецкий держит гармонию гласных, у каждого из 27 языков свой набор звуков, слогов и мелодии',
       '🧒 Голос следует телу: малыши пищат, женщины выше мужчин, старики мягче и с дрожью; настроение меняет высоту, темп и громкость: испуганный тараторит выше, усталый тянет ниже, злой громче',
