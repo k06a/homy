@@ -3,9 +3,12 @@
 // · the clocks: every per-frame entry of the game gets one (a renamed system must not fall out of the profile into the "dark" time);
 // · the own time: nested clocks add up to the frame, never twice;
 // · spikes: a frame three times the running median is caught with the systems that grew, ordinary frames are not;
-// · the comparison: a change inside the noise of the turns is no change, a real one is caught, counters have their floors.
+// · the comparison: a change inside the noise of the turns is no change, a real one is caught, counters have their floors;
+// · the verdict: the same build against itself passes (two turns alone would fail it most of the time), a slow build fails, and only
+//   the scenario under suspicion is run again.
 import { game } from './gen/load.mjs';
-import { fold, compare, markdown, overBudget, METRICS } from './perf.lib.mjs';
+import { fold, compare as compareN, ab, markdown, overBudget, METRICS, TURNS } from './perf.lib.mjs';
+const compare = (A, B) => compareN(A, B, { turns: 2 });   // (what counts by its size; how many turns a verdict needs is tested after)
 let fail = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fail++; };
 const W = await game(), P = W.Perf;
 // ---- clocks ----
@@ -74,5 +77,27 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   const ob = overBudget(fold(runs([10, 10, 10], { gen: 5 })));
   ok(ob.length && ob[0][1] === 'Land.gen', 'systems over budget come first by how far over: ' + JSON.stringify(ob[0]));
   ok(Object.values(METRICS).every(m => m.length >= 4), 'every metric has a reader, a tolerance, a floor and a gate');
+  // ---- the verdict needs turns ----
+  { const c = compareN(A, slow); ok(c.verdict === 'ok' && c.suspect.some(r => r.key === 'cpu.mean'), `three turns of a build 20% slower: a suspicion, no verdict yet (${TURNS} turns make one)`); }
+  const a8 = [10, 11, 10.5, 10.2, 10.8, 10.4, 10.6, 10.1], b8 = [12.5, 13, 12.8, 12.6, 13.1, 12.7, 12.9, 12.4];
+  { const c = compareN(fold(runs(a8)), fold(runs(b8))); ok(c.verdict === 'worse' && !c.suspect.length, 'eight turns of it: a regression'); }
+  { const c = compareN(fold(runs(a8)), fold(runs([...b8.slice(0, 7), 10.7]))); ok(c.verdict === 'worse', 'one lucky turn of the slow build among eight does not hide it (3 pairs of 64 the wrong way round)'); }
+  { const c = compareN(fold(runs([...a8.slice(0, 7), 13.2])), fold(runs(b8))); ok(c.verdict === 'ok' && !c.suspect.length, 'one turn of the base slower than every turn of the head: the turns mix, no regression (the medians alone differ by 20%)'); }
+}
+// the whole A/B (ab) on made-up turns with the noise of a cloud runner: each number of a turn is its true value times a log-normal factor
+{
+  let seed = 12345; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  const SC = ['idle', 'night', 'drive', 'flight', 'tunnel'], noise = s => Math.exp(s * gauss());
+  const one = (name, k) => { const cpu = 10 * k * noise(.08); return { name, sec: 8, cpu: { mean: cpu, p95: cpu * 2 * noise(.1), max: cpu * 5 * noise(.4) }, spikes: Math.round(8 * noise(.5)), slow: Math.round(6 * noise(.5)), miss: .2 * noise(.3), gens: Math.round(12 * noise(.8)), upMB: 1, draws: Math.round(300 * noise(.03)), tris: 3e5, dark: .2, sys: {} }; };
+  const trial = async slowIn => { const asked = []; const r = await ab(async scen => { asked.push(scen); return [(scen || SC).map(n => one(n, 1)), (scen || SC).map(n => one(n, slowIn === n ? 1.3 : 1))]; }, { rep: 2 }); return { r, asked }; };
+  let fp = 0, two = 0, extra = 0; const N = 3000;
+  for (let i = 0; i < N; i++) { const { r, asked } = await trial(null); if (r.cmp.verdict === 'worse') fp++; if (asked.length > 2) two++; extra += asked.slice(2).reduce((a, s) => a + s.length, 0); }
+  ok(two / N > .5, `two turns alone suspect the same build in ${(two / N * 100).toFixed(0)}% of the runs (that was the verdict before)`);
+  ok(fp / N < .015, `the same build against itself: called slower in ${(fp / N * 100).toFixed(2)}% of ${N} runs (under 1.5%)`);
+  ok(extra / N < 9, `and that costs ${(extra / N).toFixed(1)} more scenario turns a run on average (10 are the two turns of five scenarios)`);
+  let hit = 0, only = 0; const M = 300;
+  for (let i = 0; i < M; i++) { const { r, asked } = await trial('drive'); if (r.cmp.verdict === 'worse' && r.cmp.worse.some(q => q.scen === 'drive' && q.key === 'cpu.mean')) hit++; if (r.more.drive === TURNS - 2) only++; }
+  ok(hit / M > .85, `a scenario 30% slower under the same noise: caught in ${(hit / M * 100).toFixed(0)}% of ${M} runs`);
+  ok(only / M > .85, `with ${TURNS} turns of that scenario and no more`);
 }
 console.log(fail ? `${fail} failed` : 'all passed'); process.exit(fail ? 1 : 0);

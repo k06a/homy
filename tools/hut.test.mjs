@@ -8,17 +8,9 @@
 // 4. With two waters by the lot (the sea or a lake behind the garden and a river beside it or running past into the sea) the seed picks
 //    the water: both choices come up, and a hut on the river stands in river water (no swell), not in the sea.
 import assert from 'node:assert';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { VM_FAST } from './vmfast.mjs';
-import { fileURLToPath } from 'node:url';
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const stub = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, construct: () => stub });
-const ctx = vm.createContext({ console, Math, document: stub, navigator: stub, localStorage: stub, window: stub, MutationObserver: stub, Image: stub, performance, BUILD: { n: 0 }, sessionStorage: stub, setInterval: () => 0, clearInterval: () => 0, addEventListener: () => 0, location: stub, fetch: stub });
-const code = ['00_util', '08_mats', '10_vox', '30_world', '31_terrain', '31_terrforms', '31_terrgeo', '38_port', '40_house', '41_villa', '42_plan'].map(f => fs.readFileSync(path.join(ROOT, 'src/game', f + '.js'), 'utf8')).join('\n');
-vm.runInContext(VM_FAST + 'const ST_G = 1600, Settle = { on: false, pad: () => false, cell: () => ({ s: null }) };\n' + code + '\n;globalThis.T = { genPlan, buildHouse, HTYPES, Terr, siteSet };', ctx);
-const { genPlan, buildHouse, HTYPES, Terr, siteSet } = ctx.T;
+import { game } from './gen/load.mjs';
+// (the whole game without a page: a hand-kept list of source files fell behind the game four times over)
+const W = await game(), { genPlan, buildHouse, HTYPES, Terr, siteSet } = W; W.Settle.on = false;   // (the land by the lot alone, as before: no settlement moves the water)
 const TYPES = Object.keys(HTYPES), LOTS = [200, 300, 400, 600, 800, 1200, 1600, 2400], AREAS = [60, 80, 120, 160, 240, 320, 480, 640];
 const OUTSETS = [['hut'], ['hut', 'shed'], ['hut', 'bath'], ['hut', 'glass'], ['shed', 'hut', 'bath', 'green', 'gazebo'], ['shed', 'hut', 'bath', 'green', 'gazebo', 'glass']];
 let n = 0, bad = 0; const miss = {}, say = t => { bad++; if (bad < 25) console.log('✗ ' + t); };

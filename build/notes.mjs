@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  487: {
+  488: {
     ru: ['🚕 Такси теперь обычная машина: та же физика и тот же водитель, что у всех. Оно объезжает, тормозит перед людьми и машинами, может помяться в аварии и ездит по маршруту целиком, без прыжков. Отличие одно: за руль такси сесть нельзя, только на заднее или переднее пассажирское место',
       '🌊 Ни один водитель больше не въезжает в воду и не съезжает с обрыва: автобус, такси, машины жителей смотрят на свой тормозной путь, и если там вода или край, тормозят. Простоял так полторы секунды: выбирается манёвром вперёд-назад к дороге дальше',
       '🔄 Водители точнее манёврируют: при развороте учитывают, как кузов заносит вбок вокруг задней оси, и больше не царапают стены и соседние машины. Из глухого переулка, где не развернуться, выезжают сначала задом, как живой водитель, и только потом разворачиваются; автобус больше не думает над этим полминуты. Такси, застрявшее поперёк в кустах, выбирается тем же манёвром',
@@ -24,6 +24,10 @@ export const NOTES = {
       '✋ Playing together: a car a friend waved down now stops at the world owner\'s too, even when the friend\'s device lags. An old speed from the network no longer gets it rolling again. A new test, hail.test',
       '🪜 Vehicles drive a road of one-block steps (the decks of old bridges, rough ground): the taxi, the bus, vans and cars no longer take such a stair for a wall and look for a way round. The driver measured the height of the road ahead from the middle of the car instead of the ground under its bumper, and checked the place ahead with the body tilted as it is now, while putting a long vehicle behind itself. New runs on the drivers\' course: a stair of 1 in 5 and a single step for five kinds of vehicle',
       '🛠 Fixed: a dented van could break a frame (the dent wiped a whole door), and a taxi on the physics got an empty height through a field it shared with the body roll'],
+  },
+  487: {
+    ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
+    en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
   },
   486: {
     ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",
