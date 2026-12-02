@@ -142,6 +142,13 @@ General rules that come out of Anton's remarks and measurements. Each names the 
   waves (already in a shader) and clouds cost < 0.2 ms of a ~24 ms CPU frame, so WebGPU compute cannot win there; WebGL2 and WebGPU share
   no resources, so a WebGPU result reaches a WebGL texture only through the CPU. Measure before porting (`?lbench`, a GPU timer per frame,
   the two ways by turns).
+- **Whatever shines with a light of its own goes through one scale and one function** (`src/game/19_glow.js`). Its brightness is a
+  number in one unit (1 = the white of the picture, linear light), kept in one table (`GLOW.lum` by material, `GLOW.sun/moon/flare`),
+  and every program that draws a light turns it into colour with the same `emit()` of `GLOW_GLSL` (main, sky, lamp points). No shader
+  pushes a colour over white any other way, and a new glowing thing is a row of the table, not a branch of its own. The picture before
+  the post pass is a float target (`Glow.fmt`, the far layer too) so these values survive; the post pass alone decides what the screen
+  gets: the values themselves on an HDR screen (`Hdr`, `src/game/20_hdr.js`), a bloom plus a tone curve that leaves every value up to
+  white untouched on an ordinary one (`Glare`, `tone()` in `FS_POST`). Test: `tools/glow.test.mjs`.
 
 ### Controls
 
@@ -390,7 +397,7 @@ Enforced by `tools/sport.test.mjs` (a world before `SPORT_GW` has no new grounds
 ### Generator version floor: old rules are deleted, old worlds are rebuilt
 
 Anton (2026-12-02), on collapsing ancient generator versions: "Давай… Я новые миры сделаю, не проблема". Version gates keep old worlds
-the same, but every gate is a second code path that is never run in a new world (by build 466: ~40 constants and ~335 lines of checks in
+the same, but every gate is a second code path that is never run in a new world (by build 467: ~40 constants and ~335 lines of checks in
 40 files, 2–3% of the game). So the gates are temporary:
 
 - `GFLOOR` (`src/game/75_seed.js`) is the oldest `gh` / `gl` / `gw` this build still makes. Now and then it is raised (all three
@@ -407,7 +414,7 @@ the same, but every gate is a second code path that is never run in a new world 
 - **A collapse proves itself.** The golden worlds below the floor leave `tools/gen/golden.mjs`; each spec not already there comes back once
   with the current numbers (what `Seed.lift` makes of it), and its hashes are written by the code **before** the collapse (a worktree of
   `main`, `UPDATE=new`). The same hashes after the collapse show the current rules were kept. The house hashes of `tools/villa.test.mjs` and
-  `tools/roomy.test.mjs` are made the same way (build 466: all 47 worlds of main and both house hashes equal before and after).
+  `tools/roomy.test.mjs` are made the same way (build 467: all 47 worlds of main and both house hashes equal before and after).
 - **Tools pin the current numbers.** A tool or test that builds a world takes `GENV` from `tools/genv.mjs` (or `process.env.GW`), never a
   number below the floor: such a world would run rules that are gone. Tests that compared an old version with the new one keep only the
   checks of the current one.
