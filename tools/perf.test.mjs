@@ -50,6 +50,10 @@ const runs = (v, o) => v.map(c => [rep('drive', c, o)]);
   // That must not fail a PR; frames over 50 ms (absolute, the hitch a player sees) are what gates.
   ok(compare(fold(runs([30, 30, 30], { spikes: 3, slow: 3 })), fold(runs([15, 15, 15], { spikes: 12, slow: 3 }))).verdict === 'ok', 'faster frames with the same hitches: more spikes by the median, no regression');
   ok(compare(fold(runs([30, 30, 30], { slow: 3 })), fold(runs([30, 30, 30], { slow: 12 }))).worse.some(r => r.key === 'slow/min'), 'more frames over 50 ms: a regression');
+  // a scenario where the world fills in while measured (cold): the faster build shows more in the same seconds, so its draws are no regression
+  const fill = (v, o) => v.map(c => [Object.assign(rep('cold', c, o), { fill: 1 })]);
+  ok(compare(fold(fill([10, 10, 10], { draws: 220 })), fold(fill([10, 10, 10], { draws: 320 }))).verdict === 'ok', 'more draws while the world fills in faster: not a regression');
+  ok(compare(fold(fill([10, 10, 10])), fold(fill([13, 13, 13]))).worse.some(r => r.key === 'cpu.mean'), 'but a slower frame still is, in that scenario too');
   const md = markdown(slow, compare(A, slow), { a: 'main', b: 'PR' });
   ok(/❌/.test(md) && /\| drive \|/.test(md), 'the table names the failing metric and the scenario');
   const ob = overBudget(fold(runs([10, 10, 10], { gen: 5 })));

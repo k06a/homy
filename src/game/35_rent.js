@@ -7,7 +7,7 @@ const RENT_GW = 40, RENT_G = 480;
 // It runs along the jetty, SLIP_V cells to one side of it (clear of the moored kayaks), SLIP_W cells either side of its middle: a straight
 // slope of one cell in SLIP_K, through the height of the jetty deck where u = -8, cut into the bank where the bank is higher and built up
 // in the water down to three cells under it; on the land above, the ground as it is (cars come over it)
-const SLIP_GW = 56, SLIP_V = 20, SLIP_W = 6, SLIP_K = 3;
+const SLIP_GW = 59, SLIP_V = 20, SLIP_W = 6, SLIP_K = 3;
 // where the k-th kayak (0..3) of a place is moored: [u along the jetty, v across it], b — where the water is deep enough. Two on each side
 // of the jetty, side by side (a kayak is 3.6 m long and 0.76 m wide), the hull wholly over deep water
 const rentSlot = (b, k) => [b + 11, (k & 1 ? 1 : -1) * (6.1 + (k >> 1) * 4.6)];

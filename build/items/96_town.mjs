@@ -207,11 +207,17 @@ item('traffic_light', { name: 'Светофор', cat: 'sfurn', emoji: '🚦', s
 // away from the back of the box (room for a ponytail or a backpack), o.shorts and o.tee bare the shins and the forearms.
 export const pplDraw = (m, size, o) => {
   const W = size[0], cx = W / 2, leg = o.leg, body = o.body, head = o.head, hw = o.hw, hd = o.hd, bz = o.bz != null ? o.bz : Math.floor((size[2] - 5) / 2), hz = o.hz || 0, period = .55;
-  // legs (pants + shoes)
-  for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph }, () => {
-    m.box(x, 2, bz + 1, 2, leg - 2, 3, 3); m.box(x, 0, bz + 1, 2, 2, 4, 4); if (o.skirt) m.box(x, 2, bz + 1, 2, 2, 3, 0);
-    if (o.shorts) m.box(x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0);
-  });
+  // legs (pants + shoes), each of two parts that bend at the knee (src/game/63_legs.js): the thigh swings about the hip (kn: where its
+  // knee is), the shin with the shoe about the knee (hy: where its hip is, so it follows the thigh). Halves: the knee at the middle
+  const kn = Math.max(2, Math.round(leg / 2));
+  for (const [x, ph] of [[cx - 3, 0], [cx + 1, Math.PI]]) {
+    const one = (y0, y1) => {   // the boxes of the leg, cut to the rows y0 … y1 − 1
+      const B = [[x, 2, bz + 1, 2, leg - 2, 3, 3], [x, 0, bz + 1, 2, 2, 4, 4]]; if (o.skirt) B.push([x, 2, bz + 1, 2, 2, 3, 0]); if (o.shorts) B.push([x, 2, bz + 1, 2, Math.max(1, leg - 5), 3, 0]);
+      for (const [bx, by, bzz, w, h, d, sl] of B) { const a = Math.max(by, y0), b = Math.min(by + h, y1); if (b > a) m.box(bx, a, bzz, w, b - a, d, sl); }
+    };
+    m.part({ t: 'swing', axis: 'x', p: [x + 1, leg, bz + 2.5], amp: .55, period, walk: 1, ph, kn }, () => one(kn, leg));
+    m.part({ t: 'swing', axis: 'x', p: [x + 1, kn, bz + 2.5], amp: .55, period, walk: 1, ph, hy: leg }, () => one(0, kn));
+  }
   // body (top), skirt or belt
   m.box(cx - 4, leg, bz, 8, body, 5, 2); m.box(cx - 2, leg + body - 1, bz + 4, 4, 1, 1, 0);
   if (o.skirt) { m.box(cx - 5, leg - 3, bz - 1, 10, 4, 7, 3); m.box(cx - 4, leg + 1, bz, 8, 1, 5, 3); }
