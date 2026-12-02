@@ -2,13 +2,31 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  378: {
+  379: {
     ru: ['🗺️ В мире появилось десять новых находок для прогулок (в новых мирах): 🍄 ведьмины круги из грибов, 🐜 муравейники в лесу, 🪨 каменные пирамидки на перевалах, 🗿 каменные круги с перемычками и алтарём, 🪣 старые колодцы с воротом и ведром, 🏚️ развалины домов с уцелевшим фронтоном и трубой, 🔥 старые кострища с брёвнами вокруг, ♨️ горячие источники в снегах и горах, ⚓ остовы лодок на морских пляжах, ⛩️ тории с каменной дорожкой и фонарями в сакуровых краях',
       '🧭 Каждая находка стоит там, где ей место: на ровной поляне, вдали от дорог, городов и полей, и подсказка внизу экрана называет её, когда ты рядом',
       '📅 Это первая ежедневная десятка: теперь каждый день мир пополняется десятью новыми вещами'],
     en: ['🗺️ Ten new things to come across on a walk (in new worlds): 🍄 fairy rings of mushrooms, 🐜 anthills in the forest, 🪨 cairns on mountain passes, 🗿 stone circles with lintels and an altar stone, 🪣 old wells with a windlass and a bucket, 🏚️ ruined cottages with the gable end and the chimney still standing, 🔥 old campfires with logs around them, ♨️ hot springs in the snow and the mountains, ⚓ shipwrecks on sea beaches, ⛩️ torii gates with a stone path and lanterns in the sakura lands',
       '🧭 Each stands where it belongs: in a level clearing, away from roads, towns and fields, and the hint at the bottom of the screen names it when you are near',
       '📅 The first daily ten: from now on the world grows by ten new things every day'],
+  },
+  378: {
+    ru: ['🧊 Лёд на озёрах и реках может не выдержать. Прочность считается из толщины и температуры: толщина растёт по закону Стефана из морозных градусо-дней сезона (мир начинается в начале зимы, около 24 см, к середине зимы до метра, в оттепель лёд гнилой), тоньше над родниками, на реках и в море, а тёплый, солнечный и дождливый лёд слабее. Что выдержит, считается по формуле Голда P = K·h²',
+      '🚙 Нагрузка равна массе класса машины из общей физики: седан в начале зимы проезжает, монстр-трак (5 т) и автобус (12 т) проваливаются, над родником или на реке не держит и легковую, человек пешком почти никогда. Быстрая машина может уйти от трещин, медленная или стоящая — нет',
+      '💥 Сначала из-под колёс бегут радиальные трещины, потом кольцевая, лёд звенит и трещит, и плита внутри кольца уходит под воду: всплеск, осколки, вокруг полыньи льдины. Машина тонет носом вниз, пузыри поднимаются',
+      '🏊 Когда вода доходит до сидений, игрока выбрасывает из машины и он всплывает (прыжок). В затонувший транспорт сесть нельзя: это общее правило для любой машины под водой',
+      '❄️ Полынья замерзает по тому же закону: через пару игровых часов её затягивает молодой тёмный лёд, тонкий и слабый, через несколько дней он как весь остальной; трещины залечиваются за пару часов мороза. В оттепель вода стоит открытой',
+      '🌊 На замёрзшей воде больше нет волн: слой морских волн и пены теперь знает, где вода покрыта льдом, по тому же правилу, по которому генератор кладёт лёд, и над льдом ничего не рисует. Лодкам, пловцам и животным там тоже нечего качать',
+      '🌐 Трещины и полынья состоят из блоков мира: они сохраняются и приходят другим игрокам как любые правки, и всплеск с осколками каждый видит у себя. Замораживает хозяин мира',
+      '🧪 Новый тест tools/ice.test.mjs: сезон, кто проваливается, трещины до пролома, скорость, замерзание, сохранение'],
+    en: ['🧊 The ice of lakes and rivers may not hold. Its strength comes from thickness and temperature: it grows by Stefan\'s law from the frost degree-days of the season (a world starts early in the winter at about 24 cm, by midwinter up to a metre, in a thaw it is rotten), thinner over springs, on rivers and on the sea, and warm, sunny or rain-soaked ice is weaker. What it holds follows Gold\'s formula P = K·h²',
+      '🚙 The load is the mass of the vehicle class from the one shared physics: a sedan crosses at the start of the winter, a monster truck (5 t) and a bus (12 t) go through, over a spring or on a river not even a car is safe, a person on foot almost never. A fast car may outrun the cracks, a slow or standing one does not',
+      '💥 Radial cracks run out from under the wheels first, then the ring crack, the ice rings and creaks, and the plate inside the ring drops: a splash, shards, floes around the hole. The vehicle sinks nose first, bubbles come up',
+      '🏊 When the water reaches the seats the player is thrown out and swims up (jump). Nobody can get into a sunken vehicle: a general rule for any vehicle under water',
+      '❄️ A hole freezes over by the same law: young dark ice, thin and weak, closes it in a couple of game hours, after some days it is like the rest; cracks heal in a couple of hours of frost. In a thaw the water stays open',
+      '🌊 No more waves on frozen water: the sheet of sea waves and foam now knows where the water is covered with ice, by the same rule the generator lays the ice with, and draws nothing over it. Nothing rocks boats, swimmers or animals there either',
+      '🌐 Cracks and holes are blocks of the world: they are saved and reach the other players like any edit, and everybody sees the splash and the shards. The owner of the world freezes them',
+      '🧪 New test tools/ice.test.mjs: the season, who goes through, cracks before the break, speed, freezing over, saving'],
   },
   377: {
     ru: ['🌙 Ночью мир живёт своей жизнью: над тёплыми лугами у воды вспыхивают волнами светлячки, в сумерках над охотничьими угодьями кружат летучие мыши, совы сидят на макушках высоких деревьев, ухают, перелетают и пикируют за мышами',
