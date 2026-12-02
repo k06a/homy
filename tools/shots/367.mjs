@@ -36,7 +36,7 @@ const ROWS = `(()=>{ sheet(); const T = G.Town, R = G.dbg.ROAD, x = G.Walk.w.T.l
 export default {
   start: [...game({ ...TOWN, site: ['town'] }, 20261139), LIB, '(()=>{ G.Quality.lock = 7; return 1 })()', 'wait:8000'],
   shots: [
-    { name: 'cars-park', title: 'A street parked full: saloons, hatchbacks, estates, coupes, off-roaders, seven-seaters, minivans, pickups and three-wheelers, each in a kit with its own bumpers, grille, lamps, rims and colours', steps: [ROWS, 'view(PX, G.dbg.ROAD.c, 20, 45, -50)', 'wait:14000'] },
+    { name: 'cars-park', note: 7, title: 'A street parked full: saloons, hatchbacks, estates, coupes, off-roaders, seven-seaters, minivans, pickups and three-wheelers, each in a kit with its own bumpers, grille, lamps, rims and colours', steps: [ROWS, 'view(PX, G.dbg.ROAD.c, 20, 45, -50)', 'wait:14000'] },
     { name: 'cars-park-low', title: 'The same street at eye height', steps: [ROWS, 'look(PX - 80, GY + 7, G.dbg.ROAD.c, Math.PI / 2, -.08)', 'wait:14000'] },
     { name: 'cars-kits', title: 'Kits and their parts combined: chrome or sport bumpers, bull bars, snorkels, scoops, roof racks, wings, running boards, two-tone and wood paint, eight rim designs', steps: [KITS, 'wait:2500'] },
     { name: 'cars-three-rows', title: 'Three rows of seats: seven-seat SUVs, crossovers and estates, a limousine, long people carriers and a high-roof minibus with four rows', steps: [BIG, 'wait:2500'] },
