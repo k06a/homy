@@ -3,7 +3,7 @@
 // and once after an update ("What's new"). A PR adds its entry under the number it expects; the merge queue (tools/queue.mjs)
 // gives it the number it really gets and writes this file.
 export const NOTES = {
-  487: {
+  488: {
     ru: ['🚆 Железные дороги в новых мирах соединяют города линиями, а не только кольцами: поезд идёт от конечной станции до конечной, останавливается в городах по пути и возвращается обратно. Линия обходит каждый город и деревню по кратчайшему пути, а не режет их насквозь',
       '🔁 На конечной станции всё по-настоящему: пассажиры выходят, локомотив отцепляется, уходит в тупик, по соседнему пути петли обгоняет свой состав, через стрелки заходит с другого конца, прицепляется и везёт тот же поезд назад. Если едешь в вагоне, игра подскажет, что происходит',
       '🛤️ Где много людей (большие города на концах или оживлённое сообщение), линия двухпутная: у каждого направления свой путь, по ней ходят сразу несколько поездов с интервалом, а на станциях по платформе с каждой стороны',
@@ -14,6 +14,10 @@ export const NOTES = {
       '🛤️ Where there are many people (big cities at the ends or busy traffic) the line has two tracks: each way its own, several trains spaced out at once, and a platform on each side at the stations',
       '🚦 Block signals stand along lines and loops: red while the block ahead is taken, yellow before a taken one, green when clear. A starting signal clears only just before the departure',
       '🧪 A new test, rline.test: 60 lines in four worlds, the run round (the coaches stand, the loco passes on the other track), two trains never on one track, no train ever passes a red signal, the driver keeps the timetable within 4 cm'],
+  },
+  487: {
+    ru: ["🚂 Мир больше не зависает, пока строится, когда уклон не подходит единственному городу на железной дороге: петля пробует другую сторону города, а где не подходит ни одна, линии там нет. Из-за этого игра могла замереть на стартовом экране или при входе в мир и больше не отвечать (например, мир 20261146 с домом в городе)"],
+    en: ["🚂 A world no longer hangs while it is made when the grade does not suit the only town on a railway: the loop tries another side of the town, and where none suits there is no line. Because of it the game could freeze on the start screen or on entering a world and never answer again (the world 20261146 with a house in a town, for one)"],
   },
   486: {
     ru: ["🛣️ На дорогах новых миров больше нет ступенек на поворотах: на широкой дороге, которая поворачивает и одновременно поднимается, высота раньше прыгала до 1.3 кубика поперёк полос с внутренней стороны поворота. Теперь она идёт ровно",

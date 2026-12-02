@@ -487,7 +487,7 @@ a few cells, land and heavier hulls stop a hull, lighter ones are shoved, far to
 
 ### Railways join towns; a train is moved the way real ones are
 
-The rule (2026-12-02, build 487): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second
+The rule (2026-12-02, build 488): railways connect towns and need not be loops. Trains shuttle back and forth, busy lines get a second
 track, and a terminus works like a real one: the loco runs round its train and couples at the other end. Nothing on the railway is a
 shortcut that a real railway would not take.
 
