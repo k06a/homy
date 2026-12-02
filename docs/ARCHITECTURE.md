@@ -276,9 +276,16 @@ Design and migration: `docs/WORLDGEN.md`.
 
 - **A level reads only levels above it, inside a declared padding.** A coarse decision (where a town stands, where a road goes) never
   samples a finer field than its own level (`Terr.nat` is the finest one). Breaking it made the first column of a fresh area depend on
-  400 to 570 settlement cells (1.1 to 2 s, build 423). Test today: none can catch it yet; `tools/lv.test.mjs` (padding audit and cone
-  budget) comes with phase 1 of the migration, and every new level must pass it.
-- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key, an object
+  400 to 570 settlement cells (1.1 to 2 s, build 423). A new generator layer is an `Lv.def` (`src/game/30_lv.js`) with its level and
+  its reads; `Lv.audit` records every read outside them. Tests: `tools/lv.test.mjs` (the audit catches reads outside the padding,
+  undeclared reads and reads of a finer level; a toy three-level generator gives the same records in any order and copy; its cone is
+  bounded), `tools/cone.test.mjs` (a ratchet on the first column's cone of today's generator: Terr.nat calls, settlement cells, roads;
+  it may only shrink, `UPDATE=1` lowers it). Since gw 57 the coarse decisions (town and airport sites, the ends and lines of roads and
+  footpaths) read `Terr.natC`, the land without what finer levels add: before, the first sample near a volcano traced all its lava flows
+  (a third of the first look, also in worlds without a chosen relief). Heights (profiles, columns) still read `Terr.nat`. Test:
+  `tools/cone.test.mjs` (the sites and road lines of 144 cells by two volcanoes trace no lava plan).
+- **Chunks of one level are independent: any worker, any order, the same bytes.** Randomness is a hash of the chunk's key (`lvHash`,
+  `lvRnd`), an object
   belongs to the one chunk holding its anchor, and a stateful `RNG` lives only inside one chunk. Test: `tools/gen.test.mjs determinism`
   (columns, tiles, plans and residents asked in the opposite order, in another copy of the game, after another world).
 - **Correct by construction, critics only in tests.** A parent reserves (a town disc, a road corridor, a deck); a child fills inside and
@@ -296,13 +303,29 @@ Design and migration: `docs/WORLDGEN.md`.
   join/ride/tick sequences keep `!pl.vn || pl.vu.length >= pl.vn`).
 - **No loop dies from one system's error.** `frame()` (`src/game/99_main.js`) asks for its next frame in `finally`; `Bg.step` runs its
   parts (`Bg.parts`: world, own body, animations, network) each in its own `try`, so a throwing world never stops the network step that
-  heals the shared state. An error is logged once a second per message (`errOnce`), not once per frame. Test: `tools/netride.test.mjs` parts 2 and 3.
+  heals the shared state. Each error goes to `Guard.fail` (below), logged once a second per kind. Test: `tools/netride.test.mjs` parts 2 and 3.
 - **Every key the code reads from a constant table exists.** `LAMP.rev` had slipped into a comment (build 378) and the one branch that
   reads it threw at night for every reversing car. Test: `tools/config.test.mjs` checks each `NAME.key` read in `src/game` against the
   table on `window.G` (all-caps, data only), and draws every lamp state of a real car.
 - **An object answers from the moment it is made.** A `Camera` made its frustum planes only in `update`, so a system that asked
   `boxVisible` before the first frame (the circus on a guest's first frames, build 392) threw. State that others read is created in the
   constructor with a safe meaning (planes of zeros: everything visible), never lazily by one particular caller. Test: `tools/config.test.mjs` part 3.
+- **Every per-frame entry of a system runs isolated** (`Guard` in `src/game/01_guard.js`). `Guard.arm(window.G)` wraps the `tick`,
+  `update` and `frame` of every module on `G` (76 entry points; `Perf` puts its clocks outside them when profiling): a throw is caught, counted per kind with its stack and logged once a second,
+  and the caller goes on. A system that fails on every call (`GUARD.burst` in `GUARD.win` ms) rests 2 s, then twice as long after each failed
+  try, up to 60 s; a healthy try ends the rest. A new system is guarded by its method names alone; a per-frame entry whose result is used
+  must not be named `tick` / `update` / `frame`. Errors of handlers, timers, promises and workers reach the same place (`Guard.fail`).
+  Test: `tools/guard.test.mjs` (unit: breaker, report; page: a fault injected into the live `Lamps.tick`).
+- **Every error and freeze becomes a report Anton can paste.** The first error of a new kind opens the error card (`News` mode `err`):
+  what broke, that the game goes on, the report (build, world seed and code, place, device, each error with count and stack, freezes,
+  resting systems, the log), Copy, Share (with a picture of the moment, `Guard.grab`) and Restart (saves first); the ⚠️ button keeps it at
+  hand. A frame over `GUARD.freeze` ms (and 4× the usual frame) is a freeze named by its deepest slow system (`Walk.update › Town.update ›
+  Lamps.tick 1200 ms`); a watchdog worker notes a main thread that stops beating in IndexedDB, so a hang that never ended is named at the
+  next start. Test: `tools/guard.test.mjs` page parts 6 to 9.
+- **A note left for the next visit is read before anything of this visit can write the same key.** The watchdog of a new visit starts
+  only after `Guard.stale()` has read the last visit's note, and arms on its first beat (a drawn frame), so a slow start (a phone
+  building the world before its first frame) is neither a hang nor able to overwrite or take back the note of the visit that really
+  hung. Test: `tools/guard.test.mjs` page part 9 (the reopened page stands 5.5 s before its first frame).
 
 ## Liquids in the voxel world
 

@@ -2,7 +2,7 @@
 // The last few go into the bundle and into version.json; the game shows them on the update card (with an RU/EN switch)
 // and once after an update ("What's new"). Before publishing a new version add an entry with its number here.
 export const NOTES = {
-  433: {
+  435: {
     ru: ['🏪 Магазины и кафе в городах получили настоящие планировки по образцу реальных: за перегородкой с дверными проёмами задняя зона, склад, туалет для персонала, у кафе кухня за стойкой и туалет для гостей из зала',
       '🥐 У каждого ремесла своя задняя комната: пекарня с печью за прилавком, холодная камера у мясника и рыбной лавки, провизорская у аптеки, комната персонала у парикмахерской',
       '☕ Стойка кафе идёт вдоль стены от двери кухни: бариста выходят прямо к ней, гости стоят в очереди или сидят на табуретах, столы расставлены сеткой с площадью на место по нормам (кафе 1,5 м², ресторан 1,8 м²)',
@@ -19,6 +19,30 @@ export const NOTES = {
       '📐 The norms (Neufert, Metric Handbook, Russian SP 257, ADA) and the rules of the generator are in docs/PLANS.md; the critic and its test, tools/venue.test.mjs, cover 2250 venues of 12 worlds',
       '🏠 In tiny houses the floor at the foot of the stairs is part of the room again: the kitchen-diner and the one room of a small flat go round the stairs instead of losing the strip of floor beside them. The share of houses where the critic finds a room too small fell from 25.6 % to 22.3 %',
       '🆕 In new worlds. Next in turn: offices, schools and hospitals, hotels, sport, transport and factories'],
+  },
+  434: {
+    ru: ['⚠️ Окно ошибки: если в игре что-то сломалось, открывается карточка с тем, что именно сломалось, и полным отчётом (сборка, сид и код мира, где ты был, устройство, каждая ошибка со стеком и счётчиком, фризы, журнал). 📋 Копировать отчёт, 📤 Поделиться (вместе с картинкой момента), 🔄 Перезапустить (мир сохраняется). Кнопка ⚠️ сверху держит его под рукой',
+      '🛡️ Ни одна система больше не роняет игру: каждый tick/update/frame всех ~76 систем работает изолированно. Ошибка ловится и пишется в отчёт, остальной кадр идёт дальше. Система, которая падает каждый кадр, отдыхает 2 с, потом вдвое дольше, и сама возвращается, когда ошибка уходит',
+      '🧊 Фризы видны: кадр дольше 0.7 с записывается вместе с самой глубокой медленной системой (например, Walk.update › Town.update › Lamps.tick 1200 мс), а сторож в отдельном потоке замечает зависший главный поток. Если игра зависла намертво и её перезапустили, следующий запуск скажет, что она зависла и где'],
+    en: ['⚠️ An error card: when something in the game breaks, a card shows what broke and the full report (build, world seed and code, where you were, the device, every error with its stack and count, freezes, the log). 📋 Copy report, 📤 Share (with a picture of the moment), 🔄 Restart (the world is saved). The ⚠️ button at the top keeps it at hand',
+      '🛡️ No system can take the game down any more: every tick/update/frame of all ~76 systems runs isolated. An error is caught and reported, the rest of the frame goes on. A system that fails on every frame rests for 2 s, then twice as long, and comes back by itself once the error is gone',
+      '🧊 Freezes are seen: a frame over 0.7 s is written down with the deepest slow system (e.g. Walk.update › Town.update › Lamps.tick 1200 ms), and a watchdog thread notices a hung main thread. If the game hung for good and was restarted, the next start says it froze, and where'],
+  },
+  433: {
+    ru: ['🌋 Новые места мира открываются примерно на треть быстрее: где встанет город, аэропорт или пройдёт дорога, генератор теперь решает по земле без лавовых потоков вулканов. Раньше первая же проба места для посёлка рядом с вулканом прокладывала все его потоки лавы, даже в мирах без выбранного рельефа. Вызовов рельефа на первый взгляд почти вдвое меньше (165–280 → 105–141 тыс.), сам взгляд 1,1–1,9 → 0,85–1,1 с',
+      '🏘️ Города и дороги стоят там же: из 1489 посёлков пяти миров не сдвинулся ни один, из 2445 дорог изменилась одна. Новое правило только для новых миров (версия генератора 57)',
+      '🧪 cone.test проверяет, что места городов и линии дорог не трогают лаву, и опустил потолки конуса',
+      '🧱 Фундамент нового генератора мира: уровни (макро 20 км → регион 5 км → район 1,3 км → квартал 320 м → участок 64 м), у каждого куски фиксированного размера, объявленный отступ чтения и случайность из хэша ключа. Любой воркер считает любой кусок в любом порядке и получает те же байты. План и источники: docs/WORLDGEN.md',
+      '📏 Линейка «конуса» первой колонки: сколько рельефа, посёлков и дорог игра считает, прежде чем показать первый кусок свежего района (сейчас 135–185 тыс. вызовов рельефа и около 400 ячеек посёлков). Дальше эти числа может только уменьшать каждый этап нового генератора',
+      '🧪 Новые тесты lv.test (хэш однороден и лавинен, игрушечный генератор совпадает в любом порядке и копии, аудит ловит чтение за отступом) и cone.test (храповик конуса)',
+      '🧭 Исправлено: день жителя (поездка на поезде) зависел от того, в какой час о нём впервые спросили; теперь он считается только по номеру дня'],
+    en: ['🌋 New parts of the world open about a third faster: where a town, an airport or a road goes is now decided on the land without the lava flows of the volcanoes. Before, the very first sample of a village site near a volcano traced all its lava flows, even in worlds with no relief chosen. Almost half as many relief calls for the first look (165–280 → 105–141 thousand), the look itself 1.1–1.9 → 0.85–1.1 s',
+      '🏘️ Towns and roads stand where they stood: of 1489 settlements in five worlds none moved, of 2445 roads one changed. The rule is for new worlds only (generator version 57)',
+      '🧪 cone.test checks that town sites and road lines leave the lava alone, and the cone ceilings are lower',
+      '🧱 The foundation of the new world generator: levels (macro 20 km → region 5 km → district 1.3 km → block 320 m → lot 64 m), each in chunks of a fixed size, with a declared reading padding and randomness from a hash of the key. Any worker makes any chunk in any order and gets the same bytes. Plan and sources: docs/WORLDGEN.md',
+      '📏 A ruler for the cone of the first column: how much relief, how many settlements and roads the game computes before it shows the first piece of a fresh area (135–185 thousand relief calls and about 400 settlement cells today). From now on every stage of the new generator may only make these numbers smaller',
+      '🧪 New tests lv.test (the hash is uniform and avalanches, a toy generator agrees in any order and copy, the audit catches reads past the padding) and cone.test (the cone ratchet)',
+      '🧭 Fixed: a resident\'s day (a trip by train) depended on the hour it was first asked about; now it is computed from the day number alone'],
   },
   432: {
     ru: ['🚴 Велосипедисты по-настоящему крутят педали: у людей появились колени, ступни стоят на педалях, шатуны вращаются вместе с колёсами, а каденс растёт со скоростью (около 70 об/мин в городе и до 100 на максимуме). Когда велосипедист тормозит, он перестаёт крутить, и шатуны встают горизонтально. Колёса велосипедов теперь тоже катятся',

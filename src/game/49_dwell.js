@@ -40,7 +40,7 @@ const DW_LMIN = 6;   // the part beside the stairs joins the room when it is thi
 // DW4_GW: the floor beside the foot of the stairs belongs to the day room even where it is narrow: the way onto the first flight is floor
 // of that room (one crosses it like any aisle), so a strip of 0.8 m beside it with the 0.6 m way is 1.4 m of the room, not a lost pocket;
 // the one room of a small flat (a studio, a cottage room) goes round its stairs too (a kitchen run along the strip, as tiny houses do)
-const DW4_GW = 57;
+const DW4_GW = 58;
 const DW_DAY = { kd: 1, cot: 1, studio: 1, living: 1, kl: 1, kitchen: 1, dining: 1 };
 // the rooms of a narrow house of one room a storey with a kitchen-diner below (DW3_GW), four storeys or more: the living room above it
 // (three: a bedroom with its bath, a bedroom)

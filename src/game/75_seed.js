@@ -124,13 +124,16 @@
 //   kind in several sizes and a critic prices each layout (earthworks, bridges, lost movements, clashes with roads and tracks); a road into
 //   a city comes in along a radius and meets its ring on a roundabout (35_roads.js radial); two roads that leave a settlement the same way
 //   are one road up to a fork (35_roads.js fork); a railway close by decides which road goes over
-// gw 57: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
+// gw 57: the coarse decisions (where a town, an airport, a footpath's end and the line of a road or a footpath go) read the land without the
+//   lava flows of the volcanoes (31_terrain.js SITE_GW, Terr.natC): the flows are traced only where the land by a volcano is made, and the
+//   first look at a new area is about a fifth faster (tools/cone.test.mjs); towns and roads stand where they stood, but for the rare one by a volcano
+// gw 58: venue floor plans from the plans of real shops and cafés (47_vplan.js VPLAN_GW, docs/PLANS.md): a back of house behind a partition
 //   with doorways (a stockroom, a kitchen behind the counter, a bake room, a cold room, a staff toilet, a guests' toilet off the dining room),
 //   round the stair hall of the flats above; the café counter along a side wall from the kitchen door, tables on a grid by the m² of a seat;
 //   every place of a person reached from the door by a way round the fittings (Vplan.route; tools/venue.test.mjs)
 //   and (49_dwell.js DW4_GW) the floor beside the foot of the stairs is part of the day room even where it is narrow, a small flat's one room
 //   goes round its stairs too
-const GENV = { gh: 9, gl: 8, gw: 57 };
+const GENV = { gh: 9, gl: 8, gw: 58 };
 const Seed = {
   VER: 1,
   MIN: 10,   // hex characters of the shortest seed: the 5 header bytes
