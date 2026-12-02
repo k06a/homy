@@ -1,4 +1,5 @@
 import { item } from '../dsl.mjs';
+import { tack, TACK_F } from './95_animals.mjs';
 
 // Visitors from space and fairy-tale creatures (cat: 'animal', with animal.kind 'alien' | 'magic'): they live by the same rules as the animals
 // (see 95_animals.mjs: they face +z, stand on y = 0, are centred on x) and are switched on and off as categories of their own.
@@ -36,7 +37,8 @@ item('ufo', { name: 'Летающая тарелка', cat: 'myth', emoji: '🛸
 
 // ---------- fairy-tale creatures ----------
 // a dragon: a long body with a spiked back, horns, big leathery wings
-item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26, 80], grip: [{ g: [[33.5, 20, 47], [38.5, 20, 47]], r: [[33, 19.5, 73], [39, 19.5, 73]] }], animal: A('fly', 15, ['mountain', 'forest', 'snow', 'desert', 'meadow'], 'magic'), slots: [['Чешуя', '#c8372d', 'plain'], ['Брюхо', '#f0c060', 'plain'], ['Крылья', '#8a2a24', 'fabric'], ['Рога и когти', '#f4efe2', 'plain'], ['Глаза', '#ffe45a', 'glow']] }, m => {
+// a dragon's rider kneels up on its back: the feet against the flanks behind the wings (grip f)
+item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26, 80], grip: [{ g: [[33.5, 20, 47], [38.5, 20, 47]], r: [[33, 19.5, 73], [39, 19.5, 73]], f: [[28.5, 9, 38], [43.5, 9, 38]] }], animal: A('fly', 15, ['mountain', 'forest', 'snow', 'desert', 'meadow'], 'magic'), slots: [['Чешуя', '#c8372d', 'plain'], ['Брюхо', '#f0c060', 'plain'], ['Крылья', '#8a2a24', 'fabric'], ['Рога и когти', '#f4efe2', 'plain'], ['Глаза', '#ffe45a', 'glow']] }, m => {
   m.ell(36, 10, 38, 6.5, 6, 15, 0); m.ell(36, 7, 38, 5, 3.4, 13, 1);                                            // body and belly
   for (let i = 0; i < 22; i++) { const z = 23 - i, r = Math.max(1, 5 - i * .2), y = Math.round(9 - i * .12); m.box(Math.round(36 - r), y - Math.ceil(r * .7), z, Math.round(r * 2), Math.ceil(r * 1.4), 1, 0); }   // tail
   m.box(33, 6, 0, 6, 1, 4, 3); m.box(34, 6, 4, 4, 1, 2, 3);                                                     // tail spade
@@ -56,7 +58,7 @@ item('dragon', { name: 'Дракон', cat: 'myth', emoji: '🐉', size: [72, 26
   });
 });
 // a unicorn: a white horse with a rainbow mane and a golden horn
-item('unicorn', { name: 'Единорог', cat: 'myth', emoji: '🦄', size: [12, 46, 48], grip: [{ g: [[4, 32, 24], [8, 32, 24]], r: [[4, 30.5, 46], [8, 30.5, 46]] }], animal: A('walk', 9, ['meadow', 'forest'], 'magic'), slots: [['Шерсть', '#fbf7f2', 'fabric'], ['Грива', '#f77bba', 'fabric'], ['Грива 2', '#7ac8ff', 'fabric'], ['Копыта и глаза', '#3a2a4a', 'plain'], ['Рог', '#ffd84a', 'glow']] }, m => {
+item('unicorn', { name: 'Единорог', cat: 'myth', emoji: '🦄', size: [12, 46, 48], grip: [{ g: [[4, 32, 24], [8, 32, 24]], r: [[4, 30.5, 46], [8, 30.5, 46]], f: TACK_F }], animal: A('walk', 9, ['meadow', 'forest'], 'magic'), slots: [['Шерсть', '#fbf7f2', 'fabric'], ['Грива', '#f77bba', 'fabric'], ['Грива 2', '#7ac8ff', 'fabric'], ['Копыта и глаза', '#3a2a4a', 'plain'], ['Рог', '#ffd84a', 'glow']] }, m => {
   m.box(1, 16, 2, 10, 13, 32, 0); for (const x of [1, 10]) m.del(x, 28, 2, 1, 1, 32);
   m.box(3, 22, 31, 6, 9, 5, 0); m.box(3, 26, 33, 6, 8, 5, 0); m.box(3, 30, 35, 6, 7, 4, 0); m.box(3, 31, 38, 6, 7, 5, 0); m.box(4, 29, 42, 4, 6, 6, 0);
   m.set(4, 31, 47, 3); m.set(7, 31, 47, 3); m.set(3, 35, 41, 3); m.set(8, 35, 41, 3);
@@ -65,6 +67,7 @@ item('unicorn', { name: 'Единорог', cat: 'myth', emoji: '🦄', size: [1
   for (let i = 0; i < 7; i++) m.box(i < 4 ? 5 : 5 + (i & 1), 38 + i, 42 + (i >> 1), i < 4 ? 2 : 1, 1, i < 4 ? 2 : 1, 4, i % 2 ? 4 : 6);                                             // the horn
   legs4(m, [2, 7], [4, 28], 3, 3, 18, .8, (x, z) => { m.box(x, 2, z, 3, 16, 3, 0, 3); m.box(x, 0, z, 3, 2, 3, 3); });
   sway(m, 'z', [6, 27, 1], .18, 2, () => { m.box(5, 8, 0, 1, 19, 2, 1); m.box(6, 8, 0, 1, 19, 2, 2); });
+  tack(m, 3, 4);
 });
 // a fairy: a tiny glowing girl with dragonfly wings
 item('fairy', { name: 'Фея', cat: 'myth', emoji: '🧚', size: [11, 9, 3], animal: A('fly', 5, ['forest', 'meadow', 'town', 'lake'], 'magic'), slots: [['Платье', '#f7a6d8', 'glow'], ['Кожа', '#f6d5b4', 'plain'], ['Волосы', '#ffd84a', 'plain'], ['Крылья', '#c8f4ff', 'glow']] }, m => {

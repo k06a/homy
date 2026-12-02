@@ -596,7 +596,8 @@ const Drive = {
     if (c.veh.lean) c.bank = (c.bank || 0) + (clamp(Math.atan(rate * c.v / 62), -.6, .6) - (c.bank || 0)) * Math.min(1, dt * 5);
   },
   // ---- the camel: its pace, its sway and its kneeling ----
-  // A camel paces: the two legs of one side step together (the model, build/items/95_animals.mjs), so the body rolls towards the side it
+  // Every animal ridden runs its legs on this clock (veh.per: the seconds of its stride at a walk; a horse, a unicorn, a camel), and its
+  // rider sits to the same clock (Legs.seat). A camel paces: the two legs of one side step together (the model, build/items/95_animals.mjs), so the body rolls towards the side it
   // stands on, once each way per stride, and bobs twice; the rider rolls and bobs with it (the view in hold, the body in Town.draw). Its legs,
   // the nod of its neck and the roll run on one clock of its own (u.sc) that goes faster with the speed, and the steps grow longer (gait > 1),
   // so at a run the feet do not skid. Returns the bob (cells, to add to jy).
@@ -604,7 +605,8 @@ const Drive = {
     const a = Math.abs(v), mv = a > .5;
     u.gait += ((mv ? Math.min(2, 1 + a / 30) : 0) - u.gait) * Math.min(1, dt * 6);
     u.sc = (u.sc == null ? Anim.t : u.sc) + dt * (mv ? clamp(.8 + a / 12, 1, 3) : 1);
-    const ph = TAU * (u.sc + u.ph) / 1.2, g = Math.min(1, u.gait), sb = Math.sin(ph);
+    const ph = TAU * (u.sc + u.ph) / (u.veh.per || 1.2), g = Math.min(1, u.gait), sb = Math.sin(ph);
+    if (!u.veh.sway) return -.15 * g * (1 - sb * sb);   // a horse trots on diagonal pairs: no roll, the back rises and falls twice a stride
     u.bank = (.085 - .03 * Math.min(1, a / 33)) * g * sb;   // the roll: wide at a walk, a little tighter at a run
     return -.3 * g * (1 - sb * sb);   // down as the legs pass under the body, up at the end of each step
   },
@@ -613,6 +615,7 @@ const Drive = {
   paced(u, dt) {
     const v = dt > 0 && u.px != null ? Math.hypot(u.x - u.px, u.z - u.pz) / dt : 0; u.px = u.x; u.pz = u.z; u.dv = (u.dv || 0) + (Math.min(v, 60) - (u.dv || 0)) * Math.min(1, dt * 5);
     this.stride(u, u.dv, dt);
+    if (!u.veh.sway) return;
     const g = Town.ground(u.x, u.z, u.y + CAMEL_KNEEL + 1); u.inst.act = g == null || u.dv > 2 ? 0 : clamp((g - u.y - 2) / (CAMEL_KNEEL - 2), 0, 1);   // (up to 2 under: its legs on lower ground, see horse)
   },
   // kneeling, kn 0…1: the legs fold under the body and it sinks to the ground; going down the front goes first, getting up the hind legs
@@ -757,7 +760,7 @@ const Drive = {
   bed(x, z, y) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y); Y > y - 72 && Y > 0; Y--) if (w.solid(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return null; },
   wet(x, y, z) { const w = Walk.w, id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return !!id && w.transp[id] === 2; },
   floor(x, z, y) {
-    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) if (w.get(X, Y - 1, Z) && !w.solid(X, Y, Z)) return Y; return y - 70; }
+    if (Town.loaded(x, z)) { const w = Walk.w, X = Math.floor(x), Z = Math.floor(z); for (let Y = Math.floor(y) + 2; Y > y - 70; Y--) { const id = w.get(X, Y - 1, Z); if (id && !w.solid(X, Y, Z)) return w.shp && w.shp[id] ? Y - 1 + Shape.h(w.shp[id], x - X, z - Z) : Y; } return y - 70; }   // the sloped top of a road ramp (10_shape.js)
     return Math.ceil(Math.max(Walk.w.T.at(x, z), WL));
   },
   // an open spot near the player, level with them: [x, y, z]

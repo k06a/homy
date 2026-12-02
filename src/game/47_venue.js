@@ -5,7 +5,7 @@
 // Row: e — emoji, n — name, c — sign colour, i — 7×7 pictogram (rows top-down), h — opening hours [from, to],
 // p / q — goods on the back wall / on the side walls and in the middle, pt — shelf pitch, cen — what stands in the middle,
 // ctr — the counter, back — the back wall, ext — what stands outside, w — how common, old — fits pre-industrial styles, vil — fits a village.
-const JAIL_GW = 56;   // the holding cell of a police station four times the floor, its bars whole (inner0, police; GENV.gw in 75_seed.js)
+const JAIL_GW = 59;   // the holding cell of a police station four times the floor, its bars whole (inner0, police; GENV.gw in 75_seed.js)
 const VEN_PAL = {
   food: ['#d8443c', '#e8a030', '#f2d24a', '#3e8948', '#3a7fa8', '#f4f1ea', '#8a5a36', '#e86a9a'], bread: ['#c98a4a', '#d9a25e', '#b8743a', '#e6c48a', '#a8642e'],
   cold: ['#f4f1ea', '#a8d8f0', '#f2d24a', '#e86a3c', '#7ac86a', '#f4f1ea'], veg: ['#d8443c', '#e8a030', '#4f9a3c', '#f2d24a', '#7a3c8a', '#8fc84a'],

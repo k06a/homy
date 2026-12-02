@@ -829,11 +829,30 @@ const Walk = {
     const p = this.p; if (!p.ground || p.fly) return false;
     // the top of a vehicle need not be a whole cell (a ship heaving and pitching on the waves, 77_ship.js): up onto it exactly
     { const t = Town.top(x, z), s = t == null ? 0 : t - p.y; if (s > 0 && s <= STEP && !this.hitTest(p.x, t, p.z) && !this.hitTest(x, t, z)) { p.x = x; p.z = z; p.y = t; this.stepY = Math.max(-STEP, (this.stepY || 0) - s); return true; } }
-    for (let s = 1; s <= STEP; s++) { if (this.hitTest(p.x, p.y + s, p.z)) return false; if (!this.hitTest(x, p.y + s, z)) { p.x = x; p.z = z; p.y += s; this.stepY = Math.max(-STEP, (this.stepY || 0) - s); return true; } }
+    const f = Math.ceil(p.y - 1e-6) - p.y;   // feet on a road ramp (10_shape.js) stand between whole cells: first the step up to the next whole one
+    for (let s = f > 1e-6 ? f : 1; s <= STEP + 1e-6; s++) { if (this.hitTest(p.x, p.y + s, p.z)) return false; if (!this.hitTest(x, p.y + s, z)) { p.x = x; p.z = z; p.y += s; this.stepY = Math.max(-STEP, (this.stepY || 0) - s); return true; } }
     return false;
   },
   // crouched, the player does not walk off an edge: a step is refused when nothing within STEP cells below would carry the feet
   edge(x, z) { const p = this.p; return p.duck && p.ground && !p.fly && !this.hitTest(x, p.y - STEP, z, STEP); },
+  // What carries the feet where a road ramp is under them (shaped blocks, 10_shape.js): the highest support under the four corners and the
+  // middle of the body, a sloped top in the cell of the feet or the one below, or the top of a whole block below them. null: no ramp there
+  rampTop(x, y, z) {
+    const w = this.w; if (!w.nshp) return null;
+    const Y = Math.floor(y + 1e-6), e = PW - .05; let t = -1e9, any = false;
+    for (let k = 0; k < 5; k++) {
+      const px = k ? x + (k & 1 ? e : -e) : x, pz = k ? z + (k & 2 ? e : -e) : z;
+      let s = Shape.top(w, px, Y, pz); if (s == null) s = Shape.top(w, px, Y - 1, pz); if (s != null) any = true; else if (w.solid(Math.floor(px), Y - 1, Math.floor(pz))) s = Y; else continue;
+      if (s > t) t = s;
+    }
+    return any ? t : null;
+  },
+  // the feet follow the ramp: lifted onto its top, and while on the ground kept on it going down (up to 0.6 of a cell, then they fall)
+  onRamp(snap) {
+    const p = this.p; if (p.fly || this.ride || Sit.on) return;
+    const t = this.rampTop(p.x, p.y, p.z); if (t == null) return;
+    if (t >= p.y - 1e-6 ? t - p.y < 1.01 : snap && p.ground && p.y - t < .6) { p.y = t; p.ground = true; if (p.vy < 0) p.vy = 0; }
+  },
   moveStep(dx, dy, dz) {
     const p = this.p;
     if (dx) { const nx = p.x + dx; if (!this.hitTest(nx, p.y, p.z)) { if (!this.edge(nx, p.z)) p.x = nx; } else if (!this.stepUp(nx, p.z)) { this.mantle(nx, p.z); if (p.x !== nx) this.climb(nx, p.z, 0, Math.sign(dx)); } }
@@ -843,6 +862,7 @@ const Walk = {
       if (!this.hitTest(p.x, ny, p.z)) { p.y = ny; if (dy < 0) p.ground = false; }
       else { if (dy < 0) { const t = Town.top(p.x, p.z); p.y = t != null && t >= ny && t <= p.y + 1e-6 && !this.hitTest(p.x, t, p.z) ? t : Math.ceil(ny - 1e-9); p.ground = true; } p.vy = 0; }   // on a block: a whole cell; on a vehicle: its top, which may not be
     }
+    if (this.w.nshp && (dx || dz || dy < 0)) this.onRamp(!!(dx || dz));
   },
   // Is this eye under water? [height of the surface above it, density of the water, its colour r, g, b] for Render (20_gl.js), or null.
   // The colour darkens with the depth of the eye and with the night.
