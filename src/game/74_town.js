@@ -649,8 +649,9 @@ const Town = {
     if ((c.wdT = (c.wdT || 0) - dt) > 0) return c.wd - (c.dist - c.wdS);
     c.wdT = .25; c.wdS = c.dist; c.wd = 1e9;
     const p = Walk.p, w = this.w; if (!w.inf || Math.abs(c.x - p.x) > 260 || Math.abs(c.z - p.z) > 260) return 1e9;   // (cyclists at the edge too: the physics would run them into it, 73_pilot.js)
+    // (only where the blocks are made: a look ahead never makes land on this thread; past the land around the player nothing is known)
     const y = Math.round(c.y), hw = c.wid / 2 - .5;
-    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
+    for (let k = 0; k < 64; k++) { const [x, z, sx, sz] = pt(k); for (const b of [-hw, 0, hw]) { const X = Math.floor(x + sx * b), Z = Math.floor(z + sz * b); if (!w.cols.has(ckey(X >> 4, Z >> 4))) continue; for (let Y = y + DRIVE_STEP; Y < y + 7; Y++) if (w.solid(X, Y, Z)) return (c.wd = k); } }
     return 1e9;
   },
   // an angry driver: back up for a run, then drive at the wall as hard as the vehicle can, through the same blow as the player's (Crash.hit,

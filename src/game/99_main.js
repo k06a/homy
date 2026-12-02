@@ -279,7 +279,23 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (News.
 if (!IN_WORKER && Log.fresh) setTimeout(() => News.log(true), 2500);
 else if (!IN_WORKER && Mem.died) setTimeout(() => toast(tr('🧠 Игре не хватило памяти, и страница перезапустилась. Детализация снижена, чтобы это не повторилось', '🧠 The game ran out of memory and the page restarted. The detail is lowered so that it does not happen again'), 7000), 2500);
 // a worker thread only answers requests (see LodPool); the page starts the game
-if (IN_WORKER) globalThis.onmessage = e => { let r; try { r = LodPool.serve(e.data); } catch (err) { r = { j: e.data.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+// Columns of exact voxels ('gen') and far tiles ('lod') wait in a list of the worker's own, and the next job is the most urgent column
+// (smallest p, see Land.due), far tiles after them in the order they came: a column the player is about to drive onto never waits
+// behind a batch of far tiles. Everything else is answered at once, in the order it comes.
+if (IN_WORKER) {
+  const one = m => { let r; try { r = LodPool.serve(m); } catch (err) { r = { j: m.j, err: String(err && err.stack || err) }; } if (r) postMessage(r, r.tr ? r.tr : r.d ? ([r.d.buf, r.d.sbuf, r.d.gbuf].filter(Boolean)) : []); };
+  const Q = [], ch = new MessageChannel(); let on = false, seq = 0;
+  ch.port1.onmessage = () => {
+    on = false; if (!Q.length) return;
+    let b = 0; for (let i = 1; i < Q.length; i++) if (Q[i].pr < Q[b].pr) b = i;
+    const m = Q[b]; Q[b] = Q[Q.length - 1]; Q.pop(); one(m);
+    if (Q.length && !on) { on = true; ch.port2.postMessage(0); }   // the next job after the messages that came meanwhile
+  };
+  globalThis.onmessage = e => {
+    const m = e.data; if (m.t !== 'gen' && m.t !== 'lod') return one(m);
+    m.pr = m.t === 'gen' ? (+m.p || 0) + ++seq * 1e-9 : 1e9 + ++seq; Q.push(m); if (!on) { on = true; ch.port2.postMessage(0); }   // equal urgency: first come, first made
+  };
+}
 // start: if the player was in a world, return them right there (a page reload loses nothing)
 if (!IN_WORKER && !store.get('nofarc', 0)) FarCache.pre();   // the list of kept far tiles, ready before the first world starts
 if (!IN_WORKER) (async () => {
