@@ -29,8 +29,8 @@ const dRect = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, 0, x - x1), 
 // of a world before anything reads them (the Terr constructor). c — the centre line, ln — the lane centres by driving direction (+x next to the houses),
 // ed — the edges kept by cyclists, fw — the walking line on the far sidewalk. Older worlds keep their old street.
 const HOME_GW = 32;
-// since GENV.gw 44 (TRK_GW) dirt tracks and footpaths are 1.5 times wider: the home street of the 'track' kind here, the roads in Roads.use
-const TRK_GW = 44;
+// since GENV.gw 46 (TRK_GW) dirt tracks and footpaths are 1.5 times wider: the home street of the 'track' kind here, the roads in Roads.use
+const TRK_GW = 46;
 // since GENV.gw 33 (LINK_GW) the road from the home street to town (Terr.mkLink) and the avenue it becomes (Settle.plan, P.ave) have lanes of 4 m too:
 // the link 40 cells between its edge lines instead of 24, the avenue lane centres 10 cells off the middle instead of 6.5
 const LINK_GW = 33;
